@@ -396,7 +396,7 @@ This is the SE's call surface. Four blocks, roughly one screen.
 	<column ratio="25">
 		<callout icon="🔇" color="red_bg">
 			**"How will we know it broke?"**
-			Often you won't — that is the point. Event Hubs publishes **no consumer-lag metric at all**, so a stalled consumer looks healthy while retention expires.
+			Often you won't — that is the point. Event Hubs publishes **no consumer-lag metric on Standard**, so a stalled consumer looks healthy while retention expires. (`ConsumerLag` exists only in ApplicationMetricsLogs on Premium/Dedicated.)
 			→ **Silent failures** tab, ranked worst first.
 		</callout>
 	</column>
