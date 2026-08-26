@@ -192,6 +192,21 @@ console_walkthrough:
   gotcha: Azure Policy never creates hubs. If a hub name does not exist, every diagnostic setting the
     policy deploys against it fails — and it fails at remediation time, long after the deployment reported
     success.
+  image:
+    path: assets/diagrams/azure-policy-at-scale.png
+    alt: A management group inside the Tenant Root Group carrying a DeployIfNotExists policy assignment
+      that reaches existing and new subscriptions, all writing to an Event Hubs namespace that sits outside
+      the assignment scope
+    caption: 'The assignment binds to the management group, so subscriptions inherit it by containment.
+      Two things the picture is deliberately explicit about: a **new subscription lands in the Tenant
+      Root Group by default**, so it only inherits if the vending process places it here; and the Event
+      Hub is **outside the assignment scope**, so the policy identity''s role there must be granted by
+      hand on every IaC-driven deployment.'
+    source: drawio
+    license: vendor-icon-set
+    altered: false
+    captured: '2026-08-26'
+    tenant_safe: true
 - step: 2
   action: Assign in report-only mode
   where: Azure portal → Policy → Assignments, or the CLI at management-group scope
@@ -440,15 +455,28 @@ detections_unlocked:
 reviews:
   cloud_architect: ''
   devops: ''
-  security_iam: The deployer needs role-assignment write AT THE MANAGEMENT GROUP, which surprises people
-    who assume subscription Owner suffices; at tenant root a Global Administrator must first self-elevate
-    through "Access management for Azure resources," a separate audited step that routinely blocks deployments.
-    The remediation identity needs Monitoring Contributor at the MG plus ListKeys on the Event Hub authorization
-    rule — and because the namespace almost always sits in a hub subscription OUTSIDE the assignment scope,
-    that second grant is a separate step whose absence produces an AuthorizationFailed naming the principal
-    by bare object ID with no display name. Prefer a custom role limited to authorizationRules/read plus
-    listkeys/action over Azure Event Hubs Data Owner, which grants Microsoft.EventHub/* and lets a remediation
-    identity delete the hub it writes to.
+  security_iam: 'Three grants, and the one people skip is the third.
+
+
+    The **deployer** needs role-assignment write **at the management group**. Subscription Owner is not
+    enough — that surprises almost everyone. At tenant root it is worse: a Global Administrator must first
+    self-elevate through "Access management for Azure resources." That is a separate, audited step, and
+    it routinely blocks a deployment mid-call.
+
+
+    The **remediation identity** needs Monitoring Contributor at the MG, plus ListKeys on the Event Hub
+    authorization rule.
+
+
+    That second grant is the trap. The namespace almost always lives in a hub subscription **outside the
+    assignment scope**, so it is a separate action nobody schedules. Skip it and you get `AuthorizationFailed`,
+    naming the principal by bare object ID with no display name — an error that tells you nothing about
+    which identity to fix.
+
+
+    Prefer a **custom role** limited to `authorizationRules/read` plus `listkeys/action`. The obvious
+    alternative, Azure Event Hubs Data Owner, grants `Microsoft.EventHub/*` — which lets a remediation
+    identity delete the hub it is supposed to write to.'
   finops: ''
   soc: ''
 faq:

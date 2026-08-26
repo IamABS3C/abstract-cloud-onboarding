@@ -1,6 +1,9 @@
 {
   "assets": {
-    "assets/diagrams/gcp-orgwide-audit-logs.png": "file-upload://3c8d880f-e2a2-8113-8eeb-00b2d7e5d6a3"
+    "assets/diagrams/azure-eventhub-source.png": "file-upload://3c8d880f-e2a2-81b9-94d2-00b2432cf54b",
+    "assets/diagrams/azure-policy-at-scale.png": "file-upload://3c8d880f-e2a2-817d-a056-00b262688b96",
+    "assets/diagrams/gcp-orgwide-audit-logs.png": "file-upload://3c8d880f-e2a2-8113-8eeb-00b2d7e5d6a3",
+    "assets/diagrams/gcs-pubsub-notifications.png": "file-upload://3c8d880f-e2a2-81cf-8fd7-00b2de448c25"
   },
   "canonical_surfaces": {
     "artifact_tool_registry": {

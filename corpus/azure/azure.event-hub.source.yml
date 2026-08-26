@@ -307,6 +307,19 @@ console_walkthrough:
   expected: Namespace shows Status "Active" after 2–3 minutes.
   gotcha: Choose Standard, not Basic. The portal defaults can land you on Basic, and Basic cannot create
     the custom consumer group Abstract needs — you will only discover this two steps later.
+  image:
+    path: assets/diagrams/azure-eventhub-source.png
+    alt: Azure tenant on the left with Entra ID, Activity Log and resource logs feeding an Event Hubs
+      namespace, a dedicated consumer group that Abstract consumes, checkpoint storage holding only offsets,
+      and NSG flow logs shown as unable to reach the hub
+    caption: Every Azure log path on one page. **NSG and VNet flow logs cannot reach an Event Hub at all**
+      — the flowLogs resource has a required storageId and no Event Hub property, so Azure's biggest-volume
+      source is structurally off this path.
+    source: drawio
+    license: vendor-icon-set
+    altered: false
+    captured: '2026-08-26'
+    tenant_safe: true
 - step: 2
   action: Set pricing tier, throughput units and Auto-Inflate
   where: Namespace → Scale
@@ -637,23 +650,45 @@ cost:
   - Kafka ingestion mode removes the checkpoint storage account entirely.
   - Selecting diagnostic-setting categories deliberately rather than exporting allLogs.
 reviews:
-  cloud_architect: 'Event Hubs is the correct buffer for Azure-native security telemetry, but it is a
-    buffer with a HARD CLOCK and, on Standard, no consumer-side instrumentation. Standard tops out at
-    7 days retention and includes 84 GB of event storage per throughput unit — an allowance, not a cap,
-    so a 1-TU namespace holding a busy estate for seven days produces a surprise bill rather than dropped
-    data. The clock is the hard limit; the 84 GB is the expensive one. Shape the deployment around the
-    three things immutable at create time: the REGION (Azure Monitor rejects any diagnostic setting whose
-    regional source and hub disagree, forcing one namespace and one policy assignment per region for resource
-    logs, while Activity Log, Entra and Defender are scope-free and need only one), the PARTITION COUNT
-    (unchangeable on Standard; it caps per-hub throughput and consumer parallelism simultaneously, yet
-    costs nothing — so never leave it at 4), and the TIER (only Premium reaches 90-day retention, geo-replication
-    and dynamic partition scale-out). Put the namespace in a dedicated platform subscription so workload
-    owners cannot delete their own audit trail. The least-obvious failure mode is compound and no Azure
-    alarm covers it on Standard: there is no consumer-lag metric on that tier, so a stalled reader is
-    invisible; retention then expires with no metric, no log and no dead-letter; and if the checkpoint
-    container is lost the processor resumes from its configured default position, which if that default
-    is "latest" silently discards everything still buffered. Three independent paths to permanent, unalarmed
-    loss of security logs, all while every health dashboard stays green.'
+  cloud_architect: 'Event Hubs is the correct buffer for Azure-native security telemetry. But it is a
+    buffer with a **hard clock** and, on Standard, no consumer-side instrumentation.
+
+
+    Standard tops out at 7 days retention and includes 84 GB of event storage per throughput unit. That
+    84 GB is an **allowance, not a cap** — a 1-TU namespace holding a busy estate for seven days produces
+    a surprise bill, not dropped data. The clock is the hard limit; the 84 GB is the expensive one.
+
+
+    **Shape the deployment around the three things that are immutable at create time.**
+
+
+    - **Region.** Azure Monitor rejects any diagnostic setting whose regional source and hub disagree.
+    That forces one namespace and one policy assignment per region for resource logs. Activity Log, Entra
+    and Defender are scope-free and need only one.
+
+    - **Partition count.** Unchangeable on Standard. It caps per-hub throughput and consumer parallelism
+    at the same time, and it costs nothing — so never leave it at 4.
+
+    - **Tier.** Only Premium reaches 90-day retention, geo-replication and dynamic partition scale-out.
+
+
+    Put the namespace in a dedicated platform subscription, so workload owners cannot delete their own
+    audit trail.
+
+
+    **The least-obvious failure mode is compound, and on Standard no Azure alarm covers any part of it:**
+
+
+    1. There is no consumer-lag metric on that tier, so a stalled reader is invisible.
+
+    2. Retention then expires with no metric, no log and no dead-letter.
+
+    3. If the checkpoint container is lost, the processor resumes from its configured default position
+    — and if that default is "latest", everything still buffered is silently discarded.
+
+
+    Three independent paths to permanent, unalarmed loss of security logs, all while every health dashboard
+    stays green.'
   devops: 'The artifact is ADDITIVE-ONLY: ARM Incremental mode never reconciles removals, so a hub dropped
     from hubSources keeps running and keeps billing. hubPrefix, environment, hubSources and namespaceName
     are effectively immutable — changing any of them renames a hub and silently orphans it along with
@@ -668,50 +703,101 @@ reviews:
     makes customer-run onboarding work. Day 2 is dominated by one gap: EVENT HUBS HAS NO CONSUMER-LAG
     METRIC, so a silently-stopped consumer is visible only as OutgoingBytes/ActiveConnections falling
     to zero while IncomingMessages stays healthy.'
-  security_iam: 'Use a SPLIT-CREDENTIAL design. Abstract authenticates with an Entra service principal
-    holding Azure Event Hubs Data Receiver (a638d3c7-ab3a-418d-83e6-5f17a39d4fde) scoped to a single consumer
-    group — event-hub scope as the tested fallback — plus Storage Blob Data Contributor scoped to the
-    checkpoint CONTAINER, never the namespace or the whole storage account. The producer side keeps a
-    separate Send-purposed SAS rule, because Azure Monitor''"''"''s Event Hubs destination is defined
-    entirely in terms of a shared access policy and has no managed-identity option — so a fully SAS-free
-    namespace is impossible while diagnostic settings are a producer. That asymmetry is the most misunderstood
-    fact in this pipeline. The permission surprises that stall onboardings are all scope-HEIGHT, not role
-    name: Entra tenant diagnostic settings need the Security Administrator DIRECTORY role (an Azure subscription
-    or even management-group Owner cannot do it), management-group policy assignment needs role-assignment
-    write at the MG, and Microsoft Graph APPLICATION permissions can only be consented by Privileged Role
-    Administrator or Global Administrator.'
-  finops: 'Cost is TU-hours x rate + ingress events + Capture + retention overage + checkpoint transactions
-    + egress + platform-log export, and the SHAPE matters more than the rates: throughput units are a
-    STEP function (whole units, hourly, 1-hour minimum, 40 max; 1 TU = 1 MB/s or 1,000 events/s), Capture
-    on Standard is a step billed per month per TU, and the 84 GB-per-TU retention allowance is a step
-    boundary. Only ingress events, blob transactions and egress are linear. THE SURPRISE LINE IS AUTO-INFLATE:
-    it scales throughput units up and, in Microsoft''"''"''s own words, "doesn''"''"''t automatically
-    scale down the number of TUs when ingress or egress rates drop below the limits" — so one traffic
-    spike ratchets the namespace to a higher step permanently, and because Capture is metered PER TU it
-    silently inflates that bill too. The template ships capacity=1 with maxThroughputUnits=20: a 20x ceiling
-    with no alert and no deflate job anywhere. Close seconds: egress to a SaaS consumer outside the region
-    (~30 TB/mo at 1 TB/day), retained-but-undelivered messages when a consumer stalls, Capture left on
-    "just in case" writing empty files as billable blob writes, and the Azure Monitor PLATFORM LOGS per-GB
-    export charge that everyone models at zero because the diagnostic-setting resource itself is free.
-    Sizing: TU = max(peak MB/s, peak events/s / 1000, peak egress / 2). 100 GB/day lands at ~4 TU with
-    8 partitions; 1 TB/day at 3x peak needs ~37 TU and 37 partitions and THEREFORE DOES NOT FIT STANDARD
-    AT ALL (40 TU ceiling, 32-partition hard immutable limit) — forcing multiple namespaces or ~6 PU of
-    Premium.'
-  soc: 'Highest value per GB is the Activity Log ADMINISTRATIVE category — every ARM create/update/delete
-    and all RBAC change, and by Microsoft''"''"''s own statement it "doesn''"''"''t typically capture
-    read operations", so it stays small. Then Entra AuditLogs, Entra interactive SignInLogs, Activity
-    Log Security (Defender alerts, effectively free), and Key Vault AuditEvent — the ONLY place secret
-    READS (SecretGet) are visible, since the subscription Activity Log carries management-plane vault
-    operations only. Defer NonInteractiveUserSignInLogs, Storage StorageRead and AKS kube-audit until
-    volume is measured. CRITICAL ELIGIBILITY FACT: NSG and VNet flow logs CANNOT REACH AN EVENT HUB AT
-    ALL — the flowLogs resource has a required storageId and no Event Hub property — so Azure''"''"''s
-    overall volume monster never touches this pipeline, and the EH-eligible monster is AKS kube-audit
-    (use kube-audit-admin, which excludes get and list). In Abstract specifically, azure_eventhub 0.7.1
-    maps operationName to FLAT `action` (there is no `event.action` in ACS), callerIpAddress to source_address,
-    resultType to event.outcome, correlationId to event.id, and writes the raw Azure category into event.category
-    — a dynamic text field where term/match SILENTLY return zero, so use query_string. Roughly half of
-    a serious Entra detection set needs the microsoft_graph_api poll rather than Event Hub, and that requires
-    Entra P1. Plan for a 24-hour-to-3-day first-data delay on Entra, with no backfill.'
+  security_iam: 'Use a **split-credential** design.
+
+
+    **Consumer side — Entra service principal.** Azure Event Hubs Data Receiver (`a638d3c7-ab3a-418d-83e6-5f17a39d4fde`)
+    scoped to a single consumer group, with event-hub scope as the tested fallback. Plus Storage Blob
+    Data Contributor scoped to the checkpoint **container** — never the namespace, never the whole storage
+    account.
+
+
+    **Producer side — a separate Send-purposed SAS rule.** Azure Monitor''s Event Hubs destination is
+    defined entirely in terms of a shared access policy and has no managed-identity option. So while diagnostic
+    settings are a producer, a fully SAS-free namespace is impossible.
+
+
+    That asymmetry is the most misunderstood fact in this pipeline.
+
+
+    **The permission surprises that stall onboardings are about scope HEIGHT, not role name:**
+
+
+    - Entra tenant diagnostic settings need the **Security Administrator directory role**. An Azure subscription
+    Owner cannot do it. Neither can a management-group Owner.
+
+    - Management-group policy assignment needs role-assignment write **at the MG**.
+
+    - Microsoft Graph **application** permissions can only be consented by Privileged Role Administrator
+    or Global Administrator.'
+  finops: 'Cost is TU-hours × rate, plus ingress events, Capture, retention overage, checkpoint transactions,
+    egress, and platform-log export. **The shape matters more than the rates.**
+
+
+    Throughput units are a **step function** — whole units, billed hourly, 1-hour minimum, 40 maximum,
+    where 1 TU = 1 MB/s or 1,000 events/s. Capture on Standard is a step billed per month per TU. The
+    84 GB-per-TU retention allowance is another step boundary. Only ingress events, blob transactions
+    and egress are linear.
+
+
+    **The surprise line is Auto-Inflate.** It scales throughput units up and, in Microsoft''s own words,
+    "doesn''t automatically scale down the number of TUs when ingress or egress rates drop below the limits."
+
+
+    So one traffic spike ratchets the namespace to a higher step **permanently** — and because Capture
+    is metered per TU, it silently inflates that bill too. The template ships `capacity=1` with `maxThroughputUnits=20`:
+    a 20× ceiling with no alert and no deflate job anywhere.
+
+
+    **Close seconds:**
+
+
+    - Egress to a SaaS consumer outside the region — roughly 30 TB/month at 1 TB/day
+
+    - Retained-but-undelivered messages when a consumer stalls
+
+    - Capture left on "just in case", writing empty files as billable blob writes
+
+    - The Azure Monitor **platform-logs per-GB export charge**, which everyone models at zero because
+    the diagnostic-setting resource itself is free
+
+
+    **Sizing:** TU = max(peak MB/s, peak events/s ÷ 1000, peak egress ÷ 2).
+
+
+    100 GB/day lands at about 4 TU with 8 partitions. 1 TB/day at 3× peak needs about 37 TU and 37 partitions
+    — and **therefore does not fit Standard at all**, which ceilings at 40 TU and hard-caps partitions
+    at 32, immutably. That forces multiple namespaces, or roughly 6 PU of Premium.'
+  soc: '**Highest value per GB is the Activity Log `Administrative` category** — every ARM create/update/delete
+    and every RBAC change. By Microsoft''s own statement it "doesn''t typically capture read operations",
+    so it stays small.
+
+
+    **Then, in order:** Entra `AuditLogs`; Entra interactive `SignInLogs`; Activity Log `Security` (Defender
+    alerts, effectively free); and Key Vault `AuditEvent` — the **only** place secret reads (`SecretGet`)
+    are visible, because the subscription Activity Log carries management-plane vault operations only.
+
+
+    **Defer** `NonInteractiveUserSignInLogs`, Storage `StorageRead` and AKS `kube-audit` until volume
+    is measured.
+
+
+    **Eligibility fact that changes sizing: NSG and VNet flow logs cannot reach an Event Hub at all.**
+    The `flowLogs` resource has a required `storageId` and no Event Hub property. So Azure''s overall
+    volume monster never touches this pipeline. The Event-Hub-eligible monster is AKS `kube-audit` — use
+    `kube-audit-admin`, which excludes `get` and `list`.
+
+
+    **In Abstract specifically,** `azure_eventhub` 0.7.1 maps `operationName` to a **flat** `action` field
+    — there is no `event.action` in ACS. It maps `callerIpAddress` to `source_address`, `resultType` to
+    `event.outcome`, `correlationId` to `event.id`, and writes the raw Azure category into `event.category`.
+    That last one is a dynamic text field where `term` and `match` **silently return zero**, so query
+    it with `query_string`.
+
+
+    Two planning notes: roughly half of a serious Entra detection set needs the `microsoft_graph_api`
+    poll rather than Event Hub. And expect a **24-hour-to-3-day first-data delay** on Entra, with no backfill
+    — do not declare it broken on day one.'
 faq:
 - q: Do we need one Event Hub per subscription?
   a: No. One namespace, with one hub per LOG SOURCE, serves an entire estate — dozens of subscriptions

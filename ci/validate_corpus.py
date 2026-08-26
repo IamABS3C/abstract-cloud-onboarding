@@ -248,6 +248,38 @@ def check_images(nid: str, doc: dict, root: Path) -> None:
                   f"See docs/IMAGE-SOURCING.md for the sources that carry no licence risk.")
 
 
+def _readability(text: str) -> tuple[float, int]:
+    sents = [x for x in re.split(r"(?<=[.!?])\s+", text) if x.strip()]
+    words = re.findall(r"[A-Za-z']+", text)
+    if not sents or not words:
+        return 0.0, 0
+    syl = sum(max(1, len(re.findall(r"[aeiouy]+", w.lower()))) for w in words)
+    grade = 0.39 * len(words) / len(sents) + 11.8 * syl / len(words) - 15.59
+    return grade, max(len(x.split()) for x in sents)
+
+
+def check_readability(nid: str, doc: dict) -> None:
+    """The review lenses were the least readable prose in the repo by a wide margin.
+
+    Measured 2026-08-26: mean grade 15.2 across 35 lenses against 10.3 for
+    troubleshooting, with three lenses over 20 and one 86-word sentence, every
+    lens a single unbroken paragraph. Density is not the problem -- these carry
+    the hardest-won facts in the corpus. Presenting them as a wall is.
+    """
+    for lens, txt in (doc.get("reviews") or {}).items():
+        if not isinstance(txt, str) or len(txt.split()) < 40:
+            continue
+        grade, longest = _readability(txt)
+        if grade > 17:
+            warn(nid, f"reviews.{lens} reads at grade {grade:.1f} — the house standard is "
+                      f"troubleshooting's ~10.3. Break the sentences, not the content.")
+        if longest > 45:
+            warn(nid, f"reviews.{lens} has a {longest}-word sentence. Split it.")
+        if "\n" not in txt.strip():
+            warn(nid, f"reviews.{lens} is one unbroken paragraph ({len(txt.split())} words). "
+                      f"Lead with the claim, then break out the specifics.")
+
+
 def check_silent(nid: str, doc: dict) -> None:
     ts = doc.get("troubleshooting") or []
     if not ts:
@@ -293,6 +325,7 @@ def main() -> int:
         check_gaps(nid, doc)
         check_silent(nid, doc)
         check_images(nid, doc, REPO)
+        check_readability(nid, doc)
 
     for w in warnings:
         print(f"warn : {w}")

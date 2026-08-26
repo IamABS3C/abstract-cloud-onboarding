@@ -148,6 +148,18 @@ console_walkthrough:
   expected: A file you have actually opened, and know the compression and structure of.
   gotcha: Do this FIRST. Every failure on this path traces back to a format assumption. "It's JSON" is
     not a sample.
+  image:
+    path: assets/diagrams/gcs-pubsub-notifications.png
+    alt: A Cloud Storage bucket emitting object notifications to a Pub/Sub topic, with the GCS service
+      agent shown as the identity that publishes, and a pull subscription Abstract reads
+    caption: The notification publishes as the **GCS service agent**, not as you — so that is the principal
+      that needs roles/pubsub.publisher on the topic. Getting this wrong produces a notification config
+      that exists and never delivers.
+    source: drawio
+    license: vendor-icon-set
+    altered: false
+    captured: '2026-08-26'
+    tenant_safe: true
 - step: 2
   action: Create the Pub/Sub topic and subscription
   where: Pub/Sub → Topics, then Subscriptions
@@ -360,12 +372,21 @@ reviews:
     tiny files costs far more than the same volume in a few large ones. If the producer is configurable,
     batching is the single biggest lever. Prefix-scope the notification config so irrelevant objects never
     generate a message, and lifecycle-expire the landing prefix since Abstract reads each object once.'
-  soc: 'This node is pure transport — the detection value is entirely a property of whatever the producing
-    system writes, so assess that separately. Two operational notes that matter for detection quality:
-    latency is object-write latency plus fetch time, so a producer batching hourly gives you hourly detection
-    latency no matter how fast the pipeline is; and get a real sample file before promising any detection,
-    because compression and wrapper shapes have broken this path before and a hand-made test file is always
-    the well-formed case.'
+  soc: 'This node is pure transport. The detection value belongs entirely to whatever system writes the
+    objects, so assess that separately.
+
+
+    Two operational notes still shape detection quality.
+
+
+    **Latency is the producer''s, not the pipeline''s.** It is object-write latency plus fetch time. A
+    producer that batches hourly gives you hourly detection latency no matter how fast everything downstream
+    runs.
+
+
+    **Get a real sample file before promising any detection.** Compression and wrapper shapes have broken
+    this path before, and a hand-made test file is always the well-formed case — which is exactly why
+    it proves nothing.'
 faq:
 - q: Should we use this for GKE, VPC flow or BigQuery logs?
   a: No. Those are Cloud Logging entries and belong on gcp.pubsub.audit-logs — one aggregated sink for
