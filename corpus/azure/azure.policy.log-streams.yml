@@ -32,11 +32,14 @@ scopes:
   - management-group
 covers_future_accounts: true
 mechanism_note: >-
-  Azure Policy assignments are inherited down the management-group hierarchy. A subscription
-  created later and placed under the management group inherits the assignment automatically
-  and is evaluated with no action from anyone. The DeployIfNotExists effect ALSO re-creates a
-  diagnostic setting that someone deletes — which per-subscription configuration cannot do,
-  and which is the difference between onboarding and staying onboarded.
+  Azure Policy assignments are inherited down the management-group hierarchy, so a subscription
+  placed under the assigned management group is evaluated with no action from anyone, and the
+  DeployIfNotExists effect ALSO re-creates a diagnostic setting that someone deletes — the
+  difference between onboarding and staying onboarded. CAVEAT, and it matters: new subscriptions
+  land in the TENANT ROOT GROUP by default, so this is only unconditionally automatic when
+  assigned at root. At a child management group it is automatic ONLY IF the customer's
+  subscription-vending process places new subscriptions under that group — verify that, do not
+  assume it.
 
 abstract_integration:
   id: default.azure_eventhub.0_7_1

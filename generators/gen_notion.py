@@ -128,6 +128,58 @@ def _artifact_body(a: dict) -> tuple[str, str | None]:
     return "<!-- no inline content and no path -->", None
 
 
+
+# --------------------------------------------------------------------------- notion blocks
+#
+# Notion-flavored Markdown does NOT support pipe tables — they render as literal text.
+# Tables must be <table> XML, callouts <callout>, toggles <details>. This was found by
+# authoring one page by hand and comparing: the generator's pipe tables would have
+# shipped seven pages of plaintext that looked like a formatting bug.
+
+def esc(s) -> str:
+    """Escape the characters Notion-flavored Markdown treats as delimiters.
+
+    Deliberately NOT escaping inside code spans or code blocks — callers pass already-
+    fenced content there, and escaping it would corrupt the code.
+    """
+    s = "" if s is None else str(s)
+    return s.replace("|", "\\|")
+
+
+def ntable(rows, header_row=False, header_column=False, fit=True) -> list[str]:
+    """Emit a Notion <table>. rows = list of lists of cell strings."""
+    attrs = [f'fit-page-width="{str(fit).lower()}"']
+    if header_row:
+        attrs.append('header-row="true"')
+    if header_column:
+        attrs.append('header-column="true"')
+    out = [f"<table {' '.join(attrs)}>"]
+    for r in rows:
+        out.append("\t<tr>" + "".join(f"<td>{esc(c)}</td>" for c in r) + "</tr>")
+    out.append("</table>")
+    return out
+
+
+def toggle(summary: str, body_lines: list[str]) -> list[str]:
+    """A <details> toggle. Body must be flat blocks, one per line."""
+    out = ["<details>", f"<summary>{summary}</summary>", ""]
+    out.extend(body_lines)
+    out.append("</details>")
+    return out
+
+
+def callout(lines: list[str], icon: str = "", color: str = "") -> list[str]:
+    attrs = []
+    if icon:
+        attrs.append(f'icon="{icon}"')
+    if color:
+        attrs.append(f'color="{color}"')
+    out = [f"<callout {' '.join(attrs)}>" if attrs else "<callout>"]
+    out.extend("\t" + ln for ln in lines)
+    out.append("</callout>")
+    return out
+
+
 def render(node: dict) -> str:
     o: list[str] = []
     a = o.append
@@ -140,25 +192,26 @@ def render(node: dict) -> str:
     # At-a-glance
     a("## At a glance")
     a("")
-    a("| | |")
-    a("|---|---|")
-    a(f"| **Cloud** | {node['cloud'].upper()} |")
-    a(f"| **Service** | {node['service']} |")
-    a(f"| **Transport** | `{node['transport']}` |")
-    a(f"| **Direction** | {node['direction']} |")
+    rows = [
+        ["Cloud", node["cloud"].upper()],
+        ["Service", node["service"]],
+        ["Transport", f"`{node['transport']}`"],
+        ["Direction", node["direction"]],
+    ]
     if node.get("scopes"):
-        a(f"| **Deploys at** | {', '.join(f'`{s}`' for s in node['scopes'])} |")
+        rows.append(["Deploys at", " · ".join(f"`{s}`" for s in node["scopes"])])
     fut = node.get("covers_future_accounts")
     if fut is not None:
-        a(f"| **Covers future accounts** | {'✅ yes' if fut else '❌ no'}"
-          f"{' — ' + node['mechanism_note'] if node.get('mechanism_note') else ''} |")
-    a(f"| **Status** | {node['status']} |")
-    if node.get("abstract_integration", {}).get("id"):
-        ai = node["abstract_integration"]
-        a(f"| **Abstract integration** | `{ai['id']}`"
-          f"{' (' + ai['mode'] + ')' if ai.get('mode') else ''} |")
-    kinds = ", ".join(f"`{x['kind']}`" for x in node.get("artifacts", []))
-    a(f"| **Available as** | {kinds} |")
+        note = f" — {node['mechanism_note']}" if node.get("mechanism_note") else ""
+        rows.append(["Covers future accounts", ("✅ Yes" if fut else "❌ No") + note])
+    rows.append(["Status", node["status"]])
+    ai = node.get("abstract_integration") or {}
+    if ai.get("id"):
+        rows.append(["Abstract integration",
+                     f"`{ai['id']}`" + (f" ({ai['mode']})" if ai.get("mode") else "")])
+    rows.append(["Available as",
+                 " · ".join(f"`{x['kind']}`" for x in node.get("artifacts", []))])
+    o.extend(ntable(rows, header_column=True))
     a("")
 
     if node.get("when_to_use"):
@@ -175,10 +228,9 @@ def render(node: dict) -> str:
     if node.get("alternatives_rejected"):
         a("### Options considered and rejected")
         a("")
-        a("| Option | Why not |")
-        a("|---|---|")
-        for alt in node["alternatives_rejected"]:
-            a(f"| {alt['option']} | {alt['why_not']} |")
+        o.extend(ntable([["Option", "Why not"]] +
+                        [[x["option"], x["why_not"]] for x in node["alternatives_rejected"]],
+                        header_row=True))
         a("")
 
     # Decision tree — the IP
@@ -214,11 +266,11 @@ def render(node: dict) -> str:
           "person driving has rights on a project or resource group, but the action needs "
           "rights at the organization, tenant or management-group level. Check this first.")
         a("")
-        a("| Principal | Role / permission | At scope | Why | Least-privilege alternative |")
-        a("|---|---|---|---|---|")
-        for i in pr["identity"]:
-            a(f"| {i['principal']} | `{i['role']}` | `{i['scope']}` | {i['why']} | "
-              f"{i.get('least_privilege_alternative', '—')} |")
+        o.extend(ntable(
+            [["Principal", "Role / permission", "At scope", "Why", "Least-privilege alternative"]] +
+            [[i["principal"], f"`{i['role']}`", f"`{i['scope']}`", i["why"],
+              i.get("least_privilege_alternative", "—")] for i in pr["identity"]],
+            header_row=True))
         a("")
     for label, key in (("Resources that must exist", "resources"),
                        ("Settings that are OFF by default", "settings"),
@@ -316,15 +368,15 @@ def render(node: dict) -> str:
             a("> 🔇 **Silent failures first.** These produce no error at all — just zero events. "
               "They are the expensive ones because everyone assumes the pipeline is fine.")
             a("")
-        for t in node["troubleshooting"]:
-            mark = "🔇 " if t.get("silent") else ""
-            a(f"### {mark}{t['symptom']}")
-            a("")
-            a(f"- **Likely cause:** {t['likely_cause']}")
-            a(f"- **Check:** {t['check']}")
-            a(f"- **Fix:** {t['fix']}")
-            if t.get("seen_on"):
-                a(f"- *Observed: {t['seen_on']}*")
+        # Silent first — they are the expensive ones and burying them defeats the point.
+        for ts in sorted(node["troubleshooting"], key=lambda x: not x.get("silent")):
+            mark = "🔇 " if ts.get("silent") else ""
+            body = [f"- **Likely cause:** {ts['likely_cause']}",
+                    f"- **Check:** {ts['check']}",
+                    f"- **Fix:** {ts['fix']}"]
+            if ts.get("seen_on"):
+                body.append(f"- *Observed: {ts['seen_on']}*")
+            o.extend(toggle(f"{mark}**{ts['symptom']}**", body))
             a("")
 
     # Cost
@@ -333,10 +385,9 @@ def render(node: dict) -> str:
         a("## Cost")
         a("")
         if c.get("drivers"):
-            a("| Driver | Charged on | Whose bill | Note |")
-            a("|---|---|---|---|")
-            for d in c["drivers"]:
-                a(f"| {d['driver']} | {d['charged_on']} | {d['side']} | {d.get('note', '—')} |")
+            o.extend(ntable([["Driver", "Charged on", "Whose bill", "Note"]] +
+                            [[d["driver"], d["charged_on"], d["side"], d.get("note", "—")]
+                             for d in c["drivers"]], header_row=True))
             a("")
         if c.get("surprise_line"):
             a(f"> 💸 **The line nobody budgets for:** {c['surprise_line']}")
@@ -355,12 +406,11 @@ def render(node: dict) -> str:
     if node.get("detections_unlocked"):
         a("## What this unlocks for the SOC")
         a("")
-        a("| Detection | ACS fields | MITRE |")
-        a("|---|---|---|")
-        for d in node["detections_unlocked"]:
-            a(f"| {d['detection']} | "
-              f"{', '.join(f'`{f}`' for f in d.get('acs_fields', [])) or '—'} | "
-              f"{', '.join(d.get('mitre', [])) or '—'} |")
+        o.extend(ntable([["Detection", "ACS fields", "MITRE"]] +
+                        [[d["detection"],
+                          " · ".join(f"`{f}`" for f in d.get("acs_fields", [])) or "—",
+                          " · ".join(d.get("mitre", [])) or "—"]
+                         for d in node["detections_unlocked"]], header_row=True))
         a("")
 
     # Reviews
@@ -368,36 +418,34 @@ def render(node: dict) -> str:
     if any(rv.values()):
         a("## Review")
         a("")
-        for key, label in (("cloud_architect", "Cloud architect"),
-                           ("devops", "DevOps / platform"),
-                           ("security_iam", "Security / IAM"),
-                           ("finops", "FinOps"),
-                           ("soc", "SOC / detection")):
+        LENS = (("cloud_architect", "Cloud architect", "🏗️", "blue_bg"),
+                ("devops", "DevOps / platform", "⚙️", "gray_bg"),
+                ("security_iam", "Security / IAM", "🔐", "purple_bg"),
+                ("finops", "FinOps", "💸", "yellow_bg"),
+                ("soc", "SOC / detection", "🎯", "green_bg"))
+        for key, label, icon, colour in LENS:
             if rv.get(key):
-                a(f"**{label}** — {rv[key]}")
+                o.extend(callout([f"**{label}**", rv[key]], icon=icon, color=colour))
                 a("")
 
     # FAQ
     if node.get("faq"):
         a("## FAQ")
         a("")
-        for f in node["faq"]:
-            a(f"**{f['q']}**")
-            a("")
-            a(f['a'])
-            if f.get("asked_by"):
-                a(f"")
-                a(f"*Asked by: {f['asked_by']}*")
+        for fq in node["faq"]:
+            body = [fq["a"]]
+            if fq.get("asked_by"):
+                body += ["", f"*Asked by: {fq['asked_by']}*"]
+            o.extend(toggle(fq["q"], body))
             a("")
 
     # References
     a("## References")
     a("")
-    a("| Source | Tier | Supports | Retrieved |")
-    a("|---|---|---|---|")
-    for r in node.get("references", []):
-        a(f"| [{r['title']}]({r['url']}) | {r['tier']} | {r.get('supports', '—')} | "
-          f"{r.get('retrieved', '—')} |")
+    o.extend(ntable([["Source", "Tier", "Supports", "Retrieved"]] +
+                    [[f"[{r['title']}]({r['url']})", r["tier"], r.get("supports", "—"),
+                      r.get("retrieved", "—")] for r in node.get("references", [])],
+                    header_row=True))
     a("")
 
     a("---")
@@ -410,20 +458,47 @@ def render(node: dict) -> str:
     return "\n".join(o)
 
 
+CLOUD_LABEL = {"aws": "AWS", "azure": "Azure", "gcp": "GCP", "oci": "OCI", "multi": "Multi"}
+STATUS_LABEL = {"ga": "GA", "preview": "Preview", "workaround": "Workaround", "gap": "Gap"}
+
+
 def properties(node: dict) -> dict:
-    """Database properties for the node's row."""
+    """Row properties. Names must match the Notion database schema exactly — a mismatched
+    key is silently dropped rather than erroring, so keep this in step with the DDL."""
+    ts = node.get("troubleshooting") or []
+    silent = sum(1 for x in ts if x.get("silent"))
+
+    # "Covers future accounts" is tri-state on purpose. A node that claims true but whose
+    # mechanism_note admits a caveat (new Azure subscriptions landing in the Tenant Root
+    # Group) is Conditional, not Yes — the whole point of the column is that it be trusted.
+    fut = node.get("covers_future_accounts")
+    note = (node.get("mechanism_note") or "").lower()
+    if not fut:
+        covers = "No"
+    elif any(w in note for w in ("unless", "depends", "provided that", "only if")):
+        covers = "Conditional"
+    else:
+        covers = "Yes"
+
     return {
-        "Name": node["title"],
+        "Path": node["title"],
         "Node ID": node["id"],
-        "Cloud": node["cloud"].upper(),
+        "Cloud": CLOUD_LABEL.get(node["cloud"], node["cloud"]),
         "Service": node["service"],
         "Transport": node["transport"],
         "Direction": node["direction"],
-        "Status": node["status"],
+        "Status": STATUS_LABEL.get(node["status"], node["status"]),
         "Provenance": node["provenance"],
-        "Covers future accounts": "Yes" if node.get("covers_future_accounts") else "No",
+        "Covers future accounts": covers,
         "IaC": [a["kind"] for a in node.get("artifacts", [])],
         "Scopes": node.get("scopes", []),
+        "Silent failures": silent,
+        "Decisions": len(node.get("decision") or []),
+        "Detections": len(node.get("detections_unlocked") or []),
+        "Abstract integration": (node.get("abstract_integration") or {}).get("id", ""),
+        "Surprise cost line": ((node.get("cost") or {}).get("surprise_line") or "").strip()[:1800],
+        "date:Last reviewed:start": node.get("last_reviewed", ""),
+        "Corpus file": f"https://github.com/IamABS3C/abstract-cloud-onboarding/blob/main/corpus/{node['cloud']}/{node['id']}.yml",
     }
 
 

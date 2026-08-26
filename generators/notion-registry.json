@@ -1,0 +1,30 @@
+{
+  "assets": {
+    "generator": "assets/notion/gen_covers.py",
+    "hero_upload_id": "3c8d880f-e2a2-8169-a3aa-00b2aca72823"
+  },
+  "data_source_url": "collection://d297b868-c9ae-4bda-82bc-78555f414171",
+  "database_id": "fdf86a95-cc63-49a8-a9e5-83b5ec4a6dd0",
+  "hub_page_id": "3c8d880f-e2a2-813a-a9e0-ff8977af4a54",
+  "hub_url": "https://app.notion.com/p/3c8d880fe2a2813aa9e0ff8977af4a54",
+  "nodes": {
+    "azure.event-hub.health-alerts": {
+      "hash": "2f7dfaf86cb1ca20",
+      "page_id": "3c8d880f-e2a2-819a-bcfb-db0748b48bcd",
+      "synced": "2026-08-26",
+      "url": "https://app.notion.com/p/3c8d880fe2a2819abcfbdb0748b48bcd"
+    },
+    "gcp.pubsub.audit-logs": {
+      "hash": "6449b526ea2b4cef",
+      "page_id": "3c8d880f-e2a2-8174-b802-e2f0c850b562",
+      "synced": "2026-08-26",
+      "url": "https://app.notion.com/p/3c8d880fe2a28174b802e2f0c850b562"
+    }
+  },
+  "version": 1,
+  "views": {
+    "By cloud": "view://3c8d880f-e2a2-8156-ae0c-000cae52a38e",
+    "Covers future accounts": "view://3c8d880f-e2a2-81bb-9942-000c12338680",
+    "Trust level \u2014 read this before quoting": "view://3c8d880f-e2a2-8197-afa8-000c5abfa1eb"
+  }
+}
