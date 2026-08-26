@@ -30,6 +30,7 @@ Usage:
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -106,9 +107,16 @@ def check_provenance(nid: str, doc: dict) -> None:
                 for f in ("command", "result", "run_on"):
                     if not v.get(f):
                         err(nid, f"{kind}: validation.{f} is empty but provenance is '{tier}'")
+                # Word-boundary match, NOT substring. A naive `"n/a" in res` check flagged the
+                # legitimate result string for templates/subscriptio(n/a)ctivitylog.bicep —
+                # the path itself contained the token. Placeholder detection has to be
+                # precise or it trains people to ignore the gate.
                 res = str(v.get("result", "")).lower()
-                if any(w in res for w in ("todo", "tbd", "n/a", "pending", "assume")):
-                    err(nid, f"{kind}: validation.result looks like a placeholder: {v.get('result')!r}")
+                hits = [w for w in ("todo", "tbd", "n/a", "pending", "assume", "placeholder")
+                        if re.search(r"(?<![a-z0-9/])" + re.escape(w) + r"(?![a-z0-9])", res)]
+                if hits:
+                    err(nid, f"{kind}: validation.result looks like a placeholder "
+                             f"(matched {hits}): {v.get('result')!r}")
 
     declared = doc.get("provenance")
     rec = [a for a in arts if a.get("recommended")]
