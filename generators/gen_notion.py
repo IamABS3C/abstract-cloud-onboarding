@@ -234,6 +234,44 @@ def covers_future(node: dict) -> tuple[str, str]:
     return "Yes", note
 
 
+
+# Licences that oblige the credit line to travel WITH the image, on the page,
+# every time it renders. A footnote at the bottom of a long page does not
+# discharge the obligation, and a reader who copies the image out takes the
+# credit with them only if it is adjacent.
+_ATTRIB_LICENSES = {"ms-screenshot-permission", "cc-by-4.0"}
+
+
+def image_block(img: dict) -> str:
+    """Render one walkthrough image with its attribution attached."""
+    # Notion's image block has ONE text slot -- the caption. There is no separate
+    # alt attribute, so the caption has to carry the description AND any credit
+    # the licence obliges us to display. Putting the credit in a page footer
+    # instead would not travel with the image when a reader copies it out.
+    parts = [img.get("caption") or img["alt"]]
+    if img.get("license") in _ATTRIB_LICENSES and img.get("credit"):
+        parts.append(img["credit"])
+    caption = " — ".join(parts).replace("]", "\\]").replace("[", "\\[")
+    return f"![{caption}]({notion_asset_url(img['path'])})"
+
+
+def notion_asset_url(path: str) -> str:
+    """Resolve a repo-relative asset path to whatever Notion can actually render.
+
+    Uploaded assets are recorded in the registry under 'assets' by the upload
+    step; until an asset has been uploaded there is no URL for it, and emitting
+    a local path would render as a broken image on a customer-facing page.
+    """
+    uploaded = load_registry().get("assets", {}).get(path)
+    if uploaded:
+        return uploaded
+    raise SystemExit(
+        f"asset not uploaded to Notion yet: {path}\n"
+        f"Run: python3 generators/upload_assets.py {path}\n"
+        f"(a local filesystem path renders as a broken image on a shared page)"
+    )
+
+
 def render(node: dict) -> str:
     o: list[str] = []
     a = o.append
@@ -357,6 +395,9 @@ def render(node: dict) -> str:
             if s.get("gotcha"):
                 a(f"- ⚠️ *Gotcha:* {s['gotcha']}")
             a("")
+            if s.get("image"):
+                a(image_block(s["image"]))
+                a("")
 
     # Artifacts
     a("## Deploy it as code")

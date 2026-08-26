@@ -186,6 +186,68 @@ def check_gaps(nid: str, doc: dict) -> None:
                  "(policy assignment / StackSet auto-deploy / aggregated sink) or set it false")
 
 
+# Licences that oblige us to carry an attribution string with the image.
+ATTRIBUTION_REQUIRED = {"ms-screenshot-permission", "cc-by-4.0"}
+VENDOR_SOURCED = {"vendor-console", "vendor-doc"}
+MS_CREDIT = "Used with permission from Microsoft"
+
+
+def check_images(nid: str, doc: dict, root: Path) -> None:
+    """Enforce the image licence obligations.
+
+    These are not stylistic rules. Microsoft grants screenshot use in documentation
+    only while the image stays unaltered, uncropped, free of third-party content and
+    identifiable individuals, and carries its credit line. Google excludes images from
+    the CC-BY licence covering its documentation text. Every one of those conditions is
+    voided by exactly the edit someone will reach for first -- cropping to the relevant
+    blade, or blurring a tenant name. So the gate refuses it rather than trusting memory.
+    """
+    steps = doc.get("console_walkthrough") or []
+    with_img = 0
+
+    for s in steps:
+        img = s.get("image")
+        if not img:
+            continue
+        with_img += 1
+        where = f"console_walkthrough step {s.get('step')}"
+        src_kind = img.get("source")
+        lic = img.get("license")
+
+        fp = root / img["path"]
+        if not fp.exists():
+            err(nid, f"{where}: image path does not exist: {img['path']}")
+
+        if lic == "unlicensed":
+            err(nid, f"{where}: license is 'unlicensed' -- it cannot be published. "
+                     f"Replace it with an own-capture, a drawio render, or a deep link.")
+
+        if src_kind in VENDOR_SOURCED:
+            if img.get("altered"):
+                err(nid, f"{where}: altered:true on a {src_kind} image. Cropping, blurring "
+                         f"and de-branding all void the permission that makes the image "
+                         f"usable at all. Resize only, or capture our own.")
+            if img.get("tenant_safe") is not True:
+                err(nid, f"{where}: {src_kind} image must set tenant_safe:true -- the frame "
+                         f"must show no tenant/subscription/project/account name and no "
+                         f"person. Vendor terms forbid third-party content and identifiable "
+                         f"individuals, and our own rule forbids tenant identifiers in "
+                         f"customer-facing output.")
+
+        if lic in ATTRIBUTION_REQUIRED and not (img.get("credit") or "").strip():
+            err(nid, f"{where}: license '{lic}' requires an attribution string but 'credit' "
+                     f"is empty. The credit is a per-image obligation, not a page footer.")
+
+        if lic == "ms-screenshot-permission" and MS_CREDIT not in (img.get("credit") or ""):
+            err(nid, f"{where}: a Microsoft screenshot must carry the exact credit "
+                     f"'{MS_CREDIT}'.")
+
+    if steps and with_img == 0:
+        warn(nid, f"console_walkthrough has {len(steps)} steps and no images -- a GUI "
+                  f"walkthrough with no visuals is the weakest form of this section. "
+                  f"See docs/IMAGE-SOURCING.md for the sources that carry no licence risk.")
+
+
 def check_silent(nid: str, doc: dict) -> None:
     ts = doc.get("troubleshooting") or []
     if not ts:
@@ -221,6 +283,7 @@ def main() -> int:
         check_citations(nid, doc)
         check_gaps(nid, doc)
         check_silent(nid, doc)
+        check_images(nid, doc, REPO)
 
     for w in warnings:
         print(f"warn : {w}")

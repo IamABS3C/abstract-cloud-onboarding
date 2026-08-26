@@ -367,6 +367,68 @@
           },
           "gotcha": {
             "type": "string"
+          },
+          "image": {
+            "type": "object",
+            "description": "Visual for this step. The licence terms below are not decoration: they are what makes the image usable. Microsoft permits screenshots of its software in documentation only if they are UNALTERED except for resizing, are not cropped to a portion, contain no third-party content and no identifiable individual, and carry the credit 'Used with permission from Microsoft'. Google excludes images from the CC-BY licence covering its documentation text entirely. So: prefer 'own-capture' (our terminal, our createUiDefinition form) and 'drawio' over any vendor screenshot.",
+            "required": [
+              "path",
+              "alt",
+              "source",
+              "license",
+              "altered"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "Repo-relative path under assets/."
+              },
+              "alt": {
+                "type": "string",
+                "minLength": 12,
+                "description": "Real alt text. The step is unreadable without it for screen readers and when the image fails to load."
+              },
+              "caption": {
+                "type": "string"
+              },
+              "source": {
+                "enum": [
+                  "own-capture",
+                  "own-terminal",
+                  "own-ui-definition",
+                  "drawio",
+                  "vendor-console",
+                  "vendor-doc"
+                ],
+                "description": "vendor-doc images are almost never licensed for reuse. vendor-console means we captured the vendor's product ourselves."
+              },
+              "license": {
+                "enum": [
+                  "abstract-owned",
+                  "ms-screenshot-permission",
+                  "cc-by-4.0",
+                  "vendor-icon-set",
+                  "unlicensed"
+                ]
+              },
+              "credit": {
+                "type": "string",
+                "description": "Verbatim attribution string required by the licence."
+              },
+              "captured": {
+                "type": "string",
+                "format": "date"
+              },
+              "tenant_safe": {
+                "type": "boolean",
+                "description": "True only if the frame shows no tenant, subscription, project, directory or account name, and no person."
+              },
+              "altered": {
+                "type": "boolean",
+                "description": "Must be false for any vendor-sourced image. Resizing is not alteration; cropping, blurring and de-branding are."
+              }
+            },
+            "additionalProperties": false
           }
         },
         "additionalProperties": false

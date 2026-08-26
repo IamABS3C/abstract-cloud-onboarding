@@ -5,783 +5,668 @@ service: Cloud Audit Logs and platform logs, via a Cloud Logging aggregated sink
 direction: source
 transport: pubsub
 status: ga
-# schema-reviewed, NOT validated. There are no GCP credentials on the authoring machine, so
-# nothing here has been executed, planned, or linted against a live project. Every command and
-# resource is written to the current gcloud/provider surface and cross-checked against vendor
-# documentation — which is exactly what "schema-reviewed" means and no more. Run
-# `terraform init && validate && plan` and a dry-run of the gcloud sequence in a sandbox project
-# before this reaches a customer, then raise the tier with the evidence.
 provenance: schema-reviewed
 owner: Solutions Engineering
-last_reviewed: "2026-08-26"
-
-summary: >-
-  The whole of GCP through one pipe. Almost everything in GCP is a Cloud Logging entry, and
-  every Cloud Logging entry can be routed — so a single aggregated sink at organisation scope
-  carries Cloud Audit Logs, GKE audit, VPC flow, firewall, Cloud SQL, BigQuery, IAM, Cloud Run
-  and the rest into one Pub/Sub topic and one Abstract integration. Projects created later are
-  in scope automatically, because the sink's scope is containment rather than an enumerated
-  list. This is the easiest org-wide onboarding of any of the four clouds, and it is
-  architectural rather than incidental.
-
-when_to_use: >-
-  Every GCP engagement. This is the default and correct answer, from a single project up to a
-  multi-folder organisation.
-
-when_not_to_use: >-
-  Not for logs already sitting as objects in a GCS bucket — that is
-  gcp.gcs.pubsub-notifications. Not for Google Workspace or Cloud Identity user sign-ins, which
-  do not flow through the Log Router at all and need the separate Workspace integration. Not for
-  Security Command Center findings, which publish to Pub/Sub through their own NotificationConfig
-  rather than a log sink.
-
+last_reviewed: '2026-08-26'
+summary: The whole of GCP through one pipe. Almost everything in GCP is a Cloud Logging entry, and every
+  Cloud Logging entry can be routed — so a single aggregated sink at organisation scope carries Cloud
+  Audit Logs, GKE audit, VPC flow, firewall, Cloud SQL, BigQuery, IAM, Cloud Run and the rest into one
+  Pub/Sub topic and one Abstract integration. Projects created later are in scope automatically, because
+  the sink's scope is containment rather than an enumerated list. This is the easiest org-wide onboarding
+  of any of the four clouds, and it is architectural rather than incidental.
+when_to_use: Every GCP engagement. This is the default and correct answer, from a single project up to
+  a multi-folder organisation.
+when_not_to_use: Not for logs already sitting as objects in a GCS bucket — that is gcp.gcs.pubsub-notifications.
+  Not for Google Workspace or Cloud Identity user sign-ins, which do not flow through the Log Router at
+  all and need the separate Workspace integration. Not for Security Command Center findings, which publish
+  to Pub/Sub through their own NotificationConfig rather than a log sink.
 scopes:
-  - gcp-organization
-  - folder
-  - project
+- gcp-organization
+- folder
+- project
 covers_future_accounts: true
-mechanism_note: >-
-  An aggregated sink created with --include-children at organisation or folder scope routes log
-  entries originating anywhere in that container and in every child folder and project. Scope is
-  defined by CONTAINMENT, not by a project list, so a project created next year is in scope the
-  moment it exists with no action from anyone. Nothing to go stale, and nothing to remediate.
-
+mechanism_note: An aggregated sink created with --include-children at organisation or folder scope routes
+  log entries originating anywhere in that container and in every child folder and project. Scope is defined
+  by CONTAINMENT, not by a project list, so a project created next year is in scope the moment it exists
+  with no action from anyone. Nothing to go stale, and nothing to remediate.
 abstract_integration:
   id: default.google_cloud_pub_sub.0_0_11
   name: GCP Pub/Sub Source
   mode: PULL
-  verified_on: "2026-08-26"
+  verified_on: '2026-08-26'
   config_fields:
-    - key: project_id
-      label: Project ID
-      mandatory: true
-      note: >-
-        The project holding the SUBSCRIPTION, not the projects generating logs. With an
-        org-level sink the logs come from dozens of projects while the subscription lives in
-        one — this is the field people fill in wrong most often.
-    - key: subscription_id
-      label: Subscription ID
-      mandatory: true
-      note: The short name, not the full projects/.../subscriptions/... path.
-    - key: credentials
-      label: Service-account JSON key
-      mandatory: true
-      note: >-
-        JSON, under 1 MB. This is the ONLY auth option — there is no Workload Identity
-        Federation support. See the gap in feature_request.
-
+  - key: project_id
+    label: Project ID
+    mandatory: true
+    note: The project holding the SUBSCRIPTION, not the projects generating logs. With an org-level sink
+      the logs come from dozens of projects while the subscription lives in one — this is the field people
+      fill in wrong most often.
+  - key: subscription_id
+    label: Subscription ID
+    mandatory: true
+    note: The short name, not the full projects/.../subscriptions/... path.
+  - key: credentials
+    label: Service-account JSON key
+    mandatory: true
+    note: JSON, under 1 MB. This is the ONLY auth option — there is no Workload Identity Federation support.
+      See the gap in feature_request.
 alternatives_rejected:
-  - option: A per-project sink for each project
-    why_not: >-
-      Linear toil that silently decays, and it needs an identity and a grant in every project.
-      An aggregated sink deploys nothing into any project and covers future ones for free.
-  - option: Sink to BigQuery, then have Abstract query it
-    why_not: >-
-      Adds a full BigQuery storage and query bill before Abstract sees anything, and turns a
-      stream into a scheduled query. Pub/Sub is the streaming path Google designed for this.
-  - option: Sink to GCS, then read objects
-    why_not: >-
-      Batches rather than streams, so detection latency becomes minutes to hours. Reserve it for
-      archive and backfill.
-  - option: The Ops Agent on every VM
-    why_not: >-
-      Solves a different problem — guest-level host telemetry. It does not carry the control
-      plane, and it is a fleet to manage. Use a forwarder where host logs are genuinely needed.
-  - option: One sink with an everything filter
-    why_not: >-
-      Routes GKE container stdout/stderr and BigQuery DATA_READ by default, which on a real
-      estate is enormous and mostly not security signal. Filter at the sink — it costs nothing
-      to evaluate, while ingestion and Pub/Sub throughput are billed.
-
+- option: A per-project sink for each project
+  why_not: Linear toil that silently decays, and it needs an identity and a grant in every project. An
+    aggregated sink deploys nothing into any project and covers future ones for free.
+- option: Sink to BigQuery, then have Abstract query it
+  why_not: Adds a full BigQuery storage and query bill before Abstract sees anything, and turns a stream
+    into a scheduled query. Pub/Sub is the streaming path Google designed for this.
+- option: Sink to GCS, then read objects
+  why_not: Batches rather than streams, so detection latency becomes minutes to hours. Reserve it for
+    archive and backfill.
+- option: The Ops Agent on every VM
+  why_not: Solves a different problem — guest-level host telemetry. It does not carry the control plane,
+    and it is a fleet to manage. Use a forwarder where host logs are genuinely needed.
+- option: One sink with an everything filter
+  why_not: Routes GKE container stdout/stderr and BigQuery DATA_READ by default, which on a real estate
+    is enormous and mostly not security signal. Filter at the sink — it costs nothing to evaluate, while
+    ingestion and Pub/Sub throughput are billed.
 decision:
-  - id: q-data-access
-    question: Data Access audit logs — on or off, per service?
-    why_it_matters: >-
-      THE cost and value fork for the entire engagement, and it must be settled before anyone
-      quotes a number. Admin Activity and System Event are always on and free to generate, and
-      they carry the IAM, GKE-admin and configuration-change detections. Data Access is OFF by
-      default and is dominated by DATA_READ — but BigQuery query bytes and GCS object-level
-      access, which are the exfiltration signal, exist nowhere else. On a BigQuery-heavy estate
-      this decision moves volume by one to two orders of magnitude.
-    ask_who: The data owner and whoever owns the cloud bill — jointly. Not the cloud engineer alone.
-    options:
-      - value: Admin Activity + System Event only
-        leads_to: gcloud-cli
-        note: Small, predictable, and still delivers most control-plane detections. A defensible starting point.
-      - value: "Recommended: ADMIN_READ + DATA_WRITE everywhere, DATA_READ only on BigQuery and regulated buckets"
-        leads_to: gcloud-cli
-        note: Captures the exfiltration-shaped signal without ingesting every routine read.
-      - value: Data Access everywhere
-        leads_to: gcloud-cli
-        note: Only with a measured baseline and an explicit budget. Expect it to dominate the bill.
-
-  - id: q-scope
-    question: Organisation, folder, or single project?
-    why_it_matters: >-
-      Only an org- or folder-scoped aggregated sink covers projects created later. A project sink
-      covers exactly that project forever. The blocker is rarely technical: it is who holds
-      roles/logging.configWriter at ORG scope, which is usually not the person who owns the
-      project.
-    ask_who: >-
-      Whoever holds org-level IAM. IDENTIFY THIS HUMAN BEFORE THE CALL — this is the GCP
-      equivalent of the AWS Security-versus-DevOps split that stalls onboardings, and it is the
-      single most common reason a GCP session produces a decision list instead of a working feed.
-    options:
-      - value: Organisation with --include-children
-        leads_to: gcloud-cli
-        note: The right answer for almost everyone. One sink, whole estate, future projects included.
-      - value: Folder with --include-children
-        leads_to: gcloud-cli
-        note: When the customer will not grant org scope yet, or only one division is in scope. Same mechanics, narrower containment.
-      - value: Single project
-        leads_to: gcloud-cli
-        note: Pilot only. Say so explicitly, and schedule the org conversation.
-
-  - id: q-filter
-    question: How wide should the sink filter be on day one?
-    why_it_matters: >-
-      Routing is evaluated at WRITE TIME. There is no backfill. A filter that was too narrow
-      leaves a permanent hole; a filter that was too wide costs money you can stop spending.
-      The asymmetry says start broad, measure for a week, then tighten.
-    ask_who: Security engineering
-    options:
-      - value: All four audit streams for a 7-day baseline, then tighten
-        leads_to: gcloud-cli
-        note: Recommended. Converts a cost argument into a measurement.
-      - value: Audit logs plus named platform logs
-        leads_to: gcloud-cli
-        note: Add firewall, DNS queries and LB/Cloud Armor explicitly. Keep GKE container stdout/stderr out.
-      - value: Everything
-        leads_to: "stop:This routes GKE container stdout/stderr and all Data Access. Nobody has budgeted for that. Narrow it or agree the number first."
-
-  - id: q-logging-project
-    question: Which project hosts the topic and subscription?
-    why_it_matters: >-
-      It should be a dedicated logging or security project, not a workload project. Pub/Sub
-      publish quota is consumed in the destination project, and putting the security pipeline
-      inside a workload project means a workload owner can break or read it.
-    ask_who: Cloud platform owner
-    options:
-      - value: A dedicated logging/security project
-        leads_to: gcloud-cli
-      - value: An existing shared-services project
-        leads_to: gcloud-cli
-        note: Acceptable. Check the Pub/Sub quota headroom there.
-
-  - id: q-default-bucket
-    question: Are these logs also being stored in the `_Default` log bucket?
-    why_it_matters: >-
-      Routing to Pub/Sub does not itself require bucket storage. If the logs are only being
-      exported, paying Cloud Logging ingestion into `_Default` as well is avoidable spend — but
-      it has to be designed in deliberately with an exclusion, and it is easy to get wrong in
-      the direction of losing in-console searchability the customer expected.
-    ask_who: Cloud platform owner plus whoever uses the Logs Explorer
-    options:
-      - value: Keep _Default storage — the team uses Logs Explorer
-        leads_to: gcloud-cli
-        note: Correct for most. Pay for both deliberately rather than by accident.
-      - value: Exclude from _Default, export only
-        leads_to: gcloud-cli
-        note: A real saving. Confirm nobody depends on in-console search first, because this is not reversible for past data.
-
+- id: q-data-access
+  question: Data Access audit logs — on or off, per service?
+  why_it_matters: THE cost and value fork for the entire engagement, and it must be settled before anyone
+    quotes a number. Admin Activity and System Event are always on and free to generate, and they carry
+    the IAM, GKE-admin and configuration-change detections. Data Access is OFF by default and is dominated
+    by DATA_READ — but BigQuery query bytes and GCS object-level access, which are the exfiltration signal,
+    exist nowhere else. On a BigQuery-heavy estate this decision moves volume by one to two orders of
+    magnitude.
+  ask_who: The data owner and whoever owns the cloud bill — jointly. Not the cloud engineer alone.
+  options:
+  - value: Admin Activity + System Event only
+    leads_to: gcloud-cli
+    note: Small, predictable, and still delivers most control-plane detections. A defensible starting
+      point.
+  - value: 'Recommended: ADMIN_READ + DATA_WRITE everywhere, DATA_READ only on BigQuery and regulated
+      buckets'
+    leads_to: gcloud-cli
+    note: Captures the exfiltration-shaped signal without ingesting every routine read.
+  - value: Data Access everywhere
+    leads_to: gcloud-cli
+    note: Only with a measured baseline and an explicit budget. Expect it to dominate the bill.
+- id: q-scope
+  question: Organisation, folder, or single project?
+  why_it_matters: 'Only an org- or folder-scoped aggregated sink covers projects created later. A project
+    sink covers exactly that project forever. The blocker is rarely technical: it is who holds roles/logging.configWriter
+    at ORG scope, which is usually not the person who owns the project.'
+  ask_who: Whoever holds org-level IAM. IDENTIFY THIS HUMAN BEFORE THE CALL — this is the GCP equivalent
+    of the AWS Security-versus-DevOps split that stalls onboardings, and it is the single most common
+    reason a GCP session produces a decision list instead of a working feed.
+  options:
+  - value: Organisation with --include-children
+    leads_to: gcloud-cli
+    note: The right answer for almost everyone. One sink, whole estate, future projects included.
+  - value: Folder with --include-children
+    leads_to: gcloud-cli
+    note: When the customer will not grant org scope yet, or only one division is in scope. Same mechanics,
+      narrower containment.
+  - value: Single project
+    leads_to: gcloud-cli
+    note: Pilot only. Say so explicitly, and schedule the org conversation.
+- id: q-filter
+  question: How wide should the sink filter be on day one?
+  why_it_matters: Routing is evaluated at WRITE TIME. There is no backfill. A filter that was too narrow
+    leaves a permanent hole; a filter that was too wide costs money you can stop spending. The asymmetry
+    says start broad, measure for a week, then tighten.
+  ask_who: Security engineering
+  options:
+  - value: All four audit streams for a 7-day baseline, then tighten
+    leads_to: gcloud-cli
+    note: Recommended. Converts a cost argument into a measurement.
+  - value: Audit logs plus named platform logs
+    leads_to: gcloud-cli
+    note: Add firewall, DNS queries and LB/Cloud Armor explicitly. Keep GKE container stdout/stderr out.
+  - value: Everything
+    leads_to: stop:This routes GKE container stdout/stderr and all Data Access. Nobody has budgeted for
+      that. Narrow it or agree the number first.
+- id: q-logging-project
+  question: Which project hosts the topic and subscription?
+  why_it_matters: It should be a dedicated logging or security project, not a workload project. Pub/Sub
+    publish quota is consumed in the destination project, and putting the security pipeline inside a workload
+    project means a workload owner can break or read it.
+  ask_who: Cloud platform owner
+  options:
+  - value: A dedicated logging/security project
+    leads_to: gcloud-cli
+  - value: An existing shared-services project
+    leads_to: gcloud-cli
+    note: Acceptable. Check the Pub/Sub quota headroom there.
+- id: q-default-bucket
+  question: Are these logs also being stored in the `_Default` log bucket?
+  why_it_matters: Routing to Pub/Sub does not itself require bucket storage. If the logs are only being
+    exported, paying Cloud Logging ingestion into `_Default` as well is avoidable spend — but it has to
+    be designed in deliberately with an exclusion, and it is easy to get wrong in the direction of losing
+    in-console searchability the customer expected.
+  ask_who: Cloud platform owner plus whoever uses the Logs Explorer
+  options:
+  - value: Keep _Default storage — the team uses Logs Explorer
+    leads_to: gcloud-cli
+    note: Correct for most. Pay for both deliberately rather than by accident.
+  - value: Exclude from _Default, export only
+    leads_to: gcloud-cli
+    note: A real saving. Confirm nobody depends on in-console search first, because this is not reversible
+      for past data.
 prereqs:
   identity:
-    - principal: deployer
-      role: roles/logging.configWriter
-      scope: the ORGANISATION (or folder)
-      why: >-
-        Create the aggregated sink. THE blocking prerequisite. Project-level rights are not
-        enough, and this is usually held by a different person than the one running the session.
-      least_privilege_alternative: roles/logging.admin is broader; configWriter is the correct minimum.
-    - principal: deployer
-      role: roles/pubsub.admin
-      scope: the logging project
-      why: Create the topic and subscription and bind IAM on them.
-      least_privilege_alternative: roles/pubsub.editor plus the ability to set IAM policy on the topic and subscription.
-    - principal: deployer
-      role: Organisation Admin, or a role with resourcemanager.organizations.setIamPolicy
-      scope: the organisation
-      why: ONLY when enabling Data Access audit logs, which is an org-level IAM policy change.
-    - principal: service-identity
-      role: roles/pubsub.publisher
-      scope: the destination TOPIC
-      why: >-
-        The sink runs as its own writer identity, created with the sink and holding NO
-        permissions until granted. Skipping this grant is the number-one cause of "the sink
-        exists and nothing arrives."
-    - principal: abstract
-      role: roles/pubsub.subscriber
-      scope: the SUBSCRIPTION, not the project
-      why: >-
-        Abstract PULLS messages. It needs subscriber, NOT publisher. An existing internal doc
-        says publisher twice and it is wrong — a customer following it gets PERMISSION_DENIED
-        with no obvious cause.
-      least_privilege_alternative: Bind on the single subscription. Never grant project-wide.
+  - principal: deployer
+    role: roles/logging.configWriter
+    scope: the ORGANISATION (or folder)
+    why: Create the aggregated sink. THE blocking prerequisite. Project-level rights are not enough, and
+      this is usually held by a different person than the one running the session.
+    least_privilege_alternative: roles/logging.admin is broader; configWriter is the correct minimum.
+  - principal: deployer
+    role: roles/pubsub.admin
+    scope: the logging project
+    why: Create the topic and subscription and bind IAM on them.
+    least_privilege_alternative: roles/pubsub.editor plus the ability to set IAM policy on the topic and
+      subscription.
+  - principal: deployer
+    role: Organisation Admin, or a role with resourcemanager.organizations.setIamPolicy
+    scope: the organisation
+    why: ONLY when enabling Data Access audit logs, which is an org-level IAM policy change.
+  - principal: service-identity
+    role: roles/pubsub.publisher
+    scope: the destination TOPIC
+    why: The sink runs as its own writer identity, created with the sink and holding NO permissions until
+      granted. Skipping this grant is the number-one cause of "the sink exists and nothing arrives."
+  - principal: abstract
+    role: roles/pubsub.subscriber
+    scope: the SUBSCRIPTION, not the project
+    why: Abstract PULLS messages. It needs subscriber, NOT publisher. An existing internal doc says publisher
+      twice and it is wrong — a customer following it gets PERMISSION_DENIED with no obvious cause.
+    least_privilege_alternative: Bind on the single subscription. Never grant project-wide.
   resources:
-    - A dedicated logging or security project.
-    - "Enable the pubsub.googleapis.com and logging.googleapis.com APIs on that project."
-    - The organisation ID (or folder ID) for the sink scope.
+  - A dedicated logging or security project.
+  - Enable the pubsub.googleapis.com and logging.googleapis.com APIs on that project.
+  - The organisation ID (or folder ID) for the sink scope.
   settings:
-    - "Data Access audit logging must be enabled in the IAM audit config for any service whose data-plane activity you want. It is OFF by default."
-    - "Firewall Rules Logging is enabled PER RULE. Cloud DNS query logging is enabled per VPC network policy. VPC Flow Logs are enabled per subnet, with a sampling rate."
+  - Data Access audit logging must be enabled in the IAM audit config for any service whose data-plane
+    activity you want. It is OFF by default.
+  - Firewall Rules Logging is enabled PER RULE. Cloud DNS query logging is enabled per VPC network policy.
+    VPC Flow Logs are enabled per subnet, with a sampling rate.
   quotas_limits:
-    - "200 sinks per project/folder/organisation, raisable to 4,000 on request — and the limit is NOT hierarchical."
-    - "50 exclusion filters per sink; filters capped at 20,000 characters."
-    - "Log entries with timestamps more than 24 hours in the future are discarded."
-    - "Pub/Sub publish quota is consumed in the DESTINATION project."
-  lead_time: >-
-    Minutes. Generate a guaranteed test event with a trivial IAM change — Admin Activity is
-    always on, so it flows even if Data Access is still off.
-
+  - 200 sinks per project/folder/organisation, raisable to 4,000 on request — and the limit is NOT hierarchical.
+  - 50 exclusion filters per sink; filters capped at 20,000 characters.
+  - Log entries with timestamps more than 24 hours in the future are discarded.
+  - Pub/Sub publish quota is consumed in the DESTINATION project.
+  lead_time: Minutes. Generate a guaranteed test event with a trivial IAM change — Admin Activity is always
+    on, so it flows even if Data Access is still off.
 console_walkthrough:
-  - step: 1
-    action: Create or choose the dedicated logging project and enable the APIs
-    where: Google Cloud console → the logging project → APIs & Services
-    expected: pubsub.googleapis.com and logging.googleapis.com enabled.
-    gotcha: Do not use a workload project. A workload owner should not be able to read or break the security pipeline.
-  - step: 2
-    action: Create the Pub/Sub topic
-    where: Pub/Sub → Topics → Create topic
-    expected: A topic, e.g. abstract-audit-logs.
-    gotcha: Leave "Add a default subscription" unticked — you want an explicitly configured subscription, not a default one.
-  - step: 3
-    action: Create the subscription with 7-day retention and no expiry
-    where: Pub/Sub → Subscriptions → Create subscription
-    expected: Pull subscription, ack deadline 60s, message retention 7 days, expiration policy NEVER.
-    gotcha: >-
-      A subscription with the DEFAULT expiry is deleted after 31 days of inactivity. A quiet
-      pilot over the holidays therefore silently destroys the feed. Set expiry to never.
-  - step: 4
-    action: Create the aggregated sink at organisation scope
-    where: Logging → Log Router → Create sink, with "Include logs ingested by child resources" ticked
-    expected: A sink with an org-level scope and a writer identity shown on its details page.
-    gotcha: >-
-      The console wording for --include-children is "Include logs ingested by child resources."
-      Miss it and you get only the org's own logs, which is almost nothing.
-  - step: 5
-    action: Grant the sink's writer identity Publisher on the topic
-    where: Copy writerIdentity from the sink, then Pub/Sub → the topic → Permissions → Grant access
-    expected: The service account holds roles/pubsub.publisher on the topic.
-    gotcha: >-
-      THE step people skip. The sink reports healthy and publishes nothing. Unlike every other
-      cloud, GCP will actually tell you — exports/error_count rises, a sink_error entry appears,
-      and a daily [ACTION REQUIRED] email goes out.
-  - step: 6
-    action: Enable Data Access audit logs for the agreed services
-    where: IAM & Admin → Audit Logs, at organisation scope
-    expected: The chosen services show the agreed log types ticked.
-    gotcha: >-
-      This is an org IAM policy change — read-modify-write, never blind-write, and keep a copy
-      of the prior policy. It is the one genuinely risky action in this build.
-  - step: 7
-    action: Create the service account for Abstract and grant Subscriber on the subscription
-    where: IAM & Admin → Service accounts, then the subscription's Permissions tab
-    expected: roles/pubsub.subscriber bound on the SINGLE subscription.
-    gotcha: Subscriber, not Publisher. Bind on the subscription, not the project.
-  - step: 8
-    action: Create a JSON key, upload it to Abstract, then delete the local copy
-    where: The service account → Keys → Add key → JSON
-    expected: Integration configured with project_id, subscription_id and the key file.
-    gotcha: >-
-      project_id is the project holding the SUBSCRIPTION, not the projects generating logs. With
-      an org sink the logs come from dozens of projects and this field still names one.
-  - step: 9
-    action: Verify, cloud side first
-    where: Pub/Sub metrics, then Abstract
-    expected: topic/send_request_count rising, num_undelivered_messages near zero, events in Abstract.
-    gotcha: Check the topic before blaming Abstract. Zero on the topic is a sink or grant problem.
-
+- step: 1
+  action: Create or choose the dedicated logging project and enable the APIs
+  where: Google Cloud console → the logging project → APIs & Services
+  expected: pubsub.googleapis.com and logging.googleapis.com enabled.
+  gotcha: Do not use a workload project. A workload owner should not be able to read or break the security
+    pipeline.
+  image:
+    path: assets/diagrams/gcp-orgwide-audit-logs.png
+    alt: GCP organization on the left with folders, Cloud IAM, BigQuery, GKE and Cloud Storage feeding
+      a Log Router aggregated sink in a dedicated logging project, which publishes to a Pub/Sub topic
+      that Abstract pulls from
+    caption: The whole path on one page. The sink's writer identity is a distinct service account and
+      it needs roles/pubsub.publisher on the topic — that grant is the single most common reason this
+      pipeline is silent.
+    source: drawio
+    license: vendor-icon-set
+    altered: false
+    captured: '2026-08-26'
+    tenant_safe: true
+- step: 2
+  action: Create the Pub/Sub topic
+  where: Pub/Sub → Topics → Create topic
+  expected: A topic, e.g. abstract-audit-logs.
+  gotcha: Leave "Add a default subscription" unticked — you want an explicitly configured subscription,
+    not a default one.
+- step: 3
+  action: Create the subscription with 7-day retention and no expiry
+  where: Pub/Sub → Subscriptions → Create subscription
+  expected: Pull subscription, ack deadline 60s, message retention 7 days, expiration policy NEVER.
+  gotcha: A subscription with the DEFAULT expiry is deleted after 31 days of inactivity. A quiet pilot
+    over the holidays therefore silently destroys the feed. Set expiry to never.
+- step: 4
+  action: Create the aggregated sink at organisation scope
+  where: Logging → Log Router → Create sink, with "Include logs ingested by child resources" ticked
+  expected: A sink with an org-level scope and a writer identity shown on its details page.
+  gotcha: The console wording for --include-children is "Include logs ingested by child resources." Miss
+    it and you get only the org's own logs, which is almost nothing.
+- step: 5
+  action: Grant the sink's writer identity Publisher on the topic
+  where: Copy writerIdentity from the sink, then Pub/Sub → the topic → Permissions → Grant access
+  expected: The service account holds roles/pubsub.publisher on the topic.
+  gotcha: THE step people skip. The sink reports healthy and publishes nothing. Unlike every other cloud,
+    GCP will actually tell you — exports/error_count rises, a sink_error entry appears, and a daily [ACTION
+    REQUIRED] email goes out.
+- step: 6
+  action: Enable Data Access audit logs for the agreed services
+  where: IAM & Admin → Audit Logs, at organisation scope
+  expected: The chosen services show the agreed log types ticked.
+  gotcha: This is an org IAM policy change — read-modify-write, never blind-write, and keep a copy of
+    the prior policy. It is the one genuinely risky action in this build.
+- step: 7
+  action: Create the service account for Abstract and grant Subscriber on the subscription
+  where: IAM & Admin → Service accounts, then the subscription's Permissions tab
+  expected: roles/pubsub.subscriber bound on the SINGLE subscription.
+  gotcha: Subscriber, not Publisher. Bind on the subscription, not the project.
+- step: 8
+  action: Create a JSON key, upload it to Abstract, then delete the local copy
+  where: The service account → Keys → Add key → JSON
+  expected: Integration configured with project_id, subscription_id and the key file.
+  gotcha: project_id is the project holding the SUBSCRIPTION, not the projects generating logs. With an
+    org sink the logs come from dozens of projects and this field still names one.
+- step: 9
+  action: Verify, cloud side first
+  where: Pub/Sub metrics, then Abstract
+  expected: topic/send_request_count rising, num_undelivered_messages near zero, events in Abstract.
+  gotcha: Check the topic before blaming Abstract. Zero on the topic is a sink or grant problem.
 artifacts:
-  - kind: gcloud-cli
-    provenance: schema-reviewed
-    recommended: true
-    scope: gcp-organization
-    idempotent: false
-    destructive_risk: >-
-      Step 6 rewrites the ORGANISATION IAM policy. Read-modify-write only, and keep the prior
-      policy. Everything else creates new resources.
-    inline: |
-      # ---------------------------------------------------------------------------
-      # Variables
-      # ---------------------------------------------------------------------------
-      export ORG_ID=123456789012                  # gcloud organizations list
-      export LOG_PROJECT=acme-security-logging    # DEDICATED project, not a workload one
-      export TOPIC=abstract-audit-logs
-      export SUB=abstract-audit-logs-sub
-      export SINK=abstract-org-audit-sink
-      export SA=abstract-pubsub-reader
-
-      gcloud config set project "$LOG_PROJECT"
-      gcloud services enable pubsub.googleapis.com logging.googleapis.com
-
-      # ---------------------------------------------------------------------------
-      # 1. Topic + subscription
-      # ---------------------------------------------------------------------------
-      gcloud pubsub topics create "$TOPIC"
-
-      # --expiration-period=never MATTERS. A subscription with the default expiry is
-      # DELETED after 31 days of inactivity, so a quiet pilot silently kills the feed.
-      # 7-day retention absorbs an Abstract-side outage without loss.
-      gcloud pubsub subscriptions create "$SUB" \
-        --topic="$TOPIC" \
-        --ack-deadline=60 \
-        --message-retention-duration=7d \
-        --expiration-period=never
-
-      # ---------------------------------------------------------------------------
-      # 2. The aggregated sink — this is the "future projects included" piece
-      # ---------------------------------------------------------------------------
-      # --include-children is what makes it AGGREGATED: the Log Router routes entries
-      # originating anywhere in the org and in every child folder and project. Scope is
-      # containment, not a list, so projects created later are in scope automatically.
-      gcloud logging sinks create "$SINK" \
-        "pubsub.googleapis.com/projects/$LOG_PROJECT/topics/$TOPIC" \
-        --organization="$ORG_ID" \
-        --include-children \
-        --log-filter='logName:"cloudaudit.googleapis.com"'
-
-      # Tighter alternative: Admin Activity + System Event everywhere, but Data Access
-      # ONLY for BigQuery and Cloud Storage. Start broader than this for a 7-day
-      # baseline — routing is evaluated at write time and there is NO backfill.
-      #
-      #   --log-filter='
-      #     logName:"cloudaudit.googleapis.com%2Factivity" OR
-      #     logName:"cloudaudit.googleapis.com%2Fsystem_event" OR
-      #     (logName:"cloudaudit.googleapis.com%2Fdata_access" AND
-      #        protoPayload.serviceName=("bigquery.googleapis.com" OR "storage.googleapis.com"))
-      #   '
-
-      # ---------------------------------------------------------------------------
-      # 3. Let the sink publish. SKIPPING THIS IS THE #1 CAUSE OF SILENCE.
-      # ---------------------------------------------------------------------------
-      WRITER=$(gcloud logging sinks describe "$SINK" --organization="$ORG_ID" \
-                --format='value(writerIdentity)')
-      echo "$WRITER"   # serviceAccount:service-org-...@gcp-sa-logging.iam.gserviceaccount.com
-
-      gcloud pubsub topics add-iam-policy-binding "$TOPIC" \
-        --member="$WRITER" --role="roles/pubsub.publisher"
-
-      # ---------------------------------------------------------------------------
-      # 4. Service account for Abstract — SUBSCRIBER, on the subscription only
-      # ---------------------------------------------------------------------------
-      gcloud iam service-accounts create "$SA" --display-name="Abstract Security log reader"
-      SA_EMAIL="$SA@$LOG_PROJECT.iam.gserviceaccount.com"
-
-      # Subscriber, NOT publisher. Bound on the ONE subscription, not project-wide.
-      gcloud pubsub subscriptions add-iam-policy-binding "$SUB" \
-        --member="serviceAccount:$SA_EMAIL" --role="roles/pubsub.subscriber"
-
-      gcloud iam service-accounts keys create abstract-sa-key.json \
-        --iam-account="$SA_EMAIL"
-      # Deliver over a secure channel, upload to Abstract, then DELETE the local copy.
-
-  - kind: terraform
-    provenance: schema-reviewed
-    scope: gcp-organization
-    inline: |
-      # Written to the current google provider schema. NOT validated or applied — no GCP
-      # credentials on the authoring machine. Run terraform init && validate && plan first.
-      #
-      # terraform-google-modules/terraform-google-log-export is the public module for this
-      # and it does support include_children — but it was last functionally updated
-      # 2026-02-24, so weigh that before adopting it over ~40 lines you control.
-
-      resource "google_pubsub_topic" "abstract" {
-        project = var.log_project
-        name    = "abstract-audit-logs"
-      }
-
-      resource "google_pubsub_subscription" "abstract" {
-        project                    = var.log_project
-        name                       = "abstract-audit-logs-sub"
-        topic                      = google_pubsub_topic.abstract.id
-        ack_deadline_seconds       = 60
-        message_retention_duration = "604800s"   # 7 days
-
-        # Empty ttl = NEVER expire. The default would delete this subscription after
-        # 31 days idle and silently kill the feed.
-        expiration_policy { ttl = "" }
-      }
-
-      resource "google_logging_organization_sink" "abstract" {
-        name             = "abstract-org-audit-sink"
-        org_id           = var.org_id
-        destination      = "pubsub.googleapis.com/${google_pubsub_topic.abstract.id}"
-        include_children = true                  # current AND future projects
-        filter           = "logName:\"cloudaudit.googleapis.com\""
-      }
-
-      # The sink's writer identity holds NOTHING until granted. This binding is the
-      # difference between a healthy-looking sink and a working one.
-      resource "google_pubsub_topic_iam_member" "sink_writer" {
-        project = var.log_project
-        topic   = google_pubsub_topic.abstract.id
-        role    = "roles/pubsub.publisher"
-        member  = google_logging_organization_sink.abstract.writer_identity
-      }
-
-      resource "google_service_account" "abstract" {
-        project      = var.log_project
-        account_id   = "abstract-pubsub-reader"
-        display_name = "Abstract Security log reader"
-      }
-
-      # Subscriber on the SUBSCRIPTION. Not publisher, not project-wide.
-      resource "google_pubsub_subscription_iam_member" "abstract" {
-        project      = var.log_project
-        subscription = google_pubsub_subscription.abstract.id
-        role         = "roles/pubsub.subscriber"
-        member       = "serviceAccount:${google_service_account.abstract.email}"
-      }
-    note: >-
-      The IAM audit config is DELIBERATELY not in this Terraform.
-      google_organization_iam_audit_config is authoritative for the services it names and will
-      fight anything else managing the org IAM policy. Do that step by hand, or in a separate,
-      deliberately-scoped root module with its own state.
-
+- kind: gcloud-cli
+  provenance: schema-reviewed
+  recommended: true
+  scope: gcp-organization
+  idempotent: false
+  destructive_risk: Step 6 rewrites the ORGANISATION IAM policy. Read-modify-write only, and keep the
+    prior policy. Everything else creates new resources.
+  inline: "# ---------------------------------------------------------------------------\n# Variables\n\
+    # ---------------------------------------------------------------------------\nexport ORG_ID=123456789012\
+    \                  # gcloud organizations list\nexport LOG_PROJECT=acme-security-logging    # DEDICATED\
+    \ project, not a workload one\nexport TOPIC=abstract-audit-logs\nexport SUB=abstract-audit-logs-sub\n\
+    export SINK=abstract-org-audit-sink\nexport SA=abstract-pubsub-reader\n\ngcloud config set project\
+    \ \"$LOG_PROJECT\"\ngcloud services enable pubsub.googleapis.com logging.googleapis.com\n\n# ---------------------------------------------------------------------------\n\
+    # 1. Topic + subscription\n# ---------------------------------------------------------------------------\n\
+    gcloud pubsub topics create \"$TOPIC\"\n\n# --expiration-period=never MATTERS. A subscription with\
+    \ the default expiry is\n# DELETED after 31 days of inactivity, so a quiet pilot silently kills the\
+    \ feed.\n# 7-day retention absorbs an Abstract-side outage without loss.\ngcloud pubsub subscriptions\
+    \ create \"$SUB\" \\\n  --topic=\"$TOPIC\" \\\n  --ack-deadline=60 \\\n  --message-retention-duration=7d\
+    \ \\\n  --expiration-period=never\n\n# ---------------------------------------------------------------------------\n\
+    # 2. The aggregated sink — this is the \"future projects included\" piece\n# ---------------------------------------------------------------------------\n\
+    # --include-children is what makes it AGGREGATED: the Log Router routes entries\n# originating anywhere\
+    \ in the org and in every child folder and project. Scope is\n# containment, not a list, so projects\
+    \ created later are in scope automatically.\ngcloud logging sinks create \"$SINK\" \\\n  \"pubsub.googleapis.com/projects/$LOG_PROJECT/topics/$TOPIC\"\
+    \ \\\n  --organization=\"$ORG_ID\" \\\n  --include-children \\\n  --log-filter='logName:\"cloudaudit.googleapis.com\"\
+    '\n\n# Tighter alternative: Admin Activity + System Event everywhere, but Data Access\n# ONLY for\
+    \ BigQuery and Cloud Storage. Start broader than this for a 7-day\n# baseline — routing is evaluated\
+    \ at write time and there is NO backfill.\n#\n#   --log-filter='\n#     logName:\"cloudaudit.googleapis.com%2Factivity\"\
+    \ OR\n#     logName:\"cloudaudit.googleapis.com%2Fsystem_event\" OR\n#     (logName:\"cloudaudit.googleapis.com%2Fdata_access\"\
+    \ AND\n#        protoPayload.serviceName=(\"bigquery.googleapis.com\" OR \"storage.googleapis.com\"\
+    ))\n#   '\n\n# ---------------------------------------------------------------------------\n# 3. Let\
+    \ the sink publish. SKIPPING THIS IS THE #1 CAUSE OF SILENCE.\n# ---------------------------------------------------------------------------\n\
+    WRITER=$(gcloud logging sinks describe \"$SINK\" --organization=\"$ORG_ID\" \\\n          --format='value(writerIdentity)')\n\
+    echo \"$WRITER\"   # serviceAccount:service-org-...@gcp-sa-logging.iam.gserviceaccount.com\n\ngcloud\
+    \ pubsub topics add-iam-policy-binding \"$TOPIC\" \\\n  --member=\"$WRITER\" --role=\"roles/pubsub.publisher\"\
+    \n\n# ---------------------------------------------------------------------------\n# 4. Service account\
+    \ for Abstract — SUBSCRIBER, on the subscription only\n# ---------------------------------------------------------------------------\n\
+    gcloud iam service-accounts create \"$SA\" --display-name=\"Abstract Security log reader\"\nSA_EMAIL=\"\
+    $SA@$LOG_PROJECT.iam.gserviceaccount.com\"\n\n# Subscriber, NOT publisher. Bound on the ONE subscription,\
+    \ not project-wide.\ngcloud pubsub subscriptions add-iam-policy-binding \"$SUB\" \\\n  --member=\"\
+    serviceAccount:$SA_EMAIL\" --role=\"roles/pubsub.subscriber\"\n\ngcloud iam service-accounts keys\
+    \ create abstract-sa-key.json \\\n  --iam-account=\"$SA_EMAIL\"\n# Deliver over a secure channel,\
+    \ upload to Abstract, then DELETE the local copy.\n"
+- kind: terraform
+  provenance: schema-reviewed
+  scope: gcp-organization
+  inline: "# Written to the current google provider schema. NOT validated or applied — no GCP\n# credentials\
+    \ on the authoring machine. Run terraform init && validate && plan first.\n#\n# terraform-google-modules/terraform-google-log-export\
+    \ is the public module for this\n# and it does support include_children — but it was last functionally\
+    \ updated\n# 2026-02-24, so weigh that before adopting it over ~40 lines you control.\n\nresource\
+    \ \"google_pubsub_topic\" \"abstract\" {\n  project = var.log_project\n  name    = \"abstract-audit-logs\"\
+    \n}\n\nresource \"google_pubsub_subscription\" \"abstract\" {\n  project                    = var.log_project\n\
+    \  name                       = \"abstract-audit-logs-sub\"\n  topic                      = google_pubsub_topic.abstract.id\n\
+    \  ack_deadline_seconds       = 60\n  message_retention_duration = \"604800s\"   # 7 days\n\n  # Empty\
+    \ ttl = NEVER expire. The default would delete this subscription after\n  # 31 days idle and silently\
+    \ kill the feed.\n  expiration_policy { ttl = \"\" }\n}\n\nresource \"google_logging_organization_sink\"\
+    \ \"abstract\" {\n  name             = \"abstract-org-audit-sink\"\n  org_id           = var.org_id\n\
+    \  destination      = \"pubsub.googleapis.com/${google_pubsub_topic.abstract.id}\"\n  include_children\
+    \ = true                  # current AND future projects\n  filter           = \"logName:\\\"cloudaudit.googleapis.com\\\
+    \"\"\n}\n\n# The sink's writer identity holds NOTHING until granted. This binding is the\n# difference\
+    \ between a healthy-looking sink and a working one.\nresource \"google_pubsub_topic_iam_member\" \"\
+    sink_writer\" {\n  project = var.log_project\n  topic   = google_pubsub_topic.abstract.id\n  role\
+    \    = \"roles/pubsub.publisher\"\n  member  = google_logging_organization_sink.abstract.writer_identity\n\
+    }\n\nresource \"google_service_account\" \"abstract\" {\n  project      = var.log_project\n  account_id\
+    \   = \"abstract-pubsub-reader\"\n  display_name = \"Abstract Security log reader\"\n}\n\n# Subscriber\
+    \ on the SUBSCRIPTION. Not publisher, not project-wide.\nresource \"google_pubsub_subscription_iam_member\"\
+    \ \"abstract\" {\n  project      = var.log_project\n  subscription = google_pubsub_subscription.abstract.id\n\
+    \  role         = \"roles/pubsub.subscriber\"\n  member       = \"serviceAccount:${google_service_account.abstract.email}\"\
+    \n}\n"
+  note: The IAM audit config is DELIBERATELY not in this Terraform. google_organization_iam_audit_config
+    is authoritative for the services it names and will fight anything else managing the org IAM policy.
+    Do that step by hand, or in a separate, deliberately-scoped root module with its own state.
 delivery_surfaces:
-  - console
-  - cli
-  - ci-github-actions
-  - terraform-cloud
-
+- console
+- cli
+- ci-github-actions
+- terraform-cloud
 verification:
-  - check: Log entries are reaching the topic
-    where: cloud-console
-    healthy: Pub/Sub → the topic → Metrics → topic/send_request_count is rising.
-    unhealthy_means: >-
-      Zero here means the SINK or the publisher binding — not Abstract. Do not debug the
-      integration for this.
+- check: Log entries are reaching the topic
+  where: cloud-console
+  healthy: Pub/Sub → the topic → Metrics → topic/send_request_count is rising.
+  unhealthy_means: Zero here means the SINK or the publisher binding — not Abstract. Do not debug the
+    integration for this.
+- check: No sink errors — the check GCP uniquely gives you
+  where: cloud-cli
+  command: 'gcloud logging read ''logName:"logging.googleapis.com%2Fsink_error"'' --limit=20 --project="$LOG_PROJECT"
 
-  - check: No sink errors — the check GCP uniquely gives you
-    where: cloud-cli
-    command: |
-      gcloud logging read 'logName:"logging.googleapis.com%2Fsink_error"' --limit=20 --project="$LOG_PROJECT"
-      # and the metric: logging.googleapis.com/exports/error_count
-    healthy: No sink_error entries and a flat error_count.
-    unhealthy_means: >-
-      Errors here name the problem outright — almost always the missing pubsub.publisher grant
-      on the writer identity. GCP is the only one of the four clouds with a first-class signal
-      for this, including a daily [ACTION REQUIRED] email.
+    # and the metric: logging.googleapis.com/exports/error_count
 
-  - check: The consumer is keeping up
-    where: cloud-console
-    healthy: Subscription metric num_undelivered_messages near zero while traffic flows.
-    unhealthy_means: Rising steadily means Abstract is not consuming — credentials, the subscription name, or the Subscriber grant.
-
-  - check: Events are in Abstract
-    where: abstract-ui
-    healthy: Search for vendor GCP over the last 15 minutes and get a non-zero count.
-    unhealthy_means: Topic healthy but nothing in Abstract points at the integration config, not the transport.
-
-  - check: The promised fields are populated — this proves value, not plumbing
-    where: abstract-ui
-    healthy: >-
-      Spot-check user_name, related.user, cloud.project_id and cloud.region on a sample event,
-      and query bytes on a real BigQuery job.
-    unhealthy_means: >-
-      Events arriving with empty identity fields means a generic parse path. Do this check on
-      the call — it is the difference between demonstrating collection and demonstrating
-      understanding.
-
+    '
+  healthy: No sink_error entries and a flat error_count.
+  unhealthy_means: Errors here name the problem outright — almost always the missing pubsub.publisher
+    grant on the writer identity. GCP is the only one of the four clouds with a first-class signal for
+    this, including a daily [ACTION REQUIRED] email.
+- check: The consumer is keeping up
+  where: cloud-console
+  healthy: Subscription metric num_undelivered_messages near zero while traffic flows.
+  unhealthy_means: Rising steadily means Abstract is not consuming — credentials, the subscription name,
+    or the Subscriber grant.
+- check: Events are in Abstract
+  where: abstract-ui
+  healthy: Search for vendor GCP over the last 15 minutes and get a non-zero count.
+  unhealthy_means: Topic healthy but nothing in Abstract points at the integration config, not the transport.
+- check: The promised fields are populated — this proves value, not plumbing
+  where: abstract-ui
+  healthy: Spot-check user_name, related.user, cloud.project_id and cloud.region on a sample event, and
+    query bytes on a real BigQuery job.
+  unhealthy_means: Events arriving with empty identity fields means a generic parse path. Do this check
+    on the call — it is the difference between demonstrating collection and demonstrating understanding.
 troubleshooting:
-  - symptom: The sink exists, reports healthy, and nothing ever arrives
-    likely_cause: >-
-      The sink's writer identity was never granted roles/pubsub.publisher on the topic. The sink
-      is created with its own service identity that holds no permissions at all.
-    check: gcloud logging sinks describe to get writerIdentity, then check the topic's IAM policy for it.
-    fix: Grant roles/pubsub.publisher on the topic to that exact writer identity.
-    silent: false
-    seen_on: >-
-      Worth noting this is NOT fully silent in GCP, unlike the equivalent in other clouds — GCP
-      emits exports/error_count, a sink_error log entry, and a daily [ACTION REQUIRED] email.
-      Most people simply are not looking.
-
-  - symptom: The feed worked, then stopped after about a month of low activity
-    likely_cause: The subscription hit its default expiration policy and was deleted after 31 days idle.
-    check: gcloud pubsub subscriptions describe — does it still exist?
-    fix: Recreate with --expiration-period=never. This is why the parameter is not optional.
-    silent: true
-
-  - symptom: A filter referencing Data Access logs matches nothing
-    likely_cause: Data Access audit logging is not enabled in the IAM audit config. It is off by default.
-    check: gcloud organizations get-iam-policy and look for auditConfigs for the service in question.
-    fix: >-
-      Enable the log types for the agreed services. Note the filter was never wrong — it was
-      matching a stream that did not exist, which is indistinguishable from a broken sink.
-    silent: true
-
-  - symptom: Only the organisation's own logs arrive; project logs are missing
-    likely_cause: The sink was created without --include-children, so it is a plain sink at org scope rather than an aggregated one.
-    check: gcloud logging sinks describe and look for includeChildren true.
-    fix: Recreate or update the sink with --include-children. In the console the wording is "Include logs ingested by child resources."
-    silent: true
-
-  - symptom: PERMISSION_DENIED when Abstract tries to pull
-    likely_cause: >-
-      The service account was granted roles/pubsub.publisher instead of roles/pubsub.subscriber.
-      An existing internal document instructs exactly this and is wrong.
-    check: gcloud pubsub subscriptions get-iam-policy and read the role.
-    fix: Grant roles/pubsub.subscriber on the subscription. Abstract PULLS; it never publishes.
-
-  - symptom: Volume and cost are far higher than the estimate
-    likely_cause: >-
-      Either Data Access DATA_READ is on estate-wide, or the filter is routing GKE container
-      stdout/stderr, or both.
-    check: Break volume down by logName over 24 hours in the Logs Explorer.
-    fix: >-
-      Tighten the sink filter and narrow Data Access to BigQuery and regulated buckets. Add
-      exclusion filters for known-noise service accounts and health checks. Filtering at the
-      sink costs nothing; ingestion and Pub/Sub throughput are billed.
-
-  - symptom: Backlog grows and Pub/Sub starts throttling
-    likely_cause: Pub/Sub publish quota in the DESTINATION project, not the source projects.
-    check: Quotas page for the logging project.
-    fix: Request a quota increase, or split high-volume sources onto a second topic.
-
-  - symptom: The customer wants "GCP identity logs" and cannot see user sign-ins
-    likely_cause: >-
-      They mean Google Workspace or Cloud Identity sign-ins, which do NOT flow through the Log
-      Router at all. GCP console and gcloud logins do appear in Admin Activity; Workspace user
-      auth does not.
-    check: Establish which they mean. GCP principal activity, or Workspace user sign-ins?
-    fix: Deploy the separate Workspace integration for Workspace auth. Settle this on the first call, before building a perfect pipeline that still cannot answer their question.
-    silent: true
-
+- symptom: The sink exists, reports healthy, and nothing ever arrives
+  likely_cause: The sink's writer identity was never granted roles/pubsub.publisher on the topic. The
+    sink is created with its own service identity that holds no permissions at all.
+  check: gcloud logging sinks describe to get writerIdentity, then check the topic's IAM policy for it.
+  fix: Grant roles/pubsub.publisher on the topic to that exact writer identity.
+  silent: false
+  seen_on: Worth noting this is NOT fully silent in GCP, unlike the equivalent in other clouds — GCP emits
+    exports/error_count, a sink_error log entry, and a daily [ACTION REQUIRED] email. Most people simply
+    are not looking.
+- symptom: The feed worked, then stopped after about a month of low activity
+  likely_cause: The subscription hit its default expiration policy and was deleted after 31 days idle.
+  check: gcloud pubsub subscriptions describe — does it still exist?
+  fix: Recreate with --expiration-period=never. This is why the parameter is not optional.
+  silent: true
+- symptom: A filter referencing Data Access logs matches nothing
+  likely_cause: Data Access audit logging is not enabled in the IAM audit config. It is off by default.
+  check: gcloud organizations get-iam-policy and look for auditConfigs for the service in question.
+  fix: Enable the log types for the agreed services. Note the filter was never wrong — it was matching
+    a stream that did not exist, which is indistinguishable from a broken sink.
+  silent: true
+- symptom: Only the organisation's own logs arrive; project logs are missing
+  likely_cause: The sink was created without --include-children, so it is a plain sink at org scope rather
+    than an aggregated one.
+  check: gcloud logging sinks describe and look for includeChildren true.
+  fix: Recreate or update the sink with --include-children. In the console the wording is "Include logs
+    ingested by child resources."
+  silent: true
+- symptom: PERMISSION_DENIED when Abstract tries to pull
+  likely_cause: The service account was granted roles/pubsub.publisher instead of roles/pubsub.subscriber.
+    An existing internal document instructs exactly this and is wrong.
+  check: gcloud pubsub subscriptions get-iam-policy and read the role.
+  fix: Grant roles/pubsub.subscriber on the subscription. Abstract PULLS; it never publishes.
+- symptom: Volume and cost are far higher than the estimate
+  likely_cause: Either Data Access DATA_READ is on estate-wide, or the filter is routing GKE container
+    stdout/stderr, or both.
+  check: Break volume down by logName over 24 hours in the Logs Explorer.
+  fix: Tighten the sink filter and narrow Data Access to BigQuery and regulated buckets. Add exclusion
+    filters for known-noise service accounts and health checks. Filtering at the sink costs nothing; ingestion
+    and Pub/Sub throughput are billed.
+- symptom: Backlog grows and Pub/Sub starts throttling
+  likely_cause: Pub/Sub publish quota in the DESTINATION project, not the source projects.
+  check: Quotas page for the logging project.
+  fix: Request a quota increase, or split high-volume sources onto a second topic.
+- symptom: The customer wants "GCP identity logs" and cannot see user sign-ins
+  likely_cause: They mean Google Workspace or Cloud Identity sign-ins, which do NOT flow through the Log
+    Router at all. GCP console and gcloud logins do appear in Admin Activity; Workspace user auth does
+    not.
+  check: Establish which they mean. GCP principal activity, or Workspace user sign-ins?
+  fix: Deploy the separate Workspace integration for Workspace auth. Settle this on the first call, before
+    building a perfect pipeline that still cannot answer their question.
+  silent: true
 cost:
   drivers:
-    - driver: Cloud Logging ingestion
-      charged_on: GB ingested into log buckets
-      side: customer-cloud
-      note: >-
-        Routing via a sink to Pub/Sub does NOT itself require bucket storage. If logs are only
-        being exported, excluding them from _Default is a real and often-missed saving — but
-        confirm nobody depends on Logs Explorer first, because it is not retroactive.
-    - driver: Pub/Sub throughput
-      charged_on: GB published and delivered
-      side: customer-cloud
-      note: Usually the largest GCP line for this pattern.
-    - driver: Pub/Sub retained messages
-      charged_on: GB-hours of unacked backlog
-      side: customer-cloud
-      note: The 7-day retention is insurance. It only costs when Abstract stops consuming.
-    - driver: Network egress to Abstract
-      charged_on: GB leaving Google's network
-      side: customer-cloud
-      note: Depends on Abstract's hosting region versus the logging project's.
-    - driver: Data Access log generation
-      charged_on: free to generate, NOT free to route or store
-      side: customer-cloud
-      note: The amplifier, not a separate line. This is where the money is.
-    - driver: Abstract-side retention
-      charged_on: retained GB/day at the tenant's storage_retention
-      side: abstract
-      note: >-
-        The third lane teams forget. What is ingested also lands in retention, and retention
-        bounds replay — so it is a capability question as well as a cost one.
-  surprise_line: >-
-    BigQuery DATA_READ on a BigQuery-heavy estate. It is simultaneously the highest-value
-    security telemetry available (query text, job detail and bytes billed — the exfiltration
-    signal) and the single biggest cost driver in the whole engagement, capable of moving volume
-    by one to two orders of magnitude. Second place: GKE container stdout/stderr swept up by an
-    over-broad filter, which is enormous and almost entirely not security signal.
-  volume_shape: >-
-    Admin Activity and System Event are low and predictable, scaling with change rate. Data
-    Access scales with data-plane usage, which is unbounded in practice. VPC Flow Logs have a
-    native sampling rate — use it rather than filtering after the fact.
+  - driver: Cloud Logging ingestion
+    charged_on: GB ingested into log buckets
+    side: customer-cloud
+    note: Routing via a sink to Pub/Sub does NOT itself require bucket storage. If logs are only being
+      exported, excluding them from _Default is a real and often-missed saving — but confirm nobody depends
+      on Logs Explorer first, because it is not retroactive.
+  - driver: Pub/Sub throughput
+    charged_on: GB published and delivered
+    side: customer-cloud
+    note: Usually the largest GCP line for this pattern.
+  - driver: Pub/Sub retained messages
+    charged_on: GB-hours of unacked backlog
+    side: customer-cloud
+    note: The 7-day retention is insurance. It only costs when Abstract stops consuming.
+  - driver: Network egress to Abstract
+    charged_on: GB leaving Google's network
+    side: customer-cloud
+    note: Depends on Abstract's hosting region versus the logging project's.
+  - driver: Data Access log generation
+    charged_on: free to generate, NOT free to route or store
+    side: customer-cloud
+    note: The amplifier, not a separate line. This is where the money is.
+  - driver: Abstract-side retention
+    charged_on: retained GB/day at the tenant's storage_retention
+    side: abstract
+    note: The third lane teams forget. What is ingested also lands in retention, and retention bounds
+      replay — so it is a capability question as well as a cost one.
+  surprise_line: 'BigQuery DATA_READ on a BigQuery-heavy estate. It is simultaneously the highest-value
+    security telemetry available (query text, job detail and bytes billed — the exfiltration signal) and
+    the single biggest cost driver in the whole engagement, capable of moving volume by one to two orders
+    of magnitude. Second place: GKE container stdout/stderr swept up by an over-broad filter, which is
+    enormous and almost entirely not security signal.'
+  volume_shape: Admin Activity and System Event are low and predictable, scaling with change rate. Data
+    Access scales with data-plane usage, which is unbounded in practice. VPC Flow Logs have a native sampling
+    rate — use it rather than filtering after the fact.
   savings:
-    - One aggregated sink replaces per-project onboarding permanently, including for projects that do not exist yet.
-    - Sink filters and exclusion filters cost nothing to evaluate; ingestion and Pub/Sub throughput are billed. Filter early.
-    - Excluding export-only logs from the _Default bucket avoids paying to store what you are also exporting.
-    - VPC Flow Log sampling, rather than routing 100% and discarding downstream.
-
+  - One aggregated sink replaces per-project onboarding permanently, including for projects that do not
+    exist yet.
+  - Sink filters and exclusion filters cost nothing to evaluate; ingestion and Pub/Sub throughput are
+    billed. Filter early.
+  - Excluding export-only logs from the _Default bucket avoids paying to store what you are also exporting.
+  - VPC Flow Log sampling, rather than routing 100% and discarding downstream.
 detections_unlocked:
-  - detection: Privileged IAM role granted, with the exact role and member
-    acs_fields: ["action", "related.user"]
-    mitre: ["T1098"]
-  - detection: Public or external access granted to a resource
-    acs_fields: ["action", "related.user"]
-    mitre: ["T1098"]
-  - detection: Audit logging weakened — log types disabled or principals exempted
-    acs_fields: ["action", "related.user"]
-    mitre: ["T1562.008"]
-  - detection: BigQuery bulk extraction by query bytes
-    acs_fields: ["related.user", "cloud.project_id"]
-    mitre: ["T1530"]
-  - detection: GKE pod exec into a production workload
-    acs_fields: ["process.command_line", "related.user"]
-    mitre: ["T1609"]
-  - detection: Cloud Storage bucket made public
-    acs_fields: ["action", "related.user"]
-    mitre: ["T1530"]
-  - detection: Service-account key created, or delegation chain used
-    acs_fields: ["related.user"]
-    mitre: ["T1098.001"]
-  - detection: Firewall rule opened to 0.0.0.0/0
-    acs_fields: ["action"]
-    mitre: ["T1562.004"]
-  - detection: Cloud SQL instance given a public IP or SSL disabled
-    acs_fields: ["action", "related.user"]
-    mitre: ["T1562"]
-  - detection: Cross-project KMS key usage
-    acs_fields: ["related.user", "cloud.project_id"]
-    mitre: ["T1552"]
-  - detection: Access from an unexpected country, via caller-IP geo-enrichment
-    acs_fields: ["source_address", "related.user"]
-    mitre: ["T1078"]
-  - detection: Secret Manager or KMS secret read (requires DATA_READ)
-    acs_fields: ["related.user", "action"]
-    mitre: ["T1552.001"]
-
+- detection: Privileged IAM role granted, with the exact role and member
+  acs_fields:
+  - action
+  - related.user
+  mitre:
+  - T1098
+- detection: Public or external access granted to a resource
+  acs_fields:
+  - action
+  - related.user
+  mitre:
+  - T1098
+- detection: Audit logging weakened — log types disabled or principals exempted
+  acs_fields:
+  - action
+  - related.user
+  mitre:
+  - T1562.008
+- detection: BigQuery bulk extraction by query bytes
+  acs_fields:
+  - related.user
+  - cloud.project_id
+  mitre:
+  - T1530
+- detection: GKE pod exec into a production workload
+  acs_fields:
+  - process.command_line
+  - related.user
+  mitre:
+  - T1609
+- detection: Cloud Storage bucket made public
+  acs_fields:
+  - action
+  - related.user
+  mitre:
+  - T1530
+- detection: Service-account key created, or delegation chain used
+  acs_fields:
+  - related.user
+  mitre:
+  - T1098.001
+- detection: Firewall rule opened to 0.0.0.0/0
+  acs_fields:
+  - action
+  mitre:
+  - T1562.004
+- detection: Cloud SQL instance given a public IP or SSL disabled
+  acs_fields:
+  - action
+  - related.user
+  mitre:
+  - T1562
+- detection: Cross-project KMS key usage
+  acs_fields:
+  - related.user
+  - cloud.project_id
+  mitre:
+  - T1552
+- detection: Access from an unexpected country, via caller-IP geo-enrichment
+  acs_fields:
+  - source_address
+  - related.user
+  mitre:
+  - T1078
+- detection: Secret Manager or KMS secret read (requires DATA_READ)
+  acs_fields:
+  - related.user
+  - action
+  mitre:
+  - T1552.001
 reviews:
-  cloud_architect: >-
-    GCP is the easiest org-wide onboarding of the four clouds and the reason is architectural
-    rather than feature-by-feature: the Log Router already sits above the project, so an
-    aggregated sink is one API call that deploys nothing into any project, needs no per-project
-    identity, has no remediation concept because there is nothing to remediate, and defines its
-    scope by containment rather than by a list. "Projects we create later" is a non-question
-    instead of a feature. It is also the only one of the four that ships a first-class health
-    signal for its own main failure mode. The design decisions that matter are all about the
-    filter and the destination project, not about the plumbing: put the topic and subscription in
-    a dedicated logging project so a workload owner cannot read or break the security pipeline,
-    and remember that Pub/Sub publish quota is consumed there rather than in the source projects.
-  devops: >-
-    The gcloud path is nine commands and is genuinely the fastest of the four clouds to stand up.
-    Terraform reaches full parity — google_logging_organization_sink with include_children plus
-    the writer-identity binding — and terraform-google-modules/terraform-google-log-export exists
-    and supports include_children, though it was last functionally updated 2026-02-24, so weigh
-    that against ~40 lines you control. Keep the IAM audit config OUT of the same Terraform:
-    google_organization_iam_audit_config is authoritative for the services it names and will
-    fight anything else managing the org policy. Two parameters are not optional despite looking
-    like defaults: --expiration-period=never on the subscription, and --include-children on the
-    sink.
-  security_iam: >-
-    Three grants, and each fails differently. roles/logging.configWriter at ORG scope is the
-    blocking prerequisite and is usually held by someone other than the person on the call —
-    identify them first, because this is the GCP equivalent of the AWS Security-versus-DevOps
-    split. The sink's writer identity holds NOTHING until granted pubsub.publisher on the topic,
-    which is the number-one cause of a healthy-looking sink that publishes nothing. And Abstract
-    needs roles/pubsub.subscriber on the SINGLE subscription — not publisher, not project-wide;
-    an existing internal document says publisher twice and produces a guaranteed
-    PERMISSION_DENIED. Enabling Data Access logging is an org IAM policy change and is the one
-    genuinely risky command in the build: read-modify-write, keep the prior policy. The real gap
-    is auth itself — the integration takes a static service-account JSON key and offers no
-    Workload Identity Federation, while Panther, Sentinel and Datadog all support it and Datadog
-    has deprecated key auth outright.
-  finops: >-
-    Cost here is decided by one answer: Data Access, per service. Admin Activity and System Event
-    are always on, free to generate, and low volume. BigQuery DATA_READ on a BigQuery-heavy
-    estate can move total volume by one to two orders of magnitude, and it is also where the
-    exfiltration signal lives — so the answer is to scope it (BigQuery and regulated buckets, not
-    estate-wide), not to refuse it. Filter at the sink, because filters cost nothing to evaluate
-    while ingestion and Pub/Sub throughput are billed. Two savings almost everyone misses:
-    excluding export-only logs from the _Default bucket, so you are not paying to store what you
-    are also exporting, and using the native VPC Flow Log sampling rate instead of routing
-    everything and discarding downstream. Do not quote a number without a 7-day measured
-    baseline — routing is write-time with no backfill, so the baseline is also the only safe way
-    to start broad and tighten.
-  soc: >-
-    Highest value per GB is Cloud Audit Admin Activity — every IAM change and resource
-    create/update/delete, and it stays small. Then GKE control-plane audit (the parser lifts pod
-    exec into process.command_line, which is the container-breakout precursor), IAM and Resource
-    Manager, Firewall Rules Logging, and Cloud DNS query logs — the best C2 and exfil signal in
-    GCP, though off by default and enabled per VPC policy. Defer GKE container stdout/stderr and
-    BigQuery DATA_READ until volume is measured. The 0.0.9-0.0.11 parser work is what makes this
-    a detection source rather than a log dump: exact roles and members on a policy change,
-    audit-logging config changes, BigQuery query bytes, GCS object paths, caller-IP geo, and
-    service-account delegation chains in related.user. One scoping trap to settle on the first
-    call: a customer asking for "GCP identity logs" often means Workspace sign-ins, which do not
-    traverse the Log Router at all.
-
+  cloud_architect: 'GCP is the easiest org-wide onboarding of the four clouds and the reason is architectural
+    rather than feature-by-feature: the Log Router already sits above the project, so an aggregated sink
+    is one API call that deploys nothing into any project, needs no per-project identity, has no remediation
+    concept because there is nothing to remediate, and defines its scope by containment rather than by
+    a list. "Projects we create later" is a non-question instead of a feature. It is also the only one
+    of the four that ships a first-class health signal for its own main failure mode. The design decisions
+    that matter are all about the filter and the destination project, not about the plumbing: put the
+    topic and subscription in a dedicated logging project so a workload owner cannot read or break the
+    security pipeline, and remember that Pub/Sub publish quota is consumed there rather than in the source
+    projects.'
+  devops: 'The gcloud path is nine commands and is genuinely the fastest of the four clouds to stand up.
+    Terraform reaches full parity — google_logging_organization_sink with include_children plus the writer-identity
+    binding — and terraform-google-modules/terraform-google-log-export exists and supports include_children,
+    though it was last functionally updated 2026-02-24, so weigh that against ~40 lines you control. Keep
+    the IAM audit config OUT of the same Terraform: google_organization_iam_audit_config is authoritative
+    for the services it names and will fight anything else managing the org policy. Two parameters are
+    not optional despite looking like defaults: --expiration-period=never on the subscription, and --include-children
+    on the sink.'
+  security_iam: 'Three grants, and each fails differently. roles/logging.configWriter at ORG scope is
+    the blocking prerequisite and is usually held by someone other than the person on the call — identify
+    them first, because this is the GCP equivalent of the AWS Security-versus-DevOps split. The sink''s
+    writer identity holds NOTHING until granted pubsub.publisher on the topic, which is the number-one
+    cause of a healthy-looking sink that publishes nothing. And Abstract needs roles/pubsub.subscriber
+    on the SINGLE subscription — not publisher, not project-wide; an existing internal document says publisher
+    twice and produces a guaranteed PERMISSION_DENIED. Enabling Data Access logging is an org IAM policy
+    change and is the one genuinely risky command in the build: read-modify-write, keep the prior policy.
+    The real gap is auth itself — the integration takes a static service-account JSON key and offers no
+    Workload Identity Federation, while Panther, Sentinel and Datadog all support it and Datadog has deprecated
+    key auth outright.'
+  finops: 'Cost here is decided by one answer: Data Access, per service. Admin Activity and System Event
+    are always on, free to generate, and low volume. BigQuery DATA_READ on a BigQuery-heavy estate can
+    move total volume by one to two orders of magnitude, and it is also where the exfiltration signal
+    lives — so the answer is to scope it (BigQuery and regulated buckets, not estate-wide), not to refuse
+    it. Filter at the sink, because filters cost nothing to evaluate while ingestion and Pub/Sub throughput
+    are billed. Two savings almost everyone misses: excluding export-only logs from the _Default bucket,
+    so you are not paying to store what you are also exporting, and using the native VPC Flow Log sampling
+    rate instead of routing everything and discarding downstream. Do not quote a number without a 7-day
+    measured baseline — routing is write-time with no backfill, so the baseline is also the only safe
+    way to start broad and tighten.'
+  soc: 'Highest value per GB is Cloud Audit Admin Activity — every IAM change and resource create/update/delete,
+    and it stays small. Then GKE control-plane audit (the parser lifts pod exec into process.command_line,
+    which is the container-breakout precursor), IAM and Resource Manager, Firewall Rules Logging, and
+    Cloud DNS query logs — the best C2 and exfil signal in GCP, though off by default and enabled per
+    VPC policy. Defer GKE container stdout/stderr and BigQuery DATA_READ until volume is measured. The
+    0.0.9-0.0.11 parser work is what makes this a detection source rather than a log dump: exact roles
+    and members on a policy change, audit-logging config changes, BigQuery query bytes, GCS object paths,
+    caller-IP geo, and service-account delegation chains in related.user. One scoping trap to settle on
+    the first call: a customer asking for "GCP identity logs" often means Workspace sign-ins, which do
+    not traverse the Log Router at all.'
 faq:
-  - q: Will projects we create next year be included automatically?
-    a: >-
-      Yes, and it is structural rather than a feature. An aggregated sink created with
-      --include-children at organisation or folder scope defines its scope by containment — all
-      projects and folders contained in the parent — not by an enumerated list. There is nothing
-      to go stale, and no per-project deployment to repeat.
-  - q: Do we need one sink per project?
-    a: >-
-      No. One aggregated sink at org scope covers the estate and deploys nothing into any
-      project. Per-project sinks are linear toil that also needs an identity and a grant in
-      every project.
-  - q: Which is it — Publisher or Subscriber?
-    a: >-
-      **Subscriber.** Abstract pulls messages from the subscription. The sink's writer identity
-      needs Publisher on the topic; Abstract's service account needs `roles/pubsub.subscriber`
-      on the subscription. An existing internal page says Publisher for Abstract and is wrong —
-      following it produces PERMISSION_DENIED with no obvious cause.
-  - q: The sink exists and nothing is arriving. Where do we look?
-    a: >-
-      Almost always the writer-identity grant. The sink is created with its own service identity
-      holding no permissions at all until you grant it pubsub.publisher on the topic. Unlike
-      other clouds GCP tells you: check `logging.googleapis.com/exports/error_count`, look for
-      `sink_error` entries, and check for the daily [ACTION REQUIRED] email.
-  - q: Can we avoid the service-account JSON key?
-    a: >-
-      Not today. The integration's three fields are project_id, subscription_id and a JSON key
-      file; there is no Workload Identity Federation option. Rotate the key on your standard
-      cadence and keep it out of anything that syncs. WIF support is a live feature request, and
-      the competitive evidence is strong — Panther, Sentinel and Datadog all support it.
-  - q: How do we control the cost?
-    a: >-
-      Decide Data Access per service — that is the whole conversation, and BigQuery DATA_READ is
-      the driver. Then filter at the sink rather than downstream, use VPC Flow Log sampling, keep
-      GKE container stdout/stderr out, and consider excluding export-only logs from the _Default
-      bucket so you are not paying to store what you are also exporting.
-  - q: What about GKE, VPC flow, firewall and BigQuery — are those separate integrations?
-    a: >-
-      No, and none is needed. They are all Cloud Logging entries, so they arrive through the same
-      Pub/Sub source and the same sink. The only things that do not are Security Command Center
-      findings, which use their own Pub/Sub NotificationConfig, and logs already sitting as
-      objects in a bucket.
-  - q: How long before we see data?
-    a: >-
-      Minutes. Generate a guaranteed test event with a trivial IAM change, since Admin Activity
-      is always on and flows even if Data Access is still off.
-
+- q: Will projects we create next year be included automatically?
+  a: Yes, and it is structural rather than a feature. An aggregated sink created with --include-children
+    at organisation or folder scope defines its scope by containment — all projects and folders contained
+    in the parent — not by an enumerated list. There is nothing to go stale, and no per-project deployment
+    to repeat.
+- q: Do we need one sink per project?
+  a: No. One aggregated sink at org scope covers the estate and deploys nothing into any project. Per-project
+    sinks are linear toil that also needs an identity and a grant in every project.
+- q: Which is it — Publisher or Subscriber?
+  a: '**Subscriber.** Abstract pulls messages from the subscription. The sink''s writer identity needs
+    Publisher on the topic; Abstract''s service account needs `roles/pubsub.subscriber` on the subscription.
+    An existing internal page says Publisher for Abstract and is wrong — following it produces PERMISSION_DENIED
+    with no obvious cause.'
+- q: The sink exists and nothing is arriving. Where do we look?
+  a: 'Almost always the writer-identity grant. The sink is created with its own service identity holding
+    no permissions at all until you grant it pubsub.publisher on the topic. Unlike other clouds GCP tells
+    you: check `logging.googleapis.com/exports/error_count`, look for `sink_error` entries, and check
+    for the daily [ACTION REQUIRED] email.'
+- q: Can we avoid the service-account JSON key?
+  a: Not today. The integration's three fields are project_id, subscription_id and a JSON key file; there
+    is no Workload Identity Federation option. Rotate the key on your standard cadence and keep it out
+    of anything that syncs. WIF support is a live feature request, and the competitive evidence is strong
+    — Panther, Sentinel and Datadog all support it.
+- q: How do we control the cost?
+  a: Decide Data Access per service — that is the whole conversation, and BigQuery DATA_READ is the driver.
+    Then filter at the sink rather than downstream, use VPC Flow Log sampling, keep GKE container stdout/stderr
+    out, and consider excluding export-only logs from the _Default bucket so you are not paying to store
+    what you are also exporting.
+- q: What about GKE, VPC flow, firewall and BigQuery — are those separate integrations?
+  a: No, and none is needed. They are all Cloud Logging entries, so they arrive through the same Pub/Sub
+    source and the same sink. The only things that do not are Security Command Center findings, which
+    use their own Pub/Sub NotificationConfig, and logs already sitting as objects in a bucket.
+- q: How long before we see data?
+  a: Minutes. Generate a guaranteed test event with a trivial IAM change, since Admin Activity is always
+    on and flows even if Data Access is still off.
 feature_request:
-  ask: Workload Identity Federation for the GCP Pub/Sub source, replacing the static service-account JSON key
-  why: >-
-    The integration accepts only a downloaded service-account key. Panther, Microsoft Sentinel
-    and Datadog all support GCP WIF, and Datadog has deprecated service-account-key auth
-    outright — three competitors ahead on the same control. Regulated and privacy-focused
-    customers frequently have policies prohibiting long-lived keys.
-
+  ask: Workload Identity Federation for the GCP Pub/Sub source, replacing the static service-account JSON
+    key
+  why: The integration accepts only a downloaded service-account key. Panther, Microsoft Sentinel and
+    Datadog all support GCP WIF, and Datadog has deprecated service-account-key auth outright — three
+    competitors ahead on the same control. Regulated and privacy-focused customers frequently have policies
+    prohibiting long-lived keys.
 related_nodes:
-  - gcp.gcs.pubsub-notifications
-
+- gcp.gcs.pubsub-notifications
 supersedes_notion:
-  - 268d880f-e2a2-8038-95d1-c5b8225b0c42
-
+- 268d880f-e2a2-8038-95d1-c5b8225b0c42
 references:
-  - title: "Aggregated sinks overview"
-    url: "https://cloud.google.com/logging/docs/export/aggregated_sinks_overview"
-    tier: vendor-doc
-    retrieved: "2026-08-25"
-    supports: "include_children semantics, and that scope is containment so future projects are covered."
-  - title: "Collate and route organization- and folder-level logs"
-    url: "https://docs.cloud.google.com/logging/docs/export/aggregated_sinks"
-    tier: vendor-doc
-    retrieved: "2026-08-25"
-    supports: "Creating an aggregated sink with a Pub/Sub destination; the writer identity and its publisher grant."
-  - title: "gcloud logging sinks create"
-    url: "https://docs.cloud.google.com/sdk/gcloud/reference/logging/sinks/create"
-    tier: vendor-doc
-    retrieved: "2026-08-25"
-    supports: "The --include-children flag and its applicability to organisation and folder sinks only."
-  - title: "Route log entries — Cloud Logging"
-    url: "https://docs.cloud.google.com/logging/docs/routing/overview"
-    tier: vendor-doc
-    retrieved: "2026-08-25"
-    supports: "Write-time routing with no backfill; sink and exclusion-filter quotas."
-  - title: "Abstract integration catalogue — default.google_cloud_pub_sub 0.0.11"
-    url: "https://api.abstractsecurity.app/v1/integrations/default.google_cloud_pub_sub.0_0_11"
-    tier: internal-repo
-    retrieved: "2026-08-26"
-    supports: "The three configuration fields, PULL mode, and every parser capability listed — IAM role/member deltas, BigQuery query bytes, GKE pod exec, GCS object path, caller-IP geo, delegation chains."
-  - title: "Internal — GCP source catalogue"
-    url: "https://github.com/IamABS3C/abstract-cloud-onboarding/blob/main/corpus/gcp/_gcp-source-catalog.md"
-    tier: internal-repo
-    retrieved: "2026-08-26"
-    supports: "The full platform-log inventory, tiering by security value per GB, and the identity-versus-Workspace split."
+- title: Aggregated sinks overview
+  url: https://cloud.google.com/logging/docs/export/aggregated_sinks_overview
+  tier: vendor-doc
+  retrieved: '2026-08-25'
+  supports: include_children semantics, and that scope is containment so future projects are covered.
+- title: Collate and route organization- and folder-level logs
+  url: https://docs.cloud.google.com/logging/docs/export/aggregated_sinks
+  tier: vendor-doc
+  retrieved: '2026-08-25'
+  supports: Creating an aggregated sink with a Pub/Sub destination; the writer identity and its publisher
+    grant.
+- title: gcloud logging sinks create
+  url: https://docs.cloud.google.com/sdk/gcloud/reference/logging/sinks/create
+  tier: vendor-doc
+  retrieved: '2026-08-25'
+  supports: The --include-children flag and its applicability to organisation and folder sinks only.
+- title: Route log entries — Cloud Logging
+  url: https://docs.cloud.google.com/logging/docs/routing/overview
+  tier: vendor-doc
+  retrieved: '2026-08-25'
+  supports: Write-time routing with no backfill; sink and exclusion-filter quotas.
+- title: Abstract integration catalogue — default.google_cloud_pub_sub 0.0.11
+  url: https://api.abstractsecurity.app/v1/integrations/default.google_cloud_pub_sub.0_0_11
+  tier: internal-repo
+  retrieved: '2026-08-26'
+  supports: The three configuration fields, PULL mode, and every parser capability listed — IAM role/member
+    deltas, BigQuery query bytes, GKE pod exec, GCS object path, caller-IP geo, delegation chains.
+- title: Internal — GCP source catalogue
+  url: https://github.com/IamABS3C/abstract-cloud-onboarding/blob/main/corpus/gcp/_gcp-source-catalog.md
+  tier: internal-repo
+  retrieved: '2026-08-26'
+  supports: The full platform-log inventory, tiering by security value per GB, and the identity-versus-Workspace
+    split.

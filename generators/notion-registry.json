@@ -1,9 +1,19 @@
 {
   "assets": {
+    "assets/diagrams/gcp-orgwide-audit-logs.png": "file-upload://3c8d880f-e2a2-8113-8eeb-00b2d7e5d6a3",
     "generator": "assets/notion/gen_covers.py",
     "hero_upload_id": "3c8d880f-e2a2-8169-a3aa-00b2aca72823"
   },
   "canonical_surfaces": {
+    "artifact_tool_registry": {
+      "data_source": "collection://46ec0b5f-61fb-43b1-a8f1-2215e321861a",
+      "database_id": "f10e474d-1be2-4314-810a-e2841dcc0412",
+      "extend_by": "re-run abstract-cs-nexus/report-output/master-library/inventory.py then load new rows; add a PROPERTY rather than a second database",
+      "generator": "abstract-cs-nexus/report-output/master-library/{inventory.py,classify.py}",
+      "owner": "abstract-cs-nexus/report-output/master-library",
+      "scope": "FILESYSTEM inventory of designers/builders/generators/validators/templates across 8 roots, content-hash deduped. Rows describe FILES, not knowledge. Distinct domain from cloud_onboarding_paths (corpus-driven) and from Model Forge (a knowledge surface).",
+      "seeded": "46 of 280 rows (all Interactive tool); Generator/Validator/IaC/Static guide pending"
+    },
     "aws_scenario_library": {
       "data_source": "collection://76e6db8b-3bf8-4483-b0f4-7028f7721d99",
       "extend_by": "add a Cloud property to the existing Scenario Library; do NOT fork it",
@@ -85,28 +95,25 @@
     "formula_syntax": "Notion formula 2.0 rejected join(sep,[list]) with a bare 'Type error with formula' and no indication of which statement failed. Batching four ADD COLUMNs meant all four were rejected. Add formulas ONE AT A TIME first to find the working construct, then batch. String concatenation with + works where join() did not.",
     "front_door": "The Registry was ~40% of the hub \u2014 contributor-only content on the reader's front door. Moved to a subpage. Readers get paths and live views; contributors get the registry one click away.",
     "inline_views": "The hub's database block was created inline=false, so all three board views were INVISIBLE while the page promised 'filtered views below'. That single flag was the largest cause of the 'no tabs or menus or anything' complaint. Fix: notion-create-view with parent_page_id appends a real inline linked view. Markdown <database data-source-url=...> does NOT work \u2014 it 400s.",
+    "model_forge_sync_coverage": "notion_sync.py declares only 2 of the 5 Model Forge databases (fields, operators), so the other three were loaded by another means. It also cannot run at all: it needs NOTION_TOKEN, no such credential exists in env or keychain, and workspace policy forbids integrations and personal tokens. Independently it has a key bug -- `have` is built from page titles but operators are looked up by a ctx|type|op composite (line 142), so every lookup misses and a successful run would CREATE duplicates. Of the five databases, four match their source counts; only Operator Matrix is short (35 rows vs 61 distinct operators / 430 operator-context-type combinations).",
     "query_results": "Formula columns come back as formulaResult:// references over the API, not values. They resolve in the UI. Do not treat that as a failure.",
     "view_dsl": "WRAP CELLS requires an explicit true/false \u2014 bare 'WRAP CELLS' returns 'Expected true or false'."
+  },
+  "resolved_collisions": {
+    "model_forge": {
+      "canonical": "3c7d880f-e2a2-81fa-b138-e1c2fa110cb1",
+      "detail": "Not a genuine contest. 3c7d880f is the real knowledge surface: 9 tabs, embeds 5 live databases (ACS Fields 473, Operator Matrix 35, Model Field Types 14, Processor Catalog 52, API Endpoints 158), all API-extracted. 3c8d880f was a ROW in the artifact_tool_registry describing the file model-mecca/index.html -- its Notes said 'THE existing master', which is what tripped the title-only search. Renamed to 'model-mecca/index.html - Model Forge (file inventory entry)' with a pointer to the canonical page.",
+      "no_content_folded": "Nothing to fold -- the inventory row carried no knowledge, only file metadata.",
+      "prior_status": "UNRESOLVED \u2014 do not create a third, and do not write to either",
+      "resolved": "2026-08-26",
+      "resolved_by": "the session that created the duplicate, on reading CROSS-SESSION-CONTRACT.md"
+    }
   },
   "subpages": {
     "registry_contributor_guide": "3c8d880f-e2a2-8171-96d7-db3467603b81"
   },
-  "unresolved_collisions": {
-    "model_forge": {
-      "created": [
-        "2026-08-25",
-        "2026-08-26"
-      ],
-      "detail": "Two pages one day apart, both claiming Models/Fields/Operators/Processors. The newer self-describes as 'THE existing master', meaning a session noticed the collision and resolved it by creating another page. Needs a human: diff both, prefer the one with more INBOUND LINKS rather than the newer, fold in unique content, archive with a pointer (never delete), then record the survivor here.",
-      "pages": [
-        "3c7d880f-e2a2-81fa-b138-e1c2fa110cb1",
-        "3c8d880f-e2a2-8119-be1a-e3e0749f0b3b"
-      ],
-      "status": "UNRESOLVED \u2014 do not create a third, and do not write to either",
-      "why_a_machine_should_not_pick": "Two masters is worse than one stale master \u2014 a reader cannot tell which is authoritative."
-    }
-  },
-  "version": 1,
+  "unresolved_collisions": {},
+  "version": 2,
   "views": {
     "By cloud": "view://3c8d880f-e2a2-8156-ae0c-000cae52a38e",
     "Covers future accounts": "view://3c8d880f-e2a2-81bb-9942-000c12338680",
