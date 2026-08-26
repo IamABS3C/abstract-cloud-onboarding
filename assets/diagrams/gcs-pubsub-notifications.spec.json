@@ -72,7 +72,8 @@
      "parent": "abs",
      "x": 100,
      "y": 190,
-     "sublabel": "fetches each object"
+     "sublabel": "fetches each object",
+     "fill": "#FF216B"
     }
    ],
    "edges": [

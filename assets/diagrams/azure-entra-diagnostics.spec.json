@@ -81,7 +81,8 @@
      "parent": "abs",
      "x": 100,
      "y": 150,
-     "sublabel": "abs-prod-entra"
+     "sublabel": "abs-prod-entra",
+     "fill": "#FF216B"
     },
     {
      "id": "plat",
@@ -90,7 +91,8 @@
      "parent": "abs",
      "x": 100,
      "y": 370,
-     "sublabel": "24h\u20133d first data"
+     "sublabel": "24h\u20133d first data",
+     "fill": "#FF216B"
     }
    ],
    "edges": [

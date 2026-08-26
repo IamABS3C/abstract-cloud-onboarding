@@ -81,7 +81,8 @@
      "parent": "abs",
      "x": 100,
      "y": 220,
-     "sublabel": "abs-prod-activity"
+     "sublabel": "abs-prod-activity",
+     "fill": "#FF216B"
     }
    ],
    "edges": [

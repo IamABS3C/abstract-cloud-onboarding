@@ -109,7 +109,8 @@
      "parent": "abs",
      "x": 150,
      "y": 170,
-     "sublabel": "expiration: never"
+     "sublabel": "expiration: never",
+     "fill": "#FF216B"
     },
     {
      "id": "plat",
@@ -118,7 +119,8 @@
      "parent": "abs",
      "x": 150,
      "y": 400,
-     "sublabel": "normalised to ACS"
+     "sublabel": "normalised to ACS",
+     "fill": "#FF216B"
     }
    ],
    "edges": [
