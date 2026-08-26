@@ -141,9 +141,20 @@ variable "ack_deadline_seconds" {
 }
 
 variable "enable_dead_letter" {
-  description = "Create a dead-letter topic. Default false on purpose: a DLQ nobody reads converts a loud failure into a silent one. Enable it only alongside an alert on its depth."
+  description = "Create a dead-letter topic AND wire it to the subscription. Default false on purpose: a DLQ nobody reads converts a loud failure into a silent one. Enable it only alongside an alert on its depth."
   type        = bool
   default     = false
+}
+
+variable "dead_letter_max_delivery_attempts" {
+  description = "Deliveries attempted before a message is dead-lettered. Pub/Sub requires 5-100."
+  type        = number
+  default     = 10
+
+  validation {
+    condition     = var.dead_letter_max_delivery_attempts >= 5 && var.dead_letter_max_delivery_attempts <= 100
+    error_message = "max_delivery_attempts must be between 5 and 100 (Pub/Sub limit)."
+  }
 }
 
 variable "create_service_account_key" {

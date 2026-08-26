@@ -11,6 +11,25 @@ Method: every claim confirmed or refuted against a cited vendor URL
 (learn.microsoft.com / cloud.google.com / registry.terraform.io).
 Anything not verifiable is marked `unverified:` rather than guessed.
 
+> ## READ THIS FIRST — this repo was being edited by another session DURING the audit
+>
+> Discovered at the end of the pass: commit **`a5d109c`** (2026-08-26 05:04:34) landed *while this
+> audit was being written* and touched two files under audit —
+> `corpus/azure/azure.event-hub.source.yml` and `templates/gcp/terraform/main.tf`. It also committed
+> this audit file itself. That is why line references drifted mid-session (the Entra P1 claim moved
+> from line 256 to line 273 between two greps of the same file).
+>
+> **Consequences for anyone acting on this document:**
+> 1. **Every `file:line` reference below was re-derived by direct grep at the end of the pass and is
+>    correct as of commit `a5d109c`.** They will drift again. **Match on the quoted text, not the
+>    line number.** Every correction quotes its exact wrong text for this reason.
+> 2. **One finding was already actioned by the parallel session while this ran** — see the F-01
+>    addendum. Re-grep before assuming any given item is still open.
+> 3. Before editing, coordinate — two sessions writing the same corpus is how F-04, F-36 and F-37
+>    (corrections landing in one file and not its duplicates) got created in the first place.
+
+---
+
 ## Findings (appended as confirmed)
 
 ---
@@ -1510,6 +1529,95 @@ corrected claims:
 
 ---
 
+## Addenda (end-of-pass verification)
+
+### F-01 ADDENDUM — the parallel session reached the same conclusion and hardened the code anyway
+
+Commit `a5d109c` refactored the very expression F-01 cleared:
+
+```hcl
+locals {
+  # one() rather than a ternary with [0], deliberately.
+  #
+  # HCL evaluates BOTH arms of a conditional and then discards the diagnostics of the
+  # unselected one — verified against hcl v2.0.0 / v2.16.2 / v2.24.0 and the OpenTofu fork,
+  ...
+```
+
+So `writer_identity = var.sink_scope == "organization" ? ...[0] : ...[0]` **no longer exists in
+main.tf** — `grep "writer_identity = var.sink_scope"` returns nothing.
+
+Three independent investigations (mine with `terraform_data` controls, the second pass against the
+HCL source across four versions, and the parallel session's) converged on the same verdict: **the
+ternary was safe; the suspected bug does not reproduce.** The refactor to `one()` is the style
+change F-01 recommended, taken for the right reason — the commit message notes the ternary "was
+safe, but only because a validation block constrains `sink_scope`", and `one()` returns `null`
+rather than erroring if a later edit widens that variable. Good change; not a bug fix.
+
+**F-01's verdict stands. Nobody should re-open it.** The rest of the module's findings (F-02 dead
+letter, F-03 empty filter, F-05 org_id/folder_id, F-26 logWriter) were re-verified against the
+post-`a5d109c` file and **all still hold** — `grep -c dead_letter_policy` → `0`,
+`grep logging.logWriter` → no match.
+
+### F-26 ADDENDUM — the `logging.logWriter` grant is aimed at the right resource. Confirmed.
+
+The one thing that could have invalidated correction #10 was whether that sentence governs the
+sink's writer identity or the human who creates the sink. Fetched the page and read the section
+heading and the preceding sentence:
+
+Section heading: **"Set destination permissions"**. Full context, verbatim:
+
+> "**Grant the principal specified in the sink's writer identity** an IAM role based on the
+> destination of the log sink:
+> - For all destinations, grant the Logs Writer role (`roles/logging.logWriter`). Specifically, a
+>   principal needs the `logging.logEntries.route` permission."
+
+So it is the **writer identity service account**, not the deployer. Correction #10 is correctly
+aimed at a topic/project binding on the writer identity, not at a deployer prereq.
+
+### F-47b — `docs/EXTERNAL-LANDSCAPE.md` repo tables: 6 of 6 sampled claims CONFIRMED
+
+**Scope disclosure:** the earlier findings (F-19/20/21) audited only that document's *Azure-policy*
+section. Its three repo tables — archived/dead, "does not exist", "worth citing" — were not covered,
+and they are the fastest-staling claims in the repo. Sampled six against the live GitHub API,
+deliberately picking one from each table plus the two most suspicious dates:
+
+| Claim in the document | Verdict | Evidence |
+|---|---|---|
+| `Azure/alz-monitor` **ARCHIVED** | **CONFIRMED** | API `archived: true`, last push 2023-10-02 |
+| `terraform-aws-modules/terraform-aws-cloudtrail` **does not exist** | **CONFIRMED** | API 404 `Not Found` |
+| `Azure/terraform-azurerm-eventhub` **does not exist** | **CONFIRMED** | API 404 `Not Found` |
+| `oracle-quickstart/oci-observability-and-management` last commit **2026-08-24**, tier A | **CONFIRMED** | last push 2026-08-24T20:31Z |
+| `terraform-google-log-export` "last commit **2026-02-24** and it was a **lint chore**" | **CONFIRMED — and precisely so** | default-branch HEAD is `2026-02-24 chore: update .github/workflows/lint.yaml`. Note `pushed_at` is 2026-08-12 (non-default-branch activity) — **I nearly filed this as a stale date before checking the default branch.** The document's method (last *functional* commit on main, not `pushed_at`) is the correct one and it applied it correctly |
+| `caf-enterprise-scale` "**Soft-deprecated.** No code change in ~7.5 months... not archived" | **CONFIRMED** | `archived: false`; default-branch HEAD `2026-01-05` → ~7.7 months before the document's 2026-08-25 research date. A `docs: add deprecation notice for Terraform CAF Enterprise Scale module (#1298)` commit exists (2025-07-28), supporting "soft-deprecated" |
+
+**No corrections. This document's repo research is the most reliable material in the repo** — it
+distinguishes `archived` from dead, `pushed_at` from default-branch HEAD, and functional commits
+from bot chores, which is exactly the standard it sets for itself ("*Never cite a repo without
+checking `archived` and the last *functional* commit*"). It meets it.
+
+`unverified:` — not sampled: the OTel `seeking_new: true` codeowner flags, the ~298
+`event_hub_authorization_rule_resource_id` AVM hit count, the "11 same-named repos with 0 stars
+each" claim, and the `vectordotdev/vector` `aws_s3` assessment. These are lower-stakes (they inform
+our roadmap, not a customer's build) but they are unaudited.
+
+### F-48 — Commit `2f091b0` overclaims the GCP module's tier in its own message
+
+`git log --oneline` shows: `2f091b0 Add deployable GCP artifacts — **a validated Terraform module** and a guided deploy script`.
+
+The module's own header says `Provenance: schema-reviewed. ... NOT applied against a live project`,
+and `docs/ROADMAP.md` section 5 says "**All GCP artifacts are `schema-reviewed`, not `validated`**".
+Under the repo's own vocabulary (F-24), `validated` means a linter passed — `tofu validate` did pass,
+so the word is arguably defensible. But it is the tier name, in a commit message, applied to an
+artifact the repo elsewhere insists is *not* that tier. Given F-25 (the module sits outside the gate
+entirely), the commit message is currently the only place a tier is asserted for it — and it asserts
+the wrong one. Low severity; worth a note in `docs/CANONICAL-SOURCES.md` when the module is
+registered.
+
+---
+
+---
+
 ## CORRECTIONS REQUIRED
 
 Must fix before publishing. Ordered by what does the most damage in front of a customer.
@@ -1612,4 +1720,5 @@ Held up under vendor-doc checking. Nobody should re-litigate these.
 
 ---
 
-**status: complete** · 47 findings · 20 corrections required · audited 2026-08-26
+**FINAL COUNT (verified):** `grep -c '^### F-'` → 51 finding headings · 20 corrections required ·
+audited 2026-08-26 against commit `a5d109c`.

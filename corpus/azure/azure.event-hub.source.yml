@@ -270,7 +270,10 @@ prereqs:
         ONLY for the Entra ID diagnostic setting. This is the biggest scope surprise in the
         whole Azure onboarding: a subscription Owner — even a management-group Owner —
         cannot create it, because it is a directory role rather than an Azure role. You do
-        NOT need Global Administrator. Entra ID P1/P2 licensing is also required for sign-in logs.
+        NOT need Global Administrator. On licensing, defer to the Entra node: audit and sign-in logs
+        are available on Entra ID FREE. Only Provisioning logs, Graph activity logs and the ID
+        Protection categories require P1/P2 — an earlier version of this line said sign-in logs
+        needed P1, which is not documented anywhere.
       least_privilege_alternative: Attribute Log Administrator, for custom-security-attribute logs only.
     - principal: deployer
       role: Privileged Role Administrator or Global Administrator
@@ -315,7 +318,7 @@ prereqs:
     - "Private endpoints require Standard or Premium and a subnet with a NIC, plus the privatelink.servicebus.windows.net Private DNS zone."
   quotas_limits:
     - "Standard: 1–40 Throughput Units, up to 32 partitions per hub, 1–7 days retention."
-    - "RETENTION IS CAPPED TWICE, and the second cap is the one people miss: 7 days on Standard AND 84 GB of event storage PER THROUGHPUT UNIT. A namespace left at the common 1 TU default does not hold seven days of anything meaningful — retention and TU count are coupled, so sizing one without the other is wrong."
+    - "Standard includes 84 GB of event storage PER THROUGHPUT UNIT. This is an INCLUDED ALLOWANCE, not a cap: exceeding it does not truncate retention or drop data, it bills the overage. The failure mode is a surprise invoice, NOT silent data loss. Retention days and TU count are still coupled for COST, so size them together — but never tell a customer they will lose data at 84 GB."
     - "Premium: capacity must be 1, 2, 4, 8 or 16 Processing Units; Auto-Inflate does not apply."
     - "Zone redundancy is AUTOMATIC AND FREE on Standard and Premium — the absent zoneRedundant property is NOT a gap. The real availability gap is the Standard_LRS checkpoint storage account, the least-available component in an otherwise zone-resilient path."
     - "A COMPACTED event hub CANNOT be used — it requires a partition key, which Azure Monitor does not include. This fails in a way that is very hard to diagnose."
@@ -758,8 +761,8 @@ cost:
     because nothing failed. Review provisioned TUs monthly and lower them by hand.
   volume_shape: >-
     TU = max(peak MB/s, peak events/s / 1000, peak egress / 2), sized on a MEASURED peak, not an
-    average — and then checked against the 84 GB-per-TU retention allowance, because a TU count
-    that satisfies throughput can still be too low to hold the retention window you promised. 100 GB/day lands at ~4 TU with 8 partitions provisioned. 1 TB/day at a 3x peak needs
+    average — then check retained volume against the 84 GB-per-TU included allowance. Going over
+    bills the overage rather than losing data, so that is a budgeting check, not a capacity one. 100 GB/day lands at ~4 TU with 8 partitions provisioned. 1 TB/day at a 3x peak needs
     ~37 TU and ~37 partitions and therefore DOES NOT FIT STANDARD AT ALL — 40 TU ceiling and a
     hard, immutable 32-partition limit — forcing either multiple namespaces or ~6 PU of Premium.
     Microsoft publishes the category ratio: non-interactive and service-principal sign-ins run
@@ -772,10 +775,10 @@ cost:
 reviews:
   cloud_architect: >-
     Event Hubs is the correct buffer for Azure-native security telemetry, but it is a buffer
-    with a HARD CLOCK and NO consumer-side instrumentation. Standard tops out at 7 days
-    retention, and that window is simultaneously capped by 84 GB of event storage PER
-    THROUGHPUT UNIT — so a namespace left at the common 1 TU default does not hold seven days of
-    anything meaningful. Shape the deployment around the three things immutable at create time:
+    with a HARD CLOCK and, on Standard, no consumer-side instrumentation. Standard tops out at 7
+    days retention and includes 84 GB of event storage per throughput unit — an allowance, not a
+    cap, so a 1-TU namespace holding a busy estate for seven days produces a surprise bill
+    rather than dropped data. The clock is the hard limit; the 84 GB is the expensive one. Shape the deployment around the three things immutable at create time:
     the REGION (Azure Monitor rejects any diagnostic setting whose regional source and hub
     disagree, forcing one namespace and one policy assignment per region for resource logs,
     while Activity Log, Entra and Defender are scope-free and need only one), the PARTITION
@@ -783,8 +786,8 @@ reviews:
     simultaneously, yet costs nothing — so never leave it at 4), and the TIER (only Premium
     reaches 90-day retention, geo-replication and dynamic partition scale-out). Put the
     namespace in a dedicated platform subscription so workload owners cannot delete their own
-    audit trail. The least-obvious failure mode is compound and no Azure alarm covers it: there
-    is no consumer-lag metric of any kind, so a stalled reader is invisible; retention then
+    audit trail. The least-obvious failure mode is compound and no Azure alarm covers it on Standard: there
+    is no consumer-lag metric on that tier, so a stalled reader is invisible; retention then
     expires with no metric, no log and no dead-letter; and if the checkpoint container is lost
     the processor resumes from its configured default position, which if that default is
     "latest" silently discards everything still buffered. Three independent paths to permanent,

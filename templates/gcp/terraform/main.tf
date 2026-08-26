@@ -55,15 +55,52 @@ resource "google_pubsub_subscription" "abstract" {
     minimum_backoff = "10s"
     maximum_backoff = "600s"
   }
+
+  # Wiring the policy is what actually makes dead-lettering happen. An earlier version of
+  # this module created the dead-letter TOPIC and never referenced it here, so
+  # enable_dead_letter = true produced an orphan topic and no dead-lettering at all — worse
+  # than the feature being absent, because it looked like it worked.
+  dynamic "dead_letter_policy" {
+    for_each = var.enable_dead_letter ? [1] : []
+    content {
+      dead_letter_topic     = google_pubsub_topic.dead_letter[0].id
+      max_delivery_attempts = var.dead_letter_max_delivery_attempts
+    }
+  }
 }
 
-# Optional dead-letter topic. Off by default because a DLQ nobody reads is
-# worse than none — it converts a loud failure into a silent one.
+# Optional dead-letter topic. Off by default because a DLQ nobody reads is worse than none —
+# it converts a loud failure into a silent one. Enable it only alongside an alert on its depth.
 resource "google_pubsub_topic" "dead_letter" {
   count   = var.enable_dead_letter ? 1 : 0
   project = var.log_project
   name    = "${var.topic_name}-dead-letter"
   labels  = var.labels
+}
+
+# Dead-lettering is performed by the Pub/Sub SERVICE agent, not by the subscriber. It needs
+# publisher on the dead-letter topic and subscriber on the source subscription, or messages
+# that exceed max_delivery_attempts are simply retried forever instead of being dead-lettered
+# — which is the same silent non-behaviour as not wiring the policy at all.
+resource "google_pubsub_topic_iam_member" "dead_letter_publisher" {
+  count   = var.enable_dead_letter ? 1 : 0
+  project = var.log_project
+  topic   = google_pubsub_topic.dead_letter[0].id
+  role    = "roles/pubsub.publisher"
+  member  = "serviceAccount:service-${data.google_project.log.number}@gcp-sa-pubsub.iam.gserviceaccount.com"
+}
+
+resource "google_pubsub_subscription_iam_member" "dead_letter_subscriber" {
+  count        = var.enable_dead_letter ? 1 : 0
+  project      = var.log_project
+  subscription = google_pubsub_subscription.abstract.id
+  role         = "roles/pubsub.subscriber"
+  member       = "serviceAccount:service-${data.google_project.log.number}@gcp-sa-pubsub.iam.gserviceaccount.com"
+}
+
+# Needed for the Pub/Sub service-agent address above.
+data "google_project" "log" {
+  project_id = var.log_project
 }
 
 # -----------------------------------------------------------------------------

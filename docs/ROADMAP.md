@@ -220,6 +220,21 @@ Six reviews landed in `docs/design/`. What is fixed, and what is not.
 
 - `_excerpt()` was reported to truncate artifacts with no notice. It emits **two** — an italic note with the full character and line count, and a `# ... N more lines` marker inside the block. Verified in rendered output; no change made.
 
+**Fixed from the technical-accuracy audit (2026-08-26)**
+
+| Finding | Action |
+|---|---|
+| **BLOCKER — `rights: ['Send']` on the diagnostics rule.** Microsoft documents Manage+Send+Listen as required for Event Hubs streaming, and this rule's id is consumed by the Activity Log, Entra AND both policy templates. If enforced, **every Azure path fails identically as "setting created, no data"** | Parameterised, defaulting to the documented set. `SendOnly` stays selectable for whoever live-tests it. The over-grant is stated plainly rather than glossed — Manage is close in power to `RootManageSharedAccessKey` and we no longer claim producer-side least privilege |
+| **84 GB/TU is a billed-overage ALLOWANCE, not a cap** — I had promoted the wrong version of this into `quotas_limits` an hour earlier, describing silent data loss where the real outcome is a surprise bill | Corrected in all four places. The clock is the hard limit; the 84 GB is the expensive one |
+| **"No consumer-lag metric of any kind" is refuted** — `ConsumerLag` exists as an ApplicationMetricsLogs field on Premium/Dedicated. I was using an absolute claim to argue *against* Premium when it is actually an argument *for* it | Narrowed to "on Standard" across both nodes, with the Premium capability named |
+| **Two nodes gave opposite answers on Entra P1/P2** — I corrected the Entra node and never updated `azure.event-hub.source`, which still said sign-in logs need P1 | Corrected, and it now defers to the Entra node explicitly rather than restating |
+| **`enable_dead_letter = true` was a silent no-op** in the Terraform I shipped that morning — it created the topic and never referenced it in a `dead_letter_policy` | Policy wired, plus the Pub/Sub **service-agent** IAM that dead-lettering actually requires, plus a 5–100 bound on delivery attempts. `tofu validate` clean |
+
+**Cleared — do not "fix" these**
+
+- The `sink_scope` conditional in the GCP module. Three independent checks cleared it: `terraform_data` positive/negative controls, an HCL-source pass across four versions, and a parallel review. It is safe *because* a validation block constrains the variable, and it now uses `one()`/`coalesce` so a later edit cannot break it.
+- `_excerpt()` truncation notices. Reported missing; there are two. Verified in rendered output.
+
 **Outstanding — not quietly fixed**
 
 | Item | Why it is still open |
@@ -230,6 +245,7 @@ Six reviews landed in `docs/design/`. What is fixed, and what is not.
 | **Tier A/B/C page restructure** — would take the Azure node from 7,852 words to ~350 plus 9 toggles | Same subpage-registry dependency |
 | **Azure and GCP scenario libraries** — 15 shapes each, modelled on the existing AWS library | Biggest net-new content gap. Extending the AWS Scenario Library schema edits a surface this repo does not own |
 | **HTML-block hero** | Creation works, but files containing a literal `<script>` are **403-blocked by Cloudflare** (verified with a `<scr1pt>` positive control). Whether CSS renders at all is **unverified** — the Playwright profile was locked by a parallel session |
+| **Two `unverified:` items gate customer claims, and each needs one live test** | (1) whether `Send`-only actually delivers — determines if the least-privilege claim can ever be made; (2) whether `roles/pubsub.subscriber` alone suffices for Abstract's Pub/Sub connector. The role does **not** include `pubsub.subscriptions.get`, and that failure would masquerade as exactly the publisher-vs-subscriber bug the GCP node exists to warn about |
 | **`abstract-cloud-onboarding` has no git remote** | So GCP artifacts have no public URL and GCP delivery stays copy-paste. Azure's Deploy-to-Azure buttons work because that repo *is* public — verified, raw URLs return 200 |
 
 ---
