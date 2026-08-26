@@ -827,6 +827,421 @@ permanently, both are one CLI flag, and both currently present as *healthy* on e
 a SOC would build.
 
 
+### AWS — S3 → event notification → SNS/SQS → consumer
+
+> **Framing correction that governs this whole block.**
+> `PutBucketNotificationConfiguration` validates destinations at *config time* by sending a
+> test message and failing the whole PUT if it bounces. So a denying queue policy, a missing
+> KMS grant, a FIFO ARN and a cross-region queue are all **LOUD at creation.** They become
+> silent in exactly two windows: (a) the destination policy/encryption changed *after* a
+> working config was created, or (b) `x-amz-skip-destination-validation` was used.
+> **SF-A17 is the mechanism that converts this entire class from loud to silent.**
+> > "The PUT notification is an atomic operation. … Amazon S3 sends test messages to your SNS
+> > topic. If the message fails, the entire PUT action will fail, and Amazon S3 will not add
+> > the configuration to your bucket."
+>
+> **The structural reason the class is silent at all: S3 publishes no delivery-failure metric
+> of any kind.** There is no "notifications S3 could not deliver" counter anywhere.
+
+#### SF-A16 — S3 notification config is REPLACED, not merged (the Terraform clobber)
+
+- **Symptom.** A working log feed stops the moment an unrelated team applies Terraform against
+  the same bucket. No AWS error, no Terraform error, apply exits 0.
+- **Root cause.** `PutBucketNotificationConfiguration` overwrites the bucket's *entire*
+  notification configuration, and `aws_s3_bucket_notification` models the whole config as one
+  resource. A second resource on the same bucket silently removes the first one's queue
+  configurations. With two resources in separate state files, they **alternate on every apply**.
+  > "This action **replaces** the existing notification configuration with the configuration you
+  > include in the request body." (S3 API reference)
+  > "**Only one `aws_s3_bucket_notification` resource can manage a bucket**; declaring more than
+  > one causes a perpetual diff, and applying this resource will **overwrite any notifications
+  > already on the bucket.**" (provider doc source)
+- **Why no error surfaces.** `terraform apply` reports "Apply complete!" with 0 errors and the
+  resource shows created. **The S3 console Properties → Event notifications tab shows the
+  *winner's* rule, correctly configured — it just no longer lists yours.** CloudTrail records a
+  successful `PutBucketNotificationConfiguration` with HTTP 200. SQS `NumberOfMessagesSent`
+  simply goes to zero, with no failure metric anywhere.
+- **Precise check.**
+  ```
+  aws s3api get-bucket-notification-configuration --bucket <bucket> \
+    --query 'QueueConfigurations[].{Id:Id,Queue:QueueArn,Events:Events,Filter:Filter}'
+  aws cloudtrail lookup-events --lookup-attributes \
+    AttributeKey=EventName,AttributeValue=PutBucketNotificationConfiguration
+  ```
+- **Fix.** **Exactly one** `aws_s3_bucket_notification` resource per bucket, all destinations as
+  nested blocks. For independent teams, **enable EventBridge on the bucket** instead — each
+  consumer gets its own rule and structurally cannot overwrite the others.
+- **Citation (primary):** [PutBucketNotificationConfiguration](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketNotificationConfiguration.html) ·
+  [provider doc source](https://github.com/hashicorp/terraform-provider-aws/blob/main/website/docs/r/s3_bucket_notification.html.markdown) ·
+  [terraform-provider-aws#23951 "Multiple aws_s3_bucket_notification resources flipflop and overwrite each other"](https://github.com/hashicorp/terraform-provider-aws/issues/23951)
+
+#### SF-A17 — `x-amz-skip-destination-validation` disarms the only built-in guardrail
+
+- **Symptom.** A notification config is accepted cleanly and appears in the console, but no
+  message ever reaches the destination. **The whole class of destination misconfigurations
+  (SF-A18, A19, A20, A21) becomes undetectable.**
+- **Root cause.** S3 normally proves the destination works by sending a test notification during
+  the PUT. This header skips the proof, so an unreachable, unauthorized, FIFO, cross-region or
+  KMS-blocked destination is persisted as a valid-looking configuration.
+  > "x-amz-skip-destination-validation … **Skips validation of Amazon SQS, Amazon SNS, and AWS
+  > Lambda destinations.** True or false value."
+- **Why no error surfaces.** The PUT returns `HTTP/1.1 200` with an empty body;
+  `get-bucket-notification-configuration` returns the rule; the console renders it as
+  configured. **There is no post-creation revalidation.**
+- **Precise check.**
+  ```
+  aws cloudtrail lookup-events \
+    --lookup-attributes AttributeKey=EventName,AttributeValue=PutBucketNotificationConfiguration \
+    --query 'Events[].CloudTrailEvent' --output text | grep -i skipDestinationValidation
+  ```
+- **Fix.** Never set it. **Re-PUT the identical configuration *without* it — the test
+  notification will now fail loudly and name the broken destination.** This is the single most
+  useful diagnostic in the whole S3-notification family. Audit IaC wrappers: some set it.
+- **Citation (primary):** [PutBucketNotificationConfiguration](https://docs.aws.amazon.com/AmazonS3/latest/API/API_PutBucketNotificationConfiguration.html)
+
+#### SF-A18 — SQS queue policy stops allowing `s3.amazonaws.com` *after* the notification existed
+
+- **Symptom.** The feed works for months, then goes to zero the day a security team tightens the
+  queue policy or adds an `aws:SourceAccount`/`aws:SourceArn` condition that no longer matches.
+- **Root cause.** S3 delivers as the `s3.amazonaws.com` service principal via `SQS:SendMessage`.
+  A denying resource policy blocks it. **Honest caveat: loud at creation, silent only for
+  after-the-fact policy changes or under SF-A17.** A specific trap:
+  > "When `ArnLike` is used, the partition, service, account ID, resource type, and partial
+  > resource ID portions of the ARN **must exactly match**… Only the Region and resource path
+  > allow partial matching."
+- **Why no error surfaces.** The console still shows the rule configured — **S3 does not
+  revalidate.** SQS shows `NumberOfMessagesSent` at 0 with no error metric; **SQS publishes no
+  "delivery rejected" metric at all.**
+- **Precise check.** `aws sqs get-queue-attributes --queue-url <url> --attribute-names Policy`,
+  plus `NumberOfMessagesSent` = 0. **Definitive test: re-PUT the same config without
+  skip-validation** — a rejected test message proves the policy is the cause.
+- **Fix.** Restore `Allow` for `Service: s3.amazonaws.com` on `SQS:SendMessage` with
+  `aws:SourceArn` = bucket ARN and `aws:SourceAccount` = bucket owner.
+- **Citation (primary):** [Granting permissions to publish notifications](https://docs.aws.amazon.com/AmazonS3/latest/userguide/grant-destinations-permissions-to-s3.html)
+
+#### SF-A19 — SSE-KMS on the **queue/topic** where S3 lacks `kms:GenerateDataKey`
+
+- **Symptom.** Someone enables encryption-at-rest on the destination queue (a routine compliance
+  sweep). Notifications stop instantly. The consumer polls a healthy, empty queue forever.
+- **Root cause.** To put a message on an SSE-KMS queue, S3 must call `kms:GenerateDataKey` on the
+  CMK, and the key policy must name `s3.amazonaws.com`. **Critically, the AWS-managed key for
+  SQS/SNS cannot be edited — so turning on SSE with the default `aws/sqs` key is unfixable
+  without switching to a customer managed key.**
+  > "If the SQS queue or SNS topics are encrypted with an AWS KMS **customer managed key**, you
+  > must grant the Amazon S3 service principal permission to work with the encrypted topics or
+  > queue." — with actions `kms:GenerateDataKey` and `kms:Decrypt`.
+- **Why no error surfaces.** The SQS console **Encryption panel shows Enabled/green**; the S3
+  Event notifications tab shows the rule intact; `ApproximateNumberOfMessagesVisible` and
+  `NumberOfMessagesSent` are both 0 — **indistinguishable from "no new objects."** KMS CloudTrail
+  `GenerateDataKey` denials are recorded but nobody alarms on them.
+- **Precise check.**
+  ```
+  aws sqs get-queue-attributes --queue-url <url> --attribute-names KmsMasterKeyId,SqsManagedSseEnabled
+  aws kms get-key-policy --key-id <cmk> --policy-name default | grep -A5 s3.amazonaws.com
+  ```
+  Then CloudTrail `GenerateDataKey` filtered to `errorCode=AccessDenied` and
+  `userIdentity.invokedBy=s3.amazonaws.com`.
+- **Fix.** Replace the AWS-managed key with a CMK and add the S3 service principal to its key
+  policy — **or** use `SqsManagedSseEnabled` (SSE-SQS), which avoids KMS key policy entirely and
+  is the better default for a log-ingest queue.
+- **Citation (primary):** [Granting permissions to publish notifications](https://docs.aws.amazon.com/AmazonS3/latest/userguide/grant-destinations-permissions-to-s3.html)
+
+#### SF-A20 — SQS FIFO queue as an S3 event destination
+
+- **Symptom.** Someone picks a `.fifo` queue for ordering guarantees on CloudTrail. Nothing is
+  ever delivered.
+- **Root cause.** FIFO SQS queues — and SNS FIFO topics — are not supported S3 event
+  notification destinations.
+  > "**Amazon Simple Queue Service FIFO (First-In-First-Out) queues aren't supported as an Amazon
+  > S3 event notification destination.** To send a notification for an Amazon S3 event to an
+  > Amazon SQS FIFO queue, you can use Amazon EventBridge." / "Currently, Standard SNS is only
+  > allowed as an S3 event notification destination, whereas SNS FIFO is not allowed."
+- **Why no error surfaces.** **Honest caveat — this is normally LOUD.** Console creation blocks
+  it and an API PUT is rejected. It goes silent only under SF-A17. Where it does, the greens
+  are: the queue exists and is healthy, and `get-bucket-notification-configuration` returns the
+  `.fifo` ARN as a configured rule.
+- **Precise check.**
+  `aws s3api get-bucket-notification-configuration --bucket <b> --query 'QueueConfigurations[].QueueArn' | grep '\.fifo'`
+- **Fix.** Use a standard queue. (And see T-06 — **you do not want FIFO for log ingest anyway**;
+  ordering is not a requirement and head-of-line blocking is a real cost.)
+- **Citation (primary):** [Event notification types and destinations](https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-event-types-and-destinations.html)
+
+#### SF-A21 — Destination queue/topic not in the bucket's Region
+
+- **Symptom.** A centralized logging account puts one SQS queue in `us-east-1` and points buckets
+  from six regions at it. Only the `us-east-1` bucket ever delivers.
+- **Root cause.** > "**The Amazon SQS queue must be in the same AWS Region as your Amazon S3
+  bucket.**" / "The topic must be in the same AWS Region as your Amazon S3 bucket."
+- **Why no error surfaces.** **Loud at config time; silent only under SF-A17.** Where silent: the
+  queue shows healthy in *its* Region's console, and the bucket's Event notifications tab shows
+  a configured rule with a valid-looking cross-region ARN. **Nothing correlates the two Regions.**
+- **Precise check.** `aws s3api get-bucket-location --bucket <b>` vs the ARN's Region segment
+  from `get-bucket-notification-configuration`.
+- **Fix.** One queue per Region fanned into the consumer, or EventBridge with cross-region
+  routing. (See T-09 — you want the reader in-region regardless, for egress cost.)
+- **Citation (primary):** [Event notification types and destinations](https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-event-types-and-destinations.html)
+
+#### SF-A22 — SNS → SQS without Raw Message Delivery ⭐
+
+*The purest silent failure in this entire catalogue — every surface is green and every message
+is successfully consumed.*
+
+- **Symptom.** Messages flow. The queue drains. The consumer runs clean and exits 0. **Zero log
+  events are ingested.**
+- **Root cause.** With `RawMessageDelivery` disabled, SNS wraps the S3 event in a JSON envelope
+  (`Type`/`MessageId`/`TopicArn`/`Signature`/…) and puts the actual S3 event JSON as an
+  **escaped string** in the `Message` field. A consumer written against the direct S3→SQS
+  contract parses the body, looks for `Records[]`, finds none, treats the message as "no S3
+  objects in this notification", **deletes it**, and moves on. Objects are never fetched.
+  > "When you enable raw message delivery for Amazon SQS endpoints, **any Amazon SNS metadata is
+  > stripped from the published message and the message is sent as is.**"
+- **Why no error surfaces — four green surfaces at once.** SQS `NumberOfMessagesSent`,
+  `NumberOfMessagesReceived` and `NumberOfMessagesDeleted` are all non-zero and **balanced**;
+  `ApproximateNumberOfMessagesVisible` sits at 0 (the queue drains perfectly);
+  `ApproximateAgeOfOldestMessage` stays low; SNS `NumberOfNotificationsDelivered` is non-zero
+  and `NumberOfNotificationsFailed` is 0. **The consumer's own health check is green because it
+  *is* successfully processing messages — they just contain nothing it recognizes.**
+- **Precise check — the one-liner that settles it.**
+  ```
+  aws sns get-subscription-attributes --subscription-arn <arn> --query 'Attributes.RawMessageDelivery'
+  aws sqs receive-message --queue-url <url> --max-number-of-messages 1 \
+    --visibility-timeout 0 --query 'Messages[0].Body' --output text | head -c 300
+  ```
+  Body starting `{"Type":"Notification"` = envelope. Body starting `{"Records":[` = raw event.
+- **Fix.** Either
+  `aws sns set-subscription-attributes --attribute-name RawMessageDelivery --attribute-value true`,
+  **or** make the consumer envelope-aware (detect `Type == "Notification"` and `JSON.parse` the
+  `Message` field before looking for `Records[]`). **Prefer envelope-aware parsing — it handles
+  both and survives someone flipping the attribute back.**
+- **Caveat on the default.** Neither the raw-message-delivery page nor `API_Subscribe.html`
+  states the default value explicitly; both describe only *enabling* it. That it defaults to
+  false is strongly implied by the opt-in phrasing but **`unverified:` as a documented fact** —
+  just read the live attribute with the check above.
+- **Citation (primary):** [Raw message delivery](https://docs.aws.amazon.com/sns/latest/dg/sns-large-payload-raw-message-delivery.html)
+
+#### SF-A23 — SNS subscription filter policy discards every S3 event (and the standard alarm can't fire)
+
+- **Symptom.** An SNS topic fans out to several consumers. Someone adds a filter policy to scope
+  one subscription. That subscription receives nothing, ever — including events it should match.
+- **Root cause.** Filter policies default to **`MessageAttributes` scope**, and **S3 event
+  notifications carry no message attributes.** A property name absent from the message rejects
+  the message outright, so a `MessageAttributes`-scoped policy rejects 100% of S3 events.
+- **Why no error surfaces.** The SNS console shows the subscription `Confirmed` and the filter
+  policy as valid JSON. `NumberOfMessagesPublished` is healthy. **`NumberOfNotificationsFailed`
+  is 0 — and the docs explicitly state this metric *excludes* filter-policy rejections, so the
+  standard SNS alarm can never fire on this.**
+  > On `NumberOfNotificationsFailed`: "**This metric does not include messages that were rejected
+  > by subscription filter policies.**"
+  > On `NumberOfNotificationsFilteredOut-NoMessageAttributes`: "The number of messages that were
+  > rejected by subscription filter policies because the messages have no attributes."
+- **Precise check.** `aws sns get-subscription-attributes --subscription-arn <arn> --query 'Attributes.{FP:FilterPolicy,Scope:FilterPolicyScope}'`,
+  then the `AWS/SNS` metric **`NumberOfNotificationsFilteredOut-NoMessageAttributes`** — the only
+  place the evidence lives.
+- **Fix.** Remove the filter policy, or set `FilterPolicyScope=MessageBody` and filter on the S3
+  payload. Note that with the envelope in play (SF-A22) body filtering operates on the *envelope's*
+  structure — validate against a real message.
+- **Citation (primary):** [SNS message filtering](https://docs.aws.amazon.com/sns/latest/dg/sns-message-filtering.html) ·
+  [SNS CloudWatch metrics](https://docs.aws.amazon.com/sns/latest/dg/sns-monitoring-using-cloudwatch.html)
+
+#### SF-A24 — Overlapping prefix rules, and the shared `AWSLogs/` prefix
+
+- **Symptom (two variants).** (a) A second rule is rejected — loud, but confusingly diagnosed.
+  (b) **The genuinely silent one:** CloudTrail and VPC Flow Logs both write under `AWSLogs/` in
+  the same bucket, so one `AWSLogs/` prefix rule ships both to a consumer configured for one of
+  them; the wrong-typed objects are fetched, parse into nothing, and are dropped.
+- **Root cause.** S3 forbids overlapping prefix/suffix rules for the same event type — and the
+  trap is that **an existing rule with *no* filter is treated as a root prefix that overlaps with
+  everything**, so you cannot simply add a scoped rule alongside an unscoped one. Meanwhile
+  `AWSLogs/` is genuinely shared: CloudTrail writes
+  `AWSLogs/{account}/CloudTrail/{region}/…`, VPC Flow Logs write
+  `AWSLogs/{account}/vpcflowlogs/{region}/…`. **Discrimination requires the third path segment,
+  which prefix filters cannot express — there are no wildcards.**
+  > "Any existing notification configuration rule is assumed to have a **default prefix and suffix
+  > that match any other prefix and suffix**, respectively."
+  > "By default, the files are delivered to the following location.
+  > `bucket-and-optional-prefix/AWSLogs/account_id/vpcflowlogs/region/year/month/day/`"
+- **Why no error surfaces (variant b).** One valid rule shown. SQS `Sent`/`Received`/`Deleted` are
+  all high and healthy — **the pipeline is *busy*.** The consumer's object GET succeeds (200).
+  The loss happens in the parser, reported as "0 records extracted" at debug level. **Ingest
+  volume reads as a fraction of expected rather than zero**, which nobody alarms on.
+- **Precise check.**
+  ```
+  aws s3api get-bucket-notification-configuration --bucket <b> \
+    --query 'QueueConfigurations[].{Id:Id,Events:Events,Filter:Filter.Key.FilterRules}'
+  aws s3 ls s3://<b>/AWSLogs/ --recursive | awk -F/ '{print $3}' | sort -u
+  ```
+  More than one line from the second command means `AWSLogs/` is ambiguous in that bucket.
+- **Fix.** Full discriminating prefixes (`AWSLogs/123456789012/CloudTrail/`) — one rule per
+  account/service, since the account ID sits *above* the service segment. At scale prefer
+  separate buckets per log type, or route on the object key inside the consumer.
+- **Citation (primary):** [Configuring notifications with object key name filtering](https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-filtering.html) ·
+  [VPC Flow Logs S3 path](https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-s3-path.html)
+
+#### SF-A25 — Prefix filter with a leading slash, or a space not encoded as `+`
+
+- **Symptom.** A prefix filter that "looks right" matches nothing. Zero notifications for objects
+  that visibly exist at that path in the console.
+- **Root cause.** **S3 object keys have no leading slash — the console displays a tree that
+  implies one.** `/AWSLogs/` matches no key. Separately, spaces must be written as `+` and other
+  special characters percent-encoded.
+  > "A wildcard character (\"\*\") can't be used in filters as a prefix or suffix. **If your prefix
+  > or suffix contains a space, you must replace it with the \"+\" character.** If you use any
+  > other special characters … you must enter them in URL-encoded (percent-encoded) format."
+- **Why no error surfaces.** `/AWSLogs/` is *syntactically valid*, so the PUT returns 200 and
+  **the console renders the prefix exactly as typed — it looks correct to a human reading it.**
+  Filter non-matches are counted nowhere: there is no "notifications filtered by prefix" metric.
+- **Precise check.** Compare the configured filter string byte-for-byte against real keys:
+  ```
+  aws s3api get-bucket-notification-configuration --bucket <b> \
+    --query 'QueueConfigurations[].Filter.Key.FilterRules' --output text
+  aws s3api list-objects-v2 --bucket <b> --prefix "AWSLogs/" --max-keys 3 --query 'Contents[].Key'
+  ```
+- **Fix.** Drop the leading slash; encode spaces as `+`. **Always validate against
+  `list-objects-v2` output, never against the console's folder view.**
+- **Citation (primary):** [Object key name filtering](https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-filtering.html)
+
+#### SF-A26 — Event type scoped to `s3:ObjectCreated:Put` while large logs arrive via multipart
+
+- **Symptom.** Small log files ingest fine; **large ones never do.** The feed works in test and
+  silently drops the biggest (most valuable) objects in production. Replicated/copied logs vanish
+  too.
+- **Root cause.** `s3:ObjectCreated:Put` fires only for single-part `PUT`. Multipart uploads emit
+  `s3:ObjectCreated:CompleteMultipartUpload`; server-side copies and CRR-replicated objects emit
+  `s3:ObjectCreated:Copy`. **Log producers switch to multipart automatically above a size
+  threshold, so this fails *by object size* — invisible in low-volume testing.**
+  > "Alternatively, you can use the **`s3:ObjectCreated:*`** event type to request notification
+  > regardless of the API that was used to create an object."
+- **Why no error surfaces.** The console shows event type `s3:ObjectCreated:Put` — a legitimate,
+  deliberate-looking choice. **The queue is healthy and *does* receive messages** (from the small
+  objects), so `NumberOfMessagesSent` is non-zero and every dashboard is green. The consumer
+  processes everything it receives successfully. Only per-object reconciliation reveals the gap.
+- **Precise check.** `aws s3api get-bucket-notification-configuration --bucket <b> --query 'QueueConfigurations[].Events'`;
+  reconcile `aws s3 ls s3://<b>/<prefix>/ --recursive | wc -l` against objects actually ingested.
+- **Fix.** Always use `s3:ObjectCreated:*`. **There is essentially no reason to scope a log-ingest
+  pipeline to `:Put`.**
+- **Citation (primary):** [Event notification types and destinations](https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-event-types-and-destinations.html)
+
+#### SF-A27 — SQS `MaximumMessageSize` set below 64 KB rejects oversized notifications
+
+- **Symptom.** Most notifications arrive, but events for objects with very long keys, or batched
+  notifications, vanish. Intermittent, key-length-correlated gaps.
+- **Root cause.** > "Amazon S3 event notification messages can be up to 64 KB. We recommend that
+  you set the queue's `MaximumMessageSize` attribute to at least 64 KB. **If an event notification
+  exceeds the queue's configured `MaximumMessageSize`, Amazon SQS rejects the notification and
+  doesn't deliver the event.**" A hardening default in some IaC modules sets it lower.
+- **Why no error surfaces.** The queue shows healthy with a *deliberately configured*
+  `MaximumMessageSize`. Other messages flow normally so all volume metrics are non-zero. The
+  rejection happens at the SQS boundary — **not in the consumer** — so nothing is logged on either
+  side, and S3 has no delivery-failure metric.
+- **Precise check.** `aws sqs get-queue-attributes --queue-url <url> --attribute-names MaximumMessageSize`
+  — confirm ≥ 65536.
+- **Fix.** `set-queue-attributes … MaximumMessageSize=262144`.
+- **Citation (primary):** [Event notification types and destinations](https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-event-types-and-destinations.html)
+
+#### SF-A28 — SQS message retention (default 4 days) silently deletes a backlog, and the graph reads as recovery
+
+- **Symptom.** A consumer outage lasts a long weekend. On restart the queue is empty and the
+  pipeline looks perfectly healthy — but a permanent hole exists in the log record. **Nobody
+  notices because the recovery *looks* clean.**
+- **Root cause.** SQS auto-deletes messages older than `MessageRetentionPeriod`, **default 4
+  days**. The backlog ages out from the front while new messages arrive at the back. Worse:
+  *reducing* `MessageRetentionPeriod` takes effect on existing messages, so a routine attribute
+  change can instantly purge a backlog.
+  > "Message retention — **By default, a message is retained for 4 days.** The minimum is 60
+  > seconds. The maximum is 1,209,600 seconds (14 days)."
+- **Why no error surfaces.** After the purge `ApproximateNumberOfMessagesVisible` returns to 0 and
+  `ApproximateAgeOfOldestMessage` **resets to a low value** — both read as "fully caught up".
+  **There is no metric for expired messages.** (Same signature as SF-G06 on GCP — this is a
+  cross-cloud pattern, not an AWS quirk.)
+- **Precise check.** `aws sqs get-queue-attributes --queue-url <url> --attribute-names MessageRetentionPeriod`.
+  Alarm **before** the loss on `ApproximateAgeOfOldestMessage` (Maximum), never on depth.
+- **Fix.** Set `MessageRetentionPeriod=1209600` (14 days, the maximum) on every log-ingest queue —
+  **it costs nothing and buys ten extra days of recoverability.** Because S3 retains the objects
+  themselves, a lost backlog is still replayable by re-listing S3 (see T-07) — **but only if you
+  know it happened.**
+- **Citation (primary):** [SQS message quotas](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html)
+
+#### SF-A29 — Consumer can't GET the object: SSE-KMS, Glacier, or Requester Pays
+
+- **Symptom.** Notifications arrive normally, the queue drains, **but every object GET fails.**
+  Zero events ingested.
+- **Root cause — three siblings of the same shape.**
+  - **SSE-KMS objects:** the consumer role needs `kms:GenerateDataKey` *and* `kms:Decrypt` in
+    **both** the IAM policy and the key policy. **Cross-account log buckets routinely miss the
+    key-policy half.** → `403 AccessDenied`.
+  - **Glacier / Deep Archive:** a Lifecycle rule transitioned older objects; GET returns
+    `InvalidObjectState` until `RestoreObject` completes. **Hits backfill/replay far harder than
+    live ingest** — see T-07.
+  - **Requester Pays:** a cross-account bucket requires `x-amz-request-payer: requester` on every
+    GET.
+  > "If the object is encrypted using SSE-KMS, you must **also** have the `kms:GenerateDataKey` and
+  > `kms:Decrypt` permissions **in IAM identity-based policies *and* AWS KMS key policies**…"
+  > "…before you can retrieve the object you must first restore a copy using RestoreObject.
+  > Otherwise, this operation returns an `InvalidObjectState` error."
+- **Why no error surfaces.** **Honest caveat: this is LOUD at the consumer** and silent only at the
+  *pipeline* level — but that distinction is exactly what costs the days. SQS `Sent`, `Received`
+  and `Deleted` are all healthy and balanced, and `ApproximateNumberOfMessagesVisible` is 0,
+  **because a consumer that swallows GET exceptions still deletes the message.** Every AWS-side
+  console and metric is green; the failure exists only inside third-party consumer logs — precisely
+  where a SIEM-ingest team is least likely to look. If the consumer *doesn't* delete on failure,
+  this degrades into SF-A30's redelivery loop instead.
+- **Precise check.**
+  ```
+  aws s3api head-object --bucket <b> --key <key> --query '{SC:StorageClass,SSE:ServerSideEncryption,KMS:SSEKMSKeyId}'
+  aws s3api get-bucket-request-payment --bucket <b>
+  # positive control — attempt the GET AS THE CONSUMER ROLE
+  aws sts assume-role --role-arn <consumer-role> --role-session-name t \
+    && aws s3api get-object --bucket <b> --key <key> /dev/null
+  ```
+- **Fix.** Grant KMS on both sides; exclude archive classes from the ingest path or `RestoreObject`
+  before replay; pass `--request-payer requester`. **Above all, alarm on the consumer's GET error
+  rate — no AWS-side metric will ever show this.**
+- **Citation (primary):** [GetObject](https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html)
+
+#### SF-A30 — Visibility timeout shorter than processing time (duplicates, not zero — and a lying DLQ metric)
+
+- **Symptom — stated honestly up front: this produces DUPLICATES and an apparent stall, NOT zero
+  events.** It earns its place because it is *routinely misdiagnosed* as a silent failure, and
+  because it interacts with SF-A29. Symptoms: the same objects ingested repeatedly, a queue that
+  never drains, and messages quietly diverted to a DLQ after `maxReceiveCount`.
+- **Root cause.** A message becomes visible again if not deleted within the visibility timeout
+  (**default 30 s**). Large gzipped CloudTrail objects routinely take longer, so a second consumer
+  picks up the same message mid-processing.
+- **Why no error surfaces — and the genuinely silent part.** The queue looks *busy and healthy*:
+  `NumberOfMessagesReceived` high, `ApproximateNumberOfMessagesNotVisible` high (reads as "lots of
+  parallel work"). **The truly silent part is the DLQ tail** — messages auto-redriven after
+  `maxReceiveCount` are, per AWS, **not counted in the DLQ's `NumberOfMessagesSent`**, so a DLQ
+  dashboard built on that metric shows zero while the DLQ fills:
+  > "**Automatic Redrive** – Messages automatically moved to a DLQ due to processing failures are
+  > **not** captured by this metric. … **Recommended Metric for DLQs** – To monitor the state of a
+  > DLQ, use the `ApproximateNumberOfMessagesVisible` metric."
+- **Precise check.** `get-queue-attributes … VisibilityTimeout,RedrivePolicy`, then check the DLQ
+  **by depth, not sent-count**: `AWS/SQS` → `ApproximateNumberOfMessagesVisible` on the DLQ.
+- **Fix.** `VisibilityTimeout` ≥ 6× p99 processing time, or heartbeat with
+  `ChangeMessageVisibility`. **Always alarm on DLQ `ApproximateNumberOfMessagesVisible > 0`** —
+  this is the concrete form of the T-06 principle.
+- **Citation (primary):** [SQS CloudWatch metrics](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html) ·
+  [SQS message quotas](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html)
+
+##### AWS S3/SQS — gaps and rejected candidates
+
+- **Undeliverable-notification disposition — UNRESOLVED.** No primary statement was found on what
+  S3 does with a notification it cannot deliver (retry count, backoff, eventual discard). One
+  legitimately-discovered lead likely covers it:
+  [Manage event ordering and duplicate events with S3 event notifications](https://aws.amazon.com/blogs/storage/manage-event-ordering-and-duplicate-events-with-amazon-s3-event-notifications/)
+  — **flag `blog` if used.** The operationally important consequence stands regardless: **S3
+  publishes no delivery-failure metric of any kind.**
+- **IAM propagation delay on a freshly created role — rejected.** No green surface: the first poll
+  raises a visible `AccessDenied` and it self-heals. (Same verdict as the GCP block reached
+  independently.)
+- **S3 Lifecycle expiring objects before the consumer polls — rejected.** The available quote
+  ("These event notifications don't alert you for automatic deletes from lifecycle
+  configurations") is about missing `ObjectRemoved` events, **not** about objects disappearing
+  before a GET. The quote does not support the claim, so the finding was dropped rather than
+  paired with it. The archive-*transition* variant, which is sourceable, is in SF-A29.
+- **S3 Object Lock — rejected.** No supporting evidence found.
+
+
 <!-- P1END -->
 
 ---

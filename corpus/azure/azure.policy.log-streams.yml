@@ -505,10 +505,10 @@ cost:
 
 detections_unlocked:
   - detection: Diagnostic setting deleted (the blinding attack) — and automatically restored
-    acs_fields: ["event.action", "related.user"]
+    acs_fields: ["action", "related.user"]
     mitre: ["T1562.008"]
   - detection: Policy exemption created to carve a subscription out of monitoring
-    acs_fields: ["event.action", "related.user"]
+    acs_fields: ["action", "related.user"]
     mitre: ["T1562.001"]
   - detection: Subscription stopped delivering (volumetric, absence-of-data)
     acs_fields: ["cloud.project_id"]

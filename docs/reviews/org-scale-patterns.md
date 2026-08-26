@@ -1,6 +1,6 @@
 # Org-Scale Cloud Log Onboarding Patterns
 
-status: in progress
+status: COMPLETE — researched 2026-08-25 against live vendor documentation
 
 Research question: *"Can you deploy to all our accounts at once, and will accounts we create later be included automatically?"*
 
@@ -969,3 +969,65 @@ data-plane access logs) must be enumerated per log group and are not picked up a
 Audit itself is on by default with fixed 365-day retention, which is the best baseline of the
 four clouds.
 
+---
+
+## CROSS-CLOUD COMPARISON
+
+| Cloud | Mechanism | Flag / argument | Future accounts automatic? | Remediates existing? | Self-heals deletion? | Hard limits |
+|---|---|---|---|---|---|---|
+| **AWS** | CloudFormation StackSets (SERVICE_MANAGED) to an OU + AWS Organizations organization trail | `--auto-deployment Enabled=true,RetainStacksOnAccountRemoval=false` · `aws cloudtrail create-trail --is-organization-trail --is-multi-region-trail` | **Yes.** StackSets deploys on account-add/move to a target OU or child OU with nothing re-run; the org trail adds the trail + SLR to a new account and "logging starts for that account automatically" | **Yes** — the initial `create-stack-instances` against the OU *is* the backfill; the org trail covers every member the moment it exists | **No** for StackSets (drift detected, not corrected; needs an update or a Config remediation). **Yes** for the org trail — member accounts cannot delete, stop or modify it at all | 1,000 stack sets/admin acct · 100,000 instances/stack set · 10,000 concurrent instance ops/Region · 500 resources/template · **no macros/Transform with service-managed** · 3 CloudTrail delegated admins |
+| **AZURE** | Azure Policy `deployIfNotExists` at management-group scope — use the **built-in** Event Hub initiative `85175a36-…` (allLogs, 140 policies) or `1020d527-…` (audit, 69) | `az policy assignment create --policy-set-definition 85175a36-2f12-419a-96b4-18d5b0096531 --scope /providers/Microsoft.Management/managementGroups/<id> --mi-system-assigned --location <region> --params '{"resourceLocation":…,"eventHubAuthorizationRuleId":…}'` | **Conditional.** New subscriptions land in the **Tenant Root Group** by default, so only a root-scoped assignment is truly automatic; a child-MG assignment depends on the customer's subscription-vending process | **No, not without an explicit remediation task** — existing resources are marked non-compliant and "no action is taken". Remediation is **per member policy** (140 tasks) and the portal one-click path is subscription-only | **No.** Deletion → non-compliant at the next cycle (≤24h), never re-deployed without another remediation task | 200 assignments/scope · 500 policy defs/scope · 1,000 policies/initiative · 50,000 resources/remediation task · MG depth 6, 10,000 MGs · **5 diagnostic settings per resource** · **Event Hub must be in the monitored resource's region → one assignment per region** |
+| **GCP** | Cloud Logging **aggregated sink** at org or folder | `gcloud logging sinks create NAME pubsub.googleapis.com/projects/P/topics/T --include-children --organization=ORG_ID` (REST `includeChildren: true`) | **Yes, structurally** — scope is containment ("all the projects, folders, and billing accounts **contained in** the sink's parent resource"), not an enumerated list, so there is nothing to go stale | **Yes** for coverage (existing projects are already contained); **no** for backfill — routing starts from sink creation | **No** — deleting the sink stops routing. But a project owner cannot delete or bypass an org-level sink from inside their project | 200 sinks/project-folder-org (→4,000 on request, **not hierarchical**) · 50 exclusion filters/sink · 20,000-char filters · entries >24h in the future discarded · Pub/Sub publish quota in the destination project |
+| **OCI** | Connector Hub (`oci_sch_service_connector`): Logging → Streaming | `--source '{"kind":"logging","logSources":[{"compartmentId":"<tenancy>","logGroupId":"_Audit_Include_Subcompartment"}]}'` | **Partly.** New *compartments* inside the tree are covered for **audit** logs. New **regions** and new **tenancies** are not — no cross-region connector exists. Non-audit log groups are enumerated and not auto-included | **Yes** within the covered compartment tree — no remediation concept exists because nothing is deployed into the compartment | **No** — no policy engine re-creates a deleted connector | **20 connectors per region** (5 trial) · 100 log groups / 500 log objects per region · 128 KB Notifications message cap (oversize dropped) · **no cross-region Connector Hub** · cross-tenancy is CLI/SDK-only |
+
+### Which cloud makes this easiest, and which hardest
+
+**GCP is easiest, by a wide margin, and the reason is architectural rather than
+feature-by-feature.** Its Log Router already sits above the project, so an aggregated sink is
+one API call that deploys nothing into any project, needs no per-project identity, has no
+remediation concept because there is nothing to remediate, and defines its scope by
+containment rather than by a list — which is why "projects we create later" is a non-question
+instead of a feature. It is also the only one of the four that ships a first-class health
+signal for the exact failure this document is about, `exports/error_count`, so the missing
+`roles/pubsub.publisher` grant is detectable in minutes rather than discovered in an incident.
+
+**AWS is a close second and is the strongest where it matters most.** The organization trail
+is the single best "future accounts are automatic" mechanism in any cloud — logging starts in a
+new member account with no action at all, and member accounts cannot tamper with it — and
+StackSets auto-deployment covers everything you must actually deploy. It loses to GCP on two
+counts: the org trail is created successfully in every member account *even when the bucket
+policy is wrong*, so provisioning success proves nothing and every runbook must end with
+`get-trail-status`; and StackSets can report an operation as `SUCCEEDED` while instances failed
+inside the failure tolerance, so you must alert on `FailedStackInstancesCount`, not on status.
+
+**Azure is the hardest, and it is hardest for a reason that surprises people.** Contrary to the
+common assumption — and this is the one place where our own prior landscape note needed
+narrowing — Microsoft *does* ship 140 built-in Event Hub diagnostic-settings policies and two
+built-in initiatives, so the 140-policy fork is unnecessary. What is genuinely hard is
+everything around them: existing resources are marked non-compliant and silently left alone
+until someone runs a remediation task **per member policy**; new subscriptions inherit only
+what is assigned at the scope they actually land in, which by default is the Tenant Root Group;
+the managed identity is auto-granted its roles **only through the portal**, so every IaC-driven
+deployment must hand-create the role assignment on an Event Hub namespace that lives outside
+the assignment scope; and because a diagnostic setting to Event Hub must target a namespace in
+the monitored resource's own region, "one assignment" is really one assignment and one
+namespace **per region**. Azure is the cloud where the demo works and the estate doesn't.
+
+**OCI sits between Azure and AWS, and is better than its reputation.** The
+`_Audit_Include_Subcompartment` selector gives a genuine whole-compartment-tree connector that
+includes compartments created later, audit logging is on by default with fixed 365-day
+retention (the best baseline of the four), and Connector Hub is the only service here that
+proactively warns and then deactivates a persistently broken pipe. Its ceilings are structural
+rather than fiddly: no cross-region connector, 20 connectors per region, cross-tenancy only via
+`Endorse`/`Admit` policies and only from the CLI, non-audit logs enumerated per log group, and
+no S3-style event notification — so an S3+SQS collector cannot be repointed at OCI and the
+consumer must be a Kafka client instead.
+
+**The one sentence that generalizes across all four:** in every cloud the create/assign call
+succeeds while the data path is still broken — AWS creates the trail with a bad bucket policy,
+Azure reports compliance state while deploying nothing, GCP creates a healthy-looking sink the
+writer identity cannot write through, and OCI stalls a connector that lacks a `use stream-push`
+policy without ever announcing it. **Onboarding is not done when the resource exists; it is
+done when an assertion against the destination passes** — `get-trail-status`,
+`az monitor diagnostic-settings list`, `exports/error_count`, and Connector Hub service logs
+are the four checks, and they belong in the runbook, not in the postmortem.

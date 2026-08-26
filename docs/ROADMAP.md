@@ -102,6 +102,27 @@ Detail in `docs/CONSOLIDATION.md` and `docs/CANONICAL-SOURCES.md`.
 
 ---
 
+## Facts that changed the corpus, found by the review lenses
+
+Recorded because each one invalidated something previously written, and because they are the
+kind of thing that gets re-asserted from memory later.
+
+| Finding | Consequence |
+|---|---|
+| **There is no `event.action` in ACS.** `azure_eventhub` 0.7.1 maps `operationName` to a FLAT `action` field | Both Azure nodes carried the wrong field name. Corrected. Any rule written against `event.action` matches nothing |
+| **`event.category` is a dynamic text field** where `term`/`match` silently return zero | Detection queries must use `query_string`. Same class as the known StreamViewer trap |
+| **NSG and VNet flow logs cannot reach an Event Hub at all** — the `flowLogs` resource has a required `storageId` and no Event Hub property | Azure's biggest-volume source is simply not on this path. Do not size for it. NSG flow logs also retire 2027-09-30 |
+| **Retention is capped by 84 GB per throughput unit**, not just by days | A 1-TU namespace does not hold 7 days of anything meaningful. Retention and TU count are coupled — sizing one without the other is wrong |
+| **Zone redundancy is automatic and free on Standard/Premium** | The absent `zoneRedundant` property is NOT a gap — a naive review would flag it. The real availability gap is the `Standard_LRS` checkpoint account |
+| **Partition count is immutable on Basic and Standard**; only Premium/Dedicated allow increase-never-decrease | Over-provision at creation. Partitions are free — billing follows TUs/PUs |
+| **ARM Incremental mode is additive-only** | Dropping a hub from `hubSources` does not delete it. Renaming orphans it *and* every integration pointed at it |
+| **Auto-Inflate never scales back down** (Microsoft's own wording), and Capture is metered per TU | One spike permanently ratchets two bill lines. Template ships a 20x ceiling with no alert |
+| **A lost checkpoint container resumes from the default position** — if that is "latest", buffered data is silently skipped | Third independent path to unalarmed data loss. Kafka ingestion mode removes it |
+| **Entra first-data delay is 24 hours to 3 days**, not 90 minutes (which is the Azure-resource figure) | Do not declare an Entra setting broken on day one |
+| **Deepest Entra parsing is on the `microsoft_graph_api` poll, not Event Hub**, and needs Entra P1 | Roughly half a serious Entra detection set is not reachable through this node at all |
+
+---
+
 ## Note on method
 
 The parallel-agent fan-out worked, but roughly half the agents died on a session limit
