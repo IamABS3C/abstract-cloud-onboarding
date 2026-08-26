@@ -423,7 +423,6 @@ troubleshooting:
   check: Establish which they mean. GCP principal activity, or Workspace user sign-ins?
   fix: Deploy the separate Workspace integration for Workspace auth. Settle this on the first call, before
     building a perfect pipeline that still cannot answer their question.
-  silent: true
 cost:
   drivers:
   - driver: Cloud Logging ingestion

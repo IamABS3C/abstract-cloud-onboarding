@@ -5,539 +5,410 @@ service: Google Cloud Storage object notifications via Pub/Sub
 direction: source
 transport: gcs-pubsub-notifications
 status: ga
-# schema-reviewed, NOT validated. No GCP credentials on the authoring machine — nothing here has
-# been executed or planned against a live project. Commands are written to the current gcloud
-# surface and cross-checked against vendor docs. Dry-run in a sandbox project before it reaches a
-# customer, then raise the tier with the evidence.
 provenance: schema-reviewed
 owner: Solutions Engineering
-last_reviewed: "2026-08-26"
-
-summary: >-
-  For logs that are ALREADY objects in a bucket — a third-party product exporting to GCS, a
-  partner feed, an archive being backfilled. GCS emits an object-created notification to a
-  Pub/Sub topic, Abstract consumes the notification and fetches the object. This is the GCP
-  analogue of the AWS S3+SQS pattern, and the same reasoning applies: the notification is a
-  pointer, not the data.
-
-when_to_use: >-
-  A vendor or internal system writes log files to a bucket and cannot stream. Also the right
-  path for backfilling an archive, and for CSV or other formats that never existed as Cloud
-  Logging entries.
-
-when_not_to_use: >-
-  Anything that is already a Cloud Logging entry. GKE, VPC flow, firewall, BigQuery, Cloud SQL,
-  IAM and audit logs should all go through gcp.pubsub.audit-logs — one aggregated sink, no
-  buckets, no per-bucket notification config. Reaching for this node for native GCP telemetry is
-  the common mistake and it produces a far more fragile pipeline for no benefit.
-
+last_reviewed: '2026-08-26'
+summary: 'For logs that are ALREADY objects in a bucket — a third-party product exporting to GCS, a partner
+  feed, an archive being backfilled. GCS emits an object-created notification to a Pub/Sub topic, Abstract
+  consumes the notification and fetches the object. This is the GCP analogue of the AWS S3+SQS pattern,
+  and the same reasoning applies: the notification is a pointer, not the data.'
+when_to_use: A vendor or internal system writes log files to a bucket and cannot stream. Also the right
+  path for backfilling an archive, and for CSV or other formats that never existed as Cloud Logging entries.
+when_not_to_use: Anything that is already a Cloud Logging entry. GKE, VPC flow, firewall, BigQuery, Cloud
+  SQL, IAM and audit logs should all go through gcp.pubsub.audit-logs — one aggregated sink, no buckets,
+  no per-bucket notification config. Reaching for this node for native GCP telemetry is the common mistake
+  and it produces a far more fragile pipeline for no benefit.
 scopes:
-  - project
+- project
 covers_future_accounts: false
-mechanism_note: >-
-  A notification configuration is attached to ONE bucket. There is no org-level equivalent and
-  no inheritance — a new bucket needs its own notification config. If the estate keeps creating
-  buckets that need collecting, that is a strong signal the data should be reaching Cloud Logging
-  instead.
-
+mechanism_note: A notification configuration is attached to ONE bucket. There is no org-level equivalent
+  and no inheritance — a new bucket needs its own notification config. If the estate keeps creating buckets
+  that need collecting, that is a strong signal the data should be reaching Cloud Logging instead.
 abstract_integration:
   id: default.gcp_cloud_storage_pubsub_notifications.0_1_3
   name: Google Cloud Storage + Pub/Sub Notifications
   mode: PULL
-  verified_on: "2026-08-26"
-
+  verified_on: '2026-08-26'
 alternatives_rejected:
-  - option: The older Google Cloud Storage Source integration
-    why_not: >-
-      DEPRECATED in its own description, which explicitly directs you here instead. It polled by
-      listing objects, so it scaled badly and its ordering guarantees were weak — the changelog
-      records having to sort blobs and checkpoint per blob to stop missing files after a failure.
-      Do not deploy it.
-  - option: Have Abstract poll the bucket on a schedule
-    why_not: >-
-      That is what the deprecated integration did. Listing a large bucket is expensive and slow,
-      and latency scales with object count. Notifications invert it: the bucket tells you.
-  - option: Route these logs through a Cloud Logging sink instead
-    why_not: >-
-      Only possible if the data is in Cloud Logging, which by definition it is not — these are
-      objects a third party wrote. If you CAN get the producer to write to Cloud Logging, do
-      that instead and use the audit-logs node.
-
+- option: The older Google Cloud Storage Source integration
+  why_not: DEPRECATED in its own description, which explicitly directs you here instead. It polled by
+    listing objects, so it scaled badly and its ordering guarantees were weak — the changelog records
+    having to sort blobs and checkpoint per blob to stop missing files after a failure. Do not deploy
+    it.
+- option: Have Abstract poll the bucket on a schedule
+  why_not: 'That is what the deprecated integration did. Listing a large bucket is expensive and slow,
+    and latency scales with object count. Notifications invert it: the bucket tells you.'
+- option: Route these logs through a Cloud Logging sink instead
+  why_not: Only possible if the data is in Cloud Logging, which by definition it is not — these are objects
+    a third party wrote. If you CAN get the producer to write to Cloud Logging, do that instead and use
+    the audit-logs node.
 decision:
-  - id: q-why-bucket
-    question: Why is this data in a bucket rather than in Cloud Logging?
-    why_it_matters: >-
-      The first question, and often it dissolves the requirement. If a GCP-native service is
-      writing to a bucket because someone configured an export, the aggregated sink is strictly
-      better — one config for the whole org instead of one per bucket. This node is for data that
-      genuinely cannot reach Cloud Logging.
-    ask_who: Whoever owns the producing system
-    options:
-      - value: Third-party product writing files — cannot stream
-        leads_to: gcloud-cli
-      - value: Backfill or archive replay
-        leads_to: gcloud-cli
-        note: Use a dedicated bucket or prefix and a dedicated subscription, so a large replay cannot starve the live feed.
-      - value: A GCP service export someone set up
-        leads_to: gcp.pubsub.audit-logs
-        note: Reconfigure to a Log Router sink. Strictly better and estate-wide.
-
-  - id: q-format
-    question: What format are the objects, and are they compressed?
-    why_it_matters: >-
-      Format determines whether the data is parseable at all. The integration's history shows
-      real fixes for JSON-array payloads and for GZIP handling, which means both shapes occur and
-      both have broken before. CSV is a known dead end elsewhere in the platform and should be
-      confirmed, not assumed.
-    ask_who: The producing system's owner — get a real sample file, not a description
-    options:
-      - value: Newline-delimited JSON, optionally gzipped
-        leads_to: gcloud-cli
-        note: The best case. Fixes for both JSON arrays and GZIP landed in 0.1.0.
-      - value: A single JSON array per object
-        leads_to: gcloud-cli
-        note: Supported since 0.1.0, which fixed a bug here — worth verifying on a real sample.
-      - value: CSV or something else
-        leads_to: "stop:Get a sample and confirm parseability before committing. Transform upstream to NDJSON if needed rather than assuming the collector will cope."
-
-  - id: q-scope-prefix
-    question: The whole bucket, or a prefix?
-    why_it_matters: >-
-      A notification config can filter by object-name prefix. Without one, every object written
-      anywhere in the bucket generates a notification — including files nothing should be reading.
-      Prefix scoping is both a cost and a least-privilege control.
-    ask_who: The bucket owner
-    options:
-      - value: A specific prefix
-        leads_to: gcloud-cli
-        note: Recommended. Also lets the service account be scoped more tightly.
-      - value: The whole bucket
-        leads_to: gcloud-cli
-        note: Only for a bucket dedicated to this feed.
-
-  - id: q-encryption
-    question: Is the bucket encrypted with a customer-managed key?
-    why_it_matters: >-
-      With CMEK, reading an object needs decrypt permission on the KEY as well as read on the
-      object. Miss it and the notification arrives, the fetch fails, and the failure looks like a
-      storage problem rather than a KMS one.
-    ask_who: Whoever owns the key
-    options:
-      - value: Google-managed encryption
-        leads_to: gcloud-cli
-      - value: CMEK
-        leads_to: gcloud-cli
-        note: Also grant the service account the decrypter role on the key. Verify by fetching one real object end to end.
-
+- id: q-why-bucket
+  question: Why is this data in a bucket rather than in Cloud Logging?
+  why_it_matters: The first question, and often it dissolves the requirement. If a GCP-native service
+    is writing to a bucket because someone configured an export, the aggregated sink is strictly better
+    — one config for the whole org instead of one per bucket. This node is for data that genuinely cannot
+    reach Cloud Logging.
+  ask_who: Whoever owns the producing system
+  options:
+  - value: Third-party product writing files — cannot stream
+    leads_to: gcloud-cli
+  - value: Backfill or archive replay
+    leads_to: gcloud-cli
+    note: Use a dedicated bucket or prefix and a dedicated subscription, so a large replay cannot starve
+      the live feed.
+  - value: A GCP service export someone set up
+    leads_to: gcp.pubsub.audit-logs
+    note: Reconfigure to a Log Router sink. Strictly better and estate-wide.
+- id: q-format
+  question: What format are the objects, and are they compressed?
+  why_it_matters: Format determines whether the data is parseable at all. The integration's history shows
+    real fixes for JSON-array payloads and for GZIP handling, which means both shapes occur and both have
+    broken before. CSV is a known dead end elsewhere in the platform and should be confirmed, not assumed.
+  ask_who: The producing system's owner — get a real sample file, not a description
+  options:
+  - value: Newline-delimited JSON, optionally gzipped
+    leads_to: gcloud-cli
+    note: The best case. Fixes for both JSON arrays and GZIP landed in 0.1.0.
+  - value: A single JSON array per object
+    leads_to: gcloud-cli
+    note: Supported since 0.1.0, which fixed a bug here — worth verifying on a real sample.
+  - value: CSV or something else
+    leads_to: stop:Get a sample and confirm parseability before committing. Transform upstream to NDJSON
+      if needed rather than assuming the collector will cope.
+- id: q-scope-prefix
+  question: The whole bucket, or a prefix?
+  why_it_matters: A notification config can filter by object-name prefix. Without one, every object written
+    anywhere in the bucket generates a notification — including files nothing should be reading. Prefix
+    scoping is both a cost and a least-privilege control.
+  ask_who: The bucket owner
+  options:
+  - value: A specific prefix
+    leads_to: gcloud-cli
+    note: Recommended. Also lets the service account be scoped more tightly.
+  - value: The whole bucket
+    leads_to: gcloud-cli
+    note: Only for a bucket dedicated to this feed.
+- id: q-encryption
+  question: Is the bucket encrypted with a customer-managed key?
+  why_it_matters: With CMEK, reading an object needs decrypt permission on the KEY as well as read on
+    the object. Miss it and the notification arrives, the fetch fails, and the failure looks like a storage
+    problem rather than a KMS one.
+  ask_who: Whoever owns the key
+  options:
+  - value: Google-managed encryption
+    leads_to: gcloud-cli
+  - value: CMEK
+    leads_to: gcloud-cli
+    note: Also grant the service account the decrypter role on the key. Verify by fetching one real object
+      end to end.
 prereqs:
   identity:
-    - principal: deployer
-      role: roles/storage.admin on the bucket, plus roles/pubsub.admin on the topic's project
-      why: Create the notification configuration and the topic/subscription.
-      scope: the bucket and the logging project
-      least_privilege_alternative: roles/storage.legacyBucketOwner is enough to write a notification config if the bucket already exists.
-    - principal: service-identity
-      role: roles/pubsub.publisher
-      scope: the destination TOPIC
-      why: >-
-        Granted to the GCS service agent for the project (service-<PROJECT_NUMBER>@gs-project-accounts.iam.gserviceaccount.com).
-        Without it the notification config can be created and no notification is ever delivered —
-        the same shape as the Log Router writer-identity trap.
-    - principal: abstract
-      role: roles/pubsub.subscriber
-      scope: the SUBSCRIPTION
-      why: Abstract pulls notifications. Subscriber, not publisher.
-    - principal: abstract
-      role: roles/storage.objectViewer
-      scope: the BUCKET, or the prefix
-      why: >-
-        The notification is only a pointer. Abstract must then FETCH the object, which is a
-        separate permission on a separate service. Granting only Subscriber produces notifications
-        that arrive and objects that cannot be read.
-    - principal: abstract
-      role: roles/cloudkms.cryptoKeyDecrypter
-      scope: the KMS key
-      why: CMEK buckets only. Without it every fetch fails and the error points at storage rather than KMS.
+  - principal: deployer
+    role: roles/storage.admin on the bucket, plus roles/pubsub.admin on the topic's project
+    why: Create the notification configuration and the topic/subscription.
+    scope: the bucket and the logging project
+    least_privilege_alternative: roles/storage.legacyBucketOwner is enough to write a notification config
+      if the bucket already exists.
+  - principal: service-identity
+    role: roles/pubsub.publisher
+    scope: the destination TOPIC
+    why: Granted to the GCS service agent for the project (service-<PROJECT_NUMBER>@gs-project-accounts.iam.gserviceaccount.com).
+      Without it the notification config can be created and no notification is ever delivered — the same
+      shape as the Log Router writer-identity trap.
+  - principal: abstract
+    role: roles/pubsub.subscriber
+    scope: the SUBSCRIPTION
+    why: Abstract pulls notifications. Subscriber, not publisher.
+  - principal: abstract
+    role: roles/storage.objectViewer
+    scope: the BUCKET, or the prefix
+    why: The notification is only a pointer. Abstract must then FETCH the object, which is a separate
+      permission on a separate service. Granting only Subscriber produces notifications that arrive and
+      objects that cannot be read.
+  - principal: abstract
+    role: roles/cloudkms.cryptoKeyDecrypter
+    scope: the KMS key
+    why: CMEK buckets only. Without it every fetch fails and the error points at storage rather than KMS.
   resources:
-    - The bucket must already exist and be receiving objects.
-    - A Pub/Sub topic and subscription, ideally in a dedicated logging project.
+  - The bucket must already exist and be receiving objects.
+  - A Pub/Sub topic and subscription, ideally in a dedicated logging project.
   settings:
-    - "The GCS service agent for the bucket's project must hold pubsub.publisher on the topic."
-    - "Get a real sample object before building anything — format assumptions are where this path fails."
+  - The GCS service agent for the bucket's project must hold pubsub.publisher on the topic.
+  - Get a real sample object before building anything — format assumptions are where this path fails.
   quotas_limits:
-    - "Notification configs are per bucket. There is no organisation or folder scope."
-    - "`unverified:` the per-bucket limit on notification configurations — check before designing a many-prefix layout."
+  - Notification configs are per bucket. There is no organisation or folder scope.
+  - '`unverified:` the per-bucket limit on notification configurations — check before designing a many-prefix
+    layout.'
   lead_time: Notifications are near-real-time. Upload a test object to confirm rather than waiting.
-
 console_walkthrough:
-  - step: 1
-    action: Get a real sample object and confirm its format
-    where: The bucket, or from the producing vendor
-    expected: A file you have actually opened, and know the compression and structure of.
-    gotcha: >-
-      Do this FIRST. Every failure on this path traces back to a format assumption. "It's JSON"
-      is not a sample.
-  - step: 2
-    action: Create the Pub/Sub topic and subscription
-    where: Pub/Sub → Topics, then Subscriptions
-    expected: Topic plus a pull subscription with 7-day retention and expiry set to never.
-    gotcha: Set expiration to never. The default deletes the subscription after 31 days idle, which silently kills the feed.
-  - step: 3
-    action: Grant the GCS service agent publisher on the topic
-    where: Pub/Sub → the topic → Permissions
-    expected: service-<PROJECT_NUMBER>@gs-project-accounts.iam.gserviceaccount.com holds roles/pubsub.publisher.
-    gotcha: >-
-      The same trap as the Log Router writer identity. The notification config will be created
-      successfully and deliver nothing.
-  - step: 4
-    action: Create the notification configuration on the bucket
-    where: Cloud Storage → the bucket, or gcloud storage buckets notifications create
-    expected: A notification config for OBJECT_FINALIZE, optionally prefix-filtered.
-    gotcha: >-
-      Scope the event types. Without that you also get delete and metadata-update notifications,
-      which are noise here and will look like phantom objects to the collector.
-  - step: 5
-    action: Create the service account and grant BOTH permissions
-    where: IAM & Admin, then the subscription and the bucket
-    expected: roles/pubsub.subscriber on the subscription AND roles/storage.objectViewer on the bucket.
-    gotcha: >-
-      Two grants on two different services. This is the most-missed step on this node — the
-      notification is a pointer, and reading the pointer is not reading the object.
-  - step: 6
-    action: Upload a test object and confirm the end-to-end fetch
-    where: The bucket, then Abstract
-    expected: The event appears in Abstract within minutes.
-    gotcha: Test with a REAL file from the producer, not a hand-made one. Hand-made files are always the well-formed case.
-
+- step: 1
+  action: Get a real sample object and confirm its format
+  where: The bucket, or from the producing vendor
+  expected: A file you have actually opened, and know the compression and structure of.
+  gotcha: Do this FIRST. Every failure on this path traces back to a format assumption. "It's JSON" is
+    not a sample.
+- step: 2
+  action: Create the Pub/Sub topic and subscription
+  where: Pub/Sub → Topics, then Subscriptions
+  expected: Topic plus a pull subscription with 7-day retention and expiry set to never.
+  gotcha: Set expiration to never. The default deletes the subscription after 31 days idle, which silently
+    kills the feed.
+- step: 3
+  action: Grant the GCS service agent publisher on the topic
+  where: Pub/Sub → the topic → Permissions
+  expected: service-<PROJECT_NUMBER>@gs-project-accounts.iam.gserviceaccount.com holds roles/pubsub.publisher.
+  gotcha: The same trap as the Log Router writer identity. The notification config will be created successfully
+    and deliver nothing.
+- step: 4
+  action: Create the notification configuration on the bucket
+  where: Cloud Storage → the bucket, or gcloud storage buckets notifications create
+  expected: A notification config for OBJECT_FINALIZE, optionally prefix-filtered.
+  gotcha: Scope the event types. Without that you also get delete and metadata-update notifications, which
+    are noise here and will look like phantom objects to the collector.
+- step: 5
+  action: Create the service account and grant BOTH permissions
+  where: IAM & Admin, then the subscription and the bucket
+  expected: roles/pubsub.subscriber on the subscription AND roles/storage.objectViewer on the bucket.
+  gotcha: Two grants on two different services. This is the most-missed step on this node — the notification
+    is a pointer, and reading the pointer is not reading the object.
+- step: 6
+  action: Upload a test object and confirm the end-to-end fetch
+  where: The bucket, then Abstract
+  expected: The event appears in Abstract within minutes.
+  gotcha: Test with a REAL file from the producer, not a hand-made one. Hand-made files are always the
+    well-formed case.
 artifacts:
-  - kind: gcloud-cli
-    provenance: schema-reviewed
-    recommended: true
-    scope: project
-    idempotent: false
-    destructive_risk: >-
-      Creating a notification config ADDS to the bucket's existing configs rather than replacing
-      them — unlike AWS S3, where PutBucketNotificationConfiguration replaces the whole document
-      and has silently destroyed other consumers' wiring. Still, list existing configs first.
-    inline: |
-      export LOG_PROJECT=acme-security-logging
-      export BUCKET=vendor-log-drop
-      export TOPIC=abstract-gcs-notifications
-      export SUB=abstract-gcs-notifications-sub
-      export SA=abstract-gcs-reader
-      export PREFIX="logs/"          # scope it; empty means the whole bucket
-
-      gcloud config set project "$LOG_PROJECT"
-      gcloud services enable pubsub.googleapis.com storage.googleapis.com
-
-      # 1. Topic + subscription. --expiration-period=never is NOT optional: the default
-      #    deletes the subscription after 31 days idle and silently kills the feed.
-      gcloud pubsub topics create "$TOPIC"
-      gcloud pubsub subscriptions create "$SUB" \
-        --topic="$TOPIC" \
-        --ack-deadline=60 \
-        --message-retention-duration=7d \
-        --expiration-period=never
-
-      # 2. Let GCS publish. Same trap as the Log Router writer identity — without this the
-      #    notification config is created and delivers nothing, forever.
-      BUCKET_PROJECT_NUMBER=$(gcloud projects describe "$LOG_PROJECT" --format='value(projectNumber)')
-      GCS_AGENT="serviceAccount:service-${BUCKET_PROJECT_NUMBER}@gs-project-accounts.iam.gserviceaccount.com"
-      gcloud pubsub topics add-iam-policy-binding "$TOPIC" \
-        --member="$GCS_AGENT" --role="roles/pubsub.publisher"
-
-      # 3. List existing configs BEFORE adding one, so you know what else consumes this bucket.
-      gcloud storage buckets notifications list "gs://$BUCKET"
-
-      # 4. Notification config: object-created only, prefix-scoped.
-      gcloud storage buckets notifications create "gs://$BUCKET" \
-        --topic="projects/$LOG_PROJECT/topics/$TOPIC" \
-        --event-types=OBJECT_FINALIZE \
-        --object-prefix="$PREFIX" \
-        --payload-format=json
-
-      # 5. Service account needs BOTH: read the notification AND fetch the object.
-      gcloud iam service-accounts create "$SA" --display-name="Abstract GCS reader"
-      SA_EMAIL="$SA@$LOG_PROJECT.iam.gserviceaccount.com"
-
-      gcloud pubsub subscriptions add-iam-policy-binding "$SUB" \
-        --member="serviceAccount:$SA_EMAIL" --role="roles/pubsub.subscriber"
-
-      # The notification is a POINTER. This is the grant people forget.
-      gcloud storage buckets add-iam-policy-binding "gs://$BUCKET" \
-        --member="serviceAccount:$SA_EMAIL" --role="roles/storage.objectViewer"
-
-      # CMEK buckets only — otherwise every fetch fails and the error blames storage, not KMS.
-      # gcloud kms keys add-iam-policy-binding "$KEY" --keyring="$RING" --location="$LOC" \
-      #   --member="serviceAccount:$SA_EMAIL" --role="roles/cloudkms.cryptoKeyDecrypter"
-
-      gcloud iam service-accounts keys create abstract-gcs-key.json --iam-account="$SA_EMAIL"
-
-  - kind: terraform
-    provenance: schema-reviewed
-    scope: project
-    inline: |
-      # Written to the current google provider schema. NOT validated or applied.
-      data "google_project" "log" { project_id = var.log_project }
-
-      resource "google_pubsub_topic" "gcs_notify" {
-        project = var.log_project
-        name    = "abstract-gcs-notifications"
-      }
-
-      resource "google_pubsub_subscription" "gcs_notify" {
-        project                    = var.log_project
-        name                       = "abstract-gcs-notifications-sub"
-        topic                      = google_pubsub_topic.gcs_notify.id
-        ack_deadline_seconds       = 60
-        message_retention_duration = "604800s"
-        expiration_policy { ttl = "" }   # never expire
-      }
-
-      # The GCS service agent must be able to publish, or nothing is ever delivered.
-      resource "google_pubsub_topic_iam_member" "gcs_agent" {
-        project = var.log_project
-        topic   = google_pubsub_topic.gcs_notify.id
-        role    = "roles/pubsub.publisher"
-        member  = "serviceAccount:service-${data.google_project.log.number}@gs-project-accounts.iam.gserviceaccount.com"
-      }
-
-      resource "google_storage_notification" "abstract" {
-        bucket             = var.bucket
-        topic              = google_pubsub_topic.gcs_notify.id
-        payload_format     = "JSON_API_V1"
-        event_types        = ["OBJECT_FINALIZE"]
-        object_name_prefix = var.prefix
-        depends_on         = [google_pubsub_topic_iam_member.gcs_agent]
-      }
-
-      resource "google_service_account" "abstract" {
-        project      = var.log_project
-        account_id   = "abstract-gcs-reader"
-        display_name = "Abstract GCS reader"
-      }
-
-      resource "google_pubsub_subscription_iam_member" "abstract" {
-        project      = var.log_project
-        subscription = google_pubsub_subscription.gcs_notify.id
-        role         = "roles/pubsub.subscriber"
-        member       = "serviceAccount:${google_service_account.abstract.email}"
-      }
-
-      # Both grants. The notification is a pointer; this is what reads the object.
-      resource "google_storage_bucket_iam_member" "abstract" {
-        bucket = var.bucket
-        role   = "roles/storage.objectViewer"
-        member = "serviceAccount:${google_service_account.abstract.email}"
-      }
-    note: >-
-      The explicit depends_on matters: without it Terraform can create the notification before
-      the publisher binding exists, and google_storage_notification validates that GCS can
-      publish to the topic at create time.
-
+- kind: gcloud-cli
+  provenance: schema-reviewed
+  recommended: true
+  scope: project
+  idempotent: false
+  destructive_risk: Creating a notification config ADDS to the bucket's existing configs rather than replacing
+    them — unlike AWS S3, where PutBucketNotificationConfiguration replaces the whole document and has
+    silently destroyed other consumers' wiring. Still, list existing configs first.
+  inline: "export LOG_PROJECT=acme-security-logging\nexport BUCKET=vendor-log-drop\nexport TOPIC=abstract-gcs-notifications\n\
+    export SUB=abstract-gcs-notifications-sub\nexport SA=abstract-gcs-reader\nexport PREFIX=\"logs/\"\
+    \          # scope it; empty means the whole bucket\n\ngcloud config set project \"$LOG_PROJECT\"\n\
+    gcloud services enable pubsub.googleapis.com storage.googleapis.com\n\n# 1. Topic + subscription.\
+    \ --expiration-period=never is NOT optional: the default\n#    deletes the subscription after 31 days\
+    \ idle and silently kills the feed.\ngcloud pubsub topics create \"$TOPIC\"\ngcloud pubsub subscriptions\
+    \ create \"$SUB\" \\\n  --topic=\"$TOPIC\" \\\n  --ack-deadline=60 \\\n  --message-retention-duration=7d\
+    \ \\\n  --expiration-period=never\n\n# 2. Let GCS publish. Same trap as the Log Router writer identity\
+    \ — without this the\n#    notification config is created and delivers nothing, forever.\nBUCKET_PROJECT_NUMBER=$(gcloud\
+    \ projects describe \"$LOG_PROJECT\" --format='value(projectNumber)')\nGCS_AGENT=\"serviceAccount:service-${BUCKET_PROJECT_NUMBER}@gs-project-accounts.iam.gserviceaccount.com\"\
+    \ngcloud pubsub topics add-iam-policy-binding \"$TOPIC\" \\\n  --member=\"$GCS_AGENT\" --role=\"roles/pubsub.publisher\"\
+    \n\n# 3. List existing configs BEFORE adding one, so you know what else consumes this bucket.\ngcloud\
+    \ storage buckets notifications list \"gs://$BUCKET\"\n\n# 4. Notification config: object-created\
+    \ only, prefix-scoped.\ngcloud storage buckets notifications create \"gs://$BUCKET\" \\\n  --topic=\"\
+    projects/$LOG_PROJECT/topics/$TOPIC\" \\\n  --event-types=OBJECT_FINALIZE \\\n  --object-prefix=\"\
+    $PREFIX\" \\\n  --payload-format=json\n\n# 5. Service account needs BOTH: read the notification AND\
+    \ fetch the object.\ngcloud iam service-accounts create \"$SA\" --display-name=\"Abstract GCS reader\"\
+    \nSA_EMAIL=\"$SA@$LOG_PROJECT.iam.gserviceaccount.com\"\n\ngcloud pubsub subscriptions add-iam-policy-binding\
+    \ \"$SUB\" \\\n  --member=\"serviceAccount:$SA_EMAIL\" --role=\"roles/pubsub.subscriber\"\n\n# The\
+    \ notification is a POINTER. This is the grant people forget.\ngcloud storage buckets add-iam-policy-binding\
+    \ \"gs://$BUCKET\" \\\n  --member=\"serviceAccount:$SA_EMAIL\" --role=\"roles/storage.objectViewer\"\
+    \n\n# CMEK buckets only — otherwise every fetch fails and the error blames storage, not KMS.\n# gcloud\
+    \ kms keys add-iam-policy-binding \"$KEY\" --keyring=\"$RING\" --location=\"$LOC\" \\\n#   --member=\"\
+    serviceAccount:$SA_EMAIL\" --role=\"roles/cloudkms.cryptoKeyDecrypter\"\n\ngcloud iam service-accounts\
+    \ keys create abstract-gcs-key.json --iam-account=\"$SA_EMAIL\"\n"
+- kind: terraform
+  provenance: schema-reviewed
+  scope: project
+  inline: "# Written to the current google provider schema. NOT validated or applied.\ndata \"google_project\"\
+    \ \"log\" { project_id = var.log_project }\n\nresource \"google_pubsub_topic\" \"gcs_notify\" {\n\
+    \  project = var.log_project\n  name    = \"abstract-gcs-notifications\"\n}\n\nresource \"google_pubsub_subscription\"\
+    \ \"gcs_notify\" {\n  project                    = var.log_project\n  name                       =\
+    \ \"abstract-gcs-notifications-sub\"\n  topic                      = google_pubsub_topic.gcs_notify.id\n\
+    \  ack_deadline_seconds       = 60\n  message_retention_duration = \"604800s\"\n  expiration_policy\
+    \ { ttl = \"\" }   # never expire\n}\n\n# The GCS service agent must be able to publish, or nothing\
+    \ is ever delivered.\nresource \"google_pubsub_topic_iam_member\" \"gcs_agent\" {\n  project = var.log_project\n\
+    \  topic   = google_pubsub_topic.gcs_notify.id\n  role    = \"roles/pubsub.publisher\"\n  member \
+    \ = \"serviceAccount:service-${data.google_project.log.number}@gs-project-accounts.iam.gserviceaccount.com\"\
+    \n}\n\nresource \"google_storage_notification\" \"abstract\" {\n  bucket             = var.bucket\n\
+    \  topic              = google_pubsub_topic.gcs_notify.id\n  payload_format     = \"JSON_API_V1\"\n\
+    \  event_types        = [\"OBJECT_FINALIZE\"]\n  object_name_prefix = var.prefix\n  depends_on   \
+    \      = [google_pubsub_topic_iam_member.gcs_agent]\n}\n\nresource \"google_service_account\" \"abstract\"\
+    \ {\n  project      = var.log_project\n  account_id   = \"abstract-gcs-reader\"\n  display_name =\
+    \ \"Abstract GCS reader\"\n}\n\nresource \"google_pubsub_subscription_iam_member\" \"abstract\" {\n\
+    \  project      = var.log_project\n  subscription = google_pubsub_subscription.gcs_notify.id\n  role\
+    \         = \"roles/pubsub.subscriber\"\n  member       = \"serviceAccount:${google_service_account.abstract.email}\"\
+    \n}\n\n# Both grants. The notification is a pointer; this is what reads the object.\nresource \"google_storage_bucket_iam_member\"\
+    \ \"abstract\" {\n  bucket = var.bucket\n  role   = \"roles/storage.objectViewer\"\n  member = \"\
+    serviceAccount:${google_service_account.abstract.email}\"\n}\n"
+  note: 'The explicit depends_on matters: without it Terraform can create the notification before the
+    publisher binding exists, and google_storage_notification validates that GCS can publish to the topic
+    at create time.'
 delivery_surfaces:
-  - console
-  - cli
-  - terraform-cloud
-
+- console
+- cli
+- terraform-cloud
 verification:
-  - check: The notification config exists and is scoped as intended
-    where: cloud-cli
-    command: gcloud storage buckets notifications list "gs://$BUCKET"
-    healthy: One config for the expected topic, event type OBJECT_FINALIZE, and the expected prefix.
-    unhealthy_means: Multiple configs may mean another consumer also reads this bucket — find out before changing anything.
-
-  - check: Notifications actually reach the topic
-    where: cloud-console
-    command: 'gcloud storage cp /tmp/probe.json "gs://$BUCKET/${PREFIX}probe.json"'
-    healthy: topic/send_request_count rises within seconds of the upload.
-    unhealthy_means: >-
-      Zero means the GCS service agent lacks publisher on the topic. The notification config
-      exists and delivers nothing.
-
-  - check: Abstract is consuming and can FETCH the object
-    where: abstract-ui
-    healthy: The probe object's contents appear as events in Abstract.
-    unhealthy_means: >-
-      Notifications consumed but no event content means the object fetch failed — objectViewer on
-      the bucket, or the KMS decrypter role on a CMEK bucket. Two different services, two
-      different grants.
-
-  - check: A REAL producer file parses, not just the probe
-    where: abstract-ui
-    healthy: A genuine file from the producing system yields correctly parsed events.
-    unhealthy_means: >-
-      A hand-made probe is always the well-formed case. Compression, a JSON array wrapper, or an
-      unexpected encoding will only show up on real data.
-
+- check: The notification config exists and is scoped as intended
+  where: cloud-cli
+  command: gcloud storage buckets notifications list "gs://$BUCKET"
+  healthy: One config for the expected topic, event type OBJECT_FINALIZE, and the expected prefix.
+  unhealthy_means: Multiple configs may mean another consumer also reads this bucket — find out before
+    changing anything.
+- check: Notifications actually reach the topic
+  where: cloud-console
+  command: gcloud storage cp /tmp/probe.json "gs://$BUCKET/${PREFIX}probe.json"
+  healthy: topic/send_request_count rises within seconds of the upload.
+  unhealthy_means: Zero means the GCS service agent lacks publisher on the topic. The notification config
+    exists and delivers nothing.
+- check: Abstract is consuming and can FETCH the object
+  where: abstract-ui
+  healthy: The probe object's contents appear as events in Abstract.
+  unhealthy_means: Notifications consumed but no event content means the object fetch failed — objectViewer
+    on the bucket, or the KMS decrypter role on a CMEK bucket. Two different services, two different grants.
+- check: A REAL producer file parses, not just the probe
+  where: abstract-ui
+  healthy: A genuine file from the producing system yields correctly parsed events.
+  unhealthy_means: A hand-made probe is always the well-formed case. Compression, a JSON array wrapper,
+    or an unexpected encoding will only show up on real data.
 troubleshooting:
-  - symptom: The notification config exists and no notification ever arrives
-    likely_cause: >-
-      The GCS service agent for the bucket's project lacks roles/pubsub.publisher on the topic.
-      Structurally identical to the Log Router writer-identity trap.
-    check: Read the topic's IAM policy and look for service-<PROJECT_NUMBER>@gs-project-accounts.iam.gserviceaccount.com.
-    fix: Grant roles/pubsub.publisher to that exact service agent.
-    silent: true
-
-  - symptom: Notifications arrive but events have no content
-    likely_cause: >-
-      The service account can read the notification but not the object. The notification is only
-      a pointer.
-    check: Verify roles/storage.objectViewer on the bucket, separately from the Pub/Sub grant.
-    fix: Grant objectViewer on the bucket or prefix. On a CMEK bucket also grant the decrypter role on the key.
-    silent: true
-
-  - symptom: Every object fetch fails on an encrypted bucket
-    likely_cause: CMEK without the decrypter role. The error usually names storage, not KMS.
-    check: Confirm the bucket's encryption config, then check the key's IAM policy.
-    fix: Grant roles/cloudkms.cryptoKeyDecrypter on the key to the service account.
-
-  - symptom: Phantom or duplicate objects appear in the pipeline
-    likely_cause: The notification config was created without scoping event types, so deletes and metadata updates also notify.
-    check: gcloud storage buckets notifications list and look at the event types.
-    fix: Recreate with --event-types=OBJECT_FINALIZE only.
-
-  - symptom: The feed stopped after about a month of low activity
-    likely_cause: The subscription hit its default expiration policy and was deleted after 31 days idle.
-    check: Does the subscription still exist?
-    fix: Recreate with --expiration-period=never.
-    silent: true
-
-  - symptom: A backfill starved the live feed
-    likely_cause: A large replay and the live feed sharing one subscription.
-    check: num_undelivered_messages during the replay.
-    fix: Use a separate bucket or prefix, notification config and subscription for backfill. Never replay through the live path.
-
-  - symptom: Objects arrive but parse into nothing useful
-    likely_cause: >-
-      A format the collector does not handle as assumed. The integration's own history includes
-      fixes for JSON-array payloads and GZIP, so both have broken before.
-    check: Download one real object and inspect it — compression, structure, encoding.
-    fix: >-
-      Transform upstream to newline-delimited JSON if the format is genuinely unsupported. Do not
-      assume CSV works; confirm it against a real file first.
-    silent: true
-
+- symptom: The notification config exists and no notification ever arrives
+  likely_cause: The GCS service agent for the bucket's project lacks roles/pubsub.publisher on the topic.
+    Structurally identical to the Log Router writer-identity trap.
+  check: Read the topic's IAM policy and look for service-<PROJECT_NUMBER>@gs-project-accounts.iam.gserviceaccount.com.
+  fix: Grant roles/pubsub.publisher to that exact service agent.
+  silent: true
+- symptom: Notifications arrive but events have no content
+  likely_cause: The service account can read the notification but not the object. The notification is
+    only a pointer.
+  check: Verify roles/storage.objectViewer on the bucket, separately from the Pub/Sub grant.
+  fix: Grant objectViewer on the bucket or prefix. On a CMEK bucket also grant the decrypter role on the
+    key.
+- symptom: Every object fetch fails on an encrypted bucket
+  likely_cause: CMEK without the decrypter role. The error usually names storage, not KMS.
+  check: Confirm the bucket's encryption config, then check the key's IAM policy.
+  fix: Grant roles/cloudkms.cryptoKeyDecrypter on the key to the service account.
+- symptom: Phantom or duplicate objects appear in the pipeline
+  likely_cause: The notification config was created without scoping event types, so deletes and metadata
+    updates also notify.
+  check: gcloud storage buckets notifications list and look at the event types.
+  fix: Recreate with --event-types=OBJECT_FINALIZE only.
+- symptom: The feed stopped after about a month of low activity
+  likely_cause: The subscription hit its default expiration policy and was deleted after 31 days idle.
+  check: Does the subscription still exist?
+  fix: Recreate with --expiration-period=never.
+  silent: true
+- symptom: A backfill starved the live feed
+  likely_cause: A large replay and the live feed sharing one subscription.
+  check: num_undelivered_messages during the replay.
+  fix: Use a separate bucket or prefix, notification config and subscription for backfill. Never replay
+    through the live path.
+- symptom: Objects arrive but parse into nothing useful
+  likely_cause: A format the collector does not handle as assumed. The integration's own history includes
+    fixes for JSON-array payloads and GZIP, so both have broken before.
+  check: Download one real object and inspect it — compression, structure, encoding.
+  fix: Transform upstream to newline-delimited JSON if the format is genuinely unsupported. Do not assume
+    CSV works; confirm it against a real file first.
 cost:
   drivers:
-    - driver: Pub/Sub notification throughput
-      charged_on: messages published and delivered
-      side: customer-cloud
-      note: Small — one message per object, not per record.
-    - driver: GCS Class B operations for the object fetches
-      charged_on: per operation
-      side: customer-cloud
-      note: Many small objects cost more per byte than few large ones. Worth telling the producer.
-    - driver: Network egress to Abstract
-      charged_on: GB leaving Google's network
-      side: customer-cloud
-    - driver: The notification configuration itself
-      charged_on: nothing
-      side: customer-cloud
-  surprise_line: >-
-    Object COUNT rather than object size. Each object is a notification plus at least one Class B
-    read, so a producer writing thousands of tiny files per hour costs far more than the same
-    bytes in a few large ones — and it is invisible when you are estimating from GB/day. If the
-    producer is configurable, ask it to batch.
+  - driver: Pub/Sub notification throughput
+    charged_on: messages published and delivered
+    side: customer-cloud
+    note: Small — one message per object, not per record.
+  - driver: GCS Class B operations for the object fetches
+    charged_on: per operation
+    side: customer-cloud
+    note: Many small objects cost more per byte than few large ones. Worth telling the producer.
+  - driver: Network egress to Abstract
+    charged_on: GB leaving Google's network
+    side: customer-cloud
+  - driver: The notification configuration itself
+    charged_on: nothing
+    side: customer-cloud
+  surprise_line: Object COUNT rather than object size. Each object is a notification plus at least one
+    Class B read, so a producer writing thousands of tiny files per hour costs far more than the same
+    bytes in a few large ones — and it is invisible when you are estimating from GB/day. If the producer
+    is configurable, ask it to batch.
   volume_shape: Scales with object count and total bytes independently. Estimate both.
   savings:
-    - Prefix-scope the notification config so objects nothing should read never generate a notification.
-    - Ask the producer to batch into fewer, larger objects.
-    - Lifecycle-expire the landing prefix — Abstract reads each object once.
-
+  - Prefix-scope the notification config so objects nothing should read never generate a notification.
+  - Ask the producer to batch into fewer, larger objects.
+  - Lifecycle-expire the landing prefix — Abstract reads each object once.
 detections_unlocked:
-  - detection: Whatever the source data supports. This node is transport; the detections come from the producing system's content.
-    acs_fields: []
-
+- detection: Whatever the source data supports. This node is transport; the detections come from the producing
+    system's content.
+  acs_fields: []
 reviews:
-  cloud_architect: >-
-    This is the GCP analogue of AWS S3+SQS and it inherits the same core idea: the notification is
-    a pointer, the data is a separate fetch, and the two need different permissions on different
-    services. It is deliberately the second-choice GCP path — a notification config binds to one
-    bucket with no org-level equivalent and no inheritance, so an estate that keeps creating
-    buckets needing collection has an architecture problem the aggregated sink would solve. One
-    genuine advantage over AWS worth knowing: adding a GCS notification config ADDS to the
-    bucket's existing configs, whereas AWS's PutBucketNotificationConfiguration replaces the
-    entire document and has silently destroyed other consumers' wiring. Still list existing
-    configs first.
-  devops: >-
-    Terraform needs an explicit depends_on between google_storage_notification and the publisher
-    binding — the notification resource validates that GCS can publish at create time, so without
-    it a fresh apply races and fails. Two parameters that look like defaults and are not:
-    --expiration-period=never on the subscription, and --event-types=OBJECT_FINALIZE on the
-    notification config. Keep backfill on its own bucket or prefix, config and subscription; a
-    replay through the live subscription starves the live feed and there is no priority mechanism.
-  security_iam: >-
-    FOUR distinct grants, on three services, and each fails differently and quietly. The GCS
-    service agent needs publisher on the topic or nothing is ever delivered. Abstract needs
-    subscriber on the subscription to read notifications, AND objectViewer on the bucket to fetch
-    objects — that second one is the most-missed grant on this node, and its symptom is
-    notifications arriving with no content. On CMEK buckets add the decrypter role on the key, or
-    every fetch fails with an error that blames storage. Prefix-scope both the notification config
-    and the bucket grant so the service account cannot read objects outside the feed.
-  finops: >-
-    Cost tracks object COUNT as much as bytes, which is invisible if you estimate from GB/day:
-    each object is a notification plus at least one Class B read, so a producer emitting thousands
-    of tiny files costs far more than the same volume in a few large ones. If the producer is
-    configurable, batching is the single biggest lever. Prefix-scope the notification config so
-    irrelevant objects never generate a message, and lifecycle-expire the landing prefix since
-    Abstract reads each object once.
-  soc: >-
-    This node is pure transport — the detection value is entirely a property of whatever the
-    producing system writes, so assess that separately. Two operational notes that matter for
-    detection quality: latency is object-write latency plus fetch time, so a producer batching
-    hourly gives you hourly detection latency no matter how fast the pipeline is; and get a real
-    sample file before promising any detection, because compression and wrapper shapes have broken
-    this path before and a hand-made test file is always the well-formed case.
-
+  cloud_architect: 'This is the GCP analogue of AWS S3+SQS and it inherits the same core idea: the notification
+    is a pointer, the data is a separate fetch, and the two need different permissions on different services.
+    It is deliberately the second-choice GCP path — a notification config binds to one bucket with no
+    org-level equivalent and no inheritance, so an estate that keeps creating buckets needing collection
+    has an architecture problem the aggregated sink would solve. One genuine advantage over AWS worth
+    knowing: adding a GCS notification config ADDS to the bucket''s existing configs, whereas AWS''s PutBucketNotificationConfiguration
+    replaces the entire document and has silently destroyed other consumers'' wiring. Still list existing
+    configs first.'
+  devops: 'Terraform needs an explicit depends_on between google_storage_notification and the publisher
+    binding — the notification resource validates that GCS can publish at create time, so without it a
+    fresh apply races and fails. Two parameters that look like defaults and are not: --expiration-period=never
+    on the subscription, and --event-types=OBJECT_FINALIZE on the notification config. Keep backfill on
+    its own bucket or prefix, config and subscription; a replay through the live subscription starves
+    the live feed and there is no priority mechanism.'
+  security_iam: FOUR distinct grants, on three services, and each fails differently and quietly. The GCS
+    service agent needs publisher on the topic or nothing is ever delivered. Abstract needs subscriber
+    on the subscription to read notifications, AND objectViewer on the bucket to fetch objects — that
+    second one is the most-missed grant on this node, and its symptom is notifications arriving with no
+    content. On CMEK buckets add the decrypter role on the key, or every fetch fails with an error that
+    blames storage. Prefix-scope both the notification config and the bucket grant so the service account
+    cannot read objects outside the feed.
+  finops: 'Cost tracks object COUNT as much as bytes, which is invisible if you estimate from GB/day:
+    each object is a notification plus at least one Class B read, so a producer emitting thousands of
+    tiny files costs far more than the same volume in a few large ones. If the producer is configurable,
+    batching is the single biggest lever. Prefix-scope the notification config so irrelevant objects never
+    generate a message, and lifecycle-expire the landing prefix since Abstract reads each object once.'
+  soc: 'This node is pure transport — the detection value is entirely a property of whatever the producing
+    system writes, so assess that separately. Two operational notes that matter for detection quality:
+    latency is object-write latency plus fetch time, so a producer batching hourly gives you hourly detection
+    latency no matter how fast the pipeline is; and get a real sample file before promising any detection,
+    because compression and wrapper shapes have broken this path before and a hand-made test file is always
+    the well-formed case.'
 faq:
-  - q: Should we use this for GKE, VPC flow or BigQuery logs?
-    a: >-
-      No. Those are Cloud Logging entries and belong on gcp.pubsub.audit-logs — one aggregated
-      sink for the whole organisation, no buckets and no per-bucket notification configs. This
-      node is only for data that is already objects in a bucket and cannot reach Cloud Logging.
-  - q: Why not the Google Cloud Storage Source integration?
-    a: >-
-      It is deprecated in its own description, which points here instead. It polled by listing
-      objects, which scales badly and had ordering problems its changelog records fixing.
-  - q: Notifications are arriving but the events are empty. Why?
-    a: >-
-      The service account can read the notification but not the object. The notification is only a
-      pointer — you need roles/storage.objectViewer on the bucket in addition to
-      roles/pubsub.subscriber on the subscription. On a CMEK bucket you also need the decrypter
-      role on the key.
-  - q: Will adding our notification config break another consumer of this bucket?
-    a: >-
-      No — GCS notification configs are additive, unlike AWS S3 where the equivalent API replaces
-      the entire notification document and has silently broken other consumers. Still list the
-      existing configs first so you know who else is reading.
-  - q: Can we use this for a large historical backfill?
-    a: >-
-      Yes, and use a dedicated bucket or prefix with its own notification config and subscription.
-      Replaying through the live subscription starves the live feed, and Pub/Sub offers no
-      priority mechanism to fix that.
-
+- q: Should we use this for GKE, VPC flow or BigQuery logs?
+  a: No. Those are Cloud Logging entries and belong on gcp.pubsub.audit-logs — one aggregated sink for
+    the whole organisation, no buckets and no per-bucket notification configs. This node is only for data
+    that is already objects in a bucket and cannot reach Cloud Logging.
+- q: Why not the Google Cloud Storage Source integration?
+  a: It is deprecated in its own description, which points here instead. It polled by listing objects,
+    which scales badly and had ordering problems its changelog records fixing.
+- q: Notifications are arriving but the events are empty. Why?
+  a: The service account can read the notification but not the object. The notification is only a pointer
+    — you need roles/storage.objectViewer on the bucket in addition to roles/pubsub.subscriber on the
+    subscription. On a CMEK bucket you also need the decrypter role on the key.
+- q: Will adding our notification config break another consumer of this bucket?
+  a: No — GCS notification configs are additive, unlike AWS S3 where the equivalent API replaces the entire
+    notification document and has silently broken other consumers. Still list the existing configs first
+    so you know who else is reading.
+- q: Can we use this for a large historical backfill?
+  a: Yes, and use a dedicated bucket or prefix with its own notification config and subscription. Replaying
+    through the live subscription starves the live feed, and Pub/Sub offers no priority mechanism to fix
+    that.
 related_nodes:
-  - gcp.pubsub.audit-logs
-
+- gcp.pubsub.audit-logs
 references:
-  - title: "Cloud Storage — Pub/Sub notifications for Cloud Storage"
-    url: "https://cloud.google.com/storage/docs/pubsub-notifications"
-    tier: vendor-doc
-    retrieved: "2026-08-26"
-    supports: "Notification configs are per bucket; event types; prefix filtering; the GCS service agent needing publisher on the topic."
-  - title: "gcloud storage buckets notifications create"
-    url: "https://cloud.google.com/sdk/gcloud/reference/storage/buckets/notifications/create"
-    tier: vendor-doc
-    retrieved: "2026-08-26"
-    supports: "The --event-types, --object-prefix and --payload-format flags used above."
-  - title: "Abstract integration catalogue — default.gcp_cloud_storage_pubsub_notifications 0.1.3"
-    url: "https://api.abstractsecurity.app/v1/integrations/default.gcp_cloud_storage_pubsub_notifications.0_1_3"
-    tier: internal-repo
-    retrieved: "2026-08-26"
-    supports: "That this is the current integration, and that 0.1.0 fixed JSON-array payload and GZIP handling — evidence both shapes occur and both have broken."
-  - title: "Abstract integration catalogue — default.google_cloud_storage_source 0.0.9 (deprecated)"
-    url: "https://api.abstractsecurity.app/v1/integrations/default.google_cloud_storage_source.0_0_9"
-    tier: internal-repo
-    retrieved: "2026-08-26"
-    supports: "Its description explicitly deprecates it in favour of this node's integration, and its changelog records the blob-ordering and checkpointing problems."
+- title: Cloud Storage — Pub/Sub notifications for Cloud Storage
+  url: https://cloud.google.com/storage/docs/pubsub-notifications
+  tier: vendor-doc
+  retrieved: '2026-08-26'
+  supports: Notification configs are per bucket; event types; prefix filtering; the GCS service agent
+    needing publisher on the topic.
+- title: gcloud storage buckets notifications create
+  url: https://cloud.google.com/sdk/gcloud/reference/storage/buckets/notifications/create
+  tier: vendor-doc
+  retrieved: '2026-08-26'
+  supports: The --event-types, --object-prefix and --payload-format flags used above.
+- title: Abstract integration catalogue — default.gcp_cloud_storage_pubsub_notifications 0.1.3
+  url: https://api.abstractsecurity.app/v1/integrations/default.gcp_cloud_storage_pubsub_notifications.0_1_3
+  tier: internal-repo
+  retrieved: '2026-08-26'
+  supports: That this is the current integration, and that 0.1.0 fixed JSON-array payload and GZIP handling
+    — evidence both shapes occur and both have broken.
+- title: Abstract integration catalogue — default.google_cloud_storage_source 0.0.9 (deprecated)
+  url: https://api.abstractsecurity.app/v1/integrations/default.google_cloud_storage_source.0_0_9
+  tier: internal-repo
+  retrieved: '2026-08-26'
+  supports: Its description explicitly deprecates it in favour of this node's integration, and its changelog
+    records the blob-ordering and checkpointing problems.

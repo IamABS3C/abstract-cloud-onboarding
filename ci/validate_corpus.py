@@ -256,6 +256,15 @@ def check_silent(nid: str, doc: dict) -> None:
     if not any(t.get("silent") for t in ts):
         warn(nid, "no troubleshooting entry marked silent:true — confirm there really is no "
                   "zero-events-without-an-error failure mode for this path")
+        return
+    # A flag carried by most entries stops being a signal. Sorting silent-first only
+    # helps a reader if it is a minority -- at 29 of 52 the sort discriminated nothing.
+    n = sum(1 for t in ts if t.get("silent"))
+    if n * 2 > len(ts):
+        warn(nid, f"{n} of {len(ts)} troubleshooting entries are silent:true ({100*n//len(ts)}%). "
+                  f"Above half the flag no longer sorts anything useful — re-check each against "
+                  f"the rule: zero events AND no error signal anywhere. A wrong-but-discoverable "
+                  f"result, a state the platform reports, or a cost surprise is not silent.")
 
 
 def main() -> int:

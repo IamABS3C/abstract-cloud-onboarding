@@ -524,7 +524,7 @@
           },
           "silent": {
             "type": "boolean",
-            "description": "TRUE if this failure produces NO error \u2014 it just yields zero events. Silent failures are the expensive ones; surface them first."
+            "description": "TRUE only when the failure produces ZERO EVENTS AND NO ERROR SIGNAL ANYWHERE -- nothing red, nothing logged, nothing reported non-compliant. These cost days because everyone assumes the pipeline is fine, so they render first.\n\nNOT silent, however expensive: a WRONG or PARTIAL result that is discoverable by looking at one event; a state the platform itself reports (non-compliant, 'Insufficient data', a metric sitting at zero); a cost surprise visible on the bill; or expected latency that is not a failure at all.\n\nThe flag only earns its position if it stays a minority. It was over-applied to 29 of 52 entries on 2026-08-26, at which point sorting by it stopped discriminating; the gate now warns above 50%."
           },
           "seen_on": {
             "type": "string",
