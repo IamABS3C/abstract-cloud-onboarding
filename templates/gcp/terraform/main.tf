@@ -1,0 +1,159 @@
+# =============================================================================
+#  Abstract Security — GCP org-wide log onboarding
+#  One aggregated sink carries the whole estate: Cloud Audit Logs, GKE audit,
+#  VPC flow, firewall, Cloud SQL, BigQuery, IAM, Cloud Run — into one Pub/Sub
+#  topic and one Abstract integration.
+#
+#  Projects created later are in scope AUTOMATICALLY, because an aggregated
+#  sink's scope is containment, not an enumerated project list.
+#
+#  Provenance: schema-reviewed. Written to the current google provider surface
+#  and cross-checked against vendor docs; NOT applied against a live project.
+#  Run: terraform init && terraform validate && terraform plan
+# =============================================================================
+
+terraform {
+  required_version = ">= 1.5"
+  required_providers {
+    google = {
+      source  = "hashicorp/google"
+      version = ">= 5.0"
+    }
+  }
+}
+
+# -----------------------------------------------------------------------------
+# 1. Topic + subscription, in a DEDICATED logging project.
+#    Not a workload project: Pub/Sub publish quota is consumed here, and a
+#    workload owner should not be able to read or break the security pipeline.
+# -----------------------------------------------------------------------------
+
+resource "google_pubsub_topic" "abstract" {
+  project = var.log_project
+  name    = var.topic_name
+  labels  = var.labels
+}
+
+resource "google_pubsub_subscription" "abstract" {
+  project = var.log_project
+  name    = var.subscription_name
+  topic   = google_pubsub_topic.abstract.id
+  labels  = var.labels
+
+  ack_deadline_seconds       = var.ack_deadline_seconds
+  message_retention_duration = "${var.retention_days * 24 * 60 * 60}s"
+
+  # An empty ttl means NEVER EXPIRE. This is not cosmetic: the Pub/Sub default
+  # deletes a subscription after 31 days of inactivity, so a quiet pilot over a
+  # holiday silently destroys the feed and nothing reports an error.
+  expiration_policy {
+    ttl = ""
+  }
+
+  # Retry rather than drop on transient consumer failure.
+  retry_policy {
+    minimum_backoff = "10s"
+    maximum_backoff = "600s"
+  }
+}
+
+# Optional dead-letter topic. Off by default because a DLQ nobody reads is
+# worse than none — it converts a loud failure into a silent one.
+resource "google_pubsub_topic" "dead_letter" {
+  count   = var.enable_dead_letter ? 1 : 0
+  project = var.log_project
+  name    = "${var.topic_name}-dead-letter"
+  labels  = var.labels
+}
+
+# -----------------------------------------------------------------------------
+# 2. The aggregated sink. --include-children is what makes it AGGREGATED.
+# -----------------------------------------------------------------------------
+
+resource "google_logging_organization_sink" "abstract" {
+  count  = var.sink_scope == "organization" ? 1 : 0
+  name   = var.sink_name
+  org_id = var.org_id
+
+  destination      = "pubsub.googleapis.com/${google_pubsub_topic.abstract.id}"
+  include_children = true
+  filter           = local.effective_filter
+
+  dynamic "exclusions" {
+    for_each = var.exclusions
+    content {
+      name        = exclusions.value.name
+      description = exclusions.value.description
+      filter      = exclusions.value.filter
+    }
+  }
+}
+
+resource "google_logging_folder_sink" "abstract" {
+  count  = var.sink_scope == "folder" ? 1 : 0
+  name   = var.sink_name
+  folder = var.folder_id
+
+  destination      = "pubsub.googleapis.com/${google_pubsub_topic.abstract.id}"
+  include_children = true
+  filter           = local.effective_filter
+
+  dynamic "exclusions" {
+    for_each = var.exclusions
+    content {
+      name        = exclusions.value.name
+      description = exclusions.value.description
+      filter      = exclusions.value.filter
+    }
+  }
+}
+
+locals {
+  writer_identity = var.sink_scope == "organization" ? google_logging_organization_sink.abstract[0].writer_identity : google_logging_folder_sink.abstract[0].writer_identity
+}
+
+# -----------------------------------------------------------------------------
+# 3. Let the sink publish.
+#
+#    THE #1 CAUSE OF "the sink exists and nothing arrives". The sink runs as its
+#    own service identity, created with the sink, holding NO permissions at all
+#    until this binding exists. Unlike other clouds GCP does tell you: watch
+#    logging.googleapis.com/exports/error_count and the daily [ACTION REQUIRED]
+#    email — but only if somebody is looking.
+# -----------------------------------------------------------------------------
+
+resource "google_pubsub_topic_iam_member" "sink_writer" {
+  project = var.log_project
+  topic   = google_pubsub_topic.abstract.id
+  role    = "roles/pubsub.publisher"
+  member  = local.writer_identity
+}
+
+# -----------------------------------------------------------------------------
+# 4. The identity Abstract authenticates as.
+#    SUBSCRIBER on the SUBSCRIPTION — not publisher, and not project-wide.
+#    Abstract PULLS; it never publishes.
+# -----------------------------------------------------------------------------
+
+resource "google_service_account" "abstract" {
+  project      = var.log_project
+  account_id   = var.service_account_id
+  display_name = "Abstract Security log reader"
+  description  = "Pulls Cloud Logging entries from the Abstract Pub/Sub subscription. Least privilege: subscriber on one subscription."
+}
+
+resource "google_pubsub_subscription_iam_member" "abstract" {
+  project      = var.log_project
+  subscription = google_pubsub_subscription.abstract.id
+  role         = "roles/pubsub.subscriber"
+  member       = "serviceAccount:${google_service_account.abstract.email}"
+}
+
+# Key creation is opt-in. There is no Workload Identity Federation option on the
+# Abstract GCP Pub/Sub source today (three fields: project_id, subscription_id,
+# credentials), so a static key is currently the only path — but generating it
+# through Terraform puts the private key in STATE. Prefer creating it out of band.
+resource "google_service_account_key" "abstract" {
+  count              = var.create_service_account_key ? 1 : 0
+  service_account_id = google_service_account.abstract.name
+}
