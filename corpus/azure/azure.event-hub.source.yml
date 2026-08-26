@@ -315,6 +315,7 @@ prereqs:
     - "Private endpoints require Standard or Premium and a subnet with a NIC, plus the privatelink.servicebus.windows.net Private DNS zone."
   quotas_limits:
     - "Standard: 1–40 Throughput Units, up to 32 partitions per hub, 1–7 days retention."
+    - "RETENTION IS CAPPED TWICE, and the second cap is the one people miss: 7 days on Standard AND 84 GB of event storage PER THROUGHPUT UNIT. A namespace left at the common 1 TU default does not hold seven days of anything meaningful — retention and TU count are coupled, so sizing one without the other is wrong."
     - "Premium: capacity must be 1, 2, 4, 8 or 16 Processing Units; Auto-Inflate does not apply."
     - "Zone redundancy is AUTOMATIC AND FREE on Standard and Premium — the absent zoneRedundant property is NOT a gap. The real availability gap is the Standard_LRS checkpoint storage account, the least-available component in an otherwise zone-resilient path."
     - "A COMPACTED event hub CANNOT be used — it requires a partition key, which Azure Monitor does not include. This fails in a way that is very hard to diagnose."
@@ -757,7 +758,8 @@ cost:
     because nothing failed. Review provisioned TUs monthly and lower them by hand.
   volume_shape: >-
     TU = max(peak MB/s, peak events/s / 1000, peak egress / 2), sized on a MEASURED peak, not an
-    average. 100 GB/day lands at ~4 TU with 8 partitions provisioned. 1 TB/day at a 3x peak needs
+    average — and then checked against the 84 GB-per-TU retention allowance, because a TU count
+    that satisfies throughput can still be too low to hold the retention window you promised. 100 GB/day lands at ~4 TU with 8 partitions provisioned. 1 TB/day at a 3x peak needs
     ~37 TU and ~37 partitions and therefore DOES NOT FIT STANDARD AT ALL — 40 TU ceiling and a
     hard, immutable 32-partition limit — forcing either multiple namespaces or ~6 PU of Premium.
     Microsoft publishes the category ratio: non-interactive and service-principal sign-ins run

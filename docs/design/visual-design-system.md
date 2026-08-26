@@ -1,6 +1,6 @@
 # Abstract Cloud Onboarding — Notion Visual Design System
 
-status: COMPLETE — all 5 deliverables. Hero built and render-verified; fonts installed and covers re-rendered.
+status: COMPLETE — 5 deliverables + Addendum A (cover-azure review) + Addendum B (columns, tabs, TOC). Hero built and render-verified; fonts installed; all 5 covers viewed.
 
 Owner: Visual / Brand Design
 Started: 2026-08-26
@@ -865,6 +865,148 @@ for.
 
 ---
 
+## Addendum A — `cover-azure.png` reviewed (closes a gap in §1.5 and §1.4)
+
+Azure was the one cover not viewed in the first pass, and it was the wrong one to skip: it is the
+**n=5 reference case** for the "fix `n=5` everywhere" recommendation, and the **only cool accent**.
+Viewing it changes one finding and adds another.
+
+**A.1 — `n=5` confirmed by looking, not inferred.** The fan-in at n=5 reads unambiguously as
+many→one and is the strongest motif of the five renders. The §1.4 recommendation was originally
+justified only from OCI's broken n=2; the prescribed value is now verified directly.
+
+**A.2 — §1.5 was too narrow, and the corrected finding is worse.** §1.5 diagnosed "off-brand mud"
+from the amber case (amber over pink → dull sepia). Blue does **not** produce sepia. `#2e9bf0` at
+0.30 multiplied across the `#E8005D` glow and the pink grid lands on a desaturated **violet-mauve**
+left field. So the defect is not "warm accents muddy":
+
+> **Any accent multiplied across the pink glow lands on an off-palette hue.** Amber → sepia brown.
+> Blue → violet. Neither brown nor purple is in the palette — and **`purple` is a hue §2.2 bans
+> outright** for carrying no meaning. The stacking accident is generating the one colour the system
+> forbids.
+
+This makes the §2.3 rule "never let an accent glow overlap a pink glow" non-negotiable rather than
+stylistic. The fix stands: one directional gradient plus **one** accent radial, and the pink glow is
+the thing that gets deleted on a per-cloud cover.
+
+**A.3 — new finding: `#2e9bf0` needs more area than the other accents to reach parity.** Blue is
+substantially lower in contrast against a dark maroon ground than amber or teal. On this render the
+3px rule under `AZURE` is barely visible and the motif visibly recedes, where the same elements read
+clearly on `cover-aws` and `cover-gcp`. The ≥15%-accent-area floor in §2.3 is therefore a **floor,
+not a target, for blue specifically** — budget roughly 1.4× the area, or lift the stroke to 4px and
+the fill opacity by ~15%, on any Azure surface. Do not solve it by brightening the hue; the hex is
+fixed.
+
+**A.4 — the void is worst on short titles.** `AZURE` at 80px/tracking-6 ends near x=555, leaving
+~620px of empty canvas before the motif — the largest gap in the set. §1.4's "nothing holds the
+right edge" is most acute for one-word titles, which is three of the five covers. The eyebrow +
+form-mark additions in §2.3 and §5 are what fill it.
+
+**A.5 — §1.9's claim is now verified rather than asserted.** §1.9 said the non-font defects were
+"all still present in the re-rendered files." That was confirmed on `hub` and is now confirmed on
+`azure` too: dead lower third, cropped bottom bar (here pink→blue→deep, reading unmistakably as a
+decorative stripe), 2%-area accent, pink mark out-shouting the subject, four stacked washes, ~11px
+lockup gap, two type levels only.
+
+---
+
+## Addendum B — §2.7 Columns, tabs, and the table of contents
+
+The layout primitives. The stakeholder said *"styling **and layout**"*, and **columns and tabs are
+the only two layout tools Notion gives you** — everything in §2.1–§2.6 addresses styling and depth.
+`docs/design/ux-information-architecture.md` names this independently as a top defect: *"one linear
+scroll with no `<table_of_contents/>`, no `<tabs>`, and no in-page anchors,"* with the database entry
+point sitting below roughly four screenfuls. §2.4's toggle rule fixes **depth**; this fixes **width
+and lateral navigation**.
+
+### B.1 Columns — when a two-column layout earns its place
+
+**The discriminator: columns pay off only when the two blocks are *read together*.** Side-by-side is
+a claim that the reader's eye should move horizontally between them. If either block can be read
+alone, stack it.
+
+| Use columns | Do not use columns |
+|---|---|
+| A diagram beside the table it explains — e.g. the org-scope drawing beside the "one thing worth knowing about each cloud" table | Two unrelated sections that merely happen to be short |
+| A `RECOMMENDED` callout beside the `DANGER` it is the alternative to — the contrast *is* the content | Anything containing a table wider than 3 columns |
+| A 2×2 grid of the four cloud entry points, each a link | A column that will grow later — see below |
+
+**Three hard rules.**
+
+1. **Never more than two columns of prose.** Notion's content width is ~900px; a third column drops
+   each to ~280px, which is ~35 characters per line. Prose dies there.
+2. **Notion columns do not reflow on narrow screens** — they compress. So a column whose content can
+   grow independently will eventually squeeze its neighbour into an unreadable ribbon. **If either
+   side is likely to grow, stack instead.** This is the failure mode that makes most Notion
+   two-column layouts degrade within a month of use.
+3. **Never put the primary call to action in the right column.** In a linear scroll the left column
+   is read first and the right is frequently skipped entirely.
+
+**The one column layout this hub actually needs:** a 2×2 grid of four cloud cards near the top, each
+an image-icon + name + `Silent failures: N` + a real link to that cloud's landing page. That
+directly fixes the IA's finding that *"four cloud callouts that look like buttons are inert text…
+the visual affordance of navigation and none of the behaviour, which is worse than no affordance at
+all."* Callouts with links, arranged in columns, is the whole fix — it needs no new Notion feature.
+
+### B.2 Tabs vs toggles — a real distinction, not a style choice
+
+They look interchangeable and they are not:
+
+- **Tabs are for peer alternatives the reader picks exactly *one* of.** The four clouds. A reader is
+  on AWS or on GCP, never both — showing the other three is pure noise. Tabs make the set visible
+  (you can see all four labels) while showing only the relevant one.
+- **Toggles are for optional depth on the path the reader is already on.** Evidence, provenance,
+  edge cases, the Registry. The reader wants one thing and *may* want more of it.
+
+The test: **if the reader would ever want two of them open at once, use toggles.** Tabs assert
+mutual exclusivity, and asserting it wrongly hides content.
+
+| Content | Primitive | Why |
+|---|---|---|
+| The four clouds | **Tabs** | mutually exclusive; all four labels stay visible as navigation |
+| Transport variants within one cloud (S3+SQS vs Kinesis) | **Tabs** | the reader chose one architecture |
+| Evidence / provenance / citations | Toggle | optional depth on the current path |
+| The Registry and contributor notes | Toggle, closed, **or a subpage** | wrong audience entirely (§2.3) |
+| Prerequisites | **Neither — always open** | the IA calls this "the IP"; it must never be behind a click |
+
+`unverified:` whether Notion's tabs block is available in this workspace and whether it survives
+export and published Sites. **Mitigation, and it is the same pattern as §4.1:** every tab's content
+must also be reachable as a linked page, so if tabs render as a flat stack nothing is lost — only
+compactness. Never let tabs be the *only* route to content.
+
+### B.3 The table of contents
+
+- **`<table_of_contents/>` goes immediately below the hero block and above the first H2** — before
+  any content, because its entire job is to let a reader skip content.
+- It is the cheapest possible fix for "the database sits below four screenfuls," and it costs one
+  block.
+- It only works if §2.4's rules hold: **max 6 H2s, each phrased as a question or an answer.** A TOC
+  over 14 noun-phrase headings is a wall of nouns and is worse than no TOC. **The TOC is the test of
+  the heading discipline** — if the generated list does not read as the questions a reader arrived
+  with, the headings are wrong, not the TOC.
+- Toggle-heading H2s **do** appear in the TOC, which is exactly right: the reader sees that the
+  evidence exists without it occupying the page.
+
+### B.4 The resulting page skeleton
+
+```
+  [ HTML-block hero            ]   <- §4, no divider beneath it
+  [ <table_of_contents/>       ]   <- B.3
+  [ 2x2 columns: four cloud cards, each a real link ]  <- B.1
+  ---                              <- audience/mode change (§2.6)
+  ## <question 1>  ... lede ... content
+  ## <question 2>  ... lede ... content
+  [ tabs: AWS | Azure | GCP | OCI ]  <- B.2, if available
+  [ linked database view — never a retyped table ]  <- §2.5
+  ---
+  > toggle H2: Evidence & provenance     (closed)
+  > toggle H2: Registry — internal       (closed, or a subpage)
+```
+
+Six H2s or fewer, one divider per audience change, the database rendered rather than described, and
+everything a reader does not need on first read behind a closed toggle heading.
+---
+
 ## GENERATE THESE
 
 Ordered. Everything is programmatic SVG → `rsvg-convert`, or already-built HTML. Paths are relative
@@ -912,4 +1054,3 @@ for fam in ("Barlow Semi Condensed", "Barlow", "JetBrains Mono"):
 4. One accent dominates; no two chromatic glows overlap.
 5. It states its own claim in a caption; it does not depend on surrounding prose.
 6. No vendor logos, and the attribution line is present on anything externally shared.
-

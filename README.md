@@ -107,13 +107,24 @@ three-week email thread. Every node's `decision` block carries questions of that
 each tagged with **which human holds the answer**. That block is the IP. The YAML around
 it is packaging.
 
-## Silent failures get top billing
+## Silent failures get top billing — with a caveat worth knowing
 
 Troubleshooting entries carry `silent: true` when the failure produces *no error at all* —
-just zero events. A GCP sink whose writer identity lacks `pubsub.publisher`. An S3 bucket
-notification configuration replaced instead of merged. A Pub/Sub subscription deleted after
-31 days idle. These cost days because everyone assumes the pipeline is fine. They are
-rendered first on every page, and the validator warns when a node declares none.
+just zero events. A GCP sink whose writer identity lacks `pubsub.publisher`. A Pub/Sub
+subscription deleted after 31 days idle. An Azure consumer stalling with no consumer-lag
+metric in existence. These cost days because everyone assumes the pipeline is fine, so they
+render first on every page and the validator warns when a node declares none.
+
+**The flag is currently over-applied and the sort is therefore weaker than the promise.**
+Measured 2026-08-26: silent entries are the *majority* on five of seven nodes — 67% on
+`azure.event-hub.source`, 75% on `azure.event-hub.health-alerts`. When most entries are
+flagged, sorting them first no longer discriminates.
+
+The likely cause is conflating two different things: a failure that yields **zero events with
+no error** (genuinely silent) and one that yields a **wrong or partial result** (bad, but
+discoverable). Only the first deserves the flag. **A per-entry audit is outstanding** — it is
+in `docs/ROADMAP.md` rather than quietly fixed, because re-classifying 52 entries is a
+judgement call per entry and pretending otherwise would just move the inaccuracy.
 
 ## Using it
 

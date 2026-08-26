@@ -199,6 +199,41 @@ deferring the cost to every query forever.
 
 ---
 
+## Outstanding from the discipline review (2026-08-26)
+
+Six reviews landed in `docs/design/`. What is fixed, and what is not.
+
+**Fixed and verified**
+
+| Defect | Fix |
+|---|---|
+| Database block was `inline="false"` — all three board views **invisible** while the page promised "filtered views below". The single largest cause of "no tabs or menus or anything" | Three live inline views on the hub, aimed at what an SE needs mid-call |
+| Every excerpted artifact published an **absolute local path** (`/Users/mherbert/…/Abstract-MS-Azure ` — with the stray trailing space) onto customer-visible pages | `public_ref()` maps known public repos to GitHub URLs and otherwise emits basename only. Verified: **zero** `/Users/` occurrences across all 7 pages |
+| `azure.policy.log-streams` rendered `✅ Yes` in the page body while its database row computed `Conditional` — **from the same field, on the same screen** | One shared `covers_future()` used by both. Verified body/row agreement on all 7 |
+| `bicep` code blocks were **silently rewritten to `javascript`** by Notion | Mapped to `typescript` deliberately. Whole LANG map audited — nothing else was wrong |
+| Two nodes **contradicted each other** on the Event Hub region rule | Resolved: it is a platform rejection, not a cost trade-off, and applies only to regional sources |
+| GCP `writer_identity` used a ternary safe only because a validation block constrains the variable | `one()`/`coalesce`, which cannot be broken by a later edit |
+| The **84 GB-per-TU retention cap** existed only inside two review lenses | Promoted into `quotas_limits` and the sizing guidance |
+| This repo's own contract wrongly said chart views were browser-only | Corrected; `dashboard` still unverified |
+
+**Rejected after checking**
+
+- `_excerpt()` was reported to truncate artifacts with no notice. It emits **two** — an italic note with the full character and line count, and a `# ... N more lines` marker inside the block. Verified in rendered output; no change made.
+
+**Outstanding — not quietly fixed**
+
+| Item | Why it is still open |
+|---|---|
+| **`silent:` flag is over-applied** — the majority on 5 of 7 nodes, so the sort no longer discriminates | Re-classifying 52 entries is a judgement call per entry. Needs a pass separating "zero events, no error" from "wrong result, discoverable" |
+| **Review lenses are the actual readability problem** — grade 16.8 vs 11.4 for the rest, with 86-, 71- and 70-word sentences as single unbroken paragraphs (`reviews.finops` on the Event Hub node is 267 words in one paragraph). `troubleshooting` at grade 10.3 is the best writing in the repo and should be the house standard | A `render()` change plus a corpus editorial pass |
+| **`Deploy it as code` is the largest section on every page** (34.3% of the policy node) and is truncated code the page itself says not to use | Tier A/B/C restructure. **Must ship with a `subpages` registry extension or the next sync duplicates 21 pages** |
+| **Tier A/B/C page restructure** — would take the Azure node from 7,852 words to ~350 plus 9 toggles | Same subpage-registry dependency |
+| **Azure and GCP scenario libraries** — 15 shapes each, modelled on the existing AWS library | Biggest net-new content gap. Extending the AWS Scenario Library schema edits a surface this repo does not own |
+| **HTML-block hero** | Creation works, but files containing a literal `<script>` are **403-blocked by Cloudflare** (verified with a `<scr1pt>` positive control). Whether CSS renders at all is **unverified** — the Playwright profile was locked by a parallel session |
+| **`abstract-cloud-onboarding` has no git remote** | So GCP artifacts have no public URL and GCP delivery stays copy-paste. Azure's Deploy-to-Azure buttons work because that repo *is* public — verified, raw URLs return 200 |
+
+---
+
 ## Note on method
 
 The parallel-agent fan-out worked, but roughly half the agents died on a session limit

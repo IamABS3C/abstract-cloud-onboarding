@@ -129,9 +129,11 @@ def _artifact_body(a: dict) -> tuple[str, str | None]:
 
         if len(text) <= INLINE_MAX:
             return text, None
-        return (_excerpt(text, p),
+        ref = public_ref(p)
+        where = f"[{ref}]({ref})" if ref.startswith("http") else f"`{ref}`"
+        return (_excerpt(text, ref),
                 f"*Excerpt — the full artifact is {len(text):,} characters "
-                f"({len(text.splitlines()):,} lines) and lives at `{p}`. "
+                f"({len(text.splitlines()):,} lines). Full file: {where}. "
                 f"Deploy from the file, not from this page.*")
 
     return "<!-- no inline content and no path -->", None
@@ -189,6 +191,49 @@ def callout(lines: list[str], icon: str = "", color: str = "") -> list[str]:
     return out
 
 
+
+# Public repo roots, so an artifact reference becomes a URL a customer can actually open
+# instead of a path on somebody's laptop. Verified public 2026-08-26: the Abstract-MS-Azure
+# raw URLs return 200, which is also what makes the Deploy-to-Azure buttons work.
+# NOTE the trailing space in the local directory name — it is real and it was being
+# published verbatim.
+PUBLIC_REPOS = {
+    "/Users/mherbert/Documents/GitHub/Abstract-MS-Azure /":
+        "https://github.com/IamABS3C/Abstract-MS-Azure-/blob/main/",
+}
+
+
+def public_ref(path: str) -> str:
+    """Turn a local artifact path into something publishable.
+
+    Absolute local paths must never reach a customer-visible page. Where the file lives in a
+    known public repo we emit a real URL; otherwise we emit the basename only, because a
+    truncated path is still a leak.
+    """
+    for local, url in PUBLIC_REPOS.items():
+        if path.startswith(local):
+            return url + path[len(local):]
+    if path.startswith("/"):
+        return path.rsplit("/", 1)[-1]          # basename only — never the full local path
+    return path                                  # already repo-relative
+
+
+def covers_future(node: dict) -> tuple[str, str]:
+    """Return (label, mechanism) for covers_future_accounts.
+
+    ONE implementation, used by both the page body and the database property. They previously
+    disagreed on the same field: the page rendered "Yes" while the row computed "Conditional",
+    on the same screen, for azure.policy.log-streams.
+    """
+    fut = node.get("covers_future_accounts")
+    note = (node.get("mechanism_note") or "")
+    if not fut:
+        return "No", note
+    if any(w in note.lower() for w in ("unless", "depends", "provided that", "only if")):
+        return "Conditional", note
+    return "Yes", note
+
+
 def render(node: dict) -> str:
     o: list[str] = []
     a = o.append
@@ -209,10 +254,11 @@ def render(node: dict) -> str:
     ]
     if node.get("scopes"):
         rows.append(["Deploys at", " · ".join(f"`{s}`" for s in node["scopes"])])
-    fut = node.get("covers_future_accounts")
-    if fut is not None:
-        note = f" — {node['mechanism_note']}" if node.get("mechanism_note") else ""
-        rows.append(["Covers future accounts", ("✅ Yes" if fut else "❌ No") + note])
+    if node.get("covers_future_accounts") is not None:
+        label, note = covers_future(node)
+        icon = {"Yes": "✅", "Conditional": "⚠️", "No": "❌"}[label]
+        rows.append(["Covers future accounts",
+                     f"{icon} **{label}**" + (f" — {note}" if note else "")])
     rows.append(["Status", node["status"]])
     ai = node.get("abstract_integration") or {}
     if ai.get("id"):
@@ -341,7 +387,10 @@ def render(node: dict) -> str:
         a("```")
         a("")
         if art.get("note"):
-            a(art["note"])
+            note_txt = art["note"]
+            for local in PUBLIC_REPOS:
+                note_txt = note_txt.replace(local, public_ref(local + "").rsplit("/blob/main/", 1)[0] + "/")
+            a(note_txt)
             a("")
 
     if node.get("delivery_surfaces"):
@@ -477,17 +526,10 @@ def properties(node: dict) -> dict:
     ts = node.get("troubleshooting") or []
     silent = sum(1 for x in ts if x.get("silent"))
 
-    # "Covers future accounts" is tri-state on purpose. A node that claims true but whose
-    # mechanism_note admits a caveat (new Azure subscriptions landing in the Tenant Root
-    # Group) is Conditional, not Yes — the whole point of the column is that it be trusted.
-    fut = node.get("covers_future_accounts")
-    note = (node.get("mechanism_note") or "").lower()
-    if not fut:
-        covers = "No"
-    elif any(w in note for w in ("unless", "depends", "provided that", "only if")):
-        covers = "Conditional"
-    else:
-        covers = "Yes"
+    # Tri-state on purpose: a node claiming true whose mechanism_note admits a caveat (new
+    # Azure subscriptions landing in the Tenant Root Group) is Conditional, not Yes. Shared
+    # with the page body via covers_future() so the two can never disagree again.
+    covers, _ = covers_future(node)
 
     return {
         "Path": node["title"],
