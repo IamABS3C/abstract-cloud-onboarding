@@ -162,6 +162,20 @@ console_walkthrough:
   expected: A Send-capable rule, and a hub dedicated to identity telemetry.
   gotcha: Give identity its own hub. Sign-in volume is bursty and large; sharing a hub with resource logs
     means one source's retention pressure evicts the other's data.
+  image:
+    path: assets/diagrams/azure-entra-diagnostics.png
+    alt: An Entra tenant with SignInLogs, AuditLogs and NonInteractive sign-ins routed through a single
+      tenant-level diagnostic setting to an Event Hub, alongside a separate Microsoft Graph API poll path
+      into the Abstract platform
+    caption: 'Entra is **not an Azure resource** — it is a tenant-level setting on `microsoft.aadiam`,
+      which is why an Azure subscription Owner cannot create it and a Security Administrator directory
+      role can. Note the second path: roughly half a serious Entra detection set needs the Graph API poll,
+      not the Event Hub.'
+    source: drawio
+    license: vendor-icon-set
+    altered: false
+    captured: '2026-08-26'
+    tenant_safe: true
 - step: 2
   action: Sign in to the Entra admin center as a Security Administrator
   where: entra.microsoft.com

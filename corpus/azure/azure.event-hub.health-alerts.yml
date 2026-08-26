@@ -9,11 +9,12 @@ provenance: validated
 owner: Solutions Engineering
 last_reviewed: '2026-08-25'
 summary: 'Every other Azure node gets data flowing. This one tells you when it stops — which on this pipeline
-  is otherwise close to undetectable. Azure Event Hubs publishes NO consumer-lag metric of any kind, so
-  when the Abstract consumer stalls, incoming messages keep arriving, no error is raised anywhere, every
-  Event Hubs dashboard stays green, and message retention quietly expires the backlog. After that the
-  data is gone permanently, with no metric, no log and no dead-letter. The only observable signal is inferential:
-  outgoing traffic collapsing while incoming traffic continues.'
+  is otherwise close to undetectable. Azure Event Hubs publishes no consumer-lag metric on Standard (ConsumerLag
+  exists only in ApplicationMetricsLogs on Premium/Dedicated), so when the Abstract consumer stalls, incoming
+  messages keep arriving, no error is raised anywhere, every Event Hubs dashboard stays green, and message
+  retention quietly expires the backlog. After that the data is gone permanently, with no metric, no log
+  and no dead-letter. The only observable signal is inferential: outgoing traffic collapsing while incoming
+  traffic continues.'
 when_to_use: Immediately after the Event Hub source node, on every deployment. This is not an optional
   hardening step — without it the most likely serious failure on the path is invisible until someone happens
   to notice missing data days later.
@@ -97,6 +98,18 @@ console_walkthrough:
   expected: Incoming Messages shows a continuous non-zero line.
   gotcha: Deploying alerts against a namespace that never worked means the first alert fires immediately
     and correctly, which reads like a false positive.
+  image:
+    path: assets/diagrams/azure-eventhub-health-alerts.png
+    alt: Event Hubs metrics on the left — IncomingMessages healthy while OutgoingBytes is zero — feeding
+      a scheduled query rule and a metric alert in Azure Monitor, both attached to an action group
+    caption: 'The stall signature is **IncomingMessages healthy while OutgoingBytes is zero**. It has
+      to be caught by a scheduled query rule whose KQL always returns a row: a metric alert on a sparse
+      Sum may never evaluate at all, so it fails exactly when you need it.'
+    source: drawio
+    license: vendor-icon-set
+    altered: false
+    captured: '2026-08-26'
+    tenant_safe: true
 - step: 2
   action: Create or identify the Action Group
   where: Azure portal → Monitor → Alerts → Action groups

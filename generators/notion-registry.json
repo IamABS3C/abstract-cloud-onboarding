@@ -1,5 +1,8 @@
 {
   "assets": {
+    "assets/diagrams/azure-activity-log-subscription.png": "file-upload://3c8d880f-e2a2-8129-ab11-00b2327c2a34",
+    "assets/diagrams/azure-entra-diagnostics.png": "file-upload://3c8d880f-e2a2-8147-9e60-00b2aedcb16d",
+    "assets/diagrams/azure-eventhub-health-alerts.png": "file-upload://3c8d880f-e2a2-81a1-a0e8-00b2ea7aa8c9",
     "assets/diagrams/azure-eventhub-source.png": "file-upload://3c8d880f-e2a2-81b9-94d2-00b2432cf54b",
     "assets/diagrams/azure-policy-at-scale.png": "file-upload://3c8d880f-e2a2-817d-a056-00b262688b96",
     "assets/diagrams/gcp-orgwide-audit-logs.png": "file-upload://3c8d880f-e2a2-8113-8eeb-00b2d7e5d6a3",
