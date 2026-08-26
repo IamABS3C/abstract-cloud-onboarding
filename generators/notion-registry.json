@@ -3,6 +3,30 @@
     "generator": "assets/notion/gen_covers.py",
     "hero_upload_id": "3c8d880f-e2a2-8169-a3aa-00b2aca72823"
   },
+  "canonical_surfaces": {
+    "aws_scenario_library": {
+      "data_source": "collection://76e6db8b-3bf8-4483-b0f4-7028f7721d99",
+      "extend_by": "add a Cloud property to the existing Scenario Library; do NOT fork it",
+      "owner": "pre-existing AWS Log Ingestion hub"
+    },
+    "cloud_onboarding_paths": {
+      "data_source": "collection://d297b868-c9ae-4bda-82bc-78555f414171",
+      "database_id": "fdf86a95-cc63-49a8-a9e5-83b5ec4a6dd0",
+      "extend_by": "add a corpus YAML file and re-sync; never create a parallel database",
+      "hub": "3c8d880f-e2a2-813a-a9e0-ff8977af4a54",
+      "owner": "abstract-cloud-onboarding repo"
+    },
+    "customer_docs_tree": {
+      "extend_by": "cite into it; this corpus does not replace it",
+      "owner": "pre-existing",
+      "page_id": "21ed880f-e2a2-8046-a09e-e82855093a79"
+    },
+    "field_engineering_docs": {
+      "data_source": "collection://2fdd880f-e2a2-80a0-ac9b-000baa44f967",
+      "extend_by": "add a row",
+      "owner": "pre-existing"
+    }
+  },
   "data_source_url": "collection://d297b868-c9ae-4bda-82bc-78555f414171",
   "database_id": "fdf86a95-cc63-49a8-a9e5-83b5ec4a6dd0",
   "formulas": {
@@ -60,6 +84,21 @@
   "notes": {
     "formula_syntax": "Notion formula 2.0 rejected join(sep,[list]) with a bare 'Type error with formula' and no indication of which statement failed. Batching four ADD COLUMNs meant all four were rejected. Add formulas ONE AT A TIME first to find the working construct, then batch. String concatenation with + works where join() did not.",
     "query_results": "Formula columns come back as formulaResult:// references over the API, not values. They resolve in the UI. Do not treat that as a failure."
+  },
+  "unresolved_collisions": {
+    "model_forge": {
+      "created": [
+        "2026-08-25",
+        "2026-08-26"
+      ],
+      "detail": "Two pages one day apart, both claiming Models/Fields/Operators/Processors. The newer self-describes as 'THE existing master', meaning a session noticed the collision and resolved it by creating another page. Needs a human: diff both, prefer the one with more INBOUND LINKS rather than the newer, fold in unique content, archive with a pointer (never delete), then record the survivor here.",
+      "pages": [
+        "3c7d880f-e2a2-81fa-b138-e1c2fa110cb1",
+        "3c8d880f-e2a2-8119-be1a-e3e0749f0b3b"
+      ],
+      "status": "UNRESOLVED \u2014 do not create a third, and do not write to either",
+      "why_a_machine_should_not_pick": "Two masters is worse than one stale master \u2014 a reader cannot tell which is authoritative."
+    }
   },
   "version": 1,
   "views": {
