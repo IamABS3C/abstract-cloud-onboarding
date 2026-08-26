@@ -17,8 +17,10 @@ metric nobody dashboards); those say so in their "why no error surfaces" line ra
 overclaiming.
 
 Anything sourced only from a blog, forum or Stack Overflow is explicitly flagged. Anything not
-confirmed against a primary source is prefixed `unverified:`. Every URL here appeared in a live
-search result or was successfully fetched — none was constructed from memory.
+confirmed against a primary source is prefixed `unverified:`. URLs were gathered by research agents
+instructed to cite only pages that appeared in a live search result or that they successfully
+fetched, and to never construct a URL from memory; the load-bearing Top-10 citations were
+re-fetched independently.
 
 **Navigation:** [AWS control plane](#aws--control-plane-streaming-and-per-service-log-delivery)
 (SF-A01–A15) · [AWS S3/SQS](#aws--s3--event-notification--snssqs--consumer) (SF-A16–A30) ·
@@ -29,63 +31,6 @@ search result or was successfully fetched — none was constructed from memory.
 ---
 
 ## PART 1 — SILENT-FAILURE CATALOGUE
-
-### Oracle Cloud Infrastructure
-
-#### SF-O01 — Connector Hub policy propagation delay across non-home regions
-
-- **Symptom.** A Service Connector is created (or updated) and shows as **ACTIVE**. The source
-  has data. Nothing arrives at the target. Some minutes later it may start working — or, if
-  the operator "fixed" something in the interim, it starts working and the wrong fix gets the
-  credit.
-- **Root cause.** OCI IAM policies are written in the home region and replicated. Until
-  replication completes in the region where the connector runs, the connector is not
-  authorized to write to the target.
-- **Why no error surfaces.** The connector lifecycle state is `ACTIVE` — lifecycle state
-  reflects the *configuration*, not the *authorization*. Oracle documents the behaviour
-  explicitly: **"Your accepted default policies might take a few minutes to propagate to
-  regions that aren't your home region. The connector doesn't move data until the policies are
-  propagated."**
-- **Precise check.** Enable **Connector Hub service logs** on the connector and look for
-  `Connector run failed due to <type> error, Error Code : 404 NotAuthorizedOrNotFound`. Without
-  service logs enabled there is no observable signal at all — which is itself the finding.
-- **Fix.** Enable connector service logs *at creation time*, not during the incident. Accept
-  the default policy offered by the create/update wizard, or pre-create the group/dynamic-group
-  policy and wait for propagation before declaring the connector broken.
-- **Citation (primary):** [Troubleshooting Connector Hub — Oracle](https://docs.oracle.com/en-us/iaas/Content/connector-hub/troubleshooting.htm)
-
-#### SF-O02 — Connector Hub auto-deactivates a connector after continuous failures
-
-- **Symptom.** A connector that worked for months stops. Nobody changed anything. No alert.
-- **Root cause.** OCI automatically deactivates connectors that fail continuously. The
-  connector still exists in the console; it is simply no longer running.
-- **Why no error surfaces.** Deactivation is a state change on the connector object, not an
-  event delivered anywhere. If nobody is polling `lifecycleState`, the transition is invisible.
-  Combined with SF-O01 this is nasty: an authorization that lapses (policy edited, dynamic
-  group changed) produces continuous failures, which produces auto-deactivation, which
-  produces permanent silence.
-- **Precise check.** `oci sch service-connector list --compartment-id <ocid>` and assert
-  `lifecycleState == "ACTIVE"` for every connector; alarm on any that is not.
-- **Fix.** Monitor connector lifecycle state as a first-class health signal, and enable
-  connector service logs so the *cause* of the failure run is recoverable after the fact.
-- **Citation (primary):** [Troubleshooting Connector Hub — Oracle](https://docs.oracle.com/en-us/iaas/Content/connector-hub/troubleshooting.htm)
-
-#### SF-O03 — Connector source query matches nothing
-
-- **Symptom.** Connector ACTIVE, target reachable, authorization correct, zero data.
-- **Root cause.** Oracle lists this first among its own troubleshooting scenarios: "The source
-  doesn't contain data matching the query in the connector's source configuration." A log
-  filter that is *syntactically valid* but matches no log group / log object name behaves
-  identically to a correctly configured connector on an idle source.
-- **Why no error surfaces.** An empty result set is not an error. This is the same shape as
-  SF-G**/SF-A** filter failures on the other clouds — the universal cloud-logging silent
-  failure is *a valid filter that matches nothing*.
-- **Precise check.** Run the same query directly against OCI Logging Search for the connector's
-  time window. Non-zero there and zero at the target isolates the connector; zero in both
-  isolates the filter.
-- **Fix.** Always validate the source query independently before wiring it into a connector.
-- **Citation (primary):** [Troubleshooting Connector Hub — Oracle](https://docs.oracle.com/en-us/iaas/Content/connector-hub/troubleshooting.htm)
-
 
 ### AWS — control plane, streaming and per-service log delivery
 
@@ -469,377 +414,6 @@ search result or was successfully fetched — none was constructed from memory.
   in every Region you intend to aggregate; monitor the admin–member association as a dependency
   of aggregation, not just of visibility.
 - **Citation (primary):** [Cross-Region aggregation in Security Hub](https://docs.aws.amazon.com/securityhub/latest/userguide/finding-aggregation.html)
-
-
-### Google Cloud
-
-> **The framing fact that explains why GCP export failures are silent in a way AWS's are not:**
-> the `LogSink` API resource has **no health, status, state, or error field at all**. Its
-> complete field list is `name`, `resourceName`, `destination`, `filter`, `description`,
-> `disabled`, `exclusions[]`, `outputVersionFormat`, `writerIdentity`, `includeChildren`,
-> `interceptChildren`, `createTime`, `updateTime`, `bigqueryOptions`. So
-> `gcloud logging sinks describe/list`, the Log Router console list, and every Terraform
-> `google_logging_project_sink` state read are **structurally incapable of showing a sink as
-> unhealthy.** That is the green surface for roughly half of the entries below.
-> Source (primary): [`projects.sinks` REST reference](https://docs.cloud.google.com/logging/docs/reference/v2/rest/v2/projects.sinks)
-
-#### SF-G01 — Sink writer identity lacks `roles/pubsub.publisher` (console auto-grants, gcloud/Terraform don't)
-
-- **Symptom.** Sink created by Terraform/gcloud, topic exists, zero messages ever published.
-  The same Terraform run against a console-created reference sink "works", so the team blames
-  the SIEM.
-- **Root cause.** The sink's writer identity is a Google-managed SA
-  (`p<project-number>-<id>@gcp-sa-logging.iam.gserviceaccount.com`) that needs
-  `roles/pubsub.publisher` on the destination topic. **The console grants it for you; gcloud,
-  REST and Terraform never do.** That asymmetry is precisely why this bites IaC teams and not
-  click-ops teams.
-  > "If you created your sink in the Google Cloud console and you have Owner access to the
-  > destination, then Cloud Logging **should have** set up the necessary permissions on your
-  > behalf."
-
-  **Read the hedge carefully** — "should have", and *conditional on Owner access to the
-  destination*. A console-created sink by a non-Owner fails the same way. Document the
-  asymmetry as documented-but-conditional, not absolute.
-- **Why no error surfaces.** `LogSink` has no status field, so `describe` returns a fully
-  populated, apparently valid sink with a `writerIdentity`; the Log Router console lists it as
-  enabled; Terraform `plan` is clean and converged. **Honest caveat:** the failure *is*
-  reported — "the sink reports an error, which you can view, and skips the log entry" — but
-  only into Cloud Monitoring, on a metric nobody has an alert for. It is silent on every
-  surface an IaC team actually looks at.
-- **Precise check.**
-  ```
-  gcloud logging sinks describe SINK_NAME --format='value(writerIdentity)'
-  gcloud pubsub topics get-iam-policy TOPIC --format=json | grep -A3 pubsub.publisher
-  ```
-  Confirming metric: **`logging.googleapis.com/exports/error_count`**, compared against
-  `logging.googleapis.com/exports/log_entry_count`.
-- **Fix.** `gcloud pubsub topics add-iam-policy-binding TOPIC --member=serviceAccount:$WRITER --role=roles/pubsub.publisher`.
-  In Terraform set `unique_writer_identity = true` and add an explicit
-  `google_pubsub_topic_iam_member` that depends on the sink.
-- **Citation (primary):** [Configure and manage sinks](https://docs.cloud.google.com/logging/docs/export/configure_export_v2)
-
-#### SF-G02 — Pub/Sub subscription auto-deleted after 31 days; **being published to does not count as activity**
-
-*The strongest entry in this catalogue — the green surface is airtight.*
-
-- **Symptom.** The SIEM collector is off for a maintenance window, a POC pauses, or credentials
-  lapse. Roughly a month later **the subscription is gone.** The sink is still happily
-  publishing. Restarting the collector yields `NOT_FOUND` — or worse, someone recreates the
-  subscription under the same name and silently loses everything published in the gap.
-- **Root cause.** The default `expirationPolicy.ttl` is **31 days of *subscriber*
-  inactivity**. The subtlety that makes this lethal: **publishing to the topic does not keep
-  the subscription alive.** Only subscriber-side operations reset the clock.
-  > "Subscriptions without any subscriber activity or changes made to the subscription
-  > properties expire." / "Examples of subscriber activities include open connections, active
-  > pulls, or successful pushes." / "A subscription is considered active as long as any
-  > connected subscriber is successfully consuming messages … **If `expirationPolicy` is not
-  > set, a default policy with `ttl` of 31 days will be used.**"
-- **Why no error surfaces.** The sink publishes to the **topic**, and the topic is perfectly
-  healthy. So `exports/error_count` stays **0** and `exports/log_entry_count` keeps counting
-  **non-zero** for the entire outage. Every Log Router surface is green, the export metrics are
-  green, the topic is green. Messages land in a topic with no attached subscription and are
-  discarded. **There is no metric anywhere that goes red.** Worse: the two metrics you would
-  reach for — `subscription/oldest_unacked_message_age` and `subscription/num_undelivered_messages`
-  — *disappear entirely* when the subscription is deleted, which most dashboards render as
-  "no backlog", i.e. healthy.
-- **Precise check.** The only check that works:
-  ```
-  gcloud pubsub topics list-subscriptions TOPIC     # is it still attached at all?
-  gcloud pubsub subscriptions describe SUB --format='value(expirationPolicy.ttl)'
-  ```
-- **Fix.** `gcloud pubsub subscriptions update SUB --expiration-period=never`
-  (Terraform: `expiration_policy { ttl = "" }`), and alert on `topics list-subscriptions`
-  returning empty.
-- **Caveat on the number.** The docs say **"31 days"**. `2678400s` is the API/Terraform
-  serialization of that value, not a documented string — don't quote it as documented.
-- **Citation (primary):** [Subscription properties](https://docs.cloud.google.com/pubsub/docs/subscription-properties)
-  (independently confirmed on subscription-properties, subscription-overview, and the v1 REST
-  reference)
-
-#### SF-G03 — Sink filter targets Data Access audit logs that are disabled by default
-
-- **Symptom.** The onboarding checklist says "ingest GCP Data Access logs". The filter
-  `logName=~"cloudaudit.googleapis.com%2Fdata_access"` is valid, the sink is created clean,
-  and zero rows arrive — forever. **BigQuery *does* produce rows**, which convinces the team
-  the pipeline works and the other services are just quiet. That partial flow is the poisoned
-  positive control.
-- **Root cause.** Data Access audit logs are off by default org-wide, per-service and per-type
-  (`DATA_READ` / `DATA_WRITE` / `ADMIN_READ`), configured in the `auditConfigs` block of the
-  **IAM policy** — not anywhere in the Logging UI. The log source simply never emits.
-  > "Except for BigQuery, Data Access audit logs are disabled by default because they can
-  > generate large volumes of data."
-- **Why no error surfaces.** Nothing is wrong. The sink is enabled and has no status field; the
-  filter is valid; `exports/error_count` is 0 because zero entries were attempted;
-  `exports/log_entry_count` is **absent** (no time series at all) rather than reporting zero —
-  which dashboards render identically to a metric that hasn't been scraped yet.
-- **Precise check.**
-  ```
-  gcloud projects get-iam-policy PROJECT_ID --format=json | jq '.auditConfigs'
-  gcloud organizations get-iam-policy ORG_ID --format=json | jq '.auditConfigs'
-  ```
-  An absent `auditConfigs` means the feature is off. Then confirm emission directly in Logs
-  Explorer *before* blaming the sink.
-- **Fix.** Add `auditConfigs` at org level via read-modify-write `set-iam-policy`. Budget for
-  the volume — that is why it's off (see T-04).
-- **Citation (primary):** [Cloud Audit Logs overview](https://docs.cloud.google.com/logging/docs/audit)
-
-#### SF-G04 — A Data Access log type enabled on a service that never produces it
-
-- **Symptom.** `auditConfigs` correctly shows `DATA_READ` enabled for a service; still zero
-  events. Distinct from SF-G03 — here the config is *right*.
-- **Root cause.** Enabling a permission type produces a log only if the API method being called
-  actually checks a permission of that type for that service. `DATA_WRITE` on a read-only
-  service yields nothing.
-  > "Most Google Cloud APIs only check if the caller has a single IAM permission. If the
-  > permission type associated with that permission is enabled for the service whose API is
-  > being called, then the API generates an audit log."
-- **Why no error surfaces.** The `auditConfigs` block — the surface an auditor *and* a
-  compliance scanner both check — shows the type as enabled. There is no
-  "this service does not support this type" validation at set time and no error at read time.
-- **Precise check.** Cross-reference the service against Google's "Google Cloud services with
-  audit logs" index before promising the category, then positive-control it:
-  `logName=~"cloudaudit.googleapis.com%2Fdata_access" AND protoPayload.serviceName="SERVICE"`
-  over a known-active window.
-- **Fix.** Treat the service × logType matrix as the source of truth, not the `auditConfigs` you
-  wrote. Drop unsupported combinations from the SIEM coverage claim.
-- **Honesty flag.** The quote establishes the *mechanism*; the "enabled but never emitted"
-  consequence is a sound inference from it, not a separately documented failure mode.
-- **Citation (primary):** [Configure Data Access audit logs](https://docs.cloud.google.com/logging/docs/audit/configure-data-access)
-
-#### SF-G05 — Org/folder sink without `includeChildren` — the trickle that proves "it works"
-
-- **Symptom.** An org-level sink is created for enterprise-wide coverage. It delivers a
-  trickle — only logs emitted *by the org resource itself* — while hundreds of child projects
-  deliver nothing. **The trickle is the killer: it proves the pipeline works.**
-- **Root cause.** `includeChildren` defaults to **false**. Without it an org/folder sink is not
-  an aggregated sink at all. `gcloud` requires an explicit `--include-children`; Terraform
-  requires `include_children = true`.
-  > "Optional. This field applies only to sinks owned by organizations and folders. **If the
-  > field is false, the default, only the logs owned by the sink's parent resource are
-  > available for export.**"
-- **Why no error surfaces.** `includeChildren: false` is a perfectly valid configuration so
-  nothing rejects it; the console shows the sink enabled; `exports/error_count` is 0 and
-  `exports/log_entry_count` is **non-zero**, so a naive "is data flowing?" alert passes.
-- **Precise check.**
-  `gcloud logging sinks describe SINK --organization=ORG_ID --format='value(includeChildren)'`
-  must return `True`. Cross-check delivered volume against expected project count.
-- **Fix.** Recreate/update with `--include-children`, **and** make sure the filter does not pin
-  a project/folder/org — Google warns explicitly that scoping the filter re-narrows an
-  aggregated sink: "to route log entries from all child resources, don't specify a project,
-  folder, or organization in your sink's inclusion and exclusion filters."
-- **Citation (primary):** [`projects.sinks` REST reference](https://docs.cloud.google.com/logging/docs/reference/v2/rest/v2/projects.sinks)
-
-#### SF-G06 — Pub/Sub message retention expires while the consumer is down, and the dashboard shows *recovery*
-
-- **Symptom.** Collector down over a long weekend or a holiday freeze. On restart the backlog
-  is *smaller than expected* or empty, and the gap is never recovered. Distinct from SF-G02:
-  the subscription still exists.
-- **Root cause.** `messageRetentionDuration` defaults to **7 days**, measured *from the moment a
-  message is published* — not from when the subscriber went down. Unacked messages older than
-  the window fall out of the backlog permanently.
-  > "How long to retain unacknowledged messages in the subscription's backlog, **from the moment
-  > a message is published**." / "Defaults to 7 days. Cannot be more than 31 days or less than
-  > 10 minutes."
-- **Why no error surfaces.** This one is **worse than green — it looks like recovery.**
-  `subscription/num_undelivered_messages` *decreases* as messages age out, and
-  `oldest_unacked_message_age` **resets downward** when the oldest message is dropped. A backlog
-  dashboard shows the classic "catching up" curve while data is being destroyed. The
-  subscription is present, the sink is green, `exports/error_count` is 0.
-- **Precise check.** `gcloud pubsub subscriptions describe SUB --format='value(messageRetentionDuration)'`.
-  Alert on **`oldest_unacked_message_age` crossing ~50% of retention** — and treat a *falling*
-  age with no corresponding ack throughput as the destruction signature.
-- **Fix.** Raise to the 31-day maximum for security telemetry
-  (`--message-retention-duration=31d`) and enable **topic** retention as a second layer, since
-  topic retention stores messages independently of subscriptions. **Alert on age, never on
-  depth alone.**
-- **Citation (primary):** [`projects.subscriptions` REST reference](https://docs.cloud.google.com/pubsub/docs/reference/rest/v1/projects.subscriptions);
-  topic-retention layering corroborated by [Google Cloud blog](https://cloud.google.com/blog/products/data-analytics/pubsub-launches-extended-message-storage-for-event-sourcing)
-  (**flag that half `blog`**, though it is Google's own).
-
-#### SF-G07 — Syntactically valid sink filter that matches nothing (and the alert that can never fire)
-
-- **Symptom.** Filter looks right, sink is clean, zero rows. Classic instances: `jsonPayload.*`
-  on audit logs that actually use `protoPayload.*`; a `logName` with the wrong project or an
-  unencoded `/` (must be `%2F`); a nonexistent `resource.type`; case-mismatched enum values.
-- **Root cause.** Sink creation validates **filter syntax and length only** — never whether the
-  filter matches any existing log entry.
-- **Why no error surfaces.** Creation returns success; `LogSink` has no status field; the
-  console lists it enabled; `exports/error_count` is 0 (nothing attempted ⇒ nothing failed);
-  and `exports/log_entry_count` produces **no time series at all** rather than a zero.
-  **That absent-vs-zero distinction is decisive: an alert on `log_entry_count < N` will never
-  fire, because there is no series to evaluate.** You must alert on *absence of data*.
-- **Precise check.** Before creating, paste the exact filter into Logs Explorer and confirm a
-  non-zero hit count over a known-active window. After creating, use the console's own path —
-  the Edit sink panel has a **Preview logs** button that opens Logs Explorer pre-populated with
-  the sink's filter. From the CLI: `gcloud logging read 'FILTER' --limit=5 --freshness=1h`.
-  > "The sink's filter is incorrect and not capturing the log entries you expected to see" /
-  > "To verify you entered the correct filter, select **Preview logs** in the Edit sink panel."
-- **Fix.** Make "filter returns >0 rows in Logs Explorer" a mandatory gate in the IaC pipeline;
-  configure the monitoring alert with an absent-data condition.
-- **Honesty flag.** "Creation validates syntax only, not matches" is not stated in one sentence
-  anywhere — it is the consistent behaviour implied across the create reference and the
-  troubleshooting page. `unverified:` as a single-sentence citation.
-- **Citation (primary):** [Troubleshoot routing and sinks](https://docs.cloud.google.com/logging/docs/export/troubleshoot)
-
-#### SF-G08 — Per-sink exclusion filters silently dropping matched entries
-
-- **Symptom.** A cost-reduction exercise adds exclusions to `_Default` or to the SIEM sink.
-  Specific log classes disappear from the SIEM with no config change on the SIEM side and no
-  error. Because exclusions are evaluated **per sink**, a team that verifies "logs still visible
-  in Logs Explorer" concludes the SIEM is broken.
-- **Root cause.** Exclusions are a normal sink property (up to 50 per sink, 20,000 chars each);
-  matched entries are dropped at routing time. Note the ordering: exclusion is applied *after*
-  ingestion — it is a routing-time discard, not an ingestion-time block, which is why it
-  reduces storage cost but not write-request rate.
-  > "Using exclusion filters doesn't reduce the rate of write requests because **log entries are
-  > excluded after the `entries.write` request is made.**"
-- **Why no error surfaces.** Exclusion is *intended* behaviour, so by construction nothing
-  errors. `exports/error_count` is 0 — an excluded entry is not a failed entry. The sink shows
-  enabled. **Cost dashboards even show the intended savings, confirming "it worked."** The
-  `exclusions[]` array is visible in the API but is not surfaced on the Log Router list view
-  alongside the filter.
-- **Precise check.** `gcloud logging sinks describe SINK --format='yaml(filter,exclusions)'`,
-  diffed against an expected baseline **in CI**. Also inspect the `_Default` sink, which ships
-  with non-obvious built-in exclusions (e.g. `NOT LOG_ID("cloudaudit.googleapis.com/activity")`).
-- **Fix.** Treat `exclusions[]` as security-relevant config under change control. Never apply
-  cost exclusions to the SIEM sink — apply them to `_Default` only, and keep the SIEM sink
-  separate with its own unexcluded filter.
-- **Citation (primary):** [Logging quotas and limits](https://docs.cloud.google.com/logging/quotas)
-
-#### SF-G09 — VPC Flow Logs "On" with `flowSampling: 0.0`
-
-- **Symptom.** Subnet shows VPC Flow Logs **On**. The compliance attestation passes. Zero flow
-  records reach the SIEM.
-- **Root cause.** `logConfig.enable: true` and `logConfig.flowSampling: 0.0` are **independent
-  and both valid**. `0.0` means 0% of entries are kept. A cost-optimization script that ratchets
-  sampling down, or a Terraform variable defaulting to `0`, produces an enabled-but-mute subnet.
-  `filterExpr` compounds it.
-  > "You can set this parameter from `1.0` (100%, all log entries are kept) to **`0.0` (0%, no
-  > logs are kept)**."
-- **Why no error surfaces.** `gcloud compute networks subnets describe` returns `enable: true`,
-  and **that boolean is what every compliance scanner and CIS-benchmark check reads.** Sampling
-  rate is a separate nested field scanners routinely ignore. Nothing downstream errors because
-  nothing is generated.
-- **Precise check.**
-  ```
-  gcloud compute networks subnets describe SUBNET --region=REGION \
-    --format='yaml(logConfig.enable,logConfig.flowSampling,logConfig.aggregationInterval,logConfig.filterExpr)'
-  ```
-  **Assert `flowSampling > 0` — checking `enable` alone is insufficient.**
-- **Fix.** Set `flowSampling` explicitly (`1.0` for security use cases; the Compute Engine API
-  default is 0.5) and add the `flowSampling > 0` assertion to policy-as-code next to the
-  existing `enable` check.
-- **Honesty flag.** The docs confirm `0.0` is accepted and means no logs kept; that the console
-  still renders "On" in that state is a reading of the independent `enable` field — verify
-  visually before asserting the exact UI wording.
-- **Citation (primary):** [VPC Flow Logs](https://docs.cloud.google.com/vpc/docs/flow-logs)
-
-#### SF-G10 — CMEK key inaccessible to the **Pub/Sub service agent** (not the sink writer identity)
-
-> **Corrects a common misdiagnosis:** it is *not* the sink writer identity that needs the KMS
-> role here. It is the Pub/Sub service agent. Chasing the writer identity wastes hours.
-
-- **Symptom.** CMEK-encrypted topic. The key is rotated, disabled, or the service agent's
-  binding is pruned by a cleanup script. Publishing stops.
-- **Root cause.** `service-${PROJECT_NUMBER}@gcp-sa-pubsub.iam.gserviceaccount.com` must hold
-  `roles/cloudkms.cryptoKeyEncrypterDecrypter` on the key. Without it Pub/Sub cannot encrypt,
-  so publishes are rejected.
-- **Why no error surfaces — with an honest caveat.** This is the **weakest "silent" claim in
-  the GCP set** and should be labelled as such: publishes fail with an explicit
-  `FAILED_PRECONDITION`, so `exports/error_count` *does* increment. What is green is every
-  "is it set up right?" surface: the **Cloud KMS console shows the key Enabled**, the **topic
-  detail page shows CMEK correctly configured and pointing at that key**, and the sink is green.
-  The extra trap is the recovery asymmetry — restoring access does **not** restore flow
-  promptly.
-  > "When Pub/Sub cannot access a Cloud KMS key, message publishing and delivery with
-  > StreamingPull or pull fails with `FAILED_PRECONDITION` errors." / "publishing is available
-  > within **12 hours** and message delivery resumes within **2 hours**."
-- **Precise check.**
-  ```
-  gcloud kms keys get-iam-policy KEY --keyring=RING --location=LOC --format=json \
-    | jq '.bindings[] | select(.role=="roles/cloudkms.cryptoKeyEncrypterDecrypter")'
-  ```
-  Confirm the `gcp-sa-pubsub` service agent is present. Watch `exports/error_count`.
-- **Fix.** Grant the role to the Pub/Sub service agent and pin it in IaC so cleanup jobs cannot
-  prune it. **Budget for the 12h/2h recovery lag** in the incident timeline.
-- **Citation (primary):** [Pub/Sub CMEK](https://docs.cloud.google.com/pubsub/docs/encryption)
-
-#### SF-G11 — GCS sink writes hourly into `LOG_ID/YYYY/MM/DD/`; the reader polls the wrong prefix
-
-- **Symptom.** Objects *are* being written to the bucket, but the collector configured with a
-  flat or `logs/` prefix reads nothing. Compounding it, a fresh sink shows an empty bucket for
-  hours during acceptance testing, so the team tears down a working config.
-- **Root cause.** Two mechanisms. **(a)** Cloud Logging imposes its own hierarchy —
-  `bucket/LOG_ID/YYYY/MM/DD/` with filenames like `08:00:00_08:59:59_S0.json`. A collector
-  watching the bucket root non-recursively, or a fixed prefix, matches nothing — and `LOG_ID`
-  can itself contain slashes (`appengine.googleapis.com/request_log`), which breaks naive
-  prefix parsers. **(b)** Writes are **hourly batches with a 2–3 hour cold start**, and late
-  entries arrive in separate addendum shards (`A0:<epoch>.json`) that append-only readers
-  watching for `Sn` files skip forever.
-  > "The files are organized in directory hierarchies by log type and date." / "The files are
-  > sharded and their names end in a shard number, **`Sn` or `An`**." / "Log entries are saved
-  > to Cloud Storage buckets in hourly batches. **It might take from 2 to 3 hours before the
-  > first entries begin to appear.**"
-- **Why no error surfaces.** The sink is green and `exports/error_count` is 0 — routing
-  genuinely succeeded. **The GCS bucket browser shows objects present and growing**, which is
-  the surface everyone checks and it looks perfect. The failure is entirely reader-side, and
-  the reader reports "no new objects", not an error.
-- **Precise check.**
-  ```
-  gcloud storage ls -r gs://BUCKET/ | head -50
-  gcloud storage ls "gs://BUCKET/**/$(date -u +%Y/%m/%d)/*"
-  ```
-  Confirm the collector's prefix pattern is recursive and matches **both** `_Sn.json` and
-  `_An:*.json`.
-- **Fix.** Configure recursive discovery, not a static prefix; include addendum shards; set the
-  acceptance-test window to >3 hours. **For near-real-time SIEM delivery prefer Pub/Sub — GCS
-  is inherently hourly-batch and cannot meet a low-latency SLA.**
-- **Citation (primary):** [Route logs to Cloud Storage](https://docs.cloud.google.com/logging/docs/export/storage)
-
-##### GCP — candidates deliberately REJECTED, and why
-
-Applying the discriminator rather than padding the count:
-
-- **Domain-restricted sharing (`constraints/iam.allowedPolicyMemberDomains`) — rejected.**
-  It blocks the IAM binding at *grant* time with a loud `403`; the operator sees it
-  immediately. The end state is just SF-G01 reached by a different road. Worth a line in a
-  runbook as a *cause* of SF-G01, not its own entry.
-  `unverified:` — [domain-restricted sharing](https://docs.cloud.google.com/organization-policy/domain-restricted-sharing)
-  surfaced in search but was not fetched. No primary source was found connecting
-  `constraints/gcp.restrictNonCmekServices` to sink delivery at all — **drop that one.**
-- **IAM propagation delay — rejected.** Documented as "Typically 2 minutes" and "potentially
-  7 minutes or longer" ([access change propagation](https://docs.cloud.google.com/iam/docs/access-change-propagation), primary),
-  but it **self-heals**. It breaks *Terraform applies*, not steady-state pipelines — see
-  [terraform-provider-google#10114](https://github.com/hashicorp/terraform-provider-google/issues/10114)
-  (closed). Mitigate with `unique_writer_identity = true` + explicit `depends_on`.
-- **Quota/throttling as silent drops — footnote, not a finding.** "If the rate of exports
-  exceeds the quota, then the error is recorded **in a log entry**"
-  ([Logging quotas](https://docs.cloud.google.com/logging/quotas), primary). It isn't silent —
-  but the error is recorded in the very system your SIEM cannot see, *because the export is the
-  thing that's throttled*. A real circularity, but a reporting-channel problem rather than a
-  green surface.
-- **`_Default`/`_Required` log bucket disabled or deleted — could not verify.**
-  [Configure log buckets](https://docs.cloud.google.com/logging/docs/buckets) contains **no**
-  statement about what happens to entries routed to a disabled or deleted bucket. Only
-  confirmed: "You can't modify or delete the `_Required` log sink", and `_Default` *can* be
-  modified and disabled. `unverified:` — needs a live test.
-
-##### GCP — the one structural recommendation
-
-Because `LogSink` carries no status field, "is my export working?" is **unanswerable from the
-Logging API** and must be answered from Cloud Monitoring. Any GCP onboarding runbook should
-ship three alerts, none of which exist by default:
-
-1. **Absence-of-data** on `logging.googleapis.com/exports/log_entry_count` per sink —
-   configured as *absent data*, **not** `< threshold`, because a never-matching sink emits no
-   series at all (SF-G07).
-2. **Non-zero** on `logging.googleapis.com/exports/error_count` per sink (SF-G01, SF-G10).
-3. A scheduled **`gcloud pubsub topics list-subscriptions`** assertion — the only thing that
-   catches SF-G02, which is invisible to both metrics above.
-
-SF-G02 and SF-G06 are the two to fix first in any existing deployment: both destroy data
-permanently, both are one CLI flag, and both currently present as *healthy* on every dashboard
-a SOC would build.
 
 
 ### AWS — S3 → event notification → SNS/SQS → consumer
@@ -1859,6 +1433,434 @@ not.*
 
 ---
 
+### Google Cloud
+
+> **The framing fact that explains why GCP export failures are silent in a way AWS's are not:**
+> the `LogSink` API resource has **no health, status, state, or error field at all**. Its
+> complete field list is `name`, `resourceName`, `destination`, `filter`, `description`,
+> `disabled`, `exclusions[]`, `outputVersionFormat`, `writerIdentity`, `includeChildren`,
+> `interceptChildren`, `createTime`, `updateTime`, `bigqueryOptions`. So
+> `gcloud logging sinks describe/list`, the Log Router console list, and every Terraform
+> `google_logging_project_sink` state read are **structurally incapable of showing a sink as
+> unhealthy.** That is the green surface for roughly half of the entries below.
+> Source (primary): [`projects.sinks` REST reference](https://docs.cloud.google.com/logging/docs/reference/v2/rest/v2/projects.sinks)
+
+#### SF-G01 — Sink writer identity lacks `roles/pubsub.publisher` (console auto-grants, gcloud/Terraform don't)
+
+- **Symptom.** Sink created by Terraform/gcloud, topic exists, zero messages ever published.
+  The same Terraform run against a console-created reference sink "works", so the team blames
+  the SIEM.
+- **Root cause.** The sink's writer identity is a Google-managed SA
+  (`p<project-number>-<id>@gcp-sa-logging.iam.gserviceaccount.com`) that needs
+  `roles/pubsub.publisher` on the destination topic. **The console grants it for you; gcloud,
+  REST and Terraform never do.** That asymmetry is precisely why this bites IaC teams and not
+  click-ops teams.
+  > "If you created your sink in the Google Cloud console and you have Owner access to the
+  > destination, then Cloud Logging **should have** set up the necessary permissions on your
+  > behalf."
+
+  **Read the hedge carefully** — "should have", and *conditional on Owner access to the
+  destination*. A console-created sink by a non-Owner fails the same way. Document the
+  asymmetry as documented-but-conditional, not absolute.
+- **Why no error surfaces.** `LogSink` has no status field, so `describe` returns a fully
+  populated, apparently valid sink with a `writerIdentity`; the Log Router console lists it as
+  enabled; Terraform `plan` is clean and converged. **Honest caveat:** the failure *is*
+  reported — "the sink reports an error, which you can view, and skips the log entry" — but
+  only into Cloud Monitoring, on a metric nobody has an alert for. It is silent on every
+  surface an IaC team actually looks at.
+- **Precise check.**
+  ```
+  gcloud logging sinks describe SINK_NAME --format='value(writerIdentity)'
+  gcloud pubsub topics get-iam-policy TOPIC --format=json | grep -A3 pubsub.publisher
+  ```
+  Confirming metric: **`logging.googleapis.com/exports/error_count`**, compared against
+  `logging.googleapis.com/exports/log_entry_count`.
+- **Fix.** `gcloud pubsub topics add-iam-policy-binding TOPIC --member=serviceAccount:$WRITER --role=roles/pubsub.publisher`.
+  In Terraform set `unique_writer_identity = true` and add an explicit
+  `google_pubsub_topic_iam_member` that depends on the sink.
+- **Citation (primary):** [Configure and manage sinks](https://docs.cloud.google.com/logging/docs/export/configure_export_v2)
+
+#### SF-G02 — Pub/Sub subscription auto-deleted after 31 days; **being published to does not count as activity**
+
+*The strongest entry in this catalogue — the green surface is airtight.*
+
+- **Symptom.** The SIEM collector is off for a maintenance window, a POC pauses, or credentials
+  lapse. Roughly a month later **the subscription is gone.** The sink is still happily
+  publishing. Restarting the collector yields `NOT_FOUND` — or worse, someone recreates the
+  subscription under the same name and silently loses everything published in the gap.
+- **Root cause.** The default `expirationPolicy.ttl` is **31 days of *subscriber*
+  inactivity**. The subtlety that makes this lethal: **publishing to the topic does not keep
+  the subscription alive.** Only subscriber-side operations reset the clock.
+  > "Subscriptions without any subscriber activity or changes made to the subscription
+  > properties expire." / "Examples of subscriber activities include open connections, active
+  > pulls, or successful pushes." / "A subscription is considered active as long as any
+  > connected subscriber is successfully consuming messages … **If `expirationPolicy` is not
+  > set, a default policy with `ttl` of 31 days will be used.**"
+- **Why no error surfaces.** The sink publishes to the **topic**, and the topic is perfectly
+  healthy. So `exports/error_count` stays **0** and `exports/log_entry_count` keeps counting
+  **non-zero** for the entire outage. Every Log Router surface is green, the export metrics are
+  green, the topic is green. Messages land in a topic with no attached subscription and are
+  discarded. **There is no metric anywhere that goes red.** Worse: the two metrics you would
+  reach for — `subscription/oldest_unacked_message_age` and `subscription/num_undelivered_messages`
+  — *disappear entirely* when the subscription is deleted, which most dashboards render as
+  "no backlog", i.e. healthy.
+- **Precise check.** The only check that works:
+  ```
+  gcloud pubsub topics list-subscriptions TOPIC     # is it still attached at all?
+  gcloud pubsub subscriptions describe SUB --format='value(expirationPolicy.ttl)'
+  ```
+- **Fix.** `gcloud pubsub subscriptions update SUB --expiration-period=never`
+  (Terraform: `expiration_policy { ttl = "" }`), and alert on `topics list-subscriptions`
+  returning empty.
+- **Caveat on the number.** The docs say **"31 days"**. `2678400s` is the API/Terraform
+  serialization of that value, not a documented string — don't quote it as documented.
+- **Citation (primary):** [Subscription properties](https://docs.cloud.google.com/pubsub/docs/subscription-properties)
+  (independently confirmed on subscription-properties, subscription-overview, and the v1 REST
+  reference)
+
+#### SF-G03 — Sink filter targets Data Access audit logs that are disabled by default
+
+- **Symptom.** The onboarding checklist says "ingest GCP Data Access logs". The filter
+  `logName=~"cloudaudit.googleapis.com%2Fdata_access"` is valid, the sink is created clean,
+  and zero rows arrive — forever. **BigQuery *does* produce rows**, which convinces the team
+  the pipeline works and the other services are just quiet. That partial flow is the poisoned
+  positive control.
+- **Root cause.** Data Access audit logs are off by default org-wide, per-service and per-type
+  (`DATA_READ` / `DATA_WRITE` / `ADMIN_READ`), configured in the `auditConfigs` block of the
+  **IAM policy** — not anywhere in the Logging UI. The log source simply never emits.
+  > "Except for BigQuery, Data Access audit logs are disabled by default because they can
+  > generate large volumes of data."
+- **Why no error surfaces.** Nothing is wrong. The sink is enabled and has no status field; the
+  filter is valid; `exports/error_count` is 0 because zero entries were attempted;
+  `exports/log_entry_count` is **absent** (no time series at all) rather than reporting zero —
+  which dashboards render identically to a metric that hasn't been scraped yet.
+- **Precise check.**
+  ```
+  gcloud projects get-iam-policy PROJECT_ID --format=json | jq '.auditConfigs'
+  gcloud organizations get-iam-policy ORG_ID --format=json | jq '.auditConfigs'
+  ```
+  An absent `auditConfigs` means the feature is off. Then confirm emission directly in Logs
+  Explorer *before* blaming the sink.
+- **Fix.** Add `auditConfigs` at org level via read-modify-write `set-iam-policy`. Budget for
+  the volume — that is why it's off (see T-04).
+- **Citation (primary):** [Cloud Audit Logs overview](https://docs.cloud.google.com/logging/docs/audit)
+
+#### SF-G04 — A Data Access log type enabled on a service that never produces it
+
+- **Symptom.** `auditConfigs` correctly shows `DATA_READ` enabled for a service; still zero
+  events. Distinct from SF-G03 — here the config is *right*.
+- **Root cause.** Enabling a permission type produces a log only if the API method being called
+  actually checks a permission of that type for that service. `DATA_WRITE` on a read-only
+  service yields nothing.
+  > "Most Google Cloud APIs only check if the caller has a single IAM permission. If the
+  > permission type associated with that permission is enabled for the service whose API is
+  > being called, then the API generates an audit log."
+- **Why no error surfaces.** The `auditConfigs` block — the surface an auditor *and* a
+  compliance scanner both check — shows the type as enabled. There is no
+  "this service does not support this type" validation at set time and no error at read time.
+- **Precise check.** Cross-reference the service against Google's "Google Cloud services with
+  audit logs" index before promising the category, then positive-control it:
+  `logName=~"cloudaudit.googleapis.com%2Fdata_access" AND protoPayload.serviceName="SERVICE"`
+  over a known-active window.
+- **Fix.** Treat the service × logType matrix as the source of truth, not the `auditConfigs` you
+  wrote. Drop unsupported combinations from the SIEM coverage claim.
+- **Honesty flag.** The quote establishes the *mechanism*; the "enabled but never emitted"
+  consequence is a sound inference from it, not a separately documented failure mode.
+- **Citation (primary):** [Configure Data Access audit logs](https://docs.cloud.google.com/logging/docs/audit/configure-data-access)
+
+#### SF-G05 — Org/folder sink without `includeChildren` — the trickle that proves "it works"
+
+- **Symptom.** An org-level sink is created for enterprise-wide coverage. It delivers a
+  trickle — only logs emitted *by the org resource itself* — while hundreds of child projects
+  deliver nothing. **The trickle is the killer: it proves the pipeline works.**
+- **Root cause.** `includeChildren` defaults to **false**. Without it an org/folder sink is not
+  an aggregated sink at all. `gcloud` requires an explicit `--include-children`; Terraform
+  requires `include_children = true`.
+  > "Optional. This field applies only to sinks owned by organizations and folders. **If the
+  > field is false, the default, only the logs owned by the sink's parent resource are
+  > available for export.**"
+- **Why no error surfaces.** `includeChildren: false` is a perfectly valid configuration so
+  nothing rejects it; the console shows the sink enabled; `exports/error_count` is 0 and
+  `exports/log_entry_count` is **non-zero**, so a naive "is data flowing?" alert passes.
+- **Precise check.**
+  `gcloud logging sinks describe SINK --organization=ORG_ID --format='value(includeChildren)'`
+  must return `True`. Cross-check delivered volume against expected project count.
+- **Fix.** Recreate/update with `--include-children`, **and** make sure the filter does not pin
+  a project/folder/org — Google warns explicitly that scoping the filter re-narrows an
+  aggregated sink: "to route log entries from all child resources, don't specify a project,
+  folder, or organization in your sink's inclusion and exclusion filters."
+- **Citation (primary):** [`projects.sinks` REST reference](https://docs.cloud.google.com/logging/docs/reference/v2/rest/v2/projects.sinks)
+
+#### SF-G06 — Pub/Sub message retention expires while the consumer is down, and the dashboard shows *recovery*
+
+- **Symptom.** Collector down over a long weekend or a holiday freeze. On restart the backlog
+  is *smaller than expected* or empty, and the gap is never recovered. Distinct from SF-G02:
+  the subscription still exists.
+- **Root cause.** `messageRetentionDuration` defaults to **7 days**, measured *from the moment a
+  message is published* — not from when the subscriber went down. Unacked messages older than
+  the window fall out of the backlog permanently.
+  > "How long to retain unacknowledged messages in the subscription's backlog, **from the moment
+  > a message is published**." / "Defaults to 7 days. Cannot be more than 31 days or less than
+  > 10 minutes."
+- **Why no error surfaces.** This one is **worse than green — it looks like recovery.**
+  `subscription/num_undelivered_messages` *decreases* as messages age out, and
+  `oldest_unacked_message_age` **resets downward** when the oldest message is dropped. A backlog
+  dashboard shows the classic "catching up" curve while data is being destroyed. The
+  subscription is present, the sink is green, `exports/error_count` is 0.
+- **Precise check.** `gcloud pubsub subscriptions describe SUB --format='value(messageRetentionDuration)'`.
+  Alert on **`oldest_unacked_message_age` crossing ~50% of retention** — and treat a *falling*
+  age with no corresponding ack throughput as the destruction signature.
+- **Fix.** Raise to the 31-day maximum for security telemetry
+  (`--message-retention-duration=31d`) and enable **topic** retention as a second layer, since
+  topic retention stores messages independently of subscriptions. **Alert on age, never on
+  depth alone.**
+- **Citation (primary):** [`projects.subscriptions` REST reference](https://docs.cloud.google.com/pubsub/docs/reference/rest/v1/projects.subscriptions);
+  topic-retention layering corroborated by [Google Cloud blog](https://cloud.google.com/blog/products/data-analytics/pubsub-launches-extended-message-storage-for-event-sourcing)
+  (**flag that half `blog`**, though it is Google's own).
+
+#### SF-G07 — Syntactically valid sink filter that matches nothing (and the alert that can never fire)
+
+- **Symptom.** Filter looks right, sink is clean, zero rows. Classic instances: `jsonPayload.*`
+  on audit logs that actually use `protoPayload.*`; a `logName` with the wrong project or an
+  unencoded `/` (must be `%2F`); a nonexistent `resource.type`; case-mismatched enum values.
+- **Root cause.** Sink creation validates **filter syntax and length only** — never whether the
+  filter matches any existing log entry.
+- **Why no error surfaces.** Creation returns success; `LogSink` has no status field; the
+  console lists it enabled; `exports/error_count` is 0 (nothing attempted ⇒ nothing failed);
+  and `exports/log_entry_count` produces **no time series at all** rather than a zero.
+  **That absent-vs-zero distinction is decisive: an alert on `log_entry_count < N` will never
+  fire, because there is no series to evaluate.** You must alert on *absence of data*.
+- **Precise check.** Before creating, paste the exact filter into Logs Explorer and confirm a
+  non-zero hit count over a known-active window. After creating, use the console's own path —
+  the Edit sink panel has a **Preview logs** button that opens Logs Explorer pre-populated with
+  the sink's filter. From the CLI: `gcloud logging read 'FILTER' --limit=5 --freshness=1h`.
+  > "The sink's filter is incorrect and not capturing the log entries you expected to see" /
+  > "To verify you entered the correct filter, select **Preview logs** in the Edit sink panel."
+- **Fix.** Make "filter returns >0 rows in Logs Explorer" a mandatory gate in the IaC pipeline;
+  configure the monitoring alert with an absent-data condition.
+- **Honesty flag.** "Creation validates syntax only, not matches" is not stated in one sentence
+  anywhere — it is the consistent behaviour implied across the create reference and the
+  troubleshooting page. `unverified:` as a single-sentence citation.
+- **Citation (primary):** [Troubleshoot routing and sinks](https://docs.cloud.google.com/logging/docs/export/troubleshoot)
+
+#### SF-G08 — Per-sink exclusion filters silently dropping matched entries
+
+- **Symptom.** A cost-reduction exercise adds exclusions to `_Default` or to the SIEM sink.
+  Specific log classes disappear from the SIEM with no config change on the SIEM side and no
+  error. Because exclusions are evaluated **per sink**, a team that verifies "logs still visible
+  in Logs Explorer" concludes the SIEM is broken.
+- **Root cause.** Exclusions are a normal sink property (up to 50 per sink, 20,000 chars each);
+  matched entries are dropped at routing time. Note the ordering: exclusion is applied *after*
+  ingestion — it is a routing-time discard, not an ingestion-time block, which is why it
+  reduces storage cost but not write-request rate.
+  > "Using exclusion filters doesn't reduce the rate of write requests because **log entries are
+  > excluded after the `entries.write` request is made.**"
+- **Why no error surfaces.** Exclusion is *intended* behaviour, so by construction nothing
+  errors. `exports/error_count` is 0 — an excluded entry is not a failed entry. The sink shows
+  enabled. **Cost dashboards even show the intended savings, confirming "it worked."** The
+  `exclusions[]` array is visible in the API but is not surfaced on the Log Router list view
+  alongside the filter.
+- **Precise check.** `gcloud logging sinks describe SINK --format='yaml(filter,exclusions)'`,
+  diffed against an expected baseline **in CI**. Also inspect the `_Default` sink, which ships
+  with non-obvious built-in exclusions (e.g. `NOT LOG_ID("cloudaudit.googleapis.com/activity")`).
+- **Fix.** Treat `exclusions[]` as security-relevant config under change control. Never apply
+  cost exclusions to the SIEM sink — apply them to `_Default` only, and keep the SIEM sink
+  separate with its own unexcluded filter.
+- **Citation (primary):** [Logging quotas and limits](https://docs.cloud.google.com/logging/quotas)
+
+#### SF-G09 — VPC Flow Logs "On" with `flowSampling: 0.0`
+
+- **Symptom.** Subnet shows VPC Flow Logs **On**. The compliance attestation passes. Zero flow
+  records reach the SIEM.
+- **Root cause.** `logConfig.enable: true` and `logConfig.flowSampling: 0.0` are **independent
+  and both valid**. `0.0` means 0% of entries are kept. A cost-optimization script that ratchets
+  sampling down, or a Terraform variable defaulting to `0`, produces an enabled-but-mute subnet.
+  `filterExpr` compounds it.
+  > "You can set this parameter from `1.0` (100%, all log entries are kept) to **`0.0` (0%, no
+  > logs are kept)**."
+- **Why no error surfaces.** `gcloud compute networks subnets describe` returns `enable: true`,
+  and **that boolean is what every compliance scanner and CIS-benchmark check reads.** Sampling
+  rate is a separate nested field scanners routinely ignore. Nothing downstream errors because
+  nothing is generated.
+- **Precise check.**
+  ```
+  gcloud compute networks subnets describe SUBNET --region=REGION \
+    --format='yaml(logConfig.enable,logConfig.flowSampling,logConfig.aggregationInterval,logConfig.filterExpr)'
+  ```
+  **Assert `flowSampling > 0` — checking `enable` alone is insufficient.**
+- **Fix.** Set `flowSampling` explicitly (`1.0` for security use cases; the Compute Engine API
+  default is 0.5) and add the `flowSampling > 0` assertion to policy-as-code next to the
+  existing `enable` check.
+- **Honesty flag.** The docs confirm `0.0` is accepted and means no logs kept; that the console
+  still renders "On" in that state is a reading of the independent `enable` field — verify
+  visually before asserting the exact UI wording.
+- **Citation (primary):** [VPC Flow Logs](https://docs.cloud.google.com/vpc/docs/flow-logs)
+
+#### SF-G10 — CMEK key inaccessible to the **Pub/Sub service agent** (not the sink writer identity)
+
+> **Corrects a common misdiagnosis:** it is *not* the sink writer identity that needs the KMS
+> role here. It is the Pub/Sub service agent. Chasing the writer identity wastes hours.
+
+- **Symptom.** CMEK-encrypted topic. The key is rotated, disabled, or the service agent's
+  binding is pruned by a cleanup script. Publishing stops.
+- **Root cause.** `service-${PROJECT_NUMBER}@gcp-sa-pubsub.iam.gserviceaccount.com` must hold
+  `roles/cloudkms.cryptoKeyEncrypterDecrypter` on the key. Without it Pub/Sub cannot encrypt,
+  so publishes are rejected.
+- **Why no error surfaces — with an honest caveat.** This is the **weakest "silent" claim in
+  the GCP set** and should be labelled as such: publishes fail with an explicit
+  `FAILED_PRECONDITION`, so `exports/error_count` *does* increment. What is green is every
+  "is it set up right?" surface: the **Cloud KMS console shows the key Enabled**, the **topic
+  detail page shows CMEK correctly configured and pointing at that key**, and the sink is green.
+  The extra trap is the recovery asymmetry — restoring access does **not** restore flow
+  promptly.
+  > "When Pub/Sub cannot access a Cloud KMS key, message publishing and delivery with
+  > StreamingPull or pull fails with `FAILED_PRECONDITION` errors." / "publishing is available
+  > within **12 hours** and message delivery resumes within **2 hours**."
+- **Precise check.**
+  ```
+  gcloud kms keys get-iam-policy KEY --keyring=RING --location=LOC --format=json \
+    | jq '.bindings[] | select(.role=="roles/cloudkms.cryptoKeyEncrypterDecrypter")'
+  ```
+  Confirm the `gcp-sa-pubsub` service agent is present. Watch `exports/error_count`.
+- **Fix.** Grant the role to the Pub/Sub service agent and pin it in IaC so cleanup jobs cannot
+  prune it. **Budget for the 12h/2h recovery lag** in the incident timeline.
+- **Citation (primary):** [Pub/Sub CMEK](https://docs.cloud.google.com/pubsub/docs/encryption)
+
+#### SF-G11 — GCS sink writes hourly into `LOG_ID/YYYY/MM/DD/`; the reader polls the wrong prefix
+
+- **Symptom.** Objects *are* being written to the bucket, but the collector configured with a
+  flat or `logs/` prefix reads nothing. Compounding it, a fresh sink shows an empty bucket for
+  hours during acceptance testing, so the team tears down a working config.
+- **Root cause.** Two mechanisms. **(a)** Cloud Logging imposes its own hierarchy —
+  `bucket/LOG_ID/YYYY/MM/DD/` with filenames like `08:00:00_08:59:59_S0.json`. A collector
+  watching the bucket root non-recursively, or a fixed prefix, matches nothing — and `LOG_ID`
+  can itself contain slashes (`appengine.googleapis.com/request_log`), which breaks naive
+  prefix parsers. **(b)** Writes are **hourly batches with a 2–3 hour cold start**, and late
+  entries arrive in separate addendum shards (`A0:<epoch>.json`) that append-only readers
+  watching for `Sn` files skip forever.
+  > "The files are organized in directory hierarchies by log type and date." / "The files are
+  > sharded and their names end in a shard number, **`Sn` or `An`**." / "Log entries are saved
+  > to Cloud Storage buckets in hourly batches. **It might take from 2 to 3 hours before the
+  > first entries begin to appear.**"
+- **Why no error surfaces.** The sink is green and `exports/error_count` is 0 — routing
+  genuinely succeeded. **The GCS bucket browser shows objects present and growing**, which is
+  the surface everyone checks and it looks perfect. The failure is entirely reader-side, and
+  the reader reports "no new objects", not an error.
+- **Precise check.**
+  ```
+  gcloud storage ls -r gs://BUCKET/ | head -50
+  gcloud storage ls "gs://BUCKET/**/$(date -u +%Y/%m/%d)/*"
+  ```
+  Confirm the collector's prefix pattern is recursive and matches **both** `_Sn.json` and
+  `_An:*.json`.
+- **Fix.** Configure recursive discovery, not a static prefix; include addendum shards; set the
+  acceptance-test window to >3 hours. **For near-real-time SIEM delivery prefer Pub/Sub — GCS
+  is inherently hourly-batch and cannot meet a low-latency SLA.**
+- **Citation (primary):** [Route logs to Cloud Storage](https://docs.cloud.google.com/logging/docs/export/storage)
+
+##### GCP — candidates deliberately REJECTED, and why
+
+Applying the discriminator rather than padding the count:
+
+- **Domain-restricted sharing (`constraints/iam.allowedPolicyMemberDomains`) — rejected.**
+  It blocks the IAM binding at *grant* time with a loud `403`; the operator sees it
+  immediately. The end state is just SF-G01 reached by a different road. Worth a line in a
+  runbook as a *cause* of SF-G01, not its own entry.
+  `unverified:` — [domain-restricted sharing](https://docs.cloud.google.com/organization-policy/domain-restricted-sharing)
+  surfaced in search but was not fetched. No primary source was found connecting
+  `constraints/gcp.restrictNonCmekServices` to sink delivery at all — **drop that one.**
+- **IAM propagation delay — rejected.** Documented as "Typically 2 minutes" and "potentially
+  7 minutes or longer" ([access change propagation](https://docs.cloud.google.com/iam/docs/access-change-propagation), primary),
+  but it **self-heals**. It breaks *Terraform applies*, not steady-state pipelines — see
+  [terraform-provider-google#10114](https://github.com/hashicorp/terraform-provider-google/issues/10114)
+  (closed). Mitigate with `unique_writer_identity = true` + explicit `depends_on`.
+- **Quota/throttling as silent drops — footnote, not a finding.** "If the rate of exports
+  exceeds the quota, then the error is recorded **in a log entry**"
+  ([Logging quotas](https://docs.cloud.google.com/logging/quotas), primary). It isn't silent —
+  but the error is recorded in the very system your SIEM cannot see, *because the export is the
+  thing that's throttled*. A real circularity, but a reporting-channel problem rather than a
+  green surface.
+- **`_Default`/`_Required` log bucket disabled or deleted — could not verify.**
+  [Configure log buckets](https://docs.cloud.google.com/logging/docs/buckets) contains **no**
+  statement about what happens to entries routed to a disabled or deleted bucket. Only
+  confirmed: "You can't modify or delete the `_Required` log sink", and `_Default` *can* be
+  modified and disabled. `unverified:` — needs a live test.
+
+##### GCP — the one structural recommendation
+
+Because `LogSink` carries no status field, "is my export working?" is **unanswerable from the
+Logging API** and must be answered from Cloud Monitoring. Any GCP onboarding runbook should
+ship three alerts, none of which exist by default:
+
+1. **Absence-of-data** on `logging.googleapis.com/exports/log_entry_count` per sink —
+   configured as *absent data*, **not** `< threshold`, because a never-matching sink emits no
+   series at all (SF-G07).
+2. **Non-zero** on `logging.googleapis.com/exports/error_count` per sink (SF-G01, SF-G10).
+3. A scheduled **`gcloud pubsub topics list-subscriptions`** assertion — the only thing that
+   catches SF-G02, which is invisible to both metrics above.
+
+SF-G02 and SF-G06 are the two to fix first in any existing deployment: both destroy data
+permanently, both are one CLI flag, and both currently present as *healthy* on every dashboard
+a SOC would build.
+
+
+### Oracle Cloud Infrastructure
+
+#### SF-O01 — Connector Hub policy propagation delay across non-home regions
+
+- **Symptom.** A Service Connector is created (or updated) and shows as **ACTIVE**. The source
+  has data. Nothing arrives at the target. Some minutes later it may start working — or, if
+  the operator "fixed" something in the interim, it starts working and the wrong fix gets the
+  credit.
+- **Root cause.** OCI IAM policies are written in the home region and replicated. Until
+  replication completes in the region where the connector runs, the connector is not
+  authorized to write to the target.
+- **Why no error surfaces.** The connector lifecycle state is `ACTIVE` — lifecycle state
+  reflects the *configuration*, not the *authorization*. Oracle documents the behaviour
+  explicitly: **"Your accepted default policies might take a few minutes to propagate to
+  regions that aren't your home region. The connector doesn't move data until the policies are
+  propagated."**
+- **Precise check.** Enable **Connector Hub service logs** on the connector and look for
+  `Connector run failed due to <type> error, Error Code : 404 NotAuthorizedOrNotFound`. Without
+  service logs enabled there is no observable signal at all — which is itself the finding.
+- **Fix.** Enable connector service logs *at creation time*, not during the incident. Accept
+  the default policy offered by the create/update wizard, or pre-create the group/dynamic-group
+  policy and wait for propagation before declaring the connector broken.
+- **Citation (primary):** [Troubleshooting Connector Hub — Oracle](https://docs.oracle.com/en-us/iaas/Content/connector-hub/troubleshooting.htm)
+
+#### SF-O02 — Connector Hub auto-deactivates a connector after continuous failures
+
+- **Symptom.** A connector that worked for months stops. Nobody changed anything. No alert.
+- **Root cause.** OCI automatically deactivates connectors that fail continuously. The
+  connector still exists in the console; it is simply no longer running.
+- **Why no error surfaces.** Deactivation is a state change on the connector object, not an
+  event delivered anywhere. If nobody is polling `lifecycleState`, the transition is invisible.
+  Combined with SF-O01 this is nasty: an authorization that lapses (policy edited, dynamic
+  group changed) produces continuous failures, which produces auto-deactivation, which
+  produces permanent silence.
+- **Precise check.** `oci sch service-connector list --compartment-id <ocid>` and assert
+  `lifecycleState == "ACTIVE"` for every connector; alarm on any that is not.
+- **Fix.** Monitor connector lifecycle state as a first-class health signal, and enable
+  connector service logs so the *cause* of the failure run is recoverable after the fact.
+- **Citation (primary):** [Troubleshooting Connector Hub — Oracle](https://docs.oracle.com/en-us/iaas/Content/connector-hub/troubleshooting.htm)
+
+#### SF-O03 — Connector source query matches nothing
+
+- **Symptom.** Connector ACTIVE, target reachable, authorization correct, zero data.
+- **Root cause.** Oracle lists this first among its own troubleshooting scenarios: "The source
+  doesn't contain data matching the query in the connector's source configuration." A log
+  filter that is *syntactically valid* but matches no log group / log object name behaves
+  identically to a correctly configured connector on an idle source.
+- **Why no error surfaces.** An empty result set is not an error. This is the same shape as
+  SF-G07 / SF-A25 filter failures on the other clouds — the universal cloud-logging silent
+  failure is *a valid filter that matches nothing*.
+- **Precise check.** Run the same query directly against OCI Logging Search for the connector's
+  time window. Non-zero there and zero at the target isolates the connector; zero in both
+  isolates the filter.
+- **Fix.** Always validate the source query independently before wiring it into a connector.
+- **Citation (primary):** [Troubleshooting Connector Hub — Oracle](https://docs.oracle.com/en-us/iaas/Content/connector-hub/troubleshooting.htm)
+
+
 ## PART 2 — ADVANCED TUNING
 
 ### T-01 — Filter read-only CloudTrail events before they are billed
@@ -1916,6 +1918,12 @@ Two further primary facts from the same page worth knowing before you tune:
   operators are OR'd; the two groups are AND'd.** Getting this backwards is why people build
   a selector that "should" exclude something and it still flows.
 - Selectors **do not support wildcards** (`*`) — use `StartsWith`/`EndsWith`.
+- **Deduplication is the consumer's job, not CloudTrail's.** S3 event notifications are
+  at-least-once, so the same object notification can arrive twice and the same log file can be
+  ingested twice; a redelivery loop (SF-A30) turns that from occasional into constant. Dedupe on
+  CloudTrail's own `eventID` (a GUID, unique per event and stable across redelivery) rather than
+  on the S3 object key or a content hash. **Flagged: blog** —
+  [Manage event ordering and duplicate events with S3 event notifications](https://aws.amazon.com/blogs/storage/manage-event-ordering-and-duplicate-events-with-amazon-s3-event-notifications/).
 - A trail uses *either* basic *or* advanced selectors: **"If you apply advanced event
   selectors to a trail, any existing basic event selectors are overwritten."** That is a
   silent-failure-adjacent trap in itself.
@@ -2060,7 +2068,7 @@ FIFO blocking behaviour walkthrough **flagged: blog** — [rahulpnath.com](https
 
 **Do not use a FIFO queue for log ingestion.** Ordering is not a requirement for security
 telemetry — you sort by timestamp at query time — and FIFO buys you head-of-line blocking and
-(see SF-**) incompatibility with S3 event notifications for nothing.
+(SF-A20) incompatibility with S3 event notifications for nothing.
 
 ---
 
@@ -2225,6 +2233,40 @@ to filter.
 
 ---
 
+## Sources
+
+URLs in this document were gathered under an explicit instruction to cite only pages that appeared
+in a live search result or that were successfully fetched, and never to construct a URL from
+memory. The citations behind the Top-10 entries were re-fetched independently as a spot check; the
+remainder rest on that instruction plus the verbatim quotes reproduced inline. The great majority are primary vendor documentation
+(`docs.aws.amazon.com`, `docs.cloud.google.com`, `learn.microsoft.com`, `docs.oracle.com`,
+`elastic.co`) and are cited inline at the point of use.
+
+**Non-primary sources are flagged where they appear.** They are: the Cribl CloudTrail drop-function
+technique and the 35–40% reduction figure (GitHub quick-start and `leocybsec.com`, both `blog`);
+the Sentinel tiering walkthroughs (`adamtheautomator.com`, `charbelnemnom.com`, `blog`); the
+Kinesis 25 KB PUT-unit commentary (`medium.com`, `blog`); the SQS FIFO head-of-line-blocking
+walkthrough (`rahulpnath.com`, `blog`); the Elasticsearch mapping-explosion remediation guide
+(`socprime.com`, `blog`); the normalization arguments from Sumo Logic, Securosis and Alex Teixeira
+(`vendor-blog`/`blog`); the Pub/Sub topic-retention announcement and the Event Hubs
+`skipEmptyArchives` default (both Microsoft/Google-hosted but `blog`, not primary).
+
+**Explicitly unverified claims**, each labelled `unverified:` at the point of use: the
+`RawMessageDelivery` default value; CloudTrail's "15-minute documented latency" (AWS documents ~5
+minutes and no 15-minute figure was found); Entra P1/P2 licensing for the *non-Sentinel* Event Hub
+streaming path; GCP sink creation validating syntax but not matches, as a single-sentence citation;
+per-GB inter-region transfer rates; gzip/zstd compression ratios on JSON audit logs; Azure DCR
+stream-declaration and `Monitoring Metrics Publisher` failures; Event Hub SAS-key rotation causing
+silent infinite reconnect; and the general "log categories that exist in the UI but never emit per
+SKU" claim.
+
+**Two unresolved items are reported as gaps rather than filled from recall:** what S3 does with a
+notification it cannot deliver (no primary statement found — but S3 publishes no delivery-failure
+metric of any kind regardless), and the true default Event Hubs retention period, where two current
+Microsoft pages disagree (1 hour vs 1 day) — see SF-Z05.
+
+---
+
 ## TOP 10 SILENT FAILURES
 
 Ranked by **(how often it happens) × (how long it takes to find)**. The tell-tale symptom is the
@@ -2332,32 +2374,3 @@ not from taste.
 
 ---
 
-## Sources
-
-Every URL in this document appeared in a live search result or was successfully fetched; none was
-constructed from memory. The great majority are primary vendor documentation
-(`docs.aws.amazon.com`, `docs.cloud.google.com`, `learn.microsoft.com`, `docs.oracle.com`,
-`elastic.co`) and are cited inline at the point of use.
-
-**Non-primary sources are flagged where they appear.** They are: the Cribl CloudTrail drop-function
-technique and the 35–40% reduction figure (GitHub quick-start and `leocybsec.com`, both `blog`);
-the Sentinel tiering walkthroughs (`adamtheautomator.com`, `charbelnemnom.com`, `blog`); the
-Kinesis 25 KB PUT-unit commentary (`medium.com`, `blog`); the SQS FIFO head-of-line-blocking
-walkthrough (`rahulpnath.com`, `blog`); the Elasticsearch mapping-explosion remediation guide
-(`socprime.com`, `blog`); the normalization arguments from Sumo Logic, Securosis and Alex Teixeira
-(`vendor-blog`/`blog`); the Pub/Sub topic-retention announcement and the Event Hubs
-`skipEmptyArchives` default (both Microsoft/Google-hosted but `blog`, not primary).
-
-**Explicitly unverified claims**, each labelled `unverified:` at the point of use: the
-`RawMessageDelivery` default value; CloudTrail's "15-minute documented latency" (AWS documents ~5
-minutes and no 15-minute figure was found); Entra P1/P2 licensing for the *non-Sentinel* Event Hub
-streaming path; GCP sink creation validating syntax but not matches, as a single-sentence citation;
-per-GB inter-region transfer rates; gzip/zstd compression ratios on JSON audit logs; Azure DCR
-stream-declaration and `Monitoring Metrics Publisher` failures; Event Hub SAS-key rotation causing
-silent infinite reconnect; and the general "log categories that exist in the UI but never emit per
-SKU" claim.
-
-**Two unresolved items are reported as gaps rather than filled from recall:** what S3 does with a
-notification it cannot deliver (no primary statement found — but S3 publishes no delivery-failure
-metric of any kind regardless), and the true default Event Hubs retention period, where two current
-Microsoft pages disagree (1 hour vs 1 day) — see SF-Z05.

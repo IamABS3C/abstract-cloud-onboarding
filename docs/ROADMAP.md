@@ -133,6 +133,46 @@ kind of thing that gets re-asserted from memory later.
 
 ---
 
+## Competitive gaps — ready to file as Linear issues
+
+From the 12-vendor teardown in `docs/reviews/competitor-onboarding.md`. Each names the
+competitor doing it better as evidence. Ordered by how directly the evidence indicts us.
+
+| # | Gap | Evidence | Note |
+|---|---|---|---|
+| **1** | **The wizard regenerates the External ID on every pass**, blocking split Security/DevOps teams | **No competitor of twelve does this.** Customer-supplied at Cribl, Elastic, Devo, Exabeam; derived from a value the customer already holds at Sumo and Sentinel; vendor-minted but explicitly stable at Datadog ("not regenerated for 48 hours"). **Devo is the sharpest indictment** — it publishes its principal as a documented constant and lets the customer invent the External ID, so a cloud team can finish the whole AWS lane from the docs before anyone logs in | **This is a UI defect, not a missing capability** — the API path already works and the Launchpad depends on it. Should be cheap |
+| **2** | **No StackSet or org-wide deploy** | `grep -rn "StackSet"` across the Launchpad returns nothing; it exists only as a catalogued scenario. Splunk Data Manager, Datadog and Wiz all ship one — Wiz's is service-managed **with auto-deployment**, so future accounts self-enrol | Honour two gotchas our own catalog already records: service-managed StackSets never deploy to the management account, and overlap detection is needed |
+| **3** | **No OIDC / web-identity federation for AWS** | Sentinel has **removed** `sts:ExternalId` entirely in favour of `AssumeRoleWithWebIdentity`. Elastic goes further with an agentless OIDC issuer plus `sts:SourceIdentity` pinned to the resource ID | Cheapest first increment: adopt Elastic's `sts:SourceIdentity` as a *second* condition alongside the existing External ID — hardens today's model with no new IdP |
+| **4** | **No GCP Workload Identity Federation** | Panther, Sentinel and Datadog all support it; Datadog has **deprecated** service-account keys outright | Matches the gap already found on the GCP Pub/Sub source (static SA key, three fields, no WIF). `corpus/gcp/` is empty, so greenfield |
+| **5** | **No pre-ingest cost or volume estimation** | Sentinel ships an estimator. The more copyable idea is Google SecOps' export-filter dry run — compose the filter, Run Query, verify the matched logs, *then* commit | Nearly empty column across the whole field — a differentiation opportunity as much as a gap |
+| **6** | **No named, reusable connection object** — trust is re-established per config | Elastic's cloud connectors are named and reusable (`aws-prod`, `aws-testing`); CrowdStrike does the same via `config_id` | Also shrinks gap 1's blast radius: the External ID would belong to a durable object rather than a wizard session |
+| **7** | **No multi-hop / split-credential AssumeRole** for the queue vs the bucket | Cribl supports independent 3-hop chains for S3 and SQS separately, explicitly for "queue in the security account, buckets in N workload accounts" | That is exactly the topology our multi-account customers have |
+| **8** | **No customer-facing schema inference** | Panther infers schemas from an uploaded sample, live S3/HTTP data, historical S3, or a CLI | We have the engine (`parser-scaffold`), it is just engineer-facing |
+| **9** | No content-sniffed decompression; no source-side ingest-lag instrumentation | Panther sniffs **file content, not extension**. Cribl stamps the raw S3 event so latency = `eventTime` vs `_time` | Given a past engagement where a 124-minute lag read as a total outage, per-object lag instrumentation is worth more to us than to most |
+| **10** | Onboarding artifacts ship no dry run | Splunk deploys ARM in `what-if` mode | Minor; listed last deliberately |
+
+**A gap that turned out to be a win, worth recording so it is not re-raised.** Azure federation
+was assumed to be a gap. It is not: our corpus already treats the Entra service-principal path
+as first-class and preferred, with a purpose-made least-privilege SAS rule where SAS is
+unavoidable. Measured against this field that is ahead — Sumo terminates in a pasted SAS primary
+key, Panther in a SAS or long-lived client secret, Splunk in an SP secret, and Google SecOps'
+Event Hub path has **no federation arm at all**. Only Cribl matches us, with Entra SP plus
+**certificate auth** — the one increment worth taking from them.
+
+**Where we genuinely lead**, stated narrowly enough to survive scrutiny: a **per-tenant** AWS
+assume-role principal (Datadog, Sumo, Devo and Sentinel-legacy all use one shared account for
+every customer; Panther trusts `:root` with **no External ID at all**) — though note federation
+removes that problem entirely while a per-tenant principal only narrows it, which is what gap 3
+asks us to close. Also: a **versioned machine-readable handoff contract** between the two teams,
+which nobody else publishes; **five IaC renderings** from one input including OIDC-based CI,
+where the nearest competitor ships two; **fail-fast validation via a real AssumeRole** at create
+time; and **ingest-time normalization**, which puts us with Elastic, Chronicle, Panther and Sumo
+and ahead of Splunk (CIM is explicitly search-time) and Cribl (no ingest normalization at all).
+ACS-not-OCSF is a design choice, not a win — the win is normalizing at ingest rather than
+deferring the cost to every query forever.
+
+---
+
 ## Note on method
 
 The parallel-agent fan-out worked, but roughly half the agents died on a session limit
