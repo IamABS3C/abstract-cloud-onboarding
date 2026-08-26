@@ -83,9 +83,13 @@
   },
   "notes": {
     "formula_syntax": "Notion formula 2.0 rejected join(sep,[list]) with a bare 'Type error with formula' and no indication of which statement failed. Batching four ADD COLUMNs meant all four were rejected. Add formulas ONE AT A TIME first to find the working construct, then batch. String concatenation with + works where join() did not.",
+    "front_door": "The Registry was ~40% of the hub \u2014 contributor-only content on the reader's front door. Moved to a subpage. Readers get paths and live views; contributors get the registry one click away.",
     "inline_views": "The hub's database block was created inline=false, so all three board views were INVISIBLE while the page promised 'filtered views below'. That single flag was the largest cause of the 'no tabs or menus or anything' complaint. Fix: notion-create-view with parent_page_id appends a real inline linked view. Markdown <database data-source-url=...> does NOT work \u2014 it 400s.",
     "query_results": "Formula columns come back as formulaResult:// references over the API, not values. They resolve in the UI. Do not treat that as a failure.",
     "view_dsl": "WRAP CELLS requires an explicit true/false \u2014 bare 'WRAP CELLS' returns 'Expected true or false'."
+  },
+  "subpages": {
+    "registry_contributor_guide": "3c8d880f-e2a2-8171-96d7-db3467603b81"
   },
   "unresolved_collisions": {
     "model_forge": {

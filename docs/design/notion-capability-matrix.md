@@ -15,7 +15,42 @@ Legend: ✅ works via MCP · ⚠️ works with caveats · 🖐️ browser-only �
 
 ## Findings
 
-(appended as confirmed)
+### At-a-glance verdict table
+Sections below are in the order they were tested, not numeric order.
+
+| # | Capability | Verdict |
+|---|---|---|
+| 1 | `<tabs>` (icons, nested content, nested tabs) | ✅ |
+| 2 | `<embed>` of an uploaded HTML file | ⚠️ created; CSS/JS render UNVERIFIED; `<script>` upload **403-blocked** |
+| 3 | `<synced_block>` + reference + edit-through-reference | ✅ **overturns prior "unsupported"** |
+| 4 | `<page>` subpages (create) | ✅ |
+| 4b/c | `<page url=existing>` MOVE warning | ⚠️ **did not reproduce** — downgraded to a mention |
+| 4d | Child-deletion guardrail on `replace_content` | ✅ guards pages/databases **only** |
+| 5 | Linked database views (inline + `parent_page_id`) | ⚠️ works; title dropped; position fixed to page end |
+| 6 | `<table_of_contents/>` | ✅ (auto-populate render unverified) |
+| 7 | Toggle headings `{toggle="true"}` | ✅ |
+| 8 | Buttons | ❌ returns as escaped literal text |
+| 9 | `<columns ratio>` (2→8 cols, nested) | ✅ no cap found at 8 (visual unverified) |
+| 10 | Page icons and covers | ⚠️ external URL only — uploads rejected 400 |
+| 11 | Callout nesting (table/code/columns/toggle/callout) | ✅ |
+| 12 | Code blocks + mermaid | ⚠️ unknown languages silently → `javascript` |
+| 13 | All 10 database view types | ✅ all create — **overturns prior "unsupported"** |
+| 14 | Charts, fully configured | ✅ **overturns prior "browser-only"** |
+| — | `PLACE` property type | ✅ works though undocumented |
+| — | `FREEZE COLUMNS` / `WRAP CELLS` | 🖐️ accepted then silently discarded |
+| — | Dashboard widgets / form questions | 🖐️ container creates, contents do not |
+
+### Corrections other sessions need
+
+`docs/CROSS-SESSION-CONTRACT.md` and `abstract-customer-os/docs/NOTION-FABRIC-CAPABILITIES.md` both
+state that MCP **cannot** create forms, author chart or dashboard layouts, or update synced blocks.
+**Three of those are wrong as of today:** forms, charts and maps all create via MCP, charts are fully
+configurable, and synced-block children update bidirectionally. What survives is narrower —
+**dashboard widget layout and form field composition** are still browser-only. The headline answer to
+"the hub has no tabs or buttons or menus or links or subpages" is: **tabs, toggle-heading menus, a
+table of contents, subpages, page mentions and synced navigation bands are all available via MCP
+right now. Only buttons genuinely do not exist.**
+
 
 ### Test artifacts (all under one scratch page)
 

@@ -975,3 +975,287 @@ reduce the node's inline block to an excerpt that points at it, and add it to
 `docs/CANONICAL-SOURCES.md`. Otherwise the redesign will render two contradictory Terraform
 snippets for one node, and the polished one will be the one nobody reviewed.
 
+---
+
+## GCP — Log Router, Pub/Sub and the new Terraform module
+
+*(Note: every `cloud.google.com/...` URL now 301s to `docs.cloud.google.com/...`. Both work; the
+corpus cites a mix of both hosts, which is fine.)*
+
+### F-26 — MOST IMPORTANT GCP FINDING. The sink writer identity needs `roles/logging.logWriter` too — the corpus and the module both grant only `roles/pubsub.publisher`
+
+**Verified independently by me, not taken on trust**, because it contradicts every standard
+tutorial. Two Microsoft-independent Google pages, fetched directly, both carry the same sentence:
+
+> "**For all destinations, grant the Logs Writer role (`roles/logging.logWriter`). Specifically, a
+> principal needs the `logging.logEntries.route` permission.**"
+> "Grant one of the following roles based on the destination: ... **Pub/Sub topic, including
+> Splunk: Grant the Pub/Sub Publisher role (`roles/pubsub.publisher`)**."
+— https://docs.cloud.google.com/logging/docs/export/configure_export_v2
+  and https://docs.cloud.google.com/logging/docs/export/aggregated_sinks (identical text)
+
+So `logging.logWriter` is documented as required **in addition to** the destination role, granted
+on the destination resource.
+
+**What the corpus and module currently do — `pubsub.publisher` only, in five places:**
+- `templates/gcp/terraform/main.tf` — the sole grant is
+  `google_pubsub_topic_iam_member.sink_writer` with `role = "roles/pubsub.publisher"`
+- `templates/gcp/terraform/outputs.tf` — `sink_writer_identity` description: "*It holds NO
+  permissions until granted `pubsub.publisher` on the topic — **which this module does**.*"
+- `corpus/gcp/gcp.pubsub.audit-logs.yml` prereqs.identity (`service-identity` entry)
+- the same node's `gcloud-cli` artifact (step 3) and its inline `terraform` artifact
+- `corpus/gcp/_gcp-source-catalog.md`
+
+**Calibration — read this before "fixing" it.** Google's own end-to-end tutorial
+(https://docs.cloud.google.com/logging/docs/central-log-storage) shows only the publisher grant,
+and sinks demonstrably work in the field with publisher alone. So I am **not** claiming the current
+module is broken. The honest position, and the one to publish:
+- **CONFIRMED:** Google's current destination-permissions guidance documents `logging.logWriter`
+  for all destinations. Our material omits a documented requirement.
+- `unverified:` whether it is *enforced* for a Pub/Sub destination today. Untested here.
+
+**CORRECTION REQUIRED — add the grant.** It is a documented requirement, it is free, it is
+harmless if redundant, and its absence is the kind of thing a customer's cloud-security reviewer
+finds and uses to question everything else in the pack. Add
+`google_project_iam_member`/topic-level `roles/logging.logWriter` for the writer identity, add it to
+the gcloud sequence and the prereqs table, and mark the enforcement question `unverified:` until
+someone tests it in a sandbox.
+
+### F-27 — "The writer identity holds NO permissions at all" is overstated, and the identity is SHARED
+
+Same two pages:
+
+> "**As of May 22, 2023, when you create a sink and no service account for the underlying resource
+> exists, Logging creates the service account. Logging uses the same service account for all sinks
+> in the underlying resource.**"
+
+So a second sink in the same organization **reuses an identity that may already carry grants**. The
+absolute "holds NO permissions at all until this binding exists"
+(`templates/gcp/terraform/main.tf` comment block 3, `outputs.tf`, the corpus node's `prereqs` and
+`troubleshooting`, and `_gcp-source-catalog.md`) is therefore wrong in the common
+second-sink-in-an-existing-org case — which is precisely the case where a customer already has a
+sink to their incumbent SIEM.
+
+The **operational consequence the corpus wants to convey is still fully CONFIRMED**, and there is a
+better quote for it:
+> "**Until you grant this identity write-access to the destination, log entry exports from this sink
+> will fail.**"
+— https://docs.cloud.google.com/logging/docs/reference/v2/rest/v2/organizations.sinks
+
+**CORRECTION REQUIRED — reword, keep the warning.** "A newly created sink's writer identity has no
+access to your destination topic until you grant it" is true and sufficient. Drop "no permissions
+at all", which is refutable and, in a brownfield org, actively misleading.
+
+**Related, and worth fixing in the same edit:** the gcloud artifact's inline comment predicts the
+identity's shape —
+`echo "$WRITER"   # serviceAccount:service-org-...@gcp-sa-logging.iam.gserviceaccount.com`.
+Google explicitly declines to promise it: "*Writer identities **might look different depending on
+what resource your sink belongs to***". The script already does the right thing (reads the live
+value via `--format='value(writerIdentity)'`) — just soften the comment so nobody hardcodes it.
+
+`unverified:` the exact org-scope writer-identity email format. Do not publish a template string.
+Settled and worth recording: `unique_writer_identity` is **moot at org/folder scope** — "*If this
+field is set to true, **or if the sink is owned by a non-project resource such as an
+organization**, then the value of `writerIdentity` will be a service agent*"
+(https://docs.cloud.google.com/logging/docs/reference/v2/rest/v2/organizations.sinks/create). The
+module is correct to omit it.
+
+### F-28 — Aggregated sinks cover future projects: CONFIRMED by mechanism. No Google sentence says "later" — and one documented pattern silently breaks it.
+
+The containment mechanism is documented four ways over:
+
+> "the Log Router sends to an aggregated sink the following log entries: **All log entries that
+> originate in a folder or organization. All log entries that originate in the child resources of
+> the folder or organization.**" — https://docs.cloud.google.com/logging/docs/export/aggregated_sinks_overview
+> "If the field is true, then log entries from **all the projects, folders, and billing accounts
+> contained in the sink's parent resource** are also available for export."
+> — https://docs.cloud.google.com/logging/docs/reference/v2/rest/v2/organizations.sinks
+> "`--include-children` Whether to export logs from **all child projects and folders**. Only applies
+> to sinks for organizations and folders."
+> — https://docs.cloud.google.com/sdk/gcloud/reference/logging/sinks/create
+
+**CONFIRMED** — the corpus's framing ("scope is containment, not an enumerated list") is exactly
+right and is the strongest true claim in the GCP material. Keep it.
+
+Two honest caveats to add:
+1. **No doc sentence says "projects created later."** The conclusion follows from containment but is
+   not directly citable. Cite the containment language, not a promise Google never made.
+2. **A documented pattern forfeits the property, and it is the pattern a cost-conscious customer
+   will reach for.** Same aggregated-sinks page: "*To route log entries from all child resources,
+   don't specify a project, folder, or organization in your sink's inclusion and exclusion
+   filters*", and it documents the opposite pattern — "*configure your inclusion filter to specify
+   each child resource... the filter must list the folder and each of the projects contained by
+   that folder*". Enumerating projects in the filter turns the aggregated sink back into a stale
+   list. **This belongs in `troubleshooting` with `silent: true`** — it is invisible until a new
+   project goes uncollected, which is the exact failure the node promises cannot happen. The module
+   makes this easy to hit via `custom_filter` (see F-03).
+
+### F-29 — GCP's failure signals: all three CONFIRMED, with two precision fixes
+
+| Claim | Verdict | Evidence |
+|---|---|---|
+| `logging.googleapis.com/exports/error_count` metric | **CONFIRMED** — exact type string; "*Number of log entries that failed to be exported.*", `DELTA/INT64`, resource `logging_sink` | https://docs.cloud.google.com/monitoring/api/metrics_gcp_i_o |
+| `sink_error` log entry | **CONFIRMED** — Google publishes the query verbatim: `logName: "logging.googleapis.com%2Fsink_error"` / `resource.type = "logging_sink"`, sample entry carries `error_code: "topic_not_found"`, `severity: "ERROR"` | https://docs.cloud.google.com/logging/docs/export/troubleshoot |
+| `[ACTION REQUIRED]` email | **CONFIRMED** — "*Subject: [ACTION REQUIRED] Cloud Logging sink configuration error in `my-project`*", sender "*`logging-noreply@google.com`*" | same page |
+
+**Precision fix 1 — "a daily email" is not what Google says.** The actual wording is
+"**For each combination of log sink name and error, the system sends one notification per day.**"
+Also restated as "once per day per error group". Say "one notification per day **per sink+error
+combination**". Delivery path matters too and is missing from the corpus: it goes to Essential
+Contacts under the **Technical** category, falling back to `roles/owner` — i.e. **it may not reach
+the security team at all**, which materially weakens "GCP will tell you" unless someone has
+configured the contact. Worth saying, because it converts a reassurance into an action item.
+
+**Precision fix 2 — the metric is not prompt.** "*Sampled every 60 seconds. **After sampling, data
+is not visible for up to 420 seconds.***" The corpus says "Detectable in minutes rather than
+discovered in an incident" — true, but ~7 minutes of visibility lag should be stated where an alert
+threshold is being designed.
+
+The comparative claim — GCP is the only one of the four clouds with a first-class signal for this
+failure — **holds** and is a legitimate differentiator. Note the corpus is internally inconsistent
+on it: `gcp.pubsub.audit-logs.yml` troubleshooting has `silent: false` (correct) while
+`_gcp-source-catalog.md` and the node's `faq` both lean on "most people simply are not looking",
+which is the right nuance. Keep `silent: false`.
+
+### F-30 — Pub/Sub properties: 4 of 4 CONFIRMED verbatim, including the 31-day expiry
+
+All from https://docs.cloud.google.com/pubsub/docs/subscription-properties (cross-checked against
+https://docs.cloud.google.com/pubsub/docs/reference/rest/v1/projects.subscriptions):
+
+| Corpus / module claim | Verdict | Evidence |
+|---|---|---|
+| Default expiry deletes the subscription after **31 days** idle | **CONFIRMED** | "*Default value = 31 days*"; "*By default, subscriptions expire after 31 days of subscriber inactivity*"; "*If `expirationPolicy` is not set, a default policy with ttl of 31 days will be used.*" |
+| `expiration_policy { ttl = "" }` / `--expiration-period=never` = never expire | **CONFIRMED** | "*To prevent a subscription from expiring, set the expiration period to never expire.*" |
+| `retention_days` validation 1-31 | **CONFIRMED** | "*Default value = 7 days / Minimum value = 10 minutes / **Maximum value = 31 days***". (Pedantic: the module's `>= 1` floor is stricter than Google's 10-minute floor — fine, and arguably better.) |
+| `ack_deadline_seconds = 60` | **CONFIRMED in range** | "*Minimum value = 10 seconds / Maximum value = 600 seconds*" |
+
+**Useful addition the corpus does not have — what "inactivity" actually means:** "*Subscriptions
+without any subscriber activity **or changes made to the subscription properties** expire. If
+Pub/Sub detects subscriber activity or if you update any of the subscription properties, the
+**subscription deletion clock restarts**. Examples of subscriber activities include open
+connections, active pulls, or successful pushes.*" This is worth stating because it explains why a
+*connected-but-idle* Abstract integration is safe, and a *disconnected* one is not — a distinction
+the current "quiet pilot over the holidays" framing blurs.
+
+### F-31 — `roles/pubsub.subscriber` not publisher: CONFIRMED. Plus a least-privilege gap worth watching.
+
+**CONFIRMED, decisively.** https://docs.cloud.google.com/pubsub/docs/access-control —
+`roles/pubsub.subscriber` grants exactly three permissions: `pubsub.snapshots.seek`,
+**`pubsub.subscriptions.consume`**, `pubsub.topics.attachSubscription`. The method table maps
+"*`projects.subscriptions.pull` | Pulls messages from the server. | **`pubsub.subscriptions.consume`
+on the requested subscription**.*" `roles/pubsub.publisher` grants the single permission
+`pubsub.topics.publish` — the wrong verb entirely.
+
+**Grant level CONFIRMED as the corpus states it** — on the **subscription**, not the topic. Every
+consume-gated method (`pull`, `acknowledge`, `modifyAckDeadline`, `seek`) requires it "*on the
+requested subscription*"; the topic only matters for `attachSubscription`, i.e. *creating* a
+subscription. So both the module (`google_pubsub_subscription_iam_member`) and the gcloud sequence
+are right, and `docs/ROADMAP.md` defect 2 (the live Notion page saying Publisher) is a real
+customer-harming bug. **This is the claim the corpus is most right about — lock it down.**
+
+**One watch item, flagged `unverified:` rather than asserted.** The enumerated permission set for
+`roles/pubsub.subscriber` does **not** include `pubsub.subscriptions.get`. Client libraries
+commonly call `getSubscription()` on startup to validate configuration. If Abstract's
+`default.google_cloud_pub_sub.0_0_11` connector does that, subscriber-alone will fail with
+`PERMISSION_DENIED` **on the subscription that is correctly configured** — indistinguishable from
+the publisher-vs-subscriber bug this node exists to fix, and therefore likely to be misdiagnosed
+straight back into it. `unverified:` — needs one live test, or a look at the connector source. If
+it is needed, `roles/pubsub.viewer` on the subscription is the narrow addition. Worth resolving
+before this node is published, precisely because it would masquerade as the known bug.
+
+### F-32 — GCS service agent for Pub/Sub notifications: CONFIRMED including the email format
+
+> "If your Cloud Storage service agent is delivering notifications, it must have the **Pub/Sub
+> Publisher role (`roles/pubsub.publisher`)** on the Pub/Sub topic."
+> "The service agent email address follows the format:
+> **`service-PROJECT_NUMBER@gs-project-accounts.iam.gserviceaccount.com`**"
+— https://docs.cloud.google.com/storage/docs/reporting-changes
+
+**No rename happened** — checked specifically, because Google did migrate many agents to
+`gcp-sa-*`. The service-agents catalogue (https://docs.cloud.google.com/iam/docs/service-agents)
+still lists "*Google Storage Service Agent · `service-PROJECT_NUMBER@gs-project-accounts.iam.gserviceaccount.com`*",
+sitting directly beside entries that *did* get the new naming (`...@gcp-sa-iap...`). Both halves of
+claim 11 **CONFIRMED**.
+
+Useful addition from the same page: "*There might be a delay of several seconds between assigning
+the role and having it applied... If you grant this permission programmatically, wait 30 seconds
+before configuring Cloud Storage.*" That is a real race in an IaC run and belongs in the
+`gcp.gcs.pubsub-notifications` node.
+
+### F-33 — Audit-log streams: 2 CONFIRMED, and the `unverified:` on Policy Denied is now SETTLED
+
+From https://docs.cloud.google.com/logging/docs/audit and
+https://docs.cloud.google.com/stackdriver/pricing:
+
+| Corpus claim | Verdict |
+|---|---|
+| Admin Activity + System Event always on, cannot be disabled | **CONFIRMED** — "*Admin Activity audit logs are always written; you can't configure, exclude, or disable them.*" / same for System Event |
+| Data Access OFF by default except BigQuery, and charged | **CONFIRMED** — "*Except for BigQuery, Data Access audit logs are disabled by default because they can generate large volumes of data... **Enabling these logs might result in your Google Cloud project being charged for additional log usage.***" |
+| Policy Denied "always on... **`unverified:` exact billing treatment**" | **SETTLED — always on AND charged** |
+
+The resolution, verbatim: "**Policy Denied audit logs are generated by default and your Google
+Cloud project is charged for log storage. You can't disable Policy Denied audit logs**, but you can
+use exclusion filters to prevent Policy Denied audit logs from being stored in Cloud Logging."
+
+So Policy Denied behaves like Admin Activity on the on/off axis and like Data Access on the billing
+axis, and **an exclusion filter is the only cost lever**. Update the `_gcp-source-catalog.md` table
+row and drop the `unverified:`.
+
+**CORRECTION REQUIRED — scope the word "free."** The catalogue's table says Admin Activity and
+System Event are "Charged to generate? **No**". The free-ness attaches to the `_Required` bucket,
+not to the log type: "*There are no storage charges for logs stored in the `_Required` log
+bucket*", and the Log Router is "*No additional charge*" — **but the destination bills separately**
+(the audit page points at "Pub/Sub pricing"). Since this whole node exists to route those logs to
+Pub/Sub, "free" without that qualifier is the single most likely source of a surprised customer.
+The node's `cost.drivers` block gets this right; the catalogue table does not.
+
+### F-34 — Filter syntax CONFIRMED, plus the `log_id()` inversion that silently breaks it
+
+The `logName:"cloudaudit.googleapis.com%2F<stream>"` form used in `locals.tf` and the corpus is
+**correct**, component by component:
+- URL-encoding is mandatory: "*You must URL-encode the log name, as shown:*
+  `logName = "projects/my-project-id/logs/cloudaudit.googleapis.com%2Factivity"`" — shown directly
+  beneath `logName = "projects/my-project-id/logs/activity" -- WRONG!`
+  (https://docs.cloud.google.com/logging/docs/view/logging-query-language)
+- `:` is documented: "*The **substring operator ( : )** ... is handled like equality except that the
+  right-hand operand need only equal some part of the left-hand field.*"
+- Google's own troubleshooting page uses the identical construction:
+  `logName: "logging.googleapis.com%2Fsink_error"`
+
+**Trap to add — the encoding rule INVERTS for `log_id()`:** "*Note: **Don't URL-encode the argument
+of the log_id function.** A query statement that uses URL-encoding of the argument, like
+`log_id("cloudaudit.googleapis.com%2Factivity")`, **won't match any log entries**.*" A filter that
+matches nothing and raises no error is exactly this corpus's `silent: true` category. Add it.
+
+Also **CONFIRMED**, and both are load-bearing for F-03:
+- **An empty filter matches everything:** "*If you don't set a filter, all log entries from your
+  selected resource are routed to the destination.*" (configure_export_v2 and aggregated_sinks);
+  "*An empty filter matches all logs.*" (gcloud reference). This is the vendor confirmation that
+  F-03's variable combination is as bad as stated.
+- **Write-time, no backfill:** "*Log sinks can't retroactively route log entries. That is, a log
+  sink can't route a log entry that was received before the sink was created.*" and "*Previously
+  received log entries aren't backfilled.*" (https://docs.cloud.google.com/logging/docs/routing/overview).
+  The corpus repeats this correctly in five places — **CONFIRMED, do not soften it.** One escape
+  hatch worth knowing: you *can* retroactively copy from a log bucket to Cloud Storage.
+
+Minor over-match note: the gcloud artifact's default filter is
+`logName:"cloudaudit.googleapis.com"` (no stream suffix), which by substring semantics catches
+activity + data_access + policy + system_event together. That is deliberate ("start broad") and the
+comment says so — but it is the *broad* option presented as the default command while the tighter
+one is commented out, and `data_access` in it will match nothing until the IAM audit config is
+enabled. Both facts are documented elsewhere in the node; consider making the tight filter the
+uncommented default.
+
+### F-35 — Sink quotas: CONFIRMED
+
+> "**You can create up to 50 exclusion filters per sink.** Note that the length of a filter can't exceed 20,000 characters."
+— https://docs.cloud.google.com/logging/docs/export/configure_export_v2
+> "Number of **exclusion filters** | **50 per sink** | **Cannot be increased.** If you need more than 50 exclusion filters, then refine the inclusion filter."
+— https://docs.cloud.google.com/logging/quotas
+
+Also **CONFIRMED**: 200 sinks per project/billing account/folder/organization, increasable to
+4,000; 20,000-character cap on inclusion *and* exclusion filters. The corpus's
+`quotas_limits` block and the module's `exclusions` docstring are both accurate. The corpus's
+extra "*and the limit is NOT hierarchical*" is not in the quoted text — `unverified:`, though it is
+consistent with the per-container phrasing.
+

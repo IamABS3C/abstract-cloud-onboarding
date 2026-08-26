@@ -930,3 +930,158 @@ the row silently — an absent button reads as an oversight, a stated constraint
 </callout>
 ```
 
+---
+
+## 7. Progressive disclosure
+
+### 7.1 The problem, measured
+
+`gen_notion.py --plan` rendered today:
+
+<table fit-page-width="true" header-row="true">
+	<tr><td>Node</td><td>Chars</td><td>Words</td></tr>
+	<tr><td>`azure.event-hub.source`</td><td>**58,902**</td><td>**7,852**</td></tr>
+	<tr><td>`azure.policy.log-streams`</td><td>42,424</td><td>5,433</td></tr>
+	<tr><td>`gcp.pubsub.audit-logs`</td><td>41,839</td><td>5,559</td></tr>
+	<tr><td>`azure.entra.diagnostics`</td><td>35,245</td><td>4,695</td></tr>
+	<tr><td>`azure.activity-log.subscription`</td><td>29,959</td><td>3,807</td></tr>
+	<tr><td>`gcp.gcs.pubsub-notifications`</td><td>29,316</td><td>3,823</td></tr>
+	<tr><td>`azure.event-hub.health-alerts`</td><td>24,738</td><td>3,347</td></tr>
+</table>
+
+7,852 words is a **30-minute read**. Nobody on a call reads it, so they skim, miss the silent
+failures, and deploy anyway. The content is not the problem — the *ordering* is.
+
+Where the weight sits in the largest node:
+
+| Block | Share |
+|---|---|
+| `troubleshooting` (15 entries, 10 silent) | 15.5% |
+| **`reviews` (the five lenses)** | **14.6%** |
+| `artifacts` (6 flavours) | 14.4% |
+| `decision` (7 questions) | 13.5% |
+| `prereqs` | 12.4% |
+| everything else | 29.6% |
+
+`reviews` is the standout: **14.6% of the page is internal reviewer rationale.** It is genuinely
+valuable and it is not what a customer's cloud engineer opened the page for.
+
+### 7.2 Three tiers, and a generator rule for each
+
+**Tier A — SEEN (zero clicks).** Hard budget: **≤ 350 words.** Everything else collapses.
+
+1. Cover + title + `<table_of_contents/>`
+2. **Trust row** — `Trust score · Staleness · Risk flags · Ready to quote` (§4.6)
+3. **Silent-failure callout** — the count and the top three, *always expanded, never collapsed.*
+   Ten of fifteen on the Azure hub node produce no error at all. This is the one thing on the
+   page that must be impossible to skim past.
+4. `summary` (485 chars) + `when_to_use` / `when_not_to_use` (549 chars) as a two-column row
+5. **The delivery row** — Deploy-to-Azure / raw link / scope constraint (§6.5)
+6. **`Covers future accounts`** as a single coloured chip, because it is the most-asked customer
+   question and answering it costs one line
+
+**Tier B — OPEN (one click, same page).** Toggle headings, collapsed by default, in this order:
+
+| Order | Block | Collapsed summary carries |
+|---|---|---|
+| 1 | **Decisions** | `7 decisions · 2 owners not yet identified` |
+| 2 | Prerequisites | `4 identity grants · scope: management-group` — the scope mismatch is the #1 blocker across all clouds, so it belongs in the summary line |
+| 3 | Your path / artifacts (`<tabs>`) | recommended flavour + its tier badge |
+| 4 | Verification ladder | `5 checks · cloud-side first` |
+| 5 | Troubleshooting | `15 entries · **10 silent**` |
+| 6 | Console walkthrough | `8 steps` — stays one click, not a subpage: the GUI is how most customers do it the first time |
+| 7 | Cost & sizing | the `surprise_line`, verbatim, in the summary |
+| 8 | Detections unlocked | `3 detections · MITRE` |
+| 9 | FAQ | `5 questions` |
+
+**Tier C — SUBPAGE (a child page).** Only three things, and each earns it:
+
+- **`reviews` → `<page>` "Design review — five lenses"**. 14.6% of the weight, near-zero
+  first-read value, high value to the engineer deciding whether to trust the design. Moving it
+  off the page recovers roughly a seventh of the length for free.
+- **Full artifact bodies over 4 KB**. The generator already excerpts these (the first render was
+  162 KB) — extend that policy rather than inventing a parallel one: excerpt on the page, full
+  body on the subpage, raw link to GitHub as the canonical copy.
+- **`references` → "Sources"**. A reader who wants the citation wants all of them, sorted by
+  tier, and never mid-paragraph.
+
+### 7.3 First-time reader vs expert — the same page, different depth
+
+The two readers are not served by two pages; they are served by **where they stop.**
+
+<columns>
+	<column ratio="50">
+		**First-timer stops at Tier A + Decisions.**
+		They need: is this the right path, who do I need in the room, and what is the one-click
+		deploy. 350 words and one toggle. If they open nothing else, they should still not be
+		able to deploy blind into a silent failure — which is why the silent-failure callout is
+		Tier A and not Tier B.
+	</column>
+	<column ratio="50">
+		**Expert opens Tier B directly and skips the summary.**
+		They need: the exact parameter, the evidence behind the tier, the failure they are
+		looking at right now. So every Tier-B summary line **carries a number** (`10 silent`,
+		`4 identity grants`, `scope: management-group`) — an expert navigates by counts and
+		scopes, not by prose. That single rule does more for expert speed than any layout.
+	</column>
+</columns>
+
+### 7.4 Rules that keep it honest
+
+- **A collapsed toggle must summarise, never tease.** `Troubleshooting (15 entries, 10 silent)`
+  is a summary. `Troubleshooting` alone is a tease, and a reader in a hurry skips it.
+- **Nothing that can cause silent data loss may start collapsed.** Three such paths exist on the
+  Azure hub node (lost checkpoint container, stopped consumer with no lag metric, Auto-Inflate
+  ratchet). All three are Tier A.
+- **No nesting past depth 2.** A toggle inside a toggle inside a tab is where content goes to
+  die.
+- **The budget is a build gate, not a guideline.** `gen_notion.py` should fail — or at minimum
+  warn — when Tier A exceeds 350 words, the same way `ci/validate_corpus.py` already fails an
+  over-claimed provenance tier. A budget nobody enforces is a preference.
+
+---
+
+## 8. Where this lives: Notion, the Launchpad, or split
+
+**Split — and the seam is one question: does this need arithmetic, execution, or a credential?**
+
+<table fit-page-width="true" header-row="true">
+	<tr><td>Surface</td><td>Owns</td><td>Because</td></tr>
+	<tr><td>**Notion**</td><td>Browse · decide · trust-check · scenario selection · the decision worksheet · precomputed ladders</td><td>It is where the SE, the CSA and the customer already read, it needs no install, and the corpus generates it. Its ceiling is that it cannot compute, cannot take input, cannot execute, and cannot hold a credential.</td></tr>
+	<tr><td>**The Launchpad app**</td><td>The sizing solver · the validator ladder · parameter emission · the versioned two-team handoff · anything touching an API key</td><td>It already does exactly this for AWS: phases, a two-lane split, a versioned JSON contract, an architecture advisor with a decision tree, runbooks, and a validator ladder that skips missing tools rather than failing. Zero-dependency stdlib Python a customer can run without batting an eye.</td></tr>
+	<tr><td>**Azure Portal / gcloud**</td><td>The actual deploy</td><td>`createUiDefinition` is a better form than anything we would build (§6.2). Use the vendor's wizard; do not clone it.</td></tr>
+</table>
+
+### 8.1 The thing that must not happen
+
+The Launchpad's knowledge lives in `data/*.json` **in a different repo**. Extending it to
+Azure/GCP by hand-authoring new JSON there recreates precisely the failure this repo exists to
+fix — three copies of the same CloudFormation templates, two Model Forge pages, an older Event
+Hub Bicep that is silently broken.
+
+The structures are already isomorphic, which is the strongest available argument that one
+generator can feed both:
+
+```text
+corpus decision[]                     data/architecture-advisor.json decisionTree[]
+  id                        ↔           id
+  question                  ↔           question
+  options[].value           ↔           options[].label
+  options[].leads_to        ↔           options[].next
+  "stop:<reason>"           ↔           (no equivalent — the app has no refusal terminal)
+  ask_who                   ↔           (no equivalent — the app never names the human)
+```
+
+**Target state: `data/scenarios.json` and `data/architecture-advisor.json` become generated from
+the corpus**, and the app gains the two things the corpus has that it lacks — `stop:` terminals
+and `ask_who`. Both are the parts customers actually feel. This is an `[APP]` item and almost
+certainly post-MVP, but it belongs on record now so nobody hand-authors Azure JSON next month and
+creates copy #4 of the decision tree.
+
+### 8.2 What crosses the seam
+
+One object, already designed for AWS: **the handoff contract.** Notion produces a *decision set +
+parameter set + owner list* (§1.4, §2.7); the app consumes it, sizes it, validates it, emits the
+IaC, and hands back a deployment record. Versioned JSON, so nobody retypes a value — which is the
+same insight that made the AWS External-ID split work.
+
