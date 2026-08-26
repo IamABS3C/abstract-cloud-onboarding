@@ -14,7 +14,12 @@ W, H = 1500, 600
 
 # title, subtitle, accent, source-count for the pipeline motif, title font size
 COVERS = {
-    "hub":   ("CLOUD ONBOARDING", "Every path into Abstract \u00b7 AWS \u00b7 Azure \u00b7 GCP \u00b7 OCI", "#FF216B", 4, 62),
+    # 80px, not the 62px this used to carry. That downscale was a workaround for a bug, not a
+    # design decision: the title was colliding with the motif because Helvetica was being
+    # substituted for Barlow, and Barlow Semi Condensed sets ~0.78x the width. With the real
+    # font installed there is no collision, so the workaround only made the hub inconsistent
+    # with the other four covers.
+    "hub":   ("CLOUD ONBOARDING", "Every path into Abstract \u00b7 AWS \u00b7 Azure \u00b7 GCP \u00b7 OCI", "#FF216B", 4, 80),
     "azure": ("AZURE",            "Event Hubs \u00b7 Policy at scale \u00b7 Entra ID",                        "#2e9bf0", 5, 80),
     "aws":   ("AWS",              "S3 + SQS \u00b7 Organizations \u00b7 StackSets",                           "#f5c61e", 4, 80),
     "gcp":   ("GOOGLE CLOUD",     "Log Router \u00b7 Pub/Sub \u00b7 Aggregated sink",                         "#01e69d", 6, 80),
@@ -76,9 +81,38 @@ def build(title, sub, accent, n, size):
 </svg>'''
 
 
+def check_fonts():
+    """Refuse to render without the brand fonts.
+
+    This function exists because of a real failure: all five covers shipped set in
+    Helvetica Neue. Neither Barlow face was installed, and the "responsible" fallback stack
+    (`Barlow Semi Condensed, Barlow, Helvetica Neue, Arial, sans-serif`) meant rsvg-convert
+    substituted silently and exited 0. The output looked deliberate and was off-brand.
+
+    A fallback stack is correct for a WEB page, where you cannot control the client. It is
+    wrong for a BUILD step, where you can and must — there the only safe behaviour is to
+    fail. Verified by a pixel-identical probe against a Helvetica control.
+    """
+    try:
+        listed = subprocess.run(["fc-list"], capture_output=True, text=True, check=True).stdout
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        print("warn: fc-list unavailable — cannot verify fonts. Inspect the output by eye.",
+              file=sys.stderr)
+        return
+    missing = [f for f in ("Barlow Semi Condensed", "Barlow") if f not in listed]
+    if missing:
+        sys.exit(
+            f"brand font(s) not installed: {', '.join(missing)}\n"
+            "Renders would silently substitute Helvetica and look plausible while being\n"
+            "off-brand. Install the Barlow family (https://fonts.google.com/specimen/Barlow\n"
+            "and /Barlow+Semi+Condensed) into ~/Library/Fonts, then re-run."
+        )
+
+
 def main():
     if not MARK.exists():
         sys.exit(f"official mark not found at {MARK} - do not redraw it, find it")
+    check_fonts()
     for key, args in COVERS.items():
         svg = OUT / f"cover-{key}.svg"
         svg.write_text(build(*args))

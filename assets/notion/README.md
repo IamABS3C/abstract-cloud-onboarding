@@ -17,6 +17,16 @@ dimension. Re-run it rather than editing the PNGs.
 - **No vendor logos.** The per-cloud accent colour carries the identity — `#2e9bf0` Azure,
   `#f5c61e` AWS, `#01e69d` GCP, `#E8005D` OCI. Reproducing vendor marks in a customer-facing
   asset is a trademark question nobody needs.
+- **The brand fonts must be installed, and the generator now refuses to run without them.**
+  All five covers originally shipped set in **Helvetica Neue**: neither Barlow face was
+  present, and the "responsible" fallback stack meant `rsvg-convert` substituted silently and
+  exited 0. The output looked deliberate. A fallback stack is right for a *web page*, where
+  you cannot control the client — it is wrong for a *build step*, where you can, and where the
+  only safe behaviour is to fail. `check_fonts()` now does that, and it has a negative control.
+- **The hub title is 80px like every other cover.** It briefly carried a 62px downscale to
+  stop it colliding with the motif — that was a workaround for the font bug, not a design
+  decision. Barlow Semi Condensed sets ~0.78× the width of Helvetica, so with the correct
+  font there is no collision and the workaround only made the hub inconsistent.
 - Brand colours only: `#FF216B` `#E8005D` `#C2004C` on `#060608`, accents `#01e69d` `#f5c61e`
   `#2e9bf0`. Barlow Semi Condensed for the wordmark, Barlow for body, with real fallback stacks
   because the renderer may not have the font.

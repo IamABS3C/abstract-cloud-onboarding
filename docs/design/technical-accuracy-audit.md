@@ -127,7 +127,7 @@ The `effective_filter` output is good but is read *after* the damage is planned.
 
 ### F-04 — CONTRADICTION between two corpus nodes on Entra licensing (customer-facing, high)
 
-`corpus/azure/azure.event-hub.source.yml` **line 256** still carries the claim the project
+`corpus/azure/azure.event-hub.source.yml` **line 273** still carries the claim the project
 already decided was wrong:
 
 > `NOT need Global Administrator. Entra ID P1/P2 licensing is also required for sign-in logs.`
@@ -149,7 +149,7 @@ category). `docs/reviews/silent-failures-and-tuning.md` lines 1042-1051 goes fur
 the verdict correctly: **VERIFIED** that P1/P2 is required to ingest sign-in logs into
 *Microsoft Sentinel*, `unverified:` for the generic Entra → Event Hub path.
 
-**CORRECTION REQUIRED** — `corpus/azure/azure.event-hub.source.yml:256`. The Event Hub node was
+**CORRECTION REQUIRED** — `corpus/azure/azure.event-hub.source.yml:273`. The Event Hub node was
 not updated when the Entra node was. Two nodes in the same corpus give a customer opposite
 answers to a licensing question that changes what they have to buy. Replace with the Entra
 node's wording, and keep the Sentinel-vs-Event-Hub distinction, because that is almost certainly
@@ -189,10 +189,10 @@ see F-01, which held up.
 ### F-06 — "Event Hubs publishes NO consumer-lag metric of any kind" is OVER-CLAIMED (high)
 
 **Appears in (all customer-facing):**
-- `corpus/azure/azure.event-hub.source.yml:713` (troubleshooting) — "Event Hubs has **NO** consumer-lag metric."
-- `corpus/azure/azure.event-hub.source.yml:759` (cloud_architect review) — "there is **no consumer-lag metric of any kind**, so a stalled reader is invisible"
-- `corpus/azure/azure.event-hub.source.yml:788` (devops review) — "EVENT HUBS HAS NO CONSUMER-LAG METRIC"
-- `docs/ROADMAP.md:210` (defect 14) — "Event Hubs publishes no lag metric"
+- `corpus/azure/azure.event-hub.source.yml:685` (troubleshooting) — "Event Hubs has **NO** consumer-lag metric."
+- `corpus/azure/azure.event-hub.source.yml:785` (cloud_architect review) — "there is **no consumer-lag metric of any kind**, so a stalled reader is invisible"
+- `corpus/azure/azure.event-hub.source.yml` (devops review) — "EVENT HUBS HAS NO CONSUMER-LAG METRIC"
+- `docs/ROADMAP.md:127` (defect 14) — "Event Hubs publishes no lag metric"
 - `docs/reviews/cloud-architect-azure-event-hub.md:534`
 
 **REFUTED as written.** A `ConsumerLag` signal does exist — as a field in the
@@ -237,7 +237,7 @@ https://learn.microsoft.com/en-us/azure/event-hubs/compare-tiers shows
 ### F-07 — "Retention capped at 84 GB per throughput unit" — the NUMBER is right, "capped" is WRONG (high)
 
 **Appears in:**
-- `corpus/azure/azure.event-hub.source.yml:757` — "that window is simultaneously **capped by** 84 GB of event storage PER THROUGHPUT UNIT"
+- `corpus/azure/azure.event-hub.source.yml:774` — "that window is simultaneously **capped by** 84 GB of event storage PER THROUGHPUT UNIT"
 - `docs/ROADMAP.md:141` — "**Retention is capped by 84 GB per throughput unit**, not just by days"
 - `docs/reviews/cloud-architect-azure-event-hub.md:457` — "Standard caps at 7 days *and* at 84 GB per TU, **whichever runs out first**"
 
@@ -267,7 +267,7 @@ eviction semantics when the storage cap is reached before the time cap; plan as 
 cap wins." **That hedge is now resolved and the guess went the wrong way.** The byte cap does not
 win; you get billed.
 
-**CORRECTION REQUIRED** in `azure.event-hub.source.yml:757` and `docs/ROADMAP.md:141`. This
+**CORRECTION REQUIRED** in `azure.event-hub.source.yml:774` and `docs/ROADMAP.md:141`. This
 matters because the current text presents a 1-TU namespace as *silently losing data* when the
 real outcome is *an unexpected blob-storage line on the bill*. Those need different customer
 conversations, and the false one is the more alarming.
@@ -276,8 +276,8 @@ conversations, and the false one is the more alarming.
 
 ### F-08 — "1 TB/day at 3x peak needs ~37 TU and ~37 partitions" — method right, number wrong, and the WRONG constraint is billed as the wall
 
-**Appears in:** `corpus/azure/azure.event-hub.source.yml:796-799` (cost.volume_shape) and
-`:810-813` (finops review), both verbatim: "1 TB/day at 3x peak needs ~37 TU and 37 partitions and
+**Appears in:** `corpus/azure/azure.event-hub.source.yml:761` (cost.volume_shape) and
+`:837` (finops review), both verbatim: "1 TB/day at 3x peak needs ~37 TU and 37 partitions and
 THEREFORE DOES NOT FIT STANDARD AT ALL (40 TU ceiling, 32-partition hard immutable limit)".
 
 **The conclusion holds. Two of the three supporting numbers do not.**
@@ -329,8 +329,8 @@ captures the byte half but not the 4,096 events/s cap.
 ### F-09 — Compacted event hub: the mechanism is documented, the Azure Monitor incompatibility is an INFERENCE presented as fact
 
 **Appears in:**
-- `corpus/azure/azure.event-hub.source.yml` quotas_limits — "A COMPACTED event hub CANNOT be used — it requires a partition key, which Azure Monitor does not include."
-- `corpus/azure/azure.entra.diagnostics.yml:168` — same claim.
+- `corpus/azure/azure.event-hub.source.yml:320` quotas_limits — "A COMPACTED event hub CANNOT be used — it requires a partition key, which Azure Monitor does not include."
+- `corpus/azure/azure.entra.diagnostics.yml:171` — same claim.
 
 Both are stated flatly, with no hedge, in a `provenance: validated` node.
 
@@ -548,9 +548,9 @@ should carry the least-privilege message instead.
 ### F-15 — "NSG and VNet flow logs cannot reach an Event Hub AT ALL" — the resource claim is CONFIRMED, the blanket claim needs one qualifier
 
 **Appears in (four places, all as an absolute):**
-- `corpus/azure/azure.event-hub.source.yml` reviews.soc — "CRITICAL ELIGIBILITY FACT: NSG and VNet flow logs **CANNOT REACH AN EVENT HUB AT ALL**"
-- `corpus/gcp/_gcp-source-catalog.md` — "**NSG and VNet flow logs cannot reach an Event Hub at all**" (used as an Azure-vs-GCP differentiator)
-- `docs/ROADMAP.md:139`
+- `corpus/azure/azure.event-hub.source.yml:848` reviews.soc — "CRITICAL ELIGIBILITY FACT: NSG and VNet flow logs **CANNOT REACH AN EVENT HUB AT ALL**"
+- `corpus/gcp/_gcp-source-catalog.md:15` — "**NSG and VNet flow logs cannot reach an Event Hub at all**" (used as an Azure-vs-GCP differentiator)
+- `docs/ROADMAP.md:140`
 - `docs/reviews/soc-azure-event-hub.md:529`
 
 **The schema half is CONFIRMED and unarguable.**
@@ -879,7 +879,7 @@ That third quote is a gotcha the corpus does not carry and should — editing `r
 breaks the portal's own auto-grant.
 
 **CORRECTION REQUIRED — two fixes to the `assignPermissions` claim** in
-`corpus/azure/azure.event-hub.source.yml` troubleshooting ("the assignPermissions/strongType flag
+`corpus/azure/azure.event-hub.source.yml:651` troubleshooting ("the assignPermissions/strongType flag
 on the policy parameter is a PORTAL-ONLY convenience and **does nothing** for a Bicep or CLI
 deployment"):
 
@@ -1268,7 +1268,7 @@ elsewhere. F-04 was found this way; systematic sweep found three more.
 
 ### F-36 — `docs/ROADMAP.md` contradicts its OWN correction row, 110 lines apart
 
-**Lines 34-38** (section "Next, in order → 2. Azure policy node"), verbatim:
+**Lines 35-38** (section "Next, in order → 2. Azure policy node"), verbatim:
 
 > "The highest-value node in the corpus, and the external research explains why: **no public
 > alternative exists.** ALZ's diagnostic-settings policies are Log-Analytics-only and deprecated;
@@ -1287,7 +1287,7 @@ The corpus node itself (`corpus/azure/azure.policy.log-streams.yml:56-64`) is **
 handles the two-catalogue distinction well. So the defect is isolated to the ROADMAP's planning
 section, which was never updated when the correction landed.
 
-**CORRECTION REQUIRED** — `docs/ROADMAP.md:34-38`. Exact wrong text: "**no public alternative
+**CORRECTION REQUIRED** — `docs/ROADMAP.md:35-38`. Exact wrong text: "**no public alternative
 exists**" and "**Fork ALZ's 55 policy definitions**". This is a *planning* section, so it is also
 an active instruction to do work the same document already says not to do.
 
@@ -1491,13 +1491,13 @@ Checked the three nodes not covered above (`azure.activity-log.subscription`,
 corrected claims:
 
 - **F-06 (consumer lag) has a fourth location, and it is the worst one.**
-  `corpus/azure/azure.event-hub.health-alerts.yml:14-15` — in the node **`summary`**, which the
+  `corpus/azure/azure.event-hub.health-alerts.yml:14` — in the node **`summary`**, which the
   redesign will render most prominently: "*Azure Event Hubs publishes **NO consumer-lag metric of
   any kind***". Same fix as F-06.
 - **F-09 (compaction) has a third location.**
   `corpus/azure/azure.activity-log.subscription.yml:127` — "*A COMPACTED event hub cannot be used —
   it requires a partition key Azure Monitor does not supply.*" Same fix as F-09. (Second location is
-  `azure.entra.diagnostics.yml:168`.)
+  `azure.entra.diagnostics.yml:171`.)
 - **`corpus/gcp/gcp.gcs.pubsub-notifications.yml` — clean.** Its service-agent claim
   (`service-<PROJECT_NUMBER>@gs-project-accounts.iam.gserviceaccount.com` + `roles/pubsub.publisher`,
   at lines 140-143, 165, 188, 245-247, 302, 376-379) is **CONFIRMED verbatim** per F-32, is
@@ -1516,26 +1516,26 @@ Must fix before publishing. Ordered by what does the most damage in front of a c
 
 | # | File and exact wrong text | Fix |
 |---|---|---|
-| **1** | `corpus/azure/azure.event-hub.source.yml` console_walkthrough step 6 — `expected: A policy named abstract-diagnostics-send with Send only.` / `gotcha: Diagnostic settings need Send.` **And** the shipped `Abstract-MS-Azure /solutions/templates/source/eventhub-source.bicep:365-373` `properties: { rights: [ 'Send' ] }`, whose output feeds `tenant/entra-diagnostics.bicep`, `subscription/activitylog.bicep` and `policy/abstract-logstreams-policy.bicep` | Microsoft documents **"Streaming to event hubs requires `Manage`, `Send`, and `Listen` permissions."** Change the recommended posture to a dedicated **`Manage`** rule (Manage includes Send and Listen), kept distinct from `RootManageSharedAccessKey`. Stop claiming producer-side least privilege until live-tested. **F-14** |
-| **2** | `corpus/azure/azure.event-hub.source.yml:256` — `Entra ID P1/P2 licensing is also required for sign-in logs.` | Contradicts `azure.entra.diagnostics.yml:166` and the project's own recorded correction. Delete/replace with the Entra node's wording; keep the Sentinel-vs-Event-Hub distinction. **F-04 / F-16** |
-| **3** | `azure.event-hub.source.yml:713, 759, 788`; `azure.event-hub.health-alerts.yml:14-15` (summary); `docs/ROADMAP.md:210`; `docs/reviews/cloud-architect-azure-event-hub.md:534` — "no consumer-lag metric **of any kind**" | `ConsumerLag` exists as an **ApplicationMetricsLogs** field on **Premium/Dedicated**. Restate as "no consumer-lag *platform metric* at any tier, so no metric alert is possible; `ConsumerLag` requires Premium/Dedicated + a log alert." **F-06** |
-| **4** | `azure.event-hub.source.yml:757` and `docs/ROADMAP.md:141` — retention "**capped by** 84 GB per throughput unit" / "whichever runs out first" | 84 GB/TU is an **included allowance with billed overage**, not a cap: "*the size that exceeds the allowance is charged at the published Azure Blob storage rate.*" Currently reads as silent data loss; the real outcome is a surprise bill. **F-07** |
-| **5** | `azure.event-hub.source.yml:796-799` and `:810-813` — "1 TB/day at 3x peak needs **~37 TU and 37 partitions**" | ~**35** TU on the plain decimal reading, and the **32-partition limit** is the binding constraint, not the 40-TU ceiling. State the assumed average event size — at 300 B events the same load needs ~116 TU. Verdict "does not fit Standard" is correct and stays. **F-08** |
-| **6** | `azure.event-hub.source.yml` quotas_limits, `azure.entra.diagnostics.yml:168`, `azure.activity-log.subscription.yml:127` — "A COMPACTED event hub CANNOT be used — it requires a partition key, which Azure Monitor does not include." | No Microsoft statement supports the Azure Monitor half. Re-ground on two documented facts: compaction discards all but the latest event per key (wrong for an append-only audit stream), and the cleanup policy is create-time-only. Mark the partition-key premise `unverified:`. **F-09** |
-| **7** | `azure.event-hub.source.yml` reviews.soc, `corpus/gcp/_gcp-source-catalog.md`, `docs/ROADMAP.md:139`, `docs/reviews/soc-azure-event-hub.md:529` — "NSG and VNet flow logs **cannot reach an Event Hub at all**" | Schema half is confirmed; the absolute is refutable. Say "**no native path**; reaching one needs an intermediate hop Microsoft does not document end-to-end for flow logs." Add the `NetworkSecurityGroupFlowEvent` trap (ARM accepts it, no data arrives) as `silent: true`. **F-15** |
+| **1** | `corpus/azure/azure.event-hub.source.yml` console_walkthrough step 6 (lines 374-375) — `expected: A policy named abstract-diagnostics-send with Send only.` / `gotcha: Diagnostic settings need Send.` **And** the shipped `Abstract-MS-Azure /solutions/templates/source/eventhub-source.bicep:365-373` `properties: { rights: [ 'Send' ] }`, whose output feeds `tenant/entra-diagnostics.bicep`, `subscription/activitylog.bicep` and `policy/abstract-logstreams-policy.bicep` | Microsoft documents **"Streaming to event hubs requires `Manage`, `Send`, and `Listen` permissions."** Change the recommended posture to a dedicated **`Manage`** rule (Manage includes Send and Listen), kept distinct from `RootManageSharedAccessKey`. Stop claiming producer-side least privilege until live-tested. **F-14** |
+| **2** | `corpus/azure/azure.event-hub.source.yml:273` — `Entra ID P1/P2 licensing is also required for sign-in logs.` | Contradicts `azure.entra.diagnostics.yml:166` and the project's own recorded correction. Delete/replace with the Entra node's wording; keep the Sentinel-vs-Event-Hub distinction. **F-04 / F-16** |
+| **3** | `azure.event-hub.source.yml:685, 785`; `azure.event-hub.health-alerts.yml:14` + `:323` (summary + troubleshooting); `docs/ROADMAP.md:127`; `docs/reviews/cloud-architect-azure-event-hub.md:534` — "no consumer-lag metric **of any kind**" | `ConsumerLag` exists as an **ApplicationMetricsLogs** field on **Premium/Dedicated**. Restate as "no consumer-lag *platform metric* at any tier, so no metric alert is possible; `ConsumerLag` requires Premium/Dedicated + a log alert." **F-06** |
+| **4** | `azure.event-hub.source.yml:774` and `docs/ROADMAP.md:141` — retention "**capped by** 84 GB per throughput unit" / "whichever runs out first" | 84 GB/TU is an **included allowance with billed overage**, not a cap: "*the size that exceeds the allowance is charged at the published Azure Blob storage rate.*" Currently reads as silent data loss; the real outcome is a surprise bill. **F-07** |
+| **5** | `azure.event-hub.source.yml:761` and `:837` — "1 TB/day at 3x peak needs **~37 TU and 37 partitions**" | ~**35** TU on the plain decimal reading, and the **32-partition limit** is the binding constraint, not the 40-TU ceiling. State the assumed average event size — at 300 B events the same load needs ~116 TU. Verdict "does not fit Standard" is correct and stays. **F-08** |
+| **6** | `azure.event-hub.source.yml:320`, `azure.entra.diagnostics.yml:171`, `azure.activity-log.subscription.yml:127` — "A COMPACTED event hub CANNOT be used — it requires a partition key, which Azure Monitor does not include." | No Microsoft statement supports the Azure Monitor half. Re-ground on two documented facts: compaction discards all but the latest event per key (wrong for an append-only audit stream), and the cleanup policy is create-time-only. Mark the partition-key premise `unverified:`. **F-09** |
+| **7** | `azure.event-hub.source.yml:848` reviews.soc, `corpus/gcp/_gcp-source-catalog.md:15`, `docs/ROADMAP.md:140`, `docs/reviews/soc-azure-event-hub.md:529` — "NSG and VNet flow logs **cannot reach an Event Hub at all**" | Schema half is confirmed; the absolute is refutable. Say "**no native path**; reaching one needs an intermediate hop Microsoft does not document end-to-end for flow logs." Add the `NetworkSecurityGroupFlowEvent` trap (ARM accepts it, no data arrives) as `silent: true`. **F-15** |
 | **8** | `templates/gcp/terraform/main.tf:60-68` + `variables.tf:143` — `enable_dead_letter` | Creates an orphan topic and **no `dead_letter_policy`**. Either wire it fully (policy + Pub/Sub service-agent publisher on the DLQ and subscriber on the subscription + a DLQ output) or delete the variable. Do not ship the half. **F-02** |
 | **9** | `templates/gcp/terraform/locals.tf` + `variables.tf` — `audit_streams = []` passes validation | `effective_filter` becomes `""`, and Google confirms "*An empty filter matches all logs*" — the whole org's logs, GKE stdout included. Add a guard that `effective_filter` is non-empty. **F-03** |
 | **10** | `templates/gcp/terraform/main.tf:126` + `corpus/gcp/gcp.pubsub.audit-logs.yml` prereqs + gcloud artifact + `_gcp-source-catalog.md` — writer identity granted only `roles/pubsub.publisher` | Google documents "*For all destinations, grant the Logs Writer role (`roles/logging.logWriter`)*" **in addition**. Add it; mark enforcement `unverified:`. **F-26** |
 | **11** | `templates/gcp/terraform/main.tf` block-3 comment, `outputs.tf` `sink_writer_identity`, corpus prereqs/troubleshooting, `_gcp-source-catalog.md` — writer identity "holds **NO permissions at all**" | Identity is **shared per parent resource** since 2023-05-22, so a brownfield org's second sink reuses one that may already hold grants. Use the documented line instead: "*Until you grant this identity write-access to the destination, log entry exports from this sink will fail.*" **F-27** |
-| **12** | `docs/ROADMAP.md:34-38` — "**no public alternative exists**" and "**Fork ALZ's 55 policy definitions**" | Contradicted by line 149 of the same file and by `EXTERNAL-LANDSCAPE.md:137,141`. Stale planning text that instructs work the document elsewhere forbids. **F-36** |
+| **12** | `docs/ROADMAP.md:35-38` — "**no public alternative exists**" and "**Fork ALZ's 55 policy definitions**" | Contradicted by line 149 of the same file and by `EXTERNAL-LANDSCAPE.md:137,141`. Stale planning text that instructs work the document elsewhere forbids. **F-36** |
 | **13** | `DS_EH_*` in `docs/EXTERNAL-LANDSCAPE.md`, `docs/ROADMAP.md`, `docs/design/guided-experience.md:770`, `docs/reviews/org-scale-patterns.md`, `corpus/azure/azure.policy.log-streams.yml:60` (11 hits) | `DS_EH_` is a **GitHub filename convention** — definitions are named by GUID; a customer searching their tenant finds nothing. Use "Event Hub diagnostic-settings policies (initiative `85175a36-…`)". Also `55` → `53`. **F-19 / F-37 / F-20** |
-| **14** | `docs/ROADMAP.md:149` + `docs/reviews/org-scale-patterns.md:1022` — "the portal one-click path is **subscription-only**" | Only **Option 3** (remediation inside the assignment wizard) is subscription-only; portal Options 1 and 2 work at management-group scope. **F-22** |
-| **15** | `azure.event-hub.source.yml` troubleshooting — "the `assignPermissions`/`strongType` flag ... is a PORTAL-ONLY convenience and **does nothing** for a Bicep or CLI deployment" | "Does nothing" is one step past the evidence, and `strongType` is a **different field** (portal picker UX, unrelated to permissions). Split them and say "no equivalent behaviour is documented for ARM/Bicep/CLI." **F-23** |
+| **14** | `docs/ROADMAP.md:151` + `docs/reviews/org-scale-patterns.md:1022` — "the portal one-click path is **subscription-only**" | Only **Option 3** (remediation inside the assignment wizard) is subscription-only; portal Options 1 and 2 work at management-group scope. **F-22** |
+| **15** | `azure.event-hub.source.yml:651` troubleshooting — "the `assignPermissions`/`strongType` flag ... is a PORTAL-ONLY convenience and **does nothing** for a Bicep or CLI deployment" | "Does nothing" is one step past the evidence, and `strongType` is a **different field** (portal picker UX, unrelated to permissions). Split them and say "no equivalent behaviour is documented for ARM/Bicep/CLI." **F-23** |
 | **16** | `corpus/gcp/_gcp-source-catalog.md` — Policy Denied "`unverified:` exact billing treatment"; and Admin Activity / System Event "Charged to generate? **No**" | Policy Denied is now **SETTLED: always on AND charged**, exclusion filters the only lever. And "free" attaches to the **`_Required` bucket**, not the log type — routing to Pub/Sub bills Pub/Sub. **F-33** |
 | **17** | `templates/gcp/terraform/variables.tf` — `org_id` / `folder_id` both default `""` with no cross-check against `sink_scope` | Passes `validate`, fails at apply after the topic and subscription exist — a partial apply on a security pipeline. Add a `precondition` or variable validation. **F-05** |
 | **18** | `templates/gcp/terraform/` is referenced by **no** corpus node and absent from `docs/CANONICAL-SOURCES.md`; `gcp.pubsub.audit-logs.yml` ships a **divergent** second copy of the same IaC inline | Register it as the node's `kind: terraform` artifact via `external_path` so it inherits the provenance gate; reduce the inline block to an excerpt. Otherwise the redesign renders two contradictory Terraform snippets and the polished one is the unreviewed one. **F-25** |
 | **19** | `docs/ROADMAP.md:172` — "`corpus/gcp/` is empty, so greenfield" | No longer true (see the same file's line 56). It sits in a table marked "ready to file as Linear issues", so it would ship into a ticket. **F-38** |
-| **20** | `azure.event-hub.source.yml` quotas_limits — "**Standard tier:** 10 event hubs per namespace, 20 consumer groups per hub, and **12 authorization rules per namespace**" | The 12-rule limit is a **"Common limits for all tiers"** entry, not tier-specific. The `perHubSasRules` warning depends on it, so get the scope right. No per-*entity* figure is documented — do not assert one. **F-12** |
+| **20** | `azure.event-hub.source.yml:323` quotas_limits — "**Standard tier:** 10 event hubs per namespace, 20 consumer groups per hub, and **12 authorization rules per namespace**" | The 12-rule limit is a **"Common limits for all tiers"** entry, not tier-specific. The `perHubSasRules` warning depends on it, so get the scope right. No per-*entity* figure is documented — do not assert one. **F-12** |
 
 ### Open items that must be resolved or labelled before publication
 
