@@ -279,9 +279,13 @@ prereqs:
       role: Azure Event Hubs Data Sender
       scope: the namespace or the diagnostics Send rule
       why: >-
-        Log producers — Azure Monitor diagnostic settings — must WRITE. The template
-        creates a dedicated Send-only SAS rule (abstract-diagnostics-send) for this,
-        deliberately separate from the Listen-only consumer rule.
+        Log producers — Azure Monitor diagnostic settings — must WRITE. The template creates a
+        dedicated Send-only SAS rule (abstract-diagnostics-send), deliberately separate from
+        the Listen-only consumer rule. CAVEAT, corroborated by two independent Microsoft
+        sources: the docs state streaming to Event Hubs requires Manage, Send AND Listen, plus
+        ListKey on the authorization rule to create the setting. A Send-only rule may therefore
+        NOT be sufficient. Live-test before telling a customer this is least-privilege; if
+        Send-only fails, the honest statement is "the diagnostics rule needs Manage.".
   resources:
     - An Azure subscription and a resource group to hold the namespace.
     - A globally unique namespace name, 6–50 characters, starting with a letter.
@@ -295,14 +299,17 @@ prereqs:
   quotas_limits:
     - "Standard: 1–40 Throughput Units, up to 32 partitions per hub, 1–7 days retention."
     - "Premium: capacity must be 1, 2, 4, 8 or 16 Processing Units; Auto-Inflate does not apply."
+    - "A COMPACTED event hub CANNOT be used — it requires a partition key, which Azure Monitor does not include. This fails in a way that is very hard to diagnose."
+    - "A single diagnostic setting can define at most ONE destination of each type. Two Log Analytics workspaces means two settings — which then counts twice against the 5-setting limit."
     - "MAX 5 DIAGNOSTIC SETTINGS PER RESOURCE. A subscription already exporting to Sentinel, a storage archive and two other vendors will fail to add another — and the error reads like a quota fault, not a design constraint."
     - "Standard tier: 10 event hubs per namespace, 20 consumer groups per hub, and 12 authorization rules per namespace. perHubSasRules across many hubs hits the rule cap."
     - "Runtime audit logs are Premium/Dedicated ONLY — N/A on Basic and Standard."
     - "PARTITION COUNT CANNOT BE REDUCED after creation — and on Standard it cannot be increased either. Choose at least 4; size it to your peak, not today's volume."
   lead_time: >-
-    Diagnostic settings begin delivering within minutes, but allow up to ~15 minutes
-    before concluding a new setting is broken. Entra ID diagnostic settings can take
-    longer on first enablement.
+    Microsoft documents that after creating a diagnostic setting, data should start flowing
+    "within 90 minutes" — NOT the few minutes people assume. Do not tear down a working
+    configuration during a customer call because nothing arrived in ten. Microsoft Graph
+    activity logs can take up to 2 hours in less common cases.
 
 console_walkthrough:
   - step: 1
