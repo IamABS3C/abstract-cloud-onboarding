@@ -48,9 +48,12 @@ target OU. Two documented traps:
 ```
 aws cloudformation update-stack-set --stack-set-name my-stackset \
   --use-previous-template \
-  --auto-deployment Enabled=true,RetainStacksOnAccountRemoval=true,DependsOn=ARN1,ARN2
+  --auto-deployment Enabled=true,RetainStacksOnAccountRemoval=false
 ```
-(same doc). `Enabled=false` disables. In CloudFormation IaC the equivalent is
+(same doc; AWS's own example shows `RetainStacksOnAccountRemoval=true` and an optional
+`DependsOn=ARN1,ARN2` — **`false` is set here deliberately to match the recommendation in (d)
+below**; flip it only if you would rather keep collecting from a departed account than lose
+evidence). `Enabled=false` disables. In CloudFormation IaC the equivalent is
 `AWS::CloudFormation::StackSet` → `AutoDeployment: {Enabled, RetainStacksOnAccountRemoval}`;
 in Terraform, `aws_cloudformation_stack_set` → `auto_deployment { enabled, retain_stacks_on_account_removal }`.
 AWS also recommends enabling **managed execution** with auto-deployment: it "will allow
@@ -163,9 +166,15 @@ and `AWSCloudTrailOrganizationWrite20150319` for `AWSLogs/o-<orgID>/*`.
 Source: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/create-s3-bucket-policy-for-cloudtrail.html#org-trail-bucket-policy
 
 This is exactly where teams get burned: a bucket policy written in the shape of a per-account
-log destination (`AWSLogs/<accountId>/*`, `aws:SourceAccount` = the producing account — the
-shape VPC Flow Logs and ELB logs use) is missing the `AWSLogs/o-<orgID>/*` statement, so the
-management account's `PutObject` for every member account is denied.
+log destination is missing the `AWSLogs/o-<orgID>/*` statement, so the management account's
+`PutObject` for every member account is denied. The contrast is exact and worth showing a
+customer: VPC Flow Logs deliver to
+`bucket-and-optional-prefix/AWSLogs/{account_id}/vpcflowlogs/{region}/{year}/{month}/{day}/`
+— the *producing* account's own ID in the path
+(https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-s3-path.html) — whereas an
+organization trail writes under the **organization** ID and authorizes against the
+**management account's** trail ARN. A policy generalized from the flow-log shape is therefore
+wrong in both the Resource path and the condition key.
 
 **(e) Failure mode: SILENT AT PROVISIONING, discoverable only by polling.** This is the
 worst-behaved item on this page. Verbatim: "CloudTrail creates organization trails in member
@@ -196,6 +205,34 @@ Two more silent-ish gaps worth pre-empting:
 - **SCP / org resource-based policy conflict.** If the organization's resource-based policy
   denies an action allowed to `AWSServiceRoleForCloudTrail` (e.g. `organizations:DescribeOrganization`),
   CloudTrail cannot perform it — also silent.
+
+**(f) Hard limits — CloudTrail** (https://docs.aws.amazon.com/awscloudtrail/latest/userguide/WhatIsCloudTrail-Limits.html;
+"CloudTrail has no adjustable quotas"):
+
+| Resource | Quota |
+|---|---|
+| **Trails per Region** | **5** — cannot be increased |
+| Event data stores per Region | 10 (includes organization event data stores) |
+| Event selectors per trail | 5 |
+| Data resources across all event selectors in a trail | 250 |
+| Advanced event selector conditions | 500 values across all advanced event selectors |
+| CloudTrail file size to S3 | 50 MB before gzip compression |
+| Event size | 256 KB (events over 256 KB are not sent to CloudWatch Logs or EventBridge) |
+
+**The question that actually matters for a customer who already has per-account trails —
+does the org trail copy consume a member account's 5-trail quota? — has a favourable
+documented answer:**
+> "CloudTrail limits the number of trails that can be created in each Region. You cannot exceed
+> this limit in the Region where you create the organization trail in the management account.
+> **However, the trail will be created in the member accounts even if member accounts have
+> reached the limit of trails in a Region.**"
+> — https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-an-organizational-trail-prepare.html
+
+So the org trail is not blocked by a member account that is already at 5 trails; only the
+**management account's** own quota is a hard gate. Same page, the cost note to raise early:
+"While the first trail of management events in any Region is free, **charges apply to
+additional trails**" — a customer running per-account trails alongside a new org trail is
+paying twice, and consolidating is the migration argument.
 
 **(d) Deletion.** Deleting the org trail from the management/delegated-admin account removes
 the trail copy and the service-linked role from every member account; prior logs stay in S3.
@@ -538,14 +575,15 @@ is defined by **containment**, evaluated at routing time — the canonical state
 > resource** are also available for export."
 > — https://docs.cloud.google.com/logging/docs/reference/v2/rest/v2/organizations.sinks
 
-**Are projects created later in scope? Yes — but note the honest state of the evidence.**
-Google's docs express this as containment ("all the projects … contained in the sink's parent
-resource"), not as a temporal statement; I did not find a sentence that says the words
-"projects created in the future". The semantics are nonetheless unambiguous: the sink has no
-project list to go stale, and there is no enumeration step at creation time — a project
-created inside the org tomorrow is *contained in* the org, therefore in scope, with nothing
-re-run. **This is the strongest structural answer of the four clouds** precisely because
-membership is not a list.
+**Are projects created later in scope? Yes — and the proof is structural, not textual.**
+A `LogSink` has **no project-list field**. Scope is `parent` + `includeChildren`, resolved from
+containment at routing time, so there is nothing that *could* go stale and no enumeration step
+at creation time: a project created inside the org tomorrow is *contained in* the org,
+therefore in scope, with nothing re-run. **This is the strongest structural answer of the four
+clouds** precisely because membership is not a list. (For completeness on evidence quality:
+Google states this as containment rather than temporally — I found no sentence containing the
+words "projects created in the future" — but with no list to maintain, the missing sentence
+does not weaken the conclusion.)
 Source: https://docs.cloud.google.com/logging/docs/export/aggregated_sinks
 
 **(b) Exact flag.**
@@ -877,10 +915,15 @@ default posture of the four clouds. Two consequences:
   The value of the retention period setting affects all regions and all compartments", and
   "The retention period **cannot be changed**."
   Source: https://docs.oracle.com/en-us/iaas/Content/Audit/Tasks/settingretentionperiod.htm
-  *Note:* older material and the CIS OCI Benchmark control "Ensure audit log retention period
-  is set to 365 days" reflect an earlier era when the default was 90 days and was tunable. If
-  a customer's compliance tooling still flags this, the control is stale — verify against
-  their tenancy details page rather than arguing from memory.
+  **Oracle's own current documentation contradicts itself here, so do not quote either page as
+  settled fact.** The Audit overview page states "To **modify** the Audit log retention
+  period, you must be a member of the Administrators group"
+  (https://docs.oracle.com/en-us/iaas/Content/Audit/Concepts/auditoverview.htm), while the
+  retention page states the period "**cannot be changed**". Separately, older material and the
+  CIS OCI Benchmark control "Ensure audit log retention period is set to 365 days" come from an
+  era when the default was 90 days and was tunable. **Verify against the customer's own tenancy
+  details page** before asserting a retention figure or telling a compliance team their control
+  is stale.
 
 ### O4. Is OCI Streaming genuinely Kafka-compatible?
 
@@ -975,7 +1018,7 @@ four clouds.
 
 | Cloud | Mechanism | Flag / argument | Future accounts automatic? | Remediates existing? | Self-heals deletion? | Hard limits |
 |---|---|---|---|---|---|---|
-| **AWS** | CloudFormation StackSets (SERVICE_MANAGED) to an OU + AWS Organizations organization trail | `--auto-deployment Enabled=true,RetainStacksOnAccountRemoval=false` · `aws cloudtrail create-trail --is-organization-trail --is-multi-region-trail` | **Yes.** StackSets deploys on account-add/move to a target OU or child OU with nothing re-run; the org trail adds the trail + SLR to a new account and "logging starts for that account automatically" | **Yes** — the initial `create-stack-instances` against the OU *is* the backfill; the org trail covers every member the moment it exists | **No** for StackSets (drift detected, not corrected; needs an update or a Config remediation). **Yes** for the org trail — member accounts cannot delete, stop or modify it at all | 1,000 stack sets/admin acct · 100,000 instances/stack set · 10,000 concurrent instance ops/Region · 500 resources/template · **no macros/Transform with service-managed** · 3 CloudTrail delegated admins |
+| **AWS** | CloudFormation StackSets (SERVICE_MANAGED) to an OU + AWS Organizations organization trail | `--auto-deployment Enabled=true,RetainStacksOnAccountRemoval=false` · `aws cloudtrail create-trail --is-organization-trail --is-multi-region-trail` | **Yes.** StackSets deploys on account-add/move to a target OU or child OU with nothing re-run; the org trail adds the trail + SLR to a new account and "logging starts for that account automatically" | **Yes** — the initial `create-stack-instances` against the OU *is* the backfill; the org trail covers every member the moment it exists | **No** for StackSets (drift detected, not corrected; needs an update or a Config remediation). **Yes** for the org trail — member accounts cannot delete, stop or modify it at all | 1,000 stack sets/admin acct · 100,000 instances/stack set · 10,000 concurrent instance ops/Region · 500 resources/template · **no macros/Transform with service-managed** · CloudTrail: **5 trails/Region** (unadjustable) but an org trail **is still created in a member account already at the limit**; 10 event data stores/Region · 3 CloudTrail delegated admins |
 | **AZURE** | Azure Policy `deployIfNotExists` at management-group scope — use the **built-in** Event Hub initiative `85175a36-…` (allLogs, 140 policies) or `1020d527-…` (audit, 69) | `az policy assignment create --policy-set-definition 85175a36-2f12-419a-96b4-18d5b0096531 --scope /providers/Microsoft.Management/managementGroups/<id> --mi-system-assigned --location <region> --params '{"resourceLocation":…,"eventHubAuthorizationRuleId":…}'` | **Conditional.** New subscriptions land in the **Tenant Root Group** by default, so only a root-scoped assignment is truly automatic; a child-MG assignment depends on the customer's subscription-vending process | **No, not without an explicit remediation task** — existing resources are marked non-compliant and "no action is taken". Remediation is **per member policy** (140 tasks) and the portal one-click path is subscription-only | **No.** Deletion → non-compliant at the next cycle (≤24h), never re-deployed without another remediation task | 200 assignments/scope · 500 policy defs/scope · 1,000 policies/initiative · 50,000 resources/remediation task · MG depth 6, 10,000 MGs · **5 diagnostic settings per resource** · **Event Hub must be in the monitored resource's region → one assignment per region** |
 | **GCP** | Cloud Logging **aggregated sink** at org or folder | `gcloud logging sinks create NAME pubsub.googleapis.com/projects/P/topics/T --include-children --organization=ORG_ID` (REST `includeChildren: true`) | **Yes, structurally** — scope is containment ("all the projects, folders, and billing accounts **contained in** the sink's parent resource"), not an enumerated list, so there is nothing to go stale | **Yes** for coverage (existing projects are already contained); **no** for backfill — routing starts from sink creation | **No** — deleting the sink stops routing. But a project owner cannot delete or bypass an org-level sink from inside their project | 200 sinks/project-folder-org (→4,000 on request, **not hierarchical**) · 50 exclusion filters/sink · 20,000-char filters · entries >24h in the future discarded · Pub/Sub publish quota in the destination project |
 | **OCI** | Connector Hub (`oci_sch_service_connector`): Logging → Streaming | `--source '{"kind":"logging","logSources":[{"compartmentId":"<tenancy>","logGroupId":"_Audit_Include_Subcompartment"}]}'` | **Partly.** New *compartments* inside the tree are covered for **audit** logs. New **regions** and new **tenancies** are not — no cross-region connector exists. Non-audit log groups are enumerated and not auto-included | **Yes** within the covered compartment tree — no remediation concept exists because nothing is deployed into the compartment | **No** — no policy engine re-creates a deleted connector | **20 connectors per region** (5 trial) · 100 log groups / 500 log objects per region · 128 KB Notifications message cap (oversize dropped) · **no cross-region Connector Hub** · cross-tenancy is CLI/SDK-only |

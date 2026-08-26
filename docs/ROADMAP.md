@@ -120,6 +120,16 @@ kind of thing that gets re-asserted from memory later.
 | **A lost checkpoint container resumes from the default position** — if that is "latest", buffered data is silently skipped | Third independent path to unalarmed data loss. Kafka ingestion mode removes it |
 | **Entra first-data delay is 24 hours to 3 days**, not 90 minutes (which is the Azure-resource figure) | Do not declare an Entra setting broken on day one |
 | **Deepest Entra parsing is on the `microsoft_graph_api` poll, not Event Hub**, and needs Entra P1 | Roughly half a serious Entra detection set is not reachable through this node at all |
+| **Microsoft ships 140 built-in `DS_EH_*` Event Hub policies + 2 initiatives** — a DIFFERENT catalogue from ALZ's deprecated Log-Analytics-only set | **Corrected my own earlier claim.** Do not fork 140 policies. The template already used the built-ins; my write-up overstated the gap |
+| **New Azure subscriptions land in the Tenant Root Group by default** | A child-MG assignment is NOT automatic for future subscriptions unless the customer's vending process places them there. This weakens the headline "future subscriptions are automatic" claim and must be said |
+| **Azure remediation is per member policy** — 140 tasks for the allLogs initiative — and the portal one-click path is subscription-only | "Run a remediation task" is not one action at estate scale |
+| **Policy identity roles are auto-granted ONLY via the portal** | Every IaC-driven deployment must hand-grant on the out-of-scope Event Hub namespace |
+| **AWS StackSets auto-deploy ignores account-level targeting filters and drops parameter overrides** for newly added accounts | A new account can join and get the stack with the wrong parameters |
+| **StackSets can report `SUCCEEDED` while instances failed** inside the failure tolerance | Alert on `FailedStackInstancesCount`, never on operation status |
+| **An AWS org trail is created successfully even when the bucket policy is wrong** | Provisioning success proves nothing; every runbook must end with `get-trail-status` |
+| **GCP's writer-identity failure is NOT fully silent** — GCP emits `exports/error_count`, a `sink_error` log, and a daily `[ACTION REQUIRED]` email | Corrects the assumption in my brief. GCP is the only cloud of the four with a first-class health signal for this exact failure |
+| **OCI has a compartment-tree-wide selector**: `logGroupId: "_Audit_Include_Subcompartment"` | Documented only in an Oracle Learn tutorial, not the console reference. But there is **no cross-region connector**, cross-tenancy is CLI-only, and non-audit log groups are enumerated per group |
+| **OCI S3-compat has no `PutBucketNotification`** | An S3+SQS collector **cannot** be repointed at OCI. The consumer must be a Kafka client against OCI Streaming. Settles the OCI transport question |
 
 ---
 

@@ -52,11 +52,11 @@ alternatives_rejected:
       the policy pack exists to replace.
   - option: Azure Landing Zones' built-in Deploy-Diagnostics-* policies
     why_not: >-
-      They do not do this. Verified by reading the policy JSON rather than the README: ALZ's
-      Deploy-Diagnostics-* definitions target LOG ANALYTICS ONLY and are flagged
-      metadata.deprecated true, version 1.2.0-deprecated. There is no event-hub destination
-      parameter. Their per-resource-type log-CATEGORY lists are still worth forking — that is
-      the expensive part and it is free — but their destination logic is a dead end.
+      ALZ's Deploy-Diagnostics-* definitions target LOG ANALYTICS ONLY and are flagged
+      metadata.deprecated true — verified by reading the policy JSON. But do NOT conclude from
+      that that no built-in exists: Microsoft's separate AZURE MONITOR catalogue ships 140
+      built-in DS_EH_* Event Hub policies and two initiatives, and this template already uses
+      them (85175a36 allLogs / 1020d527 audit). Two different catalogues; only one is deprecated.
   - option: Azure Verified Modules' diagnostic_settings interface
     why_not: >-
       AVM does support Event Hub (event_hub_authorization_rule_resource_id appears across ~40
@@ -603,4 +603,4 @@ references:
     url: "https://github.com/Azure/Enterprise-Scale/tree/main/src/resources/Microsoft.Authorization/policyDefinitions"
     tier: reference-architecture
     retrieved: "2026-08-25"
-    supports: "ALZ policies are Log-Analytics-only and flagged deprecated — worth forking for their log-category lists, not their destination logic."
+    supports: "ALZ's own policies are Log-Analytics-only and deprecated. NOTE this is a DIFFERENT catalogue from Microsoft's Azure Monitor DS_EH_* built-ins, which do target Event Hub and which this template uses."

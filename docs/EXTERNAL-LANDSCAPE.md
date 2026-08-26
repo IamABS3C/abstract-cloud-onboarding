@@ -9,7 +9,7 @@ recommends an archived repo to a customer.
 
 ---
 
-## The finding that changes the Azure plan
+## The Azure policy picture (read the correction below before quoting this)
 
 **Azure Landing Zones will not give you Event Hub fan-out at scale.** Verified by reading
 the policy JSON, not the README: ALZ's `Deploy-Diagnostics-*` definitions are
@@ -25,12 +25,37 @@ The counterpart: Azure Verified Modules **do** support Event Hub —
 interface. But that only helps for resources *you deploy through AVM*. Retrofitting an
 existing estate is a policy job.
 
-**So: Event Hub at scale means a custom `deployIfNotExists` policy.** There is no
-off-the-shelf path. The pragmatic build is to fork ALZ's `Deploy-Diagnostics-*` JSON and
-swap the `logAnalytics` parameter for `eventHubAuthorizationRuleId` + `eventHubName`. The 55
-files already enumerate per-resource-type log categories — that is the expensive part, and
-it is free. **This directly validates the existing Abstract-MS-Azure policy template**: it is
-not reinventing a wheel, because the wheel does not exist.
+> **CORRECTED 2026-08-25, same day.** What stood here said Event Hub at scale requires forking
+> ALZ's 55 policy definitions. **That was wrong, and the error was mine, not the template's.**
+> A follow-up pass against Microsoft's *Azure Monitor* policy catalogue found **140 built-in
+> `DS_EH_*` Event Hub diagnostic-settings policies and two built-in initiatives** —
+> `85175a36-2f12-419a-96b4-18d5b0096531` (allLogs, 140 policies) and
+> `1020d527-2764-4230-92cc-7035e4fcf8a7` (audit, 69). **Do not fork 140 policies.**
+>
+> Both findings are true at once, and the distinction is the whole point: ALZ's
+> `Deploy-Diagnostics-*` set really is Log-Analytics-only and deprecated. Microsoft's Azure
+> Monitor catalogue is a *different, current* set that does target Event Hub. Searching only
+> the ALZ repo produced a confident conclusion about the wrong catalogue.
+>
+> `abstract-logstreams-policy.bicep` was already right — it references both built-in initiative
+> GUIDs directly (lines 163-164, verified by reading the file). The engineering was never
+> reinventing a wheel; my write-up of it was.
+
+**What genuinely has no built-in — the real custom surface:**
+
+- **Activity Log → Event Hub.** No Microsoft built-in exists. Verified independently twice:
+  against the live catalogue on 2026-08-03 (recorded in the template header) and again in this
+  research pass. This is why the template defines its own DeployIfNotExists policy inline, and
+  it is a legitimate differentiator.
+- **`microsoft.web/sites` and `microsoft.storage/storageAccounts`** — absent from the built-in
+  initiatives.
+- **Entra tenant logs** — no policy plane exists for the tenant-scoped diagnostic setting at
+  all. Simultaneously the highest-value telemetry on this path and the only part with no
+  governance backstop.
+
+**Method lesson worth keeping:** "no public module exists" is a claim about a search, not about
+the world. Name the catalogue you searched, and check whether a second one exists before
+concluding absence.
 
 ---
 
@@ -54,7 +79,7 @@ not reinventing a wheel, because the wheel does not exist.
 | A standalone S3-event-notification→SQS repo | Not a repo — a **submodule**: `terraform-aws-s3-bucket//modules/notification` |
 | `Azure/terraform-azurerm-eventhub` | Does not exist. The Azure-org module is `Azure/terraform-azurerm-avm-res-eventhub-namespace` |
 | `Azure/terraform-azurerm-diagnostic-settings` | Does not exist under the Azure org. All 11 same-named repos are personal/community with **0 stars each** — recommend none |
-| ALZ deploys diagnostic settings to Event Hub | **False** — Log Analytics only, and deprecated |
+| ALZ deploys diagnostic settings to Event Hub | **False** — ALZ's set is Log Analytics only and deprecated. But Microsoft's separate **Azure Monitor** catalogue DOES: 140 `DS_EH_*` policies + 2 initiatives. Do not confuse the two catalogues |
 
 ## Worth citing
 
@@ -107,11 +132,13 @@ maintainers.
 
 ## What this means for the corpus
 
-1. **The Azure policy template is validated by absence.** No public alternative exists, and
-   the obvious candidates are deprecated or Log-Analytics-only. Say this explicitly — it is
-   a differentiation point, not just an implementation detail.
-2. **Fork ALZ's 55 policy definitions for their log-category lists**, not their destination
-   logic. Cite them as `reference-architecture`.
+1. **Use Microsoft's built-in Event Hub initiatives for resource logs** — `85175a36-…`
+   (allLogs) or `1020d527-…` (audit). The template already does. Do not fork, and do not
+   repeat the claim that no built-in exists.
+2. **The differentiator is narrower and therefore more defensible:** Activity Log → Event Hub
+   has no built-in, `microsoft.web/sites` and `microsoft.storage/storageAccounts` are absent
+   from the initiatives, and the Entra tenant setting has no policy plane at all. Say *that*,
+   not "no public alternative exists."
 3. **OCI is less greenfield than the Notion audit suggested.** `oci_sch_service_connector`
    plus `oci-observability-and-management`'s `sch/` + `audit-logs/` modules is a real
    starting point. Revisit the OCI recommendation before authoring that node.

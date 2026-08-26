@@ -1,15 +1,30 @@
 # Silent Failures & Advanced Tuning in Cloud Log Pipelines
 
-status: in progress
-started: 2026-08-25
+status: **complete**
+researched: 2026-08-25
+scope: 65 silent-failure entries (AWS 30 / Azure 21 / GCP 11 / OCI 3) + 11 tuning entries + top-10 ranking + 12 principles
 
 A *silent failure* = the pipeline reports healthy, no error surfaces anywhere, and zero
 events arrive. Each entry below records: symptom, root cause, why no error surfaces,
 the precise confirming check, the fix, and a citation.
 
-Entries are appended as they are confirmed. Anything sourced only from a blog, forum or
-Stack Overflow is explicitly flagged. Anything not confirmed against a primary source is
-prefixed `unverified:`.
+**The discriminating test used throughout:** an entry qualifies only if you can *name the
+specific surface that shows green*. If no such surface exists, it is an ordinary
+misconfiguration and it was rejected — several candidates were, and the rejections are recorded
+per-cloud so nobody re-researches them. A handful of entries are kept with an explicit **honest
+caveat** because they raise a real error somewhere unhelpful (in the consumer's own log, on a
+metric nobody dashboards); those say so in their "why no error surfaces" line rather than
+overclaiming.
+
+Anything sourced only from a blog, forum or Stack Overflow is explicitly flagged. Anything not
+confirmed against a primary source is prefixed `unverified:`. Every URL here appeared in a live
+search result or was successfully fetched — none was constructed from memory.
+
+**Navigation:** [AWS control plane](#aws--control-plane-streaming-and-per-service-log-delivery)
+(SF-A01–A15) · [AWS S3/SQS](#aws--s3--event-notification--snssqs--consumer) (SF-A16–A30) ·
+[Azure](#azure) (SF-Z01–Z21) · [GCP](#google-cloud) (SF-G01–G11) ·
+[OCI](#oracle-cloud-infrastructure) (SF-O01–O03) · [Tuning](#part-2--advanced-tuning) (T-01–T-11) ·
+[Top 10](#top-10-silent-failures) · [Principles](#tuning-principles)
 
 ---
 
@@ -1242,7 +1257,605 @@ is successfully consumed.*
 - **S3 Object Lock — rejected.** No supporting evidence found.
 
 
-<!-- P1END -->
+### Azure
+
+> **Three seed hypotheses came back different from the brief. Recorded here rather than quietly
+> corrected, because each changes what you would actually check:**
+> 1. **Azure Monitor *is* on the Event Hubs trusted-services list** — verbatim, as "Azure Monitor
+>    (Diagnostic Settings and Action Groups)". The failure is real but the cause is the bypass
+>    toggle being off, not absence from the list. And there is a mirror trap (SF-Z02) that makes a
+>    naive audit of this exact control produce wrong answers *in both directions*.
+> 2. **Event Hubs retention has a live documentation conflict** — see SF-Z05. Not resolved here.
+> 3. **Moved subscriptions *are* evaluated by policy**, at ~30 minutes. The genuine gap is
+>    elsewhere and better (SF-Z15).
+
+#### SF-Z01 — Event Hubs namespace firewall in Deny mode without the trusted-services bypass
+
+- **Symptom.** Diagnostic setting exists and reads Enabled; the namespace is healthy; zero events
+  ever arrive; `IncomingMessages` flat at 0.
+- **Root cause.** `networkRuleSets/default` has `defaultAction: Deny` with IP/VNet rules present
+  and **`trustedServiceAccessEnabled` false or unset**. Azure Monitor's diagnostic-settings
+  publisher does not originate from a customer IP or subnet, so **every publish is rejected at
+  the network layer before authentication.**
+  > "When you enable the **Allow trusted Microsoft services to bypass this firewall** setting, the
+  > following services within the same tenant are granted access…" — and the table row:
+  > "**Azure Monitor (Diagnostic Settings and Action Groups)** | Allows Azure Monitor to send
+  > diagnostic information and alert notifications to event hubs in your Event Hubs namespace."
+  > From the Azure Monitor side: "Diagnostic settings can't access event hubs when virtual
+  > networks are enabled. **You must enable Allow trusted Microsoft services to bypass this
+  > firewall setting in event hubs.**"
+- **Why no error surfaces.** The rejection happens on the **Azure Monitor service side, not in the
+  customer's tenant.** The resource's Diagnostic settings blade shows the setting present, enabled
+  and with a valid destination. The namespace Overview/Networking blade shows a healthy namespace
+  with rules correctly applied. Neither reports a delivery failure; the failed publishes generate
+  **no Activity Log entry and no namespace `ServerErrors`/`UserErrors` datapoints.**
+- **Precise check — three-part; a two-part check false-positives (see SF-Z02).**
+  ```
+  az eventhubs namespace network-rule-set list --resource-group <rg> --namespace-name <ns>
+  ```
+  Broken only if **all three** hold: `defaultAction == "Deny"` **AND** (`ipRules` or
+  `virtualNetworkRules` non-empty) **AND** `trustedServiceAccessEnabled != true`.
+  Confirm with `IncomingMessages` (namespace scope, Total/Sum, PT1M) == 0.
+- **Fix.** `az eventhubs namespace network-rule-set update -g <rg> --namespace-name <ns> --enable-trusted-service-access true`
+  (ARM property `properties.trustedServiceAccessEnabled: true`).
+- **Citation (primary, three independent MS Learn pages):** [Event Hubs IP filtering](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-ip-filtering) ·
+  [Diagnostic settings](https://learn.microsoft.com/en-us/azure/azure-monitor/platform/diagnostic-settings) ·
+  [Create Or Update Network Rule Set (REST)](https://learn.microsoft.com/en-us/rest/api/eventhub/namespaces/create-or-update-network-rule-set)
+
+#### SF-Z02 — `defaultAction: Deny` with zero rules is silently NOT enforced (the mirror trap)
+
+- **Symptom.** The namespace *looks* locked down in IaC and in the portal but is reachable from
+  the public internet with an access key. **No data loss — a false security posture, and it makes
+  SF-Z01 audits produce wrong answers.**
+- **Root cause.** Event Hubs only enforces the deny default when at least one IP or VNet rule
+  exists. Terraform/Bicep that sets `default_action = "Deny"` and leaves the rule lists empty
+  produces a namespace open to the world.
+  > "**If you don't add any IP or virtual network rules, all traffic flows into the namespace even
+  > if you set the `defaultAction` to `deny`.** Users can access the namespace over the public
+  > internet (by using the access key)."
+- **Why no error surfaces.** The Networking blade and `az … network-rule-set list` both report
+  `defaultAction: Deny`. **Nothing anywhere says "not enforced."** A compliance scan reading only
+  `defaultAction` scores this as compliant.
+- **Precise check.**
+  `az eventhubs namespace network-rule-set list -g <rg> --namespace-name <ns> --query "{action:defaultAction, ips:length(ipRules), vnets:length(virtualNetworkRules), trusted:trustedServiceAccessEnabled}"`
+  — `Deny` with `ips==0 && vnets==0` means wide open.
+- **Fix.** Add at least one explicit rule, or set `publicNetworkAccess: Disabled` with private
+  endpoints.
+- **Citation (primary):** [Event Hubs IP filtering](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-ip-filtering)
+
+#### SF-Z03 — Two collectors sharing the `$Default` consumer group split the partitions
+
+- **Symptom.** SIEM A and SIEM B (or prod and a test collector, or two instances of one collector)
+  both point at `$Default`. **Each receives roughly half the events. Neither errors.** Detection
+  coverage has holes that look like "the source is quiet."
+- **Root cause.** Within one consumer group each partition has exactly one owner. Two processor
+  deployments in the same group cause a rebalance that divides the partitions between them — **by
+  design.** Each consumer legitimately believes it is reading the stream.
+  > "each partition is assigned to **exactly one consumer member within a consumer group** at a
+  > time. When a new member joins or an existing member leaves, the group rebalances and
+  > redistributes partition assignments." / "Multiple applications | **Create separate consumer
+  > groups for each application**"
+- **Why no error surfaces.** The Metrics blade shows `IncomingMessages` and `OutgoingMessages` both
+  healthy — and **`OutgoingMessages` is *higher* than normal because two readers are active. The
+  surface that would show a problem shows the opposite.** Neither consumer logs an error.
+- **Precise check.** The ratio test:
+  `az eventhubs eventhub consumer-group list -g <rg> --namespace-name <ns> --eventhub-name <hub> -o table`
+  — if distinct consuming applications outnumber consumer groups, you have sharing. Then: with N
+  independent readers each on its own group, **`OutgoingMessages ≈ N × IncomingMessages`. A ratio
+  of ~1.0 with two readers configured proves they are splitting one group.**
+- **Fix.** One consumer group per consuming application (Standard allows 20 per event hub, Premium
+  100).
+- **Citation (primary):** [Event Hubs features and terminology](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-features)
+
+#### SF-Z04 — Epoch / exclusive-receiver lease stealing (partially silent — honest caveat)
+
+- **Symptom.** Two collectors thrash — each repeatedly takes ownership and is kicked off. Delivery
+  is intermittent and duplicated, or one collector goes permanently idle.
+- **Root cause.** Epoch (exclusive) consumers assert ownership with an owner level; a higher owner
+  level evicts the incumbent.
+  > "If a new epoch consumer connects with a higher owner level, the service disconnects the
+  > current owner with a **`ConsumerDisconnected`** error… **Connecting an epoch consumer to a
+  > partition disconnects all non-epoch consumers on that partition.**"
+- **Why no error surfaces — with the caveat stated plainly.** **This one is NOT fully silent.** It
+  raises `ConsumerDisconnected`. But that error appears **nowhere in Azure** — only in the SIEM
+  collector's own log, which is exactly where nobody is looking when the question is "why is Azure
+  not sending us data." No Azure Monitor metric counts lease steals; `ServerErrors` and
+  `UserErrors` do not increment.
+- **Precise check.** Azure-side tell: metric `ActiveConnections` (Average, PT1M) **oscillating
+  rather than flat**. Definitive: grep the consumer log for `ConsumerDisconnected` /
+  `"receiver with epoch"` / `"higher owner level"`.
+- **Fix.** Separate consumer group per reader; never mix epoch and non-epoch readers in one group.
+  For Kafka clients set a unique `group.instance.id` per instance (static membership) to stop
+  rebalance churn from transient disconnects.
+- **Citation (primary):** [Event Hubs features and terminology](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-features)
+
+#### SF-Z05 — Retention expires while the consumer is down (with a live doc conflict on the default)
+
+- **Symptom.** Collector down for a weekend, or a checkpoint store corrupted, or a network change
+  blocks the consumer. On recovery it resumes from the earliest available offset and **the gap is
+  permanently unfillable.** Producers never noticed.
+- **Root cause.** Event Hubs is a **time-bounded buffer, not a queue.** Events age out on a
+  wall-clock timer regardless of whether anyone consumed them.
+  > "Events can't be explicitly deleted" / "**Events become unavailable exactly when the retention
+  > period expires.**"
+- **Why no error surfaces.** The Metrics blade shows `IncomingMessages` completely normal
+  throughout — **ingestion never stopped.** The namespace Overview shows Active. **There is no
+  "unconsumed backlog age" metric and no alert for "events expired unread."** The producer side is
+  genuinely healthy; only the consumer lost data.
+- **⚠ Live documentation conflict — reported, not resolved.** The features page (updated
+  2026-02-13) gives the **default as 1 hour** for Standard/Premium/Dedicated. The quotas page and
+  older FAQ material describe **1 day** for Basic. The API has migrated from
+  `messageRetentionInDays` to **`retentionTimeInHours`**, and the ARM sample shows
+  `"retentionTimeInHours": 1`. Maximums are consistent: Basic 1 day, Standard **7 days**,
+  Premium/Dedicated **90 days**.
+  **Operational consequence: do not assume you have a 24-hour buffer. If the default is now 1
+  hour, a downed collector has one hour of grace.** Anyone who sized SIEM outage tolerance against
+  "1 day default" should re-check their actual hubs.
+- **Precise check.**
+  ```
+  az eventhubs eventhub show -g <rg> --namespace-name <ns> --name <hub> \
+    --query "{retentionHours:retentionDescription.retentionTimeInHours, cleanup:retentionDescription.cleanupPolicy, legacyDays:messageRetentionInDays}"
+  ```
+  For consumer liveness, alarm on `OutgoingMessages` (Total/Sum, dimension `EntityName`) == 0 over
+  a window **shorter than the retention value**.
+- **Fix.** Raise retention to the tier maximum; alert on `OutgoingMessages == 0`; and **treat
+  Event Hubs Capture (SF-Z12) as the durable replay path rather than relying on hub retention.**
+- **Citation (primary — the conflict is between two primary sources, both fetched):**
+  [Quotas and limits](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-quotas) ·
+  [Features and terminology](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-features) ·
+  [Configure event hub properties](https://learn.microsoft.com/en-us/azure/event-hubs/configure-event-hub-properties)
+
+#### SF-Z06 — Entra ID sign-in/audit logs require a SEPARATE tenant-level diagnostic setting ⭐
+
+*The highest-value Azure finding. The subscription Activity Log setting does not and cannot carry
+Entra sign-ins.*
+
+- **Symptom.** A team configures "Export Activity Logs" on every subscription to Event Hubs,
+  confirms `AzureActivity` is flowing, and declares Azure identity logging complete. **Zero sign-in
+  events ever reach the SIEM. No error anywhere.**
+- **Root cause.** The Activity Log is a **subscription-scoped, control-plane** log. **Entra ID is a
+  *tenant* resource that sits outside the subscription hierarchy entirely**, with its own
+  diagnostic-settings surface under **Entra ID → Monitoring & health → Diagnostic settings**
+  (Terraform: `azurerm_monitor_aad_diagnostic_setting`, a *distinct resource type* from
+  `azurerm_monitor_diagnostic_setting`). Nothing links the two.
+  > "Azure Monitor records management operations for your Azure resources through the activity log
+  > feature… These management operations are also called **control plane** operations."
+- **Why no error surfaces — multiple green surfaces at once.** The subscription's **Activity log →
+  Export Activity Logs** blade shows the setting enabled and healthy. The **Event Hubs Metrics
+  blade shows `IncomingMessages > 0`** — real data is flowing, just not identity data. In Log
+  Analytics `AzureActivity` returns rows. **Every surface an operator would check says "Azure
+  logging works."** Only the absent `SigninLogs`/`AuditLogs` tables reveal the gap, and an empty
+  table looks identical to a quiet tenant.
+- **Precise check — the Entra setting is INVISIBLE to `az monitor diagnostic-settings list`**
+  (that command is resource-scoped). Query the tenant-scope API directly:
+  ```
+  az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01"
+  ```
+  An empty `value` array means **no Entra logs are being exported at all**, regardless of how many
+  subscription settings exist.
+- **Fix.** entra.microsoft.com as Security Administrator → **Entra ID → Monitoring & health →
+  Diagnostic settings → Add diagnostic setting**. **This is a per-tenant action, done once, and it
+  is *not* covered by any subscription- or management-group-scoped Azure Policy** — which is why
+  a policy-driven landing zone will never produce it.
+- **Citation (primary):** [Configure Entra diagnostic settings](https://learn.microsoft.com/en-us/entra/identity/monitoring-health/howto-configure-diagnostic-settings) ·
+  [Azure Monitor activity log](https://learn.microsoft.com/en-us/azure/azure-monitor/platform/activity-log)
+
+#### SF-Z07 — Each sign-in log type is a separate checkbox; there is no `allLogs` for Entra
+
+- **Symptom.** `SignInLogs` is enabled and interactive sign-ins arrive. **Service-principal
+  authentication, managed-identity authentication and token-refresh (non-interactive) activity are
+  entirely absent** — precisely the traffic used in credential-stuffing follow-on, OAuth abuse and
+  workload-identity compromise.
+- **Root cause.** `SignInLogs`, `NonInteractiveUserSignInLogs`, `ServicePrincipalSignInLogs`,
+  `ManagedIdentitySignInLogs`, `ADFSSignInLogs`, `ProvisioningLogs`, `MicrosoftGraphActivityLogs`,
+  `RiskyUsers`, `UserRiskEvents`, `RiskyServicePrincipals`, `ServicePrincipalRiskEvents` are
+  eleven-plus **independent** checkboxes. **Entra offers no `allLogs` category group**, so there is
+  no "select everything" and no dynamic inclusion of newly added categories.
+- **Why no error surfaces.** The Entra Diagnostic settings blade shows a setting that exists, is
+  enabled, and has a valid destination. In Log Analytics `SigninLogs` and `AuditLogs` both return
+  rows — **so "Entra logging works" is literally true.** `AADNonInteractiveUserSignInLogs` simply
+  doesn't exist as a table, indistinguishable from a tenant with no such activity.
+- **A second, general mechanism from the same page, worth internalising:**
+  > "**Some logs might be part of a preview feature. Even if you select a log category, you might
+  > not see any data until the feature is generally available.**"
+  A ticked checkbox is not evidence of emission.
+- **Precise check.** Enumerate and diff against the full category list:
+  `az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01" --query "value[].{name:name, enabled:properties.logs[?enabled].category}"`.
+  **Positive control:** `AADNonInteractiveUserSignInLogs | summarize count() by bin(TimeGenerated,1d)`
+  returning zero rows over 7 days in a tenant with *any* Office 365 usage is effectively
+  impossible — it proves the category is off or unlicensed.
+- **Licensing — verification split, read carefully.**
+  - **VERIFIED for Sentinel ingestion:** "A **Microsoft Entra ID P1 or P2 license is required to
+    ingest sign-in logs into Microsoft Sentinel**. Any Microsoft Entra ID license (Free/O365/P1 or
+    P2) is sufficient to ingest the other log types." and "A Microsoft Entra **Workload ID
+    Premium** license is required to stream `AADRiskyServicePrincipals` and
+    `AADServicePrincipalRiskEvents`." (`primary`)
+  - **`unverified:` for the generic Entra → Event Hub / storage streaming path.** Both the
+    logs-options and non-interactive-sign-ins pages were fetched in full and **neither contains any
+    P1/P2 licensing statement.** Do not extend the Sentinel quote to cover Event Hubs streaming —
+    test it empirically in the target tenant.
+- **Citation (primary):** [Configure Entra diagnostic settings](https://learn.microsoft.com/en-us/entra/identity/monitoring-health/howto-configure-diagnostic-settings) ·
+  [Send Entra ID data to Sentinel](https://learn.microsoft.com/en-us/azure/sentinel/connect-azure-active-directory)
+
+#### SF-Z08 — The three-day Entra belief window
+
+- **Symptom.** Entra diagnostic setting configured; nothing arrives; the team debugs the SIEM, the
+  Event Hub and the firewall for two days — or, worse, concludes at hour 6 that it *is* broken,
+  "fixes" something unrelated, and **mis-attributes the eventual success.**
+- **Root cause.** Entra's tenant-level pipeline has a far longer cold start than Azure resource
+  diagnostics, and **the two documented tolerances differ by a factor of ~48.**
+  > Entra: "**It might take up to three days for the logs to start appearing in the destination.**"
+  > Azure Monitor resource diagnostics: "data should start flowing to your selected destinations
+  > **within 90 minutes**" … "If you get no information within **24 hours**, you might be
+  > experiencing one of the following problems…"
+- **Why it belongs here.** Nothing is wrong. It is included because **it drives incorrect
+  root-cause conclusions on every other finding in this block** — the same class of damage as
+  SF-A06 on AWS.
+- **Precise check / fix.** Do not declare an Entra pipeline broken before **72 hours**. For Azure
+  resource diagnostics use **90 min expected / 24 h escalate**.
+- **Citation (primary):** [Configure Entra diagnostic settings](https://learn.microsoft.com/en-us/entra/identity/monitoring-health/howto-configure-diagnostic-settings) ·
+  [Diagnostic settings](https://learn.microsoft.com/en-us/azure/azure-monitor/platform/diagnostic-settings)
+
+#### SF-Z09 — Sentinel connector status is a permissions-gated read, not a data-flow signal
+
+- **Symptom.** The Microsoft Entra ID data connector's status indicator is trusted as proof of
+  ingestion.
+- **Root cause.** The displayed connection status is derived from *reading the Entra diagnostic
+  settings* — an operation requiring permissions the viewing user may not hold. **The status
+  reflects "configuration readable by you", not "events arriving."**
+  > "**Your user must have read and write permissions to the Microsoft Entra diagnostic settings in
+  > order to be able to see the connection status.**"
+- **Why no error surfaces.** The Data connectors blade renders a status **without qualifying it.**
+- **Precise check.** Never accept the connector tile as evidence. Use table-level positive
+  controls:
+  ```
+  union isfuzzy=true SigninLogs, AADNonInteractiveUserSignInLogs,
+                     AADServicePrincipalSignInLogs, AADManagedIdentitySignInLogs
+  | summarize count(), max(TimeGenerated) by Type
+  ```
+  A missing `Type` is a category not flowing; `max(TimeGenerated)` older than a few hours is a
+  stalled one.
+- **Fix.** Grant the operator Security Administrator plus read/write on Entra diagnostic settings,
+  and **alert on table freshness rather than connector status.**
+- **Citation (primary):** [Send Entra ID data to Sentinel](https://learn.microsoft.com/en-us/azure/sentinel/connect-azure-active-directory)
+
+#### SF-Z10 — Diagnostic-settings destination in a different region than the monitored resource
+
+- **Symptom.** A hub-and-spoke design centralises one Event Hubs namespace in East US. Resources in
+  West Europe are configured against it. Some deliver nothing.
+- **Root cause.** > "**For regional resources, the destination must be in the same region as the
+  monitored resource** (applies to Storage accounts and Event Hubs)." Not a constraint for Log
+  Analytics workspaces, and **not** a subscription constraint — cross-subscription is fine.
+- **Why no error surfaces.** The blade lists the setting as created and enabled. **The portal may
+  not offer a cross-region destination, but ARM/Bicep/Terraform/CLI deployments create it
+  successfully — the API accepts it.** And the Event Hub Metrics blade shows healthy
+  `IncomingMessages` because *other*, same-region resources are still delivering, **masking the
+  subset that isn't.**
+- **Precise check.** Compare `az resource show --ids <resourceId> --query location` against
+  `az eventhubs namespace show -g <rg> -n <ns> --query location` for every setting.
+- **Fix.** One namespace per region with the SIEM collector fanning in (which is what T-09 wants
+  anyway), or route regional resources to a regional workspace.
+- **Citation (primary):** [Diagnostic settings](https://learn.microsoft.com/en-us/azure/azure-monitor/platform/diagnostic-settings)
+
+#### SF-Z11 — The five-diagnostic-settings-per-resource ceiling
+
+- **Symptom.** A new SIEM is onboarded alongside existing exports. Its DINE policy reports compliant
+  for most resources but **a subset never gets the new setting.**
+- **Root cause.** Hard cap of **five** diagnostic settings per resource — common where a Log
+  Analytics export, an archive-to-storage, a legacy SIEM, a platform-metrics export and a partner
+  solution coexist. Compounding it:
+  > "**A single diagnostic setting can define no more than one of each destination type.** To send
+  > to multiple destinations of the same type … create multiple settings." /
+  > "**Each resource can have up to five diagnostic settings.**"
+  So "send to two Event Hubs" quietly consumes two of the five.
+- **Why no error surfaces.** The blade shows five healthy settings; **nothing flags that the
+  resource is full.** Policy's failure surfaces only as an ordinary non-compliant row —
+  **indistinguishable from SF-Z13's un-remediated case.**
+- **Precise check.** `az monitor diagnostic-settings list --resource <resourceId> --query "length(value)"`
+  — a result of 5 on a resource a policy is failing to remediate is the answer.
+- **Fix.** Consolidate: route once to Event Hubs and fan out downstream, rather than adding a
+  per-consumer setting.
+- **Citation (primary):** [Diagnostic settings](https://learn.microsoft.com/en-us/azure/azure-monitor/platform/diagnostic-settings)
+
+#### SF-Z12 — Event Hubs Capture writes EMPTY files by design, and is not retroactive
+
+- **Symptom.** Two traps. **(a)** A downstream batch reader sees a steady cadence of Avro files in
+  Blob Storage and concludes the pipeline is healthy — **the files are empty markers.**
+  **(b)** Capture is enabled *during* an incident to preserve evidence; the preceding events are
+  not in the archive.
+- **Root cause.** > "To help downstream systems confirm that the process works, **Event Hubs writes
+  empty files when no data is available.** This process provides a predictable cadence and marker
+  that can feed your batch processors."
+  > "If you enable the Capture feature for an existing event hub, the feature captures only the
+  > events that arrive **after** you turn it on. **It doesn't capture events that exist before
+  > activation.**"
+- **Why no error surfaces.** The Storage container shows a **continuous, correctly-named,
+  correctly-timestamped file tree — the single most convincing "it's working" surface in the whole
+  pipeline.** The Capture blade shows Capture: On. **File *presence* is not file *content*.**
+- **Precise check — never validate Capture by file listing.**
+  ```
+  az monitor metrics list --resource <namespaceId> \
+    --metric CapturedMessages CapturedBytes CaptureBacklog --aggregation Total --interval PT1M
+  ```
+  `CapturedMessages == 0` with files present = empty archives. A rising `CaptureBacklog` = Capture
+  falling behind or the storage destination unavailable.
+- **Fix.** Set `captureDescription.skipEmptyArchives: true` if the reader can't tolerate empty
+  files — **but note this removes the heartbeat, so add a `CapturedMessages` alert to replace it.**
+  Enable Capture *before* you need it. Verify the identity holds `Storage Blob Data Owner`; the
+  documented error for missing blob write permission is
+  `"Linked access check failed for capture storage destination"`.
+- **Citation:** [Event Hubs Capture overview](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-capture-overview) (primary — empty-file behaviour, retroactivity) ·
+  [Monitoring data reference](https://learn.microsoft.com/en-us/azure/event-hubs/monitor-event-hubs-reference) (primary — metric names) ·
+  the `skipEmptyArchives` **default value** is only in [an archived Microsoft blog](https://learn.microsoft.com/en-us/archive/blogs/servicebus/emitting-empty-avro-files-now-optional-on-azure-event-hubs-capture) — **flag `blog`, not primary.**
+
+#### SF-Z13 — DeployIfNotExists marks resources non-compliant and deploys nothing
+
+- **Symptom.** A "deploy diagnostic settings to Event Hub" policy is assigned across a management
+  group. Compliance climbs for **newly created** resources. **Every resource that existed before
+  the assignment stays without a diagnostic setting, forever.**
+- **Root cause.** DINE runs its template only in response to a create/update request handled by a
+  resource provider. The periodic evaluation cycle **only records a compliance state; it takes no
+  action.**
+  > "During an evaluation cycle, policy definitions with a DeployIfNotExists effect that match
+  > resources are **marked as non-compliant, but no action is taken on that resource.** Existing
+  > non-compliant resources can be remediated with a remediation task."
+- **Why no error surfaces.** The Compliance blade shows the assignment with a compliance
+  percentage — **it is *working*, just reporting.** Nothing is in a failed state; resources are
+  listed as Non-compliant, **which reads to most operators as "policy is catching them" rather than
+  "policy will never fix them."**
+- **Precise check.**
+  ```
+  az policy state list --filter "ComplianceState eq 'NonCompliant'" --query "[].{res:resourceId,assign:policyAssignmentName}" -o table
+  az policy remediation list --scope /subscriptions/<subId>
+  ```
+  **An empty remediation list against a non-empty non-compliant list is the confirmation.**
+- **Fix.** `az policy remediation create --name <name> --policy-assignment <assignmentId>`
+  (defaults 500 resources, max 50,000; `--resource-discovery-mode ExistingNonCompliant`). The
+  "Create a remediation task" checkbox at assignment time is documented as supported for
+  *subscription*-scoped assignments; **management-group assignments must create the task after
+  evaluation completes.**
+- **Citation (primary):** [deployIfNotExists effect](https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-deploy-if-not-exists) ·
+  [Remediate non-compliant resources](https://learn.microsoft.com/en-us/azure/governance/policy/how-to/remediate-resources)
+
+#### SF-Z14 — Policy managed identity has no role assignments outside the portal
+
+*Worse than the seed suggested: the portal silently does something the SDK/CLI/Terraform path does
+not.*
+
+- **Symptom.** Policy assigned via Terraform/Bicep/CLI. The remediation task runs. Deployments
+  fail, or the assignment never remediates. Compliance never improves.
+- **Root cause.** DINE deploys using the assignment's managed identity, which must hold the roles
+  named in the definition's `roleDefinitionIds`. **The portal grants those roles automatically on
+  assignment. Every other creation path does not** — the identity is created with zero role
+  assignments.
+  > "If the managed identity does not have the permissions needed to execute the required
+  > remediation task, **it will be granted permissions *automatically* only through the portal.**
+  > … **For all other methods, the assignment's managed identity must be manually granted access**
+  > … **or else the remediation deployment will fail.**"
+
+  **Second, nastier variant:** even in the portal, "**If `roleDefinitionIds` are later edited in
+  the policy definition, the new permissions must be manually granted, even in the portal.**"
+- **Why no error surfaces.** The Policy Assignment blade shows a managed identity **present and
+  configured** — the identity exists, it just has no roles. The Compliance blade shows non-compliant
+  resources, **indistinguishable from SF-Z13.** The real failure is buried in the per-resource
+  **Related events** link on the remediation task details page, three levels down.
+- **Precise check.**
+  ```
+  az policy assignment show --name <assignment> --scope <scope> --query identity.principalId -o tsv
+  az role assignment list --assignee <principalId> --all -o table
+  az policy definition show --name <defName> --query "policyRule.then.details.roleDefinitionIds"
+  ```
+  **Empty role list vs non-empty `roleDefinitionIds` = confirmed.**
+- **Fix.** `az role assignment create` for each entry in `roleDefinitionIds`. In the portal,
+  re-opening the assignment and selecting **Save** also re-grants.
+- **Citation (primary):** [Remediate non-compliant resources](https://learn.microsoft.com/en-us/azure/governance/policy/how-to/remediate-resources)
+
+#### SF-Z15 — Activity Log export is per-subscription; a newly vended subscription is silently uncovered
+
+- **Symptom.** A new subscription is created (or vended by a landing-zone process). Its control-plane
+  events — role assignments, NSG changes, key-vault policy edits, resource deletions — **never reach
+  the SIEM. No alert fires, because no data means no detections.**
+- **Root cause.** The Activity Log diagnostic setting is created at *subscription* scope, one per
+  subscription, via a **distinct CLI surface** (`az monitor diagnostic-settings subscription create`,
+  not the resource-scoped command). **Nothing propagates it to new subscriptions.**
+- **Why no error surfaces.** Every *existing* subscription's Export Activity Logs blade is correctly
+  configured and the SIEM shows a healthy, high-volume `AzureActivity` stream. **The absence of one
+  subscription among dozens is invisible at aggregate.**
+- **Precise check.**
+  ```
+  for s in $(az account list --query "[].id" -o tsv); do
+    n=$(az monitor diagnostic-settings subscription list --subscription "$s" --query "length(value)" -o tsv 2>/dev/null)
+    echo "$s $n"
+  done
+  ```
+  Any subscription reporting `0` is uncovered.
+- **Fix — better than per-subscription settings.** Create **one diagnostic setting on the root
+  management group**:
+  > "When you create a diagnostic setting for a management group, it exports Azure Monitor activity
+  > log events for that management group **in addition to all management groups under it in the
+  > hierarchy.** … **You only need a diagnostic setting on the highest level management group to
+  > capture all events for the hierarchy.**"
+
+  New subscriptions placed under it are covered from creation — **no policy, no remediation task,
+  no drift.** Accept the duplicate events; Microsoft states the preference explicitly: "**getting
+  duplicate events is better than missing events.**"
+  **Necessary but not sufficient caveat:** "Tenant level and management group level events only
+  capture Azure Resource Manager events in those hierarchies. **These higher-level scopes do not
+  include events generated directly by resource providers outside of Azure Resource Manager
+  operations.**"
+- **Citation (primary):** [Azure Monitor activity log](https://learn.microsoft.com/en-us/azure/azure-monitor/platform/activity-log) ·
+  [Diagnostic settings](https://learn.microsoft.com/en-us/azure/azure-monitor/platform/diagnostic-settings)
+
+#### SF-Z16 — `allLogs` / `audit` category groups silently change what is collected
+
+- **Symptom (bidirectional).** Volume and cost jump overnight with no change in the tenant; **or**
+  an `audit`-scoped setting silently begins excluding a category that was recategorised. Detection
+  content written against a stable schema breaks or drowns.
+- **Root cause.** Category groups are **Microsoft-defined and mutable**; a setting bound to a group
+  inherits redefinitions automatically. `audit` in particular is a *semantic* selection, not a
+  fixed list.
+  > "Microsoft defines the groupings… **If the categories in the group are updated, your log
+  > collection is modified automatically.**" / "`audit`: All resource logs that record customer
+  > interactions with data or the settings of the service."
+- **Why no error surfaces.** **By design there is no notification.** The blade shows the same
+  `allLogs`/`audit` selection it always showed — **the string is unchanged while its meaning
+  moved.** No Activity Log entry is written, because nobody changed the resource.
+- **A worked example of a category that exists but does nothing on its own**, from the same page:
+  > "Enabling the `audit` category in the diagnostic settings for Azure SQL Database **does not
+  > activate auditing for the database.** To enable database auditing, you have to enable it from
+  > the auditing pane."
+- **Precise check.**
+  `az monitor diagnostic-settings list --resource <resourceId> --query "value[].logs[].{cat:category,grp:categoryGroup,on:enabled}"`
+  — a non-null `categoryGroup` with null `category` means you are on the dynamic contract. Baseline
+  the emitted categories over time: `AzureDiagnostics | summarize min(TimeGenerated), max(TimeGenerated) by Category`,
+  diffed week over week.
+- **Fix — a deliberate choice, not an accident.** `allLogs` for automatic coverage of new categories
+  (and budget for it); enumerated categories for a stable, auditable contract — **but then you own
+  the gap when Microsoft adds one.** You cannot have both: "If you do use category groups in a
+  diagnostic setting, you can't select individual category types."
+- **Citation (primary):** [Diagnostic settings](https://learn.microsoft.com/en-us/azure/azure-monitor/platform/diagnostic-settings)
+
+#### SF-Z17 — A diagnostic setting outlives its resource and reattaches to the replacement
+
+- **Symptom.** A resource is deleted, renamed, or moved between resource groups/subscriptions and
+  later recreated with the same name. Log collection either **resumes unexpectedly** (surprise cost,
+  unexpected data) or the new resource is **believed covered** while the stale setting points at an
+  abandoned destination.
+- **Root cause.** > "**Delete any diagnostic settings for a resource if you delete or rename that
+  resource, or if you migrate it across resource groups or subscriptions.** If the diagnostic
+  setting isn't removed and this resource is re-created, **any diagnostic settings for the deleted
+  resource could be applied to the new one.** For some resource types, this situation would resume
+  the collection of resource logs as defined in the diagnostic setting."
+- **Why no error surfaces.** The blade on the recreated resource shows a setting **the current team
+  never created and cannot account for.** Nothing indicates it is inherited.
+- **Precise check / fix.** Put diagnostic-setting deletion in every decommission runbook —
+  `az monitor diagnostic-settings delete --resource <resourceId> --name <settingName>` **before**
+  deleting the resource. Audit with Resource Graph for settings whose target no longer exists.
+- **Citation (primary):** [Diagnostic settings](https://learn.microsoft.com/en-us/azure/azure-monitor/platform/diagnostic-settings)
+
+#### SF-Z18 — A compacted event hub is silently unusable as a diagnostic-settings destination
+
+- **Symptom.** A diagnostic setting points at a compacted event hub. No events arrive, or arrive and
+  vanish.
+- **Root cause.** > "You can't use a compacted event hub because it **requires the message to have a
+  partition key, which Azure Monitor doesn't include.**" A compacted hub also has infinite retention
+  with tombstone semantics rather than time-based retention, so it behaves nothing like the buffer a
+  SIEM collector expects.
+- **Why no error surfaces.** The Event Hubs **Properties blade shows a healthy hub with cleanup
+  policy Compact — which reads as "better retention", not "incompatible."** The Diagnostic settings
+  blade shows the setting enabled with a valid destination reference. **A documented constraint with
+  no runtime enforcement message on either side.**
+- **Precise check.**
+  `az eventhubs eventhub show -g <rg> --namespace-name <ns> --name <hub> --query "retentionDescription.cleanupPolicy"`
+  — `Compact` means it cannot serve. **The cleanup policy is fixed at creation and cannot be
+  changed** ("You see the cleanup policy for an event hub on the Properties page. **You can't update
+  it.**").
+- **Fix.** Create a separate event hub with `cleanupPolicy: Delete` for log export.
+- **Citation (primary):** [Diagnostic settings](https://learn.microsoft.com/en-us/azure/azure-monitor/platform/diagnostic-settings) ·
+  [Configure event hub properties](https://learn.microsoft.com/en-us/azure/event-hubs/configure-event-hub-properties)
+
+#### SF-Z19 — Throughput-unit throttling: `ServerBusy` is a dimension value, not a metric
+
+- **Symptom.** Under peak load (an incident, a migration, a noisy new source) ingestion plateaus.
+  Events are delayed or dropped by producers whose retry buffers overflow. **The pipeline looks slow
+  rather than broken.**
+- **Root cause.** Standard/Basic namespaces are capped at **1 MB/s or 1,000 events/s ingress per
+  TU**. Exceeding it returns `ServerBusy`, which client SDKs handle with exponential backoff by
+  default — **converting a capacity error into invisible latency.** Auto-inflate is off by default,
+  is **Standard-tier only**, and **never scales back down** ("Auto inflate doesn't automatically
+  scale down the number of TUs when ingress or egress rates drop below the limits"), so teams avoid
+  enabling it for cost reasons and stay throttled.
+- **Why no error surfaces.** The Overview blade shows an active, healthy namespace.
+  `IncomingMessages` is non-zero and **looks like a plateau rather than a ceiling.** Critically,
+  **`ServerBusy` appears as a *dimension value* (`OperationResult`) rather than as its own metric —
+  so a dashboard built on metric names alone will never show it:**
+  > "| OperationResult | Either indicates `success` or the appropriate error state, such as
+  > **`serverbusy`**, `clienterror` or `quotaexceeded`. |"
+- **Precise check.**
+  ```
+  az monitor metrics list --resource <namespaceId> \
+    --metric ThrottledRequests QuotaExceededErrors ServerErrors \
+    --aggregation Total --interval PT1M --start-time <t0> --end-time <t1>
+  ```
+  Any non-zero `ThrottledRequests` or `QuotaExceededErrors` confirms it; split by dimension
+  `OperationResult` and look for `serverbusy`. Also
+  `az eventhubs namespace show … --query "{sku:sku.name,tu:sku.capacity,autoInflate:isAutoInflateEnabled,maxTu:maximumThroughputUnits}"`.
+- **Fix.** Raise TUs, or enable auto-inflate with a sane ceiling **plus a scheduled manual
+  scale-down**; move to Premium/Dedicated for sustained volume. Alarm on `ThrottledRequests > 0`.
+- **Citation (primary):** [Auto-inflate](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-auto-inflate) ·
+  [Quotas and limits](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-quotas) ·
+  [Monitoring data reference](https://learn.microsoft.com/en-us/azure/event-hubs/monitor-event-hubs-reference)
+
+#### SF-Z20 — Partition count caps consumer parallelism, permanently on Standard
+
+- **Symptom.** Adding SIEM collector instances produces **no throughput gain**; extra instances sit
+  idle. Per-partition throughput is hit long before the namespace TU ceiling.
+- **Root cause.** Partition count is the hard ceiling on parallel consumers per consumer group and
+  on per-partition throughput (~1 MB/s ingress, ~2 MB/s egress on Standard). **On Basic and Standard
+  it is immutable after creation** — the fix requires a new event hub and a migration.
+  > "For tiers other than the premium and dedicated tiers, **you can't change the partition count for
+  > an event hub after its creation.**" / "**If you deploy more processor instances than partitions,
+  > the extra instances aren't assigned any partitions and sit idle**…"
+- **Why no error surfaces.** The namespace Metrics blade shows total `IncomingMessages`/
+  `OutgoingMessages` **well below the namespace TU limit, so capacity looks available.** The
+  bottleneck is per-partition and **invisible at namespace aggregation.** Idle consumer instances log
+  nothing — they are correctly waiting for a partition that will never be released.
+- **Precise check.** `az eventhubs eventhub show … --query "{partitions:partitionCount}"` compared
+  against the deployed collector instance count, and `IncomingBytes ÷ partitions` against ~1 MB/s.
+- **Fix.** Size partitions at creation for peak load. Premium/Dedicated permit *increasing* (never
+  decreasing) partition count post-creation, at the cost of reshuffling partition-key ordering.
+- **Citation (primary):** [Event Hubs features and terminology](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-features)
+
+#### SF-Z21 — Policy evaluation lag makes a green compliance score stale by up to 24 hours
+
+*Seed correction: moved subscriptions **are** evaluated. The real problem is timing, not exclusion.*
+
+- **Symptom.** Compliance dashboards look clean for up to a day after a change. Newly vended
+  subscriptions and newly created resources sit in an unmonitored window. **Teams gate a release on
+  a green compliance score that is stale.**
+- **Root cause — four documented delays compound.** `evaluationDelay` defaults to **`PT10M`** before
+  existence is even checked; a new/updated assignment takes **~5 minutes** to apply before
+  evaluation begins; an individual resource's result surfaces **~15 minutes** later; a created-or-
+  moved subscription takes **~30 minutes**; and the baseline sweep is **once per 24 hours**.
+  > "**Once every 24 hours, assignments are automatically reevaluated.** … there's no predefined
+  > expectation of when the evaluation cycle completes."
+  > "A subscription … is created or moved within a management group hierarchy with an assigned
+  > policy definition targeting the subscription resource type. **Evaluation … takes around 30
+  > minutes.**"
+  > **Additional trap:** "Specifying a long evaluation delay might cause the recorded compliance
+  > state of the resource to **not update until the next evaluation trigger.**"
+- **Why no error surfaces.** The Compliance blade renders a **definitive-looking percentage with no
+  staleness indicator.** A resource created 10 minutes ago is not shown as non-compliant — **it is
+  not shown at all, which reads as "nothing to fix."**
+- **Precise check — force the sweep rather than waiting.**
+  `az policy state trigger-scan --resource-group <rg>` (omit `--resource-group` for the whole
+  subscription; add `--no-wait`), then `az policy state list --filter "ComplianceState eq 'NonCompliant'" -o table`.
+  **The on-demand scan is not universally supported by all resource providers.**
+- **Fix.** **Never gate a deployment on an unforced compliance read.** Trigger a scan and wait, or
+  use the Azure Policy Compliance Scan GitHub Action in the pipeline.
+- **Citation (primary):** [Get policy compliance data](https://learn.microsoft.com/en-us/azure/governance/policy/how-to/get-compliance-data) ·
+  [deployIfNotExists effect](https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-deploy-if-not-exists)
+
+##### Azure — not verified, reported as gaps
+
+- **DCR wrong stream declaration / missing `Monitoring Metrics Publisher` role.** The mechanism is
+  real and the `InvalidStream` error and role split appear in search summaries, but **only as
+  search-engine paraphrase, not fetched page text.** `unverified:`. Relevant pages:
+  [DCR structure](https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-rule-structure),
+  [Monitor DCR data collection](https://learn.microsoft.com/en-us/azure/azure-monitor/data-collection/data-collection-monitor).
+  Note the DCR error-log mechanism is **itself recursive** — diagnosing a broken diagnostic pipeline
+  requires a diagnostic setting.
+- **SAS key expiry / rotated Event Hub authorization-rule key with a consumer silently reconnecting
+  forever.** `unverified:` — no primary doc found describing the silent-reconnect behaviour. What
+  *is* sourceable is the adjacent permission requirement: "Streaming to event hubs requires
+  `Manage`, `Send`, and `Listen` permissions. To update the diagnostic setting to include streaming,
+  you must have the `ListKey` permission" — plus a namespace cap of 12 authorization rules.
+- **"Log categories that exist in the UI but never emit for a given resource/SKU."** Partially
+  covered by the primary Entra preview quote in SF-Z07 and the Azure SQL `audit` example in SF-Z16.
+  The **broader per-SKU claim is `unverified:`**.
+
+
+
 
 ---
 
@@ -1608,6 +2221,143 @@ a quiet week. Mature platforms track per-rule fire-rate as a health metric and a
 that only this category populates? If you cannot answer that mechanically, you are not ready
 to filter.
 
-<!-- P2END -->
+
 
 ---
+
+## TOP 10 SILENT FAILURES
+
+Ranked by **(how often it happens) × (how long it takes to find)**. The tell-tale symptom is the
+thing you can observe in ten seconds that separates this from everything else.
+
+| # | ID | Cloud | The one-line tell |
+|---|---|---|---|
+| 1 | **SF-A22** | AWS | **The queue drains perfectly, the consumer exits 0, and nothing is ingested** — SNS envelope without Raw Message Delivery. Four green metrics at once. `receive-message` body starts `{"Type":"Notification"` instead of `{"Records":[`. |
+| 2 | **SF-Z06** | Azure | **`AzureActivity` is flowing and there are zero sign-in events** — Entra needs a *separate tenant-level* diagnostic setting that `az monitor diagnostic-settings list` cannot even see. |
+| 3 | **SF-A16** | AWS | **The feed died the day another team ran Terraform** — one `aws_s3_bucket_notification` silently replaced the whole bucket config; the console shows the *winner's* rule, not yours. |
+| 4 | **SF-G02** | GCP | **The collector came back after a month and the subscription is gone** — 31-day idle expiry, and *being published to does not count as activity*. Sink, topic and export metrics all stayed green throughout. |
+| 5 | **SF-G01** | GCP | **It works when built in the console and not when built by Terraform** — the console grants the sink's writer identity `roles/pubsub.publisher`; gcloud/REST/Terraform never do. |
+| 6 | **SF-Z13** | Azure | **Compliance is climbing but the pre-existing estate has no diagnostic settings** — DINE marks non-compliant and *takes no action*; `az policy remediation list` is empty. |
+| 7 | **SF-A05** | AWS | **`IsLogging: true` and the S3 prefix stopped growing** — `LatestDeliveryError` is a *different field on the same response*, and CloudTrail retries silently for 30 days while still billing. |
+| 8 | **SF-A02** | AWS | **The trail is healthy and there are no S3 object-level events at all** — Data Events are off by default and nothing indicates an entire event class is unselected. |
+| 9 | **SF-Z01** | Azure | **Diagnostic setting Enabled, `IncomingMessages` flat at zero** — namespace firewall in Deny without `trustedServiceAccessEnabled`; the rejection happens on Microsoft's side and never enters your tenant. |
+| 10 | **SF-A28 / SF-G06** | AWS + GCP | **The backlog graph shows a beautiful recovery curve while data is being destroyed** — retention expiry makes `oldest message age` *fall*. Identical signature on SQS (4-day default) and Pub/Sub (7-day default). |
+
+**Honourable mentions that beat several of the above on time-to-find but are rarer:**
+**SF-A01** (EventBridge `TriggeredRules` is *never emitted*, so the obvious alarm sits in
+`INSUFFICIENT_DATA` forever), **SF-A26** (`s3:ObjectCreated:Put` drops every multipart upload — the
+pipeline fails *by object size*, so it passes every low-volume test), **SF-Z12** (Capture writes
+empty Avro files by design; a perfect-looking file tree is not data), **SF-Z03** (two collectors on
+`$Default` split the partitions, and `OutgoingMessages` goes *up*), and **SF-A17**
+(`skip-destination-validation`, which converts the entire loud S3-notification class into a silent
+one).
+
+---
+
+## TUNING PRINCIPLES
+
+Twelve rules that generalise across all four clouds. Each is derived from a specific entry above,
+not from taste.
+
+1. **A configuration field is not a health field.** `IsLogging`, `DeliveryStreamStatus`,
+   `FlowLogStatus`, `access_logs.s3.enabled`, `State: ENABLED`, `logConfig.enable`,
+   `defaultAction: Deny` — every one answers *"is it switched on"*, none answers *"is data
+   arriving."* Alarm on the other field (`LatestDeliveryError`, `DeliverLogsErrorMessage`,
+   `accessPolicy`) or on a freshness metric. Never on the toggle.
+
+2. **Treat a missing metric as breaching, not as OK.** EventBridge "only sends this metric to
+   CloudWatch if it isn't zero"; a GCP sink that matches nothing emits *no time series at all*.
+   An alert written as `metric < N` can never fire in either case. Configure absence-of-data
+   conditions, and set `treat_missing_data = breaching`.
+
+3. **Alarm on age, never on depth.** A queue draining to zero is indistinguishable from a queue
+   whose backlog expired. `ApproximateAgeOfOldestMessage`, `oldest_unacked_message_age`,
+   `DataFreshness`, `IteratorAge` — these are the metrics that go bad *before* data is destroyed.
+   Depth metrics improve as data is lost.
+
+4. **The object store is the system of record; the queue is only a notification channel.**
+   Defaults are 4 days (SQS), 7 days (Pub/Sub, Event Hubs Standard), 24 hours (Kinesis) — and
+   possibly 1 hour (Event Hubs, per the newer doc). S3/GCS/Blob is unbounded. Architect so that a
+   three-week outage is a re-list of a prefix, not a data-loss incident. Then raise every queue
+   retention to its maximum anyway; it is free.
+
+5. **Every pipeline needs a positive control, and the control must be independent of the
+   pipeline.** ELB writes `ELBAccessLogTestFile`. S3 sends a test notification unless you disable
+   it. GCP's sink editor has a Preview logs button. Where the platform gives you one, use it;
+   where it doesn't, build one — a synthetic event you can generate on demand and search for by
+   name. "No errors" is not a control. **Never verify a pipeline using the surface that the
+   pipeline itself populates.**
+
+6. **Validate the filter against real data before you ship it, every time.** A syntactically valid
+   filter that matches nothing is the single most common failure across all four clouds — GCP sink
+   filters, EventBridge event patterns, S3 prefix filters (no leading slash, no wildcards, `+` for
+   spaces), SNS filter policies scoped to message attributes that S3 events do not have. Make
+   "returns >0 rows against production" a gate in CI, not a step in a runbook.
+
+7. **Never let one team's IaC own a shared resource's whole-config API.** One
+   `aws_s3_bucket_notification` per bucket; one diagnostic setting slot of five; one consumer group
+   per reader. Where the platform offers a fan-out primitive that gives each consumer its own
+   object — S3 EventBridge notifications, a dedicated consumer group, a separate sink — take it.
+   It converts a silent clobber into an independent failure.
+
+8. **Filter and route before you drop, and know which detection reads the field.** Dropping
+   `Describe*`/`List*` from CloudTrail, `NonInteractiveUserSignInLogs` from Entra, or `DATA_READ`
+   from GCP is real money (35–40% is a plausible CloudTrail reduction). But a rule that stops
+   firing looks exactly like a quiet week — **nothing alerts on a detection returning zero.** Track
+   per-rule fire rate as a health metric, and route high-volume/low-signal data to cheap storage
+   rather than deleting it.
+
+9. **Quarantine, never silently drop — and monitor the quarantine by depth.** Every unparseable
+   message goes to a DLQ or a quarantine prefix with its raw payload and failure reason. Then
+   remember the meta-failure: SQS does **not** count auto-redriven messages in the DLQ's
+   `NumberOfMessagesSent`, and Firehose's S3 error prefix is an ordinary folder nobody watches. Use
+   `ApproximateNumberOfMessagesVisible` on the DLQ and `BackupToS3.Records` on Firehose.
+
+10. **Absorb schema drift with a bounded catch-all, and monitor the bound.** Parse into a
+    normalized core and put unmapped fields into a generic container so a new provider field never
+    rejects an event. Then watch the ceiling: Elasticsearch defaults to 1000 fields and, with
+    `ignore_dynamic_beyond_limit`, silently stops mapping past it and files the overflow into
+    `_ignored`. The recommended fix for schema drift contains a silent failure of its own.
+
+11. **Normalize at ingest, but always keep the raw event.** Ingest-time normalization is what makes
+    one detection work across every source — and it bakes parser bugs into stored data. That is
+    only survivable if the raw payload still exists and the platform can replay it. Normalization
+    without a raw copy and a replay path is a one-way door.
+
+12. **Collect in-region, aggregate at the source, and cross a boundary once.** Same-region readers
+    avoid inter-region transfer entirely. AWS Organizations trails, GCP aggregated sinks with
+    `include_children`, and an Azure root-management-group Activity Log setting each collapse N
+    pipelines into one — which also removes N chances for one of them to be silently uncovered.
+    Consolidation is a reliability control before it is a cost control.
+
+---
+
+## Sources
+
+Every URL in this document appeared in a live search result or was successfully fetched; none was
+constructed from memory. The great majority are primary vendor documentation
+(`docs.aws.amazon.com`, `docs.cloud.google.com`, `learn.microsoft.com`, `docs.oracle.com`,
+`elastic.co`) and are cited inline at the point of use.
+
+**Non-primary sources are flagged where they appear.** They are: the Cribl CloudTrail drop-function
+technique and the 35–40% reduction figure (GitHub quick-start and `leocybsec.com`, both `blog`);
+the Sentinel tiering walkthroughs (`adamtheautomator.com`, `charbelnemnom.com`, `blog`); the
+Kinesis 25 KB PUT-unit commentary (`medium.com`, `blog`); the SQS FIFO head-of-line-blocking
+walkthrough (`rahulpnath.com`, `blog`); the Elasticsearch mapping-explosion remediation guide
+(`socprime.com`, `blog`); the normalization arguments from Sumo Logic, Securosis and Alex Teixeira
+(`vendor-blog`/`blog`); the Pub/Sub topic-retention announcement and the Event Hubs
+`skipEmptyArchives` default (both Microsoft/Google-hosted but `blog`, not primary).
+
+**Explicitly unverified claims**, each labelled `unverified:` at the point of use: the
+`RawMessageDelivery` default value; CloudTrail's "15-minute documented latency" (AWS documents ~5
+minutes and no 15-minute figure was found); Entra P1/P2 licensing for the *non-Sentinel* Event Hub
+streaming path; GCP sink creation validating syntax but not matches, as a single-sentence citation;
+per-GB inter-region transfer rates; gzip/zstd compression ratios on JSON audit logs; Azure DCR
+stream-declaration and `Monitoring Metrics Publisher` failures; Event Hub SAS-key rotation causing
+silent infinite reconnect; and the general "log categories that exist in the UI but never emit per
+SKU" claim.
+
+**Two unresolved items are reported as gaps rather than filled from recall:** what S3 does with a
+notification it cannot deliver (no primary statement found — but S3 publishes no delivery-failure
+metric of any kind regardless), and the true default Event Hubs retention period, where two current
+Microsoft pages disagree (1 hour vs 1 day) — see SF-Z05.
