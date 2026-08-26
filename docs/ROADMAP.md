@@ -228,7 +228,22 @@ deferring the cost to every query forever.
 > there** — the hub silently falls behind. Re-run `gen_deploy_buttons.py` and update the
 > section by hand, or teach the generator to emit the block.
 
-**4 of 7 nodes now carry a path diagram.** Remaining: `azure.activity-log.subscription`, `azure.entra.diagnostics`, `azure.event-hub.health-alerts`.
+**All 7 nodes now carry a path diagram**, and **all 7 live pages carry a console walkthrough** — none of them had one before, which was the single most visible gap against "no guided experience".
+
+**The review-lens editorial pass is complete.**
+
+| | Start of day | Now |
+|---|---|---|
+| Mean grade | 15.2 | **13.6** |
+| Worst lens | 25.1 | **16.0** |
+| Longest sentence | 86 w | **41 w** |
+| Single-paragraph lenses | 35 of 35 | **0** |
+
+Warnings fell 45 → 4, and the 4 remaining are the original informational tier notes, not editorial debt.
+
+**The readability metric was itself wrong and was fixed first.** It split only on `[.!?]`, so a markdown bullet list — which rarely ends in a full stop — measured as ONE sentence. That flagged an already-well-structured lens at 72 words. Measure the prose, not the formatting; otherwise the gate makes you damage good writing to satisfy it.
+
+**The consumer-lag absolute turned out to be in five places, not one.** Corrected in `azure.event-hub.source` (devops lens), `azure.event-hub.health-alerts` (summary), the hub, a design-doc mockup, and two live page sections. A retracted claim propagates further than the retraction does — grep for it, do not fix the instance you happened to see.
 
 ### Still open after this pass
 
