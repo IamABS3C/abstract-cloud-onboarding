@@ -373,13 +373,22 @@ reviews:
 
     **Keep backfill on its own bucket or prefix, config and subscription.** A replay through the live
     subscription starves the live feed, and there is no priority mechanism.'
-  security_iam: FOUR distinct grants, on three services, and each fails differently and quietly. The GCS
-    service agent needs publisher on the topic or nothing is ever delivered. Abstract needs subscriber
-    on the subscription to read notifications, AND objectViewer on the bucket to fetch objects — that
-    second one is the most-missed grant on this node, and its symptom is notifications arriving with no
-    content. On CMEK buckets add the decrypter role on the key, or every fetch fails with an error that
-    blames storage. Prefix-scope both the notification config and the bucket grant so the service account
-    cannot read objects outside the feed.
+  security_iam: '**Four distinct grants, on three services, and each fails quietly and differently.**
+
+
+    - **GCS service agent → `publisher` on the topic.** Without it nothing is ever delivered.
+
+    - **Abstract → `subscriber` on the subscription**, to read notifications.
+
+    - **Abstract → `objectViewer` on the bucket**, to fetch the objects themselves. **This is the most-missed
+    grant on this node**, and its symptom is notifications arriving with no content.
+
+    - **CMEK buckets → the decrypter role on the key.** Without it every fetch fails with an error that
+    blames storage.
+
+
+    Prefix-scope **both** the notification config and the bucket grant, so the service account cannot
+    read objects outside the feed.'
   finops: '**Cost tracks object COUNT as much as bytes**, which is invisible if you estimate from GB/day.
 
 

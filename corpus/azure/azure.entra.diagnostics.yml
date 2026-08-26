@@ -456,13 +456,20 @@ reviews:
 
     **Worth stating to any regulated customer:** there is no policy plane here. Deletion of the highest-value
     identity feed is invisible to governance, and has to be caught by absence-of-data alerting instead.'
-  finops: 'The setting is free; the volume is not, and it lands on the Event Hub node''s bill. Two figures
-    worth quoting rather than estimating: Microsoft states non-interactive and service-principal sign-ins
-    run 5-10x larger than interactive, and publishes Graph activity logs at ~1,000 GiB/month for a 100,000-user
-    tenant. Also remember the Azure Monitor Platform Logs per-GB export charge, which teams model at zero
-    because the diagnostic-setting resource is free — a different thing. The cheapest real reduction is
-    declining MicrosoftServicePrincipalSignInLogs and the Global Secure Access categories, both of which
-    cost volume and return little or nothing.'
+  finops: 'The setting is free; the volume is not, and it lands on the Event Hub node''s bill.
+
+
+    **Two figures worth quoting rather than estimating.** Microsoft states non-interactive and service-principal
+    sign-ins run **5–10× larger** than interactive, and publishes Graph activity logs at roughly **1,000
+    GiB/month for a 100,000-user tenant**.
+
+
+    **Remember the Azure Monitor platform-logs per-GB export charge.** Teams model it at zero because
+    the diagnostic-setting *resource* is free — a different thing entirely.
+
+
+    **The cheapest real reduction** is declining `MicrosoftServicePrincipalSignInLogs` and the Global
+    Secure Access categories. Both cost volume and return little or nothing.'
   soc: 'Entra `AuditLogs` and interactive `SignInLogs` are among the highest security value per GB on
     the whole Azure path — second only to the Activity Log `Administrative` category. **Defer** `NonInteractiveUserSignInLogs`
     until volume is measured.

@@ -577,37 +577,82 @@ reviews:
 
     **Two parameters are not optional despite looking like defaults:** `--expiration-period=never` on
     the subscription, and `--include-children` on the sink.'
-  security_iam: 'Three grants, and each fails differently. roles/logging.configWriter at ORG scope is
-    the blocking prerequisite and is usually held by someone other than the person on the call — identify
-    them first, because this is the GCP equivalent of the AWS Security-versus-DevOps split. The sink''s
-    writer identity holds NOTHING until granted pubsub.publisher on the topic, which is the number-one
-    cause of a healthy-looking sink that publishes nothing. And Abstract needs roles/pubsub.subscriber
-    on the SINGLE subscription — not publisher, not project-wide; an existing internal document says publisher
-    twice and produces a guaranteed PERMISSION_DENIED. Enabling Data Access logging is an org IAM policy
-    change and is the one genuinely risky command in the build: read-modify-write, keep the prior policy.
-    The real gap is auth itself — the integration takes a static service-account JSON key and offers no
-    Workload Identity Federation, while Panther, Sentinel and Datadog all support it and Datadog has deprecated
-    key auth outright.'
-  finops: 'Cost here is decided by one answer: Data Access, per service. Admin Activity and System Event
-    are always on, free to generate, and low volume. BigQuery DATA_READ on a BigQuery-heavy estate can
-    move total volume by one to two orders of magnitude, and it is also where the exfiltration signal
-    lives — so the answer is to scope it (BigQuery and regulated buckets, not estate-wide), not to refuse
-    it. Filter at the sink, because filters cost nothing to evaluate while ingestion and Pub/Sub throughput
-    are billed. Two savings almost everyone misses: excluding export-only logs from the _Default bucket,
-    so you are not paying to store what you are also exporting, and using the native VPC Flow Log sampling
-    rate instead of routing everything and discarding downstream. Do not quote a number without a 7-day
-    measured baseline — routing is write-time with no backfill, so the baseline is also the only safe
-    way to start broad and tighten.'
-  soc: 'Highest value per GB is Cloud Audit Admin Activity — every IAM change and resource create/update/delete,
-    and it stays small. Then GKE control-plane audit (the parser lifts pod exec into process.command_line,
-    which is the container-breakout precursor), IAM and Resource Manager, Firewall Rules Logging, and
-    Cloud DNS query logs — the best C2 and exfil signal in GCP, though off by default and enabled per
-    VPC policy. Defer GKE container stdout/stderr and BigQuery DATA_READ until volume is measured. The
-    0.0.9-0.0.11 parser work is what makes this a detection source rather than a log dump: exact roles
-    and members on a policy change, audit-logging config changes, BigQuery query bytes, GCS object paths,
-    caller-IP geo, and service-account delegation chains in related.user. One scoping trap to settle on
-    the first call: a customer asking for "GCP identity logs" often means Workspace sign-ins, which do
-    not traverse the Log Router at all.'
+  security_iam: '**Three grants, and each fails differently.**
+
+
+    **`roles/logging.configWriter` at ORG scope is the blocking prerequisite**, and it is usually held
+    by someone other than the person on the call. Identify them first — this is the GCP equivalent of
+    the AWS Security-versus-DevOps split.
+
+
+    **The sink''s writer identity holds nothing until granted `pubsub.publisher` on the topic.** This
+    is the number-one cause of a healthy-looking sink that publishes nothing.
+
+
+    **Abstract needs `roles/pubsub.subscriber` on the single subscription** — not publisher, not project-wide.
+    An existing internal document says publisher twice, and following it produces a guaranteed `PERMISSION_DENIED`.
+
+
+    Enabling Data Access logging is an org IAM policy change, and the one genuinely risky command in the
+    build: **read-modify-write, and keep the prior policy.**
+
+
+    **The real gap is auth itself.** The integration takes a static service-account JSON key and offers
+    no Workload Identity Federation — while Panther, Sentinel and Datadog all support it, and Datadog
+    has deprecated key auth outright.'
+  finops: '**Cost here is decided by one answer: Data Access, per service.**
+
+
+    Admin Activity and System Event are always on, free to generate, and low volume.
+
+
+    **BigQuery `DATA_READ` on a BigQuery-heavy estate can move total volume by one to two orders of magnitude**
+    — and it is also where the exfiltration signal lives. So the answer is to **scope** it (BigQuery and
+    regulated buckets, not estate-wide), not to refuse it.
+
+
+    **Filter at the sink.** Filters cost nothing to evaluate; ingestion and Pub/Sub throughput are billed.
+
+
+    **Two savings almost everyone misses:**
+
+
+    - Excluding export-only logs from the `_Default` bucket, so you are not paying to store what you are
+    also exporting
+
+    - Using the native VPC Flow Log **sampling rate** instead of routing everything and discarding downstream
+
+
+    **Do not quote a number without a 7-day measured baseline.** Routing is write-time with no backfill,
+    so the baseline is also the only safe way to start broad and tighten.'
+  soc: '**Highest value per GB is Cloud Audit `Admin Activity`** — every IAM change and every resource
+    create/update/delete, and it stays small.
+
+
+    **Then, in order:**
+
+
+    - **GKE control-plane audit** — the parser lifts pod exec into `process.command_line`, the container-breakout
+    precursor
+
+    - IAM and Resource Manager
+
+    - Firewall Rules Logging
+
+    - **Cloud DNS query logs** — the best C2 and exfil signal in GCP, though off by default and enabled
+    per VPC policy
+
+
+    **Defer** GKE container stdout/stderr and BigQuery `DATA_READ` until volume is measured.
+
+
+    **The 0.0.9–0.0.11 parser work is what makes this a detection source rather than a log dump:** exact
+    roles and members on a policy change, audit-logging config changes, BigQuery query bytes, GCS object
+    paths, caller-IP geo, and service-account delegation chains in `related.user`.
+
+
+    **One scoping trap to settle on the first call.** A customer asking for "GCP identity logs" often
+    means Workspace sign-ins — which do not traverse the Log Router at all.'
 faq:
 - q: Will projects we create next year be included automatically?
   a: Yes, and it is structural rather than a feature. An aggregated sink created with --include-children

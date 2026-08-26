@@ -256,28 +256,51 @@ detections_unlocked:
   mitre:
   - T1562.008
 reviews:
-  cloud_architect: 'This node exists because of a finding from the Event Hub review: there are three independent
-    paths to permanent, unalarmed loss of security logs, and every Event Hubs health dashboard stays green
-    through all of them. This closes the first and most likely — the stalled consumer. The second (retention
-    expiring behind a stalled consumer) is closed transitively, since the stall alert fires long before
-    retention runs out if the window is set sensibly. The third — a lost checkpoint container causing
-    a resume from "latest" — is NOT closed by this template and is best removed structurally by using
-    Kafka ingestion mode, which commits offsets to Event Hubs instead of to blob storage.'
-  devops: 'Deploy it in the same pipeline stage as the namespace, not as a follow-up someone forgets.
-    The rules are idempotent and touch no data-plane resource, so re-running is safe. One deployment per
-    namespace: the region rule that forces multiple namespaces forces multiple alert deployments too,
-    and a multi-region estate with alerts on only one namespace is the easy mistake here.'
-  security_iam: 'Deployment needs only Monitoring Contributor on the resource group. Worth noting for
-    the threat model: the ingestion-stopped alert doubles as detection for the blinding attack — deleting
-    a diagnostic setting to stop telemetry produces exactly the signature this rule watches for. It is
-    a weaker signal than an Activity Log alert on the delete operation, but it survives the case where
-    the Activity Log stream itself was the thing deleted.'
+  cloud_architect: 'This node exists because of a finding from the Event Hub review: **there are three
+    independent paths to permanent, unalarmed loss of security logs, and every Event Hubs health dashboard
+    stays green through all of them.**
+
+
+    **This closes the first and most likely — the stalled consumer.**
+
+
+    **The second — retention expiring behind a stalled consumer — is closed transitively.** The stall
+    alert fires long before retention runs out, provided the window is set sensibly.
+
+
+    **The third is NOT closed by this template.** A lost checkpoint container causing a resume from "latest"
+    is best removed *structurally*, by using Kafka ingestion mode — which commits offsets to Event Hubs
+    instead of to blob storage.'
+  devops: '**Deploy it in the same pipeline stage as the namespace**, not as a follow-up someone forgets.
+
+
+    The rules are idempotent and touch no data-plane resource, so re-running is safe.
+
+
+    **One deployment per namespace.** The region rule that forces multiple namespaces forces multiple
+    alert deployments too — and a multi-region estate with alerts on only one namespace is the easy mistake
+    here.'
+  security_iam: 'Deployment needs only Monitoring Contributor on the resource group.
+
+
+    **Worth noting for the threat model: the ingestion-stopped alert doubles as detection for the blinding
+    attack.** Deleting a diagnostic setting to stop telemetry produces exactly the signature this rule
+    watches for.
+
+
+    It is a weaker signal than an Activity Log alert on the delete operation — but it survives the case
+    where the Activity Log stream itself was the thing deleted.'
   finops: ''
-  soc: Pair this with absence-of-data alerting on the Abstract side. This template watches the TRANSPORT;
-    only Abstract can tell you that a specific source stopped while the hub as a whole stayed busy — a
-    single subscription going dark inside a large estate does not move namespace-level metrics at all.
-    Key the Abstract-side alert on ingested_time rather than the event timestamp, group by dataset and
-    account, and give it a same-window-7-days-ago arm as its own positive control.
+  soc: '**Pair this with absence-of-data alerting on the Abstract side.**
+
+
+    This template watches the **transport**. Only Abstract can tell you that a *specific source* stopped
+    while the hub as a whole stayed busy — a single subscription going dark inside a large estate does
+    not move namespace-level metrics at all.
+
+
+    Key the Abstract-side alert on `ingested_time` rather than the event timestamp, group by dataset and
+    account, and give it a **same-window-7-days-ago arm as its own positive control**.'
 faq:
 - q: Why is the consumer alert a log search instead of a normal metric alert?
   a: Because a metric alert does not work here. Event Hubs metrics are sparse — with nothing consuming,

@@ -353,22 +353,43 @@ reviews:
 
     Treat this as a stepping stone, and say so. Deploying it repeatedly is the anti-pattern the policy
     pack exists to eliminate.'
-  devops: 'Idempotent, but ARM Incremental mode is additive — changing the category list on a redeploy
-    replaces that setting''s selection while dropping a category from Terraform actually removes it, which
-    is a real advantage for long-term management. Count existing settings before deploying: five is a
-    hard ceiling and a mature subscription is often already at three or four, so the failure lands mid-demo.
-    If you are deploying this more than twice, stop and deploy the policy pack instead.'
-  security_iam: 'Two scope traps, both common. Monitoring Contributor is needed at the SUBSCRIPTION —
-    a subscription diagnostic setting is not a resource-group resource, so resource-group rights fail.
-    And creating it requires ListKeys on the Event Hub authorization rule, which normally lives in a different
-    subscription entirely; prefer a custom role limited to authorizationRules/read plus listkeys/action
-    over Azure Event Hubs Data Owner, which grants Microsoft.EventHub/* and lets the holder delete the
-    hub. Note also that this setting has no self-healing: deleting it is a single-step way to blind the
-    SOC for one subscription, and only the policy pack or absence-of-data alerting catches it.'
-  finops: 'The cheapest high-value Azure source, and the one place where a default was actively costing
-    customers money: the deploy script exported Alert, Autoscale, Recommendation and ResourceHealth until
-    2026-08-25, all high volume and near-zero signal. Any subscription onboarded before that date is likely
-    still paying for them — worth an audit pass on existing customers rather than only fixing new ones.
+  devops: 'Idempotent, but **ARM Incremental mode is additive.** Changing the category list on a redeploy
+    replaces that setting''s selection, whereas dropping a category from Terraform actually removes it
+    — a real advantage for long-term management.
+
+
+    **Count existing settings before deploying.** Five is a hard ceiling and a mature subscription is
+    often already at three or four, so the failure lands mid-demo.
+
+
+    **If you are deploying this more than twice, stop and deploy the policy pack instead.**'
+  security_iam: '**Two scope traps, both common.**
+
+
+    **Monitoring Contributor is needed at the SUBSCRIPTION.** A subscription diagnostic setting is not
+    a resource-group resource, so resource-group rights fail.
+
+
+    **Creating it requires `ListKeys` on the Event Hub authorization rule**, which normally lives in a
+    different subscription entirely. Prefer a custom role limited to `authorizationRules/read` plus `listkeys/action`
+    over `Azure Event Hubs Data Owner` — that one grants `Microsoft.EventHub/*` and lets the holder delete
+    the hub.
+
+
+    **This setting has no self-healing.** Deleting it is a single-step way to blind the SOC for one subscription,
+    and only the policy pack or absence-of-data alerting catches it.'
+  finops: 'The cheapest high-value Azure source — and the one place where a default was actively costing
+    customers money.
+
+
+    **The deploy script exported `Alert`, `Autoscale`, `Recommendation` and `ResourceHealth` until 2026-08-25.**
+    All high volume, near-zero signal.
+
+
+    **Any subscription onboarded before that date is likely still paying for them.** That is worth an
+    audit pass across existing customers, not just a fix for new ones.
+
+
     Four categories instead of eight is the entire optimisation here.'
   soc: '**The `Administrative` category is the highest security value per GB anywhere on the Azure path**
     — every ARM create, update and delete, plus every RBAC change. By Microsoft''s own statement it "doesn''t
