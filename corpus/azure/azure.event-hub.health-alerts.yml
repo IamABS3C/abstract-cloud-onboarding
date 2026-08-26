@@ -308,8 +308,15 @@ faq:
     to evaluate and sits in "Insufficient data" forever. The KQL synthesises a zero row when the metric
     is silent, which makes "no data" and "zero throughput" the same alertable condition.
 - q: Can we just alert on consumer lag?
-  a: There is no consumer-lag metric in Event Hubs. No equivalent of Kafka's consumer offset lag exists.
-    That absence is the entire reason this template has to infer the failure.
+  a: '**On Standard, no** — there is no consumer-lag metric on that tier, and no equivalent of Kafka''s
+    consumer offset lag. That absence is the entire reason this template has to infer the failure from
+    `OutgoingBytes` instead.
+
+
+    **On Premium and Dedicated there IS one.** `ConsumerLag` is published as a field in ApplicationMetricsLogs.
+    It needs a diagnostic setting on the namespace sending that category to a workspace, so it is not
+    a drop-in replacement for these rules — but on a pipeline that genuinely matters it is a real argument
+    for Premium, not just a retention argument.'
 - q: Why is there no alert for the Auto-Inflate cost ratchet?
   a: Because there is no platform metric for provisioned throughput units. The scale events go to the
     AutoScaleLogs diagnostic category, which needs a diagnostic setting on the namespace itself sending
