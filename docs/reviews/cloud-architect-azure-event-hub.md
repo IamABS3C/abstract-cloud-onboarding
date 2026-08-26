@@ -1,6 +1,6 @@
 # Cloud Architect Review — Azure Logs → Azure Event Hubs → Abstract Security
 
-status: in progress
+status: COMPLETE
 reviewer: principal cloud architect (read-only on reviewed repos)
 date: 2026-08-25
 path under review: Azure diagnostic/activity/Entra logs → Azure Event Hubs namespace → Abstract Security SaaS consumer
@@ -142,7 +142,7 @@ Where it breaks: at 1 TU (the template default) ingress caps at **1 MB/s *or* 1,
 | **Ingress throttling (primary)** | `ThrottledRequests` | Aggregation **Total**, `> 0`, window **5 min**, frequency 1 min, **split by `EntityName`**. Severity 2. |
 | Quota breach corroboration | `QuotaExceededErrors` | Total `> 0` over 5 min, split by `EntityName`. |
 | Service-side rejection | `ServerErrors` | Total `> 0` over 5 min (ServerBusy surfaces here). |
-| **Approaching the ceiling (leading indicator)** | `IncomingMessages` | Total `>` 0.8 × TU × 1,000 × 300 over a 5-min window (e.g. 240,000 at 1 TU). Fires *before* throttling starts. |
+| **Approaching the ceiling (leading indicator)** | `IncomingMessages` | Total `>` 0.8 × TU × 1,000 × 300 over a 5-min window (e.g. 240,000 at 1 TU). Fires *before* throttling starts. **These thresholds are TU-derived and go stale the instant Auto-Inflate ratchets — re-baseline them after any TU change, automatically if possible.** |
 | Byte-rate ceiling | `IncomingBytes` | Total `>` 0.8 × TU × 1 MB × 300 over 5 min. |
 | **TU cost ratchet** | *(no metric)* | Auto-Inflate never scales down. Alarm from the **`AutoScaleLogs`** category on the namespace diagnostic setting — records `"Scaled-up EventHub TUs (… PreviousValue: 1, UpdatedThroughputUnitValue: 2, AutoScaleReason: 'IncomingMessagesPerSecond reached 2170')"` ([monitoring reference](https://learn.microsoft.com/en-us/azure/event-hubs/monitor-event-hubs-reference)) — or an Activity Log alert on `Microsoft.EventHub/namespaces/write`. |
 
@@ -196,7 +196,7 @@ Because the loss event itself is unalarmed, the alarm must be a **leading indica
 | Alarm | Metric | Condition |
 |---|---|---|
 | **Recovery window burning (primary)** | `OutgoingBytes` | The §2.3 rule at **two severities**: `< 1` over 15 min = Sev 1 page; `< 1` sustained over **6 hours** = incident escalation. With 7-day retention, 6 hours consumes ~3.5% of the buffer — act there, not at day 6. |
-| Byte cap approaching (early eviction) | `Size` | Average per `EntityName`, `>` 0.8 × (84 GB × TU) summed across hubs. This one *is* the right use of `Size`. |
+| Byte cap approaching (early eviction) | `Size` | **Per-hub only.** `Size` supports Average/Minimum/Maximum — there is **no Total aggregation, and a dimension-split metric alert evaluates each `EntityName` independently rather than summing them.** So: Maximum per `EntityName` `>` 0.8 × (that hub's allotted share of 84 GB × TU). The namespace-wide retained-bytes total that actually governs eviction **cannot be expressed as a metric alert** — compute it in a workbook or a scheduled query over the exported metrics. This is the one legitimate use of `Size`; do not repurpose it as a backlog gauge (see above). |
 | Capture health (if enabled — see §5) | `CaptureBacklog` | Total `> 0` sustained 30 min, split by `EntityName`. |
 
 The real mitigation is not an alarm at all — it is **Event Hubs Capture**, which writes every event to Blob Storage in Avro independently of any consumer, "copies data directly from the internal Event Hubs storage, which bypasses throughput unit or processing unit egress quotas", and backfills automatically if the storage account is temporarily unavailable ([Capture](https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-capture-overview)). It converts "unread data is destroyed at 7 days" into "unread data is in a blob you can replay." The template does not offer it (§5).
@@ -268,7 +268,8 @@ So the question "what happens when region A targets region B" has a hard answer 
 
 For the permitted cross-region cases (Activity Log, Entra, Defender):
 - **Cost:** `unverified:` I found no Learn statement on whether Azure Monitor's internal delivery to a cross-region Event Hub is billed as inter-region bandwidth to the customer. A community Microsoft Q&A answer asserts there is no network-level egress charge for reading from Event Hubs over public endpoints because that traffic is not attributed to a subscription — that is **not** Learn documentation and should not be repeated to a customer as fact. Treat cross-region delivery cost as an open question for the customer's FinOps owner to confirm against their own bill. The cost that is *certain* is the Event Hubs TU/PU charge itself, and it does not vary by source region.
-- **Latency:** `unverified:` no Learn statement on a cross-region latency delta specifically. What *is* documented is that diagnostic-setting delivery is a buffered pipeline, not a real-time contract: "After you create a diagnostic setting, data should start flowing to your selected destinations **within 90 minutes**", with a documented back-off for inactive resources (up to 15 minutes after an hour idle, up to two hours after seven days idle) and a return to ~3-minute latency once non-zero values resume. **That back-off is a real operational trap for low-volume security sources** — a rarely-used subscription's Activity Log can look "broken" for 15 minutes to two hours when it is behaving exactly as documented. Do not let a SOC build a "source went silent" detection with a threshold tighter than two hours on low-volume sources.
+- **Latency:** `unverified:` no Learn statement on a cross-region latency delta specifically. What *is* documented is that diagnostic-setting delivery is a buffered pipeline, not a real-time contract: **"After you create a diagnostic setting, data should start flowing to your selected destinations within 90 minutes"**, and "If you get no information within 24 hours" you are looking at a fault ([diagnostic settings](https://learn.microsoft.com/en-us/azure/azure-monitor/platform/diagnostic-settings)). **Do not let a SOC build "source went silent" detection with a threshold tighter than that documented 90-minute establishment window**, and treat a low-volume source's quiet hour as normal rather than as an outage.
+- **A separate back-off exists but applies only to metrics export, not logs.** The same page documents an inactivity back-off — 15 minutes after an hour idle, up to two hours after seven days idle, returning to ~3-minute latency once non-zero values resume — but it is explicitly scoped: it triggers when "a resource is inactive and exporting **zero-value metrics**", and "This behavior applies only to **exported metrics** and doesn't affect metrics-based alerts or autoscale." Do not cite it as an explanation for late *log* delivery.
 
 ### How many hubs, for how many sources
 
@@ -416,3 +417,118 @@ This is the question that separates a governance story from a wish, and the hone
 The repo's `docs/azure-log-streams.md` states, from a live test on 2026-08-03, that a namespace rule with **`Send` alone** successfully creates a subscription diagnostic setting and delivers data, *provided the hub already exists*, and that the read-back returned the enabled categories. Microsoft's destination documentation states the opposite requirement: **"Streaming to event hubs requires `Manage`, `Send`, and `Listen` permissions."** ([diagnostic settings](https://learn.microsoft.com/en-us/azure/azure-monitor/platform/diagnostic-settings))
 
 Both statements are evidence; they are not reconcilable from the public record. The likely explanation — and the repo's own — is that the broader rights exist for the case where Azure Monitor **auto-creates** the hub, which these templates deliberately avoid. **Recommended handling:** keep the least-privilege `Send`-only rule (it is the better security posture and it is empirically working), but (a) cite both sources wherever this is documented for a customer, (b) label it as behaviour Microsoft has not committed to, and (c) re-test it whenever a new region, tenant or API version is introduced — an undocumented behaviour can be tightened without a breaking-change notice. Do not present `Send`-only as a documented Microsoft guarantee, and do not quietly widen the rule to `Manage` either, which would hand producers the ability to read and delete.
+
+---
+
+## 6. DECISION QUESTIONS — answer these BEFORE deploying
+
+Eight questions where different answers produce materially different deployments. None are preferences; each one changes the resource graph, the cost, or whether the path works at all.
+
+---
+
+**Q1. Which Azure regions hold regional resources you intend to onboard — and are resource logs in scope at all, or only Activity Log / Entra / Defender?**
+
+*Why it matters:* Azure Monitor rejects a diagnostic setting whose **regional** source and Event Hub are in different regions. Activity Log, Entra ID and Defender for Cloud are not regional and cross regions freely; resource logs, platform metrics and SQL auditing do not. This single answer sets namespace count, policy-assignment count, SAS-rule count, Abstract-integration count and the recurring TU bill.
+
+*Who holds the answer:* **Cloud Platform / Landing Zone architect** (owns the subscription and region inventory), with the **SOC detection lead** deciding whether resource logs are in scope for detection content at all.
+
+*Forks:*
+- **Non-regional streams only** → **one** namespace, anywhere, one policy assignment, one Abstract integration per source class. Roughly a day of work.
+- **Resource logs in N regions** → N namespaces, N policy assignments (`regions[]`), N `abstract-diagnostics-send` rules, N sets of Abstract integrations, and N TU bills. Cost and operational surface scale linearly with regions, not with data volume.
+- **"We don't know which regions have resources"** → that is the first deliverable, not a detail. Run the inventory before choosing a SKU.
+
+---
+
+**Q2. What is your peak sustained ingest in *events per second* — not MB/s — across the streams being onboarded, and what is the 12-month growth curve?**
+
+*Why it matters:* one throughput unit is "1 MB per second **or 1,000 events per second**, whichever comes first." Azure Monitor records are small, so **the event-count limit almost always binds first** and the namespace throttles while the byte-rate chart looks idle. This answer sets TU/PU count, tier, and — critically — **partition count, which cannot be changed on Standard after creation**.
+
+*Who holds the answer:* **SOC / detection-engineering lead** (which sources, which categories) plus the **Azure platform owner** who can pull current volumes from existing Azure Monitor usage or the incumbent SIEM's ingest reports.
+
+*Forks:*
+- **< ~1,000 events/s sustained** → Standard, 2–4 TU, Auto-Inflate capped deliberately, 8–16 partitions per hub.
+- **Bursty into 10,000+ events/s, or `MicrosoftGraphActivityLogs` in scope** → either Premium (for **dynamic partition scale-out**, the only escape from the immutable-partition trap) or a **separate namespace** for the noisy stream so it cannot starve the shared TU pool.
+- **Unknown** → deploy Standard with **32 partitions** (they are free — "an event hub of the standard tier with 32 partitions or with one partition incur the exact same cost") and size TUs later. Partitions are the decision you cannot revisit; TUs are the one you can.
+
+---
+
+**Q3. What is the maximum tolerable Abstract-consumer outage before lost data is unacceptable — 6 hours, 24 hours, or 7+ days?**
+
+*Why it matters:* retention **is** the recovery window and there is no alarm when it expires. Standard caps at 7 days *and* at 84 GB per TU, whichever runs out first. Premium reaches 90 days and 1 TB per PU. If the answer exceeds the achievable window, Capture stops being an enhancement and becomes mandatory.
+
+*Who holds the answer:* **SOC / IR lead** (how far back must an investigation be able to replay) and, where a mandate exists, **Compliance / GRC** (regulated retention obligations for audit trails).
+
+*Forks:*
+- **Hours** → Standard with 7-day retention is comfortable, *provided* the §2 alarms exist and TUs are sized so the 84 GB/TU byte cap does not bite first.
+- **Days to weeks** → **enable Event Hubs Capture** to Blob Storage (the buffer gains a durable shadow that survives any consumer failure) and/or move to Premium for 90-day retention.
+- **"We must be able to replay months"** → Event Hubs is not the system of record. Capture to blob plus lifecycle-managed archive is the answer, and Abstract's Blob Storage collection path is the replay mechanism.
+
+---
+
+**Q4. Does your cloud security baseline mandate private endpoints / `publicNetworkAccess: Disabled` for PaaS data services?**
+
+*Why it matters:* **this one can end the design.** Abstract is SaaS and reads the hub over its public endpoint. A private-endpoint-only namespace is unreadable by Abstract. Worse, if the customer's existing policy set already *denies* public network access on `Microsoft.EventHub`, the template's `safeMode: true` default will fail deployment outright — and this is typically discovered weeks in, by a team that was never in the kickoff.
+
+*Who holds the answer:* **Network security architect / cloud security governance owner** — whoever owns the Azure Policy assignments that deny public endpoints. Explicitly **not** the SOC, and explicitly not the person who runs the deployment.
+
+*Forks:*
+- **Not mandated** → proceed with `safeMode: true` for onboarding, then a dated hardening step: `safeMode: false` plus `allowedIpRanges` populated with Abstract's published egress ranges, keeping `allowAzureServices: true` so producers still reach the hub.
+- **Mandated, exception possible** → a scoped policy exemption for this one namespace, documented with a compensating control (IP allowlist + RBAC consumer auth + the M1 alarms).
+- **Mandated, no exception** → **this collection path does not work.** Stop and evaluate a customer-hosted collector/forwarder inside the network boundary, or a different source path entirely. Discovering this at deployment time rather than at design time is the single most expensive failure in this workflow.
+
+---
+
+**Q5. SAS or Entra RBAC for the Abstract consumer — and does your baseline mandate `disableLocalAuth` on Event Hubs namespaces?**
+
+*Why it matters:* the consumer side works either way (*Azure Event Hubs Data Receiver* + *Storage Blob Data Contributor* are exactly right). The **producer** side does not: the Azure Monitor Event Hubs destination is defined in terms of a shared access policy, and no managed-identity option is documented for it. **Mandating `disableLocalAuth` namespace-wide breaks every diagnostic setting**, silently converting the template's "pure Service Principal deployment" option into a non-working hub.
+
+*Who holds the answer:* **IAM / identity governance owner** plus the **cloud security baseline owner**. Abstract must also supply its **service principal object ID** (the Enterprise Application object ID, not the app/client ID) if RBAC is chosen.
+
+*Forks:*
+- **`disableLocalAuth` mandated** → **no managed-identity path is documented for the Event Hubs diagnostic-settings destination**, so treat the path as blocked pending confirmation with Microsoft or an empirical test, and raise a namespace-scoped exception in week one rather than at deployment.
+- **SAS permitted** → recommended split: **RBAC for the Abstract consumer** (no long-lived key to hand over) + **`Send`-only SAS for producers** (no alternative), with a named owner and a calendar date for key rotation. Also confirm early that whoever creates diagnostic settings in workload subscriptions has the **`ListKey`** permission on the authorization rule in the platform subscription — a routine day-one blocker.
+
+---
+
+**Q6. Where do newly created subscriptions land by default, and who can assign policy at management-group scope?**
+
+*Why it matters:* "future subscriptions onboard themselves" is only true if new subscriptions land inside the management group carrying the assignment. By default they land in the **Tenant Root Group** and are never evaluated. Separately, the deployment creates MG-scope policy assignments *and* MG-scope role assignments, and then needs *Azure Event Hubs Data Owner* granted on a namespace that usually sits outside that scope.
+
+*Who holds the answer:* **Entra tenant governance owner / Global Administrator** for the default-management-group setting (it is an Entra admin centre setting, not an ARM one), and separately whoever holds **Owner**, or *Resource Policy Contributor* + *User Access Administrator*, at the management group **and** on the platform subscription.
+
+*Forks:*
+- **One team holds all three rights** → a single scripted run: deploy → grant → remediate.
+- **Split across teams (the normal case)** → a two- or three-party runbook with an explicit handoff, mirroring the AWS onboarding split. Budget calendar time, not effort.
+- **Nobody will change the default management group** → say plainly that "future subscriptions" is *not* covered, and that per-subscription onboarding becomes a permanent recurring task with an owner. Do not sell automation you cannot deliver.
+
+---
+
+**Q7. How many of the five diagnostic-setting slots are already consumed, per resource and per subscription?**
+
+*Why it matters:* "Each resource can have up to five diagnostic settings." Abstract's is **additive**, not a replacement — but the ceiling is real, and a remediation task across the estate will fail on exactly the most heavily instrumented resources, which are usually the most security-relevant ones.
+
+*Who holds the answer:* the **incumbent SIEM owner / monitoring platform owner** — the team that already streams to Sentinel, a Log Analytics workspace, an archive storage account and possibly a legacy SIEM.
+
+*Forks:*
+- **≤ 3 slots used** → additive, proceed; run the policy in `AuditIfNotExists` first to confirm the compliance picture.
+- **4–5 slots used** → a setting must be retired before onboarding. That is a negotiation with another team and belongs in the project plan with a named owner, not in the deployment script.
+- **Unknown** → audit it before the remediation pass. Discovering it during remediation produces a wall of failures that reads like a broken template.
+
+---
+
+**Q8. Which subscription hosts the hub, who pays for it, and who is permitted to delete it?**
+
+*Why it matters:* the hub is the audit trail of the subscriptions around it. In a workload subscription, any Owner can destroy the record of their own actions. The cost is also **variable and one-directional** — Auto-Inflate never scales down, so an unnoticed spike becomes a permanent monthly increase.
+
+*Who holds the answer:* **FinOps / cloud cost owner** (which cost centre carries a security-telemetry bill that can ratchet), the **platform subscription owner**, and the **SOC** (which must retain read access and must not be lockout-able).
+
+*Forks:*
+- **Dedicated platform/security subscription** → the recommended shape: SOC-held RBAC, `CanNotDelete` locks on the namespace and checkpoint account, workload owners can send but not delete, cost isolated and attributable.
+- **In-workload** → accept that workload owners can destroy their own audit trail; add compensating detection (Activity Log alert on namespace delete, `OperationalLogs` enabled) and document the accepted risk.
+- **Cross-tenant (MSP, post-M&A)** → this is an **Azure Lighthouse** project, not a parameter. Scope it separately.
+
+---
+
+## CLOUD_ARCHITECT_LENS
+
+Azure Event Hubs is the correct buffer for Azure-native security telemetry, but it is a buffer with a hard clock and no consumer-side instrumentation: Standard tops out at seven days of retention, and that window is simultaneously capped by 84 GB of event storage per throughput unit, so a namespace left at the common 1 TU default does not hold seven days of anything meaningful. Shape the deployment around the three decisions that are immutable at create time — the namespace's region (Azure Monitor rejects any diagnostic setting whose regional source and hub disagree, so regional resource logs force one namespace and one policy assignment per region, while Activity Log, Entra and Defender are scope-free and need only one), the partition count (unchangeable on Standard, and it caps per-hub throughput and consumer parallelism simultaneously, yet costs nothing, so never default it to 4), and the tier (only Premium reaches 90-day retention, data-level geo-replication and dynamic partition scale-out). Put the namespace in a dedicated platform subscription so workload owners cannot delete their own audit trail, give the SaaS consumer its own consumer group so it never fights an incumbent SIEM's epoch reader for partition ownership, and drive multi-subscription coverage from a custom management-group `DeployIfNotExists` — Microsoft ships no built-in for Activity Log to Event Hub, and Azure Landing Zones' `Deploy-Diagnostics-*` policies are Log-Analytics-only and deprecated, so the custom definition is filling a verified absence rather than reinventing a wheel. The least-obvious failure mode is a compound one that no Azure alarm covers: Event Hubs publishes **no consumer-lag metric of any kind**, so a stalled or merely slow reader is invisible; retention then expires with no metric, no log and no dead-letter; and if the checkpoint container is lost the processor resumes from its configured default position, which — if that default is "latest" — silently discards everything still buffered — three independent paths to permanent, unalarmed loss of security logs, all while every Event Hubs health dashboard stays green. The defences are entirely inferential and must be built deliberately: alarm on `OutgoingBytes` collapsing to zero while `IncomingBytes` stays healthy, enable Capture so the buffer has a durable shadow, put an Activity Log alert on `diagnosticSettings/delete` because policy marks drift non-compliant but never redeploys it, and require the consumer to publish its own checkpoint age — because Azure never will.

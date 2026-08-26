@@ -102,7 +102,7 @@ decision:
         note: Auto-Inflate, IP rules, private endpoints, custom consumer groups, up to 7-day retention, Kafka endpoint.
       - value: Premium
         leads_to: bicep
-        note: Capacity must be 1/2/4/8/16 Processing Units and Auto-Inflate does not apply. Choose deliberately, not defensively.
+        note: Processing Units are 1/2/4/6/8/10/12/16 (the template header's "1/2/4/8/16" is incomplete) and Auto-Inflate does not apply. Ingress events and Capture are included in the PU price.
       - value: Basic
         leads_to: "stop:Basic cannot meet the requirements — 1-day retention, $Default consumer group only, no firewall. Lab use only."
 
@@ -652,6 +652,38 @@ troubleshooting:
       partition count — surplus consumers get no partition and idle. If partitions are the
       constraint, you must create a new hub; Standard cannot resize them.
 
+  - symptom: The consumer stopped and nothing alerted, because no metric went red
+    likely_cause: >-
+      Event Hubs has NO consumer-lag metric. IncomingMessages stays perfectly healthy while
+      nothing is being read, so every naive dashboard looks fine.
+    check: Compare OutgoingBytes and ActiveConnections against IncomingMessages. A stopped consumer is OutgoingBytes -> 0 with IncomingMessages unchanged.
+    fix: >-
+      Alert on OutgoingBytes/ActiveConnections falling to zero — and express it as a LOG-SEARCH
+      rule whose KQL always returns a row, because sparse Sum metrics may emit nothing rather
+      than zero, and a metric alert on "nothing" does not fire. Pair with ThrottledRequests > 0
+      and UserErrors (expired SAS).
+    silent: true
+
+  - symptom: The Event Hubs bill stepped up after a traffic spike and never came back down
+    likely_cause: >-
+      Auto-Inflate scales throughput units UP and, per Microsoft, does not scale them back down.
+      One spike sets a permanent new floor — and because Capture is metered per TU, it inflates
+      that line too.
+    check: Namespace -> Scale. Compare current TUs against steady-state need. Review AutoScaleLogs.
+    fix: >-
+      Lower the TU count by hand and set maxThroughputUnits to a considered ceiling rather than
+      a comfortable one. The template ships capacity=1 with a 20x ceiling and no alert.
+    silent: true
+
+  - symptom: Removing a hub from hubSources does not remove the hub
+    likely_cause: ARM Incremental mode is additive-only and never reconciles removals.
+    check: Compare az eventhubs eventhub list against the hubSources parameter.
+    fix: >-
+      Delete the orphan explicitly, or use deployment stacks with --action-on-unmanage
+      deleteResources. Note that renaming via hubPrefix/environment/namespaceName does the same
+      thing — it orphans the old hub AND every Abstract integration pointed at it.
+    silent: true
+
   - symptom: Data is missing for a period after an outage, and cannot be recovered
     likely_cause: Retention expired while the consumer was down. Basic tier is 1 day; Standard defaults can be as low as 1.
     check: Event Hub → Properties → Message retention.
@@ -696,9 +728,12 @@ cost:
     One traffic spike silently sets a new floor on the monthly bill, and nobody notices
     because nothing failed. Review provisioned TUs monthly and lower them by hand.
   volume_shape: >-
-    Roughly 1 Throughput Unit per 1 MB/s of ingress, with partitions at least matching the
-    TU count. The Activity Log is modest; Entra NonInteractiveUserSignInLogs is usually
-    the largest single stream in an Azure estate by a wide margin.
+    TU = max(peak MB/s, peak events/s / 1000, peak egress / 2), sized on a MEASURED peak, not an
+    average. 100 GB/day lands at ~4 TU with 8 partitions provisioned. 1 TB/day at a 3x peak needs
+    ~37 TU and ~37 partitions and therefore DOES NOT FIT STANDARD AT ALL — 40 TU ceiling and a
+    hard, immutable 32-partition limit — forcing either multiple namespaces or ~6 PU of Premium.
+    Microsoft publishes the category ratio: non-interactive and service-principal sign-ins run
+    5-10x larger than interactive sign-ins.
   savings:
     - One namespace serving the whole estate rather than one per subscription.
     - Kafka ingestion mode removes the checkpoint storage account entirely.
@@ -706,7 +741,23 @@ cost:
 
 reviews:
   cloud_architect: ""
-  devops: ""
+  devops: >-
+    The artifact is ADDITIVE-ONLY: ARM Incremental mode never reconciles removals, so a hub
+    dropped from hubSources keeps running and keeps billing. hubPrefix, environment, hubSources
+    and namespaceName are effectively immutable — changing any of them renames a hub and
+    silently orphans it along with every Abstract integration pointed at it. Partition count is
+    the classic replacement trap and the answer is TIER-DEPENDENT: on Basic and Standard it
+    cannot be changed after creation at all, and only Premium and Dedicated allow an increase,
+    never a decrease. Over-provision partitions at creation — they are free, because billing
+    follows TUs/PUs, not partitions. The subtler trap is Auto-Inflate mutating sku.capacity
+    server-side, so every what-if shows a phantom capacity diff and every re-apply either
+    deflates the namespace or must explicitly ignore the field; what-if is a review aid here and
+    must never be a "must be empty" CI gate. Terraform reaches parity including the tenant-scope
+    azurerm_monitor_aad_diagnostic_setting, and adds the removal reconciliation Bicep lacks while
+    losing the portal Deploy-to-Azure button that makes customer-run onboarding work. Day 2 is
+    dominated by one gap: EVENT HUBS HAS NO CONSUMER-LAG METRIC, so a silently-stopped consumer
+    is visible only as OutgoingBytes/ActiveConnections falling to zero while IncomingMessages
+    stays healthy.
   security_iam: >-
     Use a SPLIT-CREDENTIAL design. Abstract authenticates with an Entra service principal
     holding Azure Event Hubs Data Receiver (a638d3c7-ab3a-418d-83e6-5f17a39d4fde) scoped to
@@ -721,7 +772,25 @@ reviews:
     role (an Azure subscription or even management-group Owner cannot do it), management-group
     policy assignment needs role-assignment write at the MG, and Microsoft Graph APPLICATION
     permissions can only be consented by Privileged Role Administrator or Global Administrator.
-  finops: ""
+  finops: >-
+    Cost is TU-hours x rate + ingress events + Capture + retention overage + checkpoint
+    transactions + egress + platform-log export, and the SHAPE matters more than the rates:
+    throughput units are a STEP function (whole units, hourly, 1-hour minimum, 40 max; 1 TU =
+    1 MB/s or 1,000 events/s), Capture on Standard is a step billed per month per TU, and the
+    84 GB-per-TU retention allowance is a step boundary. Only ingress events, blob transactions
+    and egress are linear. THE SURPRISE LINE IS AUTO-INFLATE: it scales throughput units up and,
+    in Microsoft'"'"'s own words, "doesn'"'"'t automatically scale down the number of TUs when ingress or
+    egress rates drop below the limits" — so one traffic spike ratchets the namespace to a higher
+    step permanently, and because Capture is metered PER TU it silently inflates that bill too.
+    The template ships capacity=1 with maxThroughputUnits=20: a 20x ceiling with no alert and no
+    deflate job anywhere. Close seconds: egress to a SaaS consumer outside the region (~30 TB/mo
+    at 1 TB/day), retained-but-undelivered messages when a consumer stalls, Capture left on "just
+    in case" writing empty files as billable blob writes, and the Azure Monitor PLATFORM LOGS
+    per-GB export charge that everyone models at zero because the diagnostic-setting resource
+    itself is free. Sizing: TU = max(peak MB/s, peak events/s / 1000, peak egress / 2). 100 GB/day
+    lands at ~4 TU with 8 partitions; 1 TB/day at 3x peak needs ~37 TU and 37 partitions and
+    THEREFORE DOES NOT FIT STANDARD AT ALL (40 TU ceiling, 32-partition hard immutable limit) —
+    forcing multiple namespaces or ~6 PU of Premium.
   soc: ""
 
 faq:

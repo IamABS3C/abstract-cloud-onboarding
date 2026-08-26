@@ -1,6 +1,6 @@
 # DevOps + FinOps Review — Azure Event Hubs onboarding path
 
-status: in progress
+status: complete (2026-08-25)
 
 Path under review: Azure logs -> Azure Event Hubs -> Abstract Security (SaaS) reads from the hub.
 Reviewer lenses: DevOps/Platform Engineering, FinOps.
@@ -801,3 +801,591 @@ survives a determined Owner clicking Delete in the portal.
 9. **That anyone is consuming.** There is no governance construct for "a consumer is reading
    this hub". That is monitoring's job, and per A4 it has to be built from `OutgoingBytes`
    because no lag metric exists.
+
+---
+
+# PART B — FINOPS
+
+**Pricing-source disclosure.** `https://azure.microsoft.com/en-us/pricing/details/event-hubs/`,
+`https://azure.microsoft.com/en-us/pricing/details/storage/blobs/` and
+`https://azure.microsoft.com/en-us/pricing/details/bandwidth/` were all fetched on
+**2026-08-25**. All three render their numeric rates client-side; the fetched content
+returned `$-` placeholders for every Event Hubs and Blob Storage rate. **Therefore no dollar
+figures appear below.** Every cost is a formula with a named unit-price variable — substitute
+from the Azure Pricing Calculator or your EA/MCA price sheet for the target region. Two
+things the fetches *did* return and that are structurally load-bearing: the bandwidth page
+states a **"First 100 GB/Month"** free internet-egress allowance, and the Event Hubs page
+carries a **Geo-Replication** line priced per GB by zone (0.09 / 0.12 / 0.23 per GB for
+zones 1/2/3) — leave geo-replication off unless someone has explicitly asked for it.
+
+## B6. Cost model
+
+### Named drivers
+
+| Symbol | Meaning | Unit |
+| --- | --- | --- |
+| `X` | log volume reaching the hub | GB/day |
+| `E` | ingress **events** (Event Hubs messages, not log records — see the batching note) | events/month |
+| `TU` | throughput units actually billed (Standard/Basic) | TU |
+| `PU` | processing units (Premium) | PU |
+| `R` | message retention | days |
+| `H` | billed hours in the month (730 nominal) | hours |
+| `V_tu` | price per TU-hour | $/TU/hour |
+| `V_pu` | price per PU-hour | $/PU/hour |
+| `V_evt` | price per million ingress events | $/M events |
+| `V_cap` | Capture price, **per month per TU** (Standard) | $/TU/month |
+| `V_ret` | extended-retention price | $/GB/month |
+| `V_gb` | blob capacity | $/GB/month |
+| `V_w10k`, `V_r10k`, `V_o10k` | blob **Write** / **Read** / **All other** operations | $/10,000 ops |
+| `V_egr` | internet egress above the free 100 GB/month | $/GB |
+| `V_plog` | Azure Monitor **Platform Logs** export charge, where it applies | $/GB |
+| `V_law` | Log Analytics ingestion, if namespace diagnostics go to a workspace | $/GB |
+| `V_pe_h`, `V_pe_gb` | Private Endpoint hourly + data-processed | $/endpoint/hour, $/GB |
+
+### The formula
+
+```
+C_month =  TU_or_PU_cost
+         + ingress_event_cost
+         + capture_cost
+         + retention_overage
+         + checkpoint_storage_cost
+         + egress_cost
+         + platform_log_export_cost
+         + optional_private_link_cost
+         + optional_log_analytics_cost
+```
+
+```
+TU_or_PU_cost   = Σ over each billed hour h of  TU(h) × V_tu        [STANDARD]
+                = PU × H × V_pu                                     [PREMIUM]
+ingress_event_cost = (E / 1,000,000) × V_evt                        [Basic/Standard only]
+capture_cost       = TU × V_cap          if capture enabled          [Standard only]
+                   = 0                                               [Premium/Dedicated: included]
+retention_overage  = max(0, (X × R) − 84 × TU) × V_ret               [see the caveat below]
+checkpoint_storage = (G_ckpt × V_gb)
+                   + (Ops_write/10,000 × V_w10k)
+                   + (Ops_other/10,000 × V_o10k)
+                   + (Ops_read /10,000 × V_r10k)
+egress_cost        = max(0, (X × 30 × O) − 100) × V_egr              [O = protocol overhead factor ≈1.0–1.2]
+```
+
+### Line by line
+
+**SKU and what each includes** (verified against
+https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-quotas):
+
+| | Basic | Standard | Premium | Dedicated |
+| --- | --- | --- | --- | --- |
+| Billed unit | TU-hour | TU-hour | PU-hour | CU-hour |
+| Ingress events | **Pay per million** | **Pay per million** | Included | Included |
+| Capture | N/A | **Priced separately** ($/month/TU) | Included | Included |
+| Max retention | 1 day | **7 days** | 90 days | 90 days |
+| Event storage included | 84 GB per TU | **84 GB per TU** | 1 TB per PU | 10 TB per CU |
+| Consumer groups per hub | **1 ($Default only)** | 20 | 100 | 1,000 |
+| Custom consumer group | **No — breaks Abstract** | Yes | Yes | Yes |
+| IP firewall / Private Link | No | Yes | Yes | Yes |
+
+**Basic is not a cost option for this path.** It cannot hold the `abstract` consumer group,
+so the price difference is irrelevant. The template allows it "for lab scenarios" only, and
+that is the correct framing.
+
+**TUs vs Auto-Inflate vs PUs.**
+- `TU` is a **STEP function**: one TU = 1 MB/s **or** 1,000 events/s ingress, and 2 MB/s or
+  4,096 events/s egress; exceeding it throttles rather than costing more. You buy whole TUs
+  by the hour with a **one-hour minimum**, up to 40 per namespace.
+- **Auto-Inflate makes `TU(h)` a ratchet, not a curve.** It raises TUs on demand and
+  *"doesn't automatically scale down the number of TUs when ingress or egress rates drop
+  below the limits"* (https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-auto-inflate).
+  The `maximumThroughputUnits` ceiling costs nothing by itself — *"The upper limit for
+  inflation doesn't immediately affect pricing, which depends on the number of TUs used per
+  hour"* — but once inflated you pay the higher step **every hour until a human intervenes**.
+  See B7. The shipped template defaults to `autoInflate=true, maxThroughputUnits=20`, i.e. it
+  ships with a ceiling **20×** the starting capacity.
+- `PU` is a coarser step (1, 2, 4, 6, 8, 10, 12, 16 — the template's header comment saying
+  "1/2/4/8/16" is wrong) with no per-event and no capture charge. Premium becomes cheaper
+  than Standard at the point where `PU × V_pu` beats `TU × V_tu + E/1e6 × V_evt + TU × V_cap
+  + retention_overage`. Compute that crossover before assuming Standard is cheaper — for a
+  1 TB/day estate it is not obvious.
+
+**Ingress events per million — LINEAR, and the unit is subtle.** You are billed per million
+**Event Hubs messages**, not per log record. Azure Monitor diagnostic settings emit a
+`{"records":[...]}` envelope containing many log records per message, so `E` is materially
+lower than "number of log lines". *(unverified: the exact records-per-message batching factor
+Azure Monitor uses — measure it as `IncomingBytes / IncomingMessages` on a live hub and use
+the observed value; do not model 1 record = 1 event, which will overstate this line
+substantially.)*
+
+**Capture — STEP, and per MONTH.** *"The Event Hubs Premium tier includes the Capture
+feature. For the Standard tier, Azure charges for Capture monthly based on the number of
+throughput units for the namespace"*
+(https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-capture-overview). Note the
+metering follows TUs, so **auto-inflate multiplies your Capture bill too** — an inflated
+namespace pays more for a feature this path does not need. Capture also does not consume
+egress quota ("Capture doesn't consume egress quota because Azure bills it separately").
+
+**Retention — a STEP disguised as a linear line.** Standard includes **84 GB of event
+storage per TU**. Retained bytes are `X × R`. At `X = 1 TB/day, R = 7`, that is ~7,168 GB
+retained against `84 × TU` GB included — a 13-TU namespace includes only ~1,092 GB.
+*(unverified: whether the excess bills at the pricing page's "Extended Retention $-/GB/month"
+line or is simply not retained — the quotas page states the allowance and the pricing page
+states an extended-retention meter, but we did not find a doc that explicitly joins them.
+**Verify this on a real invoice before quoting a 7-day-retention design at TB/day scale** —
+it is the single largest unquantified line in this model.)*
+
+**Checkpoint storage — capacity is noise, transactions dominate.** A checkpoint blob is a
+few hundred bytes; one per partition per consumer group. `G_ckpt` for a whole estate is
+measured in **kilobytes**, so `G_ckpt × V_gb` rounds to zero. What you actually pay for is
+operations: the Event Processor pattern writes a checkpoint blob and renews a partition
+lease continuously. Order of magnitude:
+
+```
+Ops_month ≈ P × C × (86,400 / t_interval) × 30 × k
+   P = partitions, C = consumer groups reading, t_interval = checkpoint/lease period (s),
+   k = ops per cycle (lease renew + checkpoint write ≈ 2)
+```
+
+At `P=8, C=1, t=10 s, k=2`: ≈ 4.1 M ops/month **per hub**. Across 3 hubs, ~12 M ops/month.
+Because leases are blob writes/leases rather than reads, the **"Write operations (per
+10,000)"** and **"All other Operations (per 10,000)"** classes dominate — and those are the
+expensive classes relative to reads. Two practical consequences: (a) **do not put the
+checkpoint account on a premium/ZRS/GRS SKU** — the template's `Standard_LRS` default is
+correct and its comment ("checkpoints are rebuildable consumer state, not log data") is the
+right justification; (b) a low checkpoint interval multiplies this line directly, so if
+Abstract exposes a checkpoint interval, longer is cheaper (at the cost of more replay after
+a crash). Dimensions confirmed at
+https://azure.microsoft.com/en-us/pricing/details/storage/blobs/.
+
+**Egress to Abstract — LINEAR, unbounded, and probably the biggest line.** Abstract is SaaS.
+Every byte the consumer reads leaves the Azure region. Billed under
+https://azure.microsoft.com/en-us/pricing/details/bandwidth/ with the **first 100 GB/month
+free** and then banded (next 10 TB, next 40 TB, next 100 TB, next 350 TB) by source
+continent. At `X = 1 TB/day` that is ~30 TB/month of billable egress — a line that can exceed
+the entire Event Hubs bill. **Action: confirm which cloud and region Abstract's collector
+runs in.** *(unverified for this document, and it materially changes the number: if Abstract
+consumes from within the same Azure region the transfer is intra-region rather than internet
+egress; if it consumes from another cloud or continent, you pay the full banded rate. Ask,
+do not assume.)*
+
+**Platform Logs export — the line most people assert is free and is not.** The Azure Monitor
+resource-log reference states: *"In addition, there might be costs to export some categories
+of resource logs to those locations… For more information on export pricing, see the
+**Platform Logs** section on the Azure Monitor pricing page."*
+(https://learn.microsoft.com/en-us/azure/azure-monitor/essentials/resource-logs-categories).
+So `V_plog` is a real per-GB meter on *some* categories, charged by Azure Monitor **before**
+Event Hubs charges anything. Check the specific categories you enable against that page.
+
+**Private Link is not free.** `enablePrivateEndpoint` + `createStoragePrivateEndpoint` = two
+endpoints, each billed **per hour** plus **per GB processed** — and the per-GB charge applies
+to the traffic that flows through them. A "PrivateOnly" or "Hybrid" security profile is a
+cost decision as well as a security one.
+
+**What genuinely is free:** partitions (explicitly — *"It doesn't matter how many partitions
+are in an event hub when it comes to pricing"*), consumer groups, authorization rules, the
+diagnostic-setting **resource** itself, Azure Policy definitions/assignments/evaluations and
+remediation tasks, RBAC role assignments, deployment stacks, resource locks, and platform
+**metrics** in Azure Monitor Metrics (you pay only if you route them somewhere). Alert rules
+are not free — metric alert rules and log search alert rules are billed per rule (and log
+search alerts by frequency), so the A4 alert set is a small but non-zero recurring line.
+
+**Step vs linear, at a glance:**
+
+| Line | Shape |
+| --- | --- |
+| TUs / PUs / CUs | **STEP** (whole units, hourly, 1-hour minimum) — and a **ratchet** with auto-inflate |
+| Capture (Standard) | **STEP** (per month per TU) |
+| Retention allowance (84 GB/TU) | **STEP** boundary, then linear overage |
+| Ingress events | Linear |
+| Blob capacity | Linear (negligible here) |
+| Blob transactions | Linear, but driven by a *configuration* (checkpoint interval), not by volume |
+| Egress | Linear with a 100 GB free floor, banded downward at scale |
+| Platform Logs export | Linear per GB, category-dependent |
+| Private Endpoint | Fixed hourly per endpoint + linear per GB |
+| Diagnostic settings, policy, partitions, consumer groups | **Zero** |
+
+---
+
+## B7. The surprise line — what teams fail to budget for
+
+Ranked by how often it actually bites, with the mechanism, not just the name.
+
+**1. Auto-Inflate ratchets up and never comes back down.** *This is the surprise line.*
+Microsoft states it plainly: *"Auto inflate doesn't automatically scale down the number of TUs
+when ingress or egress rates drop below the limits."* One Friday-night burst — a noisy
+subscription onboarded, a Defender export switched on, a backfill — inflates the namespace to
+its ceiling, and it stays there. The shipped template defaults to `capacity=1` with
+`maxThroughputUnits=20`, so the worst case is a **20× step increase that persists silently
+and forever**, and it silently multiplies the Capture meter too (Capture is billed per TU).
+Nothing in the repo alerts on it. Three fixes, in order of effort: (a) set
+`maxThroughputUnits` to a defensible ceiling (2–3× steady state), not the shipped 20;
+(b) alert on the `AutoScaleLogs` resource-log category, which *"captures autoinflate
+operations done on an Event Hubs namespace"*, so an inflation event is a ticket rather than
+an invoice; (c) a monthly scheduled deflate — but see the A1 drift trap: if IaC re-applies
+`sku.capacity` it *is* your deflate mechanism, and if it does not (`ignore_changes`/split
+module) then nothing deflates and you must do it by hand. Pick one deliberately; the failure
+mode is picking neither.
+
+**2. Egress to a SaaS consumer.** Modelled at zero by almost everyone, because "Event Hubs
+pricing" pages talk about TUs and events, not bandwidth. At TB/day scale it can be the
+largest single line in the design. See B6.
+
+**3. Retained but undelivered messages.** If the consumer stops (an expired SAS key, a
+firewall change), events keep arriving and keep being retained for `R` days. You pay for the
+storage *and* you lose the data at day `R+1`. Standard's ceiling is **7 days**, and there is
+no extension — the fix is Premium (90 days), which is a namespace migration, not a setting.
+This is the line where a cost surprise and a security incident are the same event.
+
+**4. Capture enabled "just in case".** Standard bills Capture **per TU per month** whether or
+not it writes anything useful, and it writes **empty files** by design: *"Event Hubs writes
+empty files when no data is available. This process provides a predictable cadence and marker
+that can feed your batch processors."* Empty files are still blob **Write** transactions on
+every partition on every interval. For this path Abstract is the consumer of record — Capture
+is a second, redundant copy of the same data plus a second storage bill. **Leave it off**
+unless a specific retention or replay requirement names it. (Note: the reviewed Bicep does
+not expose Capture at all, which is the right default; it can only be turned on out-of-band,
+so audit for it rather than guard against it.)
+
+**5. Premium bought when Standard would do — and Standard kept when Premium would be cheaper.**
+Both errors are common. Premium is genuinely required for: >7-day retention, partition
+increase after creation, customer-managed keys, RuntimeAuditLogs, and resource isolation. It
+is *not* required for private endpoints, IP firewall, consumer groups or geo-DR — all of which
+Standard has. Conversely, at high volume Standard's per-million-events plus Capture plus
+retention overage can exceed the flat PU price. Do the crossover arithmetic; do not pick by
+reputation.
+
+**6. Over-provisioned TUs from day one.** `capacity` is a *floor* when auto-inflate is on.
+Provisioning 8 TUs "to be safe" on a 2 TU workload costs 4× forever, with no throttling
+benefit — auto-inflate would have covered the peak. The shipped PowerShell script defaults
+`-Capacity 2` while the Bicep defaults `capacity 1`; that inconsistency is small in absolute
+terms but it is a 2× difference on the largest recurring line, and nobody reading the repo
+would notice which one they got.
+
+**7. One namespace per region multiplies every fixed cost.** The region rule (Azure Monitor
+rejects a cross-region diagnostic setting) means an estate in 6 regions needs 6 namespaces —
+each with its own minimum TU floor, its own Capture meter if enabled, and its own checkpoint
+storage account. The per-region *minimum* is the hidden multiplier: 6 regions × 1 TU floor is
+6 TUs of spend even at near-zero volume in five of them. Consolidate regional resources
+before consolidating hubs.
+
+**8. Cross-region and cross-cloud transfer inside your own estate.** If someone "solves" the
+region rule by routing regional logs to a central namespace via a Function or Stream
+Analytics job, they have added a compute bill plus inter-region bandwidth to avoid a second
+1-TU namespace. Almost always the wrong trade.
+
+**9. Platform Logs export charges** (B6) — a per-GB Azure Monitor meter that lands *before*
+Event Hubs. Budgeted at zero by default because the diagnostic setting resource is free.
+
+**10. Log Analytics as a side effect.** Setting `enableDiagnostics=true` with a workspace ID
+adds Log Analytics ingestion for the namespace's own logs and `AllMetrics`. Small, but it is
+a second per-GB meter switched on by what looks like a monitoring toggle.
+
+---
+
+## B8. Sizing — the arithmetic
+
+### Method
+
+```
+1. Average ingress          MBps_avg  = X_GB_day × 1024 / 86,400
+2. Apply a peak factor      MBps_peak = MBps_avg × P          (P = peak/average; use 3 for
+                                                               business-hours identity logs,
+                                                               2 for steady infra logs, and
+                                                               MEASURE it before committing)
+3. TUs from bytes           TU_bytes  = ceil(MBps_peak / 1)          [1 TU = 1 MB/s ingress]
+4. TUs from event count     TU_events = ceil(events_per_sec_peak / 1000)
+                              where events_per_sec = (X_GB_day × 1024 × 1024 / S_KB) / 86,400 / B
+                              S_KB = avg log-record size, B = records batched per Event Hubs message
+5. TUs from egress          TU_egress = ceil(MBps_peak × N_consumers / 2)   [1 TU = 2 MB/s egress]
+6. TU_required = max(TU_bytes, TU_events, TU_egress)                  — cap 40, else split namespaces
+7. Partitions   = max(4, ceil(MBps_peak / 1), TU_required)            — Standard: ~1 MB/s ingress
+                                                                        per partition; partitions
+                                                                        are FREE and IMMUTABLE,
+                                                                        so round UP hard
+8. Retention R  = the longest consumer outage you intend to survive, ≤ 7 on Standard
+9. Retained     = X_GB_day × R      vs      84 × TU  included
+```
+
+Two judgement calls that dominate the result: **`P` and `B`**. Both are measurable in an hour
+on a live hub (`IncomingBytes` peak vs mean; `IncomingBytes / IncomingMessages`). Model with
+placeholders, then replace them — do not ship a sizing built on assumed values.
+
+### Worked example — 100 GB/day
+
+```
+MBps_avg   = 100 × 1024 / 86,400            = 1.19 MB/s
+MBps_peak  = 1.19 × 3                       = 3.56 MB/s
+TU_bytes   = ceil(3.56 / 1)                 = 4 TU
+TU_events  : at S_KB = 2, B = 10  ->  events/s_peak ≈ (100×1024×1024/2)/86,400/10 × 3 ≈ 182/s
+             ceil(182 / 1000)               = 1 TU        (bytes bind, not events)
+TU_egress  : 1 consumer -> ceil(3.56/2)     = 2 TU
+TU_required= max(4, 1, 2)                   = 4 TU
+Partitions = max(4, ceil(3.56), 4)          = 4 minimum -> PROVISION 8 (free, immutable)
+Retention  = 7 days -> retained = 700 GB    vs 84 × 4 = 336 GB included -> 364 GB over
+Egress     = 100 × 30 = 3,000 GB -> billable 2,900 GB after the free 100 GB
+Checkpoint : 8 partitions × 1 CG × 8,640 cycles/day × 30 × 2 ≈ 4.1 M ops/month
+```
+
+```
+C_month(100 GB/day)
+  =  4 × 730 × V_tu                                  [2,920 TU-hours, assuming NO inflation]
+  +  (E/1e6) × V_evt                                 [E ≈ 47 M messages/month at B=10, S=2KB]
+  +  0                                               [capture OFF]
+  +  364 × V_ret                                     [retention overage — VERIFY per B6]
+  +  ~0 × V_gb  +  (4.1e6/10,000) × V_w10k           [≈ 410 write-op units]
+  +  2,900 × V_egr
+  +  (GB of chargeable platform-log categories) × V_plog
+```
+
+### Worked example — 1 TB/day
+
+```
+MBps_avg   = 1,024 × 1024 / 86,400          = 12.14 MB/s
+MBps_peak  = 12.14 × 3                      = 36.4 MB/s
+TU_bytes   = ceil(36.4)                     = 37 TU      <-- against a 40 TU HARD CEILING
+TU_egress  = ceil(36.4 / 2)                 = 19 TU
+TU_required= 37 TU
+Partitions = max(4, 37, 37)                 = 37  >  32   <-- EXCEEDS the Standard limit
+```
+
+**1 TB/day at a peak factor of 3 does not fit Standard.** Two independent walls are hit at
+once: 37 TU against the 40 TU namespace ceiling (7% headroom — one bad day and you throttle),
+and 37 partitions against the **32-partition-per-hub Standard limit**, which is
+**unchangeable after creation**. So at this scale the design decision is forced, and it is
+architectural, not financial:
+
+- **Option A — split by hub/source across 2+ Standard namespaces.** Keeps Standard pricing,
+  keeps the portal-button onboarding, doubles the operational surface (two firewalls, two
+  checkpoint accounts, two sets of alerts) and requires splitting the diagnostic settings
+  deliberately. Retained data at 7 days is ~7.2 TB against `84 × 37 = 3,108` GB included, so
+  the retention overage line is large either way.
+- **Option B — Premium.** 100 partitions per hub (200 per PU at namespace level), 90-day
+  retention, **partition increase allowed after creation**, ingress events and Capture
+  included, 1 TB event storage per PU. Sizing by the doc's guidance of ~5–10 MB/s ingress per
+  PU: `ceil(36.4 / 7.5) ≈ 5 PU` → round to the next allowed step, **6 PU**. Also check the
+  partition ceiling: 6 PU × 200 = 1,200 partitions available, ample.
+- Cost comparison to actually run:
+  `C_std = 37 × 730 × V_tu + (E/1e6) × V_evt + retention_overage`
+  vs `C_prm = 6 × 730 × V_pu` (+ egress and checkpoint, identical in both).
+  Premium wins whenever `6 × V_pu < 37 × V_tu + per-event + overage`, which at TB/day scale
+  it very plausibly does — **and it also removes the partition-immutability trap that Option A
+  bakes in permanently.** Run the arithmetic with real rates; do not default to Standard
+  because it is the template's default.
+
+```
+C_month(1 TB/day, Premium option)
+  =  6 × 730 × V_pu                                  [4,380 PU-hours]
+  +  0                                               [ingress events INCLUDED on Premium]
+  +  0                                               [capture INCLUDED, still leave it off]
+  +  0                                               [7-day retention: 7.2 TB vs 6 TB/PU included
+                                                      -> ~1.2 TB over at 6 PU; 8 PU clears it]
+  +  ~0 × V_gb + (Ops/10,000) × V_w10k               [more partitions -> more checkpoint ops]
+  +  (30 × 1,024 − 100) × V_egr                      [≈ 30,620 GB billable egress]
+  +  platform-log export + optional private endpoints
+```
+
+Note the second-order effect in that last block: Premium's larger partition counts increase
+the checkpoint-transaction line, and 90-day retention on Premium would multiply retained
+storage by ~13×. **Do not enable long retention on Premium just because you can** — retention
+is a replay window for a broken consumer, not an archive. Archive belongs in blob storage or
+in Abstract's own cold storage, not in the hub.
+
+---
+
+## B9. Cost reduction without losing security signal
+
+The cheapest byte is the one never emitted. Reductions are ordered by ratio of saving to
+signal lost — the first three are close to free wins.
+
+**1. `categoryGroup: "audit"` instead of `"allLogs"` in the estate-wide policy.** The
+diagnostic-setting schema takes either explicit `category` entries or a `categoryGroup`; the
+reviewed template uses `categoryGroup: 'allLogs'` for the namespace's own diagnostics, and any
+forked ALZ `Deploy-Diagnostics-*` definition will do the same for every resource type unless
+you change it. `allLogs` pulls performance, request and operational chatter alongside the
+security-relevant records. Selecting the `audit` group (or an explicit category list per
+resource type, enumerated on the per-provider pages linked from
+https://learn.microsoft.com/en-us/azure/azure-monitor/essentials/resource-logs-categories)
+is the single largest estate-wide lever and it removes almost nothing a detection engineer
+would use. *(Verify audit-group membership per resource type — it is defined per provider,
+not globally.)*
+
+**2. Trim the Activity Log categories the shipped script enables by default.**
+[`Deploy-AbstractEventHub.ps1`](/Users/mherbert/Documents/GitHub/Abstract-MS-Azure%20/solutions/scripts/Deploy-AbstractEventHub.ps1)
+sends `Administrative, Security, ServiceHealth, Alert, Recommendation, Policy, Autoscale,
+ResourceHealth`. Of these:
+
+| Category | Keep? | Why |
+| --- | --- | --- |
+| `Administrative` | **Always** | Every control-plane write. The core of cloud detection. |
+| `Security` | **Always** | Defender/security-service events. |
+| `Policy` | **Yes** | Policy effects incl. deny — compliance and tamper signal. |
+| `ServiceHealth` | Optional, small | Useful for outage correlation; low volume. |
+| `ResourceHealth` | **Drop** | Health transitions for every resource. High volume, no attacker signal. |
+| `Alert` | **Drop** | Your own alert firings, echoed back into the SIEM. |
+| `Autoscale` | **Drop** | Pure operations noise. |
+| `Recommendation` | **Drop** | Azure Advisor output. Zero security value. |
+
+Dropping the bottom four costs nothing in detection coverage and removes the majority of
+Activity Log volume in a large estate. **This is a defect in the shipped default**, not just
+a tuning suggestion.
+
+**3. Do not stream `AllMetrics` to the hub.** Metrics are not detections. The template's
+namespace diagnostic block includes `metrics: [{ category: 'AllMetrics' }]`, which is fine and
+tiny for one namespace going to Log Analytics — but if that pattern is copied into an
+estate-wide DINE policy it becomes a large, permanent bill for data no rule will ever query.
+Keep metrics in Azure Monitor Metrics (free to retain, queryable, and the source of the A4
+alerts) and out of the log pipeline.
+
+**4. Entra ID — the category-by-category call.** These are the highest-value logs in the
+estate and also where the volume monster lives.
+
+| Category | Volume | Security value | Verdict |
+| --- | --- | --- | --- |
+| `AuditLogs` | Low | **Highest** — directory changes, role grants, app consent | Always |
+| `SignInLogs` (interactive) | Moderate | **Highest** | Always |
+| `RiskyUsers`, `UserRiskEvents` | Very low | High (ID Protection) | Always |
+| `ServicePrincipalSignInLogs` | Moderate | **High** — workload-identity abuse is a top path | Always |
+| `ProvisioningLogs` | Low | Moderate | Usually yes |
+| **`NonInteractiveUserSignInLogs`** | **Highest by a wide margin** | Moderate | **The decision** |
+| `ManagedIdentitySignInLogs` | High | Low — machine-to-machine, overwhelmingly benign | First cut |
+| `MicrosoftGraphActivityLogs` | Very high | High (recon/enumeration detection) | Deliberate, budgeted decision |
+
+**`NonInteractiveUserSignInLogs` is the volume monster, and Microsoft's own documentation is
+the evidence.** Non-interactive sign-ins are *"done on behalf of a user… Microsoft Entra ID
+recognizes when the user's token needs to be refreshed and does so behind the scenes"* — i.e.
+one event per token refresh per client per resource. The portal aggregates them precisely
+because of the volume: *"To make it easier to digest the data, non-interactive sign-in events
+are grouped. Clients often create many non-interactive sign-ins on behalf of the same user in
+a short time period… For example, a client might get an access token once per hour on behalf
+of a user."* Aggregation is on Application + User + IP + Status + Resource ID.
+(https://learn.microsoft.com/en-us/entra/identity/monitoring-health/concept-noninteractive-sign-ins)
+
+Multiply it out: an interactive user signs in a handful of times a day; the same user's
+Outlook, Teams, OneDrive, browser tabs and mobile clients each refresh tokens against multiple
+resources roughly hourly. **Order 10–100× the interactive volume is the realistic expectation**
+for a Microsoft-365-heavy tenant. *(unverified: the multiplier is tenant-specific — measure it
+in your own tenant with a one-week `SigninLogs` vs `AADNonInteractiveUserSignInLogs` count
+before you decide. Also unverified: whether the Event Hub export emits the **aggregated** rows
+or the individual events — the grouping documented above is described as a report-view
+behaviour, so assume per-event on the wire until measured.)*
+
+**Do not simply drop it.** It carries real detections — token replay, anomalous refresh
+locations, OAuth/FOCI abuse, and (since 11 April 2025) FIDO2 refresh-token issuance. The
+correct move is to keep collecting it and reduce it **downstream in Abstract's pipeline**
+(aggregate, sample the benign majority, keep failures and anomalies at full fidelity) rather
+than to blind yourself at the source — because once it is not emitted it is unrecoverable,
+whereas pipeline reduction is reversible. If the budget forces a source-side cut, cut
+`ManagedIdentitySignInLogs` first; it is high volume and genuinely low signal.
+
+**5. Route by value, not uniformly.** Not every category needs the same destination. Splitting
+high-volume/low-value categories to blob (cheap, queryable on demand) while high-value
+categories go to the hub is a legitimate architecture — but note that it doubles the
+diagnostic-setting count and the governance surface, and Abstract only sees what reaches the
+hub. Decide once, per category, and document the decision where the detection engineer will
+find it.
+
+**6. Resource logs — the specific monsters worth naming.** `kube-audit` on AKS
+(use **`kube-audit-admin`** instead: same mutating operations, drops the read-only get/list
+flood, routinely an order-of-magnitude reduction), `StorageRead` on a busy storage account
+(can dwarf the entire rest of the estate), `AppServiceHTTPLogs`, Azure Firewall network rule
+logs, and NSG flow logs. Each of these is worth an explicit keep/drop decision with the
+detection owner rather than an `allLogs` default.
+
+**7. Non-log savings worth taking while you are here.** Turn `autoInflate`'s ceiling down from
+the shipped 20; leave Capture off; keep the checkpoint account on `Standard_LRS`; skip private
+endpoints unless a control requires them; and confirm the consumer's region so the egress line
+is a known quantity rather than a discovery on the first invoice.
+
+---
+
+## Sources
+
+- https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-scalability
+- https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-quotas
+- https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-auto-inflate
+- https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-capture-overview
+- https://learn.microsoft.com/en-us/azure/event-hubs/monitor-event-hubs-reference
+- https://learn.microsoft.com/en-us/azure/event-hubs/transport-layer-security-audit-minimum-version
+- https://learn.microsoft.com/en-us/azure/azure-monitor/alerts/alerts-troubleshoot-metric
+- https://learn.microsoft.com/en-us/azure/azure-monitor/essentials/resource-logs-categories
+- https://learn.microsoft.com/en-us/azure/governance/policy/concepts/effect-deny-action
+- https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deployment-stacks
+- https://learn.microsoft.com/en-us/entra/workload-id/workload-identity-federation-create-trust
+- https://learn.microsoft.com/en-us/entra/identity/monitoring-health/concept-sign-ins
+- https://learn.microsoft.com/en-us/entra/identity/monitoring-health/concept-noninteractive-sign-ins
+- https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/monitor_aad_diagnostic_setting
+- https://github.com/hashicorp/terraform-provider-azurerm (provider docs for `eventhub`, `eventhub_namespace`)
+- https://azure.microsoft.com/en-us/pricing/details/event-hubs/ (fetched 2026-08-25 — rates render client-side, placeholders only)
+- https://azure.microsoft.com/en-us/pricing/details/storage/blobs/ (fetched 2026-08-25 — placeholders only)
+- https://azure.microsoft.com/en-us/pricing/details/bandwidth/ (fetched 2026-08-25 — free 100 GB/month allowance confirmed; rates placeholders)
+
+Repo artefacts reviewed (read-only):
+[`eventhub-source.bicep`](/Users/mherbert/Documents/GitHub/Abstract-MS-Azure%20/solutions/templates/source/eventhub-source.bicep) ·
+[`Deploy-AbstractEventHub.ps1`](/Users/mherbert/Documents/GitHub/Abstract-MS-Azure%20/solutions/scripts/Deploy-AbstractEventHub.ps1) ·
+[`Deploy-AbstractLogStreams.sh`](/Users/mherbert/Documents/GitHub/Abstract-MS-Azure%20/solutions/scripts/Deploy-AbstractLogStreams.sh) ·
+[`solutions/README.md`](/Users/mherbert/Documents/GitHub/Abstract-MS-Azure%20/solutions/README.md) ·
+[`EXTERNAL-LANDSCAPE.md`](/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/docs/EXTERNAL-LANDSCAPE.md)
+
+---
+
+## DEVOPS_LENS
+
+The Azure Event Hub path is well served by Bicep at resource-group scope but the artefact is
+additive-only: ARM Incremental mode never reconciles removals, so a hub dropped from
+`hubSources` keeps running and keeps billing, and `hubPrefix`/`environment`/`hubSources`/
+`namespaceName` are effectively immutable because changing any of them renames a hub and
+silently orphans it along with every Abstract integration pointed at it. **Partition count is
+the classic replacement trap and the answer is tier-dependent: on Basic and Standard it cannot
+be changed after creation at all, and only Premium and Dedicated allow an increase (never a
+decrease)** — so over-provision partitions at creation, because they are free and billing
+follows TUs/PUs, not partitions. The subtler drift trap is Auto-Inflate, which mutates
+`sku.capacity` server-side, meaning every `what-if` shows a phantom capacity diff and every
+re-apply either deflates the namespace or must explicitly ignore the field; combined with
+conditional-resource and role-assignment noise, `what-if` is a review aid here and must never
+be a "must be empty" CI gate. Terraform reaches parity including the **tenant-scope
+`azurerm_monitor_aad_diagnostic_setting`** (real, but requiring Contributor at
+`/providers/Microsoft.aadiam` and ForceNew on every destination field), and it adds removal
+reconciliation that Bicep lacks while losing the portal "Deploy to Azure" button that makes
+customer-run onboarding work; Pulumi and CDKTF wrap the same providers and remove no Azure-side
+constraint. Day 2 is dominated by one gap: **Event Hubs has no consumer-lag metric**, so a
+silently-stopped Abstract consumer is detectable only as `OutgoingBytes`/`ActiveConnections`
+falling to zero while `IncomingMessages` stays healthy — best expressed as a log-search alert
+whose KQL always returns a row, since sparse Sum metrics may emit nothing rather than zero;
+pair it with `ThrottledRequests > 0`, `UserErrors` (expired SAS), and `AutoScaleLogs`.
+Guardrails: `denyAction` genuinely blocks deleting a diagnostic setting, and deployment stacks
+with `denyWriteAndDelete` plus `--action-on-unmanage deleteResources` fix both the deletion and
+the reconciliation gaps at once — but Azure cannot block the **cascade** delete when the parent
+resource goes, cannot make a diagnostic setting a precondition of resource creation, and has
+**no policy plane at all for the Entra tenant diagnostic setting**, which is simultaneously the
+highest-value telemetry on this path and the only part with no governance backstop.
+
+## FINOPS_LENS
+
+Cost here is `TU-hours × V_tu + ingress-events + Capture + retention overage + checkpoint
+transactions + egress + platform-log export`, and the shape matters more than the rates:
+throughput units are a **step** function (whole units, hourly, 1-hour minimum, 40 max, 1 TU =
+1 MB/s or 1,000 events/s ingress), Capture on Standard is a **step** billed per month per TU,
+the 84 GB-per-TU retention allowance is a **step** boundary, and only ingress events, blob
+transactions and egress are linear. **The surprise line is Auto-Inflate: it scales throughput
+units up and — in Microsoft's own words — "doesn't automatically scale down the number of TUs
+when ingress or egress rates drop below the limits", so a single traffic spike ratchets the
+namespace to a higher step permanently, and because Capture is metered per TU it silently
+inflates that bill too; the reviewed template ships `capacity=1` with `maxThroughputUnits=20`,
+a 20× ceiling with no alert and no deflate job anywhere in the repo.** The close seconds are
+egress to Abstract (a SaaS consumer outside the region means ~30 TB/month of billable internet
+transfer at 1 TB/day, above the 100 GB free floor — confirm the collector's cloud and region
+before quoting anything), retained-but-undelivered messages when a consumer stalls, Capture
+left on "just in case" while it writes empty files as billable blob writes, and the Azure
+Monitor **Platform Logs** per-GB export charge that everyone models at zero because the
+diagnostic-setting resource itself is free. Sizing: `TU = max(peak MB/s, peak events/s ÷ 1000,
+peak egress ÷ 2)` after a measured peak factor — 100 GB/day lands at ~4 TU with 8 partitions
+provisioned, while **1 TB/day at a 3× peak needs ~37 TU and 37 partitions and therefore does
+not fit Standard at all** (40 TU ceiling, 32-partition hard limit, immutable), forcing either
+multiple namespaces or ~6 PU of Premium where ingress events and Capture are included. The
+cheapest safe reductions are `categoryGroup: "audit"` instead of `allLogs` estate-wide,
+dropping `ResourceHealth`/`Alert`/`Autoscale`/`Recommendation` from the Activity Log defaults
+the shipped script enables, keeping metrics out of the log pipeline, and treating
+**`NonInteractiveUserSignInLogs`** — the verified volume monster, since Microsoft aggregates it
+in the portal precisely because "clients often create many non-interactive sign-ins on behalf
+of the same user in a short time period" — as a downstream pipeline-reduction problem rather
+than a source-side blind spot, cutting `ManagedIdentitySignInLogs` first if the budget forces
+a real deletion.
