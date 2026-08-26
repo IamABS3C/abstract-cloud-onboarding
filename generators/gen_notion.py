@@ -87,8 +87,8 @@ def content_hash(md: str) -> str:
 # that inlines a 600-line Bicep file AND its compiled ARM JSON is unusable — the first
 # render came out at 162 KB. Large artifacts are excerpted and linked instead. The full
 # file always lives in the repo; the page exists to explain it, not to be it.
-INLINE_MAX = 4000          # characters
-EXCERPT_LINES = 28
+INLINE_MAX = 1600          # characters — a Notion page should EXPLAIN the artifact,
+EXCERPT_LINES = 22         # not be it. The corpus link is on every database row.
 
 
 def _excerpt(text: str, path: str) -> str:

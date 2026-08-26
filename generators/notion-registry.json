@@ -5,14 +5,50 @@
   },
   "data_source_url": "collection://d297b868-c9ae-4bda-82bc-78555f414171",
   "database_id": "fdf86a95-cc63-49a8-a9e5-83b5ec4a6dd0",
+  "formulas": {
+    "Ready to quote": "formulaCode://d297b868-c9ae-4bda-82bc-78555f414171/VkRYSQ",
+    "Risk flags": "formulaCode://d297b868-c9ae-4bda-82bc-78555f414171/TTtJew",
+    "Staleness": "formulaCode://d297b868-c9ae-4bda-82bc-78555f414171/O29hXg",
+    "Trust score": "formulaCode://d297b868-c9ae-4bda-82bc-78555f414171/c1d6Yg"
+  },
   "hub_page_id": "3c8d880f-e2a2-813a-a9e0-ff8977af4a54",
   "hub_url": "https://app.notion.com/p/3c8d880fe2a2813aa9e0ff8977af4a54",
   "nodes": {
+    "azure.activity-log.subscription": {
+      "hash": "2c7784e17651f232",
+      "page_id": "3c8d880f-e2a2-811a-97a0-dbc3677fefae",
+      "synced": "2026-08-26",
+      "url": "https://app.notion.com/p/3c8d880fe2a2811a97a0dbc3677fefae"
+    },
+    "azure.entra.diagnostics": {
+      "hash": "d65fe6d0caddf5d7",
+      "page_id": "3c8d880f-e2a2-81fa-a4c7-cb3523d1d511",
+      "synced": "2026-08-26",
+      "url": "https://app.notion.com/p/3c8d880fe2a281faa4c7cb3523d1d511"
+    },
     "azure.event-hub.health-alerts": {
       "hash": "2f7dfaf86cb1ca20",
       "page_id": "3c8d880f-e2a2-819a-bcfb-db0748b48bcd",
       "synced": "2026-08-26",
       "url": "https://app.notion.com/p/3c8d880fe2a2819abcfbdb0748b48bcd"
+    },
+    "azure.event-hub.source": {
+      "hash": "329835314d16a056",
+      "page_id": "3c8d880f-e2a2-81ee-8b7b-d7e49f6cb8b1",
+      "synced": "2026-08-26",
+      "url": "https://app.notion.com/p/3c8d880fe2a281ee8b7bd7e49f6cb8b1"
+    },
+    "azure.policy.log-streams": {
+      "hash": "dfe6a4fa838d9a0a",
+      "page_id": "3c8d880f-e2a2-8101-b6f4-f9c30b7070d1",
+      "synced": "2026-08-26",
+      "url": "https://app.notion.com/p/3c8d880fe2a28101b6f4f9c30b7070d1"
+    },
+    "gcp.gcs.pubsub-notifications": {
+      "hash": "9e21cdd4b94017e6",
+      "page_id": "3c8d880f-e2a2-8150-aa29-d0872e02216d",
+      "synced": "2026-08-26",
+      "url": "https://app.notion.com/p/3c8d880fe2a28150aa29d0872e02216d"
     },
     "gcp.pubsub.audit-logs": {
       "hash": "6449b526ea2b4cef",
@@ -20,6 +56,10 @@
       "synced": "2026-08-26",
       "url": "https://app.notion.com/p/3c8d880fe2a28174b802e2f0c850b562"
     }
+  },
+  "notes": {
+    "formula_syntax": "Notion formula 2.0 rejected join(sep,[list]) with a bare 'Type error with formula' and no indication of which statement failed. Batching four ADD COLUMNs meant all four were rejected. Add formulas ONE AT A TIME first to find the working construct, then batch. String concatenation with + works where join() did not.",
+    "query_results": "Formula columns come back as formulaResult:// references over the API, not values. They resolve in the UI. Do not treat that as a failure."
   },
   "version": 1,
   "views": {
