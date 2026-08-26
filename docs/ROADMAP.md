@@ -215,6 +215,19 @@ deferring the cost to every query forever.
 
 **Deploy-to-Azure buttons are live on the hub**, in four scope tabs, all 10 verified 200 against `main`.
 
+> **The merge is publication, NOT promotion.** `db57414` reached `main` on the strength of
+> `json-lint`, `secrets-scan` and a Bicep↔ARM drift check. **None of those exercise
+> `rights: [...]` on the diagnostics rule.** The whole reason `ManageSendListen` is the
+> default is that Send-only *might* be rejected — and the reverse was never established
+> either. So the template's tier is unchanged and **both** arms stay `unverified:` until
+> someone deploys against a real tenant. Validates ≠ deploys, and `main` being current is
+> not evidence it works.
+
+> **The hub's button section is hand-placed.** It was authored from `dist/deploy-buttons.json`
+> but nothing regenerates it onto the page, so **adding an 11th template will not appear
+> there** — the hub silently falls behind. Re-run `gen_deploy_buttons.py` and update the
+> section by hand, or teach the generator to emit the block.
+
 **4 of 7 nodes now carry a path diagram.** Remaining: `azure.activity-log.subscription`, `azure.entra.diagnostics`, `azure.event-hub.health-alerts`.
 
 ### Still open after this pass

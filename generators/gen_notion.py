@@ -255,6 +255,30 @@ def image_block(img: dict) -> str:
     return f"![{caption}]({notion_asset_url(img['path'])})"
 
 
+def preflight_assets(nodes: list) -> None:
+    """Fail before writing anything if an image has not been uploaded.
+
+    notion_asset_url() raises mid-render. On a multi-page plan that would abort
+    partway through a sync -- some pages updated, some not, registry hashes
+    half-written -- which is exactly the inconsistent state the registry exists
+    to prevent. Collect every missing asset up front instead.
+    """
+    reg = load_registry().get("assets", {})
+    missing = []
+    for node in nodes:
+        for step in node.get("console_walkthrough") or []:
+            img = step.get("image")
+            if img and img["path"] not in reg:
+                missing.append(f"{node['id']}: {img['path']}")
+    if missing:
+        raise SystemExit(
+            "these images are referenced but not uploaded to Notion yet:\n  "
+            + "\n  ".join(missing)
+            + "\nRun: python3 generators/upload_assets.py <path>\n"
+            "Nothing was written -- fix these and re-run."
+        )
+
+
 def notion_asset_url(path: str) -> str:
     """Resolve a repo-relative asset path to whatever Notion can actually render.
 
@@ -614,6 +638,8 @@ def cmd_plan(only: str | None) -> int:
     if not paths:
         print("no corpus nodes to plan")
         return 0
+
+    preflight_assets([yaml.safe_load(x.read_text()) for x in paths])
 
     plan = {"generated": date.today().isoformat(),
             "hub_page_id": reg.get("hub_page_id"),
