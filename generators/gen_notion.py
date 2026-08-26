@@ -264,6 +264,15 @@ def notion_asset_url(path: str) -> str:
     """
     uploaded = load_registry().get("assets", {}).get(path)
     if uploaded:
+        # Defensive: the assets map briefly held non-asset keys, one of which was a
+        # LOCAL path. Publishing that as an image src produces a broken image on a
+        # customer-visible page and nothing errors, so refuse anything that is not
+        # a resolvable source.
+        if not uploaded.startswith(("file-upload://", "http://", "https://")):
+            raise SystemExit(
+                f"registry asset for {path} is not a publishable source: {uploaded!r}\n"
+                f"Expected file-upload://<id> or an https URL."
+            )
         return uploaded
     raise SystemExit(
         f"asset not uploaded to Notion yet: {path}\n"

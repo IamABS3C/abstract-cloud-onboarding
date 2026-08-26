@@ -1,0 +1,85 @@
+{
+  "buttons": [
+    {
+      "id": "eventhub-source",
+      "title": "Event Hub (Source)",
+      "scope": "resourceGroup",
+      "summary": "Everything Abstract needs to READ from Azure: Event Hubs namespace, one hub per log source, consumer group, the checkpoint storage account + private blob container the Abstract consumer requires, SAS and/or Entra RBAC auth, networking guardrails.",
+      "url": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fsource%2Feventhub-source.azuredeploy.json",
+      "deploy_first": true
+    },
+    {
+      "id": "activitylog",
+      "title": "Activity Log export (single subscription)",
+      "scope": "subscription",
+      "summary": "Streams ONE subscription's Azure Activity Log to the Abstract Event Hub. For a whole estate, use the log-stream governance pack instead.",
+      "url": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fsubscription%2Factivitylog.azuredeploy.json",
+      "deploy_first": false
+    },
+    {
+      "id": "abstract-logstreams-policy",
+      "title": "Log streams at scale (Azure Policy)",
+      "scope": "managementGroup",
+      "summary": "Assign once at a management group and every subscription in it \u2014 current and future \u2014 streams Activity Log, resource logs, SQL auditing and Defender for Cloud to the Abstract Event Hub, and self-heals if a setting is deleted.",
+      "url": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fpolicy%2Fabstract-logstreams-policy.azuredeploy.json",
+      "deploy_first": false
+    },
+    {
+      "id": "pipeline-health-alerts",
+      "title": "Pipeline health alerts",
+      "scope": "resourceGroup",
+      "summary": "Alerts on the failure this pipeline cannot otherwise show you: Event Hubs publishes NO consumer-lag metric, so a stalled Abstract consumer leaves incoming messages healthy and every dashboard green while retention quietly expires the backlog. Infers the stall from outgoing traffic collapsing while incoming continues, plus ingestion-stopped, throttling, credential errors and quota ceilings.",
+      "url": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fmonitoring%2Fpipeline-health-alerts.azuredeploy.json",
+      "deploy_first": false
+    },
+    {
+      "id": "entra-diagnostics",
+      "title": "Microsoft Entra ID log streams",
+      "scope": "tenant",
+      "summary": "Tenant-wide Entra ID diagnostic setting: sign-ins (interactive, non-interactive, SP, MI), directory audit, provisioning, Identity Protection risk, and Microsoft Graph activity.",
+      "url": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Ftenant%2Fentra-diagnostics.azuredeploy.json",
+      "deploy_first": false
+    },
+    {
+      "id": "abstract-appreg-automation",
+      "title": "App registrations (event-driven)",
+      "scope": "resourceGroup",
+      "summary": "One central Logic App creates an Entra app + service principal per subscription, grants AND VERIFIES admin consent, writes the client secret to Key Vault, and assigns Azure RBAC on the target subscription.",
+      "url": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fautomation%2Fabstract-appreg-automation.azuredeploy.json",
+      "deploy_first": false
+    },
+    {
+      "id": "abstract-appreg-policy",
+      "title": "App registrations (Azure Policy)",
+      "scope": "managementGroup",
+      "summary": "Same outcome as the event-driven path, delivered through Azure Policy: a DeployIfNotExists policy deploys a deploymentScript container into each subscription which then calls Graph.",
+      "url": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fpolicy%2Fabstract-appreg-policy.azuredeploy.json",
+      "deploy_first": false
+    },
+    {
+      "id": "eventhub-destination",
+      "title": "Event Hub Destination",
+      "scope": "resourceGroup",
+      "summary": "Where Abstract WRITES processed events: namespace, destination hub, least-privilege Send SAS rule, optional Entra ID (RBAC) delivery, Safe Mode networking.",
+      "url": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fdestinations%2Feventhub-destination.azuredeploy.json",
+      "deploy_first": false
+    },
+    {
+      "id": "sentinel-destination",
+      "title": "Microsoft Sentinel Destination",
+      "scope": "resourceGroup",
+      "summary": "Abstract writes to Sentinel via the Logs Ingestion API: Log Analytics workspace, Sentinel onboarding, Data Collection Endpoint, custom _CL table, Data Collection Rule, and the DCR role assignments.",
+      "url": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fdestinations%2Fsentinel-destination.azuredeploy.json",
+      "deploy_first": false
+    },
+    {
+      "id": "sentinel-destination-with-app",
+      "title": "Sentinel Destination + app registration",
+      "scope": "resourceGroup",
+      "summary": "The Sentinel destination plus the Entra app registration, created in one deployment via a deploymentScript, with the client secret written to Key Vault.",
+      "url": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fdestinations%2Fsentinel-destination-with-app.azuredeploy.json",
+      "deploy_first": false
+    }
+  ],
+  "failures": []
+}

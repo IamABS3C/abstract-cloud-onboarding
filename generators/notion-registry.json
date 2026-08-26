@@ -1,8 +1,6 @@
 {
   "assets": {
-    "assets/diagrams/gcp-orgwide-audit-logs.png": "file-upload://3c8d880f-e2a2-8113-8eeb-00b2d7e5d6a3",
-    "generator": "assets/notion/gen_covers.py",
-    "hero_upload_id": "3c8d880f-e2a2-8169-a3aa-00b2aca72823"
+    "assets/diagrams/gcp-orgwide-audit-logs.png": "file-upload://3c8d880f-e2a2-8113-8eeb-00b2d7e5d6a3"
   },
   "canonical_surfaces": {
     "artifact_tool_registry": {
@@ -47,6 +45,10 @@
   },
   "hub_page_id": "3c8d880f-e2a2-813a-a9e0-ff8977af4a54",
   "hub_url": "https://app.notion.com/p/3c8d880fe2a2813aa9e0ff8977af4a54",
+  "meta": {
+    "generator": "assets/notion/gen_covers.py",
+    "hero_upload_id": "3c8d880f-e2a2-8169-a3aa-00b2aca72823"
+  },
   "nodes": {
     "azure.activity-log.subscription": {
       "hash": "2c7784e17651f232",
@@ -110,7 +112,11 @@
     }
   },
   "subpages": {
-    "registry_contributor_guide": "3c8d880f-e2a2-8171-96d7-db3467603b81"
+    "_unowned": {
+      "registry_contributor_guide": {
+        "page_id": "3c8d880f-e2a2-8171-96d7-db3467603b81"
+      }
+    }
   },
   "unresolved_collisions": {},
   "version": 2,
