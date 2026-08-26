@@ -20,10 +20,16 @@
 
 ## Next, in order
 
-### 1. Finish the Azure Event Hub node
-Three review lenses are still missing — cloud architect, DevOps, FinOps, SOC. The security
-lens landed and materially improved the node; the others were killed by a session limit
-mid-flight and need re-running.
+### 1. ~~Finish the Azure Event Hub node~~ — DONE
+All five lenses are folded in (security, cloud architect, DevOps, FinOps, SOC). The node now
+carries findings no single reviewer would have produced: three independent paths to unalarmed
+data loss, the ACS flat-`action` correction, and the fact that NSG flow logs cannot reach an
+Event Hub at all.
+
+### 1b. Apply the fixes the lenses surfaced
+Defects 11-14 in the table below are in `Abstract-MS-Azure`, are small, and are worth doing
+before the next customer deployment — particularly **14 (no consumer-lag alerting)**, which is
+the one that loses data silently.
 
 ### 2. Azure policy node — `azure.policy.log-streams`
 The highest-value node in the corpus, and the external research explains why: **no public
