@@ -335,14 +335,24 @@ detections_unlocked:
   mitre:
   - T1562.001
 reviews:
-  cloud_architect: 'Architecturally trivial and strategically important: it is the cheapest way to prove
-    the whole pipeline end to end on one subscription before asking for management-group rights, which
-    is often the real blocker early in an engagement. Subscription scope means Form-view UI rather than
-    createUiDefinition, and Monitoring Contributor at the SUBSCRIPTION rather than the resource group.
-    Unlike resource logs, the Activity Log is not regional, so one hub serves every subscription regardless
-    of where their resources sit — the region rule that forces one namespace per region simply does not
-    apply here. Treat this as a stepping stone and say so; deploying it repeatedly is the anti-pattern
-    the policy pack exists to eliminate.'
+  cloud_architect: 'Architecturally trivial and strategically important.
+
+
+    **It is the cheapest way to prove the whole pipeline end to end on one subscription** before asking
+    for management-group rights — which is often the real blocker early in an engagement.
+
+
+    Subscription scope means a Form-view UI rather than `createUiDefinition`, and Monitoring Contributor
+    at the **subscription** rather than the resource group.
+
+
+    **Unlike resource logs, the Activity Log is not regional.** One hub serves every subscription regardless
+    of where their resources sit, so the region rule that forces one namespace per region simply does
+    not apply here.
+
+
+    Treat this as a stepping stone, and say so. Deploying it repeatedly is the anti-pattern the policy
+    pack exists to eliminate.'
   devops: 'Idempotent, but ARM Incremental mode is additive — changing the category list on a redeploy
     replaces that setting''s selection while dropping a category from Terraform actually removes it, which
     is a real advantage for long-term management. Count existing settings before deploying: five is a
@@ -360,14 +370,22 @@ reviews:
     2026-08-25, all high volume and near-zero signal. Any subscription onboarded before that date is likely
     still paying for them — worth an audit pass on existing customers rather than only fixing new ones.
     Four categories instead of eight is the entire optimisation here.'
-  soc: 'The Administrative category is the highest security value per GB anywhere on the Azure path: every
-    ARM create, update and delete plus every RBAC change, and by Microsoft''s own statement it "doesn''t
-    typically capture read operations", so it stays small. Security carries Defender for Cloud alerts
-    and is effectively free. Two scoping facts worth stating: Key Vault SECRET READS are NOT here — the
-    subscription Activity Log carries management-plane vault operations only, and SecretGet requires the
-    Key Vault AuditEvent resource log. And a resource-scoped diagnostic-setting deletion still lands in
-    this stream, which makes this the observer for the blinding attack — right up until someone deletes
-    this setting, at which point nothing observes anything and only absence-of-data alerting notices.'
+  soc: '**The `Administrative` category is the highest security value per GB anywhere on the Azure path**
+    — every ARM create, update and delete, plus every RBAC change. By Microsoft''s own statement it "doesn''t
+    typically capture read operations", so it stays small. `Security` carries Defender for Cloud alerts
+    and is effectively free.
+
+
+    **Two scoping facts worth stating out loud.**
+
+
+    Key Vault **secret reads are not here.** The subscription Activity Log carries management-plane vault
+    operations only; `SecretGet` requires the Key Vault `AuditEvent` resource log.
+
+
+    A resource-scoped **diagnostic-setting deletion does land in this stream** — which makes this the
+    observer for the blinding attack. Right up until someone deletes *this* setting, at which point nothing
+    observes anything and only absence-of-data alerting notices.'
 faq:
 - q: Should we just deploy this to all our subscriptions?
   a: No. It covers exactly one subscription forever, with no self-healing and no coverage of subscriptions

@@ -346,20 +346,33 @@ detections_unlocked:
     system's content.
   acs_fields: []
 reviews:
-  cloud_architect: 'This is the GCP analogue of AWS S3+SQS and it inherits the same core idea: the notification
-    is a pointer, the data is a separate fetch, and the two need different permissions on different services.
-    It is deliberately the second-choice GCP path — a notification config binds to one bucket with no
-    org-level equivalent and no inheritance, so an estate that keeps creating buckets needing collection
-    has an architecture problem the aggregated sink would solve. One genuine advantage over AWS worth
-    knowing: adding a GCS notification config ADDS to the bucket''s existing configs, whereas AWS''s PutBucketNotificationConfiguration
-    replaces the entire document and has silently destroyed other consumers'' wiring. Still list existing
-    configs first.'
-  devops: 'Terraform needs an explicit depends_on between google_storage_notification and the publisher
-    binding — the notification resource validates that GCS can publish at create time, so without it a
-    fresh apply races and fails. Two parameters that look like defaults and are not: --expiration-period=never
-    on the subscription, and --event-types=OBJECT_FINALIZE on the notification config. Keep backfill on
-    its own bucket or prefix, config and subscription; a replay through the live subscription starves
-    the live feed and there is no priority mechanism.'
+  cloud_architect: 'This is the GCP analogue of AWS S3+SQS, and it inherits the same core idea: **the
+    notification is a pointer, the data is a separate fetch, and the two need different permissions on
+    different services.**
+
+
+    It is deliberately the **second-choice** GCP path. A notification config binds to one bucket, with
+    no org-level equivalent and no inheritance — so an estate that keeps creating buckets needing collection
+    has an architecture problem the aggregated sink would solve.
+
+
+    **One genuine advantage over AWS.** Adding a GCS notification config **adds** to the bucket''s existing
+    configs. AWS''s `PutBucketNotificationConfiguration` **replaces the entire document**, and has silently
+    destroyed other consumers'' wiring.
+
+
+    List existing configs first anyway.'
+  devops: '**Terraform needs an explicit `depends_on`** between `google_storage_notification` and the
+    publisher binding. The notification resource validates that GCS can publish **at create time**, so
+    without it a fresh apply races and fails.
+
+
+    **Two parameters that look like defaults and are not:** `--expiration-period=never` on the subscription,
+    and `--event-types=OBJECT_FINALIZE` on the notification config.
+
+
+    **Keep backfill on its own bucket or prefix, config and subscription.** A replay through the live
+    subscription starves the live feed, and there is no priority mechanism.'
   security_iam: FOUR distinct grants, on three services, and each fails differently and quietly. The GCS
     service agent needs publisher on the topic or nothing is ever delivered. Abstract needs subscriber
     on the subscription to read notifications, AND objectViewer on the bucket to fetch objects — that
@@ -367,11 +380,18 @@ reviews:
     content. On CMEK buckets add the decrypter role on the key, or every fetch fails with an error that
     blames storage. Prefix-scope both the notification config and the bucket grant so the service account
     cannot read objects outside the feed.
-  finops: 'Cost tracks object COUNT as much as bytes, which is invisible if you estimate from GB/day:
-    each object is a notification plus at least one Class B read, so a producer emitting thousands of
-    tiny files costs far more than the same volume in a few large ones. If the producer is configurable,
-    batching is the single biggest lever. Prefix-scope the notification config so irrelevant objects never
-    generate a message, and lifecycle-expire the landing prefix since Abstract reads each object once.'
+  finops: '**Cost tracks object COUNT as much as bytes**, which is invisible if you estimate from GB/day.
+
+
+    Each object is a notification plus at least one Class B read. So a producer emitting thousands of
+    tiny files costs far more than the same volume in a few large ones.
+
+
+    **If the producer is configurable, batching is the single biggest lever.**
+
+
+    Then: prefix-scope the notification config so irrelevant objects never generate a message, and lifecycle-expire
+    the landing prefix, since Abstract reads each object once.'
   soc: 'This node is pure transport. The detection value belongs entirely to whatever system writes the
     objects, so assess that separately.
 

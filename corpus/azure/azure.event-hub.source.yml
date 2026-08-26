@@ -689,20 +689,35 @@ reviews:
 
     Three independent paths to permanent, unalarmed loss of security logs, all while every health dashboard
     stays green.'
-  devops: 'The artifact is ADDITIVE-ONLY: ARM Incremental mode never reconciles removals, so a hub dropped
-    from hubSources keeps running and keeps billing. hubPrefix, environment, hubSources and namespaceName
-    are effectively immutable — changing any of them renames a hub and silently orphans it along with
-    every Abstract integration pointed at it. Partition count is the classic replacement trap and the
-    answer is TIER-DEPENDENT: on Basic and Standard it cannot be changed after creation at all, and only
-    Premium and Dedicated allow an increase, never a decrease. Over-provision partitions at creation —
-    they are free, because billing follows TUs/PUs, not partitions. The subtler trap is Auto-Inflate mutating
-    sku.capacity server-side, so every what-if shows a phantom capacity diff and every re-apply either
-    deflates the namespace or must explicitly ignore the field; what-if is a review aid here and must
-    never be a "must be empty" CI gate. Terraform reaches parity including the tenant-scope azurerm_monitor_aad_diagnostic_setting,
-    and adds the removal reconciliation Bicep lacks while losing the portal Deploy-to-Azure button that
-    makes customer-run onboarding work. Day 2 is dominated by one gap: EVENT HUBS HAS NO CONSUMER-LAG
-    METRIC, so a silently-stopped consumer is visible only as OutgoingBytes/ActiveConnections falling
-    to zero while IncomingMessages stays healthy.'
+  devops: '**The artifact is additive-only.** ARM Incremental mode never reconciles removals, so a hub
+    dropped from `hubSources` keeps running and keeps billing.
+
+
+    **`hubPrefix`, `environment`, `hubSources` and `namespaceName` are effectively immutable.** Changing
+    any of them renames a hub and silently orphans it — along with every Abstract integration pointed
+    at it.
+
+
+    **Partition count is the classic replacement trap, and the answer is tier-dependent.** On Basic and
+    Standard it cannot be changed after creation at all. Only Premium and Dedicated allow an increase,
+    never a decrease. Over-provision at creation: partitions are free, because billing follows TUs and
+    PUs.
+
+
+    **The subtler trap is Auto-Inflate mutating `sku.capacity` server-side.** Every `what-if` then shows
+    a phantom capacity diff, and every re-apply either deflates the namespace or must explicitly ignore
+    the field. Treat `what-if` as a review aid here — never as a "must be empty" CI gate.
+
+
+    **Terraform reaches parity**, including the tenant-scope `azurerm_monitor_aad_diagnostic_setting`,
+    and adds the removal reconciliation Bicep lacks. What it loses is the portal Deploy-to-Azure button
+    that makes customer-run onboarding work.
+
+
+    **Day 2 is dominated by one gap.** Event Hubs publishes no consumer-lag metric **on Standard** — `ConsumerLag`
+    exists only in ApplicationMetricsLogs on Premium and Dedicated, which is a genuine argument for Premium.
+    On Standard, a silently-stopped consumer is visible only as `OutgoingBytes` and `ActiveConnections`
+    falling to zero while `IncomingMessages` stays healthy.'
   security_iam: 'Use a **split-credential** design.
 
 

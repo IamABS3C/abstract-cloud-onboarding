@@ -539,24 +539,44 @@ detections_unlocked:
   mitre:
   - T1552.001
 reviews:
-  cloud_architect: 'GCP is the easiest org-wide onboarding of the four clouds and the reason is architectural
-    rather than feature-by-feature: the Log Router already sits above the project, so an aggregated sink
-    is one API call that deploys nothing into any project, needs no per-project identity, has no remediation
-    concept because there is nothing to remediate, and defines its scope by containment rather than by
-    a list. "Projects we create later" is a non-question instead of a feature. It is also the only one
-    of the four that ships a first-class health signal for its own main failure mode. The design decisions
-    that matter are all about the filter and the destination project, not about the plumbing: put the
-    topic and subscription in a dedicated logging project so a workload owner cannot read or break the
-    security pipeline, and remember that Pub/Sub publish quota is consumed there rather than in the source
-    projects.'
-  devops: 'The gcloud path is nine commands and is genuinely the fastest of the four clouds to stand up.
-    Terraform reaches full parity — google_logging_organization_sink with include_children plus the writer-identity
-    binding — and terraform-google-modules/terraform-google-log-export exists and supports include_children,
-    though it was last functionally updated 2026-02-24, so weigh that against ~40 lines you control. Keep
-    the IAM audit config OUT of the same Terraform: google_organization_iam_audit_config is authoritative
-    for the services it names and will fight anything else managing the org policy. Two parameters are
-    not optional despite looking like defaults: --expiration-period=never on the subscription, and --include-children
-    on the sink.'
+  cloud_architect: '**GCP is the easiest org-wide onboarding of the four clouds, and the reason is architectural
+    rather than feature-by-feature.**
+
+
+    The Log Router already sits above the project. So an aggregated sink is one API call that:
+
+
+    - deploys nothing into any project
+
+    - needs no per-project identity
+
+    - has no remediation concept, because there is nothing to remediate
+
+    - defines its scope by **containment**, not by a list
+
+
+    "Projects we create later" becomes a non-question rather than a feature. It is also the only one of
+    the four clouds that ships a first-class health signal for its own main failure mode.
+
+
+    **The decisions that matter are the filter and the destination project, not the plumbing.** Put the
+    topic and subscription in a dedicated logging project, so a workload owner cannot read or break the
+    security pipeline. And remember Pub/Sub publish quota is consumed **there**, not in the source projects.'
+  devops: 'The gcloud path is **nine commands** — genuinely the fastest of the four clouds to stand up.
+
+
+    **Terraform reaches full parity:** `google_logging_organization_sink` with `include_children`, plus
+    the writer-identity binding. `terraform-google-modules/terraform-google-log-export` exists and supports
+    `include_children`, but it was last functionally updated 2026-02-24 — weigh that against roughly 40
+    lines you control.
+
+
+    **Keep the IAM audit config out of the same Terraform.** `google_organization_iam_audit_config` is
+    authoritative for the services it names, and will fight anything else managing the org policy.
+
+
+    **Two parameters are not optional despite looking like defaults:** `--expiration-period=never` on
+    the subscription, and `--include-children` on the sink.'
   security_iam: 'Three grants, and each fails differently. roles/logging.configWriter at ORG scope is
     the blocking prerequisite and is usually held by someone other than the person on the call — identify
     them first, because this is the GCP equivalent of the AWS Security-versus-DevOps split. The sink''s

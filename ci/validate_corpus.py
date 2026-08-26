@@ -249,7 +249,13 @@ def check_images(nid: str, doc: dict, root: Path) -> None:
 
 
 def _readability(text: str) -> tuple[float, int]:
-    sents = [x for x in re.split(r"(?<=[.!?])\s+", text) if x.strip()]
+    # Split on line breaks as well as terminal punctuation. A markdown bullet
+    # rarely ends in a full stop, so splitting on [.!?] alone treats an entire
+    # list as ONE sentence -- which flagged a well-structured lens at 72 words
+    # and would have had me "fix" prose that was already fine. Measure the
+    # prose, not the formatting.
+    lines = [ln for ln in text.split("\n") if ln.strip()]
+    sents = [x for ln in lines for x in re.split(r"(?<=[.!?])\s+", ln) if x.strip()]
     words = re.findall(r"[A-Za-z']+", text)
     if not sents or not words:
         return 0.0, 0

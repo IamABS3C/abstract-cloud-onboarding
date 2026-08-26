@@ -400,33 +400,62 @@ detections_unlocked:
   mitre:
   - T1136.003
 reviews:
-  cloud_architect: 'Tenant scope makes this the simplest node in the Azure set architecturally and the
-    most awkward operationally. Simplest, because it is deployed once and is completely indifferent to
-    subscription count, region and management-group hierarchy — the region rule that forces one namespace
-    per region for resource logs does not apply, since an Entra tenant is not a regional resource. Awkward,
-    because tenant scope means no portal path, a directory role rather than an Azure role, and no policy
-    plane to keep it healthy. Give identity its own hub: sign-in volume is bursty and Graph activity can
-    dominate a namespace, so sharing retention with resource logs means one source evicts the other. And
-    design the tenant topology first — Entra logs cannot cross tenants, so a multi-tenant customer needs
-    one hub per tenant and that is not retrofittable.'
-  devops: 'This is a CLI or pipeline deployment, full stop — `az deployment tenant create`, no portal
-    button, because no portal UI model binds above a resource group for this provider. Terraform reaches
-    parity via azurerm_monitor_aad_diagnostic_setting, which is the one tenant-scope Azure Monitor resource
-    people wrongly assume Terraform cannot do; note every destination field is ForceNew and it needs Contributor
-    at /providers/Microsoft.aadiam. The redeploy behaviour is the trap: changing the category list REPLACES
-    it rather than merging, so read the existing setting before you change it. Run it once per tenant
-    and treat it as set-and-forget — but add a scheduled read-back, because nothing else will tell you
-    it was deleted.'
-  security_iam: 'The Security Administrator DIRECTORY role is the single biggest scope surprise in the
-    Azure onboarding: an Azure subscription Owner cannot create this, a management-group Owner cannot
-    create this, and Global Administrator works but is more than required. Identify that person before
-    the session, because this is where onboardings lose days. Creating the setting also needs ListKey
-    on the Event Hub authorization rule — a permission distinct from writing the setting itself. The delivery
-    identity is not a managed identity: Azure Monitor resolves the key from the referenced SAS rule, and
-    no managed-identity option is documented for the Event Hubs destination, so a SAS-free namespace remains
-    impossible while diagnostic settings are a producer. Finally, and worth stating to any regulated customer:
-    there is no policy plane here, so deletion of the highest-value identity feed is undetectable by governance
-    and must be caught by absence-of-data alerting instead.'
+  cloud_architect: 'Tenant scope makes this the **simplest node in the Azure set architecturally, and
+    the most awkward operationally.**
+
+
+    **Simplest**, because it is deployed once and is completely indifferent to subscription count, region
+    and management-group hierarchy. The region rule that forces one namespace per region for resource
+    logs does not apply — an Entra tenant is not a regional resource.
+
+
+    **Awkward**, because tenant scope means no portal path, a directory role rather than an Azure role,
+    and no policy plane to keep it healthy.
+
+
+    **Give identity its own hub.** Sign-in volume is bursty and Graph activity can dominate a namespace,
+    so sharing retention with resource logs means one source evicts the other.
+
+
+    **Design the tenant topology first.** Entra logs cannot cross tenants, so a multi-tenant customer
+    needs one hub per tenant — and that is not retrofittable.'
+  devops: '**This is a CLI or pipeline deployment, full stop** — `az deployment tenant create`, no portal
+    button, because no portal UI model binds above a resource group for this provider.
+
+
+    **Terraform reaches parity** via `azurerm_monitor_aad_diagnostic_setting` — the one tenant-scope Azure
+    Monitor resource people wrongly assume Terraform cannot do. Every destination field is ForceNew, and
+    it needs Contributor at `/providers/Microsoft.aadiam`.
+
+
+    **The redeploy behaviour is the trap.** Changing the category list **replaces** it rather than merging,
+    so read the existing setting before you change it.
+
+
+    Run it once per tenant and treat it as set-and-forget — but **add a scheduled read-back**, because
+    nothing else will tell you it was deleted.'
+  security_iam: '**The Security Administrator *directory* role is the single biggest scope surprise in
+    the whole Azure onboarding.**
+
+
+    An Azure subscription Owner cannot create this. A management-group Owner cannot create this. Global
+    Administrator works but is more than required.
+
+
+    **Identify that person before the session.** This is where onboardings lose days.
+
+
+    Creating the setting also needs `ListKey` on the Event Hub authorization rule — a permission distinct
+    from writing the setting itself.
+
+
+    **The delivery identity is not a managed identity.** Azure Monitor resolves the key from the referenced
+    SAS rule, and no managed-identity option is documented for the Event Hubs destination. So a SAS-free
+    namespace stays impossible while diagnostic settings are a producer.
+
+
+    **Worth stating to any regulated customer:** there is no policy plane here. Deletion of the highest-value
+    identity feed is invisible to governance, and has to be caught by absence-of-data alerting instead.'
   finops: 'The setting is free; the volume is not, and it lands on the Event Hub node''s bill. Two figures
     worth quoting rather than estimating: Microsoft states non-interactive and service-principal sign-ins
     run 5-10x larger than interactive, and publishes Graph activity logs at ~1,000 GiB/month for a 100,000-user
@@ -434,14 +463,21 @@ reviews:
     because the diagnostic-setting resource is free — a different thing. The cheapest real reduction is
     declining MicrosoftServicePrincipalSignInLogs and the Global Secure Access categories, both of which
     cost volume and return little or nothing.'
-  soc: 'Entra AuditLogs and interactive SignInLogs are among the highest security value per GB on the
-    whole Azure path, second only to the Activity Log Administrative category. Defer NonInteractiveUserSignInLogs
-    until volume is measured. The critical scoping fact: roughly half of a serious Entra detection set
-    is NOT reachable through this node — the deepest Entra parsing lives on the microsoft_graph_api poll
-    integration, which needs Entra P1, so do not promise an identity detection programme on Event Hub
-    alone. Plan for 24 hours to 3 days before first data and no backfill, and note that the absence of
-    any policy plane means a deleted setting is invisible unless you are alerting on absence of the identity
-    dataset specifically.'
+  soc: 'Entra `AuditLogs` and interactive `SignInLogs` are among the highest security value per GB on
+    the whole Azure path — second only to the Activity Log `Administrative` category. **Defer** `NonInteractiveUserSignInLogs`
+    until volume is measured.
+
+
+    **The critical scoping fact: roughly half of a serious Entra detection set is not reachable through
+    this node at all.** The deepest Entra parsing lives on the `microsoft_graph_api` poll integration,
+    which needs Entra P1. Do not promise an identity detection programme on Event Hub alone.
+
+
+    Plan for **24 hours to 3 days** before first data, with no backfill.
+
+
+    And note the absence of any policy plane: a deleted setting is invisible unless you are alerting on
+    absence of the identity dataset specifically.'
 faq:
 - q: Can Azure Policy manage this like it does subscription diagnostic settings?
   a: No, and not because of a missing feature — there is nothing per-subscription to evaluate, so DeployIfNotExists
