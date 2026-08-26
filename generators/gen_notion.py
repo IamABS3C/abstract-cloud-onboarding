@@ -30,6 +30,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -186,8 +187,33 @@ def callout(lines: list[str], icon: str = "", color: str = "") -> list[str]:
     if color:
         attrs.append(f'color="{color}"')
     out = [f"<callout {' '.join(attrs)}>" if attrs else "<callout>"]
-    out.extend("\t" + ln for ln in lines)
+    # Split embedded newlines. A multi-paragraph review lens arrives as ONE string
+    # containing "\n", and indenting only the first line silently breaks out of the
+    # callout -- the remainder renders as loose page-level blocks. Blank lines are
+    # dropped because Notion supplies block spacing itself.
+    for ln in lines:
+        for part in str(ln).split("\n"):
+            if part.strip():
+                out.append("\t" + part)
     out.append("</callout>")
+    return out
+
+
+def columns(cols: list[list[str]], ratios: list[int] | None = None) -> list[str]:
+    """Two-up (or n-up) layout.
+
+    The generator could not produce <columns> at all, while the live pages used it
+    for the Review section -- so a re-sync would have FLATTENED a side-by-side
+    layout into a single stack. Every page footer says "edit the corpus and
+    re-sync", which made that instruction actively destructive.
+    """
+    ratios = ratios or [round(100 / len(cols))] * len(cols)
+    out = ["<columns>"]
+    for body, ratio in zip(cols, ratios):
+        out.append(f'\t<column ratio="{ratio}">')
+        out.extend("\t\t" + ln for ln in body)
+        out.append("\t</column>")
+    out.append("</columns>")
     return out
 
 
@@ -305,11 +331,21 @@ def notion_asset_url(path: str) -> str:
     )
 
 
+TIER_ICON  = {"deployed":"🟢","planned":"🔵","validated":"🟡",
+              "schema-reviewed":"🟠","cited":"⚪"}
+TIER_COLOR = {"deployed":"green_bg","planned":"blue_bg","validated":"yellow_bg",
+              "schema-reviewed":"orange_bg","cited":"gray_bg"}
+
+
 def render(node: dict) -> str:
     o: list[str] = []
     a = o.append
 
-    a(f"> {TIER_BADGE.get(node.get('provenance', ''), node.get('provenance', ''))}")
+    _tier = node.get("provenance", "")
+    # Strip the leading emoji: the callout already carries it as its icon.
+    _badge = re.sub(r"^\S+\s+", "", TIER_BADGE.get(_tier, _tier))
+    o.extend(callout([_badge],
+                     icon=TIER_ICON.get(_tier, "🟠"), color=TIER_COLOR.get(_tier, "orange_bg")))
     a("")
     a(node["summary"])
     a("")
@@ -388,9 +424,11 @@ def render(node: dict) -> str:
     if pr.get("identity"):
         a("### Permissions — and the scope they are needed at")
         a("")
-        a("> The single most common reason an onboarding stalls is a scope mismatch: the "
-          "person driving has rights on a project or resource group, but the action needs "
-          "rights at the organization, tenant or management-group level. Check this first.")
+        o.extend(callout(["The single most common reason an onboarding stalls is a scope "
+                          "mismatch: the person driving has rights on a project or resource "
+                          "group, but the action needs rights at the organization, tenant or "
+                          "management-group level. Check this first."],
+                         icon="🔑", color="purple_bg"))
         a("")
         o.extend(ntable(
             [["Principal", "Role / permission", "At scope", "Why", "Least-privilege alternative"]] +
@@ -409,7 +447,7 @@ def render(node: dict) -> str:
                 a(f"- {x}")
             a("")
     if pr.get("lead_time"):
-        a(f"> ⏱ **Lead time:** {pr['lead_time']}")
+        o.extend(callout([f"**Lead time:** {pr['lead_time']}"], icon="⏱", color="gray_bg"))
         a("")
 
     # Console
@@ -450,7 +488,8 @@ def render(node: dict) -> str:
             a(f"*Deployment scope:* `{art['scope']}`")
             a("")
         if art.get("destructive_risk"):
-            a(f"> ⚠️ **Overwrite risk:** {art['destructive_risk']}")
+            o.extend(callout([f"**Overwrite risk:** {art['destructive_risk']}"],
+                             icon="⚠️", color="orange_bg"))
             a("")
         body, trunc = _artifact_body(art)
         if trunc:
@@ -497,8 +536,10 @@ def render(node: dict) -> str:
         a("")
         silent = [t for t in node["troubleshooting"] if t.get("silent")]
         if silent:
-            a("> 🔇 **Silent failures first.** These produce no error at all — just zero events. "
-              "They are the expensive ones because everyone assumes the pipeline is fine.")
+            o.extend(callout(["**Silent failures first.** These produce no error at all — "
+                              "just zero events. They are the expensive ones because everyone "
+                              "assumes the pipeline is fine."],
+                             icon="🔇", color="red_bg"))
             a("")
         # Silent first — they are the expensive ones and burying them defeats the point.
         for ts in sorted(node["troubleshooting"], key=lambda x: not x.get("silent")):
@@ -522,7 +563,8 @@ def render(node: dict) -> str:
                              for d in c["drivers"]], header_row=True))
             a("")
         if c.get("surprise_line"):
-            a(f"> 💸 **The line nobody budgets for:** {c['surprise_line']}")
+            o.extend(callout([f"**The line nobody budgets for:** {c['surprise_line']}"],
+                             icon="💸", color="yellow_bg"))
             a("")
         if c.get("volume_shape"):
             a(f"*Volume shape:* {c['volume_shape']}")
@@ -555,10 +597,16 @@ def render(node: dict) -> str:
                 ("security_iam", "Security / IAM", "🔐", "purple_bg"),
                 ("finops", "FinOps", "💸", "yellow_bg"),
                 ("soc", "SOC / detection", "🎯", "green_bg"))
-        for key, label, icon, colour in LENS:
-            if rv.get(key):
-                o.extend(callout([f"**{label}**", rv[key]], icon=icon, color=colour))
-                a("")
+        blocks = [callout([f"**{label}**", rv[key]], icon=icon, color=colour)
+                  for key, label, icon, colour in LENS if rv.get(key)]
+        # Two-up, pairing blocks left/right. Five lenses leave one full-width at the
+        # end rather than a lopsided pair.
+        for i in range(0, len(blocks) - 1, 2):
+            o.extend(columns([blocks[i], blocks[i + 1]], [50, 50]))
+            a("")
+        if len(blocks) % 2:
+            o.extend(blocks[-1])
+            a("")
 
     # FAQ
     if node.get("faq"):
