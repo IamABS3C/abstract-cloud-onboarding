@@ -1,0 +1,703 @@
+id: azure.event-hub.source
+title: Azure logs → Event Hubs → Abstract
+cloud: azure
+service: Azure Event Hubs (as the collection point for Azure Monitor diagnostic settings)
+direction: source
+transport: event-hub
+status: ga
+provenance: validated
+owner: Solutions Engineering
+last_reviewed: "2026-08-25"
+
+summary: >-
+  The foundation of every Azure onboarding. Azure Monitor cannot send diagnostic data
+  directly to a third party, so the pattern is always the same: stand up an Event Hubs
+  namespace, point diagnostic settings at it, and let Abstract consume from a dedicated
+  consumer group. Deploy this FIRST — the Activity Log, Entra ID, Defender XDR and
+  resource-log paths all consume its outputs. One namespace with one hub per log source
+  serves an entire Azure estate.
+
+when_to_use: >-
+  Any time Azure telemetry needs to reach Abstract: Activity Log, Entra ID sign-in and
+  audit logs, Defender XDR streaming, or resource logs from any Azure service that
+  supports diagnostic settings. This is the default and correct answer for Azure.
+
+when_not_to_use: >-
+  Microsoft Graph API and Microsoft 365 unified-audit collection do NOT use Event Hubs —
+  they are API-pull integrations authenticated by an Entra app registration, and need no
+  hub at all. Do not stand up Event Hubs infrastructure for those and then wonder why
+  nothing arrives.
+
+scopes:
+  - resource-group
+covers_future_accounts: false
+mechanism_note: >-
+  The hub itself is a single resource-group deployment and has no notion of future
+  subscriptions. Estate-wide coverage comes from what POINTS AT the hub — see
+  azure.policy.log-streams, which assigns at management-group scope and onboards current
+  and future subscriptions automatically.
+
+abstract_integration:
+  id: default.azure_eventhub.0_7_1
+  name: Azure EventHub
+  mode: PULL
+  verified_on: "2026-08-25"
+  config_fields:
+    - key: ingestion_mode
+      label: Ingestion mode (kafka | amqp)
+      mandatory: false
+      note: >-
+        Added in 0.7.0 and it changes the infrastructure you need. `kafka` uses the Event
+        Hubs Kafka endpoint on port 9093 and commits offsets to Event Hubs itself, so NO
+        checkpoint storage account is required. `amqp` is the pure-Python consumer and
+        DOES require a blob checkpoint store. `amqp` remains the default for backward
+        compatibility. Kafka mode needs Standard tier or above.
+    - key: num_consumers
+      label: Number of consumers (Kafka mode)
+      mandatory: false
+      note: One consumer per thread in the same group. Never set this above the partition count — the surplus consumers idle.
+    - key: backfill_hours
+      label: Backfill hours (Kafka mode)
+      mandatory: false
+      note: On partitions with no committed offset, seeks to now-N hours. Ignored where an offset already exists.
+    - key: max_batch_size
+      label: Max batch size
+      mandatory: false
+      note: Default raised 800 → 1000 in 0.7.0.
+
+alternatives_rejected:
+  - option: Log Analytics workspace as the collection point, with Abstract querying it
+    why_not: >-
+      Adds a full ingestion charge per GB before Abstract ever sees the data, and makes
+      Abstract's read a query against someone else's retention window rather than a
+      stream. Event Hubs is the streaming path Azure designed for exactly this.
+  - option: Storage account archive, with Abstract reading blobs
+    why_not: >-
+      Works, but batches on a schedule instead of streaming, so detection latency becomes
+      minutes-to-hours. Reserve it for backfill and cold archive, not the live feed.
+  - option: One Event Hub for everything
+    why_not: >-
+      Mixing Activity Log, Entra sign-ins and Defender XDR into a single hub means one
+      noisy source's retention pressure evicts another's data, and per-source consumer
+      tuning becomes impossible. One hub per source type; one namespace for the estate.
+  - option: Basic tier namespace
+    why_not: >-
+      Basic caps retention at 1 day, offers only the $Default consumer group, has no IP
+      firewall, no Auto-Inflate, and cannot serve Kafka ingestion mode. A single day of
+      retention means a weekend consumer outage is unrecoverable data loss. Standard is
+      the floor.
+
+decision:
+  - id: q-tier
+    question: Standard, Premium or Dedicated namespace?
+    why_it_matters: >-
+      Sets your retention ceiling, whether Auto-Inflate exists, whether Kafka ingestion
+      mode is available, and the shape of the bill. Standard covers the overwhelming
+      majority of estates. Premium buys isolation and longer retention; Dedicated is for
+      very large multi-tenant ingestion and is priced accordingly.
+    ask_who: Cloud platform owner, with FinOps sign-off on Premium and above
+    options:
+      - value: Standard (default and correct for almost everyone)
+        leads_to: bicep
+        note: Auto-Inflate, IP rules, private endpoints, custom consumer groups, up to 7-day retention, Kafka endpoint.
+      - value: Premium
+        leads_to: bicep
+        note: Capacity must be 1/2/4/8/16 Processing Units and Auto-Inflate does not apply. Choose deliberately, not defensively.
+      - value: Basic
+        leads_to: "stop:Basic cannot meet the requirements — 1-day retention, $Default consumer group only, no firewall. Lab use only."
+
+  - id: q-auth
+    question: Will Abstract authenticate with a SAS connection string, or with an Entra service principal?
+    why_it_matters: >-
+      Decides what the customer hands over and what happens when it leaks. A SAS string is
+      a bearer credential with no identity behind it; a service principal is revocable,
+      auditable and rotatable centrally. Many regulated customers will refuse the SAS path
+      outright, and you want to know that before you have deployed with enableSas=true.
+    ask_who: Security architect or whoever owns the Entra tenant
+    options:
+      - value: Service principal (Entra RBAC) — recommended
+        leads_to: bicep
+        note: >-
+          Set enableRbac=true and supply principalId (the ENTERPRISE APPLICATION object
+          ID, not the app/client ID — this is the single most common mistake). Grants
+          Azure Event Hubs Data Receiver on the namespace and, for AMQP mode, Storage Blob
+          Data Contributor on the checkpoint account.
+      - value: SAS connection string
+        leads_to: bicep
+        note: >-
+          enableSas=true creates a purpose-made least-privilege rule named abstract-access
+          rather than handing over RootManageSharedAccessKey. Set perHubSasRules=true to
+          narrow the blast radius to a single hub. Keys are never emitted in template outputs.
+      - value: Both, during a migration
+        leads_to: bicep
+        note: Valid transitional state. Plan the date you turn enableSas off; otherwise it never happens.
+
+  - id: q-ingestion-mode
+    question: Kafka or AMQP ingestion mode?
+    why_it_matters: >-
+      This is the decision most people miss, and it changes what infrastructure you need.
+      Kafka mode commits offsets to Event Hubs, so the checkpoint storage account is not
+      required at all. AMQP mode needs a storage account and a private blob container.
+      Deploying storage you will never use is waste; NOT deploying storage you do need is
+      a broken consumer.
+    ask_who: Whoever configures the Abstract integration — confirm before the Bicep runs
+    options:
+      - value: Kafka (Standard tier or above, higher throughput)
+        leads_to: bicep
+        note: Set createStorageAccount=false. Scale with num_consumers, capped at the partition count.
+      - value: AMQP (default, works on any tier)
+        leads_to: bicep
+        note: Leave createStorageAccount=true. The blob container is mandatory — the consumer cannot checkpoint without it.
+
+  - id: q-scope
+    question: One subscription, or the whole estate including subscriptions created later?
+    why_it_matters: >-
+      This is the question customers actually care about and it has a real answer. A
+      per-subscription diagnostic setting covers exactly one subscription forever. A
+      management-group policy assignment covers every current subscription and every
+      future one, and re-creates a diagnostic setting that someone deletes.
+    ask_who: Azure platform/governance owner — needs rights at the management group, which is usually NOT the subscription owner
+    options:
+      - value: One subscription (pilot or a single-subscription estate)
+        leads_to: azure.activity-log.subscription
+      - value: Whole estate, current and future
+        leads_to: azure.policy.log-streams
+      - value: Entra ID tenant-wide identity logs
+        leads_to: azure.entra.diagnostics
+        note: Tenant scope, deployed once. Separate from subscription telemetry.
+
+  - id: q-network
+    question: Public endpoint, IP allowlist, or private endpoint?
+    why_it_matters: >-
+      A private endpoint sounds like the secure default and will break your ingestion if
+      you apply it without thinking: Abstract is a SaaS consumer outside the VNet, and
+      Azure's own diagnostic-settings delivery is a trusted-service producer. Locking the
+      namespace down without the trusted-services bypass silently stops the producers.
+    ask_who: Network security team
+    options:
+      - value: Public with trusted services allowed (simplest, still TLS 1.2)
+        leads_to: bicep
+      - value: IP allowlist
+        leads_to: bicep
+        note: >-
+          A non-empty allowedIpRanges flips the firewall default action to Deny. You must
+          keep allowAzureServices=true or diagnostic settings stop delivering. Note the
+          storage firewall rejects /31 and /32 — list single addresses bare.
+      - value: Private endpoint
+        leads_to: bicep
+        note: >-
+          Standard/Premium only. Solves VNet-internal producer traffic; it does NOT give
+          Abstract a private path, so the consumer still needs a permitted route in.
+
+  - id: q-region
+    question: Which region, relative to the resources being monitored?
+    why_it_matters: >-
+      Regional resources want a regional hub. Cross-region diagnostic delivery adds
+      latency and bandwidth charges. Get this wrong and you cannot fix it without
+      rebuilding the namespace.
+    ask_who: Cloud architect
+    options:
+      - value: Same region as the bulk of monitored resources
+        leads_to: bicep
+      - value: A central platform region, accepting cross-region charges
+        leads_to: bicep
+        note: Defensible for a consolidated hub-and-spoke estate. Budget the egress.
+
+prereqs:
+  identity:
+    - principal: deployer
+      role: Contributor
+      scope: the target resource group
+      why: Create the Event Hubs namespace, hubs, consumer groups and the checkpoint storage account.
+      least_privilege_alternative: >-
+        Azure Event Hubs Data Owner plus Storage Account Contributor on the resource
+        group is narrower than Contributor if the RG already exists.
+    - principal: deployer
+      role: User Access Administrator or Owner
+      scope: the target resource group
+      why: >-
+        ONLY when enableRbac=true. Creating role assignments is a separate right from
+        creating resources, and plain Contributor cannot do it. This is the most common
+        mid-deployment failure — the namespace is created, then the role assignment 403s.
+      least_privilege_alternative: Role Based Access Control Administrator, scoped to the resource group.
+    - principal: abstract
+      role: Azure Event Hubs Data Receiver
+      scope: the namespace (or a single hub, to narrow it further)
+      why: Abstract's service principal reads events. Receiver is sufficient — never grant Data Owner.
+    - principal: abstract
+      role: Storage Blob Data Contributor
+      scope: the checkpoint storage account
+      why: AMQP ingestion mode only. The consumer writes lease and checkpoint blobs. Not needed in Kafka mode.
+    - principal: service-identity
+      role: Azure Event Hubs Data Sender
+      scope: the namespace or the diagnostics Send rule
+      why: >-
+        Log producers — Azure Monitor diagnostic settings — must WRITE. The template
+        creates a dedicated Send-only SAS rule (abstract-diagnostics-send) for this,
+        deliberately separate from the Listen-only consumer rule.
+  resources:
+    - An Azure subscription and a resource group to hold the namespace.
+    - A globally unique namespace name, 6–50 characters, starting with a letter.
+    - "For AMQP mode: a storage account name that is globally unique, 3–24 lowercase alphanumeric characters. The template auto-generates one if left empty."
+  settings:
+    - Register the Microsoft.EventHub resource provider on the subscription if it has never been used there.
+    - "Decide the ingestion mode before deploying — it determines whether createStorageAccount should be true."
+  network:
+    - "If the namespace firewall will be in Deny mode, allowAzureServices MUST stay true or Azure Monitor cannot deliver."
+    - "Private endpoints require Standard or Premium and a subnet with a NIC, plus the privatelink.servicebus.windows.net Private DNS zone."
+  quotas_limits:
+    - "Standard: 1–40 Throughput Units, up to 32 partitions per hub, 1–7 days retention."
+    - "Premium: capacity must be 1, 2, 4, 8 or 16 Processing Units; Auto-Inflate does not apply."
+    - "PARTITION COUNT CANNOT BE REDUCED after creation — and on Standard it cannot be increased either. Choose at least 4; size it to your peak, not today's volume."
+  lead_time: >-
+    Diagnostic settings begin delivering within minutes, but allow up to ~15 minutes
+    before concluding a new setting is broken. Entra ID diagnostic settings can take
+    longer on first enablement.
+
+console_walkthrough:
+  - step: 1
+    action: Create the Event Hubs namespace
+    where: Azure portal → Event Hubs → Create
+    expected: Namespace shows Status "Active" after 2–3 minutes.
+    gotcha: >-
+      Choose Standard, not Basic. The portal defaults can land you on Basic, and Basic
+      cannot create the custom consumer group Abstract needs — you will only discover
+      this two steps later.
+  - step: 2
+    action: Set pricing tier, throughput units and Auto-Inflate
+    where: Namespace → Scale
+    expected: Auto-Inflate enabled with a sensible maximum (20 TU is a reasonable ceiling).
+    gotcha: >-
+      Auto-Inflate scales UP automatically but never scales back DOWN. Someone has to
+      lower it manually after a spike, or you pay the peak rate indefinitely.
+  - step: 3
+    action: Create one Event Hub per log source
+    where: Namespace → Event Hubs → + Event Hub
+    expected: One hub per source, e.g. abs-prod-activity, abs-prod-entra, abs-prod-defender.
+    gotcha: >-
+      Set partition count now — at least 4. It cannot be reduced later, and on Standard
+      it cannot be raised either. Retention 7 days on Standard gives you a weekend of
+      slack if the consumer stops.
+  - step: 4
+    action: Create a dedicated consumer group on each hub
+    where: Event Hub → Consumer groups → + Consumer group
+    expected: A consumer group named "abstract" alongside $Default.
+    gotcha: >-
+      Never point Abstract at $Default. Two consumers sharing a group fight over
+      partition leases and each sees only part of the stream — which looks like
+      intermittent data loss, not a configuration error.
+  - step: 5
+    action: Create the access policy Abstract will use
+    where: Namespace or Event Hub → Shared access policies → + Add
+    expected: A policy named abstract-access with Listen only.
+    gotcha: >-
+      Do not hand over RootManageSharedAccessKey. It carries Manage, Send and Listen on
+      every hub in the namespace, and it cannot be scoped down after the fact.
+  - step: 6
+    action: Create a separate Send-only policy for the log producers
+    where: Namespace → Shared access policies → + Add
+    expected: A policy named abstract-diagnostics-send with Send only.
+    gotcha: Diagnostic settings need Send. Keeping producer and consumer credentials separate means rotating one never breaks the other.
+  - step: 7
+    action: "AMQP mode only — create the checkpoint storage account and a private blob container"
+    where: Storage accounts → Create → Containers → + Container
+    expected: A container named abstract-checkpoints with access level Private.
+    gotcha: >-
+      Skip this in Kafka mode; offsets commit to Event Hubs instead. If you are on AMQP
+      and skip it, the consumer starts, reads, and can never checkpoint — so it replays
+      from the beginning on every restart.
+  - step: 8
+    action: Configure the integration in Abstract
+    where: Abstract console → Integrations → Azure EventHub
+    expected: Configuration validates and events appear within 15 minutes.
+    gotcha: >-
+      For service-principal auth, the field wants the Enterprise Application OBJECT ID,
+      not the Application (client) ID. Confusing the two produces an unhelpful auth error.
+
+artifacts:
+  - kind: bicep
+    external_path: "/Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/source/eventhub-source.bicep"
+    provenance: validated
+    recommended: true
+    scope: resourceGroup
+    idempotent: true
+    destructive_risk: >-
+      Re-running is safe for the namespace, hubs and consumer groups. Changing
+      defaultPartitionCount on an existing hub does NOT resize it — Azure ignores the
+      change silently, which is worse than an error because the template reports success.
+    validation:
+      command: 'python3 solutions/scripts/validate-templates.py'
+      result: 'All 9 template(s) valid. 9 warning(s). — eventhub-source.bicep: resourceGroup / createUiDefinition / ok'
+      run_on: "2026-08-25"
+      tool_version: "Bicep CLI 0.44.1, Azure CLI 2.87.0"
+    note: >-
+      Version 2.0. Deploys the namespace, one hub per source (auto-named
+      <prefix>-<env>-<source>), a consumer group per hub, the checkpoint storage account
+      and private container, both auth models, a separate Send-only diagnostics rule, and
+      the networking guardrails. Emits abstractDiagnosticsAuthRuleId and eventHubNames,
+      which every downstream Azure template consumes. Keys are never emitted in outputs.
+
+  - kind: arm-json
+    external_path: "/Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/source/eventhub-source.azuredeploy.json"
+    provenance: validated
+    scope: resourceGroup
+    validation:
+      command: 'python3 solutions/scripts/validate-templates.py  # recompiles every .bicep and fails if the committed ARM is stale'
+      result: 'no drift — committed ARM matches the Bicep source; 9/9 templates valid'
+      run_on: "2026-08-25"
+      tool_version: "Bicep CLI 0.44.1"
+    note: >-
+      Compiled from the Bicep, never hand-written. This is what the Deploy-to-Azure button
+      serves, so drift between the two would mean the portal path and the CLI path deploy
+      different infrastructure. CI enforces that they match.
+
+  - kind: arm-ui
+    external_path: "/Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/source/eventhub-source.createUiDefinition.json"
+    provenance: validated
+    scope: resourceGroup
+    validation:
+      command: 'python3 solutions/scripts/validate-templates.py  # checks every UI output is a real template parameter and every required parameter is supplied'
+      result: 'ok — warn: 6 optional parameter(s) use defaults: createDiagnosticsSendRule, diagnosticsSendRuleName, eventHubs, minimumTlsVersion, storageAccountId, tags'
+      run_on: "2026-08-25"
+    note: >-
+      Portal wizard. The UI-to-parameter contract is machine-checked, which is what stops
+      the class of bug where a wizard collects a value the template has no parameter to
+      receive and silently discards it.
+
+  - kind: azure-cli
+    provenance: schema-reviewed
+    scope: resourceGroup
+    inline: |
+      # Deploy the full template (preferred — one command, all guardrails)
+      az deployment group create \
+        --resource-group rg-abstract \
+        --template-file solutions/templates/source/eventhub-source.bicep \
+        --parameters namespaceName=<globally-unique-name> \
+                     sku=Standard \
+                     defaultPartitionCount=4 \
+                     defaultRetentionDays=7 \
+                     consumerGroupName=abstract
+
+      # Preview before applying — always do this against an existing environment
+      az deployment group what-if \
+        --resource-group rg-abstract \
+        --template-file solutions/templates/source/eventhub-source.bicep \
+        --parameters namespaceName=<globally-unique-name>
+
+      # Read back the outputs the downstream templates need
+      az deployment group show -g rg-abstract -n eventhub-source \
+        --query properties.outputs.abstractOnboarding.value
+    note: >-
+      Hand-rolling the individual `az eventhubs namespace create` / `eventhub create` /
+      `consumer-group create` calls is possible but loses the checkpoint storage account,
+      the split producer/consumer credentials and the networking guardrails. Deploy the
+      template; use raw CLI only to inspect.
+
+  - kind: powershell
+    external_path: "/Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/scripts/Deploy-AbstractEventHub.ps1"
+    provenance: validated
+    scope: resourceGroup
+    validation:
+      command: '[System.Management.Automation.Language.Parser]::ParseFile() over every .ps1  (the repo CI powershell-lint job, run locally)'
+      result: 'ok — parses with no errors'
+      run_on: "2026-08-25"
+    note: For teams standardised on PowerShell, and the natural choice inside Azure Cloud Shell.
+
+  - kind: terraform
+    provenance: schema-reviewed
+    scope: resourceGroup
+    inline: |
+      # Equivalent shape in azurerm. NOT a like-for-like replacement for the Bicep:
+      # it omits the networking guardrails and the safe-mode logic. Written to the
+      # current provider schema; NOT validated or applied — no Azure credentials here.
+
+      resource "azurerm_eventhub_namespace" "abstract" {
+        name                     = var.namespace_name
+        location                 = var.location
+        resource_group_name      = var.resource_group_name
+        sku                      = "Standard"
+        capacity                 = 1
+        auto_inflate_enabled     = true
+        maximum_throughput_units = 20
+        minimum_tls_version      = "1.2"
+        tags                     = var.tags
+      }
+
+      resource "azurerm_eventhub" "hub" {
+        for_each          = toset(var.log_sources)   # ["activity", "entra", "defender"]
+        name              = "abs-${var.environment}-${each.key}"
+        namespace_name    = azurerm_eventhub_namespace.abstract.name
+        resource_group_name = var.resource_group_name
+        partition_count   = 4     # cannot be reduced later; Standard cannot raise it either
+        message_retention = 7
+      }
+
+      resource "azurerm_eventhub_consumer_group" "abstract" {
+        for_each            = azurerm_eventhub.hub
+        name                = "abstract"
+        namespace_name      = azurerm_eventhub_namespace.abstract.name
+        eventhub_name       = each.value.name
+        resource_group_name = var.resource_group_name
+      }
+
+      # Listen-only rule for the Abstract consumer
+      resource "azurerm_eventhub_namespace_authorization_rule" "abstract_listen" {
+        name                = "abstract-access"
+        namespace_name      = azurerm_eventhub_namespace.abstract.name
+        resource_group_name = var.resource_group_name
+        listen = true
+        send   = false
+        manage = false
+      }
+
+      # Send-only rule for the log producers (diagnostic settings)
+      resource "azurerm_eventhub_namespace_authorization_rule" "diagnostics_send" {
+        name                = "abstract-diagnostics-send"
+        namespace_name      = azurerm_eventhub_namespace.abstract.name
+        resource_group_name = var.resource_group_name
+        listen = false
+        send   = true
+        manage = false
+      }
+
+      # Entra RBAC path — preferred over SAS
+      resource "azurerm_role_assignment" "abstract_receiver" {
+        scope                = azurerm_eventhub_namespace.abstract.id
+        role_definition_name = "Azure Event Hubs Data Receiver"
+        principal_id         = var.abstract_principal_object_id  # Enterprise App object ID
+      }
+    note: >-
+      Use this when the customer's platform team is Terraform-only and will not accept
+      Bicep. Be explicit with them that it is the reduced-guardrail version. Pulumi and
+      CDKTF wrap the same azurerm provider and inherit the same behaviour and the same
+      gaps — they are not a third option, they are a different syntax over this one.
+
+delivery_surfaces:
+  - console
+  - cli
+  - ci-github-actions
+  - ci-azure-devops
+  - terraform-cloud
+  - octopus
+
+verification:
+  - check: The namespace exists, is Active, and the hubs and consumer group were created
+    where: cloud-cli
+    command: |
+      az eventhubs namespace show -g rg-abstract -n <namespace> --query "{status:status,sku:sku.name,tls:minimumTlsVersion}"
+      az eventhubs eventhub list -g rg-abstract --namespace-name <namespace> --query "[].name"
+      az eventhubs eventhub consumer-group list -g rg-abstract --namespace-name <namespace> --eventhub-name <hub> --query "[].name"
+    healthy: 'Status "Active", SKU Standard, and a consumer group named "abstract" alongside $Default.'
+    unhealthy_means: If only $Default exists you are on Basic, or the consumer group step was skipped.
+
+  - check: Messages are actually arriving in the hub — i.e. the PRODUCER side works
+    where: cloud-console
+    healthy: >-
+      Namespace → Metrics → Incoming Messages shows a non-zero, continuous line after a
+      diagnostic setting has been pointed at the hub.
+    unhealthy_means: >-
+      Zero incoming means no producer is writing. The hub is fine; the diagnostic setting
+      is missing, misconfigured, or blocked by the namespace firewall. Do not debug
+      Abstract for this.
+
+  - check: Abstract is consuming — i.e. the CONSUMER side works
+    where: cloud-console
+    healthy: >-
+      Namespace → Metrics → Outgoing Messages tracks Incoming Messages. A persistent gap
+      between the two means events are arriving faster than they are being read.
+    unhealthy_means: >-
+      Incoming healthy but Outgoing flat = the consumer is not connected. Check
+      credentials, the consumer group name, and (AMQP mode) the checkpoint container.
+
+  - check: Events are landing in Abstract and parsing into ACS
+    where: abstract-ui
+    healthy: Search the tenant for events from the Azure integration over the last 15 minutes and confirm a non-zero count.
+    unhealthy_means: Outgoing Messages non-zero but nothing in Abstract points at the parser or the pipeline, not the transport.
+
+  - check: The fields that matter are populated, not just the byte count
+    where: abstract-ui
+    healthy: >-
+      Spot-check cloud.project_id (the SUBSCRIPTION id), cloud.origin.account_id (the
+      tenant id), related.user, and cloud.region on a sample event.
+    unhealthy_means: >-
+      Events arriving with empty identity fields means the parser matched a generic path.
+      Note that 0.7.1 specifically fixed subscription/tenant confusion in cloud.project_id
+      and user identity being dropped on Key Vault events — if you see those symptoms,
+      check the integration version before debugging anything else.
+
+troubleshooting:
+  - symptom: Abstract shows zero events, and no error anywhere
+    likely_cause: >-
+      Abstract is pointed at the $Default consumer group, which something else is also
+      reading. The two consumers split partition leases between them, so each sees a
+      fraction of the stream and neither reports a fault.
+    check: Confirm the integration's consumer-group field is "abstract", and that nothing else uses that group.
+    fix: Create and use a dedicated consumer group per consumer. Never share one.
+    silent: true
+
+  - symptom: Incoming Messages is zero after creating a diagnostic setting
+    likely_cause: >-
+      The namespace firewall is in Deny mode because allowedIpRanges was populated, and
+      allowAzureServices was left false — so Azure Monitor's own delivery is blocked.
+    check: Namespace → Networking. Look at the default action and the trusted-services bypass.
+    fix: Set allowAzureServices=true. Azure Monitor delivery is a trusted-service path and needs that bypass whenever the firewall denies by default.
+    silent: true
+
+  - symptom: The consumer restarts and replays events it has already processed
+    likely_cause: AMQP ingestion mode with no reachable checkpoint container, so no offset is ever committed.
+    check: Confirm the storage account and the private blob container exist and that Abstract has Storage Blob Data Contributor on them.
+    fix: Create the container, grant the role. Or switch to Kafka ingestion mode, which commits offsets to Event Hubs and needs no storage at all.
+    silent: true
+
+  - symptom: Deployment fails partway — the namespace is created but the role assignment 403s
+    likely_cause: >-
+      The deployer has Contributor, which can create resources but cannot create role
+      assignments. Granting RBAC is a separate right.
+    check: "az role assignment list --assignee <deployer> --scope <rg> and look for Owner, User Access Administrator, or RBAC Administrator."
+    fix: Grant Role Based Access Control Administrator on the resource group, then re-run. The deployment is idempotent.
+
+  - symptom: Role assignment fails with PrincipalNotFound on a freshly created service principal
+    likely_cause: Entra directory replication delay — the SP exists but is not yet visible to ARM.
+    check: Confirm the object ID is the Enterprise Application object ID, not the app/client ID.
+    fix: The template sets principalType=ServicePrincipal specifically to avoid this. If hand-rolling, set it, or wait a few minutes and re-run.
+
+  - symptom: Throughput is capped and events lag behind during bursts
+    likely_cause: Throughput Unit saturation, or more consumers than partitions.
+    check: Namespace → Metrics → Throttled Requests. Compare num_consumers against the hub's partition count.
+    fix: >-
+      Enable Auto-Inflate with a sensible ceiling. Never set num_consumers above the
+      partition count — surplus consumers get no partition and idle. If partitions are the
+      constraint, you must create a new hub; Standard cannot resize them.
+
+  - symptom: Data is missing for a period after an outage, and cannot be recovered
+    likely_cause: Retention expired while the consumer was down. Basic tier is 1 day; Standard defaults can be as low as 1.
+    check: Event Hub → Properties → Message retention.
+    fix: Set retention to 7 days on Standard. Retention is your entire recovery window — size it for a long weekend, not an afternoon.
+    silent: true
+
+  - symptom: Duplicate events downstream
+    likely_cause: >-
+      Delivery is at-least-once by design. A crash before offset commit, or a consumer
+      group rebalance, replays the uncommitted batch.
+    check: Correlate on partition plus offset/sequence number.
+    fix: >-
+      Expected behaviour, not a defect — 0.7.0 hardened both paths to strict at-least-once
+      deliberately. Deduplicate downstream on partition + offset if exactly-once matters.
+
+cost:
+  drivers:
+    - driver: Throughput Units (Standard) or Processing Units (Premium)
+      charged_on: provisioned unit-hours
+      side: customer-cloud
+      note: A STEP function, not linear. You pay for provisioned capacity whether or not you use it.
+    - driver: Ingress events
+      charged_on: per million events
+      side: customer-cloud
+    - driver: Checkpoint storage account
+      charged_on: capacity plus transactions
+      side: customer-cloud
+      note: Small, and avoidable entirely in Kafka ingestion mode.
+    - driver: Bandwidth out of Azure to Abstract
+      charged_on: GB egressed
+      side: customer-cloud
+    - driver: Capture (if enabled)
+      charged_on: per throughput unit-hour, plus the destination storage
+      side: customer-cloud
+      note: Off by default. Do not enable it unless something actually reads the captured files.
+    - driver: Diagnostic settings and Azure Policy assignments
+      charged_on: nothing — these are free
+      side: customer-cloud
+      note: Worth saying out loud. The governance layer costs nothing; only the hub does.
+  surprise_line: >-
+    Auto-Inflate scales Throughput Units UP automatically and never scales them back DOWN.
+    One traffic spike silently sets a new floor on the monthly bill, and nobody notices
+    because nothing failed. Review provisioned TUs monthly and lower them by hand.
+  volume_shape: >-
+    Roughly 1 Throughput Unit per 1 MB/s of ingress, with partitions at least matching the
+    TU count. The Activity Log is modest; Entra NonInteractiveUserSignInLogs is usually
+    the largest single stream in an Azure estate by a wide margin.
+  savings:
+    - One namespace serving the whole estate rather than one per subscription.
+    - Kafka ingestion mode removes the checkpoint storage account entirely.
+    - Selecting diagnostic-setting categories deliberately rather than exporting allLogs.
+
+reviews:
+  cloud_architect: ""
+  devops: ""
+  security_iam: ""
+  finops: ""
+  soc: ""
+
+faq:
+  - q: Do we need one Event Hub per subscription?
+    a: >-
+      No. One namespace, with one hub per LOG SOURCE, serves an entire estate — dozens of
+      subscriptions all deliver into the same hubs. Scale the namespace's throughput
+      units, not the number of namespaces.
+    asked_by: Recurring — asked on most Azure onboardings
+  - q: Will subscriptions we create next year be included automatically?
+    a: >-
+      Not by this template on its own — it builds the hub, which has no notion of
+      subscriptions. Assign the log-streams policy at a management group and the answer
+      becomes yes: current and future subscriptions onboard themselves, and a deleted
+      diagnostic setting is put back.
+    asked_by: Recurring
+  - q: Can we avoid handing over a connection string?
+    a: >-
+      Yes. Set enableRbac=true and give Abstract's service principal the Azure Event Hubs
+      Data Receiver role on the namespace. Set enableSas=false to disable local auth
+      entirely. Use the Enterprise Application object ID, not the client ID.
+    asked_by: Recurring — every regulated customer
+  - q: Do we really need the storage account?
+    a: >-
+      Only in AMQP ingestion mode, where it holds the consumer's checkpoints. In Kafka
+      mode (Standard tier and above, added in integration 0.7.0) offsets commit to Event
+      Hubs and no storage account is needed. Decide the mode before you deploy.
+  - q: What happens if the Abstract consumer is down for a weekend?
+    a: >-
+      Nothing is lost as long as the outage is shorter than the hub's message retention.
+      That is exactly what retention is for — set it to 7 days on Standard. At Basic's
+      1-day ceiling, a Friday-evening outage is unrecoverable by Monday.
+
+detections_unlocked:
+  - detection: Diagnostic setting deleted or modified (the blinding attack)
+    acs_fields: ["event.action", "related.user", "cloud.project_id"]
+    mitre: ["T1562.008"]
+  - detection: Privileged role assignment change
+    acs_fields: ["event.action", "related.user"]
+    mitre: ["T1098"]
+  - detection: Key Vault secret or credential access
+    acs_fields: ["related.user", "event.action"]
+    mitre: ["T1552"]
+
+related_nodes:
+  - azure.activity-log.subscription
+  - azure.entra.diagnostics
+  - azure.policy.log-streams
+
+references:
+  - title: "Abstract-MS-Azure — eventhub-source.bicep (v2.0, canonical template)"
+    url: "https://github.com/IamABS3C/Abstract-MS-Azure-/blob/main/solutions/templates/source/eventhub-source.bicep"
+    tier: internal-repo
+    retrieved: "2026-08-25"
+    supports: "Every parameter, output and guardrail described in this node; validated 9/9 on 2026-08-25."
+  - title: "Abstract integration catalog — default.azure_eventhub 0.7.1 changelog"
+    url: "https://api.abstractsecurity.app/v1/integrations/default.azure_eventhub.0_7_1"
+    tier: internal-repo
+    retrieved: "2026-08-25"
+    supports: "Kafka vs AMQP ingestion modes, offsets committed to Event Hubs in Kafka mode, num_consumers capped at partition count, at-least-once delivery, and the 0.7.1 cloud.project_id / related.user fixes."
+  - title: "Azure Event Hubs quotas and limits"
+    url: "https://learn.microsoft.com/azure/event-hubs/event-hubs-quotas"
+    tier: vendor-doc
+    retrieved: "2026-08-25"
+    supports: "Throughput-unit and partition ceilings, retention limits per tier."
+  - title: "Stream Azure Monitor platform logs to Event Hubs"
+    url: "https://learn.microsoft.com/azure/azure-monitor/essentials/diagnostic-settings"
+    tier: vendor-doc
+    retrieved: "2026-08-25"
+    supports: "Diagnostic settings as the producer path into Event Hubs, and the trusted-service delivery behaviour."
+  - title: "Authorize access to Event Hubs with Microsoft Entra ID"
+    url: "https://learn.microsoft.com/azure/event-hubs/authorize-access-azure-active-directory"
+    tier: vendor-doc
+    retrieved: "2026-08-25"
+    supports: "Azure Event Hubs Data Receiver as the least-privilege consumer role."
