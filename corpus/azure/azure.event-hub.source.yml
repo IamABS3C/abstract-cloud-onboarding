@@ -189,6 +189,24 @@ decision:
           Standard/Premium only. Solves VNet-internal producer traffic; it does NOT give
           Abstract a private path, so the consumer still needs a permitted route in.
 
+  - id: q-audit
+    question: Does the customer need to PROVE what Abstract read?
+    why_it_matters: >-
+      Event Hubs runtime audit logs — the only record of who connected, with which
+      credential, from which IP, and what they received — exist on PREMIUM and DEDICATED
+      tiers only. They are N/A on Basic and Standard. Event Hubs does not delete on read,
+      so on Standard there is no other trace: the customer cannot demonstrate what a third
+      party consumed. In a regulated deal this surfaces during a compliance review, which
+      is the worst possible moment to discover it.
+    ask_who: Compliance or the control owner — not the cloud team
+    options:
+      - value: No formal read-attribution requirement (most customers)
+        leads_to: bicep
+        note: Standard is fine. Say plainly in the onboarding pack that read-side attribution is unavailable.
+      - value: Yes — read attribution is a control requirement
+        leads_to: bicep
+        note: Premium or Dedicated. Price it in early; it is not a switch you flip later.
+
   - id: q-region
     question: Which region, relative to the resources being monitored?
     why_it_matters: >-
@@ -228,6 +246,35 @@ prereqs:
       role: Storage Blob Data Contributor
       scope: the checkpoint storage account
       why: AMQP ingestion mode only. The consumer writes lease and checkpoint blobs. Not needed in Kafka mode.
+    - principal: deployer
+      role: Security Administrator (Entra DIRECTORY role, not Azure RBAC)
+      scope: the Entra tenant
+      why: >-
+        ONLY for the Entra ID diagnostic setting. This is the biggest scope surprise in the
+        whole Azure onboarding: a subscription Owner — even a management-group Owner —
+        cannot create it, because it is a directory role rather than an Azure role. You do
+        NOT need Global Administrator. Entra ID P1/P2 licensing is also required for sign-in logs.
+      least_privilege_alternative: Attribute Log Administrator, for custom-security-attribute logs only.
+    - principal: deployer
+      role: Privileged Role Administrator or Global Administrator
+      scope: the Entra tenant
+      why: >-
+        ONLY for the Graph / M365 app-registration path, which does not use Event Hubs at
+        all. Microsoft Graph APPLICATION permissions cannot be consented by Application
+        Administrator or Cloud Application Administrator. Note the Office 365 Management API
+        roles (ActivityFeed.Read, ActivityFeed.ReadDlp) are NOT Graph, so the M365-only path
+        genuinely has a lower bar.
+    - principal: policy-identity
+      role: Monitoring Contributor, plus listKeys on the Event Hub authorization rule
+      scope: management group, plus the namespace's own resource group
+      why: >-
+        The DeployIfNotExists remediation identity writes diagnostic settings AND must read
+        the hub's authorization rule key. The namespace usually sits OUTSIDE the management
+        group being onboarded, so the second grant is a separate step that is easy to miss.
+      least_privilege_alternative: >-
+        A custom role limited to authorizationRules/read plus
+        authorizationRules/listkeys/action. Granting Azure Event Hubs Data Owner works but
+        is Microsoft.EventHub/* — a remediation identity that can delete the hub.
     - principal: service-identity
       role: Azure Event Hubs Data Sender
       scope: the namespace or the diagnostics Send rule
@@ -248,6 +295,9 @@ prereqs:
   quotas_limits:
     - "Standard: 1–40 Throughput Units, up to 32 partitions per hub, 1–7 days retention."
     - "Premium: capacity must be 1, 2, 4, 8 or 16 Processing Units; Auto-Inflate does not apply."
+    - "MAX 5 DIAGNOSTIC SETTINGS PER RESOURCE. A subscription already exporting to Sentinel, a storage archive and two other vendors will fail to add another — and the error reads like a quota fault, not a design constraint."
+    - "Standard tier: 10 event hubs per namespace, 20 consumer groups per hub, and 12 authorization rules per namespace. perHubSasRules across many hubs hits the rule cap."
+    - "Runtime audit logs are Premium/Dedicated ONLY — N/A on Basic and Standard."
     - "PARTITION COUNT CANNOT BE REDUCED after creation — and on Standard it cannot be increased either. Choose at least 4; size it to your peak, not today's volume."
   lead_time: >-
     Diagnostic settings begin delivering within minutes, but allow up to ~15 minutes
@@ -549,6 +599,32 @@ troubleshooting:
     fix: Create the container, grant the role. Or switch to Kafka ingestion mode, which commits offsets to Event Hubs and needs no storage at all.
     silent: true
 
+  - symptom: Policy assignment reports subscriptions non-compliant, but nothing is ever fixed
+    likely_cause: >-
+      DeployIfNotExists evaluates on resource create/update. During an evaluation cycle it
+      MARKS matching resources non-compliant and takes no action. Without a remediation
+      task, the existing estate never onboards.
+    check: Azure Policy → Remediation. Is there a task at all, and did it run?
+    fix: Create and run a remediation task. The Deploy-AbstractLogStreams.sh -a Remediate action does this.
+    silent: true
+
+  - symptom: The IP allowlist you configured is not in effect
+    likely_cause: >-
+      safeMode is on, and the template computes effectiveIpRules = safeMode ? [] :
+      cleanedIpRanges — so safeMode SILENTLY DISCARDS allowedIpRanges. The deployment
+      succeeds and reports no warning.
+    check: Namespace → Networking. Compare the rules present against what you passed.
+    fix: Turn safeMode off if you actually want the allowlist enforced. Verify in the portal rather than trusting the deployment output.
+    silent: true
+
+  - symptom: Remediation task fails with AuthorizationFailed against a bare GUID
+    likely_cause: >-
+      The policy assignment's managed identity lacks a role on a resource outside the
+      assignment scope — almost always listKeys on the Event Hub authorization rule when
+      the namespace lives in a different subscription.
+    check: Policy → Remediation → the failed task → Related events. The message names the principal by object ID only, with no display name, which is why operators cannot identify it.
+    fix: Grant the remediation identity read + listKeys on the authorization rule. Note the assignPermissions/strongType flag on the policy parameter is a PORTAL-ONLY convenience and does nothing for a Bicep or CLI deployment.
+
   - symptom: Deployment fails partway — the namespace is created but the role assignment 403s
     likely_cause: >-
       The deployer has Contributor, which can create resources but cannot create role
@@ -624,7 +700,20 @@ cost:
 reviews:
   cloud_architect: ""
   devops: ""
-  security_iam: ""
+  security_iam: >-
+    Use a SPLIT-CREDENTIAL design. Abstract authenticates with an Entra service principal
+    holding Azure Event Hubs Data Receiver (a638d3c7-ab3a-418d-83e6-5f17a39d4fde) scoped to
+    a single consumer group — event-hub scope as the tested fallback — plus Storage Blob
+    Data Contributor scoped to the checkpoint CONTAINER, never the namespace or the whole
+    storage account. The producer side keeps a separate Send-purposed SAS rule, because
+    Azure Monitor'"'"'s Event Hubs destination is defined entirely in terms of a shared access
+    policy and has no managed-identity option — so a fully SAS-free namespace is impossible
+    while diagnostic settings are a producer. That asymmetry is the most misunderstood fact
+    in this pipeline. The permission surprises that stall onboardings are all scope-HEIGHT,
+    not role name: Entra tenant diagnostic settings need the Security Administrator DIRECTORY
+    role (an Azure subscription or even management-group Owner cannot do it), management-group
+    policy assignment needs role-assignment write at the MG, and Microsoft Graph APPLICATION
+    permissions can only be consented by Privileged Role Administrator or Global Administrator.
   finops: ""
   soc: ""
 
