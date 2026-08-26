@@ -51,7 +51,27 @@ An AWS hub with a 15-scenario library already exists and is thorough. Add the `C
 property to the existing Scenario Library rather than forking it. Author AWS nodes **only**
 for paths the hub does not cover.
 
-### 5. GCP — correct the live error first
+### 5. GCP — CORE DONE, polish next
+`gcp.pubsub.audit-logs` (the org-wide aggregated sink — the whole of GCP through one pipe) and
+`gcp.gcs.pubsub-notifications` are authored, plus `corpus/gcp/_gcp-source-catalog.md` covering
+every collectable GCP surface tiered by security value per GB.
+
+**All GCP artifacts are `schema-reviewed`, not `validated`** — there are no GCP credentials on
+this machine, so nothing has been executed, planned or linted against a live project. The gate
+enforced that honestly: it rejected the node when it claimed `validated`. Raising the tier needs
+a sandbox project and `terraform validate && plan` plus a gcloud dry run.
+
+Still to do for GCP:
+- **Fix the live Publisher/Subscriber doc error** (defect 2) — highest priority, it is harming
+  customers today.
+- Nodes for the org-level IAM audit config (the Data Access decision as its own node), Security
+  Command Center findings via NotificationConfig, and Google Workspace.
+- `unverified:` items flagged in the catalogue: SCC finding-shape parser support, Policy Denied
+  billing treatment, Access Transparency prerequisites, BigQuery INFORMATION_SCHEMA as a
+  cheaper alternative to Data Access, the per-bucket notification-config limit, and the
+  Workspace-audit-sharing-to-Cloud-Logging coverage question.
+
+### 5b. GCP — the original note, retained
 The Pub/Sub page tells customers to grant **Publisher**; Abstract pulls and needs
 **Subscriber**. Fix the page before authoring anything that cites it. Then the org-level
 aggregated sink node, which is GCP's biggest simplification and the cheapest win of the four
