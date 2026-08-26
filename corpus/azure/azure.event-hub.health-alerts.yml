@@ -336,7 +336,7 @@ references:
   url: https://learn.microsoft.com/azure/event-hubs/monitor-event-hubs-reference
   tier: vendor-doc
   retrieved: '2026-08-25'
-  supports: The available metric set, and the absence of any consumer-lag metric.
+  supports: The available metric set, and the absence of a consumer-lag metric on Standard.
 - title: Event Hubs Auto-Inflate
   url: https://learn.microsoft.com/azure/event-hubs/event-hubs-auto-inflate
   tier: vendor-doc
