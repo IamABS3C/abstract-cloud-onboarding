@@ -100,7 +100,14 @@ To add a *property* every path should carry: one `ADD COLUMN` on the data source
 
 ## Two hard constraints that shape all of this
 
-**Notion API/MCP cannot do:** publish Sites, bind custom domains, share-to-web, invite guests, grant per-page permissions, create database or button automations, create forms or template buttons, or author chart/dashboard layouts. Those are **browser-only** — Playwright with an authenticated session, and a separate pass from any MCP work. Do not promise them as part of an MCP deliverable.
+**Notion API/MCP cannot do:** publish Sites, bind custom domains, share-to-web, invite guests, grant per-page permissions, create database or button automations, or create forms/template buttons. Those are **browser-only** — Playwright with an authenticated session, and a separate pass from any MCP work. Do not promise them as part of an MCP deliverable.
+
+**CORRECTED 2026-08-26 — `chart` views ARE MCP-creatable.** This document previously listed "chart/dashboard layouts" as browser-only, inherited from a 2026-07 audit. An empirical test creating views of each type found `chart` succeeds via `notion-create-view`. `dashboard` remains unverified. The lesson is the one this file already argues for elsewhere: re-verify a capability claim rather than inheriting it, because "the API cannot do X" ages badly.
+
+**Two more verified constructs, both non-obvious:**
+
+- **`<database data-source-url=...>` CANNOT be authored in markdown.** It returns `400 Data source not found`. The only working way to put a live database view on a page is `notion-create-view` with `parent_page_id`, which appends an inline linked-view block. To place it inside a tab: create it, `fetch` the page to read back the block id, then `update-page` to move the tag. **The filter, sort and column set survive the move.**
+- **A `<page>` tag on a database ROW would rip it out of the database** and orphan the sync registry. The 7 path pages are rows, not subpages. Never reference them with `<page>`; use `<mention-page>`.
 
 **Rate limit is ~3 req/s** with no paid raise, and search is **title-only**. So: throttle, keep an idempotent id map, and maintain your own index — do not rely on being able to find things by content later.
 

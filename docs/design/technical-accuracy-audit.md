@@ -13,3 +13,965 @@ Anything not verifiable is marked `unverified:` rather than guessed.
 
 ## Findings (appended as confirmed)
 
+---
+
+### F-01 — GCP Terraform: the `sink_scope` count-based conditional WORKS (claim confirmed by test)
+
+**File:** `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/templates/gcp/terraform/main.tf`
+
+The pattern under suspicion:
+
+```hcl
+locals {
+  writer_identity = var.sink_scope == "organization" ? google_logging_organization_sink.abstract[0].writer_identity : google_logging_folder_sink.abstract[0].writer_identity
+}
+```
+
+When `sink_scope = "organization"`, `google_logging_folder_sink.abstract` has `count = 0`, so the
+false branch indexes an empty tuple. The worry was that HCL evaluates BOTH result expressions and
+raises `Invalid index`.
+
+**Empirically tested, not reasoned about.** Faithful reproduction using the provider-free built-in
+`terraform_data` resource (identical count/conditional shape), OpenTofu v1.12.5, darwin_arm64:
+
+- `tofu plan` + `tofu apply` with `sink_scope=organization` → **succeeds**, `writer_identity = "org-writer-identity"`.
+- `tofu plan -var sink_scope=folder` → **succeeds**, plans the folder resource and destroys the org one.
+- **Negative control** (proving the test actually exercises the empty-tuple path): the same
+  reference *outside* a conditional fails as expected —
+  `Error: Invalid index ... terraform_data.folder is empty tuple`.
+
+So the conditional short-circuits and the module is correct here. Repro kept at
+`/private/tmp/claude-501/-Users-mherbert--claude/b75436bf-52dd-4ce8-80a1-3a929cc67ea2/scratchpad/cond-test/main.tf`.
+
+**Verdict: CONFIRMED — no change needed.** `one()` / `concat()[0]` would be more defensive but is
+not required. Do not "fix" this.
+
+**Residual risk (real, and different from the one suspected):** neither `org_id` nor `folder_id` is
+cross-validated against `sink_scope`. Both default to `""`. `sink_scope = "folder"` with
+`folder_id` unset produces a provider-level API error at apply time rather than a `terraform validate`
+failure. See F-04.
+
+---
+
+### F-02 — GCP Terraform: `enable_dead_letter = true` is a SILENT NO-OP (correctness defect)
+
+**File:** `templates/gcp/terraform/main.tf` lines 60-68, `variables.tf` line 143
+
+`enable_dead_letter` creates a topic and nothing else:
+
+```hcl
+resource "google_pubsub_topic" "dead_letter" {
+  count   = var.enable_dead_letter ? 1 : 0
+  ...
+}
+```
+
+Verified by exhaustive grep of the whole repo — `dead_letter_policy` appears **nowhere**:
+
+```
+$ grep -rn "dead_letter" templates/ corpus/ docs/
+templates/gcp/terraform/variables.tf:143:variable "enable_dead_letter" {
+templates/gcp/terraform/main.tf:62:resource "google_pubsub_topic" "dead_letter" {
+templates/gcp/terraform/main.tf:63:  count   = var.enable_dead_letter ? 1 : 0
+```
+
+The subscription never declares `dead_letter_policy { dead_letter_topic = ..., max_delivery_attempts = ... }`,
+so setting the flag to `true` creates an **orphan topic that nothing publishes to**, bills for nothing,
+and produces exactly the outcome the variable's own docstring warns against — the operator believes
+undeliverable messages are being captured, and they are not. There is also no output exposing the
+DLQ topic, so nothing can alert on its depth.
+
+This is worse than the flag not existing. It is a false assurance in a security-log pipeline.
+
+A DLQ on Pub/Sub is also not a one-liner: it needs `dead_letter_policy` on the subscription **plus**
+two IAM grants to the Pub/Sub service agent (`service-<PROJECT_NUMBER>@gcp-sa-pubsub.iam.gserviceaccount.com`)
+— publisher on the dead-letter topic and subscriber on the source subscription. None of that is present.
+
+**CORRECTION REQUIRED.** Either wire it fully (policy + both service-agent grants + a DLQ topic output
++ the `enable_dead_letter` note pointing at the alert), or delete the variable and the resource and say
+in the node that DLQ is out of scope. Do not ship the half.
+
+---
+
+### F-03 — GCP Terraform: a plausible variable combination routes THE ENTIRE ORG's logs
+
+**Files:** `templates/gcp/terraform/locals.tf`, `variables.tf`
+
+```hcl
+assembled_filter = join("\n  OR ", concat(local.audit_clauses, local.platform_clauses))
+effective_filter = var.custom_filter != "" ? var.custom_filter : local.assembled_filter
+```
+
+`audit_streams = []` is **accepted** by the validation (it checks membership, not length):
+
+```hcl
+condition = length([for s in var.audit_streams : s if !contains([...], s)]) == 0
+```
+
+An empty list satisfies that. With `audit_streams = []`, `platform_log_filters = []` (the default) and
+`custom_filter = ""` (the default), `effective_filter` evaluates to the **empty string** — and an empty
+Log Router sink filter matches *every* log entry in scope. Combined with the module's default
+`sink_scope = "organization"` + `include_children = true`, one plausible edit (a customer trimming
+`audit_streams` to move the decision into `platform_log_filters` and forgetting to populate it) exports
+the entire organization's Cloud Logging volume — including GKE container stdout, which the module's own
+docstring says it "deliberately EXCLUDES" — into Pub/Sub and then into Abstract, billed on both sides.
+
+The blast radius is a cost and data-governance incident, and nothing in the module stops it or warns.
+
+**CORRECTION REQUIRED.** Add a guard. Either a `precondition` / validation that
+`effective_filter` is non-empty, or a validation that
+`length(var.audit_streams) + length(var.platform_log_filters) > 0 || var.custom_filter != ""`.
+The `effective_filter` output is good but is read *after* the damage is planned.
+
+---
+
+### F-04 — CONTRADICTION between two corpus nodes on Entra licensing (customer-facing, high)
+
+`corpus/azure/azure.event-hub.source.yml` **line 256** still carries the claim the project
+already decided was wrong:
+
+> `NOT need Global Administrator. Entra ID P1/P2 licensing is also required for sign-in logs.`
+
+`corpus/azure/azure.entra.diagnostics.yml` line 166 says the opposite:
+
+> `"Entra ID P1/P2 for ProvisioningLogs and MicrosoftGraphActivityLogs; P2 for the ID Protection risk categories. AuditLogs and SignInLogs are available on Free."`
+
+and line 231 explicitly records the correction:
+
+> `The licensing notes in this template were CORRECTED on 2026-08-26: they previously claimed Entra ID P1/P2 for the sign-in categories, which is not documented.`
+
+The internal research backing the correction is rigorous and worth preserving —
+`docs/reviews/entra-log-categories.md` lines 95-108 record a *negative* search
+("All 80 files in `docs/identity/monitoring-health/` were grepped for `P1`/`P2`/`premium
+license`; no such statement exists") and separate the true nearby statement (P1/P2 for
+*accessing sign-in reports* / the Graph API download) from the false one (P1/P2 for the export
+category). `docs/reviews/silent-failures-and-tuning.md` lines 1042-1051 goes further and splits
+the verdict correctly: **VERIFIED** that P1/P2 is required to ingest sign-in logs into
+*Microsoft Sentinel*, `unverified:` for the generic Entra → Event Hub path.
+
+**CORRECTION REQUIRED** — `corpus/azure/azure.event-hub.source.yml:256`. The Event Hub node was
+not updated when the Entra node was. Two nodes in the same corpus give a customer opposite
+answers to a licensing question that changes what they have to buy. Replace with the Entra
+node's wording, and keep the Sentinel-vs-Event-Hub distinction, because that is almost certainly
+the origin of the industry-wide misconception.
+
+---
+
+### F-05 — GCP Terraform: `sink_scope` has no companion validation on `org_id` / `folder_id`
+
+**File:** `templates/gcp/terraform/variables.tf`
+
+`sink_scope` is validated (`contains(["organization","folder"], ...)`) but `org_id` and
+`folder_id` both default to `""` and neither is cross-checked against it. `log_project` gets a
+`length() > 0` validation; the two identifiers that actually determine the sink's scope do not.
+
+Consequence: `sink_scope = "folder"` with `folder_id` unset passes `tofu validate` and fails at
+apply time as a provider/API error, after the topic and subscription have already been created —
+a partial apply on a security pipeline. Same for `organization` with `org_id` unset.
+
+**CORRECTION REQUIRED (low effort, real).** Add a cross-field check. Either variable-level
+validations, or a `lifecycle { precondition }` on each sink resource:
+
+```hcl
+precondition {
+  condition     = var.sink_scope != "organization" || var.org_id != ""
+  error_message = "org_id is required when sink_scope = organization."
+}
+```
+
+Note this is a *different* defect from the one the count-based conditional was suspected of —
+see F-01, which held up.
+
+---
+
+## Azure Event Hubs — limits, metrics and arithmetic
+
+### F-06 — "Event Hubs publishes NO consumer-lag metric of any kind" is OVER-CLAIMED (high)
+
+**Appears in (all customer-facing):**
+- `corpus/azure/azure.event-hub.source.yml:713` (troubleshooting) — "Event Hubs has **NO** consumer-lag metric."
+- `corpus/azure/azure.event-hub.source.yml:759` (cloud_architect review) — "there is **no consumer-lag metric of any kind**, so a stalled reader is invisible"
+- `corpus/azure/azure.event-hub.source.yml:788` (devops review) — "EVENT HUBS HAS NO CONSUMER-LAG METRIC"
+- `docs/ROADMAP.md:210` (defect 14) — "Event Hubs publishes no lag metric"
+- `docs/reviews/cloud-architect-azure-event-hub.md:534`
+
+**REFUTED as written.** A `ConsumerLag` signal does exist — as a field in the
+**ApplicationMetricsLogs** resource-log category, not as an Azure Monitor platform metric:
+
+> "`ConsumerLag` | Indicate the lag between consumers and producers."
+> "Application metrics logs are available only in **premium** and **dedicated** tiers."
+> "For AMQP consumers, consumer lag is emitted only as long as there are active receivers on the consumer group."
+> "If namespace is idle for an hour, then emission of lag metrics stops."
+— https://learn.microsoft.com/en-us/azure/event-hubs/monitor-event-hubs-reference
+
+**CONFIRMED narrowly:** no consumer-lag **platform metric** exists. The complete
+`Microsoft.EventHub/Namespaces` metric list was enumerated as negative-existence evidence
+(https://learn.microsoft.com/en-us/azure/azure-monitor/reference/supported-metrics/microsoft-eventhub-namespaces-metrics):
+`ActiveConnections, CaptureBacklog, CapturedBytes, CapturedMessages, ConnectionsClosed,
+ConnectionsOpened, IncomingBytes, IncomingMessages, IncomingRequests, NamespaceCpuUsage,
+NamespaceMemoryUsage, OutgoingBytes, OutgoingMessages, QuotaExceededErrors, ReplicationLagCount,
+ReplicationLagDuration, ServerErrors, Size, SuccessfulRequests, ThrottledRequests, UserErrors`.
+The two near-misses are decoys and should be named as such: `CaptureBacklog` is Capture→Blob
+backlog, `ReplicationLagCount`/`ReplicationLagDuration` are geo-replication.
+
+**Why this matters more than a wording nit.** The corpus already tells the customer that
+*runtime audit logs* are Premium/Dedicated-only and prices that as the reason to move up a tier.
+`ConsumerLag` is a **second Premium/Dedicated-only observability capability on the same lever**,
+and the corpus is currently arguing the opposite — that lag is unobtainable at any price. That
+weakens a genuine Premium upsell and, worse, a customer who finds `ConsumerLag` in the docs will
+conclude the rest of the node is unreliable.
+
+**CORRECTION REQUIRED.** Restate as: *no consumer-lag platform metric exists at any tier, so no
+metric alert can be built on lag; `ConsumerLag` is available only as an ApplicationMetricsLogs
+field on Premium and Dedicated, which requires a diagnostic setting → Log Analytics → log alert.
+On Standard the inferential OutgoingBytes-vs-IncomingMessages approach is the only option.*
+The inferential defence and the `health-alerts` node remain correct and necessary — the fix is
+the absolute "of any kind", not the mitigation.
+
+Related **CONFIRMED**: runtime audit logs are Premium/Dedicated only —
+https://learn.microsoft.com/en-us/azure/event-hubs/compare-tiers shows
+`Runtime audit logs | N/A | N/A | Yes | Yes`. Claim 14 holds exactly as written.
+
+---
+
+### F-07 — "Retention capped at 84 GB per throughput unit" — the NUMBER is right, "capped" is WRONG (high)
+
+**Appears in:**
+- `corpus/azure/azure.event-hub.source.yml:757` — "that window is simultaneously **capped by** 84 GB of event storage PER THROUGHPUT UNIT"
+- `docs/ROADMAP.md:141` — "**Retention is capped by 84 GB per throughput unit**, not just by days"
+- `docs/reviews/cloud-architect-azure-event-hub.md:457` — "Standard caps at 7 days *and* at 84 GB per TU, **whichever runs out first**"
+
+The 84 GB figure is **CONFIRMED**:
+https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-quotas —
+`Event storage for retention | 84 GB per TU | 84 GB per TU | 1 TB per PU | 10 TB per CU`.
+
+The 7-day Standard ceiling is **CONFIRMED**:
+same page, `Maximum retention period of event data | 1 day | 7 days | 90 days | 90 days`.
+
+But **"capped" / "whichever runs out first" is REFUTED.** It is an included allowance with billed
+overage, not a hard ceiling. Verbatim, https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-faq:
+
+> "If the size of the total number of stored events exceeds the storage allowance for the number
+> of selected throughput units (84 GB per throughput unit), **the size that exceeds the allowance
+> is charged at the published Azure Blob storage rate.**"
+> "...the excess storage is billed using Azure Blob storage rates (at the Locally Redundant Storage rate)."
+
+So exceeding 84 GB/TU is a **cost** event, not an eviction or rejection event. The FinOps review
+at `docs/reviews/devops-finops-azure-event-hub.md:927,997` gets this RIGHT ("a STEP disguised as
+a linear line", "STEP boundary, then linear overage") — it is the *cloud-architect* framing and
+the ROADMAP row that overstate it into a data-loss mechanism.
+
+`docs/reviews/cloud-architect-azure-event-hub.md:106` deserves credit for already flagging the
+uncertainty honestly — "`unverified:` Learn states the 84 GB/TU quota but does not state the
+eviction semantics when the storage cap is reached before the time cap; plan as though the byte
+cap wins." **That hedge is now resolved and the guess went the wrong way.** The byte cap does not
+win; you get billed.
+
+**CORRECTION REQUIRED** in `azure.event-hub.source.yml:757` and `docs/ROADMAP.md:141`. This
+matters because the current text presents a 1-TU namespace as *silently losing data* when the
+real outcome is *an unexpected blob-storage line on the bill*. Those need different customer
+conversations, and the false one is the more alarming.
+
+---
+
+### F-08 — "1 TB/day at 3x peak needs ~37 TU and ~37 partitions" — method right, number wrong, and the WRONG constraint is billed as the wall
+
+**Appears in:** `corpus/azure/azure.event-hub.source.yml:796-799` (cost.volume_shape) and
+`:810-813` (finops review), both verbatim: "1 TB/day at 3x peak needs ~37 TU and 37 partitions and
+THEREFORE DOES NOT FIT STANDARD AT ALL (40 TU ceiling, 32-partition hard immutable limit)".
+
+**The conclusion holds. Two of the three supporting numbers do not.**
+
+Arithmetic, on the plain decimal reading Microsoft itself uses ("1 MB per second"):
+1 TB/day ÷ 86,400 s = **11.57 MB/s** average; × 3 = **34.72 MB/s** → **35 TU**, not 37.
+"~37" is only reachable by assuming TiB *and* MiB simultaneously (the full convention band is
+34 / 35 / 37 / 39). **Use 35.**
+
+**The 40-TU ceiling is not what breaks first — the 32-partition limit is.** Microsoft documents
+per-partition rates and the sizing method
+(https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-scalability):
+
+> "**Standard tier**: ~1 MB/s ingress and ~2 MB/s egress per partition"
+> "Estimate partitions by dividing your expected ingress and egress by the applicable
+> per-partition rates and taking the larger result."
+
+34.72 ÷ 1 = **~35 partitions against a hard maximum of 32**, and partitions are immutable on
+Standard. So partitions break at 35 while TUs still have 5 of 40 left. Honest caveat: Microsoft
+frames per-partition rates as "a starting point, then validate with load tests", so this is
+documented **sizing guidance Standard cannot satisfy** rather than an enforced quota — but it is
+still the discriminating constraint and it should lead.
+
+**The bigger omission: the figure is meaningless without an average event size.** The corpus's own
+formula is correct — `TU = max(peak MB/s, peak events/s / 1000, peak egress / 2)` — and its middle
+term is exactly the axis the worked example then ignores. 1 TU = "1 MB per second **or** 1,000
+events per second (**whichever comes first**)". At 34.72 MB/s peak:
+
+| Avg event size | Peak events/s | TU on the events/s axis |
+|---|---|---|
+| 300 B (typical syslog / security event) | 115,733 | **~116 TU** |
+| 1 KB | 34,720 | ~35 TU |
+| 4 KB | 8,477 | ~9 TU |
+
+For sub-1 KB security events the event-count axis blows past 40 TU long before bytes do — which
+makes the "does not fit Standard" verdict *more* true, not less, but by a factor the current text
+cannot defend if a customer's architect checks it.
+
+**CORRECTION REQUIRED.** Change `~37 TU` → `~35 TU at 1 KB average event size`; lead with the
+32-partition wall as the binding constraint; state the event-size assumption every time a TU
+number is quoted. The verdict "does not fit Standard" is **CONFIRMED** and should be kept.
+
+Also **CONFIRMED and unchanged**: 1 TU = 1 MB/s or 1,000 events/s ingress. One addition — egress
+is "*Up to 2 MB per second or 4,096 events per second*"; the corpus's `peak egress / 2` term
+captures the byte half but not the 4,096 events/s cap.
+
+---
+
+### F-09 — Compacted event hub: the mechanism is documented, the Azure Monitor incompatibility is an INFERENCE presented as fact
+
+**Appears in:**
+- `corpus/azure/azure.event-hub.source.yml` quotas_limits — "A COMPACTED event hub CANNOT be used — it requires a partition key, which Azure Monitor does not include."
+- `corpus/azure/azure.entra.diagnostics.yml:168` — same claim.
+
+Both are stated flatly, with no hedge, in a `provenance: validated` node.
+
+**Half CONFIRMED:** the partition key *is* the compaction key —
+https://learn.microsoft.com/en-us/azure/event-hubs/log-compaction : "*The partition key that you
+set with each event is used as the compaction key.*"
+
+**Half UNVERIFIED:** there is **no Microsoft statement** that Azure Monitor's diagnostic-settings
+publisher omits a partition key, and none that compaction is incompatible with diagnostic
+settings. The prerequisites page for exactly this scenario
+(https://learn.microsoft.com/en-us/azure/azure-monitor/platform/stream-monitoring-data-event-hubs)
+lists TU count, partition count, "*Set message retention on your event hub to at least seven
+days*" and "*Use the default consumer group for your event hub*" — and **never mentions partition
+keys or log compaction in either direction**. The stronger "sending the event with partition keys
+is required" phrasing traces to a Microsoft Q&A **support-forum answer**
+(https://learn.microsoft.com/en-us/answers/questions/1361632/log-compaction-https-in-azure-event-hub),
+not product documentation.
+
+**CORRECTION REQUIRED — downgrade the assertion.** Two *documented* facts support the same
+operational advice without the unverifiable premise, and they are strictly better arguments:
+1. Compaction discards all but the latest event per key — **semantically wrong for an append-only
+   audit stream**, whatever the producer does with partition keys.
+2. The cleanup policy is **create-time only and unchangeable**:
+   "*You see the cleanup policy... **You can't update it***" —
+   https://learn.microsoft.com/en-us/azure/event-hubs/configure-event-hub-properties
+
+Lead with those. Mark the partition-key mechanism `unverified:` unless someone empirically tests
+it in a tenant. Note also that a compacted hub gets "*infinite retention time... automatically
+enabled*" (same page), which quietly contradicts the node's retention model.
+
+---
+
+### F-10 — Premium Processing Units: the corpus is RIGHT and the template was wrong
+
+**CONFIRMED.** `corpus/azure/azure.event-hub.source.yml` q-tier: "Processing Units are
+1/2/4/6/8/10/12/16 (the template header's "1/2/4/8/16" is incomplete)" — and `ROADMAP.md`
+defect 13 records the fix.
+
+> "You can purchase 1, 2, 4, 6, 8, 10, 12, or 16 processing Units for each Event Hubs Premium namespace."
+— https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-scalability
+
+Independently corroborated at
+https://learn.microsoft.com/en-us/azure/event-hubs/configure-processing-units-premium-namespace.
+Worth recording that the *quotas* page gives only the max ("16 PUs") — the enumeration lives on
+those two other pages, which is presumably how the template got it wrong.
+
+---
+
+### F-11 — Auto-Inflate never scales down: CONFIRMED, with Microsoft's exact wording
+
+The corpus quotes Microsoft almost verbatim already (`azure.event-hub.source.yml:809`,
+`ROADMAP.md:145`). Verified:
+
+> "Auto inflate doesn't **automatically scale down** the number of TUs when ingress or egress rates drop below the limits."
+> "The Auto inflate feature is currently supported only in the standard tier."
+— https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-auto-inflate
+
+> "This feature is a **scale-up only** feature, and you can completely control the scaling down of the number of TUs by updating it."
+> "There's **no cost** associated with this feature"
+— https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-faq
+
+**CONFIRMED — nobody re-litigate this.** One precision note for the redesign: "never scales down"
+is accurate about the *automatic* behaviour; manual scale-down is available and is the customer's
+job. The corpus's `surprise_line` already says exactly that. Also note auto-inflate is
+**Standard-only**, which the corpus states correctly in the q-tier Premium note.
+
+---
+
+### F-12 — Event Hubs quotas: 5 of 5 CONFIRMED, one attribution nit
+
+Against https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-quotas and
+https://learn.microsoft.com/en-us/azure/event-hubs/compare-tiers:
+
+| Corpus claim | Verdict |
+|---|---|
+| Standard 1-40 TU | **CONFIRMED** — `Maximum TUs or PUs or CUs \| 40 TUs \| 40 TUs` |
+| 32 partitions max, immutable on Basic/Standard, increase-only on Premium/Dedicated | **CONFIRMED** — "*For tiers other than the premium and dedicated tiers, you can't change the partition count for an event hub after its creation. For an event hub in a premium or dedicated tier, you can increase the partition count after its creation, but you can't decrease them.*" (scalability page) |
+| Standard 10 event hubs per namespace | **CONFIRMED** — `Number of event hubs per namespace \| 10 \| 10` |
+| Standard 20 consumer groups per hub | **CONFIRMED** — `\| 1 \| 20 \| 100 \| 1,000` (Basic is 1) |
+| 12 authorization rules per namespace | **CONFIRMED, with an attribution fix** — it is listed under **"Common limits for all tiers"**, not as a Standard-tier limit. `azure.event-hub.source.yml` files it under `"Standard tier: 10 event hubs..., 20 consumer groups..., and 12 authorization rules per namespace"`, which implies it is tier-specific. Minor, but the `perHubSasRules` warning that depends on it is a real customer-facing constraint, so get the scope right. **No per-entity authorization-rule figure is documented — `unverified:`; do not assert one.** |
+| Basic: 1-day retention, `$Default` only, no auto-inflate, no Kafka | **CONFIRMED** (the `$Default`-only point is a two-source join: Basic = 1 consumer group per the quotas table, and "*Every event hub has a default consumer group (`$Default`)*" from the features page — not a single quote). `unverified:` the corpus's additional "no IP firewall" claim for Basic — not checked. |
+
+---
+
+### F-13 — Zone redundancy automatic and free: CONFIRMED, but the corpus omits the caveat that actually bites
+
+`azure.event-hub.source.yml` quotas_limits and `ROADMAP.md:143` claim zone redundancy is
+"AUTOMATIC AND FREE on Standard and Premium — the absent zoneRedundant property is NOT a gap."
+
+**CONFIRMED**, https://learn.microsoft.com/en-us/azure/reliability/reliability-event-hubs:
+
+> "**When you create an Event Hubs namespace in a supported region, zone redundancy is automatically enabled at no extra cost.**"
+> "Standard and Premium tiers support availability zones with no extra configuration required."
+> "Zone redundancy in Event Hubs doesn't add extra cost."
+
+**Missing caveat, worth adding** — https://learn.microsoft.com/en-us/azure/event-hubs/event-hubs-faq:
+
+> "**Can Zone Redundancy be enabled for an existing Event Hubs Namespace?** Currently, this isn't
+> possible because old Event Hubs namespaces are in different clusters, and there's no way to
+> migrate them to the new clusters..."
+
+So "automatic and free" is true **on create, in an AZ-supported region**. A customer reusing a
+pre-existing namespace may not be zone-redundant and **cannot be made so** — relevant because the
+corpus recommends one shared namespace for the estate, which is exactly the namespace most likely
+to be old. Verification trick from the same FAQ: `nslookup <ns>.servicebus.windows.net` returns a
+`-s1`/`-s2`/`-s3` suffix when zone-redundant. Not a correction — an addition.
+
+---
+
+## The Send-only least-privilege question — RESOLVED against the shipped templates
+
+### F-14 — HIGHEST IMPACT. Microsoft documents Manage+Send+Listen; the shipped template chain creates Send-only and every downstream template consumes it
+
+**What Microsoft actually documents.** One authoritative sentence, on the diagnostic-settings page
+(https://learn.microsoft.com/en-us/azure/azure-monitor/essentials/diagnostic-settings — the
+`/platform/` path serves the same page), Destinations table, Azure Event Hubs row:
+
+> "The shared access policy for an Event Hubs namespace defines the permissions that the streaming
+> mechanism has. **Streaming to event hubs requires `Manage`, `Send`, and `Listen` permissions.**
+> To update the diagnostic setting to include streaming, you must have the `ListKey` permission on
+> that Event Hubs authorization rule."
+
+This is the **only** statement in the entire Azure Monitor doc set about the claims the rule must
+carry. Create-time is documented separately and agrees with the corpus
+(https://learn.microsoft.com/en-us/azure/azure-monitor/fundamentals/roles-permissions-security):
+
+> "Creating or editing a diagnostic setting that sends data to a storage account or streams to an
+> event hub requires the **ListKeys** permission on the target resource... in addition to the
+> Monitoring Contributor role."
+
+**The counter-claim ("Send-only is enough") is UNVERIFIED — no Microsoft page supports it and no
+Microsoft page refutes it.** Keep that distinction: the corpus's question is a *documentation*
+question, and it is answered; whether Azure *enforces* Manage at runtime is a separate,
+undocumented question that only a live test settles.
+
+**Very likely origin of the Send-only belief, and it is a different mechanism.**
+https://learn.microsoft.com/en-us/azure/azure-monitor/agents/diagnostics-extension-stream-event-hubs :
+`"SharedAccessKeyName | Name of a shared access policy for the event hub that has at least Send authority."`
+— that is the **WAD guest-OS diagnostics extension, deprecated 31 March 2026**, not Azure Monitor
+diagnostic settings. Defender XDR streaming is a third, separate mechanism with its own
+requirement ("a Shared Access Policy with Send, Listen Claims" —
+https://learn.microsoft.com/en-us/defender-xdr/configure-event-hub). Three mechanisms, three
+different documented requirements, which is exactly how this got muddled.
+
+**Now the part that makes this a blocking finding rather than a wording nit.** The shipped
+templates do not merely *describe* Send-only — they *build* the whole chain on it. Verified by
+reading the files:
+
+`/Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/source/eventhub-source.bicep:365-373`
+```bicep
+resource diagnosticsSendRule 'Microsoft.EventHub/namespaces/authorizationRules@2024-01-01' = if (enableSas && createDiagnosticsSendRule) {
+  parent: ehNamespace
+  name: diagnosticsSendRuleName          // default 'abstract-diagnostics-send'
+  properties: { rights: [ 'Send' ] }     // <-- Send ONLY
+}
+```
+line 567 then exports that exact rule as the contract for everything downstream:
+```bicep
+output abstractDiagnosticsAuthRuleId string = (enableSas && createDiagnosticsSendRule) ? diagnosticsSendRule!.id : '(...)'
+```
+and all three consumers take it as their `eventHubAuthorizationRuleId`:
+- `templates/tenant/entra-diagnostics.bicep:49,131`
+- `templates/subscription/activitylog.bicep:24,44`
+- `templates/policy/abstract-logstreams-policy.bicep:211,285` — whose parameter description at
+  line 87 says outright: *"Resource ID of an Event Hubs namespace authorization rule with **Send
+  rights**... Use the abstractDiagnosticsAuthRuleId output of main.bicep."*
+
+So if the documented requirement is enforced, **every Azure log path in the product fails at the
+same point** — Entra, Activity Log and the policy-driven resource logs — and it fails as
+"diagnostic setting created, no data", which is the hardest symptom to attribute.
+
+**The corpus is internally inconsistent about it, which is its own problem.** The `prereqs` block
+in `corpus/azure/azure.event-hub.source.yml` hedges correctly and honestly:
+
+> "CAVEAT, corroborated by two independent Microsoft sources: the docs state streaming to Event
+> Hubs requires Manage, Send AND Listen... **Live-test before telling a customer this is
+> least-privilege**"
+
+But two other places in the same node assert the unhedged version as fact:
+- `console_walkthrough` step 6: *"A policy named abstract-diagnostics-send with **Send only**"* /
+  *"**Diagnostic settings need Send.**"*
+- `reviews.security_iam`: *"The producer side keeps a separate **Send-purposed** SAS rule"*
+
+A customer reading the walkthrough never sees the caveat.
+
+**CORRECTIONS REQUIRED (three, and they are the top of the list):**
+1. **`corpus/azure/azure.event-hub.source.yml` console_walkthrough step 6** — the exact wrong text
+   is `expected: A policy named abstract-diagnostics-send with Send only.` and
+   `gotcha: Diagnostic settings need Send.` Both must carry the Manage caveat or be changed.
+2. **Change the recommended posture to a dedicated `Manage` rule.** This is still genuine least
+   privilege and it is defensible on Microsoft's own wording
+   (https://learn.microsoft.com/en-us/azure/event-hubs/authorize-access-shared-access-signature):
+   *"The **Manage** right includes the **Send** and **Listen** rights."* A purpose-made
+   `abstract-diagnostics` rule with Manage, kept distinct from `RootManageSharedAccessKey` (same
+   page: *"Treat this rule like an administrative root account and don't use it in your
+   application"*) and distinct from the Listen-only consumer rule, is the correct recommendation.
+   The namespace allows 12 rules, so there is room. Microsoft's own Bicep/Terraform samples on
+   https://learn.microsoft.com/en-us/azure/templates/microsoft.insights/diagnosticsettings create
+   `rights: ['Listen','Send','Manage']`.
+3. **Do not claim least privilege on the producer side in any customer-facing material until a
+   live test.** If the redesign publishes the Send-only design as a security selling point and it
+   does not work, that is a demo failure in front of a security architect. The honest interim
+   statement is: *Microsoft documents Manage+Send+Listen for the diagnostics rule; we split
+   producer and consumer credentials so the consumer rule is Listen-only, which is where the
+   third-party-access risk actually lives.* That claim is true, verifiable, and survives scrutiny.
+
+**Note for the redesign:** the split-credential design is still right and still a differentiator.
+It is the *producer* half of the claim that is unsupported. The Listen-only consumer rule and the
+Entra-RBAC `Azure Event Hubs Data Receiver` path are both properly grounded
+(https://learn.microsoft.com/en-us/azure/event-hubs/authorize-access-azure-active-directory) and
+should carry the least-privilege message instead.
+
+---
+
+### F-15 — "NSG and VNet flow logs cannot reach an Event Hub AT ALL" — the resource claim is CONFIRMED, the blanket claim needs one qualifier
+
+**Appears in (four places, all as an absolute):**
+- `corpus/azure/azure.event-hub.source.yml` reviews.soc — "CRITICAL ELIGIBILITY FACT: NSG and VNet flow logs **CANNOT REACH AN EVENT HUB AT ALL**"
+- `corpus/gcp/_gcp-source-catalog.md` — "**NSG and VNet flow logs cannot reach an Event Hub at all**" (used as an Azure-vs-GCP differentiator)
+- `docs/ROADMAP.md:139`
+- `docs/reviews/soc-azure-event-hub.md:529`
+
+**The schema half is CONFIRMED and unarguable.**
+https://learn.microsoft.com/en-us/azure/templates/microsoft.network/networkwatchers/flowlogs —
+`CommonFlowLogPropertiesFormat`:
+
+> `storageId | ID of the storage account which is used to store the flow log. | string (required)`
+> `targetResourceId | ... | string (required)`
+
+No `eventHub*` property exists in the latest API version (2025-07-01) **or in any of the 34 API
+versions listed**. The only other destination-shaped field is
+`flowAnalyticsConfiguration...workspaceResourceId` (Traffic Analytics → Log Analytics). One
+resource type serves both NSG *and* VNet flow logs — the page's own Bicep sample sets
+`targetResourceId: virtualNetwork.id` — so there is no separate VNet resource with different
+properties. Destinations corroborated in prose:
+
+> "Flow data from virtual network flow logs is sent to Azure Storage."
+— https://learn.microsoft.com/en-us/azure/network-watcher/vnet-flow-logs-overview
+
+**The data half needs one qualifier.** There is no *native* Event Hub destination, but Azure
+Monitor documents a generic intermediate-hop pattern:
+
+> "For data that you can't directly stream to an event hub, you can write to Azure Storage and then
+> you can use a time-triggered logic app that pulls data from Azure Blob Storage and pushes it as a
+> message to the event hub."
+— https://learn.microsoft.com/en-us/azure/azure-monitor/essentials/stream-monitoring-data-event-hubs
+
+That sentence never names flow logs — it is a generic statement — so it is **not** proof the path
+works, but it is enough that "cannot reach an Event Hub at all" is refutable by a competitor or a
+sharp customer architect. Two further hops checked and both remain open:
+- Traffic Analytics → Log Analytics → data export → Event Hubs: the data-export mechanism supports
+  Event Hubs, but the Traffic Analytics tables are neither listed as supported nor as unsupported
+  → `unverified:`, with a trap on that page — *"If the data export rule includes an unsupported
+  table, the configuration will succeed, but no data will be exported for that table."*
+- AMA + DCR: **no documented customer path.** Traffic Analytics manages its own `NWTA`-prefixed
+  DCR/DCE and the FAQ warns against touching them.
+
+**A trap worth documenting so nobody is ambushed.** `NetworkSecurityGroupFlowEvent` *is* listed as
+a diagnostic-setting log category for `Microsoft.Network/networksecuritygroups`
+(https://learn.microsoft.com/en-us/azure/azure-monitor/reference/supported-logs/microsoft-network-networksecuritygroups-logs),
+so **ARM will accept it in a diagnostic setting with an Event Hub destination**. That page is
+auto-generated from the provider's category manifest and the category is a legacy artifact from
+before the `flowLogs` resource existed. No Network Watcher doc describes it as a working path — so
+a customer or engineer can configure it, get no error, and get no data. Add this to
+`troubleshooting` with `silent: true`.
+
+**CORRECTION REQUIRED — soften the absolute in all four places.** Recommended wording: *"the
+`flowLogs` resource has a required `storageId` and no Event Hub destination in any API version, so
+there is **no native path** to an Event Hub. Reaching one requires an intermediate hop (blob →
+Logic App → hub) that Microsoft does not document end-to-end for flow logs. Do not size the
+streaming pipeline for flow-log volume."* The **operational conclusion is unchanged and correct**
+— this is about making the sentence survive a challenge, not about changing the advice.
+
+**CONFIRMED, verbatim** — NSG flow logs retirement, exactly as the corpus states:
+
+> "Network security group (NSG) flow logs retire on **September 30, 2027**... After the retirement
+> date, Azure no longer supports traffic analytics enabled for NSG flow logs, and deletes existing
+> NSG flow log resources in your subscriptions."
+— https://learn.microsoft.com/en-us/azure/network-watcher/nsg-flow-logs-overview
+(announcement: https://azure.microsoft.com/updates/v2/Azure-NSG-flow-logs-Retirement)
+
+---
+
+### F-16 — Entra licensing: the corpus's CORRECTED position is CONFIRMED (this is the one to lock down)
+
+The claim under test — *Entra audit and sign-in logs are available on Entra ID Free, and there is
+no documented P1/P2 requirement for the non-interactive / service-principal / managed-identity
+sign-in export categories* — **holds, verified in both directions.**
+
+**Affirmatively (not merely by absence):** the identical licensing table appears on two Microsoft
+pages — https://learn.microsoft.com/en-us/entra/identity/monitoring-health/howto-access-activity-logs
+and https://learn.microsoft.com/en-us/entra/fundamentals/licensing ("Microsoft Entra monitoring and
+health"):
+
+> | Audit logs | Yes | Yes |
+> | Sign-in logs | Yes | Yes |
+> | Provisioning logs | No | Yes |
+> | Microsoft Graph activity logs | No | Yes |
+> | Usage and insights | No | Yes |
+
+**By documented absence, for the four export categories:**
+https://learn.microsoft.com/en-us/entra/identity/monitoring-health/concept-diagnostic-settings-logs-options
+documents `NonInteractiveUserSIgnInLogs` (the typo is Microsoft's),
+`ServicePrincipalSignInLogs` and `ManagedIdentitySignInLogs` with **zero license annotation**, and
+https://learn.microsoft.com/en-us/entra/identity/monitoring-health/howto-configure-diagnostic-settings
+lists prerequisites as an Azure subscription, Security Administrator, Attribute Log Administrator
+and a pre-existing destination — **no license**. Same for
+`howto-integrate-activity-logs-with-azure-monitor-logs`. This independently reproduces the negative
+search already recorded in `docs/reviews/entra-log-categories.md:95-99`.
+
+**State the evidence asymmetry precisely** (this matters for how it is written up): the
+*capability* "Sign-in logs" is affirmatively `Yes` on Free on two pages; the *four
+diagnostic-setting categories* are individually un-annotated everywhere. So **"no documented
+P1/P2 requirement" is defensible; "documented to work on Free" is not.** The corpus's FAQ wording
+at `azure.entra.diagnostics.yml:493-499` gets this right.
+
+**What IS gated — CONFIRMED, and the corpus has all three right:** `ProvisioningLogs`,
+`MicrosoftGraphActivityLogs` (P1/P2 — *"Microsoft Graph activity logs are only available for
+Microsoft Entra ID P1 and P2 licenses"*, data-retention page footnote), and the ID Protection risk
+categories (P2).
+
+**Where the widely-repeated misconception is actually TRUE — add this, it is the useful nuance:**
+there *is* a documented P1/P2 requirement, but it is Sentinel-specific, and
+`docs/reviews/silent-failures-and-tuning.md:1042-1046` already found it —
+*"A Microsoft Entra ID P1 or P2 license is required to ingest sign-in logs into Microsoft Sentinel.
+Any Microsoft Entra ID license (Free/O365/P1 or P2) is sufficient to ingest the other log types."*
+Naming the Sentinel origin is what stops the claim being re-asserted, and it is a competitive point
+in our favour: **the licence gate a customer may have hit on Sentinel does not apply to our path.**
+
+**One factual correction to make while editing** — the Free-vs-premium retention split is
+**7 days vs 30 days for BOTH audit and sign-ins**, not 7 for audit / 30 for sign-ins:
+
+> | Audit logs | Seven days | 30 days | 30 days |
+> | Sign-ins | Seven days | 30 days | 30 days |
+— https://learn.microsoft.com/en-us/entra/identity/monitoring-health/reference-reports-data-retention
+
+`docs/reviews/entra-log-categories.md:107` already states this correctly ("audit and sign-ins are 7
+days on Free vs 30 on P1/P2"). Same page adds a point worth surfacing to customers, because it is
+an argument for onboarding early: *"When you switch from a free to a premium version, you can only
+see up to 7 days of data."*
+
+---
+
+### F-17 — Tenant Root Group: CONFIRMED, and the corpus omits the setting that changes the answer
+
+The ROADMAP row — *"New Azure subscriptions land in the Tenant Root Group by default... a child-MG
+assignment is NOT automatic for future subscriptions"* — is **CONFIRMED verbatim**
+(https://learn.microsoft.com/en-us/azure/governance/management-groups/overview):
+
+> "**New subscriptions automatically default to the root management group when they're created.**"
+
+**Missing, and it materially changes the customer conversation:** the default is **configurable**.
+https://learn.microsoft.com/en-us/azure/governance/management-groups/how-to/protect-resource-hierarchy
+documents the setting **"Define the default management group"** (portal: root MG → Settings →
+Change default management group; REST:
+`PUT /providers/Microsoft.Management/managementGroups/{rootMgID}/settings/default?api-version=2020-05-01`
+with `properties.defaultManagementGroup`; requires
+`Microsoft.Management/managementgroups/settings/write` + `/read`, available in the built-in
+**Hierarchy Settings Administrator** role; no Az PowerShell cmdlet exists — REST only).
+
+That turns a caveat into an **action item we can hand the customer**: point the default management
+group at the MG carrying the Abstract policy assignment, and "future subscriptions are automatic"
+becomes true again. That is a better answer than the current "must be said" hedge, and it is
+exactly the kind of thing a competitor's docs will not contain.
+
+Two operational notes worth carrying: moving to/from root needs no permissions on root ("*Because
+the root management group is the default landing spot for all new management groups and
+subscriptions, you don't need permissions on it to move an item*"), and "*Azure Resource Manager
+caches details of the management group hierarchy for up to 30 minutes*" — which is a plausible
+"the policy isn't applying" red herring during an onboarding call.
+
+**Not a correction — a material addition.** Add it to `azure.policy.log-streams` and the ROADMAP row.
+
+---
+
+### F-18 — Diagnostic-setting limits: 3 of 3 CONFIRMED verbatim
+
+All from https://learn.microsoft.com/en-us/azure/azure-monitor/essentials/diagnostic-settings:
+
+| Corpus claim | Verdict | Microsoft's words |
+|---|---|---|
+| Max 5 diagnostic settings per resource | **CONFIRMED** | "Each resource can have up to five diagnostic settings." |
+| One destination of each type per setting | **CONFIRMED** | "A single diagnostic setting can define no more than one of each destination type. To send to multiple destinations of the same type (for example, two Log Analytics workspaces), create multiple settings." |
+| "within 90 minutes" first data | **CONFIRMED** | "After you create a diagnostic setting, data should start flowing to your selected destinations within 90 minutes." |
+| Entra first data 24 h - 3 days (NOT 90 min) | **CONFIRMED** | "**It might take up to three days for the logs to start appearing in the destination.**" — https://learn.microsoft.com/en-us/entra/identity/monitoring-health/howto-configure-diagnostic-settings |
+
+Nobody re-litigate these. The 90-minute page also gives the useful escalation threshold the corpus
+should quote: "If you get no information within **24 hours**, you might be experiencing one of the
+following problems: No logs are being generated. Something is wrong in the underlying routing
+mechanism." One addition for the Defender path: "*Exported messages can take up to one hour to
+appear in Event Hubs*" (https://learn.microsoft.com/en-us/defender-xdr/configure-event-hub).
+
+---
+
+## Azure Policy — the built-ins claim
+
+### F-19 — 140 policies + 2 initiatives: counts and GUIDs CONFIRMED. `DS_EH_*` is NOT a name a customer can search for.
+
+**Both halves of the claim in `docs/EXTERNAL-LANDSCAPE.md` hold.** Verified by reading Microsoft's
+own policy repo exhaustively (not sampled):
+
+| GUID | Exact `displayName` | Members observed | Version |
+|---|---|---|---|
+| `85175a36-2f12-419a-96b4-18d5b0096531` | `Enable allLogs category group resource logging for supported resources to Event Hub` | **140** | 1.0.0 |
+| `1020d527-2764-4230-92cc-7035e4fcf8a7` | `Enable audit category group resource logging for supported resources to Event Hub` | **69** | 1.1.0 |
+
+Sources:
+https://github.com/Azure/azure-policy/blob/master/built-in-policies/policySetDefinitions/Monitoring/AzureMonitor_DiagSettings_eventHub_allLogs.json
+and `.../AzureMonitor_DiagSettings_eventHub_audit.json`. Both `"category": "Monitoring"`, parameter
+set `effect, diagnosticSettingName, resourceLocation, eventHubAuthorizationRuleId, eventHubName,
+resourceTypeList`. Corroborated by the community mirror azadvertizer (140 / 69, last sync
+2026-08-25). Mechanism corroborated in vendor prose (no numbers):
+https://learn.microsoft.com/en-us/azure/azure-monitor/platform/diagnostic-settings-policy-built-in —
+*"Each destination type has a unique initiative for the `allLogs` and `audit` category groups."*
+
+**The `DS_EH_*` naming is REFUTED as customer-visible.** `DS_EH_` is a **filename convention inside
+the GitHub repo only**. The definition `name` is a GUID (e.g. `DS_EH_insights-autoscalesettings_DINE.json`
+→ `"name": "ac27709a-8e3a-4abf-8122-877af1dd9209"`), and the initiative's
+`policyDefinitionReferenceId` values carry no prefix at all (`aad-domainservices`,
+`agfoodplatform-farmbeats`, `analysisservices-servers`). A customer grepping their tenant, the
+portal, or `az policy definition list` for `DS_EH_` **finds nothing**.
+
+Also worth recording: repo file counts are `DS_EH_*` 140, `DS_LA_*` **142**, `DS_ST_*` 140 — so the
+common "140 x 3 destinations = 420" framing is off by two.
+
+**CORRECTION REQUIRED — wording only, but it is customer-facing.** In `docs/EXTERNAL-LANDSCAPE.md`
+and `docs/ROADMAP.md`, change "140 built-in `DS_EH_*` Event Hub diagnostic-settings policies" to
+"140 built-in Event Hub diagnostic-settings policies (initiative `85175a36-…`)". Keep the GUIDs —
+those are what a customer can actually use. Drop the prefix, or label it explicitly as a
+GitHub-repo filename convention.
+
+---
+
+### F-20 — ALZ `Deploy-Diagnostics-*` is Log-Analytics-only and deprecated: CONFIRMED, exhaustively
+
+Not sampled — **every** `Deploy-Diagnostics-*` definition in both live repos was enumerated:
+
+| Repo | Files | `metadata.deprecated: true` | `-deprecated` version | Files with any `eventHub*` param |
+|---|---|---|---|---|
+| `Azure/Enterprise-Scale` | 53 | **53 / 53** | **53 / 53** | **0** |
+| `Azure/Azure-Landing-Zones-Library` | 53 | **53 / 53** | **53 / 53** | **0** |
+
+Verbatim from
+https://github.com/Azure/Enterprise-Scale/blob/main/src/resources/Microsoft.Authorization/policyDefinitions/Deploy-Diagnostics-Firewall.json:
+```
+"displayName": "[Deprecated]: Deploy Diagnostic Settings for Firewall to Log Analytics workspace"
+"metadata": {"deprecated": true, "version": "1.2.0-deprecated", "category": "Monitoring", ...}
+```
+`logAnalytics` is the only destination parameter in all 53. Zero files contain
+`eventHubAuthorizationRuleId` or `eventHubName`. No filename in either repo matches
+`Deploy-Diagnostics-*EventHub*`.
+
+**CONFIRMED. One factual tidy:** `EXTERNAL-LANDSCAPE.md` says "55 such files exist"; the observed
+count is **53** in each repo (Enterprise-Scale additionally has 2 regional *policySet* definitions
+`Deploy-Diagnostics-LogAnalytics.{AzureChinaCloud,AzureUSGovernment}.json`, which is probably where
+55 came from). Say 53 definitions, or say "53 definitions plus 2 regional policy sets."
+
+The document's self-correction and its "Method lesson" ("*'no public module exists' is a claim
+about a search, not about the world. Name the catalogue you searched*") are both sound and should
+survive the redesign intact — that is the most valuable paragraph in the file.
+
+---
+
+### F-21 — No built-in for Activity Log → Event Hub: CONFIRMED, verified in both directions
+
+This is claimed as a differentiator and it **holds**. Negative control run across all **5,130**
+built-in policy definition files, both directions:
+
+1. Every built-in deploying `Microsoft.Insights/diagnosticSettings` with an `eventHub` reference
+   and not one of the 140 → **13 hits, all `"mode": "Indexed"`** (resource-scoped: Search, Service
+   Bus, Logic Apps, Key Vault/Managed HSM, Batch, Data Lake, Stream Analytics, Event Hub, SQL).
+   **Zero subscription-scope.**
+2. Every built-in with `"mode": "All"` touching `diagnosticSettings` → **10 hits, none with
+   `eventHub`**; exactly one is subscription-scope.
+
+| Activity Log → destination | Built-in exists? | GUID |
+|---|---|---|
+| Log Analytics | **YES** | `2465583e-4e78-4c15-b6be-a36cbc7c8b0f` |
+| **Event Hub** | **NO** | — |
+| Storage account | **NO** | — |
+
+The one that exists is
+https://github.com/Azure/azure-policy/blob/master/built-in-policies/policyDefinitions/Monitoring/DataConnectorsAzureActivity.json
+— *"Configure Azure Activity logs to stream to specified Log Analytics workspace"*, `mode: All`,
+`deploymentScope: Subscription`, and its template writes `"workspaceId"` with **no `eventHub` and
+no `storageAccountId` parameter**. It is the only subscription-scope Activity Log
+diagnostic-setting deployer in the catalogue.
+
+Do **not** let anyone cite these as counter-examples — checked, and they are audit-only policies
+about the retired `logProfiles` API, referencing no destination at all:
+`b02aacc0-b073-424e-8298-42b22829ee0a`, `7796937f-307b-4598-941c-67d3a05ebfe7`,
+`1a4e592a-6a6e-44a5-9814-e36264ca96e7`, `41388f1c-2db0-4c25-95b2-35d7f5ccbfa9`,
+`b954148f-4c11-4c38-8221-be76711e194a` (ActivityLogAlerts).
+
+**CONFIRMED — and sharpen the phrasing to make it unassailable:** *"Microsoft ships a built-in
+policy to stream subscription Activity Logs to Log Analytics (`2465583e-…`) but ships none for
+Event Hub or storage, so that setting must be a custom policy or a per-subscription deployment."*
+Naming the one that *does* exist is what makes the claim credible rather than sounding like an
+incomplete search.
+
+---
+
+### F-22 — Remediation is per member policy: CONFIRMED. "Portal one-click is subscription-only" is OVERSTATED.
+
+**Per member policy — CONFIRMED, two independent pages.**
+https://learn.microsoft.com/en-us/azure/governance/policy/how-to/remediate-resources :
+> "**One `deployIfNotExists` or `modify` policy can be remediated through a single Remediation task at a time.**"
+
+https://learn.microsoft.com/en-us/azure/azure-monitor/platform/diagnostic-settings-policy-built-in :
+> "**For an initiative, you must create a remediation task for each policy in the initiative.**"
+> "Remediation tasks are created per policy. Each task is for a specific `definition-reference-id` parameter"
+
+That page even ships a bash `for` loop over every `policyDefinitionReferenceId` because there is no
+single-shot initiative remediation. With the verified member count of 140, "140 remediation tasks"
+is arithmetic on a confirmed number, not an inference. The ROADMAP row is correct.
+
+**DeployIfNotExists does not fix the existing estate — CONFIRMED**, which validates the corpus's
+troubleshooting entry:
+> "**Policies are applied to new resources when they're created.** Use a remediation task to apply the policy to existing resources."
+> "**Without a remediation task, the initiative or policy assignment applies only to new resources created after the assignment.**"
+
+**CORRECTION REQUIRED — the portal claim.** The ROADMAP says "the portal one-click path is
+subscription-only". The doc limits only **Option 3** (creating the remediation task *inside the
+assignment wizard*):
+> "This is the most streamlined approach... and **is supported for policies assigned on a
+> *subscription*. For policies assigned on a *management group*, remediation tasks should be
+> created using Option 1 or Option 2** after evaluation has determined resource compliance."
+
+Options 1 (Remediation page) and 2 (from a non-compliant assignment) **do** work at management-group
+scope. Stated flatly, "portal remediation is subscription-only" is wrong and a competitor could
+dispute it. Correct phrasing: *"the during-assignment one-click remediation is subscription-only;
+at management-group scope remediation is a separate post-evaluation flow, still one task per member
+policy."*
+
+---
+
+### F-23 — Policy identity roles auto-granted only via the portal: CONFIRMED. The `assignPermissions` claim goes one step past the evidence, and conflates two fields.
+
+**Auto-grant — CONFIRMED, three verbatim quotes on one page**
+(https://learn.microsoft.com/en-us/azure/governance/policy/how-to/remediate-resources):
+> "**When you use the portal, Azure Policy automatically grants the managed identity the listed roles once assignment starts. When you use an Azure software development kit (SDK), the roles must manually be granted to the managed identity.**"
+> "it will be granted permissions *automatically* **only through the portal**... **For all other methods, the assignment's managed identity must be manually granted access**... or else the remediation deployment will fail."
+> "**If `roleDefinitionIds` are later edited in the policy definition, the new permissions must be manually granted, even in the portal.**"
+
+That third quote is a gotcha the corpus does not carry and should — editing `roleDefinitionIds`
+breaks the portal's own auto-grant.
+
+**CORRECTION REQUIRED — two fixes to the `assignPermissions` claim** in
+`corpus/azure/azure.event-hub.source.yml` troubleshooting ("the assignPermissions/strongType flag
+on the policy parameter is a PORTAL-ONLY convenience and **does nothing** for a Bicep or CLI
+deployment"):
+
+1. **"does nothing" is one step beyond the evidence.** The doc
+   (https://learn.microsoft.com/en-us/azure/governance/policy/concepts/definition-structure-parameters)
+   says: *"`assignPermissions`: (Optional) **Set as *true* to have Azure portal create role
+   assignments during policy assignment.**"* It documents what the portal does; it never states the
+   field is inert elsewhere. Absence of documented behaviour is not documented absence of
+   behaviour. Defensible wording: *"`assignPermissions` is documented as instructing the **Azure
+   portal** to create role assignments during assignment; no equivalent behaviour is documented for
+   ARM/Bicep/CLI/SDK, which the same docs say require manual grants."* (Community corroboration
+   only, not vendor: https://github.com/Azure/azure-cli/issues/17253.)
+2. **`strongType` and `assignPermissions` are different fields and must not share a sentence.**
+   `strongType` is purely portal picker UX — *"(Optional) Used when assigning the policy definition
+   through the portal. Provides a context aware list."* It has nothing to do with permissions.
+
+---
+
+## Provenance-tier honesty audit
+
+### F-24 — The tiers on the corpus nodes ARE honest. The system's blind spot is that it tiers ARTIFACTS, not CLAIMS.
+
+**Tested, not assumed.** The gate defines the vocabulary explicitly in
+`corpus/_schema/node.schema.json`:
+
+> `validated = compiler or linter passed locally (bicep build, cfn-lint, terraform validate).`
+> `schema-reviewed = written to the current provider schema but never executed.`
+> `deployed = executed against a real account.` `planned = terraform plan / az what-if / CFN changeset against real credentials.`
+
+and `ci/validate_corpus.py` enforces it (`EVIDENCE_REQUIRED = {"validated","planned","deployed"}`
+must each carry `command`/`result`/`run_on`, and `node.provenance` must equal the *recommended*
+artifact's tier). Ran the gate:
+
+```
+$ python3 ci/validate_corpus.py
+7 node(s) checked, 0 error(s), 4 warning(s)
+```
+
+So the four Azure nodes at `provenance: validated` backed by
+`python3 solutions/scripts/validate-templates.py` are **correctly tiered** — `validated` means
+linter-only *by the repo's own published definition*, and `deployed` is the separate, unclaimed
+tier. Nothing was overclaimed and the GCP nodes' self-demotion to `schema-reviewed` is honest
+(the ROADMAP records the gate rejecting the overclaim, which reproduces). **This system is better
+than most and should survive the redesign.**
+
+**But the tier covers the IaC artifact only — and almost every claim this audit corrected lives in
+prose that carries no tier at all.** F-06 (no consumer-lag metric), F-07 (84 GB "cap"), F-08 (37
+TU), F-09 (compaction), F-14 (Send-only) are all in `reviews`, `quotas_limits`, `cost` and
+`console_walkthrough`. A node can pass the gate at `validated` while its `reviews.cloud_architect`
+block asserts a refuted fact, because the gate never connects a sentence to a citation. The
+`references[].supports` field is the right idea but is coarse (one reference "supports" a bag of
+claims) and `check_citations` only warns when it is *absent*, never that a specific claim is
+uncited.
+
+**The sharpest single instance:** `corpus/azure/azure.event-hub.source.yml` is
+`provenance: validated` and simultaneously contains
+*"Live-test before telling a customer this is least-privilege"* and
+*"if Send-only fails, the honest statement is 'the diagnostics rule needs Manage.'"* — i.e. the
+node's own text flags an untested, customer-blocking claim while the node badge reads `validated`.
+That is not a tier violation under the current definition, but a reader will not make that
+distinction, and the redesign will render the badge more prominently than the caveat.
+
+**RECOMMENDATION (not a correction — a gate change).** Add a claim-level marker the gate can see.
+Cheapest version that would have caught every finding above: require any sentence containing an
+absolute quantifier or a negative-existence claim (`no ... of any kind`, `cannot ... at all`,
+`only`, `never`, `always`, `capped at`, a bare number) to carry either an inline
+`[ref:<reference-title>]` or an `unverified:` prefix — the corpus **already uses `unverified:`
+consistently and well** in `_gcp-source-catalog.md`, `docs/reviews/cloud-architect-azure-event-hub.md`
+and `docs/reviews/silent-failures-and-tuning.md`. The convention exists; it is just not enforced
+outside the review documents, and the corpus nodes are where it is missing.
+
+### F-25 — `templates/gcp/terraform/` is ORPHANED: outside the gate, and a second divergent copy of the same IaC
+
+Two things, both structural, and together they explain how an unreviewed module shipped:
+
+1. **No corpus node references it.** Every `external_path` in `corpus/` points into
+   `Abstract-MS-Azure /solutions/`; grep for `templates/gcp` across `corpus/`, `docs/` and `ci/`
+   returns **nothing**. `ci/validate_corpus.py` only walks `corpus/`, so the new module carries
+   **no provenance tier at all** and no gate can reject it. The `main.tf` header self-declares
+   "Provenance: schema-reviewed", which is honest — but it is a comment, not a checked field.
+2. **It diverges from the copy inside the node.** `corpus/gcp/gcp.pubsub.audit-logs.yml` ships its
+   own inline `kind: terraform` artifact that is a *different* implementation — no `count`/
+   `sink_scope`, no dead-letter, no service-account key, no assembled filter, hard-coded names,
+   and `filter = "logName:\"cloudaudit.googleapis.com\""` versus the module's `%2F`-per-stream
+   assembly. Two versions of the same IaC, neither designated canonical.
+
+`docs/CANONICAL-SOURCES.md` exists precisely to answer "which copy is real" — and the newest
+artifact in the repo is absent from it.
+
+**CORRECTION REQUIRED.** Before publishing: register the module as the `kind: terraform` artifact
+of `gcp.pubsub.audit-logs` via `external_path` (so it inherits the gate and renders a tier),
+reduce the node's inline block to an excerpt that points at it, and add it to
+`docs/CANONICAL-SOURCES.md`. Otherwise the redesign will render two contradictory Terraform
+snippets for one node, and the polished one will be the one nobody reviewed.
+
