@@ -1,6 +1,6 @@
 # Technical Writing Review — Abstract Cloud Onboarding corpus
 
-status: in progress
+status: complete
 reviewer: senior technical writer (editorial pass)
 date: 2026-08-26
 scope: `corpus/azure/*.yml` (5 nodes), `corpus/gcp/*.yml` (2 nodes), `corpus/gcp/_gcp-source-catalog.md`, `README.md`, `docs/ROADMAP.md`, `docs/CROSS-SESSION-CONTRACT.md`, and the renderer `generators/gen_notion.py` (`render()`).
@@ -690,10 +690,10 @@ summary: >-
   subscriptions, or any estate that will grow.
 bite: >-
   DeployIfNotExists only fires when a resource is created or updated. Your existing
-  estate is marked non-compliant and collected from not at all until you run a
+  estate is marked non-compliant and nothing is collected from it until you run a
   remediation task. Skipping that step is the most common failure on this path.
 ```
-*Opening 51 words · callout 40 words. Cut: the ~140-resource-types and SQL/Defender detail — both are decisions, and both are already in `decision.q-extras`.*
+*Opening 51 words · callout 41 words. Cut: the ~140-resource-types and SQL/Defender detail — both are decisions, and both are already in `decision.q-extras`.*
 
 ---
 
@@ -834,27 +834,33 @@ Counts are statement sites (string fields), excluding `references`. **Canonical 
 | **Security Administrator is an Entra *directory* role; no Azure role substitutes** | 7 in `entra`, 2 in `event-hub.source` | `entra` → `decision.q-who`; it is a **gating** question, not a prerequisite | `reviews.security_iam` (re-narrates the decision at 41 words) · one of the two `decision` mentions · the `event-hub.source` `reviews.security_iam` clause | `prereqs.identity` · `troubleshooting` ("the blade is read-only") · `event-hub.source.prereqs.identity`, because that node's decision tree routes here |
 | **The GCS notification is a pointer; fetching the object is a separate grant** | 7, all in `gcs.pubsub-notifications` | `bite:` (§5) | `reviews.cloud_architect` restatement · `summary` (superseded by the new `bite:`) | `prereqs.identity` · `console_walkthrough[5]` · `troubleshooting` ("notifications arrive but events have no content") · `faq` · the two code comments |
 | **Namespace firewall in Deny mode blocks Azure Monitor without the trusted-services bypass** | 7 in `event-hub.source`, 4 in `activity-log` | `event-hub.source` → `decision.q-network` | 2 of the 3 `troubleshooting` mentions in `event-hub.source` (two entries describe the same failure) | `prereqs.network` · `activity-log.troubleshooting` (same failure, different node — legitimate) · `verification` |
-| **Partition count cannot be reduced, and cannot be raised on Standard** | 8, all in `event-hub.source` | `prereqs.quotas_limits` | `artifacts[0].destructive_risk` overlap · one of the two `troubleshooting` mentions · the `reviews.devops` clause (28 words restating it before adding "over-provision at creation" — keep only that) | `decision.q-tier` · `console_walkthrough[2].gotcha` (the reader is choosing the number right now) · the Terraform inline comment |
+| **Partition count cannot be reduced, and cannot be raised on Standard** | 11, all in `event-hub.source` | `prereqs.quotas_limits` | `artifacts[0].destructive_risk` overlap · one of the two `troubleshooting` mentions · the `reviews.devops` clause (28 words restating it before adding "over-provision at creation" — keep only that) | `decision.q-tier` · `console_walkthrough[2].gotcha` (the reader is choosing the number right now) · the Terraform inline comment |
 | **ARM Incremental mode is additive; Terraform reconciles removals** | 2 in `event-hub.source`, 2 in `activity-log`, 1 in `gcs` | `event-hub.source` → `reviews.devops` (a genuine DevOps-lens fact) | `activity-log.reviews.devops` restatement | `activity-log.artifacts[0].destructive_risk` (the reader is about to re-run) · `event-hub.source.troubleshooting` ("Removing a hub from hubSources does not remove the hub") |
 | **Non-interactive and service-principal sign-ins run 5–10× interactive** | 3 in `entra`, 1 in `event-hub.source` | `entra` → `cost.volume_shape` | `entra.reviews.finops` · `entra.faq` | Nothing. **And delete the `event-hub.source.cost.volume_shape` copy — it is an Entra fact filed on the transport node** |
 | **"Administrative doesn't typically capture read operations"** | 4 in `activity-log`, 1 in `event-hub.source` | `activity-log` → `reviews.soc` | `activity-log.summary` (freed by the §5 rewrite) · `activity-log.cost.volume_shape` · the `event-hub.source.reviews.soc` clause | `activity-log.decision.q-categories` (the reader is choosing categories) |
+| **A compacted event hub cannot be used — it needs a partition key Azure Monitor does not supply** | 1 in each of 3 Azure nodes, near-verbatim | `prereqs.quotas_limits` on each node — legitimately per-node | Nothing to delete | **Three near-identical wordings of one eligibility rule. Standardise one sentence and reuse it verbatim**, as with the 5-settings limit. Note this fact has *no* troubleshooting entry anywhere, despite `event-hub.source` calling it "very hard to diagnose" — that is a gap, not a redundancy |
+| **Retention is capped by 84 GB of event storage per throughput unit** | **2 — and both are inside `reviews.*`** | `event-hub.source` → `prereqs.quotas_limits` | Nothing | **This fact has no canonical home.** It exists only inside `reviews.cloud_architect` and `reviews.finops`, so a reader who skips the review section never learns that retention and TU count are coupled — the single most consequential sizing fact on the page. Promote it to `quotas_limits` and reduce both lens mentions to a clause |
 | **"Pulumi and CDKTF wrap the same azurerm provider and inherit the same gaps"** | 3 nodes, near-verbatim | Not a node fact — it is **boilerplate about a tool class** | All three | None. Move to a single line in `README.md` under the authoring-tool axis, and let the schema stop carrying it |
 
 ### 6.3 Cross-corpus: `docs/ROADMAP.md` will drift
 
 `docs/ROADMAP.md` carries a 20-row table, "Facts that changed the corpus, found by the review lenses", which **restates in full** roughly twenty facts that the nodes also own — Auto-Inflate, the 84 GB-per-TU coupling, partition immutability, the Entra propagation delay, the flat `action` field, NSG flow logs, and more. As a *record of corrections made* it is legitimate and valuable. As a **second full statement of each fact** it is guaranteed drift: when a node is corrected, nothing updates this table.
 
-Recommendation: convert it to a **pointer table** — `Finding | Node that now owns it | Date`. The consequence column becomes one clause. It keeps its whole purpose (a changelog of things that were once wrong) and stops being a competing source of truth. Same treatment for the seven `docs/reviews/*.md` files, which between them hold 24 more statements of the Auto-Inflate fact: they are the raw lens output and should be marked as **superseded inputs**, not as current reference.
+`corpus/gcp/_gcp-source-catalog.md` has the **highest node-level overlap of any file in the repo** and needs an explicit disposition. It restates, in full: the Data Access four-stream decision, the writer-identity health signal (`exports/error_count` + `sink_error` + the daily `[ACTION REQUIRED]` email), the Workload Identity Federation gap with the same three named competitors, the "easiest of the four clouds because the Log Router sits above the project" claim, and the five-step verification order — all of which `gcp.pubsub.audit-logs.yml` also owns. It should be declared the GCP **reference layer**: the source inventory, the per-GB security-value tiering, the integration catalogue and the `unverified:` register — content no node owns and every GCP node cites. Its node-duplicating sections reduce to pointers.
+
+Recommendation for `docs/ROADMAP.md`: convert it to a **pointer table** — `Finding | Node that now owns it | Date`. The consequence column becomes one clause. It keeps its whole purpose (a changelog of things that were once wrong) and stops being a competing source of truth. Same treatment for the seven `docs/reviews/*.md` files, which between them hold 24 more statements of the Auto-Inflate fact: they are the raw lens output and should be marked as **superseded inputs**, not as current reference.
 
 ### 6.4 Expected result
 
-Roughly **40 field-level restatements** are deletable across the seven nodes without losing a single fact. On the two largest pages that is a measurable reduction:
+Roughly **40 field-level restatements** are deletable across the seven nodes without losing a single fact. On the three largest pages that is a measurable reduction — **prose only; the artifact and subpage changes in §7.3 are counted separately there, not here:**
 
-| Node | Current rendered | Estimated after §6 deletions + §2 Rule 6 caps |
+| Node | Current rendered | After §6 deletions + §2 Rule 6 caps |
 |---|---|---|
 | `azure.event-hub.source` | 58,902 chars / 766 lines | ~44,000 / ~570 |
 | `azure.policy.log-streams` | 42,424 chars / 610 lines | ~35,000 / ~500 |
 | `gcp.pubsub.audit-logs` | 41,839 chars / 575 lines | ~34,000 / ~470 |
+
+None of the three is yet under the §7.3 ceiling on prose deletions alone. That is expected: prose is not what makes these pages long.
 
 ---
 
@@ -878,8 +884,8 @@ Flesch–Kincaid grade and Flesch reading ease, computed over every prose field 
 | `reviews.finops` | 15.3 | 36 | Over |
 | `reviews.devops` | 16.5 | 24 | Over |
 | `reviews.cloud_architect` | 17.4 | 28 | Over |
-| `reviews.security_iam` | **17.3** | **21** | Postgraduate. Ease 21 is "very difficult" |
-| `reviews.soc` | **17.5** | 24 | Over |
+| `reviews.soc` | **17.5** | 24 | The highest grade in the corpus |
+| `reviews.security_iam` | 17.3 | **21** | **The hardest to read.** Ease 21 is "very difficult" — grade alone understates it |
 | **Corpus overall** | **11.4** | **41** | Good |
 | **`reviews.*` combined** | **16.8** | **26** | Six grades above the rest of the document |
 
@@ -914,7 +920,14 @@ Two hard caps worth stating separately because they are the ones that will be ar
 
 Rendered page sizes today are **24,738 to 58,902 characters (392 to 766 block-lines)**. The renderer's own comment records that the first render came out at **162 KB** and that `INLINE_MAX` / `EXCERPT_LINES` were introduced to control it — so a length budget is already established practice here, and this extends it rather than inventing it.
 
-**Ceiling: 30,000 rendered characters, or roughly 450 block-lines.** Above that, split. Four of seven pages currently exceed it.
+**Two metrics, because they respond to different fixes and conflating them produces numbers that do not reproduce:**
+
+| Metric | Ceiling | What reduces it |
+|---|---|---|
+| **Rendered characters** | **30,000** (warn at 27,000) | Deleting restatements (§6); replacing artifact excerpts with a link table; moving a section to a subpage |
+| **Expanded scroll height** | ~450 block-lines | All of the above, **plus** collapsing sections into toggles |
+
+A collapsed toggle still contains every character it hides, so **toggles reduce scroll height and not character count.** Four of seven pages currently exceed the character ceiling; all seven exceed the scroll ceiling before collapse.
 
 The evidence says exactly what to split, and it is not the prose. Section share of every page:
 
@@ -935,7 +948,9 @@ Three changes, in order of impact:
 2. **Cap `## Deploy it as code` at 25% of the page.** Above four artifacts, it becomes a subpage titled *"<Path> — deploy it as code"*, linked from the parent.
 3. **`## Review` becomes five toggles, collapsed by default**, one per lens, with the lens's first sentence as the summary line. Five stacked callouts totalling 7.5 KB is a wall; five collapsed toggles is a menu. This also makes the 120-word cap self-evident when it is breached.
 
-Applying all three plus the §6 deletions brings every page under the 30,000-character ceiling, with `azure.event-hub.source` — the largest — landing around 26,000.
+Arithmetic, stated so it reproduces. `azure.event-hub.source` is the worst case: 58,902 today, ~44,000 after the §6 prose deletions (§6.4), minus the 14,040 of `Deploy it as code` — which moves to a subpage, because that node carries **six** artifacts and change 2 above fires above four. **That lands the parent page at ~30,000: at the ceiling, not comfortably under it.** `azure.policy.log-streams` behaves the same way (~35,000 − 14,562 ≈ 20,400, with six artifacts). The two GCP nodes have only two artifacts each, so change 2 does not fire and they rely on change 1's link table for ~4–5 KB.
+
+The honest conclusion: **the artifact section, not the prose, is what breaches the ceiling** — and on the largest page the prose deletions and the subpage split together only just clear it. Change 3 (review toggles) contributes nothing to the character number and a great deal to the scroll number; do not let it be credited against the wrong metric.
 
 ### 7.4 What to measure in CI
 
@@ -952,3 +967,61 @@ Applying all three plus the §6 deletions brings every page under the 30,000-cha
 
 Run them as warnings first, with `--strict` promoting them, exactly as the provenance gate already works.
 
+---
+
+## FIX LIST
+
+Ordered by **reader impact**, not by effort. Note that `generators/gen_notion.py` sits near the top: a fix in `render()` repairs all seven pages at once, whereas a fix in one YAML file repairs one — so even though the brief is about prose, the renderer is where the leverage is.
+
+Related work: `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/docs/design/ux-information-architecture.md` covers the Notion **hub** and database navigation. This review deliberately stops at the page boundary; where the two overlap (the artifact excerpts, the provenance badge, the `Trust score` naming) they agree, and neither should be applied without the other.
+
+---
+
+### P0 — the reader is currently given a wrong or unusable answer
+
+| # | File | Change | Why |
+|---|---|---|---|
+| **1** | `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/generators/gen_notion.py` — `_artifact_body()` | Stop emitting `external_path` in the truncation note. Resolve the artifact's GitHub URL (it is already in `references` and in `properties()["Corpus file"]`) and link that instead. | Every excerpted artifact on all seven pages publishes `/Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/...` — an absolute path on one laptop, with a stray space in the directory name — to a page a customer can open. Four occurrences on the Event Hub page alone. §1.7(a) |
+| **2** | `gen_notion.py` — `render()` + `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.policy.log-streams.yml` | Add `covers_future_accounts_qualifier` and render `⚠️ Conditional` with the condition as its own callout, per §4 Example 2. Delete the keyword-sniffing in `properties()`. | The page prints `✅ Yes`; `properties()` computes `Conditional` from the same field. **The Notion page and the Notion database row give a reader two different answers to the question the README says customers actually ask.** §4 Example 2 |
+| **3** | `corpus/azure/azure.policy.log-streams.yml` | Four review lenses are `""`. Either write them or set the agreed "not yet reviewed" marker. Then fix the renderer to distinguish empty-string (*lens ran, no findings*) from absent key (*not reviewed*). | On the node the README calls the corpus's highest-value path, the reader sees one lone Security/IAM callout where the Event Hub page shows five, and cannot tell an oversight from a clean result. §1.6 |
+| **4** | All seven nodes | Re-audit every `silent: true`. Apply the Rule 2 test literally — *does the platform report success?* Target ≤ one third per node. Start with `azure.event-hub.source` (10/15) and `azure.event-hub.health-alerts` (3/4). | `README.md` promises silent failures "get top billing" and are the shortlist. At 56% corpus-wide the flag no longer sorts, and the 🔇 callout promises triage it does not deliver. At least two entries are not silent at all — the Auto-Inflate bill line, and "Duplicate events downstream", which its own `fix:` calls expected behaviour. §1.6 |
+
+### P1 — renderer changes: seven pages fixed per commit
+
+| # | File | Change | Why |
+|---|---|---|---|
+| **5** | `gen_notion.py` — `render()`, the `## Review` block | Render each lens as a **collapsed toggle** whose summary is its first sentence, not as a stacked callout. Enforce the 120-word cap in the renderer. | Five stacked callouts are 0.9–7.5 KB of unbroken paragraph; `reviews.finops` on the Event Hub node is **267 words in one paragraph inside a coloured box**. This single rendering decision is the largest reading-experience defect in the repo. §1.1, §7.3 |
+| **6** | `gen_notion.py` + `corpus/_schema/node.schema.json` | Add `warning:` and `caveat:` alongside `gotcha:` on `console_walkthrough` steps, with three distinct renderings (`⛔` red callout · `🔇` gotcha · italic inline). | All three severities are currently written as `gotcha:` and rendered as one `⚠️` triangle — so "do not hand over RootManageSharedAccessKey" and "note the resource ID now, it's tedious to type" look identical. The reader calibrates to the least serious case. §2 Rule 2, §4 Example 3 |
+| **7** | `gen_notion.py` — `render()` | (a) Emit an H2 before `When to use this path` so it, `When NOT to use it` and `Options considered and rejected` stop nesting under the At-a-glance table. (b) Make the nine console steps real `###` headings instead of `**1. …**` bold paragraphs. (c) Add `<table_of_contents/>` after the opening. | Three of the most important headings on every page are filed as children of a metadata table; the console walkthrough is invisible to the outline in the one section a reader needs to jump into the middle of; and a 392–766-line page has no jump list of any kind. §1.5 |
+| **8** | `gen_notion.py` | Add a `LABEL` dict beside the existing `LANG` dict and use it for artifact-kind headings (`arm-json` → "ARM template (JSON)", `arm-ui` → "Portal wizard") and for `verification.where` (`cloud-cli` → "Cloud CLI", `abstract-ui` → "In Abstract"). Use the existing `STATUS_LABEL` in `render()`, not only in `properties()`. | Raw machine enums are used as reader-facing headings. **`arm-ui` is not a word.** `LANG` is the precedent — the pattern already exists. §1.5(c) |
+| **9** | `gen_notion.py` + all seven nodes | Add the `bite:` field and emit it as a callout between `summary` and `## At a glance`. Move the provenance badge to just above `## At a glance`. | There is currently no slot for the one-screen callout, so the seven openings in §5.3 have nowhere to land. And the first block on every page is internal evidence-grading metadata, before the reader knows what the page is. §5.2 |
+| **10** | `gen_notion.py` — `_artifact_body()` / the `## Deploy it as code` block | For file-backed artifacts, render a **link table** (kind · provenance · scope · validation evidence · GitHub link · note) and drop the code fence. Keep fences only for artifacts authored inline in the YAML. Cap the section at 25% of the page; above four artifacts, make it a subpage. | `Deploy it as code` is the largest section on all seven pages — **34.3% of `azure.policy.log-streams` (14,562 chars) — and it is truncated code the page itself tells the reader not to use.** Saves 4–12 KB per page and closes fix #1 at the same time. §7.3 |
+
+### P2 — corpus prose
+
+| # | File | Change | Why |
+|---|---|---|---|
+| **11** | All seven nodes | Paste the `summary:` + `bite:` blocks from §5.3 verbatim. | `summary` is the densest short field in the corpus (FK grade 13.2) and occupies the position where a reader decides whether the page is theirs. Nothing else on the page is read by as many people. §5, §7.1 |
+| **12** | `corpus/azure/azure.event-hub.source.yml` | Apply the §6.2 deletions: the Auto-Inflate console gotcha, `troubleshooting[11]`, the 58-word `reviews.finops` clause, 2 of 3 trusted-services troubleshooting mentions, one of two partition-count mentions, the Entra 5–10× volume figure (wrong node), the "Administrative doesn't capture reads" clause. ~10 restatements. | The largest page in the corpus (58,902 chars) states the Auto-Inflate ratchet four times in full, twice in adjacent sections. §6.1 |
+| **13** | `corpus/gcp/gcp.pubsub.audit-logs.yml` | Apply the §6.2 deletions (writer-identity and Publisher/Subscriber restatements in `reviews.*` and `console_walkthrough`, ~6 sites). Also: normalise `organisation` throughout the prose while leaving `ORG_ID`, CLI flags and reference titles verbatim. Delete the eight ASCII box-rule comment banners (24 lines of decoration in a 9-command script). | 16 statements of one IAM grant on one page. And it is the only file in the repo that spells the same word both ways — 16 `organisation` / 14 `organization`. §1.4, §3.2, §2 Rule 7 |
+| **14** | `corpus/azure/azure.entra.diagnostics.yml` | Delete the `reviews.security_iam` re-narration of the Security-Administrator decision, one of the two `decision` mentions, `console_walkthrough[4].gotcha`'s propagation restatement, and the `reviews.finops` / `faq` copies of the 5–10× figure. Move the "licensing notes were CORRECTED on 2026-08-26" passage to a `changelog:` field. | Seven statements of the directory-role fact and six of the propagation delay on one page. The correction history is maintainer content on a reader's page. §6.2, §2 Rule 3 |
+| **15** | `corpus/azure/azure.policy.log-streams.yml`, `azure.activity-log.subscription.yml`, `azure.event-hub.health-alerts.yml`, `corpus/gcp/gcp.gcs.pubsub-notifications.yml` | Apply the remaining §6.2 deletions (~15 across the four): the ListKeys re-narrations, the region-rule restatements inside three `reviews.cloud_architect` blocks, the duplicate `--expiration-period=never` console gotchas, the "notification is a pointer" `reviews.cloud_architect` restatement, and all three copies of the Pulumi/CDKTF boilerplate. | Roughly 40 field-level restatements are deletable corpus-wide with no fact lost. §6.2, §6.4 |
+| **16** | All 35 `reviews.*` blocks | Sentence surgery to the §7.2 budget: no sentence over 30 words, no lens over 120. Convert co-ordinate fact lists to tables (§4 Example 1). 93 sentences currently exceed 30 words; 33 exceed 40; six exceed 60. | `reviews.*` runs at FK grade 16.8 / ease 26 against a corpus average of 11.4 / 41 — six grades above the rest of the document. This is where the exhaustion lives. §1.1, §7.1 |
+| **17** | All seven nodes | Terminology sweep per §3: qualify all 99 bare `tenant` as *Entra tenant* or *Abstract tenant*; `trap` → `gotcha` (9); remove all 27 first-person plurals; fix `Cloud Logging`/`Activity Log`/`Throughput Unit`/`consumer group`/`aggregated sink` capitalisation; standardise `licence`/`behaviour`/`catalogue`; render `related_nodes` as titles not ids. | The `tenant` ambiguity is the highest-value single fix: both senses appear on the same pages, and a reader who resolves it wrongly reaches a wrong conclusion about scope. §3.1(d), §2 Rule 4 |
+| **18** | All seven nodes | De-shout: 324 ALL-CAPS emphasis words, 106 of them in `azure.event-hub.source.yml`. Keep capitals only where one word carries the whole consequence. Replace the rest with the structure the guide provides — a callout, a bold run, or a table row. | When seven words in a paragraph are shouted, none of them is emphasised. Capitals are standing in for a callout, a bold run and a bulleted list at once. §1.2 |
+| **19** | All seven nodes | Move Register-C authoring narration out of nodes into `changelog:` or `docs/reviews/`: "Tried and REMOVED during authoring", "Authored 2026-08-25 in response to this corpus's own review findings", "Two bugs were caught during authoring by compiling rather than by reading", "I corrected my own earlier claim". | Genuinely valuable engineering content, in the wrong document. A reader deploying alert rules does not need the template's authoring history. §1.2, §2 Rule 1 |
+| **20** | Azure nodes; `azure.event-hub.health-alerts.yml` | Add `` `unverified:` `` markers to the four unmarked soft claims (starting with the Send-only SAS rule: *"A Send-only rule may therefore NOT be sufficient. Live-test before telling a customer this is least-privilege"*). Change the two plain-English uses of "unverified" ("an unverified email or a dead webhook") to "unconfirmed". | Six of the seven `unverified:` markers in the whole repo are in one GCP `.md` file; the Azure nodes carry unmarked soft claims that a reader will repeat to a customer. And the marker word collides with its own everyday sense on the same pages. §2 Rule 9 |
+
+### P3 — supporting documents and the gate
+
+| # | File | Change | Why |
+|---|---|---|---|
+| **21** | `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/ci/validate_corpus.py` | Add the six checks from §7.4: max sentence length, review-lens word cap, `summary`/`bite` presence and length, rendered page ceiling, `silent:` ratio, terminology denylist. Warnings first; `--strict` promotes. | Everything in this document decays without a gate. The provenance gate already proved the pattern works — it has rejected a real overclaim. §7.4 |
+| **22** | `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/docs/ROADMAP.md` | Convert the 20-row "Facts that changed the corpus" table to a **pointer** table: `Finding · Node that owns it · Date`. Keep the changelog purpose; drop the second full statement of each fact. | It restates ~20 facts the nodes own, including four of the eight Auto-Inflate statements. When a node is corrected nothing updates this table, so it is guaranteed drift. §6.3 |
+| **23** | `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/docs/reviews/*.md` (7 files) | Add a one-line header marking each as a **superseded input** — raw lens output, folded into the nodes, not current reference. | Between them they hold 24 more statements of the Auto-Inflate fact. Anyone reading them as reference will find text the nodes have since corrected. §6.3 |
+| **24** | `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/README.md` | (a) State the `path` (reader) / `node` (repo) layering explicitly. (b) Declare British spelling, with the verbatim-vendor-string exception. (c) Move the Pulumi/CDKTF boilerplate here from the three nodes. (d) Reconcile `provenance` with the Notion `Trust score` / `Trust level` naming — rename the view or define the derivation. | Today the two naming layers disagree silently: `render()` writes bare node ids into reader-facing prose, and the reader meets both "provenance" and "Trust level" with nothing connecting them. §3.1(a), §3.1(c), §3.2 |
+| **25** | `corpus/_schema/node.schema.json` | Add `bite`, `warning`, `caveat`, `changelog`, `condition`, `covers_future_accounts_qualifier`. Document the four never-interchange pairs from §3.3 as schema comments. | Six of the fixes above need schema support, and the four pairs in §3.3 have each already caused a defect in the wider repo — one of them (`pubsub.publisher` vs `pubsub.subscriber`) is live defect 2 in the roadmap and is harming customers today. §2, §3.3 |
+
+---
+
+*End of review. Sections 1–7 and the FIX LIST are complete.*

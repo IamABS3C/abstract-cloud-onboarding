@@ -38,7 +38,7 @@ Sections below are in the order they were tested, not numeric order.
 | 14 | Charts, fully configured | ✅ **overturns prior "browser-only"** |
 | — | `PLACE` property type | ✅ works though undocumented |
 | — | `FREEZE COLUMNS` / `WRAP CELLS` | 🖐️ accepted then silently discarded |
-| — | Dashboard widgets / form questions | 🖐️ container creates, contents do not |
+| — | Dashboard widgets / form questions | 🖐️ container creates, contents do not (**form questions measured, not inferred**) |
 
 ### Corrections other sessions need
 
@@ -365,6 +365,13 @@ Ten fenced blocks sent. What came back:
 language becomes `javascript`**, so plain text gets nonsense JS syntax highlighting. Always name a
 language, and always name one from the supported set.
 
+⚠️ **Strength-of-evidence note on the one actionable recommendation here.** `hcl` and `terraform`
+were sent adjacent in a single request; `hcl` survived and `terraform` did not, which is good
+evidence but a **single observation** for that specific mapping. The *rule* (unknown language →
+`javascript`) is solidly established — `kql`, `jsonnet`, a deliberately fake language and an empty
+fence are four independent confirmations. Verify `terraform` once more before treating
+"use `hcl` instead" as settled.
+
 **`mermaid` survives as `mermaid`** ✅ — so the *language tag* is preserved, which is the necessary
 condition for diagram rendering. Whether Notion draws it as a diagram rather than showing source is
 a render question — **(render unverified)**, though the enhanced-markdown spec explicitly documents
@@ -425,8 +432,14 @@ owned the child, `<page url="…">` came back as `<page url="…">` — preserve
 > If X is not → downgraded to a mention, and nothing moves.
 
 **Practical consequence: `<page url=…>` is safe to use** — it cannot steal pages. Use
-`notion-move-pages` for deliberate re-parenting. ⚠️ Re-verify before relying on this: it reads like
-server-side hardening that could change, and the spec still documents the destructive behaviour.
+`notion-move-pages` for deliberate re-parenting.
+
+⚠️ **Two limits on this refutation, stated so nobody over-builds on it.** (a) All three downgrade
+probes targeted the **same** page (`b52ca6ab`), one I had created inline in this session — so the
+rule could plausibly be about ownership provenance rather than current parentage; a second,
+independently-authored target would strengthen it. (b) The spec still documents the destructive
+behaviour, and this reads like server-side hardening that could be reverted. **Do not build a
+page-adoption workflow on this**; treat it as "the tag is safe", not "the tag re-parents".
 
 ## 4d — The child-deletion guardrail (verbatim), and a trap inside it ⚠️
 
@@ -469,8 +482,27 @@ distinct internal type:
  "questions":[{"name":"Title","property":"Name"}]}
 ```
 So: **create a form via MCP ✅, then recover its `view://` id by fetching the database** — you are not
-locked out of it. It auto-seeded exactly one question (the title). The view DSL has **no directive for
-adding or ordering questions**, so form *field* composition remains 🖐️ browser-only.
+locked out of it. It auto-seeded exactly one question (the title).
+
+**Form questions — MEASURED, not inferred.** The DSL has no `QUESTION` directive, but `SHOW` is
+documented as "which properties are visible, in order", which on a `form_editor` is the plausible
+equivalent. So I sent it at a **purpose-built isolated database** (`Form question probe`,
+`collection://f6561535-b3af-49ce-99d9-ef47ad5e8bd4`) with three properties:
+```
+type: form
+configure: SHOW "Name", "Stage", "Score"; FORM ANONYMOUS true; FORM PERMISSIONS reader
+```
+Response: `Created view "F-with-show" (form)`. Re-fetching the database shows the questions list
+**did not grow**:
+```json
+{"name":"F-with-show","type":"form_editor",
+ "questions":[{"name":"Title","property":"Name"}]}
+```
+`SHOW` was accepted and had no effect on `questions`; `FORM ANONYMOUS` and `FORM PERMISSIONS` are
+echoed nowhere at all, so they are unverifiable over MCP even if applied. Re-sent `SHOW` at the
+*other* form view too (via `notion-update-view`, twice) — success both times, `questions` unchanged.
+**Verdict: 🖐️ form field composition is browser-only, confirmed by measurement.** A form created via
+MCP is a one-question title form until a human opens it.
 
 **`FREEZE COLUMNS` / `WRAP CELLS` are accepted and silently dropped — confirmed.** I re-sent them via
 `notion-update-view` (`FREEZE COLUMNS 2; WRAP CELLS true`). The call returned success, and the echoed
@@ -628,7 +660,7 @@ Plan these as a separate, human/Playwright pass. None can be delivered from MCP.
 | 1 | **Buttons and button automations** | All 4 syntaxes returned as escaped literal text (`\<button\>…`). No block type exists. ❌ |
 | 2 | **Database automations** | No tool, no DSL directive. (Prior audit; not re-testable from MCP.) |
 | 3 | **Dashboard widget layout** | Created view is `{"rows":[]}`; DSL has no widget directive. |
-| 4 | **Form questions / fields / order** | Form creates with one auto-seeded title question; DSL has no question directive. |
+| 4 | **Form questions / fields / order** | **Measured:** `SHOW "Name","Stage","Score"` sent at a form view (create *and* update, isolated DB) returned success and left `questions` at one entry. `FORM ANONYMOUS` / `FORM PERMISSIONS` echo nowhere. |
 | 5 | **`FREEZE COLUMNS`, `WRAP CELLS`** | Accepted with success, **silently absent** from the stored config on both create and update. |
 | 6 | **Page cover verification** | Setting succeeds but `fetch` never echoes `cover` — unverifiable over MCP. |
 | 7 | **Icons/covers from an uploaded file** | `"Invalid page icon URL."` / `"Invalid page cover URL."` — external URL only. |

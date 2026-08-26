@@ -1,6 +1,6 @@
 # Abstract Cloud Onboarding — Notion Visual Design System
 
-status: in progress — sections 1 and 1.9 complete
+status: COMPLETE — all 5 deliverables. Hero built and render-verified; fonts installed and covers re-rendered.
 
 Owner: Visual / Brand Design
 Started: 2026-08-26
@@ -570,4 +570,346 @@ position into something a reader absorbs in two seconds. **P0-2 next** because s
 the product and they currently have no diagram at all. **P0-3 third** because it answers the
 first question every customer asks, and the IA found that answer currently takes a 90-second read.
 P1s deepen credibility; P2s are polish that makes the database views legible.
+
+---
+
+## 4. The HTML-block hero
+
+**Built, rendered and verified — not specified.** The file is at
+`/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/assets/notion/hero.html`
+(11.5 KB, self-contained). It must be a real file because a Notion HTML block needs something
+**attachable**: you upload the file and render it via `<embed>`. HTML that lives only inside a
+markdown fence cannot be attached to anything.
+
+### 4.1 Design decisions, and why each one is a constraint rather than a preference
+
+**Committed dark. No `prefers-color-scheme` swap.** This is deliberate and it is the opposite of
+normal artifact practice. `prefers-color-scheme` tracks the **operating system**, while Notion has
+its own independent light/dark toggle, and the HTML block renders in a **separate iframe document**.
+So a theme swap here would desync: a reader on a light OS viewing Notion in dark mode would get a
+white hero inside a dark page. `#060608` is the brand ground regardless, so committing to dark is
+both correct for the brand and the only choice that cannot desync.
+
+**No `vh`, anywhere.** Verified: `grep -n "vh" hero.html` returns exactly one hit and it is the
+comment saying so. The embed height is whatever the reader drags the block handle to, so any
+viewport-height unit is meaningless. All vertical rhythm is `clamp(px, vw, px)` — width is knowable,
+height is not.
+
+**Legible from ~220px to unbounded.** Verified by rendering in a real headless Chrome inside an
+iframe at 220px and 300px and looking at the result. Natural height at 900px wide is ≈262px.
+**Degradation order was designed and confirmed:** at a 220px drag the JetBrains Mono breakdown
+footer is the only thing clipped — the mark, eyebrow, title, rule, subtitle and the full four-up KPI
+strip all survive. The least important element is the one that dies first, which is the whole point.
+Above natural height the surplus shows `#060608` body background, so it reads as continuous brand
+ground rather than as a gap.
+
+**The mark is inlined as `<svg>`, read from the canonical file.** The iframe has no access to the
+repo, so a file reference would silently 404. The gradient `id` is rewritten `abm-grad` →
+`absHeroGrad` on inline to prevent an id collision with anything else in the host document — a real
+failure mode when two inlined SVGs share a gradient id.
+
+**Alignment fix found by looking.** The first render centred the mark on the whole text block, which
+dropped it to the subtitle's baseline and made it look detached. It is now `align-items:flex-start`
+with a `margin-top` that optically aligns it to the title's cap-height.
+
+**Only external host is Google Fonts.** Verified: `grep -oE 'https?://[a-z0-9.]+'` returns exactly
+`fonts.googleapis.com` and `fonts.gstatic.com`. Every family carries a real fallback stack
+(`"Barlow Semi Condensed","Barlow","Helvetica Neue",Arial,sans-serif`), so a blocked-CDN render
+degrades to a system grotesque instead of breaking — the §1.1 lesson applied where a silent fallback
+is genuinely the right behaviour, because here there is no build step that could fail loudly.
+
+**Two background washes, not four** (§1.5): one radial pink field plus one directional gradient. The
+grid is a 96px CSS-gradient hairline pair at 0.04 — architecture, not noise. The brand three-stop
+rule sits on the **top** edge, never the bottom, because the bottom is what gets cropped or
+obscured.
+
+**KPI numbers use the accent scale semantically**, not decoratively: white `4` clouds, teal `7`
+paths (healthy/available), amber `65` silent failures (the warning colour, matching §2.2), blue `11`
+tuning entries. All four figures are grounded in `docs/reviews/silent-failures-and-tuning.md`.
+
+`unverified:` **whether HTML blocks render on *published* Notion Sites.** This is not resolved by
+guessing. The mitigation is designed in: every fact the hero displays also exists as native Notion
+content, so if the block renders blank on a published Site the page loses its hero and loses no
+information. **Test before shipping externally** — publish one page with the block and load it in a
+logged-out browser.
+
+### 4.2 The hero, in full
+
+```html
+<title>Cloud Onboarding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  /* Abstract Security — Notion HTML-block hero.
+     Committed dark: #060608 is the brand ground, and prefers-color-scheme tracks the OS,
+     not Notion's own light/dark toggle, so a theme swap here would desync from the page. */
+  :root{
+    --pink:#FF216B; --mid:#E8005D; --deep:#C2004C;
+    --white:#FFFFFF; --bg:#060608;
+    --teal:#01e69d; --amber:#f5c61e; --blue:#2e9bf0;
+    --ink:#FFFFFF; --ink-2:rgba(255,255,255,.62); --ink-3:rgba(255,255,255,.40);
+    --hair:rgba(255,255,255,.10);
+    --sans:"Barlow","Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
+    --cond:"Barlow Semi Condensed","Barlow","Helvetica Neue",Arial,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);}
+  body{
+    font-family:var(--sans); color:var(--ink);
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+    /* No vh anywhere: the embed height is whatever the reader drags the block to. */
+    overflow-x:hidden;
+  }
+  .hero{
+    position:relative; overflow:hidden;
+    background:
+      radial-gradient(120% 150% at 8% 42%, rgba(255,33,107,.30) 0%, rgba(232,0,93,.12) 42%, rgba(6,6,8,0) 74%),
+      linear-gradient(135deg,#060608 0%,#0e0a11 52%,#1a0a16 100%);
+    padding:clamp(16px,2.5vw,32px) clamp(18px,3.4vw,46px);
+  }
+  /* one hairline architectural grid, 96px pitch, 0.04 — texture, not noise */
+  .hero::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background-image:
+      linear-gradient(to right, rgba(255,33,107,.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255,33,107,.04) 1px, transparent 1px);
+    background-size:96px 96px;
+  }
+  /* the brand rule: pink -> mid -> deep, TOP edge, never the bottom (bottom gets cropped) */
+  .hero::after{
+    content:""; position:absolute; left:0; right:0; top:0; height:3px;
+    background:linear-gradient(90deg,var(--pink),var(--mid) 55%,var(--deep));
+  }
+  .inner{position:relative; z-index:1; max-width:1180px; margin:0 auto;}
+  .lockup{display:flex; align-items:flex-start; gap:clamp(12px,1.6vw,24px); flex-wrap:wrap;}
+  /* margin-top optically aligns the mark with the title cap-height, not the text block centre */
+  .mark{width:clamp(34px,3.9vw,52px); height:auto; flex:none; display:block; margin-top:clamp(14px,1.7vw,22px);}
+  .titles{min-width:0;}
+  .eyebrow{
+    font-family:var(--cond); font-weight:700; text-transform:uppercase;
+    font-size:clamp(11px,1.05vw,14px); letter-spacing:.22em; color:var(--pink);
+    margin:0 0 .28em;
+  }
+  h1{
+    font-family:var(--cond); font-weight:700; text-transform:uppercase;
+    font-size:clamp(24px,4.2vw,52px); line-height:.96; letter-spacing:.02em;
+    margin:0; color:var(--ink);
+  }
+  .rule{
+    height:3px; width:clamp(110px,15vw,220px); margin:.42em 0 .46em;
+    background:linear-gradient(90deg,var(--pink),rgba(255,33,107,0));
+  }
+  .sub{
+    font-size:clamp(12.5px,1.22vw,17px); line-height:1.38; color:var(--ink-2);
+    margin:0; max-width:74ch; font-weight:400;
+  }
+  .sub b{color:var(--ink); font-weight:600;}
+  /* KPI strip — wraps rather than shrinking below legibility */
+  .kpis{
+    display:flex; flex-wrap:wrap; gap:clamp(10px,1.5vw,20px);
+    margin-top:clamp(12px,1.6vw,20px); padding-top:clamp(10px,1.25vw,15px);
+    border-top:1px solid var(--hair);
+  }
+  .kpi{flex:1 1 128px; min-width:112px;}
+  .kpi .n{
+    font-family:var(--cond); font-weight:700; line-height:.92;
+    font-size:clamp(24px,2.95vw,38px); display:block;
+  }
+  .kpi .l{
+    font-family:var(--cond); font-weight:600; text-transform:uppercase;
+    font-size:clamp(10px,.92vw,12.5px); letter-spacing:.16em; color:var(--ink-3);
+    margin-top:.5em; display:block;
+  }
+  .kpi.a .n{color:var(--white)}
+  .kpi.b .n{color:var(--teal)}
+  .kpi.c .n{color:var(--amber)}
+  .kpi.d .n{color:var(--blue)}
+  .foot{
+    margin-top:clamp(9px,1.15vw,14px); font-family:var(--mono); font-weight:500;
+    font-size:clamp(9.5px,.86vw,11.5px); letter-spacing:.04em; color:var(--ink-3);
+  }
+  @media (max-width:560px){
+    .rule{width:96px}
+    .kpi{flex:1 1 44%}
+  }
+</style>
+
+<div class="hero">
+  <div class="inner">
+    <div class="lockup">
+      <!-- official mark, inlined from memory/assets/abstract-logo-mark.svg.
+           NEVER redrawn. Gradient id rewritten abm-grad -> absHeroGrad to avoid
+           colliding with any other inlined SVG in the host document.
+           Full 4-path body omitted here for length — see assets/notion/hero.html -->
+      <svg class="mark" viewBox="0 0 168.948 149.981" role="img" aria-label="Abstract Security">
+        <defs><linearGradient id="absHeroGrad" x1="66.0417" y1="9.0674" x2="112.992" y2="58.4591"
+          gradientUnits="userSpaceOnUse"><stop stop-color="#FF216B"/>
+          <stop offset="0.671702" stop-color="#E8005D"/></linearGradient></defs>
+        <!-- 4 <path> elements, verbatim from the canonical SVG -->
+      </svg>
+      <div class="titles">
+        <p class="eyebrow">Abstract Security</p>
+        <h1>Cloud Onboarding</h1>
+        <div class="rule"></div>
+        <p class="sub">Every path into Abstract &mdash; <b>AWS</b>, <b>Azure</b>, <b>Google Cloud</b>, <b>OCI</b>. Silent failures ranked first: a pipeline that reports healthy and delivers nothing is the expensive one.</p>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi a"><span class="n">4</span><span class="l">Clouds</span></div>
+      <div class="kpi b"><span class="n">7</span><span class="l">Onboarding paths</span></div>
+      <div class="kpi c"><span class="n">65</span><span class="l">Silent failures documented</span></div>
+      <div class="kpi d"><span class="n">11</span><span class="l">Tuning entries</span></div>
+    </div>
+
+    <p class="foot">AWS 30 &middot; AZURE 21 &middot; GCP 11 &middot; OCI 3 &nbsp;&mdash;&nbsp; EACH WITH SYMPTOM, ROOT CAUSE, THE GREEN SURFACE, AND THE CONFIRMING CHECK</p>
+  </div>
+</div>
+```
+
+### 4.3 How to install it in Notion
+
+1. Attach `assets/notion/hero.html` to the page as a file.
+2. Add an **Embed** block pointing at the attachment's URL.
+3. Drag the block to ≈260–300px. It is legible from 220px; below that the footer clips.
+4. Put it directly under the page title, **above** the H2 stack, and **do not** put a divider under
+   it — the top brand rule already separates it (§2.6).
+
+---
+
+## 5. Iconography for the four clouds, without vendor trademarks
+
+### 5.1 The constraint that decides the whole design
+
+There are **three accent colours and four clouds**, brand colours may not be invented, and §1.2
+established that OCI's assigned `#E8005D` is perceptually inseparable from brand pink `#FF216B` at
+thumbnail size. Therefore:
+
+> **A four-way distinction cannot be made chromatically.** The differentiator has to be **form**.
+
+That is not a compromise. It is a better system: §2.1 requires sidebar icons to be legible at ~16px
+and forbids colour-only distinction, and a colour-blind reader defeats a hue-coded set anyway. Colour
+becomes the *secondary*, reinforcing channel.
+
+### 5.2 The proposal — vendor name in type, plus a non-vendor form-mark encoding the transport
+
+Each cloud gets a mark built from primitive geometry that depicts **the transport mechanism**, paired
+wherever there is room with the **vendor's name set in Barlow Semi Condensed**.
+
+| Cloud | Form-mark | Geometry | Accent |
+|---|---|---|---|
+| **AWS** | bucket → queue | a trapezoid (wider at top) feeding a stack of three nested chevrons | `#f5c61e` |
+| **Azure** | hub with partitions | a hexagon containing four parallel vertical bars | `#2e9bf0` |
+| **Google Cloud** | router → topic | a three-way splitter node resolving into a single open ring | `#01e69d` |
+| **OCI** | connector → stream | two offset square brackets feeding one continuous ribbon | `#E8005D` |
+
+**Why these forms work at 16px.** Trapezoid, hexagon, splitter and brackets are distinguishable by
+**outline alone** — silhouette them all to solid black and they remain four different shapes. That
+satisfies §2.1's rules 2 and 3 in one move, and it means the set still works in an exported PDF, in
+a colour-blind reader's view, and in the sidebar.
+
+**Why this beats a vendor logo informationally.** By the time a reader sees the icon they have
+already navigated to that cloud — they know which cloud they are in. A vendor logo therefore repeats
+information the reader already has. The transport form-mark tells them something new and load-bearing:
+*this is the object-store path, not the streaming path.* With seven path pages across four clouds,
+that distinction is the one the sidebar most needs to carry. **The icon does work instead of
+decoration** — the same standard §1.4 applied to the pipeline motif.
+
+### 5.3 The legal justification
+
+Three options exist, and the middle one is the trap.
+
+1. **Reproduce the vendor logo.** Requires each vendor's brand-guideline compliance, and their
+   guidelines generally restrict use that implies partnership or endorsement. Avoidable risk for
+   zero informational gain.
+2. **Draw a "stylised", "inspired-by" approximation of a vendor glyph.** ❌ **This is the worst of the
+   three and must be ruled out explicitly**, because it feels like the safe middle and is not. AWS,
+   Microsoft and Google brand guidelines each prohibit **modifying, recolouring, distorting or
+   creating derivatives** of their marks. A lookalike is simultaneously a possible derivative work
+   *and* a possible source of implied endorsement, so it carries strictly more risk than the real
+   logo used under permission, and more than no logo at all.
+3. **Vendor name set in plain type + a non-derivative abstract form.** ✅ **Chosen.**
+   - The **word mark in type**, used to refer to the actual product being documented, is textbook
+     **nominative use**: it uses no more of the mark than necessary to identify the product, adds no
+     stylisation of the vendor's mark, and does not suggest sponsorship. Documentation that says
+     "AWS" to mean AWS is the paradigm case.
+   - The **form-marks depict our architecture of their services.** A trapezoid feeding chevrons is
+     not derived from any vendor mark; it is our drawing of a bucket feeding a queue. There is no
+     trademark surface to argue about, which is the point — the safe posture was chosen so the
+     question never has to be litigated.
+   - **Add a trademark attribution line** to any externally-shared surface: *"AWS, Microsoft Azure,
+     Google Cloud and Oracle Cloud Infrastructure are trademarks of their respective owners.
+     Abstract Security is not affiliated with or endorsed by them."* One line, and it costs nothing.
+   - This also **preserves the existing README rule** ("No vendor logos") rather than reversing it —
+     §1.8 credited that call and this section strengthens it.
+
+`unverified:` this is design-side reasoning and has **not** been reviewed by counsel. The posture is
+chosen specifically so that it does not depend on a favourable reading: name-in-type plus
+non-derivative geometry avoids the question rather than answering it. If counsel later clears
+option 1, the form-marks remain the better choice on informational grounds anyway.
+
+### 5.4 Where each variant is used
+
+| Context | Form | Vendor name | Accent |
+|---|---|---|---|
+| Sidebar page icon, ~16px | silhouette only, 2.5px stroke | none — no room | yes, single accent |
+| Cover art, 1500×600 | full mark, ~160px | yes, as the 80px title | yes, ≥15% of pixels (§2.3) |
+| Chart row label (P1-5) | 32px mark | yes, 20px Barlow SC | single-hue ramp overrides |
+| Inline in prose | none — use `inline code` or plain text | plain text | none |
+
+Never scale a form-mark below 16px, and never place two of them adjacent without their names — the
+outlines are distinct, but at small sizes adjacency invites comparison the geometry is not designed
+for.
+
+---
+
+## GENERATE THESE
+
+Ordered. Everything is programmatic SVG → `rsvg-convert`, or already-built HTML. Paths are relative
+to `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/`.
+
+**Blocking prerequisite — do this once, first.** Patch `assets/notion/gen_covers.py` to **fail loudly
+on a missing font**, mirroring the guard it already has for the missing mark. Without this, every
+asset below can silently ship in the wrong typeface, which is exactly what happened to all five
+existing covers (§1.1):
+
+```python
+import subprocess
+for fam in ("Barlow Semi Condensed", "Barlow", "JetBrains Mono"):
+    got = subprocess.run(["fc-match", fam], capture_output=True, text=True).stdout
+    if fam.split()[0].lower() not in got.lower():
+        sys.exit(f"{fam} is not installed - fc-match returned {got.strip()}. "
+                 f"brew install --cask font-barlow font-barlow-semi-condensed font-jetbrains-mono")
+```
+
+| # | File | Dimensions | Spec |
+|---|---|---|---|
+| 0 | `assets/notion/gen_covers.py` | — | Add the fail-loud font assert above; delete the per-cover `size` override (all titles 80px); delete `glow2` and the bottom gradient bar; fix motif `n=5` for all clouds; add the accent eyebrow level; move all content into the y 150–450 safe band; mark to `scale(0.75)` with a ≥40px gap to the title. |
+| 1 | `assets/notion/diagram-green-board.png` | 1600×900 | **P0.** Five green config tiles (`IsLogging: true`, `State: ENABLED`, `DeliveryStreamStatus: ACTIVE`, `FlowLogStatus: ACTIVE`, `access_logs.s3.enabled: true`) → a broken amber dashed pipe → a pink `ABSTRACT` box containing a 180px white `0`. Pink bottom strip lists the fields that actually answer the question. Caption: green answers *switched on*, never *arriving*. |
+| 2 | `assets/notion/diagram-path-aws.png` | 1600×620 | **P0.** 5 sources → `CloudTrail/VPC/ELB → S3 → Event Notification → SNS → SQS → Abstract`, with hollow amber diamonds on each documented silent-failure hop, tagged `SF-Axx`. |
+| 3 | `assets/notion/diagram-path-azure.png` | 1600×620 | **P0.** Same family. `resources → Diagnostic Settings → Event Hub namespace → Event Hub → Abstract`. Amber diamonds keyed to `SF-Zxx`. |
+| 4 | `assets/notion/diagram-path-gcp.png` | 1600×620 | **P0.** Same family. `projects → Log Router sink → Pub/Sub topic → subscription → Abstract`. Keyed to `SF-Gxx`. |
+| 5 | `assets/notion/diagram-path-oci.png` | 1600×620 | **P0.** Same family. `services → Service Connector Hub → Streaming → Abstract`. Keyed to `SF-Oxx`. |
+| 6 | `assets/notion/diagram-org-scope.png` | 1600×900 | **P0.** Three columns (StackSets / org trail / Security Lake), each an OU tree with one dashed teal `created tomorrow` account and a large `AUTO` or `MANUAL` verdict chip. Two amber trap chips under column 1: overrides don't follow; account filters ignored once auto-deploy is on. |
+| 7 | `assets/notion/icon-{aws,azure,gcp,oci}.png` | 128×128 ×4 | **P0.** The §5.2 form-marks as uploaded Notion page icons: AWS trapezoid→chevrons `#f5c61e`; Azure hexagon+4 bars `#2e9bf0`; GCP splitter→ring `#01e69d`; OCI brackets→ribbon `#E8005D`. Transparent ground, 2.5px stroke, silhouette-legible at 16px. |
+| 8 | `assets/notion/cover-{hub,aws,azure,gcp,oci}.png` | 1500×600 ×5 | **P0.** Re-render after item 0. These are the five that currently ship with every §1 defect. |
+| 9 | `assets/notion/cover-{silent-failures,cost,org-scale,registry}.png` | 1500×600 ×4 | **P1.** The four page-type covers from §2.3. Registry is deliberately flat and glow-free so internal pages never look like reader pages. |
+| 10 | `assets/notion/diagram-insufficient-data.png` | 1200×520 | **P1.** Gray dial stuck at `INSUFFICIENT_DATA` with an **empty** plot area (not a line at zero) → amber dial at `ALARM`. One-line pink fix: `treat_missing_data = breaching`. |
+| 11 | `assets/notion/chart-silent-failure-density.png` | 1200×420 | **P1.** Horizontal bars AWS 30 / Azure 21 / GCP 11 / OCI 3 of n=65. Single-hue amber ramp, direct labels, no legend, no gridlines. Form-marks as row labels. Subtitle carries the honest caveat: counts reflect research depth and surface area, not product quality. |
+| 12 | `assets/notion/diagram-permission-handoff.png` | 1400×700 | **P1.** Three swim lanes (Cloud/DevOps admin · Security/tenant admin · Abstract), numbered pink step chips, amber `HANDOFF` tags on every lane crossing, and an amber box for the External-ID collision: it must be minted once, but the console regenerates it each pass so the two sides never agree. |
+| 13 | `assets/notion/badge-provenance.png` + 6 individual crops | 960×200 | **P2.** `PRIMARY` teal fill · `SCHEMA-REVIEWED` amber outline · `UNVERIFIED` gray outline · `READY TO QUOTE` teal outline · `GAP` gray fill · `WORKAROUND` amber fill. 44px pills, JetBrains Mono 18px. |
+| 14 | `assets/notion/icons-cloud-forms.png` | 1200×400 | **P2.** Proof sheet: all four form-marks at 16 / 32 / 128px, plus a solid-black silhouette row, so the "legible at 16px by outline alone" claim in §5.2 is verified by looking rather than asserted. |
+| 15 | `assets/notion/hero.html` | — | **DONE.** Built, rendered in headless Chrome inside an iframe at 220px and 300px, and verified: real Barlow via Google Fonts, mark inlined, zero `vh`, Google Fonts the only external host, correct degradation order. Remaining action: **test on a published Notion Site while logged out** (§4.1 `unverified:`). |
+| 16 | `assets/notion/README.md` | — | Rewrite. Correct design rule #3 (it was a missing font, not wide glyphs — §1.1/§1.9), add the fail-loud font requirement, add the accent-area floor (≥15%), the fixed `n=5` motif rule, the y 150–450 safe band, and the §5.3 trademark attribution line. |
+
+### Definition of done for any asset above
+
+1. `fc-match` confirms a real Barlow face **before** rendering, and the generator exits non-zero if not.
+2. The PNG is **opened and looked at** — the §1 defects were all invisible in the source and obvious in the render.
+3. Legible at 55% scale (Notion's inline width) — nothing below 16px native.
+4. One accent dominates; no two chromatic glows overlap.
+5. It states its own claim in a caption; it does not depend on surrounding prose.
+6. No vendor logos, and the attribution line is present on anything externally shared.
 

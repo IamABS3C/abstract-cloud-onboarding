@@ -1,6 +1,6 @@
 # Technical Accuracy Audit — abstract-cloud-onboarding
 
-status: in progress
+status: complete — 2026-08-26
 auditors: Cloud Architect + Security Engineer (independent pass)
 started: 2026-08-25
 
@@ -1259,3 +1259,357 @@ Also **CONFIRMED**: 200 sinks per project/billing account/folder/organization, i
 extra "*and the limit is NOT hierarchical*" is not in the quoted text — `unverified:`, though it is
 consistent with the per-container phrasing.
 
+---
+
+## Stale-duplicate sweep (using the ROADMAP's own "facts that changed the corpus" table as seeds)
+
+Every row in that table is a claim that *changed*, so each is a candidate for an uncorrected copy
+elsewhere. F-04 was found this way; systematic sweep found three more.
+
+### F-36 — `docs/ROADMAP.md` contradicts its OWN correction row, 110 lines apart
+
+**Lines 34-38** (section "Next, in order → 2. Azure policy node"), verbatim:
+
+> "The highest-value node in the corpus, and the external research explains why: **no public
+> alternative exists.** ALZ's diagnostic-settings policies are Log-Analytics-only and deprecated;
+> AVM only covers resources you deploy through AVM. **Fork ALZ's 55 policy definitions** for their
+> per-resource-type log-category lists (the expensive part, free) and swap the destination."
+
+**Line 149**, in the same file, says the opposite:
+
+> "**Corrected my own earlier claim. Do not fork 140 policies.** The template already used the
+> built-ins; my write-up overstated the gap"
+
+And `docs/EXTERNAL-LANDSCAPE.md:137,141` instructs explicitly: "*do not repeat the claim that no
+built-in exists*" / "*Say **that**, not 'no public alternative exists.'*"
+
+The corpus node itself (`corpus/azure/azure.policy.log-streams.yml:56-64`) is **correct** and
+handles the two-catalogue distinction well. So the defect is isolated to the ROADMAP's planning
+section, which was never updated when the correction landed.
+
+**CORRECTION REQUIRED** — `docs/ROADMAP.md:34-38`. Exact wrong text: "**no public alternative
+exists**" and "**Fork ALZ's 55 policy definitions**". This is a *planning* section, so it is also
+an active instruction to do work the same document already says not to do.
+
+### F-37 — `DS_EH_*` has propagated to 5 files, including the customer-facing guided experience
+
+`grep -rn "DS_EH_"` → 11 hits across `docs/EXTERNAL-LANDSCAPE.md`, `docs/ROADMAP.md`,
+`docs/design/guided-experience.md`, `docs/reviews/org-scale-patterns.md`,
+`corpus/azure/azure.policy.log-streams.yml`.
+
+Per F-19, `DS_EH_` is a **GitHub-repo filename convention** — the definitions are named by GUID and
+the initiative's `policyDefinitionReferenceId`s carry no prefix. A customer told to look for
+`DS_EH_*` in their tenant, the portal, or `az policy definition list` finds nothing.
+
+The worst instance is `docs/design/guided-experience.md:770`, which is a **customer-facing surface**
+and carries both errors in one cell: "*Uses Microsoft's 140 built-in `DS_EH_*` policies + 2
+initiatives — do not fork ALZ's **55**, they are Log-Analytics-only and deprecated.*"
+
+**CORRECTION REQUIRED** in all five files: `DS_EH_*` → "Event Hub diagnostic-settings policies
+(initiative `85175a36-2f12-419a-96b4-18d5b0096531`)", and `55` → `53` (see F-20).
+
+### F-38 — Two stale statements in the competitive-gaps table
+
+`docs/ROADMAP.md:172` (gap 4, GCP WIF): "*`corpus/gcp/` is empty, so greenfield*". It is no longer
+empty — the same document's section 5 (line 56) describes the two GCP nodes and the catalogue that
+now live there. Low severity, but it is in a table earmarked "ready to file as Linear issues", so
+it would ship into a ticket.
+
+Also worth noting for the redesign: the ROADMAP's own closing "Note on method" already records the
+lesson that produced these — *"have each agent write its report to disk itself, rather than
+returning it in the final message."* The same discipline is what is missing for corrections: a
+correction landing in one file needs a sweep, not a note. **Recommendation:** add the ROADMAP's
+"facts that changed the corpus" table to the CI gate as a grep list — each row's superseded phrasing
+becomes a forbidden string. That is cheap and it would have caught F-04, F-36 and F-37
+automatically.
+
+### F-39 — CONFIRMED and clean: the `event.action` correction propagated correctly
+
+Checked as a control, to distinguish "corrections don't propagate" from "these three didn't".
+`grep -rn "event\.action"` returns **four** hits and every one is a *negative* statement — "*there
+is no `event.action` in ACS*", "*not `event.action`*", "*Any rule written against `event.action`
+matches nothing*". No file asserts it as a real field. That correction was applied properly, which
+shows the process works when someone runs the sweep.
+
+---
+
+## Security review — `templates/gcp/terraform/` (new module)
+
+### F-40 — Least privilege: the IAM design is genuinely good. Three grants, all correctly scoped.
+
+Reviewed every grant in the module. Nothing is over-granted:
+
+| Grant | Scope | Verdict |
+|---|---|---|
+| `roles/pubsub.publisher` → sink writer identity | the **topic** (`google_pubsub_topic_iam_member`) | **Correct.** Resource-level, not project-level. |
+| `roles/pubsub.subscriber` → Abstract's SA | the **subscription** (`google_pubsub_subscription_iam_member`) | **Correct and the best thing in the module.** Not publisher, not project-wide — see F-31. Exactly three permissions, none of them write. |
+| (no other bindings) | — | **Correct.** No `google_project_iam_member` anywhere; nothing is granted at project scope. |
+
+Positive notes worth keeping in the redesign: `_iam_member` (additive) is used rather than
+`_iam_policy` (authoritative), so the module cannot silently strip a customer's existing bindings —
+a genuinely dangerous mistake this module avoids. The dedicated logging project is enforced by
+docstring and by a `length() > 0` validation. The `description` on the service account explains its
+purpose, which is what an auditor reads.
+
+The one *addition* needed is F-26 (`roles/logging.logWriter`), which is a documented requirement
+rather than an over-grant.
+
+### F-41 — Service-account key in state: handled correctly, and better than most. Two hardening gaps.
+
+`create_service_account_key` defaults to **`false`**, the variable docstring names the exact risk
+("*it puts the private key in Terraform STATE*"), the `service_account_key` output is
+`sensitive = true`, and `abstract_onboarding.credentials` prints the out-of-band `gcloud` command
+when the flag is off. **This is the right design** and the honest framing should survive the
+redesign as-is.
+
+Two gaps:
+1. **`sensitive = true` does not protect state.** The docstring says so, but the *output description*
+   ("*Prefer creating it out of band — this value lands in Terraform state*") is the only place a
+   reader learns that a `terraform show`, a state file in S3/GCS without CMEK, or a CI artifact
+   exposes a permanent credential. Given the module's own finding that the integration has **no
+   Workload Identity Federation option** (so this key is long-lived by necessity), the guidance
+   should be stronger than "prefer": recommend out-of-band creation as the default path and say
+   plainly that enabling the flag makes the state file a secret requiring the same handling as the
+   key.
+2. **No rotation affordance.** `google_service_account_key` has no `keepers`, so there is no way to
+   force rotation through the module. The corpus's answer to the WIF gap is "documented key
+   rotation" (`gcp.pubsub.audit-logs.yml` faq) — but the module provides no mechanism for it. Either
+   add `keepers = { rotation = var.key_rotation_token }` or drop the in-Terraform key path entirely
+   and make out-of-band the only option. The second is cleaner and matches the stated preference.
+
+### F-42 — Insecure/expensive configurations reachable through plausible variable combinations
+
+Enumerated systematically. Three real, one already noted:
+
+| Combination | Outcome | Severity |
+|---|---|---|
+| `audit_streams = []` + `platform_log_filters = []` (both accepted) | Empty filter → **the entire organization's logs routed**, GKE stdout included, billed on both sides. Vendor-confirmed: "*An empty filter matches all logs*" | **High** — see F-03 |
+| `custom_filter` set to anything | Bypasses **all** validation and all three assembly variables. Documented as an escape hatch, but a typo'd or truncated custom filter is the same empty-filter blast radius with no guard | **Medium.** Add a non-empty + sanity check, or at minimum a `precondition` |
+| `sink_scope = "folder"` with `folder_id = ""` | Partial apply: topic + subscription created, sink fails at the API | **Medium** — see F-05 |
+| `enable_dead_letter = true` | Orphan topic, false assurance of DLQ coverage | **Medium** — see F-02 |
+| `data_access` in `audit_streams` + `data_access_services = []` | Data Access across every service — the 1-2 orders-of-magnitude cost case | **Low.** This one is *well* handled: the default is a scoped two-service list and the docstring says "*Empty list means ALL services, which is the expensive option. Choose it deliberately.*" Deliberate and documented. |
+
+### F-43 — Other module observations (not security, but correctness)
+
+1. **No API enablement.** The gcloud artifact runs
+   `gcloud services enable pubsub.googleapis.com logging.googleapis.com`; the Terraform module has
+   no `google_project_service`. On a fresh logging project `terraform apply` fails on the first
+   Pub/Sub call. The corpus lists it under `prereqs.resources`, so it is known — but the two
+   artifacts are not at parity and the Terraform path is the one with no operator reading a
+   prerequisites list.
+2. **No `exclusions[].disabled`.** The `exclusions` object type omits the provider's `disabled`
+   field, so a customer cannot temporarily disable an exclusion without removing it (and losing the
+   record of why it existed). Minor, cheap to add.
+3. **No CMEK on the topic**, and no `message_storage_policy` (data-residency). Not a defect for most
+   customers, but for the regulated customers this material explicitly targets — the same ones who
+   will raise the WIF gap — both will be asked about. Worth a documented "not included, here is how"
+   rather than silence.
+4. **`retention_days` docstring says "7 days absorbs an Abstract-side outage without loss"** — true,
+   and correctly identified as "your entire recovery window". Note for the cost section: retention
+   beyond the 7-day default is billed as unacked backlog storage, which the corpus node's
+   `cost.drivers` does state. Consistent.
+
+---
+
+## GCP Terraform — provider-schema verification (independent second pass)
+
+Verified against `hashicorp/terraform-provider-google` (main, plus tags v5.0.0 and v6.0.0),
+`hashicorp/hcl` main source, and OpenTofu v1.12.5. Registry docs where they settle it, provider
+**source** where the docs are silent.
+
+### F-44 — F-01 independently reproduced, and now with the mechanism
+
+A second, independent pass reached the same verdict as my F-01 test and supplies the *why* from the
+HCL source (`hclsyntax/expression.go`, `ConditionalExpr.Value`):
+
+1. **Both arms ARE evaluated** — `trueResult, trueDiags := e.TrueResult.Value(ctx)` /
+   `falseResult, falseDiags := e.FalseResult.Value(ctx)`. So "short-circuits" is the wrong word,
+   and Terraform builds dependency edges to **both** resources.
+2. **Only the selected arm's diagnostics are surfaced** — `if condResult.True() { diags = append(diags, trueDiags...) } else { diags = append(diags, falseDiags...) }`.
+   The untaken `[0]` "Invalid index" is **discarded**. *That* is the actual reason the pattern is safe.
+3. Type unification is unconditional (both arms must unify — they do here, both `string`).
+4. An unknown condition defers rather than rescues; if it later selects the bad arm it errors at apply.
+   Not applicable here — `sink_scope` is a known variable.
+
+Independently executed with the same positive control (a condition resolving to *select* the count-0
+arm fails with exactly `Invalid index ... is empty tuple`), and `one(...)` / `concat(a[*], b[*])[0]`
+verified equivalent in both directions.
+
+**Verdict stands: no change needed.** `one()` / `concat()[0]` are worth adopting as *style* — they
+don't rely on diagnostic-suppression semantics, so the intent is legible to the next reader — but
+this is not a bug fix. Avoid `try()`, which would mask genuine errors.
+
+**Scope honestly:** verified on **OpenTofu v1.12.5** (both passes) and the HCL source. Terraform is
+not installed on this machine, so `unverified:` on the HashiCorp binary — same HCL code path, so
+identical behaviour is expected but untested.
+
+### F-45 — Every resource argument in the module checks out. Two things the module got right that are easy to get wrong.
+
+| Resource / argument | Verdict |
+|---|---|
+| `google_pubsub_topic` — `project`, `name`, `labels` | **CORRECT** |
+| `google_pubsub_subscription.topic = google_pubsub_topic.abstract.id` | **CORRECT** — doc: "*of the form projects/{project}/topics/{{name}} (as in the id property of a google_pubsub_topic), or just a topic name*", and the schema carries `DiffSuppressFunc: CompareSelfLinkOrResourceName`, so **no perpetual diff** either way |
+| `ack_deadline_seconds = 60` | **CORRECT** — accepted set is `0` or `10–600` |
+| `message_retention_duration` (module computes `retention_days * 86400`) | **CORRECT**, and the module's 1-31 day validation matches the current documented max ("*Cannot be more than 31 days (`"2678400s"`)*"). Note a real doc delta: **v5.0.0 documented 7 days**; the ceiling is API-enforced with no client-side validator, so provider version does not gate it |
+| `expiration_policy { ttl = "" }` | **CORRECT** — "*If it is set but ttl is "", the resource never expires.*" Note `ttl` is **(Required)** inside the block, so `expiration_policy {}` is *not* equivalent — the module writes it correctly |
+| `retry_policy { minimum_backoff = "10s", maximum_backoff = "600s" }` | **CORRECT** — "*Value should be between 0 and 600 seconds*"; 600s is both the max and the default |
+| `google_pubsub_topic_iam_member.topic = ....id` (full path) | **CORRECT.** Registry docs do **not** settle this (their examples use short `.name`); provider source does — `CompareSelfLinkOrResourceName` plus "*We may have gotten either a long or short name*" and `GetImportIdQualifiers` handling `projects/…/topics/…`. State normalizes to the long form, so `.id` is the *safer* input |
+| `google_pubsub_subscription_iam_member.subscription = ....id` | **CORRECT** — separate handwritten code path (`GetComputedSubscriptionName`) that passes a full path through. **And the module dodges the trap:** `NewPubsubSubscriptionIamUpdater` calls `GetProject()` and returns its error *before* parsing the path, so a full-path `subscription` with no `project` fails even though the path contains the project. The module sets `project = var.log_project` on both IAM resources (main.tf:126,146) — correct, and worth a comment so nobody "simplifies" it away |
+| `google_logging_organization_sink` — `name`, `org_id`, `destination`, `filter`, `include_children`, `exclusions{name,description,filter}` | **CORRECT.** `org_id` has a `StateFunc` stripping `organizations/`, so bare numeric or prefixed both work |
+| omission of `unique_writer_identity` on the org sink | **CORRECT** — it exists only on `google_logging_project_sink`; the org sink hardcodes it (`.UniqueWriterIdentity(true)`, with the source comment "*Must use a unique writer, since all destinations are in projects*") |
+| `google_logging_folder_sink.folder` | **CORRECT** — "*either `[FOLDER_ID]` or `folders/[FOLDER_ID]` is accepted*", with a `StateFunc` normalizing to bare id. Stable back to v5.0.0 |
+| `google_service_account` — `project`, `account_id`, `display_name`, `description` | **CORRECT**; `description` exists ("*Must be less than or equal to 256 UTF-8 bytes*") |
+| `google_service_account_key.service_account_id = google_service_account.abstract.name` | **CORRECT** — accepts `projects/{PROJECT_ID}/serviceAccounts/{ACCOUNT}`, and the doc's own example is exactly `google_service_account.myaccount.name`. `private_key` is base64 JSON and `Sensitive: true` in the schema (not documented on the registry page — source confirms) |
+
+### F-46 — One version-constraint hazard the module currently avoids, and should keep avoiding
+
+`intercept_children` exists on `google_logging_organization_sink` on main and at **v6.0.0** but is
+**absent at v5.0.0**. The module declares `version = ">= 5.0"`, so *if* anyone adds
+`intercept_children` (or `deletion_policy`, newer still) while that constraint stands, the module
+breaks on a 5.x release that satisfies its own requirement.
+
+Checked — **the module does not use it** (`grep intercept_children` → no match). So this is not a
+current defect. **Recommendation:** either bump to `>= 6.0` to make the constraint honest about what
+the module is actually written against, or leave `>= 5.0` and add a comment that nothing newer than
+the 5.x surface may be used. Right now the constraint is loose in a way that will bite a future
+editor rather than today's user.
+
+### F-47 — Minor: `account_id` validation
+
+`service_account_id` defaults to `"abstract-pubsub-reader"` (valid). No validation block. The real
+constraint is stricter than "lowercase letters, digits, hyphens": "*must be 6-30 characters long,
+and match the regular expression `[a-z]([-a-z0-9]*[a-z0-9])`*" — i.e. **must start with a lowercase
+letter and cannot end with a hyphen**. Worth a `validation` block since every other user-facing
+variable in the module has one.
+
+---
+
+## Additional locations for findings already raised
+
+Checked the three nodes not covered above (`azure.activity-log.subscription`,
+`azure.event-hub.health-alerts`, `gcp.gcs.pubsub-notifications`) specifically for repeats of
+corrected claims:
+
+- **F-06 (consumer lag) has a fourth location, and it is the worst one.**
+  `corpus/azure/azure.event-hub.health-alerts.yml:14-15` — in the node **`summary`**, which the
+  redesign will render most prominently: "*Azure Event Hubs publishes **NO consumer-lag metric of
+  any kind***". Same fix as F-06.
+- **F-09 (compaction) has a third location.**
+  `corpus/azure/azure.activity-log.subscription.yml:127` — "*A COMPACTED event hub cannot be used —
+  it requires a partition key Azure Monitor does not supply.*" Same fix as F-09. (Second location is
+  `azure.entra.diagnostics.yml:168`.)
+- **`corpus/gcp/gcp.gcs.pubsub-notifications.yml` — clean.** Its service-agent claim
+  (`service-<PROJECT_NUMBER>@gs-project-accounts.iam.gserviceaccount.com` + `roles/pubsub.publisher`,
+  at lines 140-143, 165, 188, 245-247, 302, 376-379) is **CONFIRMED verbatim** per F-32, is
+  internally consistent across all seven mentions, and its one uncertain item is properly marked
+  `unverified:` (line 169, the per-bucket notification-config limit). This node is the best-behaved
+  in the corpus on provenance discipline — use it as the template.
+- **`corpus/azure/azure.activity-log.subscription.yml`** is otherwise accurate: the 5-setting limit,
+  the one-destination-per-type rule, and the 90-minute figure with the explicit note that the Entra
+  24h-to-3-day figure does not apply here are all **CONFIRMED** (F-18).
+
+---
+
+## CORRECTIONS REQUIRED
+
+Must fix before publishing. Ordered by what does the most damage in front of a customer.
+
+| # | File and exact wrong text | Fix |
+|---|---|---|
+| **1** | `corpus/azure/azure.event-hub.source.yml` console_walkthrough step 6 — `expected: A policy named abstract-diagnostics-send with Send only.` / `gotcha: Diagnostic settings need Send.` **And** the shipped `Abstract-MS-Azure /solutions/templates/source/eventhub-source.bicep:365-373` `properties: { rights: [ 'Send' ] }`, whose output feeds `tenant/entra-diagnostics.bicep`, `subscription/activitylog.bicep` and `policy/abstract-logstreams-policy.bicep` | Microsoft documents **"Streaming to event hubs requires `Manage`, `Send`, and `Listen` permissions."** Change the recommended posture to a dedicated **`Manage`** rule (Manage includes Send and Listen), kept distinct from `RootManageSharedAccessKey`. Stop claiming producer-side least privilege until live-tested. **F-14** |
+| **2** | `corpus/azure/azure.event-hub.source.yml:256` — `Entra ID P1/P2 licensing is also required for sign-in logs.` | Contradicts `azure.entra.diagnostics.yml:166` and the project's own recorded correction. Delete/replace with the Entra node's wording; keep the Sentinel-vs-Event-Hub distinction. **F-04 / F-16** |
+| **3** | `azure.event-hub.source.yml:713, 759, 788`; `azure.event-hub.health-alerts.yml:14-15` (summary); `docs/ROADMAP.md:210`; `docs/reviews/cloud-architect-azure-event-hub.md:534` — "no consumer-lag metric **of any kind**" | `ConsumerLag` exists as an **ApplicationMetricsLogs** field on **Premium/Dedicated**. Restate as "no consumer-lag *platform metric* at any tier, so no metric alert is possible; `ConsumerLag` requires Premium/Dedicated + a log alert." **F-06** |
+| **4** | `azure.event-hub.source.yml:757` and `docs/ROADMAP.md:141` — retention "**capped by** 84 GB per throughput unit" / "whichever runs out first" | 84 GB/TU is an **included allowance with billed overage**, not a cap: "*the size that exceeds the allowance is charged at the published Azure Blob storage rate.*" Currently reads as silent data loss; the real outcome is a surprise bill. **F-07** |
+| **5** | `azure.event-hub.source.yml:796-799` and `:810-813` — "1 TB/day at 3x peak needs **~37 TU and 37 partitions**" | ~**35** TU on the plain decimal reading, and the **32-partition limit** is the binding constraint, not the 40-TU ceiling. State the assumed average event size — at 300 B events the same load needs ~116 TU. Verdict "does not fit Standard" is correct and stays. **F-08** |
+| **6** | `azure.event-hub.source.yml` quotas_limits, `azure.entra.diagnostics.yml:168`, `azure.activity-log.subscription.yml:127` — "A COMPACTED event hub CANNOT be used — it requires a partition key, which Azure Monitor does not include." | No Microsoft statement supports the Azure Monitor half. Re-ground on two documented facts: compaction discards all but the latest event per key (wrong for an append-only audit stream), and the cleanup policy is create-time-only. Mark the partition-key premise `unverified:`. **F-09** |
+| **7** | `azure.event-hub.source.yml` reviews.soc, `corpus/gcp/_gcp-source-catalog.md`, `docs/ROADMAP.md:139`, `docs/reviews/soc-azure-event-hub.md:529` — "NSG and VNet flow logs **cannot reach an Event Hub at all**" | Schema half is confirmed; the absolute is refutable. Say "**no native path**; reaching one needs an intermediate hop Microsoft does not document end-to-end for flow logs." Add the `NetworkSecurityGroupFlowEvent` trap (ARM accepts it, no data arrives) as `silent: true`. **F-15** |
+| **8** | `templates/gcp/terraform/main.tf:60-68` + `variables.tf:143` — `enable_dead_letter` | Creates an orphan topic and **no `dead_letter_policy`**. Either wire it fully (policy + Pub/Sub service-agent publisher on the DLQ and subscriber on the subscription + a DLQ output) or delete the variable. Do not ship the half. **F-02** |
+| **9** | `templates/gcp/terraform/locals.tf` + `variables.tf` — `audit_streams = []` passes validation | `effective_filter` becomes `""`, and Google confirms "*An empty filter matches all logs*" — the whole org's logs, GKE stdout included. Add a guard that `effective_filter` is non-empty. **F-03** |
+| **10** | `templates/gcp/terraform/main.tf:126` + `corpus/gcp/gcp.pubsub.audit-logs.yml` prereqs + gcloud artifact + `_gcp-source-catalog.md` — writer identity granted only `roles/pubsub.publisher` | Google documents "*For all destinations, grant the Logs Writer role (`roles/logging.logWriter`)*" **in addition**. Add it; mark enforcement `unverified:`. **F-26** |
+| **11** | `templates/gcp/terraform/main.tf` block-3 comment, `outputs.tf` `sink_writer_identity`, corpus prereqs/troubleshooting, `_gcp-source-catalog.md` — writer identity "holds **NO permissions at all**" | Identity is **shared per parent resource** since 2023-05-22, so a brownfield org's second sink reuses one that may already hold grants. Use the documented line instead: "*Until you grant this identity write-access to the destination, log entry exports from this sink will fail.*" **F-27** |
+| **12** | `docs/ROADMAP.md:34-38` — "**no public alternative exists**" and "**Fork ALZ's 55 policy definitions**" | Contradicted by line 149 of the same file and by `EXTERNAL-LANDSCAPE.md:137,141`. Stale planning text that instructs work the document elsewhere forbids. **F-36** |
+| **13** | `DS_EH_*` in `docs/EXTERNAL-LANDSCAPE.md`, `docs/ROADMAP.md`, `docs/design/guided-experience.md:770`, `docs/reviews/org-scale-patterns.md`, `corpus/azure/azure.policy.log-streams.yml:60` (11 hits) | `DS_EH_` is a **GitHub filename convention** — definitions are named by GUID; a customer searching their tenant finds nothing. Use "Event Hub diagnostic-settings policies (initiative `85175a36-…`)". Also `55` → `53`. **F-19 / F-37 / F-20** |
+| **14** | `docs/ROADMAP.md:149` + `docs/reviews/org-scale-patterns.md:1022` — "the portal one-click path is **subscription-only**" | Only **Option 3** (remediation inside the assignment wizard) is subscription-only; portal Options 1 and 2 work at management-group scope. **F-22** |
+| **15** | `azure.event-hub.source.yml` troubleshooting — "the `assignPermissions`/`strongType` flag ... is a PORTAL-ONLY convenience and **does nothing** for a Bicep or CLI deployment" | "Does nothing" is one step past the evidence, and `strongType` is a **different field** (portal picker UX, unrelated to permissions). Split them and say "no equivalent behaviour is documented for ARM/Bicep/CLI." **F-23** |
+| **16** | `corpus/gcp/_gcp-source-catalog.md` — Policy Denied "`unverified:` exact billing treatment"; and Admin Activity / System Event "Charged to generate? **No**" | Policy Denied is now **SETTLED: always on AND charged**, exclusion filters the only lever. And "free" attaches to the **`_Required` bucket**, not the log type — routing to Pub/Sub bills Pub/Sub. **F-33** |
+| **17** | `templates/gcp/terraform/variables.tf` — `org_id` / `folder_id` both default `""` with no cross-check against `sink_scope` | Passes `validate`, fails at apply after the topic and subscription exist — a partial apply on a security pipeline. Add a `precondition` or variable validation. **F-05** |
+| **18** | `templates/gcp/terraform/` is referenced by **no** corpus node and absent from `docs/CANONICAL-SOURCES.md`; `gcp.pubsub.audit-logs.yml` ships a **divergent** second copy of the same IaC inline | Register it as the node's `kind: terraform` artifact via `external_path` so it inherits the provenance gate; reduce the inline block to an excerpt. Otherwise the redesign renders two contradictory Terraform snippets and the polished one is the unreviewed one. **F-25** |
+| **19** | `docs/ROADMAP.md:172` — "`corpus/gcp/` is empty, so greenfield" | No longer true (see the same file's line 56). It sits in a table marked "ready to file as Linear issues", so it would ship into a ticket. **F-38** |
+| **20** | `azure.event-hub.source.yml` quotas_limits — "**Standard tier:** 10 event hubs per namespace, 20 consumer groups per hub, and **12 authorization rules per namespace**" | The 12-rule limit is a **"Common limits for all tiers"** entry, not tier-specific. The `perHubSasRules` warning depends on it, so get the scope right. No per-*entity* figure is documented — do not assert one. **F-12** |
+
+### Open items that must be resolved or labelled before publication
+
+- **`unverified:` — whether Send-only actually works** for a diagnostic setting. One live test
+  settles it and it gates a least-privilege claim. Highest-value test in this audit.
+- **`unverified:` — whether `roles/pubsub.subscriber` alone is sufficient** for Abstract's
+  `default.google_cloud_pub_sub.0_0_11` connector. The role does **not** include
+  `pubsub.subscriptions.get`; if the connector calls it, the failure is `PERMISSION_DENIED` on a
+  correctly-configured subscription and will be misdiagnosed as the publisher-vs-subscriber bug this
+  node exists to fix. **F-31**
+- **`unverified:` — whether `logging.logWriter` is enforced** for Pub/Sub sink destinations. Add the
+  grant regardless (documented, free, harmless). **F-26**
+- **`unverified:` — Terraform (HashiCorp binary) behaviour** on the conditional pattern. Verified on
+  OpenTofu 1.12.5 twice plus the HCL source; same code path, but not executed on Terraform. **F-01 / F-44**
+
+---
+
+## CONFIRMED
+
+Held up under vendor-doc checking. Nobody should re-litigate these.
+
+**Azure Event Hubs**
+- Runtime audit logs are **Premium/Dedicated only** — `compare-tiers` shows `N/A | N/A | Yes | Yes`. Read attribution is genuinely impossible on Standard. (claim 14)
+- **Auto-Inflate never scales down automatically** — Microsoft's words: "*Auto inflate doesn't automatically scale down the number of TUs when ingress or egress rates drop below the limits.*" Also Standard-only, and free as a feature. (claim 4) **F-11**
+- Standard **1-40 TU**; **32 partitions** max, **immutable on Basic/Standard**, increase-only on Premium/Dedicated; **10 hubs**/namespace; **20 consumer groups**/hub; **12 authorization rules per namespace** (all tiers); 1 TU = 1 MB/s **or** 1,000 events/s ingress. (claim 13) **F-12**
+- Premium Processing Units are **1/2/4/6/8/10/12/16** — the corpus is right and the template's "1/2/4/8/16" was wrong. (**F-10**)
+- Standard retention ceiling is **7 days**; the **84 GB/TU** figure is real (it is "capped" that is wrong — see corrections). (claim 3) **F-07**
+- **Zone redundancy is automatic and free** on Standard/Premium — so the absent `zoneRedundant` property is genuinely not a gap. Add the caveat that an **existing** namespace cannot be converted. **F-13**
+- The overall verdict that **1 TB/day at 3x peak does not fit Standard** — correct, and *more* true than stated once event size is considered. (claim 5) **F-08**
+
+**Azure Monitor / diagnostic settings**
+- Microsoft documents **Manage + Send + Listen** for streaming to Event Hubs, plus `ListKey` to create the setting. The corpus's caveat was right to exist. (claim 6) **F-14**
+- **Max 5 diagnostic settings per resource**; **one destination of each type per setting**; **"within 90 minutes"** for first data on Azure resources. (claim 13) **F-18**
+- The `Microsoft.Network/networkWatchers/flowLogs` resource has a **required `storageId` and no Event Hub property in any of 34 API versions**. (claim 1, schema half) **F-15**
+- **NSG flow logs retire 2027-09-30**, and Azure will delete existing flow-log resources. **F-15**
+
+**Entra ID**
+- **Audit and sign-in logs are `Yes` on Entra ID Free** on two Microsoft pages, and the four sign-in **export categories carry no license annotation anywhere**. The widely-repeated P1/P2 claim is **Sentinel-specific** — a competitive point in our favour. (claim 7) **F-16**
+- P1/P2 genuinely required for **ProvisioningLogs**, **MicrosoftGraphActivityLogs**; P2 for ID Protection risk categories.
+- Entra first data: **"up to three days"** — the 90-minute figure does not apply. **F-18**
+- Free-vs-premium retention is **7 vs 30 days for both** audit and sign-ins.
+
+**Azure governance**
+- **New subscriptions default to the Tenant Root Group** — "*New subscriptions automatically default to the root management group when they're created.*" (claim 9) **F-17**
+- **140** policies in initiative `85175a36-2f12-419a-96b4-18d5b0096531` (allLogs) and **69** in `1020d527-2764-4230-92cc-7035e4fcf8a7` (audit) — counts and GUIDs exact. (claim 8) **F-19**
+- **ALZ's `Deploy-Diagnostics-*` set: 53/53 deprecated, 53/53 Log-Analytics-only, 0 with any `eventHub*` parameter** in both live repos. (claim 8) **F-20**
+- **No Microsoft built-in for Activity Log → Event Hub** — verified across all 5,130 built-in definitions in both directions. Log Analytics has one (`2465583e-…`); Event Hub and storage have none. A real, defensible differentiator. (claim 8) **F-21**
+- **Remediation is per member policy** (140 tasks for the allLogs initiative), and **DeployIfNotExists does not touch existing resources without one**. **F-22**
+- **Policy managed-identity roles are auto-granted only via the portal** — every IaC path must hand-grant. **F-23**
+
+**GCP**
+- An aggregated sink at org/folder scope with `--include-children` covers **all contained projects and folders**, so future projects are in scope by containment. (claim 10) **F-28**
+- The sink's writer identity must be granted access before exports work; **`exports/error_count`**, a **`sink_error`** entry and an **`[ACTION REQUIRED]`** email from `logging-noreply@google.com` all exist. GCP genuinely is the only one of the four clouds with a first-class signal here. (claim 10) **F-29**
+- A Pub/Sub subscription with the default expiration policy is **deleted after 31 days** of subscriber inactivity; `ttl = ""` / `--expiration-period=never` prevents it. (claim 10) **F-30**
+- Abstract needs **`roles/pubsub.subscriber` on the subscription**, not publisher — `pubsub.subscriptions.consume` is the pull permission and is required "*on the requested subscription*". `roles/pubsub.publisher` grants only `pubsub.topics.publish`. **The live Notion page telling customers to grant Publisher is a real bug.** (claim 11) **F-31**
+- The **GCS service agent** is `service-<PROJECT_NUMBER>@gs-project-accounts.iam.gserviceaccount.com` (no rename to `gcp-sa-*`) and needs **`roles/pubsub.publisher`** on the topic. (claim 11) **F-32**
+- Admin Activity + System Event **always on, cannot be disabled**; Data Access **off by default except BigQuery** and charged. **F-33**
+- `logName:"...%2F<stream>"` filter syntax is correct; **URL-encoding is mandatory** for `logName`; an **empty filter matches everything**; routing is **write-time with no backfill**. **F-34**
+- **50 exclusion filters per sink** (cannot be increased), 20,000-character filters, 200 sinks per container. **F-35**
+
+**The new GCP Terraform module**
+- The **`sink_scope` count-based conditional works** — tested twice, with a positive and a negative control, plus the HCL source mechanism. Do not "fix" it. **F-01 / F-44**
+- **Every resource argument matches the real google provider**, including the two easy-to-get-wrong ones: full-resource-id inputs to both `_iam_member` resources (safe, and `.id` is the *safer* form), and setting `project` on the subscription IAM member (without which the updater errors before it parses the path). **F-45**
+- Omitting `unique_writer_identity` on the org sink is **correct** — it exists only on the project sink. **F-45**
+- **The IAM design is genuinely least-privilege**: three grants, all resource-scoped, no project-level bindings, additive `_iam_member` rather than authoritative `_iam_policy`. **F-40**
+- **The service-account-key risk is handled correctly** — default `false`, named in the docstring, `sensitive = true`, out-of-band command surfaced when disabled. Better than most modules. **F-41**
+- **The dead-letter default (off) is the right call** — and the stated reason ("a DLQ nobody reads converts a loud failure into a silent one") is sound. The defect is that the flag does nothing when turned *on*, not the default. **F-02**
+
+**The corpus's own machinery**
+- **Provenance tiers are honest.** `validated` is explicitly defined as linter-only, `deployed` is a separate unclaimed tier, and `ci/validate_corpus.py` enforces the evidence requirement — gate run clean: `7 node(s) checked, 0 error(s), 4 warning(s)`. The GCP nodes' self-demotion to `schema-reviewed` is correct. **F-24**
+- **The `event.action` correction propagated cleanly** to every one of its four locations — evidence the sweep process works when it is actually run. **F-39**
+- `docs/reviews/entra-log-categories.md` and `docs/reviews/silent-failures-and-tuning.md` are the **strongest documents in the repo**: they record negative searches, separate VERIFIED from `unverified:`, and correctly split the Sentinel-specific licence gate from the general one. `corpus/gcp/gcp.gcs.pubsub-notifications.yml` is the best-behaved corpus node. Use all three as the model for the redesign.
+- `docs/EXTERNAL-LANDSCAPE.md`'s method lesson — "*'no public module exists' is a claim about a search, not about the world. Name the catalogue you searched*" — is the most valuable paragraph in the repo and should survive verbatim.
+
+---
+
+**status: complete** · 47 findings · 20 corrections required · audited 2026-08-26

@@ -208,18 +208,35 @@ decision:
         note: Premium or Dedicated. Price it in early; it is not a switch you flip later.
 
   - id: q-region
-    question: Which region, relative to the resources being monitored?
+    question: Which region — and does that depend on WHAT you are collecting?
     why_it_matters: >-
-      Regional resources want a regional hub. Cross-region diagnostic delivery adds
-      latency and bandwidth charges. Get this wrong and you cannot fix it without
-      rebuilding the namespace.
-    ask_who: Cloud architect
+      It depends entirely on whether the source is REGIONAL, and this is not a cost
+      trade-off — it is a hard platform rejection. Azure Monitor refuses a diagnostic
+      setting whose regional source and Event Hub disagree, with
+      "Resources should be in the same region" (verified empirically 2026-08-03). So for
+      RESOURCE logs you need one namespace per region that holds regional resources.
+      But the Activity Log is subscription-scope and Entra is tenant-scope — neither is a
+      regional resource — so a single hub serves those from any region. Deciding "one central
+      region" without splitting on that distinction is the mistake: it works fine until the
+      first resource log, then fails at remediation time, long after the deployment reported
+      success.
+    ask_who: Cloud architect — and they need the real region inventory, not the intended one
     options:
-      - value: Same region as the bulk of monitored resources
+      - value: Activity Log, Entra and Defender only — no regional resource logs
         leads_to: bicep
-      - value: A central platform region, accepting cross-region charges
+        note: >-
+          One namespace, any region. None of these are regional resources, so the same-region
+          rule does not apply to them at all.
+      - value: Resource logs in one region
         leads_to: bicep
-        note: Defensible for a consolidated hub-and-spoke estate. Budget the egress.
+        note: Put the namespace in that region.
+      - value: Resource logs across several regions
+        leads_to: azure.policy.log-streams
+        note: >-
+          One namespace AND one policy assignment PER REGION. Not a preference and not a cost
+          decision — Azure rejects the cross-region setting outright.
+      - value: A single central region for everything, accepting cross-region charges
+        leads_to: "stop:This does not work for regional resource logs. Azure Monitor rejects the setting with a BadRequest, and it fails at remediation time rather than at deployment. Split the decision: central hub for Activity Log/Entra/Defender, per-region namespaces for resource logs."
 
 prereqs:
   identity:

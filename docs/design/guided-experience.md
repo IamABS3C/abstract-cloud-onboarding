@@ -1,6 +1,6 @@
 # Guided Experience Design — Azure/GCP Cloud Onboarding Hub
 
-status: in progress
+status: complete · 2026-08-26
 
 _Owner: product design. Started 2026-08-25. Sections appended as completed._
 
@@ -90,7 +90,8 @@ Azure Event Hub source — decisions captured 2026-08-26
   q-network       UNANSWERED → network security team (Priya?)  ← blocks deploy
   q-audit         UNANSWERED → control owner                   ← blocks tier choice
   q-region        westeurope                      ✔
-Sizing: 340 GB/day measured peak → 13 TU / 16 partitions → Standard, fits
+Sizing: 340 GB/day measured peak → 13 TU / 32 partitions → Standard, fits
+            (partitions = min(32, next_pow2(2 x 13)); immutable, so over-provision now)
 Next action: SE emails the two unanswered questions with the `why_it_matters` text attached
 ```
 
@@ -346,7 +347,7 @@ seven questions should not lose them by navigating.
 	</column>
 	<column ratio="40">
 		<callout icon="📐" color="gray_bg">
-			**Shape:** AZ-2 · Hub-and-spoke, one namespace
+			**Shape:** AZ-1 · One namespace, one hub per source type
 			<mention-page url="{{scenario-row}}"/>
 			**Queues/hubs:** one hub per source type
 			**Complexity:** Low
@@ -365,7 +366,7 @@ seven questions should not lose them by navigating.
 
 **Parameters, from your answers above** — paste into your own pipeline:
 ```json
-{ "capacity": 13, "partitionCount": 16, "enableRbac": true, "createStorageAccount": true,
+{ "capacity": 13, "partitionCount": 32, "enableRbac": true, "createStorageAccount": true,
   "allowedIpRanges": [], "messageRetentionInDays": 7, "location": "westeurope" }
 ```
 
@@ -699,6 +700,10 @@ reinvent them — render them, and build views on them.** Three surfaces, all ge
 2. **Node-level breadcrumb** — the four computed values rendered inline at the top of every node
    page as a single row, so a reader gets the verdict before the prose:
    `Trust 4/5 · Staleness fresh (1d) · Risk: 10 silent failures · **Ready to quote: yes**`
+   ⚠ *The four formulas' **exact output format is unread** — the `formulaCode://` URLs are in the
+   registry but formula results are `notAvailableInQuerySql` and resolve in the UI only. Fetch one
+   synced node page and read the resolved values before implementing this row; the strings above
+   are illustrative, not the contract.*
 3. **A `Not ready to quote` view**, filtered on the same formula, as the authoring backlog. The
    same column that stops an SE over-promising becomes the work queue — no second tracker.
 
@@ -1005,6 +1010,24 @@ valuable and it is not what a customer's cloud engineer opened the page for.
 - **`references` → "Sources"**. A reader who wants the citation wants all of them, sorted by
   tier, and never mid-paragraph.
 
+> **🚨 Tier C requires a registry change, and shipping it without one is a duplication bug.**
+
+Three subpages × 7 nodes is up to **21 new Notion pages**, and `generators/notion-registry.json`
+has no slot for them — `nodes` maps a node id to a single `page_id`/`hash`/`synced`. Untracked
+pages are exactly what the cross-session contract warns about: *"a surface not in the registry
+will be duplicated by the next session, and that is on the creator."* So Tier C ships **with**
+the schema extension, in the same change:
+
+```json
+"nodes": { "<node-id>": { "page_id": "...", "hash": "...", "synced": "...",
+  "subpages": { "reviews":          {"page_id": "...", "hash": "..."},
+                "sources":          {"page_id": "...", "hash": "..."},
+                "artifact:<kind>":  {"page_id": "...", "hash": "..."} } } }
+```
+
+`gen_notion.py --plan` diffs subpage hashes independently, and `--record` writes them back.
+Without this, the second sync creates 21 duplicates with no way to untangle them.
+
 ### 7.3 First-time reader vs expert — the same page, different depth
 
 The two readers are not served by two pages; they are served by **where they stop.**
@@ -1084,4 +1107,91 @@ One object, already designed for AWS: **the handoff contract.** Notion produces 
 parameter set + owner list* (§1.4, §2.7); the app consumes it, sizes it, validates it, emits the
 IaC, and hands back a deployment record. Versioned JSON, so nobody retypes a value — which is the
 same insight that made the AWS External-ID split work.
+
+---
+
+## MVP
+
+Ordered. Everything above the cut line is one generator change plus one schema change — no new
+surfaces, no new repos, no new databases. `[MCP]` = doable now through the connector.
+`[BROWSER-ONLY]` = needs a human in a browser and **cannot be verified by the generator**.
+`[APP]` = belongs in the Launchpad, not in Notion.
+
+### The cut line — five items
+
+**1. `[MCP]` Extend the existing Scenario Library schema.**
+Add the `Cloud` select (`AWS`/`Azure`/`GCP`/`OCI`, existing rows default `AWS`), the new `Routing`
+options, the new `Covers` options, and a corrected description on `Queues` (§5.1). Additive, no
+existing view breaks. **First because it unblocks item 2, and cheapest of everything here.**
+⚠ This edits a **pre-existing surface this repo does not own** — state the reason in the change,
+per the cross-session contract's own rule.
+
+**2. `[MCP]` Land the 30 scenario rows.**
+`AZ-1 … AZ-15` and `GCP-1 … GCP-15` from §5.2 and §5.3, prefixed so they cannot collide with the
+existing `1 ·`…`15 ·`. Ship the `unverified:` markers and the AZ-6 contradiction **visible, not
+stripped**. This is the biggest visible gap and it closes in one pass — the stakeholder's
+"scenarios, use cases" complaint is answered here and nowhere else.
+
+**3. `[MCP]` Rewrite the node page shape in `gen_notion.py` — Tier A / B / C.**
+The 350-word Tier A budget, the always-expanded silent-failure callout, the trust row, numbered
+collapsed summaries, per-artifact tier badges inside `<tabs>`, and `reviews` moved to a subpage
+(§4.3, §7.2). **One code change regenerates all seven pages**, taking `azure.event-hub.source`
+from 7,852 words of flat text to 350 words and nine labelled toggles. Highest leverage item on
+the list.
+**Ships with the `notion-registry.json` `subpages` extension in the same change** — Tier C creates
+up to 21 child pages and the registry currently cannot track one of them (§7.2). Do not split
+these two; an untracked subpage duplicates on the next sync.
+
+**4. `[MCP]` The hub router and the two `stop:` terminals.**
+Two tabs, depth 1, one question on the Azure side and an explicit "there is no routing question"
+on the GCP side (§2.3). Render `leads_to: stop:*` as a red terminal callout that **suppresses the
+artifact tabs** (§2.5). Small, and it is what turns the hub from a list into a guided experience —
+a flow that can say *no* reads as a recommendation engine.
+
+**5. `[MCP]` Deploy-to-Azure buttons and pinned raw links.**
+The URLs are generated and verified working (§6.2). Pin to a tag, not `main` (§6.3). On
+management-group and tenant nodes, emit the **stated constraint** instead of omitting the row.
+This is the "one-click builder" the stakeholder is missing, and Microsoft already built the form.
+
+### Immediately after
+
+**6. `[MCP]` The sizing ladders as generated content.** Both Azure tables and the GCP measurement
+worksheet (§3.1, §3.2), rendered from `cost.volume_shape` and `cost.drivers`. Read-off beats
+type-in for an SE on a call, and it cannot silently compute the wrong answer.
+
+**7. `[MCP]` Per-node worksheet template pages.** Decisions-only, checkboxes unticked, owner
+blanks empty; started per engagement by duplicating (§2.7). The nearest thing to a builder that
+survives the no-buttons constraint, and it is the artifact the SE actually leaves the call with.
+
+**8. `[BROWSER-ONLY]` Three views.** The existing `Trust level — read this before quoting`
+embedded on the hub; a `Not ready to quote` backlog view; a `Verdict = Anti-pattern` view across
+all clouds. All three filter on formula columns, so **they cannot be verified by the generator or
+read back over the API** — a human confirms them in the browser, and nothing downstream may
+depend on them (§4.6).
+
+**9. `[MCP]` — gated on a test.** The HTML calculator as `create-attachment` → `file-upload://`
+→ `<embed>`. Documented, **unverified in this workspace.** Test the round trip on a scratch page
+and confirm it survives a re-sync *before* it becomes the interactive answer. If it fails, item 6
+is the deliverable and item 10 is the interactive path.
+
+### Not MVP, on record so it is not re-invented
+
+**10. `[APP]` The sizing solver in the Launchpad**, with the infeasibility verdict ("1 TB/day does
+not fit Standard, here is why, here is the Premium number"). Competitive gap #5, a nearly empty
+column across twelve vendors, and structurally impossible in Notion.
+
+**11. `[APP]` Generate `data/scenarios.json` and `data/architecture-advisor.json` from the
+corpus** (§8.1), and give the app the two things it lacks: `stop:` terminals and `ask_who`.
+Hand-authoring Azure JSON in the other repo is how copy #4 gets created.
+
+### Blocked on a decision, not on design
+
+- **GCP one-click parity** needs `abstract-cloud-onboarding` (or a templates repo) **published**.
+  It currently has no git remote and `templates/gcp/` is empty. Until then GCP's delivery is
+  copy-paste `gcloud` — which is honest, but it is the asymmetry a customer will notice.
+- **The AZ-6 contradiction** — `azure.policy.log-streams` states cross-region diagnostic settings
+  are rejected by Azure Monitor as a hard platform constraint, while
+  `azure.event-hub.source / q-region` offers a central platform region as defensible. **One is
+  wrong. Resolve before either page is quoted from.**
+- **Subscription-scope Deploy-to-Azure** is untested (§6.2). Test before publishing that button.
 

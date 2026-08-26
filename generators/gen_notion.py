@@ -52,8 +52,17 @@ TIER_BADGE = {
     "cited": "⚪ **cited** — reproduced from vendor documentation",
 }
 
+# Notion silently rewrites an unrecognised code language to `javascript` — no error, no
+# warning. Verified empirically 2026-08-26: `bicep` came back as `javascript`, while `hcl`,
+# `json`, `powershell`, `bash` and `mermaid` survived and `text` normalised to `plain text`.
+# So every value here must be a language Notion actually knows.
+#
+# `bicep` is NOT one of them. Mapping it to `typescript` is a deliberate choice, not a
+# guess: Bicep borrows TS-ish syntax, so `//` comments, 'single-quoted strings' and `{}`
+# objects all highlight correctly, and only the `param`/`resource` keywords go unstyled.
+# That beats `plain text`, and it beats being silently mislabelled JavaScript.
 LANG = {
-    "bicep": "bicep", "arm-json": "json", "arm-ui": "json", "azure-policy": "json",
+    "bicep": "typescript", "arm-json": "json", "arm-ui": "json", "azure-policy": "json",
     "azure-cli": "bash", "powershell": "powershell", "az-deployment-script": "bash",
     "cloudformation": "yaml", "cfn-stackset": "bash", "cfn-changeset": "bash",
     "aws-cli": "bash", "cdk": "typescript", "sam": "yaml",

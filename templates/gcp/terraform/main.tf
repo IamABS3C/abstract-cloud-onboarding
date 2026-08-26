@@ -109,7 +109,23 @@ resource "google_logging_folder_sink" "abstract" {
 }
 
 locals {
-  writer_identity = var.sink_scope == "organization" ? google_logging_organization_sink.abstract[0].writer_identity : google_logging_folder_sink.abstract[0].writer_identity
+  # one() rather than a ternary with [0], deliberately.
+  #
+  # HCL evaluates BOTH arms of a conditional and then discards the diagnostics of the
+  # unselected one — verified against hcl v2.0.0 / v2.16.2 / v2.24.0 and the OpenTofu fork,
+  # and confirmed live on OpenTofu v1.12.5. So `cond ? org[0].x : folder[0].x` does work
+  # here, because sink_scope is constrained by a validation block to exactly the two values
+  # that guarantee one arm has an element.
+  #
+  # But it is safe only for that reason, and it fails loudly the moment the constraint is
+  # relaxed: with any third value both counts become 0 and the TAKEN arm errors with
+  # "Invalid index ... is empty tuple". one() returns null on an empty collection instead,
+  # so coalesce picks whichever sink actually exists and the expression cannot be broken by
+  # a future edit to the variable.
+  writer_identity = coalesce(
+    one(google_logging_organization_sink.abstract[*].writer_identity),
+    one(google_logging_folder_sink.abstract[*].writer_identity),
+  )
 }
 
 # -----------------------------------------------------------------------------
