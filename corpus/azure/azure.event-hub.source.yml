@@ -577,8 +577,9 @@ troubleshooting:
     commits offsets to Event Hubs and removes this failure mode entirely.
   silent: true
 - symptom: The consumer stopped and nothing alerted, because no metric went red
-  likely_cause: Event Hubs has NO consumer-lag metric. IncomingMessages stays perfectly healthy while
-    nothing is being read, so every naive dashboard looks fine.
+  likely_cause: Event Hubs publishes NO consumer-lag metric on Standard (ConsumerLag exists only in ApplicationMetricsLogs
+    on Premium/Dedicated). IncomingMessages stays perfectly healthy while nothing is being read, so every
+    naive dashboard looks fine.
   check: Compare OutgoingBytes and ActiveConnections against IncomingMessages. A stopped consumer is OutgoingBytes
     -> 0 with IncomingMessages unchanged.
   fix: Deploy azure.event-hub.health-alerts, which does exactly this — a log-search rule whose KQL always
