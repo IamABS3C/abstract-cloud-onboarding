@@ -669,10 +669,10 @@ troubleshooting:
       nothing is being read, so every naive dashboard looks fine.
     check: Compare OutgoingBytes and ActiveConnections against IncomingMessages. A stopped consumer is OutgoingBytes -> 0 with IncomingMessages unchanged.
     fix: >-
-      Alert on OutgoingBytes/ActiveConnections falling to zero — and express it as a LOG-SEARCH
-      rule whose KQL always returns a row, because sparse Sum metrics may emit nothing rather
-      than zero, and a metric alert on "nothing" does not fire. Pair with ThrottledRequests > 0
-      and UserErrors (expired SAS).
+      Deploy azure.event-hub.health-alerts, which does exactly this — a log-search rule whose
+      KQL always returns a row, because sparse metrics emit nothing rather than zero and a
+      metric alert on "nothing" never fires. It also covers ingestion-stopped, throttling,
+      credential errors and quota ceilings.
     silent: true
 
   - symptom: The Event Hubs bill stepped up after a traffic spike and never came back down
@@ -882,6 +882,7 @@ detections_unlocked:
     mitre: ["T1552"]
 
 related_nodes:
+  - azure.event-hub.health-alerts
   - azure.activity-log.subscription
   - azure.entra.diagnostics
   - azure.policy.log-streams
