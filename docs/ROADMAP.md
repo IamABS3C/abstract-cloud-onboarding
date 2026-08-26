@@ -199,6 +199,38 @@ deferring the cost to every query forever.
 
 ---
 
+## Fixed in the 2026-08-26 "fix it all" pass
+
+| Item | What actually happened |
+|---|---|
+| **BLOCKER shipped to customers.** `main` was serving `rights: ["Send"]` on the diagnostics rule — the fix existed only on an unmerged branch. Deploy-to-Azure buttons published that day would have given customers one-click deployment of a template that creates the setting and collects nothing | Merged and pushed. All 10 templates now live on `main`; `pipeline-health-alerts` was 404 before this |
+| **Invented URL parameters.** My first button generator emitted `createUIDefinitionUri` and `uiFormDefinitionUri`. Microsoft documents **neither** for this button — the format is only `#create/Microsoft.Template/uri/<encoded>`, and `uiFormDefinition` belongs to *template specs*, not Deploy buttons | Re-grounded against Microsoft's own page. Scope comes from the template `$schema`; the generator now asserts schema-matches-declared-scope, with a negative control proving it catches a mismatch |
+| **492 of 564 Azure stencils were malformed** — stored as file paths (`mscae/ADFS`) rather than shape names (`mxgraph.mscae.cloud.adfs`). Every Azure icon rendered as a blank white square **while passing the catalog's own existence check**. The failure the catalog exists to prevent, hiding inside the catalog | Re-extracted from the draw.io bundle and verified by render size against a fake negative control (909 b baseline; real shapes 1.9–3.4 KB). **The original verifier counted path primitives, which these stencils do not emit — so it reported a false negative on every Azure name** |
+| **`silent:` over-applied** — 29 of 52, the majority on 5 of 7 nodes | Re-classified to 15, no node above 40%, against a strict rule: zero events **and** no error signal. A wrong-but-discoverable result, a state the platform reports, or a cost surprise is not silent. Gate warns above 50% |
+| **Review lenses unreadable** — mean grade 15.2, worst 25.1, an 86-word sentence, every lens one unbroken paragraph | Six worst rewritten; mean now **13.8**, longest sentence 65 w. Gate warns on grade >17, sentences >45 w, and single-paragraph lenses — which is why the warning count rose to 45. That number is the remaining editorial debt, stated rather than hidden |
+| Console walkthroughs had **no image field at all** | Schema, gate, renderer and uploader added. Licence terms are enforced per image, not per page |
+| Registry `assets` map held a **local path** under a non-asset key | Moved to `meta`; `notion_asset_url()` now refuses anything that is not `file-upload://` or `https://` |
+| Hub database was still `inline="false"` under text promising "views below" | Now inline. Three saved views given a heading instead of dangling after the registry |
+| Hub still asserted **"no consumer-lag metric at all"** — a claim disproved the day before | Corrected on the live page |
+
+**Deploy-to-Azure buttons are live on the hub**, in four scope tabs, all 10 verified 200 against `main`.
+
+**4 of 7 nodes now carry a path diagram.** Remaining: `azure.activity-log.subscription`, `azure.entra.diagnostics`, `azure.event-hub.health-alerts`.
+
+### Still open after this pass
+
+| Item | Why |
+|---|---|
+| **Azure/GCP scenario libraries** — 15 shapes each | Untouched. Still the biggest net-new content gap, and it needs a `Cloud` property added to an AWS Scenario Library **this repo does not own** |
+| **Tier A/B/C restructure** | Not started. `subpages` is now node-scoped so the duplicate-21-pages trap is closed, but the generator does not read or write it yet |
+| **Live pages are stale relative to the corpus** | None of them carry the `console_walkthrough` section, and `azure.policy.log-streams` was still showing the pre-edit review lens. Targeted inserts were used rather than a full regenerate, because two pages are hand-authored richer than the generator produces |
+| **23 lenses still single-paragraph** | Now measured by the gate rather than asserted |
+| **Two `unverified:` items** | Need live credentials. Not fixable here |
+| **Model Forge collision** | Needs a human decision. Both pages stay read-only |
+| **Portal screenshots** | Blocked on a purpose-built demo tenant — a real tenant breaches Microsoft's no-identifiable-individual and no-third-party-content conditions, and the edits that would fix that are themselves prohibited. See `docs/IMAGE-SOURCING.md` |
+
+---
+
 ## Outstanding from the discipline review (2026-08-26)
 
 Six reviews landed in `docs/design/`. What is fixed, and what is not.
