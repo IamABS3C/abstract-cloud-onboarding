@@ -245,13 +245,29 @@ Warnings fell 45 → 4, and the 4 remaining are the original informational tier 
 
 **The consumer-lag absolute turned out to be in five places, not one.** Corrected in `azure.event-hub.source` (devops lens), `azure.event-hub.health-alerts` (summary), the hub, a design-doc mockup, and two live page sections. A retracted claim propagates further than the retraction does — grep for it, do not fix the instance you happened to see.
 
+### The generator could not reproduce its own pages — fixed
+
+**This is the most consequential finding of the pass, and it invalidated the instruction printed on every page footer.**
+
+Every path page ends with *"Do not edit this page — edit the corpus and re-sync."* But the generator produced **no `<columns>` at all** and emitted plain `>` blockquotes in six places where the live pages carry callouts. So a re-sync would have **flattened the Review section from a two-column layout into a single stack** and downgraded six callouts. The documented workflow was actively destructive, which is why every correction in this pass had to be hand-patched onto Notion instead.
+
+A third defect made it worse: `callout()` tab-indented only the **first** line it was given. A multi-paragraph review lens arrives as one string containing newlines, so everything after the first paragraph would have **silently escaped the callout** and rendered as loose page blocks. That bug only became reachable once the lenses were rewritten into paragraphs — the editorial pass would have broken every Review section on its first sync.
+
+All three fixed. The generator now emits `columns()`, callouts instead of blockquotes, and indents every line. Verified: 10 callouts, 2 column pairs, **0 blockquotes**, image and walkthrough intact, zero `/Users/` paths.
+
+### The consumer-lag absolute was in SEVEN places
+
+I corrected it once, said so, and it kept reappearing: the `azure.event-hub.source` devops lens, its troubleshooting entry, the `health-alerts` summary, the `health-alerts` FAQ, a reference note, the hub page, and a design-doc mockup — plus two more copies on live pages, one of which also still described 84 GB as a hard cap in two further places.
+
+**A retracted claim propagates further than the retraction.** Grep for the claim; never fix only the instance you happened to see. Every corpus instance is now tier-scoped, verified by a regex sweep with the qualified forms excluded.
+
 ### Still open after this pass
 
 | Item | Why |
 |---|---|
 | **Azure/GCP scenario libraries** — 15 shapes each | Untouched. Still the biggest net-new content gap, and it needs a `Cloud` property added to an AWS Scenario Library **this repo does not own** |
 | **Tier A/B/C restructure** | Not started. `subpages` is now node-scoped so the duplicate-21-pages trap is closed, but the generator does not read or write it yet |
-| **Live pages are stale relative to the corpus** | None of them carry the `console_walkthrough` section, and `azure.policy.log-streams` was still showing the pre-edit review lens. Targeted inserts were used rather than a full regenerate, because two pages are hand-authored richer than the generator produces |
+| **Live pages carry the OLD review-lens prose** | All 30 lenses were rewritten in the corpus; only one was hand-patched onto Notion. Facts on the live pages are correct — the stale consumer-lag and 84-GB claims were fixed in place — but the prose is still the pre-editorial wall of text. **A full re-sync is now SAFE to run** (it was not, before the generator fix) and is the single next action. Run `--plan`, sync, then `--record`, which has never been run and is why the registry hashes still describe the pre-diagram state |
 | **23 lenses still single-paragraph** | Now measured by the gate rather than asserted |
 | **Two `unverified:` items** | Need live credentials. Not fixable here |
 | **Model Forge collision** | Needs a human decision. Both pages stay read-only |
