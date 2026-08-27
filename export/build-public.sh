@@ -35,8 +35,11 @@ INCLUDE_DIRS=(
   ci                # the validation gate
   assets            # diagrams referenced by docs
 )
+# NB: README.md is NOT copied from the master — the master's README describes the
+# internal Notion sync, dist/ and OCI, none of which ship. The public README is a
+# distinct authored artifact at export/public-README.md.
 INCLUDE_FILES=(
-  README.md requirements.txt LICENSE SECURITY.md CONTRIBUTING.md .editorconfig .gitignore
+  requirements.txt LICENSE SECURITY.md CONTRIBUTING.md .editorconfig .gitignore
 )
 
 # Docs are opt-IN one file at a time: docs/ is where internal material accumulates.
@@ -109,6 +112,15 @@ for d in "${INCLUDE_DIRS[@]}";  do [ -d "$MASTER/$d" ] && cp -R "$MASTER/$d" "$O
 for f in "${INCLUDE_FILES[@]}"; do [ -f "$MASTER/$f" ] && cp "$MASTER/$f" "$OUT/"; done
 mkdir -p "$OUT/docs"
 for f in "${INCLUDE_DOCS[@]}";  do [ -f "$MASTER/docs/$f" ] && cp "$MASTER/docs/$f" "$OUT/docs/"; done
+
+# the public-facing README is authored, not inherited
+if [ -f "$MASTER/export/public-README.md" ]; then
+  cp "$MASTER/export/public-README.md" "$OUT/README.md"
+  say "    installed authored public README"
+else
+  say "    FAIL: export/public-README.md missing — refusing to ship the master README"
+  exit 1
+fi
 
 say "=== 2. applying deny lists"
 for p in "${DENY_PATHS[@]}"; do
