@@ -219,13 +219,14 @@ def columns(cols: list[list[str]], ratios: list[int] | None = None) -> list[str]
 
 
 # Public repo roots, so an artifact reference becomes a URL a customer can actually open
-# instead of a path on somebody's laptop. Verified public 2026-08-26: the Abstract-MS-Azure
-# raw URLs return 200, which is also what makes the Deploy-to-Azure buttons work.
-# NOTE the trailing space in the local directory name — it is real and it was being
-# published verbatim.
+# instead of a bare path. Keyed on the REPO-RELATIVE prefixes the corpus now uses — the
+# previous map was keyed on an absolute local path that no longer appears anywhere, and
+# pointed at Abstract-MS-Azure- which has since been made private, so every URL it emitted
+# would have 404'd. Keep these pointing only at repos that are actually public.
 PUBLIC_REPOS = {
-    "/Users/mherbert/Documents/GitHub/Abstract-MS-Azure /":
-        "https://github.com/IamABS3C/Abstract-MS-Azure-/blob/main/",
+    "templates/azure/": "https://github.com/IamABS3C/abstract-azure-templates/blob/main/templates/azure/",
+    "templates/gcp/":   "https://github.com/IamABS3C/abstract-gcp-templates/blob/main/templates/gcp/",
+    "templates/aws/":   "https://github.com/IamABS3C/abstract-aws-templates/blob/main/templates/aws/",
 }
 
 
