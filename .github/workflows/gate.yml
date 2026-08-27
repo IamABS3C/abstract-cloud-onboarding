@@ -1,0 +1,203 @@
+name: gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  corpus:
+    name: corpus validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --quiet -r requirements.txt
+      - name: validate
+        run: python ci/validate_corpus.py
+
+      - name: every external_path resolves inside the repo
+        run: |
+          python - <<'PY'
+          import pathlib, re, sys
+          root = pathlib.Path('.')
+          missing = []
+          ok = 0
+          for f in (root / 'corpus').rglob('*.yml'):
+              for m in re.finditer(r'external_path:\s*(\S+)', f.read_text()):
+                  p = m.group(1).strip().strip('"\'')
+                  if p.startswith('/') or p.startswith('<'):
+                      missing.append((f.name, p, 'absolute or placeholder'))
+                  elif (root / p).exists():
+                      ok += 1
+                  else:
+                      missing.append((f.name, p, 'not found'))
+          print(f'resolve ok: {ok}  problems: {len(missing)}')
+          for n, p, why in missing:
+              print(f'  {n}: {p} -- {why}')
+          sys.exit(1 if missing else 0)
+          PY
+
+  export-gate:
+    name: public export gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --quiet -r requirements.txt
+
+      # The restricted-name list is never committed — it would itself name the
+      # customers it exists to protect. Supply it as a repository secret.
+      # The gate FAILS CLOSED: with no list, the export refuses to run.
+      - name: run the export gate
+        env:
+          LEAK_NAME_PATTERNS: ${{ secrets.LEAK_NAME_PATTERNS }}
+        run: |
+          if [ -z "${LEAK_NAME_PATTERNS}" ]; then
+            echo "::error::LEAK_NAME_PATTERNS secret is not set."
+            echo "The restricted-name check is the strongest gate and cannot run without it."
+            echo "Set it under Settings -> Secrets and variables -> Actions, as a"
+            echo "pipe-separated extended-regex alternation, e.g.  acme|globex|initech"
+            exit 1
+          fi
+          bash export/build-public.sh --out "${RUNNER_TEMP}/public"
+
+      - name: exported tree carries no oversized file
+        run: |
+          big=$(find "${RUNNER_TEMP}/public" -type f -size +90M 2>/dev/null || true)
+          if [ -n "$big" ]; then echo "::error::file over 90 MB"; echo "$big"; exit 1; fi
+          echo "no file over 90 MB"
+
+  gate-selftest:
+    name: gate self-test (must block planted canaries)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install --quiet -r requirements.txt
+
+      # A gate that only ever reports success is indistinguishable from one that is
+      # broken. Plant a canary of each class and require the export to REFUSE.
+      - name: each canary must be blocked
+        env:
+          LEAK_NAME_PATTERNS: ${{ secrets.LEAK_NAME_PATTERNS }}
+        run: |
+          set -u
+          : "${LEAK_NAME_PATTERNS:=canarycorp}"
+          export LEAK_NAME_PATTERNS
+          fails=0
+          canary() {
+            desc="$1"; path="$2"; body="$3"
+            printf '%s' "$body" > "$path"
+            if bash export/build-public.sh --out "${RUNNER_TEMP}/ct" >/tmp/ct.log 2>&1; then
+              echo "::error::canary NOT blocked: $desc"
+              fails=1
+            else
+              echo "blocked: $desc  [$(grep -m1 'FAIL:' /tmp/ct.log | sed 's/.*FAIL: //')]"
+            fi
+            rm -f "$path"; rm -rf "${RUNNER_TEMP}/ct"
+          }
+          canary "restricted name in markdown" corpus/aws/_canary.md \
+            "Rolled out for ${LEAK_NAME_PATTERNS%%|*} last quarter."
+          canary "restricted name in svg text" assets/_canary.svg \
+            "<svg><text>${LEAK_NAME_PATTERNS%%|*}</text></svg>"
+          canary "private key" corpus/aws/_canary.md \
+            '-----BEGIN RSA PRIVATE KEY-----
+          NOTAREALKEY
+          -----END RSA PRIVATE KEY-----'
+          canary "service-account json" corpus/aws/_canary.json \
+            '{"type": "service_account", "project_id": "x"}'
+          canary "slack token" corpus/aws/_canary.md \
+            'token: xoxb-0000000000-aaaaaaaaaaaa'
+          # The local-path canary must live in a file type the scrub does NOT rewrite.
+          # In .md the scrub replaces the path before the gate runs — correct behaviour,
+          # but it means a .md canary would test nothing. .svg is deliberately unscrubbed
+          # (base64 payloads), so the gate is the only thing standing there.
+          canary "absolute local path in svg" assets/_canary.svg \
+            '<svg><text>/Users/someone/private/notes.txt</text></svg>'
+          exit $fails
+
+      - name: scrub neutralises local paths in scrubbed types
+        env:
+          LEAK_NAME_PATTERNS: ${{ secrets.LEAK_NAME_PATTERNS }}
+        run: |
+          : "${LEAK_NAME_PATTERNS:=canarycorp}"
+          export LEAK_NAME_PATTERNS
+          printf 'See /Users/someone/private/notes.txt\n' > corpus/aws/_scrubcheck.md
+          bash export/build-public.sh --out "${RUNNER_TEMP}/sc" >/dev/null 2>&1
+          rc=$?
+          rm -f corpus/aws/_scrubcheck.md
+          if [ "$rc" != "0" ]; then echo "::error::export failed unexpectedly"; exit 1; fi
+          if grep -rqF '/Users/' "${RUNNER_TEMP}/sc/corpus" 2>/dev/null; then
+            echo "::error::scrub did not rewrite an absolute path in a scrubbed type"; exit 1
+          fi
+          echo "scrub rewrote the path as expected"
+          rm -rf "${RUNNER_TEMP}/sc"
+
+      - name: and a clean tree must still pass
+        env:
+          LEAK_NAME_PATTERNS: ${{ secrets.LEAK_NAME_PATTERNS }}
+        run: |
+          : "${LEAK_NAME_PATTERNS:=canarycorp}"
+          export LEAK_NAME_PATTERNS
+          bash export/build-public.sh --out "${RUNNER_TEMP}/clean"
+          echo "clean tree passed: $(find "${RUNNER_TEMP}/clean" -type f | wc -l) files"
+
+      - name: no canary left behind
+        run: |
+          left=$(git status --porcelain | grep -i canary || true)
+          if [ -n "$left" ]; then echo "::error::canary file left in the tree"; echo "$left"; exit 1; fi
+          echo "working tree clean"
+
+  iac:
+    name: iac syntax
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+      - name: terraform validate every gcp root and module
+        run: |
+          rc=0
+          while IFS= read -r d; do
+            [ -z "$(ls "$d"/*.tf 2>/dev/null)" ] && continue
+            echo "--- $d"
+            terraform -chdir="$d" init -backend=false -input=false -no-color >/dev/null 2>&1 || { echo "::error::init failed: $d"; rc=1; continue; }
+            terraform -chdir="$d" validate -no-color || rc=1
+          done < <(find templates/gcp/terraform/modules templates/gcp/terraform/deployments \
+                        -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
+          exit $rc
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: cfn-lint the aws templates
+        run: |
+          python -m pip install --quiet cfn-lint
+          if ls templates/aws/cloudformation/*.yaml >/dev/null 2>&1; then
+            cfn-lint templates/aws/cloudformation/*.yaml
+          else
+            echo "no CloudFormation templates found"; exit 1
+          fi
+
+      - name: az bicep build every azure template
+        run: |
+          az bicep install >/dev/null 2>&1 || true
+          rc=0
+          while IFS= read -r f; do
+            echo "--- $f"
+            az bicep build --file "$f" --stdout >/dev/null || rc=1
+          done < <(find templates/azure -name '*.bicep')
+          exit $rc
