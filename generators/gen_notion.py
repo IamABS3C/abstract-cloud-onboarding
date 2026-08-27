@@ -223,10 +223,14 @@ def columns(cols: list[list[str]], ratios: list[int] | None = None) -> list[str]
 # previous map was keyed on an absolute local path that no longer appears anywhere, and
 # pointed at Abstract-MS-Azure- which has since been made private, so every URL it emitted
 # would have 404'd. Keep these pointing only at repos that are actually public.
+# The per-cloud repos are FLATTENED for customers: the templates sit at the repo
+# root, not under templates/<cloud>/. So the master's path prefix is stripped, not
+# preserved, when building the public URL. Longest prefix first -- gcp nests deeper.
 PUBLIC_REPOS = {
-    "templates/azure/": "https://github.com/IamABS3C/abstract-azure-templates/blob/main/templates/azure/",
-    "templates/gcp/":   "https://github.com/IamABS3C/abstract-gcp-templates/blob/main/templates/gcp/",
-    "templates/aws/":   "https://github.com/IamABS3C/abstract-aws-templates/blob/main/templates/aws/",
+    "templates/gcp/terraform/": "https://github.com/IamABS3C/abstract-gcp-templates/blob/main/",
+    "templates/azure/":         "https://github.com/IamABS3C/abstract-azure-templates/blob/main/",
+    "templates/aws/":           "https://github.com/IamABS3C/abstract-aws-templates/blob/main/",
+    "templates/gcp/":           "https://github.com/IamABS3C/abstract-gcp-templates/blob/main/",
 }
 
 

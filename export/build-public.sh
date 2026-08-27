@@ -150,13 +150,72 @@ for f in "${DENY_FILENAMES[@]}"; do
     rm -f "$hit"
   done < <(find "$OUT" -path "$OUT/.git" -prune -o -type f -name "$f" -print0 2>/dev/null)
 done
-# --cloud <name>: keep only that cloud's templates and corpus nodes.
+# --cloud <name>: build a repo FOR THAT CLOUD'S CUSTOMERS.
+# Not a slice of the master. A customer cloning this wants templates and the docs
+# that explain them -- not the corpus, the Notion generators, or a second LICENSE
+# three directories down. Everything else is stripped and the tree is FLATTENED so
+# the templates sit at the root, not under templates/<cloud>/[terraform/].
 if [ -n "$CLOUD" ]; then
-  say "    filtering to cloud: $CLOUD"
+  say "    building a customer repo for: $CLOUD"
+
+  # 1. drop every other cloud
   for c in aws azure gcp oci; do
     [ "$c" = "$CLOUD" ] && continue
     rm -rf "$OUT/templates/$c" "$OUT/corpus/$c"
   done
+
+  # 2. drop master-only machinery -- meaningless in a customer's checkout
+  for d in corpus ci generators assets docs; do
+    rm -rf "$OUT/$d"
+  done
+  rm -f "$OUT/requirements.txt"
+  say "      removed corpus/ ci/ generators/ assets/ docs/ requirements.txt"
+
+  # 3. flatten. GCP nests one deeper because its tree is templates/gcp/terraform/.
+  SRC="$OUT/templates/$CLOUD"
+  [ -d "$SRC/terraform" ] && [ "$CLOUD" = "gcp" ] && SRC="$SRC/terraform"
+  if [ -d "$SRC" ]; then
+    # move everything up, but never clobber the authored root files
+    while IFS= read -r -d '' item; do
+      base="$(basename "$item")"
+      case "$base" in
+        README.md|LICENSE|CONTRIBUTING.md|SECURITY.md|.editorconfig|.gitignore)
+          rm -rf "$item"; continue ;;      # the authored root copies win
+      esac
+      rm -rf "$OUT/$base"
+      mv "$item" "$OUT/$base"
+    done < <(find "$SRC" -mindepth 1 -maxdepth 1 -print0)
+    rm -rf "$OUT/templates"
+    say "      flattened $SRC -> repo root"
+
+    # 4. rewrite every path reference to match the flattened layout, or the README
+    #    and the Cloud Shell / Deploy buttons all point at directories that no
+    #    longer exist in this repo.
+    python3 - "$OUT" "$CLOUD" <<'PYX'
+import pathlib, re, sys
+out, cloud = pathlib.Path(sys.argv[1]), sys.argv[2]
+prefixes = {
+    "gcp":   ["templates/gcp/terraform/", "templates/gcp/"],
+    "azure": ["templates/azure/"],
+    "aws":   ["templates/aws/"],
+}[cloud]
+exts = {".md", ".yml", ".yaml", ".json", ".tf", ".bicep", ".sh", ".ps1", ".hcl", ".tfvars", ".txt"}
+n = 0
+for f in out.rglob("*"):
+    if not f.is_file() or ".git/" in str(f) or f.suffix not in exts:
+        continue
+    try:
+        t = f.read_text()
+    except Exception:
+        continue
+    o = t
+    for pre in prefixes:
+        t = t.replace(pre, "")
+    if t != o:
+        f.write_text(t); n += 1
+print(f"      rewrote flattened paths in {n} file(s)")
+PYX
+  fi
   # Keep exactly the diagrams the RETAINED corpus still references. Filename
   # prefixes lie: gcs-pubsub-notifications.png belongs to a gcp node.
   if [ -d "$OUT/assets/diagrams" ]; then
@@ -177,7 +236,7 @@ PYX
 fi
 
 # the Notion registry ships only as a blank template
-if [ -f "$MASTER/generators/notion-registry.json" ] && [ -d "$OUT/generators" ]; then
+if [ -z "$CLOUD" ] && [ -f "$MASTER/generators/notion-registry.json" ] && [ -d "$OUT/generators" ]; then
   python3 - "$MASTER/generators/notion-registry.json" "$OUT/generators/notion-registry.example.json" <<'PY'
 import json,sys
 def blank(o):
@@ -261,7 +320,9 @@ if [ "$fail" != "0" ]; then
 fi
 
 say "=== 5. corpus validation in the exported tree"
-if [ -f "$OUT/ci/validate_corpus.py" ]; then
+if [ -n "$CLOUD" ]; then
+  say "    skipped -- per-cloud repos carry no corpus; the master validates it"
+elif [ -f "$OUT/ci/validate_corpus.py" ]; then
   if ! ( cd "$OUT" && python3 ci/validate_corpus.py 2>&1 | tail -6 | sed 's/^/    /'; exit "${PIPESTATUS[0]}" ); then
     say ""
     say "EXPORT REFUSED: the exported tree fails its own corpus validation."
