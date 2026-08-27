@@ -1,0 +1,341 @@
+id: aws.s3-sqs.cloudformation
+title: Any S3-delivered AWS log → SQS → Abstract, by CloudFormation
+cloud: aws
+service: CloudTrail, VPC Flow Logs, Route 53 Resolver query logs and WAFv2 delivered to S3
+direction: source
+transport: s3-sqs
+status: ga
+provenance: validated
+owner: Solutions Engineering
+last_reviewed: '2026-08-27'
+summary: 'One CloudFormation template covers the majority of AWS onboarding. A `SourceType` parameter
+  selects the producer — CloudTrail, VPC Flow, Route 53 Resolver or WAFv2 — and the template builds the
+  whole path: the S3 bucket (or attaches to an existing one), the notification wiring, the SQS queue Abstract
+  polls, an optional SNS fan-out, KMS encryption, and the cross-account IAM role Abstract assumes. It
+  also creates a CloudWatch alarm and dashboard, because the failure modes here are quiet.'
+when_to_use: Almost always, for AWS. If the log lands in S3 — and most AWS logs do — this is the path.
+  Prefer it over CloudWatch Logs subscription filters and over Kinesis unless the source only exists as
+  a stream.
+when_not_to_use: When the source is genuinely stream-only (use the Kinesis template), or when the logs
+  are already in CloudWatch Logs and copying them to S3 first would double the storage cost (use the CloudWatch
+  Logs template). Also not the path for Security Lake's Parquet layout, which has its own template.
+scopes:
+- account
+- organization
+- organizational-unit
+covers_future_accounts: true
+mechanism_note: S3 event notifications are attached to a BUCKET, and a bucket's notification configuration
+  is a single document — adding one via the API replaces the whole set unless the caller reads, merges
+  and writes back. The template's `NotificationPath` parameter chooses whether S3 publishes straight to
+  SQS or via an SNS topic; SNS is the right choice when more than one consumer needs the same objects,
+  because a second direct-to-SQS notification on overlapping prefixes will collide.
+abstract_integration:
+  id: default.aws_s3_sqs_source
+  name: AWS S3 + SQS Source
+  mode: PULL
+  verified_on: '2026-08-27'
+  config_fields:
+  - key: sqs_url
+    mandatory: true
+    note: The only selector — Abstract identifies the feed by queue URL alone, which is why one queue
+      cannot carry two source types.
+  - key: role_arn
+    mandatory: true
+    note: The cross-account role this stack creates.
+  - key: external_id
+    mandatory: true
+    note: Must match the sts:ExternalId condition in the role trust policy exactly.
+  - key: region
+    mandatory: true
+    note: Region of the SQS queue.
+  - key: dataformat
+    mandatory: false
+    note: json, nd, parquet or conj. There is no CSV option — CSV sources need a transform upstream.
+alternatives_rejected:
+- option: One SQS queue serving several source types
+  why_not: Abstract selects the feed by queue URL alone — there is no source-type field on the integration
+    — so two source types on one queue are indistinguishable downstream.
+- option: EventBridge instead of S3 event notifications
+  why_not: Supported and useful where a rule already exists, but it needs an input transformer to produce
+    the envelope the collector expects. More moving parts for no gain on a greenfield deployment. The
+    Terraform module exposes it as routing_mode for the cases that need it.
+decision:
+- id: scope
+  question: One account, or the whole organization?
+  why_it_matters: Decides between a single stack and a StackSet bound to an OU. A StackSet enrols accounts
+    created later automatically; a per-account stack does not.
+  ask_who: The customer's AWS platform or landing-zone owner
+  options:
+  - value: Single account
+    leads_to: cloudformation
+    note: Deploy abstract-aws-s3sqs.yaml directly.
+  - value: Organization or OU
+    leads_to: cfn-stackset
+    note: Use scripts/stackset.sh with auto-deploy, and an Organizations trail for CloudTrail.
+- id: external-id
+  question: Who holds the Abstract tenant, and who holds AWS deploy rights?
+  why_it_matters: Usually two different people. Each pass through the Abstract UI can issue a different
+    External ID, so the two sides stop matching and AssumeRole fails without a useful error.
+  ask_who: The customer's security lead, plus the AWS account owner
+  options:
+  - value: Same person
+    leads_to: cloudformation
+    note: Create the source and deploy in one sitting.
+  - value: Different people
+    leads_to: cloudformation
+    note: Mint the External ID once, hand it over, and use that exact value on both sides.
+- id: bucket
+  question: Does the bucket exist, and does anything already consume its notifications?
+  why_it_matters: A bucket has exactly one notification configuration. Writing it replaces the whole document,
+    silently removing an existing consumer.
+  ask_who: The AWS account owner
+  options:
+  - value: New bucket
+    leads_to: cloudformation
+    note: BucketMode=create, NotificationPath=direct.
+  - value: Existing bucket with another consumer
+    leads_to: cloudformation
+    note: NotificationPath=sns, so both subscribe to a topic.
+- id: kms
+  question: Is the bucket encrypted with a customer-managed KMS key?
+  why_it_matters: The Abstract role needs kms:Decrypt on that key. Without it the queue fills and nothing
+    is ever parsed, with no error.
+  ask_who: The AWS account owner
+  options:
+  - value: SSE-S3
+    leads_to: cloudformation
+    note: No extra grant needed.
+  - value: SSE-KMS
+    leads_to: cloudformation
+    note: Add the Abstract role to the key policy.
+prereqs:
+  identity:
+  - principal: deployer
+    role: Create IAM roles, S3 buckets, SQS queues, SNS topics and KMS keys
+    scope: the target AWS account
+    why: The stack builds the whole path. Without IAM rights it cannot create the cross-account role Abstract
+      assumes.
+  - principal: deployer
+    role: CloudFormation StackSets trusted access, plus rights in the Organizations management account
+    scope: the organization
+    why: Only needed for the org-wide path. A single-account deployment does not require it.
+    least_privilege_alternative: Deploy per account with the plain template if org-level rights are unavailable.
+  - principal: abstract
+    role: sts:AssumeRole into the created role, scoped by External ID
+    scope: the target AWS account
+    why: How Abstract reads the queue and the objects. The External ID is what stops a confused-deputy.
+  resources:
+  - A target S3 bucket, created by the template or existing
+  - For organization-wide CloudTrail, an AWS Organizations trail
+  settings:
+  - The Abstract principal ARN, read from the Abstract tenant before deploying
+  - The External ID, minted once and used identically on both sides
+  quotas_limits:
+  - One queue per source type — roughly eight queues cover all of AWS
+  - SQS message retention defaults to 4 days in this template and is configurable
+  lead_time: CloudTrail delivers first objects in about 15 minutes. VPC Flow Logs honour the aggregation
+    interval, so allow up to 10 minutes plus that interval before concluding anything is wrong.
+console_walkthrough:
+- step: 1
+  action: Create the AWS S3+SQS source in Abstract — Copy the principal ARN and External ID.
+  where: abstract-ui
+  gotcha: Copy both now and reuse them. Returning later can issue a different External ID, and the role
+    you already built stops matching.
+- step: 2
+  action: Create the CloudFormation stack — Upload abstract-aws-s3sqs.yaml and set SourceType to the producer
+    being onboarded.
+  where: cloud-console
+- step: 3
+  action: Supply the Abstract identity — Paste AbstractPrincipalArn and ExternalId; leave AuthMode on
+    the role option.
+  where: cloud-console
+- step: 4
+  action: Choose the bucket — BucketMode=create for a new bucket, or attach to an existing one and set
+    LogPrefix.
+  where: cloud-console
+  gotcha: LogPrefix must match where the producer actually writes, or the notification never fires.
+- step: 5
+  action: Choose the notification path — Direct to SQS, or via SNS when another consumer already uses
+    this bucket.
+  where: cloud-console
+- step: 6
+  action: Deploy and return the queue URL — Paste the stack output queue URL into the Abstract source.
+  where: abstract-ui
+  expected: Validation succeeds immediately; a failure here is almost always an External ID mismatch.
+artifacts:
+- kind: cloudformation
+  provenance: validated
+  recommended: true
+  scope: account
+  idempotent: true
+  destructive_risk: With `BucketMode` set to attach-to-existing and `NotificationPath` set to direct-SQS,
+    the stack writes the bucket's notification configuration and will replace an existing one. Use the
+    SNS path when another consumer is present.
+  external_path: templates/aws/cloudformation/abstract-aws-s3sqs.yaml
+  validation:
+    command: cfn-lint templates/aws/cloudformation/*.yaml
+    result: 7 templates linted, exit bitmask 4 (warnings only, no errors). 0 errors, 49 warnings — 43
+      W1030, 4 W1031, 2 W1028, all on optional parameters whose empty defaults do not satisfy a resource
+      property pattern until supplied.
+    run_on: '2026-08-27'
+    tool_version: cfn-lint 1.55.1
+- kind: cfn-stackset
+  provenance: schema-reviewed
+  recommended: false
+  scope: organizational-unit
+  idempotent: true
+  external_path: templates/aws/scripts/stackset.sh
+  destructive_risk: Applies to every account in the target OU. Confirm the OU membership before running.
+- kind: terraform
+  provenance: schema-reviewed
+  recommended: false
+  scope: account
+  idempotent: true
+  external_path: templates/aws/terraform/main.tf
+delivery_surfaces:
+- console
+- cli
+- stackset
+- ci-github-actions
+verification:
+- check: The SQS queue is receiving messages
+  where: cloud-console
+  command: aws sqs get-queue-attributes --queue-url <url> --attribute-names ApproximateNumberOfMessagesVisible
+  healthy: A non-zero count, or a count that returns to zero because Abstract is consuming.
+  unhealthy_means: Zero and static means the producer side is wrong — nothing is reaching S3, or the notification
+    is not firing. An AWS-side problem, not an Abstract one.
+- check: Abstract reports events collected
+  where: abstract-ui
+  healthy: event_collected climbs between polls.
+  unhealthy_means: Messages on the queue but zero events collected means delivery works and the objects
+    are empty, unexpectedly compressed, or unparseable. A content problem.
+- check: The cross-account AssumeRole succeeds
+  where: abstract-ui
+  healthy: The source saves without a validation error.
+  unhealthy_means: Almost always an External ID mismatch, or a missing kms:Decrypt on a customer-managed
+    key.
+- check: Events are parsed and searchable
+  where: abstract-ui
+  healthy: Documents return with vendor, product and action populated.
+  unhealthy_means: Ingested-but-unparsed still counts as collected, so a collected count alone does not
+    prove the parse worked.
+troubleshooting:
+- symptom: Queue stays empty
+  silent: false
+  likely_cause: The bucket notification was never created, was overwritten by another deployment, or the
+    prefix filter does not match where the producer writes. The stack creates a CloudWatch alarm on queue
+    depth, so this one does surface.
+  check: aws s3api get-bucket-notification-configuration --bucket <bucket>
+  fix: Confirm the queue is listed and the prefix matches a real object key. Redeploy with the correct
+    LogPrefix.
+- symptom: Queue fills, Abstract collects nothing, no error anywhere
+  silent: true
+  likely_cause: The Abstract role lacks kms:Decrypt on the bucket customer-managed key.
+  check: aws kms get-key-policy --key-id <id> --policy-name default
+  fix: Add the Abstract role as a principal permitted to Decrypt.
+- symptom: AssumeRole fails with an unhelpful message
+  silent: false
+  likely_cause: External ID mismatch after a second pass through the Abstract UI regenerated it.
+  check: Compare the External ID in Abstract with the sts:ExternalId condition in the role trust policy.
+  fix: Update the trust policy to the current value.
+- symptom: A previously working consumer of the same bucket stops receiving objects
+  silent: true
+  likely_cause: This stack replaced the bucket single notification configuration.
+  check: aws s3api get-bucket-notification-configuration --bucket <bucket>
+  fix: Redeploy with NotificationPath=sns so both consumers subscribe to a topic.
+- symptom: Two source types were pointed at one queue and the data is mixed
+  silent: false
+  likely_cause: Abstract selects the feed by queue URL alone; there is no source-type discriminator.
+  check: Confirm how many producers publish to the queue.
+  fix: One queue per source type. Split them.
+cost:
+  drivers:
+  - driver: S3 storage and PUT requests
+    charged_on: GB stored plus request count
+    side: customer-cloud
+    note: Object count drives the request charge, which at small object sizes dominates the storage cost.
+  - driver: SQS requests
+    charged_on: Number of API requests
+    side: customer-cloud
+    note: Polling is continuous, so this scales with queue activity rather than data volume.
+  - driver: KMS decrypt requests
+    charged_on: One request per object decrypted
+    side: customer-cloud
+    note: The surprise line. On VPC Flow Logs with a short aggregation interval the object count is very
+      high.
+  - driver: Cross-region data transfer
+    charged_on: GB transferred
+    side: customer-cloud
+    note: Only applies when the bucket and the consuming region differ. Keep them aligned.
+  surprise_line: KMS decrypt requests — one per object. On a high-object-count source such as VPC Flow
+    Logs with a short aggregation interval this becomes a real line item nobody forecasts.
+  volume_shape: Object count matters more than byte volume, because per-request charges dominate at small
+    object sizes.
+  savings:
+  - Lengthen the VPC Flow Logs aggregation interval to cut object count
+  - Set an S3 lifecycle rule so the landing prefix does not retain consumed objects
+detections_unlocked:
+- detection: Role assumption chains and IAM policy changes from CloudTrail management events
+  acs_fields:
+  - action
+  - user_name
+  - source_address
+- detection: Console login without MFA, and access-key creation
+  acs_fields:
+  - action
+  - user_name
+  - event.outcome
+- detection: Egress to unexpected destinations and volumetric anomalies from VPC Flow Logs
+  acs_fields:
+  - source_address
+  - destination_address
+  - network.bytes
+- detection: DNS resolution to newly-registered or known-bad domains from Route 53 Resolver query logs
+  acs_fields:
+  - dns.question.name
+  - source_address
+related_nodes:
+- gcp.pubsub.audit-logs
+references:
+- title: Amazon S3 — Event Notifications
+  url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/NotificationHowTo.html
+  tier: vendor-doc
+  retrieved: '2026-08-27'
+  supports: That notifications are configured per bucket and which destinations are supported.
+- title: Amazon S3 — Walkthrough, adding a notification configuration to a bucket
+  url: https://docs.aws.amazon.com/AmazonS3/latest/userguide/ways-to-add-notification-config-to-bucket.html
+  tier: vendor-doc
+  retrieved: '2026-08-27'
+  supports: That the notification configuration is a single document per bucket, so writing it replaces
+    the existing set.
+- title: IAM — The confused deputy problem
+  url: https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html
+  tier: vendor-doc
+  retrieved: '2026-08-27'
+  supports: Why an External ID is required on the cross-account trust policy.
+- title: CloudTrail — Creating a trail for an organization
+  url: https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html
+  tier: vendor-doc
+  retrieved: '2026-08-27'
+  supports: That one organization trail collapses CloudTrail across every member account, including accounts
+    added later.
+- title: CloudFormation — Working with StackSets
+  url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/what-is-cfnstacksets.html
+  tier: vendor-doc
+  retrieved: '2026-08-27'
+  supports: The multi-account deployment mechanism behind the organization path.
+- title: CloudFormation — Enable trusted access with Organizations
+  url: https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-orgs-enable-trusted-access.html
+  tier: vendor-doc
+  retrieved: '2026-08-27'
+  supports: The prerequisite for service-managed StackSets, and that auto-deploy enrols new accounts.
+- title: Amazon SQS — Dead-letter queues
+  url: https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html
+  tier: vendor-doc
+  retrieved: '2026-08-27'
+  supports: The redrive behaviour behind the template's DLQ option.
+- title: VPC — Publishing flow logs to Amazon S3
+  url: https://docs.aws.amazon.com/vpc/latest/userguide/flow-logs-s3.html
+  tier: vendor-doc
+  retrieved: '2026-08-27'
+  supports: The S3 delivery layout and the aggregation interval that governs first-data lead time.
