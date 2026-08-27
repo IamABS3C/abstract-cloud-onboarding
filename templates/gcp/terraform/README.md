@@ -18,7 +18,7 @@ from one deployment at organization scope.**
 
 <div align="center">
 
-[![validate](https://github.com/IamABS3C/abstract-gcp-log-export/actions/workflows/validate.yml/badge.svg)](https://github.com/IamABS3C/abstract-gcp-log-export/actions/workflows/validate.yml)
+[![gate](https://github.com/IamABS3C/abstract-gcp-templates/actions/workflows/gate.yml/badge.svg)](https://github.com/IamABS3C/abstract-gcp-templates/actions/workflows/gate.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-FF216B)](LICENSE)
 [![Verified](https://img.shields.io/badge/core%20path-deployed%20%26%20verified-01e69d)](docs/VERIFIED.md)
 
@@ -44,7 +44,7 @@ from one deployment at organization scope.**
 
 Read-only. Tells you whether you can deploy, and what is missing.
 
-<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-log-export&cloudshell_workspace=deployments/00-assessment&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
+<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_workspace=templates/gcp/terraform/deployments/00-assessment&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
 
 </td>
 <td width="33%" valign="top">
@@ -53,7 +53,7 @@ Read-only. Tells you whether you can deploy, and what is missing.
 
 One sink. Every project, current **and future**.
 
-<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-log-export&cloudshell_workspace=deployments/01-organization&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
+<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_workspace=templates/gcp/terraform/deployments/01-organization&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
 
 </td>
 <td width="33%" valign="top">
@@ -62,7 +62,7 @@ One sink. Every project, current **and future**.
 
 Every failure here is silent by default.
 
-<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-log-export&cloudshell_workspace=deployments/10-monitoring&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
+<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_workspace=templates/gcp/terraform/deployments/10-monitoring&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
 
 </td>
 </tr>

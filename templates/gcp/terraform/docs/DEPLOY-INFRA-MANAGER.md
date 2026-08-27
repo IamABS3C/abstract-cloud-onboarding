@@ -228,9 +228,9 @@ repo to make it a controlled pipeline:
 gcloud infra-manager deployments apply \
   "projects/$LOG_PROJECT/locations/$LOCATION/deployments/abstract-log-export" \
   --service-account="projects/$LOG_PROJECT/serviceAccounts/$SA_EMAIL" \
-  --git-source-repo="https://github.com/IamABS3C/abstract-gcp-log-export" \
-  --git-source-directory="deployments/01-organization" \
-  --git-source-ref="v2.0.0" \
+  --git-source-repo="https://github.com/IamABS3C/abstract-gcp-templates" \
+  --git-source-directory="templates/gcp/terraform/deployments/01-organization" \
+  --git-source-ref="<tag>" \
   --input-values="org_id=$ORG_ID,log_project=$LOG_PROJECT"
 ```
 

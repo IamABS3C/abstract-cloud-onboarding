@@ -15,13 +15,19 @@ set -euo pipefail
 MASTER="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 OUT="$HOME/Documents/GitHub/abstract-cloud-templates"
 DO_PUSH=0
+CLOUD=""            # empty = all clouds (the consolidated repo)
 while [ $# -gt 0 ]; do
   case "$1" in
     --out) OUT="$2"; shift 2 ;;
     --push) DO_PUSH=1; shift ;;
+    --cloud) CLOUD="$2"; shift 2 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
+case "${CLOUD:-all}" in
+  all|aws|azure|gcp|oci) : ;;
+  *) echo "--cloud must be one of: aws azure gcp oci" >&2; exit 2 ;;
+esac
 
 say() { printf '%s\n' "$*"; }
 
@@ -114,9 +120,12 @@ mkdir -p "$OUT/docs"
 for f in "${INCLUDE_DOCS[@]}";  do [ -f "$MASTER/docs/$f" ] && cp "$MASTER/docs/$f" "$OUT/docs/"; done
 
 # the public-facing README is authored, not inherited
-if [ -f "$MASTER/export/public-README.md" ]; then
-  cp "$MASTER/export/public-README.md" "$OUT/README.md"
-  say "    installed authored public README"
+README_SRC="$MASTER/export/public-README.md"
+[ -n "$CLOUD" ] && [ -f "$MASTER/export/public-README-$CLOUD.md" ] \
+  && README_SRC="$MASTER/export/public-README-$CLOUD.md"
+if [ -f "$README_SRC" ]; then
+  cp "$README_SRC" "$OUT/README.md"
+  say "    installed authored public README ($(basename "$README_SRC"))"
 else
   say "    FAIL: export/public-README.md missing — refusing to ship the master README"
   exit 1
@@ -141,6 +150,32 @@ for f in "${DENY_FILENAMES[@]}"; do
     rm -f "$hit"
   done < <(find "$OUT" -path "$OUT/.git" -prune -o -type f -name "$f" -print0 2>/dev/null)
 done
+# --cloud <name>: keep only that cloud's templates and corpus nodes.
+if [ -n "$CLOUD" ]; then
+  say "    filtering to cloud: $CLOUD"
+  for c in aws azure gcp oci; do
+    [ "$c" = "$CLOUD" ] && continue
+    rm -rf "$OUT/templates/$c" "$OUT/corpus/$c"
+  done
+  # Keep exactly the diagrams the RETAINED corpus still references. Filename
+  # prefixes lie: gcs-pubsub-notifications.png belongs to a gcp node.
+  if [ -d "$OUT/assets/diagrams" ]; then
+    python3 - "$OUT" <<'PYX'
+import pathlib, re, sys
+out = pathlib.Path(sys.argv[1])
+refs = set()
+for f in (out/'corpus').rglob('*.yml'):
+    for m in re.finditer(r'assets/diagrams/([A-Za-z0-9._-]+)', f.read_text()):
+        refs.add(m.group(1))
+removed = 0
+for img in (out/'assets/diagrams').iterdir():
+    if img.is_file() and img.name not in refs:
+        img.unlink(); removed += 1
+print(f"    diagrams: kept {len(refs)} referenced, removed {removed}")
+PYX
+  fi
+fi
+
 # the Notion registry ships only as a blank template
 if [ -f "$MASTER/generators/notion-registry.json" ] && [ -d "$OUT/generators" ]; then
   python3 - "$MASTER/generators/notion-registry.json" "$OUT/generators/notion-registry.example.json" <<'PY'
@@ -227,7 +262,11 @@ fi
 
 say "=== 5. corpus validation in the exported tree"
 if [ -f "$OUT/ci/validate_corpus.py" ]; then
-  ( cd "$OUT" && python3 ci/validate_corpus.py 2>&1 | tail -3 | sed 's/^/    /' )
+  if ! ( cd "$OUT" && python3 ci/validate_corpus.py 2>&1 | tail -6 | sed 's/^/    /'; exit "${PIPESTATUS[0]}" ); then
+    say ""
+    say "EXPORT REFUSED: the exported tree fails its own corpus validation."
+    exit 1
+  fi
 fi
 
 say "=== 6. result"

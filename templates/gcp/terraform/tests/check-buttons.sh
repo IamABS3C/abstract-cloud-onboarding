@@ -7,7 +7,12 @@
 # checking the raw GitHub URL does not catch it, because that path exists, it is
 # just not the one Cloud Shell uses.
 set -uo pipefail
-cd "$(dirname "$0")/.." || exit 1
+# cloudshell_workspace is resolved by Cloud Shell relative to the ROOT of the cloned
+# repo -- not to this script. Anchor there so the check is correct whether this tree
+# is the repo root or vendored under templates/.
+ROOT="$(git -C "$(dirname "$0")" rev-parse --show-toplevel 2>/dev/null)"
+[ -z "$ROOT" ] && ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT" || exit 1
 
 fail=0
 found=0
@@ -20,7 +25,7 @@ while read -r ws tut; do
     fail=1
   fi
 done < <(grep -rhoE 'cloudshell_workspace=[^&"]+&cloudshell_tutorial=[^"&)]+' \
-           README.md deployments/*/README.md 2>/dev/null \
+           $(git ls-files '*README.md' '*TUTORIAL.md' 2>/dev/null | tr '\n' ' ') 2>/dev/null \
          | sed -E 's|cloudshell_workspace=([^&]+)&cloudshell_tutorial=(.+)|\1 \2|' \
          | sort -u)
 

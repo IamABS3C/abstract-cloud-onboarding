@@ -27,8 +27,8 @@ preinstalled, and 5 GB of persistent home directory.
 
 ```
 https://shell.cloud.google.com/cloudshell/editor
-  ?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-log-export
-  &cloudshell_workspace=deployments/01-organization
+  ?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates
+  &cloudshell_workspace=templates/gcp/terraform/deployments/01-organization
   &cloudshell_tutorial=TUTORIAL.md
 ```
 
@@ -37,7 +37,7 @@ https://shell.cloud.google.com/cloudshell/editor
 > this file is treated as relative to working_dir."*
 >
 > Writing `cloudshell_tutorial=deployments/01-organization/TUTORIAL.md` alongside
-> `cloudshell_workspace=deployments/01-organization` resolves to
+> `cloudshell_workspace=templates/gcp/terraform/deployments/01-organization` resolves to
 > `deployments/01-organization/deployments/01-organization/TUTORIAL.md`, and the tutorial
 > silently fails to load while the terminal still opens. **This repo shipped that bug.**
 > Checking the raw GitHub URL does not catch it — that path exists; it is just not the
@@ -59,14 +59,14 @@ https://shell.cloud.google.com/cloudshell/editor
 3. Add a row to the README table:
 
 ```markdown
-[![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)](https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-log-export&cloudshell_workspace=deployments/NN-name&cloudshell_tutorial=TUTORIAL.md)
+[![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)](https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_workspace=templates/gcp/terraform/deployments/NN-name&cloudshell_tutorial=TUTORIAL.md)
 ```
 
 **Verify the resolved path, not the repo path:**
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' \
-  https://raw.githubusercontent.com/IamABS3C/abstract-gcp-log-export/main/deployments/NN-name/TUTORIAL.md
+  https://raw.githubusercontent.com/IamABS3C/abstract-gcp-templates/main/templates/gcp/terraform/deployments/NN-name/TUTORIAL.md
 ```
 
 ## Tutorial markup
