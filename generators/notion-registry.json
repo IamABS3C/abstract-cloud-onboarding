@@ -56,6 +56,12 @@
     "hero_upload_id": "3c8d880f-e2a2-8169-a3aa-00b2aca72823"
   },
   "nodes": {
+    "aws.s3-sqs.cloudformation": {
+      "hash": "71adb67c9b357b05",
+      "page_id": "3c9d880f-e2a2-81bd-9a62-ed2f72c2394e",
+      "synced": "2026-08-27",
+      "url": "https://app.notion.com/p/3c9d880fe2a281bd9a62ed2f72c2394e"
+    },
     "azure.activity-log.subscription": {
       "hash": "2c7784e17651f232",
       "page_id": "3c8d880f-e2a2-811a-97a0-dbc3677fefae",
