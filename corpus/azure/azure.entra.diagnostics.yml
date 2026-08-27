@@ -202,7 +202,7 @@ console_walkthrough:
     fault. Set the expectation with the customer before they escalate.
 artifacts:
 - kind: bicep
-  external_path: /Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/tenant/entra-diagnostics.bicep
+  external_path: templates/azure/bicep/tenant/entra-diagnostics.bicep
   provenance: validated
   recommended: true
   scope: tenant
@@ -221,7 +221,7 @@ artifacts:
     table lists audit and sign-in logs as available on Free; the real P1/P2 gate people remember is on
     DOWNLOADING sign-in logs via the Graph API, a different operation.'
 - kind: arm-json
-  external_path: /Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/tenant/entra-diagnostics.azuredeploy.json
+  external_path: templates/azure/bicep/tenant/entra-diagnostics.azuredeploy.json
   provenance: validated
   scope: tenant
   validation:

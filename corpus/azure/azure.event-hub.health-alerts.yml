@@ -131,7 +131,7 @@ console_walkthrough:
     alert that never evaluates is worse than no alert, because it looks like coverage.
 artifacts:
 - kind: bicep
-  external_path: /Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/monitoring/pipeline-health-alerts.bicep
+  external_path: templates/azure/bicep/monitoring/pipeline-health-alerts.bicep
   provenance: validated
   recommended: true
   scope: resourceGroup
@@ -150,7 +150,7 @@ artifacts:
     showed as "declared but never used", which is what exposed it. The query is now built with replace()
     over sentinel tokens.'
 - kind: arm-json
-  external_path: /Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/monitoring/pipeline-health-alerts.azuredeploy.json
+  external_path: templates/azure/bicep/monitoring/pipeline-health-alerts.azuredeploy.json
   provenance: validated
   scope: resourceGroup
   validation:
@@ -160,7 +160,7 @@ artifacts:
     run_on: '2026-08-25'
     tool_version: Bicep CLI 0.44.1
 - kind: arm-ui
-  external_path: /Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/monitoring/pipeline-health-alerts.createUiDefinition.json
+  external_path: templates/azure/bicep/monitoring/pipeline-health-alerts.createUiDefinition.json
   provenance: validated
   scope: resourceGroup
   validation:

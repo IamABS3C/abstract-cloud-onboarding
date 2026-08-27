@@ -8,3 +8,6 @@ dist/notion-plan.json
 .terraform/
 *.tfstate
 *.tfstate.backup
+
+# Restricted-name list for the public export gate — never committed.
+export/.public-deny-names

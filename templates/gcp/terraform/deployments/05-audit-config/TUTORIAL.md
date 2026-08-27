@@ -1,0 +1,57 @@
+<img src="../../brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
+
+# Enable Data Access audit logs
+
+<walkthrough-tutorial-duration duration="10"></walkthrough-tutorial-duration>
+
+**Admin Activity is always on and cannot be disabled.** There is nothing to enable and
+nothing here can turn it off.
+
+**Only Data Access is off by default** — and until it is on, a sink filter referencing
+`data_access` matches **nothing**, with no error, which is indistinguishable from a broken
+sink.
+
+<walkthrough-info-message>This is deliberately **separate state** from the log-export
+pipeline. A `terraform destroy` of a collector must never be able to strip an
+organization's audit logging.</walkthrough-info-message>
+
+## Step 1 — See what is already enabled
+
+```bash
+../../scripts/preflight.sh --project YOUR_PROJECT --org-id YOUR_ORG_ID
+```
+
+Look at the **Data Access audit logging** section.
+
+## Step 2 — Decide the scope of DATA_READ
+
+This is the cost decision for the whole engagement.
+
+- `ADMIN_READ` + `DATA_WRITE` on `allServices` — safe, low volume, high signal
+- `DATA_READ` **only** on BigQuery and the buckets holding regulated data
+
+BigQuery `DATA_READ` on a BigQuery-heavy estate can move total volume by one to two orders
+of magnitude — and it is also where the exfiltration signal lives. **Scope it, don't refuse
+it.**
+
+## Step 3 — Apply
+
+```bash
+cat > terraform.tfvars <<EOF
+scope     = "organization"
+org_id    = "YOUR_ORG_ID"
+log_types = ["ADMIN_READ", "DATA_WRITE"]
+EOF
+terraform init && terraform plan
+```
+
+You need **Organization Admin** — `resourcemanager.organizations.setIamPolicy`.
+
+<walkthrough-conclusion-trophy></walkthrough-conclusion-trophy>
+
+**Inheritance is one-way.** A project can add Data Access logging but cannot disable what
+the organization enabled — so scope deliberately at the org rather than blanket-enabling.
+
+---
+
+<sub>**Abstract Security · GCP log export** — [all scenarios](../../README.md) · [architecture](../../docs/ARCHITECTURE.md) · [permissions](../../docs/PERMISSIONS.md) · [filters](../../docs/FILTERS.md)</sub>

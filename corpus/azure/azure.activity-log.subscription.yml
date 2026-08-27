@@ -152,7 +152,7 @@ console_walkthrough:
     a resource group. Administrative is always on.
 artifacts:
 - kind: bicep
-  external_path: /Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/subscription/activitylog.bicep
+  external_path: templates/azure/bicep/subscription/activitylog.bicep
   provenance: validated
   recommended: true
   scope: subscription
@@ -166,7 +166,7 @@ artifacts:
     run_on: '2026-08-26'
     tool_version: Bicep CLI 0.44.1, Azure CLI 2.87.0
 - kind: arm-json
-  external_path: /Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/subscription/activitylog.azuredeploy.json
+  external_path: templates/azure/bicep/subscription/activitylog.azuredeploy.json
   provenance: validated
   scope: subscription
   validation:
@@ -176,7 +176,7 @@ artifacts:
     run_on: '2026-08-26'
     tool_version: Bicep CLI 0.44.1
 - kind: arm-ui
-  external_path: /Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/subscription/activitylog.uiFormDefinition.json
+  external_path: templates/azure/bicep/subscription/activitylog.uiFormDefinition.json
   provenance: validated
   scope: subscription
   validation:

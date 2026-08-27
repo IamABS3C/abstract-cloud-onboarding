@@ -1,0 +1,9 @@
+[
+  { "ParameterKey": "AuthMode", "ParameterValue": "AssumeRole" },
+  { "ParameterKey": "AbstractPrincipalArn", "ParameterValue": "REPLACE_WITH_ABSTRACT_PRINCIPAL" },
+  { "ParameterKey": "ExternalId", "ParameterValue": "REPLACE_WITH_EXTERNAL_ID" },
+  { "ParameterKey": "StreamMode", "ParameterValue": "UseExisting" },
+  { "ParameterKey": "StreamName", "ParameterValue": "my-stream" },
+  { "ParameterKey": "ScopeToSingleStream", "ParameterValue": "true" },
+  { "ParameterKey": "ExportToSsm", "ParameterValue": "true" }
+]

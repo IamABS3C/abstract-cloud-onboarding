@@ -365,7 +365,7 @@ console_walkthrough:
     (client) ID. Confusing the two produces an unhelpful auth error.
 artifacts:
 - kind: bicep
-  external_path: /Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/source/eventhub-source.bicep
+  external_path: templates/azure/bicep/source/eventhub-source.bicep
   provenance: validated
   recommended: true
   scope: resourceGroup
@@ -384,7 +384,7 @@ artifacts:
     separate Send-only diagnostics rule, and the networking guardrails. Emits abstractDiagnosticsAuthRuleId
     and eventHubNames, which every downstream Azure template consumes. Keys are never emitted in outputs.
 - kind: arm-json
-  external_path: /Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/source/eventhub-source.azuredeploy.json
+  external_path: templates/azure/bicep/source/eventhub-source.azuredeploy.json
   provenance: validated
   scope: resourceGroup
   validation:
@@ -397,7 +397,7 @@ artifacts:
     drift between the two would mean the portal path and the CLI path deploy different infrastructure.
     CI enforces that they match.
 - kind: arm-ui
-  external_path: /Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/source/eventhub-source.createUiDefinition.json
+  external_path: templates/azure/bicep/source/eventhub-source.createUiDefinition.json
   provenance: validated
   scope: resourceGroup
   validation:
@@ -424,7 +424,7 @@ artifacts:
     create` calls is possible but loses the checkpoint storage account, the split producer/consumer credentials
     and the networking guardrails. Deploy the template; use raw CLI only to inspect.
 - kind: powershell
-  external_path: /Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/scripts/Deploy-AbstractEventHub.ps1
+  external_path: templates/azure/scripts/Deploy-AbstractEventHub.ps1
   provenance: validated
   scope: resourceGroup
   validation:

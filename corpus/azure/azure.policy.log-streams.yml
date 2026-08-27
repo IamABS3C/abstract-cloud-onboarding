@@ -240,7 +240,7 @@ console_walkthrough:
   gotcha: Check per hub, not just per namespace. One healthy hub can mask three empty ones.
 artifacts:
 - kind: bicep
-  external_path: /Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/policy/abstract-logstreams-policy.bicep
+  external_path: templates/azure/bicep/policy/abstract-logstreams-policy.bicep
   provenance: validated
   recommended: true
   scope: managementGroup
@@ -260,7 +260,7 @@ artifacts:
     the built-in resource-log initiative per region, the built-in SQL-auditing policy per region, and
     optional Defender for Cloud continuous export. Emits the principal IDs the grant step needs.'
 - kind: arm-json
-  external_path: /Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/policy/abstract-logstreams-policy.azuredeploy.json
+  external_path: templates/azure/bicep/policy/abstract-logstreams-policy.azuredeploy.json
   provenance: validated
   scope: managementGroup
   validation:
@@ -271,7 +271,7 @@ artifacts:
     run_on: '2026-08-25'
     tool_version: Bicep CLI 0.44.1
 - kind: arm-ui
-  external_path: /Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/policy/abstract-logstreams-policy.uiFormDefinition.json
+  external_path: templates/azure/bicep/policy/abstract-logstreams-policy.uiFormDefinition.json
   provenance: validated
   scope: managementGroup
   validation:
@@ -295,7 +295,7 @@ artifacts:
   note: The wrapper script exists because the raw az remediation commands need a per-subscription loop
     in some tenants. Prefer the script.
 - kind: bash
-  external_path: /Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/scripts/Deploy-AbstractLogStreams.sh
+  external_path: templates/azure/scripts/Deploy-AbstractLogStreams.sh
   provenance: validated
   scope: managementGroup
   validation:
