@@ -1,0 +1,341 @@
+<meta charset="utf-8">
+<title>Cloud Onboarding Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+ --bg:#060608;--bg-1:#0c0c11;--bg-2:#13131a;--bg-3:#1b1b24;
+ --line:rgba(255,255,255,.085);--line-2:rgba(255,255,255,.045);--line-pink:rgba(255,33,107,.42);
+ --ink:#fff;--ink-2:#c9c2cb;--ink-3:#8b8390;--ink-4:#5f5a66;
+ --pink:#FF216B;--pink-2:#E8005D;--pink-3:#C2004C;
+ --teal:#01e69d;--amber:#f5c61e;--blue:#2e9bf0;
+ --disp:"Barlow Semi Condensed",-apple-system,system-ui,sans-serif;
+ --body:"Barlow",-apple-system,system-ui,"Segoe UI",sans-serif;
+ --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+ --r:14px;--r-sm:9px;--grad:linear-gradient(135deg,#FF216B 0%,#E8005D 55%,#C2004C 100%);
+ --accent:var(--pink);
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15.5px/1.62 var(--body);
+ -webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--disp);margin:0;text-wrap:balance}
+code,pre{font-family:var(--mono)}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:5px}
+.mono{font-family:var(--mono);font-size:11.5px;letter-spacing:.17em;text-transform:uppercase}
+.ic{width:19px;height:19px;flex:0 0 auto}
+.ic-n{width:17px;height:17px;flex:0 0 auto;opacity:.62}
+.ic-h{width:15px;height:15px;flex:0 0 auto;opacity:.75}
+.ic-b{width:26px;height:26px}
+
+/* top */
+.top{position:sticky;top:0;z-index:40;background:rgba(6,6,8,.86);backdrop-filter:blur(16px);
+ border-bottom:1px solid var(--line)}
+.top-in{max-width:1400px;margin:0 auto;padding:0 24px;height:60px;display:flex;align-items:center;gap:18px}
+.wm{display:flex;align-items:center;gap:10px}
+.wm svg{width:25px;height:auto}
+.wm b{font-family:var(--disp);font-weight:700;font-size:16.5px;letter-spacing:-.01em;white-space:nowrap}
+.wm b span{color:var(--pink)}
+.cloudsw{display:flex;gap:3px;margin-left:10px;background:var(--bg-2);padding:3px;border-radius:999px;
+ border:1px solid var(--line)}
+.cs{appearance:none;background:none;border:0;cursor:pointer;color:var(--ink-3);font-family:var(--mono);
+ font-size:11px;letter-spacing:.13em;text-transform:uppercase;padding:8px 14px;border-radius:999px;
+ white-space:nowrap;transition:.15s;display:flex;align-items:center;gap:7px}
+.cs:hover{color:var(--ink-2)}
+.cs[aria-selected="true"]{background:var(--bg-3);color:var(--ink)}
+.cs i{width:7px;height:7px;border-radius:50%;display:block}
+.topq{margin-left:auto;flex:0 1 240px;min-width:120px}
+.topq input{width:100%;padding:8px 13px;border-radius:999px;border:1px solid var(--line);
+ background:var(--bg-2);color:var(--ink);font:400 13px var(--body)}
+.topq input::placeholder{color:var(--ink-4)}
+
+/* shell */
+.shell{max-width:1400px;margin:0 auto;padding:0 24px;display:grid;
+ grid-template-columns:262px minmax(0,1fr);gap:32px;align-items:start}
+.rail{position:sticky;top:60px;max-height:calc(100vh - 60px);overflow-y:auto;padding:22px 0 40px}
+.railhead{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+ color:var(--ink-4);padding:0 10px 9px}
+.group ul{list-style:none;margin:0 0 16px;padding:0}
+.nitem{width:100%;text-align:left;border:0;background:none;cursor:pointer;color:var(--ink-3);
+ padding:9px 12px;border-radius:var(--r-sm);display:flex;align-items:center;gap:10px;font:inherit;
+ border-left:2px solid transparent;transition:.14s}
+.nitem:hover{background:var(--bg-2);color:var(--ink-2)}
+.nitem[aria-current="true"]{background:var(--bg-2);color:var(--ink);border-left-color:var(--accent)}
+.nitem[aria-current="true"] .ic-n{opacity:1;color:var(--accent)}
+.nx{display:flex;flex-direction:column;gap:1px;min-width:0}
+.nlabel{font-size:14px;font-weight:500;font-family:var(--body)}
+.nmeta{font-family:var(--mono);font-size:10px;letter-spacing:.09em;color:var(--ink-4)}
+main{padding:30px 0 110px;min-width:0}
+.panel[hidden]{display:none}
+
+/* panel head */
+.phead{position:relative;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;
+ background:radial-gradient(120% 150% at 88% -30%,rgba(255,33,107,.20),transparent 60%),var(--bg-1);
+ padding:30px 32px 28px;margin-bottom:26px}
+.phicon{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;margin-bottom:16px;
+ background:var(--bg-3);border:1px solid var(--line);color:var(--accent)}
+.ptag{color:var(--accent);margin:0 0 11px}
+.phead h2{font-size:clamp(29px,4.2vw,44px);font-weight:700;letter-spacing:-.022em;line-height:1.03;
+ display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ptagpill{font-family:var(--mono);font-size:10px;letter-spacing:.13em;text-transform:uppercase;
+ background:var(--grad);color:#fff;padding:5px 10px;border-radius:999px;align-self:center}
+.ptagline{font-family:var(--disp);font-size:19px;font-weight:500;color:var(--ink-2);margin:8px 0 0}
+.pblurb{margin:15px 0 0;color:var(--ink-2);max-width:68ch}
+.pwho{margin:17px 0 0;display:inline-flex;align-items:center;gap:9px;font-size:14px;color:var(--ink-2);
+ border:1px solid var(--line-pink);border-radius:999px;padding:5px 14px 5px 5px;background:rgba(255,33,107,.07)}
+.pwho b{font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;
+ background:var(--grad);color:#fff;padding:5px 9px;border-radius:999px}
+
+.sub{margin:0 0 28px}
+.sub>h4{font-family:var(--mono);font-size:11px;letter-spacing:.17em;text-transform:uppercase;
+ color:var(--ink-4);margin-bottom:12px;display:flex;align-items:center;gap:9px}
+.sub>h4::after{content:"";flex:1;height:1px;background:var(--line-2)}
+
+/* routes */
+.routes{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:10px}
+.route{text-decoration:none;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;
+ background:var(--bg-1);display:flex;flex-direction:column;gap:3px;transition:.16s;position:relative}
+.route:hover{border-color:var(--ink-4);transform:translateY(-2px);background:var(--bg-2)}
+.rlabel{font-family:var(--disp);font-weight:600;font-size:15.5px}
+.rnote{font-size:12px;color:var(--ink-4);line-height:1.4}
+.route-primary{border-color:var(--line-pink);
+ background:linear-gradient(160deg,rgba(255,33,107,.17),rgba(255,33,107,.04) 62%),var(--bg-1);
+ box-shadow:0 0 0 1px rgba(255,33,107,.10),0 18px 44px -22px rgba(255,33,107,.55)}
+.route-primary .rnote{color:var(--ink-2)}
+.route-primary::after{content:"\2192";position:absolute;right:14px;top:13px;color:var(--pink);font-size:15px}
+.route-primary:hover{border-color:var(--pink)}
+
+/* viewer */
+.viewer{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--bg-1)}
+.vbar{display:flex;align-items:center;gap:8px;padding:7px 9px;border-bottom:1px solid var(--line);
+ background:var(--bg-2);flex-wrap:wrap}
+.vtabs{display:flex;gap:3px;overflow-x:auto;flex:1;min-width:0}
+.vtab,.ptab{appearance:none;border:0;background:none;cursor:pointer;color:var(--ink-4);
+ font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+ padding:7px 11px;border-radius:7px;white-space:nowrap}
+.vtab:hover,.ptab:hover{color:var(--ink-2);background:var(--bg-3)}
+.vtab[aria-selected="true"],.ptab[aria-selected="true"]{background:var(--bg-3);color:var(--ink)}
+.vacts{display:flex;gap:6px}
+.vbtn{appearance:none;cursor:pointer;text-decoration:none;border:1px solid var(--line);
+ background:var(--bg-1);color:var(--ink-3);font-family:var(--mono);font-size:10.5px;
+ letter-spacing:.1em;text-transform:uppercase;padding:7px 11px;border-radius:7px}
+.vbtn:hover{color:var(--ink);border-color:var(--ink-4)}
+.vbody{margin:0;padding:15px;overflow:auto;max-height:440px;font-size:12.5px;line-height:1.6;
+ color:var(--ink-2);background:var(--bg-1);border:0}
+pre.vbody{border:1px solid var(--line);border-radius:var(--r-sm);margin:10px 0}
+.viewer pre.vbody{border:0;border-radius:0;margin:0}
+.tk{color:var(--teal)}.tv{color:var(--ink)}.tc{color:var(--ink-4);font-style:italic}
+.ts{color:var(--amber)}
+
+/* parameter builder */
+.pform{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:11px;margin-bottom:14px}
+.pf{display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:var(--r-sm);
+ padding:11px 13px;background:var(--bg-1)}
+.pfn{font-family:var(--mono);font-size:11px;color:var(--ink-2);letter-spacing:.04em}
+.pfd{font-size:11.5px;color:var(--ink-4);line-height:1.35}
+.pf input,.pf select{margin-top:4px;padding:8px 10px;border-radius:7px;border:1px solid var(--line);
+ background:var(--bg-2);color:var(--ink);font:400 13px var(--mono);width:100%}
+.pf input:focus,.pf select:focus{border-color:var(--accent);outline:none}
+.pout{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--bg-1)}
+
+.fine{font-size:13.5px;color:var(--ink-3);margin:12px 0 0;max-width:70ch}
+.fine.warn{border-left:2px solid var(--amber);padding-left:13px;color:var(--ink-2)}
+.diagram{width:100%;height:auto;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+
+/* home */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin:24px 0 0}
+.stat{border:1px solid var(--line);border-radius:var(--r);padding:15px 17px;background:var(--bg-1)}
+.stat b{display:block;font-family:var(--disp);font-size:32px;font-weight:700;line-height:1;
+ font-variant-numeric:tabular-nums}
+.stat span{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-4)}
+.stat.hot b{color:var(--pink)}
+.ladder{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rung{display:grid;grid-template-columns:auto 1fr;gap:14px;padding:14px 17px;border:1px solid var(--line);
+ border-radius:var(--r);background:var(--bg-1);margin-left:calc(var(--i)*20px);position:relative;overflow:hidden}
+.rung::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--grad);
+ opacity:calc(.3 + var(--i)*.23)}
+.rung b{font-family:var(--mono);font-size:11.5px;width:24px;height:24px;display:grid;place-items:center;
+ border-radius:7px;background:var(--bg-3);color:var(--pink)}
+.rung h4{font-size:16.5px;font-weight:600}
+.rung p{margin:3px 0 0;font-size:13.5px;color:var(--ink-3)}
+
+@media (max-width:1000px){
+ .shell{grid-template-columns:1fr;gap:0}
+ .rail{position:static;max-height:none;padding:14px 0 4px;border-bottom:1px solid var(--line);
+   margin-bottom:20px}
+ .rail .group ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:5px}
+ main{padding-top:0}
+ .rung{margin-left:0}
+ .cloudsw .cs span{display:none}
+ .cs{padding:8px 11px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header class="top"><div class="top-in">
+  <span class="wm">__MARK__<b>Cloud<span>Onboarding</span></b></span>
+  <div class="cloudsw" role="tablist">
+    <button class="cs" role="tab" data-c="all" aria-selected="true">All</button>
+    <button class="cs" role="tab" data-c="azure"><i style="background:var(--blue)"></i><span>Azure</span></button>
+    <button class="cs" role="tab" data-c="gcp"><i style="background:var(--teal)"></i><span>Google Cloud</span></button>
+    <button class="cs" role="tab" data-c="aws"><i style="background:var(--amber)"></i><span>AWS</span></button>
+  </div>
+  <div class="topq"><input type="search" id="q" placeholder="Filter&hellip;" aria-label="Filter paths"></div>
+</div></header>
+
+<div class="shell">
+  <aside class="rail">
+    <div class="group" data-c="azure"><p class="railhead">Azure</p><ul>__AZNAV__</ul></div>
+    <div class="group" data-c="gcp"><p class="railhead">Google Cloud</p><ul>__GCPNAV__</ul></div>
+    <div class="group" data-c="aws"><p class="railhead">AWS</p><ul>__AWSNAV__</ul></div>
+  </aside>
+
+  <main>
+    <section class="panel" id="p-home">
+      <div class="phead">
+        <p class="ptag mono">Abstract Security &middot; Field Engineering</p>
+        <h2>Every path into Abstract.</h2>
+        <p class="ptagline">Pick a cloud. Read the template. Deploy it.</p>
+        <p class="pblurb">Templates are commodity. What decides an onboarding is knowing which question to
+          ask before anyone opens a console &mdash; and which person holds the answer. Every path here
+          carries its templates inline, so you can read and copy them without leaving.</p>
+        <div class="stats">
+          <div class="stat hot"><b>6</b><span>Branded wizards</span></div>
+          <div class="stat"><b>29</b><span>Paths</span></div>
+          <div class="stat"><b>134</b><span>Templates inline</span></div>
+          <div class="stat"><b>4</b><span>Azure scopes</span></div>
+        </div>
+      </div>
+      <div class="sub"><h4>Choose the scope first</h4>
+        <ol class="ladder">
+          <li class="rung" style="--i:0"><b>1</b><div><h4>Resource group</h4><p>Contributor on one resource group. The hub itself lives here &mdash; narrowest rights, quickest yes.</p></div></li>
+          <li class="rung" style="--i:1"><b>2</b><div><h4>Subscription</h4><p>Owner or Contributor on that subscription. Right for a pilot, wrong for an estate.</p></div></li>
+          <li class="rung" style="--i:2"><b>3</b><div><h4>Management group</h4><p>Resource Policy Contributor at the MG. Current <em>and future</em> subscriptions &mdash; and it self-heals a deleted setting.</p></div></li>
+          <li class="rung" style="--i:3"><b>4</b><div><h4>Tenant</h4><p>Global Administrator. Held by very few people &mdash; confirm who <em>before</em> the call. This is where Azure onboardings stall.</p></div></li>
+        </ol>
+      </div>
+    </section>
+    __PANELS__
+  </main>
+</div>
+
+<script>
+var FILES=__FILES__,ARMP=__ARMP__,BICEPOF=__BICEPOF__,SCOPEOF=__SCOPEOF__;
+var AZRAW="__AZRAW__",GCPGH="__GCPGH__",AWSGH="__AWSGH__";
+(function(){
+  var items=[].slice.call(document.querySelectorAll('.nitem')),
+      panels=[].slice.call(document.querySelectorAll('.panel')),
+      groups=[].slice.call(document.querySelectorAll('.group')),
+      csw=[].slice.call(document.querySelectorAll('.cs')),
+      q=document.getElementById('q'),cloud='all';
+
+  var ACC={azure:'var(--blue)',gcp:'var(--teal)',aws:'var(--amber)'};
+
+  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function hi(t,f){
+    var s=esc(t);
+    if(/\.json$/.test(f)) s=s.replace(/(&quot;|")([^"&]+)\1(\s*:)/g,'<span class="tk">$1$2$1</span>$3');
+    else s=s.replace(/^(\s*)([\w-]+)(\s*[:=])/gm,'$1<span class="tk">$2</span>$3');
+    s=s.replace(/(^|\s)(\/\/|#)(.*)$/gm,'$1<span class="tc">$2$3</span>');
+    return s;
+  }
+  function rawUrl(f){
+    if(f.indexOf('azure/')===0) return AZRAW+f.slice(6);
+    if(f.indexOf('gcp/')===0) return GCPGH+f.slice(4);
+    if(f.indexOf('aws/')===0) return AWSGH+f.slice(4);
+    return '#';
+  }
+  function render(v){
+    var el=document.getElementById('v-'+v); if(!el) return;
+    var f=el.dataset.file,c=FILES[f]||'(not inlined)';
+    el.querySelector('code').innerHTML=hi(c,f);
+    var raw=el.querySelector('[data-act="raw"]'); if(raw) raw.href=rawUrl(f);
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target.closest('.vtab');
+    if(t){var el=document.getElementById('v-'+t.dataset.v);
+      el.querySelectorAll('.vtab').forEach(function(x){x.setAttribute('aria-selected',String(x===t));});
+      el.dataset.file=t.dataset.f;render(t.dataset.v);return;}
+    var c=e.target.closest('[data-act="copy"]');
+    if(c){var el2=document.getElementById('v-'+c.dataset.v);
+      navigator.clipboard.writeText(FILES[el2.dataset.file]||'').then(function(){
+        c.textContent='Copied';setTimeout(function(){c.textContent='Copy';},1400);});return;}
+    var p=e.target.closest('.ptab');
+    if(p){var box=p.closest('.pout');
+      box.querySelectorAll('.ptab').forEach(function(x){x.setAttribute('aria-selected',String(x===p));});
+      build(p.dataset.t);return;}
+    var pc=e.target.closest('[data-act="pcopy"]');
+    if(pc){var out=document.getElementById('po-'+pc.dataset.t);
+      navigator.clipboard.writeText(out.textContent||'').then(function(){
+        pc.textContent='Copied';setTimeout(function(){pc.textContent='Copy';},1400);});return;}
+  });
+
+  function build(id){
+    var form=document.querySelector('.pform[data-t="'+id+'"]'); if(!form) return;
+    var mode=(document.querySelector('.ptab[data-t="'+id+'"][aria-selected="true"]')||{}).dataset;
+    mode=mode?mode.m:'json';
+    var vals={};
+    form.querySelectorAll('[data-p]').forEach(function(el){ if(el.value) vals[el.dataset.p]=el.value; });
+    var out=document.getElementById('po-'+id); if(!out) return;
+    if(mode==='json'){
+      var o={"$schema":"https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+             contentVersion:"1.0.0.0",parameters:{}};
+      Object.keys(vals).forEach(function(k){o.parameters[k]={value:vals[k]};});
+      out.textContent=JSON.stringify(o,null,2);
+    }else{
+      var sc=SCOPEOF[id]||'resource-group';
+      var cmd={'resource-group':'az deployment group create -g <rg>',
+               'subscription':'az deployment sub create -l <region>',
+               'management-group':'az deployment mg create -m <mg-id> -l <region>',
+               'tenant':'az deployment tenant create -l <region>'}[sc];
+      var ps=Object.keys(vals).map(function(k){return k+'='+JSON.stringify(vals[k]);});
+      out.textContent=cmd+' \\\n  --template-file '+(BICEPOF[id]||'')+
+        (ps.length?' \\\n  --parameters '+ps.join(' '):'');
+    }
+  }
+  document.addEventListener('input',function(e){
+    var f=e.target.closest('.pform'); if(f) build(f.dataset.t);
+    if(e.target===q) filter();
+  });
+
+  function show(id){
+    panels.forEach(function(p){p.hidden=p.id!=='p-'+id;});
+    items.forEach(function(n){n.setAttribute('aria-current',String(n.dataset.p===id));});
+    var act=items.filter(function(n){return n.dataset.p===id;})[0];
+    document.documentElement.style.setProperty('--accent',
+      act?(ACC[act.dataset.cloud]||'var(--pink)'):'var(--pink)');
+    var pan=document.getElementById('p-'+id);
+    if(pan){pan.querySelectorAll('.viewer').forEach(function(v){render(v.id.slice(2));});
+            pan.querySelectorAll('.pform').forEach(function(f){build(f.dataset.t);});}
+    window.scrollTo(0,0);
+    if(history.replaceState) history.replaceState(null,'','#'+id);
+  }
+  items.forEach(function(n){n.addEventListener('click',function(){show(n.dataset.p);});});
+
+  csw.forEach(function(b){b.addEventListener('click',function(){
+    cloud=b.dataset.c;
+    csw.forEach(function(x){x.setAttribute('aria-selected',String(x===b));});
+    groups.forEach(function(g){g.style.display=(cloud==='all'||g.dataset.c===cloud)?'':'none';});
+    if(cloud!=='all'){
+      var first=items.filter(function(n){return n.dataset.cloud===cloud;})[0];
+      if(first) show(first.dataset.p);
+    } else show('home');
+  });});
+
+  function filter(){
+    var t=(q.value||'').trim().toLowerCase();
+    items.forEach(function(n){
+      var okC=cloud==='all'||n.dataset.cloud===cloud;
+      n.parentNode.style.display=(okC&&(!t||n.dataset.t.indexOf(t)!==-1))?'':'none';
+    });
+    groups.forEach(function(g){
+      var any=[].slice.call(g.querySelectorAll('li')).some(function(li){return li.style.display!=='none';});
+      g.style.display=any?'':'none';
+    });
+  }
+
+  var h=(location.hash||'').replace('#','');
+  show(h&&document.getElementById('p-'+h)?h:'home');
+})();
+</script>
