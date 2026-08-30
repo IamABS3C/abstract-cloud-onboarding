@@ -71,6 +71,7 @@ DENY_PATHS=(
   '.venv'
   '.github/workflows/notion-sync.yml' # pushes to a private workspace
   'export'                            # this script and its deny lists
+  'generators/_assets.json'           # generated build payload (base64 blobs + every template)
 )
 # Directory names removed wherever they appear (matched on the directory name only).
 DENY_DIRNAMES=( '.terraform' '__pycache__' 'forwarder-deploy' )
@@ -276,8 +277,18 @@ fail=0
 gate() {
   local what="$1"; shift
   local hits
-  hits="$(printf '%s\n' "$FILES" | xargs grep -lI "$@" 2>/dev/null \
-          | grep -v 'check-leaks.sh' || true)"
+  # Strip base64 data: payloads before matching. A random "jUUl" inside PNG data
+  # matched a restricted name and refused an otherwise-clean export; a gate that
+  # fires on noise stops being read.
+  hits=""
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    if sed -E 's/data:[a-zA-Z/+-]+;base64,[A-Za-z0-9+/=]+/<b64>/g' "$f" 2>/dev/null \
+       | grep -qI "$@" 2>/dev/null; then
+      case "$f" in *check-leaks.sh) ;; *) hits="$hits$f"$'\n' ;; esac
+    fi
+  done <<< "$FILES"
+  hits="$(printf '%s' "$hits" | sed '/^$/d')"
   if [ -n "$hits" ]; then
     say "    FAIL: $what"; printf '%s\n' "$hits" | sed 's/^/           /'; fail=1
   else

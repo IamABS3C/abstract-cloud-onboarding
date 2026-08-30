@@ -57,6 +57,13 @@ def repo_path(k):
     return k
 
 
+def HAS_README(gid):
+    """Three deployments ship a TUTORIAL but no README. Linking one that does not
+    exist is a 404 in a customer's face, so the route is emitted only when the file
+    is really there."""
+    return (ROOT / "templates/gcp/terraform/deployments" / gid / "README.md").exists()
+
+
 def q(u):
     return urllib.parse.quote(u, safe="")
 
@@ -137,17 +144,17 @@ def az_panel(t):
     routes = []
     if t["branded"] and ui and arm:
         routes.append(route("Deploy with branded wizard",
-                            BRANDED + q(AZ_RAW + arm) + "/createUIDefinitionUri/" + q(AZ_RAW + ui),
+                            BRANDED + q(AZ_RAW + repo_path(arm)) + "/createUIDefinitionUri/" + q(AZ_RAW + repo_path(ui)),
                             "primary", "Abstract's multi-step portal wizard"))
-        routes.append(route("Plain portal deploy", PLAIN + q(AZ_RAW + arm), "ghost",
+        routes.append(route("Plain portal deploy", PLAIN + q(AZ_RAW + repo_path(arm)), "ghost",
                             "Portal-generated parameter pane"))
     elif arm:
-        routes.append(route("Deploy to Azure", PLAIN + q(AZ_RAW + arm), "primary",
+        routes.append(route("Deploy to Azure", PLAIN + q(AZ_RAW + repo_path(arm)), "primary",
                             "Portal-generated parameter pane"))
     routes.append(route("Azure Cloud Shell", "https://shell.azure.com", "ghost",
                         "az already signed in — commands below"))
     for lbl, p in t.get("scripts", []):
-        routes.append(route(lbl + " script", AZ_GH + p, "ghost", p.rsplit("/", 1)[-1]))
+        routes.append(route(lbl + " script", AZ_GH + repo_path(p), "ghost", p.rsplit("/", 1)[-1]))
 
     tabs = []
     if bicep:
@@ -244,8 +251,8 @@ def gcp_panel(t):
                           "primary", "Real terminal, signed in as you, tutorial beside it")
                   + route("Tutorial", GCP_GH + "deployments/" + gid + "/TUTORIAL.md", "ghost",
                           "Read it first")
-                  + route("README", GCP_GH + "deployments/" + gid + "/README.md", "ghost",
-                          "Variables and outputs") + '</div>')
+                  + (route("README", GCP_GH + "deployments/" + gid + "/README.md", "ghost",
+                            "Variables and outputs") if HAS_README(gid) else "") + '</div>')
             + tfview
             + sub("Run it another way", "grid",
                   '<p class="fine"><strong>Terraform, locally</strong></p>'
