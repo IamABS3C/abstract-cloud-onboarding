@@ -515,8 +515,8 @@ related_nodes:
 merges_notion:
 - 3bad880f-e2a2-8039-9e79-eb3403d05e7b
 references:
-- title: Abstract-MS-Azure — entra-diagnostics.bicep
-  url: https://github.com/IamABS3C/Abstract-MS-Azure-/blob/main/solutions/templates/tenant/entra-diagnostics.bicep
+- title: abstract-azure-templates — entra-diagnostics.bicep
+  url: https://github.com/IamABS3C/abstract-azure-templates/blob/main/bicep/tenant/entra-diagnostics.bicep
   tier: internal-repo
   retrieved: '2026-08-26'
   supports: Category list, tenant scope, provider and API version. Validated 10/10 on 2026-08-26.

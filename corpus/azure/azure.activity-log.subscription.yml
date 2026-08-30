@@ -432,8 +432,8 @@ related_nodes:
 - azure.policy.log-streams
 - azure.event-hub.health-alerts
 references:
-- title: Abstract-MS-Azure — activitylog.bicep
-  url: https://github.com/IamABS3C/Abstract-MS-Azure-/blob/main/solutions/templates/subscription/activitylog.bicep
+- title: abstract-azure-templates — activitylog.bicep
+  url: https://github.com/IamABS3C/abstract-azure-templates/blob/main/bicep/subscription/activitylog.bicep
   tier: internal-repo
   retrieved: '2026-08-26'
   supports: Subscription scope, parameters, and the Form-view UI requirement. Validated 10/10 on 2026-08-26.

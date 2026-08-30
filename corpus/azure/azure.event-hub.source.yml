@@ -863,8 +863,8 @@ related_nodes:
 - azure.entra.diagnostics
 - azure.policy.log-streams
 references:
-- title: Abstract-MS-Azure — eventhub-source.bicep (v2.0, canonical template)
-  url: https://github.com/IamABS3C/Abstract-MS-Azure-/blob/main/solutions/templates/source/eventhub-source.bicep
+- title: abstract-azure-templates — eventhub-source.bicep (v2.0, canonical template)
+  url: https://github.com/IamABS3C/abstract-azure-templates/blob/main/bicep/source/eventhub-source.bicep
   tier: internal-repo
   retrieved: '2026-08-25'
   supports: Every parameter, output and guardrail described in this node; validated 9/9 on 2026-08-25.

@@ -511,8 +511,8 @@ supersedes_notion: []
 merges_notion:
 - 3bad880f-e2a2-8039-9e79-eb3403d05e7b
 references:
-- title: Abstract-MS-Azure — abstract-logstreams-policy.bicep (v1.0, canonical)
-  url: https://github.com/IamABS3C/Abstract-MS-Azure-/blob/main/solutions/templates/policy/abstract-logstreams-policy.bicep
+- title: abstract-azure-templates — abstract-logstreams-policy.bicep (v1.0, canonical)
+  url: https://github.com/IamABS3C/abstract-azure-templates/blob/main/bicep/policy/abstract-logstreams-policy.bicep
   tier: internal-repo
   retrieved: '2026-08-25'
   supports: Every parameter and behaviour here; the region rule verified empirically 2026-08-03; the absence

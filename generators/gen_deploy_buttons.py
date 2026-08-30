@@ -12,24 +12,33 @@ collects nothing.
 
 So this generator VERIFIES before it emits: every raw URL must return 200.
 
-GROUNDED 2026-08-26 against Microsoft's own "Deploy to Azure button" page. Two
-things I had wrong and that are easy to get wrong:
+GROUNDED 2026-08-26 against Microsoft's own "Deploy to Azure button" page, then
+CORRECTED 2026-08-29 after verifying against real deployed URLs. Read this before
+changing a URL shape -- I got the branded form wrong twice.
 
-  * The button URL takes ONLY the encoded ARM template URL:
-        https://portal.azure.com/#create/Microsoft.Template/uri/<encoded>
-    There is no documented `createUIDefinitionUri` parameter for this button, and
-    no `uiFormDefinitionUri` parameter at all -- I had invented the latter.
+  * The PLAIN button takes only the encoded ARM template URL:
+        https://portal.azure.com/#create/Microsoft.Template/uri/<enc-template>
+    The portal auto-generates a parameter pane from the template's own parameters
+    and their metadata.description.
+
+  * A BRANDED multi-step wizard IS possible, and `createUIDefinitionUri` IS real.
+    I previously asserted here that it did not exist. That was wrong -- it is used
+    widely in the wild, including by Azure/Enterprise-Scale. The form is:
+        https://portal.azure.com/#blade/Microsoft_Azure_CreateUIDef/CustomDeploymentBlade
+          /uri/<enc-template>/createUIDefinitionUri/<enc-uidef>
+    Both URLs must be percent-encoded, and both must be anonymously fetchable --
+    which is why the three per-cloud template repos are PUBLIC. Making them private
+    silently breaks every branded button with no error the customer can interpret.
+
+  * `uiFormDefinitionUri` is NOT a thing for this button -- that one I did invent.
 
   * **Deployment scope is determined by the template `$schema`, not by the URL.**
-    So a subscription/managementGroup/tenant template works through the same
-    plain button; nothing extra is appended.
+    A subscription/managementGroup/tenant template works through the same button;
+    nothing extra is appended.
 
-  * `createUiDefinition.json` belongs to Azure **Managed Applications**;
-    `uiFormDefinition.json` belongs to **template spec** portal forms. NEITHER is
-    rendered by a plain Deploy-to-Azure button -- the portal auto-generates a
-    parameter pane from the template's own parameters and their metadata. Our UI
-    files are still worth shipping (they drive the template-spec and managed-app
-    paths), but a button does not surface them, and claiming otherwise oversells it.
+  * `createUiDefinition.json` (Managed Applications schema) and
+    `uiFormDefinition.json` (template-spec portal forms) are DIFFERENT schemas and
+    are not interchangeable. CustomDeploymentBlade renders the former.
 """
 import json
 import pathlib

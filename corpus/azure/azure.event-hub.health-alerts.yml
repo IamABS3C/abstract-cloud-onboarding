@@ -327,8 +327,8 @@ related_nodes:
 - azure.event-hub.source
 - azure.policy.log-streams
 references:
-- title: Abstract-MS-Azure — pipeline-health-alerts.bicep (authored 2026-08-25)
-  url: https://github.com/IamABS3C/Abstract-MS-Azure-/blob/main/solutions/templates/monitoring/pipeline-health-alerts.bicep
+- title: abstract-azure-templates — pipeline-health-alerts.bicep (authored 2026-08-25)
+  url: https://github.com/IamABS3C/abstract-azure-templates/blob/main/bicep/monitoring/pipeline-health-alerts.bicep
   tier: internal-repo
   retrieved: '2026-08-25'
   supports: Every rule, threshold and gap described here. Validated 10/10 templates on 2026-08-25.
