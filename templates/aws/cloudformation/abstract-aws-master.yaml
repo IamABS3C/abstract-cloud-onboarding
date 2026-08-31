@@ -88,6 +88,7 @@ Parameters:
   ExistingKmsKeyArn:
     Type: String
     Default: ""
+    Description: "Optional. Supply if the bucket, queue or stream uses a customer-managed key. Find it with: aws kms list-aliases"
 
   EnableDlqAlarm:
     Type: String
@@ -148,15 +149,15 @@ Parameters:
   VpcFlowResourceId:
     Type: String
     Default: ""
-    Description: vpc-/subnet-/eni- ID for VPC Flow Logs (if enabled).
+    Description: "vpc-/subnet-/eni- ID for VPC Flow Logs (if enabled). Find it with: aws ec2 describe-vpcs --query Vpcs[].VpcId"
   WafWebAclArn:
     Type: String
     Default: ""
-    Description: WAF WebACL ARN (if WAF enabled).
+    Description: "WAF WebACL ARN (if WAF enabled). Find it with: aws wafv2 list-web-acls --scope REGIONAL"
   KinesisStreamName:
     Type: String
     Default: ""
-    Description: Existing Kinesis stream name (if Kinesis enabled).
+    Description: "Existing Kinesis stream name (if Kinesis enabled). Find it with: aws kinesis list-streams"
   SecurityLakeDataLakeArn:
     Type: String
     Default: ""
@@ -164,6 +165,7 @@ Parameters:
       Security Lake data lake ARN (if Security Lake enabled). Note: when Security
       Lake is enabled, AbstractPrincipalArn must be a bare 12-digit account ID
       (the Security Lake subscriber principal), not a full IAM ARN.
+      Find it with: aws securitylake list-data-lakes
   SecurityLakeSourceName:
     Type: String
     Default: WAFV2

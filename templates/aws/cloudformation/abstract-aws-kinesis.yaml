@@ -65,6 +65,7 @@ Parameters:
     Type: String
     Default: ""
     AllowedPattern: "^$|^arn:aws[a-z-]*:iam::[0-9]{12}:policy/.+$"
+    Description: "Only if your account mandates a permissions boundary on every role. Find it with: aws iam list-policies --scope Local --query Policies[].Arn"
 
   StoreCredentialsInSecretsManager:
     Type: String
@@ -86,7 +87,7 @@ Parameters:
   StreamName:
     Type: String
     Default: ""
-    Description: Name of the stream (required for UseExisting; the name to create for CreateNew).
+    Description: "Name of the stream (required for UseExisting; the name to create for CreateNew). Find it with: aws kinesis list-streams"
 
   ShardCount:
     Type: Number
@@ -105,7 +106,7 @@ Parameters:
     Type: String
     Default: ""
     AllowedPattern: "^$|^arn:aws[a-z-]*:kms:[a-z0-9-]+:[0-9]{12}:key/.+$"
-    Description: Supply if the stream is encrypted with a customer-managed KMS key.
+    Description: "Supply if the stream is encrypted with a customer-managed KMS key. Find it with: aws kms list-aliases"
 
 Rules:
   AssumeRoleNeedsIdentity:

@@ -131,14 +131,14 @@ Parameters:
     Default: ""
     AllowedPattern: "^$|^[0-9]{12}$|^arn:aws[a-z-]*:iam::[0-9]{12}:(root|(role|user)/.+)$"
     ConstraintDescription: A 12-digit account ID or a valid IAM ARN.
-    Description: Required for AssumeRole. The principal Abstract provides (full IAM ARN or bare 12-digit account ID, expanded to :root).
+    Description: "Required for AssumeRole. The principal Abstract provides (full IAM ARN or bare 12-digit account ID, expanded to :root). Abstract supplies this and it is PER-TENANT — copy it from the integration in the Abstract console. Note the console regenerates the External ID on each pass, so mint it once and give the SAME value to whoever deploys the role."
 
   ExternalId:
     Type: String
     Default: ""
     NoEcho: true
     MaxLength: 1224
-    Description: Required for AssumeRole. Shared secret from Abstract, enforced on sts:AssumeRole (confused-deputy protection).
+    Description: "Required for AssumeRole. Shared secret from Abstract, enforced on sts:AssumeRole (confused-deputy protection). Abstract supplies this and it is PER-TENANT — copy it from the integration in the Abstract console. Note the console regenerates the External ID on each pass, so mint it once and give the SAME value to whoever deploys the role."
 
   MaxSessionDurationSeconds:
     Type: Number
@@ -151,7 +151,7 @@ Parameters:
     Type: String
     Default: ""
     AllowedPattern: "^$|^arn:aws[a-z-]*:iam::[0-9]{12}:policy/.+$"
-    Description: Optional IAM permissions-boundary policy ARN attached to the created role/user.
+    Description: "Optional IAM permissions-boundary policy ARN attached to the created role/user. Only if your account mandates a boundary on every role. Find it with: aws iam list-policies --scope Local --query Policies[].Arn"
 
   StoreCredentialsInSecretsManager:
     Type: String
@@ -182,7 +182,7 @@ Parameters:
     Type: String
     Default: ""
     AllowedPattern: "^$|^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$"
-    Description: For UseExisting, the existing bucket name (required). For CreateNew, an optional explicit name; leave blank to auto-generate. WAF requires the name to start with aws-waf-logs-.
+    Description: "For UseExisting, the existing bucket name (required). For CreateNew, an optional explicit name; leave blank to auto-generate. WAF requires the name to start with aws-waf-logs-. Find it with: aws s3 ls"
 
   LogPrefix:
     Type: String
@@ -225,12 +225,12 @@ Parameters:
     Type: String
     Default: ""
     AllowedPattern: "^$|^arn:aws[a-z-]*:sqs:[a-z0-9-]+:[0-9]{12}:.+$"
-    Description: Required when QueueMode=UseExisting.
+    Description: "Required when QueueMode=UseExisting. Find it with: aws sqs get-queue-attributes --queue-url QUEUE_URL --attribute-names QueueArn"
 
   ExistingQueueUrl:
     Type: String
     Default: ""
-    Description: Required when QueueMode=UseExisting (used for the output and Abstract wizard).
+    Description: "Required when QueueMode=UseExisting (used for the output and Abstract wizard). Find it with: aws sqs list-queues"
 
   QueueVisibilityTimeoutSeconds:
     Type: Number
@@ -282,7 +282,7 @@ Parameters:
     Type: String
     Default: ""
     AllowedPattern: "^$|^arn:aws[a-z-]*:kms:[a-z0-9-]+:[0-9]{12}:key/.+$"
-    Description: Required when KmsMode=UseExisting.
+    Description: "Required when KmsMode=UseExisting. Find it with: aws kms list-aliases"
 
   # ---- 6. Bucket-policy hardening -----------------------------------
   RequireAclHeader:
@@ -328,7 +328,7 @@ Parameters:
     Type: String
     Default: ""
     AllowedPattern: "^$|^o-[a-z0-9]{10,32}$"
-    Description: Required when CtIsOrganizationTrail=true.
+    Description: "Required when CtIsOrganizationTrail=true. Find it with: aws organizations describe-organization --query Organization.Id --output text"
   CtIncludeManagementEvents:
     Type: String
     Default: "true"
@@ -363,7 +363,7 @@ Parameters:
   VpcFlowResourceId:
     Type: String
     Default: ""
-    Description: The vpc-/subnet-/eni- ID to attach flow logs to (required for VPCFlowLogs with CreateNew bucket).
+    Description: "The vpc-/subnet-/eni- ID to attach flow logs to (required for VPCFlowLogs with CreateNew bucket). Find it with: aws ec2 describe-vpcs --query Vpcs[].VpcId"
   VpcFlowTrafficType:
     Type: String
     Default: ALL
@@ -381,11 +381,11 @@ Parameters:
   WafWebAclArn:
     Type: String
     Default: ""
-    Description: ARN of the WAF WebACL to enable logging on (SourceType=WAF, CreateNew bucket).
+    Description: "ARN of the WAF WebACL to enable logging on (SourceType=WAF, CreateNew bucket). Find it with: aws wafv2 list-web-acls --scope REGIONAL"
   Route53VpcIds:
     Type: CommaDelimitedList
     Default: ""
-    Description: VPC IDs to associate with the Route 53 Resolver query-logging config (SourceType=Route53Resolver, CreateNew bucket).
+    Description: "VPC IDs to associate with the Route 53 Resolver query-logging config (SourceType=Route53Resolver, CreateNew bucket). Find it with: aws ec2 describe-vpcs --query Vpcs[].VpcId"
 
   # ---- 10. Observability --------------------------------------------
   EnableDlqAlarm:

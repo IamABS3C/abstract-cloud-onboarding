@@ -295,7 +295,7 @@ body[data-view="start"] .shell{padding:0}
 
 <script>
 var FILES=__FILES__,ARMP=__ARMP__,BICEPOF=__BICEPOF__,SCOPEOF=__SCOPEOF__;
-var CLOUDOF=__CLOUDOF__,TFP=__TFP__;
+var CLOUDOF=__CLOUDOF__,TFP=__TFP__,CFNFILE=__CFNFILE__;
 var AZRAW="__AZRAW__",GCPGH="__GCPGH__",AWSGH="__AWSGH__";
 (function(){
   var items=[].slice.call(document.querySelectorAll('.nitem')),
@@ -365,6 +365,17 @@ var AZRAW="__AZRAW__",GCPGH="__GCPGH__",AWSGH="__AWSGH__";
       var ps=order.map(function(k){return k+'='+quote(vals[k]!==undefined?vals[k]:'<'+k+'>');});
       out.textContent=cmd+' \\\n  --template-file '+(BICEPOF[id]||'')+
         (ps.length?' \\\n  --parameters '+ps.join(' '):'');
+    }else if(mode==='cfnjson'){
+      out.textContent=JSON.stringify(order.map(function(k){
+        return {ParameterKey:k,ParameterValue:vals[k]!==undefined?vals[k]:'REPLACE_ME'};}),null,2);
+    }else if(mode==='cfncli'){
+      var ov=order.map(function(k){
+        return '    '+k+'='+quote(vals[k]!==undefined?vals[k]:'REPLACE_ME');});
+      out.textContent='aws cloudformation deploy \\\n'+
+        '  --template-file '+(CFNFILE[id]||'')+' \\\n'+
+        '  --stack-name abstract-'+id+' \\\n'+
+        '  --capabilities CAPABILITY_NAMED_IAM \\\n'+
+        '  --parameter-overrides \\\n'+ov.join(' \\\n')+'\n';
     }else if(mode==='tfvars'){
       var lines=order.map(function(k){
         return k+' = '+quote(vals[k]!==undefined?vals[k]:'REPLACE_ME');});
@@ -489,6 +500,12 @@ var AZRAW="__AZRAW__",GCPGH="__GCPGH__",AWSGH="__AWSGH__";
   }
 
   window.addEventListener('popstate',function(){show(fromHash(),false);});
+  // popstate covers back/forward but NOT a hash typed or pasted into the address
+  // bar, which is a same-document navigation. Without this the page silently
+  // keeps showing the previous panel.
+  window.addEventListener('hashchange',function(){
+    var want=fromHash(); if(want!==cur.panel) show(want,false);
+  });
   show(fromHash(),false);
 })();
 </script>

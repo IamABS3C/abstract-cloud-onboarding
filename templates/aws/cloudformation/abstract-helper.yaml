@@ -55,23 +55,23 @@ Parameters:
   KmsAlias:
     Type: String
     Default: ""
-    Description: KMS alias to resolve (e.g. alias/my-key) for ResolveKmsKey.
+    Description: "KMS alias to resolve (e.g. alias/my-key) for ResolveKmsKey. Find it with: aws kms list-aliases"
   QueueName:
     Type: String
     Default: ""
-    Description: SQS queue NAME to resolve to URL+ARN for ResolveQueue.
+    Description: "SQS queue NAME to resolve to URL+ARN for ResolveQueue. Find it with: aws sqs list-queues"
   BucketName:
     Type: String
     Default: ""
-    Description: S3 bucket to validate exists (ValidateBucket).
+    Description: "S3 bucket to validate exists (ValidateBucket). Find it with: aws s3 ls"
   StreamName:
     Type: String
     Default: ""
-    Description: Kinesis stream name to resolve to ARN (ResolveStream).
+    Description: "Kinesis stream name to resolve to ARN (ResolveStream). Find it with: aws kinesis list-streams"
   WebAclName:
     Type: String
     Default: ""
-    Description: WAF WebACL name to resolve to ARN (ResolveWebAcl).
+    Description: "WAF WebACL name to resolve to ARN (ResolveWebAcl). Find it with: aws wafv2 list-web-acls --scope REGIONAL"
   WebAclScope:
     Type: String
     Default: REGIONAL
@@ -80,16 +80,16 @@ Parameters:
   LogGroupName:
     Type: String
     Default: ""
-    Description: CloudWatch log group to check exists (CheckLogGroup).
+    Description: "CloudWatch log group to check exists (CheckLogGroup). Find it with: aws logs describe-log-groups --query logGroups[].logGroupName"
 
   SourceBucketName:
     Type: String
     Default: ""
-    Description: S3 bucket to enable server-access logging ON (EnableS3SourceLogging).
+    Description: "S3 bucket to enable server-access logging ON (EnableS3SourceLogging). Find it with: aws s3 ls"
   TargetBucketName:
     Type: String
     Default: ""
-    Description: Destination log bucket for EnableS3SourceLogging / EnableAlbAccessLogs.
+    Description: "Destination log bucket for EnableS3SourceLogging / EnableAlbAccessLogs. Find it with: aws s3 ls"
   TargetPrefix:
     Type: String
     Default: ""
@@ -97,7 +97,7 @@ Parameters:
   LoadBalancerArn:
     Type: String
     Default: ""
-    Description: ARN of the ALB/NLB to enable access logs on (EnableAlbAccessLogs).
+    Description: "ARN of the ALB/NLB to enable access logs on (EnableAlbAccessLogs). Find it with: aws elbv2 describe-load-balancers --query LoadBalancers[].LoadBalancerArn"
 
   LogRetentionDays:
     Type: Number

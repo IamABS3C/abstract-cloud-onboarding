@@ -38,22 +38,22 @@ Parameters:
     Default: ""
     AllowedPattern: "^$|^[0-9]{12}$"
     ConstraintDescription: A 12-digit AWS account ID.
-    Description: The AWS account ID Abstract provides (the subscriber principal).
+    Description: "The AWS account ID Abstract provides (the subscriber principal). Abstract supplies this and it is PER-TENANT — copy it from the integration in the Abstract console. Note the console regenerates the External ID on each pass, so mint it once and give the SAME value to whoever deploys the role."
 
   ExternalId:
     Type: String
     Default: ""
     NoEcho: true
     MaxLength: 1224
-    Description: External ID provided by Abstract (confused-deputy protection on the subscription).
+    Description: "External ID provided by Abstract (confused-deputy protection on the subscription). Abstract supplies this and it is PER-TENANT — copy it from the integration in the Abstract console. Note the console regenerates the External ID on each pass, so mint it once and give the SAME value to whoever deploys the role."
 
   DataLakeArn:
     Type: String
     Default: ""
     Description: >-
       ARN of the Security Lake data lake in this region
-      (arn:aws:securitylake:REGION:ACCOUNT:data-lake/default). Find it with
-      "aws securitylake list-data-lakes".
+      (arn:aws:securitylake:REGION:ACCOUNT:data-lake/default).
+      Find it with: aws securitylake list-data-lakes
 
   SourceName:
     Type: String

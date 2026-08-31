@@ -56,14 +56,14 @@ Parameters:
     Type: String
     Default: ""
     NoEcho: true
-    Description: External ID provided by Abstract, enforced on sts:AssumeRole to prevent the confused-deputy problem.
+    Description: "External ID provided by Abstract, enforced on sts:AssumeRole to prevent the confused-deputy problem. Abstract supplies this and it is PER-TENANT — copy it from the integration in the Abstract console. Note the console regenerates the External ID on each pass, so mint it once and give the SAME value to whoever deploys the role."
     MinLength: 0
     MaxLength: 1224
 
   LogBucketName:
     Type: String
     Default: ""
-    Description: Name of the existing S3 bucket Abstract reads log objects from.
+    Description: "Name of the existing S3 bucket Abstract reads log objects from. Find it with: aws s3 ls"
     AllowedPattern: "^$|^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$"
 
   LogBucketPrefix:
@@ -76,7 +76,7 @@ Parameters:
   SqsQueueArn:
     Type: String
     Default: ""
-    Description: ARN of the existing SQS queue that receives the S3/SNS notifications.
+    Description: "ARN of the existing SQS queue that receives the S3/SNS notifications. Find it with: aws sqs get-queue-attributes --queue-url QUEUE_URL --attribute-names QueueArn"
     AllowedPattern: "^$|^arn:aws[a-z-]*:sqs:[a-z0-9-]+:[0-9]{12}:.+$"
 
   KmsKeyArn:
@@ -85,13 +85,14 @@ Parameters:
     Description: >-
       Optional KMS key ARN. If the bucket or queue is encrypted with a customer
       managed key, supply it here so the role is granted kms:Decrypt on that key
+      Find it with: aws kms list-aliases
       only. Leave blank for SSE-S3 / SSE-SQS (AWS managed) encryption.
     AllowedPattern: "^$|^arn:aws[a-z-]*:kms:[a-z0-9-]+:[0-9]{12}:key/.+$"
 
   PermissionsBoundaryArn:
     Type: String
     Default: ""
-    Description: Optional IAM permissions-boundary policy ARN to attach to the created role/user.
+    Description: "Optional IAM permissions-boundary policy ARN to attach to the created role/user. Only if your account mandates a boundary on every role. Find it with: aws iam list-policies --scope Local --query Policies[].Arn"
     AllowedPattern: "^$|^arn:aws[a-z-]*:iam::[0-9]{12}:policy/.+$"
 
   MaxSessionDurationSeconds:

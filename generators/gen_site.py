@@ -17,6 +17,8 @@ Two constraints shaped this and are surfaced honestly in the UI rather than fake
 """
 import json
 import re
+
+import yaml
 import pathlib
 import sys
 import urllib.parse
@@ -89,11 +91,13 @@ def arm_params(path):
         return []
     out = []
     for name, spec in (d.get("parameters") or {}).items():
+        desc, hint = split_hint((spec.get("metadata") or {}).get("description") or "")
         out.append({"name": name, "type": spec.get("type", "string"),
                     "required": "defaultValue" not in spec,
                     "default": spec.get("defaultValue", ""),
                     "allowed": spec.get("allowedValues"),
-                    "desc": ((spec.get("metadata") or {}).get("description") or "")[:180]})
+                    "hint": hint,
+                    "desc": desc})
     out.sort(key=lambda p: (not p["required"], p["name"]))
     return out
 
@@ -135,12 +139,7 @@ def tf_params(root):
         return []
     out = []
     for name, body in _tf_blocks(FILES[key]):
-        desc = _tf_str(body, "description")
-        hint = ""
-        m = re.search(r'[Ff]ind it with:\s*([^.]+?)(?:\.\s|\.$|$)', desc)
-        if m:
-            hint = m.group(1).strip()
-            desc = desc[:m.start()].strip()
+        desc, hint = split_hint(_tf_str(body, "description"))
         tm = re.search(r'\btype\s*=\s*([a-z]+)', body)
         out.append({"name": name,
                     "type": (tm.group(1) if tm else "string"),
@@ -155,6 +154,21 @@ def tf_params(root):
                     "desc": desc})
     out.sort(key=lambda p: (not p["required"], p["name"]))
     return out
+
+
+def split_hint(desc):
+    """Separate the discovery command from the prose around it.
+
+    Subtle: a command CONTAINS full stops (`--query [].id`, `logGroups[].logGroupName`),
+    so a pattern that stops at the first '.' silently finds nothing. A sentence boundary
+    is a full stop followed by whitespace and a capital; a command's dots are not. That
+    distinction is the whole rule."""
+    m = re.search(r'[Ff]ind it with:\s*(.+?)(?:\.\s+(?=[A-Z])|\s*$)', desc, re.S)
+    if not m:
+        return desc.strip(), ""
+    hint = " ".join(m.group(1).split())
+    rest = (desc[:m.start()] + " " + desc[m.end():]).strip()
+    return " ".join(rest.split()), hint
 
 
 def param_form(pid, params, tabs, note, limit=12):
@@ -295,6 +309,64 @@ def journey_html(cloud):
             + blocks + '</section>')
 
 
+class _CfnLoader(yaml.SafeLoader):
+    """CloudFormation YAML uses short-form intrinsics (!Ref, !Sub, !GetAtt).
+    SafeLoader raises on them, so map every unknown ! tag to a plain value.
+    We only read Parameters, so the intrinsic's semantics do not matter here."""
+
+
+def _any_tag(loader, suffix, node):
+    if isinstance(node, yaml.ScalarNode):
+        return loader.construct_scalar(node)
+    if isinstance(node, yaml.SequenceNode):
+        return loader.construct_sequence(node)
+    return loader.construct_mapping(node)
+
+
+_CfnLoader.add_multi_constructor("!", _any_tag)
+_CfnLoader.add_multi_constructor("tag:yaml.org,2002:", yaml.SafeLoader.construct_undefined) \
+    if False else None
+
+
+def cfn_params(key):
+    """Parse a CloudFormation template's Parameters into the shared form shape.
+
+    'Required' here means the reader must supply it: no Default, or a Default of ""
+    which CloudFormation accepts but which the stack cannot actually run with."""
+    if key not in FILES:
+        return []
+    try:
+        doc = yaml.load(FILES[key], Loader=_CfnLoader)
+    except Exception:
+        return []
+    out = []
+    for name, spec in ((doc or {}).get("Parameters") or {}).items():
+        if not isinstance(spec, dict):
+            continue
+        desc, hint = split_hint(str(spec.get("Description", "") or ""))
+        dflt = spec.get("Default", None)
+        out.append({"name": name,
+                    "type": str(spec.get("Type", "String")),
+                    "required": dflt is None or dflt == "",
+                    "default": "" if dflt in (None, "") else str(dflt),
+                    "allowed": spec.get("AllowedValues"),
+                    "hint": hint,
+                    "desc": desc})
+    out.sort(key=lambda x: (not x["required"], x["name"]))
+    return out
+
+
+def aws_setup(t):
+    ps = cfn_params("aws/" + t["file"])
+    if not ps:
+        return ""
+    n = len([x for x in ps if x["required"]])
+    note = (str(n) + ' required of ' + str(len(ps)) + ' parameters. Fill these in and the '
+            'parameter file and the deploy command below fill in with you.')
+    return param_form(t["id"], ps, [("parameters.json", "cfnjson"),
+                                    ("aws cloudformation deploy", "cfncli")], note)
+
+
 def icon(name, cls="ic"):
     p = D.ICONS.get(name, D.ICONS["grid"])
     return ('<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
@@ -368,30 +440,13 @@ def az_panel(t):
 
     builder = ""
     ps = arm_params(arm)
-    req = [p for p in ps if p["required"]][:10]
-    if req:
-        rows = ""
-        for p in req:
-            if p.get("allowed"):
-                field = '<select data-p="' + p["name"] + '">' + "".join(
-                    "<option>" + str(a) + "</option>" for a in p["allowed"]) + "</select>"
-            else:
-                dv = p["default"] if isinstance(p["default"], str) else ""
-                field = ('<input data-p="' + p["name"] + '" placeholder="' + p["type"]
-                         + '" value="' + dv + '">')
-            rows += ('<label class="pf"><span class="pfn">' + p["name"] + ' *</span>'
-                     '<span class="pfd">' + (p["desc"] or p["type"]) + '</span>' + field + '</label>')
-        builder = sub("Build your parameters", "grid",
-                      '<p class="fine">' + str(len(req)) + ' required of ' + str(len(ps))
-                      + ' total. Fill these in, then copy the parameters file or the ready-to-run '
-                        'command.</p><div class="pform" data-t="' + t["id"] + '">' + rows + '</div>'
-                      '<div class="pout"><div class="vbar"><div class="vtabs">'
-                      '<button class="ptab" data-t="' + t["id"] + '" data-m="json" aria-selected="true">'
-                      'parameters.json</button>'
-                      '<button class="ptab" data-t="' + t["id"] + '" data-m="cli">az command</button>'
-                      '</div><div class="vacts"><button class="vbtn" data-act="pcopy" data-t="'
-                      + t["id"] + '">Copy</button></div></div>'
-                      '<pre class="vbody"><code id="po-' + t["id"] + '"></code></pre></div>')
+    n_req = len([x for x in ps if x["required"]])
+    builder = param_form(
+        t["id"], ps,
+        [("parameters.json", "json"), ("az command", "cli")],
+        str(n_req) + ' required of ' + str(len(ps)) + ' parameters. Fill these in, then copy '
+        'the parameters file or the ready-to-run command &mdash; both fill in as you type.'
+    ) if ps else ""
 
     diagram = ""
     if t.get("diagram") and t["diagram"] in DIAG:
@@ -491,6 +546,7 @@ def aws_panel(t):
                   + route("Deployment guide", AWS_GH + "docs/DEPLOYMENT.md", "ghost", "Four methods")
                   + route("Discover first", AWS_GH + "scripts/discover.sh", "ghost",
                           "Inventory the account") + '</div>')
+            + aws_setup(t)
             + view
             + sub("Command line", "shell",
                   '<pre class="vbody"><code>aws cloudformation deploy \\\n'
@@ -539,6 +595,7 @@ for _t in D.AWS:
     CLOUDOF[_t["id"]] = "aws"
 
 TFP = {t["id"]: tf_params(t["id"]) for t in D.GCP}
+CFNFILE = {t["id"]: t["file"] for t in D.AWS}
 
 ARMP = {}
 BICEPOF = {}
@@ -566,6 +623,7 @@ HTML = (TPL.replace("__MARK__", MARK)
            .replace("__SCOPEOF__", js(SCOPEOF))
            .replace("__CLOUDOF__", js(CLOUDOF))
            .replace("__TFP__", js(TFP))
+           .replace("__CFNFILE__", js(CFNFILE))
            .replace("__AZRAW__", AZ_RAW).replace("__GCPGH__", GCP_GH).replace("__AWSGH__", AWS_GH))
 
 dist = ROOT / "dist"

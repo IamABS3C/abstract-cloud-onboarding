@@ -47,14 +47,14 @@ Parameters:
     Type: String
     Default: ""
     AllowedPattern: "^$|^[0-9]{12}$|^arn:aws[a-z-]*:iam::[0-9]{12}:(root|(role|user)/.+)$"
-    Description: Required for AssumeRole. Full IAM ARN or bare 12-digit account ID.
+    Description: "Required for AssumeRole. Full IAM ARN or bare 12-digit account ID. Abstract supplies this and it is PER-TENANT — copy it from the integration in the Abstract console. Note the console regenerates the External ID on each pass, so mint it once and give the SAME value to whoever deploys the role."
 
   ExternalId:
     Type: String
     Default: ""
     NoEcho: true
     MaxLength: 1224
-    Description: Required for AssumeRole. Shared secret enforced on sts:AssumeRole.
+    Description: "Required for AssumeRole. Shared secret enforced on sts:AssumeRole. Abstract supplies this and it is PER-TENANT — copy it from the integration in the Abstract console. Note the console regenerates the External ID on each pass, so mint it once and give the SAME value to whoever deploys the role."
 
   MaxSessionDurationSeconds:
     Type: Number
@@ -66,6 +66,7 @@ Parameters:
     Type: String
     Default: ""
     AllowedPattern: "^$|^arn:aws[a-z-]*:iam::[0-9]{12}:policy/.+$"
+    Description: "Only if your account mandates a permissions boundary on every role. Find it with: aws iam list-policies --scope Local --query Policies[].Arn"
 
   StoreCredentialsInSecretsManager:
     Type: String
@@ -82,7 +83,7 @@ Parameters:
   LogGroupName:
     Type: String
     Default: ""
-    Description: Optional log group name to scope access to (e.g. /aws/lambda/my-fn). Blank = all log groups in this account/region.
+    Description: "Optional log group name to scope access to (e.g. /aws/lambda/my-fn). Blank = all log groups in this account/region. Find it with: aws logs describe-log-groups --query logGroups[].logGroupName"
 
   ScopeToSingleGroup:
     Type: String
@@ -94,7 +95,7 @@ Parameters:
     Type: String
     Default: ""
     AllowedPattern: "^$|^arn:aws[a-z-]*:kms:[a-z0-9-]+:[0-9]{12}:key/.+$"
-    Description: Supply if the log group(s) are encrypted with a customer-managed KMS key.
+    Description: "Supply if the log group(s) are encrypted with a customer-managed KMS key. Find it with: aws kms list-aliases"
 
 Rules:
   AssumeRoleNeedsIdentity:
