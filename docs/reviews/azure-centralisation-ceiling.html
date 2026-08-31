@@ -493,6 +493,69 @@ resource '…/namespaces/absfault-logs' is in region 'centralus'.</pre>
         </tbody>
       </table>
     </div>
+    <h3>What the workspace actually accepts — and what Lighthouse can and cannot do</h3>
+    <p class="col">Two things are worth stating flatly, because they are the parts most often assumed
+      wrongly.</p>
+
+    <p class="col"><strong>First: yes, the workspace takes everything.</strong> A Log Analytics workspace
+      is the only destination type with <em>no</em> region rule — Microsoft's constraint is written as
+      applying to "Storage accounts and Event Hubs", and a workspace is neither. So Activity Log, all
+      140 resource-log types, Entra ID, Defender for Cloud and SQL auditing can every one of them
+      target a single workspace, from any region, and from a different subscription. That is precisely
+      why the landing-zone architecture uses one.</p>
+
+    <p class="col"><strong>Second: Lighthouse is a management-plane tool, and that boundary decides
+      everything.</strong> It does let you send logs across tenants:</p>
+    <blockquote>
+      "Create diagnostic settings in workspaces created in customer tenants, <strong>to send resource
+      logs to workspaces in the managing tenant</strong>."
+      <cite>Microsoft Learn — Azure Lighthouse, cross-tenant management experiences</cite>
+    </blockquote>
+    <p class="col">But it does <strong>not</strong> let anything read data out of a customer's Event Hub
+      or storage account:</p>
+    <blockquote>
+      "Azure Lighthouse doesn't support requests that are handled by an instance of a resource type,
+      such as Key Vault secrets access or <strong>storage data access</strong>." … "Authorizations must
+      not include any users with the Owner role, <strong>any roles with DataActions</strong>, or any
+      roles that include restricted actions."
+      <cite>Microsoft Learn — Azure Lighthouse limitations and onboarding</cite>
+    </blockquote>
+    <p class="col">Event Hubs Data Receiver is a <code>DataActions</code> role. <strong>Lighthouse
+      therefore cannot be the mechanism by which Abstract consumes a customer's Event Hub across
+      tenants</strong> — that stays a connection string or a service principal in the customer's own
+      tenant. Lighthouse is for configuring and for routing logs into your workspace; it is not a data
+      path.</p>
+
+    <h3>Do new subscriptions onboard themselves?</h3>
+    <p class="col">Two different mechanisms are in play here and they give different answers, which is
+      the usual source of confusion.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Mechanism</th><th>New subscriptions automatic?</th><th>The detail that decides it</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Diagnostic settings via management-group policy</strong></td>
+            <td><span class="ev ev-live">yes</span></td>
+            <td>A management-group assignment covers subscriptions added to that group later. <strong>But a new subscription lands in the Tenant Root Group by default</strong> — set the tenant's default management group or it silently misses the assignment.</td>
+          </tr>
+          <tr>
+            <td><strong>Lighthouse delegation</strong></td>
+            <td><span class="ev ev-repo">no — not by itself</span></td>
+            <td>"The process described here requires a <strong>separate deployment for each subscription</strong> being onboarded, even if you are onboarding subscriptions in the same customer tenant."</td>
+          </tr>
+          <tr>
+            <td><strong>Lighthouse delegation, driven by policy</strong></td>
+            <td><span class="ev ev-live">yes</span></td>
+            <td>"While you <strong>can't onboard an entire management group in one deployment</strong>, you can <strong>deploy a policy to onboard each subscription in a management group</strong>." The policy catches new subscriptions the same way the diagnostic-settings policy does.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="col">So "automatic" is achievable for both, but only one of them is automatic out of the
+      box. Lighthouse needs the policy-driven onboarding pattern to behave like the AWS organization
+      trail does natively — and even then, delegated subscriptions are still worked on individually
+      rather than as a management group.</p>
+
     <p class="col"><strong>One caveat to expect from an ALZ-aligned architect</strong>, quoted from the
       same page, because it will come up: <em>"Don't send raw log entries back to on-premises monitoring
       systems … If you require on-premises SIEM integration, send critical alerts instead of logs."</em>
