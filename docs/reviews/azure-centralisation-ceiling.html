@@ -416,7 +416,93 @@ resource '…/namespaces/absfault-logs' is in region 'centralus'.</pre>
   </section>
 
   <section>
-    <h2><span class="n">06</span> Gaps worth closing</h2>
+    <h2><span class="n">06</span> The organisation layer — Control Tower, Lighthouse and their equivalents</h2>
+    <p class="lede col">AWS Organizations trail is the right benchmark to hold the others against, because
+      it is the strongest version of the idea: one object, every account, future accounts included,
+      one bucket.</p>
+
+    <blockquote>
+      "If an AWS account is added to an organization, the organization trail and service-linked role are
+      added to that AWS account, and logging starts for that account automatically in the organization
+      trail." … "The trail logs activity for all accounts in the organization in the same Amazon S3
+      bucket."
+      <cite>AWS — Creating a trail for an organization</cite>
+    </blockquote>
+
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Capability</th><th>AWS</th><th>Azure</th><th>Google Cloud</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Organisation container</strong></td>
+            <td>Organizations, OUs</td>
+            <td>Management group tree (Entra tenant)</td>
+            <td>Organization, folders</td>
+          </tr>
+          <tr>
+            <td><strong>One-shot control-plane audit</strong></td>
+            <td><strong>Organization trail</strong> — one object, one bucket, multi-Region, future accounts automatic</td>
+            <td>No single object exists. <strong>The equivalent outcome is achieved</strong> by the management-group policy fanning every subscription's Activity Log into <em>one</em> central hub — which works, because a subscription is not regional</td>
+            <td><strong>Aggregated sink</strong> with <code>--include-children</code> — one object, one topic, everything below it</td>
+          </tr>
+          <tr>
+            <td><strong>Resource / data-plane logs</strong></td>
+            <td>Per-resource config, but the destination bucket is not region-locked</td>
+            <td><strong>Per region.</strong> No org-level equivalent exists — this is the real gap</td>
+            <td>Same aggregated sink covers it</td>
+          </tr>
+          <tr>
+            <td><strong>Landing zone / guardrails</strong></td>
+            <td><strong>Control Tower</strong> — provisions a dedicated Log Archive account and an org trail into it</td>
+            <td><strong>Azure Landing Zones</strong> — provisions a central Log Analytics workspace and policy-deployed diagnostic settings into it</td>
+            <td>Cloud Foundation Toolkit / landing-zone blueprints</td>
+          </tr>
+          <tr>
+            <td><strong>Cross-tenant / cross-account reach</strong></td>
+            <td>Delegated administrator; cross-account roles</td>
+            <td><strong>Azure Lighthouse</strong> — the only way to put a destination in a <em>different</em> Entra tenant</td>
+            <td>Org-level service account with folder IAM</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Azure Landing Zones changes the recommendation</h3>
+    <p class="col">This is the finding that matters most commercially, because it is the case you will
+      meet in almost every enterprise. Microsoft's own landing-zone reference architecture already
+      deploys the aggregation point:</p>
+    <blockquote>
+      "The Azure landing zone reference architecture deployment includes key management and monitoring
+      tools like: A Log Analytics workspace … <strong>Diagnostic settings for activity logs, virtual
+      machines, and platform as a service (PaaS) resources sent to Log Analytics</strong>."
+      <cite>Microsoft Learn — Azure landing zone, inventory and visibility</cite>
+    </blockquote>
+    <p class="col">If the customer runs ALZ, <strong>every log is already in one central workspace</strong>,
+      already paid for, for platform operations. The objection to the relay design in section 03 —
+      that you pay ingestion twice — <strong>disappears</strong>, because the first ingestion is
+      already happening whether Abstract is involved or not. The only marginal cost becomes the
+      data-export meter, and the estate collapses to a single Event Hub.</p>
+    <p class="col">So the recommendation is conditional, and worth establishing on the first call:</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>If the customer…</th><th>Recommend</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Runs Azure Landing Zones, or already has a central Log Analytics workspace</td><td><strong>Export from the existing workspace</strong> to one Event Hub</td><td>The expensive half is already sunk. One hub, one integration, no per-region estate.</td></tr>
+          <tr><td>Has no central workspace</td><td><strong>Per-region Event Hubs</strong>, as the templates build today</td><td>Avoids paying full workspace ingestion purely to act as a relay.</td></tr>
+          <tr><td>Is an MSP, or the destination must sit in another tenant</td><td>Per-region hubs plus <strong>Azure Lighthouse</strong></td><td>Lighthouse is the only supported route to a cross-tenant destination.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="col"><strong>One caveat to expect from an ALZ-aligned architect</strong>, quoted from the
+      same page, because it will come up: <em>"Don't send raw log entries back to on-premises monitoring
+      systems … If you require on-premises SIEM integration, send critical alerts instead of logs."</em>
+      It is written about <em>on-premises</em> destinations, and Abstract is a cloud-side pipeline, so it
+      does not apply directly — but expect it to be raised, and answer it on that distinction rather
+      than dismissing it.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">07</span> Gaps worth closing</h2>
     <p class="lede col">Found during the review. None of these break the architecture; two of them make
       it harder to land correctly the first time.</p>
 
@@ -469,7 +555,7 @@ resource '…/namespaces/absfault-logs' is in region 'centralus'.</pre>
   </section>
 
   <section>
-    <h2><span class="n">07</span> Why Google Cloud gets to centralise</h2>
+    <h2><span class="n">08</span> Why Google Cloud gets to centralise</h2>
     <p class="lede col">The contrast is instructive, because it is the reason the two onboardings feel so
       different in effort — and it is a platform difference, not a maturity one.</p>
 
