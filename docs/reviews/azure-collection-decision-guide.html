@@ -1,0 +1,437 @@
+<title>One Hub or One Workspace</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --ground:#fbfafc; --raised:#ffffff; --sunk:#f2eff5; --edge:#e3dde9; --edge-2:#efeaf3;
+  --ink:#14111a; --ink-2:#4d4557; --ink-3:#7b7288; --ink-4:#a49bb0;
+  --azure:#1f7fd0; --good:#00976b; --warn:#a97a00; --accent:#C2004C;
+  --azure-wash:rgba(31,127,208,.09); --good-wash:rgba(0,151,107,.09);
+  --warn-wash:rgba(169,122,0,.10); --accent-wash:rgba(194,0,76,.08);
+  --disp:"Barlow Semi Condensed",-apple-system,system-ui,sans-serif;
+  --body:"Barlow",-apple-system,system-ui,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --shadow:0 1px 2px rgba(20,17,26,.05),0 12px 34px -20px rgba(20,17,26,.22);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --ground:#08080b; --raised:#12121a; --sunk:#0d0d13; --edge:#25222e; --edge-2:#1b1922;
+  --ink:#f5f3f7; --ink-2:#a9a2b2; --ink-3:#7d7589; --ink-4:#585165;
+  --azure:#2e9bf0; --good:#01e69d; --warn:#f5c61e; --accent:#FF216B;
+  --azure-wash:rgba(46,155,240,.12); --good-wash:rgba(1,230,157,.11);
+  --warn-wash:rgba(245,198,30,.11); --accent-wash:rgba(255,33,107,.12);
+  --shadow:0 1px 2px rgba(0,0,0,.6),0 16px 40px -24px rgba(0,0,0,.95);
+}}
+:root[data-theme="dark"]{
+  --ground:#08080b; --raised:#12121a; --sunk:#0d0d13; --edge:#25222e; --edge-2:#1b1922;
+  --ink:#f5f3f7; --ink-2:#a9a2b2; --ink-3:#7d7589; --ink-4:#585165;
+  --azure:#2e9bf0; --good:#01e69d; --warn:#f5c61e; --accent:#FF216B;
+  --azure-wash:rgba(46,155,240,.12); --good-wash:rgba(1,230,157,.11);
+  --warn-wash:rgba(245,198,30,.11); --accent-wash:rgba(255,33,107,.12);
+  --shadow:0 1px 2px rgba(0,0,0,.6),0 16px 40px -24px rgba(0,0,0,.95);
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);font:400 16px/1.65 var(--body);
+  -webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--disp);margin:0;text-wrap:balance;letter-spacing:-.012em}
+a{color:var(--azure);text-underline-offset:2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+code{font-family:var(--mono);font-size:.9em}
+p{margin:0}
+.wrap{max-width:1060px;margin:0 auto;padding:0 28px}
+.col{max-width:68ch}
+
+header.top{border-bottom:1px solid var(--edge);background:var(--raised)}
+.top-in{display:flex;flex-direction:column;gap:15px;padding:50px 0 38px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.19em;text-transform:uppercase;
+  color:var(--ink-3);display:flex;gap:11px;flex-wrap:wrap;align-items:center}
+.eyebrow b{color:var(--accent);font-weight:500}
+h1{font-size:clamp(34px,5vw,56px);line-height:1.03;font-weight:700}
+.standfirst{font-size:19px;color:var(--ink-2);max-width:62ch}
+
+main{padding:14px 0 96px;display:flex;flex-direction:column;gap:54px}
+section{display:flex;flex-direction:column;gap:17px}
+h2{font-size:26px;font-weight:600;display:flex;align-items:baseline;gap:12px}
+h2 .n{font-family:var(--mono);font-size:12px;color:var(--ink-4);letter-spacing:.14em}
+h3{font-size:18.5px;font-weight:600;margin-top:6px}
+.lede{font-size:17px;color:var(--ink-2)}
+
+.callout{background:var(--raised);border:1px solid var(--edge);border-left:3px solid var(--accent);
+  border-radius:12px;padding:24px 26px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)}
+.callout h2{font-size:21px}
+.callout p{max-width:70ch}
+.callout strong{color:var(--accent)}
+
+.scroll{overflow-x:auto;border:1px solid var(--edge);border-radius:12px;background:var(--raised)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:640px}
+th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--edge-2);vertical-align:top}
+thead th{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-3);background:var(--sunk);font-weight:500;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+
+pre{margin:0;padding:16px 18px;background:var(--sunk);border:1px solid var(--edge-2);
+  border-radius:9px;overflow-x:auto;font-size:12.8px;line-height:1.65;color:var(--ink-2)}
+pre .c{color:var(--ink-4)}
+pre .k{color:var(--good)}
+blockquote{margin:0;padding:15px 19px;background:var(--sunk);border-left:2px solid var(--azure);
+  border-radius:0 8px 8px 0;font-size:15px;color:var(--ink-2)}
+blockquote cite{display:block;margin-top:8px;font-family:var(--mono);font-size:11px;
+  font-style:normal;color:var(--ink-4)}
+
+/* verification steps */
+.steps{display:flex;flex-direction:column;gap:14px;counter-reset:vstep}
+.step{background:var(--raised);border:1px solid var(--edge);border-radius:12px;overflow:hidden}
+.step-h{display:flex;gap:13px;align-items:flex-start;padding:17px 20px;background:var(--sunk);
+  border-bottom:1px solid var(--edge-2)}
+.step-h::before{counter-increment:vstep;content:counter(vstep);flex:0 0 auto;width:25px;height:25px;
+  border-radius:50%;background:var(--azure);color:#fff;font-family:var(--mono);font-size:11.5px;
+  display:grid;place-items:center;font-weight:600;margin-top:1px}
+.step-h div{display:flex;flex-direction:column;gap:4px}
+.step-h h3{font-size:17px;margin:0}
+.step-h p{font-size:13.5px;color:var(--ink-3)}
+.step-b{padding:17px 20px;display:flex;flex-direction:column;gap:11px}
+.expect{font-size:13.5px;color:var(--ink-2);border-left:2px solid var(--good);padding-left:12px}
+.expect b{color:var(--good);font-family:var(--mono);font-size:10.5px;letter-spacing:.12em;
+  text-transform:uppercase;display:block;margin-bottom:3px}
+
+.lever{display:grid;gap:13px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.lv{background:var(--raised);border:1px solid var(--edge);border-radius:11px;padding:18px 19px;
+  display:flex;flex-direction:column;gap:8px}
+.lv .tag{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.tag-free{color:var(--good)} .tag-watch{color:var(--warn)}
+.lv h3{font-size:16px;margin:0}
+.lv p{font-size:13.8px;color:var(--ink-2)}
+
+ul.refs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px}
+ul.refs li{display:flex;flex-direction:column;gap:3px;padding-bottom:11px;
+  border-bottom:1px solid var(--edge-2)}
+ul.refs li:last-child{border-bottom:0;padding-bottom:0}
+ul.refs .t{font-weight:600;font-size:15px}
+ul.refs .d{font-size:13.5px;color:var(--ink-3)}
+ul.refs a{font-family:var(--mono);font-size:12px;word-break:break-all}
+
+footer{border-top:1px solid var(--edge);padding:28px 0 60px;color:var(--ink-4);font-size:13.5px}
+@media (max-width:720px){ .top-in{padding:36px 0 28px} }
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<header class="top">
+  <div class="wrap top-in">
+    <p class="eyebrow"><b>Decision &amp; verification guide</b><span>·</span><span>Azure log collection</span><span>·</span><span>31 August 2026</span></p>
+    <h1>One hub, or one workspace?</h1>
+    <p class="standfirst">Which Azure collection design costs less for your estate — and how to prove
+      every claim in this document against your own tenant before you commit to either.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section>
+    <div class="callout">
+      <h2>The short version</h2>
+      <p>Azure will not let a regional resource send its logs to an Event Hub in another region. That
+        single rule is why "one Event Hub for everything" is not available for resource logs, and why
+        the standard design is <strong>one policy assignment at a management group, plus one Event Hubs
+        namespace in each region you actually run resources in</strong> — usually two or three.</p>
+      <p>There is one exception worth understanding, because it can be cheaper: <strong>a Log Analytics
+        workspace has no region rule.</strong> Everything can reach one workspace, and one export rule
+        can forward from there to a single Event Hub. Whether that is cheaper than the direct path
+        depends on facts about your tenant that section 02 will settle in about twenty minutes.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">01</span> The two designs</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>Direct — Event Hub per region</th><th>Relay — one workspace, one hub</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Shape</strong></td><td>Resource &rarr; Event Hub in the same region &rarr; collector</td><td>Resource &rarr; central workspace (any region) &rarr; export rule &rarr; one Event Hub &rarr; collector</td></tr>
+          <tr><td><strong>Namespaces</strong></td><td>One per region holding resources</td><td>One</td></tr>
+          <tr><td><strong>What you pay</strong></td><td>Event Hubs throughput units and ingress</td><td>Workspace ingestion <em>and</em> a per-GB data-export charge, plus the hub</td></tr>
+          <tr><td><strong>Latency</strong></td><td>Direct</td><td>Ingestion, then export — an extra hop</td></tr>
+          <tr><td><strong>Moving parts</strong></td><td>Producer &rarr; hub</td><td>Producer &rarr; workspace &rarr; export rule &rarr; hub</td></tr>
+          <tr><td><strong>Best when</strong></td><td>No central workspace exists, or volume is high</td><td>A central workspace already exists and is already funded</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="col">Both designs are configured the same way at the top: one Azure Policy assignment at a
+      management group, which covers every subscription in that group including ones created later.
+      Neither requires per-subscription work. The only thing that differs is the destination.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">02</span> Verify it in your tenant</h2>
+    <p class="lede col">Run these read-only checks together on a screen share. Every one is a
+      <code>list</code> or <code>show</code>; none of them change anything. They answer, in order:
+      how many regions do we need, is a workspace already paid for, and how much data are we talking
+      about?</p>
+
+    <div class="steps">
+
+      <div class="step">
+        <div class="step-h"><div>
+          <h3>Which regions actually hold resources?</h3>
+          <p>This number is how many Event Hubs namespaces the direct design needs.</p>
+        </div></div>
+        <div class="step-b">
+<pre><span class="c"># across every subscription you can see</span>
+az account list --query "[].id" -o tsv | while read -r s; do
+  az resource list --subscription "$s" --query "[].location" -o tsv
+done | sort -u</pre>
+          <p class="expect"><b>What it tells you</b>Most estates return two or three meaningful regions
+            with a long tail of one-off resources. The tail matters: a region absent from the design is
+            silently never collected, so decide explicitly whether to cover it or accept the gap.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-h"><div>
+          <h3>Is there already a central Log Analytics workspace?</h3>
+          <p>If yes, the relay design may be nearly free. If no, it means paying full ingestion to act as a relay.</p>
+        </div></div>
+        <div class="step-b">
+<pre>az monitor log-analytics workspace list \
+  --query "[].{name:name, rg:resourceGroup, region:location, sku:sku.name, retention:retentionInDays}" -o table</pre>
+          <p class="expect"><b>What it tells you</b>Anything provisioned by an Azure landing zone will
+            show up here, usually in a platform or management subscription. That is the single most
+            important input to the cost comparison.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-h"><div>
+          <h3>Does that workspace have Microsoft Sentinel on it?</h3>
+          <p>This is the check that most often flips the answer, and it is easy to miss.</p>
+        </div></div>
+        <div class="step-b">
+<pre>az monitor log-analytics workspace list --query "[].id" -o tsv | while read -r w; do
+  echo "== $w"
+  az resource list --namespace Microsoft.OperationsManagement \
+    --query "[?contains(name,'SecurityInsights')].name" -o tsv
+done</pre>
+          <p class="expect"><b>Why it matters</b>Microsoft states: <em>"When Microsoft Sentinel is
+            enabled in a Log Analytics workspace, all data collected in that workspace is subject to
+            Microsoft Sentinel charges along with Log Analytics charges."</em> Relaying additional
+            volume through a Sentinel-enabled workspace is charged twice over. If Sentinel is on, treat
+            the relay design as expensive unless the data is already landing there anyway.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-h"><div>
+          <h3>How much data is actually in play?</h3>
+          <p>Run this in the workspace's Logs blade. It is the number the whole cost model turns on.</p>
+        </div></div>
+        <div class="step-b">
+<pre><span class="c">// billable GB per day, by table, over the last 30 days</span>
+Usage
+| <span class="k">where</span> TimeGenerated &gt; ago(30d) <span class="k">and</span> IsBillable == true
+| <span class="k">summarize</span> GBperDay = sum(Quantity) / 1000 / 30 <span class="k">by</span> DataType
+| <span class="k">order by</span> GBperDay <span class="k">desc</span></pre>
+          <p class="expect"><b>What it tells you</b>Which sources dominate. It is almost always one or
+            two. Those are the only ones whose destination choice materially affects the bill.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-h"><div>
+          <h3>How many diagnostic settings already exist on a representative resource?</h3>
+          <p>The ceiling is five per resource, and it is a hard stop.</p>
+        </div></div>
+        <div class="step-b">
+<pre>az monitor diagnostic-settings list --resource &lt;resource-id&gt; \
+  --query "value[].{name:name, workspace:workspaceId, hub:eventHubName, storage:storageAccountId}" -o table</pre>
+          <p class="expect"><b>What it tells you</b>If a customer already streams to two or three other
+            tools, budget for the limit before designing. Adding a destination does not displace an
+            existing one.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-h"><div>
+          <h3>Prove the region rule for yourself</h3>
+          <p>Optional, but it ends the debate in thirty seconds. This one <em>attempts</em> a write and is expected to fail.</p>
+        </div></div>
+        <div class="step-b">
+<pre><span class="c"># point a resource in region A at a hub in region B — Azure refuses</span>
+az monitor diagnostic-settings create --name region-test \
+  --resource &lt;resource-in-eastus&gt; \
+  --event-hub-rule &lt;rule-id-of-a-namespace-in-centralus&gt; \
+  --event-hub &lt;hub&gt; --logs '[{"categoryGroup":"audit","enabled":true}]'</pre>
+          <p class="expect"><b>Expected result</b><code>BadRequest — Resources should be in the same
+            region.</code> The command fails, so nothing is created. This is the constraint that shapes
+            the entire design, and it is worth seeing rather than taking on trust.</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-h"><div>
+          <h3>Will future subscriptions be covered?</h3>
+          <p>Two separate settings decide this, and the second one catches almost everybody.</p>
+        </div></div>
+        <div class="step-b">
+<pre>az account management-group list --query "[].{name:name, display:displayName}" -o table</pre>
+          <p class="expect"><b>The trap</b>A management-group policy assignment does cover subscriptions
+            added to that group later. But a brand-new subscription lands in the <strong>Tenant Root
+            Group</strong> by default, not in your group — so unless the tenant's default management
+            group for new subscriptions is set to the group you assigned the policy to, "future
+            subscriptions are automatic" is only half true. Confirm this explicitly.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">03</span> What actually drives the cost</h2>
+    <p class="lede col">Per-GB list prices vary by region and change, so price the final number in the
+      Azure Pricing Calculator on the day. What does not change is the shape of the bill — and four
+      levers below move it far more than the rate does.</p>
+
+    <div class="lever">
+      <div class="lv">
+        <span class="tag tag-free">Free</span>
+        <h3>Activity Log ingestion costs nothing</h3>
+        <p>Microsoft: <em>"Some tables are free from data ingestion charges altogether, including, for
+          example, AzureActivity, Heartbeat, Usage, and Operation."</em> If control-plane audit is the
+          priority, the workspace path ingests it for free and you pay only to export it.</p>
+      </div>
+      <div class="lv">
+        <span class="tag tag-free">Cheaper tier</span>
+        <h3>Basic and Auxiliary table plans</h3>
+        <p>Three plans exist: Analytics, Basic, and Auxiliary — <em>"billed per GB at the lowest flat
+          rate"</em>. High-volume, low-query sources belong in the cheaper plans. Note that commitment
+          tiers <em>"apply only to Analytics Logs ingestion"</em>, so the two models do not stack.</p>
+      </div>
+      <div class="lv">
+        <span class="tag tag-watch">Watch</span>
+        <h3>Export is billed on the bigger number</h3>
+        <p>Ingestion is billed on a calculated size that is <em>"around 25 percent less than the incoming
+          data size"</em>. Export is billed on <em>"the number of bytes in the exported JSON-formatted
+          data"</em> — the full payload. Do not assume the two meters measure the same thing.</p>
+      </div>
+      <div class="lv">
+        <span class="tag tag-watch">Watch</span>
+        <h3>Sentinel changes everything</h3>
+        <p>If Sentinel is enabled on the workspace, every byte carries Sentinel charges on top of Log
+          Analytics charges. This single fact usually decides the design, which is why it is step 3 of
+          the verification rather than a footnote.</p>
+      </div>
+    </div>
+
+    <h3>The rule of thumb</h3>
+    <p class="col">Relay through a workspace when the workspace <strong>already exists and already
+      receives this data</strong> for platform operations — then the incremental cost is only the
+      export meter, and you get one hub for the estate. Go direct to per-region hubs when there is no
+      workspace, when Sentinel is enabled on the one there is, or when volume is high enough that a
+      second full ingestion charge dominates. Commitment tiers start at 100 GB/day and save up to 30
+      percent, so a large estate should price that tier before assuming pay-as-you-go.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">04</span> How everyone else does it</h2>
+    <p class="lede col">Worth showing a customer, because it establishes that the Event Hub pattern is
+      the vendor-neutral standard rather than one vendor's preference. Microsoft's own integration
+      guidance opens with it:</p>
+    <blockquote>
+      "An effective method to stream data from Azure Monitor to external tools is by using Azure Event
+      Hubs."
+      <cite>Microsoft Learn — Stream Azure monitoring data to an event hub and external partners</cite>
+    </blockquote>
+    <p class="col">The same page lists the tools Microsoft documents as consuming from that hub —
+      every one of them uses the identical architecture:</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Tool</th><th>How it consumes</th></tr></thead>
+        <tbody>
+          <tr><td><strong>IBM QRadar</strong></td><td>Microsoft Azure DSM and Event Hubs Protocol</td></tr>
+          <tr><td><strong>Splunk</strong></td><td>Splunk Add-on for Microsoft Cloud Services; or an Azure Function forwarding to HTTP Event Collector where an add-on cannot be installed</td></tr>
+          <tr><td><strong>Sumo Logic</strong></td><td>Event Hub source for the Azure Audit app</td></tr>
+          <tr><td><strong>ArcSight</strong></td><td>Event Hubs smart connector</td></tr>
+          <tr><td><strong>LogRhythm</strong></td><td>Collects from the event hub</td></tr>
+          <tr><td><strong>Logz.io</strong></td><td>Azure-hosted integration</td></tr>
+          <tr><td><strong>Any syslog server</strong></td><td>Azure Function bridging hub to syslog</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="col">Microsoft's sizing guidance on that page is also the most useful starting point for a
+      build, and it is deliberately modest: <em>"Only one throughput unit is typically necessary."</em>
+      <em>"Four partitions are reasonable to start with if you're not sure."</em> <em>"Set message
+      retention on your event hub to at least seven days"</em> — so a consumer that goes down overnight
+      can still catch up. And use the default consumer group unless two tools read the same hub, in
+      which case give each its own.</p>
+    <p class="col">One detail that surprises people mid-build: for the Activity Log, Azure names the hub
+      for you. <em>"Azure Monitor creates an event hub within that namespace called
+      <code>insights-logs-operational-logs</code>."</em> For other log types you choose the hub, or let
+      Azure create one per category. Outbound ports 5671 and 5672 must be open wherever the consumer
+      runs.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">05</span> Microsoft documentation</h2>
+    <p class="lede col">Every claim in this guide traces to one of these. Read in this order for a
+      walkthrough; the first three carry the constraints that decide the architecture.</p>
+    <ul class="refs">
+      <li>
+        <span class="t">Diagnostic settings in Azure Monitor</span>
+        <span class="d">The region rule, the five-settings-per-resource limit, cross-subscription and cross-tenant destinations, and the list of supported destination types.</span>
+        <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/platform/diagnostic-settings">learn.microsoft.com/azure/azure-monitor/platform/diagnostic-settings</a>
+      </li>
+      <li>
+        <span class="t">Stream Azure monitoring data to an event hub and external partners</span>
+        <span class="d">The reference pattern for third-party collection, the partner list, and Microsoft's sizing guidance on throughput units, partitions and retention.</span>
+        <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/essentials/stream-monitoring-data-event-hubs">learn.microsoft.com/azure/azure-monitor/essentials/stream-monitoring-data-event-hubs</a>
+      </li>
+      <li>
+        <span class="t">Log Analytics data export</span>
+        <span class="d">The relay design: destinations must share the workspace's region, ten active rules per workspace, and how export is metered.</span>
+        <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/logs/logs-data-export">learn.microsoft.com/azure/azure-monitor/logs/logs-data-export</a>
+      </li>
+      <li>
+        <span class="t">Azure Monitor Logs cost calculations and options</span>
+        <span class="d">Table plans, commitment tiers, the free tables, the billed-size calculation, and the Sentinel interaction.</span>
+        <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/logs/cost-logs">learn.microsoft.com/azure/azure-monitor/logs/cost-logs</a>
+      </li>
+      <li>
+        <span class="t">Azure landing zone — inventory and visibility</span>
+        <span class="d">Why a central workspace usually already exists, and what the reference architecture deploys by default.</span>
+        <a href="https://learn.microsoft.com/en-us/azure/cloud-adoption-framework/ready/landing-zone/design-area/management-platform">learn.microsoft.com/azure/cloud-adoption-framework/ready/landing-zone/design-area/management-platform</a>
+      </li>
+      <li>
+        <span class="t">Azure Lighthouse — cross-tenant management experiences</span>
+        <span class="d">Sending resource logs into a managing tenant's workspace, and the management-plane boundary that excludes data access.</span>
+        <a href="https://learn.microsoft.com/en-us/azure/lighthouse/concepts/cross-tenant-management-experience">learn.microsoft.com/azure/lighthouse/concepts/cross-tenant-management-experience</a>
+      </li>
+      <li>
+        <span class="t">Azure Lighthouse — onboard a customer</span>
+        <span class="d">Delegation is per subscription or resource group; a management group cannot be onboarded in one deployment, but a policy can onboard each subscription within one.</span>
+        <a href="https://learn.microsoft.com/en-us/azure/lighthouse/how-to/onboard-customer">learn.microsoft.com/azure/lighthouse/how-to/onboard-customer</a>
+      </li>
+      <li>
+        <span class="t">Object replication overview</span>
+        <span class="d">Why per-region storage accounts cannot be consolidated into one: replication covers block blobs only.</span>
+        <a href="https://learn.microsoft.com/en-us/azure/storage/blobs/object-replication-overview">learn.microsoft.com/azure/storage/blobs/object-replication-overview</a>
+      </li>
+      <li>
+        <span class="t">Azure Monitor resource logs blob format</span>
+        <span class="d">The other half of that: diagnostic settings write append blobs, which replication does not copy.</span>
+        <a href="https://learn.microsoft.com/en-us/azure/azure-monitor/platform/resource-logs-blob-format">learn.microsoft.com/azure/azure-monitor/platform/resource-logs-blob-format</a>
+      </li>
+      <li>
+        <span class="t">Azure Pricing Calculator</span>
+        <span class="d">Price the final number here on the day. Rates are regional and change.</span>
+        <a href="https://azure.microsoft.com/pricing/calculator/">azure.microsoft.com/pricing/calculator/</a>
+      </li>
+    </ul>
+  </section>
+
+  <hr style="border:0;border-top:1px solid var(--edge)">
+  <footer>
+    <p>Quotations are from Microsoft Learn as published on 31 August 2026. Commands in section 02 are
+      read-only apart from step 6, which attempts a deployment that Azure is expected to reject and
+      which therefore creates nothing. Per-GB prices are deliberately not quoted: they vary by region
+      and change, and the levers in section 03 move the total far more than the rate does.</p>
+  </footer>
+
+</main>
