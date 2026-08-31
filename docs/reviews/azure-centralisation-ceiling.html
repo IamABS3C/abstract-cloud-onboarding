@@ -1,0 +1,438 @@
+<title>Azure's Centralisation Ceiling</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --ground:#fbfafc; --raised:#ffffff; --sunk:#f2eff5; --edge:#e3dde9; --edge-2:#efeaf3;
+  --ink:#14111a; --ink-2:#4d4557; --ink-3:#7b7288; --ink-4:#a49bb0;
+  --azure:#1f7fd0; --gcp:#00976b; --warn:#a97a00; --verdict:#C2004C;
+  --azure-wash:rgba(31,127,208,.09); --gcp-wash:rgba(0,151,107,.09);
+  --warn-wash:rgba(169,122,0,.10); --verdict-wash:rgba(194,0,76,.08);
+  --disp:"Barlow Semi Condensed",-apple-system,system-ui,sans-serif;
+  --body:"Barlow",-apple-system,system-ui,"Segoe UI",sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,"SF Mono",Menlo,monospace;
+  --shadow:0 1px 2px rgba(20,17,26,.05),0 12px 34px -20px rgba(20,17,26,.22);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --ground:#08080b; --raised:#12121a; --sunk:#0d0d13; --edge:#25222e; --edge-2:#1b1922;
+  --ink:#f5f3f7; --ink-2:#a9a2b2; --ink-3:#7d7589; --ink-4:#585165;
+  --azure:#2e9bf0; --gcp:#01e69d; --warn:#f5c61e; --verdict:#FF216B;
+  --azure-wash:rgba(46,155,240,.12); --gcp-wash:rgba(1,230,157,.11);
+  --warn-wash:rgba(245,198,30,.11); --verdict-wash:rgba(255,33,107,.12);
+  --shadow:0 1px 2px rgba(0,0,0,.6),0 16px 40px -24px rgba(0,0,0,.95);
+}}
+:root[data-theme="dark"]{
+  --ground:#08080b; --raised:#12121a; --sunk:#0d0d13; --edge:#25222e; --edge-2:#1b1922;
+  --ink:#f5f3f7; --ink-2:#a9a2b2; --ink-3:#7d7589; --ink-4:#585165;
+  --azure:#2e9bf0; --gcp:#01e69d; --warn:#f5c61e; --verdict:#FF216B;
+  --azure-wash:rgba(46,155,240,.12); --gcp-wash:rgba(1,230,157,.11);
+  --warn-wash:rgba(245,198,30,.11); --verdict-wash:rgba(255,33,107,.12);
+  --shadow:0 1px 2px rgba(0,0,0,.6),0 16px 40px -24px rgba(0,0,0,.95);
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);
+  font:400 16px/1.65 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--disp);margin:0;text-wrap:balance;letter-spacing:-.012em}
+a{color:var(--azure)}
+:focus-visible{outline:2px solid var(--verdict);outline-offset:3px;border-radius:4px}
+code,.mono{font-family:var(--mono)}
+
+.wrap{max-width:1080px;margin:0 auto;padding:0 28px}
+.col{max-width:68ch}
+
+/* masthead */
+header.top{border-bottom:1px solid var(--edge);background:var(--raised)}
+.top-in{display:flex;flex-direction:column;gap:16px;padding:52px 0 40px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.19em;text-transform:uppercase;
+  color:var(--ink-3);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.eyebrow b{color:var(--verdict);font-weight:500}
+h1{font-size:clamp(36px,5.4vw,60px);line-height:1.02;font-weight:700}
+.standfirst{font-size:19px;color:var(--ink-2);max-width:62ch;margin:0}
+
+main{padding:16px 0 96px;display:flex;flex-direction:column;gap:56px}
+section{display:flex;flex-direction:column;gap:18px}
+h2{font-size:27px;font-weight:600;display:flex;align-items:baseline;gap:12px}
+h2 .n{font-family:var(--mono);font-size:12px;color:var(--ink-4);letter-spacing:.14em}
+h3{font-size:19px;font-weight:600;color:var(--ink)}
+p{margin:0}
+.lede{font-size:17px;color:var(--ink-2)}
+
+/* verdict */
+.verdict{background:var(--raised);border:1px solid var(--edge);border-left:3px solid var(--verdict);
+  border-radius:12px;padding:26px 28px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow)}
+.verdict h2{font-size:22px;margin-bottom:2px}
+.verdict p{max-width:70ch}
+.answer{font-size:18px;color:var(--ink)}
+.answer b{color:var(--verdict);font-weight:600}
+
+/* the scope ladder — the spine of the argument */
+.ladder{display:flex;flex-direction:column;gap:0;border:1px solid var(--edge);
+  border-radius:12px;overflow:hidden;background:var(--raised)}
+.rung{display:grid;grid-template-columns:190px 1fr;gap:0;border-bottom:1px solid var(--edge-2)}
+.rung:last-child{border-bottom:0}
+.rung-scope{padding:18px 20px;background:var(--sunk);border-right:1px solid var(--edge-2);
+  display:flex;flex-direction:column;gap:5px}
+.rung-scope .lbl{font-family:var(--mono);font-size:11px;letter-spacing:.15em;text-transform:uppercase;
+  color:var(--ink-3)}
+.rung-scope .depth{font-family:var(--mono);font-size:10px;color:var(--ink-4)}
+.rung-body{padding:18px 22px;display:flex;flex-direction:column;gap:9px}
+.rung-body .what{font-family:var(--disp);font-size:18px;font-weight:600}
+.rung-body p{font-size:14.5px;color:var(--ink-2);max-width:66ch}
+.rung.can{border-left:3px solid var(--gcp)}
+.rung.cannot{border-left:3px solid var(--warn)}
+.rung.na{border-left:3px solid var(--edge)}
+
+.pill{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:.11em;text-transform:uppercase;padding:4px 9px;border-radius:20px;width:fit-content}
+.pill-can{background:var(--gcp-wash);color:var(--gcp)}
+.pill-cannot{background:var(--warn-wash);color:var(--warn)}
+.pill-na{background:var(--sunk);color:var(--ink-3)}
+
+/* tables */
+.scroll{overflow-x:auto;border:1px solid var(--edge);border-radius:12px;background:var(--raised)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:660px}
+th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--edge-2);vertical-align:top}
+thead th{font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--ink-3);background:var(--sunk);font-weight:500;white-space:nowrap}
+tbody tr:last-child td{border-bottom:0}
+td.num{font-variant-numeric:tabular-nums;font-family:var(--mono);font-size:13px}
+td strong{font-weight:600}
+
+/* evidence badges */
+.ev{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  padding:3px 7px;border-radius:5px;white-space:nowrap}
+.ev-live{background:var(--gcp-wash);color:var(--gcp)}
+.ev-doc{background:var(--azure-wash);color:var(--azure)}
+.ev-repo{background:var(--verdict-wash);color:var(--verdict)}
+
+/* quote / evidence block */
+blockquote{margin:0;padding:16px 20px;background:var(--sunk);border-left:2px solid var(--azure);
+  border-radius:0 8px 8px 0;font-size:15px;color:var(--ink-2)}
+blockquote cite{display:block;margin-top:9px;font-family:var(--mono);font-size:11px;
+  font-style:normal;color:var(--ink-4);letter-spacing:.06em}
+pre{margin:0;padding:16px 18px;background:var(--sunk);border:1px solid var(--edge-2);
+  border-radius:9px;overflow-x:auto;font-size:13px;line-height:1.6;color:var(--ink-2)}
+pre b{color:var(--warn);font-weight:500}
+
+/* gap cards */
+.gaps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+.gap{background:var(--raised);border:1px solid var(--edge);border-radius:11px;padding:19px 20px;
+  display:flex;flex-direction:column;gap:9px}
+.gap .sev{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.sev-high{color:var(--verdict)} .sev-med{color:var(--warn)} .sev-low{color:var(--ink-3)}
+.gap h3{font-size:16.5px}
+.gap p{font-size:14px;color:var(--ink-2)}
+.gap .fix{font-size:13.5px;color:var(--ink-3);border-top:1px solid var(--edge-2);padding-top:9px}
+.gap .fix b{color:var(--ink-2);font-weight:600}
+
+/* two-up compare */
+.compare{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(310px,1fr))}
+.side{border:1px solid var(--edge);border-radius:12px;padding:22px;background:var(--raised);
+  display:flex;flex-direction:column;gap:11px}
+.side.az{border-top:3px solid var(--azure)}
+.side.gc{border-top:3px solid var(--gcp)}
+.side h3{font-size:20px}
+.side .k{font-family:var(--mono);font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-3)}
+.side p{font-size:14.5px;color:var(--ink-2)}
+.side .headline{font-family:var(--disp);font-size:15px;font-weight:600;color:var(--ink)}
+
+footer{border-top:1px solid var(--edge);padding:30px 0 60px;color:var(--ink-4);font-size:13.5px}
+footer p{max-width:70ch}
+hr.rule{border:0;border-top:1px solid var(--edge);margin:0}
+
+@media (max-width:720px){
+  .rung{grid-template-columns:1fr}
+  .rung-scope{border-right:0;border-bottom:1px solid var(--edge-2);flex-direction:row;
+    align-items:baseline;gap:10px}
+  .top-in{padding:38px 0 30px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<header class="top">
+  <div class="wrap top-in">
+    <p class="eyebrow"><b>Architecture review</b><span>·</span><span>Azure &amp; Google Cloud log collection</span><span>·</span><span>31 August 2026</span></p>
+    <h1>Azure's centralisation ceiling</h1>
+    <p class="standfirst">Whether every subscription can stream to one central Event Hub — and what
+      the platform actually permits, checked against the live policy catalogue rather than assumed.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section>
+    <div class="verdict">
+      <h2>The answer</h2>
+      <p class="answer">You are <b>already not configuring this per subscription.</b> The policy pack binds
+        once at a management group, and every subscription in it — including ones created later —
+        onboards itself. That part of the design is correct and needs no change.</p>
+      <p class="answer">The real question is the one underneath it: <b>one central Event Hub, or one per
+        region?</b> And the answer differs per stream. Three of the four streams can point at a single
+        central hub. <b>Resource logs cannot</b> — Azure rejects the setting outright, and no amount of
+        template work gets around it.</p>
+      <p>So the shape is not "central vs per-subscription". It is <strong>one policy binding at the
+        management group, one Event Hubs namespace per region that actually holds resources</strong> —
+        typically two or three, not one per subscription and not one for the estate.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">01</span> Where each stream can bind</h2>
+    <p class="lede col">Azure exposes four separate mechanisms, and they sit at different levels of the
+      hierarchy. The lowest level a stream binds to is what decides whether its destination can be
+      central — because only <em>regional</em> resources carry the region constraint.</p>
+
+    <div class="ladder">
+      <div class="rung can">
+        <div class="rung-scope"><span class="lbl">Tenant</span><span class="depth">one object</span></div>
+        <div class="rung-body">
+          <span class="what">Microsoft Entra ID</span>
+          <span class="pill pill-can">Central hub — yes</span>
+          <p>Sign-ins, audit, provisioning, ID-Protection risk and Graph activity. A tenant is not a
+            regional resource, so its diagnostic setting can target a hub anywhere. There is exactly one
+            of these objects, so policy has nothing to iterate — it is a single ARM deployment at tenant
+            scope, and it is the one stream no policy can reach.</p>
+        </div>
+      </div>
+
+      <div class="rung na">
+        <div class="rung-scope"><span class="lbl">Management group</span><span class="depth">binding point</span></div>
+        <div class="rung-body">
+          <span class="what">Where the policy pack is assigned</span>
+          <span class="pill pill-na">Not a log source</span>
+          <p>This is where enforcement attaches, not where data comes from. A management group has its
+            own diagnostic-settings API, but it emits only activity on the management group object
+            itself — it does not aggregate its children's logs. Binding here is what makes future
+            subscriptions automatic; it is not a collection point.</p>
+        </div>
+      </div>
+
+      <div class="rung can">
+        <div class="rung-scope"><span class="lbl">Subscription</span><span class="depth">per subscription</span></div>
+        <div class="rung-body">
+          <span class="what">Activity Log</span>
+          <span class="pill pill-can">Central hub — yes</span>
+          <p>Administrative, Security, ServiceHealth, Alert, Recommendation, Policy, Autoscale,
+            ResourceHealth. A subscription is not a regional resource either, so every subscription in
+            the tenant can stream to the same hub. The policy pack already does this with a custom
+            definition, because no built-in covers it.</p>
+        </div>
+      </div>
+
+      <div class="rung cannot">
+        <div class="rung-scope"><span class="lbl">Region</span><span class="depth">per region</span></div>
+        <div class="rung-body">
+          <span class="what">Resource logs — 140 resource types</span>
+          <span class="pill pill-cannot">Central hub — no</span>
+          <p>Key Vault, NSG, Firewall, Front Door, AKS, Cosmos DB, SQL DB, APIM and the rest. These are
+            regional resources, and Azure Monitor refuses a destination in another region. This is the
+            constraint that decides the whole architecture — one namespace per region that holds
+            resources, and one policy assignment per region to match.</p>
+        </div>
+      </div>
+
+      <div class="rung cannot">
+        <div class="rung-scope"><span class="lbl">Resource</span><span class="depth">separate features</span></div>
+        <div class="rung-body">
+          <span class="what">SQL auditing &amp; Defender for Cloud export</span>
+          <span class="pill pill-cannot">Central hub — no</span>
+          <p>Neither is a diagnostic setting, so the resource-log initiative does not cover them. SQL
+            auditing is a database feature; Defender export is continuous export. Both are handled by
+            separate built-ins in the pack, and both inherit the same regional behaviour. Defender's
+            rule is also the odd one out: it wants a <em>hub-level</em> authorization rule, not a
+            namespace-level one.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">02</span> Why resource logs cannot centralise</h2>
+    <p class="lede col">This is the load-bearing claim, so it is worth showing three independent
+      confirmations rather than one citation.</p>
+
+    <blockquote>
+      "For regional resources, the destination must be in the same region as the monitored resource
+      (applies to Storage accounts and Event Hubs)." … "Event hubs must be in the same region as the
+      resource that you're monitoring if the resource is regional."
+      <cite>Microsoft Learn — Diagnostic settings in Azure Monitor, page updated 29 June 2026</cite>
+    </blockquote>
+
+    <p class="col">Second, the built-in initiative the pack assigns takes <code>resourceLocation</code> as
+      a <strong>single string, not a list</strong> — checked live against the policy catalogue. Microsoft's
+      own parameter description states the rule outright:</p>
+
+    <blockquote>
+      "Resource Location must be in the same location as the Event Hub Namespace."
+      <cite>Parameter description, built-in initiative 85175a36 — read live, 31 August 2026</cite>
+    </blockquote>
+
+    <p class="col">Third, the behaviour was captured against a real tenant when the templates were
+      written — Azure does not silently drop the data, it refuses the setting:</p>
+
+    <pre>$ az monitor diagnostic-settings create \
+    --event-hub-rule &lt;centralus namespace rule&gt; --event-hub abs-prod-activity
+
+<b>ERROR: (BadRequest) Resources should be in the same region.</b>
+Resource '…/workspaces/abs-regiontest-eastus' is in region 'eastus' and
+resource '…/namespaces/absfault-logs' is in region 'centralus'.</pre>
+
+    <p class="col">A single string parameter is the tell. If one assignment could cover many regions,
+      it would take an array. It does not, which is exactly why the template's <code>regions</code>
+      parameter is an array of objects and each entry carries its own namespace rule.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">03</span> The one design that <em>does</em> collapse to a single hub</h2>
+    <p class="lede col">There is a real alternative, and it should be named rather than ignored — the
+      region rule applies to Storage and Event Hubs, but <strong>not</strong> to Log Analytics.</p>
+
+    <p class="col">So this works: every region's resources send to <strong>one central Log Analytics
+      workspace</strong> (cross-region is permitted, and cross-subscription is explicitly permitted too),
+      and a workspace <strong>data export rule</strong> forwards to a single Event Hub in the workspace's
+      own region. One hub for the estate, genuinely.</p>
+
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Criterion</th><th>Direct to Event Hub — per region</th><th>Relay via Log Analytics — one hub</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Namespaces to run</strong></td><td>One per region with resources — usually 2–3</td><td>One, plus one workspace</td></tr>
+          <tr><td><strong>Cost shape</strong></td><td>Event Hubs throughput units only</td><td>Workspace ingestion <em>plus</em> a per-GB data-export meter — you pay to land the data and again to move it</td></tr>
+          <tr><td><strong>Latency</strong></td><td>Direct</td><td>Ingestion, then export — an added hop</td></tr>
+          <tr><td><strong>Ceilings</strong></td><td>5 diagnostic settings per resource</td><td>Also 10 active export rules per workspace, and 10 hubs per Standard namespace</td></tr>
+          <tr><td><strong>Failure surface</strong></td><td>Producer → hub</td><td>Producer → workspace → export rule → hub</td></tr>
+          <tr><td><strong>Right when</strong></td><td>Security telemetry at volume — the normal case</td><td>The workspace already exists and is already being paid for, and volume is modest</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="col"><strong>Recommendation: keep the per-region design.</strong> The relay buys one fewer
+      namespace and pays for it with a second full ingestion charge on every byte, plus two more things
+      that can stop silently. For a security pipeline measured in hundreds of GB or TB per day, that
+      trade is the wrong way round. It becomes reasonable only where a workspace is already mandatory
+      for other reasons and the volume is small — worth keeping in the back pocket, not the default.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">04</span> What was checked, and how</h2>
+    <p class="lede col">Every load-bearing claim in the templates, with the strongest available evidence
+      for each. Where a repo claim disagreed with Microsoft's documentation, the repo's tested result is
+      recorded as the finding.</p>
+
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Claim</th><th>Status</th><th>Evidence</th></tr></thead>
+        <tbody>
+          <tr><td>Resource-log initiative covers ~140 resource types</td><td><span class="ev ev-live">verified live</span></td><td class="num">exactly 140 policy definitions</td></tr>
+          <tr><td>All four built-in policy IDs are current and resolvable</td><td><span class="ev ev-live">verified live</span></td><td>4 / 4 resolved — allLogs, audit, SQL auditing, Defender export</td></tr>
+          <tr><td><code>resourceLocation</code> is single-valued, forcing one assignment per region</td><td><span class="ev ev-live">verified live</span></td><td>type <code>String</code>, no allowed-values list</td></tr>
+          <tr><td>Event Hub destination must share the resource's region</td><td><span class="ev ev-doc">vendor doc</span></td><td>Diagnostic settings page, updated 29 Jun 2026</td></tr>
+          <tr><td>Five diagnostic settings per resource</td><td><span class="ev ev-doc">vendor doc</span></td><td>"Each resource can have up to five diagnostic settings"</td></tr>
+          <tr><td>Destination may live in a different subscription</td><td><span class="ev ev-doc">vendor doc</span></td><td>Permitted with RBAC on both; Lighthouse for cross-tenant</td></tr>
+          <tr><td>A <code>Send</code>-only SAS rule is sufficient</td><td><span class="ev ev-repo">tested — contradicts doc</span></td><td>Microsoft states Manage + Send + Listen. Tested working with Send alone, given the hub already exists. Templates ship least-privilege.</td></tr>
+          <tr><td>Azure rejects a cross-region destination rather than dropping data</td><td><span class="ev ev-repo">captured error</span></td><td>BadRequest reproduced against a live tenant</td></tr>
+          <tr><td>GCP does not reject a cross-region sink destination</td><td><span class="ev ev-repo">repo, live org</span></td><td>Aggregated org sink applied and delivered end to end</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">05</span> Gaps worth closing</h2>
+    <p class="lede col">Found during the review. None of these break the architecture; two of them make
+      it harder to land correctly the first time.</p>
+
+    <div class="gaps">
+      <div class="gap">
+        <span class="sev sev-high">Highest value</span>
+        <h3>Nothing orchestrates the multi-region hub estate</h3>
+        <p>The policy needs one namespace per region, but the Event Hub template deploys a single region
+          — <code>location</code> defaults to the resource group's, with no loop over regions. The
+          operator deploys it N times by hand, then hand-assembles the <code>regions</code> array of
+          objects, each pairing a namespace authorization-rule ID with a hub name. That array is the
+          most error-prone input in the whole pack, and it is entirely hand-built.</p>
+        <p class="fix"><b>Fix:</b> a wrapper that takes a region list, deploys the hub stack per region,
+          and emits the <code>regions</code> array from the stack outputs — removing the transcription
+          step rather than documenting it.</p>
+      </div>
+
+      <div class="gap">
+        <span class="sev sev-med">Operational</span>
+        <h3>A region with no hub fails silently</h3>
+        <p>Resources in a region absent from the <code>regions</code> array are simply never onboarded.
+          There is no assignment to be non-compliant against, so the compliance blade looks clean and
+          the hub looks quiet. This is the same shape as the failures the corpus already warns about
+          elsewhere — it produces no error for anyone to notice.</p>
+        <p class="fix"><b>Fix:</b> a preflight that lists distinct regions actually holding resources
+          across in-scope subscriptions and diffs them against the configured array.</p>
+      </div>
+
+      <div class="gap">
+        <span class="sev sev-med">Documented, not automatable</span>
+        <h3>New subscriptions land outside the group</h3>
+        <p>A management-group assignment covers subscriptions added later — but a brand-new subscription
+          lands in the Tenant Root Group by default, so it misses the assignment entirely. The tenant's
+          default management group has to be set, and that is a tenant setting no template can carry.</p>
+        <p class="fix"><b>Fix:</b> already documented. Worth promoting to a deployment-time check, since
+          "future subscriptions are automatic" is otherwise only half true.</p>
+      </div>
+
+      <div class="gap">
+        <span class="sev sev-low">Cosmetic</span>
+        <h3><code>eventhub-v2</code> ARM does not match its Bicep</h3>
+        <p>The repo's own validator flags it. The drift is <em>not</em> behavioural — identical 43
+          parameters, 16 resources and 14 outputs. Only the generator metadata differs: the committed
+          JSON reports <code>2.0</code>, meaning it was hand-authored ARM rather than a Bicep build.
+          Pre-existing, and unrelated to this review's changes.</p>
+        <p class="fix"><b>Fix:</b> decide which artifact is canonical before regenerating. Rebuilding
+          blindly would discard hand-authored provenance to satisfy a linter.</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">06</span> Why Google Cloud gets to centralise</h2>
+    <p class="lede col">The contrast is instructive, because it is the reason the two onboardings feel so
+      different in effort — and it is a platform difference, not a maturity one.</p>
+
+    <div class="compare">
+      <div class="side az">
+        <span class="k">Microsoft Azure</span>
+        <h3>Bound by region</h3>
+        <p class="headline">One policy binding · one namespace per region</p>
+        <p>Collection is per-resource, and the destination is region-locked. Centralisation stops at the
+          region boundary because the platform enforces it. The management group gives you a single
+          <em>binding</em> point, which is what makes future subscriptions automatic — but it cannot give
+          you a single <em>destination</em>.</p>
+        <p>Four separate mechanisms, four separate configurations.</p>
+      </div>
+      <div class="side gc">
+        <span class="k">Google Cloud</span>
+        <h3>Bound by containment</h3>
+        <p class="headline">One aggregated sink · one topic · whole organisation</p>
+        <p>Almost everything is a Cloud Logging entry, and an aggregated sink at organisation scope with
+          <code>include_children</code> carries the lot — every project today and every project created
+          later. Google does <strong>not</strong> reject a sink whose destination is in another region.</p>
+        <p>Splitting is therefore a choice driven by data residency or Pub/Sub publish quota — which is
+          consumed in the <em>destination</em> project — never by a platform refusal.</p>
+      </div>
+    </div>
+
+    <p class="col">The practical consequence for scoping conversations: on GCP, "one sink for the whole
+      estate" is a true statement. On Azure, the equivalent promise is <strong>"one assignment for the
+      whole estate, and a hub in each region you actually operate in"</strong> — which is still a single
+      configuration action, and still covers future subscriptions, but it should not be sold as a single
+      destination.</p>
+  </section>
+
+  <hr class="rule">
+
+  <footer>
+    <p>Live checks performed against the Azure policy catalogue on 31 August 2026. Vendor documentation
+      quoted from Microsoft Learn as published at that date. Items marked <em>tested</em> or
+      <em>captured</em> were reproduced against real tenants when the templates were authored; where a
+      tested result disagrees with vendor documentation, both are recorded above rather than reconciled.</p>
+  </footer>
+
+</main>
