@@ -18,7 +18,7 @@ variable "folder_id" {
   default = ""
 }
 variable "billing_account_id" {
-  description = "Required when create_project = true. A project with no billing account cannot publish to Pub/Sub."
+  description = "Required when create_project = true. A project with no billing account cannot publish to Pub/Sub. Globally unique, 6-30 chars, lowercase. This is the ID you are creating, not one to look up — confirm it is still free with: gcloud projects list"
   type        = string
   default     = ""
 }

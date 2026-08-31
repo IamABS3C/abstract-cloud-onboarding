@@ -1,10 +1,10 @@
 variable "org_id" {
-  description = "Organization ID. SCC NotificationConfig is organization-scoped."
+  description = "Organization ID. SCC NotificationConfig is organization-scoped. Find it with: gcloud organizations list"
   type        = string
 }
 
 variable "log_project" {
-  description = "Project holding the findings topic and subscription."
+  description = "Project holding the findings topic and subscription. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/06-bootstrap (set create_project = true) — do not point this at a workload project."
   type        = string
 }
 

@@ -1,5 +1,11 @@
-variable "org_id" { type = string }
-variable "log_project" { type = string }
+variable "org_id" {
+  description = "Organization ID the inventory feed binds to. Find it with: gcloud organizations list"
+  type        = string
+}
+variable "log_project" {
+  description = "DEDICATED logging or security project holding this pipeline. Not a workload project. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/06-bootstrap (set create_project = true)."
+  type        = string
+}
 
 variable "remote_state_bucket" {
   description = "GCS bucket holding 01-organization's state. Set this and Abstract's identity is READ rather than retyped. Empty falls back to subscriber_service_account_email."

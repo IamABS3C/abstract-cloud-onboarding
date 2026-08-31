@@ -16,6 +16,7 @@ Two constraints shaped this and are surfaced honestly in the UI rather than fake
     python3 generators/gen_site.py     # -> dist/cloud-onboarding.html
 """
 import json
+import re
 import pathlib
 import sys
 import urllib.parse
@@ -95,6 +96,203 @@ def arm_params(path):
                     "desc": ((spec.get("metadata") or {}).get("description") or "")[:180]})
     out.sort(key=lambda p: (not p["required"], p["name"]))
     return out
+
+
+TF_VAR = re.compile(r'variable\s+"([^"]+)"\s*\{')
+
+
+def _tf_blocks(text):
+    """Yield (name, body) for each variable block, brace-matched so a nested
+    object({...}) default does not truncate the block."""
+    for m in TF_VAR.finditer(text):
+        i = text.index("{", m.start())
+        depth, j = 0, i
+        while j < len(text):
+            if text[j] == "{":
+                depth += 1
+            elif text[j] == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        yield m.group(1), text[i + 1:j]
+
+
+def _tf_str(body, key):
+    m = re.search(key + r'\s*=\s*"((?:[^"\\]|\\.)*)"', body, re.S)
+    return m.group(1).replace('\\"', '"') if m else ""
+
+
+def tf_params(root):
+    """Parse a Terraform deployment root's variables.tf into the SAME shape
+    arm_params() produces, so both feed one .pform renderer.
+
+    The discovery hint is pulled out of the description rather than held in the
+    generator: `variables.tf` is the source of truth a customer running terraform
+    locally also reads, so the two can never drift."""
+    key = "gcp/terraform/deployments/" + root + "/variables.tf"
+    if key not in FILES:
+        return []
+    out = []
+    for name, body in _tf_blocks(FILES[key]):
+        desc = _tf_str(body, "description")
+        hint = ""
+        m = re.search(r'[Ff]ind it with:\s*([^.]+?)(?:\.\s|\.$|$)', desc)
+        if m:
+            hint = m.group(1).strip()
+            desc = desc[:m.start()].strip()
+        tm = re.search(r'\btype\s*=\s*([a-z]+)', body)
+        out.append({"name": name,
+                    "type": (tm.group(1) if tm else "string"),
+                    "required": not re.search(r'^\s*default\s*=', body, re.M),
+                    "default": "",
+                    "allowed": None,
+                    "hint": hint,
+                    # Not truncated. These descriptions carry the reason a value matters
+                    # ("not a workload project, because Pub/Sub quota is consumed here"),
+                    # which is the whole point of showing them; a 200-char cut removed the
+                    # clause that explained the consequence.
+                    "desc": desc})
+    out.sort(key=lambda p: (not p["required"], p["name"]))
+    return out
+
+
+def param_form(pid, params, tabs, note, limit=12):
+    """One field renderer for both clouds. Azure params come from the ARM template,
+    GCP params from variables.tf — different sources, identical form, so a reader
+    who has filled one already knows how to fill the other.
+
+    `hint` is the discovery command. It is the difference between a form that asks
+    for an organization ID and a form that tells you how to obtain one."""
+    req = [x for x in params if x["required"]][:limit]
+    if not req:
+        return ""
+    rows = ""
+    for x in req:
+        if x.get("allowed"):
+            field = ('<select data-p="' + x["name"] + '">'
+                     + "".join("<option>" + ent(str(a)) + "</option>" for a in x["allowed"])
+                     + '</select>')
+        else:
+            dv = x["default"] if isinstance(x.get("default"), str) else ""
+            field = ('<input data-p="' + x["name"] + '" placeholder="'
+                     + ent(x["type"]) + '" value="' + ent(dv) + '" autocomplete="off" '
+                     'spellcheck="false">')
+        hint = ""
+        if x.get("hint"):
+            hint = ('<span class="pfh"><span class="pfhl">find it</span>'
+                    '<code>' + ent(x["hint"]) + '</code>'
+                    '<button class="pfhc" data-cmd="' + ent(x["hint"]) + '" '
+                    'title="Copy this command">copy</button></span>')
+        rows += ('<label class="pf"><span class="pfn">' + ent(x["name"]) + ' <i>required</i></span>'
+                 '<span class="pfd">' + ent(x["desc"] or x["type"]) + '</span>'
+                 + field + hint + '</label>')
+    btns = ""
+    for i, (lbl, mode) in enumerate(tabs):
+        sel = ' aria-selected="true"' if i == 0 else ""
+        btns += ('<button class="ptab" data-t="' + pid + '" data-m="' + mode + '"' + sel + '>'
+                 + ent(lbl) + '</button>')
+    return sub("Fill in your values", "grid",
+               '<p class="fine">' + note + '</p>'
+               '<div class="pform" data-t="' + pid + '">' + rows + '</div>'
+               '<div class="pout"><div class="vbar"><div class="vtabs">' + btns + '</div>'
+               '<div class="vacts"><button class="vbtn" data-act="pcopy" data-t="' + pid
+               + '">Copy</button></div></div>'
+               '<pre class="vbody"><code id="po-' + pid + '"></code></pre></div>')
+
+
+def gcp_setup(t):
+    ps = tf_params(t["id"])
+    if not ps:
+        return ""
+    n_req = len([x for x in ps if x["required"]])
+    note = (str(n_req) + ' required of ' + str(len(ps)) + ' variables. Every value you type below '
+            'is substituted into the file and the command live &mdash; nothing here is a placeholder '
+            'you have to remember to replace.')
+    # No "gcloud equivalent" tab: these roots create sinks, IAM bindings, topics and
+    # subscriptions together, and hand-writing that as gcloud for every root would be
+    # invented rather than derived. The Cloud Shell sequence is the real second path.
+    return param_form(t["id"], ps, [("terraform.tfvars", "tfvars"),
+                                    ("terraform command", "tfcmd"),
+                                    ("Cloud Shell", "shell")], note)
+
+
+NAMEOF = {}
+
+
+def _label(cloud, pid, fallback):
+    return NAMEOF.get((cloud, pid), fallback)
+
+
+def cloud_cards():
+    """Step 1. The whole viewport, one question. No rail, no statistics, and
+    nothing belonging to a cloud the reader has not chosen."""
+    cards = ""
+    for c in D.CLOUDS:
+        cls = "ccard" + ("" if c["ready"] else " ccard-soon")
+        act = ('data-go="c-' + c["id"] + '"' if c["ready"] else 'data-soon="1"')
+        badge = ('<span class="cbadge">' + ent(c["count"]) + '</span>' if c["ready"]
+                 else '<span class="cbadge cbadge-soon">not built yet</span>')
+        cards += ('<button class="' + cls + '" ' + act + ' data-accent="' + c["accent"] + '">'
+                  '<span class="cchip">' + icon(c["icon"], "ic-b") + '</span>'
+                  '<span class="cname">' + ent(c["name"]) + '</span>'
+                  '<span class="ctag">' + ent(c["tagline"]) + '</span>'
+                  '<span class="cwhat">' + ent(c["what"]) + '</span>'
+                  '<span class="cfoot">' + badge
+                  + '<span class="cfuture">' + ent(c["future"]) + '</span></span>'
+                  '</button>')
+    return ('<section class="panel start" id="p-start">'
+            '<div class="starthead">'
+            '<p class="ptag mono">Abstract Security &middot; Field Engineering</p>'
+            '<h1>Which cloud are you onboarding?</h1>'
+            '<p class="startsub">Pick one and everything else disappears. You will be asked how '
+            'much you want to cover, then handed the template with your own values already '
+            'filled in.</p></div>'
+            '<div class="cgrid">' + cards + '</div>'
+            '<p class="fine startfoot">Every template here is deployed from a public repository, '
+            'and each one carries how well it is evidenced &mdash; run against a real account, '
+            'planned against real credentials, or only compiled locally.</p>'
+            '</section>')
+
+
+def journey_html(cloud):
+    """Step 2. Narrowing inside one cloud, in the order the decisions actually
+    have to be made: where does it live, how much does it cover, what else."""
+    meta = [c for c in D.CLOUDS if c["id"] == cloud][0]
+    steps = D.JOURNEY.get(cloud, [])
+    blocks = ""
+    for n, st in enumerate(steps, 1):
+        head = ('<div class="jhead"><span class="jnum">' + str(n) + '</span>'
+                '<div><h3>' + ent(st["title"]) + '</h3>'
+                '<p class="jnote">' + ent(st.get("note", "")) + '</p></div></div>')
+        if st["kind"] == "gate":
+            yes_l, yes_n = st["yes"]
+            no_l, no_target = st["no"]
+            body = ('<p class="jq">' + ent(st["q"]) + '</p>'
+                    '<div class="jgate">'
+                    '<button class="gopt gopt-yes" data-gate="yes">'
+                    '<span class="goptl">' + ent(yes_l) + '</span>'
+                    '<span class="goptn">' + ent(yes_n) + '</span></button>'
+                    '<button class="gopt" data-go="' + no_target + '">'
+                    '<span class="goptl">' + ent(no_l) + '</span>'
+                    '<span class="goptn">Creates the project, links billing and enables the APIs '
+                    'before anything else runs.</span></button></div>')
+        else:
+            items = ""
+            for pid, lbl, note in st["items"]:
+                items += ('<button class="jcard" data-go="' + pid + '">'
+                          '<span class="jcl">' + ent(lbl) + '</span>'
+                          '<span class="jcn">' + ent(note) + '</span>'
+                          '<span class="jcp mono">' + ent(_label(cloud, pid, pid)) + '</span>'
+                          '</button>')
+            body = '<div class="jgrid">' + items + '</div>'
+        blocks += '<div class="jstep">' + head + body + '</div>'
+    return ('<section class="panel journey" id="p-c-' + cloud + '" data-cloud="' + cloud + '" hidden>'
+            '<div class="jtop">'
+            '<button class="crumb" data-go="start">&larr; All clouds</button>'
+            '<h2>' + ent(meta["name"]) + '</h2>'
+            '<p class="ptagline">' + ent(meta["tagline"]) + '</p></div>'
+            + blocks + '</section>')
 
 
 def icon(name, cls="ic"):
@@ -253,6 +451,7 @@ def gcp_panel(t):
                           "Read it first")
                   + (route("README", GCP_GH + "deployments/" + gid + "/README.md", "ghost",
                             "Variables and outputs") if HAS_README(gid) else "") + '</div>')
+            + gcp_setup(t)
             + tfview
             + sub("Run it another way", "grid",
                   '<p class="fine"><strong>Terraform, locally</strong></p>'
@@ -314,11 +513,32 @@ def nav(items, cloud, meta):
     return out
 
 
+# Labels used on the journey cards, so a card always names the panel it opens.
+for _t in D.AZURE:
+    NAMEOF[("azure", _t["id"])] = _t["name"]
+for _t in D.GCP:
+    NAMEOF[("gcp", _t["id"])] = _t["id"] + " \u00b7 " + _t["name"]
+for _t in D.AWS:
+    NAMEOF[("aws", _t["id"])] = _t["name"]
+
 az_nav = nav(D.AZURE, "azure", lambda i: D.SCOPES[i["scope"]][0])
 gcp_nav = nav(D.GCP, "gcp", lambda i: i["id"].split("-")[0])
 aws_nav = nav(D.AWS, "aws", lambda i: i.get("tag", "template"))
-panels = ("".join(az_panel(t) for t in D.AZURE) + "".join(gcp_panel(t) for t in D.GCP)
+panels = (cloud_cards()
+          + "".join(journey_html(c["id"]) for c in D.CLOUDS if c["ready"])
+          + "".join(az_panel(t) for t in D.AZURE) + "".join(gcp_panel(t) for t in D.GCP)
           + "".join(aws_panel(t) for t in D.AWS))
+
+# Which cloud each panel belongs to, so the hash router can rebuild "#gcp/01-organization"
+CLOUDOF = {}
+for _t in D.AZURE:
+    CLOUDOF[_t["id"]] = "azure"
+for _t in D.GCP:
+    CLOUDOF[_t["id"]] = "gcp"
+for _t in D.AWS:
+    CLOUDOF[_t["id"]] = "aws"
+
+TFP = {t["id"]: tf_params(t["id"]) for t in D.GCP}
 
 ARMP = {}
 BICEPOF = {}
@@ -344,6 +564,8 @@ HTML = (TPL.replace("__MARK__", MARK)
            .replace("__ARMP__", js(ARMP))
            .replace("__BICEPOF__", js(BICEPOF))
            .replace("__SCOPEOF__", js(SCOPEOF))
+           .replace("__CLOUDOF__", js(CLOUDOF))
+           .replace("__TFP__", js(TFP))
            .replace("__AZRAW__", AZ_RAW).replace("__GCPGH__", GCP_GH).replace("__AWSGH__", AWS_GH))
 
 dist = ROOT / "dist"

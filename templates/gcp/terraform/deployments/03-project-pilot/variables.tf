@@ -11,7 +11,7 @@ variable "sink_project" {
 }
 
 variable "log_project" {
-  description = "DEDICATED logging or security project holding the topic and subscription. Not a workload project — Pub/Sub publish quota is consumed here, and a workload owner should not be able to read or break the security pipeline."
+  description = "DEDICATED logging or security project holding the topic and subscription. Not a workload project — Pub/Sub publish quota is consumed here, and a workload owner should not be able to read or break the security pipeline. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/06-bootstrap (set create_project = true) — do not point this at a workload project."
   type        = string
 }
 

@@ -1,10 +1,10 @@
 variable "log_project" {
-  description = "Project that owns the connector service account. Can be the same one used for the Pub/Sub pipeline."
+  description = "Project that owns the connector service account. Can be the same one used for the Pub/Sub pipeline. Find it with: gcloud projects list"
   type        = string
 }
 
 variable "workspace_admin_email" {
-  description = "A Workspace ADMIN the service account impersonates. Delegation acts as a real user — without a subject the Reports API returns 401, not an empty result."
+  description = "A Workspace ADMIN the service account impersonates. Delegation acts as a real user — without a subject the Reports API returns 401, not an empty result. A Google Workspace SUPER ADMIN, used only for domain-wide delegation. No gcloud command lists this — ask whoever administers Workspace."
   type        = string
 }
 

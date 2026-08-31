@@ -1,4 +1,7 @@
-variable "log_project" { type = string }
+variable "log_project" {
+  description = "DEDICATED logging or security project holding this pipeline. Not a workload project. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/06-bootstrap (set create_project = true)."
+  type        = string
+}
 
 variable "topic_id" {
   description = "Topic NAME (not the full path), from 01-organization."

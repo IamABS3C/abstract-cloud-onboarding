@@ -171,68 +171,149 @@ pre.vbody{border:1px solid var(--line);border-radius:var(--r-sm);margin:10px 0}
  .cs{padding:8px 11px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ── step 1: the cloud chooser ─────────────────────────────────────────────── */
+.start{max-width:1180px;margin:0 auto;padding:70px 24px 90px}
+.starthead{text-align:center;max-width:760px;margin:0 auto 46px}
+.starthead h1{font-size:clamp(34px,5.2vw,58px);line-height:1.03;letter-spacing:-.022em;margin:10px 0 0}
+.startsub{color:var(--ink-2);font-size:17px;margin:16px auto 0;max-width:600px}
+.startfoot{text-align:center;margin-top:44px;color:var(--ink-4)}
+.cgrid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(268px,1fr))}
+.ccard{position:relative;display:flex;flex-direction:column;gap:9px;text-align:left;
+ padding:24px 22px 20px;border:1px solid var(--line);border-radius:var(--r);
+ background:linear-gradient(180deg,var(--bg-2),var(--bg-1));color:inherit;cursor:pointer;
+ font:inherit;transition:transform .16s,border-color .16s,box-shadow .16s}
+.ccard:hover{transform:translateY(-3px);border-color:var(--line-pink);
+ box-shadow:0 22px 50px -26px rgba(255,33,107,.5)}
+.ccard[data-accent=teal]:hover{border-color:rgba(1,230,157,.45);box-shadow:0 22px 50px -26px rgba(1,230,157,.42)}
+.ccard[data-accent=blue]:hover{border-color:rgba(46,155,240,.45);box-shadow:0 22px 50px -26px rgba(46,155,240,.42)}
+.ccard[data-accent=amber]:hover{border-color:rgba(245,198,30,.45);box-shadow:0 22px 50px -26px rgba(245,198,30,.42)}
+.cchip{width:44px;height:44px;display:grid;place-items:center;border-radius:11px;
+ background:var(--bg-3);border:1px solid var(--line);margin-bottom:4px}
+.ccard[data-accent=teal] .cchip{color:var(--teal)}
+.ccard[data-accent=blue] .cchip{color:var(--blue)}
+.ccard[data-accent=amber] .cchip{color:var(--amber)}
+.ccard[data-accent=pink] .cchip{color:var(--ink-4)}
+.cname{font-family:var(--disp);font-size:23px;font-weight:600;letter-spacing:-.01em}
+.ctag{color:var(--ink-2);font-size:14.5px;margin-top:-4px}
+.cwhat{color:var(--ink-3);font-size:13.5px;line-height:1.55;flex:1}
+.cfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;
+ margin-top:12px;padding-top:12px;border-top:1px solid var(--line-2)}
+.cbadge{font-family:var(--mono);font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;
+ padding:4px 9px;border-radius:20px;background:rgba(255,33,107,.13);color:var(--pink)}
+.ccard[data-accent=teal] .cbadge{background:rgba(1,230,157,.13);color:var(--teal)}
+.ccard[data-accent=blue] .cbadge{background:rgba(46,155,240,.13);color:var(--blue)}
+.ccard[data-accent=amber] .cbadge{background:rgba(245,198,30,.13);color:var(--amber)}
+.cbadge-soon{background:var(--bg-3);color:var(--ink-4)}
+.cfuture{font-size:11.5px;color:var(--ink-4);text-align:right}
+.ccard-soon{opacity:.62;cursor:not-allowed}
+.ccard-soon:hover{transform:none;border-color:var(--line);box-shadow:none}
+.shake{animation:sh .4s}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+
+/* ── step 2: the journey ───────────────────────────────────────────────────── */
+.journey{max-width:1040px;margin:0 auto;padding:40px 24px 90px}
+.jtop{margin-bottom:34px}
+.jtop h2{font-size:clamp(28px,4vw,42px);letter-spacing:-.02em;margin:10px 0 4px}
+.crumb{background:none;border:0;color:var(--ink-3);font:inherit;font-size:13.5px;
+ cursor:pointer;padding:0}
+.crumb:hover{color:var(--accent)}
+.jstep{margin-bottom:38px;padding-left:2px}
+.jhead{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px}
+.jnum{flex:0 0 auto;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;
+ background:var(--accent);color:#fff;font-family:var(--mono);font-size:12px;font-weight:600}
+.jhead h3{font-size:20px;letter-spacing:-.01em}
+.jnote{color:var(--ink-3);font-size:13.5px;margin:5px 0 0;max-width:70ch}
+.jq{font-size:16.5px;color:var(--ink);margin:0 0 14px 41px;font-weight:500}
+.jgrid{display:grid;gap:11px;grid-template-columns:repeat(auto-fit,minmax(252px,1fr));margin-left:41px}
+.jcard,.gopt{display:flex;flex-direction:column;gap:6px;text-align:left;padding:17px 18px;
+ border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg-1);color:inherit;
+ font:inherit;cursor:pointer;transition:border-color .15s,background .15s,transform .15s}
+.jcard:hover,.gopt:hover{border-color:var(--accent);background:var(--bg-2);transform:translateY(-2px)}
+.jcl,.goptl{font-family:var(--disp);font-size:17px;font-weight:600;letter-spacing:-.005em}
+.jcn,.goptn{color:var(--ink-3);font-size:13px;line-height:1.5}
+.jcp{margin-top:7px;font-size:10.5px;color:var(--ink-4);letter-spacing:.1em;text-transform:uppercase}
+.jgate{display:grid;gap:11px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-left:41px}
+.gopt[aria-selected=true]{border-color:var(--accent);background:var(--bg-2)}
+.jstep.lit .jnum{box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 22%,transparent)}
+
+/* ── breadcrumb ────────────────────────────────────────────────────────────── */
+.crumb-bar{display:flex;align-items:center;gap:9px;min-width:0}
+.crumb-sep{color:var(--ink-4)}
+.crumb-cloud,.crumb-back{display:flex;align-items:center;gap:7px;background:none;border:0;
+ color:var(--ink-2);font:inherit;font-size:13.5px;cursor:pointer;padding:4px 2px;white-space:nowrap}
+.crumb-cloud:hover,.crumb-back:hover{color:var(--ink)}
+.crumb-cloud i{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:0 0 auto}
+.wm{background:none;border:0;cursor:pointer;padding:0;display:flex;align-items:center;gap:10px;color:inherit;font:inherit}
+
+/* ── discovery hints on the parameter form ─────────────────────────────────── */
+.pfn i{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;
+ text-transform:uppercase;color:var(--pink);margin-left:6px;opacity:.85}
+.pfh{display:flex;align-items:center;gap:8px;margin-top:7px;flex-wrap:wrap}
+.pfhl{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;
+ color:var(--ink-4)}
+.pfh code{font-size:11.5px;color:var(--teal);background:var(--bg-3);border:1px solid var(--line-2);
+ padding:3px 8px;border-radius:5px;overflow-x:auto;max-width:100%}
+.pfhc{background:none;border:1px solid var(--line);color:var(--ink-4);font-family:var(--mono);
+ font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;padding:3px 7px;border-radius:5px;
+ cursor:pointer}
+.pfhc:hover{color:var(--accent);border-color:var(--accent)}
+
+@media (max-width:820px){
+  .jgrid,.jgate,.jq{margin-left:0}
+  .start{padding:44px 18px 70px}
+}
+
+[hidden]{display:none!important}
+body[data-view="start"] .shell,
+body[data-view="journey"] .shell{grid-template-columns:minmax(0,1fr);max-width:1240px}
+body[data-view="start"] .shell{padding:0}
 </style>
 
 <header class="top"><div class="top-in">
-  <span class="wm">__MARK__<b>Cloud<span>Onboarding</span></b></span>
-  <div class="cloudsw" role="tablist">
-    <button class="cs" role="tab" data-c="all" aria-selected="true">All</button>
-    <button class="cs" role="tab" data-c="azure"><i style="background:var(--blue)"></i><span>Azure</span></button>
-    <button class="cs" role="tab" data-c="gcp"><i style="background:var(--teal)"></i><span>Google Cloud</span></button>
-    <button class="cs" role="tab" data-c="aws"><i style="background:var(--amber)"></i><span>AWS</span></button>
+  <button class="wm" data-go="start" title="Start over">__MARK__<b>Cloud<span>Onboarding</span></b></button>
+  <div class="crumb-bar" hidden>
+    <span class="crumb-sep">/</span>
+    <button class="crumb-cloud" data-go="start"><i></i><span class="crumb-name"></span></button>
+    <span class="crumb-sep crumb-sep2" hidden>/</span>
+    <button class="crumb-back" hidden></button>
   </div>
-  <div class="topq"><input type="search" id="q" placeholder="Filter&hellip;" aria-label="Filter paths"></div>
+  <div class="topq" hidden><input type="search" id="q" placeholder="Filter this cloud&hellip;" aria-label="Filter paths"></div>
 </div></header>
 
 <div class="shell">
-  <aside class="rail">
+  <aside class="rail" hidden>
     <div class="group" data-c="azure"><p class="railhead">Azure</p><ul>__AZNAV__</ul></div>
     <div class="group" data-c="gcp"><p class="railhead">Google Cloud</p><ul>__GCPNAV__</ul></div>
     <div class="group" data-c="aws"><p class="railhead">AWS</p><ul>__AWSNAV__</ul></div>
   </aside>
 
   <main>
-    <section class="panel" id="p-home">
-      <div class="phead">
-        <p class="ptag mono">Abstract Security &middot; Field Engineering</p>
-        <h2>Every path into Abstract.</h2>
-        <p class="ptagline">Pick a cloud. Read the template. Deploy it.</p>
-        <p class="pblurb">Templates are commodity. What decides an onboarding is knowing which question to
-          ask before anyone opens a console &mdash; and which person holds the answer. Every path here
-          carries its templates inline, so you can read and copy them without leaving.</p>
-        <div class="stats">
-          <div class="stat hot"><b>6</b><span>Branded wizards</span></div>
-          <div class="stat"><b>29</b><span>Paths</span></div>
-          <div class="stat"><b>134</b><span>Templates inline</span></div>
-          <div class="stat"><b>4</b><span>Azure scopes</span></div>
-        </div>
-      </div>
-      <div class="sub"><h4>Choose the scope first</h4>
-        <ol class="ladder">
-          <li class="rung" style="--i:0"><b>1</b><div><h4>Resource group</h4><p>Contributor on one resource group. The hub itself lives here &mdash; narrowest rights, quickest yes.</p></div></li>
-          <li class="rung" style="--i:1"><b>2</b><div><h4>Subscription</h4><p>Owner or Contributor on that subscription. Right for a pilot, wrong for an estate.</p></div></li>
-          <li class="rung" style="--i:2"><b>3</b><div><h4>Management group</h4><p>Resource Policy Contributor at the MG. Current <em>and future</em> subscriptions &mdash; and it self-heals a deleted setting.</p></div></li>
-          <li class="rung" style="--i:3"><b>4</b><div><h4>Tenant</h4><p>Global Administrator. Held by very few people &mdash; confirm who <em>before</em> the call. This is where Azure onboardings stall.</p></div></li>
-        </ol>
-      </div>
-    </section>
     __PANELS__
   </main>
 </div>
 
 <script>
 var FILES=__FILES__,ARMP=__ARMP__,BICEPOF=__BICEPOF__,SCOPEOF=__SCOPEOF__;
+var CLOUDOF=__CLOUDOF__,TFP=__TFP__;
 var AZRAW="__AZRAW__",GCPGH="__GCPGH__",AWSGH="__AWSGH__";
 (function(){
   var items=[].slice.call(document.querySelectorAll('.nitem')),
       panels=[].slice.call(document.querySelectorAll('.panel')),
       groups=[].slice.call(document.querySelectorAll('.group')),
-      csw=[].slice.call(document.querySelectorAll('.cs')),
-      q=document.getElementById('q'),cloud='all';
+      rail=document.querySelector('.rail'),
+      topq=document.querySelector('.topq'),
+      q=document.getElementById('q'),
+      bar=document.querySelector('.crumb-bar'),
+      cName=document.querySelector('.crumb-name'),
+      cDot=document.querySelector('.crumb-cloud i'),
+      cBack=document.querySelector('.crumb-back'),
+      cSep2=document.querySelector('.crumb-sep2');
 
-  var ACC={azure:'var(--blue)',gcp:'var(--teal)',aws:'var(--amber)'};
+  var ACC={azure:'var(--blue)',gcp:'var(--teal)',aws:'var(--amber)',oci:'var(--pink)'};
+  var CNAME={azure:'Microsoft Azure',gcp:'Google Cloud',aws:'Amazon Web Services'};
 
-  function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
   function hi(t,f){
     var s=esc(t);
     if(/\.json$/.test(f)) s=s.replace(/(&quot;|")([^"&]+)\1(\s*:)/g,'<span class="tk">$1$2$1</span>$3');
@@ -252,7 +333,127 @@ var AZRAW="__AZRAW__",GCPGH="__GCPGH__",AWSGH="__AWSGH__";
     el.querySelector('code').innerHTML=hi(c,f);
     var raw=el.querySelector('[data-act="raw"]'); if(raw) raw.href=rawUrl(f);
   }
+
+  /* ---- parameter building -------------------------------------------------
+     One form, two sources. Azure emits a parameters file or an az command; GCP
+     emits terraform.tfvars, a terraform command, or the Cloud Shell sequence.
+     Everything the reader types is substituted live, so nothing leaves here as
+     a placeholder they have to remember to replace. */
+  function quote(v){return '"'+String(v).replace(/"/g,'\\"')+'"';}
+  function build(id){
+    var form=document.querySelector('.pform[data-t="'+id+'"]'); if(!form) return;
+    var tab=document.querySelector('.ptab[data-t="'+id+'"][aria-selected="true"]');
+    var mode=tab?tab.dataset.m:'json';
+    var vals={},order=[];
+    form.querySelectorAll('[data-p]').forEach(function(el){
+      order.push(el.dataset.p); if(el.value) vals[el.dataset.p]=el.value;
+    });
+    var out=document.getElementById('po-'+id); if(!out) return;
+    var filled=Object.keys(vals).length,total=order.length;
+
+    if(mode==='json'){
+      var o={"$schema":"https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
+             contentVersion:"1.0.0.0",parameters:{}};
+      order.forEach(function(k){ o.parameters[k]={value:vals[k]!==undefined?vals[k]:"<"+k+">"}; });
+      out.textContent=JSON.stringify(o,null,2);
+    }else if(mode==='cli'){
+      var sc=SCOPEOF[id]||'resource-group';
+      var cmd={'resource-group':'az deployment group create -g <rg>',
+               'subscription':'az deployment sub create -l <region>',
+               'management-group':'az deployment mg create -m <mg-id> -l <region>',
+               'tenant':'az deployment tenant create -l <region>'}[sc];
+      var ps=order.map(function(k){return k+'='+quote(vals[k]!==undefined?vals[k]:'<'+k+'>');});
+      out.textContent=cmd+' \\\n  --template-file '+(BICEPOF[id]||'')+
+        (ps.length?' \\\n  --parameters '+ps.join(' '):'');
+    }else if(mode==='tfvars'){
+      var lines=order.map(function(k){
+        return k+' = '+quote(vals[k]!==undefined?vals[k]:'REPLACE_ME');});
+      out.textContent='# deployments/'+id+'/terraform.tfvars\n'+lines.join('\n')+'\n';
+    }else if(mode==='tfcmd'){
+      var flags=order.map(function(k){
+        return '  -var '+quote(k+'='+(vals[k]!==undefined?vals[k]:'REPLACE_ME'));});
+      out.textContent='cd deployments/'+id+'\nterraform init\nterraform apply \\\n'+flags.join(' \\\n')+'\n';
+    }else{
+      out.textContent=
+        '# Cloud Shell opens already signed in as you, with the repo cloned.\n'+
+        'cd ~/cloudshell_open/abstract-gcp-templates/deployments/'+id+'\n\n'+
+        'cat > terraform.tfvars <<'+"'EOF'"+'\n'+
+        order.map(function(k){return k+' = '+quote(vals[k]!==undefined?vals[k]:'REPLACE_ME');}).join('\n')+
+        '\nEOF\n\nterraform init\nterraform plan     # read this before applying\nterraform apply\n';
+    }
+    var badge=form.parentNode.querySelector('.pfill');
+    if(badge) badge.textContent=filled+' of '+total+' filled';
+  }
+
+  /* ---- routing ------------------------------------------------------------
+     Three states: the cloud chooser, one cloud's journey, and a single path.
+     The hash carries all of it (#start, #gcp, #gcp/01-organization) so the back
+     button and a deep link both land where the reader expects. */
+  var cur={cloud:null,panel:'start'};
+
+  function setCloud(c){
+    cur.cloud=c;
+    groups.forEach(function(g){g.hidden=(g.dataset.c!==c);});
+    document.documentElement.style.setProperty('--accent',ACC[c]||'var(--pink)');
+    if(c){cName.textContent=CNAME[c]||c; cDot.style.background=ACC[c]||'var(--pink)';}
+  }
+
+  function show(id,push){
+    var el=document.getElementById('p-'+id);
+    if(!el){id='start'; el=document.getElementById('p-start');}
+    panels.forEach(function(p){p.hidden=(p!==el);});
+    cur.panel=id;
+
+    var isStart=(id==='start'), isJourney=id.indexOf('c-')===0;
+    var cloud=isStart?null:(isJourney?id.slice(2):CLOUDOF[id]);
+    setCloud(cloud);
+
+    document.body.dataset.view=isStart?'start':(isJourney?'journey':'panel');
+    rail.hidden=isStart||isJourney;
+    topq.hidden=isStart||isJourney;
+    bar.hidden=isStart;
+    cSep2.hidden=!(cloud&&!isJourney);
+    cBack.hidden=!(cloud&&!isJourney);
+    if(cloud&&!isJourney){cBack.textContent='All '+(CNAME[cloud]||cloud)+' paths';
+                          cBack.dataset.go='c-'+cloud;}
+
+    items.forEach(function(n){n.setAttribute('aria-current',String(n.dataset.p===id));});
+    if(!isStart&&!isJourney){
+      el.querySelectorAll('.viewer').forEach(function(v){render(v.id.slice(2));});
+      el.querySelectorAll('.pform').forEach(function(f){build(f.dataset.t);});
+    }
+    window.scrollTo(0,0);
+    var hash=isStart?'#start':(isJourney?'#'+cloud:'#'+(cloud?cloud+'/':'')+id);
+    if(push&&history.pushState) history.pushState({id:id},'',hash);
+    else if(history.replaceState) history.replaceState({id:id},'',hash);
+  }
+
+  function fromHash(){
+    var h=(location.hash||'').replace(/^#/,'');
+    if(!h||h==='start') return 'start';
+    var parts=h.split('/');
+    if(parts.length>1&&document.getElementById('p-'+parts[1])) return parts[1];
+    if(document.getElementById('p-c-'+parts[0])) return 'c-'+parts[0];
+    if(document.getElementById('p-'+parts[0])) return parts[0];
+    return 'start';
+  }
+
   document.addEventListener('click',function(e){
+    var go=e.target.closest('[data-go]');
+    if(go){show(go.dataset.go,true);return;}
+    var soon=e.target.closest('[data-soon]');
+    if(soon){soon.classList.add('shake');setTimeout(function(){soon.classList.remove('shake');},420);return;}
+    var gate=e.target.closest('[data-gate]');
+    if(gate){
+      var step=gate.closest('.jstep');
+      gate.parentNode.querySelectorAll('.gopt').forEach(function(b){
+        b.setAttribute('aria-selected',String(b===gate));});
+      var next=step.nextElementSibling;
+      if(next){next.classList.add('lit');next.scrollIntoView({behavior:'smooth',block:'start'});}
+      return;
+    }
+    var n=e.target.closest('.nitem');
+    if(n){show(n.dataset.p,true);return;}
     var t=e.target.closest('.vtab');
     if(t){var el=document.getElementById('v-'+t.dataset.v);
       el.querySelectorAll('.vtab').forEach(function(x){x.setAttribute('aria-selected',String(x===t));});
@@ -261,81 +462,33 @@ var AZRAW="__AZRAW__",GCPGH="__GCPGH__",AWSGH="__AWSGH__";
     if(c){var el2=document.getElementById('v-'+c.dataset.v);
       navigator.clipboard.writeText(FILES[el2.dataset.file]||'').then(function(){
         c.textContent='Copied';setTimeout(function(){c.textContent='Copy';},1400);});return;}
-    var p=e.target.closest('.ptab');
-    if(p){var box=p.closest('.pout');
-      box.querySelectorAll('.ptab').forEach(function(x){x.setAttribute('aria-selected',String(x===p));});
-      build(p.dataset.t);return;}
+    var pt=e.target.closest('.ptab');
+    if(pt){var box=pt.closest('.pout');
+      box.querySelectorAll('.ptab').forEach(function(x){x.setAttribute('aria-selected',String(x===pt));});
+      build(pt.dataset.t);return;}
     var pc=e.target.closest('[data-act="pcopy"]');
-    if(pc){var out=document.getElementById('po-'+pc.dataset.t);
-      navigator.clipboard.writeText(out.textContent||'').then(function(){
+    if(pc){var o=document.getElementById('po-'+pc.dataset.t);
+      navigator.clipboard.writeText(o.textContent||'').then(function(){
         pc.textContent='Copied';setTimeout(function(){pc.textContent='Copy';},1400);});return;}
+    var hc=e.target.closest('.pfhc');
+    if(hc){navigator.clipboard.writeText(hc.dataset.cmd||'').then(function(){
+        hc.textContent='copied';setTimeout(function(){hc.textContent='copy';},1400);});return;}
   });
 
-  function build(id){
-    var form=document.querySelector('.pform[data-t="'+id+'"]'); if(!form) return;
-    var mode=(document.querySelector('.ptab[data-t="'+id+'"][aria-selected="true"]')||{}).dataset;
-    mode=mode?mode.m:'json';
-    var vals={};
-    form.querySelectorAll('[data-p]').forEach(function(el){ if(el.value) vals[el.dataset.p]=el.value; });
-    var out=document.getElementById('po-'+id); if(!out) return;
-    if(mode==='json'){
-      var o={"$schema":"https://schema.management.azure.com/schemas/2015-01-01/deploymentParameters.json#",
-             contentVersion:"1.0.0.0",parameters:{}};
-      Object.keys(vals).forEach(function(k){o.parameters[k]={value:vals[k]};});
-      out.textContent=JSON.stringify(o,null,2);
-    }else{
-      var sc=SCOPEOF[id]||'resource-group';
-      var cmd={'resource-group':'az deployment group create -g <rg>',
-               'subscription':'az deployment sub create -l <region>',
-               'management-group':'az deployment mg create -m <mg-id> -l <region>',
-               'tenant':'az deployment tenant create -l <region>'}[sc];
-      var ps=Object.keys(vals).map(function(k){return k+'='+JSON.stringify(vals[k]);});
-      out.textContent=cmd+' \\\n  --template-file '+(BICEPOF[id]||'')+
-        (ps.length?' \\\n  --parameters '+ps.join(' '):'');
-    }
-  }
   document.addEventListener('input',function(e){
-    var f=e.target.closest('.pform'); if(f) build(f.dataset.t);
+    var f=e.target.closest('.pform'); if(f){build(f.dataset.t);return;}
     if(e.target===q) filter();
   });
-
-  function show(id){
-    panels.forEach(function(p){p.hidden=p.id!=='p-'+id;});
-    items.forEach(function(n){n.setAttribute('aria-current',String(n.dataset.p===id));});
-    var act=items.filter(function(n){return n.dataset.p===id;})[0];
-    document.documentElement.style.setProperty('--accent',
-      act?(ACC[act.dataset.cloud]||'var(--pink)'):'var(--pink)');
-    var pan=document.getElementById('p-'+id);
-    if(pan){pan.querySelectorAll('.viewer').forEach(function(v){render(v.id.slice(2));});
-            pan.querySelectorAll('.pform').forEach(function(f){build(f.dataset.t);});}
-    window.scrollTo(0,0);
-    if(history.replaceState) history.replaceState(null,'','#'+id);
-  }
-  items.forEach(function(n){n.addEventListener('click',function(){show(n.dataset.p);});});
-
-  csw.forEach(function(b){b.addEventListener('click',function(){
-    cloud=b.dataset.c;
-    csw.forEach(function(x){x.setAttribute('aria-selected',String(x===b));});
-    groups.forEach(function(g){g.style.display=(cloud==='all'||g.dataset.c===cloud)?'':'none';});
-    if(cloud!=='all'){
-      var first=items.filter(function(n){return n.dataset.cloud===cloud;})[0];
-      if(first) show(first.dataset.p);
-    } else show('home');
-  });});
 
   function filter(){
     var t=(q.value||'').trim().toLowerCase();
     items.forEach(function(n){
-      var okC=cloud==='all'||n.dataset.cloud===cloud;
+      var okC=(n.dataset.cloud===cur.cloud);
       n.parentNode.style.display=(okC&&(!t||n.dataset.t.indexOf(t)!==-1))?'':'none';
-    });
-    groups.forEach(function(g){
-      var any=[].slice.call(g.querySelectorAll('li')).some(function(li){return li.style.display!=='none';});
-      g.style.display=any?'':'none';
     });
   }
 
-  var h=(location.hash||'').replace('#','');
-  show(h&&document.getElementById('p-'+h)?h:'home');
+  window.addEventListener('popstate',function(){show(fromHash(),false);});
+  show(fromHash(),false);
 })();
 </script>

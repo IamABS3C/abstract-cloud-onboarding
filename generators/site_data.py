@@ -198,3 +198,140 @@ AWS = [
          tagline="Shared supporting resources",
          blurb="Supporting resources the other stacks reference."),
 ]
+
+
+# ── the guided funnel ────────────────────────────────────────────────────────
+# The console used to open on aggregate statistics, which answered a question
+# nobody arrives with. It now opens on the only question that matters first —
+# which cloud — and shows nothing belonging to the other three until that is
+# answered. Everything below drives that narrowing.
+
+CLOUDS = [
+    {"id": "gcp", "name": "Google Cloud", "accent": "teal", "icon": "sink",
+     "ready": True,
+     "tagline": "One sink can carry the whole estate",
+     "what": "Almost everything is a Cloud Logging entry, and every entry can be routed. "
+             "One aggregated sink covers GKE audit, VPC flow, firewall, BigQuery and IAM "
+             "across every project you have — and every project created later.",
+     "count": "12 deployments", "future": "Included by containment"},
+    {"id": "azure", "name": "Microsoft Azure", "accent": "blue", "icon": "hub",
+     "ready": True,
+     "tagline": "Event Hubs is the road in",
+     "what": "Diagnostic settings stream to an Event Hub that Abstract reads. Policy at "
+             "management-group scope applies it to current and future subscriptions, and "
+             "re-applies itself if someone deletes a setting.",
+     "count": "10 templates", "future": "Via management-group policy"},
+    {"id": "aws", "name": "Amazon Web Services", "accent": "amber", "icon": "queue",
+     "ready": True,
+     "tagline": "S3 plus a queue Abstract polls",
+     "what": "A bucket receives the logs, a notification puts a pointer on SQS, and Abstract "
+             "polls that queue. An Organizations trail plus a StackSet covers every account, "
+             "including ones opened later.",
+     "count": "7 templates", "future": "Org trail + StackSet auto-deploy"},
+    {"id": "oci", "name": "Oracle Cloud", "accent": "pink", "icon": "grid",
+     "ready": False,
+     "tagline": "Nothing built yet",
+     "what": "Service Connector Hub is the path, and OCI Streaming is Kafka-compatible so the "
+             "consumer is a Kafka client. S3-compatibility does NOT help: there is no "
+             "PutBucketNotification, so an S3+SQS collector can never be repointed at OCI.",
+     "count": "Greenfield", "future": "Audit only, per region"},
+]
+
+# Step 2. `gate` renders as a yes/no question that routes; `pick` as a choice grid.
+JOURNEY = {
+    "gcp": [
+        {"kind": "gate", "title": "First — where will the pipeline live?",
+         "q": "Do you already have a dedicated logging or security project?",
+         "note": "Not a workload project. Pub/Sub publish quota is consumed in the destination "
+                 "project, and a security pipeline inside a workload project can be read or "
+                 "broken by that workload's owner.",
+         "yes": ("Yes — I have one", "Good. Keep its project ID handy; every path below asks for it."),
+         "no": ("No — create one", "06-bootstrap")},
+        {"kind": "pick", "title": "Then — how much do you want to cover?",
+         "note": "This is the only structural decision. It sets which scope the sink binds to, "
+                 "and therefore whether future projects are included automatically.",
+         "items": [
+             ("01-organization", "Everything, forever",
+              "One aggregated sink at organization scope. Future projects included automatically. "
+              "Needs roles/logging.configWriter at the ORG — the usual blocker, and rarely held "
+              "by whoever owns a project."),
+             ("02-folder", "One folder and below",
+              "Same mechanism bound to a folder. Right when one business unit is in scope, or when "
+              "nobody will grant org-level rights."),
+             ("03-project-pilot", "A single project",
+              "A pilot. Proves the pipeline end to end in an afternoon; does not scale by itself, "
+              "because you would repeat it per project forever."),
+         ]},
+        {"kind": "pick", "title": "Optionally — add coverage",
+         "note": "Each is independent. Skip them all and you still have a working pipeline.",
+         "items": [
+             ("00-assessment", "Assess first", "Read-only. What exists, what it would cost, what is missing."),
+             ("05-audit-config", "Data Access logs", "OFF by default in GCP, and the highest-volume source. Read the cost note."),
+             ("07-scc-findings", "Security Command Center", "Findings as well as logs."),
+             ("08-gcs-archive", "Long-term archive", "A second sink to GCS, for retention beyond the stream."),
+             ("09-gcs-notifications", "Bucket object events", "For logs that land in GCS from elsewhere."),
+             ("10-monitoring", "Alerting", "Catches the silent failures. Deploy this if you deploy nothing else optional."),
+             ("11-asset-inventory", "Asset inventory", "Feeds the Asset Model rather than the log stream."),
+             ("04-workspace", "Google Workspace", "Admin, login and Drive activity. A different API and a different identity model."),
+         ]},
+    ],
+    "azure": [
+        {"kind": "pick", "title": "First — deploy the hub everything else feeds",
+         "note": "Azure Policy never creates Event Hubs. Any hub name you pass to another template "
+                 "must already exist, so this one comes first.",
+         "items": [("eventhub-source", "Event Hub (Source)",
+                    "Namespace, one hub per source, consumer group, checkpoint storage, and SAS "
+                    "and/or Entra RBAC auth. Everything Abstract needs to read from Azure.")]},
+        {"kind": "pick", "title": "Then — how wide should it apply?",
+         "note": "Scope is carried by the template itself, and decides who has to approve it.",
+         "items": [
+             ("logstreams", "Every subscription, current and future",
+              "Policy at management-group scope with DeployIfNotExists. It re-applies itself if "
+              "someone deletes a diagnostic setting. Needs Resource Policy Contributor at the MG."),
+             ("activitylog", "One subscription",
+              "Activity Log export for a single subscription. Owner or Contributor is enough."),
+             ("appreg-policy", "App registration, every subscription",
+              "The same app registration applied by policy at management-group scope, rather "
+              "than deployed once per subscription by hand."),
+             ("entra", "Tenant sign-in and audit logs",
+              "Entra ID diagnostics. Needs Global Administrator — confirm who holds it before the call."),
+         ]},
+        {"kind": "pick", "title": "Optionally — send data back out, or watch the pipeline",
+         "note": "Destinations are the reverse direction: Abstract writing to you.",
+         "items": [
+             ("health-alerts", "Pipeline health alerts",
+              "Catches the stalled consumer Standard tier cannot see — a scheduled query rule, "
+              "because a metric alert on sparse data may never fire."),
+             ("appreg", "App registration", "The Entra app Abstract authenticates with."),
+             ("eh-dest", "Event Hub (Destination)", "Abstract writing to your Event Hub."),
+             ("sentinel", "Sentinel destination", "For customers keeping Sentinel as the SIEM."),
+             ("sentinel-app", "Sentinel + app registration", "Both in one pass."),
+         ]},
+    ],
+    "aws": [
+        {"kind": "pick", "title": "First — the collector",
+         "note": "One queue cannot serve two source types: Abstract selects the feed by queue URL "
+                 "alone. Deploy one stack per source type.",
+         "items": [("s3sqs", "S3 + SQS",
+                    "A SourceType switch selects the producer — CloudTrail, VPC Flow, Route 53 "
+                    "Resolver, WAFv2 and more. Builds the bucket, notification wiring, the queue "
+                    "Abstract polls, optional SNS fan-out, KMS and the cross-account role.")]},
+        {"kind": "pick", "title": "Then — one account or the whole organization?",
+         "note": "The organization answer is what makes accounts opened later work with no action.",
+         "items": [
+             ("master", "Every account in the organization",
+              "The nested master stack, driven by an Organizations trail and a StackSet with "
+              "auto-deploy. New accounts are covered when they join the OU."),
+             ("role", "I only need the cross-account role",
+              "When the bucket and queue already exist and only Abstract's IAM role is missing."),
+         ]},
+        {"kind": "pick", "title": "Optionally — other producers",
+         "note": "Each needs its own queue. Reusing one queue across source types fails.",
+         "items": [
+             ("cwl", "CloudWatch Logs", "For sources that only ever land in a log group."),
+             ("kinesis", "Kinesis", "A stream rather than a bucket."),
+             ("waf", "WAF / Security Lake", "WAFv2 logs, and the Security Lake path."),
+             ("helper", "Helper resources", "Shared pieces the other stacks reference."),
+         ]},
+    ],
+}

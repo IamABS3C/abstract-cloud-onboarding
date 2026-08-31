@@ -1,8 +1,14 @@
-variable "org_id" { type = string }
-variable "log_project" { type = string }
+variable "org_id" {
+  description = "Organization ID the archive sink binds to. Find it with: gcloud organizations list"
+  type        = string
+}
+variable "log_project" {
+  description = "DEDICATED logging or security project holding the archive sink. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/06-bootstrap (set create_project = true) — do not point this at a workload project."
+  type        = string
+}
 
 variable "archive_bucket_name" {
-  description = "Globally unique bucket name."
+  description = "Globally unique across ALL of GCS, so prefix it with your org: acme-abstract-audit-archive. Existing buckets: gcloud storage buckets list"
   type        = string
 }
 

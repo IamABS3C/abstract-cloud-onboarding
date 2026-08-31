@@ -14,7 +14,10 @@ variable "bucket_project" {
   type    = string
   default = ""
 }
-variable "log_project" { type = string }
+variable "log_project" {
+  description = "DEDICATED logging or security project holding this pipeline. Not a workload project. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/06-bootstrap (set create_project = true)."
+  type        = string
+}
 
 variable "object_name_prefix" {
   description = "Scope to a prefix so irrelevant objects never generate a message you then pay to fetch."
