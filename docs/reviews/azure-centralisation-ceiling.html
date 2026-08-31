@@ -174,6 +174,11 @@ hr.rule{border:0;border-top:1px solid var(--edge);margin:0}
       <p>So the shape is not "central vs per-subscription". It is <strong>one policy binding at the
         management group, one Event Hubs namespace per region that actually holds resources</strong> —
         typically two or three, not one per subscription and not one for the estate.</p>
+      <p class="answer">And the constraint is narrower than it first looks. <b>Identity, security alerts
+        and Microsoft 365 do not need any of this</b> — the Graph API collects them centrally with no
+        Event Hub, no storage and no policy, and Abstract has already deprecated the Event Hub path for
+        Entra in its favour. Section 05 walks every remaining route, including the central storage
+        bucket, which is <b>structurally impossible</b> for a reason worth knowing.</p>
     </div>
   </section>
 
@@ -339,7 +344,79 @@ resource '…/namespaces/absfault-logs' is in region 'centralus'.</pre>
   </section>
 
   <section>
-    <h2><span class="n">05</span> Gaps worth closing</h2>
+    <h2><span class="n">05</span> Every other route out</h2>
+    <p class="lede col">The remaining candidates, each taken seriously and each checked against what
+      Abstract can actually consume — because a central destination Abstract cannot read is not a
+      design, it is a dead end.</p>
+
+    <h3>Microsoft Graph API — the genuine central answer for identity</h3>
+    <p class="col">This is the strongest finding in the review, and it inverts the question. Abstract's
+      Entra ID Event Hub integration is marked <strong>deprecated</strong>, and its own description
+      says so plainly:</p>
+    <blockquote>
+      "This is a deprecated integration and should no longer be used. Please use the Graph API
+      integration instead."
+      <cite>default.microsoft_entra_id.1_0_0 — read live from the integrations catalogue</cite>
+    </blockquote>
+    <p class="col">The replacement, <code>microsoft_graph_api</code>, is actively developed — last
+      change 17 August 2026 — and pulls sign-ins, directory audits, security alerts, incidents,
+      provisioning, Intune device management, risk detections, risky users, service and identity
+      health, secure scores and Microsoft 365 Copilot interaction history. It also populates the
+      Abstract <strong>Identity Model</strong> directly.</p>
+    <p class="col">Architecturally it is the opposite of everything above: <strong>pull-based, tenant-
+      scoped, region-agnostic, and needing no Azure infrastructure at all</strong> — no Event Hub, no
+      storage account, no policy, no diagnostic setting. For the identity and Microsoft 365 slice, the
+      centralisation problem simply does not exist. Use it.</p>
+
+    <h3>Defender XDR streaming — central by construction</h3>
+    <p class="col">Defender XDR's streaming API is tenant-level, so it exports to a single Event Hub
+      regardless of where anything runs, and Abstract ships a dedicated integration for exactly that
+      shape. Another slice that never needed a per-region hub.</p>
+
+    <h3>A central storage bucket — structurally impossible, and worth knowing why</h3>
+    <p class="col">This is the most appealing idea on the list and the one that cannot work. Abstract
+      <em>does</em> have a generalised Azure Blob source, so a central container would be consumable.
+      The blocker is upstream. Storage carries the same region rule as Event Hubs, so you get one
+      account per region — and the obvious next move, replicating those accounts into one, fails on a
+      blob-type mismatch:</p>
+    <blockquote>
+      "Object replication supports block blobs only; append blobs and page blobs aren't supported."
+      <cite>Microsoft Learn — Object replication overview</cite>
+    </blockquote>
+    <blockquote>
+      "This new format enables Azure Monitor to push log files using <strong>append blobs</strong>,
+      which are more efficient for continuously appending new event data."
+      <cite>Microsoft Learn — Azure Monitor resource logs blob format</cite>
+    </blockquote>
+    <p class="col">Diagnostic settings write precisely the blob type object replication refuses to
+      copy. The two ends were checked independently and they do not meet. Microsoft's own guidance on
+      that page reaches the same conclusion from the other direction: <em>"If you are making use of an
+      external log analytics or SIEM tool, we recommend using event hubs to ingest this data
+      instead."</em></p>
+
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Route</th><th>Truly central?</th><th>Verdict</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Graph API</strong> — identity, alerts, M365, Copilot</td><td><span class="ev ev-live">yes</span></td><td><strong>Adopt.</strong> Abstract already prefers it over the Event Hub path, and it needs no Azure plumbing.</td></tr>
+          <tr><td><strong>Defender XDR streaming</strong> → Event Hub</td><td><span class="ev ev-live">yes</span></td><td><strong>Adopt.</strong> Tenant-level, dedicated integration exists.</td></tr>
+          <tr><td><strong>Per-region Event Hub</strong> — resource logs</td><td><span class="ev ev-doc">no — per region</span></td><td><strong>Keep.</strong> The only supported path for the 140 resource types.</td></tr>
+          <tr><td><strong>Log Analytics relay</strong> → one Event Hub</td><td><span class="ev ev-doc">yes</span></td><td><strong>Fallback.</strong> Works, but pays ingestion twice and adds two failure points.</td></tr>
+          <tr><td><strong>Central storage via object replication</strong></td><td><span class="ev ev-repo">blocked</span></td><td><strong>Rule out.</strong> Append blobs cannot be replicated. Proven from both ends.</td></tr>
+          <tr><td><strong>Event Hubs Capture</strong> → storage</td><td>Partial</td><td>Consolidates <em>downstream</em> only — you still need the per-region hubs first — and Capture writes Avro, not the JSON Lines the blob source expects. Cross-region behaviour not verified.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="col"><strong>The reframe worth taking to a customer:</strong> most of what people mean by
+      "central logging" on Azure is identity, alerts and Microsoft 365 — and every one of those
+      <em>is</em> centrally collectable today, through Graph and the XDR stream, with no regional
+      anything. The per-region constraint applies only to Azure resource logs, which is a narrower
+      problem than the question usually implies.</p>
+  </section>
+
+  <section>
+    <h2><span class="n">06</span> Gaps worth closing</h2>
     <p class="lede col">Found during the review. None of these break the architecture; two of them make
       it harder to land correctly the first time.</p>
 
@@ -392,7 +469,7 @@ resource '…/namespaces/absfault-logs' is in region 'centralus'.</pre>
   </section>
 
   <section>
-    <h2><span class="n">06</span> Why Google Cloud gets to centralise</h2>
+    <h2><span class="n">07</span> Why Google Cloud gets to centralise</h2>
     <p class="lede col">The contrast is instructive, because it is the reason the two onboardings feel so
       different in effort — and it is a platform difference, not a maturity one.</p>
 
