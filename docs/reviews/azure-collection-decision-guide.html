@@ -366,6 +366,68 @@ az monitor diagnostic-settings create --name region-test \
       <code>insights-logs-operational-logs</code>."</em> For other log types you choose the hub, or let
       Azure create one per category. Outbound ports 5671 and 5672 must be open wherever the consumer
       runs.</p>
+
+    <h3>The wider field, including the tools Microsoft does not list</h3>
+    <p class="col">Microsoft's page predates several of the platforms customers actually shortlist. The
+      table below adds them from their own published documentation. The point to make on a call is the
+      uniformity: <strong>every vendor without exception reads from an Event Hub fed by diagnostic
+      settings.</strong> Nobody has found a way around it, because there isn't one.</p>
+
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Platform</th><th>Transport</th><th>Notable detail</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Microsoft Sentinel</strong></td><td>None — reads the workspace directly</td><td>The one exception, and only because it <em>is</em> the workspace. This is what makes the relay design attractive when Sentinel is already in play, and expensive when it is not.</td></tr>
+          <tr><td><strong>Cribl Stream</strong></td><td>Event Hubs <strong>Kafka</strong> endpoint, port 9093</td><td>SASL <code>PLAIN</code> with <code>$ConnectionString</code> as the username, or <code>OAUTHBEARER</code> via Entra ID. Needs only the <em>Azure Event Hubs Data Receiver</em> role. Also offers an AMQP source and a Blob Storage source.</td></tr>
+          <tr><td><strong>Elastic</strong></td><td>Event Hubs <strong>AMQP</strong> (or WebSocket)</td><td>"The Azure Logs integration <strong>requires a Storage account container</strong> to work… for checkpointing." That container is what lets several agents share the load. Datasets cover Activity, Platform, Entra sign-in/audit/identity-protection/provisioning, and Graph Activity.</td></tr>
+          <tr><td><strong>Datadog</strong></td><td>Event Hub per region, plus a control plane</td><td>The most developed automation of anyone here — see below.</td></tr>
+          <tr><td><strong>Google SecOps</strong> (Chronicle)</td><td>Event Hub feed</td><td>Event Hub is their <em>recommended</em> method. Connection string, or a SAS token where policy forbids sharing the connection string. They warn explicitly: do not add other subscribers to their consumer group, or you risk data loss.</td></tr>
+          <tr><td><strong>Panther</strong></td><td>Event Hub data transport</td><td>Connection string plus optional consumer group. Accepts JSON or plain text.</td></tr>
+          <tr><td><strong>Splunk</strong></td><td>Event Hub, two routes</td><td>The Splunk Add-on for Microsoft Cloud Services; or, where an add-on cannot be installed (Splunk Cloud, or behind a proxy), an Azure Function triggered by new hub messages that forwards to the HTTP Event Collector.</td></tr>
+          <tr><td><strong>QRadar · ArcSight · LogRhythm · Sumo Logic</strong></td><td>Event Hub connectors</td><td>Azure DSM and Event Hubs Protocol, the Event Hubs smart connector, and native hub sources respectively.</td></tr>
+          <tr><td><strong>OpenTelemetry Collector</strong></td><td><code>azure_event_hub</code> receiver</td><td>Beta, in contrib. Its <code>azure</code> format parses resource logs, metrics <em>and</em> traces into semantic conventions. Connection string or Entra auth; a storage extension holds checkpoints. This is the vendor-neutral option, and the one worth knowing if a customer wants no proprietary agent at all.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Two consumption protocols, and why the choice matters</h3>
+    <p class="col">This is the most useful technical distinction in the whole comparison, and it is
+      rarely spelled out. An Event Hub can be read two ways, and they have different operational
+      footprints:</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th></th><th>AMQP (ports 5671/5672)</th><th>Kafka endpoint (port 9093)</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Checkpoints live in</strong></td><td>A storage account you must create and maintain</td><td>Event Hubs itself, as consumer-group offsets</td></tr>
+          <tr><td><strong>Extra moving parts</strong></td><td>Storage account, its keys, its lifecycle</td><td>None</td></tr>
+          <tr><td><strong>Tier</strong></td><td>Any, including Basic</td><td>Standard and above</td></tr>
+          <tr><td><strong>Used by</strong></td><td>Elastic, the classic Azure SDK consumers</td><td>Cribl, and anything Kafka-native</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="col">Worth raising with a customer who is comparing tools: if a platform only speaks AMQP,
+      a storage account and its keys become part of the security pipeline you have to protect and
+      monitor. The Kafka path removes that dependency entirely. A platform that supports both lets the
+      Event Hub tier decide, rather than the tool.</p>
+
+    <h3>The design worth borrowing: Datadog's control plane</h3>
+    <p class="col">Datadog reaches exactly the same architectural conclusion this guide does, in their
+      own words:</p>
+    <blockquote>
+      "Diagnostic settings can only send resource logs to Event Hubs in the same region as the resource,
+      so <strong>an Event Hub and forwarder pair should be added in each region</strong> that contains
+      resources for which you want to send resource logs to Datadog."
+      <cite>Datadog — Azure advanced configuration</cite>
+    </blockquote>
+    <p class="col">Their answer to the resulting sprawl is the interesting part. Rather than asking the
+      customer to repeat a deployment per region, they ship a <strong>control plane</strong>: an ARM
+      template, launched from a Deploy to Azure button, that deploys into a subscription of your
+      choosing, <em>discovers resources and configures their diagnostic settings</em>, and stands up a
+      forwarder in <em>each region that generates logs</em> — scaling with volume. They also recommend
+      ARM or Terraform for the diagnostic settings themselves rather than portal clicks.</p>
+    <p class="col">That is the right shape for the problem, and it is a fair benchmark to hold any
+      vendor to, including us. The per-region estate is unavoidable; making a human assemble it by hand
+      is not.</p>
   </section>
 
   <section>
@@ -424,6 +486,74 @@ az monitor diagnostic-settings create --name region-test \
         <a href="https://azure.microsoft.com/pricing/calculator/">azure.microsoft.com/pricing/calculator/</a>
       </li>
     </ul>
+  </section>
+
+  <section>
+    <h2><span class="n">06</span> Vendor documentation and working examples</h2>
+    <p class="lede col">The published architecture for each platform, so a customer can check the claims
+      above against the vendor's own words rather than ours.</p>
+    <ul class="refs">
+      <li><span class="t">Cribl Stream — Azure Event Hubs source</span>
+        <span class="d">Kafka endpoint on 9093, SASL PLAIN and OAUTHBEARER, and the minimum Azure role.</span>
+        <a href="https://docs.cribl.io/stream/sources-azure-event-hubs/">docs.cribl.io/stream/sources-azure-event-hubs/</a></li>
+      <li><span class="t">Elastic — Azure Logs integration</span>
+        <span class="d">The AMQP design and its storage-account checkpointing requirement, plus the full dataset list.</span>
+        <a href="https://www.elastic.co/docs/reference/integrations/azure">elastic.co/docs/reference/integrations/azure</a></li>
+      <li><span class="t">Datadog — Azure architecture and configuration</span>
+        <span class="d">The per-region statement quoted above, and the control-plane design.</span>
+        <a href="https://docs.datadoghq.com/integrations/guide/azure-architecture-and-configuration/">docs.datadoghq.com/integrations/guide/azure-architecture-and-configuration/</a></li>
+      <li><span class="t">Datadog — automated log forwarding setup</span>
+        <span class="d">The ARM template and Deploy to Azure flow that stands up the control plane and per-region forwarders.</span>
+        <a href="https://docs.datadoghq.com/logs/guide/azure-automated-log-forwarding/">docs.datadoghq.com/logs/guide/azure-automated-log-forwarding/</a></li>
+      <li><span class="t">Google SecOps — create an Azure Event Hub feed</span>
+        <span class="d">Feed configuration, SAS-token alternative, and the dedicated-consumer-group warning.</span>
+        <a href="https://docs.cloud.google.com/chronicle/docs/administration/create-azure-feed">docs.cloud.google.com/chronicle/docs/administration/create-azure-feed</a></li>
+      <li><span class="t">Google SecOps — collect Azure Activity and Entra ID logs</span>
+        <span class="d">Event Hub named as the recommended ingestion method.</span>
+        <a href="https://docs.cloud.google.com/chronicle/docs/ingestion/default-parsers/azure-activity">docs.cloud.google.com/chronicle/docs/ingestion/default-parsers/azure-activity</a></li>
+      <li><span class="t">Panther — Event Hub source</span>
+        <span class="d">Connection string and consumer group onboarding.</span>
+        <a href="https://docs.panther.com/data-onboarding/data-transports/azure/event-hub">docs.panther.com/data-onboarding/data-transports/azure/event-hub</a></li>
+      <li><span class="t">Splunk Add-on for Microsoft Cloud Services</span>
+        <span class="d">The supported Splunk route; the Azure Function alternative is linked from Microsoft's partner page for Splunk Cloud and proxied deployments.</span>
+        <a href="https://splunkbase.splunk.com/app/3110/">splunkbase.splunk.com/app/3110/</a></li>
+      <li><span class="t">OpenTelemetry Collector — <code>azureeventhubreceiver</code></span>
+        <span class="d">The vendor-neutral consumer. Beta, parses Azure resource logs, metrics and traces into semantic conventions.</span>
+        <a href="https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/azureeventhubreceiver">github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver/azureeventhubreceiver</a></li>
+    </ul>
+
+    <h3>Minimum working configurations</h3>
+    <p class="col">Useful for a proof of concept, and for showing a customer that consuming a hub is not
+      the hard part of this project — the collection topology is.</p>
+
+    <p class="col"><strong>OpenTelemetry Collector</strong> — vendor-neutral, no proprietary agent:</p>
+<pre>receivers:
+  azure_event_hub:
+    connection: Endpoint=sb://&lt;namespace&gt;.servicebus.windows.net/;SharedAccessKeyName=&lt;name&gt;;SharedAccessKey=&lt;key&gt;;EntityPath=&lt;hub&gt;
+    group: $Default
+    <span class="c">format: azure        # parses Azure resource logs rather than raw AMQP properties</span></pre>
+
+    <p class="col"><strong>Kafka-endpoint consumer</strong> — the pattern Cribl and any Kafka client
+      use. No storage account is required, because offsets live in Event Hubs:</p>
+<pre><span class="c"># bootstrap servers</span>
+&lt;namespace&gt;.servicebus.windows.net:9093
+<span class="c"># SASL_SSL / PLAIN</span>
+username = $ConnectionString
+password = Endpoint=sb://&lt;namespace&gt;.servicebus.windows.net/;SharedAccessKeyName=&lt;name&gt;;SharedAccessKey=&lt;key&gt;
+<span class="c"># topic = the event hub name; group.id = a consumer group of your own</span></pre>
+
+    <p class="col"><strong>Least-privilege role for a consumer</strong> — grant this on the namespace or
+      the hub, rather than handing out a Manage key:</p>
+<pre>az role assignment create \
+  --assignee &lt;service-principal-object-id&gt; \
+  --role <span class="k">"Azure Event Hubs Data Receiver"</span> \
+  --scope /subscriptions/&lt;sub&gt;/resourceGroups/&lt;rg&gt;/providers/Microsoft.EventHub/namespaces/&lt;namespace&gt;</pre>
+
+    <p class="col">And the counterpart on the producing side: a <code>Send</code>-only shared access
+      rule is sufficient for diagnostic settings, provided the hub already exists. Microsoft's
+      destination documentation asks for Manage, Send and Listen, but that broader grant is only needed
+      when you let Azure Monitor create the hub for you. Pre-create the hub and the producer key never
+      needs to carry Manage.</p>
   </section>
 
   <hr style="border:0;border-top:1px solid var(--edge)">
