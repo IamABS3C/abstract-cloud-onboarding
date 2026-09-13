@@ -1,0 +1,21 @@
+{
+  "servers": {
+    "abstract-api": {
+      "command": "/Users/mherbert/.claude/dist/abstract-api-mcp/.venv/bin/python",
+      "args": [
+        "/Users/mherbert/.claude/dist/abstract-api-mcp/server.py"
+      ]
+    },
+    "grafana": {
+      "command": "/Users/mherbert/.claude/dist/grafana-mcp/grafana-mcp.sh",
+      "args": []
+    },
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest"
+      ]
+    }
+  }
+}

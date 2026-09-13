@@ -1,0 +1,7 @@
+{
+  "files.associations": {
+    "*.drawio": "xml"
+  },
+  "markdown.validate.enabled": true,
+  "github.copilot.chat.codeGeneration.useInstructionFiles": true
+}
