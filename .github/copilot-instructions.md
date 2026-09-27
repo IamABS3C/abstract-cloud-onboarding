@@ -19,8 +19,10 @@ Pink `#FF216B` · mid `#E8005D` · deep `#C2004C` · bg `#060608` · teal `#01e6
 
 ## Deep references
 
+- **abstract-ai-soc-ase** — `/Users/mherbert/.claude/skills/abstract-ai-soc-ase/SKILL.md`
 - **abstract-aws-s3-onboarding** — `/Users/mherbert/.claude/skills/abstract-aws-s3-onboarding/SKILL.md`
 - **abstract-challenger** — `/Users/mherbert/.claude/skills/abstract-challenger/SKILL.md`
+- **abstract-correlation-rules** — `/Users/mherbert/.claude/skills/abstract-correlation-rules/SKILL.md`
 - **abstract-customer-success** — `/Users/mherbert/.claude/skills/abstract-customer-success/SKILL.md`
 - **abstract-customer-success-architect** — `/Users/mherbert/.claude/skills/abstract-customer-success-architect/SKILL.md`
 - **abstract-customer-success-manager** — `/Users/mherbert/.claude/skills/abstract-customer-success-manager/SKILL.md`
@@ -37,6 +39,7 @@ Pink `#FF216B` · mid `#E8005D` · deep `#C2004C` · bg `#060608` · teal `#01e6
 - **abstract-parsers-acs** — `/Users/mherbert/.claude/skills/abstract-parsers-acs/SKILL.md`
 - **abstract-pipelines-functions** — `/Users/mherbert/.claude/skills/abstract-pipelines-functions/SKILL.md`
 - **abstract-product-manager** — `/Users/mherbert/.claude/skills/abstract-product-manager/SKILL.md`
+- **abstract-report-canvas** — `/Users/mherbert/.claude/skills/abstract-report-canvas/SKILL.md`
 - **abstract-reports-widgets** — `/Users/mherbert/.claude/skills/abstract-reports-widgets/SKILL.md`
 - **abstract-revops-analyst** — `/Users/mherbert/.claude/skills/abstract-revops-analyst/SKILL.md`
 - **abstract-sales-engineer** — `/Users/mherbert/.claude/skills/abstract-sales-engineer/SKILL.md`
