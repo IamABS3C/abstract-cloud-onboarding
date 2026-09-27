@@ -71,8 +71,9 @@ AZURE = [
     dict(id="sentinel", stem="sentinel-destination", name="Sentinel destination", icon="shield",
          scope="resource-group", branded=True,
          tagline="For customers keeping Sentinel",
-         blurb="Abstract to Microsoft Sentinel, with the custom table and data collection rule wired up.",
-         params=["sentinel-destination", "sentinel-destination.full-schema"],
+         blurb="Abstract to Microsoft Sentinel, with the custom table and data collection rule wired up: "
+               "one column per top-level field of the event Abstract sends.",
+         params=["sentinel-destination"],
          scripts=[("PowerShell", "scripts/New-AbstractSentinelApp.ps1"),
                   ("Bash", "scripts/new-abstract-sentinel-app.sh")]),
     dict(id="sentinel-app", stem="sentinel-destination-with-app", name="Sentinel + app registration",
