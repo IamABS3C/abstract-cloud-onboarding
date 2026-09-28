@@ -50,7 +50,7 @@
     },
     "keyVaultSecretUri": {
       "type": "string",
-      "defaultValue": "https://kv-abs-507fb9e4.vault.azure.net/secrets/abstract-api-key?api-version=7.4",
+      "defaultValue": "",
       "metadata": {
         "description": "Key Vault secret URI for the Abstract API key. Playbooks fetch it at runtime via their managed identity (grant each 'Key Vault Secrets User'). Never stores the key in the template."
       }
