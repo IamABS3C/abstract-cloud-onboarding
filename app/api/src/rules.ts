@@ -80,7 +80,7 @@ export function validateBundle(input: unknown, catalog: Catalog): BundleInput {
       if (v === '' || v === null || v === undefined) continue;
       if (!['string', 'number', 'boolean'].includes(typeof v)) throw new RuleError(400, `Item ${i + 1}: ${k} must be text, a number or true/false.`);
       if (typeof v === 'string' && v.length > 2000) throw new RuleError(400, `Item ${i + 1}: ${k} is too long.`);
-      if (p.allowed && p.allowed.length && !p.allowed.includes(v)) throw new RuleError(400, `Item ${i + 1}: ${k} must be one of ${p.allowed.join(', ')}.`);
+      if (p.allowed && p.allowed.length && !p.allowed.some((a) => String(a) === String(v))) throw new RuleError(400, `Item ${i + 1}: ${k} must be one of ${p.allowed.join(', ')}.`);
       params[k] = v as ParamValue;
     }
     return { entryId: entry.id, formatKind: fmt.kind, params };
@@ -88,6 +88,8 @@ export function validateBundle(input: unknown, catalog: Catalog): BundleInput {
   return { name, workspace, cloud, items, target: validateTarget(b.target) };
 }
 
+/** Who may record what happened after approval: the author, DevOps or an admin. */
+export const canOperate = (c: Caller, createdBy: string) => c.email === createdBy || c.groups.includes('devops') || c.groups.includes('admin');
 const isSecurity = (c: Caller) => c.groups.includes('security') || c.groups.includes('admin');
 
 /** The next status for an action, or a RuleError saying why it is not allowed. */
@@ -106,9 +108,11 @@ export function transition(status: Status, action: Action, caller: Caller, creat
       return action === 'approve' ? 'approved' : 'changes_requested';
     case 'mark_deployed':
       if (status !== 'approved') break;
+      if (!canOperate(caller, createdBy)) throw new RuleError(403, 'Only its author, DevOps or an admin can mark a bundle deployed.');
       return 'deployed';
     case 'reopen':
-      if (status === 'draft') break;
+      // An approval is final: a changed bundle is a new bundle with its own review.
+      if (status !== 'review_pending' && status !== 'changes_requested') break;
       if (!own && !caller.groups.includes('admin')) throw new RuleError(403, 'Only the person who built the bundle can reopen it.');
       return 'draft';
   }

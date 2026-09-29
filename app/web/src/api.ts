@@ -24,7 +24,7 @@ export interface Target { resourceGroup?: string; location?: string; managementG
 export interface CheckResult { check: string; status: 'passed' | 'failed' | 'running' | 'not_started' | 'skipped'; detail: string }
 export interface Bundle {
   id: string; name: string; workspace: string; cloud: 'aws' | 'azure' | 'gcp'; status: Status; items: BundleItem[]; target: Target;
-  createdBy: string; createdAt: string; updatedAt: string; reviewedBy?: string; catalogCommit: string;
+  createdBy: string; createdAt: string; updatedAt: string; reviewedBy?: string; catalogCommit: string; catalogHash?: string;
   verify?: { at: string; by: string; results: CheckResult[] };
   events?: { type: string; by: string; at: string; note?: string; from?: Status; to?: Status }[];
 }

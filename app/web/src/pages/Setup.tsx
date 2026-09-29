@@ -40,18 +40,27 @@ function Builder({ cat, me, editing }: { cat: Catalog; me: Me; editing?: Bundle 
   const [step, setStep] = useState(editing ? 3 : initialCloud ? 1 : 0);
   const [cloud, setCloud] = useState<Cloud | null>(initialCloud && FLOWS[initialCloud] ? initialCloud : null);
   const flow = cloud ? FLOWS[cloud] : null;
-  const [scope, setScope] = useState<string | null>(() => {
+  // Editing: the scope is the option whose templates the bundle holds; the rest are add-ons.
+  const editIds = new Set(editing?.items.map((i) => i.entryId) ?? []);
+  const editScope = editing && flow ? flow.options.find((o) => o.entries.filter(has).length > 0 && o.entries.filter(has).every((id) => editIds.has(id))) : undefined;
+  const [scope, setScopeRaw] = useState<string | null>(() => {
     if (!flow) return null;
+    if (editing) return editScope?.id ?? null;
     const add = sp.get('add');
     const hit = flow.options.find((o) => add && o.entries.includes(add));
-    return hit?.id ?? (editing ? null : flow.options[0]!.id);
+    return hit?.id ?? flow.options[0]!.id;
   });
   const [addons, setAddons] = useState<Set<string>>(() => {
-    const s = new Set<string>(editing ? editing.items.map((i) => i.entryId) : []);
+    const s = new Set<string>([...editIds].filter((id) => !editScope?.entries.includes(id)));
     const add = sp.get('add');
     if (add && has(add)) s.add(add);
     return s;
   });
+  // A new scope replaces the old one's templates; only real add-ons carry over.
+  const setScope = (id: string) => {
+    setScopeRaw(id);
+    if (flow) setAddons((prev) => new Set([...prev].filter((x) => flow.addons.includes(x) || !flow.options.some((o) => o.entries.includes(x)))));
+  };
   const [values, setValues] = useState<Values>(() => Object.fromEntries((editing?.items ?? []).map((i) => [i.entryId, Object.fromEntries(Object.entries(i.params).map(([k, v]) => [k, String(v)]))])));
   const [target, setTarget] = useState<Target>(editing?.target ?? {});
   const [name, setName] = useState(editing?.name ?? '');
@@ -111,7 +120,7 @@ function Builder({ cat, me, editing }: { cat: Catalog; me: Me; editing?: Bundle 
 
         {step === 0 && <div className="list" role="radiogroup" aria-label="Cloud">
           {CLOUDS.map((c) => (
-            <button key={c.id} role="radio" aria-checked={cloud === c.id} className="choice" onClick={() => { setCloud(c.id); setScope(FLOWS[c.id].options[0]!.id); setAddons(new Set()); setName(''); }}>
+            <button key={c.id} role="radio" aria-checked={cloud === c.id} className="choice" onClick={() => { setCloud(c.id); setScopeRaw(FLOWS[c.id].options[0]!.id); setAddons(new Set()); setName(''); }}>
               <span className="choice__dot" /><span style={{ display: 'flex', flexDirection: 'column', gap: 4 }}><span className="choice__title">{c.name}</span><span className="choice__sub">{cat.entries.filter((e) => e.cloud === c.id).length} templates</span></span>
             </button>))}
         </div>}

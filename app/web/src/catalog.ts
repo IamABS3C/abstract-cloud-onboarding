@@ -25,7 +25,7 @@ export interface Entry {
 }
 export interface Catalog {
   version: number;
-  source: { repo: string; commit: string; built_at: string };
+  source: { repo: string; commit: string; hash?: string; built_at: string };
   entries: Entry[];
   held: { path: string; reason: string }[];
   docs: { path: string; title: string }[];

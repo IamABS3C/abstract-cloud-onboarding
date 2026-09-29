@@ -84,6 +84,8 @@ const id = created.j.id;
 expect((await call(author, 'POST', `/bundles/${id}/actions`, { action: 'submit' })).j?.status === 'review_pending', 'author sent it for review');
 expect((await call(author, 'POST', `/bundles/${id}/actions`, { action: 'approve' })).status === 403, 'the author cannot approve their own bundle');
 expect((await call(reviewer, 'POST', `/bundles/${id}/actions`, { action: 'approve' })).j?.status === 'approved', 'the security reviewer approved it');
+expect((await call(author, 'POST', `/bundles/${id}/actions`, { action: 'reopen' })).status === 409, 'an approved bundle cannot be reopened');
+expect((await call(reviewer, 'POST', `/bundles/${id}/verify`, { output: '{"check":"x","status":"passed"}' })).status === 403, 'someone who is not its author or DevOps cannot record verify results');
 expect((await call(author, 'POST', `/bundles/${id}/actions`, { action: 'mark_deployed' })).j?.status === 'deployed', 'author marked it deployed');
 const v = await call(author, 'POST', `/bundles/${id}/verify`, { output: '{"check":"e2e","status":"passed","detail":"ok"}\n' });
 expect(v.status === 200 && v.j.verify.results.length === 1, 'verify output was parsed and stored');

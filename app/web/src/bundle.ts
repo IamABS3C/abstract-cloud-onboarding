@@ -12,7 +12,7 @@ export interface Step {
   paramFile: string | null; paramContent: string | null;
   secrets: Param[]; missing: Param[]; dir?: string;
 }
-export interface Plan { steps: Step[]; files: string[]; needs: string[]; cfnBucket: boolean }
+export interface Plan { steps: Step[]; files: string[]; needs: string[]; cfnBucket: boolean; sizes: Record<string, number> }
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const slugOf = (id: string) => id.replace(/^(aws|azure|gcp)\./, '').replace(/[^a-z0-9]+/g, '-');
@@ -79,7 +79,8 @@ export function plan(bundle: Pick<Bundle, 'items' | 'target' | 'cloud'>, catalog
     return { n, slug, entry, format, params: it.params, paramFile, paramContent, secrets, missing, dir };
   });
   if (cfnBucket) needs.add('CFN_S3_BUCKET');
-  return { steps, files: [...files].sort(), needs: [...needs], cfnBucket };
+  const sizes = Object.fromEntries(steps.map((s) => [s.format.path, catalog.files[s.format.path]?.size ?? 0]));
+  return { steps, files: [...files].sort(), needs: [...needs], cfnBucket, sizes };
 }
 
 const VARS: Record<string, { from: (b: Pick<Bundle, 'target'>) => string | undefined; help: string }> = {
@@ -90,9 +91,15 @@ const VARS: Record<string, { from: (b: Pick<Bundle, 'target'>) => string | undef
   CFN_S3_BUCKET: { from: () => undefined, help: 'an S3 bucket you own; CloudFormation needs one for templates over 51,200 bytes' },
 };
 
-function command(s: Step, b: Pick<Bundle, 'target'>): { preview: string[]; apply: string[] } {
+// Values still needed are asked for when the script runs, never stored in the bundle.
+const ask = (name: string, secret: boolean) => secret
+  ? `read -rs -p ${q(`${name} (not echoed, not stored): `)} V; echo`
+  : `read -r -p ${q(`${name}: `)} V`;
+
+function command(s: Step, b: Pick<Bundle, 'target'>, big: boolean): { preview: string[]; apply: string[] } {
   const f = s.format;
   const name = `abstract-${s.slug}`.slice(0, 64);
+  const needed = [...s.missing.map((p) => ({ p, secret: false })), ...s.secrets.filter((p) => p.required).map((p) => ({ p, secret: true }))];
   if (f.kind === 'bicep' || f.kind === 'arm-json') {
     const scope = f.target_scope ?? 'resourceGroup';
     // az wants the whole command path before any option: az deployment <scope> <verb> <options>.
@@ -100,27 +107,37 @@ function command(s: Step, b: Pick<Bundle, 'target'>): { preview: string[]; apply
       : scope === 'subscription' ? ['sub', `-l "$LOCATION"`]
       : scope === 'managementGroup' ? ['mg', `-m "$MANAGEMENT_GROUP_ID" -l "$LOCATION"`]
       : ['tenant', `-l "$LOCATION"`];
-    const tail = `${where} -n ${q(name)} --template-file ${q(f.path)} --parameters ${q(`@${s.paramFile}`)}`;
+    const pre = ['A=()', ...needed.map(({ p, secret }) => `${ask(p.name, secret)}; A+=(${q(`${p.name}=`)}"$V"); unset V`)];
+    const tail = `${where} -n ${q(name)} --template-file ${q(f.path)} --parameters ${q(`@${s.paramFile}`)} \${A[@]+"\${A[@]}"}`;
     // The Microsoft Graph extension has no what-if; the preview compiles it instead.
-    const preview = s.entry.id === 'azure.sentinel.destination-graph' ? [`az bicep build --file ${q(f.path)} --stdout > /dev/null && echo "compiles; what-if is not supported for the Graph extension"`] : [`az deployment ${noun} what-if ${tail}`];
-    return { preview, apply: [`az deployment ${noun} create ${tail}`] };
+    const preview = s.entry.id === 'azure.sentinel.destination-graph'
+      ? [`az bicep build --file ${q(f.path)} --stdout > /dev/null && echo "compiles; what-if is not supported for the Graph extension"`]
+      : [...pre, `az deployment ${noun} what-if ${tail}`];
+    return { preview, apply: [...pre, `az deployment ${noun} create ${tail}`] };
   }
   if (f.kind === 'cloudformation') {
     const stack = `${b.target.stackPrefix || 'abstract'}-${s.slug}`.slice(0, 120);
-    const lines = [`P=(); while IFS= read -r l; do [ -n "$l" ] && P+=("$l"); done < ${q(s.paramFile!)}`];
-    for (const p of s.secrets.filter((x) => x.required)) lines.push(`read -rs -p ${q(`${p.name} (not echoed, not stored): `)} V; echo; P+=(${q(`${p.name}=`)}"$V"); unset V`);
+    const load = `P=(); while IFS= read -r l; do [ -n "$l" ] && P+=("$l"); done < ${q(s.paramFile!)}`;
+    const pre = [load, ...needed.map(({ p, secret }) => `${ask(p.name, secret)}; P+=(${q(`${p.name}=`)}"$V"); unset V`)];
     const base = `aws cloudformation deploy --region "$AWS_REGION" --stack-name ${q(stack)} --template-file ${q(f.path)} --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND \${CFN_S3_BUCKET:+--s3-bucket "$CFN_S3_BUCKET"} \${P[@]+--parameter-overrides "\${P[@]}"}`;
-    // A change-set preview leaves an empty stack in REVIEW_IN_PROGRESS until it is applied or deleted.
-    return { preview: [...lines, `${base} --no-execute-changeset`, `echo "Preview only: stack ${stack} now waits in REVIEW_IN_PROGRESS. Apply, or delete it: aws cloudformation delete-stack --region $AWS_REGION --stack-name ${stack}"`], apply: [...lines, base] };
+    // A change set would keep a secret; with one required, the preview only validates the template.
+    const preview = s.secrets.some((p) => p.required)
+      ? [big ? `echo "Preview skipped for step ${s.n}: it needs a secret, and the template is too large to validate inline. Apply asks for it."`
+        : `aws cloudformation validate-template --region "$AWS_REGION" --template-body ${q(`file://${f.path}`)} > /dev/null && echo "Template is valid. A change set is not created for step ${s.n}, because it would keep the secret; apply asks for it."`]
+      // A change-set preview leaves an empty stack in REVIEW_IN_PROGRESS until it is applied or deleted.
+      : [...pre, `${base} --no-execute-changeset`, `echo "Preview only: stack ${stack} now waits in REVIEW_IN_PROGRESS. Apply, or delete it: aws cloudformation delete-stack --region $AWS_REGION --stack-name ${stack}"`];
+    return { preview, apply: [...pre, base] };
   }
   if (f.kind === 'terraform') {
     const d = q(s.dir!);
+    // TF_VAR_ keeps values off the command line; terraform reads them from the environment.
+    const pre = needed.map(({ p, secret }) => `${ask(p.name, secret)}; export TF_VAR_${p.name}="$V"; unset V`);
     return {
-      preview: [`terraform -chdir=${d} init -input=false`, `terraform -chdir=${d} plan -out=abstract.tfplan`],
-      apply: [`terraform -chdir=${d} init -input=false`, `terraform -chdir=${d} plan -out=abstract.tfplan`, `terraform -chdir=${d} apply abstract.tfplan`],
+      preview: [...pre, `terraform -chdir=${d} init -input=false`, `terraform -chdir=${d} plan -out=abstract.tfplan`],
+      apply: [...pre, `terraform -chdir=${d} init -input=false`, `terraform -chdir=${d} plan -out=abstract.tfplan`, `terraform -chdir=${d} apply abstract.tfplan`],
     };
   }
-  if (f.kind === 'shell') return { preview: [`echo "step ${s.n} runs a script; read ${f.path} first, then run: MODE=apply"`], apply: [`bash ${q(f.path)}`] };
+  if (f.kind === 'shell') return { preview: [`echo "step ${s.n} runs a script; read ${f.path} first, then run: ./deploy.sh apply"`], apply: [`bash ${q(f.path)}`] };
   return { preview: [`echo "step ${s.n}: ${f.label} is not run from a shell; see README.md"`], apply: [`echo "step ${s.n}: ${f.label} is not run from a shell; see README.md"`] };
 }
 
@@ -146,9 +163,9 @@ export function deploySh(p: Plan, b: Pick<Bundle, 'name' | 'target' | 'id'>): st
   if (p.cfnBucket) out.push('[ -n "$CFN_S3_BUCKET" ] || { echo "Set CFN_S3_BUCKET: at least one template is over 51,200 bytes."; exit 2; }');
   out.push('', 'ask() { [ "$MODE" = preview ] && return 0; read -r -p "$1 [y/N] " a; [ "$a" = y ] || [ "$a" = Y ]; }', '');
   for (const s of p.steps) {
-    const c = command(s, b);
+    const c = command(s, b, (p.sizes[s.format.path] ?? 0) > 51_200);
     out.push(`# ── ${pad(s.n)} ${s.entry.title} (${s.format.label}) ─────────`);
-    if (s.missing.length) out.push(`# Still needed: ${s.missing.map((m) => m.name).join(', ')} — the CLI will ask, or add them to ${s.paramFile}.`);
+    if (s.missing.length) out.push(`# Still needed: ${s.missing.map((m) => m.name).join(', ')} — asked for below, or add them to ${s.paramFile}.`);
     out.push(`echo; echo "== ${pad(s.n)} ${s.entry.title.replace(/"/g, "'")} ($MODE)"`);
     out.push(`if ask "Deploy step ${s.n}?"; then`);
     out.push('  if [ "$MODE" = preview ]; then');
@@ -162,6 +179,32 @@ export function deploySh(p: Plan, b: Pick<Bundle, 'name' | 'target' | 'id'>): st
 }
 
 const SHELL_CLI = /^(az|aws|gcloud|gsutil|bq|terraform|curl|kubectl|jq|bash|sh|python3?)\b/;
+/**
+ * True only for commands that read and never write: each part of the pipeline is a known
+ * read verb (show, list, describe, get…) or a text filter, and nothing returns a secret.
+ * Anything else is listed for a person to run, never executed by verify.sh.
+ */
+export function readOnly(cmd: string): boolean {
+  const bare = cmd.replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, 'Q').replace(/\\\n/g, ' ');
+  if (/[`<]|\$\(|>|\b(eval|sudo|rm|exec|source)\b/.test(bare.replace(/2>&1/g, ''))) return false;
+  const parts = bare.split(/\n|;|&&|\|\||\|/).map((x) => x.trim()).filter(Boolean);
+  if (!parts.length) return false;
+  const words = (x: string) => x.split(/\s+/).filter((w) => w && !w.startsWith('-') && w !== 'Q');
+  const SECRETY = /^(list-keys|keys|secret|secrets|list-connection-strings|get-access-token|print-access-token|get-secret-value|get-parameter|get-parameters|get-session-token|get-login-password|get-authorization-token|get-credentials|access)$/;
+  return parts.every((part) => {
+    const [tool, ...rest] = words(part);
+    if (!tool) return false;
+    if (['jq', 'grep', 'head', 'tail', 'wc', 'sort', 'uniq', 'cut', 'tr', 'echo'].includes(tool)) return true;
+    if (rest.some((x) => SECRETY.test(x))) return false;
+    if (tool === 'az') return rest.some((x) => /^(show|list|summarize|query|exists|get)$/.test(x));
+    if (tool === 'aws') return rest[0] === 's3' ? rest[1] === 'ls' : /^(describe-|list-|get-)/.test(rest[1] ?? '');
+    if (tool === 'gcloud' || tool === 'bq') return rest.some((x) => /^(describe|list|get-iam-policy|read|show|ls)$/.test(x));
+    if (tool === 'gsutil') return rest[0] === 'ls';
+    if (tool === 'terraform') return ['output', 'show'].includes(rest[0] ?? '') || (rest[0] === 'state' && rest[1] === 'list');
+    return false;
+  });
+}
+
 const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 /** A value the bundle already knows for a <placeholder>: from where it deploys, or a parameter of the same name. */
@@ -176,7 +219,7 @@ function knownValue(ph: string, p: Plan, b: Pick<Bundle, 'target'>): string {
   return '';
 }
 
-/** verify.sh: runs each shell check the catalog names and prints one JSON line per check. */
+/** verify.sh: runs each read-only check the catalog names and prints one JSON line per check. */
 export function verifySh(p: Plan, b: Pick<Bundle, 'name' | 'id' | 'target'>): string {
   // A deployment-name placeholder is this step's own deployment, which deploy.sh names.
   const checks = p.steps.flatMap((s) => (s.entry.verification ?? []).map((c) => ({
@@ -190,7 +233,8 @@ export function verifySh(p: Plan, b: Pick<Bundle, 'name' | 'id' | 'target'>): st
     '#!/usr/bin/env bash',
     `# Checks for ${b.name} (bundle ${b.id}). Prints one JSON line per check; paste the output into the Verify page.`,
     '# "passed" means the command ran and printed something. Read each detail against what healthy looks like in README.md.',
-    '# Queries and console checks are listed as not_started with what to run and where.',
+    '# It only runs commands that read (show, list, describe, get). Anything else, and every query or console check,',
+    '# is listed as not_started with what to run and where.',
     'set -uo pipefail',
     'emit() { python3 -c \'import json,sys;print(json.dumps({"check":sys.argv[1],"status":sys.argv[2],"detail":sys.argv[3][:500]}))\' "$1" "$2" "$3"; }',
     '',
@@ -200,12 +244,14 @@ export function verifySh(p: Plan, b: Pick<Bundle, 'name' | 'id' | 'target'>): st
   for (const c of checks) {
     const title = q(c.title);
     if (!c.command) { out.push(`emit ${title} not_started ${q(`Check by hand: ${c.healthy ?? 'see README.md'}`)}`); continue; }
+    if (runnable(c) && !readOnly(c.command)) { out.push(`emit ${title} not_started ${q(`Not run automatically because it is not a read-only command. Read it, then run it yourself: ${c.command.replace(/\s+/g, ' ').trim()}`)}`); continue; }
     if (!runnable(c)) { out.push(`emit ${title} not_started ${q(`Run this query where the data lands: ${c.command.replace(/\s+/g, ' ').trim()}${c.healthy ? ` — healthy: ${c.healthy}` : ''}`)}`); continue; }
     const needed = [...new Set([...c.command.matchAll(/<([^<>\s]{1,40})>/g)].map((m) => holes.get(m[1]!)!))];
     let cmd = c.command;
     for (const [ph, v] of holes) cmd = cmd.split(`<${ph}>`).join(`\${${v}}`);
     const guard = needed.length ? `if ${needed.map((v) => `[ -z "\${${v}}" ]`).join(' || ')}; then emit ${title} not_started ${q(`Set ${needed.join(', ')} at the top of verify.sh`)}; else ` : '';
-    out.push(`${guard}o=$( { ${cmd.replace(/\n/g, ' ')} ; } 2>&1 ); rc=$?; if [ $rc -eq 0 ] && [ -n "$o" ]; then emit ${title} passed "$o"; else emit ${title} failed "exit $rc: $o"; fi${needed.length ? '; fi' : ''}`);
+    out.push(`${guard}o=$( { ${cmd}
+; } 2>&1 ); rc=$?; if [ $rc -eq 0 ] && [ -n "$o" ]; then emit ${title} passed "$o"; else emit ${title} failed "exit $rc: $o"; fi${needed.length ? '; fi' : ''}`);
   }
   if (!checks.length) out.push(`emit 'No checks' not_started 'The templates in this bundle name no verification commands yet.'`);
   return `${out.join('\n')}\n`;

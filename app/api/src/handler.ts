@@ -9,7 +9,7 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, QueryCommand, TransactWriteCommand } from '@aws-sdk/lib-dynamodb';
 import {
   type Action, type BundleInput, type Caller, type Catalog, type CheckResult, type Status,
-  RuleError, canEdit, parseGroups, parseVerify, transition, validateBundle,
+  RuleError, canEdit, canOperate, parseGroups, parseVerify, transition, validateBundle,
 } from './rules';
 
 const s3 = new S3Client({});
@@ -21,10 +21,10 @@ const MAX_BATCH_BYTES = 4_500_000;
 interface Bundle extends BundleInput {
   id: string; status: Status; createdBy: string; createdAt: string; updatedAt: string;
   reviewedBy?: string; verify?: { at: string; by: string; results: CheckResult[] };
-  catalogCommit: string;
+  catalogCommit: string; catalogHash?: string;
 }
 
-let cached: { at: number; catalog: Catalog & { source?: { commit?: string } }; raw: string } | null = null;
+let cached: { at: number; catalog: Catalog & { source?: { commit?: string; hash?: string } }; raw: string } | null = null;
 async function catalog() {
   if (cached && Date.now() - cached.at < 60_000) return cached;
   const r = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: 'catalog.json' }));
@@ -125,7 +125,7 @@ async function route(ev: APIGatewayProxyEventV2WithJWTAuthorizer): Promise<APIGa
     const { catalog: cat } = await catalog();
     const input = validateBundle(body(ev), cat);
     const now = new Date().toISOString();
-    const b: Bundle = { ...input, id: randomUUID(), status: 'draft', createdBy: who.email, createdAt: now, updatedAt: now, catalogCommit: cat.source?.commit ?? 'unknown' };
+    const b: Bundle = { ...input, id: randomUUID(), status: 'draft', createdBy: who.email, createdAt: now, updatedAt: now, catalogCommit: cat.source?.commit ?? 'unknown', catalogHash: cat.source?.hash };
     await save(b, null, { type: 'created', by: who.email });
     return json(201, b);
   }
@@ -143,7 +143,7 @@ async function route(ev: APIGatewayProxyEventV2WithJWTAuthorizer): Promise<APIGa
       if (!canEdit(prev.status, who, prev.createdBy)) throw new RuleError(409, 'Only its author can edit a bundle, and only before it is approved.');
       const { catalog: cat } = await catalog();
       const input = validateBundle(body(ev), cat);
-      const b: Bundle = { ...prev, ...input, status: 'draft', reviewedBy: undefined, updatedAt: new Date().toISOString(), catalogCommit: cat.source?.commit ?? prev.catalogCommit };
+      const b: Bundle = { ...prev, ...input, status: 'draft', reviewedBy: undefined, updatedAt: new Date().toISOString(), catalogCommit: cat.source?.commit ?? prev.catalogCommit, catalogHash: cat.source?.hash };
       await save(b, prev.updatedAt, { type: 'edited', by: who.email, from: prev.status, to: 'draft' });
       return json(200, b);
     }
@@ -155,6 +155,11 @@ async function route(ev: APIGatewayProxyEventV2WithJWTAuthorizer): Promise<APIGa
       if (action === 'request_changes' && !note?.trim()) throw new RuleError(400, 'Say what needs to change.');
       const prev = await getBundle(id);
       const to = transition(prev.status, action, who, prev.createdBy);
+      // Approve what will be downloaded: a bundle saved against an older catalog is re-saved first.
+      if (action === 'approve') {
+        const { catalog: cat } = await catalog();
+        if (!prev.catalogHash || prev.catalogHash !== cat.source?.hash) throw new RuleError(409, `The templates changed since this bundle was saved (catalog ${prev.catalogCommit} → ${cat.source?.commit}). Its author re-saves it, then it is reviewed again.`);
+      }
       const b: Bundle = { ...prev, status: to, updatedAt: new Date().toISOString(), reviewedBy: action === 'approve' || action === 'request_changes' ? who.email : prev.reviewedBy };
       await save(b, prev.updatedAt, { type: action, by: who.email, note, from: prev.status, to });
       return json(200, b);
@@ -162,6 +167,8 @@ async function route(ev: APIGatewayProxyEventV2WithJWTAuthorizer): Promise<APIGa
     if (method === 'POST' && tail === '/verify') {
       const results = parseVerify((body(ev) as { output?: unknown }).output);
       const prev = await getBundle(id);
+      if (prev.status !== 'approved' && prev.status !== 'deployed') throw new RuleError(409, 'Verify results are recorded after a bundle is approved.');
+      if (!canOperate(who, prev.createdBy)) throw new RuleError(403, 'Only its author, DevOps or an admin can record verify results.');
       const b: Bundle = { ...prev, updatedAt: new Date().toISOString(), verify: { at: new Date().toISOString(), by: who.email, results } };
       await save(b, prev.updatedAt, { type: 'verified', by: who.email, note: `${results.filter((r) => r.status === 'passed').length} of ${results.length} passed` });
       return json(200, b);

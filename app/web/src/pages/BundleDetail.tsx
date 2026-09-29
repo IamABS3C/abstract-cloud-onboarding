@@ -29,7 +29,10 @@ function Detail({ b, cat, me, onChange }: { b: Bundle; cat: Catalog; me: Me; onC
     try { onChange({ ...(await api.act(b.id, action, n)), events: undefined }); setAsking(false); setNote(''); }
     catch (e) { setErr((e as Error).message); } finally { setBusy(null); }
   };
+  // What was reviewed is what downloads: a bundle saved against older templates is re-saved and re-reviewed first.
+  const stale = !b.catalogHash || b.catalogHash !== cat.source.hash;
   const download = async () => {
+    if (stale && (b.status === 'approved' || b.status === 'deployed')) { setErr(`The templates changed since this bundle was approved (${b.catalogCommit} → ${cat.source.commit}). Build it again so it is reviewed against what would be downloaded.`); return; }
     setBusy('zip'); setErr(null);
     try { saveBlob(await zip(b, cat, async (paths) => (await api.files(paths)).files), `${b.workspace}-${b.id.slice(0, 8)}.zip`); }
     catch (e) { setErr((e as Error).message); } finally { setBusy(null); }
@@ -59,6 +62,7 @@ function Detail({ b, cat, me, onChange }: { b: Bundle; cat: Catalog; me: Me; onC
         </div>
       </div>
       {err && <Failure what="That action" error={new Error(err)} />}
+      {stale && <div className="callout callout--warn"><strong>The templates changed after this bundle was saved</strong><span className="small" style={{ color: '#F6E2CC' }}>Saved against <span className="mono">{b.catalogCommit}</span>; the catalog is now <span className="mono">{cat.source.commit}</span>. {b.status === 'draft' || b.status === 'changes_requested' ? 'Edit and save it to pick up the current templates before review.' : b.status === 'review_pending' ? 'It cannot be approved until its author re-saves it.' : 'Its download is blocked. Build it again so the new templates are reviewed.'}</span></div>}
 
       <ol aria-label="Handoff progress" className="progress">
         {STAGES.map((s) => { const cls = s.done.includes(b.status) ? 'done' : s.now.includes(b.status) ? 'now' : 'todo'; return (

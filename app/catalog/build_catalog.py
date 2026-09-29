@@ -209,7 +209,7 @@ def tf_params(directory: Path) -> list[dict]:
                 "description": desc.group(1) if desc else "",
                 "default": value, "default_is_expression": expr,
                 "required": dflt is None,
-                "secret": any(re.match(r"sensitive\s*=\s*true", ln) for ln in top),
+                "secret": bool(re.search(r"\bsensitive\s*=\s*true\b", body)),
                 "allowed": None,
             })
     return out
@@ -232,7 +232,27 @@ def target_scope(fmt: dict) -> str | None:
     return None
 
 
+SECRET_NAME = re.compile(r"(secret|password|passwd|token|apikey|api_key|privatekey|private_key|accesskey|access_key|connectionstring|clientsecret|sharedkey)", re.I)
+NOT_A_SECRET = re.compile(r"(arn|id|ids|name|names|uri|url|ttl|days|seconds|enabled|mode|type|rotation)$", re.I)
+
+
+def mark_secrets(params: list[dict]) -> list[dict]:
+    """A parameter is treated as a secret when its template says so or its name says so.
+    Over-marking only means the value is asked for at deploy time instead of prefilled."""
+    for p in params:
+        # Flags and counts are never secrets: non-text types, or text restricted to a fixed set of values.
+        textual = str(p["type"]).lower() in ("string", "securestring") and not p.get("allowed")
+        if not p["secret"] and textual and SECRET_NAME.search(p["name"]) and not NOT_A_SECRET.search(p["name"]):
+            p["secret"] = True
+            p["secret_by_name"] = True
+    return params
+
+
 def params_for(fmt: dict) -> list[dict]:
+    return mark_secrets(_params_for(fmt))
+
+
+def _params_for(fmt: dict) -> list[dict]:
     p = ROOT / fmt["path"]
     kind = fmt["kind"]
     try:
@@ -351,10 +371,14 @@ def main() -> int:
                 f["target_scope"] = scope
             f["parameters"] = params_for(f) if f.get("recommended") or f["kind"] in ("bicep", "cloudformation", "terraform") else []
             shipped.update(f["files"])
+        # An entry is as proven as the format it recommends, never more (the corpus rule: a node
+        # never advertises a tier above its weakest artifact) and never less.
         rec = next((f for f in fmts if f.get("recommended")), None)
-        if rec and not e.get("corpus") and rank[rec["tier"]] < rank[e["tier"]]:
+        if rec and rec["tier"] != e["tier"]:
+            before = e["tier"]
             e["tier"] = rec["tier"]
-            e["tier_evidence"] = f"The recommended format's corpus artifact ({rec['path']}) is {rec['tier']}"
+            e["tier_evidence"] = (f"The recommended format ({rec['path']}) is {rec['tier']}"
+                                  + (f"; the corpus node says {before}, from artifacts that are not this file" if e.get("corpus") and rank[before] < rank[rec["tier"]] else ""))
         e["depends_on_files"] = sorted({x for p in e.get("depends_on_paths") or [] for x in expand(p)})
         shipped.update(e["depends_on_files"])
         e["sources"] = sorted(set(e.get("sources") or []))
@@ -387,16 +411,19 @@ def main() -> int:
     for rel in sorted(shipped):
         data = (ROOT / rel).read_bytes()
         files_index[rel] = {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+    # The content hash, not the git commit, decides whether a reviewed bundle is still current:
+    # an app-only commit must not invalidate approvals, and any template or catalog change must.
+    content_hash = hashlib.sha256(json.dumps({"entries": entries, "files": files_index}, sort_keys=True, default=str).encode()).hexdigest()[:16]
     catalog = {
         "version": 1,
-        "source": {"repo": "abstract-cloud-onboarding", "commit": commit, "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds")},
+        "source": {"repo": "abstract-cloud-onboarding", "commit": commit, "hash": content_hash, "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds")},
         "tiers": TIERS,
         "entries": entries,
         "held": held,
         "docs": docs,
         "files": files_index,
     }
-    print(f"PASS: {len(entries)} entries {dict(counts)} · {len(files_index)} files · {sum(v['size'] for v in files_index.values())} bytes · commit {commit}")
+    print(f"PASS: {len(entries)} entries {dict(counts)} · {len(files_index)} files · {sum(v['size'] for v in files_index.values())} bytes · commit {commit} · content {content_hash}")
     if check_only:
         return 0
     if OUT.exists():

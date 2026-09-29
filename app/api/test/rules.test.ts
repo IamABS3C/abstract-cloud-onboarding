@@ -84,3 +84,22 @@ describe('target', () => {
     expect(err(() => validateBundle({ ...good, target: { awsRegion: 'us-gov-west-1' } }, catalog)).status).toBe(400);
   });
 });
+
+describe('after approval', () => {
+  const author = { email: 'a@x.test', groups: [] };
+  const other = { email: 'o@x.test', groups: [] };
+  const devops = { email: 'd@x.test', groups: ['devops'] };
+  it('an approval cannot be undone by reopening', () => {
+    expect(err(() => transition('approved', 'reopen', author, author.email)).status).toBe(409);
+    expect(err(() => transition('deployed', 'reopen', author, author.email)).status).toBe(409);
+    expect(transition('review_pending', 'reopen', author, author.email)).toBe('draft');
+  });
+  it('only the author, devops or an admin marks it deployed', () => {
+    expect(err(() => transition('approved', 'mark_deployed', other, author.email)).status).toBe(403);
+    expect(transition('approved', 'mark_deployed', devops, author.email)).toBe('deployed');
+  });
+  it('accepts a numeric allowed value sent as text', () => {
+    const c: Catalog = { files: {}, entries: [{ id: 'aws.k', cloud: 'aws', title: 'K', formats: [{ kind: 'cloudformation', recommended: true, parameters: [{ name: 'Shards', allowed: [1, 2, 4] }] }] }] };
+    expect(validateBundle({ name: 'k', workspace: 'w', cloud: 'aws', items: [{ entryId: 'aws.k', formatKind: 'cloudformation', params: { Shards: '2' } }] }, c).items[0]!.params.Shards).toBe('2');
+  });
+});
