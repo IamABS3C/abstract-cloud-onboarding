@@ -37,3 +37,17 @@ aws cloudformation describe-stacks --stack-name abstract-vpcflow \
 ```
 
 Each template's parameters, permissions and checks are in the file itself and in `docs/`.
+
+<details><summary>Renamed files (for older copies)</summary>
+
+`abstract-aws-s3sqs.yaml` → `s3-log-source.yaml`  
+`abstract-aws-master.yaml` → `s3-log-sources-multi.yaml`  
+`abstract-helper.yaml` → `s3-log-sources-helper.yaml`  
+`abstract-aws-cloudwatch-logs.yaml` → `cloudwatch-logs-source.yaml`  
+`abstract-aws-kinesis.yaml` → `kinesis-source.yaml`  
+`abstract-aws-waf-security-lake.yaml` → `security-lake-source.yaml`  
+`abstract-iam-role-s3-sqs.yaml` → `read-role.yaml`  
+
+Deployed stacks are unaffected. Re-publish before updating a multi-source stack, since it loads the child templates by name.
+
+</details>
