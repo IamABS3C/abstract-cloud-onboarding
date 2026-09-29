@@ -126,7 +126,7 @@ because it adds a Lambda + permissions and complicates quick-create.
 
 ## Looking up / resolving / wiring with the helper
 
-Deploy [`s3-log-sources-helper.yaml`](../templates/s3-log-sources-helper.yaml) to resolve a name to an ARN
+Deploy [`s3-log-sources-helper.yaml`](../cloudformation/s3-log-sources-helper.yaml) to resolve a name to an ARN
 or validate a resource at deploy time, and read the result from the outputs:
 
 ```bash

@@ -40,9 +40,9 @@ file in a home directory.
 
 ## Known unverified items
 
-Tracked honestly in [docs/VERIFIED.md](docs/VERIFIED.md) rather than assumed:
+Tracked in the Google Cloud templates' `docs/VERIFIED.md` rather than assumed:
 
 - Whether `roles/pubsub.subscriber` alone suffices for Abstract's connector — the role does
   not include `pubsub.subscriptions.get`
-- The VPC Service Controls ingress rules in [docs/VPC-SC.md](docs/VPC-SC.md), which have not
+- The VPC Service Controls ingress rules in the Google Cloud templates' `docs/VPC-SC.md`, which have not
   been executed against a protected organization

@@ -70,6 +70,13 @@ jobs:
           fi
           bash export/build-public.sh --out "${RUNNER_TEMP}/public"
 
+      - name: every relative link and image in the exported repos resolves
+        env:
+          LEAK_NAME_PATTERNS: ${{ secrets.LEAK_NAME_PATTERNS }}
+        run: |
+          for c in azure aws gcp; do bash export/build-public.sh --cloud "$c" --out "${RUNNER_TEMP}/public-$c"; done
+          python ci/check_links.py "${RUNNER_TEMP}/public" "${RUNNER_TEMP}/public-azure" "${RUNNER_TEMP}/public-aws" "${RUNNER_TEMP}/public-gcp"
+
       - name: exported tree carries no oversized file
         run: |
           big=$(find "${RUNNER_TEMP}/public" -type f -size +90M 2>/dev/null || true)
@@ -233,6 +240,8 @@ jobs:
         run: python app/catalog/build_catalog.py --verify-public
       - name: template-repo READMEs and the GCP walkthrough are generated from this catalog
         run: python export/gen_public_readmes.py --check && python app/catalog/gen_walkthrough.py --check
+      - name: the single-page site is regenerated from these templates
+        run: python generators/gen_assets.py && python generators/gen_site.py && git diff --exit-code --stat dist/cloud-onboarding.html
       - name: guided GCP setup script lints
         run: bash -n templates/gcp/terraform/scripts/abstract-gcp-setup.sh && shellcheck -S error templates/gcp/terraform/scripts/abstract-gcp-setup.sh
       - uses: pnpm/action-setup@v4

@@ -63,7 +63,7 @@ which is why Path B exists.
 
 | | **Path A** — Azure Policy | **Path B** — event-driven ⭐ |
 |---|---|---|
-| Template | [`templates/policy/abstract-appreg-policy.bicep`](../templates/policy/abstract-appreg-policy.bicep) | [`templates/automation/abstract-appreg-automation.bicep`](../templates/automation/abstract-appreg-automation.bicep) |
+| Template | [`templates/policy/abstract-appreg-policy.bicep`](../bicep/policy/abstract-appreg-policy.bicep) | [`templates/automation/abstract-appreg-automation.bicep`](../bicep/automation/abstract-appreg-automation.bicep) |
 | Scope | Management group | One resource group |
 | Mechanism | DINE → `deploymentScripts` → az CLI → Graph | Event Grid → Logic App → Graph over HTTP |
 | Privileged identity lives | attached to a container **in every subscription** | in **one** resource group |
@@ -225,10 +225,10 @@ secret that still has more than 30 days left.
 
 ## 7. Sentinel destination — the same hardening
 
-[`sentinel-destination-with-app.bicep`](../templates/destinations/sentinel-destination-with-app.bicep)
+[`sentinel-destination-with-app.bicep`](../bicep/destinations/sentinel-destination-with-app.bicep)
 already created an app via `deploymentScripts`. Its inline 16-line script had three
 problems, now fixed in
-[`scripts/sentinel-app-deploymentscript.sh`](../templates/destinations/scripts/sentinel-app-deploymentscript.sh):
+[`scripts/sentinel-app-deploymentscript.sh`](../bicep/destinations/scripts/sentinel-app-deploymentscript.sh):
 
 1. **Secret churn.** It called `az ad app credential reset --append` on *every*
    deployment. Re-running the template produced a new secret and a new Key Vault version

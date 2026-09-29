@@ -173,4 +173,4 @@ Caveats worth knowing:
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+Apache 2.0, the licence of this repository.
