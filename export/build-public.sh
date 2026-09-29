@@ -78,7 +78,7 @@ DENY_DIRNAMES=( '.terraform' '__pycache__' 'forwarder-deploy' )
 # File names removed wherever they appear. These are -name patterns, NOT paths —
 # never put a path pattern here: basename('*/x/*') is '*', which would match every
 # file in the tree and delete it.
-DENY_FILENAMES=( '*.tfstate' '*.tfstate.backup' '*.pyc' '.DS_Store' '._*' '.env' )
+DENY_FILENAMES=( '*.tfvars' '*.tfstate' '*.tfstate.backup' '*.pyc' '.DS_Store' '._*' '.env' )
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 3. IDENTIFIER SCRUB — applied to every shipped text file.
@@ -120,6 +120,9 @@ for f in "${INCLUDE_FILES[@]}"; do [ -f "$MASTER/$f" ] && cp "$MASTER/$f" "$OUT/
 mkdir -p "$OUT/docs"
 for f in "${INCLUDE_DOCS[@]}";  do [ -f "$MASTER/docs/$f" ] && cp "$MASTER/docs/$f" "$OUT/docs/"; done
 
+# the public-facing README is generated from the app catalog; refuse to ship a stale one
+python3 "$MASTER/app/catalog/build_catalog.py" >/dev/null || { say "    FAIL: the catalog does not build"; exit 1; }
+python3 "$MASTER/export/gen_public_readmes.py" --check || { say "    FAIL: export/public-README*.md are stale; run export/gen_public_readmes.py and commit"; exit 1; }
 # the public-facing README is authored, not inherited
 README_SRC="$MASTER/export/public-README.md"
 [ -n "$CLOUD" ] && [ -f "$MASTER/export/public-README-$CLOUD.md" ] \
@@ -158,6 +161,20 @@ done
 # the templates sit at the root, not under templates/<cloud>/[terraform/].
 if [ -n "$CLOUD" ]; then
   say "    building a customer repo for: $CLOUD"
+  # 0. the diagrams its README shows, from the app catalog (the README is generated from it too)
+  python3 - "$MASTER" "$OUT" "$CLOUD" <<'PYD'
+import json, pathlib, shutil, sys
+master, out, cloud = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
+cat = json.loads((master / "app/.build/data/catalog.json").read_text())
+dest = out / "images/diagrams"; dest.mkdir(parents=True, exist_ok=True)
+n = 0
+for e in cat["entries"]:
+    if e["cloud"] == cloud and e.get("diagram"):
+        png = master / pathlib.Path(e["diagram"]).with_suffix(".png")
+        if png.is_file():
+            shutil.copy2(png, dest / png.name); n += 1
+print(f"      copied {n} diagrams to images/diagrams/")
+PYD
 
   # 1. drop every other cloud
   for c in aws azure gcp oci; do
@@ -236,6 +253,14 @@ PYX
   fi
 fi
 
+# The consolidated repo keeps templates/gcp/terraform/, so its Cloud Shell links must clone
+# THIS repo, not abstract-gcp-templates (whose tree is flattened); otherwise the workspace path
+# does not exist in the repo Cloud Shell clones.
+if [ -z "$CLOUD" ]; then
+  grep -rl "cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates" "$OUT" --include='*.md' 2>/dev/null | while IFS= read -r f; do
+    sed -i.bak 's#cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates#cloudshell_git_repo=https://github.com/IamABS3C/abstract-cloud-templates#g' "$f" && rm -f "$f.bak"
+  done
+fi
 # the Notion registry ships only as a blank template
 if [ -z "$CLOUD" ] && [ -f "$MASTER/generators/notion-registry.json" ] && [ -d "$OUT/generators" ]; then
   python3 - "$MASTER/generators/notion-registry.json" "$OUT/generators/notion-registry.example.json" <<'PY'

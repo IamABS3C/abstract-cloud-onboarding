@@ -1,0 +1,1 @@
+{ "app": "tsx bin/onboarding.ts", "context": { "@aws-cdk/core:newStyleStackSynthesis": true } }

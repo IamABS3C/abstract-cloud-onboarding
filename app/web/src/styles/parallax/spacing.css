@@ -1,0 +1,25 @@
+/* Parallax spacing — an 8px base multiplier scale, transcribed from the Figma
+   "Spacing Dev Ready" page. Token names keep the source's 3-digit form. */
+
+:root {
+  --spacing-000: 0px;      /* 8 × 00.0 */
+  --spacing-001: 1px;      /* 1 ÷ 16  — hairlines */
+  --spacing-002: 2px;      /* 2 ÷ 16 */
+  --spacing-005: 4px;      /* 8 × 00.5 */
+  --spacing-010: 8px;      /* 8 × 01.0 */
+  --spacing-015: 12px;     /* 8 × 01.5 */
+  --spacing-020: 16px;     /* 8 × 02.0 */
+  --spacing-025: 20px;     /* 8 × 02.5 */
+  --spacing-030: 24px;     /* 8 × 03.0 */
+  --spacing-040: 32px;     /* 8 × 04.0 */
+  --spacing-050: 40px;     /* 8 × 05.0 */
+  --spacing-060: 48px;     /* 8 × 06.0 */
+  --spacing-070: 56px;     /* 8 × 07.0 */
+  --spacing-080: 64px;     /* 8 × 08.0 */
+  --spacing-090: 72px;     /* 8 × 09.0 */
+  --spacing-100: 80px;     /* 8 × 10.0 */
+  --spacing-110: 88px;     /* 8 × 11.0 */
+  --spacing-120: 96px;     /* 8 × 12.0 */
+  --spacing-160: 128px;    /* 8 × 16.0 */
+  --spacing-200: 160px;    /* 8 × 20.0 */
+}

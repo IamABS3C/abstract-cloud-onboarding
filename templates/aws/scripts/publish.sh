@@ -60,7 +60,7 @@ done
 command -v aws >/dev/null 2>&1 || die "aws CLI not found."
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TEMPLATE_DIR="$(cd "$SCRIPT_DIR/../templates" && pwd)"
+TEMPLATE_DIR="$(cd "$SCRIPT_DIR/../cloudformation" && pwd)"
 
 echo "==> Region : $REGION"
 echo "==> Bucket : s3://${BUCKET}/${PREFIX}/"

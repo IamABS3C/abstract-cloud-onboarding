@@ -1,0 +1,40 @@
+/* Parallax type scale — transcribed from the Figma "Typography" page.
+   Two ramps share one scale: Proxima Nova (primary) and SF Mono (secondary).
+   Tracking is a constant 0.25px across the whole scale. */
+
+:root {
+  --tracking: 0.25px;
+
+  --text-4xl-size: 40px;  --text-4xl-line: 50px;   /* H1 */
+  --text-3xl-size: 32px;  --text-3xl-line: 40px;   /* H2 */
+  --text-2xl-size: 24px;  --text-2xl-line: 36px;   /* H3 */
+  --text-xl-size: 20px;   --text-xl-line: 28px;    /* H4 */
+  --text-lg-size: 18px;   --text-lg-line: 24px;    /* H5 */
+  --text-md-size: 16px;   --text-md-line: 22px;    /* H6 */
+  --text-base-size: 15px; --text-base-line: 22px;  /* B1 */
+  --text-sm-size: 14px;   --text-sm-line: 19px;    /* B2 */
+  --text-xs-size: 13px;   --text-xs-line: 18px;    /* B3 — the workhorse UI size */
+  --text-2xs-size: 12px;  --text-2xs-line: 16px;   /* B4 */
+
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+}
+
+/* Utility classes — same names as the Figma styles (4xl…2xs). */
+.px-4xl, .px-3xl, .px-2xl, .px-xl, .px-lg, .px-md, .px-base, .px-sm, .px-xs, .px-2xs {
+  font-family: var(--font-primary); letter-spacing: var(--tracking); margin: 0;
+}
+.px-4xl { font-size: var(--text-4xl-size); line-height: var(--text-4xl-line) }
+.px-3xl { font-size: var(--text-3xl-size); line-height: var(--text-3xl-line) }
+.px-2xl { font-size: var(--text-2xl-size); line-height: var(--text-2xl-line) }
+.px-xl { font-size: var(--text-xl-size); line-height: var(--text-xl-line) }
+.px-lg { font-size: var(--text-lg-size); line-height: var(--text-lg-line) }
+.px-md { font-size: var(--text-md-size); line-height: var(--text-md-line) }
+.px-base { font-size: var(--text-base-size); line-height: var(--text-base-line) }
+.px-sm { font-size: var(--text-sm-size); line-height: var(--text-sm-line) }
+.px-xs { font-size: var(--text-xs-size); line-height: var(--text-xs-line) }
+.px-2xs { font-size: var(--text-2xs-size); line-height: var(--text-2xs-line) }
+.px-mono { font-family: var(--font-mono) }
+.px-semibold { font-weight: var(--weight-semibold) }
+.px-bold { font-weight: var(--weight-bold) }

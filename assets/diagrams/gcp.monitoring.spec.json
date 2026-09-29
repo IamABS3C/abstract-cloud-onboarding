@@ -1,0 +1,256 @@
+{
+ "title": "Alert on the GCP log pipeline itself",
+ "theme": "dark",
+ "animate": false,
+ "pages": [
+  {
+   "name": "Alert on the GCP log pipeline itself",
+   "width": 1200,
+   "height": 720,
+   "banner": {
+    "title": "Pipeline health alerts",
+    "x": 40,
+    "y": 18,
+    "w": 700,
+    "h": 50
+   },
+   "groups": [
+    {
+     "id": "lp",
+     "label": "Logging project",
+     "kind": "plain",
+     "x": 40,
+     "y": 90,
+     "w": 840,
+     "h": 620,
+     "color": "#01e69d"
+    },
+    {
+     "id": "abs",
+     "label": "Abstract",
+     "kind": "plain",
+     "x": 920,
+     "y": 90,
+     "w": 250,
+     "h": 620,
+     "color": "#FF216B"
+    }
+   ],
+   "nodes": [
+    {
+     "id": "sink",
+     "label": "Log sink",
+     "icon": "gcp:logging",
+     "x": 660,
+     "y": 60,
+     "parent": "lp",
+     "sublabel": "existing"
+    },
+    {
+     "id": "a1",
+     "label": "Export errors",
+     "icon": "gcp:observability",
+     "x": 380,
+     "y": 60,
+     "parent": "lp",
+     "sublabel": "critical"
+    },
+    {
+     "id": "topic",
+     "label": "Pub/Sub topic",
+     "icon": "gcp:cloud_pubsub",
+     "x": 660,
+     "y": 200,
+     "parent": "lp",
+     "sublabel": "existing"
+    },
+    {
+     "id": "a2",
+     "label": "Feed gone dark",
+     "icon": "gcp:observability",
+     "x": 380,
+     "y": 200,
+     "parent": "lp",
+     "sublabel": "error, metric absent"
+    },
+    {
+     "id": "sub",
+     "label": "Pull subscription",
+     "icon": "gcp:cloud_pubsub",
+     "x": 660,
+     "y": 340,
+     "parent": "lp",
+     "sublabel": "existing"
+    },
+    {
+     "id": "a3",
+     "label": "Abstract not consuming",
+     "icon": "gcp:observability",
+     "x": 380,
+     "y": 340,
+     "parent": "lp",
+     "sublabel": "critical, one hour"
+    },
+    {
+     "id": "dlq",
+     "label": "Dead-letter topic",
+     "icon": "gcp:cloud_pubsub",
+     "x": 660,
+     "y": 480,
+     "parent": "lp",
+     "sublabel": "existing, optional"
+    },
+    {
+     "id": "a4",
+     "label": "Dead letters arriving",
+     "icon": "gcp:observability",
+     "x": 380,
+     "y": 480,
+     "parent": "lp",
+     "sublabel": "warning, if DLQ set"
+    },
+    {
+     "id": "ch",
+     "label": "Notification channels",
+     "icon": "gcp:users",
+     "x": 70,
+     "y": 250,
+     "parent": "lp",
+     "sublabel": "yours, not created"
+    },
+    {
+     "id": "plat",
+     "label": "Abstract platform",
+     "icon": "img:../../app/web/public/logo-mark.svg",
+     "x": 86,
+     "y": 340,
+     "parent": "abs",
+     "sublabel": "normalised to ACS"
+    }
+   ],
+   "edges": [
+    {
+     "from": "sink",
+     "to": "a1",
+     "tone": "muted",
+     "exit": [
+      0,
+      0.5
+     ],
+     "entry": [
+      1,
+      0.5
+     ]
+    },
+    {
+     "from": "topic",
+     "to": "a2",
+     "tone": "muted",
+     "exit": [
+      0,
+      0.5
+     ],
+     "entry": [
+      1,
+      0.5
+     ]
+    },
+    {
+     "from": "sub",
+     "to": "a3",
+     "tone": "muted",
+     "exit": [
+      0,
+      0.5
+     ],
+     "entry": [
+      1,
+      0.5
+     ]
+    },
+    {
+     "from": "dlq",
+     "to": "a4",
+     "tone": "muted",
+     "exit": [
+      0,
+      0.5
+     ],
+     "entry": [
+      1,
+      0.5
+     ]
+    },
+    {
+     "from": "a1",
+     "to": "ch",
+     "tone": "amber",
+     "exit": [
+      0,
+      0.5
+     ],
+     "entry": [
+      1,
+      0.2
+     ]
+    },
+    {
+     "from": "a2",
+     "to": "ch",
+     "tone": "amber",
+     "exit": [
+      0,
+      0.5
+     ],
+     "entry": [
+      1,
+      0.4
+     ]
+    },
+    {
+     "from": "a3",
+     "to": "ch",
+     "tone": "amber",
+     "exit": [
+      0,
+      0.5
+     ],
+     "entry": [
+      1,
+      0.6000000000000001
+     ]
+    },
+    {
+     "from": "a4",
+     "to": "ch",
+     "tone": "amber",
+     "exit": [
+      0,
+      0.5
+     ],
+     "entry": [
+      1,
+      0.8
+     ]
+    },
+    {
+     "from": "sub",
+     "to": "plat",
+     "tone": "brand",
+     "label": "pull",
+     "label_x": 0.1
+    }
+   ],
+   "badges": [
+    {
+     "text": "alert policies created here",
+     "x": 380,
+     "y": 104,
+     "w": 230,
+     "tone": "teal",
+     "h": 26
+    }
+   ]
+  }
+ ]
+}

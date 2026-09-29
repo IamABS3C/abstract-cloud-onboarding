@@ -1,0 +1,8 @@
+packages:
+  - app/web
+  - app/api
+  - app/infra
+# esbuild's postinstall swaps its JS launcher for the native binary, which breaks how the CDK
+# runs it (node <bin>). The launcher finds the platform binary without the script.
+allowBuilds:
+  esbuild: false

@@ -35,11 +35,20 @@ def _skip(p: pathlib.Path) -> bool:
     return ".tfstate" in p.name or p.name.endswith(".backup")
 
 
+def _tracked(base):
+    """Only files git tracks are inlined: a local parameter file or tfvars with real values
+    sits untracked next to the templates and must never reach a published payload."""
+    import subprocess
+    out = subprocess.run(["git", "ls-files", "-z", "--", str(base)], cwd=ROOT, capture_output=True, check=True).stdout
+    return {ROOT / f for f in out.decode().split("\0") if f}
+
+
 def build_files():
     out = {}
     base = ROOT / "templates"
+    tracked = _tracked(base)
     for p in sorted(base.rglob("*")):
-        if not p.is_file() or _skip(p) or p.suffix not in TEXT_OK:
+        if not p.is_file() or _skip(p) or p.suffix not in TEXT_OK or p not in tracked or p.name.endswith(".tfvars"):
             continue
         try:
             t = p.read_text(encoding="utf-8")
