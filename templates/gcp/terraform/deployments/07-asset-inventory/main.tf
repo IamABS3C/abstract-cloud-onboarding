@@ -15,11 +15,16 @@
 terraform {
   required_version = ">= 1.5"
   required_providers {
-    google = { source = "hashicorp/google", version = "~> 6.0" }
+    google      = { source = "hashicorp/google", version = "~> 6.0" }
+    google-beta = { source = "hashicorp/google-beta", version = "~> 6.0" }
   }
 }
 
 provider "google" {
+  project = var.log_project
+}
+
+provider "google-beta" {
   project = var.log_project
 }
 

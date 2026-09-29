@@ -24,6 +24,10 @@ terraform {
       source  = "hashicorp/google"
       version = "~> 6.0"
     }
+    google-beta = {
+      source  = "hashicorp/google-beta"
+      version = "~> 6.0"
+    }
   }
 }
 
@@ -50,11 +54,21 @@ resource "google_pubsub_subscription" "assets" {
 # The CAI service agent publishes, not you. Same shape as the Log Router writer
 # identity and the GCS service agent: without this the feed is created
 # successfully and delivers nothing.
+#
+# It is the agent of the feed's BILLING project (service-<project number>@gcp-sa-cloudasset),
+# even for an organization feed; there is no organization-level CAI agent. It may not exist
+# until something asks for it, so it is created here rather than assumed.
+resource "google_project_service_identity" "cai" {
+  provider = google-beta
+  project  = var.log_project
+  service  = "cloudasset.googleapis.com"
+}
+
 resource "google_pubsub_topic_iam_member" "cai_publisher" {
   project = var.log_project
   topic   = google_pubsub_topic.assets.id
   role    = "roles/pubsub.publisher"
-  member  = "serviceAccount:service-org-${var.org_id}@gcp-sa-cloudasset.iam.gserviceaccount.com"
+  member  = "serviceAccount:${google_project_service_identity.cai.email}"
 }
 
 resource "google_cloud_asset_organization_feed" "abstract" {
