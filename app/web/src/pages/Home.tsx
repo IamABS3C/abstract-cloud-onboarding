@@ -1,24 +1,49 @@
-import { Link, useNavigate } from 'react-router';
+import { useState } from 'react';
+import { Link } from 'react-router';
 import { api } from '../api';
-import { CLOUDS, bestTier, byCloud, kindLabel, type Cloud } from '../catalog';
-import { Arrow, Failure, Hero, Loading, StatusTag, TierChip, useAsync, when } from '../ui';
+import { CLOUDS, bestTier, byCloud, kindLabel, recommended, type Catalog, type Cloud, type Entry } from '../catalog';
+import { downloadTemplate } from '../download';
+import { Arrow, CloudBadge, Failure, Hero, Loading, TierChip, useAsync } from '../ui';
 
 const BLURB: Record<Cloud, string> = {
   aws: 'Any S3-delivered log through SQS — CloudTrail, VPC Flow Logs, load balancers, CloudFront, WAF — plus CloudWatch Logs, Kinesis and Security Lake.',
-  azure: 'Every subscription by Azure Policy, Entra ID identity logs, pipeline health alerts, and the Sentinel destination with or without an app registration.',
+  azure: 'Event Hubs for every Azure log, every subscription by Azure Policy, Entra ID identity logs, health alerts, and the Sentinel destination.',
   gcp: 'All of GCP through the Log Router, org-wide and future projects included, plus GCS notifications, Security Command Center and asset inventory.',
 };
 
+// Where most onboardings begin, in the order they are deployed. Ids are app/catalog/entries.yml ids.
+const START: { id: string; why: string }[] = [
+  { id: 'aws.s3-sqs.cloudformation', why: 'Most AWS logs already land in S3. One stack per source.' },
+  { id: 'azure.event-hub.source', why: 'Every Azure path sends into this. Deploy it first.' },
+  { id: 'azure.policy.log-streams', why: 'Then every subscription, including future ones, streams to it.' },
+  { id: 'azure.entra.diagnostics', why: 'Identity logs are tenant-wide and no policy covers them. Set once.' },
+  { id: 'gcp.pubsub.audit-logs', why: 'One organization sink sends all of Google Cloud.' },
+  { id: 'azure.sentinel.destination', why: 'Send Abstract data on to Microsoft Sentinel.' },
+];
+
+function StartRow({ e, why, cat }: { e: Entry; why: string; cat: Catalog }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const f = recommended(e);
+  const get = async () => { setBusy(true); setErr(null); try { await downloadTemplate(e, f, cat); } catch (x) { setErr((x as Error).message); } finally { setBusy(false); } };
+  return (
+    <tr style={{ cursor: 'default' }}>
+      <td><CloudBadge cloud={e.cloud} /></td>
+      <td><Link to={`/templates/${e.id}`} className="name">{e.title}</Link><div className="sub">{err ?? why}</div></td>
+      <td className="mono small" style={{ color: 'var(--fg-3)' }}>{kindLabel(f.kind)}</td>
+      <td><TierChip tier={f.tier} /></td>
+      <td style={{ textAlign: 'right' }}><button className="btn btn--secondary btn--sm" disabled={busy} onClick={get}>{busy ? 'Preparing…' : 'Download'}</button></td>
+    </tr>
+  );
+}
+
 export function Home() {
-  const nav = useNavigate();
   const cat = useAsync(() => api.catalog(), []);
-  const bundles = useAsync(() => api.bundles(), []);
   return (
     <main className="page">
-      <Hero eyebrow="Cloud onboarding" title="What do you want to send to Abstract?"
-        lede="Pick a cloud to see every template for it, or answer a few questions and get a bundle with the parameters already filled in. You deploy it in your own cloud, with your own credentials."
-        actions={<button className="btn btn--primary btn--lg" onClick={() => nav('/setup')}>Start guided setup</button>} />
-      {cat.loading ? <Loading what="the catalog" /> : cat.error ? <Failure what="The catalog" error={cat.error} retry={cat.reload} /> : (
+      <Hero eyebrow="Cloud onboarding" title="Deploy Abstract into your cloud"
+        lede="Every AWS, Azure and Google Cloud template, with what it creates, what it never touches and the permissions it needs. Download a template and deploy it in your own cloud, with your own credentials." />
+      {cat.loading ? <Loading what="the templates" /> : cat.error ? <Failure what="The templates" error={cat.error} retry={cat.reload} /> : <>
         <div className="grid g4">
           {CLOUDS.map((c) => {
             const es = byCloud(cat.data!, c.id);
@@ -42,32 +67,25 @@ export function Home() {
             <p className="small muted" style={{ fontSize: 13, lineHeight: '19px' }}>There is no OCI template yet. Until one ships, OCI logs reach Abstract through a syslog or HTTP collector — ask your Abstract team for the collector setup.</p>
           </div>
         </div>
-      )}
-      <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) 420px' }}>
-        <section className="card" aria-labelledby="h-b">
-          <div className="card__hd"><h2 id="h-b" className="card__title">Pick up where you left off</h2><Link to="/bundles" className="small" style={{ fontWeight: 600 }}>All bundles</Link></div>
-          {bundles.loading ? <Loading what="bundles" /> : bundles.error ? <div style={{ padding: 16 }}><Failure what="Bundles" error={bundles.error} retry={bundles.reload} /></div>
-            : !bundles.data!.bundles.length ? <div className="empty">No bundles yet. Guided setup builds the first one.</div> : (
-            <table className="tbl"><thead><tr><th>Bundle</th><th>Status</th><th>Built by</th><th>Updated</th></tr></thead>
-              <tbody>{bundles.data!.bundles.slice(0, 5).map((b) => (
-                <tr key={b.id} onClick={() => nav(`/bundles/${b.id}`)}>
-                  <td><Link to={`/bundles/${b.id}`} className="name">{b.name}</Link><div className="sub mono">{b.workspace} · {b.itemCount} templates</div></td>
-                  <td><StatusTag status={b.status} /></td><td>{b.createdBy}</td><td className="mono small muted">{when(b.updatedAt)}</td>
-                </tr>))}</tbody></table>
-          )}
-        </section>
-        <section className="card card--well card--pad" aria-labelledby="h-p" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <h2 id="h-p" className="card__title">Before anything deploys</h2>
-          {['Every template lists what it creates and what it will never touch, before you download it.',
-            'Nothing runs from this site. It builds the bundle; your team deploys it with your own credentials, and deploy.sh previews first.',
-            'Secrets never pass through here. The bundle asks for them when it runs and does not store them.',
-            'A bundle is reviewed by someone other than the person who built it.'].map((t, i) => (
-            <div key={i} className="row" style={{ alignItems: 'flex-start', gap: 12 }}><span className="mono" style={{ flexShrink: 0, width: 22, height: 22, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, background: 'var(--chip)' }}>{i + 1}</span><p className="small" style={{ fontSize: 13, lineHeight: '19px', color: 'var(--fg-3)' }}>{t}</p></div>
-          ))}
-          <Link to="/assurance" className="row small" style={{ marginTop: 'auto', fontWeight: 600, gap: 6 }}>Read the assurance pages <Arrow /></Link>
-        </section>
-      </div>
-      {cat.data && <div className="foot"><span>Templates from <span className="mono">{cat.data.source.repo} @ {cat.data.source.commit}</span></span><span>Evidence tier shown on every template</span><span style={{ marginLeft: 'auto' }}>A source that cannot be read is named, never shown as <span className="mono">0</span>.</span></div>}
+        <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) 400px', alignItems: 'start' }}>
+          <section className="card" aria-labelledby="h-start">
+            <div className="card__hd"><h2 id="h-start" className="card__title">Start here</h2><Link to="/templates" className="small" style={{ fontWeight: 600 }}>All {cat.data!.entries.length} templates</Link></div>
+            <table className="tbl"><thead><tr><th>Cloud</th><th>Template</th><th>Format</th><th>Evidence</th><th aria-label="Download" /></tr></thead>
+              <tbody>{START.map((s) => { const e = cat.data!.entries.find((x) => x.id === s.id); return e ? <StartRow key={s.id} e={e} why={s.why} cat={cat.data!} /> : null; })}</tbody></table>
+          </section>
+          <section className="card card--well card--pad" aria-labelledby="h-p" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <h2 id="h-p" className="card__title">Before anything deploys</h2>
+            {['Every template lists what it creates and what it will never touch, before you download it.',
+              'Nothing runs from this site. You deploy the template in your own cloud, with your own credentials.',
+              'Secrets never pass through here. Templates ask for them at deploy time.',
+              'Each download is checked against the catalog, file by file, before it is saved.'].map((t, i) => (
+              <div key={i} className="row" style={{ alignItems: 'flex-start', gap: 12 }}><span className="mono" style={{ flexShrink: 0, width: 22, height: 22, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, background: 'var(--chip)' }}>{i + 1}</span><p className="small" style={{ fontSize: 13, lineHeight: '19px', color: 'var(--fg-3)' }}>{t}</p></div>
+            ))}
+            <Link to="/assurance" className="row small" style={{ marginTop: 'auto', fontWeight: 600, gap: 6 }}>Read the assurance pages <Arrow /></Link>
+          </section>
+        </div>
+        <div className="foot"><span>Templates from <span className="mono">{cat.data!.source.repo} @ {cat.data!.source.commit}</span></span><span>Evidence tier shown on every template</span></div>
+      </>}
     </main>
   );
 }

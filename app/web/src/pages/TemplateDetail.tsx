@@ -1,18 +1,18 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { api } from '../api';
-import { type Entry, type Format, defaultText, recommended } from '../catalog';
-import { saveFiles } from '../download';
+import { type Catalog, type Entry, type Format, defaultText, kindLabel, recommended } from '../catalog';
+import { downloadTemplate } from '../download';
 import { Back, CloudBadge, Failure, Loading, Never, Square, TierChip, useAsync } from '../ui';
 
 type Tab = 'overview' | 'permissions' | 'deploy' | 'parameters' | 'verify' | 'troubleshoot' | 'sources';
 
-function Formats({ e }: { e: Entry }) {
+function Formats({ e, cat }: { e: Entry; cat: Catalog }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const get = async (f: Format) => {
     setBusy(f.path); setErr(null);
-    try { saveFiles((await api.files([...f.files, ...(f.recommended ? e.depends_on_files : [])])).files, `${e.id}-${f.kind}`); }
+    try { await downloadTemplate(e, f, cat); }
     catch (x) { setErr((x as Error).message); } finally { setBusy(null); }
   };
   return (
@@ -48,9 +48,20 @@ function Params({ f }: { f: Format }) {
   );
 }
 
+function DownloadButton({ e, f, cat }: { e: Entry; f: Format; cat: Catalog }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const get = async () => { setBusy(true); setErr(null); try { await downloadTemplate(e, f, cat); } catch (x) { setErr((x as Error).message); } finally { setBusy(false); } };
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 6 }}>
+      <button className="btn btn--primary" disabled={busy} onClick={get}>{busy ? 'Preparing…' : `Download ${kindLabel(f.kind)}`}</button>
+      {err ? <span className="small" style={{ color: 'var(--red-text)' }}>{err}</span> : <span className="small muted">A zip with the template, what it needs and a README</span>}
+    </div>
+  );
+}
+
 export function TemplateDetail() {
   const { id } = useParams();
-  const nav = useNavigate();
   const [tab, setTab] = useState<Tab>('overview');
   const cat = useAsync(() => api.catalog(), []);
   if (cat.loading) return <main className="page"><Loading what="the template" /></main>;
@@ -79,7 +90,7 @@ export function TemplateDetail() {
           </div>
         </div>
         <div className="row" style={{ flexShrink: 0 }}>
-          <button className="btn btn--primary" onClick={() => nav(`/setup?cloud=${e.cloud}&add=${encodeURIComponent(e.id)}`)}>Add to a bundle</button>
+          <DownloadButton e={e} f={rec} cat={cat.data!} />
         </div>
       </div>
       <div role="tablist" aria-label="Template sections" className="tabs">
@@ -113,8 +124,14 @@ export function TemplateDetail() {
           <tbody>{e.permissions.map((p, i) => <tr key={i} style={{ cursor: 'default' }}><td>{p.who}</td><td style={{ fontWeight: 600 }}>{p.role}</td><td className="mono small">{p.scope}</td><td className="small muted">{p.why}</td></tr>)}</tbody></table></section>
       ) : <p className="muted">No permissions are recorded for this template yet.</p>)}
       {tab === 'deploy' && <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)' }}>
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}><h2 className="section-label">Formats · {e.formats.length}</h2><Formats e={e} /></section>
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}><h2 className="section-label">The template's own instructions</h2>{e.deploy_command ? <pre className="code">{e.deploy_command.trim()}</pre> : <p className="muted">None recorded. A bundle's deploy.sh has the commands for this template.</p>}</section>
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}><h2 className="section-label">Formats · {e.formats.length}</h2><Formats e={e} cat={cat.data!} /></section>
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <h2 className="section-label">How to deploy it</h2>
+          {e.deploy_command ? <pre className="code">{e.deploy_command.trim()}</pre> : <p className="muted small">This template records no deploy command. Deploy the {kindLabel(rec.kind)} file with your usual tooling; the Parameters tab lists what it needs.</p>}
+          {rec.parameters.some((p) => p.required && !p.secret) && <div className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}><b style={{ fontSize: 13 }}>You must supply</b>
+            <ul className="list" style={{ gap: 4 }}>{rec.parameters.filter((p) => p.required && !p.secret).map((p) => <li key={p.name} className="small"><span className="mono">{p.name}</span> <span className="muted">{p.description.split(/(?<=\.)\s/)[0]}</span></li>)}</ul></div>}
+          {rec.parameters.some((p) => p.secret) && <div className="callout callout--info"><strong>Secrets are set at deploy time</strong><span className="small" style={{ color: '#DDEFFC' }}>Never put these in a parameter file you commit: {rec.parameters.filter((p) => p.secret).map((p) => p.name).join(', ')}.</span></div>}
+        </section>
       </div>}
       {tab === 'parameters' && <section className="card"><div className="card__hd"><h2 className="card__title">{rec.label} parameters</h2><span className="small muted">Secrets are never entered here; the CLI asks for them at deploy time.</span></div><Params f={rec} /></section>}
       {tab === 'verify' && (e.verification?.length ? <div className="list">{e.verification.map((v) => (

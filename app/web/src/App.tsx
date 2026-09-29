@@ -3,16 +3,11 @@ import { BrowserRouter, Route, Routes, useNavigate } from 'react-router';
 import { currentUser, handleCallback, initAuth, type Me } from './auth';
 import { loadConfig } from './config';
 import { Assurance } from './pages/Assurance';
-import { BundleDetail } from './pages/BundleDetail';
-import { Bundles } from './pages/Bundles';
 import { Home } from './pages/Home';
-import { Setup } from './pages/Setup';
 import { SignIn } from './pages/SignIn';
 import { TemplateDetail } from './pages/TemplateDetail';
 import { Templates } from './pages/Templates';
-import { Verify } from './pages/Verify';
 import { Header, Loading } from './ui';
-import { lastWorkspace } from './workspace';
 
 function Callback({ onDone }: { onDone: () => void }) {
   const nav = useNavigate();
@@ -36,15 +31,11 @@ export function App() {
         <Route path="/auth/callback" element={<Callback onDone={refresh} />} />
         <Route path="*" element={boot.me ? (
           <div className="shell">
-            <Header me={boot.me} workspace={lastWorkspace() || undefined} />
+            <Header me={boot.me} />
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/templates" element={<Templates />} />
               <Route path="/templates/:id" element={<TemplateDetail />} />
-              <Route path="/setup" element={<Setup me={boot.me} />} />
-              <Route path="/bundles" element={<Bundles />} />
-              <Route path="/bundles/:id" element={<BundleDetail me={boot.me} />} />
-              <Route path="/bundles/:id/verify" element={<Verify />} />
               <Route path="/assurance" element={<Assurance />} />
               <Route path="*" element={<div className="page"><h1 className="h1">No such page</h1><a href="/">Go home</a></div>} />
             </Routes>

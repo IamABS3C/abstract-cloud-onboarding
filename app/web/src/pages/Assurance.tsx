@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api';
 import type { Entry } from '../catalog';
-import { saveFiles } from '../download';
+import { downloadDoc } from '../download';
 import { Failure, Hero, Loading, Never, Square, Tick, TierChip, useAsync } from '../ui';
 
 // The three ways to deploy the Sentinel destination, and what each asks of the tenant.
@@ -34,7 +34,7 @@ export function Assurance() {
   const variant = VARIANTS.find((x) => x.id === v)!;
   const e: Entry | undefined = byId.get(v);
   const docs = cat.data!.docs ?? [];
-  const getDoc = async (path: string) => { setErr(null); try { await saveFiles((await api.files([path])).files, path); } catch (x) { setErr((x as Error).message); } };
+  const getDoc = async (path: string) => { setErr(null); try { await downloadDoc(path, cat.data!); } catch (x) { setErr((x as Error).message); } };
   return (
     <main className="page" style={{ gap: 20 }}>
       <Hero eyebrow="Assurance · Microsoft Sentinel destination" title="What it creates in your workspace, and what it can never change"

@@ -1,16 +1,11 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router';
-import { STATUS, type Status } from './api';
 import { signOut, type Me } from './auth';
 import { TIER, type Tier } from './catalog';
 
 export function TierChip({ tier }: { tier: Tier }) {
   const t = TIER[tier] ?? TIER['not-graded'];
   return <span className="tier" title={`${t.label}: ${t.means}`}><i style={{ background: t.dot }} />{t.label}</span>;
-}
-export function StatusTag({ status }: { status: Status }) {
-  const s = STATUS[status];
-  return <span className={`tag tag--${s.tone}`}>{s.label}</span>;
 }
 export function CloudBadge({ cloud }: { cloud: string }) {
   return <span className="badge">{cloud === 'gcp' ? 'GCP' : cloud.toUpperCase()}</span>;
@@ -53,9 +48,9 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
 
 const initials = (email: string) => email.split('@')[0]!.split(/[.\-_]/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('') || '?';
 
-export function Header({ me, workspace }: { me: Me; workspace?: string }) {
+export function Header({ me }: { me: Me }) {
   const [open, setOpen] = useState(false);
-  const nav: [string, string][] = [['/', 'Home'], ['/templates', 'Templates'], ['/setup', 'Guided setup'], ['/bundles', 'Bundles'], ['/assurance', 'Assurance']];
+  const nav: [string, string][] = [['/', 'Home'], ['/templates', 'Templates'], ['/assurance', 'Assurance']];
   return (
     <header className="hdr">
       <Link to="/" className="hdr__brand"><img src="/logo-mark.svg" alt="Abstract" />Cloud Onboarding</Link>
@@ -63,7 +58,6 @@ export function Header({ me, workspace }: { me: Me; workspace?: string }) {
         {nav.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>{label}</NavLink>)}
       </nav>
       <div className="hdr__right">
-        {workspace && <span className="hdr__tenant">{workspace}</span>}
         <div className="menu">
           <button className="avatar" style={{ all: 'unset', cursor: 'pointer' }} aria-haspopup="menu" aria-expanded={open} aria-label={`Account: ${me.email}`} onClick={() => setOpen(!open)}>
             <span className="avatar">{initials(me.email)}</span>

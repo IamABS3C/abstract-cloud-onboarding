@@ -5,7 +5,6 @@ import * as apigw from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpJwtAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
-import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as nodejs from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as logs from 'aws-cdk-lib/aws-logs';
@@ -19,7 +18,7 @@ const DEV_ORIGIN = 'http://localhost:5180';
 /**
  * Cloud Onboarding, standalone (repo app/README.md). One stack:
  *   Amplify Hosting (static SPA, no data in it) → Cognito sign-in (TOTP MFA required, invite only)
- *   → HTTP API + JWT authorizer → one Lambda → private S3 (catalog + template files) and DynamoDB (bundles).
+ *   → HTTP API + JWT authorizer → one Lambda → private S3 (catalog + template files). Nothing is stored per user.
  * The SPA shell is public; everything it shows comes from the API, so nothing is readable without signing in.
  */
 export class OnboardingStack extends Stack {
@@ -54,7 +53,7 @@ export class OnboardingStack extends Stack {
       },
       removalPolicy: RemovalPolicy.RETAIN,
     });
-    // security: may approve a bundle it did not build. admin: may do anything. devops/se: labels only.
+    // Groups are labels for who someone is (admin, security, devops, se); nothing in the app is gated on them yet.
     for (const g of ['admin', 'security', 'devops', 'se']) new cognito.CfnUserPoolGroup(this, `Group-${g}`, { userPoolId: pool.userPoolId, groupName: g });
     const domain = pool.addDomain('Domain', { cognitoDomain: { domainPrefix: `abs-onboarding-${STAGE}-${this.account.slice(-4)}` } });
     const web = pool.addClient('WebClient', {
@@ -89,39 +88,29 @@ export class OnboardingStack extends Stack {
       memoryLimit: 512,
     });
 
-    const table = new dynamodb.TableV2(this, 'Bundles', {
-      partitionKey: { name: 'pk', type: dynamodb.AttributeType.STRING },
-      sortKey: { name: 'sk', type: dynamodb.AttributeType.STRING },
-      billing: dynamodb.Billing.onDemand(),
-      pointInTimeRecoverySpecification: { pointInTimeRecoveryEnabled: true },
-      globalSecondaryIndexes: [{ indexName: 'byUpdated', partitionKey: { name: 'gsi1pk', type: dynamodb.AttributeType.STRING }, sortKey: { name: 'gsi1sk', type: dynamodb.AttributeType.STRING } }],
-      removalPolicy: RemovalPolicy.RETAIN,
-    });
-
     const fn = new nodejs.NodejsFunction(this, 'ApiFn', {
       entry: join(import.meta.dirname, '../../api/src/handler.ts'),
       runtime: lambda.Runtime.NODEJS_22_X,
       architecture: lambda.Architecture.ARM_64,
       memorySize: 512,
       timeout: Duration.seconds(20),
-      environment: { DATA_BUCKET: data.bucketName, TABLE: table.tableName, STAGE },
+      environment: { DATA_BUCKET: data.bucketName, STAGE },
       logGroup: new logs.LogGroup(this, 'ApiLogs', { retention: logs.RetentionDays.ONE_MONTH, removalPolicy: RemovalPolicy.DESTROY }),
       bundling: { format: nodejs.OutputFormat.ESM, target: 'node22', mainFields: ['module', 'main'], banner: "import { createRequire } from 'module'; const require = createRequire(import.meta.url);" },
     });
     data.grantRead(fn);
-    table.grantReadWriteData(fn);
 
     const api = new apigw.HttpApi(this, 'Api', {
       corsPreflight: {
         allowOrigins: origins, allowHeaders: ['authorization', 'content-type'],
-        allowMethods: [apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST, apigw.CorsHttpMethod.PUT], maxAge: Duration.hours(1),
+        allowMethods: [apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.POST], maxAge: Duration.hours(1),
       },
     });
     const integration = new HttpLambdaIntegration('ApiIntegration', fn);
     const authorizer = new HttpJwtAuthorizer('Jwt', `https://cognito-idp.${this.region}.amazonaws.com/${pool.userPoolId}`, { jwtAudience: [web.userPoolClientId, e2e.userPoolClientId] });
     api.addRoutes({ path: '/health', methods: [apigw.HttpMethod.GET], integration });
     // Explicit methods, not ANY: a CORS preflight must never reach the JWT authorizer.
-    api.addRoutes({ path: '/{proxy+}', methods: [apigw.HttpMethod.GET, apigw.HttpMethod.POST, apigw.HttpMethod.PUT], integration, authorizer });
+    api.addRoutes({ path: '/{proxy+}', methods: [apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration, authorizer });
     // Throttle the whole API; this is a handful of people, not a public service.
     (api.defaultStage!.node.defaultChild as apigw.CfnStage).defaultRouteSettings = { throttlingBurstLimit: 50, throttlingRateLimit: 20 };
 
@@ -139,6 +128,5 @@ export class OnboardingStack extends Stack {
     new CfnOutput(this, 'CognitoDomain', { value: cognitoHost });
     new CfnOutput(this, 'CognitoAuthority', { value: `https://cognito-idp.${this.region}.amazonaws.com/${pool.userPoolId}` });
     new CfnOutput(this, 'DataBucket', { value: data.bucketName });
-    new CfnOutput(this, 'Table', { value: table.tableName });
   }
 }

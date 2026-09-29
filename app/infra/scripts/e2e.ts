@@ -1,7 +1,7 @@
-// End-to-end proof on staging, through Cognito with MFA, API Gateway, Lambda, S3 and
-// DynamoDB, plus the hosted site. Two users: an author (devops) and a reviewer (security).
+// End-to-end proof on staging, through Cognito with MFA, API Gateway, Lambda and S3,
+// plus the hosted site. One e2e user; every template must download whole and match the catalog.
 // Prints PASS lines and never a secret; the passwords and TOTP secrets live in the keychain.
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import {
   AdminAddUserToGroupCommand, AdminCreateUserCommand, AdminInitiateAuthCommand, AdminRespondToAuthChallengeCommand, AdminSetUserPasswordCommand,
   AssociateSoftwareTokenCommand, CognitoIdentityProviderClient, VerifySoftwareTokenCommand,
@@ -59,8 +59,7 @@ expect((await call(null, 'GET', '/health')).status === 200, 'API /health answers
 expect((await call(null, 'GET', '/catalog')).status === 401, 'API /catalog refuses a request without a token');
 
 const author = await user('onboarding-e2e-author@abstract.security', 'devops');
-const reviewer = await user('onboarding-e2e-reviewer@abstract.security', 'security');
-pass('two users signed in through Cognito with TOTP MFA');
+pass('signed in through Cognito with TOTP MFA');
 
 const cat = await call(author, 'GET', '/catalog');
 const n = cat.j?.entries?.length ?? 0;
@@ -69,27 +68,16 @@ expect(cat.status === 200 && n === 32 && by('aws') === 8 && by('azure') === 13 &
 const shipped = Object.keys(cat.j?.files ?? {});
 expect(shipped.length > 0 && !shipped.some((p) => /\.tfvars$|\.tfstate|\.orig$/.test(p)), `catalog ships ${shipped.length} files and none is a tfvars, tfstate or .orig`);
 
-const entry = cat.j.entries.find((e: any) => e.id === 'azure.event-hub.source');
-const fmt = entry.formats.find((f: any) => f.recommended);
-const files = await call(author, 'POST', '/files', { paths: fmt.files });
-expect(files.status === 200 && files.j.files.length === fmt.files.length && files.j.files.every((f: any) => f.content.length > 0), `fetched ${fmt.files.length} template files for ${entry.id}`);
+// Every template's recommended format, with the files it depends on, downloads whole and matches the catalog.
+let files = 0;
+for (const e of cat.j.entries) {
+  const f = e.formats.find((x: any) => x.recommended);
+  const paths = [...new Set([...f.files, ...e.depends_on_files])] as string[];
+  const r = await call(author, 'POST', '/files', { paths });
+  if (r.status !== 200 || r.j.files.length !== paths.length) fail(`${e.id}: /files answered ${r.status} with ${r.j?.files?.length} of ${paths.length}`);
+  for (const x of r.j.files) if (createHash('sha256').update(x.content).digest('hex') !== cat.j.files[x.path].sha256) fail(`${x.path} does not match its catalog sha256`);
+  files += paths.length;
+}
+pass(`all ${n} templates download whole: ${files} files, every sha256 matches`);
 expect((await call(author, 'POST', '/files', { paths: ['templates/gcp/terraform/deployments/01-organization/terraform.tfvars'] })).status === 404, 'a tfvars path is refused by the API');
-
-const secret = fmt.parameters.find((p: any) => p.secret);
-if (secret) expect((await call(author, 'POST', '/bundles', { name: 'e2e', workspace: 'e2e-test', cloud: 'azure', items: [{ entryId: entry.id, formatKind: fmt.kind, params: { [secret.name]: 'x' } }] })).status === 400, `a secret parameter (${secret.name}) is refused`);
-
-const created = await call(author, 'POST', '/bundles', { name: `e2e ${new Date().toISOString().slice(0, 16)}`, workspace: 'e2e-test', cloud: 'azure', items: [{ entryId: entry.id, formatKind: fmt.kind, params: {} }] });
-expect(created.status === 201 && created.j.status === 'draft', 'author created a draft bundle');
-const id = created.j.id;
-expect((await call(author, 'POST', `/bundles/${id}/actions`, { action: 'submit' })).j?.status === 'review_pending', 'author sent it for review');
-expect((await call(author, 'POST', `/bundles/${id}/actions`, { action: 'approve' })).status === 403, 'the author cannot approve their own bundle');
-expect((await call(reviewer, 'POST', `/bundles/${id}/actions`, { action: 'approve' })).j?.status === 'approved', 'the security reviewer approved it');
-expect((await call(author, 'POST', `/bundles/${id}/actions`, { action: 'reopen' })).status === 409, 'an approved bundle cannot be reopened');
-expect((await call(reviewer, 'POST', `/bundles/${id}/verify`, { output: '{"check":"x","status":"passed"}' })).status === 403, 'someone who is not its author or DevOps cannot record verify results');
-expect((await call(author, 'POST', `/bundles/${id}/actions`, { action: 'mark_deployed' })).j?.status === 'deployed', 'author marked it deployed');
-const v = await call(author, 'POST', `/bundles/${id}/verify`, { output: '{"check":"e2e","status":"passed","detail":"ok"}\n' });
-expect(v.status === 200 && v.j.verify.results.length === 1, 'verify output was parsed and stored');
-const got = await call(reviewer, 'GET', `/bundles/${id}`);
-expect(got.j?.events?.map((e: any) => e.type).join(',') === 'created,submit,approve,mark_deployed,verified', 'the review trail holds every step in order');
-const list = await call(reviewer, 'GET', '/bundles');
-expect(list.j?.bundles?.some((b: any) => b.id === id), 'the bundle is listed');
+expect((await call(author, 'GET', '/bundles')).status === 404, 'the bundle routes are gone');

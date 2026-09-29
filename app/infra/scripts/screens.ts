@@ -37,11 +37,9 @@ await page.waitForURL((u) => u.origin === new URL(o.WebOrigin!).origin && !u.pat
 console.log('PASS: signed in through managed login with TOTP');
 
 const shots: [string, string, string?][] = [
-  ['01-home', '/', 'What do you want to send to Abstract?'],
+  ['01-home', '/', 'Deploy Abstract into your cloud'],
   ['02-templates', '/templates', 'Every template'],
   ['03-template', '/templates/azure.policy.log-streams', 'Deploy'],
-  ['04-setup', '/setup?cloud=azure', 'How much of Azure'],
-  ['05-bundles', '/bundles', 'Every bundle'],
   ['07-assurance', '/assurance', 'never change'],
 ];
 for (const [name, path, text] of shots) {
@@ -51,38 +49,15 @@ for (const [name, path, text] of shots) {
   await page.screenshot({ path: join(out, `${name}.png`), fullPage: true });
   console.log(`PASS: ${path}`);
 }
-// Build a bundle through the UI: Azure, every subscription, no add-ons, defaults, save.
-await page.goto(`${o.WebOrigin}/setup?cloud=azure`);
-await page.getByText('How much of Azure').first().waitFor();
-await page.getByRole('radio', { name: /Every subscription/ }).click();
-await page.getByRole('button', { name: /Continue to add-ons/ }).click();
-await page.getByRole('button', { name: /Continue to parameters/ }).click();
-await page.getByLabel('Management group ID').fill('mg-example');
-await page.getByLabel('Deployment location').fill('eastus2');
-await page.getByLabel('Resource group').fill('rg-abstract-onboarding');
-await page.screenshot({ path: join(out, '04b-setup-params.png'), fullPage: true });
-await page.getByRole('button', { name: /Continue to name and save/ }).click();
-await page.getByLabel('Workspace').fill('e2e-test');
-await page.getByRole('button', { name: 'Save bundle' }).click();
-await page.waitForURL(/\/bundles\/[0-9a-f-]{36}$/, { timeout: 20000 });
-console.log('PASS: built and saved a bundle through guided setup');
-// Download its zip and check what is inside.
-await page.getByText('Security review').first().waitFor();
-const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /Download/ }).click()]);
-const zipPath = join(out, 'bundle.zip');
-await dl.saveAs(zipPath);
+// Download a template from its page and check what is inside.
+await page.goto(`${o.WebOrigin}/templates/azure.policy.log-streams`);
+await page.getByRole('button', { name: /^Download Bicep$/ }).waitFor();
+const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^Download Bicep$/ }).click()]);
+await dl.saveAs(join(out, 'template.zip'));
 console.log(`PASS: downloaded ${dl.suggestedFilename()}`);
-
-// The newest bundle, its handoff and its verify page.
-await page.goto(`${o.WebOrigin}/bundles`);
-await page.locator('tbody tr a').first().click();
-await page.getByText('Security review').first().waitFor();
-await page.waitForTimeout(600);
-await page.screenshot({ path: join(out, '06-bundle.png'), fullPage: true });
-console.log('PASS: bundle detail');
-await page.getByRole('button', { name: 'Verify' }).click().catch(() => undefined);
-await page.waitForTimeout(1200);
-await page.screenshot({ path: join(out, '08-verify.png'), fullPage: true });
+await page.getByRole('tab', { name: /Deploy/ }).click();
+await page.waitForTimeout(400);
+await page.screenshot({ path: join(out, '03b-template-deploy.png'), fullPage: true });
 await browser.close();
 if (errors.length) { console.error(`FAIL: ${errors.length} browser errors:\n${errors.slice(0, 5).join('\n')}`); process.exit(1); }
 console.log('PASS: no browser errors');
