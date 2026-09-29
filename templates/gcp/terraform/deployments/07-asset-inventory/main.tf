@@ -20,12 +20,19 @@ terraform {
   }
 }
 
+# The Cloud Asset API refuses user credentials without a quota project, so every read of
+# the feed after it is created (plan, refresh, destroy) fails with 403 unless requests are
+# billed to the logging project.
 provider "google" {
-  project = var.log_project
+  project               = var.log_project
+  billing_project       = var.log_project
+  user_project_override = true
 }
 
 provider "google-beta" {
-  project = var.log_project
+  project               = var.log_project
+  billing_project       = var.log_project
+  user_project_override = true
 }
 
 module "asset_inventory" {
