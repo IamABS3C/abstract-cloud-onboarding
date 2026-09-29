@@ -15,12 +15,24 @@
 terraform {
   required_version = ">= 1.5"
   required_providers {
-    google = { source = "hashicorp/google", version = "~> 6.0" }
+    google      = { source = "hashicorp/google", version = "~> 6.0" }
+    google-beta = { source = "hashicorp/google-beta", version = "~> 6.0" }
   }
 }
 
+# The Cloud Asset API refuses user credentials without a quota project, so every read of
+# the feed after it is created (plan, refresh, destroy) fails with 403 unless requests are
+# billed to the logging project.
 provider "google" {
-  project = var.log_project
+  project               = var.log_project
+  billing_project       = var.log_project
+  user_project_override = true
+}
+
+provider "google-beta" {
+  project               = var.log_project
+  billing_project       = var.log_project
+  user_project_override = true
 }
 
 module "asset_inventory" {

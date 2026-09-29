@@ -10,5 +10,5 @@ output "abstract_onboarding" {
 
 output "cai_service_agent" {
   description = "The principal that publishes. If the feed exists and nothing arrives, check this holds roles/pubsub.publisher on the topic."
-  value       = "service-org-${var.org_id}@gcp-sa-cloudasset.iam.gserviceaccount.com"
+  value       = google_project_service_identity.cai.email
 }
