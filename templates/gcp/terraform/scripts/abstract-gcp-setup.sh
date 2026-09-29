@@ -216,7 +216,7 @@ filter() {
 
 step4() {
   title 4 "Log pipeline"
-  why "A sink at the $SCOPE copies matching audit logs, as they are written, to a Pub/Sub topic."
+  why "A sink at the ${SCOPE:-chosen scope} copies matching audit logs, as they are written, to a Pub/Sub topic."
   why "Abstract reads them from a subscription on that topic. There is no backfill: what the"
   why "filter misses while it is not in place is gone."
   [[ -n "$LOG_PROJECT" && -n "$SCOPE" ]] || { bad "finish steps 1 and 3 first"; return; }
@@ -330,7 +330,7 @@ step6() {
   title 6 "Data Access logs (optional)"
   why "Admin Activity logs are always on. Data Access logs (who read or changed data in BigQuery,"
   why "Cloud Storage, KMS…) are OFF until you turn them on. It takes TWO switches:"
-  why "  switch 1 — generate them: the audit config at the $SCOPE"
+  why "  switch 1 — generate them: the audit config at the ${SCOPE:-chosen scope}"
   why "  switch 2 — route them:    the sink filter (step 4 adds them when this is on)"
   why "Either alone does nothing, silently. DATA_READ is high volume; it is off by default here."
   if [[ "$DATA_ACCESS" != yes ]] && ! $CHECK_ONLY; then
@@ -356,7 +356,7 @@ PY
   if [[ -z "$missing" ]]; then pass "switch 1: Data Access is generated for ${DA_SERVICES//,/, } ($DA_TYPES)"
   else
     bad "switch 1 is off for: $missing"
-    why "This changes ONLY the audit settings at the $SCOPE (updateMask=auditConfigs); role bindings are untouched."
+    why "This changes ONLY the audit settings at the ${SCOPE:-chosen scope} (updateMask=auditConfigs); role bindings are untouched."
     why "A copy of the current settings is saved first."
     if ! $CHECK_ONLY && yes_no "Turn switch 1 on now?"; then
       local backup; backup="$PWD/abstract-audit-config-backup-$(date +%Y%m%d%H%M%S).json"
@@ -506,7 +506,7 @@ probe_project() {
 
 step9() {
   title 9 "Test and verify"
-  why "Writes a harmless admin event inside the $SCOPE (creates and deletes a log-based metric),"
+  why "Writes a harmless admin event inside the ${SCOPE:-chosen scope} (creates and deletes a log-based metric),"
   why "then waits for it on the subscription. A new sink routes nothing for about 3 minutes."
   [[ -n "$LOG_PROJECT" ]] || { bad "finish step 3 first"; return; }
   if $CHECK_ONLY; then
