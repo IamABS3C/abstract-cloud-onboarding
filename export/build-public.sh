@@ -253,6 +253,14 @@ PYX
   fi
 fi
 
+# The consolidated repo keeps templates/gcp/terraform/, so its Cloud Shell links must clone
+# THIS repo, not abstract-gcp-templates (whose tree is flattened); otherwise the workspace path
+# does not exist in the repo Cloud Shell clones.
+if [ -z "$CLOUD" ]; then
+  grep -rl "cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates" "$OUT" --include='*.md' 2>/dev/null | while IFS= read -r f; do
+    sed -i.bak 's#cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates#cloudshell_git_repo=https://github.com/IamABS3C/abstract-cloud-templates#g' "$f" && rm -f "$f.bak"
+  done
+fi
 # the Notion registry ships only as a blank template
 if [ -z "$CLOUD" ] && [ -f "$MASTER/generators/notion-registry.json" ] && [ -d "$OUT/generators" ]; then
   python3 - "$MASTER/generators/notion-registry.json" "$OUT/generators/notion-registry.example.json" <<'PY'

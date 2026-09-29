@@ -25,7 +25,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TEMPLATE_DIR="$(cd "$SCRIPT_DIR/../templates" && pwd)"
+TEMPLATE_DIR="$(cd "$SCRIPT_DIR/../cloudformation" && pwd)"
 
 SOURCE=""; REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-}}"; STACK_NAME=""
 PRINCIPAL=""; EXTERNAL_ID=""; AUTH="AssumeRole"
