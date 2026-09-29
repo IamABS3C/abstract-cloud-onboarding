@@ -22,7 +22,7 @@ Everything needed to send AWS logs to Abstract. Each template lists what it crea
 ```bash
 git clone https://github.com/IamABS3C/abstract-aws-templates.git && cd abstract-aws-templates
 aws cloudformation deploy \
-  --template-file cloudformation/abstract-aws-s3sqs.yaml \
+  --template-file cloudformation/s3-log-source.yaml \
   --stack-name abstract-vpcflow --region <region> \
   --capabilities CAPABILITY_NAMED_IAM \
   --parameter-overrides \

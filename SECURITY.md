@@ -35,7 +35,7 @@ file in a home directory.
 - Workspace scopes are the two `admin.reports.*.readonly` and nothing else
 - Every binding is `_iam_member` (additive), never `_iam_policy` (authoritative), so nothing
   here can silently remove a grant somebody else made
-- `05-audit-config` **refuses** `allServices` without explicit acknowledgement, because that
+- `03-data-access` **refuses** `allServices` without explicit acknowledgement, because that
   resource is authoritative and would remove audit log types it does not list
 
 ## Known unverified items

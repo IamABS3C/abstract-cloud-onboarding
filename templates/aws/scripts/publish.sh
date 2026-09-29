@@ -131,7 +131,7 @@ TemplateBaseUrl / TEMPLATE_URL:
 
 Master nested-stack deploy:
   aws cloudformation deploy \\
-    --template-file ${TEMPLATE_DIR}/abstract-aws-master.yaml \\
+    --template-file ${TEMPLATE_DIR}/s3-log-sources-multi.yaml \\
     --stack-name abstract-aws --capabilities CAPABILITY_NAMED_IAM \\
     --region ${REGION} \\
     --parameter-overrides TemplateBaseUrl=${BASE_URL} \\

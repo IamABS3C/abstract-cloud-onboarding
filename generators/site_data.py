@@ -110,23 +110,23 @@ AZURE = [
 ]
 
 GCP = [
-    dict(id="00-assessment", name="Assessment", icon="scan", tag="Start here",
+    dict(id="00-preflight", name="Assessment", icon="scan", tag="Start here",
          tagline="Read-only. Nothing is created.",
          blurb="Tells you what you hold, what is missing, and what already exists. Critically it answers "
                "whether the person running it has <code>roles/logging.configWriter</code> at organization "
                "scope &mdash; the single question that decides whether this takes thirty minutes or three weeks."),
-    dict(id="01-organization", name="Organization sink", icon="sink", tag="The main event", first=True,
+    dict(id="02-audit-logs-organization", name="Organization sink", icon="sink", tag="The main event", first=True,
          tagline="One sink carries the whole estate",
          blurb="An aggregated sink with <code>--include-children</code> carries GKE audit, VPC flow, firewall, "
                "BigQuery and IAM across every project in the organization. Projects created later are included "
                "automatically, because the sink binds by containment rather than by enumeration &mdash; there "
                "is no list to go stale.",
          diagram="gcp-orgwide-audit-logs"),
-    dict(id="02-folder", name="Folder sink", icon="sink",
+    dict(id="02-audit-logs-folder", name="Folder sink", icon="sink",
          tagline="When org-level rights are not available",
          blurb="The same aggregated sink, scoped to one folder. The usual fallback when nobody will grant "
                "organization-level rights on the first engagement."),
-    dict(id="03-project-pilot", name="Project pilot", icon="grid",
+    dict(id="02-audit-logs-project", name="Project pilot", icon="grid",
          tagline="Prove it on one project first",
          blurb="A single project, for demonstrating the path end to end before asking for wider rights."),
     dict(id="04-workspace", name="Workspace identity", icon="identity", tag="Separate pipeline",
@@ -135,41 +135,41 @@ GCP = [
                "Those come from the Admin SDK Reports API with domain-wide delegation and never touch Cloud "
                "Logging. <strong>No sink filter at any scope will produce them.</strong> Settle which they mean "
                "on the first call."),
-    dict(id="05-audit-config", name="Data Access audit config", icon="policy",
+    dict(id="03-data-access", name="Data Access audit config", icon="policy",
          tagline="Two switches, and one alone does nothing",
          blurb="The IAM audit config makes the log <em>generated</em>. The sink filter makes it <em>routed</em>. "
                "Enable only the audit config and the logs are produced and billed but reach nothing; flip only "
                "the filter and it matches nothing, with no error either way. Keep the service lists identical."),
-    dict(id="06-bootstrap", name="Bootstrap", icon="grid",
+    dict(id="01-logging-project", name="Bootstrap", icon="grid",
          tagline="From nothing",
          blurb="Creates the logging project, the service accounts and the permissions, for a greenfield "
                "environment with no landing zone."),
-    dict(id="07-scc-findings", name="Security Command Center", icon="shield",
+    dict(id="06-scc-findings", name="Security Command Center", icon="shield",
          tagline="Needs Premium or Enterprise",
          blurb="SCC findings to Pub/Sub. It arrives through a NotificationConfig, not a log filter &mdash; no "
                "sink can produce findings."),
-    dict(id="08-gcs-archive", name="GCS archive", icon="bucket",
+    dict(id="09-log-archive", name="GCS archive", icon="bucket",
          tagline="Long-term retention",
          blurb="A retention bucket, optionally WORM-locked with a real retention policy, versioning, public "
                "access prevention and CMEK."),
-    dict(id="09-gcs-notifications", name="GCS notifications", icon="bucket",
+    dict(id="08-bucket-logs", name="GCS notifications", icon="bucket",
          tagline="Logs already in a bucket",
          blurb="For logs a third party already writes to Cloud Storage. A notification configuration is "
                "attached to one bucket, and the GCS service agent &mdash; not the caller &mdash; is what "
                "publishes, so it needs the publisher grant.",
          diagram="gcs-pubsub-notifications"),
-    dict(id="10-monitoring", name="Monitoring", icon="alert",
+    dict(id="05-health-alerts", name="Monitoring", icon="alert",
          tagline="Catch the silent failures",
          blurb="Alerts for the failures that raise nothing at all: the sink whose writer identity lost "
                "publisher, the subscription deleted after prolonged idleness, the backlog nobody is draining."),
-    dict(id="11-asset-inventory", name="Asset inventory", icon="flow",
+    dict(id="07-asset-inventory", name="Asset inventory", icon="flow",
          tagline="A different signal, not a duplicate",
          blurb="Cloud Asset Inventory org feed. It emits IAM policy <em>diffs</em> rather than the API calls "
                "that caused them &mdash; complementary to audit logs, not a replacement."),
 ]
 
 AWS = [
-    dict(id="s3sqs", file="cloudformation/abstract-aws-s3sqs.yaml", name="S3 + SQS", icon="queue",
+    dict(id="s3sqs", file="cloudformation/s3-log-source.yaml", name="S3 + SQS", icon="queue",
          tag="The workhorse", first=True,
          tagline="One template, eight sources",
          blurb="A <code>SourceType</code> switch selects the producer &mdash; CloudTrail, VPC Flow, Route 53 "
@@ -177,25 +177,25 @@ AWS = [
                "polls, an optional SNS fan-out, KMS encryption and the cross-account role. Remember that "
                "<strong>one queue cannot serve two source types</strong>: Abstract selects the feed by queue "
                "URL alone."),
-    dict(id="master", file="cloudformation/abstract-aws-master.yaml", name="Master (nested)", icon="flow",
+    dict(id="master", file="cloudformation/s3-log-sources-multi.yaml", name="Master (nested)", icon="flow",
          tagline="Several sources in one pass",
          blurb="Nested stacks. <strong>The children must be staged on S3 first</strong> &mdash; CloudFormation "
                "resolves a nested <code>TemplateURL</code> from an S3 URL and will not take a raw GitHub URL. "
                "<code>scripts/publish.sh</code> exists to stage them."),
-    dict(id="cwl", file="cloudformation/abstract-aws-cloudwatch-logs.yaml", name="CloudWatch Logs", icon="doc",
+    dict(id="cwl", file="cloudformation/cloudwatch-logs-source.yaml", name="CloudWatch Logs", icon="doc",
          tagline="Subscription filter to destination",
          blurb="For sources that only ever exist in CloudWatch Logs and never land in S3."),
-    dict(id="kinesis", file="cloudformation/abstract-aws-kinesis.yaml", name="Kinesis", icon="flow",
+    dict(id="kinesis", file="cloudformation/kinesis-source.yaml", name="Kinesis", icon="flow",
          tagline="Genuinely stream-only sources",
          blurb="For producers that emit to a stream and have no S3 delivery option."),
-    dict(id="waf", file="cloudformation/abstract-aws-waf-security-lake.yaml", name="WAF / Security Lake",
+    dict(id="waf", file="cloudformation/security-lake-source.yaml", name="WAF / Security Lake",
          icon="shield", tagline="Parquet-aware",
          blurb="The Security Lake layout, including Parquet handling."),
-    dict(id="role", file="cloudformation/abstract-iam-role-s3-sqs.yaml", name="IAM role only", icon="identity",
+    dict(id="role", file="cloudformation/read-role.yaml", name="IAM role only", icon="identity",
          tagline="Buckets and queues already exist",
          blurb="Just the cross-account role and its External ID condition, for accounts where the plumbing "
                "is already in place."),
-    dict(id="helper", file="cloudformation/abstract-helper.yaml", name="Helper resources", icon="grid",
+    dict(id="helper", file="cloudformation/s3-log-sources-helper.yaml", name="Helper resources", icon="grid",
          tagline="Shared supporting resources",
          blurb="Supporting resources the other stacks reference."),
 ]
@@ -247,32 +247,32 @@ JOURNEY = {
                  "project, and a security pipeline inside a workload project can be read or "
                  "broken by that workload's owner.",
          "yes": ("Yes — I have one", "Good. Keep its project ID handy; every path below asks for it."),
-         "no": ("No — create one", "06-bootstrap")},
+         "no": ("No — create one", "01-logging-project")},
         {"kind": "pick", "title": "Then — how much do you want to cover?",
          "note": "This is the only structural decision. It sets which scope the sink binds to, "
                  "and therefore whether future projects are included automatically.",
          "items": [
-             ("01-organization", "Everything, forever",
+             ("02-audit-logs-organization", "Everything, forever",
               "One aggregated sink at organization scope. Future projects included automatically. "
               "Needs roles/logging.configWriter at the ORG — the usual blocker, and rarely held "
               "by whoever owns a project."),
-             ("02-folder", "One folder and below",
+             ("02-audit-logs-folder", "One folder and below",
               "Same mechanism bound to a folder. Right when one business unit is in scope, or when "
               "nobody will grant org-level rights."),
-             ("03-project-pilot", "A single project",
+             ("02-audit-logs-project", "A single project",
               "A pilot. Proves the pipeline end to end in an afternoon; does not scale by itself, "
               "because you would repeat it per project forever."),
          ]},
         {"kind": "pick", "title": "Optionally — add coverage",
          "note": "Each is independent. Skip them all and you still have a working pipeline.",
          "items": [
-             ("00-assessment", "Assess first", "Read-only. What exists, what it would cost, what is missing."),
-             ("05-audit-config", "Data Access logs", "OFF by default in GCP, and the highest-volume source. Read the cost note."),
-             ("07-scc-findings", "Security Command Center", "Findings as well as logs."),
-             ("08-gcs-archive", "Long-term archive", "A second sink to GCS, for retention beyond the stream."),
-             ("09-gcs-notifications", "Bucket object events", "For logs that land in GCS from elsewhere."),
-             ("10-monitoring", "Alerting", "Catches the silent failures. Deploy this if you deploy nothing else optional."),
-             ("11-asset-inventory", "Asset inventory", "Feeds the Asset Model rather than the log stream."),
+             ("00-preflight", "Assess first", "Read-only. What exists, what it would cost, what is missing."),
+             ("03-data-access", "Data Access logs", "OFF by default in GCP, and the highest-volume source. Read the cost note."),
+             ("06-scc-findings", "Security Command Center", "Findings as well as logs."),
+             ("09-log-archive", "Long-term archive", "A second sink to GCS, for retention beyond the stream."),
+             ("08-bucket-logs", "Bucket object events", "For logs that land in GCS from elsewhere."),
+             ("05-health-alerts", "Alerting", "Catches the silent failures. Deploy this if you deploy nothing else optional."),
+             ("07-asset-inventory", "Asset inventory", "Feeds the Asset Model rather than the log stream."),
              ("04-workspace", "Google Workspace", "Admin, login and Drive activity. A different API and a different identity model."),
          ]},
     ],

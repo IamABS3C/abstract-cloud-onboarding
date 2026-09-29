@@ -132,16 +132,16 @@ interactive() {
 PARAMS=()
 case "$SOURCE" in
   CloudWatchLogs)
-    TEMPLATE="$TEMPLATE_DIR/abstract-aws-cloudwatch-logs.yaml"
+    TEMPLATE="$TEMPLATE_DIR/cloudwatch-logs-source.yaml"
     PARAMS=(AuthMode="$AUTH" AbstractPrincipalArn="$PRINCIPAL" ExternalId="$EXTERNAL_ID") ;;
   Kinesis)
-    TEMPLATE="$TEMPLATE_DIR/abstract-aws-kinesis.yaml"
+    TEMPLATE="$TEMPLATE_DIR/kinesis-source.yaml"
     PARAMS=(AuthMode="$AUTH" AbstractPrincipalArn="$PRINCIPAL" ExternalId="$EXTERNAL_ID") ;;
   SecurityLake)
-    TEMPLATE="$TEMPLATE_DIR/abstract-aws-waf-security-lake.yaml"
+    TEMPLATE="$TEMPLATE_DIR/security-lake-source.yaml"
     PARAMS=(AbstractAccountId="$PRINCIPAL" ExternalId="$EXTERNAL_ID") ;;
   CloudTrail|CloudFront|LoadBalancer|Route53Resolver|S3AccessLogs|VPCFlowLogs|WAF|GenericS3)
-    TEMPLATE="$TEMPLATE_DIR/abstract-aws-s3sqs.yaml"
+    TEMPLATE="$TEMPLATE_DIR/s3-log-source.yaml"
     PARAMS=(SourceType="$SOURCE" AuthMode="$AUTH" AbstractPrincipalArn="$PRINCIPAL" ExternalId="$EXTERNAL_ID"
             BucketMode="$BUCKET_MODE" QueueMode="$QUEUE_MODE"
             BucketEncryption="$BUCKET_ENC" QueueEncryption="$QUEUE_ENC" KmsMode="$KMS_MODE")

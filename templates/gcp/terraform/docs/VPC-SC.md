@@ -88,7 +88,7 @@ cross-boundary write from the Log Router's service identity.
 identity, or whether the Log Router is treated as a Google-managed service exempt from the
 perimeter. **Test this in a non-production perimeter first** — and note the failure would
 be silent from the sink's side, showing only as `exports/error_count`, which is exactly why
-`10-monitoring` alerts on it.
+`05-health-alerts` alerts on it.
 
 ---
 
@@ -119,7 +119,7 @@ list.
 4. Write the ingress rules from the evidence rather than from a guess
 5. Enforce
 6. Watch `exports/error_count` and `oldest_unacked_message_age` — both alerted by
-   `10-monitoring` — for anything the dry run did not surface
+   `05-health-alerts` — for anything the dry run did not surface
 
 ## If you inherit an enforced perimeter
 

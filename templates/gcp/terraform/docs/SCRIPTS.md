@@ -40,7 +40,7 @@ surprise here explains every other result.
 
 ### APIs
 Whether `pubsub.googleapis.com` and `logging.googleapis.com` are on. A warning, not a
-blocker — `06-bootstrap` turns them on.
+blocker — `01-logging-project` turns them on.
 
 ### Permission at scope
 **The check that matters.** It reads the IAM policy at the chosen scope and looks for
@@ -72,7 +72,7 @@ v  bigquery.googleapis.com: DATA_READ  (exempt: 1)
 
 The first state is the trap this whole section exists for: filter for `data_access`
 before enabling it and you get **zero events with no error**, which is indistinguishable
-from a broken sink. Deploy `05-audit-config` to fix it.
+from a broken sink. Deploy `03-data-access` to fix it.
 
 It also reminds you that **Admin Activity is always on and cannot be disabled** — there is
 nothing to check and nothing to enable.
@@ -141,7 +141,7 @@ Terraform module encodes, printing each one before it runs.
 
 The script is a one-shot. It cannot tell you what **changed**, cannot reconcile drift, and
 cannot remove what it created. If the customer has any IaC practice at all, use
-`deployments/01-organization` — you get a plan, a state file, and a way to change the
+`deployments/02-audit-logs-organization` — you get a plan, a state file, and a way to change the
 filter later without guessing what is currently deployed.
 
 Use the script when the alternative is a human pasting commands from a PDF.

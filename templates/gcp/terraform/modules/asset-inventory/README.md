@@ -50,7 +50,7 @@ No modules.
 | <a name="input_log_project"></a> [log\_project](#input\_log\_project) | Project holding the topic and subscription, and the billing project for the feed. | `string` | n/a | yes |
 | <a name="input_org_id"></a> [org\_id](#input\_org\_id) | n/a | `string` | n/a | yes |
 | <a name="input_retention_days"></a> [retention\_days](#input\_retention\_days) | n/a | `number` | `7` | no |
-| <a name="input_subscriber_service_account_email"></a> [subscriber\_service\_account\_email](#input\_subscriber\_service\_account\_email) | Abstract's identity, from 01-organization's abstract\_onboarding output. | `string` | `""` | no |
+| <a name="input_subscriber_service_account_email"></a> [subscriber\_service\_account\_email](#input\_subscriber\_service\_account\_email) | Abstract's identity, from 02-audit-logs-organization's abstract\_onboarding output. | `string` | `""` | no |
 | <a name="input_subscription_name"></a> [subscription\_name](#input\_subscription\_name) | n/a | `string` | `"abstract-asset-changes-sub"` | no |
 | <a name="input_topic_name"></a> [topic\_name](#input\_topic\_name) | n/a | `string` | `"abstract-asset-changes"` | no |
 

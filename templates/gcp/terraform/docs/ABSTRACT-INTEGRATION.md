@@ -16,7 +16,7 @@ The GCP side creates the pipeline. This is what you type into Abstract.
 Three fields. Get all of them from one command:
 
 ```bash
-cd deployments/01-organization
+cd deployments/02-audit-logs-organization
 terraform output -json abstract_onboarding
 ```
 
@@ -98,7 +98,7 @@ Add `gmail`/`drive` only after measuring; they dwarf everything else combined.
 **Its own topic and subscription**, because findings are a different shape from audit logs.
 
 ```bash
-cd deployments/07-scc-findings && terraform output
+cd deployments/06-scc-findings && terraform output
 ```
 
 Configure as a **separate source** in Abstract. Do not expect the audit-log parser to handle
@@ -109,7 +109,7 @@ the finding shape.
 ## Asset inventory — resource and IAM-policy changes
 
 ```bash
-cd deployments/11-asset-inventory && terraform output -json abstract_onboarding
+cd deployments/07-asset-inventory && terraform output -json abstract_onboarding
 ```
 
 Also a separate source. The payload is an asset feed, not an audit log.
@@ -123,7 +123,7 @@ Three API paths to the same IAM binding give three audit entries and one identic
 ## Bucket notifications — logs already in a bucket
 
 ```bash
-cd deployments/09-gcs-notifications && terraform output -json abstract_onboarding
+cd deployments/08-bucket-logs && terraform output -json abstract_onboarding
 ```
 
 Same three fields as the Pub/Sub source. The difference is that Abstract must also **fetch
@@ -134,7 +134,7 @@ well as `subscriber` on the subscription. Both are granted by the module.
 
 ## One identity, or several?
 
-The modules default to **reusing** the service account `01-organization` creates, and you
+The modules default to **reusing** the service account `02-audit-logs-organization` creates, and you
 should keep that:
 
 - one key to rotate instead of four

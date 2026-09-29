@@ -585,7 +585,7 @@ panels = (cloud_cards()
           + "".join(az_panel(t) for t in D.AZURE) + "".join(gcp_panel(t) for t in D.GCP)
           + "".join(aws_panel(t) for t in D.AWS))
 
-# Which cloud each panel belongs to, so the hash router can rebuild "#gcp/01-organization"
+# Which cloud each panel belongs to, so the hash router can rebuild "#gcp/02-audit-logs-organization"
 CLOUDOF = {}
 for _t in D.AZURE:
     CLOUDOF[_t["id"]] = "azure"

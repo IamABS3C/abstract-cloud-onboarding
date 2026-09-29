@@ -4,7 +4,7 @@ Per-source guidance plus the complete parameter catalog for every template.
 
 ---
 
-## Per-source notes (universal template `abstract-aws-s3sqs.yaml`)
+## Per-source notes (universal template `s3-log-source.yaml`)
 
 ### CloudTrail
 Creates an `AWS::CloudTrail::Trail` when the stack owns the bucket. Native delivery is
@@ -155,7 +155,7 @@ Any bucket you write to yourself; principal `s3.amazonaws.com`. Use for custom l
 
 ---
 
-## `abstract-aws-cloudwatch-logs.yaml`
+## `cloudwatch-logs-source.yaml`
 | Parameter | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `NamePrefix` | string | abstract-cwl | |
@@ -173,7 +173,7 @@ Grants `logs:DescribeLogGroups/DescribeLogStreams` (account-wide) and
 `logs:GetLogEvents/FilterLogEvents/GetLogRecord/StartQuery/StopQuery/GetQueryResults`
 (scoped to the group when `ScopeToSingleGroup=true`).
 
-## `abstract-aws-kinesis.yaml`
+## `kinesis-source.yaml`
 | Parameter | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `NamePrefix` | string | abstract-kinesis | |
@@ -190,7 +190,7 @@ Grants `kinesis:ListStreams/ListShards` plus
 `Describe*/GetRecords/GetShardIterator/SubscribeToShard` (scoped to the stream when
 `ScopeToSingleStream=true`).
 
-## `abstract-aws-waf-security-lake.yaml`
+## `security-lake-source.yaml`
 | Parameter | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `SubscriberName` | string | abstract-security | |
@@ -201,12 +201,12 @@ Grants `kinesis:ListStreams/ListShards` plus
 | `SourceVersion` | x.y | 2.0 | |
 | `AccessType` | S3 \| LAKEFORMATION | S3 | |
 
-## `abstract-iam-role-s3-sqs.yaml` (role-only)
+## `read-role.yaml` (role-only)
 For an existing bucket + queue: `NamePrefix`, `AbstractPrincipalArn`, `ExternalId`,
 `LogBucketName`, `LogBucketPrefix`, `SqsQueueArn`, `KmsKeyArn`, `PermissionsBoundaryArn`,
 `MaxSessionDurationSeconds`, `CreateAccessKeyUser`.
 
-## `abstract-helper.yaml` (Lambda lookup / resolve / wiring)
+## `s3-log-sources-helper.yaml` (Lambda lookup / resolve / wiring)
 | Parameter | Values | Default | Notes |
 | --- | --- | --- | --- |
 | `Operation` | None \| ResolveKmsKey \| ResolveQueue \| ValidateBucket \| ResolveStream \| ResolveWebAcl \| CheckLogGroup \| EnableS3SourceLogging \| EnableAlbAccessLogs | None | What the helper does |
@@ -219,7 +219,7 @@ For an existing bucket + queue: `NamePrefix`, `AbstractPrincipalArn`, `ExternalI
 Outputs by operation: `KmsKeyArn`, `QueueUrl`+`QueueArn`, `ValidatedBucket`, `StreamArn`,
 `WebAclArn`; always exports `ServiceToken` for reuse from other stacks.
 
-## `abstract-aws-master.yaml` (nested)
+## `s3-log-sources-multi.yaml` (nested)
 Shared: `TemplateBaseUrl`, `AuthMode`, `AbstractPrincipalArn`, `ExternalId`,
 `StoreCredentialsInSecretsManager`, `ExportToSsm`, `BucketEncryption`, `QueueEncryption`,
 `KmsMode`, `ExistingKmsKeyArn`. Toggles: `EnableCloudTrail`, `EnableCloudFront`,
@@ -232,7 +232,7 @@ Shared: `TemplateBaseUrl`, `AuthMode`, `AbstractPrincipalArn`, `ExternalId`,
 
 ## Appendix: OCSF & partitions
 
-- **OCSF / Security Lake.** When ingesting via Security Lake (`abstract-aws-waf-security-lake.yaml`),
+- **OCSF / Security Lake.** When ingesting via Security Lake (`security-lake-source.yaml`),
   objects are already normalized to the Open Cybersecurity Schema Framework (OCSF) in parquet
   under the Security Lake bucket; Abstract reads them via the subscriber's S3 access + SQS
   notification. The direct S3+SQS sources deliver each service's **native** log format (e.g.

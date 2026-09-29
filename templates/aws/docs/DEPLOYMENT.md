@@ -33,7 +33,7 @@ scripts/deploy.sh \
 
 ```bash
 aws cloudformation deploy \
-  --template-file templates/abstract-aws-s3sqs.yaml \
+  --template-file templates/s3-log-source.yaml \
   --stack-name abstract-vpcflow --region us-east-1 \
   --capabilities CAPABILITY_NAMED_IAM \
   --parameter-overrides \
@@ -69,7 +69,7 @@ aws cloudformation describe-stacks --stack-name abstract-vpcflow \
 scripts/publish.sh --bucket my-cfn-bucket --create-bucket --region us-east-1
 
 aws cloudformation deploy \
-  --template-file templates/abstract-aws-master.yaml \
+  --template-file templates/s3-log-sources-multi.yaml \
   --stack-name abstract-aws --region us-east-1 --capabilities CAPABILITY_NAMED_IAM \
   --parameter-overrides \
       TemplateBaseUrl=https://my-cfn-bucket.s3.amazonaws.com/abstract \
@@ -126,12 +126,12 @@ because it adds a Lambda + permissions and complicates quick-create.
 
 ## Looking up / resolving / wiring with the helper
 
-Deploy [`abstract-helper.yaml`](../templates/abstract-helper.yaml) to resolve a name to an ARN
+Deploy [`s3-log-sources-helper.yaml`](../templates/s3-log-sources-helper.yaml) to resolve a name to an ARN
 or validate a resource at deploy time, and read the result from the outputs:
 
 ```bash
 # Resolve a KMS alias -> key ARN
-aws cloudformation deploy --template-file templates/abstract-helper.yaml \
+aws cloudformation deploy --template-file templates/s3-log-sources-helper.yaml \
   --stack-name abstract-helper-kms --capabilities CAPABILITY_IAM \
   --parameter-overrides Operation=ResolveKmsKey KmsAlias=alias/my-logs-key
 aws cloudformation describe-stacks --stack-name abstract-helper-kms \
@@ -157,7 +157,7 @@ Deploy it once with `Operation=None` to keep the reusable function and reference
 Use the helper script for the common case:
 
 ```bash
-scripts/stackset.sh --name abstract-cloudtrail --template templates/abstract-aws-s3sqs.yaml \
+scripts/stackset.sh --name abstract-cloudtrail --template templates/s3-log-source.yaml \
   --ou ou-xxxx-xxxxxxxx --regions "us-east-1 us-west-2 eu-west-1" --auto-deploy \
   --param SourceType=CloudTrail --param AbstractPrincipalArn=111122223333 --param ExternalId=SECRET
 ```
@@ -167,7 +167,7 @@ Or by hand:
 ```bash
 aws cloudformation create-stack-set \
   --stack-set-name abstract-cloudtrail \
-  --template-body file://templates/abstract-aws-s3sqs.yaml \
+  --template-body file://templates/s3-log-source.yaml \
   --capabilities CAPABILITY_NAMED_IAM \
   --parameters ParameterKey=SourceType,ParameterValue=CloudTrail \
                ParameterKey=AbstractPrincipalArn,ParameterValue=111122223333 \
@@ -190,7 +190,7 @@ For org-wide CloudTrail prefer a single **organization trail** (`CtIsOrganizatio
 
 ```bash
 # Update = re-run deploy with changed parameters (creates a change set automatically)
-aws cloudformation deploy --template-file templates/abstract-aws-s3sqs.yaml \
+aws cloudformation deploy --template-file templates/s3-log-source.yaml \
   --stack-name abstract-cloudtrail --capabilities CAPABILITY_NAMED_IAM \
   --parameter-overrides ... CtIncludeS3DataEvents=true
 
