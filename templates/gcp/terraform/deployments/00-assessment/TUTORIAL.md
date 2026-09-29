@@ -2,6 +2,10 @@
 
 # Readiness assessment — start here
 
+<!-- guided-step -->
+> **This is step 2 of the guided setup (What you can change).** The guided setup does it for you and checks it: from the repository root run `./scripts/abstract-gcp-setup.sh --step 2`, or follow `WALKTHROUGH.md`. This page is the Terraform way to do the same step.
+<!-- /guided-step -->
+
 <walkthrough-tutorial-duration duration="5"></walkthrough-tutorial-duration>
 
 **Run this before anything else.** It is entirely read-only — every command is a `get` or

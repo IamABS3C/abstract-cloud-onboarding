@@ -2,6 +2,10 @@
 
 # Enable Data Access audit logs
 
+<!-- guided-step -->
+> **This is step 6 of the guided setup (Data Access logs).** The guided setup does it for you and checks it: from the repository root run `./scripts/abstract-gcp-setup.sh --step 6`, or follow `WALKTHROUGH.md`. This page is the Terraform way to do the same step.
+<!-- /guided-step -->
+
 <walkthrough-tutorial-duration duration="10"></walkthrough-tutorial-duration>
 
 **Admin Activity is always on and cannot be disabled.** There is nothing to enable and

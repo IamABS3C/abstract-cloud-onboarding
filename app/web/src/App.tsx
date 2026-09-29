@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes, useNavigate } from 'react-router';
 import { currentUser, handleCallback, initAuth, type Me } from './auth';
 import { loadConfig } from './config';
 import { Assurance } from './pages/Assurance';
+import { Guide } from './pages/Guide';
 import { Home } from './pages/Home';
 import { SignIn } from './pages/SignIn';
 import { TemplateDetail } from './pages/TemplateDetail';
@@ -36,6 +37,7 @@ export function App() {
               <Route path="/" element={<Home />} />
               <Route path="/templates" element={<Templates />} />
               <Route path="/templates/:id" element={<TemplateDetail />} />
+              <Route path="/guides/:cloud" element={<Guide />} />
               <Route path="/assurance" element={<Assurance />} />
               <Route path="*" element={<div className="page"><h1 className="h1">No such page</h1><a href="/">Go home</a></div>} />
             </Routes>

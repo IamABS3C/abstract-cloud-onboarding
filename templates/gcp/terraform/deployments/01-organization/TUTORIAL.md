@@ -2,6 +2,10 @@
 
 # Export GCP audit logs to Abstract Security
 
+<!-- guided-step -->
+> **This is step 4 of the guided setup (Log pipeline).** The guided setup does it for you and checks it: from the repository root run `./scripts/abstract-gcp-setup.sh --step 4`, or follow `WALKTHROUGH.md`. This page is the Terraform way to do the same step.
+<!-- /guided-step -->
+
 <walkthrough-tutorial-duration duration="15"></walkthrough-tutorial-duration>
 
 This sets up **one aggregated log sink at organization scope**. It covers every project

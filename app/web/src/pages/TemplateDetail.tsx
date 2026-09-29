@@ -48,6 +48,7 @@ function DeployPanel({ e, f, fi }: { e: Entry; f: Format; fi: number }) {
       <button className="btn btn--tertiary" disabled={!!busy} onClick={() => run('download')}>{busy === 'download' ? 'Preparing…' : `Download ${kindLabel(f.kind)} (.zip)`}</button>
       {note && <p className="small" style={{ color: 'var(--fg-3)' }}>{note}</p>}
       {err && <p className="small" style={{ color: 'var(--red-text)' }}>{err}</p>}
+      {e.cloud === 'gcp' && <Link to="/guides/gcp" className="small" style={{ fontWeight: 600 }}>New to this? The guided setup does every step with you</Link>}
       <dl className="facts">
         <dt>Scope</dt><dd>{e.scope}</dd>
         <dt>You supply</dt><dd>{f.parameters.filter((p) => p.required && !p.secret).length} values{f.parameters.some((p) => p.secret) ? ' + secrets at deploy time' : ''}</dd>

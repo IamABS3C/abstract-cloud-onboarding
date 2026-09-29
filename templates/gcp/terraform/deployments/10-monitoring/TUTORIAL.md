@@ -2,6 +2,10 @@
 
 # Alert on the pipeline itself
 
+<!-- guided-step -->
+> **This is step 8 of the guided setup (Health alerts).** The guided setup does it for you and checks it: from the repository root run `./scripts/abstract-gcp-setup.sh --step 8`, or follow `WALKTHROUGH.md`. This page is the Terraform way to do the same step.
+<!-- /guided-step -->
+
 <walkthrough-tutorial-duration duration="10"></walkthrough-tutorial-duration>
 
 Every other deployment here documents a silent failure. **This is the one that catches

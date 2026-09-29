@@ -21,5 +21,6 @@ let catalogPromise: Promise<Catalog> | null = null;
 export const api = {
   catalog: () => (catalogPromise ??= call<Catalog>('GET', '/catalog').catch((e) => { catalogPromise = null; throw e; })),
   links: (entryId: string, format: number, region?: string) => call<{ download: string; shell: string; launchStack?: string; expiresInSeconds: number }>('POST', '/links', { entryId, format, region }),
+  guideLinks: (guide: string) => call<{ download: string; shell: string; expiresInSeconds: number }>('POST', '/links', { guide }),
   files: (paths: string[]) => call<{ files: { path: string; sha256: string; content: string; encoding?: 'base64' }[] }>('POST', '/files', { paths }),
 };

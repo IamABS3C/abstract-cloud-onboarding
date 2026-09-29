@@ -4,12 +4,13 @@
 import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyResultV2 } from 'aws-lambda';
 import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { type Caller, type LinkEntry, RuleError, checkPaths, launchStackUrl, parseGroups, pickFormat, shellCommand } from './rules';
+import { type Caller, type LinkEntry, RuleError, checkPaths, guideCommand, launchStackUrl, parseGroups, pickFormat, shellCommand } from './rules';
 
 const s3 = new S3Client({});
 const BUCKET = process.env.DATA_BUCKET!;
 
-interface Catalog { files: Record<string, { size: number; sha256: string }>; entries: LinkEntry[] }
+interface Guide { script: string; walkthrough: string; zip: { key: string; name: string; folder: string } }
+interface Catalog { files: Record<string, { size: number; sha256: string }>; entries: LinkEntry[]; guides?: Record<string, Guide> }
 let cached: { at: number; catalog: Catalog; raw: string } | null = null;
 async function catalog() {
   if (cached && Date.now() - cached.at < 60_000) return cached;
@@ -64,6 +65,14 @@ async function route(ev: APIGatewayProxyEventV2WithJWTAuthorizer): Promise<APIGa
   // CloudFormation the console's Launch Stack page. Nothing in the bucket is ever public.
   if (method === 'POST' && path === '/links') {
     const { catalog: cat } = await catalog();
+    const guideId = (body(ev) as { guide?: unknown }).guide;
+    if (guideId !== undefined) {
+      const g = cat.guides && Object.hasOwn(cat.guides, String(guideId)) ? cat.guides[String(guideId)] : undefined;
+      if (!g) throw new RuleError(404, 'No such guide.');
+      const download = await getSignedUrl(s3, new GetObjectCommand({ Bucket: BUCKET, Key: g.zip.key, ResponseContentDisposition: `attachment; filename="${g.zip.name}"` }), { expiresIn: 900 });
+      console.log(JSON.stringify({ level: 'info', event: 'links', who: who.email, guide: guideId }));
+      return json(200, { download, shell: guideCommand(download, g.zip.folder, g.walkthrough, g.script), expiresInSeconds: 900 });
+    }
     const { entry, format, region } = pickFormat(body(ev), cat.entries);
     const zip = format.zip!;
     const download = await getSignedUrl(s3, new GetObjectCommand({ Bucket: BUCKET, Key: zip.key, ResponseContentDisposition: `attachment; filename="${zip.name}"` }), { expiresIn: 900 });

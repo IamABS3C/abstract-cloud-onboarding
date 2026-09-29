@@ -15,7 +15,7 @@ const START: { id: string; why: string }[] = [
   { id: 'azure.event-hub.source', why: 'Every Azure path sends into this. Deploy it first.' },
   { id: 'azure.policy.log-streams', why: 'Then every subscription, including future ones, streams to it.' },
   { id: 'azure.entra.diagnostics', why: 'Identity logs are tenant-wide and no policy covers them. Set once.' },
-  { id: 'gcp.pubsub.audit-logs', why: 'One organization sink sends all of Google Cloud.' },
+  { id: 'gcp.pubsub.audit-logs', why: 'One organization sink sends all of Google Cloud. Or use the guided setup.' },
   { id: 'azure.sentinel.destination', why: 'Send Abstract data on to Microsoft Sentinel.' },
 ];
 
@@ -62,6 +62,11 @@ export function Home() {
             <p className="small muted" style={{ fontSize: 13, lineHeight: '19px' }}>There is no OCI template yet. Until one ships, OCI logs reach Abstract through a syslog or HTTP collector — ask your Abstract team for the collector setup.</p>
           </div>
         </div>
+        <Link to="/guides/gcp" className="card card--pad row" style={{ gap: 14, color: 'var(--fg)' }}>
+          <span className="badge">GCP</span>
+          <span className="grow"><b>Google Cloud guided setup</b><span className="small muted" style={{ display: 'block' }}>Project, permissions, pipeline, Data Access, Workspace and alerts, created and checked step by step in Cloud Shell.</span></span>
+          <span className="btn btn--secondary btn--sm">Start</span>
+        </Link>
         <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) 400px', alignItems: 'start' }}>
           <section className="card" aria-labelledby="h-start">
             <div className="card__hd"><h2 id="h-start" className="card__title">Start here</h2><Link to="/templates" className="small" style={{ fontWeight: 600 }}>All {cat.data!.entries.length} templates</Link></div>

@@ -53,6 +53,7 @@ INCLUDE_DOCS=(
   CANONICAL-SOURCES.md      # which upstream source is authoritative per claim
   EXTERNAL-LANDSCAPE.md     # vendor/OSS landscape, all publicly citable
   IMAGE-SOURCING.md         # provenance rules for diagrams
+  NAMING.md                 # the naming convention for every template
 )
 
 # ─────────────────────────────────────────────────────────────────────────────

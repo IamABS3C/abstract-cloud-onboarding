@@ -450,6 +450,17 @@ def main() -> int:
             key = f"zips/{e['id']}/{i}-{f['kind']}.zip"
             zips[key] = data
             f["zip"] = {"key": key, "name": f"{e['id']}-{f['kind']}.zip", "folder": f"{e['id']}-{f['kind']}", "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+    # Guided setups: the steps (for the app page) and one zip each for the Cloud Shell command.
+    guides = yaml.safe_load((ROOT / "app/catalog/guides.yml").read_text(encoding="utf-8"))
+    for cloud, g in guides.items():
+        known = {e["id"] for e in entries}
+        for m in g.get("more", []) + [t for st in g["steps"] for t in st.get("templates", [])]:
+            if m not in known:
+                fail(f"guides.yml {cloud}: unknown template {m}")
+        data, folder = deploy.build_guide_zip(ROOT, cloud, g)
+        key = f"zips/guides/{cloud}.zip"
+        zips[key] = data
+        g["zip"] = {"key": key, "name": f"abstract-{cloud}-setup.zip", "folder": folder, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
     # The content hash, not the git commit, decides whether a reviewed bundle is still current:
     # an app-only commit must not invalidate approvals, and any template or catalog change must.
     content_hash = hashlib.sha256(json.dumps({"entries": entries, "files": files_index}, sort_keys=True, default=str).encode()).hexdigest()[:16]
@@ -460,6 +471,7 @@ def main() -> int:
         "entries": entries,
         "held": held,
         "docs": docs,
+        "guides": guides,
         "files": files_index,
     }
     print(f"PASS: {len(entries)} entries {dict(counts)} · {len(files_index)} files · {sum(v['size'] for v in files_index.values())} bytes · commit {commit} · content {content_hash}")

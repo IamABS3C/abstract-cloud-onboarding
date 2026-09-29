@@ -24,12 +24,19 @@ export interface Entry {
   decisions?: Decision[]; troubleshooting?: Trouble[]; sources: string[];
   diagram?: string | null; deploy?: { azure_portal: string | null; launch_stack: boolean; shell: Cloud };
 }
+export interface GuideStep {
+  n: number; title: string; what: string; why: string; optional?: boolean; choices?: string[];
+  needs?: { role: string; where: string; for: string }[]; creates?: string[]; manual?: string; note?: string;
+  terraform?: string; templates?: string[]; verify: string;
+}
+export interface Guide { title: string; intro: string; script: string; walkthrough: string; minutes: number; steps: GuideStep[]; more?: string[]; zip?: { name: string } }
 export interface Catalog {
   version: number;
   source: { repo: string; commit: string; hash?: string; built_at: string };
   entries: Entry[];
   held: { path: string; reason: string }[];
   docs: { path: string; title: string }[];
+  guides?: Record<string, Guide>;
   files: Record<string, { size: number; sha256: string }>;
 }
 
@@ -48,6 +55,13 @@ export const TIER: Record<Tier, { label: string; dot: string; means: string; ran
   'not-graded': { label: 'Not graded', dot: '#807B7D', means: 'not in the evidence corpus yet', rank: 5 },
 };
 
+/** One order everywhere: set up first, then sources, access, destinations, monitoring, archive. */
+export const KINDS: { id: string; label: string }[] = [
+  { id: 'foundation', label: 'Set up first' }, { id: 'source', label: 'Source' }, { id: 'access', label: 'Access' },
+  { id: 'destination', label: 'Destination' }, { id: 'monitoring', label: 'Monitoring' }, { id: 'archive', label: 'Archive' },
+];
+export const kindRank = (c: string) => { const i = KINDS.findIndex((k) => k.id === c); return i < 0 ? 99 : i; };
+export const kindName = (c: string) => KINDS.find((k) => k.id === c)?.label ?? c;
 export const recommended = (e: Entry): Format => e.formats.find((f) => f.recommended) ?? e.formats[0]!;
 export const KIND: Record<string, string> = {
   cloudformation: 'CloudFormation', terraform: 'Terraform', bicep: 'Bicep', 'arm-json': 'ARM JSON', 'arm-ui': 'Portal form',

@@ -50,7 +50,7 @@ const initials = (email: string) => email.split('@')[0]!.split(/[.\-_]/).filter(
 
 export function Header({ me }: { me: Me }) {
   const [open, setOpen] = useState(false);
-  const nav: [string, string][] = [['/', 'Home'], ['/templates', 'Templates'], ['/assurance', 'Assurance']];
+  const nav: [string, string][] = [['/', 'Home'], ['/templates', 'Templates'], ['/guides/gcp', 'Google Cloud setup'], ['/assurance', 'Assurance']];
   return (
     <header className="hdr">
       <Link to="/" className="hdr__brand"><img src="/logo-mark.svg" alt="Abstract" />Cloud Onboarding</Link>

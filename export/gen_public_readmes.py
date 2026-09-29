@@ -52,8 +52,19 @@ def row(e: dict, img_prefix: str) -> str:
     return f"| {pic} | **{e['title']}** | {e['scope']} | {deploy_cell(e)} |"
 
 
+# One order everywhere: what you set up first, then what sends logs, then everything else.
+KINDS = [("foundation", "Set up first"), ("source", "Sources"), ("access", "Access"), ("destination", "Destinations"),
+         ("monitoring", "Monitoring"), ("archive", "Archive")]
+
+
 def table(entries: list[dict], img_prefix: str) -> list[str]:
-    return ["| | Template | Scope | Deploy |", "|---|---|---|---|", *[row(e, img_prefix) for e in entries]]
+    rows = ["| | Template | Scope | Deploy |", "|---|---|---|---|"]
+    for kind, label in KINDS:
+        group = [e for e in entries if e.get("category") == kind]
+        if group:
+            rows.append(f"| | **{label}** | | |")
+            rows += [row(e, img_prefix) for e in group]
+    return rows
 
 
 def cloud_readme(cloud: str, entries: list[dict]) -> str:
@@ -65,8 +76,16 @@ def cloud_readme(cloud: str, entries: list[dict]) -> str:
         f"# Abstract Security — {name} templates", "",
         f"Everything needed to send {name} logs to Abstract. Each template lists what it creates and what it never touches; "
         "you deploy it in your own account, with your own credentials.", "",
-        *table(entries, "images/diagrams/"), "",
     ]
+    if cloud == "gcp":
+        L += ["## Guided setup (recommended)", "",
+              "One walkthrough creates and checks everything, in order: project, permissions, pipeline, "
+              "Data Access, Google Workspace and alerts. Nothing changes until you say yes.", "",
+              "```bash", f"git clone https://github.com/IamABS3C/{REPOS[cloud]}.git && cd {REPOS[cloud]}",
+              "cloudshell launch-tutorial WALKTHROUGH.md     # in Cloud Shell: opens the walkthrough beside the terminal",
+              "./scripts/abstract-gcp-setup.sh               # anywhere with gcloud; add --check to verify only", "```", "",
+              "## Templates", ""]
+    L += [*table(entries, "images/diagrams/"), ""]
     if cloud == "azure":
         L += ["**Deploy to Azure** opens the portal with the template loaded. The other links open the template in Abstract Cloud Onboarding (sign-in required), which also has a one-click cloud shell option.", ""]
     else:

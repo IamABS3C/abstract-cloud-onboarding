@@ -104,3 +104,10 @@ const tplUrl = new URL(ls.j.launchStack.split('#')[1]!, 'https://x').searchParam
 const v = spawnSync('aws', ['cloudformation', 'validate-template', '--region', 'eu-west-1', '--template-url', tplUrl, '--query', 'length(Parameters)', '--output', 'text'], { encoding: 'utf8' });
 expect(v.status === 0 && Number(v.stdout.trim()) > 0, `CloudFormation (eu-west-1) accepts the Launch Stack template URL: ${v.stdout.trim()} parameters`);
 expect((await call(author, 'POST', '/links', { entryId: 'aws.iam-role-s3-sqs', region: "us-east-1'; rm" })).status === 400, 'a malformed region is refused');
+
+// The Google Cloud guided setup: its zip downloads, matches the catalog, and the command opens the walkthrough.
+const gl = await call(author, 'POST', '/links', { guide: 'gcp' });
+const gz = Buffer.from(await (await fetch(gl.j.download)).arrayBuffer());
+expect(gl.status === 200 && createHash('sha256').update(gz).digest('hex') === cat.j.guides.gcp.zip.sha256 && gl.j.shell.includes('cloudshell launch-tutorial WALKTHROUGH.md'),
+  `guided setup: zip matches the catalog, ${cat.j.guides.gcp.steps.length} steps, command opens the walkthrough`);
+expect((await call(author, 'POST', '/links', { guide: 'nope' })).status === 404 && (await call(author, 'POST', '/links', { guide: '__proto__' })).status === 404, 'an unknown guide is refused, including inherited names');

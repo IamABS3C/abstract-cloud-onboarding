@@ -55,3 +55,8 @@ export function shellCommand(zipUrl: string, folder: string): string {
 export function launchStackUrl(templateUrl: string, region: string, stackName: string): string {
   return `https://${region}.console.aws.amazon.com/cloudformation/home?region=${region}#/stacks/create/review?templateURL=${encodeURIComponent(templateUrl)}&stackName=${encodeURIComponent(stackName)}`;
 }
+
+/** The Cloud Shell command for a guided setup: fetch it, open its folder, open the walkthrough panel. */
+export function guideCommand(zipUrl: string, folder: string, walkthrough: string, script: string): string {
+  return `curl -fsSL '${zipUrl}' -o abstract-setup.zip && unzip -oq abstract-setup.zip && cd '${folder}' && chmod +x ${script} && (cloudshell launch-tutorial ${walkthrough} 2>/dev/null || ./${script})`;
+}

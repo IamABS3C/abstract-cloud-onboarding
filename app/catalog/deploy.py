@@ -141,3 +141,23 @@ def build_zip(root: Path, e: dict, f: dict, source: dict) -> bytes:
         info.compress_type = zipfile.ZIP_DEFLATED
         z.writestr(info, readme(e, f, source))
     return buf.getvalue()
+
+
+def build_guide_zip(root: Path, cloud: str, g: dict) -> tuple[bytes, str]:
+    """The guided setup as one folder laid out like the cloud's template repo."""
+    prefix = {"gcp": "templates/gcp/terraform/"}[cloud]
+    folder = f"abstract-{cloud}-setup"
+    paths: list[str] = []
+    for p in g["ship"] + [prefix + g["walkthrough"]]:
+        q = root / p
+        paths += [str(f.relative_to(root)) for f in sorted(q.rglob("*")) if f.is_file()] if q.is_dir() else [p]
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for rel in sorted(set(paths)):
+            if ".terraform" in rel or rel.endswith((".tfstate", ".tfvars", ".backup")) or "abstract.auto.tfvars" in rel:
+                continue
+            info = zipfile.ZipInfo(f"{folder}/{rel.removeprefix(prefix)}", date_time=(2026, 1, 1, 0, 0, 0))
+            info.external_attr = (0o755 if rel.endswith(".sh") else 0o644) << 16
+            info.compress_type = zipfile.ZIP_DEFLATED
+            z.writestr(info, (root / rel).read_bytes())
+    return buf.getvalue(), folder

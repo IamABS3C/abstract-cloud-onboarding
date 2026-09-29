@@ -2,6 +2,10 @@
 
 # Google Workspace identity logs
 
+<!-- guided-step -->
+> **This is step 7 of the guided setup (Google Workspace logs).** The guided setup does it for you and checks it: from the repository root run `./scripts/abstract-gcp-setup.sh --step 7`, or follow `WALKTHROUGH.md`. This page is the Terraform way to do the same step.
+<!-- /guided-step -->
+
 <walkthrough-tutorial-duration duration="15"></walkthrough-tutorial-duration>
 
 A **separate pipeline**. Workspace audit data comes from the Admin SDK Reports API and never
