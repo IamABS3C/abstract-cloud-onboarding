@@ -67,6 +67,24 @@ def table(entries: list[dict], img_prefix: str) -> list[str]:
     return rows
 
 
+def renamed(cloud: str) -> list[str]:
+    """A folded note for anyone with an older copy, from the table in docs/NAMING.md."""
+    rows = []
+    for line in (ROOT / "docs/NAMING.md").read_text(encoding="utf-8").splitlines():
+        cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
+        if len(cells) != 2 or cells[0] == cells[1] or not cells[0] or set(cells[0]) <= {"-", " "}:
+            continue
+        if (cloud == "gcp" and cells[0].startswith("deployments/")) or (cloud == "aws" and cells[0].endswith(".yaml")):
+            rows.append(f"`{cells[0]}` → `{cells[1]}`  ")
+    if not rows:
+        return []
+    what = "folders" if cloud == "gcp" else "files"
+    note = ("Move your `backend.tf`, `terraform.tfvars`, `.terraform/` and any local state into the new folder before `plan`. "
+            "State keys keep the old names, so remote state is still found.") if cloud == "gcp" else \
+           "Deployed stacks are unaffected. Re-publish before updating a multi-source stack, since it loads the child templates by name."
+    return ["<details><summary>Renamed " + what + " (for older copies)</summary>", "", *rows, "", note, "", "</details>", ""]
+
+
 def cloud_readme(cloud: str, entries: list[dict]) -> str:
     name = NAMES[cloud]
     title, start = START[cloud]
@@ -91,7 +109,7 @@ def cloud_readme(cloud: str, entries: list[dict]) -> str:
     else:
         L += ["**Launch Stack** and **Deploy** open the template in Abstract Cloud Onboarding (sign-in required): one click to the console or to a cloud shell with the template already downloaded.", ""]
     L += [f"## Or from {title}", "", "```bash", f"git clone https://github.com/IamABS3C/{REPOS[cloud]}.git && cd {REPOS[cloud]}", cmd, "```", "",
-          "Each template's parameters, permissions and checks are in the file itself and in `docs/`.", ""]
+          "Each template's parameters, permissions and checks are in the file itself and in `docs/`.", "", *renamed(cloud)]
     return "\n".join(L)
 
 

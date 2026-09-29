@@ -55,3 +55,21 @@ terraform apply -var org_id="$ORG_ID" -var log_project="$LOG_PROJECT"
 ```
 
 Each template's parameters, permissions and checks are in the file itself and in `docs/`.
+
+<details><summary>Renamed folders (for older copies)</summary>
+
+`deployments/00-assessment` → `deployments/00-preflight`  
+`deployments/06-bootstrap` → `deployments/01-logging-project`  
+`deployments/01-organization` → `deployments/02-audit-logs-organization`  
+`deployments/02-folder` → `deployments/02-audit-logs-folder`  
+`deployments/03-project-pilot` → `deployments/02-audit-logs-project`  
+`deployments/05-audit-config` → `deployments/03-data-access`  
+`deployments/10-monitoring` → `deployments/05-health-alerts`  
+`deployments/07-scc-findings` → `deployments/06-scc-findings`  
+`deployments/11-asset-inventory` → `deployments/07-asset-inventory`  
+`deployments/09-gcs-notifications` → `deployments/08-bucket-logs`  
+`deployments/08-gcs-archive` → `deployments/09-log-archive`  
+
+Move your `backend.tf`, `terraform.tfvars`, `.terraform/` and any local state into the new folder before `plan`. State keys keep the old names, so remote state is still found.
+
+</details>
