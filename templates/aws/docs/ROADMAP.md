@@ -5,7 +5,7 @@ remaining items are noted with their rationale.
 
 ## Implemented ✅
 
-- **Lambda-backed lookup/resolve helper** — [`templates/abstract-helper.yaml`](../templates/abstract-helper.yaml).
+- **Lambda-backed lookup/resolve helper** — [`templates/s3-log-sources-helper.yaml`](../templates/s3-log-sources-helper.yaml).
   A custom-resource Lambda resolves a KMS alias / SQS queue name / Kinesis stream name / WAF
   WebACL name to its ARN, validates an S3 bucket / log group exists, and can wire producers
   (S3 source-bucket logging, ALB access logs). Deploy standalone to perform one operation and

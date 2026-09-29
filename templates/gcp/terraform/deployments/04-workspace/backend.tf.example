@@ -22,6 +22,7 @@
 terraform {
   backend "gcs" {
     bucket = "acme-abstract-tfstate"
+    # State key: this folder's original name, kept so existing state is found. Never change it.
     prefix = "04-workspace"
   }
 }

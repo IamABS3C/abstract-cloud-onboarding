@@ -11,7 +11,7 @@ This repo uses provenance tiers rather than a blanket claim, because "it validat
 
 | | Evidence |
 |---|---|
-| `deployments/01-organization` **applies cleanly** | `Plan: 9 to add` → applied, no errors |
+| `deployments/02-audit-logs-organization` **applies cleanly** | `Plan: 9 to add` → applied, no errors |
 | Aggregated sink at org scope | `includeChildren=True`, destination is the topic |
 | Writer identity granted publisher | `roles/pubsub.publisher: service-org-<ORG>@gcp-sa-logging` |
 | Subscription config | 60 s ack, `604800s` (7-day) retention, expiration never |
@@ -19,10 +19,10 @@ This repo uses provenance tiers rather than a blanket claim, because "it validat
 | **Audit events delivered end to end** | 3 messages pulled, with `methodName`, `principalEmail`, `resourceName`, `callerIp` |
 | `scripts/preflight.sh` | Run against the live org; found a real blocker and was verified against the org IAM policy independently |
 | **Works with billing DISABLED** | The whole path deployed and delivered on a project with `billingEnabled=False` |
-| `deployments/05-audit-config` **applies** | 3 scoped services enabled at org scope; preflight reads them back |
+| `deployments/03-data-access` **applies** | 3 scoped services enabled at org scope; preflight reads them back |
 | The **authoritative-overwrite guard** fires against real state | With 3 configs present, `allServices` is refused |
 | `prevent_destroy` **actually refuses** | `terraform destroy` rejected on sink and subscription; everything survived |
-| `deployments/10-monitoring` **applies** | 3 alert policies created, enabled, wired to a channel, documentation attached |
+| `deployments/05-health-alerts` **applies** | 3 alert policies created, enabled, wired to a channel, documentation attached |
 | The stall alert's **filter matches live data** | Policy filter returned 1 series at **9,391 s** against a 3,600 s threshold |
 
 ## 🟡 Validated — compiler and linters, never executed
@@ -36,8 +36,8 @@ That proves structure. It does not prove runtime.
 | Not yet executed | Why it matters |
 |---|---|
 | `04-workspace` | Domain-wide delegation is a Workspace super-admin action; untested end to end |
-| `07-scc-findings` | Needs SCC Premium/Enterprise |
-| `08-gcs-archive`, `09-gcs-notifications`, `11-asset-inventory` | Not applied |
+| `06-scc-findings` | Needs SCC Premium/Enterprise |
+| `09-log-archive`, `08-bucket-logs`, `07-asset-inventory` | Not applied |
 | **Infrastructure Manager path** | Blocked — see below |
 
 ## 🔴 Blocked — could not be tested, and the reason is useful
@@ -276,6 +276,6 @@ with no compute.
 
 One apply each, in a project with billing:
 
-2. **Infrastructure Manager** against `01-organization`, in any billed project
+2. **Infrastructure Manager** against `02-audit-logs-organization`, in any billed project
 3. **One deployment through a GCS backend**, so the documented practice has been done once
 4. `04-workspace`, which additionally needs a Workspace super admin

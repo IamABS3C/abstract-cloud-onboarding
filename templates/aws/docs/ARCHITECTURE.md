@@ -8,13 +8,13 @@ decisions behind them.
 ```mermaid
 flowchart TB
   subgraph Repo
-    U[abstract-aws-s3sqs.yaml<br/>universal workhorse]
-    CWL[abstract-aws-cloudwatch-logs.yaml]
-    KIN[abstract-aws-kinesis.yaml]
-    SL[abstract-aws-waf-security-lake.yaml]
-    ROLE[abstract-iam-role-s3-sqs.yaml<br/>role-only]
-    HLP[abstract-helper.yaml<br/>Lambda lookup/resolve/wiring]
-    M[abstract-aws-master.yaml<br/>nested]
+    U[s3-log-source.yaml<br/>universal workhorse]
+    CWL[cloudwatch-logs-source.yaml]
+    KIN[kinesis-source.yaml]
+    SL[security-lake-source.yaml]
+    ROLE[read-role.yaml<br/>role-only]
+    HLP[s3-log-sources-helper.yaml<br/>Lambda lookup/resolve/wiring]
+    M[s3-log-sources-multi.yaml<br/>nested]
   end
   M -->|TemplateURL| U
   M --> CWL
@@ -96,7 +96,7 @@ Abstract as a subscriber with `AccessType=S3` and an SQS notification.
 
 ## The helper (lookup / resolve / producer-wiring)
 
-[`abstract-helper.yaml`](../templates/abstract-helper.yaml) deploys a Python Lambda fronted by
+[`s3-log-sources-helper.yaml`](../templates/s3-log-sources-helper.yaml) deploys a Python Lambda fronted by
 a `Custom::AbstractHelper` resource. Read operations (`ResolveKmsKey`, `ResolveQueue`,
 `ValidateBucket`, `ResolveStream`, `ResolveWebAcl`, `CheckLogGroup`) use read-only APIs and
 return the resolved ARN/URL in the stack outputs. Write operations (`EnableS3SourceLogging`,

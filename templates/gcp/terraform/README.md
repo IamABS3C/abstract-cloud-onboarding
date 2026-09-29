@@ -24,7 +24,7 @@ from one deployment at organization scope.**
 
 </div>
 
-> **What is actually proven:** `01-organization`, `05-audit-config` and `10-monitoring` have
+> **What is actually proven:** `02-audit-logs-organization`, `03-data-access` and `05-health-alerts` have
 > been **applied to a live GCP organization** and verified — real audit events pulled end to
 > end. Everything else validates but has not been run. The honest split, including what a
 > live run found that no amount of local checking would have, is in
@@ -44,7 +44,7 @@ from one deployment at organization scope.**
 
 Read-only. Tells you whether you can deploy, and what is missing.
 
-<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_workspace=templates/gcp/terraform/deployments/00-assessment&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
+<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_workspace=templates/gcp/terraform/deployments/00-preflight&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
 
 </td>
 <td width="33%" valign="top">
@@ -53,7 +53,7 @@ Read-only. Tells you whether you can deploy, and what is missing.
 
 One sink. Every project, current **and future**.
 
-<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_workspace=templates/gcp/terraform/deployments/01-organization&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
+<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_workspace=templates/gcp/terraform/deployments/02-audit-logs-organization&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
 
 </td>
 <td width="33%" valign="top">
@@ -62,7 +62,7 @@ One sink. Every project, current **and future**.
 
 Every failure here is silent by default.
 
-<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_workspace=templates/gcp/terraform/deployments/10-monitoring&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
+<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_workspace=templates/gcp/terraform/deployments/05-health-alerts&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
 
 </td>
 </tr>
@@ -80,14 +80,14 @@ You do not need any of these on day one. Come back when the question comes up.
 | If you need to… | Deploy |
 |---|---|
 | Collect **who signed in** to Google Workspace | [Workspace identity](deployments/04-workspace/) |
-| Collect **Security Command Center** findings | [SCC findings](deployments/07-scc-findings/) |
-| Collect **resource and IAM-policy diffs** | [Asset inventory](deployments/11-asset-inventory/) |
-| Collect logs **already sitting in a bucket** | [Bucket notifications](deployments/09-gcs-notifications/) |
-| Turn on **Data Access** audit logging | [Audit config](deployments/05-audit-config/) |
-| Keep a **cold archive** for replay | [GCS archive](deployments/08-gcs-archive/) |
-| Bind at a **folder** instead of the org | [Folder scope](deployments/02-folder/) |
-| Run a **single-project pilot** first | [Project pilot](deployments/03-project-pilot/) |
-| **Create** the logging project | [Bootstrap](deployments/06-bootstrap/) |
+| Collect **Security Command Center** findings | [Security Command Center findings](deployments/06-scc-findings/) |
+| Collect **resource and IAM-policy diffs** | [Asset and IAM changes](deployments/07-asset-inventory/) |
+| Collect logs **already sitting in a bucket** | [Logs in a Cloud Storage bucket](deployments/08-bucket-logs/) |
+| Turn on **Data Access** audit logging | [Data Access audit logging](deployments/03-data-access/) |
+| Keep a **cold archive** for replay | [Log archive bucket](deployments/09-log-archive/) |
+| Bind at a **folder** instead of the org | [Audit logs, one folder](deployments/02-audit-logs-folder/) |
+| Run a **single-project pilot** first | [Audit logs, one project](deployments/02-audit-logs-project/) |
+| **Create** the logging project | [Logging project](deployments/01-logging-project/) |
 
 Every one has its own Cloud Shell button in its README — follow the link.
 
@@ -178,6 +178,12 @@ tests/              guards.sh — every guard must reject what it claims to
 docs/               the references above
 diagrams/           .png to read, .drawio to edit at diagrams.net
 ```
+
+> **Deployed from an older copy?** The deployment folders were renamed in the order you set them up
+> (`01-organization` is now `02-audit-logs-organization`; the full list is in `docs/NAMING.md` at the root of the repository).
+> Before running `plan` in a renamed folder, move your `backend.tf`, `terraform.tfvars`,
+> `.terraform/` and any local `terraform.tfstate` across from the old folder. The state keys in
+> `backend.tf.example` keep the old names, so remote state is found as before.
 
 <details>
 <summary><b>Terraform, the script, or Infrastructure Manager?</b></summary>

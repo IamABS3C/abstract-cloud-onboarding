@@ -460,7 +460,7 @@ PY
 step8() {
   title 8 "Health alerts (optional)"
   why "A stopped pipeline is silent. These alerts tell you: sink export errors, no messages,"
-  why "and Abstract not consuming. This runs the repo's 10-monitoring template."
+  why "and Abstract not consuming. This runs the repo's 05-health-alerts template."
   if [[ "$ALERTS" != yes ]] && ! $CHECK_ONLY; then
     yes_no "Set up health alerts?" || { say "  skipped"; return; }
     ALERTS=yes; save
@@ -469,7 +469,7 @@ step8() {
   # REST, not "gcloud alpha": the alpha component may not be installed, and installing it prompts.
   local have; have=$(curl -s -H "Authorization: Bearer $(token)" "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/alertPolicies?pageSize=200" \
     | python3 -c 'import json,sys;print(sum(1 for p in json.load(sys.stdin).get("alertPolicies",[]) if p.get("displayName","").startswith("Abstract log pipeline")))' 2>/dev/null)
-  # 10-monitoring makes three policies without a dead-letter topic (this setup uses none).
+  # 05-health-alerts makes three policies without a dead-letter topic (this setup uses none).
   if [[ "${have:-0}" -ge 3 ]]; then pass "$have Abstract alert policies exist"; return; fi
   [[ "${have:-0}" -gt 0 ]] && warn "only ${have} of 3 alert policies exist" || warn "no Abstract alert policies yet"
   $CHECK_ONLY && return
@@ -478,7 +478,7 @@ step8() {
     ALERT_EMAIL=$(ask "Email that receives the alerts")
     [[ -n "$ALERT_EMAIL" ]] || { yes_no "Create the alerts with nobody to tell?" && break; }
   done; save
-  local dir="$ROOT/deployments/10-monitoring" ch="[]"
+  local dir="$ROOT/deployments/05-health-alerts" ch="[]"
   if [[ -n "$ALERT_EMAIL" ]]; then
     local body; body=$(python3 -c 'import json,sys;print(json.dumps({"type":"email","displayName":"Abstract log pipeline","labels":{"email_address":sys.argv[1]}}))' "$ALERT_EMAIL")
     local cname; cname=$(curl -s -X POST -H "Authorization: Bearer $(token)" -H "Content-Type: application/json" -d "$body" \

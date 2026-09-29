@@ -28,7 +28,7 @@ preinstalled, and 5 GB of persistent home directory.
 ```
 https://shell.cloud.google.com/cloudshell/editor
   ?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates
-  &cloudshell_workspace=templates/gcp/terraform/deployments/01-organization
+  &cloudshell_workspace=templates/gcp/terraform/deployments/02-audit-logs-organization
   &cloudshell_tutorial=TUTORIAL.md
 ```
 
@@ -36,9 +36,9 @@ https://shell.cloud.google.com/cloudshell/editor
 > repository root.** Google's docs: *"If the working_dir param is provided, the path to
 > this file is treated as relative to working_dir."*
 >
-> Writing `cloudshell_tutorial=deployments/01-organization/TUTORIAL.md` alongside
-> `cloudshell_workspace=templates/gcp/terraform/deployments/01-organization` resolves to
-> `deployments/01-organization/deployments/01-organization/TUTORIAL.md`, and the tutorial
+> Writing `cloudshell_tutorial=deployments/02-audit-logs-organization/TUTORIAL.md` alongside
+> `cloudshell_workspace=templates/gcp/terraform/deployments/02-audit-logs-organization` resolves to
+> `deployments/02-audit-logs-organization/deployments/02-audit-logs-organization/TUTORIAL.md`, and the tutorial
 > silently fails to load while the terminal still opens. **This repo shipped that bug.**
 > Checking the raw GitHub URL does not catch it — that path exists; it is just not the
 > path Cloud Shell uses.

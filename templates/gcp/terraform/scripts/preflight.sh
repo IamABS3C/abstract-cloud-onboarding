@@ -75,7 +75,7 @@ for api in pubsub.googleapis.com logging.googleapis.com; do
     g "$api enabled"
   else
     w "$api NOT enabled"
-    rec "Enable $api — gcloud services enable $api --project=$PROJECT   (or deploy 06-bootstrap)"
+    rec "Enable $api — gcloud services enable $api --project=$PROJECT   (or deploy 01-logging-project)"
   fi
 done
 
@@ -172,7 +172,7 @@ cfgs = d.get("auditConfigs") or []
 if not cfgs:
     print("  !  Data Access is NOT enabled anywhere at this scope.")
     print("     A sink filter referencing data_access will match NOTHING, with no error,")
-    print("     which is indistinguishable from a broken sink. Deploy 05-audit-config.")
+    print("     which is indistinguishable from a broken sink. Deploy 03-data-access.")
 else:
     for c in cfgs:
         svc = c.get("service", "?")
@@ -186,16 +186,16 @@ else
   rec "Could not read the audit config at $SCOPE scope — check you can run get-iam-policy there."
 fi
 if echo "$AUDIT" | grep -q '"auditConfigs"'; then
-  # If something already enabled DATA_READ, warn LOUDLY that 05-audit-config is
+  # If something already enabled DATA_READ, warn LOUDLY that 03-data-access is
   # authoritative and its narrower default would REMOVE it. A security tool
   # silently switching off audit logging is the worst failure on this path.
   if echo "$AUDIT" | grep -q 'DATA_READ'; then
     printf "\n"
     w "DATA_READ is ALREADY enabled here — by a landing zone, a CIS benchmark, or a platform team."
-    rec "DO NOT apply 05-audit-config with its default log_types. google_*_iam_audit_config is AUTHORITATIVE: applying [ADMIN_READ, DATA_WRITE] would REMOVE the existing DATA_READ. List every type you intend to keep, or target named services."
+    rec "DO NOT apply 03-data-access with its default log_types. google_*_iam_audit_config is AUTHORITATIVE: applying [ADMIN_READ, DATA_WRITE] would REMOVE the existing DATA_READ. List every type you intend to keep, or target named services."
   fi
 else
-  rec "Data Access audit logging is not enabled. Deploy 05-audit-config BEFORE using any data_access log category — until then such a filter matches nothing, with no error."
+  rec "Data Access audit logging is not enabled. Deploy 03-data-access BEFORE using any data_access log category — until then such a filter matches nothing, with no error."
 fi
 
 h "Project coverage — can you actually see the estate?"
@@ -252,7 +252,7 @@ fi
 
 h "Recommended next steps"
 if [[ ${#REC[@]} -eq 0 ]]; then
-  printf "  Nothing outstanding. Deploy 01-organization.\n"
+  printf "  Nothing outstanding. Deploy 02-audit-logs-organization.\n"
 else
   i=1
   for r in "${REC[@]}"; do printf "  %d. %s\n" "$i" "$r"; i=$((i+1)); done
@@ -285,7 +285,7 @@ if [[ -n "$REPORT" ]]; then
     if [[ "$fail" -gt 0 ]]; then
       echo "> **Not ready to deploy.** Resolve the blockers below first."
     else
-      echo "> **Ready to deploy.** Proceed with \`deployments/01-organization\`."
+      echo "> **Ready to deploy.** Proceed with \`deployments/02-audit-logs-organization\`."
     fi
     echo
     echo "## Actions required"
@@ -302,7 +302,7 @@ if [[ -n "$REPORT" ]]; then
     echo "- **Admin Activity is always on and cannot be disabled.** Only Data Access needs enabling."
     echo "- **Routing is evaluated at write time. There is no backfill.** A filter that is too narrow leaves a permanent hole; one that is too wide costs money you can stop spending. Start broad, measure for 7 days, then tighten."
     echo "- **Pub/Sub publish quota is consumed in the destination project**, not in the source projects. Size \`$PROJECT\`, not the estate."
-    echo "- Deploy \`10-monitoring\` alongside the pipeline. Every failure mode on this path is silent by default."
+    echo "- Deploy \`05-health-alerts\` alongside the pipeline. Every failure mode on this path is silent by default."
   } > "$REPORT"
   printf "  Report written to %s\n\n" "$REPORT"
 fi

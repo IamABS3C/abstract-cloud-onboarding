@@ -80,7 +80,7 @@ for (const e of cat.j.entries) {
   files += paths.length;
 }
 pass(`all ${n} templates download whole: ${files} files, every sha256 matches`);
-expect((await call(author, 'POST', '/files', { paths: ['templates/gcp/terraform/deployments/01-organization/terraform.tfvars'] })).status === 404, 'a tfvars path is refused by the API');
+expect((await call(author, 'POST', '/files', { paths: ['templates/gcp/terraform/deployments/02-audit-logs-organization/terraform.tfvars'] })).status === 404, 'a tfvars path is refused by the API');
 expect((await call(author, 'GET', '/bundles')).status === 404, 'the bundle routes are gone');
 
 // Deploy links: every format's zip downloads through its presigned link and matches the catalog.

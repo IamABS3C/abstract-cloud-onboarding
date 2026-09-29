@@ -18,7 +18,7 @@ entries:
   formats:
   - kind: cloudformation
     label: CloudFormation
-    path: templates/aws/cloudformation/abstract-aws-s3sqs.yaml
+    path: templates/aws/cloudformation/s3-log-source.yaml
     recommended: true
     tier: not-graded
   - kind: config
@@ -38,7 +38,7 @@ entries:
     tier: not-graded
   deploy_command: |
     aws cloudformation deploy \
-      --template-file templates/aws/cloudformation/abstract-aws-s3sqs.yaml \
+      --template-file templates/aws/cloudformation/s3-log-source.yaml \
       --stack-name abstract-vpcflow --region <region> \
       --capabilities CAPABILITY_NAMED_IAM \
       --parameter-overrides \
@@ -105,7 +105,7 @@ entries:
     healthy: Zero messages.
   cost: S3 data events on CloudTrail are high volume and cost, so the template leaves them off by default.
   sources:
-  - templates/aws/cloudformation/abstract-aws-s3sqs.yaml
+  - templates/aws/cloudformation/s3-log-source.yaml
   - templates/aws/docs/DEPLOYMENT.md
   - templates/aws/docs/SECURITY.md
   - templates/aws/examples/README.md
@@ -126,12 +126,12 @@ entries:
   formats:
   - kind: cloudformation
     label: CloudFormation (master stack)
-    path: templates/aws/cloudformation/abstract-aws-master.yaml
+    path: templates/aws/cloudformation/s3-log-sources-multi.yaml
     recommended: true
     tier: not-graded
   - kind: cloudformation
     label: CloudFormation (lookup and wiring helper)
-    path: templates/aws/cloudformation/abstract-helper.yaml
+    path: templates/aws/cloudformation/s3-log-sources-helper.yaml
     recommended: false
     tier: not-graded
   - kind: shell
@@ -145,10 +145,10 @@ entries:
     recommended: false
     tier: not-graded
   depends_on_paths:
-  - templates/aws/cloudformation/abstract-aws-s3sqs.yaml
-  - templates/aws/cloudformation/abstract-aws-cloudwatch-logs.yaml
-  - templates/aws/cloudformation/abstract-aws-kinesis.yaml
-  - templates/aws/cloudformation/abstract-aws-waf-security-lake.yaml
+  - templates/aws/cloudformation/s3-log-source.yaml
+  - templates/aws/cloudformation/cloudwatch-logs-source.yaml
+  - templates/aws/cloudformation/kinesis-source.yaml
+  - templates/aws/cloudformation/security-lake-source.yaml
   - templates/aws/scripts/publish.sh
   deploy_command: |
     # The master references its children by https URL, so host them first.
@@ -158,7 +158,7 @@ entries:
     done
 
     aws cloudformation deploy \
-      --template-file templates/aws/cloudformation/abstract-aws-master.yaml \
+      --template-file templates/aws/cloudformation/s3-log-sources-multi.yaml \
       --stack-name abstract-aws --region <region> --capabilities CAPABILITY_NAMED_IAM \
       --parameter-overrides \
           TemplateBaseUrl=https://<template-bucket>.s3.amazonaws.com/abstract \
@@ -224,8 +224,8 @@ entries:
     children through TemplateBaseUrl.
   sources:
   - corpus/aws/aws.s3-sqs.cloudformation.yml
-  - templates/aws/cloudformation/abstract-aws-master.yaml
-  - templates/aws/cloudformation/abstract-helper.yaml
+  - templates/aws/cloudformation/s3-log-sources-multi.yaml
+  - templates/aws/cloudformation/s3-log-sources-helper.yaml
   - templates/aws/scripts/deploy.sh
   - templates/aws/scripts/discover.sh
   - templates/aws/scripts/publish.sh
@@ -246,7 +246,7 @@ entries:
   formats:
   - kind: cloudformation
     label: CloudFormation
-    path: templates/aws/cloudformation/abstract-aws-cloudwatch-logs.yaml
+    path: templates/aws/cloudformation/cloudwatch-logs-source.yaml
     recommended: true
     tier: not-graded
   - kind: config
@@ -256,7 +256,7 @@ entries:
     tier: not-graded
   deploy_command: |
     aws cloudformation deploy \
-      --template-file templates/aws/cloudformation/abstract-aws-cloudwatch-logs.yaml \
+      --template-file templates/aws/cloudformation/cloudwatch-logs-source.yaml \
       --stack-name abstract-cloudwatchlogs --region <region> \
       --capabilities CAPABILITY_NAMED_IAM \
       --parameter-overrides \
@@ -304,7 +304,7 @@ entries:
     healthy: The integration saves and reads without an access error; on failure verify RoleArn and ExternalId,
       and the KMS grant for encrypted groups.
   sources:
-  - templates/aws/cloudformation/abstract-aws-cloudwatch-logs.yaml
+  - templates/aws/cloudformation/cloudwatch-logs-source.yaml
   - templates/aws/docs/ARCHITECTURE.md
   - templates/aws/docs/DEPLOYMENT.md
   - templates/aws/scripts/deploy.sh
@@ -323,7 +323,7 @@ entries:
   formats:
   - kind: cloudformation
     label: CloudFormation
-    path: templates/aws/cloudformation/abstract-aws-kinesis.yaml
+    path: templates/aws/cloudformation/kinesis-source.yaml
     recommended: true
     tier: not-graded
   - kind: config
@@ -333,7 +333,7 @@ entries:
     tier: not-graded
   deploy_command: |
     aws cloudformation deploy \
-      --template-file templates/aws/cloudformation/abstract-aws-kinesis.yaml \
+      --template-file templates/aws/cloudformation/kinesis-source.yaml \
       --stack-name abstract-kinesis --region <region> \
       --capabilities CAPABILITY_NAMED_IAM \
       --parameter-overrides \
@@ -376,7 +376,7 @@ entries:
       table
     healthy: RoleArn, StreamNameOut and AwsRegion are present.
   sources:
-  - templates/aws/cloudformation/abstract-aws-kinesis.yaml
+  - templates/aws/cloudformation/kinesis-source.yaml
   - templates/aws/docs/ARCHITECTURE.md
   - templates/aws/docs/SOURCES.md
   - templates/aws/scripts/deploy.sh
@@ -395,14 +395,14 @@ entries:
   formats:
   - kind: cloudformation
     label: CloudFormation
-    path: templates/aws/cloudformation/abstract-aws-waf-security-lake.yaml
+    path: templates/aws/cloudformation/security-lake-source.yaml
     recommended: true
     tier: not-graded
   deploy_command: |
     aws securitylake list-data-lakes   # find the data lake ARN for this region
 
     aws cloudformation deploy \
-      --template-file templates/aws/cloudformation/abstract-aws-waf-security-lake.yaml \
+      --template-file templates/aws/cloudformation/security-lake-source.yaml \
       --stack-name abstract-securitylake --region <region> \
       --capabilities CAPABILITY_NAMED_IAM \
       --parameter-overrides \
@@ -431,7 +431,7 @@ entries:
     healthy: SubscriberArn, SubscriberRoleArn and S3BucketArn are present.
   when_to_use: WAF or other logs are centralised in Security Lake rather than in a per-service S3 bucket.
   sources:
-  - templates/aws/cloudformation/abstract-aws-waf-security-lake.yaml
+  - templates/aws/cloudformation/security-lake-source.yaml
   - templates/aws/docs/ARCHITECTURE.md
   - templates/aws/docs/SOURCES.md
   - templates/aws/scripts/deploy.sh
@@ -450,12 +450,12 @@ entries:
   formats:
   - kind: cloudformation
     label: CloudFormation
-    path: templates/aws/cloudformation/abstract-iam-role-s3-sqs.yaml
+    path: templates/aws/cloudformation/read-role.yaml
     recommended: true
     tier: not-graded
   deploy_command: |
     aws cloudformation deploy \
-      --template-file templates/aws/cloudformation/abstract-iam-role-s3-sqs.yaml \
+      --template-file templates/aws/cloudformation/read-role.yaml \
       --stack-name <stack-name> --region <region> \
       --capabilities CAPABILITY_NAMED_IAM \
       --parameter-overrides \
@@ -494,7 +494,7 @@ entries:
     command: aws cloudformation describe-stacks --stack-name <stack-name> --query 'Stacks[0].Outputs' --output table
     healthy: RoleArn is present; paste it into the integration as the Assume Role ARN.
   sources:
-  - templates/aws/cloudformation/abstract-iam-role-s3-sqs.yaml
+  - templates/aws/cloudformation/read-role.yaml
   - templates/aws/docs/ARCHITECTURE.md
   - templates/aws/docs/SECURITY.md
 - id: aws.s3-sqs.terraform
@@ -607,18 +607,18 @@ entries:
     tier: not-graded
   - kind: cloudformation
     label: CloudFormation (single source)
-    path: templates/aws/cloudformation/abstract-aws-s3sqs.yaml
+    path: templates/aws/cloudformation/s3-log-source.yaml
     recommended: false
     tier: not-graded
   - kind: cloudformation
     label: CloudFormation (master stack)
-    path: templates/aws/cloudformation/abstract-aws-master.yaml
+    path: templates/aws/cloudformation/s3-log-sources-multi.yaml
     recommended: false
     tier: not-graded
   deploy_command: |
     # Preview the AWS CLI calls first, then run again without --dry-run.
     templates/aws/scripts/stackset.sh --name abstract-cloudtrail \
-      --template templates/aws/cloudformation/abstract-aws-s3sqs.yaml \
+      --template templates/aws/cloudformation/s3-log-source.yaml \
       --ou <ou-id> --regions "<region-1> <region-2>" --auto-deploy \
       --param SourceType=CloudTrail \
       --param AbstractPrincipalArn=<abstract-principal-arn-or-account-id> \
@@ -647,8 +647,8 @@ entries:
     with CtOrganizationId) in the management account is preferred over per-account trails.
   sources:
   - templates/aws/scripts/stackset.sh
-  - templates/aws/cloudformation/abstract-aws-master.yaml
-  - templates/aws/cloudformation/abstract-aws-s3sqs.yaml
+  - templates/aws/cloudformation/s3-log-sources-multi.yaml
+  - templates/aws/cloudformation/s3-log-source.yaml
   - templates/aws/docs/DEPLOYMENT.md
   - corpus/aws/aws.s3-sqs.cloudformation.yml
 - id: azure.event-hub.source
@@ -1844,7 +1844,7 @@ entries:
   formats:
   - kind: terraform
     label: Terraform
-    path: templates/gcp/terraform/deployments/01-organization
+    path: templates/gcp/terraform/deployments/02-audit-logs-organization
     recommended: true
     tier: not-graded
   - kind: shell
@@ -1862,7 +1862,7 @@ entries:
     # Read-only preflight: roles/logging.configWriter at the organization is the blocker.
     templates/gcp/terraform/scripts/preflight.sh --project "$LOG_PROJECT" --org-id "$ORG_ID"
 
-    cd templates/gcp/terraform/deployments/01-organization
+    cd templates/gcp/terraform/deployments/02-audit-logs-organization
     terraform init
     terraform plan  -var org_id="$ORG_ID" -var log_project="$LOG_PROJECT"
     terraform apply -var org_id="$ORG_ID" -var log_project="$LOG_PROJECT"
@@ -1939,9 +1939,9 @@ entries:
     Center findings, which each have their own path.
   sources:
   - corpus/gcp/gcp.pubsub.audit-logs.yml
-  - templates/gcp/terraform/deployments/01-organization/TUTORIAL.md
-  - templates/gcp/terraform/deployments/01-organization/main.tf
-  - templates/gcp/terraform/deployments/01-organization/variables.tf
+  - templates/gcp/terraform/deployments/02-audit-logs-organization/TUTORIAL.md
+  - templates/gcp/terraform/deployments/02-audit-logs-organization/main.tf
+  - templates/gcp/terraform/deployments/02-audit-logs-organization/variables.tf
   - templates/gcp/terraform/modules/log-export/main.tf
   - templates/gcp/terraform/scripts/deploy-abstract-gcp.sh
   - templates/gcp/terraform/docs/PERMISSIONS.md
@@ -1961,7 +1961,7 @@ entries:
   formats:
   - kind: terraform
     label: Terraform
-    path: templates/gcp/terraform/deployments/02-folder
+    path: templates/gcp/terraform/deployments/02-audit-logs-folder
     recommended: true
     tier: not-graded
   - kind: shell
@@ -1976,7 +1976,7 @@ entries:
     gcloud resource-manager folders list --organization=<org-id>
     templates/gcp/terraform/scripts/preflight.sh --project <log-project-id> --folder-id <folder-id>
 
-    cd templates/gcp/terraform/deployments/02-folder
+    cd templates/gcp/terraform/deployments/02-audit-logs-folder
     terraform init
     terraform plan -var folder_id=<folder-id> -var log_project=<log-project-id>
     # Read effective_filter and volume_profile in the plan before applying.
@@ -2009,12 +2009,12 @@ entries:
   - *id009
   - *id010
   when_to_use: Organization-scope logging.configWriter is not yet available.
-  when_not_to_use: 'Once organization scope is available: move to 01-organization rather than adding more folder
+  when_not_to_use: 'Once organization scope is available: move to 02-audit-logs-organization rather than adding more folder
     sinks.'
   sources:
-  - templates/gcp/terraform/deployments/02-folder/TUTORIAL.md
-  - templates/gcp/terraform/deployments/02-folder/README.md
-  - templates/gcp/terraform/deployments/02-folder/main.tf
+  - templates/gcp/terraform/deployments/02-audit-logs-folder/TUTORIAL.md
+  - templates/gcp/terraform/deployments/02-audit-logs-folder/README.md
+  - templates/gcp/terraform/deployments/02-audit-logs-folder/main.tf
   - templates/gcp/terraform/modules/log-export/main.tf
   - templates/gcp/terraform/docs/PERMISSIONS.md
   - templates/gcp/README.md
@@ -2032,7 +2032,7 @@ entries:
   formats:
   - kind: terraform
     label: Terraform
-    path: templates/gcp/terraform/deployments/03-project-pilot
+    path: templates/gcp/terraform/deployments/02-audit-logs-project
     recommended: true
     tier: not-graded
   depends_on_paths:
@@ -2041,7 +2041,7 @@ entries:
   deploy_command: |
     templates/gcp/terraform/scripts/preflight.sh --project <project-id> --scope project
 
-    cd templates/gcp/terraform/deployments/03-project-pilot
+    cd templates/gcp/terraform/deployments/02-audit-logs-project
     terraform init
     terraform plan  -var log_project=<project-id> -var sink_project=<project-id>
     terraform apply -var log_project=<project-id> -var sink_project=<project-id>
@@ -2070,11 +2070,11 @@ entries:
   - *id009
   - *id010
   when_to_use: Proving the pipeline before asking for organization-scope IAM.
-  when_not_to_use: 'As a per-project pattern: deploy 01-organization and delete this sink once the pilot is proven.'
+  when_not_to_use: 'As a per-project pattern: deploy 02-audit-logs-organization and delete this sink once the pilot is proven.'
   sources:
-  - templates/gcp/terraform/deployments/03-project-pilot/TUTORIAL.md
-  - templates/gcp/terraform/deployments/03-project-pilot/README.md
-  - templates/gcp/terraform/deployments/03-project-pilot/main.tf
+  - templates/gcp/terraform/deployments/02-audit-logs-project/TUTORIAL.md
+  - templates/gcp/terraform/deployments/02-audit-logs-project/README.md
+  - templates/gcp/terraform/deployments/02-audit-logs-project/main.tf
   - templates/gcp/terraform/docs/PERMISSIONS.md
   - templates/gcp/README.md
 - id: gcp.workspace
@@ -2157,13 +2157,13 @@ entries:
   formats:
   - kind: terraform
     label: Terraform
-    path: templates/gcp/terraform/deployments/06-bootstrap
+    path: templates/gcp/terraform/deployments/01-logging-project
     recommended: true
     tier: not-graded
   depends_on_paths:
   - templates/gcp/terraform/modules/bootstrap
   deploy_command: |
-    cd templates/gcp/terraform/deployments/06-bootstrap
+    cd templates/gcp/terraform/deployments/01-logging-project
     terraform init
 
     # Enable APIs on an existing project:
@@ -2193,11 +2193,11 @@ entries:
     command: terraform output preflight
     healthy: It names the remaining grants, including roles/logging.configWriter at the organization.
   when_to_use: Greenfield, or when the only candidate is a workload project.
-  when_not_to_use: When a security or logging project already exists; point 01-organization at it instead.
+  when_not_to_use: When a security or logging project already exists; point 02-audit-logs-organization at it instead.
   sources:
-  - templates/gcp/terraform/deployments/06-bootstrap/TUTORIAL.md
-  - templates/gcp/terraform/deployments/06-bootstrap/README.md
-  - templates/gcp/terraform/deployments/06-bootstrap/main.tf
+  - templates/gcp/terraform/deployments/01-logging-project/TUTORIAL.md
+  - templates/gcp/terraform/deployments/01-logging-project/README.md
+  - templates/gcp/terraform/deployments/01-logging-project/main.tf
   - templates/gcp/terraform/modules/bootstrap/main.tf
   - templates/gcp/terraform/docs/PERMISSIONS.md
 - id: gcp.audit-config
@@ -2215,7 +2215,7 @@ entries:
   formats:
   - kind: terraform
     label: Terraform
-    path: templates/gcp/terraform/deployments/05-audit-config
+    path: templates/gcp/terraform/deployments/03-data-access
     recommended: true
     tier: not-graded
   depends_on_paths:
@@ -2224,7 +2224,7 @@ entries:
   deploy_command: |
     templates/gcp/terraform/scripts/preflight.sh --project <project-id> --org-id <org-id>
 
-    cd templates/gcp/terraform/deployments/05-audit-config
+    cd templates/gcp/terraform/deployments/03-data-access
     terraform init
     terraform plan -var scope=organization -var org_id=<org-id> \
       -var 'log_types=["ADMIN_READ","DATA_WRITE"]'
@@ -2250,9 +2250,9 @@ entries:
   cost: BigQuery DATA_READ on a BigQuery-heavy estate can move total volume by one to two orders of magnitude; scope
     it to BigQuery and regulated buckets rather than refusing it.
   sources:
-  - templates/gcp/terraform/deployments/05-audit-config/TUTORIAL.md
-  - templates/gcp/terraform/deployments/05-audit-config/README.md
-  - templates/gcp/terraform/deployments/05-audit-config/main.tf
+  - templates/gcp/terraform/deployments/03-data-access/TUTORIAL.md
+  - templates/gcp/terraform/deployments/03-data-access/README.md
+  - templates/gcp/terraform/deployments/03-data-access/main.tf
   - templates/gcp/terraform/modules/audit-config/README.md
   - templates/gcp/terraform/modules/audit-config/variables.tf
   - templates/gcp/terraform/docs/PERMISSIONS.md
@@ -2271,17 +2271,17 @@ entries:
   formats:
   - kind: terraform
     label: Terraform
-    path: templates/gcp/terraform/deployments/07-scc-findings
+    path: templates/gcp/terraform/deployments/06-scc-findings
     recommended: true
     tier: not-graded
   depends_on_paths:
   - templates/gcp/terraform/modules/scc
   deploy_command: |
-    # Reuse Abstract's identity from 01-organization rather than creating a second one.
-    (cd templates/gcp/terraform/deployments/01-organization && \
+    # Reuse Abstract's identity from 02-audit-logs-organization rather than creating a second one.
+    (cd templates/gcp/terraform/deployments/02-audit-logs-organization && \
       terraform output -json abstract_onboarding | jq -r .service_account_email)
 
-    cd templates/gcp/terraform/deployments/07-scc-findings
+    cd templates/gcp/terraform/deployments/06-scc-findings
     terraform init
     terraform plan -var org_id=<org-id> -var log_project=<log-project-id> \
       -var subscriber_service_account_email=<abstract-service-account-email>
@@ -2300,7 +2300,7 @@ entries:
     why: Pull the findings.
   prerequisites:
   - Security Command Center Premium or Enterprise
-  - Abstract's service account from 01-organization, read from its state (remote_state_bucket) or pasted
+  - Abstract's service account from 02-audit-logs-organization, read from its state (remote_state_bucket) or pasted
   verification:
   - check: The notification config and subscription exist
     command: |-
@@ -2310,10 +2310,10 @@ entries:
   when_not_to_use: As a way to collect audit logs; configure findings as a separate source in Abstract, because
     their shape differs.
   sources:
-  - templates/gcp/terraform/deployments/07-scc-findings/TUTORIAL.md
-  - templates/gcp/terraform/deployments/07-scc-findings/README.md
-  - templates/gcp/terraform/deployments/07-scc-findings/main.tf
-  - templates/gcp/terraform/deployments/07-scc-findings/remote-state.tf
+  - templates/gcp/terraform/deployments/06-scc-findings/TUTORIAL.md
+  - templates/gcp/terraform/deployments/06-scc-findings/README.md
+  - templates/gcp/terraform/deployments/06-scc-findings/main.tf
+  - templates/gcp/terraform/deployments/06-scc-findings/remote-state.tf
   - templates/gcp/terraform/modules/scc/main.tf
   - templates/gcp/terraform/docs/PERMISSIONS.md
 - id: gcp.gcs-archive
@@ -2330,16 +2330,16 @@ entries:
   formats:
   - kind: terraform
     label: Terraform
-    path: templates/gcp/terraform/deployments/08-gcs-archive
+    path: templates/gcp/terraform/deployments/09-log-archive
     recommended: true
     tier: not-graded
   depends_on_paths:
   - templates/gcp/terraform/modules/archive
   deploy_command: |
     # Take the exact filter from the streaming deployment.
-    (cd templates/gcp/terraform/deployments/01-organization && terraform output -raw effective_filter)
+    (cd templates/gcp/terraform/deployments/02-audit-logs-organization && terraform output -raw effective_filter)
 
-    cd templates/gcp/terraform/deployments/08-gcs-archive
+    cd templates/gcp/terraform/deployments/09-log-archive
     terraform init
     terraform plan -var org_id=<org-id> -var log_project=<log-project-id> \
       -var archive_bucket_name=<archive-bucket-name> -var filter='<filter-from-01-organization>'
@@ -2365,10 +2365,10 @@ entries:
   when_to_use: Evidence retention and backfill alongside the Pub/Sub stream.
   when_not_to_use: Anything you alert on; keep Pub/Sub for detection.
   sources:
-  - templates/gcp/terraform/deployments/08-gcs-archive/TUTORIAL.md
-  - templates/gcp/terraform/deployments/08-gcs-archive/README.md
-  - templates/gcp/terraform/deployments/08-gcs-archive/main.tf
-  - templates/gcp/terraform/deployments/08-gcs-archive/remote-state.tf
+  - templates/gcp/terraform/deployments/09-log-archive/TUTORIAL.md
+  - templates/gcp/terraform/deployments/09-log-archive/README.md
+  - templates/gcp/terraform/deployments/09-log-archive/main.tf
+  - templates/gcp/terraform/deployments/09-log-archive/remote-state.tf
   - templates/gcp/terraform/modules/archive/main.tf
   - templates/gcp/terraform/modules/archive/README.md
   - templates/gcp/terraform/docs/PERMISSIONS.md
@@ -2387,7 +2387,7 @@ entries:
   formats:
   - kind: terraform
     label: Terraform
-    path: templates/gcp/terraform/deployments/09-gcs-notifications
+    path: templates/gcp/terraform/deployments/08-bucket-logs
     recommended: true
     tier: not-graded
   depends_on_paths:
@@ -2397,7 +2397,7 @@ entries:
     gsutil ls -l gs://<bucket>/** | head
     gsutil notification list gs://<bucket>
 
-    cd templates/gcp/terraform/deployments/09-gcs-notifications
+    cd templates/gcp/terraform/deployments/08-bucket-logs
     terraform init
     terraform plan -var 'buckets=["<bucket>"]' -var bucket_project=<bucket-project-id> \
       -var log_project=<log-project-id> -var object_name_prefix=logs/
@@ -2448,9 +2448,9 @@ entries:
   when_not_to_use: Anything that is already a Cloud Logging entry; use the organization sink instead.
   sources:
   - corpus/gcp/gcp.gcs.pubsub-notifications.yml
-  - templates/gcp/terraform/deployments/09-gcs-notifications/TUTORIAL.md
-  - templates/gcp/terraform/deployments/09-gcs-notifications/README.md
-  - templates/gcp/terraform/deployments/09-gcs-notifications/main.tf
+  - templates/gcp/terraform/deployments/08-bucket-logs/TUTORIAL.md
+  - templates/gcp/terraform/deployments/08-bucket-logs/README.md
+  - templates/gcp/terraform/deployments/08-bucket-logs/main.tf
   - templates/gcp/terraform/modules/gcs-notifications/main.tf
   - templates/gcp/terraform/docs/PERMISSIONS.md
 - id: gcp.monitoring
@@ -2468,7 +2468,7 @@ entries:
   formats:
   - kind: terraform
     label: Terraform
-    path: templates/gcp/terraform/deployments/10-monitoring
+    path: templates/gcp/terraform/deployments/05-health-alerts
     recommended: true
     tier: not-graded
   depends_on_paths:
@@ -2476,7 +2476,7 @@ entries:
   deploy_command: |
     gcloud beta monitoring channels list --project=<log-project-id> --format='table(name,type,displayName)'
 
-    cd templates/gcp/terraform/deployments/10-monitoring
+    cd templates/gcp/terraform/deployments/05-health-alerts
     terraform init
     terraform apply -var log_project=<log-project-id> \
       -var 'notification_channels=["projects/<log-project-id>/notificationChannels/<channel-id>"]'
@@ -2502,11 +2502,11 @@ entries:
     healthy: Each policy shows enabled true and at least one notification channel.
   - check: The stall alert before Abstract is connected
     healthy: It fires, correctly, because nothing consumes the subscription yet.
-  when_to_use: Alongside 01-organization, not later.
+  when_to_use: Alongside 02-audit-logs-organization, not later.
   sources:
-  - templates/gcp/terraform/deployments/10-monitoring/TUTORIAL.md
-  - templates/gcp/terraform/deployments/10-monitoring/main.tf
-  - templates/gcp/terraform/deployments/10-monitoring/variables.tf
+  - templates/gcp/terraform/deployments/05-health-alerts/TUTORIAL.md
+  - templates/gcp/terraform/deployments/05-health-alerts/main.tf
+  - templates/gcp/terraform/deployments/05-health-alerts/variables.tf
   - templates/gcp/terraform/modules/monitoring/main.tf
   - templates/gcp/terraform/docs/PERMISSIONS.md
 - id: gcp.asset-inventory
@@ -2524,13 +2524,13 @@ entries:
   formats:
   - kind: terraform
     label: Terraform
-    path: templates/gcp/terraform/deployments/11-asset-inventory
+    path: templates/gcp/terraform/deployments/07-asset-inventory
     recommended: true
     tier: not-graded
   depends_on_paths:
   - templates/gcp/terraform/modules/asset-inventory
   deploy_command: |
-    cd templates/gcp/terraform/deployments/11-asset-inventory
+    cd templates/gcp/terraform/deployments/07-asset-inventory
     terraform init
     terraform plan -var org_id=<org-id> -var log_project=<log-project-id> \
       -var remote_state_bucket=<state-bucket> -var remote_state_prefix=01-organization
@@ -2553,20 +2553,20 @@ entries:
     scope: The asset subscription
     why: Pull the changes.
   prerequisites:
-  - Abstract's service account from 01-organization, read from its state or pasted as subscriber_service_account_email
+  - Abstract's service account from 02-audit-logs-organization, read from its state or pasted as subscriber_service_account_email
   - An empty asset_types feeds every asset type and is refused without acknowledge_all_asset_types
   verification:
   - check: The service agent that must publish
     command: terraform output cai_service_agent
     healthy: The agent is listed and holds publisher on the topic.
-  when_to_use: Alongside 01-organization, for policy diffs and asset inventory.
+  when_to_use: Alongside 02-audit-logs-organization, for policy diffs and asset inventory.
   when_not_to_use: As a replacement for the audit-log sink; the two answer different questions. Configure it as
     a separate source in Abstract.
   sources:
-  - templates/gcp/terraform/deployments/11-asset-inventory/TUTORIAL.md
-  - templates/gcp/terraform/deployments/11-asset-inventory/README.md
-  - templates/gcp/terraform/deployments/11-asset-inventory/main.tf
-  - templates/gcp/terraform/deployments/11-asset-inventory/remote-state.tf
+  - templates/gcp/terraform/deployments/07-asset-inventory/TUTORIAL.md
+  - templates/gcp/terraform/deployments/07-asset-inventory/README.md
+  - templates/gcp/terraform/deployments/07-asset-inventory/main.tf
+  - templates/gcp/terraform/deployments/07-asset-inventory/remote-state.tf
   - templates/gcp/terraform/modules/asset-inventory/main.tf
 held:
 - path: templates/azure/eventhub-v2

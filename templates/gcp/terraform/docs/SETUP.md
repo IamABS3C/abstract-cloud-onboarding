@@ -65,7 +65,7 @@ or broken by that workload's owner.
 ### Create one if there is not
 
 ```bash
-cd deployments/06-bootstrap
+cd deployments/01-logging-project
 cat > terraform.tfvars <<EOF
 create_project     = true
 project_id         = "acme-security-logging"     # globally unique
@@ -151,7 +151,7 @@ gcloud alpha services quota list --service=pubsub.googleapis.com \
 ```
 
 If a sink cannot publish, **Cloud Logging drops the entry.** No retry, no backfill — only
-`logging.googleapis.com/exports/error_count`, which `10-monitoring` alerts on.
+`logging.googleapis.com/exports/error_count`, which `05-health-alerts` alerts on.
 
 ---
 
@@ -205,7 +205,7 @@ You only need per-project visibility to **size** the deployment and predict cost
 **Verified live:** enabling Data Access audit logging routes **nothing** on its own.
 
 ```
-Switch 1  IAM audit config     — is the log GENERATED?      deployments/05-audit-config
+Switch 1  IAM audit config     — is the log GENERATED?      deployments/03-data-access
 Switch 2  the sink filter      — is the log ROUTED?         log_categories
 ```
 
@@ -213,11 +213,11 @@ Flip only switch 1 and you pay to generate logs nobody receives. Flip only switc
 filter matches **nothing, with no error** — indistinguishable from a broken sink.
 
 ```hcl
-# Switch 1 — 05-audit-config
+# Switch 1 — 03-data-access
 services  = ["bigquery.googleapis.com", "storage.googleapis.com", "cloudkms.googleapis.com"]
 log_types = ["ADMIN_READ", "DATA_WRITE"]
 
-# Switch 2 — 01-organization
+# Switch 2 — 02-audit-logs-organization
 log_categories       = [..., "data_access_all"]
 data_access_services = ["bigquery.googleapis.com", "storage.googleapis.com", "cloudkms.googleapis.com"]
 ```
@@ -231,10 +231,10 @@ services that generate nothing.
 
 ```
 1. preflight.sh                     read-only; resolves most of the above
-2. 06-bootstrap        (optional)   create the project, enable APIs
-3. 05-audit-config     (optional)   switch 1 — only if you want Data Access
-4. 01-organization                  the pipeline
-5. 10-monitoring                    alerting. Do NOT defer this
+2. 01-logging-project        (optional)   create the project, enable APIs
+3. 03-data-access     (optional)   switch 1 — only if you want Data Access
+4. 02-audit-logs-organization                  the pipeline
+5. 05-health-alerts                    alerting. Do NOT defer this
 6. wait 5 minutes                   the sink is not live when Terraform returns
 7. verify with a FRESH event        see the tutorial
 ```

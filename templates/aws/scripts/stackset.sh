@@ -4,7 +4,7 @@
 # with CloudFormation StackSets (SERVICE_MANAGED, for AWS Organizations).
 #
 # Usage:
-#   scripts/stackset.sh --name abstract-cloudtrail --template templates/abstract-aws-s3sqs.yaml \
+#   scripts/stackset.sh --name abstract-cloudtrail --template cloudformation/s3-log-source.yaml \
 #     --ou ou-xxxx-xxxxxxxx --regions "us-east-1 us-west-2" \
 #     --param SourceType=CloudTrail --param AbstractPrincipalArn=111122223333 \
 #     --param ExternalId=SECRET

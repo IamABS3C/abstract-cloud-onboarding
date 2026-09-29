@@ -31,7 +31,7 @@ gcloud organizations get-iam-policy YOUR_ORG_ID \
 
 ## By deployment
 
-### `01-organization` / `02-folder` / `03-project-pilot`
+### `02-audit-logs-organization` / `02-audit-logs-folder` / `02-audit-logs-project`
 
 | Principal | Role | Scope | Why |
 |---|---|---|---|
@@ -45,7 +45,7 @@ gcloud organizations get-iam-policy YOUR_ORG_ID \
 The writer-identity grant is automated here. It is called out because when a customer wires
 this by hand, it is what they miss.
 
-### `05-audit-config`
+### `03-data-access`
 
 | Principal | Role | Scope |
 |---|---|---|
@@ -65,7 +65,7 @@ and it is usually a different person again from the `logging.configWriter` holde
 > A GCP Owner **cannot** grant domain-wide delegation. If nobody on the call is a Workspace
 > super admin, that is where the deployment stops.
 
-### `07-scc-findings`
+### `06-scc-findings`
 
 | Principal | Role | Scope |
 |---|---|---|
@@ -74,7 +74,7 @@ and it is usually a different person again from the `logging.configWriter` holde
 
 Requires **SCC Premium or Enterprise**.
 
-### `08-gcs-archive`
+### `09-log-archive`
 
 | Principal | Role | Scope |
 |---|---|---|
@@ -84,7 +84,7 @@ Requires **SCC Premium or Enterprise**.
 The archive sink has its **own** writer identity, distinct from the streaming sink's. Each
 sink gets one; each needs its own grant.
 
-### `09-gcs-notifications`
+### `08-bucket-logs`
 
 | Principal | Role | Scope | Why |
 |---|---|---|---|
@@ -97,13 +97,13 @@ sink gets one; each needs its own grant.
 > Missing the second gives you notifications with no content, which reads like a parser bug
 > and is not one.
 
-### `10-monitoring`
+### `05-health-alerts`
 
 | Principal | Role | Scope |
 |---|---|---|
 | deployer | `roles/monitoring.editor` | logging project |
 
-### `06-bootstrap`
+### `01-logging-project`
 
 | Principal | Role | Scope |
 |---|---|---|

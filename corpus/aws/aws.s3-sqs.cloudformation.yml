@@ -68,7 +68,7 @@ decision:
   options:
   - value: Single account
     leads_to: cloudformation
-    note: Deploy abstract-aws-s3sqs.yaml directly.
+    note: Deploy s3-log-source.yaml directly.
   - value: Organization or OU
     leads_to: cfn-stackset
     note: Use scripts/stackset.sh with auto-deploy, and an Organizations trail for CloudTrail.
@@ -142,7 +142,7 @@ console_walkthrough:
   gotcha: Copy both now and reuse them. Returning later can issue a different External ID, and the role
     you already built stops matching.
 - step: 2
-  action: Create the CloudFormation stack — Upload abstract-aws-s3sqs.yaml and set SourceType to the producer
+  action: Create the CloudFormation stack — Upload s3-log-source.yaml and set SourceType to the producer
     being onboarded.
   where: cloud-console
 - step: 3
@@ -171,7 +171,7 @@ artifacts:
   destructive_risk: With `BucketMode` set to attach-to-existing and `NotificationPath` set to direct-SQS,
     the stack writes the bucket's notification configuration and will replace an existing one. Use the
     SNS path when another consumer is present.
-  external_path: templates/aws/cloudformation/abstract-aws-s3sqs.yaml
+  external_path: templates/aws/cloudformation/s3-log-source.yaml
   validation:
     command: cfn-lint templates/aws/cloudformation/*.yaml
     result: 7 templates linted, exit bitmask 4 (warnings only, no errors). 0 errors, 49 warnings — 43

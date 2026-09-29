@@ -44,7 +44,7 @@ export LOG_PROJECT=<log-project-id>
 # Read-only preflight: roles/logging.configWriter at the organization is the blocker.
 scripts/preflight.sh --project "$LOG_PROJECT" --org-id "$ORG_ID"
 
-cd deployments/01-organization
+cd deployments/02-audit-logs-organization
 terraform init
 terraform plan  -var org_id="$ORG_ID" -var log_project="$LOG_PROJECT"
 terraform apply -var org_id="$ORG_ID" -var log_project="$LOG_PROJECT"

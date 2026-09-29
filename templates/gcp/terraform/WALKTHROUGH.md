@@ -70,7 +70,7 @@ _Billing is optional on this path. Pub/Sub and Logging free tiers cover an audit
 
 **You should see:** The project is active and every API is on.
 
-Prefer Terraform? The same piece is `deployments/06-bootstrap`.
+Prefer Terraform? The same piece is `deployments/01-logging-project`.
 
 ## 4. Log pipeline
 
@@ -93,7 +93,7 @@ _The publisher grant is the step most often missed. Without it the sink looks he
 
 **You should see:** The sink points at the topic, its filter is current, and its identity can publish.
 
-Prefer Terraform? The same piece is `deployments/01-organization, 02-folder or 03-project-pilot`.
+Prefer Terraform? The same piece is `deployments/02-audit-logs-organization, 02-audit-logs-folder or 02-audit-logs-project`.
 
 ## 5. Abstract's access
 
@@ -134,7 +134,7 @@ Answer **no** at the first question to skip it.
 
 **You should see:** Both switches report on for each service.
 
-Prefer Terraform? The same piece is `deployments/05-audit-config`.
+Prefer Terraform? The same piece is `deployments/03-data-access`.
 
 ## 7. Google Workspace logs (optional)
 
@@ -173,7 +173,7 @@ Answer **no** at the first question to skip it.
 
 **You should see:** Three "Abstract log pipeline" alert policies exist, sending to your email.
 
-Prefer Terraform? The same piece is `deployments/10-monitoring`.
+Prefer Terraform? The same piece is `deployments/05-health-alerts`.
 
 ## 9. Test and verify
 
