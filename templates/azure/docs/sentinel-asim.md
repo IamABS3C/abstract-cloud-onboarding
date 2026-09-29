@@ -51,7 +51,7 @@ replay or backfill would otherwise look like live activity to every ASIM rule.
 | FileEvent | ASimFileEventLogs | `event.category` is file, with a file path or name |
 | RegistryEvent | ASimRegistryEventLogs | `registry.path` or `registry.key` is set, and the action is a change (reads are left out) |
 
-The mappings are in [solutions/asim](../asim), one DCR transformation per schema, each
+The mappings are in [asim](../asim), one DCR transformation per schema, each
 readable on its own.
 
 **Fields ASIM has no column for** stay in the Abstract table, including every `ext.*`
@@ -109,15 +109,15 @@ of **0** for an Auxiliary table that holds data.
 
 ## Changing a mapping
 
-1. Edit the schema's file in `solutions/asim`. Only KQL that Azure Monitor transformations
+1. Edit the schema's file in `asim`. Only KQL that Azure Monitor transformations
    accept will deploy: no `coalesce`, `has_any`, `in~` or `bag_pack`, for example.
-2. Run `python3 solutions/scripts/gen-sentinel-asim.py`. It refuses unsupported KQL, any
+2. Run `python3 scripts/gen-sentinel-asim.py`. It refuses unsupported KQL, any
    column Microsoft's table does not have (Azure would drop it silently), and a
    transformation over Azure's 15,360-character limit. It then updates both portal forms
    and rebuilds both ARM templates (it needs `az bicep`). Commit all of them: CI's `--check`
    fails if any lags.
 3. When Microsoft adds columns to an ASIM table, refresh its column list in
-   `solutions/asim/tables` from a Sentinel workspace
+   `asim/tables` from a Sentinel workspace
    (`az monitor log-analytics workspace table show -n <table>`).
 
 ## Microsoft's own data: what this cannot do
@@ -182,7 +182,7 @@ Not yet shown:
 
 The destination's own guide asks you to upload `all_fields.json` when creating the table in
 the portal. That still works for the Abstract table:
-[solution/schema/all_fields.json](../../solution/schema/all_fields.json) with
-[all_fields.transform.kql](../../solution/schema/all_fields.transform.kql) in the portal's
+[schema/all_fields.json](../schema/all_fields.json) with
+[all_fields.transform.kql](../schema/all_fields.transform.kql) in the portal's
 transformation editor. The templates here do the same without the manual steps, and add the
 ASIM tables, error logging and table plan.

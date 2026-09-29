@@ -5,7 +5,7 @@ remaining items are noted with their rationale.
 
 ## Implemented ✅
 
-- **Lambda-backed lookup/resolve helper** — [`templates/s3-log-sources-helper.yaml`](../templates/s3-log-sources-helper.yaml).
+- **Lambda-backed lookup/resolve helper** — [`templates/s3-log-sources-helper.yaml`](../cloudformation/s3-log-sources-helper.yaml).
   A custom-resource Lambda resolves a KMS alias / SQS queue name / Kinesis stream name / WAF
   WebACL name to its ARN, validates an S3 bucket / log group exists, and can wire producers
   (S3 source-bucket logging, ALB access logs). Deploy standalone to perform one operation and
@@ -18,7 +18,7 @@ remaining items are noted with their rationale.
   stack.
 - **StackSets rollout** — [`scripts/stackset.sh`](../scripts/stackset.sh) for SERVICE_MANAGED
   org/multi-region deployment, plus docs in [DEPLOYMENT.md](DEPLOYMENT.md).
-- **GitHub Actions CI** — [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) runs
+- **GitHub Actions CI** — `.github/workflows/ci.yml` runs
   `cfn-lint`, `shellcheck`, and compiles the embedded Lambda on every push/PR.
 - **Example parameter files** — [`examples/`](../examples) per source.
 - **SSM export** — `ExportToSsm` publishes non-secret outputs to Parameter Store so other

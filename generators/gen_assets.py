@@ -71,6 +71,10 @@ def build_diagrams():
     return out
 
 
+# The official Abstract mark, tracked, so a clean checkout builds the same site.
+MARK = ROOT / "templates/gcp/terraform/brand/abstract-logo-mark.svg"
+
+
 def main():
     prev_raw = None
     target = ROOT / "generators/_assets.json"
@@ -80,9 +84,9 @@ def main():
 
     payload = {"files": build_files(),
                "diagrams": build_diagrams(),
-               "mark": prev.get("mark", "")}
+               "mark": MARK.read_text(encoding="utf-8") if MARK.is_file() else ""}
     if not payload["mark"]:
-        print("  WARNING: no brand mark carried over — the header logo will be empty")
+        print(f"  WARNING: {MARK.relative_to(ROOT)} is missing — the header logo will be empty")
 
     raw = json.dumps(payload, sort_keys=True)
     if "--check" in sys.argv:

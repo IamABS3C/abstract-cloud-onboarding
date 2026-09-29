@@ -10,7 +10,7 @@
 **Every GCP audit log — from every project, current and future — into Abstract Security,
 from one deployment at organization scope.**
 
-[Quick start](#quick-start) · [Scenarios](#choose-a-scenario) · [How it works](#how-it-works) · [Docs](#documentation) · [Changelog](CHANGELOG.md)
+[Quick start](#quick-start) · [Scenarios](#choose-a-scenario) · [How it works](#how-it-works) · [Docs](#documentation)
 
 ![How it flows](diagrams/flow-animated.svg)
 
@@ -224,7 +224,6 @@ pilot silently kills the feed a month in. Everything here sets expiry to never.
 <a href="LICENSE">Apache 2.0</a> ·
 <a href="SECURITY.md">Security</a> ·
 <a href="CONTRIBUTING.md">Contributing</a> ·
-<a href="CHANGELOG.md">Changelog</a> ·
 <a href="docs/VERIFIED.md">What is verified</a>
 <br><br>
 Diagrams are editable — open the <code>.drawio</code> files at <a href="https://app.diagrams.net">diagrams.net</a>.

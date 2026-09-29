@@ -7,9 +7,9 @@ Azure for it:
 
 | Template | Use it when |
 | --- | --- |
-| [`sentinel-destination`](../templates/destinations/sentinel-destination.bicep) | **Recommended for production.** You create the Entra app registration yourself (or with [`new-abstract-sentinel-app.sh`](../scripts/new-abstract-sentinel-app.sh)) and pass its service principal. No privileged identity is involved. |
-| [`sentinel-destination-graph`](../templates/destinations/sentinel-destination-graph.bicep) | **Recommended when you want the app created for you.** Creates the app registration and service principal as the person deploying, with the Microsoft Graph Bicep extension. **No managed identity has to exist first.** Optionally creates a managed identity that owns only this app to generate the secret. Azure CLI or PowerShell only. |
-| [`sentinel-destination-with-app`](../templates/destinations/sentinel-destination-with-app.bicep) | Portal wizard alternative. A deployment script creates the app registration and client secret, running as a **tier-0 managed identity you must create beforehand** (see [Identities](#6-identities-and-permissions)). |
+| [`sentinel-destination`](../bicep/destinations/sentinel-destination.bicep) | **Recommended for production.** You create the Entra app registration yourself (or with [`new-abstract-sentinel-app.sh`](../scripts/new-abstract-sentinel-app.sh)) and pass its service principal. No privileged identity is involved. |
+| [`sentinel-destination-graph`](../bicep/destinations/sentinel-destination-graph.bicep) | **Recommended when you want the app created for you.** Creates the app registration and service principal as the person deploying, with the Microsoft Graph Bicep extension. **No managed identity has to exist first.** Optionally creates a managed identity that owns only this app to generate the secret. Azure CLI or PowerShell only. |
+| [`sentinel-destination-with-app`](../bicep/destinations/sentinel-destination-with-app.bicep) | Portal wizard alternative. A deployment script creates the app registration and client secret, running as a **tier-0 managed identity you must create beforehand** (see [Identities](#6-identities-and-permissions)). |
 
 Every statement below comes from one of three places, and says which when it matters:
 - the templates and scripts in this repository, which are the source of truth;
@@ -120,7 +120,7 @@ workspace (set `existingWorkspaceLocation`).
 | Role assignment: Monitoring Metrics Publisher on the DCR | `principalId` supplied | The Abstract app's service principal | Scoped to the new DCR only |
 | Role assignment: Monitoring Contributor on the DCR | `principalId` supplied **and** `grantMonitoringContributor` (default off) | Same principal | Scoped to the new DCR only |
 
-Source: `solutions/templates/destinations/sentinel-destination.bicep`.
+Source: `bicep/destinations/sentinel-destination.bicep`.
 
 ### Graph template (`sentinel-destination-graph`)
 
@@ -191,7 +191,7 @@ The identity Abstract runs as cannot change any of these either: it holds only M
 Metrics Publisher on the DCR ([section 6](#6-identities-and-permissions)).
 
 > **The optional content pack is different.** The Sentinel content pack in
-> [`solution/`](../../solution/) is a separate install. It does add analytics rules,
+> [`managed-app/`](../managed-app/) is a separate install. It does add analytics rules,
 > automation rules, hunting queries, workbooks and playbooks, all of its own, never
 > modifying yours. [Section 11](#11-the-optional-content-pack) covers it.
 
@@ -270,7 +270,7 @@ identity cannot add a secret to any other app.
   the `abstract:sentinel-destination` tag. The operator scripts
   (`new-abstract-sentinel-app.sh`, `New-AbstractSentinelApp.ps1`) apply the same rule and
   tag the secrets they store with the app's `appId`.
-- These decisions are tested on every change by `solutions/ci/test-sentinel-app-script.sh`,
+- These decisions are tested on every change by `solutions/ci/test-sentinel-app-script.sh` in the upstream IamABS3C/Abstract-MS-Azure- repository,
   which runs the script against a stubbed Azure CLI.
 - If Key Vault is skipped (`keyVaultMode` = None), no secret is created: create one in
   Entra and paste it into Abstract once.
@@ -365,7 +365,7 @@ is where the savings come from.
 4. **Preview the deployment** without changing anything:
    ```bash
    az deployment group what-if -g <rg> \
-     --template-file solutions/templates/destinations/sentinel-destination.bicep \
+     --template-file bicep/destinations/sentinel-destination.bicep \
      --parameters createWorkspace=false workspaceName=<ws> principalId=<sp-object-id>
    ```
    what-if lists the table's `retentionInDays`, `totalRetentionInDays` and `plan` as
@@ -376,12 +376,12 @@ is where the savings come from.
 **Deploy:**
 
 1. Create the Abstract app registration (for example
-   `solutions/scripts/new-abstract-sentinel-app.sh`), and store its secret in Key Vault.
+   `scripts/new-abstract-sentinel-app.sh`), and store its secret in Key Vault.
 2. Deploy the standard template in Existing mode with unique DCE and DCR names, ASIM off,
    and retention and plan left on their defaults.
    ```bash
    az deployment group create -g <rg> --mode Incremental \
-     --template-file solutions/templates/destinations/sentinel-destination.bicep \
+     --template-file bicep/destinations/sentinel-destination.bicep \
      --parameters createWorkspace=false workspaceName=<ws> principalId=<sp-object-id> \
                   dataCollectionEndpointName=<unique-dce> dataCollectionRuleName=<unique-dcr>
    ```
@@ -419,7 +419,7 @@ Compare the Abstract table count with the event count Abstract reports for the r
 
 ## 11. The optional content pack
 
-[`solution/Package/mainTemplate.json`](../../solution/Package/mainTemplate.json) installs
+[`managed-app/mainTemplate.json`](../managed-app/mainTemplate.json) installs
 Abstract content into the workspace. It is separate from the destination templates and
 only ever adds its own items:
 
@@ -480,7 +480,7 @@ originals. Review each item before enabling it.
   service principal.
 - DCR updates take about 15 minutes to settle.
 - The with-app deployment script's decisions, run against a stubbed Azure CLI by
-  `solutions/ci/test-sentinel-app-script.sh` on every change:
+  `solutions/ci/test-sentinel-app-script.sh` (upstream IamABS3C/Abstract-MS-Azure-) on every change:
   - it stores a new secret through a file, never on a command line;
   - it refuses a secret tagged for another app, even when rotation is forced;
   - it refuses an untagged same-named secret unless rotation is forced;

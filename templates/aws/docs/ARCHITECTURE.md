@@ -96,7 +96,7 @@ Abstract as a subscriber with `AccessType=S3` and an SQS notification.
 
 ## The helper (lookup / resolve / producer-wiring)
 
-[`s3-log-sources-helper.yaml`](../templates/s3-log-sources-helper.yaml) deploys a Python Lambda fronted by
+[`s3-log-sources-helper.yaml`](../cloudformation/s3-log-sources-helper.yaml) deploys a Python Lambda fronted by
 a `Custom::AbstractHelper` resource. Read operations (`ResolveKmsKey`, `ResolveQueue`,
 `ValidateBucket`, `ResolveStream`, `ResolveWebAcl`, `CheckLogGroup`) use read-only APIs and
 return the resolved ARN/URL in the stack outputs. Write operations (`EnableS3SourceLogging`,

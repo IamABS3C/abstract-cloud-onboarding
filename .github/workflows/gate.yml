@@ -70,6 +70,13 @@ jobs:
           fi
           bash export/build-public.sh --out "${RUNNER_TEMP}/public"
 
+      - name: every relative link and image in the exported repos resolves
+        env:
+          LEAK_NAME_PATTERNS: ${{ secrets.LEAK_NAME_PATTERNS }}
+        run: |
+          for c in azure aws gcp; do bash export/build-public.sh --cloud "$c" --out "${RUNNER_TEMP}/public-$c"; done
+          python ci/check_links.py "${RUNNER_TEMP}/public" "${RUNNER_TEMP}/public-azure" "${RUNNER_TEMP}/public-aws" "${RUNNER_TEMP}/public-gcp"
+
       - name: exported tree carries no oversized file
         run: |
           big=$(find "${RUNNER_TEMP}/public" -type f -size +90M 2>/dev/null || true)
