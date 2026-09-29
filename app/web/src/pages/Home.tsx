@@ -1,8 +1,6 @@
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { api } from '../api';
-import { CLOUDS, bestTier, byCloud, kindLabel, recommended, type Catalog, type Cloud, type Entry } from '../catalog';
-import { downloadTemplate } from '../download';
+import { CLOUDS, bestTier, byCloud, kindLabel, recommended, type Cloud, type Entry } from '../catalog';
 import { Arrow, CloudBadge, Failure, Hero, Loading, TierChip, useAsync } from '../ui';
 
 const BLURB: Record<Cloud, string> = {
@@ -21,18 +19,15 @@ const START: { id: string; why: string }[] = [
   { id: 'azure.sentinel.destination', why: 'Send Abstract data on to Microsoft Sentinel.' },
 ];
 
-function StartRow({ e, why, cat }: { e: Entry; why: string; cat: Catalog }) {
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+function StartRow({ e, why }: { e: Entry; why: string }) {
+  const nav = useNavigate();
   const f = recommended(e);
-  const get = async () => { setBusy(true); setErr(null); try { await downloadTemplate(e, f, cat); } catch (x) { setErr((x as Error).message); } finally { setBusy(false); } };
   return (
-    <tr style={{ cursor: 'default' }}>
+    <tr onClick={() => nav(`/templates/${e.id}`)}>
       <td><CloudBadge cloud={e.cloud} /></td>
-      <td><Link to={`/templates/${e.id}`} className="name">{e.title}</Link><div className="sub">{err ?? why}</div></td>
+      <td><Link to={`/templates/${e.id}`} className="name">{e.title}</Link><div className="sub">{why}</div></td>
       <td className="mono small" style={{ color: 'var(--fg-3)' }}>{kindLabel(f.kind)}</td>
-      <td><TierChip tier={f.tier} /></td>
-      <td style={{ textAlign: 'right' }}><button className="btn btn--secondary btn--sm" disabled={busy} onClick={get}>{busy ? 'Preparing…' : 'Download'}</button></td>
+      <td style={{ textAlign: 'right' }}><Link to={`/templates/${e.id}`} className="btn btn--secondary btn--sm">{e.deploy?.azure_portal ? 'Deploy to Azure' : e.deploy?.launch_stack ? 'Launch Stack' : 'Deploy'}</Link></td>
     </tr>
   );
 }
@@ -42,7 +37,7 @@ export function Home() {
   return (
     <main className="page">
       <Hero eyebrow="Cloud onboarding" title="Deploy Abstract into your cloud"
-        lede="Every AWS, Azure and Google Cloud template, with what it creates, what it never touches and the permissions it needs. Download a template and deploy it in your own cloud, with your own credentials." />
+        lede="Pick a template, see what it builds, and deploy it with one click or from your cloud shell." />
       {cat.loading ? <Loading what="the templates" /> : cat.error ? <Failure what="The templates" error={cat.error} retry={cat.reload} /> : <>
         <div className="grid g4">
           {CLOUDS.map((c) => {
@@ -70,15 +65,14 @@ export function Home() {
         <div className="grid" style={{ gridTemplateColumns: 'minmax(0, 1fr) 400px', alignItems: 'start' }}>
           <section className="card" aria-labelledby="h-start">
             <div className="card__hd"><h2 id="h-start" className="card__title">Start here</h2><Link to="/templates" className="small" style={{ fontWeight: 600 }}>All {cat.data!.entries.length} templates</Link></div>
-            <table className="tbl"><thead><tr><th>Cloud</th><th>Template</th><th>Format</th><th>Evidence</th><th aria-label="Download" /></tr></thead>
-              <tbody>{START.map((s) => { const e = cat.data!.entries.find((x) => x.id === s.id); return e ? <StartRow key={s.id} e={e} why={s.why} cat={cat.data!} /> : null; })}</tbody></table>
+            <table className="tbl"><thead><tr><th>Cloud</th><th>Template</th><th>Format</th><th aria-label="Deploy" /></tr></thead>
+              <tbody>{START.map((s) => { const e = cat.data!.entries.find((x) => x.id === s.id); return e ? <StartRow key={s.id} e={e} why={s.why} /> : null; })}</tbody></table>
           </section>
           <section className="card card--well card--pad" aria-labelledby="h-p" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <h2 id="h-p" className="card__title">Before anything deploys</h2>
-            {['Every template lists what it creates and what it will never touch, before you download it.',
-              'Nothing runs from this site. You deploy the template in your own cloud, with your own credentials.',
-              'Secrets never pass through here. Templates ask for them at deploy time.',
-              'Each download is checked against the catalog, file by file, before it is saved.'].map((t, i) => (
+            {['Each template shows what it creates and never touches.',
+              'You deploy in your own cloud, with your own credentials.',
+              'Secrets are entered at deploy time, never here.'].map((t, i) => (
               <div key={i} className="row" style={{ alignItems: 'flex-start', gap: 12 }}><span className="mono" style={{ flexShrink: 0, width: 22, height: 22, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 700, background: 'var(--chip)' }}>{i + 1}</span><p className="small" style={{ fontSize: 13, lineHeight: '19px', color: 'var(--fg-3)' }}>{t}</p></div>
             ))}
             <Link to="/assurance" className="row small" style={{ marginTop: 'auto', fontWeight: 600, gap: 6 }}>Read the assurance pages <Arrow /></Link>

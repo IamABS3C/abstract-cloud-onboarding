@@ -9,7 +9,7 @@ export interface Param {
 }
 export interface Format {
   kind: string; label: string; path: string; recommended?: boolean; tier: Tier; target_scope?: string;
-  files: string[]; parameters: Param[];
+  files: string[]; parameters: Param[]; zip?: { key: string; name: string; folder: string; size: number };
 }
 export interface Permission { who: string; role: string; scope: string; why?: string }
 export interface Check { check: string; command?: string; healthy?: string }
@@ -22,6 +22,7 @@ export interface Entry {
   creates?: string[]; never_touches?: string[]; permissions?: Permission[]; prerequisites?: string[];
   verification?: Check[]; cost?: string; when_to_use?: string; when_not_to_use?: string;
   decisions?: Decision[]; troubleshooting?: Trouble[]; sources: string[];
+  diagram?: string | null; deploy?: { azure_portal: string | null; launch_stack: boolean; shell: Cloud };
 }
 export interface Catalog {
   version: number;

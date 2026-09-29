@@ -39,7 +39,9 @@ console.log('PASS: signed in through managed login with TOTP');
 const shots: [string, string, string?][] = [
   ['01-home', '/', 'Deploy Abstract into your cloud'],
   ['02-templates', '/templates', 'Every template'],
-  ['03-template', '/templates/azure.policy.log-streams', 'Deploy'],
+  ['03-template', '/templates/azure.policy.log-streams', 'Deploy to Azure'],
+  ['03c-aws', '/templates/aws.s3-sqs.cloudformation', 'Launch Stack'],
+  ['03d-gcp', '/templates/gcp.pubsub.audit-logs', 'Open in Cloud Shell'],
   ['07-assurance', '/assurance', 'never change'],
 ];
 for (const [name, path, text] of shots) {
@@ -51,11 +53,11 @@ for (const [name, path, text] of shots) {
 }
 // Download a template from its page and check what is inside.
 await page.goto(`${o.WebOrigin}/templates/azure.policy.log-streams`);
-await page.getByRole('button', { name: /^Download Bicep$/ }).waitFor();
-const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^Download Bicep$/ }).click()]);
+await page.getByRole('button', { name: /^Download Bicep/ }).waitFor();
+const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^Download Bicep/ }).click()]);
 await dl.saveAs(join(out, 'template.zip'));
 console.log(`PASS: downloaded ${dl.suggestedFilename()}`);
-await page.getByRole('tab', { name: /Deploy/ }).click();
+await page.getByRole('link', { name: 'Deploy to Azure' }).waitFor();
 await page.waitForTimeout(400);
 await page.screenshot({ path: join(out, '03b-template-deploy.png'), fullPage: true });
 await browser.close();

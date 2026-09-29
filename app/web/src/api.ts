@@ -20,5 +20,6 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 let catalogPromise: Promise<Catalog> | null = null;
 export const api = {
   catalog: () => (catalogPromise ??= call<Catalog>('GET', '/catalog').catch((e) => { catalogPromise = null; throw e; })),
-  files: (paths: string[]) => call<{ files: { path: string; sha256: string; content: string }[] }>('POST', '/files', { paths }),
+  links: (entryId: string, format: number, region?: string) => call<{ download: string; shell: string; launchStack?: string; expiresInSeconds: number }>('POST', '/links', { entryId, format, region }),
+  files: (paths: string[]) => call<{ files: { path: string; sha256: string; content: string; encoding?: 'base64' }[] }>('POST', '/files', { paths }),
 };

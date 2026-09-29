@@ -237,3 +237,14 @@ h1, h2, h3, p { margin: 0; }
   .hero { flex-direction: column; align-items: flex-start; }
   .h1 { font-size: 26px; line-height: 32px; }
 }
+
+/* template page: the picture and the one place to deploy from */
+.diagram { display: flex; align-items: center; justify-content: center; min-height: 360px; padding: 12px; overflow: hidden; }
+.diagram img { width: 100%; height: auto; max-height: 560px; object-fit: contain; }
+.diagram--empty { color: var(--fg-2); }
+.deploy { display: flex; flex-direction: column; gap: 10px; }
+.deploy .btn { width: 100%; }
+.facts { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px 12px; margin: 6px 0 0; padding-top: 12px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); font-size: 13px; }
+.facts dt { color: var(--fg-2); }
+.facts dd { margin: 0; }
+@media (max-width: 1000px) { .page .grid[style*="360px"] { grid-template-columns: minmax(0, 1fr) !important; } }

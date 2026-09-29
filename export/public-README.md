@@ -1,108 +1,52 @@
 # Abstract Cloud Templates
 
-Every way to get cloud telemetry into Abstract Security — **AWS, Azure, GCP** — as one
-repository: the deployable infrastructure-as-code, and the structured corpus that
-describes when and why to use each path.
+Every template for sending AWS, Azure and Google Cloud logs to Abstract, in one repository.
 
----
+## AWS
 
-## Why this exists
+| | Template | Scope | Deploy |
+|---|---|---|---|
+| <img src="assets/diagrams/aws.s3-sqs.cloudformation.png" width="180" alt=""> | **One S3-delivered AWS log source to SQS, by CloudFormation** | Account | [Launch Stack](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/aws.s3-sqs.cloudformation) |
+| <img src="assets/diagrams/aws.multi-source.png" width="180" alt=""> | **Many AWS log sources in one deploy, by CloudFormation master stack** | Account | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/aws.multi-source) |
+| <img src="assets/diagrams/aws.cloudwatch-logs.png" width="180" alt=""> | **CloudWatch Logs read access for Abstract, by CloudFormation** | Account | [Launch Stack](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/aws.cloudwatch-logs) |
+| <img src="assets/diagrams/aws.kinesis.png" width="180" alt=""> | **Kinesis Data Streams read access for Abstract, by CloudFormation** | Account | [Launch Stack](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/aws.kinesis) |
+| <img src="assets/diagrams/aws.waf-security-lake.png" width="180" alt=""> | **WAF and other logs from Amazon Security Lake, by CloudFormation** | Account | [Launch Stack](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/aws.waf-security-lake) |
+| <img src="assets/diagrams/aws.iam-role-s3-sqs.png" width="180" alt=""> | **Cross-account IAM role for an existing S3 bucket and SQS queue** | Account | [Launch Stack](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/aws.iam-role-s3-sqs) |
+| <img src="assets/diagrams/aws.s3-sqs.terraform.png" width="180" alt=""> | **Several sources in one S3 bucket, one queue each, by Terraform** | Account | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/aws.s3-sqs.terraform) |
+| <img src="assets/diagrams/aws.stacksets.png" width="180" alt=""> | **Roll an AWS source across an organization with StackSets** | Organization | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/aws.stacksets) |
 
-The same CloudFormation templates existed in three places. The same Event Hub Bicep existed
-in two, and the older copy was missing a resource that made it silently broken. Customers
-asked the same six questions on every engagement and got answers of varying quality
-depending on who was on the call.
+## Azure
 
-This repository consolidates all of it, and makes the *content* a structured artifact that
-can be validated, diffed and reviewed — instead of prose that rots.
+| | Template | Scope | Deploy |
+|---|---|---|---|
+| <img src="assets/diagrams/azure-eventhub-source.png" width="180" alt=""> | **Azure logs to Event Hubs, the base every Azure source builds on** | Resource group | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fsource%2Feventhub-source.azuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fsource%2Feventhub-source.createUiDefinition.json) |
+| <img src="assets/diagrams/azure-activity-log-subscription.png" width="180" alt=""> | **One subscription's Activity Log to Event Hub** | Subscription | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fsubscription%2Factivitylog.azuredeploy.json/uiFormDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fsubscription%2Factivitylog.uiFormDefinition.json) |
+| <img src="assets/diagrams/azure-entra-diagnostics.png" width="180" alt=""> | **Entra ID identity logs to Event Hub, once per tenant** | Tenant | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Ftenant%2Fentra-diagnostics.azuredeploy.json/uiFormDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Ftenant%2Fentra-diagnostics.uiFormDefinition.json) |
+| <img src="assets/diagrams/azure-policy-at-scale.png" width="180" alt=""> | **Onboard every Azure subscription, current and future, with Azure Policy** | Management group | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fpolicy%2Fabstract-logstreams-policy.azuredeploy.json/uiFormDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fpolicy%2Fabstract-logstreams-policy.uiFormDefinition.json) |
+| <img src="assets/diagrams/azure.policy.app-registration.png" width="180" alt=""> | **Per-subscription Entra app registrations through Azure Policy** | Management group | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fpolicy%2Fabstract-appreg-policy.azuredeploy.json/uiFormDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fpolicy%2Fabstract-appreg-policy.uiFormDefinition.json) |
+| <img src="assets/diagrams/azure.automation.app-registration.png" width="180" alt=""> | **Per-subscription Entra app registrations, event-driven** | Resource group | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fautomation%2Fabstract-appreg-automation.azuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fautomation%2Fabstract-appreg-automation.createUiDefinition.json) |
+| <img src="assets/diagrams/azure-eventhub-health-alerts.png" width="180" alt=""> | **Event Hub health alerts: know when the Azure pipeline stops** | Resource group | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fmonitoring%2Fpipeline-health-alerts.azuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fmonitoring%2Fpipeline-health-alerts.createUiDefinition.json) |
+| <img src="assets/diagrams/azure.sentinel.destination.png" width="180" alt=""> | **Microsoft Sentinel destination, bring your own app registration** | Resource group | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fdestinations%2Fsentinel-destination.azuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fdestinations%2Fsentinel-destination.createUiDefinition.json) |
+| <img src="assets/diagrams/azure.sentinel.destination-with-app.png" width="180" alt=""> | **Microsoft Sentinel destination with the app created by a deployment script** | Resource group | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fdestinations%2Fsentinel-destination-with-app.azuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fdestinations%2Fsentinel-destination-with-app.createUiDefinition.json) |
+| <img src="assets/diagrams/azure.sentinel.destination-graph.png" width="180" alt=""> | **Microsoft Sentinel destination with the app created by the Graph Bicep extension** | Resource group | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/azure.sentinel.destination-graph) |
+| <img src="assets/diagrams/azure.event-hub.destination.png" width="180" alt=""> | **Event Hub destination that Abstract writes processed events to** | Resource group | [![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fdestinations%2Feventhub-destination.azuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2FAbstract-MS-Azure-%2Fmain%2Fsolutions%2Ftemplates%2Fdestinations%2Feventhub-destination.createUiDefinition.json) |
+| <img src="assets/diagrams/azure.key-vault.role-assignment.png" width="180" alt=""> | **Role assignment on an existing Key Vault** | Resource group | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/azure.key-vault.role-assignment) |
+| <img src="assets/diagrams/azure.managed-app.png" width="180" alt=""> | **Abstract content pack for Microsoft Sentinel, lab install** | Resource group | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/azure.managed-app) |
 
-## Layout
+## Google Cloud
 
-```text
-corpus/                     Structured description of each deployable path
-  _schema/                  What a node must contain
-  aws/ azure/ gcp/
-templates/                  Deployable IaC, in each cloud's native language
-  aws/cloudformation/       Stack templates
-  aws/examples/             Worked per-source examples
-  aws/terraform/            Role and routing module
-  azure/bicep/              Bicep, organised by deployment scope
-  azure/eventhub-v2/        Standalone Event Hub stack with portal wizard
-  azure/scripts/            PowerShell and bash drivers
-  gcp/terraform/            Modules and deployment roots
-ci/validate_corpus.py       Schema, provenance and citation gate
-```
+| | Template | Scope | Deploy |
+|---|---|---|---|
+| <img src="assets/diagrams/gcp-orgwide-audit-logs.png" width="180" alt=""> | **All of GCP through one organization sink to Pub/Sub** | Organization | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.pubsub.audit-logs) |
+| <img src="assets/diagrams/gcp.org-sink.folder.png" width="180" alt=""> | **Folder-scope log sink to Pub/Sub** | Folder | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.org-sink.folder) |
+| <img src="assets/diagrams/gcp.org-sink.project-pilot.png" width="180" alt=""> | **Single-project pilot sink to Pub/Sub** | Project | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.org-sink.project-pilot) |
+| <img src="assets/diagrams/gcp.workspace.png" width="180" alt=""> | **Google Workspace identity logs through the Reports API** | Project | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.workspace) |
+| <img src="assets/diagrams/gcp.audit-config.png" width="180" alt=""> | **Enable Data Access audit logs** | Organization | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.audit-config) |
+| <img src="assets/diagrams/gcp.bootstrap.png" width="180" alt=""> | **Bootstrap the GCP logging project** | Project | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.bootstrap) |
+| <img src="assets/diagrams/gcp.scc-findings.png" width="180" alt=""> | **Security Command Center findings to Pub/Sub** | Organization | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.scc-findings) |
+| <img src="assets/diagrams/gcp.gcs-archive.png" width="180" alt=""> | **Cold archive of GCP logs in Cloud Storage** | Organization | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.gcs-archive) |
+| <img src="assets/diagrams/gcs-pubsub-notifications.png" width="180" alt=""> | **Logs already in a Cloud Storage bucket, through Pub/Sub notifications** | Project | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.gcs.pubsub-notifications) |
+| <img src="assets/diagrams/gcp.monitoring.png" width="180" alt=""> | **Alert on the GCP log pipeline itself** | Project | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.monitoring) |
+| <img src="assets/diagrams/gcp.asset-inventory.png" width="180" alt=""> | **Cloud Asset Inventory resource and IAM-policy changes to Pub/Sub** | Organization | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.asset-inventory) |
 
-A **node** is one deployable path: *this cloud, this service, over this transport, at this
-scope.* `azure.event-hub.source` is a node. So is `gcp.pubsub.audit-logs`. Each carries its
-prerequisites, decision tree, console walkthrough, every IaC flavour, verification steps,
-troubleshooting, cost drivers, and its references.
-
-## Why three languages, deliberately
-
-| Cloud | Language | Why |
-|---|---|---|
-| AWS | CloudFormation | What StackSets and the console deploy consume |
-| Azure | Bicep + ARM | ARM is required for the portal *Deploy to Azure* flow |
-| GCP | Terraform | No first-class GCP equivalent; Terraform is what customers run |
-
-Normalising these onto one tool would make every artifact worse and serve no customer.
-Each subtree keeps its native toolchain.
-
-## Provenance — read this before lifting anything
-
-Every artifact declares how well it is evidenced. The tiers are not interchangeable:
-
-| Tier | Means |
-|---|---|
-| `deployed` | Executed against a live cloud organization |
-| `planned` | `terraform plan` / `what-if` / changeset run against real credentials |
-| `validated` | Compiler or linter passed — `az bicep build`, `cfn-lint`, `terraform validate` |
-| `schema-reviewed` | Written to the current provider schema, never executed |
-| `cited` | Reproduced from named vendor documentation |
-
-A node never advertises a tier higher than its weakest artifact, and the gate fails the
-build if an artifact claims `validated` or better without recording the command that was
-actually run. Run it before every commit:
-
-```bash
-python3 -m pip install -r requirements.txt
-python3 ci/validate_corpus.py
-```
-
-## The part that is actually valuable
-
-Templates are commodity. What makes an onboarding succeed or stall is the discriminating
-question asked *before* anyone opens a console:
-
-> *Who holds `roles/logging.configWriter` at organization scope — and is that the same
-> person who owns the project?*
-
-That question, asked early, is the difference between a 30-minute onboarding and a
-three-week email thread. Every node's `decision` block carries questions of that class,
-each tagged with which person holds the answer.
-
-## Silent failures get top billing
-
-Troubleshooting entries are flagged when the failure produces *no error at all* — just zero
-events. A GCP sink whose writer identity lacks `pubsub.publisher`. A Pub/Sub subscription
-deleted after prolonged idleness. An Azure consumer stalling with no consumer-lag metric in
-existence. These cost days, because everyone assumes the pipeline is fine. They render
-first.
-
-## Per-cloud entry points
-
-- **GCP** — [templates/gcp/terraform/README.md](templates/gcp/terraform/README.md).
-  Deployment roots from assessment through org-wide export, Workspace and monitoring.
-  Verification status in
-  [VERIFIED.md](templates/gcp/terraform/docs/VERIFIED.md).
-- **Azure** — `templates/azure/bicep/`, organised by deployment scope: `tenant/` for Entra
-  ID, `subscription/` for Activity Log, `policy/` for at-scale rollout, `source/` for the
-  hub itself. `templates/azure/eventhub-v2/` is a standalone stack with a portal wizard.
-- **AWS** — `templates/aws/cloudformation/`, starting from `abstract-aws-master.yaml`, with
-  per-source examples in `templates/aws/examples/`.
-
-## Contributing
-
-See `CONTRIBUTING.md`. The rule that matters most: label provenance honestly. An unproven
-claim marked `deployed` is worse than no claim at all.
+Templates live under `templates/<cloud>/`. Details for each are in Abstract Cloud Onboarding and in the template's own docs.

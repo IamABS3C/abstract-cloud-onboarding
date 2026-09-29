@@ -15,16 +15,25 @@ Amplify Hosting (static SPA, no data)  →  Cognito managed login (invite only, 
         →  HTTP API + JWT authorizer  →  one Lambda  →  S3 (catalog + template files, private)
 ```
 
-A download is a zip of the chosen format's files at their repo paths, so relative references
-(child templates, Terraform modules) keep working. The recommended format also brings the
-files it depends on and any file its deploy steps name. Every file is checked against the
-catalog's sha256 before the zip is saved, and a README carries what the template page says.
+Each template page has a diagram and one Deploy panel:
+- **Deploy to Azure** opens the portal on the public copy in `Abstract-MS-Azure-`. The build
+  (`--verify-public`, also in CI) fetches every public file behind a button and fails unless it
+  is byte-identical to the file here, so a button can never deploy something else.
+- **Launch Stack** opens the CloudFormation console with a presigned template URL (1 hour).
+  Not offered for the multi-source master stack (its children need one base URL) or StackSets.
+- **Open … Cloud Shell** copies a one-line `curl … && unzip … && cd …` command for a presigned
+  zip (15 minutes) and opens that cloud's shell.
+- **Download** is the same zip: the format's files at their repo paths (so child templates and
+  Terraform modules resolve), the files it depends on, any script its steps name, and a README.
+
+Nothing in the data bucket is public; every link is presigned by the API after sign-in.
 
 | Path | What it is |
 | --- | --- |
 | `catalog/entries.yml` | The curated catalog: 32 entries (AWS 8, Azure 13, Google Cloud 11). Every fact names its source files |
+| `catalog/deploy.py` | Deploy buttons, diagrams and zips; `verify_public()` is the Azure button gate |
 | `catalog/build_catalog.py` | Builds `.build/data/` from the entries, the corpus and the templates. It is also the gate on what can ship |
-| `api/` | The Lambda: `/catalog` and `/files`. The path rule is pure and unit-tested |
+| `api/` | The Lambda: `/catalog`, `/files` and `/links` (presigned download, shell command, Launch Stack). Rules are pure and unit-tested |
 | `web/` | React + Vite SPA on the Parallax tokens (dark only): Home, Templates, template pages, Assurance |
 | `infra/` | CDK stack `CloudOnboardingStaging` (SE account, us-east-1) and the deploy, invite, e2e and screenshot scripts |
 
@@ -38,6 +47,12 @@ catalog's sha256 before the zip is saved, and a README carries what the template
 
 The API also refuses any path that is not in the built catalog, so nothing else in the repo
 is reachable through it.
+
+## The template repos
+
+`export/gen_public_readmes.py` writes the READMEs of `abstract-{aws,azure,gcp}-templates` and
+`abstract-cloud-templates` from this catalog (a diagram, the title, scope and a deploy button per
+template). `export/build-public.sh --cloud <cloud>` refuses to ship a stale one.
 
 ## Run it
 

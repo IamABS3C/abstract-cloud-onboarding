@@ -1,0 +1,147 @@
+{
+ "title": "Enable Data Access audit logs",
+ "theme": "dark",
+ "animate": false,
+ "pages": [
+  {
+   "name": "Enable Data Access audit logs",
+   "width": 1200,
+   "height": 720,
+   "banner": {
+    "title": "Data Access audit config",
+    "x": 40,
+    "y": 18,
+    "w": 700,
+    "h": 50
+   },
+   "groups": [
+    {
+     "id": "sc",
+     "label": "Your org, folder or project",
+     "kind": "plain",
+     "x": 40,
+     "y": 90,
+     "w": 840,
+     "h": 600,
+     "color": "#2e9bf0"
+    },
+    {
+     "id": "abs",
+     "label": "Abstract",
+     "kind": "plain",
+     "x": 920,
+     "y": 90,
+     "w": 250,
+     "h": 600,
+     "color": "#FF216B"
+    }
+   ],
+   "nodes": [
+    {
+     "id": "cfg",
+     "label": "IAM audit config",
+     "icon": "gcp:cloud_iam",
+     "x": 210,
+     "y": 90,
+     "parent": "sc",
+     "sublabel": "ADMIN_READ, DATA_WRITE"
+    },
+    {
+     "id": "svc",
+     "label": "Google Cloud services",
+     "icon": "gcp:google_cloud_platform",
+     "x": 70,
+     "y": 270,
+     "parent": "sc",
+     "sublabel": "allServices by default"
+    },
+    {
+     "id": "logs",
+     "label": "Data Access logs",
+     "icon": "gcp:logging",
+     "x": 340,
+     "y": 270,
+     "parent": "sc",
+     "sublabel": "now written"
+    },
+    {
+     "id": "sink",
+     "label": "Existing log sink",
+     "icon": "gcp:cloud_pubsub",
+     "x": 610,
+     "y": 270,
+     "parent": "sc",
+     "sublabel": "separate deployment"
+    },
+    {
+     "id": "plat",
+     "label": "Abstract platform",
+     "icon": "img:../../app/web/public/logo-mark.svg",
+     "x": 86,
+     "y": 270,
+     "parent": "abs",
+     "sublabel": "normalised to ACS"
+    }
+   ],
+   "edges": [
+    {
+     "from": "cfg",
+     "to": "svc",
+     "tone": "amber",
+     "label": "turns on",
+     "exit": [
+      0,
+      0.5
+     ],
+     "entry": [
+      0.5,
+      0
+     ]
+    },
+    {
+     "from": "svc",
+     "to": "logs",
+     "tone": "brand"
+    },
+    {
+     "from": "logs",
+     "to": "sink",
+     "tone": "muted",
+     "dashed": true
+    },
+    {
+     "from": "sink",
+     "to": "plat",
+     "tone": "muted",
+     "dashed": true
+    }
+   ],
+   "badges": [
+    {
+     "text": "Admin Activity: always on",
+     "x": 80,
+     "y": 560,
+     "w": 220,
+     "tone": "teal",
+     "h": 26
+    },
+    {
+     "text": "DATA_READ: opt-in, high volume",
+     "x": 330,
+     "y": 560,
+     "w": 250,
+     "tone": "amber",
+     "h": 26
+    },
+    {
+     "text": "separate Terraform state",
+     "x": 610,
+     "y": 560,
+     "w": 220,
+     "tone": "muted",
+     "h": 26
+    }
+   ]
+  }
+ ]
+}

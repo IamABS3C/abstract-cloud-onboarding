@@ -27,3 +27,31 @@ export function parseGroups(raw: unknown): string[] {
   if (typeof raw !== 'string' || !raw) return [];
   return raw.replace(/^\[|\]$/g, '').split(/[\s,]+/).filter(Boolean);
 }
+
+export interface LinkFormat { kind: string; path: string; recommended?: boolean; zip?: { key: string; name: string; folder: string } }
+export interface LinkEntry { id: string; cloud: string; formats: LinkFormat[]; deploy?: { launch_stack?: boolean } }
+
+const REGION = /^[a-z]{2}-[a-z]+-\d$/;
+
+/** Which entry and format a link is for, checked against the catalog: nothing else can be presigned. */
+export function pickFormat(raw: unknown, entries: LinkEntry[]): { entry: LinkEntry; format: LinkFormat; region: string } {
+  const b = (raw ?? {}) as Record<string, unknown>;
+  const entry = entries.find((e) => e.id === b.entryId);
+  if (!entry) throw new RuleError(404, 'No such template.');
+  const i = Number(b.format ?? entry.formats.findIndex((f) => f.recommended));
+  const format = Number.isInteger(i) ? entry.formats[i] : undefined;
+  if (!format?.zip) throw new RuleError(404, 'No such format for this template.');
+  const region = String(b.region ?? 'us-east-1');
+  if (!REGION.test(region)) throw new RuleError(400, 'Region looks wrong, for example us-east-1.');
+  return { entry, format, region };
+}
+
+/** The one-line command that fetches a template into a cloud shell and opens its folder. */
+export function shellCommand(zipUrl: string, folder: string): string {
+  return `curl -fsSL '${zipUrl}' -o abstract-template.zip && unzip -oq abstract-template.zip && cd '${folder}' && ls`;
+}
+
+/** The CloudFormation console's create-stack page, preloaded with a template URL. */
+export function launchStackUrl(templateUrl: string, region: string, stackName: string): string {
+  return `https://${region}.console.aws.amazon.com/cloudformation/home?region=${region}#/stacks/create/review?templateURL=${encodeURIComponent(templateUrl)}&stackName=${encodeURIComponent(stackName)}`;
+}

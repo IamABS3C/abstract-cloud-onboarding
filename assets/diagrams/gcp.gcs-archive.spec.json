@@ -1,0 +1,152 @@
+{
+ "title": "Cold archive of GCP logs in Cloud Storage",
+ "theme": "dark",
+ "animate": false,
+ "pages": [
+  {
+   "name": "Cold archive of GCP logs in Cloud Storage",
+   "width": 1200,
+   "height": 720,
+   "banner": {
+    "title": "Cold archive in Cloud Storage",
+    "x": 40,
+    "y": 18,
+    "w": 700,
+    "h": 50
+   },
+   "groups": [
+    {
+     "id": "org",
+     "label": "Your GCP organization",
+     "kind": "plain",
+     "x": 40,
+     "y": 90,
+     "w": 840,
+     "h": 600,
+     "color": "#2e9bf0"
+    },
+    {
+     "id": "lp",
+     "label": "Logging project",
+     "kind": "plain",
+     "x": 460,
+     "y": 60,
+     "w": 350,
+     "h": 500,
+     "color": "#01e69d",
+     "parent": "org"
+    },
+    {
+     "id": "abs",
+     "label": "Abstract",
+     "kind": "plain",
+     "x": 920,
+     "y": 90,
+     "w": 250,
+     "h": 600,
+     "color": "#FF216B"
+    }
+   ],
+   "nodes": [
+    {
+     "id": "src",
+     "label": "All projects",
+     "icon": "gcp:folders",
+     "x": 70,
+     "y": 160,
+     "parent": "org",
+     "sublabel": "current and future"
+    },
+    {
+     "id": "sink",
+     "label": "Archive org sink",
+     "icon": "gcp:logging",
+     "x": 290,
+     "y": 160,
+     "parent": "org",
+     "sublabel": "own writer identity"
+    },
+    {
+     "id": "bkt",
+     "label": "Archive bucket",
+     "icon": "gcp:cloud_storage",
+     "x": 140,
+     "y": 100,
+     "parent": "lp",
+     "sublabel": "retention, CMEK optional"
+    },
+    {
+     "id": "stream",
+     "label": "Existing Pub/Sub stream",
+     "icon": "gcp:cloud_pubsub",
+     "x": 140,
+     "y": 310,
+     "parent": "lp",
+     "sublabel": "detection path"
+    },
+    {
+     "id": "plat",
+     "label": "Abstract platform",
+     "icon": "img:../../app/web/public/logo-mark.svg",
+     "x": 86,
+     "y": 370,
+     "parent": "abs",
+     "sublabel": "normalised to ACS"
+    }
+   ],
+   "edges": [
+    {
+     "from": "src",
+     "to": "sink",
+     "tone": "brand"
+    },
+    {
+     "from": "sink",
+     "to": "bkt",
+     "tone": "amber",
+     "label": "objectCreator role",
+     "label_x": 0.0
+    },
+    {
+     "from": "src",
+     "to": "stream",
+     "tone": "muted",
+     "exit": [
+      0,
+      0.5
+     ],
+     "entry": [
+      0,
+      0.5
+     ],
+     "dashed": true
+    },
+    {
+     "from": "stream",
+     "to": "plat",
+     "tone": "muted",
+     "label": "live",
+     "dashed": true
+    }
+   ],
+   "badges": [
+    {
+     "text": "Nearline after N days, optional",
+     "x": 560,
+     "y": 370,
+     "w": 270,
+     "tone": "muted",
+     "h": 26
+    },
+    {
+     "text": "evidence and backfill, not detection",
+     "x": 90,
+     "y": 400,
+     "w": 300,
+     "tone": "amber",
+     "h": 26
+    }
+   ]
+  }
+ ]
+}

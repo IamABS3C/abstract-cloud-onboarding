@@ -1800,8 +1800,8 @@ entries:
   - Two data connector definitions (connector tiles)
   - The ASim_AbstractEvent parser function (saved search)
   - 'Three hunting queries: Abstract_RareProduct, Abstract_HighRiskIdentities, Abstract_DailyValueSummary'
-  - Two scheduled analytics rules, declared enabled in this template
-  - Three automation rules, declared enabled in this template
+  - Two scheduled analytics rules, installed disabled
+  - Three automation rules, installed disabled and scoped to this pack's two rules
   - Three workbooks
   - 'Three playbooks as nested deployments: enrich, verdict and tune'
   permissions:
@@ -1809,12 +1809,19 @@ entries:
     role: Key Vault Secrets User
     scope: The Key Vault secret holding the Abstract API key
     why: Playbooks fetch the key at runtime; the template never stores it.
+  - who: Each playbook's managed identity
+    role: Microsoft Sentinel Responder
+    scope: The workspace
+    why: Playbooks comment on and update incidents.
+  never_touches:
+  - Your own analytics rules, automation rules, workbooks and playbooks; it only adds its own items
+  - Incident status; the Verdict playbook comments and can raise severity, never closes
   prerequisites:
   - An existing Log Analytics workspace with Microsoft Sentinel enabled, where the Abstract table AbstractEventLogs_CL
     lives
   - A Key Vault secret URI for the Abstract API key (keyVaultSecretUri)
   - The Abstract API base URL and vendor account ID for the playbooks, or configure them later
-  - Review each rule before relying on it; this template declares its analytics and automation rules enabled
+  - Review each rule and enable the ones you want; they install disabled
   when_to_use: A lab or private install of the Abstract Sentinel content.
   when_not_to_use: An official Content Hub or marketplace listing, which needs Microsoft's packaging and validation
     tooling run against the source.

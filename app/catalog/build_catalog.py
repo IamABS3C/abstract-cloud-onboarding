@@ -14,7 +14,9 @@ on what can ever leave the repo through it. It fails (exit 1) when:
   * any string value from a tracked *.tfvars file appears in a shipped file
     (those files hold real identifiers; the values are compared, never printed)
 
-Usage: python3 app/catalog/build_catalog.py [--check]   (--check builds nothing)
+Usage: python3 app/catalog/build_catalog.py [--check] [--verify-public]
+  --check          builds nothing
+  --verify-public  fetches every public file behind a Deploy to Azure button and fails unless identical
 """
 from __future__ import annotations
 
@@ -29,6 +31,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import deploy  # noqa: E402  (next to this file)
 
 ROOT = Path(__file__).resolve().parents[2]
 ENTRIES = ROOT / "app/catalog/entries.yml"
@@ -382,6 +387,30 @@ def main() -> int:
         e["depends_on_files"] = sorted({x for p in e.get("depends_on_paths") or [] for x in expand(p)})
         shipped.update(e["depends_on_files"])
         e["sources"] = sorted(set(e.get("sources") or []))
+    # How each one deploys, and the picture that shows it.
+    buttons = []
+    for e in entries:
+        d = deploy.diagram_for(ROOT, e["id"])
+        e["diagram"] = d
+        if d:
+            shipped.add(d)
+        rec = next((f for f in e.get("formats") or [] if f.get("recommended")), None)
+        az = deploy.azure_button(ROOT, e) if e.get("cloud") == "azure" else None
+        if az:
+            buttons.append(az)
+        e["deploy"] = {
+            "azure_portal": az["url"] if az else None,
+            "launch_stack": bool(rec and e.get("cloud") == "aws" and rec["kind"] == "cloudformation" and e["id"] not in deploy.NO_LAUNCH_STACK),
+            "shell": e.get("cloud"),
+        }
+    if "--verify-public" in sys.argv:
+        for m in deploy.verify_public(ROOT, buttons):
+            fail(m)
+        if not errors:
+            print(f"PASS: {len(buttons)} Deploy to Azure buttons serve files identical to these")
+    missing = [e["id"] for e in entries if not e.get("diagram")]
+    if missing:
+        print(f"note: {len(missing)} entries have no diagram yet: {', '.join(missing)}")
     held = doc.get("held") or []
     docs = []
     for d in DOC_GLOBS:
@@ -411,6 +440,16 @@ def main() -> int:
     for rel in sorted(shipped):
         data = (ROOT / rel).read_bytes()
         files_index[rel] = {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+    # One zip per format: its files at their repo paths plus a README. Built here, served
+    # through a short-lived presigned URL, so the download and the cloud shell command match.
+    source = {"repo": "abstract-cloud-onboarding", "commit": commit}
+    zips = {}
+    for e in entries:
+        for i, f in enumerate(e["formats"]):
+            data = deploy.build_zip(ROOT, e, f, source)
+            key = f"zips/{e['id']}/{i}-{f['kind']}.zip"
+            zips[key] = data
+            f["zip"] = {"key": key, "name": f"{e['id']}-{f['kind']}.zip", "folder": f"{e['id']}-{f['kind']}", "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
     # The content hash, not the git commit, decides whether a reviewed bundle is still current:
     # an app-only commit must not invalidate approvals, and any template or catalog change must.
     content_hash = hashlib.sha256(json.dumps({"entries": entries, "files": files_index}, sort_keys=True, default=str).encode()).hexdigest()[:16]
@@ -433,6 +472,9 @@ def main() -> int:
         dest = OUT / "files" / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / rel, dest)
+    for key, data in zips.items():
+        (OUT / key).parent.mkdir(parents=True, exist_ok=True)
+        (OUT / key).write_bytes(data)
     (OUT / "catalog.json").write_text(json.dumps(catalog, indent=1, default=str), encoding="utf-8")
     print(f"wrote {OUT.relative_to(ROOT)}/catalog.json")
     return 0

@@ -1,6 +1,7 @@
 // End-to-end proof on staging, through Cognito with MFA, API Gateway, Lambda and S3,
 // plus the hosted site. One e2e user; every template must download whole and match the catalog.
 // Prints PASS lines and never a secret; the passwords and TOTP secrets live in the keychain.
+import { spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import {
   AdminAddUserToGroupCommand, AdminCreateUserCommand, AdminInitiateAuthCommand, AdminRespondToAuthChallengeCommand, AdminSetUserPasswordCommand,
@@ -75,9 +76,31 @@ for (const e of cat.j.entries) {
   const paths = [...new Set([...f.files, ...e.depends_on_files])] as string[];
   const r = await call(author, 'POST', '/files', { paths });
   if (r.status !== 200 || r.j.files.length !== paths.length) fail(`${e.id}: /files answered ${r.status} with ${r.j?.files?.length} of ${paths.length}`);
-  for (const x of r.j.files) if (createHash('sha256').update(x.content).digest('hex') !== cat.j.files[x.path].sha256) fail(`${x.path} does not match its catalog sha256`);
+  for (const x of r.j.files) if (createHash('sha256').update(x.encoding === 'base64' ? Buffer.from(x.content, 'base64') : x.content).digest('hex') !== cat.j.files[x.path].sha256) fail(`${x.path} does not match its catalog sha256`);
   files += paths.length;
 }
 pass(`all ${n} templates download whole: ${files} files, every sha256 matches`);
 expect((await call(author, 'POST', '/files', { paths: ['templates/gcp/terraform/deployments/01-organization/terraform.tfvars'] })).status === 404, 'a tfvars path is refused by the API');
 expect((await call(author, 'GET', '/bundles')).status === 404, 'the bundle routes are gone');
+
+// Deploy links: every format's zip downloads through its presigned link and matches the catalog.
+let zips = 0;
+for (const e of cat.j.entries) for (const [i, f] of e.formats.entries()) {
+  const l = await call(author, 'POST', '/links', { entryId: e.id, format: i, region: 'us-east-1' });
+  if (l.status !== 200) fail(`${e.id} format ${i}: /links answered ${l.status}`);
+  const bytes = Buffer.from(await (await fetch(l.j.download)).arrayBuffer());
+  if (createHash('sha256').update(bytes).digest('hex') !== f.zip.sha256) fail(`${e.id} format ${i}: zip does not match the catalog`);
+  if (!l.j.shell.includes(f.zip.folder)) fail(`${e.id}: the shell command does not open its folder`);
+  zips++;
+}
+pass(`all ${zips} format zips download through presigned links and match the catalog`);
+const launch = cat.j.entries.filter((e: any) => e.deploy.launch_stack).map((e: any) => e.id);
+const az = cat.j.entries.filter((e: any) => e.deploy.azure_portal).map((e: any) => e.id);
+const cfn = cat.j.entries.filter((e: any) => e.cloud === 'aws' && e.formats.find((f: any) => f.recommended).kind === 'cloudformation' && !['aws.multi-source'].includes(e.id)).length;
+expect(launch.length === cfn && launch.length > 0 && !launch.includes('aws.multi-source') && !launch.includes('aws.stacksets'), `Launch Stack on ${launch.length} AWS templates: ${launch.join(', ')}`);
+expect(az.length === 10 && !az.includes('azure.sentinel.destination-graph'), `Deploy to Azure on ${az.length} Azure templates (not the CLI-only Graph variant)`);
+const ls = await call(author, 'POST', '/links', { entryId: 'aws.iam-role-s3-sqs', region: 'eu-west-1' });
+const tplUrl = new URL(ls.j.launchStack.split('#')[1]!, 'https://x').searchParams.get('templateURL')!;
+const v = spawnSync('aws', ['cloudformation', 'validate-template', '--region', 'eu-west-1', '--template-url', tplUrl, '--query', 'length(Parameters)', '--output', 'text'], { encoding: 'utf8' });
+expect(v.status === 0 && Number(v.stdout.trim()) > 0, `CloudFormation (eu-west-1) accepts the Launch Stack template URL: ${v.stdout.trim()} parameters`);
+expect((await call(author, 'POST', '/links', { entryId: 'aws.iam-role-s3-sqs', region: "us-east-1'; rm" })).status === 400, 'a malformed region is refused');
