@@ -102,7 +102,8 @@ cd deployments/06-scc-findings && terraform output
 ```
 
 Configure as a **separate source** in Abstract. Do not expect the audit-log parser to handle
-the finding shape.
+the finding shape: the managed **GCP Pub/Sub Source** parser drops every message that is not a
+Cloud Audit Log, after counting it as collected. Findings are collected and never stored.
 
 ---
 
@@ -112,7 +113,18 @@ the finding shape.
 cd deployments/07-asset-inventory && terraform output -json abstract_onboarding
 ```
 
-Also a separate source. The payload is an asset feed, not an audit log.
+Also a separate source, and it needs its own parser. The managed **GCP Pub/Sub Source** parser
+drops every message that is not a Cloud Audit Log: the configuration counts asset changes as
+collected, and none is stored. Create a GCP Pub/Sub Source configuration on
+`abstract-asset-changes-sub`, then replace its parser with
+[`parsers/cloud-asset-inventory.yml`](../parsers/cloud-asset-inventory.yml)
+(`PATCH /v3/configurations/{id}/parsers` with `{"parsers": {"default.yml": <file>}, "mapper": null}`).
+
+It diffs the policy before and after, so each change arrives as `action` `iam_policy_grant`,
+`iam_policy_revoke` or `iam_policy_change`, with the roles in `user.target.roles`, the members in
+`related.user` (the same fields the audit-log parser uses), and each role and member pair in
+`ext.iam_granted` / `ext.iam_revoked`. The feed's first message is a plain-text greeting; the
+parser drops it.
 
 Worth explaining to a customer, because it sounds redundant and is not: `admin_activity`
 says **who called which API**; this says **what the policy now is, and what it was before.**
