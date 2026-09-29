@@ -67,7 +67,7 @@ async function route(ev: APIGatewayProxyEventV2WithJWTAuthorizer): Promise<APIGa
     const { catalog: cat } = await catalog();
     const guideId = (body(ev) as { guide?: unknown }).guide;
     if (guideId !== undefined) {
-      const g = cat.guides?.[String(guideId)];
+      const g = cat.guides && Object.hasOwn(cat.guides, String(guideId)) ? cat.guides[String(guideId)] : undefined;
       if (!g) throw new RuleError(404, 'No such guide.');
       const download = await getSignedUrl(s3, new GetObjectCommand({ Bucket: BUCKET, Key: g.zip.key, ResponseContentDisposition: `attachment; filename="${g.zip.name}"` }), { expiresIn: 900 });
       console.log(JSON.stringify({ level: 'info', event: 'links', who: who.email, guide: guideId }));

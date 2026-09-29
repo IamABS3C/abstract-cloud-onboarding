@@ -49,7 +49,7 @@ gcp:
     - n: 4
       title: Log pipeline
       what: Creates the topic and subscription, then the sink that copies audit logs to the topic as they are written.
-      why: The sink sits at your chosen scope, so new projects are covered automatically. There is no backfill.
+      why: The sink sits at your chosen scope, so new projects are covered automatically. There is no backfill. An existing sink to the same topic is reused and its filter is only ever extended.
       creates:
         - Pub/Sub topic abstract-audit-logs
         - Subscription abstract-audit-logs-sub that never expires, 7 days retention
@@ -66,7 +66,7 @@ gcp:
       creates:
         - Service account abstract-pubsub-reader
         - Subscriber role on the subscription only
-        - A JSON key, written to a file only you can read
+        - A JSON key, in ~/abstract-keys, readable only by you and outside any repository
       note: Upload the key to Abstract, then delete the file.
       verify: The account exists, can read the subscription, and holds no project-wide roles.
     - n: 6
@@ -99,14 +99,14 @@ gcp:
     - n: 8
       title: Health alerts
       optional: true
-      what: Creates four alerts and an email channel, so you hear when the pipeline stops.
-      why: A stopped pipeline is silent. These catch sink errors, no messages, Abstract not reading, and dead letters.
+      what: Creates three alerts and an email channel, so you hear when the pipeline stops.
+      why: A stopped pipeline is silent. These catch sink errors, no messages, and Abstract not reading.
       terraform: deployments/10-monitoring
       templates: [gcp.monitoring]
-      verify: Four "Abstract log pipeline" alert policies exist.
+      verify: Three "Abstract log pipeline" alert policies exist, sending to your email.
     - n: 9
       title: Test and verify
-      what: Makes a harmless admin event and waits for it on the subscription.
+      what: Writes a harmless admin event inside your scope and waits for it on the subscription.
       why: Proves the whole path before Abstract is involved. A new sink needs about 3 minutes before it routes anything.
       verify: The probe event arrives, usually within 5 minutes.
     - n: 10

@@ -37,7 +37,10 @@ SA="abstract-pubsub-reader"; WS_SA="abstract-workspace-reader"; RETENTION_DAYS=7
 DA_SERVICES="bigquery.googleapis.com,storage.googleapis.com,cloudkms.googleapis.com"; DA_TYPES="ADMIN_READ,DATA_WRITE"
 DATA_ACCESS=no; WORKSPACE=no; ALERTS=no
 ORG_ID=""; SCOPE=""; SCOPE_ID=""; LOG_PROJECT=""; BILLING=""; WS_ADMIN=""; ALERT_EMAIL=""
-KEY_FILE="$PWD/abstract-pubsub-key.json"; WS_KEY_FILE="$PWD/abstract-workspace-key.json"
+# Keys go outside any checkout, in a folder only you can read, so they cannot be committed by accident.
+KEY_DIR="${ABSTRACT_KEY_DIR:-$HOME/abstract-keys}"
+KEY_FILE="$KEY_DIR/abstract-pubsub-key.json"; WS_KEY_FILE="$KEY_DIR/abstract-workspace-key.json"
+SINK_CREATED_AT=0
 # shellcheck disable=SC1090
 [[ -f "$STATE" ]] && source "$STATE"
 
@@ -54,13 +57,10 @@ CHECK_ONLY=false; ONLY_STEP=""
 save() {
   $CHECK_ONLY && return 0
   umask 077
-  cat > "$STATE" <<EOF
-# Abstract GCP guided setup — your answers. Safe to delete; nothing secret is kept here.
-ORG_ID="$ORG_ID"; SCOPE="$SCOPE"; SCOPE_ID="$SCOPE_ID"; LOG_PROJECT="$LOG_PROJECT"; BILLING="$BILLING"
-TOPIC="$TOPIC"; SUB="$SUB"; SINK="$SINK"; SA="$SA"; RETENTION_DAYS="$RETENTION_DAYS"
-DATA_ACCESS="$DATA_ACCESS"; DA_SERVICES="$DA_SERVICES"; DA_TYPES="$DA_TYPES"
-WORKSPACE="$WORKSPACE"; WS_SA="$WS_SA"; WS_ADMIN="$WS_ADMIN"; ALERTS="$ALERTS"; ALERT_EMAIL="$ALERT_EMAIL"
-EOF
+  # %q escapes every value, so an answer containing shell syntax is stored as text, never run.
+  { echo "# Abstract GCP guided setup — your answers. Safe to delete; nothing secret is kept here."
+    local v; for v in ORG_ID SCOPE SCOPE_ID LOG_PROJECT BILLING TOPIC SUB SINK SA RETENTION_DAYS DATA_ACCESS DA_SERVICES DA_TYPES \
+      WORKSPACE WS_SA WS_ADMIN ALERTS ALERT_EMAIL SINK_CREATED_AT; do printf '%s=%q\n' "$v" "${!v}"; done; } > "$STATE"
 }
 
 # Ask with a default. In --check mode nothing is asked.
@@ -225,7 +225,10 @@ step4() {
   else warn "topic $TOPIC does not exist"; run gcloud pubsub topics create "$TOPIC" --project="$LOG_PROJECT" && pass "topic created"; fi
 
   if gcloud pubsub subscriptions describe "$SUB" --project="$LOG_PROJECT" >/dev/null 2>&1; then
-    local ttl; ttl=$(gcloud pubsub subscriptions describe "$SUB" --project="$LOG_PROJECT" --format='value(expirationPolicy.ttl)')
+    local ttl on; ttl=$(gcloud pubsub subscriptions describe "$SUB" --project="$LOG_PROJECT" --format='value(expirationPolicy.ttl)')
+    on=$(gcloud pubsub subscriptions describe "$SUB" --project="$LOG_PROJECT" --format='value(topic)')
+    [[ "$on" == "projects/$LOG_PROJECT/topics/$TOPIC" ]] && pass "subscription $SUB reads $TOPIC" \
+      || bad "subscription $SUB reads $on, not $TOPIC: Abstract would read the wrong feed. Choose another subscription name (SUB) and re-run."
     [[ -z "$ttl" ]] && pass "subscription $SUB, never expires" || bad "subscription $SUB expires after $ttl idle — a quiet week deletes it. Fix: gcloud pubsub subscriptions update $SUB --project=$LOG_PROJECT --expiration-period=never"
   else
     warn "subscription $SUB does not exist"
@@ -243,18 +246,32 @@ step4() {
     [[ -n "$other" ]] && { say "  found sink $other already sending to $TOPIC; using it"; SINK="$other"; save; }
   fi
   if gcloud logging sinks describe "$SINK" "$sf" >/dev/null 2>&1; then
-    local d f; d=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(destination)'); f=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(filter)')
+    local d f ic; d=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(destination)'); f=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(filter)')
+    ic=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(includeChildren)')
     [[ "$d" == "$dest" ]] && pass "sink $SINK sends to $TOPIC" || bad "sink $SINK sends to $d, not $dest"
-    if [[ "$(tr -s ' \n' ' ' <<<"$f")" == "$(tr -s ' \n' ' ' <<<"$want")" ]]; then pass "sink filter is current"
-    else warn "sink filter differs from what these answers need"; say "   filter: $want"
-         why "If Terraform manages this sink, change log_categories there instead and answer no."
-         run gcloud logging sinks update "$SINK" "$sf" --log-filter="$want" && pass "sink filter updated"; fi
+    if [[ "$SCOPE" != project ]]; then
+      [[ "$ic" == True ]] && pass "sink covers every project under the $SCOPE (includeChildren)" \
+        || bad "sink $SINK does not include child projects: logs from projects under the $SCOPE never reach Abstract. Recreate it with --include-children (or set include_children in Terraform)."
+    fi
+    # Only ever ADD what is missing. An existing sink may route more (firewall, DNS…); that is kept.
+    local missing_clauses; missing_clauses=$(python3 - "$f" "$want" <<'PY'
+import re, sys
+have, want = sys.argv[1], sys.argv[2]
+parts = [p.strip() for p in re.split(r"\s+OR\s+(?![^()]*\))", want) if p.strip()]
+norm = lambda x: re.sub(r"\s+", " ", x)
+print(" OR ".join(p for p in parts if norm(p) not in norm(have)))
+PY
+)
+    if [[ -z "$missing_clauses" ]]; then pass "sink filter routes everything these answers need"
+    else warn "the sink does not yet route: $missing_clauses"
+         why "Its existing filter is kept; only the missing part is added. If Terraform manages this sink, add it there and answer no."
+         run gcloud logging sinks update "$SINK" "$sf" --log-filter="($f) OR $missing_clauses" && pass "sink filter extended"; fi
   else
     warn "sink $SINK does not exist at the $SCOPE"
     say "   filter: $want"
     local ic=""; [[ "$SCOPE" != project ]] && ic="--include-children"
     # shellcheck disable=SC2086
-    run gcloud logging sinks create "$SINK" "$dest" "$sf" $ic --log-filter="$want" && pass "sink created"
+    run gcloud logging sinks create "$SINK" "$dest" "$sf" $ic --log-filter="$want" && { pass "sink created"; SINK_CREATED_AT=$(date +%s); save; }
   fi
 
   local w; w=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(writerIdentity)' 2>/dev/null)
@@ -299,6 +316,7 @@ step5() {
 
 make_key() {
   why "The key is written to a file only you can read. Upload it to Abstract, then delete it."
+  mkdir -p "$KEY_DIR" && chmod 700 "$KEY_DIR"
   run gcloud iam service-accounts keys create "$2" --iam-account="$1" && { chmod 600 "$2"; pass "key written to $2 (not printed)"; }
 }
 
@@ -441,47 +459,79 @@ PY
 # ─────────────────────────────────────────────────────────────────────────────
 step8() {
   title 8 "Health alerts (optional)"
-  why "A stopped pipeline is silent. Four alerts tell you: sink export errors, no messages,"
-  why "Abstract not consuming, and dead letters. This runs the repo's 10-monitoring template."
+  why "A stopped pipeline is silent. These alerts tell you: sink export errors, no messages,"
+  why "and Abstract not consuming. This runs the repo's 10-monitoring template."
   if [[ "$ALERTS" != yes ]] && ! $CHECK_ONLY; then
     yes_no "Set up health alerts?" || { say "  skipped"; return; }
-    ALERTS=yes; ALERT_EMAIL=$(ask "Email for alerts (blank = none)" "$ALERT_EMAIL"); save
+    ALERTS=yes; save
   fi
   [[ "$ALERTS" == yes ]] || { say "  off (your choice)"; return; }
   # REST, not "gcloud alpha": the alpha component may not be installed, and installing it prompts.
-  local n; n=$(curl -s -H "Authorization: Bearer $(token)" "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/alertPolicies?pageSize=200" \
+  local have; have=$(curl -s -H "Authorization: Bearer $(token)" "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/alertPolicies?pageSize=200" \
     | python3 -c 'import json,sys;print(sum(1 for p in json.load(sys.stdin).get("alertPolicies",[]) if p.get("displayName","").startswith("Abstract log pipeline")))' 2>/dev/null)
-  [[ "${n:-0}" -gt 0 ]] && { pass "$n Abstract alert policies exist"; return; }
-  $CHECK_ONLY && { warn "no Abstract alert policies found"; return; }
+  # 10-monitoring makes three policies without a dead-letter topic (this setup uses none).
+  if [[ "${have:-0}" -ge 3 ]]; then pass "$have Abstract alert policies exist"; return; fi
+  [[ "${have:-0}" -gt 0 ]] && warn "only ${have} of 3 alert policies exist" || warn "no Abstract alert policies yet"
+  $CHECK_ONLY && return
   need terraform
+  while [[ -z "$ALERT_EMAIL" ]]; do
+    ALERT_EMAIL=$(ask "Email that receives the alerts")
+    [[ -n "$ALERT_EMAIL" ]] || { yes_no "Create the alerts with nobody to tell?" && break; }
+  done; save
   local dir="$ROOT/deployments/10-monitoring" ch="[]"
   if [[ -n "$ALERT_EMAIL" ]]; then
     local body; body=$(python3 -c 'import json,sys;print(json.dumps({"type":"email","displayName":"Abstract log pipeline","labels":{"email_address":sys.argv[1]}}))' "$ALERT_EMAIL")
     local cname; cname=$(curl -s -X POST -H "Authorization: Bearer $(token)" -H "Content-Type: application/json" -d "$body" \
       "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/notificationChannels" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("name",""))')
-    [[ -n "$cname" ]] && { pass "email channel for $ALERT_EMAIL"; ch="[\"$cname\"]"; } || warn "could not create the email channel; alerts will have no recipient"
+    [[ -n "$cname" ]] || { bad "could not create the email channel for $ALERT_EMAIL; alerts not created, so none are silent. Check that the Monitoring API is on (step 3)."; return; }
+    pass "email channel for $ALERT_EMAIL"; ch="[\"$cname\"]"
   fi
   python3 -c 'import json,sys;print(json.dumps({"log_project":sys.argv[1],"topic_id":sys.argv[2],"subscription_id":sys.argv[3],"notification_channels":json.loads(sys.argv[4]),"acknowledge_no_channel":sys.argv[4]=="[]"}, indent=2))' \
     "$LOG_PROJECT" "$TOPIC" "$SUB" "$ch" > "$dir/abstract.auto.tfvars.json"
-  run terraform -chdir="$dir" init -input=false && run terraform -chdir="$dir" apply -input=false && pass "alerts created"
+  terraform -chdir="$dir" init -input=false >/dev/null || { bad "terraform init failed in $dir"; return; }
+  terraform -chdir="$dir" plan -input=false -out=abstract.tfplan || { bad "terraform plan failed"; return; }
+  # The plan above is the preview; approving it here is the only confirmation.
+  run terraform -chdir="$dir" apply -input=false abstract.tfplan && pass "alerts created"
 }
 
-# ─────────────────────────────────────────────────────────────────────────────
+# Where the probe must be written: somewhere the sink can see, with an API that is on.
+probe_project() {
+  case "$SCOPE" in
+    project) echo "$SCOPE_ID" ;;
+    organization) echo "$LOG_PROJECT" ;;
+    folder) if gcloud projects get-ancestors "$LOG_PROJECT" --format='value(id)' 2>/dev/null | grep -qx "$SCOPE_ID"; then echo "$LOG_PROJECT"
+            else gcloud projects list --filter="parent.type=folder AND parent.id=$SCOPE_ID" --format='value(projectId)' --limit=1 2>/dev/null; fi ;;
+  esac
+}
+
 step9() {
   title 9 "Test and verify"
-  why "Makes a harmless admin event (creates and deletes a probe topic), then waits for it"
-  why "on the subscription. A new sink needs about 3 minutes before it routes anything."
+  why "Writes a harmless admin event inside the $SCOPE (creates and deletes a log-based metric),"
+  why "then waits for it on the subscription. A new sink routes nothing for about 3 minutes."
   [[ -n "$LOG_PROJECT" ]] || { bad "finish step 3 first"; return; }
   if $CHECK_ONLY; then
-    local b; b=$(gcloud pubsub subscriptions describe "$SUB" --project="$LOG_PROJECT" --format='value(name)' 2>/dev/null)
-    [[ -n "$b" ]] && pass "subscription is readable" || bad "subscription not found"
+    gcloud pubsub subscriptions describe "$SUB" --project="$LOG_PROJECT" >/dev/null 2>&1 && pass "subscription is readable" || bad "subscription not found"
     return
   fi
-  yes_no "Send a test event now?" || return
-  local probe="abstract-probe-$(date +%s)"
-  gcloud pubsub topics create "$probe" --project="$LOG_PROJECT" --quiet >/dev/null 2>&1 && gcloud pubsub topics delete "$probe" --project="$LOG_PROJECT" --quiet >/dev/null 2>&1
-  say "  probe event written ($probe). Watching the subscription for up to 5 minutes…"
-  local i got=""
+  local pp; pp=$(probe_project)
+  [[ -n "$pp" ]] || { bad "found no project inside folder $SCOPE_ID to write the test event in"; return; }
+  yes_no "Send a test event from $pp now?" || return
+  local age=$(( $(date +%s) - ${SINK_CREATED_AT:-0} ))
+  if (( SINK_CREATED_AT > 0 && age < 240 )); then
+    say "  the sink is $age seconds old; waiting $(( 240 - age ))s so it is routing before the test (an earlier event would be lost for good)"
+    sleep $(( 240 - age ))
+  fi
+  local probe got="" i
+  send_probe() {
+    probe="abstract-probe-$(date +%s)"
+    printf '%s   $ gcloud logging metrics create %s --project=%s … && gcloud logging metrics delete %s%s\n' "$D" "$probe" "$pp" "$probe" "$O"
+    gcloud logging metrics create "$probe" --project="$pp" --description="Abstract pipeline test; deleted at once" --log-filter='logName:"abstract-probe"' --quiet >/dev/null 2>&1 \
+      && gcloud logging metrics delete "$probe" --project="$pp" --quiet >/dev/null 2>&1 \
+      || { bad "could not write the test event in $pp (needs logging.logMetrics.create there)"; return 1; }
+    say "  test event written ($probe)"
+  }
+  send_probe || return
+  say "  watching $SUB for up to 5 minutes…"
   for i in $(seq 1 20); do
     sleep 15
     # Peek without acknowledging, so Abstract still receives everything.
@@ -493,10 +543,12 @@ for m in json.load(sys.stdin) or []:
     except Exception: pass
     if sys.argv[1] in d: print(sys.argv[1]); break' "$probe")
     [[ -n "$got" ]] && break
+    # One more event half way, in case the first was written before routing began.
+    [[ $i -eq 10 ]] && { echo; send_probe || true; }
     printf '.'
   done; echo
-  [[ -n "$got" ]] && pass "the probe event arrived on $SUB — the pipeline works end to end" \
-    || bad "no probe event after 5 minutes. Check: sink errors → gcloud logging read 'logName:\"logging.googleapis.com%2Fsink_error\"' --project=$LOG_PROJECT --limit=5"
+  [[ -n "$got" ]] && pass "the test event arrived on $SUB — the pipeline works end to end" \
+    || bad "no test event after 5 minutes. Check sink errors: gcloud logging read 'logName:\"logging.googleapis.com%2Fsink_error\"' --project=$LOG_PROJECT --limit=5"
 }
 
 # ─────────────────────────────────────────────────────────────────────────────

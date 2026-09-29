@@ -110,4 +110,4 @@ const gl = await call(author, 'POST', '/links', { guide: 'gcp' });
 const gz = Buffer.from(await (await fetch(gl.j.download)).arrayBuffer());
 expect(gl.status === 200 && createHash('sha256').update(gz).digest('hex') === cat.j.guides.gcp.zip.sha256 && gl.j.shell.includes('cloudshell launch-tutorial WALKTHROUGH.md'),
   `guided setup: zip matches the catalog, ${cat.j.guides.gcp.steps.length} steps, command opens the walkthrough`);
-expect((await call(author, 'POST', '/links', { guide: 'nope' })).status === 404, 'an unknown guide is refused');
+expect((await call(author, 'POST', '/links', { guide: 'nope' })).status === 404 && (await call(author, 'POST', '/links', { guide: '__proto__' })).status === 404, 'an unknown guide is refused, including inherited names');

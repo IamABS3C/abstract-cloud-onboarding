@@ -76,7 +76,7 @@ Prefer Terraform? The same piece is `deployments/06-bootstrap`.
 
 **What it does.** Creates the topic and subscription, then the sink that copies audit logs to the topic as they are written.
 
-**Why.** The sink sits at your chosen scope, so new projects are covered automatically. There is no backfill.
+**Why.** The sink sits at your chosen scope, so new projects are covered automatically. There is no backfill. An existing sink to the same topic is reused and its filter is only ever extended.
 
 **Creates:**
 
@@ -105,7 +105,7 @@ Prefer Terraform? The same piece is `deployments/01-organization, 02-folder or 0
 
 - Service account abstract-pubsub-reader
 - Subscriber role on the subscription only
-- A JSON key, written to a file only you can read
+- A JSON key, in ~/abstract-keys, readable only by you and outside any repository
 
 _Upload the key to Abstract, then delete the file._
 
@@ -161,9 +161,9 @@ Prefer Terraform? The same piece is `deployments/04-workspace`.
 
 ## 8. Health alerts (optional)
 
-**What it does.** Creates four alerts and an email channel, so you hear when the pipeline stops.
+**What it does.** Creates three alerts and an email channel, so you hear when the pipeline stops.
 
-**Why.** A stopped pipeline is silent. These catch sink errors, no messages, Abstract not reading, and dead letters.
+**Why.** A stopped pipeline is silent. These catch sink errors, no messages, and Abstract not reading.
 
 ```bash
 ./scripts/abstract-gcp-setup.sh --step 8
@@ -171,13 +171,13 @@ Prefer Terraform? The same piece is `deployments/04-workspace`.
 
 Answer **no** at the first question to skip it.
 
-**You should see:** Four "Abstract log pipeline" alert policies exist.
+**You should see:** Three "Abstract log pipeline" alert policies exist, sending to your email.
 
 Prefer Terraform? The same piece is `deployments/10-monitoring`.
 
 ## 9. Test and verify
 
-**What it does.** Makes a harmless admin event and waits for it on the subscription.
+**What it does.** Writes a harmless admin event inside your scope and waits for it on the subscription.
 
 **Why.** Proves the whole path before Abstract is involved. A new sink needs about 3 minutes before it routes anything.
 
