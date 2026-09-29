@@ -1,0 +1,2573 @@
+# Curated catalog for the multi-cloud onboarding app.
+# Every field is grounded in the files listed under each entry's sources.
+# Tiers: corpus-backed entries take the corpus provenance; see tier_evidence.
+entries:
+- id: aws.s3-sqs.cloudformation
+  cloud: aws
+  title: One S3-delivered AWS log source to SQS, by CloudFormation
+  summary: 'One template builds the whole ingestion path for a single S3 + SQS source: the log bucket, the event
+    notification, the SQS queue Abstract polls (optionally fanned out through SNS), and the cross-account access
+    Abstract uses. A SourceType parameter selects CloudTrail, CloudFront, load balancer, Route 53 Resolver, S3 server
+    access, VPC Flow, WAF or a generic S3 source.'
+  category: source
+  scope: Account
+  transport: s3-sqs
+  corpus: aws.s3-sqs.cloudformation
+  tier: validated
+  tier_evidence: 'Corpus node aws.s3-sqs.cloudformation: provenance validated'
+  formats:
+  - kind: cloudformation
+    label: CloudFormation
+    path: templates/aws/cloudformation/abstract-aws-s3sqs.yaml
+    recommended: true
+    tier: not-graded
+  - kind: config
+    label: Parameter file (CloudTrail)
+    path: templates/aws/examples/cloudtrail.json
+    recommended: false
+    tier: not-graded
+  - kind: config
+    label: Parameter file (VPC Flow Logs)
+    path: templates/aws/examples/vpc-flow-logs.json
+    recommended: false
+    tier: not-graded
+  - kind: config
+    label: Parameter file (WAF)
+    path: templates/aws/examples/waf.json
+    recommended: false
+    tier: not-graded
+  deploy_command: |
+    aws cloudformation deploy \
+      --template-file templates/aws/cloudformation/abstract-aws-s3sqs.yaml \
+      --stack-name abstract-vpcflow --region <region> \
+      --capabilities CAPABILITY_NAMED_IAM \
+      --parameter-overrides \
+          SourceType=VPCFlowLogs AuthMode=AssumeRole \
+          AbstractPrincipalArn=<abstract-principal-arn-or-account-id> ExternalId=<external-id> \
+          VpcFlowResourceId=<vpc-id> VpcFlowTrafficType=ALL \
+          BucketEncryption=SSE-KMS QueueEncryption=SSE-KMS KmsMode=CreateNew \
+          ExportToSsm=true
+
+    aws cloudformation describe-stacks --stack-name abstract-vpcflow \
+      --query 'Stacks[0].Outputs' --output table
+  creates:
+  - 'A hardened S3 log bucket (BucketMode=CreateNew): Block Public Access, ACLs disabled, HTTPS-only policy, versioning,
+    lifecycle expiry, retained on stack delete'
+  - A bucket policy granting PutObject only to the log-delivery service principal for the chosen source
+  - An SQS queue and dead-letter queue with redrive (QueueMode=CreateNew)
+  - 'Notification routing chosen by NotificationPath: S3 to SQS, S3 to SNS to SQS, or trail to SNS to SQS for CloudTrail'
+  - 'The producer where CloudFormation can express it: a CloudTrail trail, a VPC flow log, WAF logging, or a Route
+    53 Resolver query-logging config and association'
+  - A cross-account IAM role <NamePrefix>-<SourceType>-role (AssumeRole), or an IAM user and access key (AccessKey),
+    optionally stored in Secrets Manager
+  - Optional customer-managed KMS key and alias (KmsMode=CreateNew)
+  - Optional dead-letter, queue-age alarms and a CloudWatch dashboard (off by default)
+  - Optional SSM parameters for the bucket name, queue URL and role ARN (ExportToSsm)
+  permissions:
+  - who: Deployer
+    role: Create IAM roles or users, S3, SQS, SNS, KMS and the producer resources
+    scope: The target AWS account
+    why: The stack creates the whole path; add CAPABILITY_NAMED_IAM because it names IAM resources.
+  - who: Abstract ingest role
+    role: sts:AssumeRole, conditioned on sts:ExternalId
+    scope: <NamePrefix>-<SourceType>-role
+    why: Only the Abstract principal you supply can assume it, and only with the matching External ID.
+  - who: Abstract ingest role
+    role: s3:ListBucket, s3:GetBucketLocation, s3:GetObject
+    scope: The log bucket, scoped to LogPrefix when set
+    why: Read the log objects.
+  - who: Abstract ingest role
+    role: sqs:ReceiveMessage, sqs:DeleteMessage, sqs:ChangeMessageVisibility, sqs:GetQueueAttributes, sqs:GetQueueUrl
+    scope: The notification queue
+    why: Consume the notifications.
+  - who: Abstract ingest role
+    role: kms:Decrypt, kms:GenerateDataKey, kms:DescribeKey
+    scope: The KMS key, only when SSE-KMS is selected
+    why: Decrypt objects and messages under a customer-managed key.
+  prerequisites:
+  - AWS CLI v2, authenticated
+  - The Abstract principal ARN (or 12-digit account ID) and External ID, copied from the integration in the Abstract
+    console
+  - For WAF, a bucket name that starts with aws-waf-logs-
+  - For an organization trail, run in the management or delegated account and set CtIsOrganizationTrail=true and
+    CtOrganizationId
+  - With BucketMode=UseExisting, wire the bucket notifications and producer yourself; the stack does not write them
+    on an existing bucket
+  verification:
+  - check: The stack outputs carry the values the Abstract wizard needs
+    command: aws cloudformation describe-stacks --stack-name <stack-name> --query 'Stacks[0].Outputs' --output table
+    healthy: SqsQueueUrl, AwsRegion and RoleArn (or the access-key outputs) are present.
+  - check: The SQS queue is receiving messages
+    command: aws sqs get-queue-attributes --queue-url <queue-url> --attribute-names ApproximateNumberOfMessagesVisible
+    healthy: A non-zero count, or a count that returns to zero because Abstract is consuming.
+  - check: Nothing is failing into the dead-letter queue
+    command: aws sqs get-queue-attributes --queue-url <dead-letter-queue-url> --attribute-names ApproximateNumberOfMessagesVisible
+    healthy: Zero messages.
+  cost: S3 data events on CloudTrail are high volume and cost, so the template leaves them off by default.
+  sources:
+  - templates/aws/cloudformation/abstract-aws-s3sqs.yaml
+  - templates/aws/docs/DEPLOYMENT.md
+  - templates/aws/docs/SECURITY.md
+  - templates/aws/examples/README.md
+  - corpus/aws/aws.s3-sqs.cloudformation.yml
+- id: aws.multi-source
+  cloud: aws
+  title: Many AWS log sources in one deploy, by CloudFormation master stack
+  summary: A master stack nests the per-source child templates, so one deploy provisions any combination of CloudTrail,
+    CloudFront, load balancer, Route 53 Resolver, S3 access, VPC Flow, WAF, CloudWatch Logs, Kinesis and Security
+    Lake sources. The Abstract principal, External ID, encryption and alarm settings are entered once and flow down
+    to every enabled child.
+  category: source
+  scope: Account
+  transport: s3-sqs
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: cloudformation
+    label: CloudFormation (master stack)
+    path: templates/aws/cloudformation/abstract-aws-master.yaml
+    recommended: true
+    tier: not-graded
+  - kind: cloudformation
+    label: CloudFormation (lookup and wiring helper)
+    path: templates/aws/cloudformation/abstract-helper.yaml
+    recommended: false
+    tier: not-graded
+  - kind: shell
+    label: Guided deploy script
+    path: templates/aws/scripts/deploy.sh
+    recommended: false
+    tier: not-graded
+  - kind: shell
+    label: Resource discovery script
+    path: templates/aws/scripts/discover.sh
+    recommended: false
+    tier: not-graded
+  depends_on_paths:
+  - templates/aws/cloudformation/abstract-aws-s3sqs.yaml
+  - templates/aws/cloudformation/abstract-aws-cloudwatch-logs.yaml
+  - templates/aws/cloudformation/abstract-aws-kinesis.yaml
+  - templates/aws/cloudformation/abstract-aws-waf-security-lake.yaml
+  - templates/aws/scripts/publish.sh
+  deploy_command: |
+    # The master references its children by https URL, so host them first.
+    for f in templates/aws/cloudformation/*.yaml; do
+      aws s3 cp "$f" "s3://<template-bucket>/abstract/$(basename "$f")" \
+        --region <region> --content-type application/x-yaml
+    done
+
+    aws cloudformation deploy \
+      --template-file templates/aws/cloudformation/abstract-aws-master.yaml \
+      --stack-name abstract-aws --region <region> --capabilities CAPABILITY_NAMED_IAM \
+      --parameter-overrides \
+          TemplateBaseUrl=https://<template-bucket>.s3.amazonaws.com/abstract \
+          AuthMode=AssumeRole AbstractPrincipalArn=<abstract-principal-arn-or-account-id> \
+          ExternalId=<external-id> \
+          EnableCloudTrail=true EnableVPCFlowLogs=true VpcFlowResourceId=<vpc-id>
+  creates:
+  - One nested stack per enabled source; CloudTrail is on by default and every other source is off until enabled
+  - 'For each S3 + SQS source: a log bucket, notification wiring, an SQS queue with a dead-letter queue, and the
+    log producer where CloudFormation can express it'
+  - 'For each source: a cross-account IAM role Abstract assumes with the External ID (AssumeRole), or an IAM user
+    and access key (AccessKey)'
+  - Optional customer-managed KMS key (KmsMode=CreateNew)
+  - Optional dead-letter-queue alarm and CloudWatch dashboard per S3 + SQS source (EnableDlqAlarm, EnableDashboard,
+    both off by default)
+  - Optional SSM parameters holding each source's non-secret outputs (ExportToSsm)
+  - An EnabledSources output summarising which sources were deployed
+  permissions:
+  - who: Deployer
+    role: Create IAM roles, S3 buckets, SQS queues, SNS topics and KMS keys
+    scope: The target AWS account
+    why: The stack builds the whole path, including the cross-account role Abstract assumes.
+  - who: Abstract ingest role
+    role: sts:AssumeRole, conditioned on sts:ExternalId
+    scope: The role created per source
+    why: How Abstract reads the queue and the objects; the External ID prevents a confused deputy.
+  - who: Abstract ingest role
+    role: s3:ListBucket, s3:GetBucketLocation, s3:GetObject
+    scope: The log bucket, scoped to LogPrefix when set
+    why: Fetch the log objects each notification points at.
+  - who: Abstract ingest role
+    role: sqs:ReceiveMessage, sqs:DeleteMessage, sqs:ChangeMessageVisibility, sqs:GetQueueAttributes, sqs:GetQueueUrl
+    scope: The notification queue
+    why: Consume the object-created notifications.
+  - who: Abstract ingest role
+    role: kms:Decrypt, kms:GenerateDataKey, kms:DescribeKey
+    scope: The KMS key, only when SSE-KMS is used
+    why: Read objects and messages encrypted with a customer-managed key.
+  prerequisites:
+  - AWS CLI v2, authenticated
+  - The Abstract principal ARN (or account ID) and External ID for your tenant; the console regenerates the External
+    ID on each pass, so mint it once and use the same value on both sides
+  - An S3 bucket to host the child templates; TemplateBaseUrl must be an https S3 URL with no trailing slash
+  - 'Per enabled source: a VPC, subnet or ENI ID (VPC Flow Logs), a WebACL ARN (WAF), an existing stream name (Kinesis),
+    or a data lake ARN (Security Lake)'
+  - With Security Lake enabled, AbstractPrincipalArn must be a bare 12-digit account ID
+  verification:
+  - check: The stack reports which sources it deployed
+    command: aws cloudformation describe-stacks --stack-name abstract-aws --query 'Stacks[0].Outputs' --output table
+    healthy: EnabledSources lists true for every source you enabled.
+  - check: The SQS queue is receiving messages
+    command: aws sqs get-queue-attributes --queue-url <queue-url> --attribute-names ApproximateNumberOfMessagesVisible
+    healthy: A non-zero count, or a count that returns to zero because Abstract is consuming.
+  - check: The cross-account AssumeRole succeeds
+    healthy: The Abstract source saves without a validation error.
+  - check: Events are parsed and searchable
+    healthy: Documents return with vendor, product and action populated.
+  cost: Object count drives the S3 request, SQS and KMS charges more than byte volume. KMS decrypt requests, one
+    per object, are the line nobody forecasts on high-object-count sources such as VPC Flow Logs.
+  when_to_use: Several AWS sources in the same account and region, where the shared identity and encryption should
+    be set once.
+  when_not_to_use: When the child templates cannot be hosted at an https S3 URL; the master only references its
+    children through TemplateBaseUrl.
+  sources:
+  - corpus/aws/aws.s3-sqs.cloudformation.yml
+  - templates/aws/cloudformation/abstract-aws-master.yaml
+  - templates/aws/cloudformation/abstract-helper.yaml
+  - templates/aws/scripts/deploy.sh
+  - templates/aws/scripts/discover.sh
+  - templates/aws/scripts/publish.sh
+  - templates/aws/docs/DEPLOYMENT.md
+  - templates/aws/docs/ARCHITECTURE.md
+- id: aws.cloudwatch-logs
+  cloud: aws
+  title: CloudWatch Logs read access for Abstract, by CloudFormation
+  summary: 'CloudWatch Logs is an API-poll source with no bucket or queue: Abstract reads log events directly. This
+    template creates only the cross-account identity Abstract uses, scoped to one log group or to every log group
+    in the account and region.'
+  category: source
+  scope: Account
+  transport: none
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: cloudformation
+    label: CloudFormation
+    path: templates/aws/cloudformation/abstract-aws-cloudwatch-logs.yaml
+    recommended: true
+    tier: not-graded
+  - kind: config
+    label: Parameter file
+    path: templates/aws/examples/cloudwatch-logs.json
+    recommended: false
+    tier: not-graded
+  deploy_command: |
+    aws cloudformation deploy \
+      --template-file templates/aws/cloudformation/abstract-aws-cloudwatch-logs.yaml \
+      --stack-name abstract-cloudwatchlogs --region <region> \
+      --capabilities CAPABILITY_NAMED_IAM \
+      --parameter-overrides \
+          AuthMode=AssumeRole \
+          AbstractPrincipalArn=<abstract-principal-arn-or-account-id> ExternalId=<external-id> \
+          LogGroupName=<log-group-name> ScopeToSingleGroup=true
+
+    aws cloudformation describe-stacks --stack-name abstract-cloudwatchlogs --region <region> \
+      --query 'Stacks[0].Outputs' --output table
+  creates:
+  - An IAM role <NamePrefix>-role Abstract assumes with the External ID (AssumeRole), or an IAM user and access
+    key (AccessKey)
+  - Optional Secrets Manager secret holding the access key instead of a stack output (StoreCredentialsInSecretsManager)
+  - Optional SSM parameter publishing the role ARN (ExportToSsm)
+  never_touches:
+  - 'Log groups, subscription filters or retention settings: the template declares only IAM, Secrets Manager and
+    SSM resources (derived from declared resources)'
+  permissions:
+  - who: Deployer
+    role: Create IAM roles and users
+    scope: The target AWS account
+    why: The template creates the identity Abstract uses.
+  - who: Abstract role
+    role: logs:DescribeLogGroups, logs:DescribeLogStreams
+    scope: All log groups (Describe needs *)
+    why: Enumerate groups and streams.
+  - who: Abstract role
+    role: logs:GetLogEvents, logs:FilterLogEvents, logs:GetLogRecord, logs:StartQuery, logs:StopQuery, logs:GetQueryResults
+    scope: The named log group when ScopeToSingleGroup=true, otherwise every log group in the account and region
+    why: Read the log events.
+  - who: Abstract role
+    role: kms:Decrypt, kms:DescribeKey
+    scope: The KMS key, only when KmsKeyArn is supplied
+    why: Read log groups encrypted with a customer-managed key.
+  prerequisites:
+  - The Abstract principal ARN (or account ID) and External ID for your tenant
+  - The log group name, if access is to be scoped to one group
+  - The KMS key ARN, if the log groups use a customer-managed key
+  verification:
+  - check: The role ARN and region are available for the Abstract integration
+    command: aws cloudformation describe-stacks --stack-name abstract-cloudwatchlogs --query 'Stacks[0].Outputs'
+      --output table
+    healthy: RoleArn and AwsRegion are present.
+  - check: Abstract can assume the role and read
+    healthy: The integration saves and reads without an access error; on failure verify RoleArn and ExternalId,
+      and the KMS grant for encrypted groups.
+  sources:
+  - templates/aws/cloudformation/abstract-aws-cloudwatch-logs.yaml
+  - templates/aws/docs/ARCHITECTURE.md
+  - templates/aws/docs/DEPLOYMENT.md
+  - templates/aws/scripts/deploy.sh
+- id: aws.kinesis
+  cloud: aws
+  title: Kinesis Data Streams read access for Abstract, by CloudFormation
+  summary: 'Kinesis is an API-poll source: Abstract reads records directly from a stream. This template creates
+    the cross-account identity Abstract uses, scoped to one stream or all streams, and can optionally create the
+    stream itself.'
+  category: source
+  scope: Account
+  transport: kinesis
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: cloudformation
+    label: CloudFormation
+    path: templates/aws/cloudformation/abstract-aws-kinesis.yaml
+    recommended: true
+    tier: not-graded
+  - kind: config
+    label: Parameter file
+    path: templates/aws/examples/kinesis.json
+    recommended: false
+    tier: not-graded
+  deploy_command: |
+    aws cloudformation deploy \
+      --template-file templates/aws/cloudformation/abstract-aws-kinesis.yaml \
+      --stack-name abstract-kinesis --region <region> \
+      --capabilities CAPABILITY_NAMED_IAM \
+      --parameter-overrides \
+          AuthMode=AssumeRole \
+          AbstractPrincipalArn=<abstract-principal-arn-or-account-id> ExternalId=<external-id> \
+          StreamMode=UseExisting StreamName=<stream-name> ScopeToSingleStream=true
+  creates:
+  - An IAM role <NamePrefix>-role Abstract assumes with the External ID (AssumeRole), or an IAM user and access
+    key (AccessKey)
+  - Optional new provisioned Kinesis stream (StreamMode=CreateNew; UseExisting is the default)
+  - Optional Secrets Manager secret for the access key, and optional SSM parameter for the role ARN
+  never_touches:
+  - 'An existing stream''s configuration or producers: in UseExisting mode the stream is only referenced by name
+    (derived from declared resources)'
+  permissions:
+  - who: Deployer
+    role: Create IAM roles and users, and Kinesis streams when StreamMode=CreateNew
+    scope: The target AWS account
+    why: The template creates the identity and, optionally, the stream.
+  - who: Abstract role
+    role: kinesis:ListStreams, kinesis:ListShards
+    scope: All streams
+    why: Enumerate streams and shards.
+  - who: Abstract role
+    role: kinesis:DescribeStream, DescribeStreamSummary, GetRecords, GetShardIterator, SubscribeToShard, DescribeStreamConsumer,
+      ListShards
+    scope: The named stream when ScopeToSingleStream=true (the default), otherwise all streams
+    why: Read records.
+  - who: Abstract role
+    role: kms:Decrypt, kms:DescribeKey
+    scope: The KMS key, only when KmsKeyArn is supplied
+    why: Read a stream encrypted with a customer-managed key.
+  prerequisites:
+  - The Abstract principal ARN (or account ID) and External ID for your tenant
+  - The stream name (required in both modes)
+  - The KMS key ARN, if the stream uses a customer-managed key
+  verification:
+  - check: The values for the Abstract Kinesis integration are available
+    command: aws cloudformation describe-stacks --stack-name abstract-kinesis --query 'Stacks[0].Outputs' --output
+      table
+    healthy: RoleArn, StreamNameOut and AwsRegion are present.
+  sources:
+  - templates/aws/cloudformation/abstract-aws-kinesis.yaml
+  - templates/aws/docs/ARCHITECTURE.md
+  - templates/aws/docs/SOURCES.md
+  - templates/aws/scripts/deploy.sh
+- id: aws.waf-security-lake
+  cloud: aws
+  title: WAF and other logs from Amazon Security Lake, by CloudFormation
+  summary: Registers Abstract as a Security Lake subscriber with S3 data access and an SQS notification, so Abstract
+    is notified of and reads the normalized OCSF objects Security Lake collects. Use it when WAF or other logs are
+    centralised in Security Lake rather than a per-service bucket.
+  category: source
+  scope: Account
+  transport: s3-sqs
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: cloudformation
+    label: CloudFormation
+    path: templates/aws/cloudformation/abstract-aws-waf-security-lake.yaml
+    recommended: true
+    tier: not-graded
+  deploy_command: |
+    aws securitylake list-data-lakes   # find the data lake ARN for this region
+
+    aws cloudformation deploy \
+      --template-file templates/aws/cloudformation/abstract-aws-waf-security-lake.yaml \
+      --stack-name abstract-securitylake --region <region> \
+      --capabilities CAPABILITY_NAMED_IAM \
+      --parameter-overrides \
+          AbstractAccountId=<abstract-account-id> ExternalId=<external-id> \
+          DataLakeArn=<data-lake-arn> SourceName=WAFV2
+  creates:
+  - A Security Lake subscriber for one AWS log source (WAFV2 by default), with S3 or Lake Formation data access
+  - An SQS subscriber notification
+  - Outputs for the subscriber role ARN Security Lake creates, the RAM resource share ARN and the Security Lake
+    bucket ARN
+  never_touches:
+  - 'The Security Lake data bucket and notification queue: Security Lake owns them and the template only wires the
+    subscriber'
+  permissions:
+  - who: Abstract (subscriber principal)
+    role: 'Security Lake subscriber identity: account ID plus External ID'
+    scope: The subscribed log source
+    why: AccessType=S3 lets Abstract read the OCSF objects directly; LAKEFORMATION gives query access instead.
+  prerequisites:
+  - An existing Security Lake data lake in the region
+  - The Abstract 12-digit AWS account ID and External ID for your tenant
+  verification:
+  - check: The subscriber role ARN is available for Abstract
+    command: aws cloudformation describe-stacks --stack-name abstract-securitylake --query 'Stacks[0].Outputs' --output
+      table
+    healthy: SubscriberArn, SubscriberRoleArn and S3BucketArn are present.
+  when_to_use: WAF or other logs are centralised in Security Lake rather than in a per-service S3 bucket.
+  sources:
+  - templates/aws/cloudformation/abstract-aws-waf-security-lake.yaml
+  - templates/aws/docs/ARCHITECTURE.md
+  - templates/aws/docs/SOURCES.md
+  - templates/aws/scripts/deploy.sh
+- id: aws.iam-role-s3-sqs
+  cloud: aws
+  title: Cross-account IAM role for an existing S3 bucket and SQS queue
+  summary: Creates only the least-privilege IAM role Abstract assumes, with an External ID, to read log objects
+    from an existing bucket and consume notifications from an existing queue. It is the role-based option the Abstract
+    S3 + SQS integration wizards refer to as Generate IAM Role Permissions.
+  category: identity
+  scope: Account
+  transport: s3-sqs
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: cloudformation
+    label: CloudFormation
+    path: templates/aws/cloudformation/abstract-iam-role-s3-sqs.yaml
+    recommended: true
+    tier: not-graded
+  deploy_command: |
+    aws cloudformation deploy \
+      --template-file templates/aws/cloudformation/abstract-iam-role-s3-sqs.yaml \
+      --stack-name <stack-name> --region <region> \
+      --capabilities CAPABILITY_NAMED_IAM \
+      --parameter-overrides \
+          AbstractPrincipalArn=<abstract-principal-arn-or-account-id> ExternalId=<external-id> \
+          LogBucketName=<bucket-name> SqsQueueArn=<queue-arn>
+  creates:
+  - An IAM role <NamePrefix>-role trusted only by the Abstract principal, conditioned on the External ID
+  - Inline policies for S3 read, SQS consume and, when KmsKeyArn is set, KMS decrypt
+  - Optional IAM user <NamePrefix>-user and access key (CreateAccessKeyUser=true, not recommended)
+  never_touches:
+  - 'The existing bucket, its notification configuration and the queue: the template only grants read access to
+    them (derived from declared resources)'
+  permissions:
+  - who: Deployer
+    role: Create IAM roles and users
+    scope: The target AWS account
+    why: The template creates the role Abstract assumes.
+  - who: Abstract ingest role
+    role: s3:ListBucket, s3:GetBucketLocation, s3:GetObject
+    scope: The named bucket, scoped to LogBucketPrefix when set
+    why: Read the log objects.
+  - who: Abstract ingest role
+    role: sqs:ReceiveMessage, sqs:DeleteMessage, sqs:ChangeMessageVisibility, sqs:GetQueueAttributes, sqs:GetQueueUrl
+    scope: The named queue
+    why: Consume the S3 or SNS notifications.
+  - who: Abstract ingest role
+    role: kms:Decrypt, kms:GenerateDataKey, kms:DescribeKey
+    scope: The KMS key, only when KmsKeyArn is supplied
+    why: Read a bucket or queue protected by a customer-managed key.
+  prerequisites:
+  - An existing S3 bucket and an existing SQS queue that receives its notifications
+  - The Abstract principal ARN (or account ID) and External ID for your tenant
+  - The KMS key ARN, if the bucket or queue uses a customer-managed key
+  verification:
+  - check: The role ARN is available for the Abstract integration
+    command: aws cloudformation describe-stacks --stack-name <stack-name> --query 'Stacks[0].Outputs' --output table
+    healthy: RoleArn is present; paste it into the integration as the Assume Role ARN.
+  sources:
+  - templates/aws/cloudformation/abstract-iam-role-s3-sqs.yaml
+  - templates/aws/docs/ARCHITECTURE.md
+  - templates/aws/docs/SECURITY.md
+- id: aws.s3-sqs.terraform
+  cloud: aws
+  title: Several sources in one S3 bucket, one queue each, by Terraform
+  summary: 'A Terraform or OpenTofu module for a security bucket that holds several log sources under different
+    key prefixes. Because an Abstract S3 + SQS configuration is scoped by its queue alone, the module builds one
+    SQS queue per source and one routing layer in front of them: a direct bucket notification, SNS fan-out, or EventBridge.'
+  category: source
+  scope: Account
+  transport: s3-sqs
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: terraform
+    label: Terraform module
+    path: templates/aws/terraform
+    recommended: true
+    tier: not-graded
+  - kind: terraform
+    label: 'Terraform example: multi-source, direct notification'
+    path: templates/aws/terraform/examples/multi-source
+    recommended: false
+    tier: not-graded
+  - kind: terraform
+    label: 'Terraform example: bucket owned by another team'
+    path: templates/aws/terraform/examples/direct-existing-bucket
+    recommended: false
+    tier: not-graded
+  - kind: terraform
+    label: 'Terraform example: EventBridge routing'
+    path: templates/aws/terraform/examples/eventbridge
+    recommended: false
+    tier: not-graded
+  creates:
+  - One SQS queue per source, each with its own dead-letter queue and redrive policy
+  - Queue policies admitting the chosen routing layer
+  - 'The routing layer set by routing_mode: one prefix-filtered bucket notification (direct), one SNS topic with
+    filtered subscriptions (sns), or one EventBridge rule and target per source (eventbridge)'
+  - One cross-account IAM role Abstract assumes, with an inline access policy shared by every configuration
+  - A generated External ID when external_id is left null
+  - A CloudWatch alarm per source that fires when its dead-letter queue holds a message (create_dlq_alarms, on by
+    default)
+  never_touches:
+  - 'The S3 bucket itself: the module never creates or deletes it'
+  - The bucket's notification configuration, when manage_bucket_notification = false; the module then emits the
+    JSON to hand to the bucket owner
+  permissions:
+  - who: Abstract ingest role
+    role: sts:AssumeRole from abstract_aws_account_id, conditioned on sts:ExternalId
+    scope: The role this module creates
+    why: abstract_aws_account_id is per tenant; another tenant's value gives AccessDenied.
+  - who: Abstract ingest role
+    role: s3:ListBucket, s3:GetObject
+    scope: The bucket, optionally limited to the source prefixes
+    why: Read the log objects.
+  - who: Abstract ingest role
+    role: SQS consume actions
+    scope: The per-source queues
+    why: Consume the notifications.
+  - who: Abstract ingest role
+    role: kms:Decrypt
+    scope: The CMK, only when kms_key_arn is set
+    why: Read an SSE-KMS bucket.
+  prerequisites:
+  - Terraform or OpenTofu 1.10 or later, AWS provider 6.0 or later
+  - An existing bucket; point the provider at the bucket's region, because the queues must be in the same region
+  - Your tenant's Abstract-managed AWS account ID (per tenant, not a published constant)
+  - Every source needs a non-empty prefix; prefixes that also overlap on suffix are rejected
+  - For an SSE-KMS bucket, add the statement from the required_kms_key_policy_statement output to the key policy
+  verification:
+  - check: Run the module's own post-apply checks
+    command: terraform output verification_commands
+    healthy: The bucket notification is as expected, each probe object reaches exactly one queue, and every dead-letter
+      queue is empty.
+  - check: The bucket notification was not clobbered
+    command: aws s3api get-bucket-notification-configuration --bucket <bucket-name>
+    healthy: One entry per source, plus anything another team already had.
+  cost: EventBridge routing has the richest filtering but costs per event.
+  when_to_use: One security bucket holds several sources under different prefixes, and each source needs its own
+    parser.
+  when_not_to_use: 'When the plan is to point two Abstract configurations at one queue: SQS is a competing-consumer
+    service, so they split the stream at random with no error.'
+  sources:
+  - templates/aws/terraform/main.tf
+  - templates/aws/terraform/variables.tf
+  - templates/aws/terraform/outputs.tf
+  - templates/aws/terraform/versions.tf
+  - templates/aws/terraform/examples/multi-source/main.tf
+  - templates/aws/terraform/examples/direct-existing-bucket/main.tf
+  - templates/aws/terraform/examples/eventbridge/main.tf
+- id: aws.stacksets
+  cloud: aws
+  title: Roll an AWS source across an organization with StackSets
+  summary: A wrapper around CloudFormation StackSets, service-managed for AWS Organizations, that rolls one Abstract
+    template across every account in an organizational unit and a list of regions. With auto-deployment on, accounts
+    added to the OU later receive the stack too.
+  category: source
+  scope: Organization
+  transport: s3-sqs
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: shell
+    label: StackSet script
+    path: templates/aws/scripts/stackset.sh
+    recommended: true
+    tier: not-graded
+  - kind: cloudformation
+    label: CloudFormation (single source)
+    path: templates/aws/cloudformation/abstract-aws-s3sqs.yaml
+    recommended: false
+    tier: not-graded
+  - kind: cloudformation
+    label: CloudFormation (master stack)
+    path: templates/aws/cloudformation/abstract-aws-master.yaml
+    recommended: false
+    tier: not-graded
+  deploy_command: |
+    # Preview the AWS CLI calls first, then run again without --dry-run.
+    templates/aws/scripts/stackset.sh --name abstract-cloudtrail \
+      --template templates/aws/cloudformation/abstract-aws-s3sqs.yaml \
+      --ou <ou-id> --regions "<region-1> <region-2>" --auto-deploy \
+      --param SourceType=CloudTrail \
+      --param AbstractPrincipalArn=<abstract-principal-arn-or-account-id> \
+      --param ExternalId=<external-id> \
+      --dry-run
+  creates:
+  - A SERVICE_MANAGED StackSet from the chosen template, with CAPABILITY_NAMED_IAM
+  - Stack instances in every account of the target OU across the listed regions (failure tolerance 0, up to 5 concurrent)
+  - With --auto-deploy, stacks in accounts added to the OU later; stacks are removed when an account leaves (RetainStacksOnAccountRemoval=false)
+  never_touches:
+  - Accounts outside the target OU (derived from declared deployment targets)
+  permissions:
+  - who: Deployer
+    role: CloudFormation StackSets trusted access, plus rights in the Organizations management account
+    scope: The organization
+    why: Only needed for the organization-wide path; a single-account deployment does not require it.
+  prerequisites:
+  - Organizations trusted access enabled for CloudFormation StackSets
+  - The target OU ID and the list of regions
+  - 'Confirm the OU membership before running: the StackSet applies to every account in it'
+  verification:
+  - check: The script prints every call before it runs
+    healthy: 'Run with --dry-run: create-stack-set and create-stack-instances are printed with the expected OU and
+      regions.'
+  when_not_to_use: For organization-wide CloudTrail, where a single organization trail (CtIsOrganizationTrail=true
+    with CtOrganizationId) in the management account is preferred over per-account trails.
+  sources:
+  - templates/aws/scripts/stackset.sh
+  - templates/aws/cloudformation/abstract-aws-master.yaml
+  - templates/aws/cloudformation/abstract-aws-s3sqs.yaml
+  - templates/aws/docs/DEPLOYMENT.md
+  - corpus/aws/aws.s3-sqs.cloudformation.yml
+- id: azure.event-hub.source
+  cloud: azure
+  title: Azure logs to Event Hubs, the base every Azure source builds on
+  summary: 'Azure Monitor cannot send diagnostic data directly to a third party, so every Azure onboarding starts
+    here: an Event Hubs namespace with one hub per log source, a consumer group Abstract reads from, and a checkpoint
+    storage account. Deploy it first; the Activity Log, Entra ID and policy templates consume its outputs.'
+  category: source
+  scope: Resource group
+  transport: event-hub
+  corpus: azure.event-hub.source
+  tier: validated
+  tier_evidence: 'Corpus node azure.event-hub.source: provenance validated, last reviewed 2026-08-25'
+  formats:
+  - kind: bicep
+    label: Bicep
+    path: templates/azure/bicep/source/eventhub-source.bicep
+    recommended: true
+    tier: validated
+    target_scope: resourceGroup
+  - kind: arm-json
+    label: ARM JSON
+    path: templates/azure/bicep/source/eventhub-source.azuredeploy.json
+    recommended: false
+    tier: validated
+    target_scope: resourceGroup
+  - kind: arm-ui
+    label: Portal form
+    path: templates/azure/bicep/source/eventhub-source.createUiDefinition.json
+    recommended: false
+    tier: validated
+    target_scope: resourceGroup
+  - kind: powershell
+    label: PowerShell script
+    path: templates/azure/scripts/Deploy-AbstractEventHub.ps1
+    recommended: false
+    tier: validated
+    target_scope: resourceGroup
+  deploy_command: |
+    # Preview first against any existing environment.
+    az deployment group what-if \
+      --resource-group <resource-group> \
+      --template-file templates/azure/bicep/source/eventhub-source.bicep \
+      --parameters namespaceName=<globally-unique-name>
+
+    az deployment group create \
+      --resource-group <resource-group> \
+      --template-file templates/azure/bicep/source/eventhub-source.bicep \
+      --parameters namespaceName=<globally-unique-name> \
+                   sku=Standard defaultPartitionCount=4 defaultRetentionDays=7 \
+                   consumerGroupName=abstract
+
+    # Read back the outputs the downstream templates need.
+    az deployment group show -g <resource-group> -n eventhub-source \
+      --query properties.outputs.abstractOnboarding.value
+  creates:
+  - An Event Hubs namespace (Standard by default, TLS 1.2, Auto-Inflate on)
+  - One hub per log source, auto-named <hubPrefix>-<environment>-<source> (defaults activity, entra, defender)
+  - A consumer group named abstract on every hub
+  - A checkpoint storage account and private blob container for the Abstract consumer
+  - A Listen SAS rule abstract-access at namespace level, and optional per-hub rules
+  - A separate diagnostics Send rule abstract-diagnostics-send, emitted as abstractDiagnosticsAuthRuleId
+  - 'Optional role assignments when enableRbac=true: Azure Event Hubs Data Receiver on the namespace and Storage
+    Blob Data Contributor on the checkpoint storage'
+  - 'Networking guardrails: public, IP allowlist or private endpoints, with Safe Mode'
+  - Optional namespace diagnostic settings to Log Analytics or archive storage
+  permissions:
+  - who: Deployer
+    role: Contributor
+    scope: The target resource group
+    why: Create the namespace, hubs, consumer groups and checkpoint storage account.
+  - who: Deployer
+    role: User Access Administrator or Owner
+    scope: The target resource group
+    why: 'Only when enableRbac=true: creating role assignments is a separate right that Contributor lacks.'
+  - who: Abstract
+    role: Azure Event Hubs Data Receiver
+    scope: The namespace, or a single hub
+    why: Abstract reads events; Receiver is sufficient.
+  - who: Abstract
+    role: Storage Blob Data Contributor
+    scope: The checkpoint storage account
+    why: 'AMQP ingestion mode only: the consumer writes lease and checkpoint blobs.'
+  prerequisites:
+  - Register the Microsoft.EventHub resource provider on the subscription if it has never been used there
+  - A globally unique namespace name, 6 to 50 characters, starting with a letter
+  - Decide the ingestion mode first; it determines whether createStorageAccount should be true
+  - If the namespace firewall will deny by default, keep allowAzureServices true or Azure Monitor cannot deliver
+  - Choose at least 4 partitions; partition count cannot be reduced later
+  verification:
+  - check: The namespace is active and the hubs and consumer group exist
+    command: |-
+      az eventhubs namespace show -g <resource-group> -n <namespace> --query "{status:status,sku:sku.name,tls:minimumTlsVersion}"
+      az eventhubs eventhub list -g <resource-group> --namespace-name <namespace> --query "[].name"
+      az eventhubs eventhub consumer-group list -g <resource-group> --namespace-name <namespace> --eventhub-name <hub> --query "[].name"
+    healthy: Status Active, SKU Standard, and a consumer group named abstract alongside $Default.
+  - check: Messages are arriving in the hub (the producer side works)
+    healthy: Namespace metrics show a continuous non-zero Incoming Messages line after a diagnostic setting points
+      at the hub.
+  - check: Abstract is consuming (the consumer side works)
+    healthy: Outgoing Messages tracks Incoming Messages with no persistent gap.
+  - check: Events are landing in Abstract and parsing into ACS
+    healthy: A non-zero count for the Azure integration over the last 15 minutes, with cloud.project_id, cloud.origin.account_id,
+      related.user and cloud.region populated.
+  cost: Throughput or processing units are a step charge for provisioned capacity. Auto-Inflate scales throughput
+    units up and never back down, so review provisioned units monthly and lower them by hand.
+  when_to_use: 'Any time Azure telemetry needs to reach Abstract: Activity Log, Entra ID sign-in and audit logs,
+    Defender XDR streaming, or resource logs.'
+  when_not_to_use: Microsoft Graph API and Microsoft 365 unified-audit collection, which are API-pull integrations
+    behind an Entra app registration and need no hub.
+  sources:
+  - corpus/azure/azure.event-hub.source.yml
+  - templates/azure/bicep/source/eventhub-source.bicep
+  - templates/azure/bicep/source/eventhub-source.azuredeploy.json
+  - templates/azure/bicep/source/eventhub-source.createUiDefinition.json
+  - templates/azure/scripts/Deploy-AbstractEventHub.ps1
+- id: azure.activity-log.subscription
+  cloud: azure
+  title: One subscription's Activity Log to Event Hub
+  summary: 'The pilot path: streams one subscription''s Activity Log, every ARM create, update and delete and every
+    RBAC change, to the Abstract Event Hub. Use it to prove the pipeline on one subscription, then move to the management-group
+    policy for the estate.'
+  category: source
+  scope: Subscription
+  transport: event-hub
+  corpus: azure.activity-log.subscription
+  tier: validated
+  tier_evidence: 'Corpus node azure.activity-log.subscription: provenance validated, last reviewed 2026-08-26'
+  formats:
+  - kind: bicep
+    label: Bicep
+    path: templates/azure/bicep/subscription/activitylog.bicep
+    recommended: true
+    tier: validated
+    target_scope: subscription
+  - kind: arm-json
+    label: ARM JSON
+    path: templates/azure/bicep/subscription/activitylog.azuredeploy.json
+    recommended: false
+    tier: validated
+    target_scope: subscription
+  - kind: arm-ui
+    label: Portal form
+    path: templates/azure/bicep/subscription/activitylog.uiFormDefinition.json
+    recommended: false
+    tier: validated
+    target_scope: subscription
+  depends_on_paths:
+  - templates/azure/bicep/source/eventhub-source.bicep
+  deploy_command: |
+    # Count existing settings first: five is the ceiling.
+    az monitor diagnostic-settings subscription list \
+      --query "value[].{name:name,eventHub:eventHubName}" -o table
+
+    # Subscription scope: az deployment sub, not group.
+    az deployment sub create \
+      --location <location> \
+      --template-file templates/azure/bicep/subscription/activitylog.bicep \
+      --parameters eventHubAuthorizationRuleId=<send-rule-resource-id> \
+                   eventHubName=abs-prod-activity
+  creates:
+  - One subscription-scope diagnostic setting (default name abstract-activity-logs) streaming the Activity Log to
+    the hub
+  - Exported categories set by the categories parameter; the default list is all eight
+  never_touches:
+  - Any subscription other than the one deployed to (derived from targetScope and declared resources)
+  - The Event Hub and its authorization rule, which must already exist (derived from declared resources)
+  permissions:
+  - who: Deployer
+    role: Monitoring Contributor
+    scope: The subscription, not a resource group
+    why: A subscription-scope diagnostic setting is not a resource-group resource.
+  - who: Deployer
+    role: listKeys on the Event Hub authorization rule
+    scope: The Event Hubs namespace, often in a different subscription
+    why: Creating a setting that streams to an Event Hub requires ListKey on the target rule.
+  prerequisites:
+  - The Event Hub and a Send-capable authorization rule already exist; deploy azure.event-hub.source first
+  - At most 5 diagnostic settings per subscription, including existing exports
+  - The target hub must not be a compacted event hub
+  verification:
+  - check: The setting exists with the intended categories
+    command: az monitor diagnostic-settings subscription list --query "value[].{name:name,hub:eventHubName,cats:logs[?enabled].category}"
+      -o json
+    healthy: The named setting is present, pointing at the expected hub, with the chosen categories enabled.
+  - check: Messages are arriving on the Activity Log hub
+    healthy: Incoming Messages non-zero within 90 minutes.
+  - check: A deliberate control-plane action appears end to end
+    command: 'az group update -n <test-resource-group> --tags probe=abstract   # then remove it'
+    healthy: The tag write appears in Abstract within minutes, with the acting identity populated.
+  cost: The diagnostic setting is free; the charge is the volume into the hub. Alert, Autoscale, Recommendation
+    and ResourceHealth add volume with little detection value, and the template's default category list still includes
+    all eight.
+  when_to_use: A single-subscription estate, a pilot, or a proof before committing to estate-wide governance, including
+    when management-group rights are not yet granted.
+  when_not_to_use: 'Any estate you intend to cover fully: this covers exactly one subscription and nothing extends
+    it to new ones. Use the management-group policy instead of deploying it many times.'
+  sources:
+  - corpus/azure/azure.activity-log.subscription.yml
+  - templates/azure/bicep/subscription/activitylog.bicep
+  - templates/azure/bicep/subscription/activitylog.azuredeploy.json
+  - templates/azure/bicep/subscription/activitylog.uiFormDefinition.json
+- id: azure.entra.diagnostics
+  cloud: azure
+  title: Entra ID identity logs to Event Hub, once per tenant
+  summary: Entra ID activity logs are a single tenant-level diagnostic setting on the microsoft.aadiam provider,
+    not Azure Monitor resource logs. Azure Policy cannot manage them and no portal button can deploy at tenant scope,
+    so one CLI command onboards identity telemetry for the whole organisation.
+  category: source
+  scope: Tenant
+  transport: event-hub
+  corpus: azure.entra.diagnostics
+  tier: validated
+  tier_evidence: 'Corpus node azure.entra.diagnostics: provenance validated, last reviewed 2026-08-26'
+  formats:
+  - kind: bicep
+    label: Bicep
+    path: templates/azure/bicep/tenant/entra-diagnostics.bicep
+    recommended: true
+    tier: validated
+    target_scope: tenant
+  - kind: arm-json
+    label: ARM JSON
+    path: templates/azure/bicep/tenant/entra-diagnostics.azuredeploy.json
+    recommended: false
+    tier: validated
+    target_scope: tenant
+  depends_on_paths:
+  - templates/azure/bicep/source/eventhub-source.bicep
+  deploy_command: |
+    # Tenant scope: az deployment tenant. There is no portal path at this scope.
+    az deployment tenant create \
+      --location <location> \
+      --template-file templates/azure/bicep/tenant/entra-diagnostics.bicep \
+      --parameters eventHubAuthorizationRuleId=<send-rule-resource-id> \
+                   eventHubName=abs-prod-entra
+
+    # Read back what is configured before changing an existing setting:
+    # a redeploy replaces the category list rather than merging it.
+    az rest --method get \
+      --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01"
+  creates:
+  - One tenant-level Entra ID diagnostic setting (default name abstract-entra-logstream) streaming the chosen categories
+    to the identity hub
+  never_touches:
+  - 'The Event Hub: the template never creates it and it must already exist'
+  - Other Entra diagnostic settings with different names, such as one sending to another SIEM (derived from declared
+    resources)
+  permissions:
+  - who: Deployer
+    role: Security Administrator (Entra directory role, not Azure RBAC)
+    scope: The Entra tenant
+    why: Create or edit the tenant diagnostic setting; subscription or management-group ownership does not grant
+      it.
+  - who: Deployer
+    role: Attribute Log Administrator (Entra directory role)
+    scope: The Entra tenant
+    why: Only for CustomSecurityAttributeAuditLogs.
+  - who: Deployer
+    role: listKeys on the Event Hub authorization rule
+    scope: The Event Hubs namespace
+    why: Creating a setting that streams to an Event Hub requires ListKey on the target rule.
+  - who: Azure Monitor
+    role: Send on the Event Hub authorization rule
+    scope: The namespace or the hub
+    why: The streaming mechanism writes with the key of the referenced rule.
+  prerequisites:
+  - The Event Hub namespace exists in the same Entra tenant as the logs
+  - Entra ID P1 or P2 for ProvisioningLogs and MicrosoftGraphActivityLogs, P2 for the ID Protection risk categories;
+    AuditLogs and SignInLogs are available on Free
+  - At most 5 diagnostic settings on the tenant, including existing exports
+  - Expect 24 hours to 3 days before first data; there is no backfill
+  verification:
+  - check: The diagnostic setting exists and lists the expected categories
+    command: az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01"
+    healthy: The named setting is present with the intended category list and the correct hub.
+  - check: Messages are arriving on the identity hub specifically
+    healthy: Incoming Messages non-zero on the identity hub; zero for under 24 hours is expected.
+  - check: Sign-in events parse as Entra events, not generic Activity Log
+    healthy: A sampled sign-in event has user, IP and result populated.
+  cost: The setting is free; volume into the hub is the charge. MicrosoftGraphActivityLogs grows steeply with user
+    count and can dominate a namespace, so size for it deliberately.
+  when_to_use: 'Always, and early: sign-in and audit logs carry the identity detections customers care about.'
+  when_not_to_use: Microsoft Graph API or Microsoft 365 unified-audit collection, which are API-pull integrations
+    behind an app registration and use no Event Hub.
+  sources:
+  - corpus/azure/azure.entra.diagnostics.yml
+  - templates/azure/bicep/tenant/entra-diagnostics.bicep
+  - templates/azure/bicep/tenant/entra-diagnostics.azuredeploy.json
+- id: azure.policy.log-streams
+  cloud: azure
+  title: Onboard every Azure subscription, current and future, with Azure Policy
+  summary: Assign once at a management group and every subscription in it, today's and every one added later, streams
+    to the Abstract Event Hub and drifts back into compliance if a setting is removed. Covers the Activity Log,
+    resource logs, Azure SQL auditing and Defender for Cloud export, each a separate Azure mechanism.
+  category: policy
+  scope: Management group
+  transport: event-hub
+  corpus: azure.policy.log-streams
+  tier: validated
+  tier_evidence: 'Corpus node azure.policy.log-streams: provenance validated, last reviewed 2026-08-25'
+  formats:
+  - kind: bicep
+    label: Bicep
+    path: templates/azure/bicep/policy/abstract-logstreams-policy.bicep
+    recommended: true
+    tier: validated
+    target_scope: managementGroup
+  - kind: arm-json
+    label: ARM JSON
+    path: templates/azure/bicep/policy/abstract-logstreams-policy.azuredeploy.json
+    recommended: false
+    tier: validated
+    target_scope: managementGroup
+  - kind: arm-ui
+    label: Portal form
+    path: templates/azure/bicep/policy/abstract-logstreams-policy.uiFormDefinition.json
+    recommended: false
+    tier: validated
+    target_scope: managementGroup
+  - kind: shell
+    label: Shell script
+    path: templates/azure/scripts/Deploy-AbstractLogStreams.sh
+    recommended: false
+    tier: validated
+    target_scope: managementGroup
+  depends_on_paths:
+  - templates/azure/parameters/logstreams-policy.parameters.json
+  - templates/azure/bicep/source/eventhub-source.bicep
+  deploy_command: |
+    # 1. Assign in report-only mode first: changes nothing, reports everything.
+    az deployment mg create \
+      --management-group-id <mg-id> --location <location> \
+      --template-file templates/azure/bicep/policy/abstract-logstreams-policy.bicep \
+      --parameters @templates/azure/parameters/logstreams-policy.parameters.json \
+                   effect=AuditIfNotExists
+
+    # 2. Read the compliance picture before changing anything.
+    az policy state summarize --management-group <mg-id>
+
+    # 3. Grant the remediation identities rights on the hub, then switch to enforcing.
+    ./templates/azure/scripts/Deploy-AbstractLogStreams.sh -a Grant -m <mg-id> -n <namespace-resource-id>
+
+    # 4. Backfill the existing estate; without this nothing already deployed is onboarded.
+    ./templates/azure/scripts/Deploy-AbstractLogStreams.sh -a Remediate -m <mg-id>
+  creates:
+  - A custom DeployIfNotExists policy definition and assignment for Activity Log to Event Hub (no Microsoft built-in
+    exists for it)
+  - One assignment of the built-in resource-log initiative per region
+  - One assignment of the built-in Azure SQL auditing policy per region
+  - An optional Defender for Cloud continuous-export assignment
+  - A system-assigned managed identity per assignment, with role assignments at the management group for remediation
+  never_touches:
+  - 'Event Hubs: Azure Policy never creates hubs, so every hub name passed in must already exist'
+  permissions:
+  - who: Deployer
+    role: Resource Policy Contributor
+    scope: The target management group
+    why: Create the policy definition and assignments.
+  - who: Deployer
+    role: User Access Administrator or Role Based Access Control Administrator
+    scope: The target management group
+    why: The assignment creates role assignments for the DeployIfNotExists identities.
+  - who: Deployer
+    role: Global Administrator with Access management for Azure resources elevation
+    scope: Tenant root management group only
+    why: Required only when assigning at the tenant root.
+  - who: Policy remediation identity
+    role: Monitoring Contributor
+    scope: The management group
+    why: Writes diagnostic settings across in-scope subscriptions.
+  - who: Policy remediation identity
+    role: listKeys on the Event Hub authorization rule
+    scope: The Event Hubs namespace, usually in a different subscription
+    why: Needed to create settings that stream to the hub; the Grant action gives Azure Event Hubs Data Owner, which
+      works but is broader than a custom listKeys role.
+  prerequisites:
+  - Deploy the Event Hub source stack first; one namespace per region that holds regional resources, each with a
+    Send-capable rule
+  - Hub names passed here must match hubs the source stack actually created; add resource to its hubSources for
+    a resource-log hub
+  - Decide report-only versus enforce before assigning
+  - At most 5 diagnostic settings per resource; existing exports count
+  verification:
+  - check: The assignments exist and carry managed identities
+    command: az policy assignment list --scope /providers/Microsoft.Management/managementGroups/<mg-id> --query
+      "[].{name:name,identity:identity.principalId,enforcement:enforcementMode}"
+    healthy: One assignment per enabled feature, each with a non-null principalId.
+  - check: Compliance is being evaluated
+    command: az policy state summarize --management-group <mg-id>
+    healthy: Non-zero resource counts, with non-compliant resources falling after remediation.
+  - check: A remediation task actually ran and succeeded
+    healthy: Policy, Remediation shows a completed task, not merely a compliance report.
+  - check: Diagnostic settings now exist on a sample resource
+    command: az monitor diagnostic-settings list --resource <resource-id> --query "[].{name:name,eventHub:eventHubName}"
+    healthy: A setting pointing at the expected hub.
+  cost: Azure Policy and diagnostic settings are free; the volume they switch on is not. Run report-only first and
+    read the resource counts before enforcing, because allLogs across an uninventoried estate is the surprise.
+  when_to_use: Any estate with more than about three subscriptions, or any estate that will grow.
+  when_not_to_use: A genuine single-subscription estate or short pilot (use the Activity Log template), and Entra
+    ID identity logs, which are tenant-scope.
+  sources:
+  - corpus/azure/azure.policy.log-streams.yml
+  - templates/azure/bicep/policy/abstract-logstreams-policy.bicep
+  - templates/azure/bicep/policy/abstract-logstreams-policy.azuredeploy.json
+  - templates/azure/bicep/policy/abstract-logstreams-policy.uiFormDefinition.json
+  - templates/azure/scripts/Deploy-AbstractLogStreams.sh
+  - templates/azure/parameters/logstreams-policy.parameters.json
+- id: azure.policy.app-registration
+  cloud: azure
+  title: Per-subscription Entra app registrations through Azure Policy
+  summary: Azure Policy cannot create Entra objects, so this policy deploys a deployment script that runs as a pre-consented
+    managed identity and calls Microsoft Graph. Each in-scope subscription gets its own app, credential and subscription-scoped
+    RBAC. The event-driven automation path is safer for most customers.
+  category: identity
+  scope: Management group
+  transport: none
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: bicep
+    label: Bicep
+    path: templates/azure/bicep/policy/abstract-appreg-policy.bicep
+    recommended: true
+    tier: not-graded
+    target_scope: managementGroup
+  - kind: arm-json
+    label: ARM JSON
+    path: templates/azure/bicep/policy/abstract-appreg-policy.azuredeploy.json
+    recommended: false
+    tier: not-graded
+    target_scope: managementGroup
+  - kind: arm-ui
+    label: Portal form
+    path: templates/azure/bicep/policy/abstract-appreg-policy.uiFormDefinition.json
+    recommended: false
+    tier: not-graded
+    target_scope: managementGroup
+  - kind: shell
+    label: Shell script
+    path: templates/azure/scripts/Deploy-AbstractAppReg.sh
+    recommended: false
+    tier: not-graded
+  depends_on_paths:
+  - templates/azure/bicep/policy/scripts/appreg-deploymentscript.sh
+  deploy_command: |
+    # 0. Once per tenant, as a Global Administrator: create and consent the Graph identity.
+    ./templates/azure/scripts/Deploy-AbstractAppReg.sh -a Bootstrap -g <resource-group> -l <location>
+
+    # 1. Assign the policy (defaults: AuditIfNotExists, DoNotEnforce).
+    az deployment mg create \
+      --management-group-id <mg-id> --location <location> \
+      --template-file templates/azure/bicep/policy/abstract-appreg-policy.bicep \
+      --parameters managedIdentityResourceId=<uami-resource-id> \
+                   managedIdentityClientId=<uami-client-id> \
+                   centralKeyVaultName=<kv-name> \
+                   centralKeyVaultResourceGroup=<kv-resource-group> \
+                   centralKeyVaultSubscriptionId=<kv-subscription-id>
+
+    # 2. After switching to DeployIfNotExists, backfill existing subscriptions.
+    ./templates/azure/scripts/Deploy-AbstractAppReg.sh -a Remediate -m <mg-id>
+  creates:
+  - A custom DeployIfNotExists policy definition and one assignment (<namePrefix>-appreg) with a system-assigned
+    identity
+  - 'Per targeted subscription, on remediation: a resource group (default rg-abstract-appreg) hosting a deploymentScripts
+    run, which creates a storage account and container instance'
+  - 'Per targeted subscription: an Entra app named Abstract-<subscription-id> and its service principal, reused
+    by display name on re-runs'
+  - Admin consent for the configured Graph application permissions, verified by reading the assignments back
+  - A client secret stored only in the central Key Vault
+  - Reader and Azure Event Hubs Data Receiver on the app's own subscription
+  permissions:
+  - who: Deployer
+    role: Global Administrator or Privileged Role Administrator
+    scope: The Entra tenant
+    why: Once per tenant, to consent Application.ReadWrite.All and AppRoleAssignment.ReadWrite.All to the managed
+      identity.
+  - who: Pre-consented managed identity
+    role: Microsoft Graph Application.ReadWrite.All and AppRoleAssignment.ReadWrite.All
+    scope: The Entra tenant
+    why: Creates the apps and grants their permissions; it can grant itself anything, so treat it as tier-0.
+  - who: Policy assignment identity
+    role: Owner, or Contributor plus User Access Administrator
+    scope: Each target subscription
+    why: The deployment script assigns RBAC there.
+  - who: Policy assignment identity
+    role: Key Vault Secrets Officer
+    scope: The central Key Vault
+    why: Stores each generated client secret.
+  - who: Each created app
+    role: Graph application permissions (AuditLog, security alerts, events and incidents, directory, identity risk,
+      threat hunting, users, groups, devices)
+    scope: The Entra tenant
+    why: Graph application permissions are tenant-wide and cannot be scoped to a subscription.
+  prerequisites:
+  - A user-assigned managed identity already holding the two Graph permissions with admin consent
+  - A central Key Vault for every generated secret
+  - Microsoft.ContainerInstance and Microsoft.Storage registered in each target subscription
+  - A tag gate (default abstract-onboard=true) so only chosen subscriptions are onboarded
+  verification:
+  - check: See which subscriptions would be onboarded before anything is created
+    healthy: With effect AuditIfNotExists, Policy compliance lists exactly the subscriptions that lack an Abstract
+      app.
+  - check: Consent is complete for a created app
+    command: ./templates/azure/scripts/Deploy-AbstractAppReg.sh -a Verify --app-id <app-id>
+    healthy: No missing permissions are reported.
+  cost: Each remediation run creates a storage account and container instance in the target subscription and costs
+    a few cents.
+  when_to_use: Only when governance mandates that every control arrive through Azure Policy.
+  when_not_to_use: Event Hub collection, which needs no app registration; and most estates, where the event-driven
+    automation path keeps the privileged identity in one place.
+  sources:
+  - templates/azure/bicep/policy/abstract-appreg-policy.bicep
+  - templates/azure/bicep/policy/abstract-appreg-policy.azuredeploy.json
+  - templates/azure/bicep/policy/abstract-appreg-policy.uiFormDefinition.json
+  - templates/azure/bicep/policy/scripts/appreg-deploymentscript.sh
+  - templates/azure/scripts/Deploy-AbstractAppReg.sh
+  - templates/azure/docs/azure-app-registrations.md
+- id: azure.automation.app-registration
+  cloud: azure
+  title: Per-subscription Entra app registrations, event-driven
+  summary: 'The recommended path for per-subscription app registrations: one Logic App in one resource group, running
+    as one pre-consented identity, calls Microsoft Graph directly when a subscription is created or tagged. Same
+    outcome as the policy path with one identity to audit, no per-subscription compute and a single run history.'
+  category: automation
+  scope: Resource group
+  transport: none
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: bicep
+    label: Bicep
+    path: templates/azure/bicep/automation/abstract-appreg-automation.bicep
+    recommended: true
+    tier: not-graded
+    target_scope: resourceGroup
+  - kind: arm-json
+    label: ARM JSON
+    path: templates/azure/bicep/automation/abstract-appreg-automation.azuredeploy.json
+    recommended: false
+    tier: not-graded
+    target_scope: resourceGroup
+  - kind: arm-ui
+    label: Portal form
+    path: templates/azure/bicep/automation/abstract-appreg-automation.createUiDefinition.json
+    recommended: false
+    tier: not-graded
+    target_scope: resourceGroup
+  depends_on_paths:
+  - templates/azure/scripts/Deploy-AbstractAppReg.sh
+  deploy_command: |
+    # 0. Once per tenant, as a Global Administrator.
+    ./templates/azure/scripts/Deploy-AbstractAppReg.sh -a Bootstrap -g rg-abstract-automation -l <location>
+
+    # 1. Deploy the workflow. The event trigger is off by default.
+    az deployment group create -g rg-abstract-automation \
+      --template-file templates/azure/bicep/automation/abstract-appreg-automation.bicep \
+      --parameters managedIdentityResourceId=<uami-resource-id> \
+                   managedIdentityClientId=<uami-client-id> \
+                   keyVaultName=<central-kv>
+
+    # 2. Grant the identity what it needs, then test one subscription.
+    ./templates/azure/scripts/Deploy-AbstractAppReg.sh -a Grant -g rg-abstract-automation -k <central-kv> -s <subscription-id>
+    ./templates/azure/scripts/Deploy-AbstractAppReg.sh -a Onboard -g rg-abstract-automation -s <subscription-id>
+  creates:
+  - A Logic App (Consumption) workflow, default name abstract-appreg-onboarder, using the existing user-assigned
+    identity
+  - An optional action group posting to a failure webhook (failureWebhookUrl)
+  - An optional Event Grid system topic for subscription events (enableEventTrigger, off by default); its event
+    subscription is wired to the workflow callback URL by hand
+  - 'Per onboarded subscription, at run time: an Entra app Abstract-<subscription-id>, its service principal, verified
+    Graph consent, a client secret in Key Vault, and Reader plus Azure Event Hubs Data Receiver on that subscription'
+  permissions:
+  - who: Deployer
+    role: Global Administrator
+    scope: The Entra tenant
+    why: Once per tenant, to consent Application.ReadWrite.All and AppRoleAssignment.ReadWrite.All to the identity.
+  - who: Pre-consented managed identity
+    role: Microsoft Graph Application.ReadWrite.All and AppRoleAssignment.ReadWrite.All
+    scope: The Entra tenant
+    why: Creates apps and grants consent; tier-0 whichever path is used.
+  - who: Pre-consented managed identity
+    role: Key Vault Secrets Officer
+    scope: The central Key Vault
+    why: Stores each client secret.
+  - who: Pre-consented managed identity
+    role: Owner, or Contributor plus User Access Administrator
+    scope: Each target subscription
+    why: The workflow assigns RBAC there.
+  prerequisites:
+  - A user-assigned managed identity, created and consented with the Bootstrap action
+  - A central Key Vault that already exists
+  - Keep the tag gate (default abstract-onboard=true) so only opted-in subscriptions are onboarded
+  - Restrict Managed Identity Operator on the identity; it controls who can use it
+  verification:
+  - check: One subscription onboards end to end
+    command: ./templates/azure/scripts/Deploy-AbstractAppReg.sh -a Onboard -g rg-abstract-automation -s <subscription-id>
+    healthy: The run succeeds; a consent shortfall returns HTTP 500 with the verified and expected counts and creates
+      no secret.
+  - check: Consent is complete
+    command: ./templates/azure/scripts/Deploy-AbstractAppReg.sh -a Verify --app-id <app-id>
+    healthy: No missing permissions are reported.
+  - check: Current state
+    command: ./templates/azure/scripts/Deploy-AbstractAppReg.sh -a Status -g rg-abstract-automation
+    healthy: Identity, consent, apps and secrets are listed as expected.
+  cost: No per-subscription compute and no per-run cost.
+  when_to_use: Per-subscription app registrations for Microsoft Graph or Microsoft 365 collection, unless governance
+    mandates Azure Policy.
+  when_not_to_use: Event Hub collection, which needs no app registration.
+  sources:
+  - templates/azure/bicep/automation/abstract-appreg-automation.bicep
+  - templates/azure/bicep/automation/abstract-appreg-automation.azuredeploy.json
+  - templates/azure/bicep/automation/abstract-appreg-automation.createUiDefinition.json
+  - templates/azure/scripts/Deploy-AbstractAppReg.sh
+  - templates/azure/docs/azure-app-registrations.md
+- id: azure.event-hub.health-alerts
+  cloud: azure
+  title: 'Event Hub health alerts: know when the Azure pipeline stops'
+  summary: Event Hubs publishes no consumer-lag metric, so when the Abstract consumer stalls, incoming traffic keeps
+    arriving, nothing errors, and retention quietly expires the backlog. These alert rules watch for outgoing traffic
+    collapsing while incoming continues, plus the producer-side and capacity failures.
+  category: monitoring
+  scope: Resource group
+  transport: event-hub
+  corpus: azure.event-hub.health-alerts
+  tier: validated
+  tier_evidence: 'Corpus node azure.event-hub.health-alerts: provenance validated, last reviewed 2026-08-25'
+  formats:
+  - kind: bicep
+    label: Bicep
+    path: templates/azure/bicep/monitoring/pipeline-health-alerts.bicep
+    recommended: true
+    tier: validated
+    target_scope: resourceGroup
+  - kind: arm-json
+    label: ARM JSON
+    path: templates/azure/bicep/monitoring/pipeline-health-alerts.azuredeploy.json
+    recommended: false
+    tier: validated
+    target_scope: resourceGroup
+  - kind: arm-ui
+    label: Portal form
+    path: templates/azure/bicep/monitoring/pipeline-health-alerts.createUiDefinition.json
+    recommended: false
+    tier: validated
+    target_scope: resourceGroup
+  depends_on_paths:
+  - templates/azure/bicep/source/eventhub-source.bicep
+  creates:
+  - A scheduled query rule that fires when outgoing traffic collapses while incoming continues (consumer stalled)
+  - A metric alert for ingestion stopped (no incoming messages)
+  - A metric alert for throttled requests
+  - A metric alert for user errors, usually an expired or revoked SAS key
+  - A metric alert for quota-exceeded errors
+  never_touches:
+  - 'Data-plane resources: it creates alert rules only'
+  permissions:
+  - who: Deployer
+    role: Monitoring Contributor
+    scope: The resource group holding the Event Hubs namespace
+    why: Create metric alert rules and scheduled query rules.
+  prerequisites:
+  - An existing Event Hubs namespace; deploy azure.event-hub.source first, into the same resource group
+  - An Action Group, if anyone is to be notified
+  - The namespace's platform metrics must reach a Log Analytics workspace the stall rule can query
+  verification:
+  - check: The five rules exist and are enabled
+    command: |-
+      az monitor metrics alert list -g <resource-group> --query "[?contains(name,'abstract-eh')].{name:name,enabled:enabled,severity:severity}" -o table
+      az monitor scheduled-query list -g <resource-group> --query "[?contains(name,'abstract-eh')].{name:name,enabled:enabled}" -o table
+    healthy: Four metric alerts and one scheduled query rule, all enabled.
+  - check: The consumer-stall rule is evaluating, not sitting in Insufficient data
+    healthy: The rule's history shows evaluations on schedule with a result.
+  - check: The alert path works end to end
+    healthy: A test notification from the Action Group arrives.
+  cost: Four metric alert rules and one log search rule, a fixed cost per namespace. The template does not alert
+    on the Auto-Inflate throughput-unit ratchet; review provisioned units by hand monthly.
+  when_to_use: Immediately after the Event Hub source, on every deployment.
+  when_not_to_use: As a replacement for absence-of-data alerting on the Abstract side, which catches failures after
+    the hub; both layers are needed.
+  sources:
+  - corpus/azure/azure.event-hub.health-alerts.yml
+  - templates/azure/bicep/monitoring/pipeline-health-alerts.bicep
+  - templates/azure/bicep/monitoring/pipeline-health-alerts.azuredeploy.json
+  - templates/azure/bicep/monitoring/pipeline-health-alerts.createUiDefinition.json
+- id: azure.sentinel.destination
+  cloud: azure
+  title: Microsoft Sentinel destination, bring your own app registration
+  summary: 'Prepares Azure for the Abstract Azure Sentinel Destination: a Data Collection Endpoint, a Data Collection
+    Rule and the custom Abstract table, in a new or existing workspace, with Monitoring Metrics Publisher on the
+    DCR for the app you created. Recommended for production; no privileged identity is involved.'
+  category: destination
+  scope: Resource group
+  transport: logs-ingestion
+  corpus: null
+  tier: deployed
+  tier_evidence: Live-tested on a QA test tenant, Sep 2026 (ingestion, retention on redeploy, ASIM tester, Graph
+    owned-by refusal)
+  formats:
+  - kind: bicep
+    label: Bicep
+    path: templates/azure/bicep/destinations/sentinel-destination.bicep
+    recommended: true
+    tier: deployed
+    target_scope: resourceGroup
+  - kind: arm-json
+    label: ARM JSON
+    path: templates/azure/bicep/destinations/sentinel-destination.azuredeploy.json
+    recommended: false
+    tier: deployed
+    target_scope: resourceGroup
+  - kind: arm-ui
+    label: Portal form
+    path: templates/azure/bicep/destinations/sentinel-destination.createUiDefinition.json
+    recommended: false
+    tier: deployed
+    target_scope: resourceGroup
+  - kind: shell
+    label: App registration script
+    path: templates/azure/scripts/new-abstract-sentinel-app.sh
+    recommended: false
+    tier: deployed
+  - kind: kql
+    label: ASIM mappings
+    path: templates/azure/asim
+    recommended: false
+    tier: deployed
+  depends_on_paths:
+  - templates/azure/parameters/sentinel-destination.schema.json
+  - templates/azure/parameters/sentinel-asim-routes.generated.json
+  deploy_command: |
+    # 1. Create the Abstract app registration (identity only) and store its secret in Key Vault.
+    ./templates/azure/scripts/new-abstract-sentinel-app.sh --app-name Abstract-Sentinel-App --keyvault <kv-name>
+
+    # 2. Preview without changing anything.
+    az deployment group what-if -g <resource-group> \
+      --template-file templates/azure/bicep/destinations/sentinel-destination.bicep \
+      --parameters createWorkspace=false workspaceName=<workspace> principalId=<sp-object-id>
+
+    # 3. Deploy in Existing mode with unique DCE and DCR names, ASIM off.
+    az deployment group create -g <resource-group> --mode Incremental \
+      --template-file templates/azure/bicep/destinations/sentinel-destination.bicep \
+      --parameters createWorkspace=false workspaceName=<workspace> principalId=<sp-object-id> \
+                   dataCollectionEndpointName=<unique-dce> dataCollectionRuleName=<unique-dcr>
+  creates:
+  - A Log Analytics workspace and Microsoft Sentinel onboarding, only when createWorkspace=true
+  - The custom table AbstractEventLogs_CL, with columns generated from the ACS catalog
+  - A Data Collection Endpoint (default abstract-dce) and a Data Collection Rule (default abstract-dcr)
+  - A diagnostic setting abstract-dcr-errors sending the DCR's ingestion errors to DCRLogErrors (enableDcrErrorLogs,
+    on by default)
+  - Monitoring Metrics Publisher on the DCR for the supplied service principal, and Monitoring Contributor only
+    if grantMonitoringContributor
+  - Optional ASIM dataflows into Microsoft's ASim tables (enableAsim, off by default)
+  never_touches:
+  - Microsoft Sentinel analytics rules, automation rules, hunting queries, bookmarks, incidents, watchlists, workbooks,
+    data connectors, threat intelligence or settings
+  - Workspace functions, saved searches or parsers, including every ASIM parser
+  - Any table other than the Abstract table
+  - An existing workspace's SKU, retention, daily cap, access mode, network settings or workspace transformation
+    DCR
+  - Any other DCR, DCE or diagnostic setting, unless it has the same name as one the template creates
+  permissions:
+  - who: Deployer
+    role: Owner, or Contributor plus User Access Administrator
+    scope: The resource group
+    why: Create the resources and the DCR role assignments.
+  - who: Deployer
+    role: Rights to register an app
+    scope: The Entra tenant
+    why: Create the Abstract app registration beforehand.
+  - who: Abstract runtime app
+    role: Monitoring Metrics Publisher
+    scope: The DCR only
+    why: All the Logs Ingestion API needs; it cannot read data or change rules.
+  - who: Abstract runtime app
+    role: Monitoring Contributor
+    scope: The DCR, only if grantMonitoringContributor
+    why: 'Off by default: it would let a leaked credential rewrite or delete the DCR.'
+  prerequisites:
+  - An Entra app registration for Abstract; pass its service principal object ID (not the client ID) as principalId
+  - 'For an existing workspace: it must be in this resource group, and the DCE and DCR must match its region (existingWorkspaceLocation)'
+  - Unique DCE and DCR names per destination; a same-named DCR in the resource group is replaced
+  - Deploy in Incremental mode only; Complete mode would delete an existing workspace and everything else in the
+    resource group
+  - Check whether AbstractEventLogs_CL already exists; columns not in the generated schema are removed on update
+  verification:
+  - &id001
+    check: The outputs carry the three values the Abstract destination needs
+    command: az deployment group show -g <resource-group> -n <deployment-name> --query properties.outputs
+    healthy: dataCollectionRuleImmutableId, dataCollectionEndpointUrl and logStreamName (Custom-AbstractEventLogs_CL)
+      are present.
+  - &id002
+    check: Events are landing in the Abstract table
+    command: AbstractEventLogs_CL | where TimeGenerated > ago(1h) | summarize count() by vendor, product
+    healthy: A count that matches the event count Abstract reports for the route.
+  - &id003
+    check: Azure is not rejecting rows
+    command: DCRLogErrors | where TimeGenerated > ago(1h) | summarize count() by OperationName, Message
+    healthy: No rows.
+  cost: Ingestion into the Abstract table is charged at the table's plan (Analytics by default), and ASIM, when
+    on, adds a further copy of each mapped event. Retention beyond the free period is charged; DCE and DCR billing
+    is not verified.
+  when_to_use: Production, when you create the Entra app registration yourself.
+  when_not_to_use: When the template should create the app registration for you; use the Graph variant.
+  sources:
+  - templates/azure/bicep/destinations/sentinel-destination.bicep
+  - templates/azure/bicep/destinations/sentinel-destination.azuredeploy.json
+  - templates/azure/bicep/destinations/sentinel-destination.createUiDefinition.json
+  - templates/azure/scripts/new-abstract-sentinel-app.sh
+  - templates/azure/docs/sentinel-destination-assurance.md
+  - templates/azure/docs/sentinel-asim.md
+- id: azure.sentinel.destination-with-app
+  cloud: azure
+  title: Microsoft Sentinel destination with the app created by a deployment script
+  summary: 'The portal-wizard variant of the Sentinel destination: a deployment script creates the Entra app registration
+    and, with Key Vault, its client secret, then the template builds the same ingestion stack. It runs as a tier-0
+    managed identity you create beforehand, so it suits portal-only teams and labs.'
+  category: destination
+  scope: Resource group
+  transport: logs-ingestion
+  corpus: null
+  tier: deployed
+  tier_evidence: Live-tested on a QA test tenant, Sep 2026 (ingestion, retention on redeploy, ASIM tester, Graph
+    owned-by refusal)
+  formats:
+  - kind: bicep
+    label: Bicep
+    path: templates/azure/bicep/destinations/sentinel-destination-with-app.bicep
+    recommended: true
+    tier: deployed
+    target_scope: resourceGroup
+  - kind: arm-json
+    label: ARM JSON
+    path: templates/azure/bicep/destinations/sentinel-destination-with-app.azuredeploy.json
+    recommended: false
+    tier: deployed
+    target_scope: resourceGroup
+  - kind: arm-ui
+    label: Portal form
+    path: templates/azure/bicep/destinations/sentinel-destination-with-app.createUiDefinition.json
+    recommended: false
+    tier: deployed
+    target_scope: resourceGroup
+  - kind: kql
+    label: ASIM mappings
+    path: templates/azure/asim
+    recommended: false
+    tier: deployed
+  depends_on_paths:
+  - templates/azure/bicep/destinations/scripts/sentinel-app-deploymentscript.sh
+  - templates/azure/bicep/destinations/key-vault-role-assignment.bicep
+  - templates/azure/parameters/sentinel-destination.schema.json
+  - templates/azure/parameters/sentinel-asim-routes.generated.json
+  creates:
+  - Everything the standard Sentinel destination creates, with the DCR role assignment always going to the service
+    principal the script creates
+  - A Key Vault (RBAC authorization, soft delete, purge protection) when keyVaultMode=Create
+  - Key Vault Secrets Officer for the provisioning identity on the new or existing vault; Key Vault Secrets User
+    for secretReaderObjectId when supplied
+  - A deployment script abstract-create-app that runs as the provisioning identity
+  - 'In Entra ID, outside ARM: an app registration with no API permissions, its service principal, and one client
+    secret when a Key Vault is used'
+  never_touches:
+  - Microsoft Sentinel analytics rules, automation rules, hunting queries, bookmarks, incidents, watchlists, workbooks,
+    data connectors, threat intelligence or settings
+  - Workspace functions, saved searches or parsers, including every ASIM parser
+  - Any table other than the Abstract table
+  - An existing workspace's SKU, retention, daily cap, access mode, network settings or workspace transformation
+    DCR
+  - Any other DCR, DCE or diagnostic setting, unless it has the same name as one the template creates
+  permissions:
+  - who: Deployer
+    role: Owner, or Contributor plus User Access Administrator
+    scope: The resource group
+    why: Create the role assignments.
+  - who: Provisioning identity (user-assigned)
+    role: Microsoft Graph Application.ReadWrite.All, admin-consented once
+    scope: The Entra tenant
+    why: Creates the app and secret; it can add a credential to any app, so treat it as tier-0.
+  - who: Provisioning identity (user-assigned)
+    role: Key Vault Secrets Officer
+    scope: The new vault, or your existing vault
+    why: Stores the client secret.
+  - who: Abstract runtime app
+    role: Monitoring Metrics Publisher
+    scope: The DCR only
+    why: All the Logs Ingestion API needs.
+  prerequisites:
+  - A user-assigned managed identity granted Graph Application.ReadWrite.All with admin consent by a Global Administrator
+  - Keep that identity in a resource group only administrators can write to, and remove its Graph permission after
+    onboarding
+  - For an existing vault in another resource group, role-assignment rights there too
+  - Deploy in Incremental mode only
+  verification:
+  - *id001
+  - *id002
+  - *id003
+  cost: Ingestion into the Abstract table is charged at the table's plan (Analytics by default), and ASIM, when
+    on, adds a further copy of each mapped event. Retention beyond the free period is charged; DCE and DCR billing
+    is not verified. The with-app variant adds Key Vault operations and a few cents per deployment-script run.
+  when_to_use: Portal-only teams and labs.
+  when_not_to_use: Production where a standing privileged identity is unwelcome; the standard or Graph template
+    avoids it.
+  sources:
+  - templates/azure/bicep/destinations/sentinel-destination-with-app.bicep
+  - templates/azure/bicep/destinations/sentinel-destination-with-app.azuredeploy.json
+  - templates/azure/bicep/destinations/sentinel-destination-with-app.createUiDefinition.json
+  - templates/azure/bicep/destinations/scripts/sentinel-app-deploymentscript.sh
+  - templates/azure/bicep/destinations/key-vault-role-assignment.bicep
+  - templates/azure/docs/sentinel-destination-assurance.md
+  - templates/azure/docs/sentinel-asim.md
+- id: azure.sentinel.destination-graph
+  cloud: azure
+  title: Microsoft Sentinel destination with the app created by the Graph Bicep extension
+  summary: Creates the Entra app registration and service principal as the person deploying, using the Microsoft
+    Graph Bicep extension, then calls the standard destination template. No managed identity has to exist first;
+    optional secret automation adds one that owns only this app. Azure CLI or PowerShell only.
+  category: destination
+  scope: Resource group
+  transport: logs-ingestion
+  corpus: null
+  tier: deployed
+  tier_evidence: Live-tested on a QA test tenant, Sep 2026 (ingestion, retention on redeploy, ASIM tester, Graph
+    owned-by refusal)
+  formats:
+  - kind: bicep
+    label: Bicep
+    path: templates/azure/bicep/destinations/sentinel-destination-graph.bicep
+    recommended: true
+    tier: deployed
+    target_scope: resourceGroup
+  - kind: arm-json
+    label: ARM JSON
+    path: templates/azure/bicep/destinations/sentinel-destination-graph.azuredeploy.json
+    recommended: false
+    tier: deployed
+    target_scope: resourceGroup
+  - kind: kql
+    label: ASIM mappings
+    path: templates/azure/asim
+    recommended: false
+    tier: deployed
+  depends_on_paths:
+  - templates/azure/bicep/destinations/bicepconfig.json
+  - templates/azure/bicep/destinations/sentinel-destination.bicep
+  - templates/azure/bicep/destinations/key-vault-role-assignment.bicep
+  - templates/azure/bicep/destinations/scripts/sentinel-app-deploymentscript.sh
+  - templates/azure/parameters/sentinel-destination.schema.json
+  - templates/azure/parameters/sentinel-asim-routes.generated.json
+  deploy_command: |
+    # Azure CLI or PowerShell only; what-if does not preview the Graph resources.
+    az deployment group create -g <resource-group> --mode Incremental \
+      --template-file templates/azure/bicep/destinations/sentinel-destination-graph.bicep \
+      --parameters createWorkspace=false workspaceName=<workspace>
+
+    # Without automateSecret, run the command in the secretCommand output to create
+    # the client secret, and paste it into Abstract once.
+  creates:
+  - Everything the standard Sentinel destination creates, via the standard template as a module, with the new service
+    principal as principalId
+  - An Entra app registration with no API permissions, tagged abstract:sentinel-destination; uniqueName keeps redeploys
+    on the same app
+  - The app's service principal
+  - 'With automateSecret: a user-assigned identity abstract-sentinel-secret-writer that owns only this app, holding
+    Graph Application.ReadWrite.OwnedBy'
+  - 'With automateSecret: a Key Vault for the client secret and a deployment script that creates and stores it'
+  never_touches:
+  - Microsoft Sentinel analytics rules, automation rules, hunting queries, bookmarks, incidents, watchlists, workbooks,
+    data connectors, threat intelligence or settings
+  - Workspace functions, saved searches or parsers, including every ASIM parser
+  - Any table other than the Abstract table
+  - An existing workspace's SKU, retention, daily cap, access mode, network settings or workspace transformation
+    DCR
+  - Any other DCR, DCE or diagnostic setting, unless it has the same name as one the template creates
+  permissions:
+  - who: Deployer
+    role: Rights to register an app (the default user setting, or Application Developer)
+    scope: The Entra tenant
+    why: The app is created as the person deploying.
+  - who: Deployer
+    role: Owner, or Contributor plus User Access Administrator
+    scope: The resource group
+    why: Create the role assignments.
+  - who: Deployer
+    role: Privileged Role Administrator or Global Administrator
+    scope: The Entra tenant
+    why: Only with automateSecret, to grant the secret writer its Graph permission.
+  - who: Secret writer identity
+    role: Microsoft Graph Application.ReadWrite.OwnedBy, and Key Vault Secrets Officer on the new vault
+    scope: This app and the new vault
+    why: Adds and stores the secret; measured unable to change apps it does not own.
+  - who: Abstract runtime app
+    role: Monitoring Metrics Publisher
+    scope: The DCR only
+    why: All the Logs Ingestion API needs.
+  prerequisites:
+  - Azure CLI or Azure PowerShell; there is no portal wizard for Microsoft Graph Bicep
+  - The bicepconfig.json that enables the Microsoft Graph extension, alongside the template
+  - Deploy in Incremental mode only
+  - Deleting the resource group does not delete the app registration
+  verification:
+  - *id001
+  - *id002
+  - *id003
+  cost: Ingestion into the Abstract table is charged at the table's plan (Analytics by default), and ASIM, when
+    on, adds a further copy of each mapped event. Retention beyond the free period is charged; DCE and DCR billing
+    is not verified.
+  when_to_use: Production, when the template should create the app registration and no pre-existing privileged identity
+    is acceptable.
+  when_not_to_use: Portal-only deployments; Microsoft Graph Bicep is documented only for Azure CLI and PowerShell.
+  sources:
+  - templates/azure/bicep/destinations/sentinel-destination-graph.bicep
+  - templates/azure/bicep/destinations/sentinel-destination-graph.azuredeploy.json
+  - templates/azure/bicep/destinations/bicepconfig.json
+  - templates/azure/bicep/destinations/sentinel-destination.bicep
+  - templates/azure/docs/sentinel-destination-assurance.md
+  - templates/azure/docs/sentinel-asim.md
+- id: azure.event-hub.destination
+  cloud: azure
+  title: Event Hub destination that Abstract writes processed events to
+  summary: 'Provisions the Azure side of the Abstract Azure EventHub Destination: an Event Hubs namespace and one
+    hub that Abstract delivers processed events into, with a Send-only SAS rule or an RBAC grant. Safe Mode keeps
+    public access on so Abstract can always reach the hub during onboarding.'
+  category: destination
+  scope: Resource group
+  transport: event-hub
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: bicep
+    label: Bicep
+    path: templates/azure/bicep/destinations/eventhub-destination.bicep
+    recommended: true
+    tier: not-graded
+    target_scope: resourceGroup
+  - kind: arm-json
+    label: ARM JSON
+    path: templates/azure/bicep/destinations/eventhub-destination.azuredeploy.json
+    recommended: false
+    tier: not-graded
+    target_scope: resourceGroup
+  - kind: arm-ui
+    label: Portal form
+    path: templates/azure/bicep/destinations/eventhub-destination.createUiDefinition.json
+    recommended: false
+    tier: not-graded
+    target_scope: resourceGroup
+  creates:
+  - An Event Hubs namespace (Standard minimum, TLS 1.2, Auto-Inflate on)
+  - One destination hub (default abstract-destination-hub, 4 partitions, 7-day retention)
+  - A Send-only SAS rule abstract-send at namespace level (enableSas); keys are never emitted in outputs
+  - Optional Azure Event Hubs Data Sender for a service principal (enableRbac)
+  - Network rules, with an optional private endpoint and private DNS zone group
+  - Optional namespace diagnostic settings (enableDiagnostics)
+  permissions:
+  - who: Abstract
+    role: Send on the abstract-send SAS rule
+    scope: The namespace
+    why: Least privilege for a producer; use its connection string in the destination modal.
+  - who: Abstract
+    role: Azure Event Hubs Data Sender
+    scope: The namespace, only when enableRbac=true
+    why: Deliver with a service principal instead of a connection string.
+  prerequisites:
+  - A globally unique namespace name, 6 to 50 characters, starting with a letter
+  - Abstract egress must be able to reach the hub; with safeMode=false, include Abstract egress IPs in allowedIpRanges
+  - For RBAC delivery, the service principal's Enterprise Application object ID, not its client ID
+  verification:
+  - check: The destination fields are available
+    command: az deployment group show -g <resource-group> -n <deployment-name> --query properties.outputs.abstractDestinationOnboarding.value
+    healthy: eventHubName and the location of the Send-only connection string are listed.
+  sources:
+  - templates/azure/bicep/destinations/eventhub-destination.bicep
+  - templates/azure/bicep/destinations/eventhub-destination.azuredeploy.json
+  - templates/azure/bicep/destinations/eventhub-destination.createUiDefinition.json
+- id: azure.key-vault.role-assignment
+  cloud: azure
+  title: Role assignment on an existing Key Vault
+  summary: A small helper that grants one role to one principal on an existing Key Vault. The Sentinel destination
+    templates call it as a module to give their identities Key Vault Secrets Officer or Secrets User on the vault
+    that holds the client secret.
+  category: identity
+  scope: Resource group
+  transport: none
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: bicep
+    label: Bicep
+    path: templates/azure/bicep/destinations/key-vault-role-assignment.bicep
+    recommended: true
+    tier: not-graded
+    target_scope: resourceGroup
+  - kind: arm-json
+    label: ARM JSON
+    path: templates/azure/bicep/destinations/key-vault-role-assignment.azuredeploy.json
+    recommended: false
+    tier: not-graded
+    target_scope: resourceGroup
+  creates:
+  - One role assignment scoped to the named Key Vault, with a deterministic name derived from the vault, principal
+    and role
+  never_touches:
+  - 'The Key Vault itself: it is referenced as an existing resource (derived from declared resources)'
+  permissions:
+  - who: Deployer
+    role: Rights to create role assignments on the vault
+    scope: The Key Vault's resource group
+    why: For a vault in another resource group, the deployer needs role-assignment rights there too.
+  prerequisites:
+  - An existing Key Vault in the target resource group
+  - The principal's object ID and the role definition ID; set principalType for a freshly created identity to avoid
+    PrincipalNotFound
+  sources:
+  - templates/azure/bicep/destinations/key-vault-role-assignment.bicep
+  - templates/azure/bicep/destinations/key-vault-role-assignment.azuredeploy.json
+  - templates/azure/docs/sentinel-destination-assurance.md
+- id: azure.managed-app
+  cloud: azure
+  title: Abstract content pack for Microsoft Sentinel, lab install
+  summary: A self-contained approximation of the Abstract Microsoft Sentinel solution that installs connector tiles,
+    an ASIM parser function, analytics and automation rules, hunting queries, workbooks and playbooks into an existing
+    Sentinel workspace. Sufficient for a lab or private install; not a substitute for the certified Content Hub
+    package.
+  category: destination
+  scope: Resource group
+  transport: none
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: arm-json
+    label: ARM JSON
+    path: templates/azure/managed-app/mainTemplate.json
+    recommended: true
+    tier: not-graded
+  - kind: arm-ui
+    label: Portal form
+    path: templates/azure/managed-app/createUiDefinition.json
+    recommended: false
+    tier: not-graded
+  creates:
+  - The solution package record (contentPackages) with linked metadata
+  - Two data connector definitions (connector tiles)
+  - The ASim_AbstractEvent parser function (saved search)
+  - 'Three hunting queries: Abstract_RareProduct, Abstract_HighRiskIdentities, Abstract_DailyValueSummary'
+  - Two scheduled analytics rules, declared enabled in this template
+  - Three automation rules, declared enabled in this template
+  - Three workbooks
+  - 'Three playbooks as nested deployments: enrich, verdict and tune'
+  permissions:
+  - who: Each playbook's managed identity
+    role: Key Vault Secrets User
+    scope: The Key Vault secret holding the Abstract API key
+    why: Playbooks fetch the key at runtime; the template never stores it.
+  prerequisites:
+  - An existing Log Analytics workspace with Microsoft Sentinel enabled, where the Abstract table AbstractEventLogs_CL
+    lives
+  - A Key Vault secret URI for the Abstract API key (keyVaultSecretUri)
+  - The Abstract API base URL and vendor account ID for the playbooks, or configure them later
+  - Review each rule before relying on it; this template declares its analytics and automation rules enabled
+  when_to_use: A lab or private install of the Abstract Sentinel content.
+  when_not_to_use: An official Content Hub or marketplace listing, which needs Microsoft's packaging and validation
+    tooling run against the source.
+  sources:
+  - templates/azure/managed-app/mainTemplate.json
+  - templates/azure/managed-app/createUiDefinition.json
+  - templates/azure/managed-app/PACKAGING.md
+- id: gcp.pubsub.audit-logs
+  cloud: gcp
+  title: All of GCP through one organization sink to Pub/Sub
+  summary: One aggregated Cloud Logging sink at organization scope routes audit and platform logs from every project
+    into one Pub/Sub topic for Abstract. Projects created later are covered automatically, because the sink's scope
+    is containment rather than a list.
+  category: source
+  scope: Organization
+  transport: pubsub
+  corpus: gcp.pubsub.audit-logs
+  tier: schema-reviewed
+  tier_evidence: 'Corpus node gcp.pubsub.audit-logs: provenance schema-reviewed, last reviewed 2026-08-26'
+  formats:
+  - kind: terraform
+    label: Terraform
+    path: templates/gcp/terraform/deployments/01-organization
+    recommended: true
+    tier: not-graded
+  - kind: shell
+    label: Shell script (dry run by default)
+    path: templates/gcp/terraform/scripts/deploy-abstract-gcp.sh
+    recommended: false
+    tier: not-graded
+  depends_on_paths:
+  - templates/gcp/terraform/modules/log-export
+  - templates/gcp/terraform/scripts/preflight.sh
+  deploy_command: |
+    export ORG_ID=<org-id>
+    export LOG_PROJECT=<log-project-id>
+
+    # Read-only preflight: roles/logging.configWriter at the organization is the blocker.
+    templates/gcp/terraform/scripts/preflight.sh --project "$LOG_PROJECT" --org-id "$ORG_ID"
+
+    cd templates/gcp/terraform/deployments/01-organization
+    terraform init
+    terraform plan  -var org_id="$ORG_ID" -var log_project="$LOG_PROJECT"
+    terraform apply -var org_id="$ORG_ID" -var log_project="$LOG_PROJECT"
+
+    # Or without Terraform: dry run by default, add --confirm to apply.
+    # templates/gcp/terraform/scripts/deploy-abstract-gcp.sh --scope organization \
+    #   --scope-id "$ORG_ID" --log-project "$LOG_PROJECT"
+  creates:
+  - A Pub/Sub topic (default abstract-audit-logs) and a never-expiring pull subscription (default abstract-audit-logs-sub,
+    7-day retention)
+  - The roles/pubsub.publisher binding for the sink's writer identity
+  - A service account (default abstract-pubsub-reader) with roles/pubsub.subscriber on the subscription only
+  - Optional dead-letter topic (enable_dead_letter, off by default)
+  - An aggregated organization sink (default abstract-org-audit-sink) with include_children
+  permissions:
+  - who: Deployer
+    role: roles/logging.configWriter
+    scope: The organization
+    why: Create the aggregated sink; the blocking prerequisite, rarely held by whoever owns the project.
+  - &id004
+    who: Deployer
+    role: roles/pubsub.admin
+    scope: The logging project
+    why: Create the topic, subscription and IAM bindings.
+  - &id005
+    who: Deployer
+    role: roles/iam.serviceAccountAdmin
+    scope: The logging project
+    why: Create Abstract's service account.
+  - &id006
+    who: Deployer
+    role: roles/serviceusage.serviceUsageAdmin
+    scope: The logging project
+    why: Enable APIs.
+  - &id007
+    who: Sink writer identity
+    role: roles/pubsub.publisher
+    scope: The topic
+    why: Created with the sink and holding nothing until granted; this module grants it.
+  - &id008
+    who: Abstract service account
+    role: roles/pubsub.subscriber
+    scope: The subscription only
+    why: Abstract pulls; not publisher, not project-wide.
+  prerequisites:
+  - A dedicated logging or security project, not a workload project
+  - The organization ID
+  - Data Access audit logs are off by default; a filter referencing data_access matches nothing until they are enabled
+  - The org policy constraints/iam.disableServiceAccountKeyCreation blocks the key Abstract authenticates with
+  verification:
+  - check: The sink exists and is aggregated
+    command: gcloud logging sinks describe abstract-org-audit-sink --organization="$ORG_ID" --format="value(name,includeChildren,destination)"
+    healthy: includeChildren is True and the destination is the Abstract topic.
+  - check: The writer identity holds publisher on the topic
+    command: gcloud pubsub topics get-iam-policy abstract-audit-logs --project="$LOG_PROJECT"
+    healthy: The sink's writer identity has roles/pubsub.publisher.
+  - &id009
+    check: A fresh event flows end to end
+    command: |-
+      gcloud pubsub topics create abstract-probe --project=<log-project-id> --quiet
+      gcloud pubsub topics delete abstract-probe --project=<log-project-id> --quiet
+      sleep 75
+      gcloud pubsub subscriptions pull abstract-audit-logs-sub --project=<log-project-id> --limit=5 --auto-ack
+    healthy: Your own CreateTopic and DeleteTopic arrive with principalEmail, resourceName and callerIp populated.
+      Wait about five minutes after creating the sink before testing.
+  - &id010
+    check: No sink errors
+    command: gcloud logging read 'logName:"logging.googleapis.com%2Fsink_error"' --limit=20 --project=<log-project-id>
+    healthy: No sink_error entries.
+  cost: Pub/Sub throughput is usually the largest line. BigQuery Data Access reads are both the richest exfiltration
+    signal and the biggest cost driver, able to move volume by one to two orders of magnitude.
+  when_to_use: Every GCP engagement, from a single project up to a multi-folder organization.
+  when_not_to_use: Logs already sitting as objects in a bucket, Google Workspace sign-ins, and Security Command
+    Center findings, which each have their own path.
+  sources:
+  - corpus/gcp/gcp.pubsub.audit-logs.yml
+  - templates/gcp/terraform/deployments/01-organization/TUTORIAL.md
+  - templates/gcp/terraform/deployments/01-organization/main.tf
+  - templates/gcp/terraform/deployments/01-organization/variables.tf
+  - templates/gcp/terraform/modules/log-export/main.tf
+  - templates/gcp/terraform/scripts/deploy-abstract-gcp.sh
+  - templates/gcp/terraform/docs/PERMISSIONS.md
+  - templates/gcp/README.md
+- id: gcp.org-sink.folder
+  cloud: gcp
+  title: Folder-scope log sink to Pub/Sub
+  summary: 'The same aggregated sink one ring in: every project in a folder and its sub-folders, current and future.
+    Use it when organization-scope IAM has not been granted yet, knowing that any project outside the folder is
+    silently missed.'
+  category: source
+  scope: Folder
+  transport: pubsub
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: terraform
+    label: Terraform
+    path: templates/gcp/terraform/deployments/02-folder
+    recommended: true
+    tier: not-graded
+  - kind: shell
+    label: Shell script (dry run by default)
+    path: templates/gcp/terraform/scripts/deploy-abstract-gcp.sh
+    recommended: false
+    tier: not-graded
+  depends_on_paths:
+  - templates/gcp/terraform/modules/log-export
+  - templates/gcp/terraform/scripts/preflight.sh
+  deploy_command: |
+    gcloud resource-manager folders list --organization=<org-id>
+    templates/gcp/terraform/scripts/preflight.sh --project <log-project-id> --folder-id <folder-id>
+
+    cd templates/gcp/terraform/deployments/02-folder
+    terraform init
+    terraform plan -var folder_id=<folder-id> -var log_project=<log-project-id>
+    # Read effective_filter and volume_profile in the plan before applying.
+    terraform apply -var folder_id=<folder-id> -var log_project=<log-project-id>
+  creates:
+  - A Pub/Sub topic (default abstract-audit-logs) and a never-expiring pull subscription (default abstract-audit-logs-sub,
+    7-day retention)
+  - The roles/pubsub.publisher binding for the sink's writer identity
+  - A service account (default abstract-pubsub-reader) with roles/pubsub.subscriber on the subscription only
+  - Optional dead-letter topic (enable_dead_letter, off by default)
+  - An aggregated folder sink with include_children
+  never_touches:
+  - 'Projects outside the folder: they are silently missed'
+  permissions:
+  - who: Deployer
+    role: roles/logging.configWriter
+    scope: The folder
+    why: Create the folder sink.
+  - *id004
+  - *id005
+  - *id006
+  - *id007
+  - *id008
+  prerequisites:
+  - The folder ID and a dedicated logging project
+  verification:
+  - check: The plan shows what will be routed
+    command: terraform plan -var folder_id=<folder-id> -var log_project=<log-project-id>
+    healthy: effective_filter and volume_profile match what you intend to collect.
+  - *id009
+  - *id010
+  when_to_use: Organization-scope logging.configWriter is not yet available.
+  when_not_to_use: 'Once organization scope is available: move to 01-organization rather than adding more folder
+    sinks.'
+  sources:
+  - templates/gcp/terraform/deployments/02-folder/TUTORIAL.md
+  - templates/gcp/terraform/deployments/02-folder/README.md
+  - templates/gcp/terraform/deployments/02-folder/main.tf
+  - templates/gcp/terraform/modules/log-export/main.tf
+  - templates/gcp/terraform/docs/PERMISSIONS.md
+  - templates/gcp/README.md
+- id: gcp.org-sink.project-pilot
+  cloud: gcp
+  title: Single-project pilot sink to Pub/Sub
+  summary: A project-scope sink that proves the whole pipeline end to end before organization-scope IAM is requested.
+    It does not cover future or other projects; replace it with the organization sink once the pilot is proven.
+  category: source
+  scope: Project
+  transport: pubsub
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: terraform
+    label: Terraform
+    path: templates/gcp/terraform/deployments/03-project-pilot
+    recommended: true
+    tier: not-graded
+  depends_on_paths:
+  - templates/gcp/terraform/modules/log-export
+  - templates/gcp/terraform/scripts/preflight.sh
+  deploy_command: |
+    templates/gcp/terraform/scripts/preflight.sh --project <project-id> --scope project
+
+    cd templates/gcp/terraform/deployments/03-project-pilot
+    terraform init
+    terraform plan  -var log_project=<project-id> -var sink_project=<project-id>
+    terraform apply -var log_project=<project-id> -var sink_project=<project-id>
+  creates:
+  - A Pub/Sub topic (default abstract-audit-logs) and a never-expiring pull subscription (default abstract-audit-logs-sub,
+    7-day retention)
+  - The roles/pubsub.publisher binding for the sink's writer identity
+  - A service account (default abstract-pubsub-reader) with roles/pubsub.subscriber on the subscription only
+  - Optional dead-letter topic (enable_dead_letter, off by default)
+  - A project sink, acknowledged as pilot scope
+  never_touches:
+  - 'Other projects, and projects created later: a project sink has no include_children'
+  permissions:
+  - who: Deployer
+    role: roles/logging.configWriter
+    scope: The project
+    why: Create the project sink.
+  - *id004
+  - *id005
+  - *id006
+  - *id007
+  - *id008
+  prerequisites:
+  - One project to pilot on
+  verification:
+  - *id009
+  - *id010
+  when_to_use: Proving the pipeline before asking for organization-scope IAM.
+  when_not_to_use: 'As a per-project pattern: deploy 01-organization and delete this sink once the pilot is proven.'
+  sources:
+  - templates/gcp/terraform/deployments/03-project-pilot/TUTORIAL.md
+  - templates/gcp/terraform/deployments/03-project-pilot/README.md
+  - templates/gcp/terraform/deployments/03-project-pilot/main.tf
+  - templates/gcp/terraform/docs/PERMISSIONS.md
+  - templates/gcp/README.md
+- id: gcp.workspace
+  cloud: gcp
+  title: Google Workspace identity logs through the Reports API
+  summary: 'A separate pipeline: Workspace audit data comes from the Admin SDK Reports API and never touches Cloud
+    Logging, so no sink collects it. Terraform creates the service account; a Workspace super admin then grants
+    domain-wide delegation by hand.'
+  category: source
+  scope: Project
+  transport: none
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: terraform
+    label: Terraform
+    path: templates/gcp/terraform/deployments/04-workspace
+    recommended: true
+    tier: not-graded
+  depends_on_paths:
+  - templates/gcp/terraform/modules/workspace
+  deploy_command: |
+    cd templates/gcp/terraform/deployments/04-workspace
+    terraform init
+    terraform apply -var log_project=<log-project-id> \
+      -var workspace_admin_email=<workspace-admin-email> \
+      -var 'workspace_app_groups=["identity","admin"]'
+
+    terraform output workspace_onboarding
+
+    # Workspace super admin: Security, Access and data control, API controls,
+    # Domain-wide delegation, Add new. Paste the numeric client_id and the two scopes.
+
+    SA=$(terraform output -json workspace_onboarding | jq -r .service_account_email)
+    gcloud iam service-accounts keys create ws-key.json --iam-account="$SA"
+    # Upload the key to Abstract, then delete the local copy.
+  creates:
+  - The Admin SDK API enabled on the logging project
+  - A service account (default abstract-workspace-reader) for domain-wide delegation
+  permissions:
+  - who: Deployer
+    role: roles/iam.serviceAccountAdmin
+    scope: The logging project
+    why: Create the delegated service account.
+  - who: Workspace super admin
+    role: Grant domain-wide delegation
+    scope: admin.google.com
+    why: No API or Terraform provider exists for it; a Google Cloud Owner cannot grant it.
+  - who: Workspace service account
+    role: The two admin.reports readonly scopes, through delegation only
+    scope: Google Workspace
+    why: It holds nothing in GCP IAM.
+  prerequisites:
+  - A Workspace super admin available for the delegation step
+  - The email of a real Workspace admin for the impersonation subject
+  verification:
+  - check: The Reports API answers
+    healthy: Events return; a 401 means delegation has not propagated or the admin email is not actually an admin.
+  cost: The data application group (Gmail and Drive) dwarfs everything else; add it only after measuring.
+  when_to_use: 'Who signed in to Google Workspace: the identity group covers login, SAML, token, user accounts and
+    context-aware access.'
+  sources:
+  - templates/gcp/terraform/deployments/04-workspace/TUTORIAL.md
+  - templates/gcp/terraform/deployments/04-workspace/README.md
+  - templates/gcp/terraform/deployments/04-workspace/main.tf
+  - templates/gcp/terraform/modules/workspace/main.tf
+  - templates/gcp/terraform/docs/PERMISSIONS.md
+- id: gcp.audit-config
+  cloud: gcp
+  title: Enable Data Access audit logs
+  summary: Admin Activity audit logs are always on; Data Access logs are off by default, and until they are on a
+    sink filter referencing data_access matches nothing. This deployment enables the chosen Data Access log types
+    in separate state from the log-export pipeline.
+  category: foundation
+  scope: Organization
+  transport: none
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: terraform
+    label: Terraform
+    path: templates/gcp/terraform/deployments/05-audit-config
+    recommended: true
+    tier: not-graded
+  depends_on_paths:
+  - templates/gcp/terraform/modules/audit-config
+  - templates/gcp/terraform/scripts/preflight.sh
+  deploy_command: |
+    templates/gcp/terraform/scripts/preflight.sh --project <project-id> --org-id <org-id>
+
+    cd templates/gcp/terraform/deployments/05-audit-config
+    terraform init
+    terraform plan -var scope=organization -var org_id=<org-id> \
+      -var 'log_types=["ADMIN_READ","DATA_WRITE"]'
+  creates:
+  - An IAM audit config at the chosen scope (organization, folder or project) enabling the listed Data Access log
+    types
+  never_touches:
+  - 'Admin Activity audit logs: always on, and nothing here can turn them off'
+  - 'The log-export pipeline: this is deliberately separate state'
+  permissions:
+  - who: Deployer
+    role: Organization Admin (resourcemanager.organizations.setIamPolicy)
+    scope: The organization
+    why: This modifies the organization IAM policy.
+  prerequisites:
+  - 'Read the preflight output first: the resource is authoritative per service, so a narrower set removes log types
+    you did not list'
+  - acknowledge_authoritative_overwrite when services resolves to allServices, and acknowledge_data_read for DATA_READ
+  verification:
+  - check: See what is already enabled
+    command: templates/gcp/terraform/scripts/preflight.sh --project <project-id> --org-id <org-id>
+    healthy: The Data Access audit logging section shows the intended log types.
+  cost: BigQuery DATA_READ on a BigQuery-heavy estate can move total volume by one to two orders of magnitude; scope
+    it to BigQuery and regulated buckets rather than refusing it.
+  sources:
+  - templates/gcp/terraform/deployments/05-audit-config/TUTORIAL.md
+  - templates/gcp/terraform/deployments/05-audit-config/README.md
+  - templates/gcp/terraform/deployments/05-audit-config/main.tf
+  - templates/gcp/terraform/modules/audit-config/README.md
+  - templates/gcp/terraform/modules/audit-config/variables.tf
+  - templates/gcp/terraform/docs/PERMISSIONS.md
+- id: gcp.bootstrap
+  cloud: gcp
+  title: Bootstrap the GCP logging project
+  summary: 'Optional: enables the APIs the pipeline needs on an existing project, or creates a dedicated logging
+    project with a billing account. Most customers already have a security or logging project and can skip it.'
+  category: foundation
+  scope: Project
+  transport: none
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: terraform
+    label: Terraform
+    path: templates/gcp/terraform/deployments/06-bootstrap
+    recommended: true
+    tier: not-graded
+  depends_on_paths:
+  - templates/gcp/terraform/modules/bootstrap
+  deploy_command: |
+    cd templates/gcp/terraform/deployments/06-bootstrap
+    terraform init
+
+    # Enable APIs on an existing project:
+    terraform apply -var project_id=<existing-project-id>
+
+    # Or create the project too:
+    # terraform apply -var create_project=true -var project_id=<new-project-id> \
+    #   -var org_id=<org-id> -var billing_account_id=<billing-account-id>
+
+    terraform output preflight
+  creates:
+  - The required APIs enabled on the logging project
+  - Optionally, a new logging project with deletion_policy PREVENT (create_project=true)
+  permissions:
+  - who: Deployer
+    role: roles/resourcemanager.projectCreator
+    scope: The organization or folder
+    why: Only with create_project=true.
+  - who: Deployer
+    role: roles/billing.user
+    scope: The billing account
+    why: Only with create_project=true.
+  prerequisites:
+  - A billing account, when creating the project; a project without one cannot publish to Pub/Sub
+  verification:
+  - check: See the grants Terraform cannot verify
+    command: terraform output preflight
+    healthy: It names the remaining grants, including roles/logging.configWriter at the organization.
+  when_to_use: Greenfield, or when the only candidate is a workload project.
+  when_not_to_use: When a security or logging project already exists; point 01-organization at it instead.
+  sources:
+  - templates/gcp/terraform/deployments/06-bootstrap/TUTORIAL.md
+  - templates/gcp/terraform/deployments/06-bootstrap/README.md
+  - templates/gcp/terraform/deployments/06-bootstrap/main.tf
+  - templates/gcp/terraform/modules/bootstrap/main.tf
+  - templates/gcp/terraform/docs/PERMISSIONS.md
+- id: gcp.scc-findings
+  cloud: gcp
+  title: Security Command Center findings to Pub/Sub
+  summary: Security Command Center does not flow through the Log Router; it publishes to Pub/Sub through its own
+    notification config, so no sink will ever collect it. This deployment creates that config and a dedicated topic
+    and subscription, reusing Abstract's existing service account.
+  category: source
+  scope: Organization
+  transport: pubsub
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: terraform
+    label: Terraform
+    path: templates/gcp/terraform/deployments/07-scc-findings
+    recommended: true
+    tier: not-graded
+  depends_on_paths:
+  - templates/gcp/terraform/modules/scc
+  deploy_command: |
+    # Reuse Abstract's identity from 01-organization rather than creating a second one.
+    (cd templates/gcp/terraform/deployments/01-organization && \
+      terraform output -json abstract_onboarding | jq -r .service_account_email)
+
+    cd templates/gcp/terraform/deployments/07-scc-findings
+    terraform init
+    terraform plan -var org_id=<org-id> -var log_project=<log-project-id> \
+      -var subscriber_service_account_email=<abstract-service-account-email>
+  creates:
+  - A findings topic and subscription (the log-export names with an -scc suffix)
+  - An SCC organization notification config, filtering active unmuted findings by default
+  - roles/pubsub.subscriber for Abstract's service account on the findings subscription
+  permissions:
+  - who: Deployer
+    role: roles/securitycenter.notificationConfigEditor
+    scope: The organization
+    why: Create the notification config.
+  - who: Abstract service account
+    role: roles/pubsub.subscriber
+    scope: The findings subscription
+    why: Pull the findings.
+  prerequisites:
+  - Security Command Center Premium or Enterprise
+  - Abstract's service account from 01-organization, read from its state (remote_state_bucket) or pasted
+  verification:
+  - check: The notification config and subscription exist
+    command: |-
+      gcloud scc notifications list --organization=<org-id>
+      gcloud pubsub subscriptions describe abstract-audit-logs-sub-scc --project=<log-project-id>
+    healthy: The config is listed and the subscription exists.
+  when_not_to_use: As a way to collect audit logs; configure findings as a separate source in Abstract, because
+    their shape differs.
+  sources:
+  - templates/gcp/terraform/deployments/07-scc-findings/TUTORIAL.md
+  - templates/gcp/terraform/deployments/07-scc-findings/README.md
+  - templates/gcp/terraform/deployments/07-scc-findings/main.tf
+  - templates/gcp/terraform/deployments/07-scc-findings/remote-state.tf
+  - templates/gcp/terraform/modules/scc/main.tf
+  - templates/gcp/terraform/docs/PERMISSIONS.md
+- id: gcp.gcs-archive
+  cloud: gcp
+  title: Cold archive of GCP logs in Cloud Storage
+  summary: 'A second organization sink writing to a Cloud Storage bucket for evidence and backfill, because a sink
+    has exactly one destination. It is not the detection path: storage batches, so latency is minutes to hours.'
+  category: foundation
+  scope: Organization
+  transport: none
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: terraform
+    label: Terraform
+    path: templates/gcp/terraform/deployments/08-gcs-archive
+    recommended: true
+    tier: not-graded
+  depends_on_paths:
+  - templates/gcp/terraform/modules/archive
+  deploy_command: |
+    # Take the exact filter from the streaming deployment.
+    (cd templates/gcp/terraform/deployments/01-organization && terraform output -raw effective_filter)
+
+    cd templates/gcp/terraform/deployments/08-gcs-archive
+    terraform init
+    terraform plan -var org_id=<org-id> -var log_project=<log-project-id> \
+      -var archive_bucket_name=<archive-bucket-name> -var filter='<filter-from-01-organization>'
+  creates:
+  - A Cloud Storage archive bucket, with optional retention policy, versioning, CMEK and Nearline transition
+  - An organization archive sink with its own writer identity
+  - roles/storage.objectCreator for that writer identity on the bucket
+  permissions:
+  - who: Deployer
+    role: roles/storage.admin
+    scope: The logging project
+    why: Create the bucket.
+  - who: Archive sink writer identity
+    role: roles/storage.objectCreator
+    scope: The bucket
+    why: Distinct from the streaming sink's identity; each sink needs its own grant.
+  prerequisites:
+  - Use the streaming deployment's effective_filter exactly, or read it through remote_state_bucket
+  - 'Decide retention deliberately: a retention lock is irreversible for the life of the bucket'
+  verification:
+  - check: Objects are landing in the bucket
+    healthy: The bucket fills; if it stays empty, check the archive writer identity's binding.
+  when_to_use: Evidence retention and backfill alongside the Pub/Sub stream.
+  when_not_to_use: Anything you alert on; keep Pub/Sub for detection.
+  sources:
+  - templates/gcp/terraform/deployments/08-gcs-archive/TUTORIAL.md
+  - templates/gcp/terraform/deployments/08-gcs-archive/README.md
+  - templates/gcp/terraform/deployments/08-gcs-archive/main.tf
+  - templates/gcp/terraform/deployments/08-gcs-archive/remote-state.tf
+  - templates/gcp/terraform/modules/archive/main.tf
+  - templates/gcp/terraform/modules/archive/README.md
+  - templates/gcp/terraform/docs/PERMISSIONS.md
+- id: gcp.gcs.pubsub-notifications
+  cloud: gcp
+  title: Logs already in a Cloud Storage bucket, through Pub/Sub notifications
+  summary: For logs that are already objects in a bucket, such as a vendor export or an archive being backfilled.
+    The bucket emits an object-created notification to Pub/Sub and Abstract fetches the object; the notification
+    is a pointer, not the data.
+  category: source
+  scope: Project
+  transport: gcs-pubsub-notifications
+  corpus: gcp.gcs.pubsub-notifications
+  tier: schema-reviewed
+  tier_evidence: 'Corpus node gcp.gcs.pubsub-notifications: provenance schema-reviewed, last reviewed 2026-08-26'
+  formats:
+  - kind: terraform
+    label: Terraform
+    path: templates/gcp/terraform/deployments/09-gcs-notifications
+    recommended: true
+    tier: not-graded
+  depends_on_paths:
+  - templates/gcp/terraform/modules/gcs-notifications
+  deploy_command: |
+    # Get a real sample object first; format assumptions are where this path fails.
+    gsutil ls -l gs://<bucket>/** | head
+    gsutil notification list gs://<bucket>
+
+    cd templates/gcp/terraform/deployments/09-gcs-notifications
+    terraform init
+    terraform plan -var 'buckets=["<bucket>"]' -var bucket_project=<bucket-project-id> \
+      -var log_project=<log-project-id> -var object_name_prefix=logs/
+  creates:
+  - A Pub/Sub topic and subscription for the notifications
+  - roles/pubsub.publisher for the GCS service agent of each bucket-owning project
+  - One OBJECT_FINALIZE notification config per bucket, scoped by object_name_prefix
+  - A service account for Abstract, unless an existing one is passed
+  - roles/pubsub.subscriber on the subscription and roles/storage.objectViewer on each bucket, prefix-conditioned
+    when a prefix is set
+  - Optional roles/cloudkms.cryptoKeyDecrypter on the CMEK key (cmek_crypto_key_id)
+  never_touches:
+  - 'Existing notification configs on the bucket: creating one adds to them rather than replacing them'
+  permissions:
+  - who: GCS service agent (one per owning project)
+    role: roles/pubsub.publisher
+    scope: The topic
+    why: The notification publishes as the service agent; without it the config delivers nothing.
+  - who: Abstract service account
+    role: roles/pubsub.subscriber
+    scope: The subscription
+    why: Read the pointer.
+  - who: Abstract service account
+    role: roles/storage.objectViewer
+    scope: The bucket, conditioned on the prefix when set
+    why: Fetch the object the pointer points at.
+  - who: Abstract service account
+    role: roles/cloudkms.cryptoKeyDecrypter
+    scope: The KMS key, CMEK buckets only
+    why: Without it every fetch fails with an error that blames Storage.
+  prerequisites:
+  - The bucket already exists and is receiving objects
+  - A real sample object from the producer
+  - Scope object_name_prefix; an unscoped config notifies on every object written
+  verification:
+  - check: The notification config exists and is scoped as intended
+    command: gsutil notification list gs://<bucket>
+    healthy: One config for the expected topic, event type OBJECT_FINALIZE, and the expected prefix.
+  - check: The service agents that must publish
+    command: terraform output gcs_service_agents
+    healthy: Each bucket-owning project's agent is listed and granted.
+  - check: A real producer file parses end to end
+    command: gsutil cp <real-sample-file> gs://<bucket>/logs/
+    healthy: Its contents appear as correctly parsed events in Abstract.
+  cost: 'Object count rather than size: each object is a notification plus at least one Class B read, so thousands
+    of tiny files cost far more than the same bytes in a few large ones.'
+  when_to_use: A vendor or internal system writes log files to a bucket and cannot stream, or an archive needs backfilling.
+  when_not_to_use: Anything that is already a Cloud Logging entry; use the organization sink instead.
+  sources:
+  - corpus/gcp/gcp.gcs.pubsub-notifications.yml
+  - templates/gcp/terraform/deployments/09-gcs-notifications/TUTORIAL.md
+  - templates/gcp/terraform/deployments/09-gcs-notifications/README.md
+  - templates/gcp/terraform/deployments/09-gcs-notifications/main.tf
+  - templates/gcp/terraform/modules/gcs-notifications/main.tf
+  - templates/gcp/terraform/docs/PERMISSIONS.md
+- id: gcp.monitoring
+  cloud: gcp
+  title: Alert on the GCP log pipeline itself
+  summary: 'A stalled consumer, a missing IAM grant and a deleted sink all look the same from outside: everything
+    is green and there is no data. These Cloud Monitoring alert policies catch sink export failures, an unconsumed
+    subscription, a feed that went dark and a receiving dead-letter topic.'
+  category: monitoring
+  scope: Project
+  transport: pubsub
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: terraform
+    label: Terraform
+    path: templates/gcp/terraform/deployments/10-monitoring
+    recommended: true
+    tier: not-graded
+  depends_on_paths:
+  - templates/gcp/terraform/modules/monitoring
+  deploy_command: |
+    gcloud beta monitoring channels list --project=<log-project-id> --format='table(name,type,displayName)'
+
+    cd templates/gcp/terraform/deployments/10-monitoring
+    terraform init
+    terraform apply -var log_project=<log-project-id> \
+      -var 'notification_channels=["projects/<log-project-id>/notificationChannels/<channel-id>"]'
+  creates:
+  - An alert policy for the sink failing to export (critical)
+  - An alert policy for Abstract not consuming, firing at one hour against the retention window (critical)
+  - An alert policy for the feed going dark, using a metric-absence condition (error)
+  - An alert policy for the dead-letter topic receiving messages (warning)
+  permissions:
+  - who: Deployer
+    role: roles/monitoring.editor
+    scope: The logging project
+    why: Create the alert policies.
+  prerequisites:
+  - A notification channel; the module refuses to deploy without one unless explicitly acknowledged
+  - The log-export pipeline deployed, ideally in the same session as connecting Abstract
+  verification:
+  - check: Every policy is enabled and wired to a channel
+    command: |-
+      TOKEN=$(gcloud auth print-access-token)
+      curl -s "https://monitoring.googleapis.com/v3/projects/<log-project-id>/alertPolicies" \
+        -H "Authorization: Bearer $TOKEN"
+    healthy: Each policy shows enabled true and at least one notification channel.
+  - check: The stall alert before Abstract is connected
+    healthy: It fires, correctly, because nothing consumes the subscription yet.
+  when_to_use: Alongside 01-organization, not later.
+  sources:
+  - templates/gcp/terraform/deployments/10-monitoring/TUTORIAL.md
+  - templates/gcp/terraform/deployments/10-monitoring/main.tf
+  - templates/gcp/terraform/deployments/10-monitoring/variables.tf
+  - templates/gcp/terraform/modules/monitoring/main.tf
+  - templates/gcp/terraform/docs/PERMISSIONS.md
+- id: gcp.asset-inventory
+  cloud: gcp
+  title: Cloud Asset Inventory resource and IAM-policy changes to Pub/Sub
+  summary: Cloud Asset Inventory publishes to Pub/Sub through its own feed, which no log sink can carry. It records
+    what an IAM policy now is and what it was before, the diff a detection wants, alongside the audit log of who
+    called which API.
+  category: source
+  scope: Organization
+  transport: pubsub
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: terraform
+    label: Terraform
+    path: templates/gcp/terraform/deployments/11-asset-inventory
+    recommended: true
+    tier: not-graded
+  depends_on_paths:
+  - templates/gcp/terraform/modules/asset-inventory
+  deploy_command: |
+    cd templates/gcp/terraform/deployments/11-asset-inventory
+    terraform init
+    terraform plan -var org_id=<org-id> -var log_project=<log-project-id> \
+      -var remote_state_bucket=<state-bucket> -var remote_state_prefix=01-organization
+  creates:
+  - A Pub/Sub topic and subscription for asset changes
+  - roles/pubsub.publisher for the Cloud Asset Inventory service agent on the topic
+  - An organization asset feed (IAM_POLICY by default) over a security-first set of asset types
+  - roles/pubsub.subscriber for Abstract's service account on the subscription
+  permissions:
+  - who: Deployer
+    role: roles/cloudasset.owner
+    scope: The organization
+    why: Create the organization feed.
+  - who: Cloud Asset Inventory service agent
+    role: roles/pubsub.publisher
+    scope: The topic
+    why: The feed publishes as its own agent; without the grant it delivers nothing.
+  - who: Abstract service account
+    role: roles/pubsub.subscriber
+    scope: The asset subscription
+    why: Pull the changes.
+  prerequisites:
+  - Abstract's service account from 01-organization, read from its state or pasted as subscriber_service_account_email
+  - An empty asset_types feeds every asset type and is refused without acknowledge_all_asset_types
+  verification:
+  - check: The service agent that must publish
+    command: terraform output cai_service_agent
+    healthy: The agent is listed and holds publisher on the topic.
+  when_to_use: Alongside 01-organization, for policy diffs and asset inventory.
+  when_not_to_use: As a replacement for the audit-log sink; the two answer different questions. Configure it as
+    a separate source in Abstract.
+  sources:
+  - templates/gcp/terraform/deployments/11-asset-inventory/TUTORIAL.md
+  - templates/gcp/terraform/deployments/11-asset-inventory/README.md
+  - templates/gcp/terraform/deployments/11-asset-inventory/main.tf
+  - templates/gcp/terraform/deployments/11-asset-inventory/remote-state.tf
+  - templates/gcp/terraform/modules/asset-inventory/main.tf
+held:
+- path: templates/azure/eventhub-v2
+  reason: 'Superseded copy of the Event Hub source, held back pending reconciliation. The premise that its azuredeploy.json
+    is stale against its own main.bicep did not reproduce: both declare the same 43 parameters with the same defaults,
+    the same 16 resource types and the same 14 outputs, and a fresh az bicep build differs only in how equivalent
+    expressions are rendered (hand-authored ARM with no compiler template hash). What does lag is main.bicep itself
+    against templates/azure/bicep/source/eventhub-source.bicep: it has no createDiagnosticsSendRule, diagnosticsSendRuleName
+    or diagnosticsRuleRights parameters and emits no abstractDiagnosticsAuthRuleId, the output the Activity Log,
+    Entra ID and policy templates tell deployers to use. Its README also states it is not runtime-tested and carries
+    deploy buttons for an external repository.'

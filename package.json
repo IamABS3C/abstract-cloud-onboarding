@@ -1,0 +1,15 @@
+{
+  "name": "abstract-cloud-onboarding",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.6.0",
+  "scripts": {
+    "catalog": "python3 app/catalog/build_catalog.py",
+    "dev": "pnpm --filter @onboarding/web dev",
+    "build": "pnpm --filter @onboarding/web build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "deploy:infra": "pnpm catalog && pnpm --filter @onboarding/infra deploy",
+    "deploy:web": "pnpm --filter @onboarding/infra deploy-web"
+  }
+}

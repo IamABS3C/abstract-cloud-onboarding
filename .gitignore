@@ -14,3 +14,11 @@ export/.public-deny-names
 
 # generated asset payload for the site build
 generators/_assets.json
+
+# Onboarding app
+node_modules/
+app/.build/
+app/web/dist/
+app/infra/cdk.out/
+app/web/public/config.json
+app/web/.deploy.zip

@@ -1,0 +1,51 @@
+/* Parallax shape, elevation and motion. Radii are small and consistent — the kit
+   is square-ish; 4px is the default and pills are reserved for chips/badges. */
+
+:root {
+  --radius-0: 0px;
+  --radius-xs: 2px;      /* dividers, inline marks, specimen chips */
+  --radius-sm: 4px;      /* DEFAULT — buttons, inputs, selects, cards-in-tables */
+  --radius-md: 6px;      /* popovers, dropdowns, tag inputs */
+  --radius-lg: 8px;      /* cards, drawers, modals ("semi-round") */
+  --radius-xl: 12px;
+  --radius-pill: 100px;  /* chips, badges, status tags, avatars(round) */
+  --radius-full: 9999px;
+
+  --border-width: 1px; /* @kind other */
+  --border-width-focus: 2px; /* @kind other */
+
+  /* Elevation. Parallax is a dark UI: depth reads from surface lightness first,
+     shadow second. Shadows are soft, black, and never colored. */
+  --shadow-none: none;
+  --shadow-inset-border: inset 0 0 0 1px var(--border-subtle);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.40);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.45);
+  --shadow-lg: 0 8px 24px rgba(0,0,0,0.55);
+  --shadow-overlay: 0 16px 48px rgba(0,0,0,0.65);
+  --focus-ring: 0 0 0 2px rgba(255,77,135,0.45);
+
+  /* Motion — short, flat, no bounce. */
+  --ease-standard: cubic-bezier(0.2, 0, 0.2, 1); /* @kind other */
+  --ease-out: cubic-bezier(0, 0, 0.2, 1); /* @kind other */
+  --duration-instant: 80ms; /* @kind other */
+  --duration-fast: 120ms; /* @kind other */
+  --duration-normal: 180ms; /* @kind other */
+  --duration-slow: 260ms; /* @kind other */
+
+  /* Layout constants read off the app frames */
+  --nav-width: 236px; /* @kind other */
+  --nav-width-collapsed: 56px; /* @kind other */
+  --header-global-height: 48px; /* @kind other */
+  --header-page-height: 64px; /* @kind other */
+  --row-height-sm: 32px; /* @kind other */
+  --row-height-md: 40px; /* @kind other */
+  --row-height-lg: 48px; /* @kind other */
+
+  --z-nav: 100; /* @kind other */
+  --z-sticky: 200; /* @kind other */
+  --z-drawer: 300; /* @kind other */
+  --z-modal: 400; /* @kind other */
+  --z-popover: 500; /* @kind other */
+  --z-tooltip: 600; /* @kind other */
+  --z-alert: 700; /* @kind other */
+}

@@ -1,0 +1,184 @@
+/* Parallax color system — values transcribed verbatim from the Figma "Colors. Dev Ready" page.
+   Parallax is DARK THEME ONLY. Pink is a brand color, never a semantic state. */
+
+:root {
+  /* ── Absolutes ─────────────────────────────────────────── */
+  --black: #000000;
+  --white: #FFFFFF;
+
+  /* ── Gray ramp (the whole interface is built on this) ───── */
+  --gray-50: #EAEAEA;
+  --gray-75: #B7AFB3;   /* header secondary text, idle filter labels, chevrons */
+  --gray-100: #A09B9E;
+  --gray-200: #807B7D;
+  --gray-300: #635E61;
+  --gray-400: #454344;
+  --gray-500: #333132;
+  --gray-600: #252425;
+  --gray-700: #1D1C1C;
+  --gray-800: #0F0D0E;
+  --gray-900: #0C0A0B;
+
+  /* ── Pink (brand) ──────────────────────────────────────── */
+  --pink-50: #FDCEDE;
+  --pink-100: #FA95B7;
+  --pink-200: #F85B91;
+  --pink-300: #F5226A;
+  --pink-400: #B42153;
+  --pink-500: #74203C;
+  --pink-600: #341E26;
+  /* Interactive accent as painted on components in the file (primary button fill) */
+  --pink-accent: #FF4D87;
+  --pink-accent-hover: #F5226A;
+  --pink-accent-border: #FF4984;
+  --pink-wash: #260C1A;   /* pink-tinted surface used behind accent rows */
+  --pink-tint: #FFE1EA;
+
+  /* ── Red — error / failure ─────────────────────────────── */
+  --red-50: #FFD2D2;
+  --red-100: #FE9292;
+  --red-200: #F87777;
+  --red-300: #F65C5C;
+  --red-400: #E84949;
+  --red-500: #D01F1F;
+  --red-600: #BD2020;
+  --red-700: #9E2020;
+  --red-900: #791717;
+  --red-950: #651010;
+
+  /* ── Amber / yellow — warning, attention ───────────────── */
+  --amber-50: #FFF1C5;
+  --amber-100: #FEDB69;
+  --amber-200: #F9D357;
+  --amber-300: #FDB730;
+  --amber-400: #FF9A12;
+  --amber-500: #FF800A;
+  --amber-600: #F26908;
+  --amber-700: #CD530D;
+  --amber-900: #9F3B0C;
+  --amber-950: #8C3309;
+
+  /* ── Green — success / healthy ─────────────────────────── */
+  --green-50: #94FFD2;
+  --green-100: #5FFCBA;
+  --green-200: #45EDA7;
+  --green-300: #1ADF8D;
+  --green-400: #04D27C;
+  --green-500: #0AB16B;
+  --green-600: #0A915A;
+  --green-700: #137149;
+  --green-900: #165139;
+  --green-950: #1C3028;
+
+  /* ── Blue — deliberate informational signal ────────────── */
+  --blue-50: #CCECFF;
+  --blue-100: #A3DCFF;
+  --blue-200: #79CDFF;
+  --blue-300: #50BEFF;
+  --blue-400: #26AEFF;
+  --blue-500: #009EFC;
+  --blue-600: #0084D2;
+  --blue-700: #006AA9;
+  --blue-900: #00507F;
+  --blue-950: #003656;
+
+  /* ── Legacy single-stop semantics (Colors page, sheet 1) ─ */
+  --semantic-error: #DF3232;
+  --semantic-success: #09B898;
+  --semantic-warning: #F6BB22;
+  --semantic-info: #079FFA;
+
+  /* ── AI entry (ASE / Ask ASTRO) ────────────────────────── */
+  /* Teal marks the AI entry point and is used for NOTHING else. */
+  --ase-teal: #21E8BF;
+  --ase-teal-border: rgba(33,232,191,0.42);
+  --ase-teal-wash: rgba(33,232,191,0.10);
+
+  /* ── Brand (marketing) ─────────────────────────────────── */
+  --brand-pink: #D4537E;   /* brand-guideline pink; product UI uses --pink-accent */
+  --brand-ink: #0F0D0E;
+}
+
+/* ── Semantic aliases — always reference these in components ── */
+:root {
+  /* Surfaces, darkest → lightest */
+  --surface-app: var(--gray-800);        /* #0F0D0E — page background */
+  --surface-sunken: var(--gray-900);     /* wells, code blocks, table zebra */
+  --surface-card: var(--gray-700);       /* cards, panels, drawers */
+  --surface-raised: var(--gray-600);     /* popovers, dropdowns, tooltips */
+  --surface-input: var(--gray-700);
+
+  /* Shell surfaces — fixed, never substituted. Every product screen is these
+     three values and no others: chrome (gray-700) → page header (gray-600) →
+     page (gray-800). Do not swap in --surface-card/--surface-raised here; these
+     names exist so the three cannot drift apart between screens. */
+  --surface-chrome: var(--gray-700);      /* Navbar and TopBar */
+  --surface-page-header: var(--gray-600); /* HeaderPage bands */
+  --surface-page: var(--gray-800);        /* content area behind the page */
+  --surface-hover: var(--gray-600);
+  --surface-active: var(--gray-500);
+  --surface-accent: var(--pink-wash);
+  --surface-scrim: rgba(0,0,0,0.6);
+
+  /* Text — every stop below clears WCAG AA (4.5:1) on --surface-card.
+     Rule: accents use their 500 stop, primary uses 300, one shade lighter
+     when that fails. See "Accessible color pairing" in readme.md. */
+  --text-primary: var(--white);           /* 15.5:1 */
+  --text-secondary: var(--gray-100);      /* 6.22:1 */
+  --text-tertiary: var(--gray-100);       /* gray-200 is 4.09:1 — fails AA */
+  --text-disabled: var(--gray-300);       /* disabled text is exempt from AA */
+  --text-inverse: var(--gray-800);
+  --text-accent: var(--pink-200);         /* pink-300 is 4.31:1 — one shade lighter */
+  --text-link: var(--pink-200);           /* 5.58:1 */
+  --text-link-hover: var(--pink-100);     /* 8.13:1 */
+
+  /* Borders */
+  --border-subtle: var(--gray-600);
+  --border-default: var(--gray-400);
+  --border-strong: var(--gray-300);
+  --border-accent: var(--pink-accent-border);
+  --border-focus: var(--pink-accent);
+
+  /* Semantic pairs: fg on dark, surface, border.
+     fg-* are AA on --surface-card; on-* is the text color to use ON a solid fill. */
+  --fg-error: var(--red-300);             /* red-500 is 3.16:1 — two shades lighter */
+  --surface-error: rgba(232,73,73,0.14);
+  --border-error: var(--red-500);
+
+  --fg-warning: var(--amber-500);        /* 6.76:1 */
+  --surface-warning: rgba(253,183,48,0.14);
+  --border-warning: var(--amber-600);
+
+  --fg-success: var(--green-500);        /* 6.08:1 */
+  --surface-success: rgba(26,223,141,0.14);
+  --border-success: var(--green-600);
+
+  --fg-info: var(--blue-500);            /* 5.91:1 */
+  --surface-info: rgba(80,190,255,0.14);
+  --border-info: var(--blue-600);
+
+  --fg-neutral: var(--gray-100);         /* 6.22:1 */
+  --surface-neutral: var(--gray-600);
+  --border-neutral: var(--gray-400);
+
+  --fg-change: #BB9AEA;                  /* 8.03:1 — "change" severity from the kit */
+  --surface-change: #3D2D50;
+  --border-change: #965FE4;
+
+  /* Text color to place ON a solid accent fill (AA both directions) */
+  --on-accent: var(--white);             /* on --pink-accent / --pink-400 */
+  --on-error: var(--white);              /* on --red-500 — 5.39:1 */
+  --on-warning: var(--black);            /* on --amber-500 — 8.34:1 */
+  --on-success: var(--black);            /* on --green-500 — 7.51:1 */
+  --on-info: var(--black);               /* on --blue-500 — 7.30:1 */
+  --on-ase: var(--black);                /* on --ase-teal — 13.36:1 */
+
+  /* Navigation chrome is ALWAYS neutral — never pink. */
+  --nav-item-fg: var(--gray-100);        /* gray-200 is 4.09:1 — fails AA */
+  --nav-item-fg-active: var(--white);
+  --nav-item-bg-active: var(--surface-hover);
+  /* The instance identifier is the one pink+mono pairing in the chrome. */
+  --nav-instance-fg: var(--pink-accent);
+  /* Unread marker on the notification bell. */
+  --nav-unread-dot: var(--amber-500);    /* 6.76:1 as a marker on card */
+}

@@ -1,0 +1,23 @@
+/* Parallax base layer — the minimum a consuming surface needs to look right. */
+
+body {
+  background: var(--surface-app);
+  color: var(--text-primary);
+  font-family: var(--font-primary);
+  font-size: var(--text-xs-size);
+  line-height: var(--text-xs-line);
+  letter-spacing: var(--tracking);
+  -webkit-font-smoothing: antialiased;
+}
+@keyframes px-spin { to { transform: rotate(360deg) } }
+@keyframes px-pulse { 0%,100% { opacity: 1 } 50% { opacity: 0.45 } }
+@keyframes px-shimmer { 0% { background-position: -320px 0 } 100% { background-position: 320px 0 } }
+a { color: var(--text-link); text-decoration: none }
+a:hover { color: var(--text-link-hover); text-decoration: underline }
+input::placeholder, textarea::placeholder { color: var(--gray-300); opacity: 1 }
+::selection { background: rgba(255,77,135,0.32) }
+* { scrollbar-color: var(--gray-400) transparent; scrollbar-width: thin }
+*::-webkit-scrollbar { width: 10px; height: 10px }
+*::-webkit-scrollbar-thumb { background: var(--gray-400); border-radius: var(--radius-pill); border: 3px solid transparent; background-clip: content-box }
+*::-webkit-scrollbar-thumb:hover { background: var(--gray-300); background-clip: content-box }
+*::-webkit-scrollbar-track { background: transparent }
