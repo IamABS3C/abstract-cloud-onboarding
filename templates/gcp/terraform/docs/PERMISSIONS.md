@@ -74,6 +74,15 @@ and it is usually a different person again from the `logging.configWriter` holde
 
 Requires **SCC Premium or Enterprise**.
 
+### `07-asset-inventory`
+
+| Principal | Role | Scope | Why |
+|---|---|---|---|
+| deployer | `roles/cloudasset.owner` | **organization** | Create the organization feed. **Not included in Organization Admin**: without it the topic and subscription are created and the feed is refused with 403 |
+| deployer | `roles/pubsub.admin` | logging project | Topic, subscription, IAM bindings |
+| **Cloud Asset service agent of the logging project** (`service-<project number>@gcp-sa-cloudasset`) | `roles/pubsub.publisher` | the topic | The feed publishes as the agent of its billing project. There is no organization-level Cloud Asset agent |
+| abstract | `roles/pubsub.subscriber` | the asset subscription | Read the changes |
+
 ### `09-log-archive`
 
 | Principal | Role | Scope |
