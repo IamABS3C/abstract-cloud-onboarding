@@ -402,8 +402,13 @@ step7() {
   if gcloud iam service-accounts describe "$email" --project="$LOG_PROJECT" >/dev/null 2>&1; then pass "service account $email"
   else warn "service account $email does not exist"
        run gcloud iam service-accounts create "$WS_SA" --project="$LOG_PROJECT" --display-name="Abstract Security Workspace reader" && pass "created"; fi
-  local cid; cid=$(gcloud iam service-accounts describe "$email" --project="$LOG_PROJECT" --format='value(uniqueId)' 2>/dev/null)
-  [[ -n "$cid" ]] || return
+  # A new service account can take a few seconds to become readable.
+  local cid="" i
+  for i in 1 2 3 4 5 6; do
+    cid=$(gcloud iam service-accounts describe "$email" --project="$LOG_PROJECT" --format='value(uniqueId)' 2>/dev/null)
+    [[ -n "$cid" ]] && break; $CHECK_ONLY && break; sleep 5
+  done
+  [[ -n "$cid" ]] || { bad "cannot read $email yet. Run this step again in a minute."; return; }
   cat <<EOF
 
   ${B}Hand this to a Workspace super admin:${O}
@@ -441,7 +446,9 @@ data = urllib.parse.urlencode({"grant_type": "urn:ietf:params:oauth:grant-type:j
 try:
     tok = json.load(urllib.request.urlopen("https://oauth2.googleapis.com/token", data))["access_token"]
 except urllib.error.HTTPError as e:
-    print("DELEGATION " + json.load(e).get("error_description", str(e))); sys.exit()
+    desc = json.load(e).get("error_description", str(e))
+    # A brand-new key is rejected as "Invalid signature" for about a minute. Never echo the token.
+    print("NEWKEY" if "Invalid signature" in desc else "DELEGATION " + desc.split(": ey")[0][:200]); sys.exit()
 req = urllib.request.Request("https://admin.googleapis.com/admin/reports/v1/activity/users/all/applications/login?maxResults=1", headers={"Authorization": "Bearer " + tok})
 try:
     urllib.request.urlopen(req); print("OK")
@@ -451,6 +458,7 @@ PY
 )
   case "$r" in
     OK) pass "delegation works: the Reports API answered as $2" ;;
+    NEWKEY) warn "the new key is not active yet (Google takes about a minute). Check again shortly: $0 --step 7 --check" ;;
     DELEGATION*) bad "delegation is not in place yet (${r#DELEGATION }). The super admin step above is still needed; it can take a few minutes after saving." ;;
     *) bad "the Reports API refused ($r). Check that $2 is a Workspace admin." ;;
   esac
@@ -525,9 +533,16 @@ step9() {
   send_probe() {
     probe="abstract-probe-$(date +%s)"
     printf '%s   $ gcloud logging metrics create %s --project=%s … && gcloud logging metrics delete %s%s\n' "$D" "$probe" "$pp" "$probe" "$O"
-    gcloud logging metrics create "$probe" --project="$pp" --description="Abstract pipeline test; deleted at once" --log-filter='logName:"abstract-probe"' --quiet >/dev/null 2>&1 \
-      && gcloud logging metrics delete "$probe" --project="$pp" --quiet >/dev/null 2>&1 \
-      || { bad "could not write the test event in $pp (needs logging.logMetrics.create there)"; return 1; }
+    if gcloud logging metrics create "$probe" --project="$pp" --description="Abstract pipeline test; deleted at once" --log-filter='logName:"abstract-probe"' --quiet >/dev/null 2>&1; then
+      gcloud logging metrics delete "$probe" --project="$pp" --quiet >/dev/null 2>&1
+    # A log-based metric needs billing on the project. Without it, a Pub/Sub topic create and
+    # delete writes the same kind of Admin Activity event.
+    elif gcloud pubsub topics create "$probe" --project="$pp" --quiet >/dev/null 2>&1; then
+      printf '%s   (no billing on %s, so the test event is a Pub/Sub topic create and delete instead)%s\n' "$D" "$pp" "$O"
+      gcloud pubsub topics delete "$probe" --project="$pp" --quiet >/dev/null 2>&1
+    else
+      bad "could not write the test event in $pp (needs logging.logMetrics.create, or pubsub.topics.create, there)"; return 1
+    fi
     say "  test event written ($probe)"
   }
   send_probe || return
