@@ -233,6 +233,8 @@ jobs:
         run: python app/catalog/build_catalog.py --verify-public
       - name: template-repo READMEs and the GCP walkthrough are generated from this catalog
         run: python export/gen_public_readmes.py --check && python app/catalog/gen_walkthrough.py --check
+      - name: the single-page site is regenerated from these templates
+        run: python generators/gen_assets.py && python generators/gen_site.py && git diff --exit-code --stat dist/cloud-onboarding.html
       - name: guided GCP setup script lints
         run: bash -n templates/gcp/terraform/scripts/abstract-gcp-setup.sh && shellcheck -S error templates/gcp/terraform/scripts/abstract-gcp-setup.sh
       - uses: pnpm/action-setup@v4
