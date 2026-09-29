@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { api } from '../api';
-import { CLOUDS, TIER, formatsLabel, kindLabel, type Tier } from '../catalog';
+import { CLOUDS, TIER, formatsLabel, kindLabel, kindName, kindRank, type Tier } from '../catalog';
 import { Chevron, Failure, Hero, Loading, TierChip, useAsync } from '../ui';
 
 export function Templates() {
@@ -17,7 +17,8 @@ export function Templates() {
   const scopes = useMemo(() => [...new Set(entries.map((e) => e.scope))].sort(), [entries]);
   const fmts = useMemo(() => [...new Set(entries.flatMap((e) => e.formats.map((f) => kindLabel(f.kind))))].sort(), [entries]);
   const shown = entries.filter((e) => (cloud === 'all' || e.cloud === cloud) && (!scope || e.scope === scope) && (!fmt || e.formats.some((f) => kindLabel(f.kind) === fmt))
-    && (!tier || e.tier === tier) && (!q || `${e.title} ${e.summary} ${e.id}`.toLowerCase().includes(q.toLowerCase())));
+    && (!tier || e.tier === tier) && (!q || `${e.title} ${e.summary} ${e.id}`.toLowerCase().includes(q.toLowerCase())))
+    .sort((a, b) => a.cloud.localeCompare(b.cloud) || kindRank(a.category) - kindRank(b.category));
   const count = (c: string) => entries.filter((e) => e.cloud === c).length;
   return (
     <main className="page">
@@ -40,11 +41,12 @@ export function Templates() {
           {cloud === 'oci' ? <div className="empty">There is no OCI template yet. OCI logs reach Abstract through a syslog or HTTP collector until a native path ships.</div>
             : !shown.length ? <div className="empty">No template matches these filters.</div> : (
             <table className="tbl">
-              <thead><tr><th>Template</th><th>Cloud</th><th>Scope</th><th>Formats</th><th>Evidence</th><th aria-label="Open" /></tr></thead>
+              <thead><tr><th>Template</th><th>Cloud</th><th>Kind</th><th>Scope</th><th>Formats</th><th>Evidence</th><th aria-label="Open" /></tr></thead>
               <tbody>{shown.map((e) => (
                 <tr key={e.id} onClick={() => nav(`/templates/${e.id}`)}>
                   <td style={{ maxWidth: 520 }}><Link to={`/templates/${e.id}`} className="name">{e.title}</Link><div className="sub" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{e.summary}</div></td>
                   <td className="mono small" style={{ fontWeight: 700, letterSpacing: 1 }}>{e.cloud === 'gcp' ? 'GCP' : e.cloud.toUpperCase()}</td>
+                  <td><span className="chip">{kindName(e.category)}</span></td>
                   <td>{e.scope}</td>
                   <td className="mono small" style={{ color: 'var(--fg-3)' }}>{formatsLabel(e)}</td>
                   <td><TierChip tier={e.tier} /></td>

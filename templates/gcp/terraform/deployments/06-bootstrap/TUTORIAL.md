@@ -2,6 +2,10 @@
 
 # Bootstrap the logging project
 
+<!-- guided-step -->
+> **This is step 3 of the guided setup (Logging project).** The guided setup does it for you and checks it: from the repository root run `./scripts/abstract-gcp-setup.sh --step 3`, or follow `WALKTHROUGH.md`. This page is the Terraform way to do the same step.
+<!-- /guided-step -->
+
 <walkthrough-tutorial-duration duration="10"></walkthrough-tutorial-duration>
 
 **Optional.** Most customers already have a security or logging project — point

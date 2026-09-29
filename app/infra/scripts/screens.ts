@@ -43,6 +43,7 @@ const shots: [string, string, string?][] = [
   ['03c-aws', '/templates/aws.s3-sqs.cloudformation', 'Launch Stack'],
   ['03d-gcp', '/templates/gcp.pubsub.audit-logs', 'Open in Cloud Shell'],
   ['07-assurance', '/assurance', 'never change'],
+  ['08-guide-gcp', '/guides/gcp', 'Google Cloud guided setup'],
 ];
 for (const [name, path, text] of shots) {
   await page.goto(`${o.WebOrigin}${path}`);

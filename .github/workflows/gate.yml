@@ -231,8 +231,10 @@ jobs:
       - run: python -m pip install --quiet -r requirements.txt
       - name: catalog gate (schema, denied files, tfvars leak check, Deploy to Azure buttons match the public repo)
         run: python app/catalog/build_catalog.py --verify-public
-      - name: template-repo READMEs are generated from this catalog
-        run: python export/gen_public_readmes.py --check
+      - name: template-repo READMEs and the GCP walkthrough are generated from this catalog
+        run: python export/gen_public_readmes.py --check && python app/catalog/gen_walkthrough.py --check
+      - name: guided GCP setup script lints
+        run: bash -n templates/gcp/terraform/scripts/abstract-gcp-setup.sh && shellcheck -S error templates/gcp/terraform/scripts/abstract-gcp-setup.sh
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

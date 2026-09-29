@@ -2,19 +2,35 @@
 
 Everything needed to send Google Cloud logs to Abstract. Each template lists what it creates and what it never touches; you deploy it in your own account, with your own credentials.
 
+## Guided setup (recommended)
+
+One walkthrough creates and checks everything, in order: project, permissions, pipeline, Data Access, Google Workspace and alerts. Nothing changes until you say yes.
+
+```bash
+git clone https://github.com/IamABS3C/abstract-gcp-templates.git && cd abstract-gcp-templates
+cloudshell launch-tutorial WALKTHROUGH.md     # in Cloud Shell: opens the walkthrough beside the terminal
+./scripts/abstract-gcp-setup.sh               # anywhere with gcloud; add --check to verify only
+```
+
+## Templates
+
 | | Template | Scope | Deploy |
 |---|---|---|---|
-| <img src="images/diagrams/gcp-orgwide-audit-logs.png" width="180" alt=""> | **All of GCP through one organization sink to Pub/Sub** | Organization | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.pubsub.audit-logs) |
-| <img src="images/diagrams/gcp.org-sink.folder.png" width="180" alt=""> | **Folder-scope log sink to Pub/Sub** | Folder | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.org-sink.folder) |
-| <img src="images/diagrams/gcp.org-sink.project-pilot.png" width="180" alt=""> | **Single-project pilot sink to Pub/Sub** | Project | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.org-sink.project-pilot) |
-| <img src="images/diagrams/gcp.workspace.png" width="180" alt=""> | **Google Workspace identity logs through the Reports API** | Project | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.workspace) |
-| <img src="images/diagrams/gcp.audit-config.png" width="180" alt=""> | **Enable Data Access audit logs** | Organization | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.audit-config) |
-| <img src="images/diagrams/gcp.bootstrap.png" width="180" alt=""> | **Bootstrap the GCP logging project** | Project | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.bootstrap) |
-| <img src="images/diagrams/gcp.scc-findings.png" width="180" alt=""> | **Security Command Center findings to Pub/Sub** | Organization | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.scc-findings) |
-| <img src="images/diagrams/gcp.gcs-archive.png" width="180" alt=""> | **Cold archive of GCP logs in Cloud Storage** | Organization | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.gcs-archive) |
-| <img src="images/diagrams/gcs-pubsub-notifications.png" width="180" alt=""> | **Logs already in a Cloud Storage bucket, through Pub/Sub notifications** | Project | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.gcs.pubsub-notifications) |
-| <img src="images/diagrams/gcp.monitoring.png" width="180" alt=""> | **Alert on the GCP log pipeline itself** | Project | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.monitoring) |
-| <img src="images/diagrams/gcp.asset-inventory.png" width="180" alt=""> | **Cloud Asset Inventory resource and IAM-policy changes to Pub/Sub** | Organization | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.asset-inventory) |
+| | **Set up first** | | |
+| <img src="images/diagrams/gcp.bootstrap.png" width="180" alt=""> | **Logging project** | Project | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.bootstrap) |
+| <img src="images/diagrams/gcp.audit-config.png" width="180" alt=""> | **Data Access audit logging** | Organization | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.audit-config) |
+| | **Sources** | | |
+| <img src="images/diagrams/gcp-orgwide-audit-logs.png" width="180" alt=""> | **Audit logs, whole organization** | Organization | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.pubsub.audit-logs) |
+| <img src="images/diagrams/gcp.org-sink.folder.png" width="180" alt=""> | **Audit logs, one folder** | Folder | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.org-sink.folder) |
+| <img src="images/diagrams/gcp.org-sink.project-pilot.png" width="180" alt=""> | **Audit logs, one project** | Project | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.org-sink.project-pilot) |
+| <img src="images/diagrams/gcp.workspace.png" width="180" alt=""> | **Google Workspace logs** | Project | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.workspace) |
+| <img src="images/diagrams/gcp.scc-findings.png" width="180" alt=""> | **Security Command Center findings** | Organization | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.scc-findings) |
+| <img src="images/diagrams/gcs-pubsub-notifications.png" width="180" alt=""> | **Logs in a Cloud Storage bucket** | Project | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.gcs.pubsub-notifications) |
+| <img src="images/diagrams/gcp.asset-inventory.png" width="180" alt=""> | **Asset and IAM changes** | Organization | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.asset-inventory) |
+| | **Monitoring** | | |
+| <img src="images/diagrams/gcp.monitoring.png" width="180" alt=""> | **Pipeline health alerts** | Project | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.monitoring) |
+| | **Archive** | | |
+| <img src="images/diagrams/gcp.gcs-archive.png" width="180" alt=""> | **Log archive bucket** | Organization | [Deploy](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/gcp.gcs-archive) |
 
 **Launch Stack** and **Deploy** open the template in Abstract Cloud Onboarding (sign-in required): one click to the console or to a cloud shell with the template already downloaded.
 

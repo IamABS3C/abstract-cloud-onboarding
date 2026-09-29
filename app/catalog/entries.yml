@@ -4,7 +4,7 @@
 entries:
 - id: aws.s3-sqs.cloudformation
   cloud: aws
-  title: One S3-delivered AWS log source to SQS, by CloudFormation
+  title: S3 log source
   summary: 'One template builds the whole ingestion path for a single S3 + SQS source: the log bucket, the event
     notification, the SQS queue Abstract polls (optionally fanned out through SNS), and the cross-account access
     Abstract uses. A SourceType parameter selects CloudTrail, CloudFront, load balancer, Route 53 Resolver, S3 server
@@ -112,7 +112,7 @@ entries:
   - corpus/aws/aws.s3-sqs.cloudformation.yml
 - id: aws.multi-source
   cloud: aws
-  title: Many AWS log sources in one deploy, by CloudFormation master stack
+  title: S3 log sources, multi-source stack
   summary: A master stack nests the per-source child templates, so one deploy provisions any combination of CloudTrail,
     CloudFront, load balancer, Route 53 Resolver, S3 access, VPC Flow, WAF, CloudWatch Logs, Kinesis and Security
     Lake sources. The Abstract principal, External ID, encryption and alarm settings are entered once and flow down
@@ -233,7 +233,7 @@ entries:
   - templates/aws/docs/ARCHITECTURE.md
 - id: aws.cloudwatch-logs
   cloud: aws
-  title: CloudWatch Logs read access for Abstract, by CloudFormation
+  title: CloudWatch Logs source
   summary: 'CloudWatch Logs is an API-poll source with no bucket or queue: Abstract reads log events directly. This
     template creates only the cross-account identity Abstract uses, scoped to one log group or to every log group
     in the account and region.'
@@ -310,7 +310,7 @@ entries:
   - templates/aws/scripts/deploy.sh
 - id: aws.kinesis
   cloud: aws
-  title: Kinesis Data Streams read access for Abstract, by CloudFormation
+  title: Kinesis stream source
   summary: 'Kinesis is an API-poll source: Abstract reads records directly from a stream. This template creates
     the cross-account identity Abstract uses, scoped to one stream or all streams, and can optionally create the
     stream itself.'
@@ -382,7 +382,7 @@ entries:
   - templates/aws/scripts/deploy.sh
 - id: aws.waf-security-lake
   cloud: aws
-  title: WAF and other logs from Amazon Security Lake, by CloudFormation
+  title: Security Lake source
   summary: Registers Abstract as a Security Lake subscriber with S3 data access and an SQS notification, so Abstract
     is notified of and reads the normalized OCSF objects Security Lake collects. Use it when WAF or other logs are
     centralised in Security Lake rather than a per-service bucket.
@@ -437,11 +437,11 @@ entries:
   - templates/aws/scripts/deploy.sh
 - id: aws.iam-role-s3-sqs
   cloud: aws
-  title: Cross-account IAM role for an existing S3 bucket and SQS queue
+  title: Read role, existing bucket and queue
   summary: Creates only the least-privilege IAM role Abstract assumes, with an External ID, to read log objects
     from an existing bucket and consume notifications from an existing queue. It is the role-based option the Abstract
     S3 + SQS integration wizards refer to as Generate IAM Role Permissions.
-  category: identity
+  category: access
   scope: Account
   transport: s3-sqs
   corpus: null
@@ -499,7 +499,7 @@ entries:
   - templates/aws/docs/SECURITY.md
 - id: aws.s3-sqs.terraform
   cloud: aws
-  title: Several sources in one S3 bucket, one queue each, by Terraform
+  title: S3 log sources, Terraform
   summary: 'A Terraform or OpenTofu module for a security bucket that holds several log sources under different
     key prefixes. Because an Abstract S3 + SQS configuration is scoped by its queue alone, the module builds one
     SQS queue per source and one routing layer in front of them: a direct bucket notification, SNS fan-out, or EventBridge.'
@@ -589,7 +589,7 @@ entries:
   - templates/aws/terraform/examples/eventbridge/main.tf
 - id: aws.stacksets
   cloud: aws
-  title: Roll an AWS source across an organization with StackSets
+  title: S3 log source, organization-wide
   summary: A wrapper around CloudFormation StackSets, service-managed for AWS Organizations, that rolls one Abstract
     template across every account in an organizational unit and a list of regions. With auto-deployment on, accounts
     added to the OU later receive the stack too.
@@ -653,11 +653,11 @@ entries:
   - corpus/aws/aws.s3-sqs.cloudformation.yml
 - id: azure.event-hub.source
   cloud: azure
-  title: Azure logs to Event Hubs, the base every Azure source builds on
+  title: Event Hub source
   summary: 'Azure Monitor cannot send diagnostic data directly to a third party, so every Azure onboarding starts
     here: an Event Hubs namespace with one hub per log source, a consumer group Abstract reads from, and a checkpoint
     storage account. Deploy it first; the Activity Log, Entra ID and policy templates consume its outputs.'
-  category: source
+  category: foundation
   scope: Resource group
   transport: event-hub
   corpus: azure.event-hub.source
@@ -768,7 +768,7 @@ entries:
   - templates/azure/scripts/Deploy-AbstractEventHub.ps1
 - id: azure.activity-log.subscription
   cloud: azure
-  title: One subscription's Activity Log to Event Hub
+  title: Activity Log, one subscription
   summary: 'The pilot path: streams one subscription''s Activity Log, every ARM create, update and delete and every
     RBAC change, to the Abstract Event Hub. Use it to prove the pipeline on one subscription, then move to the management-group
     policy for the estate.'
@@ -854,7 +854,7 @@ entries:
   - templates/azure/bicep/subscription/activitylog.uiFormDefinition.json
 - id: azure.entra.diagnostics
   cloud: azure
-  title: Entra ID identity logs to Event Hub, once per tenant
+  title: Entra ID logs
   summary: Entra ID activity logs are a single tenant-level diagnostic setting on the microsoft.aadiam provider,
     not Azure Monitor resource logs. Azure Policy cannot manage them and no portal button can deploy at tenant scope,
     so one CLI command onboards identity telemetry for the whole organisation.
@@ -941,11 +941,11 @@ entries:
   - templates/azure/bicep/tenant/entra-diagnostics.azuredeploy.json
 - id: azure.policy.log-streams
   cloud: azure
-  title: Onboard every Azure subscription, current and future, with Azure Policy
+  title: Azure logs, every subscription
   summary: Assign once at a management group and every subscription in it, today's and every one added later, streams
     to the Abstract Event Hub and drifts back into compliance if a setting is removed. Covers the Activity Log,
     resource logs, Azure SQL auditing and Defender for Cloud export, each a separate Azure mechanism.
-  category: policy
+  category: source
   scope: Management group
   transport: event-hub
   corpus: azure.policy.log-streams
@@ -1060,11 +1060,11 @@ entries:
   - templates/azure/parameters/logstreams-policy.parameters.json
 - id: azure.policy.app-registration
   cloud: azure
-  title: Per-subscription Entra app registrations through Azure Policy
+  title: App registrations, by policy
   summary: Azure Policy cannot create Entra objects, so this policy deploys a deployment script that runs as a pre-consented
     managed identity and calls Microsoft Graph. Each in-scope subscription gets its own app, credential and subscription-scoped
     RBAC. The event-driven automation path is safer for most customers.
-  category: identity
+  category: access
   scope: Management group
   transport: none
   corpus: null
@@ -1171,11 +1171,11 @@ entries:
   - templates/azure/docs/azure-app-registrations.md
 - id: azure.automation.app-registration
   cloud: azure
-  title: Per-subscription Entra app registrations, event-driven
+  title: App registrations, by Logic App
   summary: 'The recommended path for per-subscription app registrations: one Logic App in one resource group, running
     as one pre-consented identity, calls Microsoft Graph directly when a subscription is created or tagged. Same
     outcome as the policy path with one identity to audit, no per-subscription compute and a single run history.'
-  category: automation
+  category: access
   scope: Resource group
   transport: none
   corpus: null
@@ -1269,7 +1269,7 @@ entries:
   - templates/azure/docs/azure-app-registrations.md
 - id: azure.event-hub.health-alerts
   cloud: azure
-  title: 'Event Hub health alerts: know when the Azure pipeline stops'
+  title: Pipeline health alerts
   summary: Event Hubs publishes no consumer-lag metric, so when the Abstract consumer stalls, incoming traffic keeps
     arriving, nothing errors, and retention quietly expires the backlog. These alert rules watch for outgoing traffic
     collapsing while incoming continues, plus the producer-side and capacity failures.
@@ -1339,7 +1339,7 @@ entries:
   - templates/azure/bicep/monitoring/pipeline-health-alerts.createUiDefinition.json
 - id: azure.sentinel.destination
   cloud: azure
-  title: Microsoft Sentinel destination, bring your own app registration
+  title: Sentinel destination
   summary: 'Prepares Azure for the Abstract Azure Sentinel Destination: a Data Collection Endpoint, a Data Collection
     Rule and the custom Abstract table, in a new or existing workspace, with Monitoring Metrics Publisher on the
     DCR for the app you created. Recommended for production; no privileged identity is involved.'
@@ -1465,7 +1465,7 @@ entries:
   - templates/azure/docs/sentinel-asim.md
 - id: azure.sentinel.destination-with-app
   cloud: azure
-  title: Microsoft Sentinel destination with the app created by a deployment script
+  title: Sentinel destination, app by script
   summary: 'The portal-wizard variant of the Sentinel destination: a deployment script creates the Entra app registration
     and, with Key Vault, its client secret, then the template builds the same ingestion stack. It runs as a tier-0
     managed identity you create beforehand, so it suits portal-only teams and labs.'
@@ -1565,7 +1565,7 @@ entries:
   - templates/azure/docs/sentinel-asim.md
 - id: azure.sentinel.destination-graph
   cloud: azure
-  title: Microsoft Sentinel destination with the app created by the Graph Bicep extension
+  title: Sentinel destination, app by Graph
   summary: Creates the Entra app registration and service principal as the person deploying, using the Microsoft
     Graph Bicep extension, then calls the standard destination template. No managed identity has to exist first;
     optional secret automation adds one that owns only this app. Azure CLI or PowerShell only.
@@ -1671,7 +1671,7 @@ entries:
   - templates/azure/docs/sentinel-asim.md
 - id: azure.event-hub.destination
   cloud: azure
-  title: Event Hub destination that Abstract writes processed events to
+  title: Event Hub destination
   summary: 'Provisions the Azure side of the Abstract Azure EventHub Destination: an Event Hubs namespace and one
     hub that Abstract delivers processed events into, with a Send-only SAS rule or an RBAC grant. Safe Mode keeps
     public access on so Abstract can always reach the hub during onboarding.'
@@ -1730,11 +1730,11 @@ entries:
   - templates/azure/bicep/destinations/eventhub-destination.createUiDefinition.json
 - id: azure.key-vault.role-assignment
   cloud: azure
-  title: Role assignment on an existing Key Vault
+  title: Key Vault role assignment
   summary: A small helper that grants one role to one principal on an existing Key Vault. The Sentinel destination
     templates call it as a module to give their identities Key Vault Secrets Officer or Secrets User on the vault
     that holds the client secret.
-  category: identity
+  category: access
   scope: Resource group
   transport: none
   corpus: null
@@ -1773,7 +1773,7 @@ entries:
   - templates/azure/docs/sentinel-destination-assurance.md
 - id: azure.managed-app
   cloud: azure
-  title: Abstract content pack for Microsoft Sentinel, lab install
+  title: Sentinel content pack
   summary: A self-contained approximation of the Abstract Microsoft Sentinel solution that installs connector tiles,
     an ASIM parser function, analytics and automation rules, hunting queries, workbooks and playbooks into an existing
     Sentinel workspace. Sufficient for a lab or private install; not a substitute for the certified Content Hub
@@ -1831,7 +1831,7 @@ entries:
   - templates/azure/managed-app/PACKAGING.md
 - id: gcp.pubsub.audit-logs
   cloud: gcp
-  title: All of GCP through one organization sink to Pub/Sub
+  title: Audit logs, whole organization
   summary: One aggregated Cloud Logging sink at organization scope routes audit and platform logs from every project
     into one Pub/Sub topic for Abstract. Projects created later are covered automatically, because the sink's scope
     is containment rather than a list.
@@ -1948,7 +1948,7 @@ entries:
   - templates/gcp/README.md
 - id: gcp.org-sink.folder
   cloud: gcp
-  title: Folder-scope log sink to Pub/Sub
+  title: Audit logs, one folder
   summary: 'The same aggregated sink one ring in: every project in a folder and its sub-folders, current and future.
     Use it when organization-scope IAM has not been granted yet, knowing that any project outside the folder is
     silently missed.'
@@ -2020,7 +2020,7 @@ entries:
   - templates/gcp/README.md
 - id: gcp.org-sink.project-pilot
   cloud: gcp
-  title: Single-project pilot sink to Pub/Sub
+  title: Audit logs, one project
   summary: A project-scope sink that proves the whole pipeline end to end before organization-scope IAM is requested.
     It does not cover future or other projects; replace it with the organization sink once the pilot is proven.
   category: source
@@ -2079,7 +2079,7 @@ entries:
   - templates/gcp/README.md
 - id: gcp.workspace
   cloud: gcp
-  title: Google Workspace identity logs through the Reports API
+  title: Google Workspace logs
   summary: 'A separate pipeline: Workspace audit data comes from the Admin SDK Reports API and never touches Cloud
     Logging, so no sink collects it. Terraform creates the service account; a Workspace super admin then grants
     domain-wide delegation by hand.'
@@ -2143,65 +2143,9 @@ entries:
   - templates/gcp/terraform/deployments/04-workspace/main.tf
   - templates/gcp/terraform/modules/workspace/main.tf
   - templates/gcp/terraform/docs/PERMISSIONS.md
-- id: gcp.audit-config
-  cloud: gcp
-  title: Enable Data Access audit logs
-  summary: Admin Activity audit logs are always on; Data Access logs are off by default, and until they are on a
-    sink filter referencing data_access matches nothing. This deployment enables the chosen Data Access log types
-    in separate state from the log-export pipeline.
-  category: foundation
-  scope: Organization
-  transport: none
-  corpus: null
-  tier: not-graded
-  tier_evidence: Not in the evidence corpus yet
-  formats:
-  - kind: terraform
-    label: Terraform
-    path: templates/gcp/terraform/deployments/05-audit-config
-    recommended: true
-    tier: not-graded
-  depends_on_paths:
-  - templates/gcp/terraform/modules/audit-config
-  - templates/gcp/terraform/scripts/preflight.sh
-  deploy_command: |
-    templates/gcp/terraform/scripts/preflight.sh --project <project-id> --org-id <org-id>
-
-    cd templates/gcp/terraform/deployments/05-audit-config
-    terraform init
-    terraform plan -var scope=organization -var org_id=<org-id> \
-      -var 'log_types=["ADMIN_READ","DATA_WRITE"]'
-  creates:
-  - An IAM audit config at the chosen scope (organization, folder or project) enabling the listed Data Access log
-    types
-  never_touches:
-  - 'Admin Activity audit logs: always on, and nothing here can turn them off'
-  - 'The log-export pipeline: this is deliberately separate state'
-  permissions:
-  - who: Deployer
-    role: Organization Admin (resourcemanager.organizations.setIamPolicy)
-    scope: The organization
-    why: This modifies the organization IAM policy.
-  prerequisites:
-  - 'Read the preflight output first: the resource is authoritative per service, so a narrower set removes log types
-    you did not list'
-  - acknowledge_authoritative_overwrite when services resolves to allServices, and acknowledge_data_read for DATA_READ
-  verification:
-  - check: See what is already enabled
-    command: templates/gcp/terraform/scripts/preflight.sh --project <project-id> --org-id <org-id>
-    healthy: The Data Access audit logging section shows the intended log types.
-  cost: BigQuery DATA_READ on a BigQuery-heavy estate can move total volume by one to two orders of magnitude; scope
-    it to BigQuery and regulated buckets rather than refusing it.
-  sources:
-  - templates/gcp/terraform/deployments/05-audit-config/TUTORIAL.md
-  - templates/gcp/terraform/deployments/05-audit-config/README.md
-  - templates/gcp/terraform/deployments/05-audit-config/main.tf
-  - templates/gcp/terraform/modules/audit-config/README.md
-  - templates/gcp/terraform/modules/audit-config/variables.tf
-  - templates/gcp/terraform/docs/PERMISSIONS.md
 - id: gcp.bootstrap
   cloud: gcp
-  title: Bootstrap the GCP logging project
+  title: Logging project
   summary: 'Optional: enables the APIs the pipeline needs on an existing project, or creates a dedicated logging
     project with a billing account. Most customers already have a security or logging project and can skip it.'
   category: foundation
@@ -2256,9 +2200,65 @@ entries:
   - templates/gcp/terraform/deployments/06-bootstrap/main.tf
   - templates/gcp/terraform/modules/bootstrap/main.tf
   - templates/gcp/terraform/docs/PERMISSIONS.md
+- id: gcp.audit-config
+  cloud: gcp
+  title: Data Access audit logging
+  summary: Admin Activity audit logs are always on; Data Access logs are off by default, and until they are on a
+    sink filter referencing data_access matches nothing. This deployment enables the chosen Data Access log types
+    in separate state from the log-export pipeline.
+  category: foundation
+  scope: Organization
+  transport: none
+  corpus: null
+  tier: not-graded
+  tier_evidence: Not in the evidence corpus yet
+  formats:
+  - kind: terraform
+    label: Terraform
+    path: templates/gcp/terraform/deployments/05-audit-config
+    recommended: true
+    tier: not-graded
+  depends_on_paths:
+  - templates/gcp/terraform/modules/audit-config
+  - templates/gcp/terraform/scripts/preflight.sh
+  deploy_command: |
+    templates/gcp/terraform/scripts/preflight.sh --project <project-id> --org-id <org-id>
+
+    cd templates/gcp/terraform/deployments/05-audit-config
+    terraform init
+    terraform plan -var scope=organization -var org_id=<org-id> \
+      -var 'log_types=["ADMIN_READ","DATA_WRITE"]'
+  creates:
+  - An IAM audit config at the chosen scope (organization, folder or project) enabling the listed Data Access log
+    types
+  never_touches:
+  - 'Admin Activity audit logs: always on, and nothing here can turn them off'
+  - 'The log-export pipeline: this is deliberately separate state'
+  permissions:
+  - who: Deployer
+    role: Organization Admin (resourcemanager.organizations.setIamPolicy)
+    scope: The organization
+    why: This modifies the organization IAM policy.
+  prerequisites:
+  - 'Read the preflight output first: the resource is authoritative per service, so a narrower set removes log types
+    you did not list'
+  - acknowledge_authoritative_overwrite when services resolves to allServices, and acknowledge_data_read for DATA_READ
+  verification:
+  - check: See what is already enabled
+    command: templates/gcp/terraform/scripts/preflight.sh --project <project-id> --org-id <org-id>
+    healthy: The Data Access audit logging section shows the intended log types.
+  cost: BigQuery DATA_READ on a BigQuery-heavy estate can move total volume by one to two orders of magnitude; scope
+    it to BigQuery and regulated buckets rather than refusing it.
+  sources:
+  - templates/gcp/terraform/deployments/05-audit-config/TUTORIAL.md
+  - templates/gcp/terraform/deployments/05-audit-config/README.md
+  - templates/gcp/terraform/deployments/05-audit-config/main.tf
+  - templates/gcp/terraform/modules/audit-config/README.md
+  - templates/gcp/terraform/modules/audit-config/variables.tf
+  - templates/gcp/terraform/docs/PERMISSIONS.md
 - id: gcp.scc-findings
   cloud: gcp
-  title: Security Command Center findings to Pub/Sub
+  title: Security Command Center findings
   summary: Security Command Center does not flow through the Log Router; it publishes to Pub/Sub through its own
     notification config, so no sink will ever collect it. This deployment creates that config and a dedicated topic
     and subscription, reusing Abstract's existing service account.
@@ -2318,10 +2318,10 @@ entries:
   - templates/gcp/terraform/docs/PERMISSIONS.md
 - id: gcp.gcs-archive
   cloud: gcp
-  title: Cold archive of GCP logs in Cloud Storage
+  title: Log archive bucket
   summary: 'A second organization sink writing to a Cloud Storage bucket for evidence and backfill, because a sink
     has exactly one destination. It is not the detection path: storage batches, so latency is minutes to hours.'
-  category: foundation
+  category: archive
   scope: Organization
   transport: none
   corpus: null
@@ -2374,7 +2374,7 @@ entries:
   - templates/gcp/terraform/docs/PERMISSIONS.md
 - id: gcp.gcs.pubsub-notifications
   cloud: gcp
-  title: Logs already in a Cloud Storage bucket, through Pub/Sub notifications
+  title: Logs in a Cloud Storage bucket
   summary: For logs that are already objects in a bucket, such as a vendor export or an archive being backfilled.
     The bucket emits an object-created notification to Pub/Sub and Abstract fetches the object; the notification
     is a pointer, not the data.
@@ -2455,7 +2455,7 @@ entries:
   - templates/gcp/terraform/docs/PERMISSIONS.md
 - id: gcp.monitoring
   cloud: gcp
-  title: Alert on the GCP log pipeline itself
+  title: Pipeline health alerts
   summary: 'A stalled consumer, a missing IAM grant and a deleted sink all look the same from outside: everything
     is green and there is no data. These Cloud Monitoring alert policies catch sink export failures, an unconsumed
     subscription, a feed that went dark and a receiving dead-letter topic.'
@@ -2511,7 +2511,7 @@ entries:
   - templates/gcp/terraform/docs/PERMISSIONS.md
 - id: gcp.asset-inventory
   cloud: gcp
-  title: Cloud Asset Inventory resource and IAM-policy changes to Pub/Sub
+  title: Asset and IAM changes
   summary: Cloud Asset Inventory publishes to Pub/Sub through its own feed, which no log sink can carry. It records
     what an IAM policy now is and what it was before, the diff a detection wants, alongside the audit log of who
     called which API.

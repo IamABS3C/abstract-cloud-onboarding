@@ -35,3 +35,9 @@ it('builds the shell command and the Launch Stack URL', () => {
   const u = launchStackUrl('https://b.s3/t.yaml?X-Amz=1&y=2', 'eu-west-1', 'abstract-k');
   expect(u).toContain('https://eu-west-1.console.aws.amazon.com/cloudformation/home?region=eu-west-1#/stacks/create/review?templateURL=https%3A%2F%2Fb.s3%2Ft.yaml%3FX-Amz%3D1%26y%3D2&stackName=abstract-k');
 });
+
+import { guideCommand } from '../src/rules';
+it('builds the guided-setup command: fetch, open the folder, open the walkthrough or run the script', () => {
+  expect(guideCommand('https://b/x?s=1', 'abstract-gcp-setup', 'WALKTHROUGH.md', 'scripts/abstract-gcp-setup.sh'))
+    .toBe("curl -fsSL 'https://b/x?s=1' -o abstract-setup.zip && unzip -oq abstract-setup.zip && cd 'abstract-gcp-setup' && chmod +x scripts/abstract-gcp-setup.sh && (cloudshell launch-tutorial WALKTHROUGH.md 2>/dev/null || ./scripts/abstract-gcp-setup.sh)");
+});

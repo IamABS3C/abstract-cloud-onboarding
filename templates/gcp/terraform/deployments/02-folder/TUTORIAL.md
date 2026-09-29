@@ -2,6 +2,10 @@
 
 # Folder-scope log export
 
+<!-- guided-step -->
+> **This is step 4 of the guided setup (Log pipeline).** The guided setup does it for you and checks it: from the repository root run `./scripts/abstract-gcp-setup.sh --step 4`, or follow `WALKTHROUGH.md`. This page is the Terraform way to do the same step.
+<!-- /guided-step -->
+
 <walkthrough-tutorial-duration duration="10"></walkthrough-tutorial-duration>
 
 Same containment guarantee as organization scope, one ring in: **every project in this
