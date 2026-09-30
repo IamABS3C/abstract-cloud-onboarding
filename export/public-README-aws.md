@@ -15,7 +15,7 @@ Everything needed to send AWS logs to Abstract. Each template lists what it crea
 | | **Access** | | |
 | <img src="images/diagrams/aws.iam-role-s3-sqs.png" width="180" alt=""> | **Read role, existing bucket and queue** | Account | [Launch Stack](https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/aws.iam-role-s3-sqs) |
 
-**Launch Stack** and **Deploy** open the template in Abstract Cloud Onboarding (sign-in required): one click to the console or to a cloud shell with the template already downloaded.
+**Launch Stack** and **Deploy** open the template in Abstract Cloud Onboarding (sign-in required): one click to the console or to a cloud shell with the template already downloaded. Without an account, use the commands below.
 
 ## Or from AWS CloudShell
 
