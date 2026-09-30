@@ -38,10 +38,27 @@ def diagram_name(e: dict) -> str | None:
     return Path(d).with_suffix(".png").name if d else None
 
 
+SHELL_BADGE = "https://gstatic.com/cloudssh/images/open-btn.svg"
+
+
+def cloud_shell_url(e: dict) -> str | None:
+    """A GCP template opens straight into Cloud Shell from its public repository, on its own
+    tutorial. The template repositories are public, so no sign-in to the app is needed."""
+    for f in e.get("formats") or []:
+        path = (f or {}).get("path", "")
+        if f.get("kind") == "terraform" and path.startswith(PREFIX["gcp"]):
+            rel = path[len(PREFIX["gcp"]):]
+            return ("https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/"
+                    f"{REPOS['gcp']}&cloudshell_workspace={rel}&cloudshell_tutorial=TUTORIAL.md")
+    return None
+
+
 def deploy_cell(e: dict) -> str:
     d = e.get("deploy") or {}
     if d.get("azure_portal"):
         return f"[![Deploy to Azure]({AZURE_BADGE})]({d['azure_portal']})"
+    if e.get("cloud") == "gcp" and (url := cloud_shell_url(e)):
+        return f"[![Open in Cloud Shell]({SHELL_BADGE})]({url})"
     label = "Launch Stack" if d.get("launch_stack") else "Deploy"
     return f"[{label}]({APP}{e['id']})"
 
@@ -106,8 +123,10 @@ def cloud_readme(cloud: str, entries: list[dict]) -> str:
     L += [*table(entries, "images/diagrams/"), ""]
     if cloud == "azure":
         L += ["**Deploy to Azure** opens the portal with the template loaded. The other links open the template in Abstract Cloud Onboarding (sign-in required), which also has a one-click cloud shell option.", ""]
+    elif cloud == "gcp":
+        L += ["**Open in Cloud Shell** clones this repository into your own Cloud Shell and opens the template's step-by-step tutorial beside the terminal.", ""]
     else:
-        L += ["**Launch Stack** and **Deploy** open the template in Abstract Cloud Onboarding (sign-in required): one click to the console or to a cloud shell with the template already downloaded.", ""]
+        L += ["**Launch Stack** and **Deploy** open the template in Abstract Cloud Onboarding (sign-in required): one click to the console or to a cloud shell with the template already downloaded. Without an account, use the commands below.", ""]
     L += [f"## Or from {title}", "", "```bash", f"git clone https://github.com/IamABS3C/{REPOS[cloud]}.git && cd {REPOS[cloud]}", cmd, "```", "",
           "Each template's parameters, permissions and checks are in the file itself and in `docs/`.", "", *renamed(cloud)]
     return "\n".join(L)
