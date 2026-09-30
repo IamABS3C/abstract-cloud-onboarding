@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Release the Cloud Onboarding app: gate, build the catalog, deploy the stack and the web
+# app, then prove it end to end. Every step must succeed or nothing after it runs.
+#
+#   pnpm release
+#
+# It refuses to deploy anything that is not what main on GitHub is, with main's CI green,
+# and it refuses to report success unless the end-to-end check ran and passed. Both were
+# real failures: a release from a branch with a red check, and an "e2e 0 passed, 0 failed"
+# that was an expired AWS session, not a pass.
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+die()  { printf '\n  RELEASE STOPPED: %s\n\n' "$*" >&2; exit 1; }
+step() { printf '\n==> %s\n' "$*"; }
+
+step "What is being released"
+git fetch -q origin main
+[ "$(git branch --show-current)" = main ] || die "not on main (on $(git branch --show-current))"
+[ -z "$(git status --porcelain)" ] || die "the working tree has changes; commit them through a PR first"
+[ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || die "local main is not origin/main; git pull first"
+head=$(git rev-parse --short HEAD)
+ci=$(gh run list --branch main --commit "$(git rev-parse HEAD)" --json status,conclusion \
+       -q '[.[] | select(.status == "completed")] | if length == 0 then "none" else (map(.conclusion) | unique | join(",")) end')
+[ "$ci" = success ] || die "main's CI for $head is '$ci', not success"
+echo "    main $head, CI success"
+
+step "AWS session"
+aws sts get-caller-identity --query Account --output text >/dev/null 2>&1 \
+  || die "no AWS session. Run: aws sso login"
+# The CLI can still read an SSO session the SDK in cdk/tsx rejects as expired, so hand the
+# SDK the CLI's current credentials rather than let it fail halfway through.
+eval "$(aws configure export-credentials --format env)" || die "could not export AWS credentials; run: aws sso login"
+echo "    account $(aws sts get-caller-identity --query Account --output text)"
+
+step "Catalog"
+python3 app/catalog/build_catalog.py --verify-public
+
+step "Stack"
+pnpm --filter @onboarding/infra deploy
+
+step "Web app"
+pnpm --filter @onboarding/infra deploy-web
+
+step "End to end"
+log=$(mktemp)
+if ! pnpm --filter @onboarding/infra e2e 2>&1 | tee "$log"; then die "the end-to-end check failed (see above)"; fi
+passes=$(grep -c '^PASS' "$log" || true)
+fails=$(grep -c 'FAIL' "$log" || true)
+rm -f "$log"
+[ "$fails" -eq 0 ] || die "the end-to-end check reported $fails failure(s)"
+[ "$passes" -ge 18 ] || die "the end-to-end check reported only $passes passing check(s); expected at least 18"
+
+printf '\n  RELEASED main %s: %s end-to-end checks passed.\n\n' "$head" "$passes"

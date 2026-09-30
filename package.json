@@ -10,6 +10,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "deploy:infra": "pnpm catalog && pnpm --filter @onboarding/infra deploy",
-    "deploy:web": "pnpm --filter @onboarding/infra deploy-web"
+    "deploy:web": "pnpm --filter @onboarding/infra deploy-web",
+    "release": "bash scripts/release.sh"
   }
 }
