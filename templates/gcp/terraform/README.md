@@ -44,7 +44,7 @@ from one deployment at organization scope.**
 
 Read-only. Tells you whether you can deploy, and what is missing.
 
-<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_workspace=templates/gcp/terraform/deployments/00-preflight&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
+<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_git_branch=main&cloudshell_workspace=templates/gcp/terraform/deployments/00-preflight&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
 
 </td>
 <td width="33%" valign="top">
@@ -53,7 +53,7 @@ Read-only. Tells you whether you can deploy, and what is missing.
 
 One sink. Every project, current **and future**.
 
-<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_workspace=templates/gcp/terraform/deployments/02-audit-logs-organization&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
+<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_git_branch=main&cloudshell_workspace=templates/gcp/terraform/deployments/02-audit-logs-organization&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
 
 </td>
 <td width="33%" valign="top">
@@ -62,7 +62,7 @@ One sink. Every project, current **and future**.
 
 Every failure here is silent by default.
 
-<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_workspace=templates/gcp/terraform/deployments/05-health-alerts&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
+<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_git_branch=main&cloudshell_workspace=templates/gcp/terraform/deployments/05-health-alerts&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
 
 </td>
 </tr>
@@ -197,8 +197,8 @@ diagrams/           .png to read, .drawio to edit at diagrams.net
 | **`scripts/preflight.sh`** | **Always, first.** Read-only |
 
 State: every root ships `backend.tf.example`. Configure it **before** your first apply —
-the Cloud Shell path otherwise leaves an organization-scoped sink's state in a home
-directory Google deletes after 120 days of inactivity.
+the Open in Cloud Shell buttons start a temporary session, and an organization-scoped
+sink's state would be deleted with it when the session ends.
 
 </details>
 

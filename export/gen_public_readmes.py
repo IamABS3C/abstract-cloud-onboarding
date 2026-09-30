@@ -49,7 +49,7 @@ def cloud_shell_url(e: dict) -> str | None:
         if f.get("kind") == "terraform" and path.startswith(PREFIX["gcp"]):
             rel = path[len(PREFIX["gcp"]):]
             return ("https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/"
-                    f"{REPOS['gcp']}&cloudshell_workspace={rel}&cloudshell_tutorial=TUTORIAL.md")
+                    f"{REPOS['gcp']}&cloudshell_git_branch=main&cloudshell_workspace={rel}&cloudshell_tutorial=TUTORIAL.md")
     return None
 
 

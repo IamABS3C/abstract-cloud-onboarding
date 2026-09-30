@@ -5,7 +5,7 @@
 
 # Folder-scope log export
 
-<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_workspace=templates/gcp/terraform/deployments/02-audit-logs-folder&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
+<a href="https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_git_branch=main&cloudshell_workspace=templates/gcp/terraform/deployments/02-audit-logs-folder&cloudshell_tutorial=TUTORIAL.md"><img alt="Open in Cloud Shell" src="https://gstatic.com/cloudssh/images/open-btn.svg" height="24"></a>
 
 Opens Cloud Shell, clones this repo into `deployments/02-audit-logs-folder`, and runs the guided
 walkthrough beside a live terminal.

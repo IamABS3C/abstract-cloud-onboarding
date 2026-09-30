@@ -24,7 +24,7 @@ file in a home directory.
 
 | | |
 |---|---|
-| **State location** | Every root ships `backend.tf.example`. Configure it **before** the first apply. State for an organization-scoped sink in a Cloud Shell home directory is a real risk — Google deletes those after 120 days of inactivity |
+| **State location** | Every root ships `backend.tf.example`. Configure it **before** the first apply. State for an organization-scoped sink left in Cloud Shell is a real risk — the Open in Cloud Shell buttons start a temporary session whose files are deleted when it ends |
 | **Key rotation** | There is no automatic expiry unless `constraints/iam.serviceAccountKeyExpiryHours` is set. Rotate on your normal cadence |
 | **Workspace delegation is domain-wide** | Not project-scoped. A leaked Workspace key reads the entire Workspace audit trail regardless of any Google Cloud IAM control. Store it accordingly |
 | **`terraform.tfvars` is gitignored** | It holds your organization and project IDs. Keep it that way |
