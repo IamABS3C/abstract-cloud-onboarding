@@ -37,14 +37,14 @@ step "Catalog"
 python3 app/catalog/build_catalog.py --verify-public
 
 step "Stack"
-pnpm --filter @onboarding/infra deploy
+pnpm --filter @onboarding/infra run deploy
 
 step "Web app"
-pnpm --filter @onboarding/infra deploy-web
+pnpm --filter @onboarding/infra run deploy-web
 
 step "End to end"
 log=$(mktemp)
-if ! pnpm --filter @onboarding/infra e2e 2>&1 | tee "$log"; then die "the end-to-end check failed (see above)"; fi
+if ! pnpm --filter @onboarding/infra run e2e 2>&1 | tee "$log"; then die "the end-to-end check failed (see above)"; fi
 passes=$(grep -c '^PASS' "$log" || true)
 fails=$(grep -c 'FAIL' "$log" || true)
 rm -f "$log"
