@@ -89,7 +89,6 @@ Shared identity/encryption/`ExportToSsm` flow down to every enabled child.
 ```bash
 scripts/publish.sh --bucket my-cfn-bucket --create-bucket           # create + upload
 scripts/publish.sh --bucket my-cfn-bucket --region us-west-2        # existing bucket
-scripts/publish.sh --bucket my-cfn-bucket --public-read             # shareable buttons
 scripts/publish.sh --bucket my-cfn-bucket --create-bucket --dry-run # preview
 ```
 

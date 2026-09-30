@@ -15,11 +15,6 @@
 #                       else $AWS_DEFAULT_REGION, else us-east-1).
 #   --create-bucket     Create the bucket if it does not exist, with versioning,
 #                       Block Public Access, and SSE-S3 enabled.
-#   --public-read       Make the uploaded objects readable (templates only) so
-#                       the quick-create buttons work without auth. Off by
-#                       default; the master stack only needs the deployer's
-#                       own read access, not public.
-#   --acl-public        Alias for --public-read.
 #   --dry-run           Print what would happen; change nothing.
 #   --no-validate       Skip cfn-lint validation.
 #   -h, --help          Show this help.
@@ -27,7 +22,11 @@
 # Examples:
 #   scripts/publish.sh --bucket my-cfn-bucket --create-bucket
 #   scripts/publish.sh --bucket my-cfn-bucket --prefix abstract --region us-west-2
-#   scripts/publish.sh --bucket my-cfn-bucket --create-bucket --public-read
+#
+# The bucket stays private. CloudFormation reads a nested stack's child templates with
+# the deploying identity's own S3 access, so nothing needs to be public. Upload again
+# after upgrading: renamed templates are added under their new names, and a stack you
+# already deployed keeps working from the old objects, which are left in place.
 
 set -euo pipefail
 
@@ -35,7 +34,6 @@ BUCKET=""
 PREFIX="abstract"
 REGION="${AWS_REGION:-${AWS_DEFAULT_REGION:-us-east-1}}"
 CREATE_BUCKET=false
-PUBLIC_READ=false
 DRY_RUN=false
 VALIDATE=true
 
@@ -48,7 +46,7 @@ while [[ $# -gt 0 ]]; do
     --prefix)      PREFIX="${2:-}"; shift 2 ;;
     --region)      REGION="${2:-}"; shift 2 ;;
     --create-bucket) CREATE_BUCKET=true; shift ;;
-    --public-read|--acl-public) PUBLIC_READ=true; shift ;;
+    --public-read|--acl-public) die "$1 was removed: templates stay private (CloudFormation reads them with your own access), and new buckets refuse object ACLs." ;;
     --dry-run)     DRY_RUN=true; shift ;;
     --no-validate) VALIDATE=false; shift ;;
     -h|--help)     sed -n '2,40p' "$0"; exit 0 ;;
@@ -95,23 +93,19 @@ elif $CREATE_BUCKET; then
   run "aws s3api put-bucket-encryption --bucket '$BUCKET' \
       --server-side-encryption-configuration \
       '{\"Rules\":[{\"ApplyServerSideEncryptionByDefault\":{\"SSEAlgorithm\":\"AES256\"}}]}'"
-  if ! $PUBLIC_READ; then
-    run "aws s3api put-public-access-block --bucket '$BUCKET' \
-        --public-access-block-configuration \
-        BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true"
-  fi
+  run "aws s3api put-public-access-block --bucket '$BUCKET' \
+      --public-access-block-configuration \
+      BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true"
 else
   die "Bucket ${BUCKET} not found. Re-run with --create-bucket to create it."
 fi
 
 # --- upload -----------------------------------------------------------------
 echo "==> Uploading templates..."
-EXTRA_ARGS=""
-$PUBLIC_READ && EXTRA_ARGS="--acl public-read"
 for f in "$TEMPLATE_DIR"/*.yaml; do
   name="$(basename "$f")"
   run "aws s3 cp '$f' 's3://${BUCKET}/${PREFIX}/${name}' \
-      --region '$REGION' --content-type 'application/x-yaml' $EXTRA_ARGS"
+      --region '$REGION' --content-type 'application/x-yaml'"
   echo "    + ${name}"
 done
 
@@ -142,9 +136,3 @@ Quick-create button URL (replace TEMPLATE_URL in the README):
   ${BASE_URL}
 EOF
 
-$PUBLIC_READ || cat <<'EOF'
-
-Note: objects uploaded private. Quick-create buttons in the console work for
-anyone who can read the object; for a public landing page re-run with
---public-read (and ensure the bucket policy/ownership permits public objects).
-EOF
