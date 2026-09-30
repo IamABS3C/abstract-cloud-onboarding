@@ -51,6 +51,15 @@ def ent(t):
     return t
 
 
+def esc(t):
+    """Text taken from templates or site data, made safe for element text and quoted
+    attributes. ent() alone is not enough: a description holding <acct> or a command
+    holding a double quote would otherwise break the markup around it. Entities the
+    site data already spells out (&mdash;) are kept, not escaped a second time."""
+    t = re.sub(r"&(?![A-Za-z]+;|#[0-9]+;)", "&amp;", str(t))
+    return ent(t.replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;"))
+
+
 def repo_path(k):
     """Master keys are prefixed by cloud; the published per-cloud repos are FLATTENED.
     A command quoting the master path would fail against the repo a customer clones."""
@@ -185,27 +194,27 @@ def param_form(pid, params, tabs, note, limit=12):
     for x in req:
         if x.get("allowed"):
             field = ('<select data-p="' + x["name"] + '">'
-                     + "".join("<option>" + ent(str(a)) + "</option>" for a in x["allowed"])
+                     + "".join("<option>" + esc(str(a)) + "</option>" for a in x["allowed"])
                      + '</select>')
         else:
             dv = x["default"] if isinstance(x.get("default"), str) else ""
             field = ('<input data-p="' + x["name"] + '" placeholder="'
-                     + ent(x["type"]) + '" value="' + ent(dv) + '" autocomplete="off" '
+                     + esc(x["type"]) + '" value="' + esc(dv) + '" autocomplete="off" '
                      'spellcheck="false">')
         hint = ""
         if x.get("hint"):
             hint = ('<span class="pfh"><span class="pfhl">find it</span>'
-                    '<code>' + ent(x["hint"]) + '</code>'
-                    '<button class="pfhc" data-cmd="' + ent(x["hint"]) + '" '
+                    '<code>' + esc(x["hint"]) + '</code>'
+                    '<button class="pfhc" data-cmd="' + esc(x["hint"]) + '" '
                     'title="Copy this command">copy</button></span>')
-        rows += ('<label class="pf"><span class="pfn">' + ent(x["name"]) + ' <i>required</i></span>'
-                 '<span class="pfd">' + ent(x["desc"] or x["type"]) + '</span>'
+        rows += ('<label class="pf"><span class="pfn">' + esc(x["name"]) + ' <i>required</i></span>'
+                 '<span class="pfd">' + esc(x["desc"] or x["type"]) + '</span>'
                  + field + hint + '</label>')
     btns = ""
     for i, (lbl, mode) in enumerate(tabs):
         sel = ' aria-selected="true"' if i == 0 else ""
         btns += ('<button class="ptab" data-t="' + pid + '" data-m="' + mode + '"' + sel + '>'
-                 + ent(lbl) + '</button>')
+                 + esc(lbl) + '</button>')
     return sub("Fill in your values", "grid",
                '<p class="fine">' + note + '</p>'
                '<div class="pform" data-t="' + pid + '">' + rows + '</div>'
@@ -245,15 +254,15 @@ def cloud_cards():
     for c in D.CLOUDS:
         cls = "ccard" + ("" if c["ready"] else " ccard-soon")
         act = ('data-go="c-' + c["id"] + '"' if c["ready"] else 'data-soon="1"')
-        badge = ('<span class="cbadge">' + ent(c["count"]) + '</span>' if c["ready"]
+        badge = ('<span class="cbadge">' + esc(c["count"]) + '</span>' if c["ready"]
                  else '<span class="cbadge cbadge-soon">not built yet</span>')
         cards += ('<button class="' + cls + '" ' + act + ' data-accent="' + c["accent"] + '">'
                   '<span class="cchip">' + icon(c["icon"], "ic-b") + '</span>'
-                  '<span class="cname">' + ent(c["name"]) + '</span>'
-                  '<span class="ctag">' + ent(c["tagline"]) + '</span>'
-                  '<span class="cwhat">' + ent(c["what"]) + '</span>'
+                  '<span class="cname">' + esc(c["name"]) + '</span>'
+                  '<span class="ctag">' + esc(c["tagline"]) + '</span>'
+                  '<span class="cwhat">' + esc(c["what"]) + '</span>'
                   '<span class="cfoot">' + badge
-                  + '<span class="cfuture">' + ent(c["future"]) + '</span></span>'
+                  + '<span class="cfuture">' + esc(c["future"]) + '</span></span>'
                   '</button>')
     return ('<section class="panel start" id="p-start">'
             '<div class="starthead">'
@@ -277,35 +286,35 @@ def journey_html(cloud):
     blocks = ""
     for n, st in enumerate(steps, 1):
         head = ('<div class="jhead"><span class="jnum">' + str(n) + '</span>'
-                '<div><h3>' + ent(st["title"]) + '</h3>'
-                '<p class="jnote">' + ent(st.get("note", "")) + '</p></div></div>')
+                '<div><h3>' + esc(st["title"]) + '</h3>'
+                '<p class="jnote">' + esc(st.get("note", "")) + '</p></div></div>')
         if st["kind"] == "gate":
             yes_l, yes_n = st["yes"]
             no_l, no_target = st["no"]
-            body = ('<p class="jq">' + ent(st["q"]) + '</p>'
+            body = ('<p class="jq">' + esc(st["q"]) + '</p>'
                     '<div class="jgate">'
                     '<button class="gopt gopt-yes" data-gate="yes">'
-                    '<span class="goptl">' + ent(yes_l) + '</span>'
-                    '<span class="goptn">' + ent(yes_n) + '</span></button>'
+                    '<span class="goptl">' + esc(yes_l) + '</span>'
+                    '<span class="goptn">' + esc(yes_n) + '</span></button>'
                     '<button class="gopt" data-go="' + no_target + '">'
-                    '<span class="goptl">' + ent(no_l) + '</span>'
+                    '<span class="goptl">' + esc(no_l) + '</span>'
                     '<span class="goptn">Creates the project, links billing and enables the APIs '
                     'before anything else runs.</span></button></div>')
         else:
             items = ""
             for pid, lbl, note in st["items"]:
                 items += ('<button class="jcard" data-go="' + pid + '">'
-                          '<span class="jcl">' + ent(lbl) + '</span>'
-                          '<span class="jcn">' + ent(note) + '</span>'
-                          '<span class="jcp mono">' + ent(_label(cloud, pid, pid)) + '</span>'
+                          '<span class="jcl">' + esc(lbl) + '</span>'
+                          '<span class="jcn">' + esc(note) + '</span>'
+                          '<span class="jcp mono">' + esc(_label(cloud, pid, pid)) + '</span>'
                           '</button>')
             body = '<div class="jgrid">' + items + '</div>'
         blocks += '<div class="jstep">' + head + body + '</div>'
     return ('<section class="panel journey" id="p-c-' + cloud + '" data-cloud="' + cloud + '" hidden>'
             '<div class="jtop">'
             '<button class="crumb" data-go="start">&larr; All clouds</button>'
-            '<h2>' + ent(meta["name"]) + '</h2>'
-            '<p class="ptagline">' + ent(meta["tagline"]) + '</p></div>'
+            '<h2>' + esc(meta["name"]) + '</h2>'
+            '<p class="ptagline">' + esc(meta["tagline"]) + '</p></div>'
             + blocks + '</section>')
 
 
