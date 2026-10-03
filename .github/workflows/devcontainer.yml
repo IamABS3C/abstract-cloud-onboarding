@@ -1,0 +1,29 @@
+name: dev container
+on:
+  push:
+    paths: ['.devcontainer/**', 'requirements.txt', '.dockerignore', '.github/workflows/devcontainer.yml']
+  pull_request:
+    paths: ['.devcontainer/**', 'requirements.txt', '.dockerignore', '.github/workflows/devcontainer.yml']
+  workflow_dispatch:
+jobs:
+  build:
+    name: dev container builds and matches tools.lock
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: build
+        run: docker build -f .devcontainer/Dockerfile -t dev:ci .
+      - name: tool versions
+        run: docker run --rm -v "$PWD":/w -w /w dev:ci bash .devcontainer/doctor.sh | tee /tmp/versions.txt
+      - name: drift self-test (doctor must fail on a changed version)
+        run: |
+          sed 's/^terraform .*/terraform 0.0.0/' /tmp/versions.txt > /tmp/drift.lock
+          if docker run --rm -v "$PWD":/w -v /tmp/drift.lock:/tmp/drift.lock -w /w dev:ci bash .devcontainer/doctor.sh --check /tmp/drift.lock; then
+            echo "::error::doctor --check did not catch a changed version"; exit 1
+          fi
+      - name: matches the committed lock
+        run: |
+          if [ ! -f .devcontainer/tools.lock ]; then
+            echo "::error::.devcontainer/tools.lock does not exist yet. Commit the 'tool versions' step output above as that file."; exit 1
+          fi
+          docker run --rm -v "$PWD":/w -w /w dev:ci bash .devcontainer/doctor.sh --check .devcontainer/tools.lock

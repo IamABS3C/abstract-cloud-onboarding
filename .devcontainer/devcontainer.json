@@ -1,0 +1,10 @@
+{
+  "name": "abstract-cloud-onboarding",
+  "build": { "dockerfile": "Dockerfile", "context": ".." },
+  "remoteUser": "root",
+  "postCreateCommand": "pnpm install --frozen-lockfile && bash .devcontainer/doctor.sh --check .devcontainer/tools.lock",
+  "containerEnv": { "REQUIRE_TOOLS": "1" },
+  "customizations": {
+    "vscode": { "extensions": ["ms-azuretools.vscode-bicep", "hashicorp.terraform", "redhat.vscode-yaml", "timonwong.shellcheck"] }
+  }
+}
