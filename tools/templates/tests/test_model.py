@@ -191,3 +191,10 @@ def test_underscore_shared_folder_is_not_a_problem(tree):
     """templates/<cloud>/_modules and _snippets carry no template.yml by design."""
     (tree / "gcp" / "_modules").mkdir()
     load_all(tree)  # must not raise
+
+
+def test_arm_format_requires_bicep_format(tree):
+    edit(tree / "azure" / "azure-source-fixture-hub", formats=["arm", "portal-ui", "script"])
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("arm" in p and "bicep" in p for p in e.value.problems)
