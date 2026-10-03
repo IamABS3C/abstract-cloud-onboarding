@@ -89,3 +89,61 @@ def test_compiled_bicep_matches_contract(tree):
     need("az")
     t = load_template(tree / "azure" / "azure-source-fixture-hub")
     assert params.check(t) == []
+
+
+def test_arm_output_not_declared_is_caught(tree):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    arm = arm_of(folder)
+    arm["outputs"]["ghost"] = {"type": "string", "value": "x"}
+    problems = params.check(load_template(folder), arm=arm)
+    assert any("ghost" in p and "main.bicep" in p and "not declared" in p for p in problems)
+
+
+def test_declared_output_missing_from_arm_is_caught(tree):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["outputs"].append("consumerGroup")
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    problems = params.check(load_template(folder), arm=arm_of(folder))
+    assert any("consumerGroup" in p and "main.bicep" in p and "missing" in p for p in problems)
+
+
+def test_cfn_output_not_declared_is_caught(tree):
+    folder = tree / "aws" / "aws-source-fixture-bucket"
+    cfn = folder / "template.yaml"
+    cfn.write_text(cfn.read_text() + "  BucketArn:\n    Value: dummy\n")
+    problems = params.check(load_template(folder))
+    assert any("BucketArn" in p and "template.yaml" in p and "not declared" in p for p in problems)
+
+
+def test_tf_output_not_declared_is_caught(tree):
+    folder = tree / "gcp" / "gcp-source-fixture-topic"
+    tf = folder / "main.tf"
+    tf.write_text(tf.read_text() + '\noutput "ghost" { value = "x" }\n')
+    problems = params.check(load_template(folder))
+    assert any("ghost" in p and "outputs.tf" in p and "not declared" in p for p in problems)
+
+
+def test_declared_output_missing_from_tf_is_caught(tree):
+    folder = tree / "gcp" / "gcp-source-fixture-topic"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["outputs"].append("subscription_id")
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    problems = params.check(load_template(folder))
+    assert any("subscription_id" in p and "outputs.tf" in p and "missing" in p for p in problems)
+
+
+def test_tf_outputs_reader_scans_every_tf_file(tmp_path):
+    (tmp_path / "main.tf").write_text('output "a" { value = 1 }\n')
+    (tmp_path / "outputs.tf").write_text('output "b" { value = 2 }\n')
+    assert params.tf_outputs(tmp_path) == {"a", "b"}
+
+
+def test_cfn_outputs_reader(tmp_path):
+    f = tmp_path / "template.yaml"
+    f.write_text("Outputs:\n  QueueArn:\n    Value: !GetAtt Queue.Arn\n")
+    assert params.cfn_outputs(f) == {"QueueArn"}
+
+
+def test_arm_outputs_reader():
+    assert params.arm_outputs({"outputs": {"a": {"type": "string"}}}) == {"a"}
