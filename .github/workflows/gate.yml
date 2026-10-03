@@ -75,7 +75,7 @@ jobs:
           LEAK_NAME_PATTERNS: ${{ secrets.LEAK_NAME_PATTERNS }}
         run: |
           for c in azure aws gcp; do bash export/build-public.sh --cloud "$c" --out "${RUNNER_TEMP}/public-$c"; done
-          python ci/check_links.py "${RUNNER_TEMP}/public" "${RUNNER_TEMP}/public-azure" "${RUNNER_TEMP}/public-aws" "${RUNNER_TEMP}/public-gcp"
+          python -m tools.templates.check_links "${RUNNER_TEMP}/public" "${RUNNER_TEMP}/public-azure" "${RUNNER_TEMP}/public-aws" "${RUNNER_TEMP}/public-gcp"
 
       - name: exported tree carries no oversized file
         run: |
