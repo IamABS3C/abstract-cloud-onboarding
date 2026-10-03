@@ -2,11 +2,21 @@
 # Stub az: scripted by env vars, logs every call to $AZLOG
 echo "az $*" >> "$AZLOG"
 args="$*"
+DEFAULT_SP='{"id":"graph-sp","appRoles":[]}'; DEFAULT_ASSIGN='{"value":[]}'
 case "$args" in
   "account show"*) echo tenant-1 ;;
   "ad app list"*) echo "${APPS_JSON:-[]}" ;;
   "ad app create"*) echo app-new ;;
   "rest --method PATCH"*) : ;;
+  # Graph reads/writes used by deploy-appreg.sh (canned JSON via GRAPH_SP_JSON / GRAPH_ASSIGNMENTS_JSON)
+  "rest --method GET"*"servicePrincipals(appId="*) echo "${GRAPH_SP_JSON:-$DEFAULT_SP}" ;;
+  "rest --method GET"*"/appRoleAssignments"*) echo "${GRAPH_ASSIGNMENTS_JSON:-$DEFAULT_ASSIGN}" ;;
+  "rest --method POST"*"/appRoleAssignments"*) : ;;
+  "group create"*) : ;;
+  "identity create"*) : ;;
+  "identity show"*"principalId"*) echo principal-1 ;;
+  "identity show"*"clientId"*) echo client-1 ;;
+  "identity show"*) echo /subscriptions/s/resourceGroups/rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id ;;
   "ad app show"*"--query id"*) echo obj-1 ;;
   "ad app show"*) echo name ;;
   "ad sp show"*) [ "${SP_EXISTS:-1}" = 1 ] && echo sp-1 || exit 1 ;;
