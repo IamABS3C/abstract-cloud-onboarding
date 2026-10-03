@@ -69,13 +69,22 @@ def _params_example(t: Template, arm: dict | None) -> tuple[str, str] | None:
 def _readme(t: Template) -> str:
     r = t.raw
     out = [f"# {t.title}", "", BANNER, "", r["summary"], "",
-           f"**Cloud:** {t.cloud} · **Role:** {t.role} · **Scope:** {r['scope']}", "", "## Deploy", ""]
+           f"**Cloud:** {t.cloud} · **Role:** {t.role} · **Scope:** {r['scope']}", ""]
+    if r.get("when_to_use"):
+        out += ["## When to use", "", _cell(r["when_to_use"]), ""]
+        if r.get("when_not_to_use"):
+            out += [f"**Not for:** {_cell(r['when_not_to_use'])}", ""]
+    out += ["## Deploy", ""]
     if "portal-ui" in t.formats or "arm" in t.formats:
         out += [f"[![Deploy to Azure](https://aka.ms/deploytoazurebutton)]({links.deploy_to_azure(t)})", ""]
     if "cloud-shell" in t.formats:
         out += [f"[![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)]({links.cloud_shell(t)})", ""]
     if "script" in t.formats:
         out += ["Or from a shell, in this folder:", "", "```bash", "./deploy.sh", "```", ""]
+    if r.get("prerequisites"):
+        out += ["## Prerequisites", ""] + [f"- {_cell(x)}" for x in r["prerequisites"]] + [""]
+    if r.get("cost"):
+        out += ["## Cost", "", _cell(r["cost"]), ""]
     out += ["## Parameters", "", "| Name | Type | Required | Description | Find it |", "|---|---|---|---|---|"]
     for p in t.parameters:
         find = f"`{_cell(p.find_it)}`" if p.find_it else ""
@@ -84,8 +93,21 @@ def _readme(t: Template) -> str:
     out += ["", "## Creates", ""] + [f"- {_cell(x)}" for x in r["creates"]]
     out += ["", "## Never touches", ""] + [f"- {_cell(x)}" for x in r["never_touches"]]
     out += ["", "## Outputs", ""] + [f"- `{o}`" for o in t.outputs]
+    examples = sorted((t.path / "examples").glob("*")) if (t.path / "examples").is_dir() else []
+    if examples:
+        out += ["", "## Example parameter profiles", ""] + [f"- `{e.name}`" for e in examples if e.is_file()]
     if r.get("verify"):
-        out += ["", "## Verify", "", "```bash"] + list(r["verify"]) + ["```"]
+        rows = [v for v in r["verify"] if isinstance(v, dict)]
+        plain = [v for v in r["verify"] if isinstance(v, str)]
+        out += ["", "## Verify", ""]
+        if rows:
+            out += ["| Check | Command | Healthy when |", "|---|---|---|"]
+            out += [f"| {_cell(v['check'])} | {'`' + _cell(v['command']) + '`' if v.get('command') else ''} "
+                    f"| {_cell(v.get('healthy', ''))} |" for v in rows]
+        if rows and plain:
+            out.append("")
+        if plain:
+            out += ["```bash"] + plain + ["```"]
     return "\n".join(out) + "\n"
 
 

@@ -151,3 +151,38 @@ def test_aws_parameters_example_renders_bool_as_lowercase_true_false(tree):
     doc = json.loads(files["parameters.example.json"])
     row = next(p for p in doc if p["ParameterKey"] == "EnableVersioning")
     assert row["ParameterValue"] == "true"
+
+
+def _rich_hub(tree):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data.update(when_to_use="You stream Azure logs.", when_not_to_use="You already have a hub.",
+                prerequisites=["Register Microsoft.EventHub"], cost="Per throughput unit.",
+                verify=[{"check": "Hubs exist", "command": "az eventhubs eventhub list", "healthy": "Three hubs"},
+                        "az group show"])
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    (folder / "examples").mkdir()
+    (folder / "examples" / "hybrid.parameters.json").write_text("{}\n")
+    return folder
+
+
+def test_readme_renders_guidance_prerequisites_cost_verify_table_and_examples(tree):
+    folder = _rich_hub(tree)
+    readme = generate.expected_files(load_template(folder), arm=json.loads((folder / "azuredeploy.json").read_text()))["README.md"]
+    assert "## When to use\n\nYou stream Azure logs.\n\n**Not for:** You already have a hub." in readme
+    assert readme.index("## When to use") < readme.index("## Deploy") < readme.index("## Prerequisites")
+    assert "- Register Microsoft.EventHub" in readme
+    assert "## Cost\n\nPer throughput unit." in readme
+    assert "| Check | Command | Healthy when |" in readme
+    assert "| Hubs exist | `az eventhubs eventhub list` | Three hubs |" in readme
+    assert "```bash\naz group show\n```" in readme
+    assert "## Example parameter profiles" in readme and "- `hybrid.parameters.json`" in readme
+
+
+def test_plain_string_verify_still_renders_as_a_code_block(tree):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    t = load_template(folder)
+    t.raw["verify"] = ["az group show"]
+    readme = generate.expected_files(t, arm=json.loads((folder / "azuredeploy.json").read_text()))["README.md"]
+    assert "## Verify\n\n```bash\naz group show\n```" in readme
+    assert "## When to use" not in readme and "## Cost" not in readme and "| Check |" not in readme
