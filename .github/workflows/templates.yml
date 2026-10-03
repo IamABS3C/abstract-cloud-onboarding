@@ -1,0 +1,24 @@
+name: templates
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  templates:
+    name: templates (dev container)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: devcontainers/ci@v0.3
+        with:
+          imageName: ghcr.io/iamabs3c/abstract-cloud-onboarding-dev
+          push: never
+          env: REQUIRE_TOOLS=1
+          runCmd: |
+            set -e
+            bash .devcontainer/doctor.sh --check .devcontainer/tools.lock
+            python -m pytest -q
+            python -m tools.templates validate
+            python -m tools.templates generate --check
+            python -m tools.templates lint
+            python -m tools.templates publish --out /tmp/mirror
