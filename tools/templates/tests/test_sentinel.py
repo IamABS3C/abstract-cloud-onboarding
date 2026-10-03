@@ -116,6 +116,27 @@ def test_form_offering_a_missing_stem_and_omitting_a_present_one(tree):
     assert any("Dns" in p and "asimSchemas" in p and "does not offer" in p for p in out)
 
 
+def _asim_default(tree, default):
+    t, arm = _asim_template(tree, ["Authentication", "Dns"])
+    form = t.path / "createUiDefinition.json"
+    doc = json.loads(form.read_text())
+    next(e for e in doc["parameters"]["basics"] if e["name"] == "asimSchemas")["defaultValue"] = default
+    form.write_text(json.dumps(doc))
+    return t, arm
+
+
+def test_form_default_naming_a_stem_that_is_not_offered_is_reported(tree):
+    t, arm = _asim_default(tree, ["Authentication", "Bogus"])
+    out = params.check(t, arm=arm)
+    assert any("asimSchemas defaultValue includes Bogus" in p for p in out)
+    assert not any("Authentication" in p for p in out)
+
+
+def test_form_default_made_only_of_offered_stems_is_clean(tree):
+    t, arm = _asim_default(tree, ["Authentication", "Dns"])
+    assert params.check(t, arm=arm) == []
+
+
 def test_column_typo_is_reported_with_kql_and_table(tmp_path):
     d = _mod(tmp_path)
     assert sentinel.column_problems(d) == []

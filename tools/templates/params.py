@@ -119,7 +119,8 @@ def _find(obj: object, name: str) -> dict | None:
 
 
 def asim_problems(t: Template) -> list[str]:
-    """A portal form's asimSchemas dropdown must offer exactly the ASIM mappings that exist."""
+    """A portal form's asimSchemas dropdown must offer exactly the ASIM mappings that exist, and every
+    entry of its defaultValue (when it has one) must be one of them."""
     where = f"{t.cloud}/{t.id}"
     form = portal_form(t)
     element = _find(json.loads(form.read_text(encoding="utf-8")), "asimSchemas")
@@ -132,6 +133,11 @@ def asim_problems(t: Template) -> list[str]:
            for x in sorted(offered - stems)]
     out += [f"{where}: {form.name} asimSchemas does not offer {x}, which has _modules/sentinel/asim/{x}.kql"
             for x in sorted(stems - offered)]
+    default = element.get("defaultValue")
+    if default is not None:
+        entries = default if isinstance(default, list) else [default]
+        out += [f"{where}: {form.name} asimSchemas defaultValue includes {x}, which is not an offered ASIM schema"
+                for x in sorted({str(e) for e in entries} - stems)]
     return out
 
 
