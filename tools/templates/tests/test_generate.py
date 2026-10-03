@@ -129,3 +129,25 @@ def test_check_reports_hand_edit_without_az(tree, monkeypatch):
     p = tree / "gcp" / "gcp-source-fixture-topic" / "terraform.tfvars.example"
     p.write_text("project_id = \"edited\"\n")
     assert generate.run(tree, check=True) == ["gcp/gcp-source-fixture-topic/terraform.tfvars.example"]
+
+
+def test_aws_parameters_example_renders_array_as_comma_joined_string(tree):
+    folder = tree / "aws" / "aws-source-fixture-bucket"
+    t = load_template(folder)
+    t.parameters.append(Parameter(name="AllowedPrefixes", type="array", required=False,
+                                  description="Prefixes", example=["a", "b", "c"]))
+    files = generate.expected_files(t)
+    doc = json.loads(files["parameters.example.json"])
+    row = next(p for p in doc if p["ParameterKey"] == "AllowedPrefixes")
+    assert row["ParameterValue"] == "a,b,c"
+
+
+def test_aws_parameters_example_renders_bool_as_lowercase_true_false(tree):
+    folder = tree / "aws" / "aws-source-fixture-bucket"
+    t = load_template(folder)
+    t.parameters.append(Parameter(name="EnableVersioning", type="bool", required=False,
+                                  description="Versioning", example=True))
+    files = generate.expected_files(t)
+    doc = json.loads(files["parameters.example.json"])
+    row = next(p for p in doc if p["ParameterKey"] == "EnableVersioning")
+    assert row["ParameterValue"] == "true"

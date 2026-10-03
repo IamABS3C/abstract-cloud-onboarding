@@ -147,3 +147,11 @@ def test_cfn_outputs_reader(tmp_path):
 
 def test_arm_outputs_reader():
     assert params.arm_outputs({"outputs": {"a": {"type": "string"}}}) == {"a"}
+
+
+def test_cfn_type_ssm_list_parameter_is_array():
+    assert params._cfn_type("AWS::SSM::Parameter::Value<List<String>>") == "array"
+    assert params._cfn_type("AWS::SSM::Parameter::Value<String>") == "string"
+    assert params._cfn_type("List<String>") == "array"
+    assert params._cfn_type("CommaDelimitedList") == "array"
+    assert params._cfn_type("String") == "string"

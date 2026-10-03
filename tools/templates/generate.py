@@ -30,6 +30,18 @@ def _cell(text: str) -> str:
     return html.escape(" ".join(str(text).split()), quote=False).replace("|", "\\|")
 
 
+def _cfn_value(v: object) -> str:
+    """The AWS CLI parameters-file format has only ever a string ParameterValue, even for a
+    List<...>/CommaDelimitedList parameter (which CloudFormation parses by splitting on commas)
+    or a boolean-by-convention one. str(v) on a Python list or bool prints the Python repr
+    ("['a', 'b']", "True") into the file verbatim -- not valid CFN input."""
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (list, tuple)):
+        return ",".join(str(x) for x in v)
+    return str(v)
+
+
 def _tfvalue(v: object) -> str:
     if isinstance(v, bool):
         return "true" if v else "false"
@@ -48,7 +60,7 @@ def _params_example(t: Template, arm: dict | None) -> tuple[str, str] | None:
                "parameters": {p.name: {"value": _example(p)} for p in keep}}
         return "parameters.example.json", json.dumps(doc, indent=2) + "\n"
     if t.cloud == "aws":
-        doc = [{"ParameterKey": p.name, "ParameterValue": str(_example(p))} for p in t.parameters]
+        doc = [{"ParameterKey": p.name, "ParameterValue": _cfn_value(_example(p))} for p in t.parameters]
         return "parameters.example.json", json.dumps(doc, indent=2) + "\n"
     lines = [f"{p.name} = {_tfvalue(_example(p))}" for p in t.parameters]
     return "terraform.tfvars.example", "\n".join(lines) + "\n"
