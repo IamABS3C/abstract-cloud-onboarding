@@ -51,7 +51,7 @@ replay or backfill would otherwise look like live activity to every ASIM rule.
 | FileEvent | ASimFileEventLogs | `event.category` is file, with a file path or name |
 | RegistryEvent | ASimRegistryEventLogs | `registry.path` or `registry.key` is set, and the action is a change (reads are left out) |
 
-The mappings are in [asim](../asim), one DCR transformation per schema, each
+The mappings are in [asim](../../templates/azure/_modules/sentinel/asim), one DCR transformation per schema, each
 readable on its own.
 
 **Fields ASIM has no column for** stay in the Abstract table, including every `ext.*`
@@ -182,7 +182,7 @@ Not yet shown:
 
 The destination's own guide asks you to upload `all_fields.json` when creating the table in
 the portal. That still works for the Abstract table:
-[schema/all_fields.json](../schema/all_fields.json) with
-[all_fields.transform.kql](../schema/all_fields.transform.kql) in the portal's
+[schema/all_fields.json](../../templates/azure/_modules/sentinel/all_fields.json) with
+[all_fields.transform.kql](../../templates/azure/_modules/sentinel/all_fields.transform.kql) in the portal's
 transformation editor. The templates here do the same without the manual steps, and add the
 ASIM tables, error logging and table plan.

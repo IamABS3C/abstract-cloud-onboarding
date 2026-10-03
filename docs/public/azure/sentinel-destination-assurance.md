@@ -7,9 +7,9 @@ Azure for it:
 
 | Template | Use it when |
 | --- | --- |
-| [`sentinel-destination`](../bicep/destinations/sentinel-destination.bicep) | **Recommended for production.** You create the Entra app registration yourself (or with [`new-abstract-sentinel-app.sh`](../scripts/new-abstract-sentinel-app.sh)) and pass its service principal. No privileged identity is involved. |
-| [`sentinel-destination-graph`](../bicep/destinations/sentinel-destination-graph.bicep) | **Recommended when you want the app created for you.** Creates the app registration and service principal as the person deploying, with the Microsoft Graph Bicep extension. **No managed identity has to exist first.** Optionally creates a managed identity that owns only this app to generate the secret. Azure CLI or PowerShell only. |
-| [`sentinel-destination-with-app`](../bicep/destinations/sentinel-destination-with-app.bicep) | Portal wizard alternative. A deployment script creates the app registration and client secret, running as a **tier-0 managed identity you must create beforehand** (see [Identities](#6-identities-and-permissions)). |
+| [`sentinel-destination`](../../templates/azure/azure-destination-sentinel/README.md) | **Recommended for production.** You create the Entra app registration yourself (or with [`new-abstract-sentinel-app.sh`](../../templates/azure/azure-destination-sentinel/README.md)) and pass its service principal. No privileged identity is involved. |
+| [`sentinel-destination-graph`](../../templates/azure/azure-destination-sentinel-app-by-graph/README.md) | **Recommended when you want the app created for you.** Creates the app registration and service principal as the person deploying, with the Microsoft Graph Bicep extension. **No managed identity has to exist first.** Optionally creates a managed identity that owns only this app to generate the secret. Azure CLI or PowerShell only. |
+| [`sentinel-destination-with-app`](../../templates/azure/azure-destination-sentinel-app-by-script/README.md) | Portal wizard alternative. A deployment script creates the app registration and client secret, running as a **tier-0 managed identity you must create beforehand** (see [Identities](#6-identities-and-permissions)). |
 
 Every statement below comes from one of three places, and says which when it matters:
 - the templates and scripts in this repository, which are the source of truth;
@@ -191,7 +191,7 @@ The identity Abstract runs as cannot change any of these either: it holds only M
 Metrics Publisher on the DCR ([section 6](#6-identities-and-permissions)).
 
 > **The optional content pack is different.** The Sentinel content pack in
-> [`managed-app/`](../managed-app/) is a separate install. It does add analytics rules,
+> [`managed-app/`](../../templates/azure/azure-destination-sentinel-content-pack/README.md) is a separate install. It does add analytics rules,
 > automation rules, hunting queries, workbooks and playbooks, all of its own, never
 > modifying yours. [Section 11](#11-the-optional-content-pack) covers it.
 
@@ -419,7 +419,7 @@ Compare the Abstract table count with the event count Abstract reports for the r
 
 ## 11. The optional content pack
 
-[`managed-app/mainTemplate.json`](../managed-app/mainTemplate.json) installs
+[`managed-app/mainTemplate.json`](../../templates/azure/azure-destination-sentinel-content-pack/README.md) installs
 Abstract content into the workspace. It is separate from the destination templates and
 only ever adds its own items:
 
