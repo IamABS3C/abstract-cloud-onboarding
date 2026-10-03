@@ -1,0 +1,14 @@
+terraform 1.15.8
+tflint 0.64.0
+bicep 0.47.16
+az 2.90.0
+pwsh 7.6.2
+arm-ttk 0ec9a41
+aws 2.37.9
+cfn-lint 1.57.1
+cfn-guard 3.2.1
+gcloud 587.0.0
+shellcheck 0.9.0
+node 22.23.3
+pnpm 11.6.0
+python 3.12.11
