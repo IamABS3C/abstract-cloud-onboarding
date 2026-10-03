@@ -8,6 +8,10 @@ BICEP_VERSION=v0.47.16
 ARMTTK_REF=master
 arch=$(dpkg --print-architecture)            # amd64 | arm64
 
+# The base devcontainer image ships a pre-existing apt source for Yarn with no valid
+# signing key, which fails `apt-get update` for every repo in this step, not just its own.
+grep -l 'yarnpkg' /etc/apt/sources.list.d/*.list 2>/dev/null | xargs -r rm -f
+
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends curl unzip git jq shellcheck ca-certificates gnupg lsb-release
 
