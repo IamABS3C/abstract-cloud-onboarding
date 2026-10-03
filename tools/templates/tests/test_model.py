@@ -13,9 +13,9 @@ def edit(folder: Path, **changes) -> None:
     p.write_text(yaml.safe_dump(data, sort_keys=False))
 
 
-def test_loads_all_three_fixtures_and_ignores_old_layout(tree):
+def test_loads_all_four_fixtures_and_ignores_old_layout(tree):
     ids = sorted(t.id for t in load_all(tree))
-    assert ids == ["aws-source-fixture-bucket", "azure-source-fixture-hub", "gcp-source-fixture-topic"]
+    assert ids == ["aws-source-fixture-bucket", "azure-source-fixture-hub", "azure-source-fixture-sub", "gcp-source-fixture-topic"]
 
 
 def test_parameters_are_typed(tree):
@@ -173,7 +173,7 @@ def test_legacy_dir_is_silently_ignored(tree):
     assert (tree / "azure" / "bicep").is_dir()
     assert not (tree / "azure" / "bicep" / "template.yml").exists()
     ids = {t.id for t in load_all(tree)}
-    assert "bicep" not in ids and len(load_all(tree)) == 3
+    assert "bicep" not in ids and len(load_all(tree)) == 4
 
 
 def test_unknown_folder_with_no_template_yml_is_a_problem(tree):

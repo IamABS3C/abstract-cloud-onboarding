@@ -95,7 +95,7 @@ def test_missing_tool_is_reported_not_crashed(tree, monkeypatch):
     monkeypatch.setattr(lint, "commands",
                          lambda t, honour_skips=True: [("fake-check", ["abstract-no-such-tool-xyz"], t.path)])
     findings = lint.run(tree)
-    assert len(findings) == 3
+    assert len(findings) == 4
     assert all("abstract-no-such-tool-xyz is not installed" in f.output for f in findings)
 
 

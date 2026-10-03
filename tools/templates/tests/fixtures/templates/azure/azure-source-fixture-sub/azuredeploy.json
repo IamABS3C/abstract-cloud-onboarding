@@ -1,0 +1,26 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2018-05-01/subscriptionDeploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.47.16.16243",
+      "templateHash": "17113186034020704189"
+    }
+  },
+  "parameters": {
+    "hubId": {
+      "type": "string",
+      "metadata": {
+        "description": "Hub identifier"
+      }
+    }
+  },
+  "resources": [],
+  "outputs": {
+    "done": {
+      "type": "string",
+      "value": "[parameters('hubId')]"
+    }
+  }
+}

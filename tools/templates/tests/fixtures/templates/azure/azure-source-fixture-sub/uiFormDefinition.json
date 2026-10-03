@@ -1,0 +1,20 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2021-09-09/uiFormDefinition.schema.json",
+  "view": {
+    "kind": "Form",
+    "properties": {
+      "title": "Fixture subscription source",
+      "steps": [{"name": "basics", "label": "Basics", "elements": [
+        {"name": "subscriptionId", "type": "Microsoft.Common.SubscriptionSelector", "label": "Subscription"},
+        {"name": "location", "type": "Microsoft.Common.LocationSelector", "label": "Region"},
+        {"name": "hubId", "type": "Microsoft.Common.TextBox", "label": "Hub identifier", "constraints": {"required": true}}
+      ]}]
+    },
+    "outputs": {
+      "kind": "Subscription",
+      "subscriptionId": "[steps('basics').subscriptionId]",
+      "location": "[steps('basics').location]",
+      "parameters": {"hubId": "[steps('basics').hubId]"}
+    }
+  }
+}

@@ -46,7 +46,7 @@ SHARED_DIRS = ["_modules", "_snippets"]
 # allowed too. No dotfile anywhere. Shared folders and docs/public have their own globs.
 TEMPLATE_FILES = {
     "azure": {"template.yml", "main.bicep", "azuredeploy.json", "createUiDefinition.json",
-              "parameters.example.json", "deploy.sh", "README.md",
+              "parameters.example.json", "deploy.sh", "README.md", "uiFormDefinition.json",
               "mainTemplate.json"},  # spec §2: the managed-app port is "arm (mainTemplate)"
     "aws": {"template.yml", "template.yaml", "parameters.example.json", "deploy.sh", "README.md"},
     "gcp": {"template.yml", "main.tf", "variables.tf", "outputs.tf", "terraform.tfvars.example",

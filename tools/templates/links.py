@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from urllib.parse import quote
 
-from .model import Template
+from .model import PORTAL_FORM, Template
 
 MIRROR = "IamABS3C/abstract-cloud-templates"
 BRANCH = "main"
@@ -20,7 +20,9 @@ def raw_url(t: Template, file: str) -> str:
 def deploy_to_azure(t: Template) -> str:
     url = "https://portal.azure.com/#create/Microsoft.Template/uri/" + quote(raw_url(t, "azuredeploy.json"), safe="")
     if "portal-ui" in t.formats:
-        url += "/createUIDefinitionUri/" + quote(raw_url(t, "createUiDefinition.json"), safe="")
+        form = PORTAL_FORM[t.raw["scope"]]
+        seg = "/uiFormDefinitionUri/" if form == "uiFormDefinition.json" else "/createUIDefinitionUri/"
+        url += seg + quote(raw_url(t, form), safe="")
     return url
 
 

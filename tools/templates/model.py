@@ -20,12 +20,22 @@ FORMATS_BY_CLOUD = {
 # Files a person writes. Generated files (azuredeploy.json, parameter examples, README.md)
 # are checked by generate.py, not here.
 AUTHORED_FILES = {
-    "azure": {"bicep": ["main.bicep"], "portal-ui": ["createUiDefinition.json"],
+    "azure": {"bicep": ["main.bicep"], "portal-ui": [],
               "script": ["deploy.sh"], "terraform": ["terraform/main.tf", "terraform/variables.tf"]},
     "aws": {"cloudformation": ["template.yaml"], "script": ["deploy.sh"],
             "terraform": ["terraform/main.tf", "terraform/variables.tf"]},
     "gcp": {"terraform": ["main.tf", "variables.tf"], "script": ["deploy.sh"], "cloud-shell": ["TUTORIAL.md"]},
 }
+
+# An Azure portal form is bound to the template's deployment scope: a resource-group template
+# uses createUiDefinition.json; every wider scope uses uiFormDefinition.json, whose
+# outputs.kind and companion fields must match the scope (checked in params.portal_kind_problems).
+PORTAL_FORM = {"resource-group": "createUiDefinition.json", "subscription": "uiFormDefinition.json",
+               "management-group": "uiFormDefinition.json", "tenant": "uiFormDefinition.json"}
+FORM_KIND = {"subscription": "Subscription", "management-group": "ManagementGroup", "tenant": "Tenant"}
+FORM_KIND_FIELDS = {"Subscription": {"subscriptionId", "location", "parameters"},
+                    "ManagementGroup": {"managementGroupId", "location", "parameters"},
+                    "Tenant": {"location", "parameters"}}
 
 # The pre-cutover, old-layout folders under templates/<cloud>/ that exist today and have no
 # template.yml (enumerated 2026-10-02 with `find templates -mindepth 2 -maxdepth 2 -type d`,
@@ -114,6 +124,16 @@ def _problems(folder: Path, data: object) -> list[str]:
         for rel in AUTHORED_FILES[data["cloud"]].get(f, []):
             if not (folder / rel).is_file():
                 out.append(f"{where}: format {f!r} needs {rel}")
+    if data["cloud"] == "azure" and "portal-ui" in data["formats"]:
+        want = PORTAL_FORM.get(data["scope"])
+        if want is None:
+            out.append(f"{where}: scope {data['scope']} has no Azure portal form (portal-ui)")
+        else:
+            other = ({"createUiDefinition.json", "uiFormDefinition.json"} - {want}).pop()
+            if not (folder / want).is_file():
+                out.append(f"{where}: scope {data['scope']} needs {want}, not {other}")
+            elif (folder / other).is_file():
+                out.append(f"{where}: scope {data['scope']} needs {want}, not {other}")
     if "launch-stack" in data["formats"] and "cloudformation" not in data["formats"]:
         out.append(f"{where}: launch-stack needs the cloudformation format")
     if "arm" in data["formats"] and "bicep" not in data["formats"]:

@@ -9,7 +9,7 @@ from pathlib import Path
 import hcl2
 import yaml
 
-from .model import Template
+from .model import FORM_KIND, FORM_KIND_FIELDS, PORTAL_FORM, Template
 
 
 @dataclass(frozen=True)
@@ -77,8 +77,31 @@ def from_tf(folder: Path) -> dict[str, SourceParam]:
     return out
 
 
+def portal_form(t: Template) -> Path:
+    return t.path / PORTAL_FORM[t.raw["scope"]]
+
+
 def portal_outputs(path: Path) -> set[str]:
-    return set(json.loads(path.read_text(encoding="utf-8"))["parameters"]["outputs"])
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    if "view" in doc:                                   # uiFormDefinition
+        return set(doc["view"]["outputs"]["parameters"])
+    return set(doc["parameters"]["outputs"])            # createUiDefinition
+
+
+def portal_kind_problems(t: Template) -> list[str]:
+    path = portal_form(t)
+    if path.name != "uiFormDefinition.json":
+        return []
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    outputs = doc["view"]["outputs"]
+    want = FORM_KIND[t.raw["scope"]]
+    out = []
+    if outputs.get("kind") != want:
+        out.append(f"{t.cloud}/{t.id}: uiFormDefinition.json outputs.kind is {outputs.get('kind')!r}, "
+                   f"scope {t.raw['scope']} needs {want!r}")
+    for field in sorted(FORM_KIND_FIELDS[want] - set(outputs)):
+        out.append(f"{t.cloud}/{t.id}: uiFormDefinition.json outputs lacks {field!r}, which kind {want} requires")
+    return out
 
 
 def arm_outputs(arm: dict) -> set[str]:
@@ -144,13 +167,15 @@ def check(t: Template, arm: dict | None = None) -> list[str]:
             out += _compare(t, from_arm(compiled), "main.bicep")
             out += _compare_outputs(t, arm_outputs(compiled), "main.bicep")
         if "portal-ui" in t.formats:
-            ui = portal_outputs(t.path / "createUiDefinition.json")
+            form = portal_form(t)
+            ui = portal_outputs(form)
+            out += portal_kind_problems(t)
             names = {p.name for p in t.parameters}
             for p in t.parameters:
                 if p.required and p.name not in ui:
-                    out.append(f"{where}: required parameter {p.name!r} is not an output of createUiDefinition.json")
+                    out.append(f"{where}: required parameter {p.name!r} is not an output of {form.name}")
             for n in sorted(ui - names):
-                out.append(f"{where}: createUiDefinition.json outputs {n!r}, which is not a parameter")
+                out.append(f"{where}: {form.name} outputs {n!r}, which is not a parameter")
     if t.cloud == "aws" and "cloudformation" in t.formats:
         out += _compare(t, from_cfn(t.path / "template.yaml"), "template.yaml")
         out += _compare_outputs(t, cfn_outputs(t.path / "template.yaml"), "template.yaml")

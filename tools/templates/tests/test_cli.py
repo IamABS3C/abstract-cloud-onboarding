@@ -27,7 +27,7 @@ def cli(*args, cwd=REPO):
 def test_validate_clean_tree(tree):
     r = cli("validate", "--root", str(tree), "--no-compile")
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "3 template(s) valid" in r.stdout
+    assert "4 template(s) valid" in r.stdout
 
 
 def test_validate_reports_problem_and_exits_1(tree):
