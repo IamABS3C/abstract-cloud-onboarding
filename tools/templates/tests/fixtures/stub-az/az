@@ -35,5 +35,10 @@ case "$args" in
   "ad app credential reset"*) echo "s3cr3t-value" ;;
   "keyvault secret set"*) [ "${KV_SET_FAIL:-0}" = 1 ] && { echo "ERROR: (Forbidden)" >&2; exit 1; } || exit 0 ;;
   "ad app credential delete"*) : ;;
+  # used by the appreg deployment script (login, addPassword, RBAC, resource-group tags)
+  "login"*) : ;;
+  "rest --method POST"*"/addPassword"*) echo "s3cr3t-value" ;;
+  "role assignment create"*) : ;;
+  "group update"*) : ;;
   *) echo "UNSTUBBED: $args" >&2; exit 99 ;;
 esac
