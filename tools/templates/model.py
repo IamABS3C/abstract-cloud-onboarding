@@ -74,6 +74,19 @@ class Template:
     raw: dict = field(repr=False)
 
 
+def _strings(obj: object, prefix: str = ""):
+    """Yield (path, value) for every string in nested dicts and lists; the path is slash-joined
+    (the same shape as the schema errors), so it names the exact item."""
+    if isinstance(obj, str):
+        yield prefix, obj
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            yield from _strings(v, f"{prefix}/{k}" if prefix else str(k))
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            yield from _strings(v, f"{prefix}/{i}" if prefix else str(i))
+
+
 def _problems(folder: Path, data: object) -> list[str]:
     where = f"{folder.parent.name}/{folder.name}"
     if not isinstance(data, dict):
@@ -119,6 +132,9 @@ def _problems(folder: Path, data: object) -> list[str]:
                 if p.get(field) is not None:
                     out.append(f"{where}: parameter {p['name']!r} is {kind} and must not carry "
                                f"a published {field} (it would publish the real value verbatim)")
+    for path, text in _strings(data):
+        if text.startswith("REVIEW:"):
+            out.append(f"{where}: {path} still carries a scaffold placeholder: {text!r}")
     return out
 
 

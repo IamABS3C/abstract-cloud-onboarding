@@ -215,3 +215,10 @@ def test_verify_object_without_check_is_rejected(tree):
         load_all(tree)
     assert any("verify/0" in p for p in e.value.problems)
 
+
+
+def test_review_placeholder_is_rejected(tree):
+    edit(tree / "azure" / "azure-source-fixture-hub", never_touches=["REVIEW: fill in"])
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("never_touches/0" in p and "REVIEW:" in p for p in e.value.problems)
