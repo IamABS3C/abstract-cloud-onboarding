@@ -95,6 +95,13 @@ def _problems(folder: Path, data: object) -> list[str]:
     names = [p["name"] for p in data["parameters"]]
     for dup in {n for n in names if names.count(n) > 1}:
         out.append(f"{where}: parameter {dup!r} is declared twice")
+    for p in data["parameters"]:
+        if p.get("secret") or p.get("type") == "securestring":
+            kind = "secret" if p.get("secret") else "securestring"
+            for field in ("example", "default"):
+                if p.get(field) is not None:
+                    out.append(f"{where}: parameter {p['name']!r} is {kind} and must not carry "
+                               f"a published {field} (it would publish the real value verbatim)")
     return out
 
 

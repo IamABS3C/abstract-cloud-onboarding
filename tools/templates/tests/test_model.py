@@ -131,3 +131,37 @@ def test_launch_stack_requires_cloudformation_format(tree):
     with pytest.raises(ContractError) as e:
         load_all(tree)
     assert any("launch-stack needs the cloudformation format" in p for p in e.value.problems)
+
+
+def test_secret_parameter_must_not_carry_an_example(tree):
+    edit(tree / "azure" / "azure-source-fixture-hub",
+         parameters=[{"name": "sasToken", "type": "string", "required": True,
+                      "description": "A shared access signature", "secret": True,
+                      "example": "sv=2021&sig=realvalue"}])
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("sasToken" in p and "secret" in p and "example" in p for p in e.value.problems)
+
+
+def test_secret_parameter_must_not_carry_a_default(tree):
+    edit(tree / "azure" / "azure-source-fixture-hub",
+         parameters=[{"name": "sasToken", "type": "string", "required": False,
+                      "description": "A shared access signature", "secret": True,
+                      "default": "sv=2021&sig=realvalue"}])
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("sasToken" in p and "secret" in p and "default" in p for p in e.value.problems)
+
+
+def test_securestring_parameter_must_not_carry_an_example_or_default(tree):
+    edit(tree / "azure" / "azure-source-fixture-hub",
+         parameters=[{"name": "apiKey", "type": "securestring", "required": True,
+                      "description": "An API key", "example": "AKIAREALVALUE"}])
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("apiKey" in p and "securestring" in p and "example" in p for p in e.value.problems)
+
+
+def test_non_secret_parameter_may_still_carry_an_example(tree):
+    t = load_template(tree / "azure" / "azure-source-fixture-hub")
+    assert any(p.example is not None and not p.secret for p in t.parameters)
