@@ -1,0 +1,447 @@
+{
+  "_purpose": "The three axes of an AWS onboarding, and which combinations are REAL. Axis 1 = what the source is (integration). Axis 2 = how Abstract reaches it (role family). Axis 3 = S3 event routing (direct/SNS/EventBridge + filters). Axis 3 applies ONLY where a queue exists AND the customer owns the bucket - so this file is what stops the DevOps lane offering an architecture that cannot exist for the chosen source.",
+  "_grounding": {
+    "family": "AUTHORITATIVE - transcribed from the platform's AWS Integration Setup Instructions (Notion, 2026-07-29).",
+    "configParams": "VERIFIED LIVE against the ACME tenant 2026-07-29 by validating each family until it reached its AssumeRole attempt.",
+    "bucketOwner": "MIXED. 'customer' where the customer creates the bucket and the delivery is AWS-native (authoritative). 'vendor' or 'either' for third-party feeds is a STARTING POSITION from vendor norms and is marked needsConfirmation - confirm per customer before relying on it."
+  },
+  "routingModes": {
+    "direct": "S3 -> SQS notification, one queue per prefix. Fewest moving parts. The bucket notification config is bucket-wide, so it must be read-merge-written, never replaced.",
+    "sns": "S3 -> SNS -> N subscribers. One object can legitimately reach two queues; subscription filters work on the message body.",
+    "eventbridge": "S3 -> EventBridge bus -> rules -> queues. Richest filtering, but the bus delivers its OWN event shape - an input transformer must rebuild the native S3 envelope or the parser sees the wrong payload."
+  },
+  "families": {
+    "s3_sqs_role": {
+      "hasQueue": true,
+      "hasBucket": true,
+      "routingApplies": true,
+      "filtersApply": true,
+      "why": "S3 objects announced on a queue - the only family where event routing is a real design choice."
+    },
+    "s3_export_role": {
+      "hasQueue": false,
+      "hasBucket": true,
+      "routingApplies": false,
+      "filtersApply": true,
+      "why": "NO queue. Abstract lists and polls the bucket, so there is no notification to route. A prefix still scopes what is read."
+    },
+    "sqs_role": {
+      "hasQueue": true,
+      "hasBucket": false,
+      "routingApplies": false,
+      "filtersApply": false,
+      "why": "The queue is already being fed by someone else. Whatever produces those messages is upstream of us and is NOT ours to generate - we only consume."
+    },
+    "kinesis_role": {
+      "hasQueue": false,
+      "hasBucket": false,
+      "routingApplies": false,
+      "filtersApply": false,
+      "why": "A stream, not objects. No S3, no notifications, nothing to route."
+    },
+    "cloudwatch_logs_api_role": {
+      "hasQueue": false,
+      "hasBucket": false,
+      "routingApplies": false,
+      "filtersApply": false,
+      "why": "Abstract polls the Logs API. The stream selector is a regex parameter, not event routing."
+    },
+    "cloudwatch_metrics_api_role": {
+      "hasQueue": false,
+      "hasBucket": false,
+      "routingApplies": false,
+      "filtersApply": false,
+      "why": "Account-wide metric reads. No resource parameter at all."
+    }
+  },
+  "integrations": [
+    {
+      "id": "default.akamai_datastream_2_s3.0_0_1",
+      "label": "Akamai DataStream 2",
+      "vendor": "Akamai",
+      "kind": "third-party",
+      "family": "s3_sqs_role",
+      "bucketOwner": "customer",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": true,
+      "note": "Akamai pushes into a bucket you own, so the notification is yours to create. Confirm the prefix Akamai is configured to write."
+    },
+    {
+      "id": "default.anetac_s3.0_0_1",
+      "label": "Anetac (S3 + SQS)",
+      "vendor": "Anetac",
+      "kind": "third-party",
+      "family": "s3_sqs_role",
+      "bucketOwner": "either",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": true,
+      "note": "Confirm the export target and prefix."
+    },
+    {
+      "id": "default.aws_alb.1_0_2",
+      "label": "Load Balancer (ALB/ELB)",
+      "vendor": "AWS",
+      "kind": "aws-native",
+      "family": "s3_sqs_role",
+      "bucketOwner": "customer",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": false,
+      "note": "Access logs are space-delimited text - convert to NDJSON upstream."
+    },
+    {
+      "id": "default.aws_bedrock.0_0_2",
+      "label": "Bedrock (model invocation logs)",
+      "vendor": "AWS",
+      "kind": "aws-native",
+      "family": "cloudwatch_logs_api_role",
+      "bucketOwner": "n/a",
+      "routing": [],
+      "needsConfirmation": false,
+      "note": "Enable Bedrock model-invocation logging to CloudWatch first; it uses the CloudWatch Logs role template."
+    },
+    {
+      "id": "default.aws_cloudfront.1_0_1",
+      "label": "CloudFront",
+      "vendor": "AWS",
+      "kind": "aws-native",
+      "family": "s3_sqs_role",
+      "bucketOwner": "customer",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": false,
+      "note": "Standard logs are TAB-separated text - not a supported dataformat. Real-time logs to Kinesis is the cleaner route."
+    },
+    {
+      "id": "default.aws_kinesis.1_0_1",
+      "label": "Kinesis Data Stream",
+      "vendor": "AWS",
+      "kind": "aws-native",
+      "family": "kinesis_role",
+      "bucketOwner": "n/a",
+      "routing": [],
+      "needsConfirmation": false,
+      "note": "A stream, not objects. Use * for all streams."
+    },
+    {
+      "id": "default.aws_s3_access.1_0_1",
+      "label": "S3 server-access logs",
+      "vendor": "AWS",
+      "kind": "aws-native",
+      "family": "s3_sqs_role",
+      "bucketOwner": "customer",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": false,
+      "note": "Space-delimited text, and delivery is best-effort with no ordering guarantee. CloudTrail data events are usually the better source."
+    },
+    {
+      "id": "default.aws_s3_sqs_source.1_2_0",
+      "label": "S3 objects - generic",
+      "vendor": "AWS",
+      "kind": "aws-native",
+      "family": "s3_sqs_role",
+      "bucketOwner": "customer",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": false,
+      "note": "The catch-all for anything you land in your own bucket (OTEL->S3, Security Hub, Config, custom exports). The only integration where you choose dataformat yourself."
+    },
+    {
+      "id": "default.aws_security_lake_ocsf_s3_source_waf.1_0_4",
+      "label": "WAF via Security Lake",
+      "vendor": "AWS",
+      "kind": "aws-native",
+      "family": "s3_sqs_role",
+      "bucketOwner": "customer",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": false,
+      "note": "Security Lake owns the bucket layout and writes OCSF parquet under its own prefixes - take the prefix from Security Lake, do not invent one. Subscriber access may be the better path."
+    },
+    {
+      "id": "default.aws_sqs_source.0_0_2",
+      "label": "Existing SQS queue (incl. SNS->SQS)",
+      "vendor": "AWS",
+      "kind": "aws-native",
+      "family": "sqs_role",
+      "bucketOwner": "n/a",
+      "routing": [],
+      "needsConfirmation": false,
+      "note": "The queue is already fed - the routing that fills it is upstream and NOT generated here. Requires batch_size, visibility_timeout and wait_time (live-verified, undocumented)."
+    },
+    {
+      "id": "default.aws_waf.1_0_3",
+      "label": "WAF",
+      "vendor": "AWS",
+      "kind": "aws-native",
+      "family": "s3_sqs_role",
+      "bucketOwner": "customer",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": false,
+      "note": "One JSON object per line, gzipped."
+    },
+    {
+      "id": "default.awsroute53.1_0_2",
+      "label": "Route 53 query logs",
+      "vendor": "AWS",
+      "kind": "aws-native",
+      "family": "s3_sqs_role",
+      "bucketOwner": "customer",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": false,
+      "note": "Resolver query logs to S3 are newline-delimited JSON."
+    },
+    {
+      "id": "default.beyondtrust_s3.0_0_1",
+      "label": "BeyondTrust",
+      "vendor": "BeyondTrust",
+      "kind": "third-party",
+      "family": "s3_sqs_role",
+      "bucketOwner": "either",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": true,
+      "note": "Confirm the export target and prefix."
+    },
+    {
+      "id": "default.circleci.0_0_1",
+      "label": "CircleCI",
+      "vendor": "CircleCI",
+      "kind": "third-party",
+      "family": "s3_sqs_role",
+      "bucketOwner": "either",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": true,
+      "note": "Confirm the export target and prefix."
+    },
+    {
+      "id": "default.cloudtrail.1_0_7",
+      "label": "CloudTrail",
+      "vendor": "AWS",
+      "kind": "aws-native",
+      "family": "s3_sqs_role",
+      "bucketOwner": "customer",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": false,
+      "note": "Organisation trails write every account under one prefix - scope the prefix or you ingest the whole org."
+    },
+    {
+      "id": "default.cloudwatch_logs.1_0_2",
+      "label": "CloudWatch Logs",
+      "vendor": "AWS",
+      "kind": "aws-native",
+      "family": "cloudwatch_logs_api_role",
+      "bucketOwner": "n/a",
+      "routing": [],
+      "needsConfirmation": false,
+      "note": "Polled via the Logs API. Requires log_stream_name_match_pattern (live-verified)."
+    },
+    {
+      "id": "default.cloudwatch_metrics.1_0_1",
+      "label": "CloudWatch Metrics",
+      "vendor": "AWS",
+      "kind": "aws-native",
+      "family": "cloudwatch_metrics_api_role",
+      "bucketOwner": "n/a",
+      "routing": [],
+      "needsConfirmation": false,
+      "note": "Account-wide. Requires namespace (live-verified, undocumented)."
+    },
+    {
+      "id": "default.crowdstrike_fdr.1_0_15",
+      "label": "CrowdStrike FDR",
+      "vendor": "CrowdStrike",
+      "kind": "third-party",
+      "family": "s3_sqs_role",
+      "bucketOwner": "vendor",
+      "routing": [],
+      "needsConfirmation": true,
+      "note": "FDR normally ships a CrowdStrike-OWNED bucket AND SQS queue with credentials. If so there is nothing to route: take their queue URL/ARN and bucket, and no notification is created on your side. Confirm which model this customer is on."
+    },
+    {
+      "id": "default.databricks_s3.1_0_1",
+      "label": "Databricks",
+      "vendor": "Databricks",
+      "kind": "third-party",
+      "family": "s3_sqs_role",
+      "bucketOwner": "customer",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": true,
+      "note": "Audit log delivery targets a bucket you own."
+    },
+    {
+      "id": "default.devo_s3.1_0_1",
+      "label": "Devo S3",
+      "vendor": "Devo",
+      "kind": "third-party",
+      "family": "s3_export_role",
+      "bucketOwner": "either",
+      "routing": [],
+      "needsConfirmation": true,
+      "note": "Same polled-bucket model as S3 Export - no queue, no routing. Confirm whose bucket."
+    },
+    {
+      "id": "default.github_s3.0_0_1",
+      "label": "GitHub",
+      "vendor": "GitHub",
+      "kind": "third-party",
+      "family": "s3_sqs_role",
+      "bucketOwner": "customer",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": true,
+      "note": "Enterprise audit log streaming to S3 - your bucket, your notification."
+    },
+    {
+      "id": "default.guardduty.1_0_3",
+      "label": "GuardDuty",
+      "vendor": "AWS",
+      "kind": "aws-native",
+      "family": "s3_sqs_role",
+      "bucketOwner": "customer",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": false,
+      "note": "S3 export is newline-delimited JSON and is SSE-KMS encrypted by default - the producer needs GenerateDataKey* in the key policy."
+    },
+    {
+      "id": "default.illumio_s3.1_0_2",
+      "label": "Illumio",
+      "vendor": "Illumio",
+      "kind": "third-party",
+      "family": "s3_sqs_role",
+      "bucketOwner": "either",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": true,
+      "note": "Confirm whether Illumio writes to your bucket or exposes its own."
+    },
+    {
+      "id": "default.netskope_log_streaming_s3.0_0_1",
+      "label": "Netskope Log Streaming",
+      "vendor": "Netskope",
+      "kind": "third-party",
+      "family": "s3_sqs_role",
+      "bucketOwner": "customer",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": true,
+      "note": "Netskope streams into your bucket. Keep it on its own prefix - it shares a bucket with the webtx feed in many deployments."
+    },
+    {
+      "id": "default.netskope_log_streaming_webtx_s3.0_0_1",
+      "label": "Netskope Transactions (webtx)",
+      "vendor": "Netskope",
+      "kind": "third-party",
+      "family": "s3_sqs_role",
+      "bucketOwner": "customer",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": true,
+      "note": "High volume. Give it a separate prefix AND a separate queue from the main Netskope feed, or one will starve the other."
+    },
+    {
+      "id": "default.s3.1_0_1",
+      "label": "S3 Export",
+      "vendor": "AWS",
+      "kind": "aws-native",
+      "family": "s3_export_role",
+      "bucketOwner": "customer",
+      "routing": [],
+      "needsConfirmation": false,
+      "note": "NO queue - Abstract lists and polls the bucket. Do not build notifications for this. Requires BOTH s3_bucket and s3_bucket_name in the payload (live-verified)."
+    },
+    {
+      "id": "default.tableau_s3.1_0_1",
+      "label": "Tableau",
+      "vendor": "Tableau",
+      "kind": "third-party",
+      "family": "s3_sqs_role",
+      "bucketOwner": "either",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": true,
+      "note": "Confirm the export target and prefix."
+    },
+    {
+      "id": "default.vpc_flow.1_1_0",
+      "label": "VPC / Transit Gateway Flow Logs",
+      "vendor": "AWS",
+      "kind": "aws-native",
+      "family": "s3_sqs_role",
+      "bucketOwner": "customer",
+      "routing": [
+        "direct",
+        "sns",
+        "eventbridge"
+      ],
+      "needsConfirmation": false,
+      "note": "Choose PARQUET or JSON delivery when creating the flow log. The default space-delimited TEXT is not a supported dataformat."
+    }
+  ]
+}

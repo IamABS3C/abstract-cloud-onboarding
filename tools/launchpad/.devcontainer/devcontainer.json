@@ -1,0 +1,38 @@
+{
+  "name": "Abstract AWS Launchpad",
+  "build": { "dockerfile": "../Dockerfile", "context": ".." },
+
+  // Loopback on purpose. VS Code / Codespaces forwards a loopback listener from
+  // inside the container, so the app's ORIGINAL bind works untouched and no access
+  // code is needed — the forwarding proxy is already GitHub-authenticated. Binding
+  // 0.0.0.0 here would trip the server's own refuse-to-start check, correctly.
+  "containerEnv": {
+    // MUST be set explicitly: the image defaults to 0.0.0.0 for App Runner, and
+    // inheriting that here makes the server refuse to start (no access code on a
+    // non-loopback bind). Verified by running the postAttachCommand in the image.
+    "LAUNCHPAD_BIND": "127.0.0.1",
+    "LAUNCHPAD_LIGHT": "1",
+    "LAUNCHPAD_EXPORT_ONLY": "1",
+    "LAUNCHPAD_NO_OPEN": "1",
+    "LAUNCHPAD_PORT": "8321"
+  },
+
+  "forwardPorts": [8321],
+  "portsAttributes": {
+    "8321": {
+      "label": "Abstract AWS Launchpad",
+      // Private = only this GitHub account reaches it. Flipping a port to Public
+      // makes it unauthenticated to the internet, and GET / hands out the session
+      // token — so this stays private deliberately.
+      "visibility": "private",
+      // The app sends frame-ancestors 'none', so VS Code's in-editor Simple Browser
+      // (an iframe) renders blank. Open it in a real tab instead of showing a
+      // preview pane that looks broken.
+      "onAutoForward": "openBrowserOnce"
+    }
+  },
+
+  // The image's CMD does not run under a devcontainer, so start it here.
+  "postAttachCommand": "nohup python3 /app/abstract-launchpad.pyz > /tmp/launchpad.log 2>&1 & sleep 2; cat /tmp/launchpad.log",
+  "remoteUser": "launchpad"
+}

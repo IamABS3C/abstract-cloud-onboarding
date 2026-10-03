@@ -1,0 +1,70 @@
+{
+  "id": "cloudtrail-sns-sqs-cmk",
+  "title": "CloudTrail → SNS → SQS with customer-managed KMS",
+  "subtitle": "Deep-dive runbook — the highest-friction AWS onboarding shape, end to end",
+  "source": "Launchpad-grounded (verified facts, 2026-07); replace with the exported Notion runbook when available — data/runbooks/*.json",
+  "summary": "CloudTrail writes gzipped JSON to S3 under a CMK; the bucket notification is usually owned by another team, so events fan out via SNS to a dedicated Abstract queue. Three independent trust chains must all be correct: S3→SNS publish, SNS→SQS delivery (both KMS-gated in the key policy), and Abstract's cross-account AssumeRole. Each fails differently — two of them silently.",
+  "architecture": [
+    "CloudTrail (org or account trail) → S3 bucket (SSE-KMS, customer CMK)",
+    "S3 event notification → SNS topic (may be CMK-encrypted too)",
+    "SNS subscription (RawMessageDelivery=true) → dedicated SQS queue for Abstract (+ DLQ)",
+    "Abstract worker: sts:AssumeRole (per-tenant account + External ID) → sqs:ReceiveMessage → s3:GetObject → kms:Decrypt"
+  ],
+  "phases": [
+    {
+      "name": "Phase 0 — Trust material (Security lane)",
+      "steps": [
+        "Fetch the per-tenant Abstract AWS account ID via the launch-url API (Launchpad: Security lane step 1). Never copy it from another tenant or from docs — a wrong value fails AssumeRole with AccessDenied.",
+        "Mint the External ID (UUID). It goes into the role trust policy AND comes back in parameters.external_id — regenerating it after deploy breaks validate."
+      ]
+    },
+    {
+      "name": "Phase 1 — Key policy (the part IAM cannot fix)",
+      "steps": [
+        "Bucket CMK: grant the ABSTRACT ROLE kms:Decrypt (statement in the KEY POLICY or a grant — an IAM policy on the role alone is not sufficient for a cross-account CMK).",
+        "Queue CMK (if the SQS queue uses a CMK): grant the PRODUCER — sns.amazonaws.com — kms:GenerateDataKey* and kms:Decrypt in the queue key's policy. Without it delivery fails BEFORE the queue: no message, no DLQ entry, no alarm. This is the signature silent failure.",
+        "Topic CMK (if SNS uses a CMK): grant s3.amazonaws.com the same pair in the topic key's policy — same silent failure class, one hop earlier.",
+        "Org trails: the CMK often lives in the management account while the bucket is in log-archive — the key policy edit happens where the KEY lives, not where the bucket lives."
+      ],
+      "snippet": {
+        "label": "Queue-CMK key-policy statement (producer grant)",
+        "lang": "json",
+        "content": "{\n  \"Sid\": \"AllowSNSToUseKey\",\n  \"Effect\": \"Allow\",\n  \"Principal\": {\"Service\": \"sns.amazonaws.com\"},\n  \"Action\": [\"kms:GenerateDataKey*\", \"kms:Decrypt\"],\n  \"Resource\": \"*\",\n  \"Condition\": {\"ArnLike\": {\"aws:SourceArn\": \"arn:aws:sns:REGION:ACCOUNT:TOPIC\"}}\n}"
+      }
+    },
+    {
+      "name": "Phase 2 — Fan-out wiring (DevOps lane)",
+      "steps": [
+        "SNS topic policy: allow s3.amazonaws.com sns:Publish, conditioned on BOTH aws:SourceArn (the bucket ARN) and aws:SourceAccount — S3 bucket ARNs carry no account ID, so SourceArn alone doesn't constrain the account (confused deputy).",
+        "S3 notification: add the SNS destination with a read-merge-write (put-bucket-notification-configuration REPLACES the whole config atomically, no conditional write — a blind put deletes other teams' rules). Launchpad's CLI script does the merge.",
+        "SQS queue policy: allow sns.amazonaws.com sqs:SendMessage, conditioned ArnEquals aws:SourceArn = the topic ARN.",
+        "Subscription: RawMessageDelivery=true so the queue payload is the native S3 envelope Abstract's parsers expect. If a MessageBody filter policy is used, remember keys are URL-encoded in the native notification and a LIST of matchers is OR (use one wildcard matcher for prefix+suffix conjunctions).",
+        "Attach a DLQ to the Abstract queue (maxReceiveCount ~5) + an ApproximateNumberOfMessagesVisible > 0 alarm. Add a redrive policy on the SNS subscription too if messages may be undeliverable — and remember each DLQ needs its own queue policy for the sending principal or it silently drops."
+      ]
+    },
+    {
+      "name": "Phase 3 — Role + integration (both lanes)",
+      "steps": [
+        "Deploy the s3_sqs_role-family role: trust = per-tenant Abstract account + sts:ExternalId; permissions = s3:ListBucket, s3:GetObject (prefix-scoped, e.g. AWSLogs/*), sqs:ReceiveMessage/DeleteMessage/ChangeMessageVisibility/GetQueueAttributes on the Abstract queue, kms:Decrypt on the bucket CMK.",
+        "Export the handoff (role ARN, queue URL/ARN, bucket, region, kms_key_arn, notification_attached=true).",
+        "Security lane: create with integration default.cloudtrail (latest via the versions endpoint) — CloudTrail objects are gzipped Records-wrapped JSON, which the managed parser owns; do NOT set dataformat (that parameter belongs only to the generic aws_s3_sqs_source).",
+        "Validate (real AssumeRole) → create behind the tenant confirm gate → drop one test object / wait for the next CloudTrail delivery (~5 min) → verify execution logs."
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {"symptom": "Validate fails: AssumeRole AccessDenied", "cause": "Wrong per-tenant Abstract account in the trust policy, External ID mismatch, or IAM propagation (~1 min)", "check": "Compare the trust policy's account + ExternalId against the handoff; wait 60s and retry", "fix": "Redeploy the role with the exact prep-pack values — never regenerate the External ID on the Security side"},
+    {"symptom": "Validate passes, queue always empty (0 messages)", "cause": "KMS producer grant missing (SNS→queue or S3→topic) — fails before the queue, invisible to DLQs — or the S3 notification was never attached / got replaced", "check": "aws s3api get-bucket-notification-configuration on the bucket; CloudWatch metric NumberOfNotificationsFailed on the topic; drop a probe object", "fix": "Add the producer statement to the KEY policy (Phase 1) and re-merge the notification (Phase 2)"},
+    {"symptom": "Messages arrive but 0 events parse", "cause": "RawMessageDelivery=false wrapped the S3 envelope in SNS metadata, or the wrong integration/dataformat is decoding", "check": "Peek one message: does the body start with {\"Records\":[{\"s3\":... or with {\"Type\":\"Notification\"...?", "fix": "Set RawMessageDelivery=true on the subscription; use default.cloudtrail (no dataformat param)"},
+    {"symptom": "Execution logs show KMS AccessDenied", "cause": "Abstract's role lacks kms:Decrypt on the bucket CMK (the loud, consumer-side KMS failure)", "check": "Key policy of the BUCKET's CMK — is the role (or its account with a grant) present?", "fix": "Add kms:Decrypt for the role in the key policy; for org trails edit the key in the management account"},
+    {"symptom": "Another team's pipeline broke right after onboarding", "cause": "A blind put-bucket-notification-configuration replaced their rules", "check": "CloudTrail (the irony): PutBucketNotification events on the bucket", "fix": "Restore their rules and re-run the Launchpad CLI merge script; adopt EventBridge mode if notification contention recurs"},
+    {"symptom": "Duplicate events", "cause": "Two Abstract configs on one queue (competing consumers give each a partial, unstable subset — also causes 'missing' events), or visibility timeout shorter than processing time", "check": "List configs filtered by the queue URL; check VisibilityTimeout (300s default)", "fix": "One config per queue, always; raise the visibility timeout"}
+  ],
+  "verification": [
+    "aws sns get-topic-attributes --topic-arn TOPIC — confirm the S3 publish policy",
+    "aws sqs get-queue-attributes --queue-url URL --attribute-names Policy RedrivePolicy KmsMasterKeyId",
+    "aws s3api get-bucket-notification-configuration --bucket BUCKET — SNS destination present, other rules intact",
+    "Probe: aws s3 cp probe.json s3://BUCKET/AWSLogs/probe.json → message visible in the queue within seconds",
+    "Launchpad Security lane step 5: execution logs flowing; '0 messages' = AWS-side silence, 'N messages, 0 events' = parse-side"
+  ]
+}

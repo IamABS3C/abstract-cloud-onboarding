@@ -1,0 +1,455 @@
+{
+  "_source": "generate_permissions.permissions[].payload_template.template_name, read from GET /v1/integrations/{id} \u2014 the platform's own declaration, not documentation about it",
+  "_refresh": "ABSTRACT_API_KEY=... ABSTRACT_VENDOR_ACCOUNT_ID=... python3 bin/refresh_integration_truth.py",
+  "_listing_total": 340,
+  "integrations": {
+    "default.akamai_datastream_2_s3.0_0_1": {
+      "template_name": "s3_sqs_role",
+      "name": "Akamai S3 + SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.anetac_s3.0_0_1": {
+      "template_name": "s3_sqs_role",
+      "name": "Anetac S3 Source",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "dataformat",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.aws_alb.1_0_2": {
+      "template_name": "s3_sqs_role",
+      "name": "AWS Load Balancer via S3 + SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.aws_bedrock.0_0_2": {
+      "template_name": "cloudwatch_logs_api_role",
+      "name": "AWS Bedrock",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "log_group_name",
+        "log_stream_name_match_pattern",
+        "region",
+        "role_arn"
+      ]
+    },
+    "default.aws_cloudfront.1_0_1": {
+      "template_name": "s3_sqs_role",
+      "name": "AWS CloudFront via S3 + SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.aws_kinesis.1_0_1": {
+      "template_name": "kinesis_role",
+      "name": "AWS Kinesis Integration",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "region",
+        "role_arn",
+        "stream_name"
+      ]
+    },
+    "default.aws_s3_access.1_0_1": {
+      "template_name": "s3_sqs_role",
+      "name": "AWS S3 Access Logs via S3+SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.aws_s3_sqs_source.1_2_0": {
+      "template_name": "s3_sqs_role",
+      "name": "AWS S3 SQS Source",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "dataformat",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.aws_security_lake_ocsf_s3_source_waf.1_0_4": {
+      "template_name": "s3_sqs_role",
+      "name": "AWS WAF Security Lake via S3 + SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.aws_sqs_source.0_0_2": {
+      "template_name": "sqs_role",
+      "name": "AWS SQS source",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "batch_size",
+        "external_id",
+        "region",
+        "role_arn",
+        "sqs_queue_arn",
+        "sqs_url",
+        "visibility_timeout",
+        "wait_time"
+      ]
+    },
+    "default.aws_waf.1_0_3": {
+      "template_name": "s3_sqs_role",
+      "name": "AWS WAF via S3 + SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.awsroute53.1_0_2": {
+      "template_name": "s3_sqs_role",
+      "name": "AWS Route 53 via S3 + SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.beyondtrust_s3.0_0_1": {
+      "template_name": "s3_sqs_role",
+      "name": "BeyondTrust S3+SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "dataformat",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.circleci.0_0_1": {
+      "template_name": "s3_sqs_role",
+      "name": "CircleCI S3 + SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.cloudtrail.1_0_7": {
+      "template_name": "s3_sqs_role",
+      "name": "CloudTrail via S3 + SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.cloudwatch_logs.1_0_2": {
+      "template_name": "cloudwatch_logs_api_role",
+      "name": "AWS CloudWatch Logs",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "log_group_name",
+        "log_stream_name_match_pattern",
+        "region",
+        "role_arn"
+      ]
+    },
+    "default.cloudwatch_metrics.1_0_1": {
+      "template_name": "cloudwatch_metrics_api_role",
+      "name": "AWS CloudWatch Metrics",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "namespace",
+        "region",
+        "role_arn"
+      ]
+    },
+    "default.crowdstrike_fdr.1_0_15": {
+      "template_name": "s3_sqs_role",
+      "name": "CrowdStrike FDR via S3 + SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.databricks_s3.1_0_1": {
+      "template_name": "s3_sqs_role",
+      "name": "Databricks S3 + SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.devo_s3.1_0_1": {
+      "template_name": "s3_export_role",
+      "name": "Devo S3",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "s3_bucket_name"
+      ]
+    },
+    "default.github_s3.0_0_1": {
+      "template_name": "s3_sqs_role",
+      "name": "Github S3+SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "dataformat",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.guardduty.1_0_3": {
+      "template_name": "s3_sqs_role",
+      "name": "GuardDuty via S3 + SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.illumio_s3.1_0_2": {
+      "template_name": "s3_sqs_role",
+      "name": "Illumio S3 via S3 + SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.netskope_log_streaming_s3.0_0_1": {
+      "template_name": "s3_sqs_role",
+      "name": "Netskope Log Stream S3+SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "dataformat",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.netskope_log_streaming_webtx_s3.0_0_1": {
+      "template_name": "s3_sqs_role",
+      "name": "Netskope Transactions Log Stream S3+SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "dataformat",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.s3.1_0_1": {
+      "template_name": "s3_export_role",
+      "name": "S3 Export",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "s3_bucket_name"
+      ]
+    },
+    "default.tableau_s3.1_0_1": {
+      "template_name": "s3_sqs_role",
+      "name": "Tableau S3 + SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    },
+    "default.vpc_flow.1_1_0": {
+      "template_name": "s3_sqs_role",
+      "name": "VPC / Transit Gateway Flow via S3 + SQS",
+      "mode": "PULL",
+      "mandatory": [
+        "auth_type",
+        "aws_access_key_id",
+        "aws_secret_access_key",
+        "external_id",
+        "region",
+        "role_arn",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "sqs_url"
+      ]
+    }
+  }
+}

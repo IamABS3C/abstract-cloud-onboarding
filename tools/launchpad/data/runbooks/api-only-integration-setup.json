@@ -1,0 +1,117 @@
+{
+  "id": "api-only-integration-setup",
+  "title": "AWS integration setup using the API (all families)",
+  "subtitle": "The API-only path — for when the person deploying AWS and the person holding the tenant are different people",
+  "source": "Launchpad-grounded, mirroring Abstract's customer-facing 'AWS Integration Setup Instructions using API' doc (login-gated: docs/Notion). Two gaps in that doc are closed here and marked GAP CLOSED. Replace with the exported page via bin/ingest_runbook.py when available.",
+  "summary": "The UI wizard generates the External ID and every derived field on each pass, so a person without AWS deploy rights cannot finish what someone else started — the values change under them. Driving the API instead lets YOU own those values: mint the External ID yourself, deploy the role with it, and pass the same value in parameters.external_id. This runbook is the full API path for every AWS role family, with the setup steps the customer-facing doc omits.",
+  "docGaps": [
+    "GAP 1 — the per-tenant Abstract AWS account ID is not published in the customer doc, and cannot be: it differs per tenant and per environment. Phase 1 below shows the only API way to obtain it. Using another tenant's value fails sts:AssumeRole with AccessDenied at validate time. This is the single most common blocker.",
+    "GAP 2 — the customer doc covers the role and the configuration but not the SQS queue or the S3→SQS event notification, which are prerequisites for every s3_sqs_role source. Phase 3 covers both, including the read-merge-write that avoids destroying another team's notification rules."
+  ],
+  "architecture": [
+    "You (Security / tenant holder): mint External ID → fetch per-tenant Abstract account → validate → create → verify",
+    "Them (Cloud / DevOps): deploy the IAM role + (for S3 sources) the queue, queue policy, and bucket notification",
+    "Abstract worker: sts:AssumeRole (per-tenant account + your External ID) → read the source → parse per the integration's pipeline"
+  ],
+  "phases": [
+    {
+      "name": "Phase 1 — Fetch this tenant's Abstract AWS account (GAP CLOSED)",
+      "steps": [
+        "POST /v1/integrations/permissions/aws/launch-url?download_template=true with an API key for THE TARGET TENANT. template_name is REQUIRED — omitting it returns 422.",
+        "template_name is one of: s3_sqs_role · sqs_role · kinesis_role · cloudwatch_logs_api_role · cloudwatch_metrics_api_role · s3_export_role (destination).",
+        "The response body is raw CloudFormation YAML, not JSON. Read Parameters.AbstractAWSAccountId.Default — that 12-digit value is this tenant's Abstract-managed account, and it is the ONLY principal the role should trust.",
+        "Bonus path: call the same endpoint WITHOUT download_template (or with =false) and the response carries the official CloudFormation console quick-create URL — the zero-typing option for whoever deploys, pre-loaded with Abstract's own template.",
+        "The returned YAML is also the authoritative parameter list for that family — use it to resolve any family this runbook does not enumerate (notably s3_export_role)."
+      ],
+      "snippet": {
+        "label": "fetch-abstract-account.sh",
+        "lang": "bash",
+        "content": "# Requires: ABS_API_KEY for the TARGET tenant, ABS_TENANT = vendor account id\ncurl -sS -X POST \\\n  \"https://api.abstractsecurity.app/v1/integrations/permissions/aws/launch-url?download_template=true\" \\\n  -H \"Authorization: Bearer $ABS_API_KEY\" \\\n  -H \"X-AS-Vendor-Account-ID: $ABS_TENANT\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"region\":\"us-east-1\",\"template_name\":\"s3_sqs_role\",\"s3_bucket\":\"probe\",\"sqs_queue_arn\":\"arn:aws:sqs:us-east-1:000000000000:probe\",\"stack_name\":\"probe\",\"external_id\":\"00000000-0000-0000-0000-000000000000\"}' \\\n| awk '/AbstractAWSAccountId:/{f=1} f&&/Default:/{print;exit}' | grep -oE '[0-9]{12}'"
+      }
+    },
+    {
+      "name": "Phase 2 — Mint the External ID (you own it, not the UI)",
+      "steps": [
+        "Generate a UUID yourself: uuidgen on macOS/Linux, [guid]::NewGuid() in PowerShell. This is the confused-deputy guard AWS requires on a cross-account trust.",
+        "Send it to whoever deploys the role, together with the account ID from Phase 1 — those two values are the entire prep pack.",
+        "Reuse the SAME value in parameters.external_id at create time. Regenerating it after the role is deployed is the failure this whole path exists to avoid.",
+        "It is not a secret: it is an anti-confused-deputy nonce that is useless without the tenant's Abstract account, and it is meant to be visible in templates, stack outputs and exports so both teams can confirm the two sides match. What matters is that it stays STABLE - changing it invalidates a role that is already deployed."
+      ]
+    },
+    {
+      "name": "Phase 3 — Queue + notification prerequisites for S3 sources (GAP CLOSED)",
+      "steps": [
+        "Create the SQS queue Abstract will poll — one queue per source, always. An Abstract configuration is scoped by sqs_url and nothing else, so two configurations on one queue become competing consumers: each gets an arbitrary, unstable, incomplete subset with no error anywhere.",
+        "Recommended queue attributes: VisibilityTimeout 300 (must exceed fetch+parse time or objects are ingested twice), MessageRetentionPeriod 345600, ReceiveMessageWaitTimeSeconds 20 (long polling — the default of 0 is short-poll).",
+        "Attach a dead-letter queue (maxReceiveCount ~5) plus an ApproximateNumberOfMessagesVisible>0 alarm. Without a DLQ a poison object retries until retention expires and then vanishes with no trace.",
+        "Queue policy: allow s3.amazonaws.com sqs:SendMessage, conditioned on BOTH aws:SourceArn (the bucket ARN) and aws:SourceAccount (your account). S3 bucket ARNs carry no account id, so SourceArn alone does not constrain the account.",
+        "S3 event notification: add an s3:ObjectCreated:* rule targeting the queue, prefix/suffix-scoped to this source. CloudFormation cannot add a notification to a PRE-EXISTING bucket — that is a CLI or console step.",
+        "Do it as a read-merge-write. put-bucket-notification-configuration REPLACES the bucket's entire notification configuration atomically, with no conditional write — a blind put silently deletes every other team's rule.",
+        "Filter rules: prefix+suffix inside one S3 rule is AND. Overlapping prefixes are legal as long as the suffixes do not also overlap; only a both-dimension collision is rejected ('Configuration is ambiguously defined'). An empty suffix matches everything. Quota: 100 notifications per bucket, non-adjustable."
+      ],
+      "snippet": {
+        "label": "merge-notification.py (safe put)",
+        "lang": "python",
+        "content": "import json, subprocess, sys\nbucket, queue_arn, prefix, suffix = sys.argv[1:5]\ncur = json.loads(subprocess.run([\"aws\",\"s3api\",\"get-bucket-notification-configuration\",\n    \"--bucket\", bucket, \"--output\",\"json\"], capture_output=True, text=True, check=True).stdout or \"{}\")\ncur.pop(\"ResponseMetadata\", None)\nrules = [{\"Name\":\"prefix\",\"Value\":prefix}]\nif suffix: rules.append({\"Name\":\"suffix\",\"Value\":suffix})\nqc = cur.setdefault(\"QueueConfigurations\", [])\nif any(q.get(\"QueueArn\") == queue_arn for q in qc):\n    print(\"already present — leaving as is\"); sys.exit(0)\nqc.append({\"QueueArn\":queue_arn, \"Events\":[\"s3:ObjectCreated:*\"],\n           \"Filter\":{\"Key\":{\"FilterRules\":rules}}})\nsubprocess.run([\"aws\",\"s3api\",\"put-bucket-notification-configuration\",\"--bucket\",bucket,\n                \"--notification-configuration\", json.dumps(cur)], check=True)\nprint(\"notification MERGED — existing rules preserved\")"
+      }
+    },
+    {
+      "name": "Phase 4 — The role (deployed by whoever holds AWS rights)",
+      "steps": [
+        "Trust policy: Principal arn:aws:iam::<PER-TENANT ABSTRACT ACCOUNT>:root, Action sts:AssumeRole, Condition StringEquals sts:ExternalId = <YOUR MINTED UUID>.",
+        "s3_sqs_role — s3:ListBucket on the bucket, s3:GetObject on the prefix, sqs:ReceiveMessage/DeleteMessage/ChangeMessageVisibility/GetQueueAttributes on the queue, plus kms:Decrypt when the bucket or queue is SSE-KMS. Covers the generic S3 source and the managed CloudTrail, GuardDuty, VPC Flow, ALB, Route 53, WAF, CloudFront, and S3-access sources.",
+        "sqs_role — sqs:ReceiveMessage/DeleteMessage/ChangeMessageVisibility/GetQueueAttributes/GetQueueUrl on an existing queue (including an SNS→SQS fan-in), plus kms:Decrypt if encrypted.",
+        "kinesis_role — kinesis:DescribeStream/GetRecords/GetShardIterator/ListShards on the stream, plus kms:Decrypt if encrypted.",
+        "cloudwatch_logs_api_role — logs:DescribeLogStreams and logs:GetLogEvents on the log group and its streams, plus logs:DescribeLogGroups.",
+        "cloudwatch_metrics_api_role — cloudwatch:GetMetricStatistics and cloudwatch:ListMetrics, plus rds:DescribeDBInstances. Account-wide read; there is no resource-name parameter to scope it.",
+        "Scope s3:GetObject per prefix rather than conditioning s3:ListBucket on s3:prefix — that condition constrains the caller's prefix PARAMETER, not the keys returned, so it breaks any list call that passes no prefix while GetObject and SQS keep working. Listing reveals key names; GetObject is the real confidentiality boundary.",
+        "Capture the role ARN from the stack outputs and send it back with the queue URL, queue ARN, bucket, region, and any KMS key ARN — that is the handoff."
+      ]
+    },
+    {
+      "name": "Phase 5 — Validate, then create (multipart, not JSON)",
+      "steps": [
+        "Resolve the integration id at runtime instead of hardcoding a version: GET /v2/integrations/versions/?prefixes=default.cloudtrail (comma-separate up to 100 prefixes). To search the catalog by name use GET /v1/integrations/?name=…&type=[\"Event Source\"] — there is no /search path and search= is not a parameter.",
+        "POST /v2/configurations/validate as multipart/form-data: name, integration_id, parameters (a JSON-ENCODED STRING). Sending a JSON body returns 422 'Field required'.",
+        "Validate performs a REAL cross-account sts:AssumeRole. A pass proves the trust policy and External ID are correct. It does NOT read the queue, so it does not prove the S3 notification exists — 'validated but zero events' is a real and expected state.",
+        "Duplicate check before create: GET /v2/configurations/?name=<name> — names are unique per tenant. Never create a second configuration pointed at a queue that already has one.",
+        "POST /v2/configurations/ as multipart with the same fields plus interval, active, store_raw_event (and optionally store_parsed_event, forwarder_id, fleet_id, device_metadata).",
+        "dataformat and json_key belong ONLY to the generic default.aws_s3_sqs_source — sending them to a managed source returns 400 'Extra fields'. Values are json | nd | parquet | conj; there is no csv (convert to NDJSON upstream and use nd).",
+        "template_name is a launch-url parameter, never a configuration parameter — aws_s3_sqs_source rejects it as an extra field.",
+        "Updates are PATCH /v2/configurations/:id (multipart) and 'active' is required on every PATCH. Delete is v1-only and needs the tenant as a QUERY PARAM too: DELETE /v1/configurations/:id?vendor_account_id=$ABS_TENANT (header alone 422s, live-verified)."
+      ],
+      "snippet": {
+        "label": "validate-then-create.sh",
+        "lang": "bash",
+        "content": "PARAMS=$(python3 - <<'PY'\nimport json\nprint(json.dumps({\n  \"region\": \"us-east-1\",\n  \"auth_type\": \"assume_role\",\n  \"role_arn\": \"arn:aws:iam::111122223333:role/AbstractIntegrationRole\",\n  \"external_id\": \"YOUR-MINTED-UUID\",\n  \"s3_bucket\": \"my-security-logs\",\n  \"sqs_url\": \"https://sqs.us-east-1.amazonaws.com/111122223333/abstract-cloudtrail\",\n  \"sqs_queue_arn\": \"arn:aws:sqs:us-east-1:111122223333:abstract-cloudtrail\",\n  \"stack_name\": \"AbstractIntegrationStack\"\n}))\nPY\n)\n\n# 1) validate — performs a real cross-account AssumeRole\ncurl -sS -X POST \"https://api.abstractsecurity.app/v2/configurations/validate\" \\\n  -H \"Authorization: Bearer $ABS_API_KEY\" -H \"X-AS-Vendor-Account-ID: $ABS_TENANT\" \\\n  -F \"name=CloudTrail - us-east-1\" \\\n  -F \"integration_id=default.cloudtrail.1_0_7\" \\\n  -F \"parameters=$PARAMS\"\n\n# 2) create (only after validate returns success)\ncurl -sS -X POST \"https://api.abstractsecurity.app/v2/configurations/\" \\\n  -H \"Authorization: Bearer $ABS_API_KEY\" -H \"X-AS-Vendor-Account-ID: $ABS_TENANT\" \\\n  -F \"name=CloudTrail - us-east-1\" \\\n  -F \"integration_id=default.cloudtrail.1_0_7\" \\\n  -F \"parameters=$PARAMS\" \\\n  -F \"interval=300\" -F \"active=true\" -F \"store_raw_event=true\""
+      }
+    },
+    {
+      "name": "Phase 6 — Verify, then close out",
+      "steps": [
+        "GET /v2/configurations/:id/execution-logs (query: start_time, end_time, page_number, page_size up to 500). Items carry filename, size_bytes, and a presigned download_url.",
+        "Items appearing = end to end works. Ask for one test object rather than waiting on the source's natural cadence.",
+        "'0 messages' means AWS-side silence: no objects landed, the notification filter excludes them, the notification was never attached, or KMS is blocking the producer silently.",
+        "'N messages, 0 events' means objects arrive but do not parse: dataformat mismatch, gzip expectations, or an empty/unparseable object.",
+        "API keys created via POST /v1/api-keys/ have NO scope field — they inherit the creator's permissions. Mint one per onboarding with days_to_expire and DELETE /v1/api-keys/:key_id when finished.",
+        "Record the configuration id, and delete stray copies of the prep pack and handoff from chat and downloads."
+      ]
+    }
+  ],
+  "troubleshooting": [
+    {"symptom": "422 'Field required' on validate or create", "cause": "Sent a JSON body — these endpoints are multipart/form-data", "check": "Is Content-Type multipart, and is parameters a JSON-encoded STRING rather than a nested object?", "fix": "Use -F form fields; json.dumps the parameters object into a single field"},
+    {"symptom": "422 on launch-url", "cause": "template_name omitted", "check": "Request body contains template_name", "fix": "Add one of the six family names"},
+    {"symptom": "400 'Extra fields'", "cause": "dataformat/json_key sent to a managed source, or template_name sent as a configuration parameter", "check": "Which integration id is this, and is it the generic aws_s3_sqs_source?", "fix": "Remove the flagged field — managed sources own their parsing"},
+    {"symptom": "AssumeRole AccessDenied at validate", "cause": "Wrong per-tenant Abstract account, or the External ID in the trust policy differs from parameters.external_id", "check": "Re-fetch the account via Phase 1 with THIS tenant's key; diff both values", "fix": "Redeploy the role with the exact pair — do not regenerate the External ID"},
+    {"symptom": "Validate passes, zero events forever", "cause": "The S3→SQS notification was never attached, or was replaced by a later blind put, or a CMK is blocking the producer before the queue", "check": "get-bucket-notification-configuration; drop a probe object; check the topic/queue for a KMS.AccessDeniedException pattern (it never reaches the DLQ)", "fix": "Merge the notification (Phase 3) and add the producer grant to the KEY policy"},
+    {"symptom": "Events appear then partially stop, or two configs see different subsets", "cause": "Two configurations on one SQS queue — competing consumers", "check": "List configurations and compare their sqs_url values", "fix": "One configuration per queue; give the second source its own queue"},
+    {"symptom": "CSV source produces parse errors / trailing garbage", "cause": "There is no csv dataformat", "check": "What does the exporter actually write?", "fix": "Transform CSV→NDJSON upstream of the bucket, then use dataformat=nd"}
+  ],
+  "verification": [
+    "GET /v2/auth/ — confirms the key and shows the current organization before any write",
+    "POST /v2/configurations/validate — the real AssumeRole gate; run it before create, every time",
+    "GET /v2/configurations/?name=<name> — duplicate-name check",
+    "GET /v2/configurations/:id/execution-logs — the only end-to-end proof",
+    "aws s3api get-bucket-notification-configuration --bucket BUCKET — the prerequisite the customer doc omits"
+  ]
+}

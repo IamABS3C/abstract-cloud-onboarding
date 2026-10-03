@@ -1,0 +1,9 @@
+.git
+.github
+__pycache__
+**/__pycache__
+*.pyc
+dist
+build/.cache
+panel
+.DS_Store

@@ -1,0 +1,61 @@
+{
+  "id": "default.microsoft_365_api.0_0_28",
+  "name": "Microsoft 365 API Integration",
+  "version": "0.0.28",
+  "type": "Event Source",
+  "description": "API integration to retrieve Microsoft 365 logs.",
+  "parameters": [
+    {
+      "name": "connection",
+      "type": "step",
+      "label": "API Connection Details",
+      "fields": [
+        {
+          "key": "tenant_domain",
+          "type": "text",
+          "label": "Tenant Domain",
+          "default": "xyz.onmicrosoft.com",
+          "mandatory": true,
+          "description": "Your Azure tenant domain"
+        },
+        {
+          "key": "tenant_id",
+          "type": "text",
+          "label": "Tenant ID",
+          "default": "",
+          "mandatory": true,
+          "description": "Your tenant's UUID"
+        },
+        {
+          "key": "client_id",
+          "type": "text",
+          "label": "Client ID",
+          "default": "",
+          "mandatory": true,
+          "description": "Your app's client ID"
+        },
+        {
+          "key": "client_secret",
+          "type": "password",
+          "label": "Client Secret",
+          "default": "",
+          "mandatory": true,
+          "description": "Your app's client secret"
+        },
+        {
+          "key": "event_delay",
+          "type": "text",
+          "label": "Event Query Delay",
+          "default": "3",
+          "mandatory": true,
+          "description": "M365 has between a 3 to 5 minute delay for events to be indexed. Increase to 5 if you are missing some events."
+        }
+      ],
+      "description": "Add your Entra App details to setup."
+    }
+  ],
+  "execution_config": {
+    "parser_required": null,
+    "is_parallel": null
+  }
+}

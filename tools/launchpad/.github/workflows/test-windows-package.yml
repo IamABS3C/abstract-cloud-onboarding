@@ -1,0 +1,162 @@
+name: test-windows-package
+
+# Runs the SHIPPED Windows package on a real Windows Server runner: extract the zip a
+# customer receives, double-click equivalent of "Start Launchpad", and require the app
+# to answer and do real work.
+#
+# Why this and not an EC2 instance: this is genuine Windows, costs nothing, provisions
+# nothing, and leaves nothing to tear down — and because it lives in CI it re-runs on
+# every change instead of being a one-off someone did once and never repeated.
+#
+# Wine already caught the bug that mattered (cmd does not glob-expand a QUOTED wildcard
+# in a FOR set, so the launcher could never find its own app folder). This is the
+# confirmation that the fix holds on the real thing, plus everything Wine cannot vouch
+# for: the actual Windows console, the real python.exe, real path handling.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "report-output/abstract-aws-launchpad/dist/Abstract-AWS-Launchpad-Windows.zip"
+      - "report-output/abstract-aws-launchpad/build/windows/**"
+      - "report-output/abstract-aws-launchpad/.github/workflows/test-windows-package.yml"
+
+jobs:
+  package:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: report-output/abstract-aws-launchpad
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show what Windows we are actually on
+        shell: pwsh
+        run: |
+          Get-ComputerInfo -Property WindowsProductName,OsVersion |
+            Format-List | Out-String | Write-Host
+          Write-Host "PowerShell $($PSVersionTable.PSVersion)"
+
+      - name: Extract the package exactly as a customer would
+        shell: pwsh
+        run: |
+          $zip = "dist/Abstract-AWS-Launchpad-Windows.zip"
+          if (-not (Test-Path $zip)) { throw "the Windows package is not committed" }
+          Expand-Archive -Path $zip -DestinationPath "$env:RUNNER_TEMP\lp" -Force
+          Get-ChildItem "$env:RUNNER_TEMP\lp" | Select-Object Name,Length |
+            Format-Table | Out-String | Write-Host
+
+      - name: The bundled runtime must be python.org's, and signed
+        shell: pwsh
+        run: |
+          $py = "$env:RUNNER_TEMP\lp\runtime\python.exe"
+          if (-not (Test-Path $py)) { throw "runtime/python.exe is missing" }
+          # The whole reason this package exists instead of a PyInstaller exe: the only
+          # executable is python.org's own, so nothing here needs signing by us.
+          $sig = Get-AuthenticodeSignature $py
+          Write-Host "python.exe signature status : $($sig.Status)"
+          Write-Host "python.exe signer           : $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne 'Valid') {
+            throw "the bundled python.exe is not validly signed ($($sig.Status)) — the no-signing claim does not hold"
+          }
+          if ($sig.SignerCertificate.Subject -notmatch 'Python Software Foundation') {
+            throw "unexpected signer: $($sig.SignerCertificate.Subject)"
+          }
+
+      - name: Python must NOT be needed — hide every other interpreter
+        shell: pwsh
+        run: |
+          # If the launcher quietly fell back to a Python already on the runner, the
+          # package would look fine here and fail on a customer machine that has none.
+          $clean = ($env:PATH -split ';' | Where-Object { $_ -notmatch 'Python|hostedtoolcache' }) -join ';'
+          "PATH_NO_PYTHON=$clean" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          $found = Get-Command python -ErrorAction SilentlyContinue
+          Write-Host "python on the default PATH: $($found.Source)"
+
+      - name: Run "Start Launchpad" and exercise the app
+        shell: pwsh
+        run: |
+          # Start AND test in ONE step. Each `run:` is a separate process and GitHub
+          # Actions tears down the process tree when a step ends, so an app launched in
+          # one step is already dead in the next — which shows up as "the target machine
+          # actively refused it" and looks like the app crashed when it did not.
+          $env:PATH = $env:PATH_NO_PYTHON        # no interpreter to fall back to
+          $dir = "$env:RUNNER_TEMP\lp"
+
+          # Invoke the .cmd directly — that is what a double-click does. Going through
+          # `cmd /c Start Launchpad.cmd` does NOT work: cmd parses the leading word
+          # "Start" as its own START built-in, so the real script never runs, silently.
+          $p = Start-Process -FilePath "$dir\Start Launchpad.cmd" `
+                 -ArgumentList '--no-open', '--port', '8321' `
+                 -WorkingDirectory $dir -PassThru `
+                 -RedirectStandardOutput "$dir\out.log" -RedirectStandardError "$dir\err.log"
+
+          try {
+            $ok = $false
+            foreach ($i in 1..60) {
+              Start-Sleep -Seconds 2
+              try {
+                $r = Invoke-WebRequest -Uri http://127.0.0.1:8321/ -UseBasicParsing -TimeoutSec 3
+                if ($r.StatusCode -eq 200 -and $r.Content -match 'AWS Launchpad') { $ok = $true; break }
+              } catch { }
+            }
+            if (-not $ok) {
+              Write-Host "--- stdout ---"; Get-Content "$dir\out.log" -ErrorAction SilentlyContinue
+              Write-Host "--- stderr ---"; Get-Content "$dir\err.log" -ErrorAction SilentlyContinue
+              throw "Start Launchpad.cmd did not serve a page"
+            }
+            Write-Host "OK - the launcher served the page, with no Python on PATH"
+
+            $page = (Invoke-WebRequest -Uri http://127.0.0.1:8321/ -UseBasicParsing).Content
+            if ($page -notmatch 'const TOKEN = "([^"]+)"') { throw "no session token in the page" }
+            $h = @{ 'X-Launchpad-Token' = $Matches[1] }
+
+            $boot = Invoke-RestMethod -Uri http://127.0.0.1:8321/api/bootstrap -Headers $h
+            Write-Host "catalog: $($boot.catalog.Count) integrations | light=$($boot.light) | formats=$($boot.formats -join ',')"
+            if ($boot.catalog.Count -lt 25) { throw "catalog looks truncated: $($boot.catalog.Count)" }
+            if (-not $boot.light) { throw "the launcher did not start in Light mode" }
+
+            # A real template, on the SNS path, on real Windows.
+            $body = @{
+              kind = 'cfn'; scenario = 's3-existing'
+              options = @{
+                region = 'us-east-1'; bucket = 'northwind-security-logs'; prefix = 'AWSLogs/'
+                routing_mode = 'sns'; scope = 'all'
+                abstract_account_id = '123456789012'
+                external_id = '8f14e45f-ceea-467a-9e2b-3c1d4a5b6c7d'
+              }
+            } | ConvertTo-Json -Depth 6
+            $gen = Invoke-RestMethod -Uri http://127.0.0.1:8321/api/templates/generate `
+                     -Method Post -Headers $h -ContentType 'application/json' -Body $body
+            $f = $gen.files[0]
+            Write-Host "generated: $($f.name)  ($($f.content.Length) chars)"
+            foreach ($needle in @('AWS::SNS::Topic','RawMessageDelivery: true','AWS::IAM::Role')) {
+              if ($f.content -notmatch [regex]::Escape($needle)) { throw "template is missing $needle" }
+            }
+
+            # The unstructured paste parser.
+            $pb = @{ text = 'role arn:aws:iam::210987654321:role/AbstractIntegrationRole queue arn:aws:sqs:us-east-1:210987654321:abstract bucket s3://northwind-security-logs' } | ConvertTo-Json
+            $parsed = Invoke-RestMethod -Uri http://127.0.0.1:8321/api/handoff/parse `
+                        -Method Post -Headers $h -ContentType 'application/json' -Body $pb
+            Write-Host "paste parser found: $($parsed.fields.PSObject.Properties.Name -join ', ')"
+            if (-not $parsed.fields.sqs_url) { throw "the parser did not derive the queue URL" }
+
+            # The notification steps, which is the guidance customers act on.
+            $nb = @{ options = @{ bucket = 'northwind-security-logs'; prefix = 'AWSLogs/' } } | ConvertTo-Json
+            $nt = Invoke-RestMethod -Uri http://127.0.0.1:8321/api/notification/steps `
+                    -Method Post -Headers $h -ContentType 'application/json' -Body $nb
+            Write-Host "notification steps: $($nt.steps.Count)"
+            if ($nt.steps.Count -lt 4) { throw "notification guidance is incomplete" }
+
+            Write-Host ""
+            Write-Host "OK - the shipped Windows package works on real Windows"
+          } finally {
+            Get-Process -Name python -ErrorAction SilentlyContinue | Stop-Process -Force
+          }
+      - name: Keep the logs if anything failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-package-logs
+          path: ${{ runner.temp }}/lp/*.log
+          if-no-files-found: ignore

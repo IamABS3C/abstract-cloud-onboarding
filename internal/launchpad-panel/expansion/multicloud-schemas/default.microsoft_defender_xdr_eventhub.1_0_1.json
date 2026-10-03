@@ -1,0 +1,249 @@
+{
+  "id": "default.microsoft_defender_xdr_eventhub.1_0_1",
+  "name": "Microsoft Defender XDR via Azure Event Hub",
+  "version": "1.0.1",
+  "type": "Event Source",
+  "description": "Collect Microsoft Defender XDR Advanced Hunting telemetry (endpoint, email, identity, app, alerts) from an Azure Event Hub.",
+  "parameters": [
+    {
+      "name": "ingestion_mode_step",
+      "type": "step",
+      "label": "Event Hubs Namespace Tier",
+      "fields": [
+        {
+          "key": "ingestion_mode",
+          "type": "choice",
+          "label": "Event Hubs Namespace Tier",
+          "choices": [
+            {
+              "key": "Standard, Premium, or Dedicated (high throughput)",
+              "value": "kafka"
+            },
+            {
+              "key": "Basic",
+              "value": "amqp"
+            }
+          ],
+          "default": "amqp",
+          "mandatory": true,
+          "description": "Standard tier and above use the high-throughput Kafka endpoint (offsets are committed to Event Hubs — no storage account required). Basic tier uses the AMQP consumer with an Azure Storage account for checkpoints. Not sure? The tier is shown on your Event Hubs namespace Overview page in the Azure portal."
+        }
+      ],
+      "description": "Select the pricing tier of your Event Hubs namespace (shown on the namespace's Overview page in the Azure portal)."
+    },
+    {
+      "name": "auth_method",
+      "type": "step",
+      "label": "Authentication Method",
+      "fields": [
+        {
+          "key": "auth_method",
+          "type": "choice",
+          "label": "Authentication Method",
+          "choices": [
+            {
+              "key": "Connection String",
+              "value": "connection_string"
+            },
+            {
+              "key": "Service Principal",
+              "value": "service_principal"
+            }
+          ],
+          "default": "connection_string",
+          "mandatory": true,
+          "description": "Select authentication method to connect to Azure Event Hub."
+        }
+      ],
+      "description": "Select authentication method to connect to Azure Event Hub."
+    },
+    {
+      "name": "connection_string_details",
+      "type": "step",
+      "label": "Event Hub Connection Details (Connection String)",
+      "fields": [
+        {
+          "key": "eventhub_name",
+          "type": "text",
+          "label": "Event Hub Name",
+          "default": "",
+          "mandatory": true,
+          "description": "Event Hub name that Defender XDR streams Advanced Hunting events to."
+        },
+        {
+          "key": "consumer_group",
+          "type": "text",
+          "label": "Event Hub Consumer Group",
+          "default": "$Default",
+          "mandatory": true,
+          "description": "Event Hub consumer group."
+        },
+        {
+          "key": "blob_container_name",
+          "type": "text",
+          "label": "Storage Blob Container Name (Basic tier only)",
+          "default": "",
+          "mandatory": false,
+          "description": "Azure Storage blob container used for consumer checkpointing. Required for Basic tier; not used on Standard tier and above."
+        },
+        {
+          "key": "connection_str",
+          "type": "password",
+          "label": "Event Hub Connection String",
+          "default": "",
+          "mandatory": true,
+          "description": "Event Hub connection string with shared access key."
+        },
+        {
+          "key": "storage_connection_str",
+          "type": "password",
+          "label": "Storage Account Connection String (Basic tier only)",
+          "default": "",
+          "mandatory": false,
+          "description": "Storage account connection string with shared access key. Required for Basic tier; not used on Standard tier and above."
+        }
+      ],
+      "description": "Add your Event Hub connection details to collect the data (Connection String auth).",
+      "depends_on_choice": {
+        "key": "auth_method",
+        "value": "connection_string"
+      }
+    },
+    {
+      "name": "service_principal_details",
+      "type": "step",
+      "label": "Event Hub Connection Details (Service Principal)",
+      "fields": [
+        {
+          "key": "eventhub_name",
+          "type": "text",
+          "label": "Event Hub Name",
+          "default": "",
+          "mandatory": true,
+          "description": "Event Hub name that Defender XDR streams Advanced Hunting events to."
+        },
+        {
+          "key": "consumer_group",
+          "type": "text",
+          "label": "Event Hub Consumer Group",
+          "default": "$Default",
+          "mandatory": true,
+          "description": "Event Hub consumer group."
+        },
+        {
+          "key": "blob_container_name",
+          "type": "text",
+          "label": "Storage Blob Container Name (Basic tier only)",
+          "default": "",
+          "mandatory": false,
+          "description": "Azure Storage blob container used for consumer checkpointing. Required for Basic tier; not used on Standard tier and above."
+        },
+        {
+          "key": "eventhub_namespace",
+          "type": "text",
+          "label": "Event Hub Namespace (FQDN)",
+          "default": "",
+          "mandatory": true,
+          "description": "Event Hub namespace (e.g., myeventhub.servicebus.windows.net)."
+        },
+        {
+          "key": "storage_account_url",
+          "type": "text",
+          "label": "Storage Account URL (Basic tier only)",
+          "default": "",
+          "mandatory": false,
+          "description": "Azure Storage account URL (e.g., https://mystorageaccount.blob.core.windows.net). Required for Basic tier; not used on Standard tier and above."
+        },
+        {
+          "key": "tenant_id",
+          "type": "text",
+          "label": "Tenant ID",
+          "default": "",
+          "mandatory": true,
+          "description": "Microsoft Entra tenant ID."
+        },
+        {
+          "key": "client_id",
+          "type": "text",
+          "label": "Client ID",
+          "default": "",
+          "mandatory": true,
+          "description": "Service principal (app registration) client ID."
+        },
+        {
+          "key": "client_secret",
+          "type": "password",
+          "label": "Client Secret",
+          "default": "",
+          "mandatory": true,
+          "description": "Service principal client secret."
+        }
+      ],
+      "description": "Add your Event Hub connection details to collect the data (Service Principal auth).",
+      "depends_on_choice": {
+        "key": "auth_method",
+        "value": "service_principal"
+      }
+    },
+    {
+      "name": "advanced_settings",
+      "type": "step",
+      "label": "Advanced Settings",
+      "fields": [
+        {
+          "key": "max_wait_time",
+          "type": "number",
+          "label": "Max Wait Time (Seconds)",
+          "default": 30,
+          "mandatory": false,
+          "description": "Maximum wait time in seconds for the Event Hub client to receive events. If set to 0, the callback is not called until an event is received."
+        },
+        {
+          "key": "max_batch_size",
+          "type": "number",
+          "label": "Max Batch Size",
+          "default": 1000,
+          "mandatory": false,
+          "description": "Maximum number of events to receive in a single batch from the Event Hub (100-1000). Higher values increase throughput but use more memory."
+        },
+        {
+          "key": "num_consumers",
+          "type": "number",
+          "label": "Consumers (Standard+ tier only)",
+          "default": 1,
+          "mandatory": false,
+          "description": "Standard tier and above only. Number of consumers (each on its own thread) in the same group, all reading from this Event Hub. Aim for at most the partition count — extra consumers sit idle. Fetches run in C so in-process consumers parallelize effectively. Ignored on Basic tier."
+        },
+        {
+          "key": "num_threads",
+          "type": "number",
+          "label": "Consumer Threads (Basic tier only)",
+          "default": 1,
+          "mandatory": false,
+          "description": "Basic tier only. Number of consumer clients (each on its own thread), clamped to the partition count. Ignored on Standard tier and above."
+        },
+        {
+          "key": "prefetch",
+          "type": "number",
+          "label": "Prefetch",
+          "default": 0,
+          "mandatory": false,
+          "description": "Number of events each consumer prefetches to keep the link buffer full. Leave 0 to auto-size to 4x Max Batch Size. Higher values improve throughput at the cost of memory (prefetch x avg event size x num_threads)."
+        },
+        {
+          "key": "backfill_hours",
+          "type": "number",
+          "label": "Backfill Hours",
+          "default": 24,
+          "mandatory": false,
+          "description": "On first run (no existing checkpoint), start reading events enqueued within this many hours. 0 means only events enqueued after startup. Ignored once a partition has a checkpoint."
+        }
+      ],
+      "description": "Advanced settings."
+    }
+  ],
+  "execution_config": {
+    "parser_required": null,
+    "is_parallel": null
+  }
+}

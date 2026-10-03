@@ -1,0 +1,881 @@
+{
+  "$comment": "Abstract AWS Launchpad \u2014 machine-readable API contract + AWS catalog. Every endpoint/field traces to: (P)=Postman collection abstract-security.full.postman_collection.json, (M)=live abstract-api MCP catalog 2026-07-27, (T)=abstract_onboard.py shipped toolkit, (L)=integrations-lab bin scripts, (G)=ground truth verified live 2026-07-23/25. UNVERIFIED items are explicitly labeled.",
+  "version": "1.0",
+  "generatedAt": "2026-07-27",
+  "baseUrls": {
+    "prod": "https://api.abstractsecurity.app",
+    "dev1": "https://api.dev1.abstractsecurity.dev"
+  },
+  "auth": {
+    "apiKeyCreate": {
+      "method": "POST",
+      "path": "/v1/api-keys/",
+      "contentType": "application/json",
+      "body": {
+        "name": {
+          "type": "string",
+          "required": true
+        },
+        "days_to_expire": {
+          "type": "integer",
+          "required": false,
+          "default": 90
+        }
+      },
+      "response200": {
+        "key_id": "integer",
+        "name": "string",
+        "key_value": "string \u2014 the secret, shown ONCE; store in a secrets manager/keychain",
+        "organization_name": "string",
+        "expiration_date": "date-time"
+      },
+      "notes": "Source: P+M+G. There is NO scope field \u2014 the key inherits the creator's permissions. Least-privilege is enforced by tooling, not the API. List: GET /v1/api-keys/ (page_number/page_size/user_id/expiration_date__lte/__gt/sort_by/sort_order). Revoke: DELETE /v1/api-keys/:key_id (204)."
+    },
+    "apiKeyList": {
+      "method": "GET",
+      "path": "/v1/api-keys/",
+      "notes": "Source: P."
+    },
+    "apiKeyDelete": {
+      "method": "DELETE",
+      "path": "/v1/api-keys/:key_id",
+      "notes": "Source: P+M. 204 on success."
+    },
+    "loginFlow": [
+      {
+        "step": 1,
+        "method": "POST",
+        "path": "/v2/auth/login",
+        "body": {
+          "email": "string (required)"
+        },
+        "notes": "Source: P+G. Sends a one-time code to the email."
+      },
+      {
+        "step": 2,
+        "method": "POST",
+        "path": "/v2/auth/verify-code",
+        "body": {
+          "code": "string (required)"
+        },
+        "notes": "Source: P+G. Establishes the session."
+      },
+      {
+        "step": 3,
+        "method": "GET",
+        "path": "/v2/auth/token",
+        "response200": {
+          "access_token": "string"
+        },
+        "notes": "Source: P+G. Reveals the bearer accessToken."
+      },
+      {
+        "step": 4,
+        "method": "GET",
+        "path": "/v2/auth/",
+        "notes": "Source: P+G. Verify \u2014 returns the current user incl. current_organization. Use to confirm identity/tenant before any write."
+      }
+    ],
+    "headers": {
+      "Authorization": "Bearer {accessToken or api key_value}",
+      "X-AS-Vendor-Account-ID": "{vendorAccountId} \u2014 selects the TENANT on every call; any vendor_account_id in body/query is deprecated where this header is present (Source: P deprecation note)"
+    },
+    "pagination": {
+      "page_number": "1-indexed",
+      "page_size": "int"
+    },
+    "errorShape": {
+      "detail": "..."
+    }
+  },
+  "endpoints": {
+    "integrationsList": {
+      "method": "GET",
+      "path": "/v1/integrations/",
+      "query": [
+        "page_number",
+        "page_size",
+        "name",
+        "description",
+        "mode",
+        "type",
+        "category",
+        "author",
+        "created_at__gte",
+        "created_at__lte",
+        "initial_version_created_at__gte",
+        "initial_version_created_at__lte"
+      ],
+      "response200": {
+        "integrations[]": [
+          "id",
+          "name",
+          "version",
+          "description",
+          "scope",
+          "icon_s3_url",
+          "type (enum: Event Source, Event Destination, Alert Forward, Data Enrichment, Action)",
+          "category[]",
+          "created_at",
+          "initial_version_created_at",
+          "created_by",
+          "changelog?"
+        ],
+        "metadata": [
+          "total_count",
+          "page_size",
+          "page_number"
+        ]
+      },
+      "notes": "Source: P+M+L. This IS the search endpoint \u2014 filter by name (substring), type, category, author. Managed integrations have id prefix 'default.*'; customer-local ones '<vendorAccountId>.*'."
+    },
+    "integrationsSearch": {
+      "method": "GET",
+      "path": "/v1/integrations/",
+      "query": {
+        "name": "substring match on integration name",
+        "type": "e.g. [\"Event Source\"] or [\"Event Destination\"]",
+        "category": "array filter",
+        "author": "array filter"
+      },
+      "notes": "Source: P+M. No separate /search path exists \u2014 search = GET /v1/integrations/ with query filters. For version pinning use integrationVersions."
+    },
+    "integrationVersions": {
+      "method": "GET",
+      "path": "/v2/integrations/versions/",
+      "query": {
+        "prefixes": "REQUIRED \u2014 comma-separated integration prefixes, e.g. 'default.cloudtrail,default.guardduty' (1\u2013100)"
+      },
+      "response200": [
+        {
+          "prefix": "string",
+          "versions": [
+            {
+              "integration_id": "string",
+              "version": "string",
+              "is_latest": "boolean",
+              "created_at": "date-time",
+              "changelog": "string?"
+            }
+          ]
+        }
+      ],
+      "notes": "Source: P+M. Use to resolve the LATEST integration_id at runtime instead of hardcoding versions from this file's catalog. Unmatched prefixes return empty versions[]."
+    },
+    "integrationGet": {
+      "method": "GET",
+      "path": "/v1/integrations/:id",
+      "notes": "Source: P+M. Returns full integration incl. execution_config, mode, ecs_pipelines."
+    },
+    "configValidate": {
+      "method": "POST",
+      "path": "/v2/configurations/validate",
+      "contentType": "multipart/form-data \u2014 JSON body returns 422 (Source: G, live-verified)",
+      "formFields": {
+        "name": {
+          "type": "text",
+          "required": true
+        },
+        "integration_id": {
+          "type": "text",
+          "required": true
+        },
+        "parameters": {
+          "type": "text",
+          "required": true,
+          "notes": "JSON-ENCODED STRING of the integration's parameter object"
+        },
+        "ecs_pipelines": {
+          "type": "file",
+          "required": false
+        },
+        "mapper": {
+          "type": "file",
+          "required": false
+        },
+        "forwarder_id": {
+          "type": "text",
+          "required": false
+        },
+        "operation_type": {
+          "type": "text",
+          "required": false,
+          "enum": [
+            "create",
+            "update"
+          ],
+          "default": "create"
+        }
+      },
+      "response200": {
+        "success": "boolean",
+        "message": "string",
+        "url": "string?"
+      },
+      "notes": "Source: P+M+G+T. Performs a REAL sts:AssumeRole against the customer role for assume_role sources \u2014 a 200 success:true proves the trust policy + ExternalId are correct BEFORE creating anything. AssumeRole/KMS errors come back in message. v3 exists (POST /v3/configurations/validate, JSON, forwarder-fleet aware \u2014 Source: P+L) but v2 multipart is the verified path for AWS sources."
+    },
+    "configCreate": {
+      "method": "POST",
+      "path": "/v2/configurations/",
+      "contentType": "multipart/form-data \u2014 JSON body returns 422 (Source: G, live-verified)",
+      "formFields": {
+        "name": {
+          "type": "text",
+          "required": true
+        },
+        "integration_id": {
+          "type": "text",
+          "required": true
+        },
+        "parameters": {
+          "type": "text",
+          "required": true,
+          "notes": "JSON-ENCODED STRING"
+        },
+        "interval": {
+          "type": "text",
+          "required": false,
+          "notes": "integer seconds, e.g. 300"
+        },
+        "ecs_pipelines": {
+          "type": "file",
+          "required": false
+        },
+        "mapper": {
+          "type": "file",
+          "required": false
+        },
+        "active": {
+          "type": "text",
+          "required": true,
+          "notes": "boolean as text: true/false"
+        },
+        "store_raw_event": {
+          "type": "text",
+          "required": true,
+          "notes": "boolean as text"
+        },
+        "store_parsed_event": {
+          "type": "text",
+          "required": false,
+          "default": false
+        },
+        "forwarder_id": {
+          "type": "text",
+          "required": false
+        },
+        "fleet_id": {
+          "type": "text",
+          "required": false
+        },
+        "device_metadata": {
+          "type": "text",
+          "required": false,
+          "notes": "JSON string: {\"key\": [\"field1\", \"field2\"]}"
+        }
+      },
+      "response201": [
+        "nanoid",
+        "integration_id",
+        "name",
+        "default",
+        "active",
+        "type",
+        "category",
+        "created_at",
+        "created_by_user"
+      ],
+      "notes": "CREATE RE-VALIDATES THE CREDENTIALS. Live-verified against ACME 2026-07-29: POST with a role_arn Abstract cannot assume returns HTTP 400 'Error while validating credentials: ... AssumeRole ... AccessDenied' and creates NOTHING. So create is not a blind commit after validate \u2014 it performs the same real sts:AssumeRole. Two consequences: (1) you cannot pre-create a configuration for a role that does not exist yet, so the DevOps role MUST be deployed before the Security lane can create; (2) a create can fail even after a green validate if the role or its trust policy changed in between, so the create error must be surfaced with the same playbook as validate. The upside: an unassumable assume_role source can never become a silently-idle configuration. Source: P+M+G+T. ALWAYS call configValidate first (same field shapes minus interval/active/store_*). Launchpad flow: validate \u2192 create \u2192 poll executionLogs.",
+      "liveVerified": "2026-07-29 (ACME Demo) \u2014 400 on unassumable role, nothing created"
+    },
+    "configList": {
+      "method": "GET",
+      "path": "/v2/configurations/",
+      "query": [
+        "forwarder_ids",
+        "type",
+        "name",
+        "mode",
+        "category",
+        "author",
+        "default",
+        "active",
+        "page_number",
+        "page_size"
+      ],
+      "response200": {
+        "total_count": "int",
+        "page_number": "int",
+        "page_size": "int",
+        "items[]": [
+          "nanoid",
+          "integration_id",
+          "name",
+          "default",
+          "active",
+          "type",
+          "category",
+          "created_at",
+          "created_by_user"
+        ]
+      },
+      "notes": "Source: P+M. Use name filter for duplicate-detection before create (the toolkit's if-exists guard uses v1 list; v2 name filter is the cleaner path)."
+    },
+    "configGet": {
+      "method": "GET",
+      "path": "/v2/configurations/:configuration_id",
+      "notes": "Source: P+M."
+    },
+    "configUpdate": {
+      "method": "PATCH",
+      "path": "/v2/configurations/:id",
+      "contentType": "multipart/form-data",
+      "notes": "Source: P+L (patch-config.sh). 'active' is always required on PATCH. Guarded writes only \u2014 verify tenant via GET /v2/auth/ + re-GET the config first."
+    },
+    "configDelete": {
+      "method": "DELETE",
+      "path": "/v1/configurations/:id",
+      "query": {
+        "vendor_account_id": "REQUIRED as a query param in practice: with only the X-AS-Vendor-Account-ID header the API returns 422 and the configuration survives (live-verified). The collection's blanket header-deprecation note is wrong for this endpoint.",
+        "forwarder_id": "optional"
+      },
+      "response200": {
+        "message": "string"
+      },
+      "notes": "Source: P+M. No v2 delete exists in the collection \u2014 delete is v1-only."
+    },
+    "executionLogs": {
+      "method": "GET",
+      "path": "/v2/configurations/:configuration_id/execution-logs",
+      "query": {
+        "start_time": "ISO 8601 with tz; default 1h ago",
+        "end_time": "ISO 8601 with tz; default now",
+        "page_number": "default 1",
+        "page_size": "default 50, max 500"
+      },
+      "response200": {
+        "total_count": "int",
+        "items[]": [
+          "filename",
+          "cloud_path",
+          "size_bytes",
+          "start_time",
+          "end_time",
+          "download_url (presigned)",
+          "expires_at"
+        ]
+      },
+      "notes": "Source: P+M+L+T. Post-create verification: poll until items appear, then download via presigned download_url. path param = configuration nanoid."
+    },
+    "awsLaunchUrl": {
+      "method": "POST",
+      "path": "/v1/integrations/permissions/aws/launch-url",
+      "query": {
+        "download_template": "boolean, default false. false \u2192 response {\"launch_url\": \"...\"} (CloudFormation console quick-create URL). true \u2192 response body is the RAW CloudFormation YAML (Source: G, live-verified)"
+      },
+      "contentType": "application/json",
+      "body": {
+        "region": {
+          "type": "string",
+          "required": true
+        },
+        "template_name": {
+          "type": "string",
+          "required": "REQUIRED in practice when download_template=true (Source: G live; collection marks it optional)",
+          "enum": [
+            "s3_sqs_role",
+            "kinesis_role",
+            "cloudwatch_logs_api_role",
+            "cloudwatch_metrics_api_role",
+            "s3_export_role",
+            "sqs_role"
+          ],
+          "enumSource": "G \u2014 verified live 2026-07-23/25; enum values do NOT appear in the Postman collection"
+        },
+        "s3_bucket": {
+          "type": "string",
+          "required": false
+        },
+        "sqs_queue_arn": {
+          "type": "string",
+          "required": false
+        },
+        "stack_name": {
+          "type": "string",
+          "required": false
+        },
+        "external_id": {
+          "type": "string",
+          "required": false
+        },
+        "kms_key_arn": {
+          "type": "string",
+          "required": false
+        },
+        "stream_name": {
+          "type": "string",
+          "required": false
+        },
+        "log_group_name": {
+          "type": "string",
+          "required": false
+        }
+      },
+      "notes": "Source: P+M+G. PER-TENANT ACCOUNT EXTRACTION: the returned CFN YAML's AbstractAWSAccountId parameter 'Default:' value is the tenant's Abstract-managed AWS account ID \u2014 different for every tenant, never a constant, never another tenant's. Launchpad MUST parse Parameters.AbstractAWSAccountId.Default from the YAML per tenant and surface it into the handoff as abstract_account_id. This is also the only API way to obtain that account id."
+    }
+  },
+  "templateFamilies": [
+    {
+      "name": "s3_sqs_role",
+      "collection": "S3 objects announced via S3\u2192SQS event notification; Abstract assumes the role, reads SQS, GETs objects",
+      "integrations": [
+        "default.aws_s3_sqs_source.1_2_0",
+        "default.cloudtrail.1_0_7",
+        "default.guardduty.1_0_3",
+        "default.vpc_flow.1_1_0",
+        "default.aws_alb.1_0_2",
+        "default.awsroute53.1_0_2",
+        "default.aws_waf.1_0_3",
+        "default.aws_cloudfront.1_0_1",
+        "default.aws_s3_access.1_0_1"
+      ],
+      "iamActions": [
+        "s3:ListBucket",
+        "s3:GetObject",
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage",
+        "sqs:ChangeMessageVisibility",
+        "sqs:GetQueueAttributes",
+        "kms:Decrypt (only when bucket/queue is SSE-KMS \u2014 scope to the key ARN)"
+      ],
+      "cfnParameters": [
+        "ExternalId",
+        "AbstractAWSAccountId (Default = per-tenant Abstract account)",
+        "S3BucketName",
+        "SQSQueueArn",
+        "KMSKeyArn (optional)"
+      ],
+      "outputsToHandoff": {
+        "RoleArn": "role_arn",
+        "AbstractIntegrationRoleArn": "role_arn",
+        "ExternalIdOut": "external_id",
+        "QueueUrl": "sqs_url",
+        "QueueArn": "sqs_queue_arn",
+        "BucketName": "s3_bucket"
+      },
+      "notes": "iamActions/cfnParameters mirrored from the shipped toolkit templates (T: s3-role / s3-all-in-one), which reproduce the official role; official launch-url YAML verified live only for AbstractAWSAccountId Default (G). CloudFormation cannot attach a notification to a PRE-EXISTING bucket \u2014 DevOps attaches S3\u2192SQS notification separately (record notification_attached in the handoff). sqs_url is the ONLY routing selector Abstract has \u2014 one queue per source."
+    },
+    {
+      "name": "kinesis_role",
+      "collection": "Abstract assumes the role and reads a Kinesis Data Stream",
+      "integrations": [
+        "default.aws_kinesis.1_0_1"
+      ],
+      "iamActions": [
+        "kinesis:DescribeStream",
+        "kinesis:GetRecords",
+        "kinesis:GetShardIterator",
+        "kinesis:ListShards",
+        "kms:Decrypt (only when stream is KMS-encrypted)"
+      ],
+      "cfnParameters": [
+        "ExternalId",
+        "AbstractAWSAccountId",
+        "KinesisStreamName",
+        "KMSKeyArn (optional)"
+      ],
+      "outputsToHandoff": {
+        "AbstractKinesisIntegrationRoleArn": "role_arn",
+        "ExternalIdOut": "external_id"
+      },
+      "notes": "Source: T templates + G enum. launch-url body carries stream_name for this family."
+    },
+    {
+      "name": "cloudwatch_logs_api_role",
+      "collection": "Abstract assumes the role and pulls from the CloudWatch Logs API (no S3/SQS)",
+      "integrations": [
+        "default.cloudwatch_logs.1_0_2"
+      ],
+      "alsoUsedBy": [
+        "default.aws_bedrock (UNVERIFIED exact id/version \u2014 per toolkit note Bedrock invocation logs ride this family; resolve live via GET /v2/integrations/versions/?prefixes=default.aws_bedrock)"
+      ],
+      "iamActions": [
+        "logs:DescribeLogStreams",
+        "logs:GetLogEvents",
+        "logs:DescribeLogGroups"
+      ],
+      "cfnParameters": [
+        "ExternalId",
+        "AbstractAWSAccountId",
+        "LogGroupName"
+      ],
+      "outputsToHandoff": {
+        "AbstractCloudWatchLogsIntegrationRoleArn": "role_arn",
+        "ExternalIdOut": "external_id"
+      },
+      "notes": "Source: T templates + G enum. launch-url body carries log_group_name for this family."
+    },
+    {
+      "name": "cloudwatch_metrics_api_role",
+      "collection": "Abstract assumes the role and reads CloudWatch metrics (+ RDS instance descriptions)",
+      "integrations": [
+        "default.cloudwatch_metrics.1_0_1"
+      ],
+      "iamActions": [
+        "cloudwatch:GetMetricStatistics",
+        "cloudwatch:ListMetrics",
+        "rds:DescribeDBInstances"
+      ],
+      "cfnParameters": [
+        "ExternalId",
+        "AbstractAWSAccountId"
+      ],
+      "outputsToHandoff": {
+        "AbstractCloudWatchMetricsIntegrationRoleArn": "role_arn",
+        "ExternalIdOut": "external_id"
+      },
+      "notes": "Source: T templates + G enum. Account-wide read; no resource-name parameter."
+    },
+    {
+      "name": "s3_export_role",
+      "collection": "DESTINATION family \u2014 Abstract writes/exports events to a customer-owned S3 bucket",
+      "integrations": [],
+      "iamActions": [],
+      "cfnParameters": [
+        "UNVERIFIED \u2014 fetch live: POST /v1/integrations/permissions/aws/launch-url?download_template=true with template_name=s3_export_role and parse the YAML"
+      ],
+      "outputsToHandoff": {},
+      "notes": "Family name verified live in the template_name enum (G). No S3-destination integration id, IAM action set, or CFN parameter list exists in any on-disk source (Postman has no destination-to-S3 request; toolkit is sources-only) \u2014 Launchpad must resolve this family entirely at runtime: fetch the template, parse Parameters + the role's Action list, and list destination integrations via GET /v1/integrations/?type=[\"Event Destination\"]. Expect write-side actions (s3:PutObject-class) but that is inference, not evidence."
+    },
+    {
+      "name": "sqs_role",
+      "collection": "Abstract assumes the role and consumes an EXISTING SQS queue directly (incl. SNS\u2192SQS fan-in)",
+      "integrations": [
+        "default.aws_sqs_source.0_0_2"
+      ],
+      "iamActions": [
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage",
+        "sqs:ChangeMessageVisibility",
+        "sqs:GetQueueAttributes",
+        "sqs:GetQueueUrl",
+        "kms:Decrypt (only when queue is SSE-KMS)"
+      ],
+      "cfnParameters": [
+        "ExternalId",
+        "AbstractAWSAccountId",
+        "SQSQueueArn",
+        "KMSKeyArn (optional)"
+      ],
+      "outputsToHandoff": {
+        "AbstractSQSIntegrationRoleArn": "role_arn",
+        "ExternalIdOut": "external_id"
+      },
+      "notes": "Source: T templates + G enum. Message payloads are consumed as-is (no S3 fetch)."
+    }
+  ],
+  "catalog": [
+    {
+      "integrationId": "default.aws_s3_sqs_source.1_2_0",
+      "label": "S3 objects \u2014 generic (OpenTelemetry\u2192S3, custom feeds)",
+      "family": "s3_sqs_role",
+      "baseParams": {
+        "region": "req",
+        "s3_bucket": "req",
+        "sqs_url": "req",
+        "sqs_queue_arn": "req",
+        "stack_name": "req (any string; toolkit default 'AbstractIntegrationStack')",
+        "auth": "assume_role \u2192 role_arn + external_id | access_key \u2192 aws_access_key_id + aws_secret_access_key"
+      },
+      "extraParams": {
+        "dataformat": {
+          "enum": [
+            "json",
+            "nd",
+            "parquet",
+            "conj"
+          ],
+          "notes": "NO csv \u2014 CSV feeds need an upstream CSV\u2192NDJSON transform (Source: G + memory)"
+        },
+        "json_key": {
+          "notes": "dot-path to the records array inside each object"
+        }
+      },
+      "acceptsTemplateName": false,
+      "notes": "template_name in parameters \u2192 400 'Extra fields' (G, live-verified). The only s3sqs connector taking dataformat/json_key."
+    },
+    {
+      "integrationId": "default.cloudtrail.1_0_7",
+      "label": "AWS CloudTrail",
+      "family": "s3_sqs_role",
+      "extraParams": {},
+      "acceptsTemplateName": null,
+      "notes": "s3sqs base params; managed parser. acceptsTemplateName UNVERIFIED per-connector (null = unknown; only aws_s3_sqs_source's rejection is live-verified)."
+    },
+    {
+      "integrationId": "default.guardduty.1_0_3",
+      "label": "AWS GuardDuty (findings exported to S3)",
+      "family": "s3_sqs_role",
+      "extraParams": {},
+      "acceptsTemplateName": null,
+      "notes": "s3sqs base params."
+    },
+    {
+      "integrationId": "default.vpc_flow.1_1_0",
+      "label": "VPC / Transit Gateway Flow Logs",
+      "family": "s3_sqs_role",
+      "extraParams": {},
+      "acceptsTemplateName": null,
+      "notes": "s3sqs base params."
+    },
+    {
+      "integrationId": "default.aws_alb.1_0_2",
+      "label": "Load Balancer access logs (ALB/ELB)",
+      "family": "s3_sqs_role",
+      "extraParams": {},
+      "acceptsTemplateName": null,
+      "notes": "s3sqs base params."
+    },
+    {
+      "integrationId": "default.awsroute53.1_0_2",
+      "label": "Route 53 resolver/query logs",
+      "family": "s3_sqs_role",
+      "extraParams": {},
+      "acceptsTemplateName": null,
+      "notes": "s3sqs base params."
+    },
+    {
+      "integrationId": "default.aws_waf.1_0_3",
+      "label": "AWS WAF logs",
+      "family": "s3_sqs_role",
+      "extraParams": {},
+      "acceptsTemplateName": null,
+      "notes": "s3sqs base params."
+    },
+    {
+      "integrationId": "default.aws_cloudfront.1_0_1",
+      "label": "CloudFront access logs",
+      "family": "s3_sqs_role",
+      "extraParams": {},
+      "acceptsTemplateName": null,
+      "notes": "s3sqs base params."
+    },
+    {
+      "integrationId": "default.aws_s3_access.1_0_1",
+      "label": "S3 server-access logs",
+      "family": "s3_sqs_role",
+      "extraParams": {},
+      "acceptsTemplateName": null,
+      "notes": "s3sqs base params."
+    },
+    {
+      "integrationId": "default.cloudwatch_logs.1_0_2",
+      "label": "CloudWatch Logs (API pull)",
+      "family": "cloudwatch_logs_api_role",
+      "extraParams": {
+        "log_group_name": {
+          "required": true
+        },
+        "log_stream_name_match_pattern": {
+          "notes": "regex; toolkit default '.*'"
+        }
+      },
+      "acceptsTemplateName": null,
+      "notes": "Params region + role_arn + external_id + extraParams (Source: T wizard)."
+    },
+    {
+      "integrationId": "default.aws_bedrock",
+      "label": "Amazon Bedrock (invocation logging via CloudWatch Logs)",
+      "family": "cloudwatch_logs_api_role",
+      "extraParams": {},
+      "acceptsTemplateName": null,
+      "notes": "UNVERIFIED exact id/version \u2014 listed from ground-truth toolkit note only. Resolve at runtime: GET /v2/integrations/versions/?prefixes=default.aws_bedrock."
+    },
+    {
+      "integrationId": "default.cloudwatch_metrics.1_0_1",
+      "label": "CloudWatch Metrics",
+      "family": "cloudwatch_metrics_api_role",
+      "extraParams": {},
+      "acceptsTemplateName": null,
+      "notes": "Params region + role_arn + external_id (account-wide; Source: T)."
+    },
+    {
+      "integrationId": "default.aws_kinesis.1_0_1",
+      "label": "Kinesis Data Stream",
+      "family": "kinesis_role",
+      "extraParams": {
+        "stream_name": {
+          "required": true
+        }
+      },
+      "acceptsTemplateName": null,
+      "notes": "Params region + role_arn + external_id + stream_name (Source: T)."
+    },
+    {
+      "integrationId": "default.aws_sqs_source.0_0_2",
+      "label": "Existing SQS queue (incl. SNS\u2192SQS)",
+      "family": "sqs_role",
+      "extraParams": {
+        "sqs_url": {
+          "required": true
+        },
+        "sqs_queue_arn": {
+          "required": true
+        }
+      },
+      "acceptsTemplateName": null,
+      "notes": "Params region + role_arn + external_id + sqs_url + sqs_queue_arn (Source: T)."
+    }
+  ],
+  "catalogNotes": "No managed SecurityHub or AWS Config integration exists (G). Versions above are the toolkit-pinned versions as of 2026-07-25 \u2014 Launchpad should ALWAYS resolve latest via GET /v2/integrations/versions/?prefixes=... before create. 'default.*' ids = Abstract-managed; '<vendorAccountId>.*' = customer-local.",
+  "handoffSchema": {
+    "version": "1.0",
+    "description": "The DevOps\u2192Security handoff record. DevOps (with AWS access) deploys the IAM role stack and fills the AWS-side fields; Security (no AWS access) consumes this record to validate+create the Abstract configuration via API. One record per source.",
+    "fields": {
+      "abstract_account_id": {
+        "type": "string(12 digits)",
+        "producer": "security",
+        "required": true,
+        "description": "PER-TENANT Abstract-managed AWS account id. Security extracts it from the launch-url CFN YAML (Parameters.AbstractAWSAccountId.Default) and gives it to DevOps BEFORE deploy \u2014 it goes into the role trust policy. Never a constant."
+      },
+      "template_family": {
+        "type": "string",
+        "producer": "security",
+        "required": true,
+        "description": "One of the 6 template_name values; decides which CFN/Terraform DevOps deploys.",
+        "enum": [
+          "s3_sqs_role",
+          "kinesis_role",
+          "cloudwatch_logs_api_role",
+          "cloudwatch_metrics_api_role",
+          "s3_export_role",
+          "sqs_role"
+        ]
+      },
+      "target_integration_id": {
+        "type": "string",
+        "producer": "security",
+        "required": false,
+        "description": "Chosen Abstract integration id (e.g. default.cloudtrail.1_0_7). Optional at deploy time; required before create."
+      },
+      "external_id": {
+        "type": "string(uuid)",
+        "producer": "security",
+        "required": true,
+        "description": "Shared secret for the sts:ExternalId trust condition. SECURITY generates it (uuidgen), passes to DevOps as a CFN parameter, and reuses the SAME value in parameters.external_id. Mismatch = AssumeRole failure at validate."
+      },
+      "role_arn": {
+        "type": "string(arn)",
+        "producer": "devops",
+        "required": true,
+        "description": "IAM role ARN from stack output (RoleArn / Abstract*IntegrationRoleArn) \u2192 parameters.role_arn."
+      },
+      "region": {
+        "type": "string",
+        "producer": "devops",
+        "required": true,
+        "description": "AWS region of the source resources \u2192 parameters.region."
+      },
+      "s3_bucket": {
+        "type": "string",
+        "producer": "devops",
+        "required": "s3_sqs_role only",
+        "description": "Bucket name (stack output BucketName or pre-existing) \u2192 parameters.s3_bucket."
+      },
+      "sqs_url": {
+        "type": "string(url)",
+        "producer": "devops",
+        "required": "s3_sqs_role + sqs_role",
+        "description": "Queue URL (stack output QueueUrl) \u2192 parameters.sqs_url. The ONLY selector Abstract uses to route \u2014 one queue per source."
+      },
+      "sqs_queue_arn": {
+        "type": "string(arn)",
+        "producer": "devops",
+        "required": "s3_sqs_role + sqs_role",
+        "description": "Queue ARN (stack output QueueArn) \u2192 parameters.sqs_queue_arn."
+      },
+      "log_group_name": {
+        "type": "string",
+        "producer": "devops",
+        "required": "cloudwatch_logs_api_role only",
+        "description": "CloudWatch Log Group the role was scoped to \u2192 parameters.log_group_name."
+      },
+      "stream_name": {
+        "type": "string",
+        "producer": "devops",
+        "required": "kinesis_role only",
+        "description": "Kinesis stream name \u2192 parameters.stream_name."
+      },
+      "prefix": {
+        "type": "string",
+        "producer": "devops",
+        "required": false,
+        "description": "S3 key prefix the notification/read-grant was scoped to (empty = whole bucket). Informational for Security; affects which objects arrive."
+      },
+      "kms_key_arn": {
+        "type": "string(arn)",
+        "producer": "devops",
+        "required": false,
+        "description": "KMS key ARN when the bucket/queue/stream is SSE-KMS encrypted; confirms the role got kms:Decrypt. Absence + KMS-encrypted source = validate failure."
+      },
+      "notification_attached": {
+        "type": "boolean",
+        "producer": "devops",
+        "required": "s3_sqs_role only",
+        "description": "TRUE once the S3\u2192SQS event notification exists. CloudFormation cannot add one to a PRE-EXISTING bucket, so this is a separate manual/CLI step DevOps must attest to. False = source validates but ingests 0 events ('0 messages' = empty queue, AWS-side)."
+      },
+      "stack_name": {
+        "type": "string",
+        "producer": "devops",
+        "required": true,
+        "description": "Deployed CloudFormation stack name (or IaC identifier) \u2192 also passed as parameters.stack_name for s3sqs-family sources."
+      },
+      "dataformat": {
+        "type": "string",
+        "producer": "security",
+        "required": "generic aws_s3_sqs_source only",
+        "description": "json | nd | parquet | conj \u2014 NO csv. Security picks based on what the feed writes."
+      },
+      "json_key": {
+        "type": "string",
+        "producer": "security",
+        "required": false,
+        "description": "Generic aws_s3_sqs_source only \u2014 dot-path to the records array inside each object."
+      },
+      "aws_account_id": {
+        "type": "string(12 digits)",
+        "producer": "devops",
+        "required": false,
+        "description": "Customer AWS account the stack was deployed into \u2014 for audit and cross-account debugging."
+      },
+      "deployed_at": {
+        "type": "string(date-time)",
+        "producer": "devops",
+        "required": true,
+        "description": "Stack deploy timestamp (audit)."
+      },
+      "deployed_by": {
+        "type": "string",
+        "producer": "devops",
+        "required": true,
+        "description": "Who deployed (audit)."
+      },
+      "environment": {
+        "type": "string",
+        "producer": "security",
+        "required": false,
+        "enum": [
+          "prod",
+          "dev1"
+        ],
+        "description": "Which Abstract base URL the configuration targets."
+      },
+      "config_name": {
+        "type": "string",
+        "producer": "security",
+        "required": false,
+        "description": "Desired Abstract configuration name \u2014 used for duplicate-detection via configList name filter before create."
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+# Local / devpod run.
+#   LAUNCHPAD_ACCESS_CODE=$(openssl rand -hex 16) docker compose up --build
+#
+# Published on 127.0.0.1 only: the access code is the sole control in front of the
+# app, so the default binding does not offer it to the rest of the network.
+services:
+  launchpad:
+    build: .
+    ports:
+      - "127.0.0.1:8321:8321"
+    environment:
+      # No default. The server refuses to start on 0.0.0.0 without it, which is the
+      # intended outcome of forgetting to set one.
+      LAUNCHPAD_ACCESS_CODE: "${LAUNCHPAD_ACCESS_CODE:?set LAUNCHPAD_ACCESS_CODE, e.g. $(openssl rand -hex 16)}"
+      LAUNCHPAD_LIGHT: "1"
+      LAUNCHPAD_EXPORT_ONLY: "1"
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
