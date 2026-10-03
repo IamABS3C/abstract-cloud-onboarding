@@ -89,3 +89,45 @@ def test_all_problems_reported_together(tree):
         load_all(tree)
     joined = "\n".join(e.value.problems)
     assert "azure-source-fixture-hub" in joined and "gcp-source-fixture-topic" in joined
+
+
+def test_malformed_yaml_is_reported_as_contract_error(tree):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    (folder / "template.yml").write_text("id: [unclosed")
+    with pytest.raises(ContractError) as e:
+        load_template(folder)
+    assert any("azure-source-fixture-hub" in p and "not valid YAML" in p for p in e.value.problems)
+
+
+def test_title_must_not_contain_abstract(tree):
+    edit(tree / "azure" / "azure-source-fixture-hub", title="Abstract fixture hub")
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("must not contain 'Abstract'" in p for p in e.value.problems)
+
+
+def test_title_must_start_with_capital_letter(tree):
+    edit(tree / "azure" / "azure-source-fixture-hub", title="fixture hub source")
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("start with a capital letter" in p for p in e.value.problems)
+
+
+def test_duplicate_parameter_name_is_reported(tree):
+    edit(tree / "azure" / "azure-source-fixture-hub",
+         parameters=[
+             {"name": "eventHubName", "type": "string", "required": True,
+              "description": "Event Hub name", "example": "abstract-logs"},
+             {"name": "eventHubName", "type": "string", "required": False,
+              "description": "Duplicate name"},
+         ])
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("declared twice" in p for p in e.value.problems)
+
+
+def test_launch_stack_requires_cloudformation_format(tree):
+    edit(tree / "aws" / "aws-source-fixture-bucket", formats=["launch-stack", "script"])
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("launch-stack needs the cloudformation format" in p for p in e.value.problems)

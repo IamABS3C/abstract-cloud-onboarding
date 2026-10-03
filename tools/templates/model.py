@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -75,6 +76,10 @@ def _problems(folder: Path, data: object) -> list[str]:
         out.append(f"{where}: role {data['role']!r} must match the role in the id ({role!r})")
     if len(data["title"].split()) > 6:
         out.append(f"{where}: title must be six words at most: {data['title']!r}")
+    if re.search(r"\babstract\b", data["title"], re.IGNORECASE):
+        out.append(f"{where}: title must not contain 'Abstract': {data['title']!r}")
+    if not data["title"][:1].isupper():
+        out.append(f"{where}: title must start with a capital letter: {data['title']!r}")
     for f in data["formats"]:
         if f not in FORMATS_BY_CLOUD[data["cloud"]]:
             out.append(f"{where}: format {f!r} is not a {data['cloud']} format")
@@ -102,7 +107,10 @@ def _build(folder: Path, data: dict) -> Template:
 
 
 def load_template(folder: Path) -> Template:
-    data = yaml.safe_load((folder / "template.yml").read_text(encoding="utf-8"))
+    try:
+        data = yaml.safe_load((folder / "template.yml").read_text(encoding="utf-8"))
+    except yaml.YAMLError as e:
+        raise ContractError([f"{folder.parent.name}/{folder.name}: template.yml is not valid YAML: {e}"]) from e
     problems = _problems(folder, data)
     if problems:
         raise ContractError(problems)
@@ -116,8 +124,6 @@ def load_all(root: Path) -> list[Template]:
             templates.append(load_template(yml.parent))
         except ContractError as e:
             problems.extend(e.problems)
-        except yaml.YAMLError as e:
-            problems.append(f"{yml.parent.parent.name}/{yml.parent.name}: template.yml is not valid YAML: {e}")
     ids = {t.id for t in templates}
     for t in templates:
         for dep in t.raw.get("depends_on", []):
