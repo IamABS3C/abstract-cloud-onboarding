@@ -7,7 +7,6 @@
   },
   "resources": [],
   "outputs": {
-    "hubName": {"type": "string", "value": "[parameters('eventHubName')]"},
-    "where": {"type": "string", "value": "[parameters('location')]"}
+    "hubName": {"type": "string", "value": "[parameters('eventHubName')]"}
   }
 }

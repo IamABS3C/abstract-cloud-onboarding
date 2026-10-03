@@ -78,6 +78,25 @@ def portal_outputs(path: Path) -> set[str]:
     return set(json.loads(path.read_text(encoding="utf-8"))["parameters"]["outputs"])
 
 
+def arm_outputs(arm: dict) -> set[str]:
+    return set((arm.get("outputs") or {}).keys())
+
+
+def cfn_outputs(path: Path) -> set[str]:
+    doc = yaml.load(path.read_text(encoding="utf-8"), Loader=_CfnLoader) or {}
+    return set((doc.get("Outputs") or {}).keys())
+
+
+def tf_outputs(folder: Path) -> set[str]:
+    out: set[str] = set()
+    for f in sorted(folder.glob("*.tf")):
+        with f.open(encoding="utf-8") as fh:
+            doc = hcl2.load(fh)
+        for block in doc.get("output", []):
+            out.update(block.keys())
+    return out
+
+
 def compile_bicep(path: Path) -> dict:
     r = subprocess.run(["az", "bicep", "build", "--file", str(path), "--stdout"],
                        capture_output=True, text=True, check=True)
@@ -102,6 +121,17 @@ def _compare(t: Template, source: dict[str, SourceParam], label: str) -> list[st
     return out
 
 
+def _compare_outputs(t: Template, actual: set[str], label: str) -> list[str]:
+    where = f"{t.cloud}/{t.id}"
+    declared = set(t.outputs)
+    out = []
+    for n in sorted(actual - declared):
+        out.append(f"{where}: {label} has output {n!r}, which is not declared in template.yml outputs")
+    for n in sorted(declared - actual):
+        out.append(f"{where}: template.yml declares output {n!r}, which is missing from {label}")
+    return out
+
+
 def check(t: Template, arm: dict | None = None) -> list[str]:
     where = f"{t.cloud}/{t.id}"
     out: list[str] = []
@@ -109,6 +139,7 @@ def check(t: Template, arm: dict | None = None) -> list[str]:
         if "bicep" in t.formats:
             compiled = arm if arm is not None else compile_bicep(t.path / "main.bicep")
             out += _compare(t, from_arm(compiled), "main.bicep")
+            out += _compare_outputs(t, arm_outputs(compiled), "main.bicep")
         if "portal-ui" in t.formats:
             ui = portal_outputs(t.path / "createUiDefinition.json")
             names = {p.name for p in t.parameters}
@@ -119,10 +150,13 @@ def check(t: Template, arm: dict | None = None) -> list[str]:
                 out.append(f"{where}: createUiDefinition.json outputs {n!r}, which is not a parameter")
     if t.cloud == "aws" and "cloudformation" in t.formats:
         out += _compare(t, from_cfn(t.path / "template.yaml"), "template.yaml")
+        out += _compare_outputs(t, cfn_outputs(t.path / "template.yaml"), "template.yaml")
     if t.cloud == "gcp" and "terraform" in t.formats:
         out += _compare(t, from_tf(t.path), "variables.tf")
+        out += _compare_outputs(t, tf_outputs(t.path), "outputs.tf")
     if "terraform" in t.formats and t.cloud != "gcp":
         out += _compare(t, from_tf(t.path / "terraform"), "terraform/variables.tf")
+        out += _compare_outputs(t, tf_outputs(t.path / "terraform"), "terraform/outputs.tf")
     if "script" in t.formats:
         expected = "terraform.tfvars" if t.cloud == "gcp" else "parameters.example.json"
         if expected not in (t.path / "deploy.sh").read_text(encoding="utf-8"):
