@@ -24,6 +24,13 @@ def _guard_validate(data_file: str) -> int:
     return r.returncode
 
 
+def _guard_validate_output(data_file: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        ["cfn-guard", "validate", "--rules", str(lint.GUARD_RULES),
+         "--data", str(GUARD_FIXTURES / data_file), "--show-summary", "fail"],
+        capture_output=True, text=True)
+
+
 def test_commands_per_cloud(tree):
     assert names(load_template(tree / "azure" / "azure-source-fixture-hub")) == [
         "bicep-lint", "arm-ttk", "shellcheck"]
@@ -119,6 +126,41 @@ def test_admin_wildcard_notaction_only_is_out_of_scope():
 def test_admin_wildcard_statement_as_single_object_fails():
     need("cfn-guard")
     assert _guard_validate("iam-statement-single-object-wildcard.yaml") != 0
+
+
+# no_admin_wildcards_role_inline (review I7): AWS::IAM::Role's inline Properties.Policies
+# is the same union shape and was previously unchecked. A role with no Policies key at all
+# (the common case: ManagedPolicyArns only) must pass rather than fail on a missing property.
+
+def test_role_with_no_inline_policies_passes():
+    need("cfn-guard")
+    assert _guard_validate("iam-role-no-policies-clean.yaml") == 0
+
+
+def test_role_inline_scalar_wildcard_fails():
+    need("cfn-guard")
+    r = _guard_validate_output("iam-role-inline-scalar-wildcard.yaml")
+    assert r.returncode != 0
+    assert "no_admin_wildcards_role_inline" in r.stdout
+
+
+def test_role_inline_list_wildcard_fails():
+    need("cfn-guard")
+    r = _guard_validate_output("iam-role-inline-list-wildcard.yaml")
+    assert r.returncode != 0
+    assert "no_admin_wildcards_role_inline" in r.stdout
+
+
+def test_role_inline_statement_as_single_object_fails():
+    need("cfn-guard")
+    r = _guard_validate_output("iam-role-inline-single-object-wildcard.yaml")
+    assert r.returncode != 0
+    assert "no_admin_wildcards_role_inline" in r.stdout
+
+
+def test_role_inline_scoped_policy_with_no_wildcard_passes():
+    need("cfn-guard")
+    assert _guard_validate("iam-role-inline-list-clean.yaml") == 0
 
 
 # _arm_ttk interpolates the folder path (and the fixed module path) into a PowerShell

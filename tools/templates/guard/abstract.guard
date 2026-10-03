@@ -36,3 +36,26 @@ rule no_admin_wildcards when %iam_policies !empty {
     }
   }
 }
+
+# AWS::IAM::Role's inline Properties.Policies[*].PolicyDocument.Statement is the same
+# shape as a standalone AWS::IAM::Policy and was missed by the rule above (review I7) --
+# every Launchpad role attaches its scoped access this way. Properties.Policies is
+# OPTIONAL on a Role (most roles carry only ManagedPolicyArns), so the `let` filters on
+# it EXISTING first: querying Properties.Policies[*] on a Role that has no Policies key
+# at all is a RequiredPropertyError that fails the resource outright, not a pass.
+let iam_roles_with_inline_policies = Resources.*[ Type == 'AWS::IAM::Role'
+                                                   Properties.Policies EXISTS ]
+rule no_admin_wildcards_role_inline when %iam_roles_with_inline_policies !empty {
+  %iam_roles_with_inline_policies.Properties.Policies[*].PolicyDocument.Statement[*] {
+    when this.Action exists {
+      when this.Action is_string {
+        this.Action != '*'
+        <<IAM Role inline policies must not grant Action "*">>
+      }
+      when this.Action is_list {
+        this.Action[*] != '*'
+        <<IAM Role inline policies must not grant Action "*">>
+      }
+    }
+  }
+}
