@@ -407,3 +407,14 @@ def test_marker_that_is_a_symlink_does_not_count(repo, tmp_path):
     with pytest.raises(publish.PublishError):
         publish.build_mirror(repo, out)
     assert (out / "thesis.md").is_file()
+
+
+def test_repo_git_cannot_read_names_gits_reason(tmp_path):
+    # A directory git refuses to read (here: no repository at all) must surface git's own
+    # reason — in CI the real cause was "dubious ownership", which the old message hid.
+    root = tmp_path / "plain"
+    (root / "templates").mkdir(parents=True)
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(root, tmp_path / "out")
+    assert e.value.problems[0].startswith(f"refusing to publish: git cannot read {root} (")
+    assert "not a git repository" in e.value.problems[0]
