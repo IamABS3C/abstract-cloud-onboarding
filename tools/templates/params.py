@@ -39,7 +39,10 @@ _CfnLoader.add_multi_constructor("!", lambda loader, suffix, node: None)
 def _cfn_type(t: str) -> str:
     if t == "Number":
         return "int"
-    if t.startswith("List<") or t == "CommaDelimitedList":
+    # "in" rather than "startswith": an SSM-backed parameter type
+    # (AWS::SSM::Parameter::Value<List<String>>) carries "List<" in the middle of the string,
+    # not at the start, and is an array just like a plain List<String>/CommaDelimitedList.
+    if "List<" in t or t == "CommaDelimitedList":
         return "array"
     return "string"
 
