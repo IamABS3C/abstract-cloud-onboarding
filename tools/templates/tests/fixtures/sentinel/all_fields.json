@@ -1,0 +1,18 @@
+[
+  {
+    "action": "string",
+    "cloud": {
+      "key": "value"
+    },
+    "ext": {
+      "key": "value"
+    },
+    "severity_score": 1.5,
+    "timestamp": "2026-01-01T00:00:00.000Z",
+    "acs_type": "string",
+    "acs_resource_id": "string",
+    "acs_resource_name": "string",
+    "acs_resource_type": "string",
+    "resource_additional_data": "string"
+  }
+]

@@ -1,0 +1,1 @@
+{"fields": [{"field": "action", "data_type": "String"}, {"field": "cloud.account.id", "data_type": "String"}, {"field": "severity_score", "data_type": "Float64"}]}

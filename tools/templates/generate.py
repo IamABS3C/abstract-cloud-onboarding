@@ -5,7 +5,7 @@ import html
 import json
 from pathlib import Path
 
-from . import links
+from . import links, sentinel
 from .model import Template, load_all
 from .params import compile_bicep
 
@@ -136,6 +136,15 @@ def run(root: Path, check: bool) -> list[str]:
             if current == content:
                 continue
             changed.append(f"{t.cloud}/{t.id}/{rel}")
+            if not check:
+                target.write_text(content, encoding="utf-8")
+    modules = root / "azure" / "_modules" / "sentinel"
+    if modules.is_dir():
+        for name, content in sentinel.expected_files(modules).items():
+            target = modules / name
+            if target.is_file() and target.read_text(encoding="utf-8") == content:
+                continue
+            changed.append(f"{root.name}/azure/_modules/sentinel/{name}")
             if not check:
                 target.write_text(content, encoding="utf-8")
     return changed

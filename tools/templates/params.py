@@ -9,6 +9,7 @@ from pathlib import Path
 import hcl2
 import yaml
 
+from . import sentinel
 from .model import FORM_KIND, FORM_KIND_FIELDS, PORTAL_FORM, Template
 
 
@@ -104,6 +105,36 @@ def portal_kind_problems(t: Template) -> list[str]:
     return out
 
 
+def _find(obj: object, name: str) -> dict | None:
+    if isinstance(obj, dict):
+        if obj.get("name") == name:
+            return obj
+        obj = list(obj.values())
+    if isinstance(obj, list):
+        for v in obj:
+            hit = _find(v, name)
+            if hit is not None:
+                return hit
+    return None
+
+
+def asim_problems(t: Template) -> list[str]:
+    """A portal form's asimSchemas dropdown must offer exactly the ASIM mappings that exist."""
+    where = f"{t.cloud}/{t.id}"
+    form = portal_form(t)
+    element = _find(json.loads(form.read_text(encoding="utf-8")), "asimSchemas")
+    if element is None:
+        return []
+    modules = t.path.parent / "_modules" / "sentinel"
+    stems = set(sentinel.asim_stems(modules))
+    offered = {v.get("value") for v in (element.get("constraints") or {}).get("allowedValues") or []}
+    out = [f"{where}: {form.name} asimSchemas offers {x}, which has no _modules/sentinel/asim/{x}.kql"
+           for x in sorted(offered - stems)]
+    out += [f"{where}: {form.name} asimSchemas does not offer {x}, which has _modules/sentinel/asim/{x}.kql"
+            for x in sorted(stems - offered)]
+    return out
+
+
 def arm_outputs(arm: dict) -> set[str]:
     return set((arm.get("outputs") or {}).keys())
 
@@ -176,6 +207,7 @@ def check(t: Template, arm: dict | None = None) -> list[str]:
             form = portal_form(t)
             ui = portal_outputs(form)
             out += portal_kind_problems(t)
+            out += asim_problems(t)
             names = {p.name for p in t.parameters}
             for p in t.parameters:
                 if p.required and p.name not in ui:
