@@ -114,3 +114,34 @@ def test_form_offering_a_missing_stem_and_omitting_a_present_one(tree):
     out = params.check(t, arm=arm)
     assert any("asimSchemas offers Bogus, which has no _modules/sentinel/asim/Bogus.kql" in p for p in out)
     assert any("Dns" in p and "asimSchemas" in p and "does not offer" in p for p in out)
+
+
+def test_column_typo_is_reported_with_kql_and_table(tmp_path):
+    d = _mod(tmp_path)
+    assert sentinel.column_problems(d) == []
+    kql = d / "asim" / "Dns.kql"
+    kql.write_text(kql.read_text().replace("DnsQuery =", "NotAColumn ="))
+    assert sentinel.column_problems(d) == ["Dns.kql: column NotAColumn is not a column of ASimDnsActivityLogs"]
+
+
+def test_lint_reports_sentinel_columns_under_the_modules_label(tmp_path):
+    from tools.templates import lint
+    root = _sentinel_repo(tmp_path)
+    assert [f for f in lint.run(root) if f.check == "sentinel-columns"] == []
+    kql = root / "azure" / "_modules" / "sentinel" / "asim" / "Dns.kql"
+    kql.write_text(kql.read_text().replace("DnsQuery =", "NotAColumn ="))
+    hits = [f for f in lint.run(root) if f.check == "sentinel-columns"]
+    assert len(hits) == 1 and hits[0].template == "azure/_modules"
+    assert "Dns.kql" in hits[0].output and "NotAColumn" in hits[0].output and "ASimDnsActivityLogs" in hits[0].output
+
+
+def test_real_mappings_match_the_restored_tables_and_tables_are_unchanged():
+    import subprocess
+    mod = REPO / "templates" / "azure" / "_modules" / "sentinel"
+    assert sentinel.column_problems(mod) == []
+    tables = sorted((mod / "asim" / "tables").glob("*.json"))
+    assert len(tables) == 9
+    for t in tables:
+        old = subprocess.run(["git", "-C", str(REPO), "show", f"bcbe191:templates/azure/asim/tables/{t.name}"],
+                             capture_output=True, check=True).stdout
+        assert t.read_bytes() == old, t.name

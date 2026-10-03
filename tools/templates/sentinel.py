@@ -182,3 +182,32 @@ def expected_files(modules_dir: Path) -> dict[str, str]:
     files = schema_files(catalog)
     files["sentinel-asim-routes.generated.json"] = routes_file(modules_dir)
     return files
+
+
+def column_problems(modules_dir: Path) -> list[str]:
+    """Every column a mapping projects must exist in Microsoft's table: Azure drops unknown columns
+    silently (ColumnsDroppedCount), so a typo would look like missing data."""
+    out: list[str] = []
+    for path in sorted((modules_dir / "asim").glob("*.kql")):
+        text = path.read_text(encoding="utf-8")
+        output = OUTPUT.search(text)
+        if not output:
+            out.append(f"{path.name}: has no '// outputStream: Microsoft-ASim<Table>' line")
+            continue
+        table = output.group(1)[len("Microsoft-"):]
+        spec = modules_dir / "asim" / "tables" / f"{table}.json"
+        if not spec.is_file():
+            out.append(f"{path.name}: no column list for table {table} at asim/tables/{table}.json; "
+                       "capture it from a Sentinel workspace")
+            continue
+        known = {c["name"] for c in json.loads(spec.read_text(encoding="utf-8"))["columns"]}
+        code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("//"))
+        block = code.split("| project", 1)[1] if "| project" in code else ""
+        projected = re.findall(r"^\s{4}(\w+)\s*=", block, re.M)
+        if not projected:
+            out.append(f"{path.name}: no `| project` block with one `Column = expression` per line")
+            continue
+        out += [f"{path.name}: column {c} is not a column of {table}" for c in sorted(set(projected) - known)]
+        out += [f"{path.name}: column {c} is projected twice (table {table})"
+                for c in sorted({c for c in projected if projected.count(c) > 1})]
+    return out

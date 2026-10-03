@@ -7,6 +7,7 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import sentinel
 from .model import Template, load_all
 
 GUARD_RULES = Path(__file__).parent / "guard" / "abstract.guard"
@@ -117,9 +118,17 @@ def _shared_scripts(root: Path) -> list[Finding]:
     return findings
 
 
+def _sentinel_columns(root: Path) -> list[Finding]:
+    modules = root / "azure" / "_modules" / "sentinel"
+    if not modules.is_dir():
+        return []
+    problems = sentinel.column_problems(modules)
+    return [Finding("azure/_modules", "sentinel-columns", "\n".join(problems))] if problems else []
+
+
 def run(root: Path) -> list[Finding]:
     findings: list[Finding] = []
     for t in load_all(root):
         with tempfile.TemporaryDirectory(prefix="abstract-lint-") as tmp:
             findings += _run_template(t, Path(tmp))
-    return findings + _shared_scripts(root)
+    return findings + _shared_scripts(root) + _sentinel_columns(root)
