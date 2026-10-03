@@ -18,9 +18,16 @@ class Finding:
     output: str
 
 
+def _pwsh_quote(value: str) -> str:
+    """Escape a value for embedding in a PowerShell single-quoted string: '' is a literal '."""
+    return str(value).replace("'", "''")
+
+
 def _arm_ttk(folder: Path) -> list[str]:
-    script = (f"Import-Module '{ARM_TTK}'; "
-              f"$r = Test-AzTemplate -TemplatePath '{folder}' -File azuredeploy.json; "
+    module_path = _pwsh_quote(ARM_TTK)
+    folder_path = _pwsh_quote(folder)
+    script = (f"Import-Module '{module_path}'; "
+              f"$r = Test-AzTemplate -TemplatePath '{folder_path}' -File azuredeploy.json; "
               "$bad = $r | Where-Object { -not $_.Passed }; "
               "if ($bad) { $bad | ForEach-Object { $_.Name + ': ' + ($_.Errors -join '; ') }; exit 1 }")
     return ["pwsh", "-NoProfile", "-Command", script]
