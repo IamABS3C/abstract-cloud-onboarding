@@ -5,7 +5,12 @@ set -euo pipefail
 TERRAFORM_VERSION=1.15.8
 TFLINT_VERSION=0.64.0
 BICEP_VERSION=v0.47.16
-ARMTTK_REF=master
+# Pinned commit, not a floating branch (review I10): ARMTTK_REF was "master", so every build
+# could silently pick up a different arm-ttk than the one tools.lock records and `doctor.sh`
+# checks against. Full 40-char SHA for the short form recorded in tools.lock (0ec9a41), resolved
+# with `git fetch --depth 1 origin <sha>` from a blobless clone -- `git ls-remote` only lists ref
+# tips, which 0ec9a41 need not still be, and `git clone --branch` cannot take a SHA at all.
+ARMTTK_REF=0ec9a41a4503e970a0ec8efb0cd08415cc172175
 AZURE_CLI_VERSION=2.90.0-1~bookworm
 AWSCLI_VERSION=2.37.9
 CFN_GUARD_VERSION=3.2.1
@@ -46,7 +51,11 @@ az bicep install --version "${BICEP_VERSION}"
 # PowerShell + ARM-TTK
 curl -fsSL "https://github.com/PowerShell/PowerShell/releases/download/v7.6.2/powershell-7.6.2-linux-$( [ "$arch" = amd64 ] && echo x64 || echo arm64 ).tar.gz" -o /tmp/pwsh.tgz
 mkdir -p /opt/powershell && tar -xzf /tmp/pwsh.tgz -C /opt/powershell && ln -sf /opt/powershell/pwsh /usr/local/bin/pwsh && rm /tmp/pwsh.tgz
-git clone --depth 1 --branch "${ARMTTK_REF}" https://github.com/Azure/arm-ttk /opt/arm-ttk
+mkdir -p /opt/arm-ttk
+git -C /opt/arm-ttk init -q
+git -C /opt/arm-ttk remote add origin https://github.com/Azure/arm-ttk
+git -C /opt/arm-ttk fetch --depth 1 origin "${ARMTTK_REF}"
+git -C /opt/arm-ttk checkout -q FETCH_HEAD
 
 # AWS CLI v2 (pinned, versioned installer archive instead of the floating "latest" alias)
 curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-$( [ "$arch" = amd64 ] && echo x86_64 || echo aarch64 )-${AWSCLI_VERSION}.zip" -o /tmp/aws.zip
