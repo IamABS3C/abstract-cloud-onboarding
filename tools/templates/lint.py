@@ -1,6 +1,7 @@
 """Run each cloud's linters on every template and report findings by template and check."""
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import tempfile
@@ -11,7 +12,13 @@ from . import sentinel
 from .model import Template, load_all
 
 GUARD_RULES = Path(__file__).parent / "guard" / "abstract.guard"
-ARM_TTK = "/opt/arm-ttk/arm-ttk/arm-ttk.psd1"
+ARM_TTK = "/opt/arm-ttk/arm-ttk/arm-ttk.psd1"  # default; the ARM_TTK_PSD1 env var overrides it
+ARM_TTK_ENV = "ARM_TTK_PSD1"
+
+# Passed to every Test-AzTemplate run. This rule is time-relative: it compares each apiVersion with
+# the age of the newest one Microsoft publishes, so a template that passes today fails in N days with
+# no change to it. A check like that cannot gate a PR; apiVersion currency is reviewed deliberately.
+ALWAYS_SKIPPED_ARM_TTK = ["apiVersions Should Be Recent"]
 
 # These write .terraform/ and .terraform.lock.hcl into the folder they run in, so run() runs them
 # in a throwaway copy: the source tree stays exactly as committed and publish never meets them.
@@ -31,11 +38,18 @@ def _pwsh_quote(value: str) -> str:
     return str(value).replace("'", "''")
 
 
-def _arm_ttk(folder: Path) -> list[str]:
-    module_path = _pwsh_quote(ARM_TTK)
+def _arm_ttk_skips(t: Template) -> list[str]:
+    """Test names from the template's `arm-ttk:<test name>` lint_skip entries."""
+    return [s["check"].split(":", 1)[1] for s in t.raw.get("lint_skip", [])
+            if s["check"].startswith("arm-ttk:")]
+
+
+def _arm_ttk(folder: Path, skip: list[str] = ()) -> list[str]:
+    module_path = _pwsh_quote(os.environ.get(ARM_TTK_ENV) or ARM_TTK)
     folder_path = _pwsh_quote(folder)
+    skips = ",".join(f"'{_pwsh_quote(n)}'" for n in [*ALWAYS_SKIPPED_ARM_TTK, *skip])
     script = (f"Import-Module '{module_path}'; "
-              f"$r = Test-AzTemplate -TemplatePath '{folder_path}' -File azuredeploy.json; "
+              f"$r = Test-AzTemplate -TemplatePath '{folder_path}' -File azuredeploy.json -Skip {skips}; "
               "$bad = $r | Where-Object { -not $_.Passed }; "
               "if ($bad) { $bad | ForEach-Object { $_.Name + ': ' + ($_.Errors -join '; ') }; exit 1 }")
     return ["pwsh", "-NoProfile", "-Command", script]
@@ -48,7 +62,7 @@ def commands(t: Template, honour_skips: bool = True) -> list[tuple[str, list[str
         if "bicep" in t.formats:
             cmds.append(("bicep-lint", ["az", "bicep", "lint", "--file", "main.bicep"], d))
         if "arm" in t.formats:
-            cmds.append(("arm-ttk", _arm_ttk(d), d))
+            cmds.append(("arm-ttk", _arm_ttk(d, _arm_ttk_skips(t)), d))
     if t.cloud == "aws" and "cloudformation" in t.formats:
         cmds.append(("cfn-lint", ["cfn-lint", "template.yaml"], d))
         cmds.append(("cfn-guard", ["cfn-guard", "validate", "--rules", str(GUARD_RULES),

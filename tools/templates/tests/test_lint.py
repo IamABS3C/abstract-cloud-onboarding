@@ -1,6 +1,8 @@
+import os
 import subprocess
 from pathlib import Path
 
+import pytest
 import yaml
 
 from tools.templates import lint, publish
@@ -46,6 +48,60 @@ def test_lint_skip_removes_a_check(tree):
     data["lint_skip"] = [{"check": "arm-ttk", "reason": "fixture has no resources to test"}]
     (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
     assert "arm-ttk" not in [c[0] for c in lint.commands(load_template(folder), honour_skips=True)]
+
+
+def _arm_ttk_script(t):
+    return dict((c[0], c[1]) for c in lint.commands(t))["arm-ttk"][-1]
+
+
+def _set_skips(folder, skips):
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["lint_skip"] = skips
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    return load_template(folder)
+
+
+def test_arm_ttk_always_skips_the_time_relative_api_version_rule(tree):
+    script = _arm_ttk_script(load_template(tree / "azure" / "azure-source-fixture-hub"))
+    assert lint.ALWAYS_SKIPPED_ARM_TTK == ["apiVersions Should Be Recent"]
+    assert "-Skip 'apiVersions Should Be Recent'" in script
+
+
+def test_per_test_arm_ttk_skip_is_passed_as_skip_and_keeps_the_check(tree):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    t = _set_skips(folder, [{"check": "arm-ttk:Template Should Not Contain Blanks",
+                             "reason": "empty defaults compile to []"},
+                            {"check": "arm-ttk:It's Odd", "reason": "quote escaping check"}])
+    assert "arm-ttk" in [c[0] for c in lint.commands(t)]
+    script = _arm_ttk_script(t)
+    assert "'Template Should Not Contain Blanks'" in script
+    assert "'It''s Odd'" in script
+    assert "'apiVersions Should Be Recent'" in script
+
+
+def test_plain_arm_ttk_skip_still_removes_the_whole_check(tree):
+    t = _set_skips(tree / "azure" / "azure-source-fixture-hub",
+                   [{"check": "arm-ttk", "reason": "fixture has no resources to test"}])
+    assert "arm-ttk" not in [c[0] for c in lint.commands(t)]
+
+
+def test_arm_ttk_module_path_comes_from_env(tree, monkeypatch):
+    t = load_template(tree / "azure" / "azure-source-fixture-hub")
+    monkeypatch.setenv("ARM_TTK_PSD1", "/somewhere/arm-ttk.psd1")
+    assert "Import-Module '/somewhere/arm-ttk.psd1'" in _arm_ttk_script(t)
+    monkeypatch.delenv("ARM_TTK_PSD1")
+    assert "Import-Module '/opt/arm-ttk/arm-ttk/arm-ttk.psd1'" in _arm_ttk_script(t)
+
+
+def test_real_arm_ttk_passes_the_rg_fixture(tree):
+    need("pwsh")
+    psd1 = os.environ.get("ARM_TTK_PSD1")
+    if not psd1 or not Path(psd1).exists():
+        pytest.skip("ARM_TTK_PSD1 not set")
+    t = load_template(tree / "azure" / "azure-source-fixture-hub")
+    name, argv, cwd = next(c for c in lint.commands(t) if c[0] == "arm-ttk")
+    r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
 
 
 def test_clean_fixtures_lint_clean(tree):
