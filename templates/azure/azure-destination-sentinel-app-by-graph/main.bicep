@@ -212,7 +212,7 @@ resource keyVault 'Microsoft.KeyVault/vaults@2026-02-01' = if (automateSecret) {
   }
 }
 
-module kvOfficer 'key-vault-role-assignment.bicep' = if (automateSecret) {
+module kvOfficer '../azure-access-key-vault-secrets-reader/main.bicep' = if (automateSecret) {
   name: 'kv-officer-${uniqueString(resourceGroup().id, appUniqueName)}'
   params: {
     keyVaultName: effectiveKeyVaultName
@@ -225,7 +225,7 @@ module kvOfficer 'key-vault-role-assignment.bicep' = if (automateSecret) {
   ]
 }
 
-module kvReader 'key-vault-role-assignment.bicep' = if (automateSecret && !empty(secretReaderObjectId)) {
+module kvReader '../azure-access-key-vault-secrets-reader/main.bicep' = if (automateSecret && !empty(secretReaderObjectId)) {
   name: 'kv-reader-${uniqueString(resourceGroup().id, appUniqueName, secretReaderObjectId)}'
   params: {
     keyVaultName: effectiveKeyVaultName
@@ -265,7 +265,7 @@ resource secretScript 'Microsoft.Resources/deploymentScripts@2023-08-01' = if (a
     ]
     // The same script the with-app template uses. The app and service principal already
     // exist and carry the marker, so it only adds and stores the secret.
-    scriptContent: loadTextContent('scripts/sentinel-app-deploymentscript.sh')
+    scriptContent: loadTextContent('../_modules/sentinel-app-deploymentscript.sh')
   }
   dependsOn: [
     kvOfficer
@@ -277,7 +277,7 @@ resource secretScript 'Microsoft.Resources/deploymentScripts@2023-08-01' = if (a
 // ---------------------------------------------------------------------------
 // The destination stack, with the new service principal as the Abstract identity
 // ---------------------------------------------------------------------------
-module destination 'sentinel-destination.bicep' = {
+module destination '../azure-destination-sentinel/main.bicep' = {
   name: 'abstract-sentinel-destination-stack'
   params: {
     location: location
