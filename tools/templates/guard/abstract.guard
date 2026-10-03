@@ -1,0 +1,61 @@
+# Baseline rules every Abstract AWS template must meet.
+
+let queues = Resources.*[ Type == 'AWS::SQS::Queue' ]
+rule sqs_queues_are_encrypted when %queues !empty {
+  %queues.Properties.SqsManagedSseEnabled == true or
+  %queues.Properties.KmsMasterKeyId exists
+  <<SQS queues must be encrypted (SqsManagedSseEnabled or a KMS key)>>
+}
+
+let buckets = Resources.*[ Type == 'AWS::S3::Bucket' ]
+rule buckets_block_public_access when %buckets !empty {
+  %buckets.Properties.PublicAccessBlockConfiguration.BlockPublicAcls == true
+  %buckets.Properties.PublicAccessBlockConfiguration.BlockPublicPolicy == true
+  %buckets.Properties.PublicAccessBlockConfiguration.IgnorePublicAcls == true
+  %buckets.Properties.PublicAccessBlockConfiguration.RestrictPublicBuckets == true
+  <<S3 buckets must block all public access>>
+}
+
+# IAM Action accepts either a single string or a list of strings; cfn-guard does not
+# coerce one shape into the other, so each shape needs its own comparison. NotAction
+# is deliberately out of scope (statements that omit Action entirely are skipped by
+# the `exists` guard instead of failing). Verified with cfn-guard 3.2.1 that this also
+# matches a Statement written as a single object instead of a list.
+let iam_policies = Resources.*[ Type == 'AWS::IAM::Policy' or Type == 'AWS::IAM::ManagedPolicy' ]
+rule no_admin_wildcards when %iam_policies !empty {
+  %iam_policies.Properties.PolicyDocument.Statement[*] {
+    when this.Action exists {
+      when this.Action is_string {
+        this.Action != '*'
+        <<IAM policies must not grant Action "*">>
+      }
+      when this.Action is_list {
+        this.Action[*] != '*'
+        <<IAM policies must not grant Action "*">>
+      }
+    }
+  }
+}
+
+# AWS::IAM::Role's inline Properties.Policies[*].PolicyDocument.Statement is the same
+# shape as a standalone AWS::IAM::Policy and was missed by the rule above (review I7) --
+# every Launchpad role attaches its scoped access this way. Properties.Policies is
+# OPTIONAL on a Role (most roles carry only ManagedPolicyArns), so the `let` filters on
+# it EXISTING first: querying Properties.Policies[*] on a Role that has no Policies key
+# at all is a RequiredPropertyError that fails the resource outright, not a pass.
+let iam_roles_with_inline_policies = Resources.*[ Type == 'AWS::IAM::Role'
+                                                   Properties.Policies EXISTS ]
+rule no_admin_wildcards_role_inline when %iam_roles_with_inline_policies !empty {
+  %iam_roles_with_inline_policies.Properties.Policies[*].PolicyDocument.Statement[*] {
+    when this.Action exists {
+      when this.Action is_string {
+        this.Action != '*'
+        <<IAM Role inline policies must not grant Action "*">>
+      }
+      when this.Action is_list {
+        this.Action[*] != '*'
+        <<IAM Role inline policies must not grant Action "*">>
+      }
+    }
+  }
+}

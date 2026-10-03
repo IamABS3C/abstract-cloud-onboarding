@@ -1,0 +1,96 @@
+{
+  "id": "default.gcp_cloud_storage_pubsub_notifications.0_1_3",
+  "name": "Google Cloud Storage + Pub/Sub Notifications",
+  "version": "0.1.3",
+  "type": "Event Source",
+  "description": "GCS event source with Pub/Sub Notifications",
+  "parameters": [
+    {
+      "name": "auth",
+      "type": "step",
+      "label": "Authentication",
+      "fields": [
+        {
+          "key": "credentials",
+          "type": "file",
+          "label": "Credentials",
+          "default": {
+            "name": "",
+            "content": ""
+          },
+          "mandatory": true,
+          "description": "GCS credentials file. File must be in JSON format and less than 1MB.",
+          "supported_file_types": [
+            ".json"
+          ]
+        },
+        {
+          "key": "project_id",
+          "type": "text",
+          "label": "Project ID",
+          "default": "",
+          "mandatory": true,
+          "description": "Google Cloud project ID."
+        },
+        {
+          "key": "subscription_id",
+          "type": "text",
+          "label": "Subscription ID",
+          "default": "",
+          "mandatory": true,
+          "description": "Google Cloud Pub/Sub subscription ID."
+        },
+        {
+          "key": "format",
+          "type": "choice",
+          "label": "Format",
+          "choices": [
+            {
+              "key": "JSON Array",
+              "value": "json_array"
+            },
+            {
+              "key": "Newline Delimited",
+              "value": "newline_delimited"
+            },
+            {
+              "key": "CSV with Header",
+              "value": "csv_with_header"
+            }
+          ],
+          "default": "newline_delimited",
+          "mandatory": true,
+          "description": "Format of the incoming GCS event notifications."
+        },
+        {
+          "key": "compression",
+          "type": "choice",
+          "label": "Compression",
+          "choices": [
+            {
+              "key": "Infer from File Extension",
+              "value": "infer_from_extension"
+            },
+            {
+              "key": "None",
+              "value": "disable"
+            },
+            {
+              "key": "GZIP",
+              "value": ".gz"
+            }
+          ],
+          "default": "infer_from_extension",
+          "mandatory": true,
+          "description": "Compression type of the incoming GCS event notifications."
+        }
+      ],
+      "description": "Add your credentials to collect the data.",
+      "execution_config": {}
+    }
+  ],
+  "execution_config": {
+    "parser_required": null,
+    "is_parallel": null
+  }
+}

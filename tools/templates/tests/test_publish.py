@@ -1,0 +1,420 @@
+import shutil
+from pathlib import Path
+
+import pytest
+
+from tools.templates import publish
+from tools.templates.tests.conftest import git, track
+
+# the `repo` fixture (a tmp git repository shaped like the real one, with templates/ generated
+# via a monkeypatched compile_arm and everything staged) lives in conftest.py so test_cli.py can
+# reuse it too. Files planted by a test are staged with track(), because publish reads only
+# git-tracked files.
+
+# A synthetic restricted-name list. Never a real customer name: this file is in the repository.
+SYNTHETIC_NAMES = "zqxsyntheticcorp|zqxothercorp"
+
+GCP = Path("templates") / "gcp" / "gcp-source-fixture-topic"
+
+
+def plant(repo: Path, rel: str, text: str = "x\n") -> Path:
+    p = repo / GCP / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+    track(repo, p)
+    return p
+
+
+def test_mirror_contains_templates_not_internal(repo, tmp_path):
+    out = tmp_path / "mirror"
+    files = publish.build_mirror(repo, out)
+    assert "templates/aws/aws-source-fixture-bucket/template.yaml" in files
+    assert "templates/azure/azure-source-fixture-hub/azuredeploy.json" in files
+    assert not any(f.startswith("internal/") for f in files)
+    assert not any(f.startswith("templates/azure/bicep/") for f in files)
+    assert (out / "README.md").read_text().startswith("# Abstract cloud templates")
+
+
+def test_publish_refuses_denied_files(repo, tmp_path):
+    plant(repo, "terraform.tfvars", 'project_id = "real"\n')
+    plant(repo, "backend.tf", "terraform {}\n")
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, tmp_path / "mirror")
+    joined = "\n".join(e.value.problems)
+    assert "terraform.tfvars" in joined and "backend.tf" in joined
+
+
+def test_tfvars_example_is_allowed(repo, tmp_path):
+    files = publish.build_mirror(repo, tmp_path / "mirror")
+    assert "templates/gcp/gcp-source-fixture-topic/terraform.tfvars.example" in files
+
+
+def test_clean_mirror_checks_clean(repo, tmp_path):
+    out = tmp_path / "mirror"
+    publish.build_mirror(repo, out)
+    assert publish.check_mirror(out, SYNTHETIC_NAMES) == []
+
+
+def test_link_to_another_repo_is_caught(repo, tmp_path):
+    out = tmp_path / "mirror"
+    publish.build_mirror(repo, out)
+    readme = out / "templates" / "gcp" / "gcp-source-fixture-topic" / "README.md"
+    readme.write_text(readme.read_text().replace("abstract-cloud-templates", "abstract-gcp-templates"))
+    assert any("abstract-gcp-templates" in p for p in publish.check_mirror(out, SYNTHETIC_NAMES))
+
+
+def test_link_without_branch_is_caught(repo, tmp_path):
+    out = tmp_path / "mirror"
+    publish.build_mirror(repo, out)
+    readme = out / "templates" / "gcp" / "gcp-source-fixture-topic" / "README.md"
+    readme.write_text(readme.read_text().replace("&cloudshell_git_branch=main", ""))
+    assert any("cloudshell_git_branch" in p for p in publish.check_mirror(out, SYNTHETIC_NAMES))
+
+
+def test_internal_folder_nested_in_a_template_is_denied(repo, tmp_path):
+    plant(repo, "internal/notes.md", "internal only\n")
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, tmp_path / "mirror")
+    assert any("internal" in p for p in e.value.problems)
+
+
+def test_tfstate_variant_without_a_trailing_dot_is_denied(repo, tmp_path):
+    plant(repo, "terraform.tfstate-21700000000", "{}\n")
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, tmp_path / "mirror")
+    assert any("tfstate" in p for p in e.value.problems)
+
+
+def test_plain_tfstate_file_is_denied(repo, tmp_path):
+    plant(repo, "terraform.tfstate", "{}\n")
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, tmp_path / "mirror")
+    assert any("terraform.tfstate" in p for p in e.value.problems)
+
+
+def test_symlinked_file_in_a_template_is_denied(repo, tmp_path):
+    outside = tmp_path / "outside-secret.txt"
+    outside.write_text("do-not-publish-this\n")
+    link = repo / GCP / "leaked-file.md"
+    link.symlink_to(outside)
+    track(repo, link)
+    out = tmp_path / "mirror"
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, out)
+    assert any("leaked-file.md" in p for p in e.value.problems)
+    for f in out.rglob("*"):
+        if f.is_file():
+            assert "do-not-publish-this" not in f.read_text(errors="ignore")
+
+
+def test_symlinked_directory_in_a_template_is_denied(repo, tmp_path):
+    outside = tmp_path / "outside-secret-dir"
+    outside.mkdir()
+    (outside / "secret.md").write_text("do-not-publish-this-either\n")
+    link = repo / GCP / "linked-dir"
+    link.symlink_to(outside, target_is_directory=True)
+    track(repo, link)
+    out = tmp_path / "mirror"
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, out)
+    assert any("linked-dir" in p for p in e.value.problems)
+    for f in out.rglob("*"):
+        if f.is_file():
+            assert "do-not-publish-this-either" not in f.read_text(errors="ignore")
+
+
+def test_symlinked_root_file_is_denied(repo, tmp_path):
+    outside = tmp_path / "outside-license.txt"
+    outside.write_text("not the real license\n")
+    (repo / "LICENSE").unlink()
+    (repo / "LICENSE").symlink_to(outside)
+    track(repo, repo / "LICENSE")
+    out = tmp_path / "mirror"
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, out)
+    assert any("LICENSE" in p for p in e.value.problems)
+    assert not (out / "LICENSE").exists() or (out / "LICENSE").read_text() != "not the real license\n"
+
+
+def test_out_equal_to_repo_root_is_refused(repo):
+    with pytest.raises(publish.PublishError):
+        publish.build_mirror(repo, repo)
+    assert (repo / "LICENSE").is_file()
+
+
+def test_out_is_an_ancestor_of_repo_root_is_refused(repo):
+    with pytest.raises(publish.PublishError):
+        publish.build_mirror(repo, repo.parent)
+    assert (repo / "LICENSE").is_file()
+
+
+def test_out_inside_templates_is_refused(repo):
+    with pytest.raises(publish.PublishError):
+        publish.build_mirror(repo, repo / "templates" / "x")
+    assert (repo / "LICENSE").is_file()
+
+
+def test_out_inside_docs_public_is_refused(repo):
+    with pytest.raises(publish.PublishError):
+        publish.build_mirror(repo, repo / "docs" / "public" / "x")
+    assert (repo / "LICENSE").is_file()
+
+
+def test_out_elsewhere_inside_repo_root_is_allowed(repo):
+    out = repo / "dist" / "mirror"
+    files = publish.build_mirror(repo, out)
+    assert "README.md" in files
+
+
+@pytest.mark.parametrize("name", [".ENV", "Backend.tf", "KEY.PEM", "prod.TFVARS"])
+def test_denied_patterns_are_case_insensitive(repo, tmp_path, name):
+    plant(repo, name)
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, tmp_path / "mirror")
+    assert any(name in p for p in e.value.problems)
+
+
+def test_link_to_missing_path_is_caught(repo, tmp_path):
+    out = tmp_path / "mirror"
+    publish.build_mirror(repo, out)
+    shutil.rmtree(out / "templates" / "gcp" / "gcp-source-fixture-topic")
+    (out / "notes.md").write_text(
+        "[x](https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-cloud-templates"
+        "&cloudshell_git_branch=main&cloudshell_workspace=templates/gcp/gcp-source-fixture-topic&cloudshell_tutorial=TUTORIAL.md)\n")
+    assert any("gcp-source-fixture-topic" in p for p in publish.check_mirror(out, SYNTHETIC_NAMES))
+
+
+# I1: the source set is git-tracked files on a per-template allowlist; DENIED stays as a second
+# layer; check_mirror scans the result for keys, service-account JSON and restricted names.
+
+# Every one of these was proven to reach the mirror before the allowlist (review finding I1).
+LEAKS = [".npmrc", ".terraformrc", ".env.local", "credentials.json", "key.json", "id_rsa",
+         "cert.p12", "cert.pfx", "prod.tfvars.json", "x.auto.tfvars.json", "crash.log", "AGENTS.md",
+         "terraform/.terraformrc", "sub/credentials.json"]
+
+
+@pytest.mark.parametrize("name", LEAKS)
+def test_tracked_file_off_the_allowlist_is_refused(repo, tmp_path, name):
+    plant(repo, name, "secret-value-that-must-not-ship\n")
+    out = tmp_path / "mirror"
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, out)
+    assert any(Path(name).name in p for p in e.value.problems), e.value.problems
+    # refused before anything was copied: no partial mirror carrying the file
+    assert not any("secret-value-that-must-not-ship" in f.read_text(errors="ignore")
+                   for f in out.rglob("*") if f.is_file())
+
+
+def test_agents_md_is_caught_by_the_deny_layer_even_though_md_is_allowed():
+    # *.md is on the allowlist, so AGENTS.md is refused only by DENIED: the second layer is load-bearing.
+    assert publish._denied("AGENTS.md") and publish._denied("claude.md")
+
+
+def test_untracked_file_never_reaches_the_mirror(repo, tmp_path):
+    (repo / GCP / "credentials.json").write_text('{"secret": "untracked"}\n')
+    (repo / GCP / "notes.md").write_text("untracked but allowlisted\n")
+    files = publish.build_mirror(repo, tmp_path / "mirror")
+    assert not any(f.endswith(("credentials.json", "notes.md")) for f in files)
+    assert not (tmp_path / "mirror" / GCP / "credentials.json").exists()
+
+
+def test_nested_git_repository_is_refused(repo, tmp_path):
+    nested = repo / GCP / "vendored"
+    nested.mkdir()
+    (nested / "README.md").write_text("nested repo\n")
+    git(nested, "init", "-q")
+    git(nested, "add", "-A")
+    git(nested, "commit", "-q", "-m", "nested")
+    git(repo, "add", "-A")   # stages the nested repository as a gitlink, not as files
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, tmp_path / "mirror")
+    assert any("vendored" in p for p in e.value.problems), e.value.problems
+
+
+def test_repo_that_is_not_a_git_work_tree_is_refused(repo, tmp_path):
+    shutil.rmtree(repo / ".git")
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, tmp_path / "mirror")
+    assert any("git" in p for p in e.value.problems)
+
+
+def test_declared_parser_path_is_allowed(repo, tmp_path):
+    import yaml
+    folder = repo / GCP
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["abstract"] = {"integration": "google_cloud_pub_sub", "parser": "parsers/topic.yml"}
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    plant(repo, "parsers/topic.yml", "processors: []\n")
+    files = publish.build_mirror(repo, tmp_path / "mirror")
+    assert "templates/gcp/gcp-source-fixture-topic/parsers/topic.yml" in files
+
+
+def test_undeclared_yaml_is_refused(repo, tmp_path):
+    plant(repo, "parsers/topic.yml", "processors: []\n")
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, tmp_path / "mirror")
+    assert any("parsers/topic.yml" in p for p in e.value.problems)
+
+
+def test_parser_path_outside_the_template_is_refused(repo, tmp_path):
+    import yaml
+    folder = repo / GCP
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["abstract"] = {"integration": "google_cloud_pub_sub", "parser": "../../../internal/notes.md"}
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, tmp_path / "mirror")
+    assert any("abstract.parser" in p for p in e.value.problems)
+
+
+def test_docs_public_off_the_allowlist_is_refused(repo, tmp_path):
+    p = repo / "docs" / "public" / "export.json"
+    p.write_text("{}\n")
+    track(repo, p)
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, tmp_path / "mirror")
+    assert any("export.json" in p for p in e.value.problems)
+
+
+# content gates: positive controls, each catching a file planted in an otherwise clean mirror
+
+def _built(repo, tmp_path) -> Path:
+    out = tmp_path / "mirror"
+    publish.build_mirror(repo, out)
+    return out
+
+
+@pytest.mark.parametrize("text", [
+    "-----BEGIN PRIVATE KEY-----\nMIIE\n-----END PRIVATE KEY-----\n",
+    "-----BEGIN RSA PRIVATE KEY-----\nMIIE\n",
+    "-----BEGIN OPENSSH PRIVATE KEY-----\nb3Bl\n",
+])
+def test_private_key_in_mirror_is_caught(repo, tmp_path, text):
+    out = _built(repo, tmp_path)
+    (out / "docs" / "key-notes.md").write_text(text)
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    assert any("key-notes.md" in p and "private key" in p for p in problems), problems
+
+
+@pytest.mark.parametrize("text", ['{"type": "service_account"}', '{\n  "type"  :\t"service_account",\n}'])
+def test_service_account_json_in_mirror_is_caught(repo, tmp_path, text):
+    out = _built(repo, tmp_path)
+    (out / "templates" / "gcp" / "gcp-source-fixture-topic" / "parameters.example.json").write_text(text)
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    assert any("parameters.example.json" in p and "service account" in p for p in problems), problems
+
+
+def test_secret_in_a_tracked_allowlisted_source_file_is_caught_end_to_end(repo, tmp_path):
+    p = repo / "docs" / "public" / "guide.md"
+    p.write_text("paste this:\n-----BEGIN EC PRIVATE KEY-----\nMHcC\n")
+    track(repo, p)
+    out = _built(repo, tmp_path)
+    assert any("guide.md" in x and "private key" in x for x in publish.check_mirror(out, SYNTHETIC_NAMES))
+
+
+def test_restricted_name_in_mirror_is_caught_without_echoing_it(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    (out / "docs" / "case-study.md").write_text("Rolled out for ZQXSyntheticCorp last quarter.\n")
+    (out / "docs" / "diagram.svg").write_text("<svg><text>zqxothercorp</text></svg>\n")
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    hits = [p for p in problems if "restricted" in p]
+    assert any("case-study.md" in p for p in hits) and any("diagram.svg" in p for p in hits), problems
+    assert not any("zqx" in p.lower() for p in problems)
+
+
+def test_restricted_name_at_line_start_and_end_is_caught(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    (out / "docs" / "edge.md").write_text("zqxsyntheticcorp\n")
+    assert any("edge.md" in p for p in publish.check_mirror(out, SYNTHETIC_NAMES))
+
+
+def test_restricted_name_inside_a_word_or_base64_is_not_caught(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    (out / "docs" / "noise.md").write_text(
+        "azqxsyntheticcorpb\n![x](data:image/png;base64,AAAzqxsyntheticcorpAAA+/=)\n")
+    assert publish.check_mirror(out, SYNTHETIC_NAMES) == []
+
+
+def test_name_gate_fails_closed_without_a_list(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    problems = publish.check_mirror(out, None)
+    assert any("restricted-name" in p for p in problems)
+
+
+def test_name_list_source_matches_build_public(repo, monkeypatch):
+    """Same source of truth as export/build-public.sh: LEAK_NAME_PATTERNS wins, else the
+    LEAK_NAMES_FILE / export/.public-deny-names file joined with |."""
+    monkeypatch.delenv("LEAK_NAME_PATTERNS", raising=False)
+    monkeypatch.delenv("LEAK_NAMES_FILE", raising=False)
+    assert publish.leak_name_patterns(repo) is None
+    (repo / "export").mkdir()
+    (repo / "export" / ".public-deny-names").write_text("zqxsyntheticcorp\n\nzqxothercorp\n")
+    assert publish.leak_name_patterns(repo) == "zqxsyntheticcorp|zqxothercorp"
+    monkeypatch.setenv("LEAK_NAME_PATTERNS", "zqxenvcorp")
+    assert publish.leak_name_patterns(repo) == "zqxenvcorp"
+
+
+def test_build_public_still_reads_the_same_name_sources():
+    """If build-public.sh ever moves its list, the Python gate must move with it."""
+    sh = (Path(__file__).resolve().parents[3] / "export" / "build-public.sh").read_text()
+    assert 'LEAK_NAMES_FILE:-$MASTER/export/.public-deny-names' in sh
+    assert 'LEAK_NAME_PATTERNS' in sh
+
+
+# I3: build_mirror replaces only a previous mirror (marked) or an empty folder
+
+def test_existing_non_empty_folder_without_marker_is_refused(repo, tmp_path):
+    out = tmp_path / "precious"
+    out.mkdir()
+    (out / "thesis.md").write_text("only copy\n")
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, out)
+    assert any(publish.MARKER in p for p in e.value.problems)
+    assert (out / "thesis.md").read_text() == "only copy\n"
+
+
+def test_previous_mirror_output_is_rebuilt(repo, tmp_path):
+    out = tmp_path / "mirror"
+    publish.build_mirror(repo, out)
+    assert (out / publish.MARKER).is_file()
+    (out / "stale.md").write_text("from an older build\n")
+    files = publish.build_mirror(repo, out)
+    assert not (out / "stale.md").exists()
+    assert publish.MARKER not in files
+    assert (out / publish.MARKER).is_file()
+
+
+def test_empty_existing_folder_is_used(repo, tmp_path):
+    out = tmp_path / "empty"
+    out.mkdir()
+    assert "README.md" in publish.build_mirror(repo, out)
+
+
+def test_out_that_is_a_file_is_refused(repo, tmp_path):
+    out = tmp_path / "a-file"
+    out.write_text("keep\n")
+    with pytest.raises(publish.PublishError):
+        publish.build_mirror(repo, out)
+    assert out.read_text() == "keep\n"
+
+
+def test_marker_that_is_a_symlink_does_not_count(repo, tmp_path):
+    out = tmp_path / "precious"
+    out.mkdir()
+    (out / "thesis.md").write_text("only copy\n")
+    (tmp_path / "real-marker").write_text("")
+    (out / publish.MARKER).symlink_to(tmp_path / "real-marker")
+    with pytest.raises(publish.PublishError):
+        publish.build_mirror(repo, out)
+    assert (out / "thesis.md").is_file()
+
+
+def test_repo_git_cannot_read_names_gits_reason(tmp_path):
+    # A directory git refuses to read (here: no repository at all) must surface git's own
+    # reason — in CI the real cause was "dubious ownership", which the old message hid.
+    root = tmp_path / "plain"
+    (root / "templates").mkdir(parents=True)
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(root, tmp_path / "out")
+    assert e.value.problems[0].startswith(f"refusing to publish: git cannot read {root} (")
+    assert "not a git repository" in e.value.problems[0]

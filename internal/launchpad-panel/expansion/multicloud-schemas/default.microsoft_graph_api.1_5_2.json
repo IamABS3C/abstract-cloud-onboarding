@@ -1,0 +1,215 @@
+{
+  "id": "default.microsoft_graph_api.1_5_2",
+  "name": "Microsoft Graph API",
+  "version": "1.5.2",
+  "type": "Event Source",
+  "description": "Microsoft Graph API log collection.",
+  "parameters": [
+    {
+      "name": "options",
+      "type": "step",
+      "label": "Menu Configuration",
+      "fields": [
+        {
+          "key": "tenant_id",
+          "type": "text",
+          "label": "Tenant ID",
+          "default": "",
+          "mandatory": true,
+          "description": "The ID of your Azure tenant."
+        },
+        {
+          "key": "client_id",
+          "type": "text",
+          "label": "Client ID",
+          "default": "",
+          "mandatory": true,
+          "description": "The client ID of your Azure app."
+        },
+        {
+          "key": "client_secret",
+          "type": "password",
+          "label": "Client Secret",
+          "default": "",
+          "mandatory": true,
+          "description": "The client secret of your Azure app."
+        },
+        {
+          "key": "event_delay",
+          "type": "text",
+          "label": "Event Delay",
+          "default": "5",
+          "mandatory": true,
+          "description": "When a run executes, it will pull events from x minutes ago due to Azure index delay."
+        },
+        {
+          "key": "identity_directory_roles",
+          "type": "toggle",
+          "label": "Identity Model: Directory Roles",
+          "default": false,
+          "mandatory": false,
+          "description": "Populate the Abstract Identity Model with each Entra user's directory (admin) role assignments. Requires the User.Read.All (or Directory.Read.All) and RoleManagement.Read.Directory application permissions (admin-consented)."
+        },
+        {
+          "key": "identity_app_role_assignments",
+          "type": "toggle",
+          "label": "Identity Model: App Role Assignments",
+          "default": false,
+          "mandatory": false,
+          "description": "Populate the Abstract Identity Model with each Entra user's enterprise app role assignments. Requires the User.Read.All (or Directory.Read.All) and Application.Read.All application permissions (admin-consented)."
+        },
+        {
+          "key": "identity_group_memberships",
+          "type": "toggle",
+          "label": "Identity Model: Group Memberships",
+          "default": false,
+          "mandatory": false,
+          "description": "Populate the Abstract Identity Model with each Entra user's group memberships. Requires the User.Read.All (or Directory.Read.All) application permission (admin-consented)."
+        },
+        {
+          "key": "identity_oauth2_grants",
+          "type": "toggle",
+          "label": "Identity Model: OAuth2 Permission Grants",
+          "default": false,
+          "mandatory": false,
+          "description": "Populate the Abstract Identity Model with each Entra user's delegated OAuth2 permission grants. Requires the User.Read.All (or Directory.Read.All) application permission (admin-consented)."
+        },
+        {
+          "key": "identity_refresh_hours",
+          "type": "text",
+          "label": "Identity Refresh Interval (hours)",
+          "default": "24",
+          "mandatory": false,
+          "description": "How often (in hours) to run the identity model snapshot. The audit-log pulls keep their own per-run cadence; identity population runs at most once per this interval so a frequently-scheduled integration does not re-enumerate the whole directory every cycle. Only applies when at least one Identity Model toggle above is enabled."
+        },
+        {
+          "key": "directory_audits",
+          "type": "toggle",
+          "label": "Directory Audits",
+          "default": true,
+          "mandatory": false,
+          "description": "Enable Directory Audits."
+        },
+        {
+          "key": "signins",
+          "type": "toggle",
+          "label": "Sign-ins",
+          "default": true,
+          "mandatory": false,
+          "description": "Enable Sign-ins."
+        },
+        {
+          "key": "alerts",
+          "type": "toggle",
+          "label": "Alerts",
+          "default": true,
+          "mandatory": false,
+          "description": "Enable Alerts."
+        },
+        {
+          "key": "incidents",
+          "type": "toggle",
+          "label": "Incidents",
+          "default": true,
+          "mandatory": false,
+          "description": "Enable Incidents."
+        },
+        {
+          "key": "provisioning",
+          "type": "toggle",
+          "label": "Provisioning",
+          "default": true,
+          "mandatory": false,
+          "description": "Enable Provisioning."
+        },
+        {
+          "key": "device_management",
+          "type": "toggle",
+          "label": "Device Management",
+          "default": true,
+          "mandatory": false,
+          "description": "Enable Device Management."
+        },
+        {
+          "key": "risk_detections",
+          "type": "toggle",
+          "label": "Risk Detections",
+          "default": true,
+          "mandatory": false,
+          "description": "Enable Risk Detections."
+        },
+        {
+          "key": "risky_users",
+          "type": "toggle",
+          "label": "Risky Users",
+          "default": true,
+          "mandatory": false,
+          "description": "Enable Risky Users."
+        },
+        {
+          "key": "service_health_issues",
+          "type": "toggle",
+          "label": "Service Health Issues",
+          "default": true,
+          "mandatory": false,
+          "description": "Enable Service Health Issues."
+        },
+        {
+          "key": "identity_health_issues",
+          "type": "toggle",
+          "label": "Identity Health Issues",
+          "default": true,
+          "mandatory": false,
+          "description": "Enable Identity Health Issues."
+        },
+        {
+          "key": "secure_scores",
+          "type": "toggle",
+          "label": "Secure Scores",
+          "default": true,
+          "mandatory": false,
+          "description": "Enable Secure Scores."
+        },
+        {
+          "key": "copilot_interactions",
+          "type": "toggle",
+          "label": "Copilot Interactions",
+          "default": false,
+          "mandatory": false,
+          "description": "Enable Microsoft 365 Copilot interaction history (full prompts + responses). Enumerates Copilot-licensed users via the usage report, then pulls each user's AI interaction history. Requires Reports.Read.All and AiEnterpriseInteraction.Read.All application permissions."
+        },
+        {
+          "key": "copilot_period",
+          "type": "choice",
+          "label": "Copilot User Report Period",
+          "choices": [
+            {
+              "key": "Last 7 days",
+              "value": "D7"
+            },
+            {
+              "key": "Last 30 days",
+              "value": "D30"
+            },
+            {
+              "key": "Last 90 days",
+              "value": "D90"
+            },
+            {
+              "key": "Last 180 days",
+              "value": "D180"
+            }
+          ],
+          "default": "D7",
+          "mandatory": false,
+          "description": "Lookback window for enumerating Copilot users from the usage report. Only the users active within this window are queried for interaction history."
+        }
+      ],
+      "description": "Integration configuration parameters."
+    }
+  ],
+  "execution_config": {
+    "parser_required": null,
+    "is_parallel": null
+  }
+}

@@ -1,0 +1,19 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Fixture used only by the tooling tests.
+Parameters:
+  BucketName:
+    Type: String
+    Description: Bucket name
+  NamePrefix:
+    Type: String
+    Default: abstract
+    Description: Name prefix
+Resources:
+  Queue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "${NamePrefix}-${BucketName}"
+      SqsManagedSseEnabled: true
+Outputs:
+  QueueArn:
+    Value: !GetAtt Queue.Arn

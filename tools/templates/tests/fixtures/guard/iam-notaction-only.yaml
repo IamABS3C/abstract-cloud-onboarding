@@ -1,0 +1,15 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Fixture for no_admin_wildcards - NotAction is out of scope for this rule.
+Resources:
+  Policy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: test
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Deny
+            NotAction: '*'
+            Resource: '*'
+      Roles:
+        - test-role

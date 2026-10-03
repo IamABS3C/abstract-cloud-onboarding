@@ -1,0 +1,318 @@
+"""Assemble the one public mirror from templates/, public docs and generated READMEs, then check it.
+
+What can reach the mirror is decided by three independent layers, each of which fails closed:
+
+1. the source set is the git-tracked files under the published roots, never a filesystem walk, so
+   an untracked or ignored file (a local .env, a terraform plan, credentials) cannot ship;
+2. every tracked file must be on an ALLOWLIST (per cloud, from the layout in the part 1 spec §1)
+   and must not match DENIED; anything else is refused by name before a single file is copied;
+3. check_mirror scans what was built for private keys, service-account JSON and restricted
+   customer names (the same list export/build-public.sh reads).
+"""
+from __future__ import annotations
+
+import fnmatch
+import os
+import posixpath
+import re
+import shutil
+import subprocess
+from pathlib import Path, PurePosixPath
+from urllib.parse import parse_qs, unquote, urlparse
+
+from . import links
+from .check_links import broken
+from .model import load_all
+
+# Patterns a file or directory component must never match in the published mirror, matched
+# case-insensitively (CI runs on Linux, where fnmatch is case-sensitive by default, and a
+# differently-cased secret file is still a secret). "*.tfstate*" alone covers both a plain
+# terraform.tfstate and a dash-suffixed remote-backend backup ("terraform.tfstate-21700000000").
+# "internal" denies any internal/ folder wherever it appears. This is the second layer: the
+# allowlist below already refuses most of these, and DENIED still refuses them if the allowlist
+# is ever widened. AGENTS.md/CLAUDE.md/GEMINI.md are here because *.md is allowlisted: an AI
+# working-notes file once leaked customer context into a public repository.
+DENIED = ["*.tfvars", "*.tfstate*", ".terraform", "internal", "backend.tf",
+          "*.pem", "*.key", ".env", ".env.*", ".DS_Store", "__pycache__", "*.pyc",
+          "*.tfvars.json", "*.p12", "*.pfx", "id_rsa*", "id_ed25519*", "id_ecdsa*", "*credentials*",
+          "*.log", ".npmrc", ".terraformrc", "AGENTS.md", "CLAUDE.md", "GEMINI.md"]
+ALLOWED = ["*.tfvars.example"]
+ROOT_FILES = ["LICENSE", "SECURITY.md"]
+SHARED_DIRS = ["_modules", "_snippets"]
+
+# The allowlist. A template folder publishes, at its top level, the exact names its cloud's layout
+# lists (spec §1) plus the shared globs; below the top level (terraform/, diagrams/...) only the
+# globs. JSON is allowed only by exact name. The template's declared abstract.parser path is
+# allowed too. No dotfile anywhere. Shared folders and docs/public have their own globs.
+TEMPLATE_FILES = {
+    "azure": {"template.yml", "main.bicep", "azuredeploy.json", "createUiDefinition.json",
+              "parameters.example.json", "deploy.sh", "README.md",
+              "mainTemplate.json"},  # spec §2: the managed-app port is "arm (mainTemplate)"
+    "aws": {"template.yml", "template.yaml", "parameters.example.json", "deploy.sh", "README.md"},
+    "gcp": {"template.yml", "main.tf", "variables.tf", "outputs.tf", "terraform.tfvars.example",
+            "backend.tf.example", "deploy.sh", "TUTORIAL.md", "README.md"},
+}
+TEMPLATE_GLOBS = ["*.tf", "*.bicep", "*.md", "*.drawio", "*.png", "*.svg",
+                  "backend.tf.example", "*.tfvars.example"]
+SHARED_GLOBS = {"_modules": ["*.bicep", "*.tf", "*.md"],      # azure snippets, gcp modules
+                "_snippets": ["*.yaml", "*.md"]}               # aws CloudFormation fragments
+DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]
+
+# Written into every mirror build_mirror creates. An existing, non-empty --out is replaced only
+# when it carries this marker, so a mistyped --out can never delete someone's folder. The marker
+# is not counted in the returned file list; it does ship in the mirror (it holds no data).
+MARKER = ".abstract-mirror"
+
+
+class PublishError(Exception):
+    def __init__(self, problems: list[str]):
+        super().__init__("\n".join(problems))
+        self.problems = problems
+
+
+def _denied(name: str) -> bool:
+    n = name.lower()
+    return (any(fnmatch.fnmatch(n, p.lower()) for p in DENIED)
+            and not any(fnmatch.fnmatch(n, p.lower()) for p in ALLOWED))
+
+
+def _check_out_is_safe(repo_root: Path, out: Path) -> None:
+    repo = repo_root.resolve()
+    o = out.resolve()
+    templates_dir = repo / "templates"
+    docs_public_dir = repo / "docs" / "public"
+    if repo.is_relative_to(o):
+        raise PublishError([f"refusing to use {out} as the mirror output: it is the repo root "
+                             "or an ancestor of it, and build_mirror deletes it"])
+    if o.is_relative_to(templates_dir) or o.is_relative_to(docs_public_dir):
+        raise PublishError([f"refusing to use {out} as the mirror output: it is inside "
+                             f"{o.relative_to(repo)}, which build_mirror deletes and also publishes from"])
+    if out.is_symlink():
+        raise PublishError([f"refusing to use {out} as the mirror output: it is a symlink"])
+    if out.exists() and not out.is_dir():
+        raise PublishError([f"refusing to use {out} as the mirror output: it is not a folder"])
+    if out.is_dir() and any(out.iterdir()):
+        marker = out / MARKER
+        if marker.is_symlink() or not marker.is_file():
+            raise PublishError([f"refusing to use {out} as the mirror output: it is not empty and has no "
+                                 f"{MARKER} marker, so it is not a previous mirror and build_mirror would delete it"])
+
+
+def _tracked(repo_root: Path) -> list[str]:
+    """Every path in the git index of repo_root, which must be the top of a git work tree."""
+    try:
+        top = subprocess.run(["git", "-C", str(repo_root), "rev-parse", "--show-toplevel"],
+                             capture_output=True, text=True)
+    except FileNotFoundError as e:
+        raise PublishError(["refusing to publish: git is not installed, and publish reads only git-tracked files"]) from e
+    if top.returncode != 0:
+        # Git's own reason matters here: in a container running as root over a checkout owned
+        # by another user it is "dubious ownership", which safe.directory fixes, not a missing repo.
+        why = (top.stderr.strip().splitlines() or ["git rev-parse failed"])[0]
+        raise PublishError([f"refusing to publish: git cannot read {repo_root} ({why}); "
+                             "publish reads only git-tracked files"])
+    if Path(top.stdout.strip()).resolve() != repo_root.resolve():
+        raise PublishError([f"refusing to publish: {repo_root} is not the top of a git work tree, "
+                             "and publish reads only git-tracked files"])
+    r = subprocess.run(["git", "-C", str(repo_root), "ls-files", "-z", "--cached"], capture_output=True, check=True)
+    return sorted({os.fsdecode(p) for p in r.stdout.split(b"\0") if p})
+
+
+def _under(tracked: list[str], prefix: str) -> list[str]:
+    return [p for p in tracked if p.startswith(prefix + "/")]
+
+
+def _allowed(rel: PurePosixPath, exact: set[str], top_globs: list[str], globs: list[str],
+             extra: set[str]) -> bool:
+    if any(part.startswith(".") for part in rel.parts):
+        return False
+    if str(rel) in extra:
+        return True
+    name = rel.name
+    if len(rel.parts) == 1 and (name in exact or any(fnmatch.fnmatchcase(name, g) for g in top_globs)):
+        return True
+    return any(fnmatch.fnmatchcase(name, g) for g in globs)
+
+
+def _parser_path(t, problems: list[str]) -> set[str]:
+    parser = ((t.raw.get("abstract") or {}).get("parser"))
+    if not parser:
+        return set()
+    norm = posixpath.normpath(parser)
+    if posixpath.isabs(norm) or norm == ".." or norm.startswith("../") or norm == ".":
+        problems.append(f"{t.cloud}/{t.id}: abstract.parser {parser!r} is outside the template folder")
+        return set()
+    return {norm}
+
+
+def _plan(repo_root: Path, tracked: list[str], src_prefix: str, dst_prefix: str,
+          allowed, problems: list[str]) -> list[tuple[Path, str]]:
+    """Return (source, mirror path) for each tracked file under src_prefix, and record a problem
+    for every one that is a symlink, not a regular file, denied, or off the allowlist."""
+    plan: list[tuple[Path, str]] = []
+    for rel_repo in _under(tracked, src_prefix):
+        src = repo_root / rel_repo
+        rel = PurePosixPath(rel_repo).relative_to(src_prefix)
+        if src.is_symlink():
+            problems.append(f"refusing to publish symlink {rel_repo}")
+        elif src.is_dir():
+            problems.append(f"refusing to publish {rel_repo}: a nested repository or submodule, not a file")
+        elif not src.is_file():
+            problems.append(f"refusing to publish {rel_repo}: tracked but missing from the working tree")
+        elif any(_denied(part) for part in PurePosixPath(rel_repo).parts):
+            problems.append(f"refusing to publish {rel_repo}")
+        elif not allowed(rel):
+            problems.append(f"refusing to publish {rel_repo}: not on the publish allowlist")
+        else:
+            plan.append((src, f"{dst_prefix}/{rel}"))
+    return plan
+
+
+def _root_readme(templates) -> str:
+    out = ["# Abstract cloud templates", "",
+           "Deployment templates for sending AWS, Azure and Google Cloud logs to Abstract Security.", ""]
+    for cloud in ("azure", "aws", "gcp"):
+        group = sorted((t for t in templates if t.cloud == cloud), key=lambda t: (t.role, t.id))
+        if not group:
+            continue
+        out += [f"## {dict(azure='Azure', aws='AWS', gcp='Google Cloud')[cloud]}", "",
+                "| Template | Role | Summary |", "|---|---|---|"]
+        out += [f"| [{t.title}]({links.repo_path(t)}/README.md) | {t.role} | {t.raw['summary']} |" for t in group]
+        out.append("")
+    return "\n".join(out)
+
+
+def build_mirror(repo_root: Path, out: Path) -> list[str]:
+    """Build the mirror at out and return the published files (the MARKER is not listed).
+    Every check runs before out is touched; a refused build deletes and copies nothing."""
+    _check_out_is_safe(repo_root, out)
+    templates = load_all(repo_root / "templates")
+    tracked = _tracked(repo_root)
+    problems: list[str] = []
+    plan: list[tuple[Path, str]] = []
+    for t in templates:
+        src = PurePosixPath(t.path.resolve().relative_to(repo_root.resolve()).as_posix())
+        parser = _parser_path(t, problems)
+        exact = TEMPLATE_FILES[t.cloud]
+        plan += _plan(repo_root, tracked, str(src), links.repo_path(t),
+                      lambda rel, exact=exact, parser=parser: _allowed(rel, exact, TEMPLATE_GLOBS, TEMPLATE_GLOBS, parser),
+                      problems)
+    for cloud in ("azure", "aws", "gcp"):
+        for shared in SHARED_DIRS:
+            prefix = f"templates/{cloud}/{shared}"
+            globs = SHARED_GLOBS[shared]
+            plan += _plan(repo_root, tracked, prefix, prefix,
+                          lambda rel, globs=globs: _allowed(rel, set(), globs, globs, set()), problems)
+    plan += _plan(repo_root, tracked, "docs/public", "docs",
+                  lambda rel: _allowed(rel, set(), DOCS_GLOBS, DOCS_GLOBS, set()), problems)
+    tracked_set = set(tracked)
+    for name in ROOT_FILES:
+        src = repo_root / name
+        if name not in tracked_set:
+            continue
+        if src.is_symlink():
+            problems.append(f"refusing to publish symlink {name}")
+        elif src.is_file():
+            plan.append((src, name))
+    if problems:
+        raise PublishError(problems)
+
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    (out / MARKER).write_text("Built by `python -m tools.templates publish`. Safe to delete.\n", encoding="utf-8")
+    files: list[str] = []
+    for src, dst in plan:
+        target = out / dst
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, target)
+        files.append(dst)
+    (out / "README.md").write_text(_root_readme(templates), encoding="utf-8")
+    files.append("README.md")
+    return sorted(files)
+
+
+def leak_name_patterns(repo_root: Path) -> str | None:
+    """The restricted customer-name list, read from the same source of truth as
+    export/build-public.sh: the LEAK_NAME_PATTERNS env var (a |-separated extended-regex
+    alternation; the CI secret) wins; otherwise the file named by LEAK_NAMES_FILE, else
+    <repo>/export/.public-deny-names (gitignored, never committed), one pattern per line.
+    Blank lines are dropped (build-public.sh's `paste -sd'|'` would turn one into an empty
+    alternative). None when there is no list; check_mirror then fails closed."""
+    env = os.environ.get("LEAK_NAME_PATTERNS", "").strip()
+    if env:
+        return env
+    f = Path(os.environ.get("LEAK_NAMES_FILE") or repo_root / "export" / ".public-deny-names")
+    if f.is_file():
+        lines = [line.strip() for line in f.read_text(encoding="utf-8").splitlines() if line.strip()]
+        return "|".join(lines) or None
+    return None
+
+
+_URL = re.compile(r"https://[^\s)\"'<>]+")
+_PRIVATE_KEY = re.compile(r"BEGIN [A-Z ]*PRIVATE KEY")
+_SERVICE_ACCOUNT = re.compile(r'"type"\s*:\s*"service_account"')
+_BASE64 = re.compile(r"data:[a-zA-Z/+-]+;base64,[A-Za-z0-9+/=]+")
+
+
+def _content_problems(out: Path, name_patterns: str | None) -> list[str]:
+    problems: list[str] = []
+    names = None
+    if not name_patterns:
+        problems.append("restricted-name check cannot run: no list (set LEAK_NAME_PATTERNS, or "
+                        "export/.public-deny-names locally); refusing to call the mirror clean")
+    else:
+        try:
+            # word-anchored like build-public.sh, but also at the start and end of a line
+            names = re.compile(rf"(?<![A-Za-z0-9])(?:{name_patterns})(?![A-Za-z0-9])", re.IGNORECASE)
+        except re.error:
+            problems.append("restricted-name check cannot run: the list is not a valid regular expression")
+    for f in sorted(out.rglob("*")):
+        if f.is_symlink() or not f.is_file():
+            continue
+        rel = f.relative_to(out)
+        data = f.read_bytes()
+        text = data.decode("utf-8", errors="replace")
+        if _PRIVATE_KEY.search(text):
+            problems.append(f"{rel}: contains a private key")
+        if _SERVICE_ACCOUNT.search(text):
+            problems.append(f"{rel}: contains a service account key (\"type\": \"service_account\")")
+        # names only in text files (like grep -I), and never inside base64 data: payloads, where
+        # random letters coincidentally spell a name. The name itself is never echoed.
+        if names is not None and b"\0" not in data and names.search(_BASE64.sub("<b64>", text)):
+            problems.append(f"{rel}: contains a restricted customer name")
+    return problems
+
+
+def check_mirror(out: Path, name_patterns: str | None = None) -> list[str]:
+    """Every problem in a built mirror: broken or foreign links, and the content gates. With no
+    name_patterns the restricted-name gate cannot run, and that is itself a problem (fail closed)."""
+    _, problems = broken(out)
+    problems = [f"broken relative link: {p}" for p in problems]
+    problems += _content_problems(out, name_patterns)
+    for md in sorted(out.rglob("*.md")):
+        for url in _URL.findall(md.read_text(encoding="utf-8")):
+            rel = md.relative_to(out)
+            u = urlparse(url)
+            if u.netloc == "shell.cloud.google.com":
+                q = {k: v[0] for k, v in parse_qs(u.query).items()}
+                if q.get("cloudshell_git_repo") != f"https://github.com/{links.MIRROR}":
+                    problems.append(f"{rel}: Cloud Shell link clones {q.get('cloudshell_git_repo')}")
+                if q.get("cloudshell_git_branch") != links.BRANCH:
+                    problems.append(f"{rel}: Cloud Shell link has no cloudshell_git_branch={links.BRANCH}")
+                ws = q.get("cloudshell_workspace", "")
+                if not (out / ws / q.get("cloudshell_tutorial", "TUTORIAL.md")).is_file():
+                    problems.append(f"{rel}: Cloud Shell link opens {ws}, which has no tutorial in the mirror")
+            elif u.netloc == "portal.azure.com":
+                for raw in re.findall(r"https%3A%2F%2Fraw\.githubusercontent\.com[^/]+", url):
+                    target = unquote(raw)
+                    prefix = f"https://raw.githubusercontent.com/{links.MIRROR}/{links.BRANCH}/"
+                    if not target.startswith(prefix):
+                        problems.append(f"{rel}: Deploy to Azure link loads {target}")
+                    elif not (out / target[len(prefix):]).is_file():
+                        problems.append(f"{rel}: Deploy to Azure link loads {target}, which is not in the mirror")
+            elif u.netloc == "raw.githubusercontent.com" and "/IamABS3C/" in url and links.MIRROR not in url:
+                problems.append(f"{rel}: raw link into another repository: {url}")
+            elif u.netloc == "github.com" and "/IamABS3C/" in url and links.MIRROR not in url:
+                problems.append(f"{rel}: link into another repository: {url}")
+    return problems

@@ -1,0 +1,116 @@
+"""Write, or check, every generated file. Generated files are never edited by hand."""
+from __future__ import annotations
+
+import html
+import json
+from pathlib import Path
+
+from . import links
+from .model import Template, load_all
+from .params import compile_bicep
+
+BANNER = "<!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->"
+
+
+def compile_arm(t: Template) -> str:
+    return json.dumps(compile_bicep(t.path / "main.bicep"), indent=2) + "\n"
+
+
+def _example(p) -> object:
+    if p.secret or p.type == "securestring":
+        return f"<{p.name}>"
+    if p.example is not None:
+        return p.example
+    if p.default is not None and not (isinstance(p.default, str) and p.default.startswith("[")):
+        return p.default
+    return f"<{p.name}>"
+
+
+def _cell(text: str) -> str:
+    return html.escape(" ".join(str(text).split()), quote=False).replace("|", "\\|")
+
+
+def _cfn_value(v: object) -> str:
+    """The AWS CLI parameters-file format has only ever a string ParameterValue, even for a
+    List<...>/CommaDelimitedList parameter (which CloudFormation parses by splitting on commas)
+    or a boolean-by-convention one. str(v) on a Python list or bool prints the Python repr
+    ("['a', 'b']", "True") into the file verbatim -- not valid CFN input."""
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (list, tuple)):
+        return ",".join(str(x) for x in v)
+    return str(v)
+
+
+def _tfvalue(v: object) -> str:
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return str(v)
+    if isinstance(v, (list, dict)):
+        return json.dumps(v)
+    return json.dumps(str(v))
+
+
+def _params_example(t: Template, arm: dict | None) -> tuple[str, str] | None:
+    if t.cloud == "azure":
+        keep = [p for p in t.parameters if p.required or p.example is not None]
+        doc = {"$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+               "contentVersion": "1.0.0.0",
+               "parameters": {p.name: {"value": _example(p)} for p in keep}}
+        return "parameters.example.json", json.dumps(doc, indent=2) + "\n"
+    if t.cloud == "aws":
+        doc = [{"ParameterKey": p.name, "ParameterValue": _cfn_value(_example(p))} for p in t.parameters]
+        return "parameters.example.json", json.dumps(doc, indent=2) + "\n"
+    lines = [f"{p.name} = {_tfvalue(_example(p))}" for p in t.parameters]
+    return "terraform.tfvars.example", "\n".join(lines) + "\n"
+
+
+def _readme(t: Template) -> str:
+    r = t.raw
+    out = [f"# {t.title}", "", BANNER, "", r["summary"], "",
+           f"**Cloud:** {t.cloud} · **Role:** {t.role} · **Scope:** {r['scope']}", "", "## Deploy", ""]
+    if "portal-ui" in t.formats or "arm" in t.formats:
+        out += [f"[![Deploy to Azure](https://aka.ms/deploytoazurebutton)]({links.deploy_to_azure(t)})", ""]
+    if "cloud-shell" in t.formats:
+        out += [f"[![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)]({links.cloud_shell(t)})", ""]
+    if "script" in t.formats:
+        out += ["Or from a shell, in this folder:", "", "```bash", "./deploy.sh", "```", ""]
+    out += ["## Parameters", "", "| Name | Type | Required | Description | Find it |", "|---|---|---|---|---|"]
+    for p in t.parameters:
+        find = f"`{_cell(p.find_it)}`" if p.find_it else ""
+        out.append(f"| `{p.name}` | {p.type} | {'yes' if p.required else 'no'} | {_cell(p.description)} | {find} |")
+    out += ["", "## Permissions", ""] + [f"- **{_cell(x['role'])}** on {_cell(x['where'])}: {_cell(x['why'])}" for x in r["permissions"]]
+    out += ["", "## Creates", ""] + [f"- {_cell(x)}" for x in r["creates"]]
+    out += ["", "## Never touches", ""] + [f"- {_cell(x)}" for x in r["never_touches"]]
+    out += ["", "## Outputs", ""] + [f"- `{o}`" for o in t.outputs]
+    if r.get("verify"):
+        out += ["", "## Verify", "", "```bash"] + list(r["verify"]) + ["```"]
+    return "\n".join(out) + "\n"
+
+
+def expected_files(t: Template, arm: dict | None = None) -> dict[str, str]:
+    files: dict[str, str] = {}
+    if t.cloud == "azure" and "bicep" in t.formats:
+        text = json.dumps(arm, indent=2) + "\n" if arm is not None else compile_arm(t)
+        if "arm" in t.formats:
+            files["azuredeploy.json"] = text
+    example = _params_example(t, arm)
+    if example:
+        files[example[0]] = example[1]
+    files["README.md"] = _readme(t)
+    return files
+
+
+def run(root: Path, check: bool) -> list[str]:
+    changed: list[str] = []
+    for t in load_all(root):
+        for rel, content in expected_files(t).items():
+            target = t.path / rel
+            current = target.read_text(encoding="utf-8") if target.is_file() else None
+            if current == content:
+                continue
+            changed.append(f"{t.cloud}/{t.id}/{rel}")
+            if not check:
+                target.write_text(content, encoding="utf-8")
+    return changed

@@ -1,0 +1,72 @@
+name: build-windows-exe
+
+# A real Windows .exe must be built ON Windows — PyInstaller does not cross-compile,
+# so this cannot be produced from the macOS/Linux dev machine. This workflow does it on
+# a Windows runner and uploads the binary as an artifact.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["launchpad-v*"]
+
+jobs:
+  exe:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: report-output/abstract-aws-launchpad
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build the portable zipapp
+        run: python make_portable.py
+
+      - name: Verify the zipapp actually starts before wrapping it
+        shell: pwsh
+        run: |
+          $p = Start-Process python -ArgumentList 'dist/abstract-launchpad.pyz','--light','--no-open','--port','8399' -PassThru
+          $ok = $false
+          foreach ($i in 1..30) {
+            Start-Sleep -Seconds 1
+            try { $r = Invoke-WebRequest -Uri http://127.0.0.1:8399/ -UseBasicParsing -TimeoutSec 2
+                  if ($r.StatusCode -eq 200) { $ok = $true; break } } catch {}
+          }
+          Stop-Process -Id $p.Id -Force
+          if (-not $ok) { throw "the zipapp did not serve a page — not wrapping a broken build" }
+
+      - name: Build the executable
+        # The entry point must be PYTHON SOURCE — PyInstaller parses the entry file as
+        # code, so feeding it the .pyz (a zip archive) dies with "source code cannot
+        # contain null bytes". build/winmain.py is the real entry (same as the Wine
+        # build); assets ride along via --add-data (';' is the Windows separator, and
+        # the source side resolves relative to --specpath, hence absolute paths).
+        # --noupx because a UPX-compressed python3xx.dll fails LoadLibrary.
+        run: |
+          pip install pyinstaller
+          pyinstaller --noconfirm --clean --onefile --console --noupx `
+            --name AbstractLaunchpad `
+            --paths "$PWD" `
+            --add-data "$PWD\static;static" `
+            --add-data "$PWD\data;data" `
+            --hidden-import launchpad `
+            build/winmain.py
+
+      - name: Smoke-test the executable itself
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/AbstractLaunchpad.exe -ArgumentList '--light','--no-open','--port','8398' -PassThru
+          $ok = $false
+          foreach ($i in 1..40) {
+            Start-Sleep -Seconds 1
+            try { $r = Invoke-WebRequest -Uri http://127.0.0.1:8398/ -UseBasicParsing -TimeoutSec 2
+                  if ($r.StatusCode -eq 200) { $ok = $true; break } } catch {}
+          }
+          Stop-Process -Id $p.Id -Force
+          if (-not $ok) { throw "AbstractLaunchpad.exe did not serve a page" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AbstractLaunchpad-windows-exe
+          path: report-output/abstract-aws-launchpad/dist/AbstractLaunchpad.exe

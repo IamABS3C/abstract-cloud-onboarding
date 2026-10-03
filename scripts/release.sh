@@ -11,6 +11,11 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
+if [ -f RELEASE_PAUSED ]; then
+  printf '\n  RELEASE STOPPED: %s\n  Remove RELEASE_PAUSED through a PR to release again.\n\n' "$(cat RELEASE_PAUSED)" >&2
+  exit 1
+fi
+
 die()  { printf '\n  RELEASE STOPPED: %s\n\n' "$*" >&2; exit 1; }
 step() { printf '\n==> %s\n' "$*"; }
 

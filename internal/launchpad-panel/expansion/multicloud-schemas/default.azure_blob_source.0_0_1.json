@@ -1,0 +1,45 @@
+{
+  "id": "default.azure_blob_source.0_0_1",
+  "name": "Azure Blob Source",
+  "version": "0.0.1",
+  "type": "Event Source",
+  "description": "Generalized Azure Blob Storage source integration for reading blobs from a container and forwarding their contents for processing.",
+  "parameters": [
+    {
+      "name": "azure_connection_configuration",
+      "type": "step",
+      "label": "Azure Connection Configuration",
+      "fields": [
+        {
+          "key": "storage_account_connection_string",
+          "type": "password",
+          "label": "Storage Account Connection String",
+          "default": "",
+          "mandatory": true,
+          "description": "The connection string for the Azure Storage Account containing the blob data and storage queue."
+        },
+        {
+          "key": "container_name",
+          "type": "text",
+          "label": "Container Name",
+          "default": "",
+          "mandatory": true,
+          "description": "The name of the Azure Blob Storage container."
+        },
+        {
+          "key": "queue_name",
+          "type": "text",
+          "label": "Queue Name",
+          "default": "",
+          "mandatory": true,
+          "description": "The queue name in the Azure Storage Account that contains blob creation notification events."
+        }
+      ],
+      "description": "Configure your Azure Storage Account connection."
+    }
+  ],
+  "execution_config": {
+    "parser_required": null,
+    "is_parallel": true
+  }
+}

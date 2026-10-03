@@ -1,0 +1,15 @@
+id: gcp-source-fixture-topic
+title: Fixture topic source
+cloud: gcp
+role: source
+scope: project
+summary: A minimal Google Cloud template used only by the tooling tests.
+formats: [terraform, script, cloud-shell]
+permissions: [{role: Pub/Sub Admin, where: project, why: create the fixture}]
+creates: [Nothing real]
+never_touches: [everything]
+parameters:
+  - {name: project_id, type: string, required: true, description: "Project id", example: acme-logging}
+  - {name: topic_name, type: string, required: false, description: "Topic name", default: abstract-logs}
+outputs: [topic_id]
+live_test: static

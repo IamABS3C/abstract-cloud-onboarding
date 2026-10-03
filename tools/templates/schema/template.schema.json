@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "cloud", "role", "scope", "summary", "formats", "permissions",
+               "creates", "never_touches", "parameters", "outputs", "live_test"],
+  "properties": {
+    "id": {"type": "string",
+           "pattern": "^(azure|aws|gcp)-(foundation|source|access|destination|monitoring|archive)-[a-z0-9]+(-[a-z0-9]+)*$"},
+    "title": {"type": "string", "minLength": 3},
+    "cloud": {"enum": ["azure", "aws", "gcp"]},
+    "role": {"enum": ["foundation", "source", "access", "destination", "monitoring", "archive"]},
+    "scope": {"enum": ["tenant", "management-group", "subscription", "resource-group",
+                       "organization", "account", "region", "folder", "project"]},
+    "summary": {"type": "string", "minLength": 10},
+    "formats": {"type": "array", "minItems": 1, "uniqueItems": true,
+                "items": {"enum": ["bicep", "arm", "portal-ui", "script", "terraform",
+                                   "cloudformation", "launch-stack", "cloud-shell"]}},
+    "depends_on": {"type": "array", "items": {"type": "string"}},
+    "permissions": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false, "required": ["role", "where", "why"],
+      "properties": {"role": {"type": "string"}, "where": {"type": "string"}, "why": {"type": "string"}}}},
+    "creates": {"type": "array", "items": {"type": "string"}},
+    "never_touches": {"type": "array", "items": {"type": "string"}},
+    "parameters": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "type", "required", "description"],
+      "properties": {
+        "name": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_]*$"},
+        "type": {"enum": ["string", "int", "bool", "array", "object", "securestring"]},
+        "required": {"type": "boolean"},
+        "description": {"type": "string", "minLength": 3},
+        "example": {}, "default": {},
+        "find_it": {"type": "string"},
+        "secret": {"type": "boolean"},
+        "allowed": {"type": "array"}}}},
+    "outputs": {"type": "array", "items": {"type": "string"}},
+    "abstract": {"type": "object", "additionalProperties": false, "required": ["integration"],
+      "properties": {
+        "integration": {"type": "string", "pattern": "^[a-z0-9_]+$"},
+        "parameters_from_outputs": {"type": "object",
+          "additionalProperties": {"type": "string", "pattern": "^outputs\\.[A-Za-z0-9_]+$"}},
+        "parser": {"type": ["string", "null"]}}},
+    "verify": {"type": "array", "items": {"type": "string"}},
+    "live_test": {"enum": ["canary", "static"]},
+    "lint_skip": {"type": "array", "items": {
+      "type": "object", "additionalProperties": false, "required": ["check", "reason"],
+      "properties": {"check": {"type": "string"}, "reason": {"type": "string", "minLength": 10}}}}
+  }
+}

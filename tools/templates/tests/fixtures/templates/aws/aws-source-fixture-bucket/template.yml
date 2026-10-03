@@ -1,0 +1,15 @@
+id: aws-source-fixture-bucket
+title: Fixture bucket source
+cloud: aws
+role: source
+scope: account
+summary: A minimal AWS template used only by the tooling tests.
+formats: [cloudformation, script]
+permissions: [{role: CloudFormation full access, where: account, why: create the fixture}]
+creates: [Nothing real]
+never_touches: [everything]
+parameters:
+  - {name: BucketName, type: string, required: true, description: "Bucket name", example: acme-security-logs}
+  - {name: NamePrefix, type: string, required: false, description: "Name prefix", default: abstract}
+outputs: [QueueArn]
+live_test: static

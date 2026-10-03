@@ -1,0 +1,51 @@
+{
+  "id": "default.google_cloud_pub_sub.0_0_10",
+  "name": "GCP Pub/Sub Source",
+  "version": "0.0.10",
+  "type": "Event Source",
+  "description": "Google Cloud Pub/Sub is a messaging service that captures and delivers real-time messages between services and applications, enhancing visibility into data flow for security and operational monitoring.",
+  "parameters": [
+    {
+      "name": "auth",
+      "type": "step",
+      "label": "Authentication",
+      "fields": [
+        {
+          "key": "project_id",
+          "type": "text",
+          "label": "Project ID",
+          "default": "",
+          "mandatory": true,
+          "description": "Google Cloud project ID."
+        },
+        {
+          "key": "subscription_id",
+          "type": "text",
+          "label": "Subscription ID",
+          "default": "",
+          "mandatory": true,
+          "description": "Google Cloud Pub/Sub subscription ID."
+        },
+        {
+          "key": "credentials",
+          "type": "file",
+          "label": "Credentials",
+          "default": {
+            "name": "",
+            "content": ""
+          },
+          "mandatory": true,
+          "description": "Google Cloud Pub/Sub credentials file. File must be in JSON format and less than 1MB.",
+          "supported_file_types": [
+            ".json"
+          ]
+        }
+      ],
+      "description": "Add your credentials to collect the data."
+    }
+  ],
+  "execution_config": {
+    "parser_required": null,
+    "is_parallel": true
+  }
+}

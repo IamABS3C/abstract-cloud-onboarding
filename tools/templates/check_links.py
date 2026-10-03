@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail if any relative link or image in an exported repo points at a file that is not there.
 
-  python3 ci/check_links.py <exported-repo-dir> [...]
+  python -m tools.templates.check_links <exported-repo-dir> [...]
 
 Checks Markdown links, images and <img src> in every .md file. Links inside `code spans`,
 absolute URLs, anchors and template placeholders are skipped. Run it on the export output,

@@ -1,0 +1,157 @@
+import json
+from pathlib import Path
+
+import yaml
+
+from tools.templates import params
+from tools.templates.model import load_template
+from tools.templates.tests.conftest import need
+
+
+def arm_of(folder: Path) -> dict:
+    return json.loads((folder / "azuredeploy.json").read_text())
+
+
+def test_fixtures_agree(tree):
+    for cloud, tid in [("azure", "azure-source-fixture-hub"), ("aws", "aws-source-fixture-bucket"),
+                       ("gcp", "gcp-source-fixture-topic")]:
+        t = load_template(tree / cloud / tid)
+        arm = arm_of(t.path) if cloud == "azure" else None
+        assert params.check(t, arm=arm) == [], tid
+
+
+def test_readers():
+    assert params.from_arm({"parameters": {"a": {"type": "SecureString"}, "b": {"type": "int", "defaultValue": 1}}}) == {
+        "a": params.SourceParam("a", "securestring", True), "b": params.SourceParam("b", "int", False)}
+
+
+def test_missing_in_contract(tree):
+    folder = tree / "aws" / "aws-source-fixture-bucket"
+    cfn = folder / "template.yaml"
+    cfn.write_text(cfn.read_text().replace("Parameters:\n", "Parameters:\n  QueueName:\n    Type: String\n", 1))
+    problems = params.check(load_template(folder))
+    assert any("QueueName" in p and "template.yaml" in p and "not declared" in p for p in problems)
+
+
+def test_missing_in_source(tree):
+    folder = tree / "gcp" / "gcp-source-fixture-topic"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["parameters"].append({"name": "region", "type": "string", "required": True, "description": "Region"})
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    problems = params.check(load_template(folder))
+    assert any("region" in p and "variables.tf" in p for p in problems)
+
+
+def test_required_mismatch(tree):
+    folder = tree / "gcp" / "gcp-source-fixture-topic"
+    tf = folder / "variables.tf"
+    tf.write_text(tf.read_text().replace('  default     = "abstract-logs"\n', ""))
+    problems = params.check(load_template(folder))
+    assert any("topic_name" in p and "required" in p for p in problems)
+
+
+def test_type_mismatch(tree):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    arm = arm_of(folder)
+    arm["parameters"]["eventHubName"]["type"] = "int"
+    problems = params.check(load_template(folder), arm=arm)
+    assert any("eventHubName" in p and "type" in p for p in problems)
+
+
+def test_portal_form_missing_required_output(tree):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    ui = folder / "createUiDefinition.json"
+    data = json.loads(ui.read_text())
+    del data["parameters"]["outputs"]["eventHubName"]
+    ui.write_text(json.dumps(data))
+    problems = params.check(load_template(folder), arm=arm_of(folder))
+    assert any("eventHubName" in p and "createUiDefinition.json" in p for p in problems)
+
+
+def test_portal_form_names_unknown_parameter(tree):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    ui = folder / "createUiDefinition.json"
+    data = json.loads(ui.read_text())
+    data["parameters"]["outputs"]["ghost"] = "[basics('ghost')]"
+    ui.write_text(json.dumps(data))
+    problems = params.check(load_template(folder), arm=arm_of(folder))
+    assert any("ghost" in p for p in problems)
+
+
+def test_deploy_script_must_use_the_parameters_file(tree):
+    folder = tree / "aws" / "aws-source-fixture-bucket"
+    (folder / "deploy.sh").write_text("#!/usr/bin/env bash\naws cloudformation deploy --stack-name x --template-file template.yaml\n")
+    problems = params.check(load_template(folder))
+    assert any("deploy.sh" in p and "parameters.example.json" in p for p in problems)
+
+
+def test_compiled_bicep_matches_contract(tree):
+    need("az")
+    t = load_template(tree / "azure" / "azure-source-fixture-hub")
+    assert params.check(t) == []
+
+
+def test_arm_output_not_declared_is_caught(tree):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    arm = arm_of(folder)
+    arm["outputs"]["ghost"] = {"type": "string", "value": "x"}
+    problems = params.check(load_template(folder), arm=arm)
+    assert any("ghost" in p and "main.bicep" in p and "not declared" in p for p in problems)
+
+
+def test_declared_output_missing_from_arm_is_caught(tree):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["outputs"].append("consumerGroup")
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    problems = params.check(load_template(folder), arm=arm_of(folder))
+    assert any("consumerGroup" in p and "main.bicep" in p and "missing" in p for p in problems)
+
+
+def test_cfn_output_not_declared_is_caught(tree):
+    folder = tree / "aws" / "aws-source-fixture-bucket"
+    cfn = folder / "template.yaml"
+    cfn.write_text(cfn.read_text() + "  BucketArn:\n    Value: dummy\n")
+    problems = params.check(load_template(folder))
+    assert any("BucketArn" in p and "template.yaml" in p and "not declared" in p for p in problems)
+
+
+def test_tf_output_not_declared_is_caught(tree):
+    folder = tree / "gcp" / "gcp-source-fixture-topic"
+    tf = folder / "main.tf"
+    tf.write_text(tf.read_text() + '\noutput "ghost" { value = "x" }\n')
+    problems = params.check(load_template(folder))
+    assert any("ghost" in p and "outputs.tf" in p and "not declared" in p for p in problems)
+
+
+def test_declared_output_missing_from_tf_is_caught(tree):
+    folder = tree / "gcp" / "gcp-source-fixture-topic"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["outputs"].append("subscription_id")
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    problems = params.check(load_template(folder))
+    assert any("subscription_id" in p and "outputs.tf" in p and "missing" in p for p in problems)
+
+
+def test_tf_outputs_reader_scans_every_tf_file(tmp_path):
+    (tmp_path / "main.tf").write_text('output "a" { value = 1 }\n')
+    (tmp_path / "outputs.tf").write_text('output "b" { value = 2 }\n')
+    assert params.tf_outputs(tmp_path) == {"a", "b"}
+
+
+def test_cfn_outputs_reader(tmp_path):
+    f = tmp_path / "template.yaml"
+    f.write_text("Outputs:\n  QueueArn:\n    Value: !GetAtt Queue.Arn\n")
+    assert params.cfn_outputs(f) == {"QueueArn"}
+
+
+def test_arm_outputs_reader():
+    assert params.arm_outputs({"outputs": {"a": {"type": "string"}}}) == {"a"}
+
+
+def test_cfn_type_ssm_list_parameter_is_array():
+    assert params._cfn_type("AWS::SSM::Parameter::Value<List<String>>") == "array"
+    assert params._cfn_type("AWS::SSM::Parameter::Value<String>") == "string"
+    assert params._cfn_type("List<String>") == "array"
+    assert params._cfn_type("CommaDelimitedList") == "array"
+    assert params._cfn_type("String") == "string"

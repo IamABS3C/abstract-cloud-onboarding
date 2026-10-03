@@ -1,0 +1,1205 @@
+{
+  "meta": {
+    "title": "Architecture Advisor — AWS S3/SQS ingestion routing",
+    "version": "1.0.0",
+    "generated": "2026-07-27",
+    "scope": "How S3-resident (and stream-resident) AWS logs reach Abstract Security via cross-account assume-role integrations. Grounded in live integration schemas (default.aws_s3_sqs_source.1_2_0, default.cloudtrail.1_0_7, default.vpc_flow.1_0_1) and a validated Terraform/CloudFormation routing module.",
+    "loadBearingConstraint": "An Abstract S3+SQS configuration exposes exactly two source selectors: sqs_url and region. No prefix, path, or filter parameter exists. A configuration's scope IS an SQS queue's contents, and the parser never receives the S3 object key — only object content. Therefore N sources needing N parsers require N queues, and all routing happens upstream of the queue."
+  },
+  "patterns": [
+    {
+      "id": "direct",
+      "name": "Direct S3 → SQS (queue-per-source)",
+      "when": "The default. One bucket you control, a stable list of sources separable by key prefix and/or suffix, no non-Abstract consumers of the same event notifications.",
+      "pros": [
+        "Fewest moving parts — no intermediate service in the delivery path",
+        "S3 emits notifications free; only SQS request pricing applies",
+        "Ambiguous filter collisions are rejected loudly at PUT time (Configuration is ambiguously defined) instead of silently double-delivering",
+        "Queue payload is the native S3 envelope every Abstract integration understands — no per-integration shape gamble",
+        "All N prefix-scoped QueueConfigurations live inside the bucket's single notification configuration, so 'one notification config' is already satisfied by queue-per-source"
+      ],
+      "cons": [
+        "Filtering limited to key prefix + suffix; filter values must be pre-URL-encoded and cannot contain wildcards",
+        "The notification configuration is a single shared bucket resource — every change is a wholesale replace with no conditional write (lost-update race with other teams)",
+        "Cannot deliver one object notification to two destinations — fan-out requires SNS or EventBridge",
+        "No delivery-side DLQ exists on the S3→SQS hop: a broken queue policy drops notifications silently after S3 exhausts its retries"
+      ],
+      "costNotes": "Cheapest workable pattern at any volume. S3 charges nothing to emit; SQS receive/delete requests (Abstract's polling) dominate, and 20-second long polling keeps empty-receive cost near zero.",
+      "failureModes": [
+        "Queue policy missing aws:SourceArn + aws:SourceAccount for s3.amazonaws.com — delivery fails silently; S3 needs BOTH conditions because bucket ARNs carry no account ID",
+        "Two sources colliding on BOTH prefix and suffix — the entire notification configuration is rejected",
+        "Another team's wholesale PutBucketNotificationConfiguration removes your queue entries — no error, ingestion just stops",
+        "CMK on the queue without s3.amazonaws.com granted kms:GenerateDataKey* + kms:Decrypt in the KEY POLICY — KMS.AccessDeniedException fires before the queue, never reaches any DLQ, and DLQ alarms cannot see it"
+      ],
+      "verdict": "best",
+      "diagramMermaid": "flowchart LR\n  B[S3 bucket] -->|prefix cloudtrail/| Q1[SQS cloudtrail]\n  B -->|prefix guardduty/| Q2[SQS guardduty]\n  B -->|prefix securityhub/| Q3[SQS securityhub]\n  Q1 --> C1[Abstract config cloudtrail]\n  Q2 --> C2[Abstract config guardduty]\n  Q3 --> C3[Abstract config generic + custom parser]\n  Q1 -.->|maxReceiveCount| D1[DLQ + alarm]\n  Q2 -.-> D2[DLQ + alarm]\n  Q3 -.-> D3[DLQ + alarm]",
+      "handoffFields": [
+        "integration_id",
+        "sqs_url",
+        "region",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "role_arn",
+        "external_id",
+        "dataformat",
+        "json_key"
+      ]
+    },
+    {
+      "id": "sns-fanout",
+      "name": "S3 → SNS → SQS fan-out",
+      "when": "The same event notifications must also reach non-Abstract consumers (second SIEM, Lambda, data lake), or key filtering needs wildcards while staying off EventBridge.",
+      "pros": [
+        "One topic means one bucket-notification entry; consumers are added as subscriptions without touching the bucket again",
+        "MessageBody filter policies support prefix, suffix, wildcard, and anything-but on any field of the S3 event body",
+        "raw_message_delivery=true keeps the queue payload byte-identical to the direct pattern, so Abstract sees one shape regardless of routing mode",
+        "Native fan-out: one object notification can reach many queues"
+      ],
+      "cons": [
+        "MessageAttributes-scope filtering is unusable — S3 sets no message attribute carrying the object key; only MessageBody scope works",
+        "Overlapping filter policies are accepted silently and the object is delivered to BOTH queues — you ingest and pay twice",
+        "Filter policies must match the URL-encoded form of the key (red flower.jpg arrives as red+flower.jpg)",
+        "One more service in the failure path; SNS filter-policy count and complexity quotas bound very large source lists (verify current limits)"
+      ],
+      "costNotes": "Adds SNS publish billing on top of SQS requests; at high object rates publishes plus SQS receive/delete dominate. Verify current SNS pricing shape before quoting numbers to a customer.",
+      "failureModes": [
+        "Subscription created without raw message delivery — payload arrives wrapped in the SNS envelope, and SNS-wrapped support is PER-INTEGRATION (vpc_flow added it in 1.0.1; integrations without that work fail to parse)",
+        "Filter policy written as a list [{prefix},{suffix}] — a LIST is OR, so it matches everything under the prefix PLUS everything with that suffix anywhere in the bucket; use a single {\"wildcard\":\"prefix/*.gz\"} matcher for the conjunction",
+        "sns.amazonaws.com missing from the queue CMK's key policy — silent delivery failure before the queue",
+        "Subscription DLQ attached but the DLQ queue policy does not allow sns.amazonaws.com scoped by topic ARN — failed deliveries are silently dropped, not dead-lettered"
+      ],
+      "verdict": "good",
+      "diagramMermaid": "flowchart LR\n  B[S3 bucket] -->|single topic entry| T[SNS topic]\n  T -->|body filter key prefix a/| Q1[SQS source-a]\n  T -->|body filter key prefix b/| Q2[SQS source-b]\n  T -->|no filter| X[Non-Abstract consumer]\n  Q1 --> C1[Abstract config a]\n  Q2 --> C2[Abstract config b]",
+      "handoffFields": [
+        "integration_id",
+        "sqs_url",
+        "region",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "role_arn",
+        "external_id",
+        "dataformat",
+        "json_key"
+      ]
+    },
+    {
+      "id": "eventbridge",
+      "name": "S3 → EventBridge → SQS (with input transformer)",
+      "when": "The source list will grow, filtering beyond prefix+suffix is needed (object size, requester, source IP, anything-but a noisy subpath), the bucket's notification configuration is contested by other teams, or archive/replay is wanted.",
+      "pros": [
+        "Richest filtering of any layer — any event field, wildcard, anything-but, numeric matching",
+        "Per-source rules are added without touching the bucket again; the EventBridgeConfiguration flag is set once",
+        "Input transformer re-emits the native S3 envelope {\"Records\":[{\"s3\":{\"bucket\":{\"name\":...},\"object\":{\"key\":...}}}]}, making the payload correct for EVERY integration instead of betting on which ones learned the EventBridge shape",
+        "Bus archive + replay available; rule-level DLQs catch delivery failures",
+        "Additional non-SQS targets attach later without bucket changes"
+      ],
+      "cons": [
+        "Costs per event: S3 events are AWS opt-in data events, outside the free AWS-service tier, billed per 64 KB chunk",
+        "Once the flag is on, S3 sends ALL event types to the bus — selectivity lives entirely in rules",
+        "Object-key encoding in EventBridge events is undocumented — test empirically with a probe key containing a space before go-live",
+        "Input transformer must reference only fields guaranteed present on Object Created (bucket, key, region, time); optional fields like object.size fail the transform when absent",
+        "Rules-per-bus and 5-targets-per-rule quotas bound extreme fan-out (verify current values)"
+      ],
+      "costNotes": "Per-64KB-chunk EventBridge ingestion on top of SQS requests. S3 notification payloads are small, so this is usually one chunk per object — material only at very high object rates. Choose on operational fit, not on a free-vs-paid distinction that does not exist.",
+      "failureModes": [
+        "Enabling the flag with a bare PUT of {\"EventBridgeConfiguration\":{}} deletes every queue and topic notification on the bucket — the flag is logically independent but written by the same wholesale PUT; always read-modify-write",
+        "Rule DLQ attached but the DLQ queue policy does not allow events.amazonaws.com scoped by the rule ARN — failed deliveries are silently dropped",
+        "Transformer references an optional field — events missing it never reach the queue (verify whether transform failures route to the rule DLQ before relying on it)",
+        "events.amazonaws.com missing from the queue CMK's key policy — silent, pre-queue, DLQ-invisible",
+        "Overlapping rules both fire — the object is delivered to two queues and ingested twice, with no error"
+      ],
+      "verdict": "best",
+      "diagramMermaid": "flowchart LR\n  B[S3 bucket] -->|EventBridgeConfiguration flag| EB[Default event bus]\n  EB --> R1[Rule source-a] --> T1[Input transformer to native S3 envelope] --> Q1[SQS source-a]\n  EB --> R2[Rule source-b] --> T2[Input transformer to native S3 envelope] --> Q2[SQS source-b]\n  Q1 --> C1[Abstract config a]\n  Q2 --> C2[Abstract config b]\n  R1 -.-> D1[Rule DLQ]\n  R2 -.-> D2[Rule DLQ]",
+      "handoffFields": [
+        "integration_id",
+        "sqs_url",
+        "region",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "role_arn",
+        "external_id",
+        "dataformat",
+        "json_key"
+      ]
+    },
+    {
+      "id": "eventbridge-pipes",
+      "name": "EventBridge Pipes (mention)",
+      "when": "Point-to-point reshape or enrichment between a queue and a target without owning Lambda — e.g. wrapping a non-S3 event stream into the native S3 envelope, or filtering an existing feed you cannot change at the source.",
+      "pros": [
+        "Managed source→filter→enrich→target plumbing with built-in transformation; no Lambda to own",
+        "Useful escape hatch when the payload shape must change and no rule-level transformer sits in the path"
+      ],
+      "cons": [
+        "Cannot take S3 directly as a source — Pipe sources are SQS, Kinesis, DynamoDB Streams, MSK, and Amazon MQ (verify current list)",
+        "A Pipe reading an SQS queue is a CONSUMER — attaching one to a queue an Abstract configuration polls creates the competing-consumer split",
+        "For the S3 case the EventBridge rule-level input transformer already covers reshaping at lower complexity",
+        "Adds per-event cost (verify current pricing)"
+      ],
+      "costNotes": "Billed per event processed, in addition to the SQS costs on both sides. Verify current pricing before quoting.",
+      "failureModes": [
+        "Pipe attached to a queue an Abstract configuration also polls — arbitrary, silent stream split",
+        "Enrichment/transform failures without a pipe DLQ — data loss with no signal"
+      ],
+      "verdict": "situational",
+      "diagramMermaid": "flowchart LR\n  Q0[SQS raw feed] --> P[EventBridge Pipe filter + transform] --> Q1[SQS reshaped] --> C[Abstract config]",
+      "handoffFields": [
+        "integration_id",
+        "sqs_url",
+        "region",
+        "role_arn",
+        "external_id",
+        "dataformat",
+        "json_key"
+      ]
+    },
+    {
+      "id": "firehose",
+      "name": "Firehose aggregation → S3 → SQS",
+      "when": "High-rate small events (CloudWatch Logs subscriptions, WAF logs, streaming producers) where per-object notification volume would dominate cost, or when a Kinesis/Firehose stream already exists upstream.",
+      "pros": [
+        "Batches thousands of events into few large S3 objects — collapses notification and SQS request volume by orders of magnitude",
+        "Buffering by size/time, compression, and dynamic partitioning can emit per-source key prefixes that feed the direct pattern cleanly",
+        "Landing in S3 preserves replay-from-bucket and cold-storage economics"
+      ],
+      "cons": [
+        "Adds delivery latency equal to the buffer interval — this is a batch pattern, not a streaming one",
+        "Output must decode as ONE dataformat per configuration; NDJSON (dataformat=nd) is the safe target — configure record delimiting so concatenated records are newline-separated (verify per producer)",
+        "A pre-existing Kinesis stream can instead be ingested natively via default.aws_kinesis.1_0_1 — a different collection method with its own schema; verify its fields against the live integration schema before quoting them",
+        "Firehose bills per GB ingested"
+      ],
+      "costNotes": "Per-GB Firehose ingest replaces per-message notification/SQS charges. At high event rates batching is usually net cheaper, and it slashes object count and S3 PUT costs as a side effect.",
+      "failureModes": [
+        "Gzipped CSV output — dataformat has NO csv option; the source decoder fails with parse errors before any parser runs, and no parser change can fix it. Convert to NDJSON upstream",
+        "Mixed record shapes in one delivery stream — dataformat + json_key are single-valued per configuration and cannot decode both",
+        "Oversized buffered objects that exceed what Abstract can fetch and parse within the visibility timeout — the message reappears and the object is ingested twice"
+      ],
+      "verdict": "situational",
+      "diagramMermaid": "flowchart LR\n  S[High-rate producers] --> F[Kinesis Data Firehose buffer + batch] -->|large NDJSON objects, per-source prefix| B[S3 bucket] --> Q[SQS queue] --> C[Abstract config]",
+      "handoffFields": [
+        "integration_id",
+        "sqs_url",
+        "region",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "role_arn",
+        "external_id",
+        "dataformat",
+        "json_key"
+      ]
+    },
+    {
+      "id": "central-log-archive",
+      "name": "Centralized org log-archive (org CloudTrail, cross-account bucket)",
+      "when": "AWS Organizations with a log-archive account: an organization CloudTrail or centralized security-service export writing every member account into one archive bucket. The standard Control Tower shape.",
+      "pros": [
+        "An org trail is ONE source needing ONE parser: CloudTrail records carry the account ID in-band, and since the parser never sees the object key, per-account key prefixes are irrelevant — one queue and one configuration cover every member account",
+        "Single cross-account role in the archive account serves all configurations; member accounts need no changes",
+        "Composes with any routing mode when multiple sources (CloudTrail + GuardDuty + generic-source Security Hub) share the archive bucket"
+      ],
+      "cons": [
+        "The archive bucket is usually owned by a platform team — treat its notification configuration as shared state: prefer the EventBridge flag (single independent setting) or hand merge-safe JSON to the owner rather than letting IaC own the wholesale PUT",
+        "Org-trail objects are commonly SSE-KMS encrypted with a CMK in the management account — the Abstract role needs kms:Decrypt AND that key's KEY POLICY (in the other account) must allow the role; cross-account KMS access cannot be granted by IAM policy alone",
+        "Bucket and queues must be in the same region (Abstract documented requirement); multi-region archive replicas need per-region deployment (verify with product for your integration versions)"
+      ],
+      "costNotes": "Same cost shape as the routing mode chosen underneath; consolidation avoids running one integration per member account, which is the real saving.",
+      "failureModes": [
+        "Management-account trail CMK never granted to the archive-account role — GetObject fails with AccessDenied only on encrypted objects, a confusing partial failure",
+        "S3 queue policy conditions missing aws:SourceAccount — bucket ARNs carry no account ID, so omitting it leaves a confused-deputy hole in a multi-account estate",
+        "Building per-account queues for an org trail — twenty queues where one suffices, twenty checkpoints to babysit"
+      ],
+      "verdict": "good",
+      "diagramMermaid": "flowchart LR\n  A1[Member account A] --> B[Org log-archive bucket]\n  A2[Member account B] --> B\n  A3[Member account N] --> B\n  B -->|prefix AWSLogs/| Q1[SQS org-cloudtrail]\n  B -->|prefix guardduty/| Q2[SQS guardduty]\n  Q1 --> C1[Abstract config default.cloudtrail]\n  Q2 --> C2[Abstract config default.guardduty]",
+      "handoffFields": [
+        "integration_id",
+        "sqs_url",
+        "region",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "role_arn",
+        "external_id",
+        "dataformat",
+        "json_key"
+      ]
+    },
+    {
+      "id": "bucket-per-source",
+      "name": "One bucket per source",
+      "when": "Greenfield builds, or when producers can be repointed. Each source exports to its own bucket with its own queue.",
+      "pros": [
+        "No routing layer at all — each bucket's notification holds a single queue entry",
+        "Overlap rules become moot; blast-radius isolation per source; lifecycle and retention tuned per source",
+        "Cleanest possible mapping: one bucket, one queue, one role, one configuration"
+      ],
+      "cons": [
+        "Requires a producer-side change, which is exactly what is often blocked",
+        "More buckets to govern, tag, and encrypt consistently",
+        "Does not help when a vendor exports to a fixed bucket you cannot split"
+      ],
+      "costNotes": "Identical to the direct pattern — no added per-event cost. Marginal S3 per-bucket overhead is negligible.",
+      "failureModes": [
+        "Same direct-mode queue-policy and KMS-key-policy pitfalls, repeated per bucket — templatize with IaC or drift guarantees inconsistency"
+      ],
+      "verdict": "good",
+      "diagramMermaid": "flowchart LR\n  B1[Bucket cloudtrail] --> Q1[SQS cloudtrail] --> C1[Abstract config cloudtrail]\n  B2[Bucket guardduty] --> Q2[SQS guardduty] --> C2[Abstract config guardduty]",
+      "handoffFields": [
+        "integration_id",
+        "sqs_url",
+        "region",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "role_arn",
+        "external_id",
+        "dataformat",
+        "json_key"
+      ]
+    },
+    {
+      "id": "single-queue-discriminator",
+      "name": "One queue + generic config + discriminator parser",
+      "when": "Only when AWS-side change is genuinely blocked — no bucket-notification edits allowed, no new queues possible. The only true one-of-everything option.",
+      "pros": [
+        "One queue, one configuration, one role — satisfies a hard 'nothing new in AWS' constraint",
+        "Discrimination happens in Abstract on payload CONTENT (the object key is unavailable to the parser by design)"
+      ],
+      "cons": [
+        "Forfeits the managed parsers — default.cloudtrail at 1.0.6 carries real identity-model work (e.g. SAML-federated logins landing the human identifier in user_name instead of the assumed-role name) that a custom tree must re-earn",
+        "One checkpoint, one polling interval, one failure domain across every source; no way to pause a single noisy source",
+        "HARD BLOCKER when shapes differ at the decode layer: dataformat and json_key are single-valued per configuration, so CloudTrail's gzipped Records-wrapped JSON and an NDJSON source cannot share one configuration at all — no parser can fix a decode failure"
+      ],
+      "costNotes": "Cheapest AWS-side. The real cost is platform-side: building and maintaining a custom discriminator parser tree, forever.",
+      "failureModes": [
+        "Mixed dataformats in one queue — the source decoder fails for the minority shape before any parser runs",
+        "Discriminator misroute — events silently parsed by the wrong sub-parser",
+        "A single poison source stalls the shared checkpoint for all sources"
+      ],
+      "verdict": "situational",
+      "diagramMermaid": "flowchart LR\n  B[S3 bucket] --> Q[One SQS queue] --> C[Generic aws_s3_sqs_source config] --> D{Discriminator parser} --> P1[Sub-parser source-a]\n  D --> P2[Sub-parser source-b]\n  D --> P3[Sub-parser source-c]",
+      "handoffFields": [
+        "integration_id",
+        "sqs_url",
+        "region",
+        "s3_bucket",
+        "sqs_queue_arn",
+        "role_arn",
+        "external_id",
+        "dataformat",
+        "json_key"
+      ]
+    },
+    {
+      "id": "shared-queue-multi-config",
+      "name": "Two Abstract configurations on one queue",
+      "when": "Never.",
+      "pros": [
+        "None"
+      ],
+      "cons": [
+        "SQS is competing-consumer: each configuration deletes what it receives, so each gets an arbitrary, incomplete subset of the stream",
+        "No message is lost and nothing errors anywhere — there is no signal at all that the split is happening",
+        "The split is not even stable: a message whose delete fails reappears after the visibility timeout and can be taken by the other consumer, making results unreproducible"
+      ],
+      "costNotes": "Pays full price for two half-streams, then pays again in the investigation that eventually discovers why both are incomplete.",
+      "failureModes": [
+        "Silent random split of the event stream between configurations",
+        "Each parser receives payloads meant for the other and mis-parses or drops them",
+        "Unreproducible gaps that look like a source-side outage"
+      ],
+      "verdict": "avoid",
+      "diagramMermaid": "flowchart LR\n  B[S3 bucket] --> Q[One SQS queue]\n  Q -->|arbitrary subset| C1[Abstract config A]\n  Q -->|arbitrary subset| C2[Abstract config B]",
+      "handoffFields": []
+    },
+    {
+      "id": "lambda-rerouter",
+      "name": "Lambda re-router queue splitter",
+      "when": "Listed for completeness; rejected in prior engagements.",
+      "pros": [
+        "Arbitrary code allows arbitrary routing logic"
+      ],
+      "cons": [
+        "You own code, cost, latency, retries, partial-batch failure handling, and a second failure domain",
+        "Everything it can do for S3 key routing, native S3 filters, SNS filter policies, or EventBridge rules do declaratively with AWS owning the reliability"
+      ],
+      "costNotes": "Lambda invocation + duration on every object, on top of the downstream SQS costs you were already paying twice (ingest queue + destination queues).",
+      "failureModes": [
+        "Router bugs drop or duplicate messages silently",
+        "Concurrency throttling creates backlog on the ingest queue with no consumer-side visibility",
+        "Partial batch failures re-deliver the whole batch unless response reporting is implemented correctly"
+      ],
+      "verdict": "avoid",
+      "diagramMermaid": "flowchart LR\n  B[S3 bucket] --> Q0[Ingest queue] --> L[Lambda router] --> Q1[SQS source-a]\n  L --> Q2[SQS source-b]\n  Q1 --> C1[Abstract config a]\n  Q2 --> C2[Abstract config b]",
+      "handoffFields": []
+    }
+  ],
+  "decisionTree": [
+    {
+      "id": "start",
+      "question": "Is this a single AWS account, or an organization with a centralized log-archive account?",
+      "options": [
+        {
+          "label": "Single account",
+          "next": "q-shape"
+        },
+        {
+          "label": "Organization / centralized log archive",
+          "next": "q-central"
+        }
+      ]
+    },
+    {
+      "id": "q-central",
+      "question": "Are the logs already consolidated into one archive bucket (org CloudTrail, centralized GuardDuty export)?",
+      "options": [
+        {
+          "label": "Yes — one central bucket",
+          "next": "pattern:central-log-archive"
+        },
+        {
+          "label": "No — each account exports to its own bucket (run the advisor per bucket)",
+          "next": "q-shape"
+        }
+      ]
+    },
+    {
+      "id": "q-shape",
+      "question": "Where do the events live today?",
+      "options": [
+        {
+          "label": "Objects landing in an S3 bucket",
+          "next": "q-count"
+        },
+        {
+          "label": "A Kinesis or Firehose stream already exists",
+          "next": "pattern:firehose"
+        },
+        {
+          "label": "High-rate small events not yet in S3 (CloudWatch Logs, WAF, streaming producers)",
+          "next": "pattern:firehose"
+        }
+      ]
+    },
+    {
+      "id": "q-count",
+      "question": "How many sources needing distinct parsers share the bucket? Remember: dataformat and json_key are single-valued per configuration, so differently-shaped payloads count as distinct sources even if one parser could theoretically handle both.",
+      "options": [
+        {
+          "label": "One",
+          "next": "pattern:direct"
+        },
+        {
+          "label": "Several — and AWS-side plumbing can be changed",
+          "next": "q-growth"
+        },
+        {
+          "label": "Several — but AWS-side change is completely blocked",
+          "next": "pattern:single-queue-discriminator"
+        },
+        {
+          "label": "Several — and producers can be repointed to separate buckets",
+          "next": "pattern:bucket-per-source"
+        }
+      ]
+    },
+    {
+      "id": "q-growth",
+      "question": "Will the source list keep growing, or do you need filtering beyond key prefix + suffix (object size, requester, source IP, anything-but a noisy subpath)?",
+      "options": [
+        {
+          "label": "Yes — growing list or rich filtering",
+          "next": "pattern:eventbridge"
+        },
+        {
+          "label": "No — stable, prefix-separable list",
+          "next": "q-consumers"
+        }
+      ]
+    },
+    {
+      "id": "q-consumers",
+      "question": "Will non-Abstract consumers (second SIEM, Lambda, data lake) need the same event notifications? Native S3 filtering cannot deliver one object notification to two destinations.",
+      "options": [
+        {
+          "label": "Yes — fan-out needed",
+          "next": "q-fanout"
+        },
+        {
+          "label": "No — Abstract only",
+          "next": "q-ownership"
+        }
+      ]
+    },
+    {
+      "id": "q-fanout",
+      "question": "Pick the fan-out layer.",
+      "options": [
+        {
+          "label": "Message-bus consumers, simple key filters, keep it lean",
+          "next": "pattern:sns-fanout"
+        },
+        {
+          "label": "Rich routing, archive/replay, many future targets",
+          "next": "pattern:eventbridge"
+        }
+      ]
+    },
+    {
+      "id": "q-ownership",
+      "question": "Does your team control the bucket's notification configuration — i.e. no other team's entries to preserve through the wholesale-replace PUT?",
+      "options": [
+        {
+          "label": "Yes — we own it",
+          "next": "pattern:direct"
+        },
+        {
+          "label": "No — another team owns it",
+          "next": "pattern:eventbridge"
+        }
+      ]
+    }
+  ],
+  "gotchas": [
+    {
+      "id": "competing-consumer",
+      "title": "Never point two Abstract configurations at one SQS queue",
+      "severity": "critical",
+      "body": "SQS is competing-consumer: each configuration deletes what it takes, so each receives an arbitrary, incomplete subset. No message is lost, nothing errors, and there is no signal at all. The split is unstable too — a message whose delete fails reappears after the visibility timeout and can be taken by the other consumer.",
+      "source": "verified live"
+    },
+    {
+      "id": "no-prefix-selector",
+      "title": "sqs_url + region are the ONLY source selectors on Abstract S3+SQS integrations",
+      "severity": "critical",
+      "body": "No prefix, path, or filter parameter exists on any Abstract S3+SQS integration. A configuration's scope IS a queue's contents. N sources needing N parsers require N queues; all routing happens upstream of the queue. This is a platform contract, not a style preference.",
+      "source": "verified live"
+    },
+    {
+      "id": "parser-never-sees-key",
+      "title": "The parser never receives the S3 object key",
+      "severity": "critical",
+      "body": "Parsers see object content only. Path-based discrimination inside Abstract is impossible, and dataformat + json_key are single-valued per configuration — CloudTrail's gzipped Records-wrapped JSON and an NDJSON source cannot share one configuration under any parser.",
+      "source": "verified live"
+    },
+    {
+      "id": "eventbridge-shape-per-integration",
+      "title": "EventBridge and SNS-wrapped event-shape support is PER-INTEGRATION",
+      "severity": "critical",
+      "body": "default.vpc_flow added SNS-wrapped + EventBridge shapes as a named feature in 1.0.1; default.cloudtrail 1.0.6's changelog does not mention it. Integrations without that work only understand the native S3 envelope. Universal fix: an EventBridge input transformer that re-emits {\"Records\":[{\"s3\":{\"bucket\":{\"name\":...},\"object\":{\"key\":...}}}]} — then every integration parses it.",
+      "source": "verified live"
+    },
+    {
+      "id": "notification-replace",
+      "title": "PutBucketNotificationConfiguration replaces everything, atomically, with no conditional write",
+      "severity": "critical",
+      "body": "A bucket has exactly ONE notification configuration; every PUT replaces it wholesale. There is no ETag/conditional write, so two teams doing read-modify-write concurrently is a lost-update race. Always GET, merge, PUT — and coordinate ownership.",
+      "source": "AWS docs"
+    },
+    {
+      "id": "eventbridge-flag-wipes",
+      "title": "PUT of only {\"EventBridgeConfiguration\":{}} deletes every queue and topic notification",
+      "severity": "critical",
+      "body": "The EventBridge flag is logically independent of the queue/topic entries but is written by the same wholesale PUT. Enabling it with a bare payload silently removes every other team's notifications on the bucket. Use the read-modify-write form: GET current config, add EventBridgeConfiguration, PUT the merged document.",
+      "source": "AWS docs"
+    },
+    {
+      "id": "kms-producer-key-policy",
+      "title": "CMK-encrypted queues: the producer service needs KEY-POLICY grants, and failure is invisible",
+      "severity": "critical",
+      "body": "The producer service principal (s3.amazonaws.com, sns.amazonaws.com, or events.amazonaws.com per routing mode) needs kms:GenerateDataKey* + kms:Decrypt in the CMK's KEY POLICY — an IAM policy is not sufficient. When it is missing, KMS.AccessDeniedException fires before the message reaches the queue, so it never reaches the DLQ and no DLQ alarm can see it. Empty queue, no signal. Fix the key policy first, then send a probe object.",
+      "source": "AWS docs"
+    },
+    {
+      "id": "dlq-sender-policy",
+      "title": "Attaching a DLQ is not enough — its queue policy must allow the sending service",
+      "severity": "critical",
+      "body": "An EventBridge rule DLQ needs a queue policy allowing events.amazonaws.com scoped by the rule ARN; an SNS subscription DLQ needs sns.amazonaws.com scoped by the topic ARN. Without it, failed deliveries are silently dropped instead of dead-lettered — the DLQ exists and stays empty while data disappears.",
+      "source": "AWS docs"
+    },
+    {
+      "id": "confused-deputy",
+      "title": "Service-principal queue/topic policies always need aws:SourceArn + aws:SourceAccount",
+      "severity": "warn",
+      "body": "Any policy allowing a service principal to send must condition on aws:SourceArn and aws:SourceAccount. S3 needs BOTH because bucket ARNs carry no account ID — SourceArn alone would let a same-named bucket in another account deliver into your queue.",
+      "source": "AWS docs"
+    },
+    {
+      "id": "list-is-or",
+      "title": "A list of matchers is OR in SNS filter policies and EventBridge patterns",
+      "severity": "warn",
+      "body": "[{\"prefix\":\"a/\"},{\"suffix\":\".gz\"}] matches everything under a/ PLUS everything ending .gz anywhere in the bucket. For a conjunction use a single wildcard matcher: {\"wildcard\":\"a/*.gz\"}. Only native S3 filter rules AND a prefix and suffix within one rule.",
+      "source": "AWS docs"
+    },
+    {
+      "id": "overlap-semantics",
+      "title": "S3 filter overlap is judged on BOTH dimensions, per event type",
+      "severity": "warn",
+      "body": "Overlapping prefixes are legal when the suffixes do not also overlap (AWS's own example: prefix images with suffixes .jpg and .png). Suffix overlap is string containment — jpg and pg collide — and an empty suffix matches everything. A both-dimension collision is rejected loudly in direct mode (Configuration is ambiguously defined); SNS and EventBridge accept the equivalent overlap and deliver the object to BOTH queues, so you ingest and pay twice with no error.",
+      "source": "AWS docs"
+    },
+    {
+      "id": "key-url-encoding",
+      "title": "Object keys in native notifications are URL-encoded; EventBridge encoding is undocumented",
+      "severity": "warn",
+      "body": "red flower.jpg arrives as red+flower.jpg in native S3 notifications, and SNS MessageBody filters must match the encoded form. AWS documents nothing either way for the EventBridge event, and evidence is mixed — settle it empirically: enable EventBridge on a scratch bucket, copy in a file named with a space, read the raw detail.object.key. Three minutes, and a guess becomes a fact.",
+      "source": "AWS docs"
+    },
+    {
+      "id": "transformer-optional-fields",
+      "title": "Input transformers referencing optional fields fail when the field is absent",
+      "severity": "warn",
+      "body": "Only bucket name, object key, region, and time are guaranteed on Object Created events. Referencing object.size or object.etag in an input transformer causes the transformation to fail for events that omit them — those events never reach the queue. Verify whether transform failures route to the rule DLQ before relying on the DLQ as the safety net.",
+      "source": "AWS docs"
+    },
+    {
+      "id": "s3-filter-values",
+      "title": "Native S3 filter values: pre-encoded, no wildcards",
+      "severity": "info",
+      "body": "Filter values in S3 notification rules must be URL-pre-encoded where applicable and cannot contain wildcard characters. Wildcards belong to SNS filter policies and EventBridge patterns.",
+      "source": "AWS docs"
+    },
+    {
+      "id": "native-no-fanout",
+      "title": "Native S3 filtering cannot deliver one object to two queues",
+      "severity": "info",
+      "body": "One event notification per matching rule set, one destination per rule. Fan-out of the same object notification to multiple destinations requires SNS or EventBridge in front of the queues.",
+      "source": "AWS docs"
+    },
+    {
+      "id": "direct-hop-has-no-dlq",
+      "title": "The S3→SQS hop itself has no dead-letter mechanism",
+      "severity": "warn",
+      "body": "If the queue policy or KMS grant is wrong in direct mode, S3 retries and then drops the notification — there is no DLQ on that hop and nothing to alarm on. Probe objects after every change are the only verification. The redrive DLQs in this content pack protect the consumer side (Abstract fetch/parse failures), not the delivery side.",
+      "source": "AWS docs"
+    },
+    {
+      "id": "no-csv-dataformat",
+      "title": "dataformat has no csv option",
+      "severity": "warn",
+      "body": "aws_s3_sqs_source accepts json | nd | parquet | conj only. A gzipped-CSV export fails at the source decoder with trailing-garbage parse errors before any parser runs; no parser change can fix it. Convert CSV to NDJSON upstream (e.g. in Firehose or the exporter) or switch the export format.",
+      "source": "verified live"
+    },
+    {
+      "id": "abstract-account-per-tenant",
+      "title": "The Abstract assume-role AWS account ID is PER-TENANT",
+      "severity": "warn",
+      "body": "It is not a published constant. Using another tenant's value produces sts:AssumeRole AccessDenied at configuration-validate time. Retrieve the correct value with an API key for the tenant being onboarded via POST /v1/integrations/permissions/aws/launch-url?download_template=true. Note that POST /v2/configurations/validate performs a REAL sts:AssumeRole — use it to catch a bad role, external ID, or account before creating anything; config create/validate are multipart form with parameters as a JSON-encoded string.",
+      "source": "verified live"
+    },
+    {
+      "id": "zero-events-diagnosis",
+      "title": "Diagnosing zero events: empty queue vs unparseable objects",
+      "severity": "info",
+      "body": "0 messages consumed means the queue is empty — an AWS-side notification or export problem (check bucket notification, filters, queue policy, KMS). N messages consumed but 0 events means objects are arriving but are empty or unparseable — a content or format problem (check dataformat, json_key, compression, parser).",
+      "source": "verified live"
+    },
+    {
+      "id": "list-bucket-prefix-condition",
+      "title": "Conditioning s3:ListBucket on s3:prefix causes confusing partial failures",
+      "severity": "info",
+      "body": "s3:prefix constrains the prefix PARAMETER a caller passes, not which keys return. The strict form breaks any list call that passes no prefix — including plain connectivity checks — while GetObject and SQS keep working. Keep GetObject prefix-scoped (the real confidentiality boundary) and leave ListBucket unconditioned unless key names are themselves sensitive.",
+      "source": "AWS docs"
+    },
+    {
+      "id": "s3-testevent",
+      "title": "s3:TestEvent is your cheapest proof — and a false positive on the diagnostic fork",
+      "severity": "warn",
+      "source": "AWS docs",
+      "body": "When a notification is enabled S3 immediately publishes one s3:TestEvent to the destination. That message is positive, timestamped, AWS-generated proof that the notification exists AND that S3 can write to the queue — it collapses the two most expensive legs of 'validated but zero events' into a single receive-message call, so peek for it FIRST after attaching. But it is not a {\"Records\":[...]} envelope, so a first-run queue holding exactly one TestEvent reads as 'N messages, 0 events' and sends you at the parser. Subtract TestEvents before concluding parse-side. verify: whether the source deletes or dead-letters it, which decides if it is a one-off or a DLQ alarm on every re-attach."
+    },
+    {
+      "id": "rcp-three-symptoms",
+      "title": "A resource control policy breaks the path in three places, not one",
+      "severity": "critical",
+      "source": "AWS docs",
+      "body": "RCPs apply to S3, STS, KMS, SQS and Secrets Manager. An aws:PrincipalOrgID RCP therefore bites at three independent points with three different symptoms: on STS it is a loud AccessDenied at validate; on S3 the messages are consumed and GetObject 403s, filling the DLQ — indistinguishable from a missing bucket policy; on SQS the queue depth climbs while consumption sits at zero, indistinguishable from a missing consumer leg. Abstract's account is outside the customer's org, so an org-scoped RCP excludes it by construction. Note an SCP does NOT do this — SCPs bind principals in the org, and Abstract's principal is not one of them."
+    },
+    {
+      "id": "lifecycle-glacier",
+      "title": "Lifecycle transitions break ingestion 90 days after it starts working",
+      "severity": "critical",
+      "source": "AWS docs",
+      "body": "GetObject on an object already transitioned to Glacier Flexible Retrieval, Deep Archive or an Intelligent-Tiering archive tier returns InvalidObjectState and needs an asynchronous RestoreObject first. Every mature log archive transitions on a schedule and Control Tower's Log Archive bucket ships with a lifecycle configuration, so this is the default state, not an edge case. It is time-delayed: the integration is perfect for 90 days, then the DLQ fills as consumption falls behind the transition boundary, and any backfill older than the transition age fails wholesale. Read get-bucket-lifecycle-configuration during preflight — one call predicts a failure a quarter out."
+    },
+    {
+      "id": "event-types-not-just-created",
+      "title": "An existing notification set to s3:* delivers envelopes that parse as nothing",
+      "severity": "warn",
+      "source": "AWS docs",
+      "body": "Retrofits assume s3:ObjectCreated:*, but an existing notification is very often configured s3:*. S3 will then deliver LifecycleTransition, ObjectRemoved, ObjectRestore, ObjectTagging and ObjectAcl:Put envelopes onto the same queue. None of them parse, and the result lands on the 'N messages, 0 events' fork looking exactly like a parser bug. Check the existing notification's event list before blaming the parser."
+    },
+    {
+      "id": "terraform-owns-the-bucket",
+      "title": "Read-merge-write is void if someone else manages the bucket in Terraform",
+      "severity": "critical",
+      "source": "verified",
+      "body": "aws_s3_bucket_notification is authoritative for the bucket's entire notification subresource — the same atomic-replace behaviour as put-bucket-notification-configuration, except this version has a CI pipeline and a schedule behind it. If another team manages that bucket in Terraform, their next apply silently deletes the rule your merge script just added. In a log-archive account that is the common case. Two ways out: hand the owning team the HCL block to paste into THEIR stack so the merge is theirs, or move to EventBridge, which needs no per-bucket notification rule and is therefore immune — a genuinely under-sold argument for the EventBridge pattern."
+    },
+    {
+      "id": "third-party-already-polls",
+      "title": "Never point Abstract at a queue another tool already consumes",
+      "severity": "critical",
+      "source": "verified",
+      "body": "\"Our SIEM already reads this queue — can Abstract read it too?\" No, and the blast radius is inverted: SQS is competing-consumer, so Abstract silently steals a fraction of the OTHER tool's messages and the customer's first experience of the product is an outage in a system they already trust. Fan out instead — S3 to SNS with one subscription each, or a second QueueConfiguration on the bucket (under the 100/bucket ceiling). Detect it before you wire anything: get-queue-attributes and look at ApproximateNumberOfMessagesNotVisible plus the existing notification configuration."
+    },
+    {
+      "id": "partition-boundary",
+      "title": "GovCloud and China cannot use the assume-role model at all",
+      "severity": "critical",
+      "source": "AWS docs",
+      "body": "Each AWS partition runs an independent IAM instance. Trust policies cannot cross partitions — a cross-partition trust policy fails at create — and credentials from one partition cannot address another. So if the tenant's Abstract-managed account is in aws and the customer's logs are in aws-us-gov or aws-cn, s3_sqs_role does not work; this is not 'needs extra configuration'. The honest answer is that no assume-role path exists, and the forward path is a customer-run relay inside the partition (forwarder/OTEL push, or a function that re-writes objects into a commercial-partition bucket the role can reach). verify: whether Abstract operates a GovCloud tenant before promising anything."
+    },
+    {
+      "id": "crossaccount-source-account",
+      "title": "aws:SourceAccount must be the bucket OWNER's account",
+      "severity": "critical",
+      "source": "AWS docs",
+      "body": "On the queue policy that lets S3 notify, aws:SourceAccount must equal the account that OWNS the bucket — not the account running the deployment. S3 bucket ARNs carry no account id, so aws:SourceArn alone does not constrain the account and both conditions are required. Cross-account also needs an Allow in BOTH the role's identity policy AND the bucket's resource policy; the role policy alone is never sufficient. When the bucket policy leg is missing, validate still PASSES — it only proves AssumeRole — and the failure surfaces later as GetObject 403 with the DLQ filling after maxReceiveCount. A DLQ alarm firing while validate is green is the discriminator for exactly this."
+    },
+    {
+      "id": "sns-filter-policy-limits",
+      "title": "SNS filter policies are case-sensitive and capped at five leaf keys",
+      "applies": [
+        "sns-fanout"
+      ],
+      "detail": "A MessageBody filter policy matching Records.s3.object.key is one leaf key, so the cap is not a practical limit for prefix routing — but it binds if you start combining conditions. Matching is also CASE-SENSITIVE: a filter for 'CloudTrail/' will not match an object written under 'cloudtrail/'.",
+      "consequence": "A filter that silently matches nothing looks identical to a source that is not producing: the queue simply stays empty and no error appears anywhere.",
+      "fix": "Copy the prefix from a real object key rather than typing it, and keep one condition per subscription.",
+      "severity": "medium"
+    },
+    {
+      "id": "notifications-not-retroactive",
+      "title": "S3 notifications are NOT retroactive",
+      "applies": [
+        "direct",
+        "sns-fanout",
+        "eventbridge"
+      ],
+      "detail": "A notification only fires for objects created AFTER it exists. Verified live: a bucket held real CloudTrail objects, the notification was attached afterwards, and the queue stayed at zero. The objects were never announced and never will be.",
+      "consequence": "A new onboarding on a bucket with history appears completely dead — the queue is empty, every permission is correct, and there is nothing to find. It looks identical to a broken notification.",
+      "fix": "Confirm with a NEW object written after the notification exists ('aws s3 cp' a small file to the prefix). To ingest the backlog you need a separate backfill; the notification will not replay it.",
+      "severity": "high",
+      "verified": "verified live end-to-end, 2026-07-30"
+    },
+    {
+      "id": "s3-testevent-first-error",
+      "title": "The first error in every new queue is the harmless s3:TestEvent",
+      "applies": [
+        "direct",
+        "sns-fanout",
+        "eventbridge"
+      ],
+      "detail": "S3 puts one s3:TestEvent on the queue when a notification is configured. It has NO Records array, so the collector logs 'SQS message does not contain valid S3 notification'. Verified live on three separate integrations.",
+      "consequence": "The first thing anyone sees in a brand-new queue is an error line, which sends people hunting a problem that does not exist. It also means a test event does NOT prove the wiring works.",
+      "fix": "Ignore exactly one TestEvent per queue. Prove the wiring with a real object instead.",
+      "severity": "high",
+      "verified": "verified live end-to-end, 2026-07-30"
+    },
+    {
+      "id": "abstract-integration-cap-30",
+      "title": "A tenant is capped at 30 user-created integrations",
+      "applies": [
+        "direct",
+        "sns-fanout",
+        "eventbridge",
+        "bucket-per-source"
+      ],
+      "detail": "Creating past the cap returns HTTP 400 'User has reached limit of 30 for integrations.' Hit live on a tenant that already showed 41 configurations, so the cap counts user-created ones rather than everything visible.",
+      "consequence": "Queue-per-source multiplies configurations. A 30-source estate cannot be onboarded one-config-per-source without hitting this, and the error arrives only at create time — after all the AWS work is done.",
+      "fix": "Count the sources BEFORE designing. If it approaches 30, consolidate: one config per source TYPE across accounts (an org trail is one source), or raise the limit with support first.",
+      "severity": "critical",
+      "verified": "verified live end-to-end, 2026-07-30"
+    },
+    {
+      "id": "cloudtrail-five-trails-per-region",
+      "title": "AWS allows only five CloudTrail trails per region",
+      "applies": [
+        "central-log-archive",
+        "direct"
+      ],
+      "detail": "MaximumNumberOfTrailsExceededException on the sixth. Hit live while trying to create a second test trail in an account that already had five.",
+      "consequence": "A plan that gives each team its own trail dies at trail six, usually late, in the customer's account.",
+      "fix": "Use one multi-region organization trail and separate by prefix, not by trail. That is also the cheaper and better-parsing design.",
+      "severity": "medium",
+      "verified": "verified live end-to-end, 2026-07-30"
+    },
+    {
+      "id": "delete-config-needs-query-param",
+      "title": "Deleting a configuration needs vendor_account_id as a QUERY parameter",
+      "applies": [],
+      "detail": "DELETE /v1/configurations/:id returns 422 {'loc':['query','vendor_account_id']} when only the X-AS-Vendor-Account-ID header is sent — unlike every other endpoint, which accepts the header alone.",
+      "consequence": "Cleanup silently fails and a test or abandoned configuration stays live in the tenant.",
+      "fix": "Send ?vendor_account_id=<tenant> on the delete as well as the header.",
+      "severity": "medium",
+      "verified": "verified live end-to-end, 2026-07-30"
+    },
+    {
+      "id": "competing-consumers",
+      "title": "Two configurations on one queue LOSE data — measured, not theorised",
+      "applies": [
+        "shared-queue-multi-config",
+        "direct",
+        "sns-fanout",
+        "eventbridge"
+      ],
+      "severity": "critical",
+      "verified": "verified live end-to-end, 2026-07-30",
+      "detail": "Two configurations were pointed at one SQS queue and 20 objects were written. Config A received 7 events, config B received 9. Total 16 of 20 — four vanished entirely. Neither configuration saw the full stream, both reported healthy, and no error was raised anywhere. SQS delivers each message to exactly ONE reader, so a second consumer does not get a copy, it takes a share. The split is nondeterministic: a different run gives different numbers.",
+      "consequence": "Silent, permanent, partial data loss on every affected source. Volume looks 'a bit low' rather than broken, so it is usually found weeks later during an investigation that needed the missing events.",
+      "fix": "One queue per source type. Share the BUCKET freely and split at the routing layer (prefix/suffix, SNS subscription filters, or EventBridge rules).",
+      "notAFix": "Adding a per-configuration prefix filter would NOT solve this, and is the wrong feature request. To inspect a prefix the configuration must first RECEIVE the message — which already removes it from the other consumer. It would then have to delete it (destroying the other config's data) or return it (endless redelivery churn, with the intended consumer possibly never winning the race). The only viable single-queue design is ONE configuration that fans out internally."
+    },
+    {
+      "id": "one-queue-many-prefixes-one-config",
+      "title": "One queue CAN serve many prefixes — if one parser handles them all",
+      "applies": [
+        "direct",
+        "central-log-archive"
+      ],
+      "severity": "medium",
+      "verified": "live 2026-07-30: two prefixes -> one queue -> one config -> 3 events parsed",
+      "detail": "S3 accepts multiple notification rules targeting the SAME queue ARN with different prefixes (verified: a 10-rule configuration with two rules on one queue was accepted). A single configuration then consumes all of them. This works TODAY and is the right answer when every prefix carries the same format — an organization trail across many accounts is the canonical case.",
+      "consequence": "Missing this leads teams to build N queues where one would do, which then runs into the 30-integration tenant cap.",
+      "fix": "Use it when the sources share a format and parser. Use queue-per-source when they do not — a configuration has ONE dataformat, so a queue mixing gzipped CloudTrail JSON with text access logs cannot be decoded by any single configuration."
+    },
+    {
+      "id": "platform-does-not-guard-shared-queues",
+      "title": "The platform does NOT stop you creating a second consumer on a queue",
+      "applies": [
+        "shared-queue-multi-config"
+      ],
+      "severity": "high",
+      "verified": "live 2026-07-30: second config on an in-use queue returned HTTP 201",
+      "detail": "Creating a configuration whose sqs_url is already in use by another configuration succeeds with HTTP 201. There is no server-side duplicate-queue check. The only guard is client-side, in this app's pre-create scan.",
+      "consequence": "Anyone creating configurations through the API or UI directly can produce the silent split above with no warning at all.",
+      "fix": "Check for an existing consumer before creating (this app does). Worth raising as a platform-side guard: the check is cheap and the failure is invisible."
+    },
+    {
+      "id": "at-least-once-delivery",
+      "title": "Ingestion is at-least-once in EVERY routing mode, including direct",
+      "applies": [
+        "direct",
+        "sns-fanout",
+        "eventbridge"
+      ],
+      "severity": "medium",
+      "detail": "S3 Event Notifications is designed to deliver at least once, and AWS documents that its retry mechanism can occasionally produce duplicate notifications for the same object event. The prefix/suffix overlap rule constrains which DESTINATION an event reaches — it says nothing about delivery count. Duplicate ingestion is therefore not an SNS/EventBridge-only risk.",
+      "consequence": "An event count a few percent above the object count is normal. Believing direct mode is exactly-once sends a duplicate-count investigation hunting a parser or platform bug that does not exist, and misreads the billing.",
+      "fix": "Expect and tolerate duplicates in all modes. This is also why 'prefer duplicates over gaps' is the right migration posture."
+    }
+  ],
+  "dlqDesign": {
+    "principle": "Two distinct dead-letter layers exist and they catch different failures. Consumer-side: an SQS redrive DLQ on each source queue catches objects Abstract repeatedly fails to fetch/parse (poison objects). Delivery-side: EventBridge rule DLQs and SNS subscription DLQs catch routing-layer delivery failures. Direct S3→SQS has NO delivery-side DLQ — misconfiguration there drops silently, which is why probe objects are non-negotiable.",
+    "consumerSide": {
+      "dlqPerSourceQueue": true,
+      "dlqRetentionSeconds": 1209600,
+      "dlqRetentionRationale": "14 days, the maximum — a DLQ you drain slowly is the point.",
+      "maxReceiveCount": {
+        "default": 5,
+        "range": "1-1000",
+        "rationale": "Without a DLQ a poison object retries until retention expires and then disappears untraced."
+      },
+      "redriveAllowPolicy": {
+        "redrivePermission": "byQueue",
+        "rationale": "Scope each DLQ to accept redrive only from its own source queue."
+      },
+      "liveQueueDefaults": {
+        "receiveMessageWaitTimeSeconds": 20,
+        "visibilityTimeoutSeconds": 300,
+        "visibilityRule": "Must exceed the time Abstract needs to fetch and parse one object, or the message reappears and the object is ingested twice. Raise it for large batched objects (Firehose pattern).",
+        "messageRetentionSeconds": 345600,
+        "retentionRule": "4 days default; raise toward the 14-day maximum if the consumer may be paused longer than a weekend."
+      }
+    },
+    "deliverySide": {
+      "eventbridgeRuleDlq": "Attach a DLQ to each rule target AND give the DLQ a queue policy allowing events.amazonaws.com conditioned on aws:SourceArn = the rule ARN. Without the policy, failed deliveries are silently dropped.",
+      "snsSubscriptionDlq": "Attach a DLQ to each subscription AND give the DLQ a queue policy allowing sns.amazonaws.com conditioned on aws:SourceArn = the topic ARN.",
+      "directMode": "No delivery-side DLQ exists on the S3→SQS hop. Verification is probe objects plus alarms on expected-traffic silence."
+    },
+    "alarms": [
+      {
+        "name": "dlq-not-empty",
+        "appliesTo": "every DLQ",
+        "metric": "ApproximateNumberOfMessagesVisible",
+        "namespace": "AWS/SQS",
+        "statistic": "Maximum",
+        "periodSeconds": 300,
+        "threshold": 0,
+        "comparisonOperator": "GreaterThanThreshold",
+        "treatMissingData": "notBreaching",
+        "rationale": "Fires the moment a single message dead-letters. An alarm with no alarm_actions still shows red in the console but pages nobody — wire it to a real topic."
+      },
+      {
+        "name": "backlog-age",
+        "appliesTo": "every live source queue",
+        "metric": "ApproximateAgeOfOldestMessage",
+        "namespace": "AWS/SQS",
+        "statistic": "Maximum",
+        "threshold": "well below message_retention_seconds — e.g. alarm at 24h on 4-day retention",
+        "comparisonOperator": "GreaterThanThreshold",
+        "rationale": "Catches a stalled or paused Abstract consumer while there is still time to fix it before retention expiry silently discards the backlog."
+      }
+    ],
+    "replay": {
+      "strategies": [
+        {
+          "id": "sqs-redrive",
+          "name": "DLQ redrive to source queue",
+          "how": "SQS message move task (console Redrive, or the StartMessageMoveTask API — verify IAM action names for your SDK version). Requires the DLQ's redrive allow policy to permit the source queue.",
+          "goodFor": "Poison objects after the parser/format fix ships."
+        },
+        {
+          "id": "synthetic-notification",
+          "name": "Synthesize native S3 envelopes",
+          "how": "Craft {\"Records\":[{\"s3\":{\"bucket\":{\"name\":...},\"object\":{\"key\":...}}}]} messages and sqs:SendMessage them straight to the source queue. Works because Abstract only needs bucket + key + region from the envelope. Keys must be URL-encoded to match the native form.",
+          "goodFor": "Replaying specific objects or backfilling history that predates the notification setup. Scales to bulk via S3 Inventory or ListObjectsV2 manifests feeding a batch script."
+        },
+        {
+          "id": "self-copy",
+          "name": "Copy the object onto itself",
+          "how": "aws s3 cp in place with a metadata change re-fires an ObjectCreated event (Copy). Only works when the notification/rule matches ObjectCreated:* rather than just Put, and it touches last-modified.",
+          "goodFor": "Quick single-object retests during troubleshooting."
+        },
+        {
+          "id": "eventbridge-archive-replay",
+          "name": "EventBridge archive + replay",
+          "how": "Enable an archive on the bus; replays re-deliver through the rules, including the input transformer. Only events archived AFTER enabling are replayable — turn it on at go-live, not after the incident.",
+          "goodFor": "EventBridge pattern only. Time-windowed re-delivery after a downstream outage."
+        }
+      ],
+      "caution": "Every replay re-ingests objects. Confirm platform-side duplicate handling expectations before a mass replay (verify — do not assume dedupe)."
+    }
+  },
+  "filteringSemantics": [
+    {
+      "layer": "S3 native notification filter",
+      "filterOn": "Object key only",
+      "operators": "prefix, suffix — no wildcards in values; values must be pre-URL-encoded",
+      "listSemantics": "n/a — one prefix + one suffix per rule; multiple rules = multiple destinations",
+      "prefixSuffixConjunction": "AND within one rule (the only layer where the conjunction is native)",
+      "overlapBehavior": "Overlapping prefixes legal when suffixes do not overlap; collision on BOTH dimensions rejects the whole configuration (Configuration is ambiguously defined); suffix overlap = string containment; empty suffix matches everything; judged per event type",
+      "keyEncoding": "Delivered keys are URL-encoded (red flower.jpg → red+flower.jpg)",
+      "notes": "Cannot deliver one object notification to two destinations — fan-out needs SNS or EventBridge. 100 notification configurations per bucket, non-adjustable."
+    },
+    {
+      "layer": "SNS filter policy — MessageBody scope",
+      "filterOn": "Any field of the S3 event body (e.g. Records.s3.object.key)",
+      "operators": "prefix, suffix, wildcard, anything-but, equals",
+      "listSemantics": "A list of matchers is OR",
+      "prefixSuffixConjunction": "Not native — use a single {\"wildcard\":\"prefix/*.suffix\"} matcher",
+      "overlapBehavior": "Overlapping policies accepted silently; the object is delivered to every matching queue — duplicate ingestion with no error",
+      "keyEncoding": "Must match the URL-encoded key form S3 puts in the body",
+      "notes": "Use raw_message_delivery=true so the queue payload stays the native S3 envelope. Filter-policy count/complexity quotas apply (verify current limits)."
+    },
+    {
+      "layer": "SNS filter policy — MessageAttributes scope",
+      "filterOn": "SNS message attributes",
+      "operators": "same policy grammar",
+      "listSemantics": "OR",
+      "prefixSuffixConjunction": "n/a",
+      "overlapBehavior": "n/a",
+      "keyEncoding": "n/a",
+      "notes": "UNUSABLE for S3 key routing — S3 sets no message attribute carrying the object key."
+    },
+    {
+      "layer": "EventBridge event pattern",
+      "filterOn": "Any event field: detail.object.key, detail.object.size, requester, source IP, detail-type",
+      "operators": "prefix, suffix, wildcard, anything-but, numeric, equals",
+      "listSemantics": "A list of matchers is OR",
+      "prefixSuffixConjunction": "Not native — use a single {\"wildcard\":\"prefix/*.suffix\"} matcher",
+      "overlapBehavior": "Overlapping rules both fire — the object is delivered to every matching rule's targets; duplicate ingestion with no error",
+      "keyEncoding": "Undocumented — test empirically with a probe key containing a space before go-live",
+      "notes": "Input transformer per target can re-emit the native S3 envelope; reference only fields guaranteed on Object Created (bucket, key, region, time)."
+    },
+    {
+      "layer": "Abstract configuration",
+      "filterOn": "Nothing — sqs_url + region are the only source selectors",
+      "operators": "none",
+      "listSemantics": "n/a",
+      "prefixSuffixConjunction": "n/a",
+      "overlapBehavior": "n/a",
+      "keyEncoding": "n/a — the parser never receives the object key at all",
+      "notes": "A configuration's scope IS the queue's contents. dataformat + json_key are single-valued per configuration. All routing must happen upstream of the queue."
+    }
+  ],
+  "kms": {
+    "rule": "When any queue or topic in the delivery path is CMK-encrypted, the PRODUCER service principal needs kms:GenerateDataKey* AND kms:Decrypt in that CMK's KEY POLICY. An IAM policy is not sufficient — the key policy is authoritative.",
+    "producerByPattern": {
+      "direct": [
+        "s3.amazonaws.com → queue CMK"
+      ],
+      "sns-fanout": [
+        "s3.amazonaws.com → topic CMK",
+        "sns.amazonaws.com → queue CMK"
+      ],
+      "eventbridge": [
+        "events.amazonaws.com → queue CMK (including rule DLQs)"
+      ],
+      "firehose": [
+        "s3.amazonaws.com → queue CMK (for the notification hop)"
+      ]
+    },
+    "failureMode": "Silent. KMS.AccessDeniedException fires before the message reaches the queue, so it never reaches the DLQ and DLQ alarms cannot see it. Terraform applies cleanly, the queue policy looks right, and the queue stays empty with no signal.",
+    "keyPolicyStatementTemplate": {
+      "Sid": "AllowIngestionProducerToUseTheKey",
+      "Effect": "Allow",
+      "Principal": {
+        "Service": "<s3|sns|events>.amazonaws.com"
+      },
+      "Action": [
+        "kms:GenerateDataKey*",
+        "kms:Decrypt"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:SourceAccount": "<bucket-owner-account-id>"
+        }
+      }
+    },
+    "consumerSide": "The Abstract cross-account role needs kms:Decrypt on the queue CMK. If the OBJECTS are SSE-KMS encrypted (common for org CloudTrail, where the trail CMK lives in the management account), the role also needs kms:Decrypt on that key AND the key's policy must allow the role — cross-account KMS access cannot be granted by IAM policy alone.",
+    "managedKeyTrap": "alias/aws/sqs (the AWS-managed SQS key) cannot receive service-to-queue deliveries from S3/SNS/EventBridge because its key policy is not editable — the producer can never be granted GenerateDataKey. Use SSE-SQS (SQS-owned encryption, works without key-policy work) as the baseline, or a customer-managed CMK when compliance requires one, accepting the key-policy work above.",
+    "verification": "Add the key-policy statement BEFORE go-live, then send a probe object into each prefix and confirm exactly one queue receives it. This is the only test that catches the silent failure."
+  },
+  "quotas": [
+    {
+      "id": "s3-notifications-per-bucket",
+      "scope": "S3",
+      "limit": "Event notification configurations per bucket",
+      "value": "100",
+      "adjustable": false,
+      "confidence": "verified",
+      "notes": "Quota name 'Event notifications', Adjustable: No. Every per-source QueueConfiguration entry counts against this one bucket-scoped limit.",
+      "source": "https://docs.aws.amazon.com/general/latest/gr/s3.html#limits_s3",
+      "verifiedOn": "2026-07-31"
+    },
+    {
+      "id": "sqs-retention-max",
+      "scope": "SQS",
+      "limit": "Maximum message retention",
+      "value": "1209600 seconds (14 days)",
+      "adjustable": false,
+      "confidence": "verified",
+      "notes": "Ceiling for both live queues and DLQs. Anything unconsumed past this is silently discarded.",
+      "source": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html",
+      "verifiedOn": "2026-07-31"
+    },
+    {
+      "id": "sqs-visibility-max",
+      "scope": "SQS",
+      "limit": "Maximum visibility timeout",
+      "value": "43200 seconds (12 hours)",
+      "adjustable": false,
+      "confidence": "verified",
+      "notes": "Upper bound when tuning for very large batched objects.",
+      "source": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html",
+      "verifiedOn": "2026-07-31"
+    },
+    {
+      "id": "sqs-long-poll-max",
+      "scope": "SQS",
+      "limit": "Maximum ReceiveMessageWaitTimeSeconds",
+      "value": "20 seconds",
+      "adjustable": false,
+      "confidence": "verified",
+      "notes": "Set it to the maximum; long polling is the production default.",
+      "source": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-queues.html",
+      "verifiedOn": "2026-07-31"
+    },
+    {
+      "id": "sqs-max-receive-count",
+      "scope": "SQS",
+      "limit": "redrive maxReceiveCount range",
+      "value": "1-1000 (content-pack default 5) - range not stated on the SQS quotas pages; confirm against SetQueueAttributes before quoting",
+      "adjustable": false,
+      "confidence": "verify",
+      "notes": "Content-pack default is 5."
+    },
+    {
+      "id": "sqs-message-size",
+      "scope": "SQS",
+      "limit": "Maximum message size",
+      "value": "1048576 bytes (1 MiB)",
+      "adjustable": false,
+      "confidence": "verified",
+      "notes": "RAISED by AWS from the long-standing 256 KB; this entry said 256 KB until 2026-07-31. S3 notification envelopes are far smaller either way.",
+      "source": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-messages.html",
+      "verifiedOn": "2026-07-31"
+    },
+    {
+      "id": "eventbridge-rules-per-bus",
+      "scope": "EventBridge",
+      "limit": "Rules per event bus",
+      "value": "300 (default) — verify current value",
+      "adjustable": true,
+      "confidence": "verify",
+      "notes": "Bounds very large per-source rule fan-outs; request an increase before hitting it."
+    },
+    {
+      "id": "eventbridge-targets-per-rule",
+      "scope": "EventBridge",
+      "limit": "Targets per rule",
+      "value": "5 — verify current value",
+      "adjustable": false,
+      "confidence": "verify",
+      "notes": "One queue per rule is the pattern here, so rarely binding."
+    },
+    {
+      "id": "sns-filter-policy-limits",
+      "scope": "SNS",
+      "limit": "Filter policies per account/topic and policy complexity",
+      "value": "verify current values",
+      "adjustable": true,
+      "confidence": "verify",
+      "notes": "MessageBody-scope policies have a total-combinations complexity cap; check before generating many wildcard policies."
+    },
+    {
+      "id": "abstract-dataformat",
+      "scope": "Abstract",
+      "limit": "aws_s3_sqs_source dataformat values",
+      "value": "json | nd | parquet | conj — no csv",
+      "adjustable": false,
+      "confidence": "verified",
+      "notes": "Platform contract from the live integration schema, single-valued per configuration.",
+      "source": "live aws_s3_sqs_source integration schema (ACME tenant)",
+      "verifiedOn": "2026-07-29"
+    }
+  ],
+  "bestPractices": [
+    {
+      "id": "queue-per-source",
+      "title": "One bucket, one queue, one role, one configuration per source",
+      "body": "The established convention. Every routing pattern is just a different way to produce the N queues. One shared cross-account role serves all configurations; each configuration differs only by sqs_url."
+    },
+    {
+      "id": "long-polling",
+      "title": "ReceiveMessageWaitTimeSeconds = 20 on every live queue",
+      "body": "Long polling is the production default — it collapses empty-receive request costs and reduces latency jitter."
+    },
+    {
+      "id": "visibility-sizing",
+      "title": "Size visibility timeout to the slowest object, not the average",
+      "body": "It must exceed the time Abstract needs to fetch and parse one object, or the message reappears and the object is ingested twice. Re-check after moving to batched Firehose objects, which are much larger."
+    },
+    {
+      "id": "retention-headroom",
+      "title": "Retention = paused-consumer budget",
+      "body": "Default 4 days; raise toward the 14-day maximum if the Abstract configuration may be paused longer than a weekend. Pair with the ApproximateAgeOfOldestMessage alarm so the budget is watched, not assumed."
+    },
+    {
+      "id": "dlq-everywhere",
+      "title": "DLQ + non-empty alarm per source, delivery-side DLQs on every rule/subscription",
+      "body": "Consumer-side redrive DLQs (maxReceiveCount 5, 14-day retention) catch poison objects; EventBridge rule DLQs and SNS subscription DLQs catch delivery failures — each with the correct sender-principal queue policy, else they silently catch nothing."
+    },
+    {
+      "id": "read-modify-write",
+      "title": "Treat bucket notification config as shared state: always read-modify-write",
+      "body": "GET the current configuration, merge your entries (or the EventBridge flag), PUT the merged document. There is no conditional write, so coordinate with the bucket owner — concurrent edits are a lost-update race."
+    },
+    {
+      "id": "transformer-default-on",
+      "title": "Keep the EventBridge input transformer ON by default",
+      "body": "It re-emits the native S3 envelope so the payload is correct for every integration. Turn it off only for an integration you have confirmed handles the EventBridge shape natively, and only if you want the extra metadata."
+    },
+    {
+      "id": "validate-before-create",
+      "title": "Validate the role before creating configurations",
+      "body": "POST /v2/configurations/validate performs a real sts:AssumeRole — it catches a wrong per-tenant account ID, bad external ID, or missing trust policy before anything is created. Remember create/validate are multipart form with parameters as a JSON-encoded string."
+    },
+    {
+      "id": "probe-objects",
+      "title": "Probe objects are the acceptance test",
+      "body": "After any change: drop one probe object per prefix, confirm exactly ONE queue receives each, confirm every DLQ is empty, and re-read the bucket notification config to confirm nothing else was clobbered. This is the only check that catches silent KMS and queue-policy failures."
+    },
+    {
+      "id": "prefix-scoped-getobject",
+      "title": "Scope s3:GetObject per prefix; leave s3:ListBucket unconditioned",
+      "body": "GetObject is the real confidentiality boundary and is always prefix-scoped. Conditioning ListBucket on s3:prefix breaks prefix-less list calls (including connectivity checks) while everything else keeps working — a miserable partial failure. Opt in only when key names are themselves sensitive."
+    },
+    {
+      "id": "tag-and-name",
+      "title": "Tag every resource with its source binding",
+      "body": "AbstractSource / AbstractPrefix / AbstractIntegration tags on queues, DLQs, and rules make the queue→config mapping auditable and let cost allocation see per-source spend."
+    },
+    {
+      "id": "migration-cutover",
+      "title": "Migrating between patterns: new queues, repoint, drain — prefer duplicates over gaps",
+      "body": "Build the new routing layer delivering to NEW queues, verify with probes, then repoint each Abstract configuration's sqs_url (or create new configurations) and remove the old routing entries via read-modify-write. Residual messages in the old queues can be moved with a small receive/send/delete script or replayed as synthetic envelopes. For security telemetry, a brief window of duplicate ingestion beats any gap."
+    },
+    {
+      "id": "migration-direct-to-eventbridge",
+      "title": "Direct → EventBridge migration specifics",
+      "body": "Native QueueConfigurations and the EventBridge flag coexist on a bucket, which enables a staged cutover: enable the flag via merged PUT, create rules + transformers to new queues, probe, repoint configurations, then remove the old QueueConfigurations in a second merged PUT. Never enable the flag with a bare {\"EventBridgeConfiguration\":{}} payload."
+    },
+    {
+      "id": "migration-to-firehose",
+      "title": "Migrating to Firehose aggregation is a collection-method change",
+      "body": "Object shape, size, and cadence all change — re-derive dataformat (target NDJSON), re-size visibility timeout, and parallel-run old and new paths on separate queues/configs until parity is proven. If ingesting the stream directly via default.aws_kinesis.1_0_1 instead, treat it as a new integration, not a tweak."
+    },
+    {
+      "id": "iac-owns-it",
+      "title": "Ship the whole contract as IaC, including what IaC must NOT touch",
+      "body": "The validated Terraform module (routing_mode = direct|sns|eventbridge) builds queues, DLQs, alarms, policies, and the role, and deliberately refuses to write CMK key policies or unowned bucket notifications — it emits the exact statements and merge-safe commands as outputs instead. Copy that stance: generate what another team must apply; never blind-write authoritative documents you do not own."
+    }
+  ],
+  "antiPatterns": [
+    {
+      "id": "two-configs-one-queue",
+      "title": "Two Abstract configurations polling one queue",
+      "why": "Competing-consumer: each gets an arbitrary, incomplete, unstable subset with zero errors anywhere.",
+      "instead": "One queue per configuration, always. Fan out upstream with SNS or EventBridge if two consumers genuinely need the same events."
+    },
+    {
+      "id": "lambda-splitter",
+      "title": "Lambda re-router to split a shared queue",
+      "why": "You own code, cost, latency, retries, and a second failure domain to reimplement what S3 filters, SNS policies, and EventBridge rules do declaratively.",
+      "instead": "Route upstream of the queue with the direct, SNS, or EventBridge pattern."
+    },
+    {
+      "id": "discriminator-when-avoidable",
+      "title": "Single-queue discriminator parser while AWS-side change was possible",
+      "why": "Forfeits managed parsers and their identity-model work, creates one shared checkpoint and failure domain, and hard-fails anyway when dataformats differ.",
+      "instead": "Queue-per-source; reserve the discriminator for genuinely frozen AWS environments."
+    },
+    {
+      "id": "bare-eventbridge-put",
+      "title": "Enabling EventBridge with a bare {\"EventBridgeConfiguration\":{}} PUT",
+      "why": "The PUT replaces the whole notification configuration — every queue and topic notification on the bucket is silently deleted.",
+      "instead": "GET current config, add the flag, PUT the merged document."
+    },
+    {
+      "id": "or-list-conjunction",
+      "title": "Expressing prefix AND suffix as a two-item list in SNS/EventBridge",
+      "why": "A list is OR — it matches everything under the prefix plus every matching suffix bucket-wide, flooding the queue with foreign objects.",
+      "instead": "One wildcard matcher: {\"wildcard\":\"prefix/*.suffix\"}."
+    },
+    {
+      "id": "aws-managed-sqs-key",
+      "title": "Encrypting notification queues with alias/aws/sqs",
+      "why": "The AWS-managed key's policy cannot be edited, so S3/SNS/EventBridge can never be granted GenerateDataKey — delivery fails silently.",
+      "instead": "SSE-SQS for the baseline; a customer-managed CMK plus the producer key-policy statement when compliance demands a CMK."
+    },
+    {
+      "id": "csv-exports",
+      "title": "Pointing CSV exports at an S3+SQS source",
+      "why": "dataformat has no csv option; the source decoder fails before any parser runs and no parser change can fix it.",
+      "instead": "Convert to NDJSON upstream or switch the export to JSON."
+    },
+    {
+      "id": "empty-prefix-source",
+      "title": "A source with an empty key prefix",
+      "why": "It matches the whole bucket and collides with every other source; an empty suffix likewise matches everything in overlap checks.",
+      "instead": "Every source gets a non-empty, non-overlapping prefix (or a disambiguating suffix)."
+    },
+    {
+      "id": "hardcoded-tenant-account",
+      "title": "Hardcoding the Abstract AWS account ID in templates",
+      "why": "It is per-tenant, not a constant — the wrong value fails at sts:AssumeRole during validation, or worse, trusts the wrong account.",
+      "instead": "Require it as an input with no default; fetch per tenant via the launch-url API."
+    },
+    {
+      "id": "no-alarm-actions",
+      "title": "DLQ alarms with an empty actions list",
+      "why": "The alarm shows red in a console nobody watches; the data ages out at 14 days and disappears untraced.",
+      "instead": "Wire alarm_actions (and ok_actions) to a paged SNS topic from day one."
+    }
+  ]
+}

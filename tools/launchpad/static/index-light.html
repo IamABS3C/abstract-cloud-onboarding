@@ -1,0 +1,853 @@
+<!--
+  Abstract AWS Launchpad — LIGHT
+  One task, one page, eight numbered steps in the order the work happens.
+
+  What this deliberately does NOT have, versus the full build: the reference library
+  (43 scenarios, the architecture advisor, runbooks, the API contract browser), the
+  architecture diagrams, the AI copilot, the validator ladder, and every generator except
+  CloudFormation and the AWS CLI script.
+
+  What it shares, byte for byte, because it calls the same server: the generators, the
+  input guards (bucket names, prefix normalisation, source overlap), the shared-queue
+  collision check, the deployment-record validator, and the create path.
+-->
+<style>
+  :root{
+    --brand:#FF216B; --brand-2:#E8005D; --brand-3:#C2004C;
+    --teal:#01e69d; --amber:#f5c61e; --blue:#2e9bf0;
+    --bg:#060608; --surface:#0e0e13; --surface-2:#15151c; --border:#26262f;
+    --ink:#ffffff; --muted:#9a9aa8;
+    --s1:4px; --s2:8px; --s3:14px; --s4:20px; --s5:28px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.55 Barlow,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  .mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+  .wrap{max-width:860px;margin:0 auto;padding:var(--s5) var(--s4) 80px}
+  header{display:flex;align-items:center;gap:var(--s3);margin-bottom:var(--s3);flex-wrap:wrap}
+  .logo{height:26px;width:auto;display:block}
+  /* A pink hairline under the header — the one brand flourish. */
+  header{border-bottom:1px solid var(--border);padding-bottom:var(--s3);position:relative}
+  header::after{content:"";position:absolute;left:0;bottom:-1px;width:74px;height:2px;
+    background:linear-gradient(90deg,var(--brand),var(--brand-3))}
+  .chip{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--brand);
+        border:1px solid var(--brand);border-radius:99px;padding:2px 9px}
+  .sub{color:var(--muted);margin:0 0 var(--s5)}
+  .tabs{display:flex;gap:var(--s2);margin-bottom:var(--s5);flex-wrap:wrap}
+  .tabs button{background:var(--surface);border:1px solid var(--border);color:var(--muted);
+    padding:8px 15px;border-radius:8px;cursor:pointer;font:500 14px Barlow,sans-serif}
+  .tabs button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+  section{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+          padding:var(--s4);margin-bottom:var(--s3)}
+  section.done{border-color:color-mix(in srgb,var(--teal) 45%,var(--border))}
+  h2{display:flex;align-items:center;gap:10px;margin:0 0 var(--s3);
+     font:600 16px/1.3 Barlow,sans-serif}
+  .n{display:inline-flex;align-items:center;justify-content:center;flex:0 0 26px;
+     width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;
+     font:600 13px/1 Barlow,sans-serif}
+  .n.ok{background:var(--teal);color:#04120c}
+  .who{margin-left:auto;font-size:11px;letter-spacing:.5px;text-transform:uppercase;
+       color:var(--muted);border:1px solid var(--border);border-radius:99px;padding:2px 9px}
+  .who.aws{color:var(--amber);border-color:color-mix(in srgb,var(--amber) 45%,var(--border))}
+  label{display:block;font-size:11px;letter-spacing:.6px;text-transform:uppercase;
+        color:var(--muted);margin-bottom:5px}
+  input,select,textarea{width:100%;background:var(--surface-2);color:var(--ink);
+    border:1px solid var(--border);border-radius:8px;padding:9px 11px;font-size:14px}
+  textarea{min-height:96px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--brand);outline-offset:-1px}
+  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--s3)}
+  .f{margin-bottom:var(--s3)}
+  button.go{background:var(--brand);color:#fff;border:0;border-radius:8px;
+    padding:10px 18px;font:600 14px Barlow,sans-serif;cursor:pointer}
+  button.go:hover{background:var(--brand-2)}
+  button.go[disabled]{opacity:.4;cursor:not-allowed}
+  button.alt{background:transparent;color:var(--ink);border:1px solid var(--border);
+    border-radius:8px;padding:9px 15px;font:500 14px Barlow,sans-serif;cursor:pointer}
+  button.alt:hover{border-color:var(--brand)}
+  .hint{color:var(--muted);font-size:13px;margin:var(--s2) 0 0}
+  .note{border-left:2px solid var(--border);padding:var(--s2) 0 var(--s2) var(--s3);
+        margin:var(--s3) 0;color:var(--muted);font-size:13.5px}
+  .note.warn{border-color:var(--amber)}
+  .note.bad{border-color:var(--brand)}
+  .note.good{border-color:var(--teal)}
+  .note b{color:var(--ink)}
+  pre{background:var(--surface-2);border:1px solid var(--border);border-radius:8px;
+      padding:var(--s3);overflow-x:auto;font-size:12.5px;margin:var(--s2) 0}
+  .kv{display:grid;grid-template-columns:150px 1fr;gap:6px var(--s3);font-size:13.5px}
+  .kv div:nth-child(odd){color:var(--muted)}
+  .files button{margin-right:var(--s2)}
+  .file{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);
+        border:1px solid var(--border);border-radius:8px;padding:10px var(--s3);
+        margin-bottom:var(--s2)}
+  .steps li{margin-bottom:6px}
+  .off{opacity:.45;pointer-events:none}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:var(--surface);
+       border-top:1px solid var(--border);padding:10px var(--s4);font-size:13px;
+       display:flex;gap:var(--s3);align-items:center;justify-content:center;color:var(--muted)}
+</style>
+
+<link rel="icon" type="image/svg+xml" href="/assets/abstract-logo-mark.svg">
+<div class="wrap">
+  <header>
+    <img class="logo" src="/assets/abstract-logo-white.svg" alt="Abstract Security">
+    <span class="chip">AWS Launchpad · Light</span>
+  </header>
+  <p class="sub">Get one AWS log source into Abstract. Eight steps, in order.</p>
+
+  <div class="tabs">
+    <button id="t-onboard" class="on" onclick="tab('onboard')">Onboard a source</button>
+    <button id="t-diagnose" onclick="tab('diagnose')">Data isn't arriving</button>
+  </div>
+
+  <div id="view"></div>
+</div>
+<div class="bar" id="bar">API key stays in this browser tab. Nothing is written to disk.</div>
+
+<script>
+const TOKEN = "__LAUNCHPAD_TOKEN__";
+let BOOT = {}, S = {
+  tab: "onboard",
+  base: "", key: "", tenant: "", tenantName: "", tenantId: "",
+  acct: "", ext: "", acctVia: "", acctErr: "", acctSample: "",
+  integration: "", scenario: "", famExtra: {}, opts: {region: "us-east-1"},
+  scope: "all", roleMode: "create", existingRole: "", bucketMode: "existing",
+  routing: "direct", snsTopicArn: "",
+  gen: {}, warn: "",
+  fields: {}, parseNotes: [], parsed: false,
+  created: null, configs: [], diag: null,
+  lastError: "", lastPayload: null, showPayload: false,
+  notify: null, notifyTab: "script",
+  // Configuration-level settings. store_raw_event is required by the API; the other two
+  // are real cost/retention choices, so they are shown rather than hidden as constants.
+  cfg: {interval: "300", store_raw_event: true, store_parsed_event: false},
+};
+
+const $ = s => document.querySelector(s);
+const esc = t => String(t == null ? "" : t).replace(/[&<>"']/g,
+  c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// Values are interpolated into on*= attributes, which the HTML parser decodes BEFORE
+// the JS compiles — so esc() alone lets a quote break out. Everything user-controlled
+// that reaches a handler goes through this.
+const arg = v => "&quot;" + String(v).replace(/[\\"]/g, "\\$&")
+  .replace(/</g, "\\u003c").replace(/'/g, "\\u0027") + "&quot;";
+
+async function api(path, body){
+  // body === undefined means GET. /api/bootstrap is a GET route and POSTing to it 404s.
+  const init = body === undefined
+    ? {headers: {"X-Launchpad-Token": TOKEN}}
+    : {method: "POST",
+       headers: {"Content-Type": "application/json", "X-Launchpad-Token": TOKEN},
+       body: JSON.stringify(body)};
+  const r = await fetch(path, init);
+  let j = {};
+  try { j = await r.json(); } catch(e) { j = {detail: "server sent no JSON"}; }
+  return [r.status, j];
+}
+async function abs(action, payload){
+  const [http, env] = await api("/api/abstract/request",
+    {action, base: S.base, key: S.key, tenant: S.tenant, payload: payload || {}});
+  // The transport succeeded (200) but the Abstract call inside may not have. Return the
+  // INNER status, or every 4xx from the platform reads as success.
+  if(http >= 300) return [http, env || {}];
+  return [env.status ?? 200, env.body ?? env];
+}
+
+function say(msg, kind){ $("#bar").innerHTML = msg
+  ? `<span style="color:${kind === "bad" ? "var(--brand)" : kind === "good" ? "var(--teal)" : "var(--muted)"}">${esc(msg)}</span>`
+  : "API key stays in this browser tab. Nothing is written to disk."; }
+
+function dl(name, content){
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([content], {type: "text/plain"}));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function copy(t){ navigator.clipboard?.writeText(t).then(() => say("Copied", "good")); }
+
+function tab(t){ S.tab = t; $("#t-onboard").className = t === "onboard" ? "on" : "";
+  $("#t-diagnose").className = t === "diagnose" ? "on" : ""; render(); }
+
+/* ── step scaffold ─────────────────────────────────────────────────────── */
+function step(n, title, who, body, opts){
+  const o = opts || {};
+  return `<section class="${o.done ? "done" : ""} ${o.off ? "off" : ""}">
+    <h2><span class="n ${o.done ? "ok" : ""}">${o.done ? "✓" : n}</span>${esc(title)}
+      ${who ? `<span class="who ${who === "AWS" ? "aws" : ""}">${esc(who)}</span>` : ""}</h2>
+    ${body}</section>`;
+}
+
+/* ── 1 · connect ───────────────────────────────────────────────────────── */
+function connectBody(){
+  if(S.tenantName) return `<div class="kv">
+      <div>Tenant</div><div class="mono">${esc(S.tenantName)}</div>
+      <div>Tenant id</div><div class="mono">${esc(S.tenantId || "—")}</div>
+      <div>Environment</div><div class="mono">${esc(S.base)}</div></div>
+    <p class="hint">Everything below acts on this tenant. If that is the wrong one, reload the page.</p>`;
+  return `<div class="row">
+      <div class="f"><label>Environment</label>
+        <select id="i-base">
+          <option value="${esc(BOOT.bases?.prod || "")}">Production</option>
+          <option value="${esc(BOOT.bases?.dev1 || "")}">Dev1</option>
+        </select></div>
+      <div class="f"><label>API key</label>
+        <input id="i-key" type="password" class="mono" placeholder="paste your Abstract API key"></div>
+      <div class="f"><label>Vendor account ID (optional)</label>
+        <input id="i-tenant" class="mono" placeholder="leave blank for the key's own tenant"></div>
+    </div>
+    <button class="go" onclick="doConnect()">Connect</button>
+    <p class="hint">The key is held in this tab only — never written to disk, never sent anywhere except your Abstract tenant.</p>`;
+}
+async function doConnect(){
+  S.base = $("#i-base").value; S.key = $("#i-key").value.trim();
+  S.tenant = $("#i-tenant").value.trim();
+  if(!S.key) return say("Paste an API key first", "bad");
+  say("Connecting…");
+  const [st, b] = await abs("verify");
+  if(st >= 300){ S.key = ""; return say(apiErr(b, st, "Connect"), "bad"); }
+  // GET /v2/auth/ returns the USER, with the tenant under current_organization.
+  // Verified against ACME: current_organization.name === "ACME Demo".
+  const org = b.current_organization || {};
+  S.tenantName = org.name || b.vendor_account_name || b.vendor_account_id || "connected";
+  S.tenantId = org.nanoid || b.vendor_account_id || S.tenant || "";
+  say("Connected to " + S.tenantName, "good"); render();
+}
+
+/* ── 2 · the two values ────────────────────────────────────────────────── */
+/* Both are always editable inline. The account is per-tenant and the API has more than
+   one way of expressing it, so fetching can legitimately come up empty — that must be a
+   field you type in, not a dead end. */
+function valuesBody(){
+  if(!S.tenantName) return `<p class="hint">Connect first.</p>`;
+  const acctOk = /^[0-9]{12}$/.test(S.acct || "");
+  const both = acctOk && S.ext;
+  return `<div class="row">
+      <div class="f">
+        <label>Abstract AWS account ID</label>
+        <input id="i-acct" class="mono" value="${esc(S.acct || "")}" placeholder="12 digits"
+               onchange="setAcct(this.value)">
+        <p class="hint">${S.acctVia
+          ? "Found via " + esc(S.acctVia) + "."
+          : "Per-tenant — never a constant. Fetch it, or paste it if you already know it."}</p>
+      </div>
+      <div class="f">
+        <label>External ID</label>
+        <input id="i-ext" class="mono" value="${esc(S.ext || "")}"
+               placeholder="a UUID, or paste the one already deployed" onchange="setExt(this.value)">
+        <p class="hint">Paste the existing one if a role is already deployed.</p>
+      </div>
+    </div>
+    <button class="go" onclick="doMint()">Fetch the account</button>
+    <button class="alt" onclick="newUuid()">Generate an External ID</button>
+    ${both ? `
+      <button class="alt" onclick="copyTrustValues()">Copy both</button>
+      <button class="alt" onclick="dlTrustValues()">Download</button>` : ""}
+    ${S.acct && !acctOk ? `<div class="note bad">An AWS account id is exactly 12 digits.</div>` : ""}
+    <div class="note warn"><b>Do not change the External ID once a role is deployed with it.</b>
+      A new value makes that role unassumable, and the failure does not mention the External ID.</div>
+    ${S.acctErr ? `<div class="note bad"><b>Could not read the account from the response.</b>
+        ${esc(S.acctErr)} Paste it above — it is on the Abstract integration setup page,
+        and it is the account named in your role's trust policy.
+        ${S.acctSample ? `<pre class="mono">${esc(S.acctSample)}</pre>` : ""}</div>` : ""}
+    <p class="hint">These two values are all the AWS side needs. The External ID is not a
+      secret — both sides have to see it to confirm they match.</p>`;
+}
+function trustValuesText(){
+  return "AbstractAWSAccountId=" + S.acct + "\nExternalId=" + S.ext + "\n";
+}
+function copyTrustValues(){ copy(trustValuesText()); }
+function dlTrustValues(){ dl("abstract-trust-values.txt", trustValuesText()); }
+function setAcct(v){ S.acct = v.trim(); S.acctErr = ""; render(); }
+function setExt(v){ S.ext = v.trim(); render(); }
+function newUuid(){
+  S.ext = crypto.randomUUID ? crypto.randomUUID()
+    : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); });
+  say("External ID generated", "good"); render();
+}
+async function doMint(){
+  say("Fetching…");
+  if(!S.ext) newUuid();
+  const [st, b] = await abs("launch_url", {mode: "account", region: S.opts.region,
+    external_id: S.ext, template_name: famOf(S.scenario) || "s3_sqs_role"});
+  if(st >= 300) return say(apiErr(b, st, "Fetching the Abstract AWS account"), "bad");
+  S.acct = b.abstract_account_id || "";
+  S.acctVia = S.acct ? (b.found_via || "") : "";
+  S.acctErr = S.acct ? "" : (b.found_via ? "Reason: " + b.found_via + "." : "");
+  S.acctSample = S.acct ? "" : (b.template_excerpt || "");
+  say(S.acct ? "Got the account id" : "The response did not contain an account id — type it in",
+      S.acct ? "good" : "bad");
+  render();
+}
+
+/* ── 3 · what are you onboarding ───────────────────────────────────────── */
+/* Driven by the server's catalog (28 integrations), not a hardcoded list: each one
+   carries its own integration id and role family, and the family decides which template
+   and which configuration parameters are needed. */
+const FAM_SCENARIO = {
+  s3_sqs_role: "s3-existing", s3_export_role: "s3-export", sqs_role: "sqs",
+  kinesis_role: "kinesis", cloudwatch_logs_api_role: "cloudwatch-logs",
+  cloudwatch_metrics_api_role: "cloudwatch-metrics",
+};
+const FAM_LABEL = {
+  s3_sqs_role: "S3 + SQS", s3_export_role: "S3 polled (no queue)", sqs_role: "SQS only",
+  kinesis_role: "Kinesis", cloudwatch_logs_api_role: "CloudWatch Logs",
+  cloudwatch_metrics_api_role: "CloudWatch Metrics",
+};
+function sourceBody(){
+  const cat = BOOT.catalog || [];
+  if(!cat.length) return `<p class="hint">Loading the integration list…</p>`;
+  const fams = [...new Set(cat.map(r => r.family))];
+  return `<div class="f" style="max-width:520px">
+      <label>Integration</label>
+      <select onchange="pickIntegration(this.value)">
+        <option value="">— pick the AWS source —</option>
+        ${fams.map(f => `<optgroup label="${esc(FAM_LABEL[f] || f)}">
+          ${cat.filter(r => r.family === f).map(r =>
+            `<option value="${esc(r.integrationId)}" ${S.integration === r.integrationId ? "selected" : ""}>${esc(r.label)}</option>`).join("")}
+        </optgroup>`).join("")}
+      </select>
+    </div>
+    ${S.integration ? `<div class="kv" style="margin-top:var(--s3)">
+        <div>Integration id</div><div class="mono">${esc(S.integration)}</div>
+        <div>Role family</div><div class="mono">${esc(famOf(S.scenario))}</div>
+        <div>Template set</div><div class="mono">${esc(FAM_LABEL[famOf(S.scenario)] || "")}</div>
+      </div>
+      <p class="hint">Each family needs different IAM permissions and different
+        configuration parameters, which is why this choice comes before the templates.</p>` : ""}`;
+}
+function pickIntegration(id){
+  const row = (BOOT.catalog || []).find(r => r.integrationId === id);
+  S.integration = id;
+  S.scenario = row ? (FAM_SCENARIO[row.family] || "s3-existing") : "";
+  S.famExtra = row ? (row.extraParams || {}) : {};
+  S.gen = {}; render();
+}
+const famOf = s => ({"s3-existing": "s3_sqs_role", "s3-new": "s3_sqs_role",
+  "s3-export": "s3_export_role", "sqs": "sqs_role", "kinesis": "kinesis_role",
+  "cloudwatch-logs": "cloudwatch_logs_api_role",
+  "cloudwatch-metrics": "cloudwatch_metrics_api_role"})[s] || "";
+
+/* ── 4 · configure ─────────────────────────────────────────────────────── */
+const FIELDS = {
+  "s3-existing": [["bucket", "S3 bucket name", "acme-security-logs"],
+                  ["prefix", "Key prefix", "AWSLogs/"],
+                  ["sqs_queue_arn", "Existing queue ARN (blank = create one)",
+                   "arn:aws:sqs:us-east-1:111122223333:abstract-notify"]],
+  "s3-export":   [["bucket", "S3 bucket name", "acme-exports"],
+                  ["prefix", "Key prefix", "exports/"]],
+  "sqs":         [["sqs_queue_arn", "Queue ARN", "arn:aws:sqs:us-east-1:111122223333:abstract"],
+                  ["sqs_url", "Queue URL", "https://sqs.us-east-1.amazonaws.com/111122223333/abstract"]],
+  "cloudwatch-logs": [["log_group", "Log group", "/aws/lambda/my-function"]],
+  "cloudwatch-metrics": [],
+  "kinesis":     [["stream", "Stream name", "my-stream"]],
+};
+function configBody(){
+  if(!S.scenario) return `<p class="hint">Pick an integration first.</p>`;
+  const isS3 = S.scenario === "s3-existing";
+  const f = FIELDS[S.scenario] || [];
+  return `<div class="row">
+      <div class="f"><label>AWS region</label>
+        <input class="mono" value="${esc(S.opts.region)}" onchange="setOpt(${arg("region")},this.value)"></div>
+      ${f.map(([k, lbl, ph]) => `<div class="f"><label>${esc(lbl)}</label>
+        <input class="mono" value="${esc(S.opts[k] || "")}" placeholder="${esc(ph)}"
+               onchange="setOpt(${arg(k)},this.value)"></div>`).join("")}
+    </div>
+    ${isS3 ? `<div class="f"><label>The bucket</label>
+        <select onchange="setBucketMode(this.value)">
+          <option value="existing" ${S.bucketMode === "existing" ? "selected" : ""}>Already exists</option>
+          <option value="new" ${S.bucketMode === "new" ? "selected" : ""}>Create it in the template</option>
+        </select>
+        <p class="hint">${S.bucketMode === "new"
+          ? "The stack creates the bucket AND attaches the notification — CloudFormation can only do that for a bucket it manages."
+          : "CloudFormation cannot attach a notification to a bucket it does not manage, so that step is a one-line command the template prints."}</p>
+      </div>` : ""}
+    ${isS3 ? `<div class="f"><label>How events reach the queue</label>
+        <select onchange="setRouting(this.value)">
+          <option value="direct" ${S.routing === "direct" ? "selected" : ""}>S3 &rarr; SQS directly</option>
+          <option value="sns" ${S.routing === "sns" ? "selected" : ""}>S3 &rarr; SNS &rarr; SQS (fan-out)</option>
+        </select>
+        <p class="hint">${S.routing === "sns"
+          ? "Use a topic when the bucket's notification is owned by another team, or a second consumer needs the same events — a bucket has only ONE notification configuration, and a topic lets several consumers share it."
+          : "The bucket writes straight to your queue. Simplest, and right when you own the bucket's notification."}</p>
+        ${S.routing === "sns" ? `
+          <input class="mono" style="margin-top:var(--s2)" placeholder="existing SNS topic ARN (blank = the template creates one)"
+                 value="${esc(S.snsTopicArn)}" onchange="setSnsTopic(this.value)">
+          <div class="note warn">The subscription sets <b>RawMessageDelivery=true</b>. With it
+            off, SNS wraps the S3 event in its own envelope: the queue fills, every message is
+            delivered, and <b>zero events parse</b>. Also remember the S3 notification points at
+            the <b>topic</b>, not the queue.</div>` : ""}
+      </div>` : ""}
+    <div class="f"><label>The IAM role</label>
+      <select onchange="setRoleMode(this.value)">
+        <option value="create" ${S.roleMode === "create" ? "selected" : ""}>Create a new role</option>
+        <option value="existing" ${S.roleMode === "existing" ? "selected" : ""}>Use a role we already have</option>
+      </select>
+      ${S.roleMode === "existing" ? `
+        <input class="mono" style="margin-top:var(--s2)" placeholder="existing role NAME (not its ARN)"
+               value="${esc(S.existingRole)}" onchange="setExistingRole(this.value)">
+        <div class="note warn">The template attaches the permissions to that role, but
+          CloudFormation <b>cannot edit the trust policy of a role it did not create</b>.
+          It prints the exact statement to add — until you add it, the role has the right
+          permissions and Abstract still cannot assume it.</div>`
+        : `<p class="hint">A role is created with a least-privilege policy scoped to the
+             resources above.</p>`}
+    </div>`;
+}
+function setOpt(k, v){ S.opts[k] = v.trim(); S.gen = {}; }
+function setBucketMode(v){ S.bucketMode = v; S.gen = {}; render(); }
+function setRouting(v){ S.routing = v; S.gen = {}; render(); }
+function setSnsTopic(v){ S.snsTopicArn = v.trim(); S.gen = {}; render(); }
+function setRoleMode(v){ S.roleMode = v; S.gen = {}; render(); }
+function setExistingRole(v){ S.existingRole = v.trim(); S.gen = {}; render(); }
+
+/* ── 5 · templates ─────────────────────────────────────────────────────── */
+/* Three cuts of the same onboarding, because the two halves are often owned by
+   different teams — and one combined template because just as often they are not.
+   The combined one is ASSEMBLED from the other two on the server, so it cannot drift. */
+const SCOPES = [
+  {id: "all",   title: "Combined — everything in one stack",
+   why: "One stack: the queue and its policy, the dead-letter queue and alarm, and the "
+        + "IAM role. Use this when one person owns both halves.",
+   gives: ["Queue URL", "Queue ARN", "Role ARN"]},
+  {id: "infra", title: "Infrastructure only — no IAM role",
+   why: "The queue, its policy, the DLQ and the alarm. No role at all. For a platform "
+        + "team that owns the data plane but not IAM.",
+   gives: ["Queue URL", "Queue ARN"]},
+  {id: "role",  title: "IAM role only — no infrastructure",
+   why: "Just the role and its policy, scoped to a bucket and queue that already exist. "
+        + "Run this SECOND if you ran the infrastructure template first.",
+   gives: ["Role ARN"]},
+];
+const RUN = {
+  cfn: "aws cloudformation deploy --template-file <file> \\\n  --stack-name abstract-onboarding --capabilities CAPABILITY_NAMED_IAM",
+  cli: "chmod +x abstract-onboard.sh && ./abstract-onboard.sh",
+};
+function planBody(){
+  if(!S.scenario) return `<p class="hint">Pick an integration first.</p>`;
+  if(!(/^[0-9]{12}$/.test(S.acct || "") && S.ext)) return `<div class="note warn">Fill in
+    step 2 first. Both values are baked into the templates as defaults, so generating
+    without them produces a role nobody can assume.</div>`;
+  const s3 = S.scenario === "s3-existing";
+  const scopes = s3 ? SCOPES : SCOPES.filter(x => x.id === "role");
+  return `${s3 ? `<p class="hint" style="margin-top:0">Pick the cut you need. If you take the
+      two separate ones, deploy <b>infrastructure first</b> — the role's policy names the
+      queue that stack creates.</p>` : `<p class="hint" style="margin-top:0">This source has
+      no data plane to build, so there is one template: the role.</p>`}
+    ${scopes.map(sc => {
+      const gen = S.gen[sc.id];
+      return `<div class="file" style="display:block">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <b style="color:var(--ink)">${esc(sc.title)}</b>
+          ${S.roleMode === "existing" && sc.id !== "infra"
+            ? `<span class="who">attaches to ${esc(S.existingRole || "an existing role")}</span>` : ""}
+        </div>
+        <p class="hint">${esc(sc.why)}</p>
+        <p class="hint">Outputs: <b style="color:var(--ink)">${esc(sc.gives.join(", "))}</b></p>
+        ${gen ? `<pre class="mono">${esc(RUN.cfn)}</pre>
+          ${gen.map((f, j) => `<div style="margin-bottom:6px">
+             <span class="mono" style="font-size:12.5px">${esc(f.name)}</span>
+             <button class="alt" onclick="dlGen(${arg(sc.id)},${j})">Download</button>
+             <button class="alt" onclick="copyGen(${arg(sc.id)},${j})">Copy</button>
+           </div>`).join("")}`
+        : `<button class="go" onclick="genScope(${arg(sc.id)})">Generate</button>`}
+      </div>`;
+    }).join("")}
+    ${s3 && !S.opts.sqs_queue_arn && S.bucketMode === "existing" ? `
+      <div class="file" style="display:block">
+        <div><b style="color:var(--ink)">AWS CLI script — creates the queue and attaches
+          the notification</b></div>
+        <p class="hint">CloudFormation cannot attach a notification to a bucket it does not
+          manage. This script does it correctly: it READ-MERGE-WRITES, so it cannot wipe
+          rules another team already added.</p>
+        ${S.gen.cli ? `<pre class="mono">${esc(RUN.cli)}</pre>
+          ${S.gen.cli.map((f, j) => `<div><span class="mono" style="font-size:12.5px">${esc(f.name)}</span>
+            <button class="alt" onclick="dlGen(${arg("cli")},${j})">Download</button>
+            <button class="alt" onclick="copyGen(${arg("cli")},${j})">Copy</button></div>`).join("")}`
+        : `<button class="go" onclick="genScope(${arg("cli")})">Generate</button>`}
+      </div>` : ""}
+    ${S.warn ? `<div class="note warn">${esc(S.warn)}</div>` : ""}
+    <div class="note">Every value is a CloudFormation <b>parameter</b> pre-filled with what
+      you entered — the console shows them as editable text fields, so names and options can
+      still be changed at deploy time.</div>
+    <div class="note"><b>When it is deployed</b>, copy whatever the console or CLI printed
+      into step 6. Any format.</div>`;
+}
+async function genScope(id){
+  say("Generating…");
+  const opts = Object.assign({}, S.opts, {
+    abstract_account_id: S.acct, external_id: S.ext,
+    scope: id === "cli" ? "all" : id,
+    routing_mode: S.routing,
+    sns_topic_arn: S.snsTopicArn,
+    existing_role_name: S.roleMode === "existing" ? S.existingRole : "",
+  });
+  const scen = (S.scenario === "s3-existing" && S.bucketMode === "new") ? "s3-new" : S.scenario;
+  const [st, r] = await api("/api/templates/generate",
+    {kind: id === "cli" ? "cli" : "cfn", scenario: scen, options: opts});
+  if(st >= 300 || !r.files) return say(apiErr(r, st, "Generating the templates"), "bad");
+  S.gen[id] = r.files;
+  S.warn = (r.warnings || []).join(" ");
+  say("Ready to download", "good"); render();
+}
+function dlGen(id, j){ const f = (S.gen[id] || [])[j]; if(f) dl(f.name.split("/").pop(), f.content); }
+function copyGen(id, j){ const f = (S.gen[id] || [])[j]; if(f) copy(f.content); }
+
+/* ── 6 · attach the bucket notification ────────────────────────────────── */
+/* Its own step because it is the one that silently loses OTHER people's data.
+   PutBucketNotificationConfiguration replaces the bucket's entire notification document
+   — there is no add-one-rule API — so a careless write deletes every other team's rules
+   and nothing errors. Only shown when the bucket already exists; when the stack creates
+   the bucket, CloudFormation attaches the notification itself. */
+function notifyBody(){
+  if(S.bucketMode === "new")
+    return `<div class="note good">Nothing to do. The stack creates the bucket, so
+      CloudFormation attaches the notification itself.</div>`;
+  if(S.scenario !== "s3-existing")
+    return `<div class="note good">Nothing to do — this source has no bucket
+      notification.</div>`;
+  const n = S.notify;
+  return `<div class="note bad"><b>Read this before you touch the bucket.</b>
+      ${n ? esc(n.warning) : "PutBucketNotificationConfiguration REPLACES the bucket's whole notification document. There is no add-one-rule API."}</div>
+    <p class="hint">Two ways. The script does it correctly on its own; the manual steps
+      are for a console-only operator or a change process that needs them written down.</p>
+    <div class="tabs" style="margin:var(--s3) 0">
+      <button class="${S.notifyTab === "script" ? "on" : ""}" onclick="setNotifyTab(${arg("script")})">Run the script</button>
+      <button class="${S.notifyTab === "cli" ? "on" : ""}" onclick="setNotifyTab(${arg("cli")})">By hand (CLI)</button>
+      <button class="${S.notifyTab === "console" ? "on" : ""}" onclick="setNotifyTab(${arg("console")})">In the console</button>
+    </div>
+    ${S.notifyTab === "script" ? `
+      <p class="hint">The generated script reads the existing configuration, merges your
+        rule into it, checks for an overlap, and writes it back. It cannot wipe another
+        team's rules.</p>
+      ${S.gen.cli ? S.gen.cli.map((f, j) => `<div class="file">
+          <span class="mono">${esc(f.name)}</span>
+          <span><button class="alt" onclick="dlGen(${arg("cli")},${j})">Download</button>
+                <button class="alt" onclick="copyGen(${arg("cli")},${j})">Copy</button></span>
+        </div>`).join("") + `<pre class="mono">chmod +x abstract-onboard.sh && ./abstract-onboard.sh</pre>`
+        : `<button class="go" onclick="genScope(${arg("cli")})">Generate the script</button>`}`
+    : S.notifyTab === "cli" ? (n ? `
+      ${n.steps.map(st => `<div style="margin-bottom:var(--s3)">
+          <b style="color:var(--ink)">${st.n}. ${esc(st.title)}</b>
+          <p class="hint">${esc(st.why)}</p>
+          <pre class="mono">${esc(st.cmd)}</pre>
+        </div>`).join("")}`
+      : `<button class="go" onclick="loadNotify()">Show the commands</button>`)
+    : (n ? `<ol class="steps hint" style="margin-left:1.1em">
+        ${n.console.map(c => `<li>${esc(c)}</li>`).join("")}
+      </ol>
+      <div class="note good">The console merges for you — it adds a rule rather than
+        replacing the document — so this is the safer route if you are unsure.</div>`
+      : `<button class="go" onclick="loadNotify()">Show the console steps</button>`)}`;
+}
+function setNotifyTab(t){ S.notifyTab = t; if(t !== "script" && !S.notify) loadNotify(); else render(); }
+async function loadNotify(){
+  const [st, r] = await api("/api/notification/steps", {options: Object.assign({}, S.opts)});
+  if(st >= 300) return say(apiErr(r, st, "Building the steps"), "bad");
+  S.notify = r; render();
+}
+
+/* ── 7 · paste anything ────────────────────────────────────────────────── */
+/* Not "paste this exact JSON". Console output, a CLI table, a Slack message, or the
+   values typed by hand — the server pulls them out by ARN and URL grammar, which is
+   unambiguous, rather than by field labels, which are what actually vary. Everything it
+   finds is an editable field, so a wrong or missing value never needs a re-paste. */
+const FIELD_HELP = {
+  role_arn:       ["Role ARN", "arn:aws:iam::111122223333:role/AbstractIntegrationRole"],
+  external_id:    ["External ID", "must match the deployed trust policy"],
+  region:         ["Region", "us-east-1"],
+  s3_bucket:      ["S3 bucket", "acme-security-logs"],
+  sqs_url:        ["SQS queue URL", "https://sqs.us-east-1.amazonaws.com/111122223333/q"],
+  sqs_queue_arn:  ["SQS queue ARN", "arn:aws:sqs:us-east-1:111122223333:q"],
+  stream_name:    ["Kinesis stream", "my-stream"],
+  log_group_name: ["Log group", "/aws/lambda/my-function"],
+};
+function recordBody(){
+  const need = (BOOT.familyRequired || {})[famOf(S.scenario)] || [];
+  const extra = Object.keys(S.fields).filter(k => !need.includes(k));
+  const rows = need.concat(extra);
+  return `<div class="f">
+      <textarea id="i-blob" class="mono" placeholder="Paste whatever the AWS side sent — stack outputs, a console table retyped, a Slack message. Any format, no tidying up."></textarea></div>
+    <button class="go" onclick="doParse()">Read it</button>
+    ${S.parsed ? `<button class="alt" onclick="clearFields()">Clear</button>` : ""}
+    ${S.parseNotes.map(n => `<div class="note">${esc(n)}</div>`).join("")}
+    ${rows.length ? `<div class="row" style="margin-top:var(--s4)">
+        ${rows.map(k => {
+          const h = FIELD_HELP[k] || [k, ""];
+          const req = need.includes(k), val = S.fields[k] || "";
+          return `<div class="f">
+            <label>${esc(h[0])}${req ? " *" : ""}</label>
+            <input class="mono" value="${esc(val)}" placeholder="${esc(h[1])}"
+                   onchange="setField(${arg(k)},this.value)">
+          </div>`;
+        }).join("")}
+      </div>` : ""}
+    ${(() => {
+      const missing = need.filter(k => !S.fields[k]);
+      if(!S.parsed && !Object.keys(S.fields).length) return "";
+      return missing.length
+        ? `<div class="note bad"><b>Still needed:</b> ${esc(missing.join(", "))}. Paste more,
+             or type it in above.</div>`
+        : `<div class="note good"><b>Everything needed is here.</b></div>`;
+    })()}`;
+}
+function setField(k, v){
+  if(v.trim()) S.fields[k] = v.trim(); else delete S.fields[k];
+  S.parsed = true; render();
+}
+function clearFields(){
+  S.fields = {}; S.parsed = false; S.parseNotes = []; render();
+}
+async function doParse(){
+  const text = $("#i-blob").value;
+  if(!text.trim()) return say("Paste something first", "bad");
+  const [st, r] = await api("/api/handoff/parse", {text, family: famOf(S.scenario)});
+  if(st >= 300) return say(apiErr(r, st, "Reading that"), "bad");
+  // Merge, so a second paste can fill gaps without discarding what the first one found.
+  S.fields = Object.assign({}, S.fields, r.fields);
+  S.parseNotes = r.notes || [];
+  S.parsed = true;
+  const n = Object.keys(r.fields || {}).length;
+  say(n ? `Found ${n} value(s)` : "Nothing recognisable in that — type the values in below",
+      n ? "good" : "bad");
+  render();
+}
+
+/* ── 8 · create ────────────────────────────────────────────────────────── */
+function createBody(){
+  if(S.created) return `<div class="note good"><b>Created.</b>
+      Configuration id <span class="mono">${esc(S.created)}</span>.</div>
+    <p class="hint">Data can take a few minutes. If nothing arrives, use the
+      “Data isn't arriving” tab above — it says which link in the chain is broken.</p>`;
+  const need = (BOOT.familyRequired || {})[famOf(S.scenario)] || [];
+  const missing = need.filter(k => !S.fields[k]);
+  if(!S.scenario) return `<p class="hint">Pick a source first.</p>`;
+  return `<div class="row">
+      <div class="f"><label>Configuration name</label>
+        <input id="i-name" class="mono" value="abstract-${esc(S.scenario)}"></div>
+      <div class="f"><label>Poll interval (seconds)</label>
+        <input class="mono" value="${esc(S.cfg.interval)}" onchange="setCfg(${arg("interval")},this.value)">
+        <p class="hint">How often the collector polls. 300 is the usual starting point.</p></div>
+    </div>
+    <div class="f">
+      <label>What to store</label>
+      <label class="hint" style="text-transform:none;letter-spacing:0;display:block">
+        <input type="checkbox" style="width:auto;margin-right:6px" ${S.cfg.store_raw_event ? "checked" : ""}
+               onchange="setCfgBool(${arg("store_raw_event")},this.checked)">
+        Raw event — keep the original payload. Required field; usually on, and what you
+        need to re-parse later or to prove what arrived.
+      </label>
+      <label class="hint" style="text-transform:none;letter-spacing:0;display:block;margin-top:6px">
+        <input type="checkbox" style="width:auto;margin-right:6px" ${S.cfg.store_parsed_event ? "checked" : ""}
+               onchange="setCfgBool(${arg("store_parsed_event")},this.checked)">
+        Parsed event — keep the normalised copy too. Off by default; this multiplies
+        storage.
+      </label>
+    </div>
+    ${missing.length
+      ? `<div class="note bad"><b>Not ready.</b> Still missing ${esc(missing.join(", "))}.
+           Creating without it would validate green and ingest nothing.</div>`
+      : `<div class="note good">All required values present.</div>`}
+    <button class="go" onclick="doValidate()" ${missing.length ? "disabled" : ""}>Validate</button>
+    <button class="go" onclick="doCreate()" ${missing.length ? "disabled" : ""}>Create</button>
+    <button class="alt" onclick="togglePayload()">${S.showPayload ? "Hide" : "Show"} what will be sent</button>
+    <p class="hint">Validate performs a real AssumeRole against the deployed role. Create
+      re-runs that same check, so the role has to exist already.</p>
+    ${S.lastError ? `<div class="note bad"><b>The platform said:</b> ${esc(S.lastError)}</div>` : ""}
+    ${S.showPayload ? `<pre class="mono">${esc(JSON.stringify(previewFields(), null, 2))}</pre>` : ""}`;
+}
+function buildFields(){
+  const fam = famOf(S.scenario), spec = (BOOT.familyParams || {})[fam] || {};
+  const f = S.fields;
+  const p = {region: f.region, auth_type: "assume_role", role_arn: f.role_arn,
+             external_id: f.external_id || S.ext};
+  (spec.from_record || []).forEach(k => { if(f[k]) p[k] = f[k]; });
+  Object.entries(spec.defaults || {}).forEach(([k, v]) => { p[k] = v; });
+  Object.entries(spec.mirror || {}).forEach(([k, src]) => { if(p[src]) p[k] = p[src]; });
+  // Per-integration extras from the catalog — the generic S3 source needs a dataformat,
+  // and without it the configuration is created and decodes nothing.
+  Object.entries(S.famExtra || {}).forEach(([k, v]) => { if(p[k] === undefined) p[k] = v; });
+  // Empty strings are ACCEPTED by the API and then poll nothing forever, with no error
+  // anywhere to find it by. Drop them and let the server's own guard speak.
+  Object.keys(p).forEach(k => { if(p[k] === undefined || p[k] === "") delete p[k]; });
+  const nameEl = $("#i-name");
+  // These four are configuration-level, not source-level. store_raw_event is REQUIRED by
+  // the API and was missing entirely — the create failed with "store_raw_event: Field
+  // required" and nothing in the flow said such a field existed.
+  return {
+    name: (nameEl ? nameEl.value : "").trim() || ("abstract-" + (S.scenario || "source")),
+    interval: String(S.cfg.interval || "300"),
+    store_raw_event: S.cfg.store_raw_event ? "true" : "false",
+    store_parsed_event: S.cfg.store_parsed_event ? "true" : "false",
+    // The integration the operator PICKED, not the first row of its family. Choosing
+    // CloudTrail and creating a generic S3 source is a silently wrong configuration:
+    // it collects, and every field the CloudTrail parser needs is missing.
+    integration_id: S.integration || integrationFor(fam),
+    parameters: JSON.stringify(p),
+    active: "true",
+  };
+}
+function setCfg(k, v){ S.cfg[k] = String(v).trim(); render(); }
+function setCfgBool(k, v){ S.cfg[k] = !!v; render(); }
+function togglePayload(){ S.showPayload = !S.showPayload; render(); }
+function previewFields(){
+  // Same builder, but tolerant of the name field not being rendered yet.
+  try { return buildFields(); } catch(e) { return {error: String(e)}; }
+}
+function integrationFor(fam){
+  const rows = (BOOT.catalog || []).filter(r => r.family === fam);
+  return rows.length ? rows[0].integrationId : "";
+}
+function apiErr(b, st, verb){
+  // Three shapes, all real, verified against ACME:
+  //   {"message": "..."}  — what /v2/configurations/validate returns for an AssumeRole
+  //                          failure. This is the useful one, and reading only `detail`
+  //                          discarded it, which is how a precise AWS error became
+  //                          "invalid object or http error".
+  //   {"detail": "..."}   — the Launchpad's own pre-flight guards
+  //   {"detail": [{loc, msg}]} — FastAPI field validation
+  //   {response:{detail}} / {template_excerpt:"…"} — the launch_url wrapper. It returns
+  //     abstract_account_id/found_via/template_excerpt/response and NO `detail`, so a
+  //     caller reading only `detail` showed "Could not reach the API (HTTP 403)" while
+  //     the platform's actual reason sat unread one level down in the same payload.
+  const pick = o => o && (o.detail !== undefined && o.detail !== null ? o.detail : o.message);
+  let d = pick(b);
+  if((d === undefined || d === null || d === "") && b && b.response) d = pick(b.response);
+  if(typeof d === "string" && d) return d;
+  if(Array.isArray(d)) return d.map(e =>
+    (e && (e.loc ? e.loc.filter(x => x !== "body").join(".") + ": " : "") + (e.msg || JSON.stringify(e)))
+  ).join(" · ");
+  if(d) return JSON.stringify(d);
+  // Last resort: the server deliberately captured what actually came back. Showing a
+  // truncated raw body beats inventing a reason we do not have.
+  const ex = b && typeof b.template_excerpt === "string" ? b.template_excerpt.trim() : "";
+  if(ex){
+    try{ const j = JSON.parse(ex); const q = pick(j);
+         if(typeof q === "string" && q) return q;
+         if(q) return JSON.stringify(q); }catch(e){}
+    return `${verb} failed (HTTP ${st}) — the platform said: ${ex.slice(0, 220)}`;
+  }
+  return `${verb} failed (HTTP ${st})`;
+}
+async function doValidate(){
+  S.lastPayload = buildFields();
+  say("Validating — this performs a real AssumeRole…");
+  const [st, b] = await abs("validate", {fields: S.lastPayload});
+  S.lastError = st < 300 ? "" : apiErr(b, st, "Validation");
+  say(st < 300 ? "Validated — the role is assumable" : S.lastError, st < 300 ? "good" : "bad");
+  render();
+}
+async function doCreate(){
+  S.lastPayload = buildFields();
+  // Same guards as the full build, in miniature: this is a write to a customer
+  // tenant, and the two silent disasters (a duplicate name, a second reader on
+  // one SQS queue) surface no error anywhere once created.
+  let params = {};
+  try{ params = JSON.parse(S.lastPayload.parameters || "{}"); }catch(e){}
+  say("Checking for collisions…");
+  const [cst, cb] = await abs("configs", {});
+  if(cst >= 300){
+    S.lastError = apiErr(cb, cst, "Pre-create check");
+    say(S.lastError + " — not creating blind; retry.", "bad");
+    return render();
+  }
+  const existing = cb.items || cb.configurations || [];
+  const dupName = existing.find(c => (c.name || "") === (S.lastPayload.name || ""));
+  if(dupName){
+    say(`A configuration named "${esc(S.lastPayload.name)}" already exists (${esc(dupName.id)}). ` +
+        `Pick another name — two configurations with one name is unfindable later.`, "bad");
+    return render();
+  }
+  const q = params.sqs_url || "";
+  const qUser = q && existing.find(c => JSON.stringify(c).includes(q));
+  if(qUser && !confirm(
+      "Another configuration (" + (qUser.name || qUser.id) + ") already reads this SQS queue.\n" +
+      "SQS is competing-consumer: each configuration steals messages from the other and " +
+      "both see a random half, forever, with no error.\n\nCreate anyway?")) {
+    say("Not created — one queue, one configuration.", "warn");
+    return render();
+  }
+  if(!confirm(
+      "Create \"" + (S.lastPayload.name || "") + "\" in tenant " +
+      (S.tenantName || S.tenant || "?") + "?\n\nThis writes to the tenant. The role must " +
+      "already be deployed — create re-runs the AssumeRole check and creates nothing if it fails.")) {
+    say("Not created.", "warn");
+    return render();
+  }
+  say("Creating…");
+  const [st, b] = await abs("create", {fields: S.lastPayload});
+  if(st >= 300){
+    S.lastError = apiErr(b, st, "Create");
+    say(S.lastError, "bad");
+    return render();
+  }
+  S.lastError = "";
+  S.created = b.id || b.configuration_id || "created";
+  say("Created", "good"); render();
+}
+
+/* ── diagnose ──────────────────────────────────────────────────────────── */
+function diagnoseView(){
+  return step(1, "Connect to Abstract", null, connectBody(), {done: !!S.tenantName})
+    + step(2, "Pick the configuration and diagnose it", null,
+        !S.tenantName ? `<p class="hint">Connect first.</p>` : `
+        <button class="go" onclick="loadConfigs()">List configurations</button>
+        ${S.configs.length ? `<div class="f" style="margin-top:var(--s3)">
+          <label>Configuration</label>
+          <select id="i-cfg">${S.configs.map(c =>
+            `<option value="${esc(c.id)}">${esc(c.name || c.id)}</option>`).join("")}</select></div>
+          <button class="go" onclick="doDiagnose()">Diagnose</button>` : ""}
+        ${S.diag ? `<div style="margin-top:var(--s4)">${S.diag.map(x => `
+            <div class="note ${x.state === "ok" ? "good" : x.state === "fail" ? "bad" : "warn"}">
+              <b>${esc(x.name)}</b> — ${esc(x.detail)}
+              ${x.fix ? `<div style="margin-top:6px">Fix: ${esc(x.fix)}</div>` : ""}
+            </div>`).join("")}</div>` : ""}
+        <p class="hint">Read-only. It reads the configuration and its execution log and
+          changes nothing.</p>`,
+        {off: !S.tenantName});
+}
+async function loadConfigs(){
+  say("Loading…");
+  const [st, b] = await abs("configs", {});
+  if(st >= 300) return say(apiErr(b, st, "Listing configurations"), "bad");
+  S.configs = b.items || b.configurations || [];
+  say(`${S.configs.length} configuration(s)`, "good"); render();
+}
+async function doDiagnose(){
+  say("Walking the chain…");
+  const [st, b] = await abs("diagnose", {config_id: $("#i-cfg").value});
+  if(st >= 300) return say(apiErr(b, st, "Diagnose"), "bad");
+  S.diag = b.steps || []; say("", ""); render();
+}
+
+/* ── render ────────────────────────────────────────────────────────────── */
+function render(){
+  if(S.tab === "diagnose"){ $("#view").innerHTML = diagnoseView(); return; }
+  $("#view").innerHTML = [
+    step(1, "Connect to Abstract", "You", connectBody(), {done: !!S.tenantName}),
+    step(2, "Get the two values the AWS side needs", "You", valuesBody(),
+         {done: /^[0-9]{12}$/.test(S.acct || "") && !!S.ext, off: !S.tenantName}),
+    step(3, "What are you onboarding?", "AWS", sourceBody(), {done: !!S.scenario}),
+    step(4, "Configure it", "AWS", configBody(), {off: !S.scenario}),
+    step(5, "Get the templates", "AWS", planBody(),
+         {done: Object.keys(S.gen).length > 0, off: !S.scenario}),
+    step(6, "Attach the bucket notification", "AWS", notifyBody(),
+         {done: S.bucketMode === "new" || S.scenario !== "s3-existing",
+          off: !S.scenario}),
+    step(7, "Paste back whatever AWS printed", "You", recordBody(),
+         {done: S.parsed && !((BOOT.familyRequired || {})[famOf(S.scenario)] || [])
+                              .some(k => !S.fields[k])}),
+    step(8, "Create the integration", "You", createBody(),
+         {done: !!S.created, off: !Object.keys(S.fields).length}),
+  ].join("") + `<div class="note"><b>Two people?</b> Steps 3–6 are the only ones needing AWS
+    access. Send that person the two values from step 2; they stop after step 6 and send
+    you back one line from the stack output — paste it into step 7.</div>`;
+}
+
+(async () => {
+  const [bst, b] = await api("/api/bootstrap");
+  if(bst >= 300) say("Could not load app config (HTTP " + bst + ") — reload the page", "bad");
+  BOOT = b || {};
+  if(BOOT.bases) S.base = BOOT.bases.prod;
+  render();
+})();
+</script>

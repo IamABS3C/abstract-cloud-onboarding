@@ -1,0 +1,85 @@
+{
+  "groups": [
+    {
+      "id": "abstract",
+      "title": "Abstract documentation",
+      "note": "The docs centre is login-gated — open it in a browser where you're signed in.",
+      "links": [
+        {"label": "Abstract docs centre", "url": "https://docs.abstractsecurity.app", "auth": "login required", "why": "Product documentation, integration guides, release notes."},
+        {"label": "Abstract Canvas (blog)", "url": "https://www.abstract.security/blog", "why": "Public product and research writing."},
+        {"label": "Abstract Security", "url": "https://www.abstract.security", "why": "Public site."}
+      ]
+    },
+    {
+      "id": "policy-builders",
+      "title": "Policy builders & analyzers",
+      "note": "Use these before asking your security team to approve the role.",
+      "links": [
+        {"label": "IAM Policy Simulator", "url": "https://policysim.aws.amazon.com/", "why": "Prove the generated role can do exactly what we claim — and nothing else. Paste the role ARN, pick s3:GetObject / sqs:ReceiveMessage, and confirm allow/deny per resource."},
+        {"label": "AWS Policy Generator", "url": "https://awspolicygen.s3.amazonaws.com/policygen.html", "why": "Build S3 bucket policies, SQS queue policies and SNS topic policies with correct principals and conditions."},
+        {"label": "IAM Access Analyzer — policy validation", "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-validation.html", "why": "Lints a policy for over-permissive grants and syntax errors. Run it on the generated role before deploy."},
+        {"label": "IAM Access Analyzer — external access", "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/what-is-access-analyzer.html", "why": "Finds resources shared outside the account — it WILL flag the Abstract cross-account role, which is expected; use it to document the finding rather than be surprised by it."},
+        {"label": "IAM policy generation from CloudTrail", "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-policy-generation.html", "why": "Generate a least-privilege policy from what the role actually used, after it has been running."},
+        {"label": "AWS Policy Evaluation logic", "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html", "why": "The order identity policies, resource policies, SCPs, permission boundaries and session policies are evaluated — the reference for 'why is this denied'."}
+      ]
+    },
+    {
+      "id": "validators",
+      "title": "Template validators & linters",
+      "links": [
+        {"label": "cfn-lint", "url": "https://github.com/aws-cloudformation/cfn-lint", "install": "pip install cfn-lint  (or: brew install cfn-lint)", "why": "Catches CloudFormation errors AWS would only reject at deploy time. The Launchpad runs it automatically when installed."},
+        {"label": "cfn-guard", "url": "https://github.com/aws-cloudformation/cloudformation-guard", "install": "brew install cloudformation-guard", "why": "Policy-as-code checks against a template — useful when a customer has deployment standards to satisfy."},
+        {"label": "CloudFormation validate-template", "url": "https://docs.aws.amazon.com/cli/latest/reference/cloudformation/validate-template.html", "why": "Server-side syntax check. Needs credentials — without them it fails on auth, not on the template."},
+        {"label": "CloudFormation deployment validations", "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/deployment-validations.html", "why": "Newer pre-deploy validation covering property syntax, name conflicts and invalid references on create/update, not just change sets."},
+        {"label": "terraform validate", "url": "https://developer.hashicorp.com/terraform/cli/commands/validate", "install": "brew install terraform  (or opentofu)", "why": "Validates the generated HCL without touching AWS."},
+        {"label": "tflint", "url": "https://github.com/terraform-linters/tflint", "install": "brew install tflint", "why": "Catches provider-specific mistakes terraform validate misses."},
+        {"label": "checkov", "url": "https://www.checkov.io/", "install": "pip install checkov", "why": "Security scanning for both CloudFormation and Terraform — good evidence for a security review."}
+      ]
+    },
+    {
+      "id": "aws-troubleshooting",
+      "title": "AWS troubleshooting",
+      "links": [
+        {"label": "Why is my S3 event notification not firing?", "url": "https://repost.aws/knowledge-center/s3-event-notification-not-working", "why": "The first thing to read on 'validated but zero events'."},
+        {"label": "Granting S3 permission to publish to SQS/SNS", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/grant-destinations-permissions-to-s3.html", "why": "The queue/topic policy the notification needs — and the SourceArn + SourceAccount conditions."},
+        {"label": "S3 event notification filtering rules", "url": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/notification-how-to-filtering.html", "why": "Prefix/suffix semantics and the overlap rule the Launchpad enforces."},
+        {"label": "KMS key policies", "url": "https://docs.aws.amazon.com/kms/latest/developerguide/key-policies.html", "why": "The key policy is authoritative — an IAM policy alone cannot grant cross-account CMK use."},
+        {"label": "SQS server-side encryption + KMS", "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-key-management.html", "why": "Exactly which principals need GenerateDataKey* — the silent-failure case."},
+        {"label": "SQS dead-letter queues", "url": "https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html", "why": "DLQ + redrive design."},
+        {"label": "STS AssumeRole", "url": "https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html", "why": "What the platform's validate call actually performs."},
+        {"label": "Confused deputy prevention", "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/confused-deputy.html", "why": "Why External ID, aws:SourceArn and aws:SourceAccount are all present in the generated policies."},
+        {"label": "EventBridge input transformer", "url": "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-transform-target-input.html", "why": "How the Launchpad reshapes EventBridge events into the native S3 envelope."},
+        {"label": "CloudTrail log file format", "url": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-log-file-examples.html", "why": "Gzipped, Records-wrapped JSON — why dataformat doesn't apply to the managed CloudTrail integration."},
+        {"label": "AWS re:Post", "url": "https://repost.aws/", "why": "Where AWS support answers live."},
+        {"label": "AWS Health Dashboard", "url": "https://health.aws.amazon.com/health/status", "why": "Rule out a regional AWS incident before debugging your own wiring."}
+      ]
+    },
+    {
+      "id": "cli-sdk",
+      "title": "CLI & SDK",
+      "links": [
+        {"label": "Install AWS CLI v2", "url": "https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html", "why": "Needed only for in-app deploy and for the generated CLI script. The Launchpad works without it."},
+        {"label": "AWS CLI configuration & SSO", "url": "https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sso.html", "why": "aws sso login is the usual path on a corporate laptop."},
+        {"label": "s3api put-bucket-notification-configuration", "url": "https://docs.aws.amazon.com/cli/latest/reference/s3api/put-bucket-notification-configuration.html", "why": "The call that REPLACES the whole notification config — read the generated merge script before running it by hand."},
+        {"label": "CloudFormation StackSets", "url": "https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/what-is-cfnstacksets.html", "why": "Deploying the role across an Organization instead of one account at a time."},
+        {"label": "GitHub Actions OIDC to AWS", "url": "https://docs.github.com/en/actions/deployment/security-hardening-your-deployments/configuring-openid-connect-in-amazon-web-services", "why": "The no-stored-keys pattern the generated workflow uses."}
+      ]
+    },
+    {
+      "id": "ai",
+      "title": "AI providers — free tiers and local models",
+      "note": "The copilot is optional. Keys live in your browser tab only and are never written to disk. Local providers send nothing off your machine.",
+      "links": [
+        {"label": "Google AI Studio (free API key)", "url": "https://aistudio.google.com/apikey", "why": "Best free hosted option — generous limits, no card."},
+        {"label": "Groq Console (free API key)", "url": "https://console.groq.com/keys", "why": "Free tier, extremely fast, open-weight models."},
+        {"label": "Cerebras Cloud (free tier)", "url": "https://cloud.cerebras.ai/", "why": "Free tier with the fastest token throughput."},
+        {"label": "OpenRouter (free models)", "url": "https://openrouter.ai/keys", "why": "One key across many vendors; models suffixed ':free' cost nothing."},
+        {"label": "Mistral Console", "url": "https://console.mistral.ai/api-keys/", "why": "EU-hosted, free experiment tier."},
+        {"label": "Ollama (local, no key)", "url": "https://ollama.com/download", "install": "ollama pull qwen2.5-coder:7b", "why": "Runs entirely on your machine — the right choice when tenant data must not leave the laptop."},
+        {"label": "LM Studio (local, no key)", "url": "https://lmstudio.ai/", "why": "GUI for local models; start its server and the Launchpad finds it."},
+        {"label": "llama.cpp server (local, no key)", "url": "https://github.com/ggml-org/llama.cpp", "why": "Minimal local server: llama-server -m model.gguf --port 8080"},
+        {"label": "Anthropic Console", "url": "https://console.anthropic.com/settings/keys", "why": "Paid; strongest reasoning for architecture review."}
+      ]
+    }
+  ]
+}

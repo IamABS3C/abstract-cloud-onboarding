@@ -1,0 +1,43 @@
+{
+  "id": "default.google_workspace.0_0_6",
+  "name": "Google Workspace Audit Log Integration",
+  "version": "0.0.6",
+  "type": "Event Source",
+  "description": "API integration to retrieve Googleworkspace Audit logs.",
+  "parameters": [
+    {
+      "name": "auth",
+      "type": "step",
+      "label": "Authentication",
+      "fields": [
+        {
+          "key": "admin_email",
+          "type": "text",
+          "label": "Admin Email",
+          "default": "",
+          "mandatory": true,
+          "description": "The email of the Google Workspace admin user"
+        },
+        {
+          "key": "credentials",
+          "type": "file",
+          "label": "Credentials",
+          "default": {
+            "name": "",
+            "content": ""
+          },
+          "mandatory": true,
+          "description": "Google Cloud service account credentials file. File must be in JSON format and less than 1MB.",
+          "supported_file_types": [
+            ".json"
+          ]
+        }
+      ],
+      "description": "Add your credentials to collect the data."
+    }
+  ],
+  "execution_config": {
+    "parser_required": null,
+    "is_parallel": null
+  }
+}
