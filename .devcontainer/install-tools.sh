@@ -10,7 +10,10 @@ arch=$(dpkg --print-architecture)            # amd64 | arm64
 
 # The base devcontainer image ships a pre-existing apt source for Yarn with no valid
 # signing key, which fails `apt-get update` for every repo in this step, not just its own.
-grep -l 'yarnpkg' /etc/apt/sources.list.d/*.list 2>/dev/null | xargs -r rm -f
+# `find` (unlike a glob with no match) exits 0 when nothing matches, and `|| true` covers
+# any other case (e.g. the directory itself is gone), so this is safe the day the base
+# image stops shipping that source.
+find /etc/apt/sources.list.d -name '*.list' -exec grep -l yarnpkg {} + 2>/dev/null | xargs -r rm -f || true
 
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends curl unzip git jq shellcheck ca-certificates gnupg lsb-release
