@@ -27,6 +27,21 @@ AUTHORED_FILES = {
     "gcp": {"terraform": ["main.tf", "variables.tf"], "script": ["deploy.sh"], "cloud-shell": ["TUTORIAL.md"]},
 }
 
+# The pre-cutover, old-layout folders under templates/<cloud>/ that exist today and have no
+# template.yml (enumerated 2026-10-02 with `find templates -mindepth 2 -maxdepth 2 -type d`,
+# minus the three already-ported fixture-shaped templates). Parts 1B-1D port these clouds one at
+# a time and shrink this list as each folder either becomes a real template.yml folder or is
+# retired; part 1E requires the list empty. A folder here is silently skipped by load_all, same
+# as today; a folder that is NEITHER in this list NOR a template.yml folder NOR a `_`-prefixed
+# shared folder (_modules, _snippets) is a problem instead of vanishing silently (review I5).
+LEGACY_DIRS = {
+    ("aws", "cloudformation"), ("aws", "docs"), ("aws", "examples"), ("aws", "scripts"),
+    ("aws", "terraform"),
+    ("azure", "asim"), ("azure", "bicep"), ("azure", "docs"), ("azure", "eventhub-v2"),
+    ("azure", "managed-app"), ("azure", "parameters"), ("azure", "schema"), ("azure", "scripts"),
+    ("gcp", "terraform"),
+}
+
 
 class ContractError(Exception):
     def __init__(self, problems: list[str]):
@@ -131,6 +146,14 @@ def load_all(root: Path) -> list[Template]:
             templates.append(load_template(yml.parent))
         except ContractError as e:
             problems.extend(e.problems)
+    for cloud_dir in sorted(p for p in root.glob("*") if p.is_dir()):
+        for folder in sorted(p for p in cloud_dir.glob("*") if p.is_dir()):
+            if (folder / "template.yml").is_file() or folder.name.startswith("_"):
+                continue  # has a contract (already loaded above, or already reported there)
+            if (cloud_dir.name, folder.name) in LEGACY_DIRS:
+                continue
+            problems.append(f"{cloud_dir.name}/{folder.name}: no template.yml, and not a known "
+                            "pre-cutover folder (LEGACY_DIRS) or a shared `_` folder")
     ids = {t.id for t in templates}
     for t in templates:
         for dep in t.raw.get("depends_on", []):

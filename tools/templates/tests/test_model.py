@@ -165,3 +165,29 @@ def test_securestring_parameter_must_not_carry_an_example_or_default(tree):
 def test_non_secret_parameter_may_still_carry_an_example(tree):
     t = load_template(tree / "azure" / "azure-source-fixture-hub")
     assert any(p.example is not None and not p.secret for p in t.parameters)
+
+
+def test_legacy_dir_is_silently_ignored(tree):
+    """templates/azure/bicep has no template.yml and is a real pre-cutover folder (LEGACY_DIRS);
+    it must not be reported as a problem, and it must not show up as a loaded template."""
+    assert (tree / "azure" / "bicep").is_dir()
+    assert not (tree / "azure" / "bicep" / "template.yml").exists()
+    ids = {t.id for t in load_all(tree)}
+    assert "bicep" not in ids and len(load_all(tree)) == 3
+
+
+def test_unknown_folder_with_no_template_yml_is_a_problem(tree):
+    """A folder that is neither a real template (template.yml) nor a known pre-cutover
+    LEGACY_DIRS folder must not vanish silently -- it is reported."""
+    folder = tree / "gcp" / "gcp-source-misnamed"
+    folder.mkdir()
+    (folder / "template.yaml").write_text("id: gcp-source-misnamed\n")  # wrong extension
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("gcp-source-misnamed" in p for p in e.value.problems)
+
+
+def test_underscore_shared_folder_is_not_a_problem(tree):
+    """templates/<cloud>/_modules and _snippets carry no template.yml by design."""
+    (tree / "gcp" / "_modules").mkdir()
+    load_all(tree)  # must not raise

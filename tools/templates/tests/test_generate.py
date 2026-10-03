@@ -5,7 +5,7 @@ from urllib.parse import unquote
 import yaml
 
 from tools.templates import generate, links
-from tools.templates.model import load_template
+from tools.templates.model import Parameter, load_template
 from tools.templates.tests.conftest import need
 
 
@@ -69,38 +69,56 @@ def test_check_reports_missing_then_clean_then_hand_edit(tree):
     assert stale == ["aws/aws-source-fixture-bucket/README.md"]
 
 
+# model._problems (review I4) now refuses a secret/securestring parameter that carries an
+# example or default in template.yml, so that scenario can no longer reach generate.py through
+# load_template. generate._example()'s own redaction is kept as an independent, second gate (in
+# case a Parameter object with a real value ever reaches generate.py some other way), and these
+# tests exercise it directly by constructing the Parameter rather than going through template.yml.
+
 def test_aws_secret_parameter_is_never_written(tree):
     folder = tree / "aws" / "aws-source-fixture-bucket"
-    data = yaml.safe_load((folder / "template.yml").read_text())
-    data["parameters"].append({"name": "ApiToken", "type": "securestring", "required": False,
-                               "description": "Token", "default": "real-default-value"})
-    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
-    files = generate.expected_files(load_template(folder))
+    t = load_template(folder)
+    t.parameters.append(Parameter(name="ApiToken", type="securestring", required=False,
+                                  description="Token", default="real-default-value"))
+    files = generate.expected_files(t)
     assert '"<ApiToken>"' in files["parameters.example.json"]
     assert "real-default-value" not in files["parameters.example.json"]
 
 
 def test_gcp_secret_parameter_is_never_written(tree):
     folder = tree / "gcp" / "gcp-source-fixture-topic"
-    data = yaml.safe_load((folder / "template.yml").read_text())
-    data["parameters"].append({"name": "api_key", "type": "string", "secret": True, "required": True,
-                               "description": "Key", "example": "sk-live-123"})
-    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
-    files = generate.expected_files(load_template(folder))
+    t = load_template(folder)
+    t.parameters.append(Parameter(name="api_key", type="string", secret=True, required=True,
+                                  description="Key", example="sk-live-123"))
+    files = generate.expected_files(t)
     assert 'api_key = "<api_key>"' in files["terraform.tfvars.example"]
     assert "sk-live-123" not in files["terraform.tfvars.example"]
 
 
 def test_azure_secret_parameter_is_never_written(tree):
     folder = tree / "azure" / "azure-source-fixture-hub"
-    data = yaml.safe_load((folder / "template.yml").read_text())
-    data["parameters"].append({"name": "adminPassword", "type": "securestring", "secret": True,
-                               "required": True, "description": "Password", "example": "hunter2"})
-    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
     t = load_template(folder)
+    t.parameters.append(Parameter(name="adminPassword", type="securestring", secret=True,
+                                  required=True, description="Password", example="hunter2"))
     files = generate.expected_files(t, arm=json.loads((folder / "azuredeploy.json").read_text()))
     assert '"<adminPassword>"' in files["parameters.example.json"]
     assert "hunter2" not in files["parameters.example.json"]
+
+
+def test_secret_parameter_with_example_is_refused_at_the_model_layer(tree):
+    """The primary gate (review I4): template.yml itself cannot declare this."""
+    from tools.templates.model import ContractError
+
+    folder = tree / "gcp" / "gcp-source-fixture-topic"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["parameters"].append({"name": "api_key", "type": "string", "secret": True, "required": True,
+                               "description": "Key", "example": "sk-live-123"})
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    try:
+        load_template(folder)
+        assert False, "expected ContractError"
+    except ContractError as e:
+        assert any("api_key" in p and "secret" in p for p in e.problems)
 
 
 def test_check_reports_hand_edit_without_az(tree, monkeypatch):
