@@ -262,6 +262,10 @@ def leak_name_patterns(repo_root: Path) -> str | None:
 _URL = re.compile(r"https://[^\s)\"'<>]+")
 _PRIVATE_KEY = re.compile(r"BEGIN [A-Z ]*PRIVATE KEY")
 _SERVICE_ACCOUNT = re.compile(r'"type"\s*:\s*"service_account"')
+# From the upstream ci/secrets-scan.sh: a real-shaped Event Hubs / Service Bus key or storage key.
+# Placeholders (<your-key>) and ARM expressions ('[listKeys(...)]') never match the base64 run.
+_SHARED_ACCESS_KEY = re.compile(r"SharedAccessKey=[A-Za-z0-9+/]{20,}")
+_ACCOUNT_KEY = re.compile(r"AccountKey=[A-Za-z0-9+/]{40,}")
 _BASE64 = re.compile(r"data:[a-zA-Z/+-]+;base64,[A-Za-z0-9+/=]+")
 
 
@@ -287,6 +291,10 @@ def _content_problems(out: Path, name_patterns: str | None) -> list[str]:
             problems.append(f"{rel}: contains a private key")
         if _SERVICE_ACCOUNT.search(text):
             problems.append(f"{rel}: contains a service account key (\"type\": \"service_account\")")
+        if _SHARED_ACCESS_KEY.search(text):
+            problems.append(f"{rel}: contains a SharedAccessKey literal")
+        if _ACCOUNT_KEY.search(text):
+            problems.append(f"{rel}: contains a storage AccountKey literal")
         # names only in text files (like grep -I), and never inside base64 data: payloads, where
         # random letters coincidentally spell a name. The name itself is never echoed.
         if names is not None and b"\0" not in data and names.search(_BASE64.sub("<b64>", text)):

@@ -451,3 +451,34 @@ def test_shared_modules_json_is_published(repo, tmp_path):
     plant_az(repo, "sentinel/acs-fields.json", base=Path("templates") / "azure" / "_modules")
     files = publish.build_mirror(repo, tmp_path / "mirror")
     assert "templates/azure/_modules/sentinel/acs-fields.json" in files
+
+
+@pytest.mark.parametrize("text,label", [
+    ("Endpoint=sb://x.servicebus.windows.net/;SharedAccessKeyName=k;SharedAccessKey=" + "Ab1+/" * 5 + "\n",
+     "SharedAccessKey"),
+    ("DefaultEndpointsProtocol=https;AccountName=a;AccountKey=" + "Zz9+/" * 9 + "==\n", "AccountKey"),
+])
+def test_real_shaped_key_literal_in_mirror_is_caught_with_its_path(repo, tmp_path, text, label):
+    out = _built(repo, tmp_path)
+    (out / "docs" / "x.json").write_text(text)
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    assert any("x.json" in p and label in p for p in problems), problems
+    assert not any("Ab1+/" in p or "Zz9+/" in p for p in problems), "the literal must not be echoed"
+
+
+def test_key_literal_gate_runs_without_a_name_list(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    (out / "docs" / "x.json").write_text("SharedAccessKey=" + "A" * 24)
+    assert any("x.json" in p and "SharedAccessKey" in p for p in publish._content_problems(out, None))
+
+
+@pytest.mark.parametrize("text", [
+    "SharedAccessKey=<your-key>",
+    '"connectionString": "[concat(\'Endpoint=sb://x/;SharedAccessKey=\', listKeys(variables(\'rule\'), \'2017-04-01\').primaryKey)]"',
+    '"[listKeys(resourceId(\'Microsoft.EventHub/namespaces/authorizationRules\', \'ns\', \'r\'), \'2017-04-01\').primaryConnectionString]"',
+    "AccountKey=<key>",
+])
+def test_placeholders_and_arm_expressions_are_not_key_literals(repo, tmp_path, text):
+    out = _built(repo, tmp_path)
+    (out / "docs" / "x.json").write_text(text)
+    assert publish.check_mirror(out, SYNTHETIC_NAMES) == []
