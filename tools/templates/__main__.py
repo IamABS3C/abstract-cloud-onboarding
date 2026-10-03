@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -22,11 +23,15 @@ def _fail(problems: list[str]) -> int:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m tools.templates")
     ap.add_argument("command", choices=["validate", "generate", "lint", "publish"])
-    ap.add_argument("--root", type=Path, default=REPO / "templates")
+    ap.add_argument("--repo", type=Path, default=REPO,
+                     help="repository root; --root defaults to <repo>/templates, and publish refuses any other --root")
+    ap.add_argument("--root", type=Path, default=None, help="defaults to <repo>/templates")
     ap.add_argument("--check", action="store_true", help="generate: report stale files, write nothing")
     ap.add_argument("--no-compile", action="store_true", help="validate: use committed azuredeploy.json, not az bicep")
     ap.add_argument("--out", type=Path, help="publish: where to build the mirror")
     a = ap.parse_args(argv)
+    if a.root is None:
+        a.root = a.repo / "templates"
     try:
         templates = load_all(a.root)
     except ContractError as e:
@@ -38,7 +43,12 @@ def main(argv: list[str] | None = None) -> int:
             arm = None
             if t.cloud == "azure" and a.no_compile and (t.path / "azuredeploy.json").is_file():
                 arm = json.loads((t.path / "azuredeploy.json").read_text())
-            problems += params.check(t, arm=arm)
+            try:
+                problems += params.check(t, arm=arm)
+            except subprocess.CalledProcessError as e:
+                detail = (e.stderr or e.stdout or str(e)).strip()
+                first_line = detail.splitlines()[0] if detail else str(e)
+                problems.append(f"{t.cloud}/{t.id}: bicep build failed: {first_line}")
         if problems:
             return _fail(problems)
         print(f"{len(templates)} template(s) valid")
@@ -55,9 +65,13 @@ def main(argv: list[str] | None = None) -> int:
             return _fail([f"{f.template} {f.check}:\n{f.output}" for f in findings])
         print(f"{len(templates)} template(s) lint clean")
         return 0
+    expected_root = (a.repo / "templates").resolve()
+    if a.root.resolve() != expected_root:
+        return _fail([f"refusing to publish: --root {a.root} is not {expected_root} "
+                       "(pass --repo to point at a different repository)"])
     out = a.out or Path("/tmp/abstract-cloud-templates")
     try:
-        files = publish.build_mirror(a.root.parent, out)
+        files = publish.build_mirror(a.repo, out)
     except publish.PublishError as e:
         return _fail(e.problems)
     problems = publish.check_mirror(out)
