@@ -83,6 +83,92 @@ def test_tfstate_variant_without_a_trailing_dot_is_denied(repo, tmp_path):
     assert any("tfstate" in p for p in e.value.problems)
 
 
+def test_plain_tfstate_file_is_denied(repo, tmp_path):
+    (repo / "templates" / "gcp" / "gcp-source-fixture-topic" / "terraform.tfstate").write_text("{}\n")
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, tmp_path / "mirror")
+    assert any("terraform.tfstate" in p for p in e.value.problems)
+
+
+def test_symlinked_file_in_a_template_is_denied(repo, tmp_path):
+    outside = tmp_path / "outside-secret.txt"
+    outside.write_text("do-not-publish-this\n")
+    link = repo / "templates" / "gcp" / "gcp-source-fixture-topic" / "leaked-file.txt"
+    link.symlink_to(outside)
+    out = tmp_path / "mirror"
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, out)
+    assert any("leaked-file.txt" in p for p in e.value.problems)
+    for f in out.rglob("*"):
+        if f.is_file():
+            assert "do-not-publish-this" not in f.read_text(errors="ignore")
+
+
+def test_symlinked_directory_in_a_template_is_denied(repo, tmp_path):
+    outside = tmp_path / "outside-secret-dir"
+    outside.mkdir()
+    (outside / "secret.txt").write_text("do-not-publish-this-either\n")
+    link = repo / "templates" / "gcp" / "gcp-source-fixture-topic" / "linked-dir"
+    link.symlink_to(outside, target_is_directory=True)
+    out = tmp_path / "mirror"
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, out)
+    assert any("linked-dir" in p for p in e.value.problems)
+    for f in out.rglob("*"):
+        if f.is_file():
+            assert "do-not-publish-this-either" not in f.read_text(errors="ignore")
+
+
+def test_symlinked_root_file_is_denied(repo, tmp_path):
+    outside = tmp_path / "outside-license.txt"
+    outside.write_text("not the real license\n")
+    (repo / "LICENSE").unlink()
+    (repo / "LICENSE").symlink_to(outside)
+    out = tmp_path / "mirror"
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, out)
+    assert any("LICENSE" in p for p in e.value.problems)
+    assert not (out / "LICENSE").exists() or (out / "LICENSE").read_text() != "not the real license\n"
+
+
+def test_out_equal_to_repo_root_is_refused(repo):
+    with pytest.raises(publish.PublishError):
+        publish.build_mirror(repo, repo)
+    assert (repo / "LICENSE").is_file()
+
+
+def test_out_is_an_ancestor_of_repo_root_is_refused(repo):
+    with pytest.raises(publish.PublishError):
+        publish.build_mirror(repo, repo.parent)
+    assert (repo / "LICENSE").is_file()
+
+
+def test_out_inside_templates_is_refused(repo):
+    with pytest.raises(publish.PublishError):
+        publish.build_mirror(repo, repo / "templates" / "x")
+    assert (repo / "LICENSE").is_file()
+
+
+def test_out_inside_docs_public_is_refused(repo):
+    with pytest.raises(publish.PublishError):
+        publish.build_mirror(repo, repo / "docs" / "public" / "x")
+    assert (repo / "LICENSE").is_file()
+
+
+def test_out_elsewhere_inside_repo_root_is_allowed(repo):
+    out = repo / "dist" / "mirror"
+    files = publish.build_mirror(repo, out)
+    assert "README.md" in files
+
+
+@pytest.mark.parametrize("name", [".ENV", "Backend.tf", "KEY.PEM", "prod.TFVARS"])
+def test_denied_patterns_are_case_insensitive(repo, tmp_path, name):
+    (repo / "templates" / "gcp" / "gcp-source-fixture-topic" / name).write_text("x\n")
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, tmp_path / "mirror")
+    assert any(name in p for p in e.value.problems)
+
+
 def test_link_to_missing_path_is_caught(repo, tmp_path):
     out = tmp_path / "mirror"
     publish.build_mirror(repo, out)
