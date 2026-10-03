@@ -8,29 +8,12 @@
     "assignmentLocation": {
       "value": "eastus"
     },
-
-    // ROLLOUT — start in report-only. AuditIfNotExists + DoNotEnforce shows what
-    // WOULD be onboarded and changes nothing. Flip both once the compliance
-    // report looks right: "DeployIfNotExists" + "Default".
     "effect": {
       "value": "AuditIfNotExists"
     },
     "enforcementMode": {
       "value": "DoNotEnforce"
     },
-
-    // HUB NAMES — Azure Policy NEVER creates hubs. Every name below must match a hub
-    // the source stack actually created: take them from main.bicep's `eventHubNames`
-    // output, not from these examples. main.bicep auto-names hubs
-    // <hubPrefix>-<environment>-<source>, so its own defaults (hubPrefix=abs,
-    // environment=prod) produce abs-prod-activity / abs-prod-entra / abs-prod-defender.
-    // The example parameter files in this folder override hubPrefix to "evh-abstract",
-    // which yields evh-abstract-prod-activity instead. Check before you deploy.
-    // Note also that the default hubSources list is activity/entra/defender — add
-    // "resource" if you want a dedicated hub for resource logs.
-
-    // ACTIVITY LOG — subscription-scope and NOT regional, so one hub serves every
-    // subscription in the management group regardless of where its resources are.
     "enableActivityLog": {
       "value": true
     },
@@ -52,12 +35,6 @@
         "ResourceHealth"
       ]
     },
-
-    // RESOURCE LOGS — THE REGION RULE. Azure Monitor rejects a diagnostic setting
-    // whose Event Hub is in a different region from the monitored resource
-    // ("Resources should be in the same region"). One entry per region that holds
-    // regional resources, each pointing at a namespace IN THAT REGION. One policy
-    // assignment is created per entry.
     "enableResourceLogs": {
       "value": true
     },
@@ -84,11 +61,6 @@
     "diagnosticSettingName": {
       "value": "abstract-logstream"
     },
-
-    // ADDITIONAL STREAMS — SQL auditing and Defender for Cloud are separate
-    // mechanisms, not diagnostic settings, so the resource-log initiative does not
-    // reach them. Note Defender wants a HUB-level authorization rule, not a
-    // namespace-level one.
     "enableSqlAuditing": {
       "value": false
     },

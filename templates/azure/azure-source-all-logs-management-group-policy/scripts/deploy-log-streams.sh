@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # =============================================================================
 #  Abstract Security - Azure log streams at scale
-#  Deploy / grant / remediate driver for templates/policy/abstract-logstreams-policy.bicep
+#  Deploy / grant / remediate driver for main.bicep (one folder up)
 #
 #  Three things have to happen for at-scale onboarding to actually work, and
 #  only the first is a template. This script does all three.
@@ -16,11 +16,11 @@
 #    Status     compliance summary - how many subscriptions and resources are on
 #
 #  Usage
-#    ./Deploy-AbstractLogStreams.sh -a Deploy    -m <mg-id> -p params.json [-l eastus]
-#    ./Deploy-AbstractLogStreams.sh -a Grant     -m <mg-id> -n <eh-namespace-resource-id>
-#    ./Deploy-AbstractLogStreams.sh -a Remediate -m <mg-id>
-#    ./Deploy-AbstractLogStreams.sh -a Status    -m <mg-id>
-#    ./Deploy-AbstractLogStreams.sh -a All       -m <mg-id> -p params.json -n <ns-id>
+#    ./deploy-log-streams.sh -a Deploy    -m <mg-id> -p params.json [-l eastus]
+#    ./deploy-log-streams.sh -a Grant     -m <mg-id> -n <eh-namespace-resource-id>
+#    ./deploy-log-streams.sh -a Remediate -m <mg-id>
+#    ./deploy-log-streams.sh -a Status    -m <mg-id>
+#    ./deploy-log-streams.sh -a All       -m <mg-id> -p params.json -n <ns-id>
 #
 #  Requires: az CLI, logged in, with Owner (or Resource Policy Contributor +
 #  User Access Administrator) on the target management group.
@@ -29,9 +29,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# solutions/ keeps templates in ../templates; the per-cloud template repos keep them in ../bicep.
-TEMPLATES="${SCRIPT_DIR}/../templates"; [ -d "$TEMPLATES" ] || TEMPLATES="${SCRIPT_DIR}/../bicep"
-TEMPLATE="${TEMPLATES}/policy/abstract-logstreams-policy.bicep"
+# This script lives in <template folder>/scripts; the template is one folder up.
+TEMPLATE="${SCRIPT_DIR}/../main.bicep"
 
 ACTION=""
 MG_ID=""
