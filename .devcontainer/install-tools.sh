@@ -6,6 +6,12 @@ TERRAFORM_VERSION=1.15.8
 TFLINT_VERSION=0.64.0
 BICEP_VERSION=v0.47.16
 ARMTTK_REF=master
+AZURE_CLI_VERSION=2.90.0-1~bookworm
+AWSCLI_VERSION=2.37.9
+CFN_GUARD_VERSION=3.2.1
+GCLOUD_VERSION=587.0.0-0
+NODE_VERSION=22.23.3-1nodesource1
+SHELLCHECK_VERSION=0.9.0-1
 arch=$(dpkg --print-architecture)            # amd64 | arm64
 
 # The base devcontainer image ships a pre-existing apt source for Yarn with no valid
@@ -16,7 +22,8 @@ arch=$(dpkg --print-architecture)            # amd64 | arm64
 find /etc/apt/sources.list.d -name '*.list' -exec grep -l yarnpkg {} + 2>/dev/null | xargs -r rm -f || true
 
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends curl unzip git jq shellcheck ca-certificates gnupg lsb-release
+apt-get install -y -qq --no-install-recommends curl unzip git jq ca-certificates gnupg lsb-release
+apt-get install -y -qq --no-install-recommends shellcheck="${SHELLCHECK_VERSION}"
 
 # Terraform
 curl -fsSL "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_${arch}.zip" -o /tmp/tf.zip
@@ -26,8 +33,14 @@ unzip -o -q /tmp/tf.zip -d /usr/local/bin && rm /tmp/tf.zip
 curl -fsSL "https://github.com/terraform-linters/tflint/releases/download/v${TFLINT_VERSION}/tflint_linux_${arch}.zip" -o /tmp/tflint.zip
 unzip -o -q /tmp/tflint.zip -d /usr/local/bin && rm /tmp/tflint.zip
 
-# Azure CLI + pinned Bicep
-curl -fsSL https://aka.ms/InstallAzureCLIDeb | bash
+# Azure CLI (pinned; the aka.ms/InstallAzureCLIDeb one-liner always installs latest, so the
+# Microsoft apt repo is wired up by hand here to pin an exact package version) + pinned Bicep
+mkdir -p /etc/apt/keyrings
+curl -sLS https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor -o /etc/apt/keyrings/microsoft.gpg
+chmod go+r /etc/apt/keyrings/microsoft.gpg
+echo "deb [arch=${arch} signed-by=/etc/apt/keyrings/microsoft.gpg] https://packages.microsoft.com/repos/azure-cli/ $(lsb_release -cs) main" > /etc/apt/sources.list.d/azure-cli.list
+apt-get update -qq
+apt-get install -y -qq azure-cli="${AZURE_CLI_VERSION}"
 az bicep install --version "${BICEP_VERSION}"
 
 # PowerShell + ARM-TTK
@@ -35,21 +48,25 @@ curl -fsSL "https://github.com/PowerShell/PowerShell/releases/download/v7.6.2/po
 mkdir -p /opt/powershell && tar -xzf /tmp/pwsh.tgz -C /opt/powershell && ln -sf /opt/powershell/pwsh /usr/local/bin/pwsh && rm /tmp/pwsh.tgz
 git clone --depth 1 --branch "${ARMTTK_REF}" https://github.com/Azure/arm-ttk /opt/arm-ttk
 
-# AWS CLI v2
-curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-$( [ "$arch" = amd64 ] && echo x86_64 || echo aarch64 ).zip" -o /tmp/aws.zip
+# AWS CLI v2 (pinned, versioned installer archive instead of the floating "latest" alias)
+curl -fsSL "https://awscli.amazonaws.com/awscli-exe-linux-$( [ "$arch" = amd64 ] && echo x86_64 || echo aarch64 )-${AWSCLI_VERSION}.zip" -o /tmp/aws.zip
 unzip -q /tmp/aws.zip -d /tmp && /tmp/aws/install --update && rm -rf /tmp/aws /tmp/aws.zip
 
-# cfn-guard 3
-curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/aws-cloudformation/cloudformation-guard/main/install-guard.sh | sh
-cp "$HOME/.guard/bin/cfn-guard" /usr/local/bin/cfn-guard
+# cfn-guard 3 (pinned release tarball instead of the floating install-guard.sh script)
+cfn_guard_arch=$( [ "$arch" = amd64 ] && echo x86_64 || echo aarch64 )
+curl -fsSL "https://github.com/aws-cloudformation/cloudformation-guard/releases/download/${CFN_GUARD_VERSION}/cfn-guard-v3-${cfn_guard_arch}-linux-latest.tar.gz" -o /tmp/cfn-guard.tar.gz
+tar -xzf /tmp/cfn-guard.tar.gz -C /tmp
+cp "/tmp/cfn-guard-v3-${cfn_guard_arch}-linux-latest/cfn-guard" /usr/local/bin/cfn-guard
+rm -rf /tmp/cfn-guard.tar.gz "/tmp/cfn-guard-v3-${cfn_guard_arch}-linux-latest"
 
-# Google Cloud CLI
+# Google Cloud CLI (pinned)
 curl -fsSL https://packages.cloud.google.com/apt/doc/apt-key.gpg | gpg --dearmor -o /usr/share/keyrings/cloud.google.gpg
 echo "deb [signed-by=/usr/share/keyrings/cloud.google.gpg] https://packages.cloud.google.com/apt cloud-sdk main" > /etc/apt/sources.list.d/google-cloud-sdk.list
-apt-get update -qq && apt-get install -y -qq google-cloud-cli
+apt-get update -qq && apt-get install -y -qq google-cloud-cli="${GCLOUD_VERSION}"
 
-# Node 22 + pnpm 11.6.0
-curl -fsSL https://deb.nodesource.com/setup_22.x | bash - && apt-get install -y -qq nodejs
+# Node (pinned) + pnpm 11.6.0
+curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
+apt-get install -y -qq nodejs="${NODE_VERSION}"
 npm install -g pnpm@11.6.0
 
 rm -rf /var/lib/apt/lists/*
