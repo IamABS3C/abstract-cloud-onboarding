@@ -16,8 +16,23 @@ rule buckets_block_public_access when %buckets !empty {
   <<S3 buckets must block all public access>>
 }
 
+# IAM Action accepts either a single string or a list of strings; cfn-guard does not
+# coerce one shape into the other, so each shape needs its own comparison. NotAction
+# is deliberately out of scope (statements that omit Action entirely are skipped by
+# the `exists` guard instead of failing). Verified with cfn-guard 3.2.1 that this also
+# matches a Statement written as a single object instead of a list.
 let iam_policies = Resources.*[ Type == 'AWS::IAM::Policy' or Type == 'AWS::IAM::ManagedPolicy' ]
 rule no_admin_wildcards when %iam_policies !empty {
-  %iam_policies.Properties.PolicyDocument.Statement[*].Action != '*'
-  <<IAM policies must not grant Action "*">>
+  %iam_policies.Properties.PolicyDocument.Statement[*] {
+    when this.Action exists {
+      when this.Action is_string {
+        this.Action != '*'
+        <<IAM policies must not grant Action "*">>
+      }
+      when this.Action is_list {
+        this.Action[*] != '*'
+        <<IAM policies must not grant Action "*">>
+      }
+    }
+  }
 }

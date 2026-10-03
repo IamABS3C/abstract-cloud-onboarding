@@ -1,3 +1,4 @@
+import subprocess
 from pathlib import Path
 
 import yaml
@@ -6,9 +7,21 @@ from tools.templates import lint
 from tools.templates.model import load_template
 from tools.templates.tests.conftest import need
 
+GUARD_FIXTURES = Path(__file__).parent / "fixtures" / "guard"
+
 
 def names(t):
     return [c[0] for c in lint.commands(t)]
+
+
+def _guard_validate(data_file: str) -> int:
+    """Run the real abstract.guard rules (not load_all - these are plain CFN
+    fixtures living outside the */*/template.yml tree so load_all never sees them)."""
+    r = subprocess.run(
+        ["cfn-guard", "validate", "--rules", str(lint.GUARD_RULES),
+         "--data", str(GUARD_FIXTURES / data_file), "--show-summary", "fail"],
+        capture_output=True, text=True)
+    return r.returncode
 
 
 def test_commands_per_cloud(tree):
@@ -56,3 +69,55 @@ def test_missing_tool_is_reported_not_crashed(tree, monkeypatch):
     findings = lint.run(tree)
     assert len(findings) == 3
     assert all("abstract-no-such-tool-xyz is not installed" in f.output for f in findings)
+
+
+# no_admin_wildcards positive controls: IAM Action is a string-or-list union in
+# CloudFormation, and cfn-guard does not coerce one shape into the other, so each
+# shape needs its own proof against the REAL rules file in guard/abstract.guard.
+
+def test_admin_wildcard_scalar_action_fails():
+    need("cfn-guard")
+    assert _guard_validate("iam-action-scalar-wildcard.yaml") != 0
+
+
+def test_admin_wildcard_list_action_with_wildcard_fails():
+    need("cfn-guard")
+    assert _guard_validate("iam-action-list-wildcard.yaml") != 0
+
+
+def test_admin_wildcard_list_action_clean_passes():
+    need("cfn-guard")
+    assert _guard_validate("iam-action-list-clean.yaml") == 0
+
+
+def test_admin_wildcard_notaction_only_is_out_of_scope():
+    need("cfn-guard")
+    assert _guard_validate("iam-notaction-only.yaml") == 0
+
+
+def test_admin_wildcard_statement_as_single_object_fails():
+    need("cfn-guard")
+    assert _guard_validate("iam-statement-single-object-wildcard.yaml") != 0
+
+
+# _arm_ttk interpolates the folder path (and the fixed module path) into a PowerShell
+# single-quoted string. A folder containing a literal "'" (Windows/macOS both allow it)
+# must have that quote escaped as '' or it breaks out of the string. Pure unit test,
+# no pwsh required.
+
+def test_arm_ttk_escapes_single_quote_in_folder_path():
+    cmd = lint._arm_ttk(Path("/templates/It's here"))
+    script = cmd[-1]
+    assert "-TemplatePath '/templates/It''s here'" in script
+    # and the fixed module path is escaped the same way (defensively, in case it
+    # ever moves to a path containing a quote)
+    assert "Import-Module '/opt/arm-ttk/arm-ttk/arm-ttk.psd1'" in script
+
+
+def test_arm_ttk_escaped_path_round_trips_through_pwsh():
+    need("pwsh")
+    quoted = lint._pwsh_quote("/tmp/It's here")
+    r = subprocess.run(["pwsh", "-NoProfile", "-Command", f"Write-Output '{quoted}'"],
+                        capture_output=True, text=True)
+    assert r.returncode == 0
+    assert r.stdout.strip() == "/tmp/It's here"
