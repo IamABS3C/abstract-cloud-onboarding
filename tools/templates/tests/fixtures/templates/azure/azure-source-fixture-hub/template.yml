@@ -11,5 +11,5 @@ never_touches: [everything]
 parameters:
   - {name: eventHubName, type: string, required: true, description: "Event Hub name", example: abstract-logs}
   - {name: location, type: string, required: false, description: "Region", default: "[resourceGroup().location]"}
-outputs: [hubName]
+outputs: [hubName, where]
 live_test: static
