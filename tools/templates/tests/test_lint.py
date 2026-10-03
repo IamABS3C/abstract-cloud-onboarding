@@ -33,11 +33,11 @@ def _guard_validate_output(data_file: str) -> subprocess.CompletedProcess:
 
 def test_commands_per_cloud(tree):
     assert names(load_template(tree / "azure" / "azure-source-fixture-hub")) == [
-        "bicep-lint", "arm-ttk", "shellcheck"]
+        "bicep-lint", "arm-ttk", "shellcheck:deploy.sh"]
     assert names(load_template(tree / "aws" / "aws-source-fixture-bucket")) == [
-        "cfn-lint", "cfn-guard", "shellcheck"]
+        "cfn-lint", "cfn-guard", "shellcheck:deploy.sh"]
     assert names(load_template(tree / "gcp" / "gcp-source-fixture-topic")) == [
-        "terraform-fmt", "terraform-init", "terraform-validate", "tflint", "shellcheck"]
+        "terraform-fmt", "terraform-init", "terraform-validate", "tflint", "shellcheck:deploy.sh"]
 
 
 def test_lint_skip_removes_a_check(tree):
@@ -87,7 +87,7 @@ def test_shell_error_is_caught(tree):
     need("shellcheck")
     (tree / "gcp" / "gcp-source-fixture-topic" / "deploy.sh").write_text(
         "#!/usr/bin/env bash\nterraform apply -var-file=terraform.tfvars $UNQUOTED\nif [ x ]\n")
-    findings = [f for f in lint.run(tree) if f.check == "shellcheck"]
+    findings = [f for f in lint.run(tree) if f.check == "shellcheck:deploy.sh"]
     assert findings and findings[0].template == "gcp/gcp-source-fixture-topic"
 
 
@@ -184,3 +184,22 @@ def test_arm_ttk_escaped_path_round_trips_through_pwsh():
                         capture_output=True, text=True)
     assert r.returncode == 0
     assert r.stdout.strip() == "/tmp/It's here"
+
+
+def test_every_script_under_the_template_gets_its_own_shellcheck(tree):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    (folder / "scripts").mkdir()
+    (folder / "scripts" / "b.sh").write_text("#!/usr/bin/env bash\n")
+    (folder / "scripts" / "a.sh").write_text("#!/usr/bin/env bash\n")
+    got = [c for c in lint.commands(load_template(folder)) if c[0].startswith("shellcheck")]
+    assert [c[0] for c in got] == ["shellcheck:deploy.sh", "shellcheck:scripts/a.sh", "shellcheck:scripts/b.sh"]
+    assert got[1][1] == ["shellcheck", "-S", "warning", "scripts/a.sh"]
+
+
+def test_shared_module_scripts_are_shellchecked_once_under_the_cloud_modules_label(tree):
+    need("shellcheck")
+    mod = tree / "azure" / "_modules" / "sentinel"
+    mod.mkdir(parents=True)
+    (mod / "setup.sh").write_text("#!/usr/bin/env bash\necho $UNQUOTED\nif [ x ]\n")
+    findings = [f for f in lint.run(tree) if f.template == "azure/_modules"]
+    assert [f.check for f in findings] == ["shellcheck:sentinel/setup.sh"]

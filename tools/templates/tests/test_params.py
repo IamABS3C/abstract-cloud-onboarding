@@ -155,3 +155,28 @@ def test_cfn_type_ssm_list_parameter_is_array():
     assert params._cfn_type("List<String>") == "array"
     assert params._cfn_type("CommaDelimitedList") == "array"
     assert params._cfn_type("String") == "string"
+
+
+def _azure_with_example(tree, text):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    (folder / "examples").mkdir()
+    (folder / "examples" / "hybrid.parameters.json").write_text(text)
+    return folder
+
+
+def test_example_profile_that_is_valid_passes(tree):
+    folder = _azure_with_example(tree, json.dumps({"parameters": {"eventHubName": {"value": "x"}}}))
+    assert params.check(load_template(folder), arm=arm_of(folder)) == []
+
+
+def test_example_profile_with_jsonc_comment_is_refused(tree):
+    folder = _azure_with_example(tree, '{\n  // pick a hub\n  "parameters": {}\n}\n')
+    problems = params.check(load_template(folder), arm=arm_of(folder))
+    assert any("examples/hybrid.parameters.json is not strict JSON (JSONC comments are not allowed)" in p
+               for p in problems)
+
+
+def test_example_profile_with_unknown_parameter_is_refused(tree):
+    folder = _azure_with_example(tree, json.dumps({"parameters": {"nope": {"value": 1}}}))
+    problems = params.check(load_template(folder), arm=arm_of(folder))
+    assert any("examples/hybrid.parameters.json sets 'nope', which is not a parameter" in p for p in problems)

@@ -59,10 +59,12 @@ def commands(t: Template, honour_skips: bool = True) -> list[tuple[str, list[str
                  ("terraform-validate", ["terraform", "validate", "-no-color"], tf_dir),
                  ("tflint", ["tflint", "--no-color"], tf_dir)]
     if "script" in t.formats:
-        cmds.append(("shellcheck", ["shellcheck", "-S", "warning", "deploy.sh"], d))
+        for sh in sorted(d.rglob("*.sh")):
+            rel = sh.relative_to(d).as_posix()
+            cmds.append((f"shellcheck:{rel}", ["shellcheck", "-S", "warning", rel], d))
     if honour_skips:
         skipped = {s["check"] for s in t.raw.get("lint_skip", [])}
-        cmds = [c for c in cmds if c[0] not in skipped]
+        cmds = [c for c in cmds if c[0] not in skipped and c[0].split(":")[0] not in skipped]
     return cmds
 
 
@@ -96,9 +98,28 @@ def _run_template(t: Template, tmp: Path) -> list[Finding]:
     return findings
 
 
+def _shared_scripts(root: Path) -> list[Finding]:
+    """Shellcheck every *.sh under templates/<cloud>/_modules once; they belong to no template."""
+    findings: list[Finding] = []
+    for cloud_dir in sorted(p for p in root.glob("*") if p.is_dir()):
+        modules = cloud_dir / "_modules"
+        for sh in sorted(modules.rglob("*.sh")) if modules.is_dir() else []:
+            rel = sh.relative_to(modules).as_posix()
+            label = f"{cloud_dir.name}/_modules"
+            argv = ["shellcheck", "-S", "warning", rel]
+            try:
+                r = subprocess.run(argv, cwd=modules, capture_output=True, text=True)
+            except FileNotFoundError:
+                findings.append(Finding(label, f"shellcheck:{rel}", "shellcheck is not installed"))
+                continue
+            if r.returncode != 0:
+                findings.append(Finding(label, f"shellcheck:{rel}", (r.stdout + r.stderr).strip()))
+    return findings
+
+
 def run(root: Path) -> list[Finding]:
     findings: list[Finding] = []
     for t in load_all(root):
         with tempfile.TemporaryDirectory(prefix="abstract-lint-") as tmp:
             findings += _run_template(t, Path(tmp))
-    return findings
+    return findings + _shared_scripts(root)

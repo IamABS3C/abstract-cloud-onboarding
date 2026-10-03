@@ -191,6 +191,15 @@ def check(t: Template, arm: dict | None = None) -> list[str]:
     if "terraform" in t.formats and t.cloud != "gcp":
         out += _compare(t, from_tf(t.path / "terraform"), "terraform/variables.tf")
         out += _compare_outputs(t, tf_outputs(t.path / "terraform"), "terraform/outputs.tf")
+    for ex in sorted((t.path / "examples").glob("*.parameters.json")):
+        try:
+            doc = json.loads(ex.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            out.append(f"{where}: examples/{ex.name} is not strict JSON (JSONC comments are not allowed)")
+            continue
+        declared = {p.name for p in t.parameters}
+        for key in sorted(set((doc.get("parameters") or {}) if isinstance(doc, dict) else {}) - declared):
+            out.append(f"{where}: examples/{ex.name} sets {key!r}, which is not a parameter")
     if "script" in t.formats:
         expected = "terraform.tfvars" if t.cloud == "gcp" else "parameters.example.json"
         if expected not in (t.path / "deploy.sh").read_text(encoding="utf-8"):
