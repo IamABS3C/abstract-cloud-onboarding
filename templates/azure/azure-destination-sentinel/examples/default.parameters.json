@@ -2,7 +2,7 @@
   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
   "contentVersion": "3.0.0.0",
   "metadata": {
-    "description": "Abstract 'Azure Sentinel Destination' full stack: new Log Analytics workspace, Microsoft Sentinel enabled, Data Collection Endpoint, custom AbstractEventLogs_CL table, Data Collection Rule, and DCR role assignments for the supplied service principal. Replace principalId with the Abstract app's service principal OBJECT id (empty = skip RBAC). Use with templates/destinations/sentinel-destination.azuredeploy.json."
+    "description": "Abstract 'Azure Sentinel Destination' full stack: new Log Analytics workspace, Microsoft Sentinel enabled, Data Collection Endpoint, custom AbstractEventLogs_CL table, Data Collection Rule, and DCR role assignments for the supplied service principal. Replace principalId with the Abstract app's service principal OBJECT id (empty = skip RBAC). Use with azuredeploy.json in this folder."
   },
   "parameters": {
     "createWorkspace": { "value": true },

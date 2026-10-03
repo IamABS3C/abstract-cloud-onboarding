@@ -7,7 +7,7 @@ Azure for it:
 
 | Template | Use it when |
 | --- | --- |
-| [`sentinel-destination`](../../templates/azure/azure-destination-sentinel/README.md) | **Recommended for production.** You create the Entra app registration yourself (or with [`new-abstract-sentinel-app.sh`](../../templates/azure/azure-destination-sentinel/README.md)) and pass its service principal. No privileged identity is involved. |
+| [`sentinel-destination`](../../templates/azure/azure-destination-sentinel/README.md) | **Recommended for production.** You create the Entra app registration yourself (or with [`new-app-registration.sh`](../../templates/azure/azure-destination-sentinel/scripts/new-app-registration.sh)) and pass its service principal. No privileged identity is involved. |
 | [`sentinel-destination-graph`](../../templates/azure/azure-destination-sentinel-app-by-graph/README.md) | **Recommended when you want the app created for you.** Creates the app registration and service principal as the person deploying, with the Microsoft Graph Bicep extension. **No managed identity has to exist first.** Optionally creates a managed identity that owns only this app to generate the secret. Azure CLI or PowerShell only. |
 | [`sentinel-destination-with-app`](../../templates/azure/azure-destination-sentinel-app-by-script/README.md) | Portal wizard alternative. A deployment script creates the app registration and client secret, running as a **tier-0 managed identity you must create beforehand** (see [Identities](#6-identities-and-permissions)). |
 
@@ -268,7 +268,7 @@ identity cannot add a secret to any other app.
   unless `forceSecretRotation` is set.
 - An existing app registration is reused only if exactly one has the name and it carries
   the `abstract:sentinel-destination` tag. The operator scripts
-  (`new-abstract-sentinel-app.sh`, `New-AbstractSentinelApp.ps1`) apply the same rule and
+  (`new-app-registration.sh`, `New-AbstractSentinelApp.ps1`) apply the same rule and
   tag the secrets they store with the app's `appId`.
 - These decisions are tested on every change by `solutions/ci/test-sentinel-app-script.sh` in the upstream IamABS3C/Abstract-MS-Azure- repository,
   which runs the script against a stubbed Azure CLI.
@@ -376,7 +376,7 @@ is where the savings come from.
 **Deploy:**
 
 1. Create the Abstract app registration (for example
-   `scripts/new-abstract-sentinel-app.sh`), and store its secret in Key Vault.
+   `scripts/new-app-registration.sh`), and store its secret in Key Vault.
 2. Deploy the standard template in Existing mode with unique DCE and DCR names, ASIM off,
    and retention and plan left on their defaults.
    ```bash

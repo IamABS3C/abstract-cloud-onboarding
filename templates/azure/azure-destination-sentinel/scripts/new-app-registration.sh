@@ -10,7 +10,7 @@
 #      1. Creates (or reuses) a single-tenant Entra app registration for
 #         Abstract + its service principal.
 #      2. Generates a client secret (shown ONCE, or pushed to Key Vault).
-#      3. Optionally deploys templates/destinations/sentinel-destination so the
+#      3. Optionally deploys the template one directory up (azuredeploy.json) so the
 #         SP is granted Monitoring Metrics Publisher on the DCR (all the Logs
 #         Ingestion API needs), then prints the exact
 #         values for the Abstract "Azure Sentinel Destination" modal.
@@ -25,7 +25,7 @@
 #  temporary file readable only by you, deleted immediately after.
 #
 #  USAGE
-#    ./new-abstract-sentinel-app.sh \
+#    ./new-app-registration.sh \
 #        --app-name Abstract-Sentinel-App \
 #        [--subscription <id>] \
 #        [--deploy --resource-group <rg> [--location <region>]] \
@@ -33,10 +33,10 @@
 #        [--keyvault <kv-name>] [--secret-years 1] [--yes]
 #
 #    Identity only (no Azure resources):
-#        ./new-abstract-sentinel-app.sh --app-name Abstract-Sentinel-App
+#        ./new-app-registration.sh --app-name Abstract-Sentinel-App
 #
 #    Full one-shot (identity + full ingestion stack + RBAC):
-#        ./new-abstract-sentinel-app.sh --app-name Abstract-Sentinel-App \
+#        ./new-app-registration.sh --app-name Abstract-Sentinel-App \
 #            --deploy --resource-group rg-abstract-sentinel --location eastus
 # =============================================================================
 set -euo pipefail
@@ -55,11 +55,9 @@ SECRET_YEARS=1
 ASSUME_YES=false
 SECRET_DISPLAY_NAME="abstract-sentinel-secret"
 
-# Resolve the template that lives one directory up, regardless of CWD.
+# Resolve the compiled template that lives one directory up, regardless of CWD.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# solutions/ keeps templates in ../templates; the per-cloud template repos keep them in ../bicep.
-TEMPLATES="${SCRIPT_DIR}/../templates"; [ -d "$TEMPLATES" ] || TEMPLATES="${SCRIPT_DIR}/../bicep"
-TEMPLATE="${TEMPLATES}/destinations/sentinel-destination.azuredeploy.json"
+TEMPLATE="${SCRIPT_DIR}/../azuredeploy.json"
 
 # ---- args -------------------------------------------------------------------
 usage() { sed -n '2,50p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
@@ -221,10 +219,10 @@ EOF
 else
   cat >&2 <<EOF
 
- Next: deploy the ingestion stack and grant RBAC to this SP, e.g.
+ Next: from the template folder, deploy the ingestion stack and grant RBAC to this SP, e.g.
    az deployment group create -g <rg> \\
-     --template-file templates/destinations/sentinel-destination.azuredeploy.json \\
-     --parameters @parameters/sentinel-destination.parameters.json \\
+     --template-file azuredeploy.json \\
+     --parameters @examples/default.parameters.json \\
      --parameters principalId=$SP_OBJECT_ID
  …or re-run this script with --deploy --resource-group <rg>.
  Then read DCR ID / DCE URL / stream name from the deployment Outputs.
