@@ -1,0 +1,39 @@
+entries:
+  - id: azure.fixture.eventhub
+    cloud: azure
+    title: Event Hub source for Azure logs
+    summary: Creates an Event Hub namespace and the hubs Abstract reads Azure platform logs from.
+    category: source
+    scope: Resource group
+    creates:
+      - An Event Hub namespace
+      - Three Event Hubs
+    permissions:
+      - {who: Deployer, role: Contributor, scope: the resource group, why: create the namespace}
+      - {who: Abstract, role: Azure Event Hubs Data Receiver, scope: the namespace, why: read the hubs}
+    prerequisites:
+      - Register Microsoft.EventHub
+    never_touches:
+      - Existing hubs outside the namespace
+    verification:
+      - {check: Hubs exist, command: az eventhubs eventhub list, healthy: Three hubs}
+      - {check: Namespace is active}
+    cost: Per throughput unit.
+    when_to_use: You stream Azure platform logs.
+    when_not_to_use: You already run a hub.
+  - id: azure.fixture.longtitle
+    cloud: azure
+    title: A very long catalog title with seven words
+    summary: Used to prove the title placeholder.
+    category: foundation
+    scope: Subscription
+    creates: [A thing]
+    permissions: []
+  - id: azure.fixture.nocorpus
+    cloud: azure
+    title: Plain title
+    summary: Used to prove an absent corpus node.
+    category: access
+    scope: Tenant
+    creates: [A thing]
+    permissions: []

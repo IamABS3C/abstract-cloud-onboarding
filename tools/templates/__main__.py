@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import generate, lint, params, publish
+from . import generate, lint, params, publish, scaffold
 from .model import ContractError, load_all
 
 REPO = Path(__file__).resolve().parents[2]
@@ -20,16 +20,51 @@ def _fail(problems: list[str]) -> int:
     return 1
 
 
+def _scaffold(a: argparse.Namespace) -> int:
+    import yaml
+
+    if len(a.args) != 2 or not a.arm or not a.catalog or not a.out:
+        return _fail(["usage: scaffold <cloud> <new-id> --arm <compiled.json> --catalog <old-id> "
+                       "[--corpus <node.yml>] [--formats a,b] [--depends-on x,y] --out <folder>"])
+    cloud, new_id = a.args
+    target = a.out / "template.yml"
+    if target.exists():
+        return _fail([f"refusing to overwrite {target}"])
+    catalog = a.catalog_file or a.repo / "app" / "catalog" / "entries.yml"
+    entries = yaml.safe_load(catalog.read_text(encoding="utf-8"))["entries"]
+    entry = next((e for e in entries if e["id"] == a.catalog), None)
+    if entry is None:
+        return _fail([f"no catalog entry with id {a.catalog!r} in {catalog}"])
+    corpus = yaml.safe_load(a.corpus.read_text(encoding="utf-8")) if a.corpus else None
+    arm = json.loads(a.arm.read_text(encoding="utf-8"))
+    formats = a.formats.split(",") if a.formats else None
+    depends = [x for x in (a.depends_on or "").split(",") if x]
+    text = scaffold.draft(cloud, new_id, arm, entry, corpus, formats=formats, depends_on=depends)
+    a.out.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
+    print(f"wrote {target}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m tools.templates")
-    ap.add_argument("command", choices=["validate", "generate", "lint", "publish"])
+    ap.add_argument("command", choices=["validate", "generate", "lint", "publish", "scaffold"])
+    ap.add_argument("args", nargs="*", help="scaffold: <cloud> <new-id>")
     ap.add_argument("--repo", type=Path, default=REPO,
                      help="repository root; --root defaults to <repo>/templates, and publish refuses any other --root")
     ap.add_argument("--root", type=Path, default=None, help="defaults to <repo>/templates")
     ap.add_argument("--check", action="store_true", help="generate: report stale files, write nothing")
     ap.add_argument("--no-compile", action="store_true", help="validate: use committed azuredeploy.json, not az bicep")
-    ap.add_argument("--out", type=Path, help="publish: where to build the mirror")
+    ap.add_argument("--out", type=Path, help="publish: where to build the mirror; scaffold: the template folder")
+    ap.add_argument("--arm", type=Path, help="scaffold: the compiled ARM template")
+    ap.add_argument("--catalog", help="scaffold: the old catalog entry id")
+    ap.add_argument("--catalog-file", type=Path, help="scaffold: defaults to <repo>/app/catalog/entries.yml")
+    ap.add_argument("--corpus", type=Path, help="scaffold: the corpus node file (optional)")
+    ap.add_argument("--formats", help="scaffold: comma-separated formats")
+    ap.add_argument("--depends-on", help="scaffold: comma-separated template ids")
     a = ap.parse_args(argv)
+    if a.command == "scaffold":
+        return _scaffold(a)
     if a.root is None:
         a.root = a.repo / "templates"
     try:
