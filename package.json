@@ -9,8 +9,8 @@
     "build": "pnpm --filter @onboarding/web build",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "deploy:infra": "pnpm catalog && pnpm --filter @onboarding/infra run deploy",
-    "deploy:web": "pnpm --filter @onboarding/infra run deploy-web",
+    "deploy:infra": "bash scripts/require-release-unpaused.sh && pnpm catalog && pnpm --filter @onboarding/infra run deploy",
+    "deploy:web": "bash scripts/require-release-unpaused.sh && pnpm --filter @onboarding/infra run deploy-web",
     "release": "bash scripts/release.sh"
   }
 }

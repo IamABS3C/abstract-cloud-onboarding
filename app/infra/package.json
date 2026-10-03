@@ -6,8 +6,8 @@
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
     "synth": "cdk synth",
-    "deploy": "cdk deploy CloudOnboardingStaging --require-approval never",
-    "deploy-web": "tsx scripts/deploy-web.ts",
+    "deploy": "bash ../../scripts/require-release-unpaused.sh && cdk deploy CloudOnboardingStaging --require-approval never",
+    "deploy-web": "bash ../../scripts/require-release-unpaused.sh && tsx scripts/deploy-web.ts",
     "add-user": "tsx scripts/add-user.ts",
     "e2e": "tsx scripts/e2e.ts"
   },
