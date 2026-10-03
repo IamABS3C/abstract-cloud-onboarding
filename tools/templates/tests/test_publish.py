@@ -3,22 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from tools.templates import generate, publish
+from tools.templates import publish
 
-
-@pytest.fixture
-def repo(tree, tmp_path, monkeypatch):
-    root = tmp_path / "repo"
-    (root / "docs" / "public").mkdir(parents=True)
-    (root / "docs" / "public" / "README.md").write_text("# Public docs\n")
-    (root / "LICENSE").write_text("Apache-2.0\n")
-    (root / "SECURITY.md").write_text("# Security\n")
-    shutil.move(str(tree), root / "templates")
-    (root / "internal").mkdir()
-    (root / "internal" / "notes.md").write_text("internal only\n")
-    monkeypatch.setattr(generate, "compile_arm", lambda t: (t.path / "azuredeploy.json").read_text())
-    generate.run(root / "templates", check=False)
-    return root
+# the `repo` fixture (a tmp repository shaped like the real one, with templates/ generated
+# via a monkeypatched compile_arm) lives in conftest.py so test_cli.py can reuse it too.
 
 
 def test_mirror_contains_templates_not_internal(repo, tmp_path):
