@@ -418,3 +418,36 @@ def test_repo_git_cannot_read_names_gits_reason(tmp_path):
         publish.build_mirror(root, tmp_path / "out")
     assert e.value.problems[0].startswith(f"refusing to publish: git cannot read {root} (")
     assert "not a git repository" in e.value.problems[0]
+
+
+AZ = Path("templates") / "azure" / "azure-source-fixture-hub"
+
+
+def plant_az(repo: Path, rel: str, text: str = "x\n", base: Path = AZ) -> Path:
+    p = repo / base / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+    track(repo, p)
+    return p
+
+
+@pytest.mark.parametrize("rel", ["examples/hybrid.parameters.json", "content/rule.yaml", "content/parser.kql",
+                                 "scripts/x.sh", "bicepconfig.json", "diagram.spec.json"])
+def test_subfolder_and_new_top_level_files_are_published(repo, tmp_path, rel):
+    plant_az(repo, rel)
+    files = publish.build_mirror(repo, tmp_path / "mirror")
+    assert f"{AZ.as_posix()}/{rel}" in files
+
+
+@pytest.mark.parametrize("rel", ["examples/hybrid.json", "content/tool.py", "scripts/x.ps1", "scripts/x.bicep"])
+def test_subfolder_files_off_that_folders_globs_are_refused(repo, tmp_path, rel):
+    plant_az(repo, rel)
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, tmp_path / "mirror")
+    assert rel in "\n".join(e.value.problems)
+
+
+def test_shared_modules_json_is_published(repo, tmp_path):
+    plant_az(repo, "sentinel/acs-fields.json", base=Path("templates") / "azure" / "_modules")
+    files = publish.build_mirror(repo, tmp_path / "mirror")
+    assert "templates/azure/_modules/sentinel/acs-fields.json" in files

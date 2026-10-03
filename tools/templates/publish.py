@@ -46,15 +46,23 @@ SHARED_DIRS = ["_modules", "_snippets"]
 # allowed too. No dotfile anywhere. Shared folders and docs/public have their own globs.
 TEMPLATE_FILES = {
     "azure": {"template.yml", "main.bicep", "azuredeploy.json", "createUiDefinition.json",
-              "parameters.example.json", "deploy.sh", "README.md", "uiFormDefinition.json",
+              "parameters.example.json", "deploy.sh", "README.md",
               "mainTemplate.json"},  # spec §2: the managed-app port is "arm (mainTemplate)"
     "aws": {"template.yml", "template.yaml", "parameters.example.json", "deploy.sh", "README.md"},
     "gcp": {"template.yml", "main.tf", "variables.tf", "outputs.tf", "terraform.tfvars.example",
             "backend.tf.example", "deploy.sh", "TUTORIAL.md", "README.md"},
 }
+TEMPLATE_FILES["azure"] |= {"uiFormDefinition.json", "bicepconfig.json", "diagram.spec.json"}
+TEMPLATE_FILES["aws"] |= {"diagram.spec.json"}
+TEMPLATE_FILES["gcp"] |= {"diagram.spec.json"}
 TEMPLATE_GLOBS = ["*.tf", "*.bicep", "*.md", "*.drawio", "*.png", "*.svg",
                   "backend.tf.example", "*.tfvars.example"]
-SHARED_GLOBS = {"_modules": ["*.bicep", "*.tf", "*.md"],      # azure snippets, gcp modules
+# Template subfolders that carry content of their own: below the top level, ONLY that folder's
+# globs apply (a .bicep under scripts/ is refused). Other subfolders (terraform/, diagrams/) keep
+# the template globs.
+SUBDIR_GLOBS = {"examples": ["*.parameters.json"], "content": ["*.yaml", "*.yml", "*.json", "*.kql"],
+                "scripts": ["*.sh"]}
+SHARED_GLOBS = {"_modules": ["*.bicep", "*.tf", "*.md", "*.sh", "*.kql", "*.json"],  # azure snippets, gcp modules
                 "_snippets": ["*.yaml", "*.md"]}               # aws CloudFormation fragments
 DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]
 
@@ -123,12 +131,14 @@ def _under(tracked: list[str], prefix: str) -> list[str]:
 
 
 def _allowed(rel: PurePosixPath, exact: set[str], top_globs: list[str], globs: list[str],
-             extra: set[str]) -> bool:
+             extra: set[str], subdirs: dict[str, list[str]] | None = None) -> bool:
     if any(part.startswith(".") for part in rel.parts):
         return False
     if str(rel) in extra:
         return True
     name = rel.name
+    if subdirs and len(rel.parts) >= 2 and rel.parts[0] in subdirs:
+        return any(fnmatch.fnmatchcase(name, g) for g in subdirs[rel.parts[0]])
     if len(rel.parts) == 1 and (name in exact or any(fnmatch.fnmatchcase(name, g) for g in top_globs)):
         return True
     return any(fnmatch.fnmatchcase(name, g) for g in globs)
@@ -195,7 +205,7 @@ def build_mirror(repo_root: Path, out: Path) -> list[str]:
         parser = _parser_path(t, problems)
         exact = TEMPLATE_FILES[t.cloud]
         plan += _plan(repo_root, tracked, str(src), links.repo_path(t),
-                      lambda rel, exact=exact, parser=parser: _allowed(rel, exact, TEMPLATE_GLOBS, TEMPLATE_GLOBS, parser),
+                      lambda rel, exact=exact, parser=parser: _allowed(rel, exact, TEMPLATE_GLOBS, TEMPLATE_GLOBS, parser, SUBDIR_GLOBS),
                       problems)
     for cloud in ("azure", "aws", "gcp"):
         for shared in SHARED_DIRS:
