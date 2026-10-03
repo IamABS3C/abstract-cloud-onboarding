@@ -105,7 +105,13 @@ def _tracked(repo_root: Path) -> list[str]:
                              capture_output=True, text=True)
     except FileNotFoundError as e:
         raise PublishError(["refusing to publish: git is not installed, and publish reads only git-tracked files"]) from e
-    if top.returncode != 0 or Path(top.stdout.strip()).resolve() != repo_root.resolve():
+    if top.returncode != 0:
+        # Git's own reason matters here: in a container running as root over a checkout owned
+        # by another user it is "dubious ownership", which safe.directory fixes, not a missing repo.
+        why = (top.stderr.strip().splitlines() or ["git rev-parse failed"])[0]
+        raise PublishError([f"refusing to publish: git cannot read {repo_root} ({why}); "
+                             "publish reads only git-tracked files"])
+    if Path(top.stdout.strip()).resolve() != repo_root.resolve():
         raise PublishError([f"refusing to publish: {repo_root} is not the top of a git work tree, "
                              "and publish reads only git-tracked files"])
     r = subprocess.run(["git", "-C", str(repo_root), "ls-files", "-z", "--cached"], capture_output=True, check=True)
