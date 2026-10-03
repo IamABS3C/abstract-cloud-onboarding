@@ -11,11 +11,14 @@ from . import links
 from .check_links import broken
 from .model import load_all
 
-# Patterns a file or directory component must never match in the published mirror. "*.tfstate*"
-# is kept in addition to the two narrower patterns below it so a variant such as a dash-suffixed
-# remote-backend backup ("terraform.tfstate-21700000000") is still caught. "internal" denies any
-# internal/ folder wherever it appears, not only at the repo root (which build_mirror never walks).
-DENIED = ["*.tfvars", "*.tfstate", "*.tfstate.*", "*.tfstate*", ".terraform", "internal", "backend.tf",
+# Patterns a file or directory component must never match in the published mirror, matched
+# case-insensitively (CI runs on Linux, where fnmatch is case-sensitive by default, and a
+# differently-cased secret file is still a secret). "*.tfstate*" alone covers both a plain
+# terraform.tfstate and a dash-suffixed remote-backend backup ("terraform.tfstate-21700000000");
+# the narrower "*.tfstate"/"*.tfstate.*" patterns it used to sit beside are redundant and dropped.
+# "internal" denies any internal/ folder wherever it appears, not only at the repo root (which
+# build_mirror never walks).
+DENIED = ["*.tfvars", "*.tfstate*", ".terraform", "internal", "backend.tf",
           "*.pem", "*.key", ".env", ".DS_Store", "__pycache__", "*.pyc"]
 ALLOWED = ["*.tfvars.example"]
 ROOT_FILES = ["LICENSE", "SECURITY.md"]
@@ -29,12 +32,38 @@ class PublishError(Exception):
 
 
 def _denied(name: str) -> bool:
-    return any(fnmatch.fnmatch(name, p) for p in DENIED) and not any(fnmatch.fnmatch(name, p) for p in ALLOWED)
+    n = name.lower()
+    return (any(fnmatch.fnmatch(n, p.lower()) for p in DENIED)
+            and not any(fnmatch.fnmatch(n, p.lower()) for p in ALLOWED))
+
+
+def _walk(src: Path):
+    """Yield every path under src, never descending into a symlinked directory."""
+    for p in sorted(src.iterdir()):
+        yield p
+        if p.is_dir() and not p.is_symlink():
+            yield from _walk(p)
+
+
+def _check_out_is_safe(repo_root: Path, out: Path) -> None:
+    repo = repo_root.resolve()
+    o = out.resolve()
+    templates_dir = repo / "templates"
+    docs_public_dir = repo / "docs" / "public"
+    if repo.is_relative_to(o):
+        raise PublishError([f"refusing to use {out} as the mirror output: it is the repo root "
+                             "or an ancestor of it, and build_mirror deletes it"])
+    if o.is_relative_to(templates_dir) or o.is_relative_to(docs_public_dir):
+        raise PublishError([f"refusing to use {out} as the mirror output: it is inside "
+                             f"{o.relative_to(repo)}, which build_mirror deletes and also publishes from"])
 
 
 def _copy_tree(src: Path, dst: Path, rel_base: Path, files: list[str], problems: list[str]) -> None:
-    for p in sorted(src.rglob("*")):
+    for p in _walk(src):
         rel = p.relative_to(rel_base)
+        if p.is_symlink():
+            problems.append(f"refusing to publish symlink {rel}")
+            continue
         if any(_denied(part) for part in rel.parts):
             if p.is_file() or p.name in (".terraform", "internal"):
                 problems.append(f"refusing to publish {rel}")
@@ -61,6 +90,7 @@ def _root_readme(templates) -> str:
 
 
 def build_mirror(repo_root: Path, out: Path) -> list[str]:
+    _check_out_is_safe(repo_root, out)
     templates = load_all(repo_root / "templates")
     if out.exists():
         shutil.rmtree(out)
@@ -77,8 +107,11 @@ def build_mirror(repo_root: Path, out: Path) -> list[str]:
     if (repo_root / "docs" / "public").is_dir():
         _copy_tree(repo_root / "docs" / "public", out / "docs", repo_root, files, problems)
     for name in ROOT_FILES:
-        if (repo_root / name).is_file():
-            shutil.copy2(repo_root / name, out / name)
+        src = repo_root / name
+        if src.is_symlink():
+            problems.append(f"refusing to publish symlink {name}")
+        elif src.is_file():
+            shutil.copy2(src, out / name)
             files.append(name)
     (out / "README.md").write_text(_root_readme(templates), encoding="utf-8")
     files.append("README.md")
