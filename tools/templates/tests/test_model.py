@@ -198,3 +198,20 @@ def test_arm_format_requires_bicep_format(tree):
     with pytest.raises(ContractError) as e:
         load_all(tree)
     assert any("arm" in p and "bicep" in p for p in e.value.problems)
+
+
+def test_rich_verify_prerequisites_and_cost_load(tree):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    edit(folder, verify=[{"check": "Hubs exist", "command": "az eventhubs eventhub list", "healthy": "Three hubs"}, "az group show"],
+         prerequisites=["Register Microsoft.EventHub"], cost="Per throughput unit",
+         when_to_use="You stream Azure logs", when_not_to_use="You already have a hub")
+    t = load_template(folder)
+    assert t.raw["verify"][0]["check"] == "Hubs exist"
+
+
+def test_verify_object_without_check_is_rejected(tree):
+    edit(tree / "azure" / "azure-source-fixture-hub", verify=[{"healthy": "x"}])
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("verify/0" in p for p in e.value.problems)
+
