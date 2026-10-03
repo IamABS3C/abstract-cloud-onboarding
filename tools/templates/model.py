@@ -136,8 +136,10 @@ def _problems(folder: Path, data: object) -> list[str]:
                 out.append(f"{where}: scope {data['scope']} needs {want}, not {other}")
     if "launch-stack" in data["formats"] and "cloudformation" not in data["formats"]:
         out.append(f"{where}: launch-stack needs the cloudformation format")
-    if "arm" in data["formats"] and "bicep" not in data["formats"]:
-        out.append(f"{where}: arm needs the bicep format (azuredeploy.json is compiled from main.bicep)")
+    if "arm" in data["formats"] and "bicep" not in data["formats"] and not (folder / "mainTemplate.json").is_file():
+        out.append(f"{where}: arm needs the bicep format or an authored mainTemplate.json")
+    if (folder / "main.bicep").is_file() and (folder / "mainTemplate.json").is_file():
+        out.append(f"{where}: main.bicep and mainTemplate.json both exist (two sources for azuredeploy.json)")
     outputs = set(data["outputs"])
     for key, ref in (data.get("abstract") or {}).get("parameters_from_outputs", {}).items():
         if ref.split(".", 1)[1] not in outputs:

@@ -95,6 +95,9 @@ def expected_files(t: Template, arm: dict | None = None) -> dict[str, str]:
         text = json.dumps(arm, indent=2) + "\n" if arm is not None else compile_arm(t)
         if "arm" in t.formats:
             files["azuredeploy.json"] = text
+    elif t.cloud == "azure" and "arm" in t.formats:
+        # authored ARM (a content-pack mainTemplate.json): a byte copy, so every link and ARM-TTK stays uniform
+        files["azuredeploy.json"] = (t.path / "mainTemplate.json").read_text(encoding="utf-8")
     example = _params_example(t, arm)
     if example:
         files[example[0]] = example[1]

@@ -162,10 +162,16 @@ def check(t: Template, arm: dict | None = None) -> list[str]:
     where = f"{t.cloud}/{t.id}"
     out: list[str] = []
     if t.cloud == "azure":
-        if "bicep" in t.formats:
-            compiled = arm if arm is not None else compile_bicep(t.path / "main.bicep")
-            out += _compare(t, from_arm(compiled), "main.bicep")
-            out += _compare_outputs(t, arm_outputs(compiled), "main.bicep")
+        if "bicep" in t.formats or "arm" in t.formats:
+            if arm is not None:
+                compiled = arm
+            elif "bicep" in t.formats:
+                compiled = compile_bicep(t.path / "main.bicep")
+            else:
+                compiled = json.loads((t.path / "mainTemplate.json").read_text(encoding="utf-8"))
+            label = "main.bicep" if "bicep" in t.formats else "mainTemplate.json"
+            out += _compare(t, from_arm(compiled), label)
+            out += _compare_outputs(t, arm_outputs(compiled), label)
         if "portal-ui" in t.formats:
             form = portal_form(t)
             ui = portal_outputs(form)
