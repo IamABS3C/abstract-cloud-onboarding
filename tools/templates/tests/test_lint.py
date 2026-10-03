@@ -3,7 +3,7 @@ from pathlib import Path
 
 import yaml
 
-from tools.templates import lint
+from tools.templates import lint, publish
 from tools.templates.model import load_template
 from tools.templates.tests.conftest import need
 
@@ -45,6 +45,27 @@ def test_clean_fixtures_lint_clean(tree):
     need("cfn-lint", "cfn-guard", "terraform", "tflint", "shellcheck", "az", "pwsh")
     findings = lint.run(tree)
     assert findings == [], "\n".join(f"{f.template} {f.check}: {f.output[:400]}" for f in findings)
+
+
+def test_lint_then_publish_leaves_no_terraform_state_in_source(repo, tmp_path):
+    """terraform init writes .terraform/ and .terraform.lock.hcl; lint must run the terraform
+    checks in a throwaway copy so the source tree is untouched and publish still succeeds."""
+    need("terraform", "tflint")
+    findings = [f for f in lint.run(repo / "templates") if f.check.startswith(("terraform", "tflint"))]
+    assert findings == [], "\n".join(f"{f.template} {f.check}: {f.output[:400]}" for f in findings)
+    leftovers = sorted(str(p.relative_to(repo)) for p in (repo / "templates").rglob(".terraform*"))
+    assert leftovers == []
+    files = publish.build_mirror(repo, tmp_path / "mirror")
+    assert "templates/gcp/gcp-source-fixture-topic/main.tf" in files
+
+
+def test_terraform_checks_still_catch_a_format_error_in_the_copy(tree):
+    need("terraform")
+    tf = tree / "gcp" / "gcp-source-fixture-topic" / "main.tf"
+    tf.write_text(tf.read_text().replace('  project = var.project_id', 'project=var.project_id'))
+    findings = [f for f in lint.run(tree) if f.check == "terraform-fmt"]
+    assert findings and findings[0].template == "gcp/gcp-source-fixture-topic"
+    assert not (tree / "gcp" / "gcp-source-fixture-topic" / ".terraform").exists()
 
 
 def test_unencrypted_queue_is_caught(tree):

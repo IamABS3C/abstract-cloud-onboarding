@@ -1,7 +1,9 @@
 """Run each cloud's linters on every template and report findings by template and check."""
 from __future__ import annotations
 
+import shutil
 import subprocess
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -9,6 +11,11 @@ from .model import Template, load_all
 
 GUARD_RULES = Path(__file__).parent / "guard" / "abstract.guard"
 ARM_TTK = "/opt/arm-ttk/arm-ttk/arm-ttk.psd1"
+
+# These write .terraform/ and .terraform.lock.hcl into the folder they run in, so run() runs them
+# in a throwaway copy: the source tree stays exactly as committed and publish never meets them.
+TERRAFORM_CHECKS = {"terraform-fmt", "terraform-init", "terraform-validate", "tflint"}
+_COPY_IGNORE = shutil.ignore_patterns(".terraform", "*.tfstate*")
 
 
 @dataclass
@@ -59,15 +66,39 @@ def commands(t: Template, honour_skips: bool = True) -> list[tuple[str, list[str
     return cmds
 
 
+def _terraform_copy(t: Template, tmp: Path) -> Path:
+    """Copy the template folder, and its cloud's shared `_` folders beside it, into tmp with the
+    same relative layout (so a `../_modules/x` module source still resolves); return the copy."""
+    cloud_dir = t.path.parent
+    for shared in sorted(cloud_dir.iterdir()):
+        if shared.is_dir() and shared.name.startswith("_"):
+            shutil.copytree(shared, tmp / cloud_dir.name / shared.name, symlinks=True, ignore=_COPY_IGNORE)
+    dest = tmp / cloud_dir.name / t.path.name
+    shutil.copytree(t.path, dest, symlinks=True, ignore=_COPY_IGNORE)
+    return dest
+
+
+def _run_template(t: Template, tmp: Path) -> list[Finding]:
+    findings: list[Finding] = []
+    copy: Path | None = None
+    for name, argv, cwd in commands(t):
+        if name in TERRAFORM_CHECKS:
+            if copy is None:
+                copy = _terraform_copy(t, tmp)
+            cwd = copy / cwd.relative_to(t.path)
+        try:
+            r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True)
+        except FileNotFoundError:
+            findings.append(Finding(f"{t.cloud}/{t.id}", name, f"{argv[0]} is not installed"))
+            continue
+        if r.returncode != 0:
+            findings.append(Finding(f"{t.cloud}/{t.id}", name, (r.stdout + r.stderr).strip()))
+    return findings
+
+
 def run(root: Path) -> list[Finding]:
     findings: list[Finding] = []
     for t in load_all(root):
-        for name, argv, cwd in commands(t):
-            try:
-                r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True)
-            except FileNotFoundError:
-                findings.append(Finding(f"{t.cloud}/{t.id}", name, f"{argv[0]} is not installed"))
-                continue
-            if r.returncode != 0:
-                findings.append(Finding(f"{t.cloud}/{t.id}", name, (r.stdout + r.stderr).strip()))
+        with tempfile.TemporaryDirectory(prefix="abstract-lint-") as tmp:
+            findings += _run_template(t, Path(tmp))
     return findings
