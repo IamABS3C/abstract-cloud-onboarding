@@ -1,0 +1,23 @@
+# Baseline rules every Abstract AWS template must meet.
+
+let queues = Resources.*[ Type == 'AWS::SQS::Queue' ]
+rule sqs_queues_are_encrypted when %queues !empty {
+  %queues.Properties.SqsManagedSseEnabled == true or
+  %queues.Properties.KmsMasterKeyId exists
+  <<SQS queues must be encrypted (SqsManagedSseEnabled or a KMS key)>>
+}
+
+let buckets = Resources.*[ Type == 'AWS::S3::Bucket' ]
+rule buckets_block_public_access when %buckets !empty {
+  %buckets.Properties.PublicAccessBlockConfiguration.BlockPublicAcls == true
+  %buckets.Properties.PublicAccessBlockConfiguration.BlockPublicPolicy == true
+  %buckets.Properties.PublicAccessBlockConfiguration.IgnorePublicAcls == true
+  %buckets.Properties.PublicAccessBlockConfiguration.RestrictPublicBuckets == true
+  <<S3 buckets must block all public access>>
+}
+
+let iam_policies = Resources.*[ Type == 'AWS::IAM::Policy' or Type == 'AWS::IAM::ManagedPolicy' ]
+rule no_admin_wildcards when %iam_policies !empty {
+  %iam_policies.Properties.PolicyDocument.Statement[*].Action != '*'
+  <<IAM policies must not grant Action "*">>
+}
