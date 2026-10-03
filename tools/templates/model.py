@@ -1,0 +1,128 @@
+"""Load and validate templates: one folder per template, recognised by its template.yml."""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import jsonschema
+import yaml
+
+SCHEMA = json.loads((Path(__file__).parent / "schema" / "template.schema.json").read_text())
+
+FORMATS_BY_CLOUD = {
+    "azure": {"bicep", "arm", "portal-ui", "script", "terraform"},
+    "aws": {"cloudformation", "launch-stack", "script", "terraform"},
+    "gcp": {"terraform", "script", "cloud-shell"},
+}
+
+# Files a person writes. Generated files (azuredeploy.json, parameter examples, README.md)
+# are checked by generate.py, not here.
+AUTHORED_FILES = {
+    "azure": {"bicep": ["main.bicep"], "portal-ui": ["createUiDefinition.json"],
+              "script": ["deploy.sh"], "terraform": ["terraform/main.tf", "terraform/variables.tf"]},
+    "aws": {"cloudformation": ["template.yaml"], "script": ["deploy.sh"],
+            "terraform": ["terraform/main.tf", "terraform/variables.tf"]},
+    "gcp": {"terraform": ["main.tf", "variables.tf"], "script": ["deploy.sh"], "cloud-shell": ["TUTORIAL.md"]},
+}
+
+
+class ContractError(Exception):
+    def __init__(self, problems: list[str]):
+        super().__init__("\n".join(problems))
+        self.problems = problems
+
+
+@dataclass
+class Parameter:
+    name: str
+    type: str
+    required: bool
+    description: str
+    example: object | None = None
+    default: object | None = None
+    find_it: str | None = None
+    secret: bool = False
+
+
+@dataclass
+class Template:
+    path: Path
+    id: str
+    cloud: str
+    role: str
+    title: str
+    formats: list[str]
+    parameters: list[Parameter]
+    outputs: list[str]
+    raw: dict = field(repr=False)
+
+
+def _problems(folder: Path, data: object) -> list[str]:
+    where = f"{folder.parent.name}/{folder.name}"
+    if not isinstance(data, dict):
+        return [f"{where}: template.yml is not a mapping"]
+    out = [f"{where}: {'/'.join(map(str, e.path)) or '(root)'}: {e.message}"
+           for e in sorted(jsonschema.Draft202012Validator(SCHEMA).iter_errors(data), key=lambda e: list(e.path))]
+    if out:
+        return out
+    if data["id"] != folder.name:
+        out.append(f"{where}: id {data['id']!r} must equal the folder name {folder.name!r}")
+    cloud, role = data["id"].split("-")[0], data["id"].split("-")[1]
+    if data["cloud"] != folder.parent.name or cloud != data["cloud"]:
+        out.append(f"{where}: cloud {data['cloud']!r} must match the id and the parent folder {folder.parent.name!r}")
+    if role != data["role"]:
+        out.append(f"{where}: role {data['role']!r} must match the role in the id ({role!r})")
+    if len(data["title"].split()) > 6:
+        out.append(f"{where}: title must be six words at most: {data['title']!r}")
+    for f in data["formats"]:
+        if f not in FORMATS_BY_CLOUD[data["cloud"]]:
+            out.append(f"{where}: format {f!r} is not a {data['cloud']} format")
+        for rel in AUTHORED_FILES[data["cloud"]].get(f, []):
+            if not (folder / rel).is_file():
+                out.append(f"{where}: format {f!r} needs {rel}")
+    if "launch-stack" in data["formats"] and "cloudformation" not in data["formats"]:
+        out.append(f"{where}: launch-stack needs the cloudformation format")
+    outputs = set(data["outputs"])
+    for key, ref in (data.get("abstract") or {}).get("parameters_from_outputs", {}).items():
+        if ref.split(".", 1)[1] not in outputs:
+            out.append(f"{where}: abstract.parameters_from_outputs.{key} refers to {ref}, which is not in outputs")
+    names = [p["name"] for p in data["parameters"]]
+    for dup in {n for n in names if names.count(n) > 1}:
+        out.append(f"{where}: parameter {dup!r} is declared twice")
+    return out
+
+
+def _build(folder: Path, data: dict) -> Template:
+    params = [Parameter(name=p["name"], type=p["type"], required=p["required"], description=p["description"],
+                        example=p.get("example"), default=p.get("default"), find_it=p.get("find_it"),
+                        secret=p.get("secret", False)) for p in data["parameters"]]
+    return Template(path=folder, id=data["id"], cloud=data["cloud"], role=data["role"], title=data["title"],
+                    formats=list(data["formats"]), parameters=params, outputs=list(data["outputs"]), raw=data)
+
+
+def load_template(folder: Path) -> Template:
+    data = yaml.safe_load((folder / "template.yml").read_text(encoding="utf-8"))
+    problems = _problems(folder, data)
+    if problems:
+        raise ContractError(problems)
+    return _build(folder, data)
+
+
+def load_all(root: Path) -> list[Template]:
+    templates, problems = [], []
+    for yml in sorted(root.glob("*/*/template.yml")):
+        try:
+            templates.append(load_template(yml.parent))
+        except ContractError as e:
+            problems.extend(e.problems)
+        except yaml.YAMLError as e:
+            problems.append(f"{yml.parent.parent.name}/{yml.parent.name}: template.yml is not valid YAML: {e}")
+    ids = {t.id for t in templates}
+    for t in templates:
+        for dep in t.raw.get("depends_on", []):
+            if dep not in ids:
+                problems.append(f"{t.cloud}/{t.id}: depends_on {dep!r}, which is not a template")
+    if problems:
+        raise ContractError(problems)
+    return templates

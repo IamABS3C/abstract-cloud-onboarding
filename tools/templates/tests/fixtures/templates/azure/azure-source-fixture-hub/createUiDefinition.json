@@ -1,0 +1,11 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/0.1.2-preview/CreateUIDefinition.MultiVm.json#",
+  "handler": "Microsoft.Azure.CreateUIDef",
+  "version": "0.1.2-preview",
+  "parameters": {
+    "basics": [{"name": "eventHubName", "type": "Microsoft.Common.TextBox", "label": "Event Hub name",
+                "constraints": {"required": true}}],
+    "steps": [],
+    "outputs": {"eventHubName": "[basics('eventHubName')]", "location": "[location()]"}
+  }
+}

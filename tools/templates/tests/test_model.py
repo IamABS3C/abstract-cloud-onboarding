@@ -1,0 +1,91 @@
+from pathlib import Path
+
+import pytest
+import yaml
+
+from tools.templates.model import ContractError, load_all, load_template
+
+
+def edit(folder: Path, **changes) -> None:
+    p = folder / "template.yml"
+    data = yaml.safe_load(p.read_text())
+    data.update(changes)
+    p.write_text(yaml.safe_dump(data, sort_keys=False))
+
+
+def test_loads_all_three_fixtures_and_ignores_old_layout(tree):
+    ids = sorted(t.id for t in load_all(tree))
+    assert ids == ["aws-source-fixture-bucket", "azure-source-fixture-hub", "gcp-source-fixture-topic"]
+
+
+def test_parameters_are_typed(tree):
+    t = load_template(tree / "azure" / "azure-source-fixture-hub")
+    p = {x.name: x for x in t.parameters}
+    assert p["eventHubName"].required is True and p["location"].required is False
+    assert p["eventHubName"].example == "abstract-logs"
+
+
+def test_id_must_equal_folder(tree):
+    edit(tree / "azure" / "azure-source-fixture-hub", id="azure-source-other-name")
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("azure-source-fixture-hub" in p and "folder" in p for p in e.value.problems)
+
+
+def test_cloud_and_role_must_match_id(tree):
+    edit(tree / "aws" / "aws-source-fixture-bucket", role="access")
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("role" in p and "aws-source-fixture-bucket" in p for p in e.value.problems)
+
+
+def test_schema_violation_is_reported(tree):
+    edit(tree / "gcp" / "gcp-source-fixture-topic", role="sink")
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("gcp-source-fixture-topic" in p for p in e.value.problems)
+
+
+def test_title_has_at_most_six_words(tree):
+    edit(tree / "gcp" / "gcp-source-fixture-topic", title="One two three four five six seven")
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("six words" in p for p in e.value.problems)
+
+
+def test_format_must_belong_to_cloud(tree):
+    edit(tree / "gcp" / "gcp-source-fixture-topic", formats=["terraform", "portal-ui"])
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("portal-ui" in p for p in e.value.problems)
+
+
+def test_authored_file_must_exist(tree):
+    (tree / "aws" / "aws-source-fixture-bucket" / "deploy.sh").unlink()
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("deploy.sh" in p for p in e.value.problems)
+
+
+def test_depends_on_must_exist(tree):
+    edit(tree / "azure" / "azure-source-fixture-hub", depends_on=["azure-foundation-missing"])
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("azure-foundation-missing" in p for p in e.value.problems)
+
+
+def test_output_mapping_must_name_a_declared_output(tree):
+    edit(tree / "gcp" / "gcp-source-fixture-topic",
+         abstract={"integration": "google_cloud_pub_sub", "parameters_from_outputs": {"subscription_id": "outputs.nope"}})
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("outputs.nope" in p for p in e.value.problems)
+
+
+def test_all_problems_reported_together(tree):
+    edit(tree / "azure" / "azure-source-fixture-hub", id="azure-source-wrong")
+    edit(tree / "gcp" / "gcp-source-fixture-topic", role="sink")
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    joined = "\n".join(e.value.problems)
+    assert "azure-source-fixture-hub" in joined and "gcp-source-fixture-topic" in joined
