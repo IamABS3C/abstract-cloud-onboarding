@@ -74,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
         files = publish.build_mirror(a.repo, out)
     except publish.PublishError as e:
         return _fail(e.problems)
-    problems = publish.check_mirror(out)
+    problems = publish.check_mirror(out, publish.leak_name_patterns(a.repo))
     if problems:
         return _fail(problems)
     print(f"mirror built at {out}: {len(files)} file(s), every link resolves")

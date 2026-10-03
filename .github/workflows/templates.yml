@@ -13,7 +13,13 @@ jobs:
         with:
           imageName: ghcr.io/iamabs3c/abstract-cloud-onboarding-dev
           push: never
-          env: REQUIRE_TOOLS=1
+          # LEAK_NAME_PATTERNS is the same repository secret export/build-public.sh's gate
+          # reads (see gate.yml): the restricted-name list is never committed, so the final
+          # publish step's content gate (and the CLI test that exercises it) fail closed
+          # without it.
+          env: |
+            REQUIRE_TOOLS=1
+            LEAK_NAME_PATTERNS=${{ secrets.LEAK_NAME_PATTERNS }}
           runCmd: |
             set -e
             bash .devcontainer/doctor.sh --check .devcontainer/tools.lock

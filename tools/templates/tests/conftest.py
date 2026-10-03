@@ -1,5 +1,6 @@
 import os
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -32,7 +33,22 @@ def repo(tree: Path, tmp_path: Path, monkeypatch) -> Path:
     (root / "internal" / "notes.md").write_text("internal only\n")
     monkeypatch.setattr(generate, "compile_arm", lambda t: (t.path / "azuredeploy.json").read_text())
     generate.run(root / "templates", check=False)
+    # publish reads only git-tracked files, so the fixture repository is a real git work tree
+    # with everything staged (ls-files reads the index; no commit is needed).
+    git(root, "init", "-q")
+    git(root, "add", "-A")
     return root
+
+
+def git(root: Path, *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", "-C", str(root), "-c", "user.email=t@t", "-c", "user.name=t", *args],
+                          check=True, capture_output=True, text=True)
+
+
+def track(root: Path, *paths: Path) -> None:
+    """Stage files planted after the fixture was built. -f because the real .gitignore ignores
+    *.tfvars and *.tfstate, and the publisher must still refuse them when someone force-adds."""
+    git(root, "add", "-f", *[str(p.relative_to(root)) for p in paths])
 
 
 def need(*tools: str) -> None:

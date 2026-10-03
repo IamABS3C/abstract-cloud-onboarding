@@ -80,10 +80,12 @@ def test_publish_refuses_foreign_root_and_deletes_nothing(tmp_path):
     assert (foreign / "sentinel.txt").is_file()
 
 
-def test_publish_default_root_via_repo_option(repo, tmp_path):
+def test_publish_default_root_via_repo_option(repo, tmp_path, monkeypatch):
     """--repo lets the CLI build the mirror from a tmp repository (not the real one on
     disk) with --root left at its default, which is the only way to point the CLI at a
-    fixture repo like the `repo` fixture at all."""
+    fixture repo like the `repo` fixture at all. The fixture repo carries no restricted-name
+    list, so a synthetic one is supplied the same way CI supplies the real one: the env var."""
+    monkeypatch.setenv("LEAK_NAME_PATTERNS", "zqxsyntheticcorp")
     out = tmp_path / "mirror"
     r = cli("publish", "--repo", str(repo), "--out", str(out))
     assert r.returncode == 0, r.stdout + r.stderr
