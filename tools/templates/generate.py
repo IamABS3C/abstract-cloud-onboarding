@@ -17,6 +17,8 @@ def compile_arm(t: Template) -> str:
 
 
 def _example(p) -> object:
+    if p.secret or p.type == "securestring":
+        return f"<{p.name}>"
     if p.example is not None:
         return p.example
     if p.default is not None and not (isinstance(p.default, str) and p.default.startswith("[")):

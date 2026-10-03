@@ -69,6 +69,40 @@ def test_check_reports_missing_then_clean_then_hand_edit(tree):
     assert stale == ["aws/aws-source-fixture-bucket/README.md"]
 
 
+def test_aws_secret_parameter_is_never_written(tree):
+    folder = tree / "aws" / "aws-source-fixture-bucket"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["parameters"].append({"name": "ApiToken", "type": "securestring", "required": False,
+                               "description": "Token", "default": "real-default-value"})
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    files = generate.expected_files(load_template(folder))
+    assert '"<ApiToken>"' in files["parameters.example.json"]
+    assert "real-default-value" not in files["parameters.example.json"]
+
+
+def test_gcp_secret_parameter_is_never_written(tree):
+    folder = tree / "gcp" / "gcp-source-fixture-topic"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["parameters"].append({"name": "api_key", "type": "string", "secret": True, "required": True,
+                               "description": "Key", "example": "sk-live-123"})
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    files = generate.expected_files(load_template(folder))
+    assert 'api_key = "<api_key>"' in files["terraform.tfvars.example"]
+    assert "sk-live-123" not in files["terraform.tfvars.example"]
+
+
+def test_azure_secret_parameter_is_never_written(tree):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["parameters"].append({"name": "adminPassword", "type": "securestring", "secret": True,
+                               "required": True, "description": "Password", "example": "hunter2"})
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    t = load_template(folder)
+    files = generate.expected_files(t, arm=json.loads((folder / "azuredeploy.json").read_text()))
+    assert '"<adminPassword>"' in files["parameters.example.json"]
+    assert "hunter2" not in files["parameters.example.json"]
+
+
 def test_check_reports_hand_edit_without_az(tree, monkeypatch):
     fixture_arm = json.loads((tree / "azure" / "azure-source-fixture-hub" / "azuredeploy.json").read_text())
     monkeypatch.setattr(generate, "compile_arm", lambda t: json.dumps(fixture_arm, indent=2) + "\n")
