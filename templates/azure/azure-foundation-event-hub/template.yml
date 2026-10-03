@@ -419,3 +419,6 @@ when_to_use: 'Any time Azure telemetry needs to reach Abstract: Activity Log, En
 when_not_to_use: Microsoft Graph API and Microsoft 365 unified-audit collection, which are API-pull integrations
   behind an Entra app registration and need no hub.
 live_test: canary
+lint_skip:
+- check: 'arm-ttk:Template Should Not Contain Blanks'
+  reason: False positive. An optional array or object parameter with an empty default compiles to [] or {}, and that empty default is intended.
