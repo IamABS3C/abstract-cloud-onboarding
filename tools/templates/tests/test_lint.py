@@ -224,7 +224,8 @@ def test_role_inline_scoped_policy_with_no_wildcard_passes():
 # must have that quote escaped as '' or it breaks out of the string. Pure unit test,
 # no pwsh required.
 
-def test_arm_ttk_escapes_single_quote_in_folder_path():
+def test_arm_ttk_escapes_single_quote_in_folder_path(monkeypatch):
+    monkeypatch.delenv("ARM_TTK_PSD1", raising=False)  # assert the default module path
     cmd = lint._arm_ttk(Path("/templates/It's here"))
     script = cmd[-1]
     assert "-TemplatePath '/templates/It''s here'" in script
