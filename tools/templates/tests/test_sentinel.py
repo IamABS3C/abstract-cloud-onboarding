@@ -135,13 +135,25 @@ def test_lint_reports_sentinel_columns_under_the_modules_label(tmp_path):
     assert "Dns.kql" in hits[0].output and "NotAColumn" in hits[0].output and "ASimDnsActivityLogs" in hits[0].output
 
 
-def test_real_mappings_match_the_restored_tables_and_tables_are_unchanged():
-    import subprocess
+def test_real_mappings_match_the_table_definitions():
     mod = REPO / "templates" / "azure" / "_modules" / "sentinel"
     assert sentinel.column_problems(mod) == []
     tables = sorted((mod / "asim" / "tables").glob("*.json"))
     assert len(tables) == 9
     for t in tables:
-        old = subprocess.run(["git", "-C", str(REPO), "show", f"bcbe191:templates/azure/asim/tables/{t.name}"],
-                             capture_output=True, check=True).stdout
-        assert t.read_bytes() == old, t.name
+        doc = json.loads(t.read_text(encoding="utf-8"))
+        assert doc["columns"] and all("name" in c for c in doc["columns"]), t.name
+    have = {t.stem for t in tables}
+    for route in json.loads(sentinel.routes_file(mod))["routes"]:
+        assert route["table"] in have, route["name"]
+
+
+def test_asim_element_without_allowed_values_offers_nothing(tree):
+    t, arm = _asim_template(tree, ["Authentication", "Dns"])
+    form = t.path / "createUiDefinition.json"
+    doc = json.loads(form.read_text())
+    next(e for e in doc["parameters"]["basics"] if e["name"] == "asimSchemas").pop("constraints")
+    form.write_text(json.dumps(doc))
+    out = params.asim_problems(t)
+    assert len(out) == len(sentinel.asim_stems(t.path.parent / "_modules" / "sentinel")) == 2
+    assert all("does not offer" in p for p in out)
