@@ -41,7 +41,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # solutions/ keeps templates in ../templates; the per-cloud template repos keep them in ../bicep.
 TEMPLATES="${SCRIPT_DIR}/../templates"; [ -d "$TEMPLATES" ] || TEMPLATES="${SCRIPT_DIR}/../bicep"
 POLICY_TEMPLATE="${SCRIPT_DIR}/../azure-access-app-registration-management-group-policy/main.bicep"
-AUTOMATION_TEMPLATE="${TEMPLATES}/automation/abstract-appreg-automation.bicep"
+AUTOMATION_TEMPLATE="${SCRIPT_DIR}/../azure-access-app-registration-logic-app/main.bicep"
 
 GRAPH="https://graph.microsoft.com/v1.0"
 GRAPH_APP_ID="00000003-0000-0000-c000-000000000000"
