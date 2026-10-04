@@ -51,3 +51,33 @@ def test_bootstrap_dies_when_consent_read_back_is_incomplete(tmp_path):
                 GRAPH_ASSIGNMENTS_JSON=json.dumps({"value": [{"appRoleId": "role-app"}]}))
     assert r.returncode == 1
     assert "CONSENT INCOMPLETE: 1/2" in r.stdout + r.stderr
+
+
+KV_OFFICER = "b86a8fe4-44ce-4948-aee5-eccb2c155cd7"  # Key Vault Secrets Officer (see test_role_ids.py)
+
+
+def test_grant_assigns_the_real_key_vault_secrets_officer_role(tmp_path):
+    r, log = _run(tmp_path, ["-a", "Grant", "-g", "rg-test", "-k", "kv-test", "-s", "sub-1"])
+    out = r.stdout + r.stderr
+    assert r.returncode == 0, out
+    assert f"--role {KV_OFFICER}" in log, log
+    assert "--role 8e3af657-a8ff-443c-a75c-2fe8c4bcb635" in log, log
+    assert out.count("granted") == 2, out
+
+
+def test_grant_reports_an_existing_assignment_as_present(tmp_path):
+    r, _ = _run(tmp_path, ["-a", "Grant", "-g", "rg-test", "-k", "kv-test"],
+                ROLE_ASSIGN_ERR="ERROR: (RoleAssignmentExists) The role assignment already exists.")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "already present" in r.stdout
+
+
+def test_grant_prints_a_real_role_assignment_error_and_fails(tmp_path):
+    # the old code ran `... 2>/dev/null && ok granted || ok "already present"`, so a wrong role id
+    # (RoleDefinitionDoesNotExist) was reported as success
+    err = "ERROR: (RoleDefinitionDoesNotExist) The specified role definition with ID 'x' does not exist."
+    r, _ = _run(tmp_path, ["-a", "Grant", "-g", "rg-test", "-k", "kv-test"], ROLE_ASSIGN_ERR=err)
+    out = r.stdout + r.stderr
+    assert r.returncode == 1, out
+    assert "RoleDefinitionDoesNotExist" in out, out
+    assert "already present" not in out
