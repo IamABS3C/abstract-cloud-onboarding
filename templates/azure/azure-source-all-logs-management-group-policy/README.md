@@ -26,7 +26,7 @@ Or from a shell, in this folder:
 
 - Deploy the Event Hub source stack first; one namespace per region that holds regional resources, each with a Send-capable rule
 - Hub names passed here must match hubs the source stack actually created; add resource to its hubSources for a resource-log hub
-- Decide report-only versus enforce before assigning
+- Decide report-only versus enforce before assigning. ./deploy.sh assigns report-only by default (examples/default.parameters.json: effect AuditIfNotExists, enforcementMode DoNotEnforce), which changes nothing; read the compliance counts, then re-run with --enforce to use parameters.example.json and the template defaults (DeployIfNotExists, Default), which write settings everywhere
 - At most 5 diagnostic settings per resource; existing exports count
 
 ## Cost
