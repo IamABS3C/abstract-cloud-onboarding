@@ -126,15 +126,18 @@ do_grant() {
 for a in json.load(sys.stdin):
     if a.get("pid"): print(a["name"], a["pid"])' | while read -r name pid; do
     say "Granting Azure Event Hubs Data Owner to $name ($pid)"
-    if az role assignment create \
+    # Only an existing assignment counts as present; any other error is printed, never swallowed.
+    if err=$(az role assignment create \
         --assignee-object-id "$pid" \
         --assignee-principal-type ServicePrincipal \
         --role "$EH_DATA_OWNER" \
         --scope "$NAMESPACE_ID" \
-        --output none 2>/dev/null; then
+        --output none 2>&1); then
       ok "granted"
+    elif grep -qiE 'RoleAssignmentExists|already exists' <<<"$err"; then
+      ok "already present"
     else
-      warn "already present or insufficient rights - verify manually"
+      warn "FAILED: $(tr -d '\n' <<<"$err" | head -c 300)"
     fi
   done
 }

@@ -49,3 +49,31 @@ def test_extra_arguments_pass_through(tmp_path):
     log = _run(tmp_path, "mg-1", "eastus", "--parameters", "namePrefix=xyz")
     assert "--management-group-id mg-1 --location eastus" in log
     assert log.rstrip().endswith("--parameters namePrefix=xyz"), log
+
+
+GRANT_SCRIPT = FOLDER / "scripts" / "deploy-log-streams.sh"
+ASSIGNMENTS = '[{"name":"abs-activity","pid":"p-1"}]'
+
+
+def _grant(tmp_path, **extra):
+    azlog = tmp_path / "az.log"
+    azlog.write_text("")
+    env = {"PATH": f"{STUB}:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path),
+           "AZLOG": str(azlog), "STATE": str(tmp_path), "POLICY_ASSIGNMENTS_JSON": ASSIGNMENTS, **extra}
+    r = subprocess.run(["bash", str(GRANT_SCRIPT), "-a", "Grant", "-m", "mg-1", "-n", "/sub/ns"], env=env,
+                       capture_output=True, text=True, timeout=60)
+    return r, r.stdout + r.stderr, azlog.read_text()
+
+
+def test_grant_names_an_existing_assignment_as_present(tmp_path):
+    r, out, log = _grant(tmp_path, ROLE_ASSIGN_ERR="ERROR: (RoleAssignmentExists) The role assignment already exists.")
+    assert r.returncode == 0, out
+    assert "--role f526a384-b230-433a-b45c-95f59c4a2dec" in log
+    assert "already present" in out and "FAILED" not in out and "insufficient rights" not in out
+
+
+def test_grant_prints_the_real_role_assignment_error(tmp_path):
+    # the old code sent stderr to /dev/null and printed "already present or insufficient rights"
+    r, out, _ = _grant(tmp_path, ROLE_ASSIGN_ERR="ERROR: (AuthorizationFailed) The client does not have authorization.")
+    assert "AuthorizationFailed" in out, out
+    assert "FAILED" in out

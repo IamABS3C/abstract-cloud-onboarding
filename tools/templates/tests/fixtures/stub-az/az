@@ -43,6 +43,7 @@ case "$args" in
   "keyvault show"*) echo /subscriptions/s/resourceGroups/rg/providers/Microsoft.KeyVault/vaults/kv ;;
   "role assignment create"*) [ -n "${ROLE_ASSIGN_ERR:-}" ] && { echo "$ROLE_ASSIGN_ERR" >&2; exit 1; } || : ;;
   "group update"*) : ;;
+  "policy assignment list"*) echo "${POLICY_ASSIGNMENTS_JSON:-[]}" ;;
   # template deploy.sh wrappers: az deployment <scope> what-if|create (the call is the assertion)
   "deployment "*) : ;;
   *) echo "UNSTUBBED: $args" >&2; exit 99 ;;
