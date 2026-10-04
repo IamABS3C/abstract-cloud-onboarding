@@ -101,8 +101,7 @@
       }
     ],
     "outputs": {
-      "workspace-location": "[location()]",
-      "location": "[location()]",
+      "workspaceLocation": "[location()]",
       "workspace": "[basics('workspace')]",
       "abstractBaseUrl": "[steps('automation').abstractBaseUrl]",
       "abstractVendorAccountId": "[steps('automation').abstractVendorAccountId]",

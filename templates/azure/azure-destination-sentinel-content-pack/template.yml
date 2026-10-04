@@ -39,17 +39,12 @@ prerequisites:
 - The Abstract API base URL and vendor account ID for the playbooks, or configure them later
 - Review each rule and enable the ones you want; they install disabled
 parameters:
-- name: location
-  type: string
-  required: false
-  description: Region for the deployment. The content resources are created in workspace-location, so this value is not otherwise used.
-  default: '[resourceGroup().location]'
 - name: workspace
   type: string
   required: true
   description: Log Analytics / Sentinel workspace name.
   find_it: az monitor log-analytics workspace list --query "[].{name:name,location:location,resourceGroup:resourceGroup}" -o table
-- name: workspace-location
+- name: workspaceLocation
   type: string
   required: false
   description: Region of the existing Sentinel workspace. Every content resource is created in it; it must match the workspace's region.
@@ -94,3 +89,12 @@ when_to_use: A lab or private install of the Abstract Sentinel content.
 when_not_to_use: An official Content Hub or marketplace listing, which needs Microsoft's packaging and
   validation tooling run against the source.
 live_test: static
+lint_skip:
+- check: 'arm-ttk:DeploymentTemplate Must Not Contain Hardcoded Uri'
+  reason: The three hits are the managed-identity token audience https://vault.azure.net on each playbook's Key Vault call, which is the public-cloud Key Vault resource identifier and not a URL the template connects to.
+- check: 'arm-ttk:IDs Should Be Derived From ResourceIDs'
+  reason: Sentinel Content Hub package conventions, contentPackages packageId and contentId, metadata sourceId and parentId, and Logic App workflow expressions use literal ids that are not Azure resource ids.
+- check: 'arm-ttk:Location Should Not Be Hardcoded'
+  reason: Each playbook nested template deliberately places its Logic App and managed API connection in the resource group's region; threading a location parameter through three nested templates changes deployed behavior and this template is static-tested only.
+- check: 'arm-ttk:Template Should Not Contain Blanks'
+  reason: The empty values are required by the target schemas, runAfter {} and empty actions {} in the Logic App definitions, customParameterValues {} on the connection, and the empty groupByAlertDetails and groupByCustomDetails lists in the analytics rule incident configuration.
