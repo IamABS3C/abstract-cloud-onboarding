@@ -191,7 +191,7 @@ The identity Abstract runs as cannot change any of these either: it holds only M
 Metrics Publisher on the DCR ([section 6](#6-identities-and-permissions)).
 
 > **The optional content pack is different.** The Sentinel content pack in
-> [`managed-app/`](../../templates/azure/azure-destination-sentinel-content-pack/README.md) is a separate install. It does add analytics rules,
+> [Sentinel content pack](../../templates/azure/azure-destination-sentinel-content-pack/README.md) template is a separate install. It does add analytics rules,
 > automation rules, hunting queries, workbooks and playbooks, all of its own, never
 > modifying yours. [Section 11](#11-the-optional-content-pack) covers it.
 
@@ -267,10 +267,11 @@ identity cannot add a secret to any other app.
   app, even with `forceSecretRotation`, and refuses a same-named secret with no `appId` tag
   unless `forceSecretRotation` is set.
 - An existing app registration is reused only if exactly one has the name and it carries
-  the `abstract:sentinel-destination` tag. The operator scripts
-  (`new-app-registration.sh`, `New-AbstractSentinelApp.ps1`) apply the same rule and
-  tag the secrets they store with the app's `appId`.
-- These decisions are tested on every change by `solutions/ci/test-sentinel-app-script.sh` in the upstream IamABS3C/Abstract-MS-Azure- repository,
+  the `abstract:sentinel-destination` tag. The operator script
+  ([`new-app-registration.sh`](../../templates/azure/azure-destination-sentinel/scripts/new-app-registration.sh))
+  applies the same rule and tags the secret it stores with the app's `appId`.
+- These decisions are tested on every change by the pytest suite
+  `tools/templates/tests/test_sentinel_app_script.py` in the template source repository,
   which runs the script against a stubbed Azure CLI.
 - If Key Vault is skipped (`keyVaultMode` = None), no secret is created: create one in
   Entra and paste it into Abstract once.
@@ -479,8 +480,8 @@ originals. Review each item before enabling it.
 - Events kept arriving after Monitoring Contributor was removed from the destination's
   service principal.
 - DCR updates take about 15 minutes to settle.
-- The with-app deployment script's decisions, run against a stubbed Azure CLI by
-  `solutions/ci/test-sentinel-app-script.sh` (upstream IamABS3C/Abstract-MS-Azure-) on every change:
+- The with-app deployment script's decisions, run against a stubbed Azure CLI by the pytest suite
+  `tools/templates/tests/test_sentinel_app_script.py` (template source repository) on every change:
   - it stores a new secret through a file, never on a command line;
   - it refuses a secret tagged for another app, even when rotation is forced;
   - it refuses an untagged same-named secret unless rotation is forced;
@@ -500,7 +501,7 @@ originals. Review each item before enabling it.
 - DCE and DCR billing.
 - Whether Microsoft's E5 data grant covers the ASIM tables.
 - Whether UEBA ignores rows in the ASIM tables (Microsoft's source list says it does).
-- The operator scripts' new app-tag checks against a live tenant
-  (`New-AbstractSentinelApp.ps1` relies on `New-AzADApplication -Tag`).
+- The operator script's new app-tag check against a live tenant
+  (`new-app-registration.sh` sets the tag through a Graph PATCH and reads it back with `az ad app list`).
 - The app-registration paths' new tag checks and the Azure Policy path's durable marker
   against a live tenant; both are compile-checked only.
