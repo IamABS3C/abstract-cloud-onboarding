@@ -482,3 +482,13 @@ def test_placeholders_and_arm_expressions_are_not_key_literals(repo, tmp_path, t
     out = _built(repo, tmp_path)
     (out / "docs" / "x.json").write_text(text)
     assert publish.check_mirror(out, SYNTHETIC_NAMES) == []
+
+
+def test_content_folder_allows_release_notes_by_exact_name_only():
+    from pathlib import PurePosixPath as P
+    def ok(rel):
+        return publish._allowed(P(rel), publish.TEMPLATE_FILES["azure"], publish.TEMPLATE_GLOBS,
+                                publish.TEMPLATE_GLOBS, set(), publish.SUBDIR_GLOBS)
+    assert ok("content/ReleaseNotes.md")
+    assert not ok("content/NOTES.md") and not ok("content/readme.md") and not ok("content/evil.py")
+    assert not ok("content/AGENTS.md") or publish._denied("AGENTS.md")
