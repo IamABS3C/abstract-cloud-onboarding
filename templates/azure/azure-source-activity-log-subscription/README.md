@@ -27,6 +27,7 @@ Or from a shell, in this folder:
 - The Event Hub and a Send-capable authorization rule already exist; deploy azure-foundation-event-hub first
 - At most 5 diagnostic settings per subscription, including existing exports
 - The target hub must not be a compacted event hub
+- A redeploy replaces the named diagnostic setting's category list rather than merging it; read it back first: az monitor diagnostic-settings subscription list --query "value[].{name:name,hub:eventHubName,cats:logs[?enabled].category}" -o json
 
 ## Cost
 

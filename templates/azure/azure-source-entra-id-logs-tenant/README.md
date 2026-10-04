@@ -26,6 +26,7 @@ Or from a shell, in this folder:
 - Entra ID P1 or P2 for ProvisioningLogs and MicrosoftGraphActivityLogs, P2 for the ID Protection risk categories; AuditLogs and SignInLogs are available on Free
 - At most 5 diagnostic settings on the tenant, including existing exports
 - Expect 24 hours to 3 days before first data; there is no backfill
+- A redeploy replaces the named diagnostic setting's category list rather than merging it; read it back first: az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01"
 
 ## Cost
 

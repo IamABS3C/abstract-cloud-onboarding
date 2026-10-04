@@ -35,6 +35,9 @@ prerequisites:
   first
 - At most 5 diagnostic settings per subscription, including existing exports
 - The target hub must not be a compacted event hub
+- 'A redeploy replaces the named diagnostic setting''s category list rather than merging it; read it back
+  first: az monitor diagnostic-settings subscription list --query "value[].{name:name,hub:eventHubName,cats:logs[?enabled].category}"
+  -o json'
 parameters:
 - name: settingName
   type: string
