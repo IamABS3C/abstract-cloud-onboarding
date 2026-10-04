@@ -67,7 +67,7 @@
           {
             "name": "auto-text",
             "type": "Microsoft.Common.TextBlock",
-            "options": { "text": "Installs three Logic App playbooks — Enrich Incident, Verdict (agentic), and Tune-at-source — that call the Abstract API to close the loop. Provide the Abstract credentials below to wire them up now, or leave them blank and configure the API connection (ideally via Key Vault) after install. The Security Copilot plugin/agent ship in the solution source (solution/copilot)." }
+            "options": { "text": "Installs three Logic App playbooks — Enrich Incident, Verdict (agentic), and Tune-at-source — that call the Abstract API to close the loop. Provide the Abstract API settings below to wire them up now, or leave them blank and configure them after install. The Security Copilot plugin/agent ship in the solution source (solution/copilot)." }
           },
           {
             "name": "abstractBaseUrl",
@@ -85,17 +85,17 @@
             "constraints": { "required": false }
           },
           {
-            "name": "abstractApiKey",
-            "type": "Microsoft.Common.PasswordBox",
-            "label": { "password": "Abstract API key (optional)", "confirmPassword": "Confirm Abstract API key" },
-            "toolTip": "Bearer token for the Abstract API. Stored as a secure parameter. Leave blank to configure via Key Vault after install.",
-            "options": { "hideConfirmation": true },
-            "constraints": { "required": false }
+            "name": "keyVaultSecretUri",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Key Vault secret URI for the Abstract API key (optional)",
+            "defaultValue": "",
+            "toolTip": "The URI of a Key Vault secret that already holds the Abstract API key, for example https://<vault>.vault.azure.net/secrets/abstract-api-key. Each playbook reads it at run time through its managed identity. Leave blank to install the playbooks without it.",
+            "constraints": { "required": false, "regex": "^$|^https://[A-Za-z0-9.-]+/secrets/[A-Za-z0-9-]+(/[A-Za-z0-9]+)?$", "validationMessage": "Enter a Key Vault secret URI such as https://<vault>.vault.azure.net/secrets/<name>, or leave this blank." }
           },
           {
             "name": "auto-info",
             "type": "Microsoft.Common.InfoBox",
-            "options": { "icon": "Info", "text": "The key is passed as a securestring and is never stored in the template. For production, leave it blank here and reference Azure Key Vault from the playbook connection. After install, authorize each playbook's Microsoft Sentinel API connection and attach the playbooks via automation rules." }
+            "options": { "icon": "Info", "text": "The API key itself is never entered in this wizard and is never stored in the template. First store it as a secret in Azure Key Vault, then paste that secret's URI above and grant each playbook's managed identity the Key Vault Secrets User role on it. If you leave the URI blank the playbooks install but fail until it is set. After install, authorize each playbook's Microsoft Sentinel API connection and attach the playbooks via automation rules." }
           }
         ]
       }
@@ -106,7 +106,7 @@
       "workspace": "[basics('workspace')]",
       "abstractBaseUrl": "[steps('automation').abstractBaseUrl]",
       "abstractVendorAccountId": "[steps('automation').abstractVendorAccountId]",
-      "abstractApiKey": "[steps('automation').abstractApiKey]"
+      "keyVaultSecretUri": "[steps('automation').keyVaultSecretUri]"
     }
   }
 }

@@ -9,14 +9,14 @@ run here (proprietary .NET/PowerShell tooling in the Azure-Sentinel repo).
 ## Steps
 
 1. **Lay the source out** in the Azure-Sentinel `Solutions/AbstractSecurity/`
-   convention (this repo's `solution/` maps 1:1):
-   - `Data Connectors/` ← `solution/connector/`
-   - `Parsers/` ← `solution/parsers/`
-   - `Analytic Rules/` ← `solution/analytics/` (YAML)
-   - `Hunting Queries/` ← `solution/hunting/`
-   - `Workbooks/` ← `solution/workbooks/`
-   - `Playbooks/` ← `solution/playbooks/` (enrich, verdict, tune-at-source)
-   - `SolutionMetadata.json`, `ReleaseNotes.md` ← `solution/`
+   convention (this template's `content/` folder maps 1:1):
+   - `Data Connectors/` ← `content/connector/`
+   - `Parsers/` ← `content/parsers/`
+   - `Analytic Rules/` ← `content/analytics/` (YAML)
+   - `Hunting Queries/` ← `content/hunting/`
+   - `Workbooks/` ← `content/workbooks/`
+   - `Playbooks/` ← `content/playbooks/` (enrich, verdict, tune-at-source)
+   - `SolutionMetadata.json`, `ReleaseNotes.md` ← `content/`
 2. **Logo**: use `abstract-logo.svg` (vector is required for certification; the
    PNG used in READMEs/landing page is fine for marketing but not the package).
 3. **Generate the package**:
@@ -36,13 +36,13 @@ run here (proprietary .NET/PowerShell tooling in the Azure-Sentinel repo).
 
 ## Playbooks as embedded solution content
 
-The three Logic App playbooks (`solution/playbooks/*.json`) are listed in
+The three Logic App playbooks (`content/playbooks/*.json`) are listed in
 `SolutionMetadata.json` and should be added under `Playbooks/` so the packaging
 tool embeds them as `contentTemplates` of kind `Playbook` and they install with
 the solution. Keep the API key out of the package — playbooks take it as a
 `securestring`/Key Vault reference at install time.
 
-## What this repo's `Package/mainTemplate.json` does today
+## What this template's `mainTemplate.json` does today
 
 Registers the solution `contentPackages` record and deploys the connector tile,
 ASIM parser (savedSearch), analytics rule, and workbook with linked `metadata`,
