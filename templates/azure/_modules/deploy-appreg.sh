@@ -12,9 +12,9 @@
 #               anything in the directory.
 #
 #    DeployA    assign the Azure Policy path at a management group
-#               (templates/policy/abstract-appreg-policy.bicep)
+#               (../azure-access-app-registration-management-group-policy/main.bicep)
 #    DeployB    deploy the event-driven path into one resource group
-#               (templates/automation/abstract-appreg-automation.bicep)  RECOMMENDED
+#               (../azure-access-app-registration-logic-app/main.bicep)  RECOMMENDED
 #
 #    Grant      give the acting identity what it needs on the target
 #               subscriptions and the central Key Vault
@@ -24,14 +24,17 @@
 #    Verify     re-check admin consent for an already-created app and say
 #               precisely which permissions are missing
 #
-#  Usage
-#    ./Deploy-AbstractAppReg.sh -a Bootstrap -g rg-abstract-automation -l eastus
-#    ./Deploy-AbstractAppReg.sh -a DeployB   -g rg-abstract-automation -k kv-abstract
-#    ./Deploy-AbstractAppReg.sh -a Grant     -g rg-abstract-automation -k kv-abstract -s <sub-id>
-#    ./Deploy-AbstractAppReg.sh -a Onboard   -g rg-abstract-automation -s <sub-id>
-#    ./Deploy-AbstractAppReg.sh -a DeployA   -m <mg-id> -g rg-abstract-automation -k kv-abstract
-#    ./Deploy-AbstractAppReg.sh -a Status    -g rg-abstract-automation
-#    ./Deploy-AbstractAppReg.sh -a Verify    --app-id <app-id>
+#  Usage, from either app-registration template folder, whose ./deploy.sh wraps this driver
+#  (./deploy.sh bootstrap|grant|remediate|onboard|verify passes every further argument through):
+#    ./deploy.sh bootstrap -g rg-abstract-automation -l eastus
+#    ./deploy.sh grant     -g rg-abstract-automation -k kv-abstract -s <sub-id>
+#    ./deploy.sh onboard   -g rg-abstract-automation -s <sub-id>
+#    ./deploy.sh remediate -m <mg-id>
+#    ./deploy.sh verify    --app-id <app-id>
+#  The actions ./deploy.sh does not wrap run this driver directly, from the same folder:
+#    ../_modules/deploy-appreg.sh -a DeployB -g rg-abstract-automation -k kv-abstract
+#    ../_modules/deploy-appreg.sh -a DeployA -m <mg-id> -g rg-abstract-automation -k kv-abstract
+#    ../_modules/deploy-appreg.sh -a Status  -g rg-abstract-automation
 #
 #  Never prints or stores a client secret. Secrets live only in Key Vault.
 # =============================================================================
@@ -202,7 +205,8 @@ PY
   managedIdentityClientId   = $client_id
   identity principalId      = $principal_id   (grant this KV + subscription RBAC)
 
-  Next:  ./Deploy-AbstractAppReg.sh -a DeployB -g $RG -k <key-vault-name>
+  Next (from either app-registration template folder):
+         ../_modules/deploy-appreg.sh -a DeployB -g $RG -k <key-vault-name>
 EOF
 }
 
@@ -242,7 +246,7 @@ do_deploy_b() {
                  enableEventTrigger=false \
     --query "properties.outputs.nextSteps.value" -o json
   ok "deployed"
-  warn "Now: -a Grant (KV + subscription RBAC), then -a Onboard -s <sub-id> to test."
+  warn "Now: ./deploy.sh grant -g $RG -k $KV_NAME -s <sub-id> (KV + subscription RBAC), then ./deploy.sh onboard -g $RG -s <sub-id> to test."
 }
 
 # ---------------------------------------------------------------------------

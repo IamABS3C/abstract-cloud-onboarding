@@ -8,7 +8,7 @@
         {
           "name": "basics",
           "label": "Basics",
-          "description": "Assigns an Azure Policy that creates one Entra app registration per subscription for Abstract's Microsoft Graph and Microsoft 365 collection.\n\n**Read this before deploying — there is a safer path.** Azure Policy cannot create Entra objects: a `DeployIfNotExists` policy deploys an ARM template, and app registrations are not ARM resources. This policy therefore deploys a **privileged container into every target subscription** which then calls Graph. It works, but it needs Owner on each subscription, costs a container run per subscription, scatters the audit trail across N deployment histories, and cannot see the Entra app it created — so it gates on an ARM proxy that can drift.\n\nThe **event-driven path** (`templates/automation/`) achieves the same outcome with one central identity, one run history, and no per-subscription compute. Use this policy path only when governance mandates that every control arrive through Azure Policy.",
+          "description": "Assigns an Azure Policy that creates one Entra app registration per subscription for Abstract's Microsoft Graph and Microsoft 365 collection.\n\n**Read this before deploying — there is a safer path.** Azure Policy cannot create Entra objects: a `DeployIfNotExists` policy deploys an ARM template, and app registrations are not ARM resources. This policy therefore deploys a **privileged container into every target subscription** which then calls Graph. It works, but it needs Owner on each subscription, costs a container run per subscription, scatters the audit trail across N deployment histories, and cannot see the Entra app it created — so it gates on an ARM proxy that can drift.\n\nThe **event-driven path** (the `azure-access-app-registration-logic-app` template) achieves the same outcome with one central identity, one run history, and no per-subscription compute. Use this policy path only when governance mandates that every control arrive through Azure Policy.",
           "elements": [
             {
               "name": "preferAutomation",
@@ -26,7 +26,7 @@
               "visible": true,
               "options": {
                 "icon": "Warning",
-                "text": "PREREQUISITE, NOT AUTOMATABLE — the managed identity below must already hold Microsoft Graph Application.ReadWrite.All + AppRoleAssignment.ReadWrite.All, consented by a Global Administrator. Nothing can automate that grant: an identity able to assign app roles can grant ITSELF anything in the directory. Run ./scripts/Deploy-AbstractAppReg.sh -a Bootstrap once per tenant first.",
+                "text": "PREREQUISITE, NOT AUTOMATABLE — the managed identity below must already hold Microsoft Graph Application.ReadWrite.All + AppRoleAssignment.ReadWrite.All, consented by a Global Administrator. Nothing can automate that grant: an identity able to assign app roles can grant ITSELF anything in the directory. Run ./deploy.sh bootstrap -g <resource-group> from this template's folder once per tenant first.",
                 "uri": "https://learn.microsoft.com/graph/permissions-reference"
               }
             },
@@ -346,7 +346,7 @@
               "visible": true,
               "options": {
                 "icon": "Warning",
-                "text": "STEP 3 — DeployIfNotExists fires only on subscription create or update. Existing subscriptions stay untouched until you run a remediation task: ./scripts/Deploy-AbstractAppReg.sh -a Remediate -m <mg-id>. Watch the first remediated subscription closely — each one runs a privileged container.",
+                "text": "STEP 3 — DeployIfNotExists fires only on subscription create or update. Existing subscriptions stay untouched until you run a remediation task: ./deploy.sh remediate -m <mg-id>. Watch the first remediated subscription closely — each one runs a privileged container.",
                 "uri": "https://learn.microsoft.com/azure/governance/policy/how-to/remediate-resources"
               }
             },
@@ -356,7 +356,7 @@
               "visible": true,
               "options": {
                 "icon": "Info",
-                "text": "AUDIT — ./scripts/Deploy-AbstractAppReg.sh -a Status lists the identity, its consent, every Abstract app and every secret with its expiry. -a Verify --app-id <id> re-checks one app and names any missing permission, so \"consent looks fine but Abstract gets 403\" is a one-command diagnosis."
+                "text": "AUDIT — ../_modules/deploy-appreg.sh -a Status -g <resource-group> lists the identity, its consent, every Abstract app and every secret with its expiry. ./deploy.sh verify --app-id <id> re-checks one app and names any missing permission, so \"consent looks fine but Abstract gets 403\" is a one-command diagnosis."
               }
             },
             {

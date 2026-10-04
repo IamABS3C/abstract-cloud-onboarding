@@ -81,3 +81,16 @@ def test_grant_prints_a_real_role_assignment_error_and_fails(tmp_path):
     assert r.returncode == 1, out
     assert "RoleDefinitionDoesNotExist" in out, out
     assert "already present" not in out
+
+
+def test_authored_forms_and_scripts_name_no_retired_script():
+    # Deploy-AbstractAppReg.sh became _modules/deploy-appreg.sh, wrapped by each app-registration
+    # template's ./deploy.sh. Portal forms and shell are authored, not compiled into ARM, so they must
+    # name the shipped commands. (Bicep @description and metadata copies are a 1E ARM-changing item.)
+    root = SCRIPT.parents[1]
+    files = [*root.rglob("createUiDefinition.json"), *root.rglob("uiFormDefinition.json"), *root.rglob("*.sh")]
+    assert files
+    stale = [str(f.relative_to(root)) for f in files
+             if any(s in f.read_text(encoding="utf-8")
+                    for s in ("Deploy-AbstractAppReg", "templates/policy/", "templates/automation/"))]
+    assert stale == []

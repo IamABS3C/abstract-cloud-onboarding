@@ -6,7 +6,7 @@
     "config": {
       "isWizard": true,
       "basics": {
-        "description": "![Abstract Security](https://raw.githubusercontent.com/IamABS3C/Abstract-MS-Azure-/main/solutions/brand/portal-badge.png)\n\n# ABSTRACT SECURITY\n**The Security Data Pipeline Platform.** Deliver enriched, normalized security events to any destination — in real time, at scale.\n\n[abstract.security](https://abstract.security) · [Documentation](https://docs.abstractsecurity.app/docs/integrations/) · [Book a demo](https://abstract.security)\n\n---\n### Per-subscription app registrations, automated\nCreates one Entra app registration per subscription for Abstract's Microsoft Graph and Microsoft 365 collection — app + service principal, **admin consent granted and verified**, client secret straight to Key Vault, Azure RBAC on the target subscription.\n\n**Read this first — one manual step is unavoidable.** This workflow acts through a user-assigned managed identity that must already hold Microsoft Graph `Application.ReadWrite.All` and `AppRoleAssignment.ReadWrite.All`, consented by a **Global Administrator**. Nothing can automate that grant: an identity able to assign app roles can grant *itself* anything in the directory, so automating it would be a privilege-escalation hole. Run `scripts/Deploy-AbstractAppReg.sh -a Bootstrap` once per tenant, then come back here.\n\n**Understand what \"per subscription\" really means.** Entra app registrations and their Graph permissions are **tenant**-level objects — Graph permissions cannot be scoped to a subscription. What this actually isolates per subscription is **Azure RBAC**. One app per subscription gives you separate credentials, separate RBAC and independent revocation; it does *not* partition Graph data access.\n\n**Why a workflow and not Azure Policy.** Azure Policy cannot create Entra objects — a `DeployIfNotExists` policy deploys an ARM template, and app registrations are not ARM resources. The policy variant in `templates/policy/` works around that by deploying a privileged container into every subscription. This path keeps the tier-0 identity in **one** place, gives you a single run history as the audit trail, and costs nothing per subscription. Prefer it unless governance mandates that everything arrive via Policy.\n\n**Verified against a live tenant (2026-08-03):** consent is confirmed by reading `appRoleAssignments` back from Graph, not by trusting the POST — so a shortfall returns HTTP 500 naming the exact count instead of silently leaving Abstract to hit 403s.",
+        "description": "![Abstract Security](https://raw.githubusercontent.com/IamABS3C/Abstract-MS-Azure-/main/solutions/brand/portal-badge.png)\n\n# ABSTRACT SECURITY\n**The Security Data Pipeline Platform.** Deliver enriched, normalized security events to any destination — in real time, at scale.\n\n[abstract.security](https://abstract.security) · [Documentation](https://docs.abstractsecurity.app/docs/integrations/) · [Book a demo](https://abstract.security)\n\n---\n### Per-subscription app registrations, automated\nCreates one Entra app registration per subscription for Abstract's Microsoft Graph and Microsoft 365 collection — app + service principal, **admin consent granted and verified**, client secret straight to Key Vault, Azure RBAC on the target subscription.\n\n**Read this first — one manual step is unavoidable.** This workflow acts through a user-assigned managed identity that must already hold Microsoft Graph `Application.ReadWrite.All` and `AppRoleAssignment.ReadWrite.All`, consented by a **Global Administrator**. Nothing can automate that grant: an identity able to assign app roles can grant *itself* anything in the directory, so automating it would be a privilege-escalation hole. Run `./deploy.sh bootstrap` from this template's folder once per tenant, then come back here.\n\n**Understand what \"per subscription\" really means.** Entra app registrations and their Graph permissions are **tenant**-level objects — Graph permissions cannot be scoped to a subscription. What this actually isolates per subscription is **Azure RBAC**. One app per subscription gives you separate credentials, separate RBAC and independent revocation; it does *not* partition Graph data access.\n\n**Why a workflow and not Azure Policy.** Azure Policy cannot create Entra objects — a `DeployIfNotExists` policy deploys an ARM template, and app registrations are not ARM resources. The policy variant (the `azure-access-app-registration-management-group-policy` template) works around that by deploying a privileged container into every subscription. This path keeps the tier-0 identity in **one** place, gives you a single run history as the audit trail, and costs nothing per subscription. Prefer it unless governance mandates that everything arrive via Policy.\n\n**Verified against a live tenant (2026-08-03):** consent is confirmed by reading `appRoleAssignments` back from Graph, not by trusting the POST — so a shortfall returns HTTP 500 naming the exact count instead of silently leaving Abstract to hit 403s.",
         "resourceGroup": {
           "constraints": {
             "validations": []
@@ -22,7 +22,7 @@
         "visible": true,
         "options": {
           "icon": "Warning",
-          "text": "PREREQUISITE — the managed identity below must already have Graph Application.ReadWrite.All + AppRoleAssignment.ReadWrite.All with admin consent. Without it every run fails at the first Graph call. Create and consent it with: ./scripts/Deploy-AbstractAppReg.sh -a Bootstrap -g <this-resource-group>",
+          "text": "PREREQUISITE — the managed identity below must already have Graph Application.ReadWrite.All + AppRoleAssignment.ReadWrite.All with admin consent. Without it every run fails at the first Graph call. Create and consent it with: ./deploy.sh bootstrap -g <this-resource-group>",
           "uri": "https://learn.microsoft.com/graph/permissions-reference"
         }
       },
@@ -72,7 +72,7 @@
         "visible": true,
         "options": {
           "icon": "Info",
-          "text": "The vault must already exist and the identity needs write access to it. RBAC vault: grant Key Vault Secrets Officer. Access-policy vault: grant get/set/list on secrets. ./scripts/Deploy-AbstractAppReg.sh -a Grant -k <vault> detects which model the vault uses and does the right one."
+          "text": "The vault must already exist and the identity needs write access to it. RBAC vault: grant Key Vault Secrets Officer. Access-policy vault: grant get/set/list on secrets. ./deploy.sh grant -g <rg> -k <vault> detects which model the vault uses and does the right one."
         }
       }
     ],
@@ -272,7 +272,7 @@
             "type": "Microsoft.Common.InfoBox",
             "options": {
               "icon": "Warning",
-              "text": "STEP 1 — Grant the identity what it needs. Key Vault Secrets Officer on the vault, and Owner (or Contributor + User Access Administrator) on each target subscription, because the workflow assigns RBAC there. Run: ./scripts/Deploy-AbstractAppReg.sh -a Grant -g <rg> -k <vault> -s <subscription-id>"
+              "text": "STEP 1 — Grant the identity what it needs. Key Vault Secrets Officer on the vault, and Owner (or Contributor + User Access Administrator) on each target subscription, because the workflow assigns RBAC there. Run: ./deploy.sh grant -g <rg> -k <vault> -s <subscription-id>"
             }
           },
           {
@@ -280,7 +280,7 @@
             "type": "Microsoft.Common.InfoBox",
             "options": {
               "icon": "Info",
-              "text": "STEP 2 — Test with ONE subscription before trusting it. ./scripts/Deploy-AbstractAppReg.sh -a Onboard -g <rg> -s <subscription-id>. A consent shortfall returns HTTP 500 with the exact verified/expected count and creates no secret, so nothing is left half-provisioned."
+              "text": "STEP 2 — Test with ONE subscription before trusting it. ./deploy.sh onboard -g <rg> -s <subscription-id>. A consent shortfall returns HTTP 500 with the exact verified/expected count and creates no secret, so nothing is left half-provisioned."
             }
           },
           {
@@ -296,7 +296,7 @@
             "type": "Microsoft.Common.InfoBox",
             "options": {
               "icon": "Info",
-              "text": "STEP 4 — Audit what exists. ./scripts/Deploy-AbstractAppReg.sh -a Status shows the identity, its consent, every Abstract app and every secret with its expiry. -a Verify --app-id <id> re-checks one app and names any missing permission, so \"consent looks fine but Abstract gets 403\" is diagnosable in one command."
+              "text": "STEP 4 — Audit what exists. ../_modules/deploy-appreg.sh -a Status -g <rg> shows the identity, its consent, every Abstract app and every secret with its expiry. ./deploy.sh verify --app-id <id> re-checks one app and names any missing permission, so \"consent looks fine but Abstract gets 403\" is diagnosable in one command."
             }
           },
           {
