@@ -186,3 +186,17 @@ def test_plain_string_verify_still_renders_as_a_code_block(tree):
     readme = generate.expected_files(t, arm=json.loads((folder / "azuredeploy.json").read_text()))["README.md"]
     assert "## Verify\n\n```bash\naz group show\n```" in readme
     assert "## When to use" not in readme and "## Cost" not in readme and "| Check |" not in readme
+
+
+def test_tenant_scope_readme_has_no_button_without_a_portal_form(tree):
+    # A plain template-URI portal button is unproven at tenant scope (spec footnote †), so a tenant
+    # template gets a Deploy-to-Azure button only once it declares a portal form (portal-ui).
+    import dataclasses
+    t = load_template(tree / "azure" / "azure-source-fixture-sub")
+    tenant = dataclasses.replace(t, raw={**t.raw, "scope": "tenant"}, formats=["bicep", "arm", "script"])
+    assert "deploytoazurebutton" not in generate.expected_files(tenant, arm={})["README.md"]
+    assert "./deploy.sh" in generate.expected_files(tenant, arm={})["README.md"]
+    with_form = dataclasses.replace(tenant, formats=["bicep", "arm", "portal-ui", "script"])
+    assert "deploytoazurebutton" in generate.expected_files(with_form, arm={})["README.md"]
+    sub_arm_only = dataclasses.replace(t, formats=["bicep", "arm", "script"])
+    assert "deploytoazurebutton" in generate.expected_files(sub_arm_only, arm={})["README.md"]

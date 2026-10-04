@@ -4,12 +4,11 @@ cloud: azure
 role: source
 scope: tenant
 summary: Entra ID activity logs are a single tenant-level diagnostic setting on the microsoft.aadiam provider,
-  not Azure Monitor resource logs. Azure Policy cannot manage them and no portal button can deploy at
-  tenant scope, so one CLI command onboards identity telemetry for the whole organisation.
+  not Azure Monitor resource logs. Azure Policy cannot manage them, and a portal deployment at tenant scope
+  is still pending proof, so for now one CLI command onboards identity telemetry for the whole organisation.
 formats:
 - bicep
 - arm
-- portal-ui
 - script
 depends_on:
 - azure-foundation-event-hub

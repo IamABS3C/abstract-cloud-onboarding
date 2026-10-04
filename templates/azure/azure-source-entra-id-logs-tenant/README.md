@@ -2,7 +2,7 @@
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
-Entra ID activity logs are a single tenant-level diagnostic setting on the microsoft.aadiam provider, not Azure Monitor resource logs. Azure Policy cannot manage them and no portal button can deploy at tenant scope, so one CLI command onboards identity telemetry for the whole organisation.
+Entra ID activity logs are a single tenant-level diagnostic setting on the microsoft.aadiam provider, not Azure Monitor resource logs. Azure Policy cannot manage them, and a portal deployment at tenant scope is still pending proof, so for now one CLI command onboards identity telemetry for the whole organisation.
 
 **Cloud:** azure · **Role:** source · **Scope:** tenant
 
@@ -13,8 +13,6 @@ Always, and early: sign-in and audit logs carry the identity detections customer
 **Not for:** Microsoft Graph API or Microsoft 365 unified-audit collection, which are API-pull integrations behind an app registration and use no Event Hub.
 
 ## Deploy
-
-[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-source-entra-id-logs-tenant%2Fazuredeploy.json/uiFormDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-source-entra-id-logs-tenant%2FuiFormDefinition.json)
 
 Or from a shell, in this folder:
 
