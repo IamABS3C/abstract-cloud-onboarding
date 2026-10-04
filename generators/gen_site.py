@@ -255,7 +255,7 @@ def cloud_cards():
         cls = "ccard" + ("" if c["ready"] else " ccard-soon")
         act = ('data-go="c-' + c["id"] + '"' if c["ready"] else 'data-soon="1"')
         badge = ('<span class="cbadge">' + esc(c["count"]) + '</span>' if c["ready"]
-                 else '<span class="cbadge cbadge-soon">not built yet</span>')
+                 else '<span class="cbadge cbadge-soon">' + esc(c.get("soon_label", "not built yet")) + '</span>')
         cards += ('<button class="' + cls + '" ' + act + ' data-accent="' + c["accent"] + '">'
                   '<span class="cchip">' + icon(c["icon"], "ic-b") + '</span>'
                   '<span class="cname">' + esc(c["name"]) + '</span>'

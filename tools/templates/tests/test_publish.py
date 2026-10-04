@@ -31,7 +31,7 @@ def test_mirror_contains_templates_not_internal(repo, tmp_path):
     assert "templates/aws/aws-source-fixture-bucket/template.yaml" in files
     assert "templates/azure/azure-source-fixture-hub/azuredeploy.json" in files
     assert not any(f.startswith("internal/") for f in files)
-    assert not any(f.startswith("templates/azure/bicep/") for f in files)
+    assert not any(f.startswith("templates/aws/docs/") for f in files)
     assert (out / "README.md").read_text().startswith("# Abstract cloud templates")
 
 

@@ -24,17 +24,17 @@ on **2026-08-03**. Where a claim was tested rather than read, the evidence is qu
 
 | Stream | Scope | Mechanism to Event Hub | Automatable? | Where it lives here |
 |---|---|---|---|---|
-| **Azure Activity Log** — control plane: who created/changed/deleted what, plus Security, Policy, ServiceHealth | Subscription | Subscription diagnostic setting | 🟢 **Custom** `DeployIfNotExists` — Microsoft ships **no built-in** for the Event Hub destination (only Log Analytics, `2465583e-…`) | `templates/policy/` (definition is authored inline) |
-| **Azure resource logs** — ~140 types: Key Vault, NSG, Firewall, Front Door, AKS, Cosmos DB, SQL DB, App Service Env, APIM, Automation… | Resource | Resource diagnostic setting | 🟢 Built-in initiative, **one assignment per region** — `85175a36-…` (allLogs) / `1020d527-…` (audit) | `templates/policy/` |
-| **Azure platform metrics** | Resource | Same diagnostic setting (`AllMetrics`) | 🟢 Rides along with resource logs | `templates/policy/` |
-| **Azure SQL auditing** — statement-level data plane (who ran which query) | Resource | SQL *auditing*, **not** a diagnostic setting | 🟢 Built-in `9a04cb4d-…`, per region | `templates/policy/` (`enableSqlAuditing`) |
-| **Defender for Cloud** — alerts, recommendations, secure score, regulatory compliance | Subscription | *Continuous export*, **not** a diagnostic setting | 🟢 Built-in `cdfcce10-…` (or `af9f6c70-…` trusted-service variant) | `templates/policy/` (`enableDefenderExport`) |
-| **Microsoft Entra ID** — sign-ins (interactive, non-interactive, SP, MI), audit, provisioning, ID-Protection risk, **Graph activity** | **Tenant** | `microsoft.aadiam/diagnosticSettings` | 🔵 **No policy can reach it** — there is no per-subscription object. But it *is* ARM-deployable at tenant scope, so it is one command. | `templates/tenant/entra-diagnostics.bicep` |
+| **Azure Activity Log** — control plane: who created/changed/deleted what, plus Security, Policy, ServiceHealth | Subscription | Subscription diagnostic setting | 🟢 **Custom** `DeployIfNotExists` — Microsoft ships **no built-in** for the Event Hub destination (only Log Analytics, `2465583e-…`) | `templates/azure/azure-source-all-logs-management-group-policy/` (definition is authored inline) |
+| **Azure resource logs** — ~140 types: Key Vault, NSG, Firewall, Front Door, AKS, Cosmos DB, SQL DB, App Service Env, APIM, Automation… | Resource | Resource diagnostic setting | 🟢 Built-in initiative, **one assignment per region** — `85175a36-…` (allLogs) / `1020d527-…` (audit) | `templates/azure/azure-source-all-logs-management-group-policy/` |
+| **Azure platform metrics** | Resource | Same diagnostic setting (`AllMetrics`) | 🟢 Rides along with resource logs | `templates/azure/azure-source-all-logs-management-group-policy/` |
+| **Azure SQL auditing** — statement-level data plane (who ran which query) | Resource | SQL *auditing*, **not** a diagnostic setting | 🟢 Built-in `9a04cb4d-…`, per region | `templates/azure/azure-source-all-logs-management-group-policy/` (`enableSqlAuditing`) |
+| **Defender for Cloud** — alerts, recommendations, secure score, regulatory compliance | Subscription | *Continuous export*, **not** a diagnostic setting | 🟢 Built-in `cdfcce10-…` (or `af9f6c70-…` trusted-service variant) | `templates/azure/azure-source-all-logs-management-group-policy/` (`enableDefenderExport`) |
+| **Microsoft Entra ID** — sign-ins (interactive, non-interactive, SP, MI), audit, provisioning, ID-Protection risk, **Graph activity** | **Tenant** | `microsoft.aadiam/diagnosticSettings` | 🔵 **No policy can reach it** — there is no per-subscription object. But it *is* ARM-deployable at tenant scope, so it is one command. | `templates/azure/azure-source-entra-id-logs-tenant/main.bicep` |
 | **Microsoft Defender XDR** — advanced hunting tables (Device*, Email*, Identity*, Cloud App) | **Tenant** | Defender XDR *Streaming API* → Event Hub | 🟡 Portal (`security.microsoft.com` → Streaming API) or Graph. No ARM, no policy. | Manual — one-time |
 | **Microsoft 365 unified audit** — Exchange, SharePoint, OneDrive, Teams, Purview | **Tenant** | Office 365 Management Activity API — **does not use Event Hub at all** | ⚪️ Collected by the Abstract **Office 365** integration, not by this Event Hub path | Abstract platform integration |
 | **NSG / VNet flow logs** | Resource | Flow-log resource → **Storage account** (Event Hub is not a supported destination) | ⚪️ Built-ins exist (`cd6f7aff-…` VNet, `0db34a60-…` NSG) but they target Storage — collect via the Abstract Azure **Blob Storage** path | Separate path |
 | **Storage data-plane logs** (blob/queue/table/file read-write-delete) | Sub-resource | Diagnostic setting on `…/blobServices` etc. | ⚪️ Not in the built-in initiative's supported list — needs a custom policy or per-account setting | Gap, by design of the built-ins |
-| **Azure AD B2C** | Tenant | `microsoft.aadiam` category `B2CRequestLogs` | 🔵 Same tenant template, add the category | `templates/tenant/entra-diagnostics.bicep` |
+| **Azure AD B2C** | Tenant | `microsoft.aadiam` category `B2CRequestLogs` | 🔵 Same tenant template, add the category | `templates/azure/azure-source-entra-id-logs-tenant/main.bicep` |
 
 ---
 
@@ -80,7 +80,7 @@ non-compliant until a **remediation task** backfills it — one task per policy 
 the initiative. Skip this and the hub looks mysteriously quiet while the compliance
 blade shows green-ish numbers.
 
-`scripts/Deploy-AbstractLogStreams.sh -a Remediate` loops through them.
+`templates/azure/azure-source-all-logs-management-group-policy/scripts/deploy-log-streams.sh -a Remediate` loops through them.
 
 ### 3.3 "Future subscriptions" has a second half
 
@@ -118,6 +118,8 @@ enabled categories on read-back.
 
 ## 5. Deployment order
 
+The `scripts/` commands in steps 2 to 4 run from `templates/azure/azure-source-all-logs-management-group-policy/`.
+
 ```
 1. Event Hub estate            azuredeploy.json  (once per REGION)
                                → note the abstractDiagnosticsAuthRuleId AND
@@ -130,19 +132,19 @@ enabled categories on read-back.
                                  "evh-abstract" and give evh-abstract-prod-activity.
                                  Add "resource" to hubSources for a resource-log hub.
 
-2. Policy pack                 scripts/Deploy-AbstractLogStreams.sh -a Deploy
+2. Policy pack                 scripts/deploy-log-streams.sh -a Deploy
    (management group)          → starts in report-only; review compliance first
 
-3. Grant hub access            scripts/Deploy-AbstractLogStreams.sh -a Grant
+3. Grant hub access            scripts/deploy-log-streams.sh -a Grant
                                → Azure Event Hubs Data Owner for each assignment
                                  identity, on the namespace. The template cannot
                                  do this: the namespace usually sits outside the
                                  management group's assignment scope.
 
-4. Backfill the estate         scripts/Deploy-AbstractLogStreams.sh -a Remediate
+4. Backfill the estate         scripts/deploy-log-streams.sh -a Remediate
 
 5. Entra ID                    az deployment tenant create \
-   (tenant, one command)         --template-file templates/tenant/entra-diagnostics.bicep
+   (tenant, one command)         --template-file templates/azure/azure-source-entra-id-logs-tenant/main.bicep
 
 6. Defender XDR                Portal: security.microsoft.com → Streaming API
    (tenant, manual)
@@ -165,7 +167,7 @@ Steps 1–4 are re-runnable and idempotent.
 | Defender for Cloud export → Event Hub | `cdfcce10-4578-4ecd-9703-530938e4abcb` |
 | Defender for Cloud export → Event Hub (trusted service) | `af9f6c70-eb74-4189-8d15-e4f11a7ebfd4` |
 | Activity Log → **Log Analytics** (the built-in that exists) | `2465583e-4e78-4c15-b6be-a36cbc7c8b0f` |
-| Activity Log → **Event Hub** | **No built-in.** Defined by `templates/policy/abstract-logstreams-policy.bicep`. |
+| Activity Log → **Event Hub** | **No built-in.** Defined by `templates/azure/azure-source-all-logs-management-group-policy/main.bicep`. |
 | Monitoring Contributor | `749f88d5-cbae-40b8-bcfc-e573ddc772fa` |
 | Log Analytics Contributor | `92aaf0da-9dab-42b6-94a3-d43ce8d16293` |
 | Azure Event Hubs Data Owner | `f526a384-b230-433a-b45c-95f59c4a2dec` |

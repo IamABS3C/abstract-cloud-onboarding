@@ -74,8 +74,8 @@ jobs:
         env:
           LEAK_NAME_PATTERNS: ${{ secrets.LEAK_NAME_PATTERNS }}
         run: |
-          for c in azure aws gcp; do bash export/build-public.sh --cloud "$c" --out "${RUNNER_TEMP}/public-$c"; done
-          python -m tools.templates.check_links "${RUNNER_TEMP}/public" "${RUNNER_TEMP}/public-azure" "${RUNNER_TEMP}/public-aws" "${RUNNER_TEMP}/public-gcp"
+          for c in aws gcp; do bash export/build-public.sh --cloud "$c" --out "${RUNNER_TEMP}/public-$c"; done
+          python -m tools.templates.check_links "${RUNNER_TEMP}/public" "${RUNNER_TEMP}/public-aws" "${RUNNER_TEMP}/public-gcp"
 
       - name: exported tree carries no oversized file
         run: |
@@ -215,17 +215,6 @@ jobs:
           fi
           [ $((rc & 4)) -ne 0 ] && echo "::warning::cfn-lint reported warnings only (not failing)"
           echo "no cfn-lint errors"
-
-
-      - name: az bicep build every azure template
-        run: |
-          az bicep install >/dev/null 2>&1 || true
-          rc=0
-          while IFS= read -r f; do
-            echo "--- $f"
-            az bicep build --file "$f" --stdout >/dev/null || rc=1
-          done < <(find templates/azure -name '*.bicep')
-          exit $rc
 
   app:
     name: onboarding app

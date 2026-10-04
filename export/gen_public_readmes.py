@@ -19,12 +19,12 @@ ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "app/.build/data/catalog.json"
 APP = "https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/"
 AZURE_BADGE = "https://aka.ms/deploytoazurebutton"
-NAMES = {"aws": "AWS", "azure": "Azure", "gcp": "Google Cloud"}
-REPOS = {"aws": "abstract-aws-templates", "azure": "abstract-azure-templates", "gcp": "abstract-gcp-templates"}
+NAMES = {"aws": "AWS", "gcp": "Google Cloud"}
+REPOS = {"aws": "abstract-aws-templates", "gcp": "abstract-gcp-templates"}
 # Where each cloud's tree sits in the master, and so what to strip for its own flattened repo.
-PREFIX = {"aws": "templates/aws/", "azure": "templates/azure/", "gcp": "templates/gcp/terraform/"}
+PREFIX = {"aws": "templates/aws/", "gcp": "templates/gcp/terraform/"}
 # The shell example is the start-here template's own deploy command, paths made repo-relative.
-START = {"aws": ("AWS CloudShell", "aws.s3-sqs.cloudformation"), "azure": ("Azure Cloud Shell", "azure.event-hub.source"), "gcp": ("Google Cloud Shell", "gcp.pubsub.audit-logs")}
+START = {"aws": ("AWS CloudShell", "aws.s3-sqs.cloudformation"), "gcp": ("Google Cloud Shell", "gcp.pubsub.audit-logs")}
 
 
 def first_sentence(text: str) -> str:
@@ -121,9 +121,7 @@ def cloud_readme(cloud: str, entries: list[dict]) -> str:
               "./scripts/abstract-gcp-setup.sh               # anywhere with gcloud; add --check to verify only", "```", "",
               "## Templates", ""]
     L += [*table(entries, "images/diagrams/"), ""]
-    if cloud == "azure":
-        L += ["**Deploy to Azure** opens the portal with the template loaded. The other links open the template in Abstract Cloud Onboarding (sign-in required), which also has a one-click cloud shell option.", ""]
-    elif cloud == "gcp":
+    if cloud == "gcp":
         L += ["**Open in Cloud Shell** clones this repository into your own Cloud Shell and opens the template's step-by-step tutorial beside the terminal.", ""]
     else:
         L += ["**Launch Stack** and **Deploy** open the template in Abstract Cloud Onboarding (sign-in required): one click to the console or to a cloud shell with the template already downloaded. Without an account, use the commands below.", ""]
@@ -134,7 +132,7 @@ def cloud_readme(cloud: str, entries: list[dict]) -> str:
 
 def all_readme(by: dict[str, list[dict]]) -> str:
     L = ["# Abstract Cloud Templates", "", "Every template for sending AWS, Azure and Google Cloud logs to Abstract, in one repository.", ""]
-    for cloud in ("aws", "azure", "gcp"):
+    for cloud in ("aws", "gcp"):
         L += [f"## {NAMES[cloud]}", "", *table(by[cloud], "assets/diagrams/"), ""]
     L += ["Templates live under `templates/<cloud>/`. Details for each are in Abstract Cloud Onboarding and in the template's own docs.", ""]
     return "\n".join(L)

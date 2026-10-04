@@ -53,7 +53,7 @@ terraform init -backend=false && terraform validate
 tflint --chdir=modules/log-export
 
 # Azure
-az bicep build --file templates/azure/bicep/source/eventhub-source.bicep
+python -m tools.templates validate && python -m tools.templates lint   # Azure: bicep build + ARM-TTK per template
 
 # AWS
 cfn-lint templates/aws/cloudformation/*.yaml

@@ -24,9 +24,13 @@ while [ $# -gt 0 ]; do
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
+if [ "$CLOUD" = "azure" ]; then
+  echo "azure is published from templates/azure by python -m tools.templates publish"
+  exit 0
+fi
 case "${CLOUD:-all}" in
-  all|aws|azure|gcp|oci) : ;;
-  *) echo "--cloud must be one of: aws azure gcp oci" >&2; exit 2 ;;
+  all|aws|gcp|oci) : ;;
+  *) echo "--cloud must be one of: aws gcp oci" >&2; exit 2 ;;
 esac
 
 say() { printf '%s\n' "$*"; }
@@ -215,7 +219,6 @@ import pathlib, re, sys
 out, cloud = pathlib.Path(sys.argv[1]), sys.argv[2]
 prefixes = {
     "gcp":   ["templates/gcp/terraform/", "templates/gcp/"],
-    "azure": ["templates/azure/"],
     "aws":   ["templates/aws/"],
 }[cloud]
 exts = {".md", ".yml", ".yaml", ".json", ".tf", ".bicep", ".sh", ".ps1", ".hcl", ".tfvars", ".txt"}

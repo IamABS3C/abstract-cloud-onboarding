@@ -6,7 +6,7 @@ import { downloadDoc } from '../download';
 import { Failure, Hero, Loading, Never, Square, Tick, TierChip, useAsync } from '../ui';
 
 // The three ways to deploy the Sentinel destination, and what each asks of the tenant.
-// Every line is from templates/azure/docs/sentinel-destination-assurance.md §2.
+// Every line is from docs/public/azure/sentinel-destination-assurance.md §2.
 const VARIANTS: { id: string; name: string; how: string; identity: string; warn: [string, string]; tone: 'ok' | 'warn' | 'info' }[] = [
   { id: 'azure.sentinel.destination', name: 'Standard', how: 'You create the app registration before deploying', identity: 'No managed identity, before or after', tone: 'ok',
     warn: ['No tenant-wide permission is involved', 'The only Entra object is the app you already made. Nothing in this path can change another app.'] },
@@ -22,7 +22,7 @@ const MEASURED = [
   'The Graph secret writer could not add a secret to an app it did not own (Insufficient privileges)',
   'The stored secret signed in and ingested a row through the DCR (HTTP 204)',
 ];
-const DOC = 'templates/azure/docs/sentinel-destination-assurance.md';
+const DOC = 'docs/public/azure/sentinel-destination-assurance.md';
 
 export function Assurance() {
   const cat = useAsync(() => api.catalog(), []);

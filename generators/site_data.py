@@ -37,77 +37,9 @@ SCOPES = {
     "tenant":           ("Tenant",           "Global Administrator"),
 }
 
-AZURE = [
-    dict(id="eventhub-source", stem="eventhub-source", name="Event Hub (Source)", icon="hub",
-         scope="resource-group", branded=True, first=True,
-         tagline="The destination everything else feeds",
-         blurb="Everything Abstract needs to read from Azure: an Event Hubs namespace, one hub per log "
-               "source, a consumer group, the checkpoint storage account, and SAS and/or Entra RBAC auth. "
-               "Deploy this before anything else &mdash; every other template consumes its outputs, and "
-               "Azure Policy never creates hubs.",
-         diagram="azure-eventhub-source",
-         params=["abstract-recommended", "safe-mode", "private-only", "hybrid", "ip-allowlist"],
-         scripts=[("PowerShell", "scripts/Deploy-AbstractEventHub.ps1")]),
-    dict(id="health-alerts", stem="pipeline-health-alerts", name="Pipeline health alerts", icon="alert",
-         scope="resource-group", branded=True,
-         tagline="Deploy it with the hub, not later",
-         blurb="Event Hubs publishes no consumer-lag metric on Standard tier, so a stalled consumer looks "
-               "perfectly healthy while retention quietly expires the backlog. These five rules infer the "
-               "failure from outgoing traffic collapsing while incoming continues. A scheduled query rule, "
-               "because a metric alert over sparse data may never evaluate at all.",
-         diagram="azure-eventhub-health-alerts"),
-    dict(id="appreg", stem="abstract-appreg-automation", name="App registration", icon="identity",
-         scope="resource-group", branded=True,
-         tagline="The identity Abstract authenticates with",
-         blurb="Creates the Entra app registration through a deployment script, so nobody has to click "
-               "through the Entra portal and hand-copy three GUIDs into a form.",
-         scripts=[("Bash", "scripts/Deploy-AbstractAppReg.sh")]),
-    dict(id="eh-dest", stem="eventhub-destination", name="Event Hub (Destination)", icon="out",
-         scope="resource-group", branded=True,
-         tagline="Abstract writing out",
-         blurb="The reverse direction &mdash; Abstract publishing processed events to a customer-owned "
-               "Event Hub, for teams that want the data back in their own estate.",
-         params=["eventhub-destination"]),
-    dict(id="sentinel", stem="sentinel-destination", name="Sentinel destination", icon="shield",
-         scope="resource-group", branded=True,
-         tagline="For customers keeping Sentinel",
-         blurb="Abstract to Microsoft Sentinel, with the custom table and data collection rule wired up: "
-               "one column per top-level field of the event Abstract sends.",
-         params=["sentinel-destination"],
-         scripts=[("PowerShell", "scripts/New-AbstractSentinelApp.ps1"),
-                  ("Bash", "scripts/new-abstract-sentinel-app.sh")]),
-    dict(id="sentinel-app", stem="sentinel-destination-with-app", name="Sentinel + app registration",
-         icon="shield", scope="resource-group", branded=True,
-         tagline="One pass instead of two",
-         blurb="The Sentinel destination bundled with its app registration, for teams who would rather "
-               "run one deployment than sequence two.",
-         params=["sentinel-destination-with-app"]),
-    dict(id="activitylog", stem="activitylog", name="Activity Log export", icon="doc",
-         scope="subscription", branded=False,
-         tagline="One subscription &mdash; the pilot path",
-         blurb="One subscription's Activity Log to the Event Hub. Right for proving the path; wrong for an "
-               "estate, where the management-group policy does the same job once instead of N times.",
-         diagram="azure-activity-log-subscription"),
-    dict(id="logstreams", stem="abstract-logstreams-policy", name="Log streams policy", icon="policy",
-         scope="management-group", branded=False,
-         tagline="Every subscription, current and future",
-         blurb="DeployIfNotExists across the whole management group. It also puts back a diagnostic setting "
-               "that somebody deletes, which doubles as detection for a blinding attack &mdash; deleting the "
-               "setting produces exactly the signature the ingestion-stopped rule watches for.",
-         diagram="azure-policy-at-scale", params=["logstreams-policy"],
-         scripts=[("Bash", "scripts/Deploy-AbstractLogStreams.sh")]),
-    dict(id="appreg-policy", stem="abstract-appreg-policy", name="App registration policy", icon="policy",
-         scope="management-group", branded=False,
-         tagline="The same shape, for identity",
-         blurb="DeployIfNotExists for the app registration, applied across the management group."),
-    dict(id="entra", stem="entra-diagnostics", name="Entra ID diagnostics", icon="tenant",
-         scope="tenant", branded=False,
-         tagline="Identity logs &mdash; set once for the tenant",
-         blurb="Tenant-wide identity logs to the Event Hub. Needs Global Administrator, a role very few "
-               "people hold &mdash; confirm who before the call, because this is where Azure onboardings "
-               "stall. First data takes 24 hours to 3 days; do not declare it broken on day one.",
-         diagram="azure-entra-diagnostics"),
-]
+# The Azure templates now live in templates/azure/<id>/ (one folder each, published by
+# python -m tools.templates publish); this single-page site no longer carries them.
+AZURE = []
 
 GCP = [
     dict(id="00-preflight", name="Assessment", icon="scan", tag="Start here",
@@ -216,12 +148,12 @@ CLOUDS = [
              "across every project you have — and every project created later.",
      "count": "12 deployments", "future": "Included by containment"},
     {"id": "azure", "name": "Microsoft Azure", "accent": "blue", "icon": "hub",
-     "ready": True,
+     "ready": False, "soon_label": "published separately",
      "tagline": "Event Hubs is the road in",
      "what": "Diagnostic settings stream to an Event Hub that Abstract reads. Policy at "
              "management-group scope applies it to current and future subscriptions, and "
              "re-applies itself if someone deletes a setting.",
-     "count": "10 templates", "future": "Via management-group policy"},
+     "count": "13 templates", "future": "Via management-group policy"},
     {"id": "aws", "name": "Amazon Web Services", "accent": "amber", "icon": "queue",
      "ready": True,
      "tagline": "S3 plus a queue Abstract polls",

@@ -65,7 +65,7 @@ pass('signed in through Cognito with TOTP MFA');
 const cat = await call(author, 'GET', '/catalog');
 const n = cat.j?.entries?.length ?? 0;
 const by = (c: string) => (cat.j?.entries ?? []).filter((e: any) => e.cloud === c).length;
-expect(cat.status === 200 && n === 32 && by('aws') === 8 && by('azure') === 13 && by('gcp') === 11, `catalog: ${n} entries (aws ${by('aws')}, azure ${by('azure')}, gcp ${by('gcp')})`);
+expect(cat.status === 200 && n === 19 && by('aws') === 8 && by('azure') === 0 && by('gcp') === 11, `catalog: ${n} entries (aws ${by('aws')}, azure ${by('azure')}, gcp ${by('gcp')})`);
 const shipped = Object.keys(cat.j?.files ?? {});
 expect(shipped.length > 0 && !shipped.some((p) => /\.tfvars$|\.tfstate|\.orig$/.test(p)), `catalog ships ${shipped.length} files and none is a tfvars, tfstate or .orig`);
 
@@ -98,7 +98,7 @@ const launch = cat.j.entries.filter((e: any) => e.deploy.launch_stack).map((e: a
 const az = cat.j.entries.filter((e: any) => e.deploy.azure_portal).map((e: any) => e.id);
 const cfn = cat.j.entries.filter((e: any) => e.cloud === 'aws' && e.formats.find((f: any) => f.recommended).kind === 'cloudformation' && !['aws.multi-source'].includes(e.id)).length;
 expect(launch.length === cfn && launch.length > 0 && !launch.includes('aws.multi-source') && !launch.includes('aws.stacksets'), `Launch Stack on ${launch.length} AWS templates: ${launch.join(', ')}`);
-expect(az.length === 10 && !az.includes('azure.sentinel.destination-graph'), `Deploy to Azure on ${az.length} Azure templates (not the CLI-only Graph variant)`);
+expect(az.length === 0, `no Deploy to Azure buttons: Azure is published from templates/azure, not this catalog`);
 const ls = await call(author, 'POST', '/links', { entryId: 'aws.iam-role-s3-sqs', region: 'eu-west-1' });
 const tplUrl = new URL(ls.j.launchStack.split('#')[1]!, 'https://x').searchParams.get('templateURL')!;
 const v = spawnSync('aws', ['cloudformation', 'validate-template', '--region', 'eu-west-1', '--template-url', tplUrl, '--query', 'length(Parameters)', '--output', 'text'], { encoding: 'utf8' });

@@ -63,7 +63,7 @@ which is why Path B exists.
 
 | | **Path A** — Azure Policy | **Path B** — event-driven ⭐ |
 |---|---|---|
-| Template | [`templates/policy/abstract-appreg-policy.bicep`](../../templates/azure/azure-access-app-registration-management-group-policy/README.md) | [`templates/automation/abstract-appreg-automation.bicep`](../../templates/azure/azure-access-app-registration-logic-app/README.md) |
+| Template | [`templates/azure/azure-access-app-registration-management-group-policy/main.bicep`](../../templates/azure/azure-access-app-registration-management-group-policy/README.md) | [`templates/azure/azure-access-app-registration-logic-app/main.bicep`](../../templates/azure/azure-access-app-registration-logic-app/README.md) |
 | Scope | Management group | One resource group |
 | Mechanism | DINE → `deploymentScripts` → az CLI → Graph | Event Grid → Logic App → Graph over HTTP |
 | Privileged identity lives | attached to a container **in every subscription** | in **one** resource group |
@@ -187,24 +187,24 @@ Selecting a permission the tenant doesn't license is harmless: it returns no dat
 
 ```
 0. Bootstrap (ONCE per tenant, Global Administrator required)
-     ./scripts/Deploy-AbstractAppReg.sh -a Bootstrap -g rg-abstract-automation
+     templates/azure/_modules/deploy-appreg.sh -a Bootstrap -g rg-abstract-automation
    Creates the user-assigned identity and consents Application.ReadWrite.All +
    AppRoleAssignment.ReadWrite.All. VERIFIES the consent and fails loudly if the
    signed-in account is not Global Admin — Application Administrator can create
    apps but cannot grant admin consent.
 
 1. Deploy Path B
-     ./scripts/Deploy-AbstractAppReg.sh -a DeployB -g rg-abstract-automation -k <vault>
+     templates/azure/_modules/deploy-appreg.sh -a DeployB -g rg-abstract-automation -k <vault>
    Event trigger is OFF deliberately.
 
 2. Grant the identity what it needs
-     ./scripts/Deploy-AbstractAppReg.sh -a Grant -g <rg> -k <vault> -s <sub-id>
+     templates/azure/_modules/deploy-appreg.sh -a Grant -g <rg> -k <vault> -s <sub-id>
    Key Vault Secrets Officer on the vault (or a get/set/list access policy —
    the script detects which model the vault uses), and Owner on each target
    subscription because the workflow assigns RBAC there.
 
 3. Test ONE subscription
-     ./scripts/Deploy-AbstractAppReg.sh -a Onboard -g <rg> -s <sub-id>
+     templates/azure/_modules/deploy-appreg.sh -a Onboard -g <rg> -s <sub-id>
    A consent shortfall returns HTTP 500 with the exact verified/expected count
    and creates NO secret, so nothing is left half-provisioned.
 
@@ -213,8 +213,8 @@ Selecting a permission the tenant doesn't license is harmless: it returns no dat
    redeploy with enableEventTrigger=true.
 
 5. Audit
-     ./scripts/Deploy-AbstractAppReg.sh -a Status
-     ./scripts/Deploy-AbstractAppReg.sh -a Verify --app-id <app-id>
+     templates/azure/_modules/deploy-appreg.sh -a Status
+     templates/azure/_modules/deploy-appreg.sh -a Verify --app-id <app-id>
    Verify names every missing permission, so "consent looks fine but Abstract
    gets 403" is a one-command diagnosis.
 ```
@@ -256,7 +256,7 @@ from Key Vault into the Abstract integration within those 30 days.
 [`sentinel-destination-with-app.bicep`](../../templates/azure/azure-destination-sentinel-app-by-script/README.md)
 already created an app via `deploymentScripts`. Its inline 16-line script had three
 problems, now fixed in
-[`scripts/sentinel-app-deploymentscript.sh`](../../templates/azure/_modules/sentinel-app-deploymentscript.sh):
+[`sentinel-app-deploymentscript.sh`](../../templates/azure/_modules/sentinel-app-deploymentscript.sh):
 
 1. **Secret churn.** It called `az ad app credential reset --append` on *every*
    deployment. Re-running the template produced a new secret and a new Key Vault version
