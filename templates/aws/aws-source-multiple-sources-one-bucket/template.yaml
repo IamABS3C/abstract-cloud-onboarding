@@ -4,8 +4,8 @@ Description: >-
   Abstract Security - Master (nested) stack. Orchestrates any combination of
   the Abstract AWS log sources in one deploy by nesting the per-source child
   templates. Toggle each source on/off and the master provisions only those.
-  The child templates must be hosted at TemplateBaseUrl (an S3 https URL); use
-  scripts/publish.sh to upload them, then deploy this stack. Shared identity
+  The child templates must be hosted at TemplateBaseUrl (an S3 https URL); this
+  folder's deploy.sh uploads them, then deploys this stack. Shared identity
   (Abstract principal + External ID), encryption, and auth defaults flow down
   to every enabled child so you configure them once.
 
@@ -42,7 +42,7 @@ Parameters:
     Description: >-
       Base https URL where the child templates are hosted, no trailing slash
       (e.g. https://my-bucket.s3.amazonaws.com/abstract). The master appends
-      /s3-log-source.yaml etc.
+      /<template-id>.yaml, e.g. /aws-source-cloudtrail-s3-sqs.yaml.
     AllowedPattern: "^https://.+[^/]$"
 
   AuthMode:
@@ -188,9 +188,8 @@ Resources:
     Type: AWS::CloudFormation::Stack
     Condition: DoCloudTrail
     Properties:
-      TemplateURL: !Sub "${TemplateBaseUrl}/s3-log-source.yaml"
+      TemplateURL: !Sub "${TemplateBaseUrl}/aws-source-cloudtrail-s3-sqs.yaml"
       Parameters:
-        SourceType: CloudTrail
         NamePrefix: abstract-cloudtrail
         AuthMode: !Ref AuthMode
         AbstractPrincipalArn: !Ref AbstractPrincipalArn
@@ -204,7 +203,6 @@ Resources:
         EnableDlqAlarm: !Ref EnableDlqAlarm
         EnableDashboard: !Ref EnableDashboard
         AlarmEmail: !Ref AlarmEmail
-        NotificationPath: CloudTrailToSNSToSQS
       Tags:
         - { Key: Purpose, Value: AbstractSecurity }
 
@@ -212,9 +210,8 @@ Resources:
     Type: AWS::CloudFormation::Stack
     Condition: DoCloudFront
     Properties:
-      TemplateURL: !Sub "${TemplateBaseUrl}/s3-log-source.yaml"
+      TemplateURL: !Sub "${TemplateBaseUrl}/aws-source-cloudfront-logs-s3-sqs.yaml"
       Parameters:
-        SourceType: CloudFront
         NamePrefix: abstract-cloudfront
         AuthMode: !Ref AuthMode
         AbstractPrincipalArn: !Ref AbstractPrincipalArn
@@ -236,9 +233,8 @@ Resources:
     Type: AWS::CloudFormation::Stack
     Condition: DoLoadBalancer
     Properties:
-      TemplateURL: !Sub "${TemplateBaseUrl}/s3-log-source.yaml"
+      TemplateURL: !Sub "${TemplateBaseUrl}/aws-source-load-balancer-logs-s3-sqs.yaml"
       Parameters:
-        SourceType: LoadBalancer
         NamePrefix: abstract-alb
         AuthMode: !Ref AuthMode
         AbstractPrincipalArn: !Ref AbstractPrincipalArn
@@ -260,9 +256,8 @@ Resources:
     Type: AWS::CloudFormation::Stack
     Condition: DoRoute53
     Properties:
-      TemplateURL: !Sub "${TemplateBaseUrl}/s3-log-source.yaml"
+      TemplateURL: !Sub "${TemplateBaseUrl}/aws-source-route53-resolver-logs-s3-sqs.yaml"
       Parameters:
-        SourceType: Route53Resolver
         NamePrefix: abstract-route53
         AuthMode: !Ref AuthMode
         AbstractPrincipalArn: !Ref AbstractPrincipalArn
@@ -284,9 +279,8 @@ Resources:
     Type: AWS::CloudFormation::Stack
     Condition: DoS3AccessLogs
     Properties:
-      TemplateURL: !Sub "${TemplateBaseUrl}/s3-log-source.yaml"
+      TemplateURL: !Sub "${TemplateBaseUrl}/aws-source-s3-access-logs-s3-sqs.yaml"
       Parameters:
-        SourceType: S3AccessLogs
         NamePrefix: abstract-s3access
         AuthMode: !Ref AuthMode
         AbstractPrincipalArn: !Ref AbstractPrincipalArn
@@ -308,9 +302,8 @@ Resources:
     Type: AWS::CloudFormation::Stack
     Condition: DoVPCFlowLogs
     Properties:
-      TemplateURL: !Sub "${TemplateBaseUrl}/s3-log-source.yaml"
+      TemplateURL: !Sub "${TemplateBaseUrl}/aws-source-vpc-flow-logs-s3-sqs.yaml"
       Parameters:
-        SourceType: VPCFlowLogs
         NamePrefix: abstract-vpcflow
         AuthMode: !Ref AuthMode
         AbstractPrincipalArn: !Ref AbstractPrincipalArn
@@ -333,9 +326,8 @@ Resources:
     Type: AWS::CloudFormation::Stack
     Condition: DoWAF
     Properties:
-      TemplateURL: !Sub "${TemplateBaseUrl}/s3-log-source.yaml"
+      TemplateURL: !Sub "${TemplateBaseUrl}/aws-source-waf-logs-s3-sqs.yaml"
       Parameters:
-        SourceType: WAF
         NamePrefix: abstract-waf
         AuthMode: !Ref AuthMode
         AbstractPrincipalArn: !Ref AbstractPrincipalArn
@@ -358,7 +350,7 @@ Resources:
     Type: AWS::CloudFormation::Stack
     Condition: DoCloudWatchLogs
     Properties:
-      TemplateURL: !Sub "${TemplateBaseUrl}/cloudwatch-logs-source.yaml"
+      TemplateURL: !Sub "${TemplateBaseUrl}/aws-source-cloudwatch-logs-api.yaml"
       Parameters:
         NamePrefix: abstract-cwl
         AuthMode: !Ref AuthMode
@@ -373,7 +365,7 @@ Resources:
     Type: AWS::CloudFormation::Stack
     Condition: DoKinesis
     Properties:
-      TemplateURL: !Sub "${TemplateBaseUrl}/kinesis-source.yaml"
+      TemplateURL: !Sub "${TemplateBaseUrl}/aws-source-kinesis-stream.yaml"
       Parameters:
         NamePrefix: abstract-kinesis
         AuthMode: !Ref AuthMode
@@ -390,7 +382,7 @@ Resources:
     Type: AWS::CloudFormation::Stack
     Condition: DoSecurityLake
     Properties:
-      TemplateURL: !Sub "${TemplateBaseUrl}/security-lake-source.yaml"
+      TemplateURL: !Sub "${TemplateBaseUrl}/aws-source-security-lake.yaml"
       Parameters:
         AbstractAccountId: !Ref AbstractPrincipalArn
         ExternalId: !Ref ExternalId
