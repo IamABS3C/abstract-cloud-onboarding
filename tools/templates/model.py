@@ -48,8 +48,6 @@ FORM_KIND_FIELDS = {"Subscription": {"subscriptionId", "location", "parameters"}
 # as today; a folder that is NEITHER in this list NOR a template.yml folder NOR a `_`-prefixed
 # shared folder (_modules, _snippets) is a problem instead of vanishing silently (review I5).
 LEGACY_DIRS = {
-    ("aws", "cloudformation"), ("aws", "docs"), ("aws", "examples"), ("aws", "scripts"),
-    ("aws", "terraform"),
     ("gcp", "terraform"),
 }
 

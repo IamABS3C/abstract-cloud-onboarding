@@ -11,7 +11,6 @@ const BLURB: Record<Cloud, string> = {
 
 // Where most onboardings begin, in the order they are deployed. Ids are app/catalog/entries.yml ids.
 const START: { id: string; why: string }[] = [
-  { id: 'aws.s3-sqs.cloudformation', why: 'Most AWS logs already land in S3. One stack per source.' },
   { id: 'azure.event-hub.source', why: 'Every Azure path sends into this. Deploy it first.' },
   { id: 'azure.policy.log-streams', why: 'Then every subscription, including future ones, streams to it.' },
   { id: 'azure.entra.diagnostics', why: 'Identity logs are tenant-wide and no policy covers them. Set once.' },

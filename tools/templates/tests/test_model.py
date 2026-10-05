@@ -168,12 +168,12 @@ def test_non_secret_parameter_may_still_carry_an_example(tree):
 
 
 def test_legacy_dir_is_silently_ignored(tree):
-    """templates/aws/docs has no template.yml and is a real pre-cutover folder (LEGACY_DIRS);
+    """templates/gcp/terraform has no template.yml and is a real pre-cutover folder (LEGACY_DIRS);
     it must not be reported as a problem, and it must not show up as a loaded template."""
-    assert (tree / "aws" / "docs").is_dir()
-    assert not (tree / "aws" / "docs" / "template.yml").exists()
+    assert (tree / "gcp" / "terraform").is_dir()
+    assert not (tree / "gcp" / "terraform" / "template.yml").exists()
     ids = {t.id for t in load_all(tree)}
-    assert "docs" not in ids and len(load_all(tree)) == 4
+    assert "terraform" not in ids and len(load_all(tree)) == 4
 
 
 def test_unknown_folder_with_no_template_yml_is_a_problem(tree):

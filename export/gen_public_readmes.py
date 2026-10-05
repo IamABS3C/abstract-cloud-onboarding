@@ -19,12 +19,12 @@ ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "app/.build/data/catalog.json"
 APP = "https://main.d3lmkfjwtkmxi3.amplifyapp.com/templates/"
 AZURE_BADGE = "https://aka.ms/deploytoazurebutton"
-NAMES = {"aws": "AWS", "gcp": "Google Cloud"}
-REPOS = {"aws": "abstract-aws-templates", "gcp": "abstract-gcp-templates"}
+NAMES = {"gcp": "Google Cloud"}
+REPOS = {"gcp": "abstract-gcp-templates"}
 # Where each cloud's tree sits in the master, and so what to strip for its own flattened repo.
-PREFIX = {"aws": "templates/aws/", "gcp": "templates/gcp/terraform/"}
+PREFIX = {"gcp": "templates/gcp/terraform/"}
 # The shell example is the start-here template's own deploy command, paths made repo-relative.
-START = {"aws": ("AWS CloudShell", "aws.s3-sqs.cloudformation"), "gcp": ("Google Cloud Shell", "gcp.pubsub.audit-logs")}
+START = {"gcp": ("Google Cloud Shell", "gcp.pubsub.audit-logs")}
 
 
 def first_sentence(text: str) -> str:
@@ -91,7 +91,7 @@ def renamed(cloud: str) -> list[str]:
         cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
         if len(cells) != 2 or cells[0] == cells[1] or not cells[0] or set(cells[0]) <= {"-", " "}:
             continue
-        if (cloud == "gcp" and cells[0].startswith("deployments/")) or (cloud == "aws" and cells[0].endswith(".yaml")):
+        if cloud == "gcp" and cells[0].startswith("deployments/"):
             rows.append(f"`{cells[0]}` → `{cells[1]}`  ")
     if not rows:
         return []
@@ -123,16 +123,14 @@ def cloud_readme(cloud: str, entries: list[dict]) -> str:
     L += [*table(entries, "images/diagrams/"), ""]
     if cloud == "gcp":
         L += ["**Open in Cloud Shell** clones this repository into your own Cloud Shell and opens the template's step-by-step tutorial beside the terminal.", ""]
-    else:
-        L += ["**Launch Stack** and **Deploy** open the template in Abstract Cloud Onboarding (sign-in required): one click to the console or to a cloud shell with the template already downloaded. Without an account, use the commands below.", ""]
     L += [f"## Or from {title}", "", "```bash", f"git clone https://github.com/IamABS3C/{REPOS[cloud]}.git && cd {REPOS[cloud]}", cmd, "```", "",
           "Each template's parameters, permissions and checks are in the file itself and in `docs/`.", "", *renamed(cloud)]
     return "\n".join(L)
 
 
 def all_readme(by: dict[str, list[dict]]) -> str:
-    L = ["# Abstract Cloud Templates", "", "Every template for sending AWS, Azure and Google Cloud logs to Abstract, in one repository.", ""]
-    for cloud in ("aws", "gcp"):
+    L = ["# Abstract Cloud Templates", "", "Every template for sending Google Cloud logs to Abstract, in one repository.", ""]
+    for cloud in ("gcp",):
         L += [f"## {NAMES[cloud]}", "", *table(by[cloud], "assets/diagrams/"), ""]
     L += ["Templates live under `templates/<cloud>/`. Details for each are in Abstract Cloud Onboarding and in the template's own docs.", ""]
     return "\n".join(L)

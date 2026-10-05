@@ -56,7 +56,7 @@ tflint --chdir=modules/log-export
 python -m tools.templates validate && python -m tools.templates lint   # Azure: bicep build + ARM-TTK per template
 
 # AWS
-cfn-lint templates/aws/cloudformation/*.yaml
+python -m tools.templates validate && python -m tools.templates lint   # AWS: cfn-lint + cfn-guard per template
 ```
 
 ## Adding a GCP log category

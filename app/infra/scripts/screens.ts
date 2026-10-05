@@ -40,7 +40,6 @@ const shots: [string, string, string?][] = [
   ['01-home', '/', 'Deploy Abstract into your cloud'],
   ['02-templates', '/templates', 'Every template'],
   ['03-template', '/templates/azure.policy.log-streams', 'Deploy to Azure'],
-  ['03c-aws', '/templates/aws.s3-sqs.cloudformation', 'Launch Stack'],
   ['03d-gcp', '/templates/gcp.pubsub.audit-logs', 'Open in Cloud Shell'],
   ['07-assurance', '/assurance', 'never change'],
   ['08-guide-gcp', '/guides/gcp', 'Google Cloud guided setup'],

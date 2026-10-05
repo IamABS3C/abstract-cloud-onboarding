@@ -100,37 +100,9 @@ GCP = [
                "that caused them &mdash; complementary to audit logs, not a replacement."),
 ]
 
-AWS = [
-    dict(id="s3sqs", file="cloudformation/s3-log-source.yaml", name="S3 + SQS", icon="queue",
-         tag="The workhorse", first=True,
-         tagline="One template, eight sources",
-         blurb="A <code>SourceType</code> switch selects the producer &mdash; CloudTrail, VPC Flow, Route 53 "
-               "Resolver, WAFv2 and more. It builds the bucket, the notification wiring, the SQS queue Abstract "
-               "polls, an optional SNS fan-out, KMS encryption and the cross-account role. Remember that "
-               "<strong>one queue cannot serve two source types</strong>: Abstract selects the feed by queue "
-               "URL alone."),
-    dict(id="master", file="cloudformation/s3-log-sources-multi.yaml", name="Master (nested)", icon="flow",
-         tagline="Several sources in one pass",
-         blurb="Nested stacks. <strong>The children must be staged on S3 first</strong> &mdash; CloudFormation "
-               "resolves a nested <code>TemplateURL</code> from an S3 URL and will not take a raw GitHub URL. "
-               "<code>scripts/publish.sh</code> exists to stage them."),
-    dict(id="cwl", file="cloudformation/cloudwatch-logs-source.yaml", name="CloudWatch Logs", icon="doc",
-         tagline="Subscription filter to destination",
-         blurb="For sources that only ever exist in CloudWatch Logs and never land in S3."),
-    dict(id="kinesis", file="cloudformation/kinesis-source.yaml", name="Kinesis", icon="flow",
-         tagline="Genuinely stream-only sources",
-         blurb="For producers that emit to a stream and have no S3 delivery option."),
-    dict(id="waf", file="cloudformation/security-lake-source.yaml", name="WAF / Security Lake",
-         icon="shield", tagline="Parquet-aware",
-         blurb="The Security Lake layout, including Parquet handling."),
-    dict(id="role", file="cloudformation/read-role.yaml", name="IAM role only", icon="identity",
-         tagline="Buckets and queues already exist",
-         blurb="Just the cross-account role and its External ID condition, for accounts where the plumbing "
-               "is already in place."),
-    dict(id="helper", file="cloudformation/s3-log-sources-helper.yaml", name="Helper resources", icon="grid",
-         tagline="Shared supporting resources",
-         blurb="Supporting resources the other stacks reference."),
-]
+# The AWS templates now live in templates/aws/<id>/ (one folder each, published by
+# python -m tools.templates publish); this single-page site no longer carries them.
+AWS = []
 
 
 # ── the guided funnel ────────────────────────────────────────────────────────
@@ -155,12 +127,12 @@ CLOUDS = [
              "re-applies itself if someone deletes a setting.",
      "count": "13 templates", "future": "Via management-group policy"},
     {"id": "aws", "name": "Amazon Web Services", "accent": "amber", "icon": "queue",
-     "ready": True,
+     "ready": False, "soon_label": "published separately",
      "tagline": "S3 plus a queue Abstract polls",
      "what": "A bucket receives the logs, a notification puts a pointer on SQS, and Abstract "
              "polls that queue. An Organizations trail plus a StackSet covers every account, "
              "including ones opened later.",
-     "count": "7 templates", "future": "Org trail + StackSet auto-deploy"},
+     "count": "16 templates", "future": "Org trail + StackSet auto-deploy"},
     {"id": "oci", "name": "Oracle Cloud", "accent": "pink", "icon": "grid",
      "ready": False,
      "tagline": "Nothing built yet",
