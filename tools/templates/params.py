@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -195,6 +196,20 @@ def _compare_outputs(t: Template, actual: set[str], label: str) -> list[str]:
     return out
 
 
+_PLACEHOLDER = re.compile(r"<[^<>]+>")
+
+
+def _safe_secret_entry(entry: object) -> bool:
+    """A parameters-file entry that publishes no secret: a Key Vault reference, or a value that is
+    wholly one <placeholder>."""
+    if not isinstance(entry, dict):
+        return False
+    if set(entry) == {"reference"} and isinstance(entry["reference"], dict):
+        return True
+    value = entry.get("value")
+    return set(entry) == {"value"} and isinstance(value, str) and bool(_PLACEHOLDER.fullmatch(value))
+
+
 def check(t: Template, arm: dict | None = None) -> list[str]:
     where = f"{t.cloud}/{t.id}"
     out: list[str] = []
@@ -236,8 +251,16 @@ def check(t: Template, arm: dict | None = None) -> list[str]:
             out.append(f"{where}: examples/{ex.name} is not strict JSON (JSONC comments are not allowed)")
             continue
         declared = {p.name for p in t.parameters}
-        for key in sorted(set((doc.get("parameters") or {}) if isinstance(doc, dict) else {}) - declared):
+        entries = (doc.get("parameters") or {}) if isinstance(doc, dict) else {}
+        for key in sorted(set(entries) - declared):
             out.append(f"{where}: examples/{ex.name} sets {key!r}, which is not a parameter")
+        # Example profiles publish verbatim to the mirror, so they get the rule template.yml already
+        # has for example/default: a secret is never written down, only referenced or left a hole.
+        for p in t.parameters:
+            if p.name in entries and (p.secret or p.type == "securestring") and not _safe_secret_entry(entries[p.name]):
+                kind = "secret" if p.secret else "securestring"
+                out.append(f"{where}: examples/{ex.name} sets {p.name!r}, which is {kind}: use a Key Vault "
+                           "reference ({\"reference\": {...}}) or a <placeholder>, never a value")
     if "script" in t.formats:
         expected = "terraform.tfvars" if t.cloud == "gcp" else "parameters.example.json"
         if expected not in (t.path / "deploy.sh").read_text(encoding="utf-8"):
