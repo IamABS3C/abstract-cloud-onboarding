@@ -134,8 +134,9 @@ def test_state_keys_unchanged():
 
 # ── Commands a published page must never tell a customer to run ──────────────────────────────
 
-# Abstract reads these subscriptions; pulling with --auto-ack from one acknowledges (deletes)
-# events before Abstract reads them. A probe subscription (abstract-probe-*) is fine.
+# Abstract reads these subscriptions. Pulling from one with --auto-ack deletes events before
+# Abstract reads them; pulling WITHOUT it hides them from Abstract until the ack deadline. Any pull
+# must target a throwaway probe subscription (abstract-probe-*) or a dead-letter subscription.
 _PULL = re.compile(r"gcloud\s+(?:beta\s+)?pubsub\s+subscriptions\s+pull\s+(?:--\S+\s+)*([^\s-][^\s]*)")
 
 
@@ -147,11 +148,12 @@ def harmful(text: str) -> list[str]:
     out = []
     lines = _logical_lines(text)
     for i, line in enumerate(lines):
-        if "subscriptions pull" in line and "--auto-ack" in line:
+        if "subscriptions pull" in line:
             m = _PULL.search(line)
             sub = m.group(1).strip("\"'") if m else ""
-            if "probe" not in sub.lower():
-                out.append(f"line {i + 1}: pulls with --auto-ack from {sub or 'a subscription'} (use a probe subscription)")
+            if not any(k in sub.lower() for k in ("probe", "dead-letter", "deadletter", "dlq")):
+                out.append(f"line {i + 1}: pulls from {sub or 'a subscription'} (pull only from a probe "
+                           "or dead-letter subscription, never one Abstract reads)")
         if re.search(r"\bset-iam-policy\b", line):
             window = "\n".join(lines[max(0, i - 15):i + 1])
             if "get-iam-policy" not in window or "etag" not in window:
@@ -175,7 +177,10 @@ def test_harmful_command_detector_catches_the_review_cases():
     assert harmful("gcloud pubsub subscriptions pull --project=p abstract-billing-audit-logs-sub --auto-ack")
     assert harmful("gcloud organizations set-iam-policy $ORG_ID policy.json")
     assert not harmful("gcloud pubsub subscriptions pull abstract-probe-$$ --limit=5 --auto-ack")
-    assert not harmful("gcloud pubsub subscriptions pull abstract-audit-logs-sub --limit=5")
+    assert harmful("gcloud pubsub subscriptions pull abstract-audit-logs-sub --limit=5")   # hides events
+    assert harmful('gcloud pubsub subscriptions pull "$SUB" --project="$P" --limit=50 --format=json')
+    assert not harmful('gcloud pubsub subscriptions pull "$probe_sub" --limit=50 --auto-ack')
+    assert not harmful("gcloud pubsub subscriptions pull DLQ_SUB_NAME --limit=1")
     assert not harmful("gcloud organizations get-iam-policy $ORG_ID --format=json > p.json  # keeps the etag\n"
                        "gcloud organizations set-iam-policy $ORG_ID p.json")
 
