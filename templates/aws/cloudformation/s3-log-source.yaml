@@ -511,6 +511,9 @@ Conditions:
     - !Ref AbstractPrincipalArn
 
   CreateBucket: !Equals [!Ref BucketMode, "CreateNew"]
+  # Always true when BucketMode=UseExisting (Rule ExistingBucketNeedsName); spelled out for cfn-lint.
+  HasBucketName: !Not [!Equals [!Ref BucketName, ""]]
+  UseExistingBucket: !And [!Not [!Condition CreateBucket], !Condition HasBucketName]
   AutoBucketName: !And
     - !Equals [!Ref BucketMode, "CreateNew"]
     - !Equals [!Ref BucketName, ""]
@@ -522,6 +525,9 @@ Conditions:
   ExpireLogs: !Not [!Equals [!Ref LogRetentionDays, 0]]
 
   CreateQueue: !Equals [!Ref QueueMode, "CreateNew"]
+  # Always true when QueueMode=UseExisting (Rule ExistingQueueNeedsArn); spelled out for cfn-lint.
+  HasExistingQueueArn: !Not [!Equals [!Ref ExistingQueueArn, ""]]
+  UseExistingQueue: !And [!Not [!Condition CreateQueue], !Condition HasExistingQueueArn]
 
   IsCloudTrail: !Equals [!Ref SourceType, "CloudTrail"]
   # CloudTrail always delivers via SNS -> SQS. Other sources use SNS only when asked.
@@ -544,11 +550,15 @@ Conditions:
   BucketUsesKms: !Equals [!Ref BucketEncryption, "SSE-KMS"]
   QueueUsesKms: !Equals [!Ref QueueEncryption, "SSE-KMS"]
   CreateKmsKey: !Equals [!Ref KmsMode, "CreateNew"]
-  HasKms: !Not [!Equals [!Ref KmsMode, "None"]]
   BucketKmsFromNew: !And [!Condition BucketUsesKms, !Condition CreateKmsKey]
-  BucketKmsFromExisting: !And [!Condition BucketUsesKms, !Equals [!Ref KmsMode, "UseExisting"]]
+  # HasExistingKmsKeyArn is always true when KmsMode=UseExisting (Rule ExistingKmsNeedsArn), so it
+  # changes no outcome; it is spelled out because cfn-lint reads conditions, not Rules, and would
+  # otherwise check the parameter's empty Default against the KMS key formats.
+  HasExistingKmsKeyArn: !Not [!Equals [!Ref ExistingKmsKeyArn, ""]]
+  UseExistingKmsKey: !And [!Equals [!Ref KmsMode, "UseExisting"], !Condition HasExistingKmsKeyArn]
+  BucketKmsFromExisting: !And [!Condition BucketUsesKms, !Equals [!Ref KmsMode, "UseExisting"], !Condition HasExistingKmsKeyArn]
   QueueKmsFromNew: !And [!Condition QueueUsesKms, !Condition CreateKmsKey]
-  QueueKmsFromExisting: !And [!Condition QueueUsesKms, !Equals [!Ref KmsMode, "UseExisting"]]
+  QueueKmsFromExisting: !And [!Condition QueueUsesKms, !Equals [!Ref KmsMode, "UseExisting"], !Condition HasExistingKmsKeyArn]
 
   HasBoundary: !Not [!Equals [!Ref PermissionsBoundaryArn, ""]]
 
@@ -1107,17 +1117,33 @@ Resources:
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              - Sid: ListBucket
-                Effect: Allow
-                Action: [s3:ListBucket, s3:GetBucketLocation]
-                Resource: !If
-                  - CreateBucket
-                  - !GetAtt LogBucket.Arn
-                  - !Sub "arn:${AWS::Partition}:s3:::${BucketName}"
-                Condition: !If
-                  - HasPrefix
-                  - StringLike: { "s3:prefix": [!Sub "${LogPrefix}*"] }
-                  - !Ref "AWS::NoValue"
+              # Each statement that names an existing bucket, queue or key is split in two (created vs
+              # existing) so the existing-resource branch sits under a condition testing that the
+              # parameter is not empty: cfn-lint reads conditions, not Rules. The Rules make the
+              # existing-resource condition equal to "not CreateNew", so exactly one of each pair is
+              # present and the resolved policy is the statement list it always was.
+              - !If
+                - CreateBucket
+                - Sid: ListBucket
+                  Effect: Allow
+                  Action: [s3:ListBucket, s3:GetBucketLocation]
+                  Resource: !GetAtt LogBucket.Arn
+                  Condition: !If
+                    - HasPrefix
+                    - StringLike: { "s3:prefix": [!Sub "${LogPrefix}*"] }
+                    - !Ref "AWS::NoValue"
+                - !Ref "AWS::NoValue"
+              - !If
+                - UseExistingBucket
+                - Sid: ListBucket
+                  Effect: Allow
+                  Action: [s3:ListBucket, s3:GetBucketLocation]
+                  Resource: !Sub "arn:${AWS::Partition}:s3:::${BucketName}"
+                  Condition: !If
+                    - HasPrefix
+                    - StringLike: { "s3:prefix": [!Sub "${LogPrefix}*"] }
+                    - !Ref "AWS::NoValue"
+                - !Ref "AWS::NoValue"
               - Sid: ReadObjects
                 Effect: Allow
                 Action: [s3:GetObject]
@@ -1125,12 +1151,24 @@ Resources:
                   - CreateBucket
                   - !If [HasPrefix, !Sub "${LogBucket.Arn}/${LogPrefix}*", !Sub "${LogBucket.Arn}/*"]
                   - !If [HasPrefix, !Sub "arn:${AWS::Partition}:s3:::${BucketName}/${LogPrefix}*", !Sub "arn:${AWS::Partition}:s3:::${BucketName}/*"]
-              - Sid: ConsumeQueue
-                Effect: Allow
-                Action: [sqs:ReceiveMessage, sqs:DeleteMessage, sqs:ChangeMessageVisibility, sqs:GetQueueAttributes, sqs:GetQueueUrl]
-                Resource: !If [CreateQueue, !GetAtt NotificationQueue.Arn, !Ref ExistingQueueArn]
+              - !If
+                - CreateQueue
+                - Sid: ConsumeQueue
+                  Effect: Allow
+                  Action: [sqs:ReceiveMessage, sqs:DeleteMessage, sqs:ChangeMessageVisibility, sqs:GetQueueAttributes, sqs:GetQueueUrl]
+                  Resource: !GetAtt NotificationQueue.Arn
+                - !Ref "AWS::NoValue"
+              - !If
+                - UseExistingQueue
+                - Sid: ConsumeQueue
+                  Effect: Allow
+                  Action: [sqs:ReceiveMessage, sqs:DeleteMessage, sqs:ChangeMessageVisibility, sqs:GetQueueAttributes, sqs:GetQueueUrl]
+                  Resource: !Ref ExistingQueueArn
+                - !Ref "AWS::NoValue"
+        # Split like the statements above: created key vs existing key. Under the Rules exactly one
+        # applies whenever KmsMode is not None, which is when the single policy used to be present.
         - !If
-          - HasKms
+          - CreateKmsKey
           - PolicyName: abstract-kms-decrypt
             PolicyDocument:
               Version: "2012-10-17"
@@ -1138,7 +1176,18 @@ Resources:
                 - Sid: Decrypt
                   Effect: Allow
                   Action: [kms:Decrypt, kms:GenerateDataKey, kms:DescribeKey]
-                  Resource: !If [CreateKmsKey, !GetAtt AbstractKmsKey.Arn, !Ref ExistingKmsKeyArn]
+                  Resource: !GetAtt AbstractKmsKey.Arn
+          - !Ref "AWS::NoValue"
+        - !If
+          - UseExistingKmsKey
+          - PolicyName: abstract-kms-decrypt
+            PolicyDocument:
+              Version: "2012-10-17"
+              Statement:
+                - Sid: Decrypt
+                  Effect: Allow
+                  Action: [kms:Decrypt, kms:GenerateDataKey, kms:DescribeKey]
+                  Resource: !Ref ExistingKmsKeyArn
           - !Ref "AWS::NoValue"
       Tags:
         - { Key: Purpose, Value: AbstractSecurity }
@@ -1156,13 +1205,21 @@ Resources:
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              - Sid: ListBucket
-                Effect: Allow
-                Action: [s3:ListBucket, s3:GetBucketLocation]
-                Resource: !If
-                  - CreateBucket
-                  - !GetAtt LogBucket.Arn
-                  - !Sub "arn:${AWS::Partition}:s3:::${BucketName}"
+              # Split into created/existing pairs for the reason given on AbstractIngestRole.
+              - !If
+                - CreateBucket
+                - Sid: ListBucket
+                  Effect: Allow
+                  Action: [s3:ListBucket, s3:GetBucketLocation]
+                  Resource: !GetAtt LogBucket.Arn
+                - !Ref "AWS::NoValue"
+              - !If
+                - UseExistingBucket
+                - Sid: ListBucket
+                  Effect: Allow
+                  Action: [s3:ListBucket, s3:GetBucketLocation]
+                  Resource: !Sub "arn:${AWS::Partition}:s3:::${BucketName}"
+                - !Ref "AWS::NoValue"
               - Sid: ReadObjects
                 Effect: Allow
                 Action: [s3:GetObject]
@@ -1170,16 +1227,33 @@ Resources:
                   - CreateBucket
                   - !If [HasPrefix, !Sub "${LogBucket.Arn}/${LogPrefix}*", !Sub "${LogBucket.Arn}/*"]
                   - !If [HasPrefix, !Sub "arn:${AWS::Partition}:s3:::${BucketName}/${LogPrefix}*", !Sub "arn:${AWS::Partition}:s3:::${BucketName}/*"]
-              - Sid: ConsumeQueue
-                Effect: Allow
-                Action: [sqs:ReceiveMessage, sqs:DeleteMessage, sqs:ChangeMessageVisibility, sqs:GetQueueAttributes, sqs:GetQueueUrl]
-                Resource: !If [CreateQueue, !GetAtt NotificationQueue.Arn, !Ref ExistingQueueArn]
               - !If
-                - HasKms
+                - CreateQueue
+                - Sid: ConsumeQueue
+                  Effect: Allow
+                  Action: [sqs:ReceiveMessage, sqs:DeleteMessage, sqs:ChangeMessageVisibility, sqs:GetQueueAttributes, sqs:GetQueueUrl]
+                  Resource: !GetAtt NotificationQueue.Arn
+                - !Ref "AWS::NoValue"
+              - !If
+                - UseExistingQueue
+                - Sid: ConsumeQueue
+                  Effect: Allow
+                  Action: [sqs:ReceiveMessage, sqs:DeleteMessage, sqs:ChangeMessageVisibility, sqs:GetQueueAttributes, sqs:GetQueueUrl]
+                  Resource: !Ref ExistingQueueArn
+                - !Ref "AWS::NoValue"
+              - !If
+                - CreateKmsKey
                 - Sid: Decrypt
                   Effect: Allow
                   Action: [kms:Decrypt, kms:GenerateDataKey, kms:DescribeKey]
-                  Resource: !If [CreateKmsKey, !GetAtt AbstractKmsKey.Arn, !Ref ExistingKmsKeyArn]
+                  Resource: !GetAtt AbstractKmsKey.Arn
+                - !Ref "AWS::NoValue"
+              - !If
+                - UseExistingKmsKey
+                - Sid: Decrypt
+                  Effect: Allow
+                  Action: [kms:Decrypt, kms:GenerateDataKey, kms:DescribeKey]
+                  Resource: !Ref ExistingKmsKeyArn
                 - !Ref "AWS::NoValue"
       Tags:
         - { Key: Purpose, Value: AbstractSecurity }
