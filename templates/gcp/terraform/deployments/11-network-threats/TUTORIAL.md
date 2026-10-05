@@ -178,11 +178,10 @@ org_id                  = "$ORG_ID"
 log_project             = "$LOG_PROJECT"
 log_categories          = ["firewall", "dns_queries", "load_balancer", "load_balancer_regional_internal"]
 platform_log_filters    = ["ids.googleapis.com%2Fthreat"]
-acknowledge_high_volume = true
 EOF
 ```
 
-<walkthrough-info-message>`dns_queries`, `load_balancer` and `load_balancer_regional_internal` (Cloud Armor) are high-volume streams, so the plan stops unless `acknowledge_high_volume = true` is set here or passed as `terraform plan -var acknowledge_high_volume=true`. Measure a baseline before you acknowledge it.</walkthrough-info-message>
+<walkthrough-info-message>`dns_queries`, `load_balancer` and `load_balancer_regional_internal` (Cloud Armor) are high-volume streams, so the first plan stops on purpose. Measure a baseline first; then add `acknowledge_high_volume = true` to `terraform.tfvars`, or pass `terraform plan -var acknowledge_high_volume=true`.</walkthrough-info-message>
 
 ## Step 6 — Plan and Apply
 

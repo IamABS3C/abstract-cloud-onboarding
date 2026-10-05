@@ -490,8 +490,9 @@ log_categories = ["firewall", "dns_queries", "load_balancer", "load_balancer_reg
 platform_log_filters = ["ids.googleapis.com%2Fthreat"]
 
 # dns_queries and both load balancer categories are high tier. The plan stops until you acknowledge
-# the volume (or pass -var acknowledge_high_volume=true). Measure a baseline first.
-acknowledge_high_volume = true
+# the volume (or pass -var acknowledge_high_volume=true). Measure a baseline first,
+# then uncomment:
+# acknowledge_high_volume = true
 ```
 
 ### State Storage (`backend.tf`)
