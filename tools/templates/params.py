@@ -10,7 +10,7 @@ from pathlib import Path
 import hcl2
 import yaml
 
-from . import sentinel
+from . import assemble, sentinel
 from .model import FORM_KIND, FORM_KIND_FIELDS, PORTAL_FORM, Template
 
 
@@ -49,13 +49,22 @@ def _cfn_type(t: str) -> str:
     return "string"
 
 
-def from_cfn(path: Path) -> dict[str, SourceParam]:
-    doc = yaml.load(path.read_text(encoding="utf-8"), Loader=_CfnLoader) or {}
+def cfn_params(doc: dict) -> dict[str, SourceParam]:
+    """Parameters of a CloudFormation document, read with either loader (_CfnLoader, or
+    cfn_specialize.load): Type, NoEcho and the presence of Default are plain values in both."""
     out = {}
     for n, p in (doc.get("Parameters") or {}).items():
         t = "securestring" if p.get("NoEcho") in (True, "true", "True") else _cfn_type(str(p.get("Type", "String")))
         out[n] = SourceParam(n, t, "Default" not in p)
     return out
+
+
+def _cfn_doc(text: str) -> dict:
+    return yaml.load(text, Loader=_CfnLoader) or {}
+
+
+def from_cfn(path: Path) -> dict[str, SourceParam]:
+    return cfn_params(_cfn_doc(path.read_text(encoding="utf-8")))
 
 
 def _tf_type(t: object) -> str:
@@ -147,8 +156,7 @@ def arm_outputs(arm: dict) -> set[str]:
 
 
 def cfn_outputs(path: Path) -> set[str]:
-    doc = yaml.load(path.read_text(encoding="utf-8"), Loader=_CfnLoader) or {}
-    return set((doc.get("Outputs") or {}).keys())
+    return set((_cfn_doc(path.read_text(encoding="utf-8")).get("Outputs") or {}).keys())
 
 
 def tf_outputs(folder: Path) -> set[str]:
@@ -210,6 +218,25 @@ def _safe_secret_entry(entry: object) -> bool:
     return set(entry) == {"value"} and isinstance(value, str) and bool(_PLACEHOLDER.fullmatch(value))
 
 
+def _cfn_example(doc: object, label: str) -> tuple[dict[str, str], list[str]]:
+    """({key: value}, problems) for an AWS CLI parameters file: a list of
+    {"ParameterKey": str, "ParameterValue": str}, each key once. Anything else is refused, since a
+    shape this does not read would check nothing (an Azure-shaped AWS example once passed unread)."""
+    if not isinstance(doc, list):
+        return {}, [f"{label} must be a list of {{\"ParameterKey\", \"ParameterValue\"}} (the AWS CLI parameters file)"]
+    entries: dict[str, str] = {}
+    out: list[str] = []
+    for i, e in enumerate(doc):
+        if not (isinstance(e, dict) and set(e) == {"ParameterKey", "ParameterValue"}
+                and isinstance(e["ParameterKey"], str) and isinstance(e["ParameterValue"], str)):
+            out.append(f"{label} entry {i} must be exactly {{\"ParameterKey\": <string>, \"ParameterValue\": <string>}}")
+            continue
+        if e["ParameterKey"] in entries:
+            out.append(f"{label} sets {e['ParameterKey']!r} twice")
+        entries[e["ParameterKey"]] = e["ParameterValue"]
+    return entries, out
+
+
 def check(t: Template, arm: dict | None = None) -> list[str]:
     where = f"{t.cloud}/{t.id}"
     out: list[str] = []
@@ -236,8 +263,19 @@ def check(t: Template, arm: dict | None = None) -> list[str]:
             for n in sorted(ui - names):
                 out.append(f"{where}: {form.name} outputs {n!r}, which is not a parameter")
     if t.cloud == "aws" and "cloudformation" in t.formats:
-        out += _compare(t, from_cfn(t.path / "template.yaml"), "template.yaml")
-        out += _compare_outputs(t, cfn_outputs(t.path / "template.yaml"), "template.yaml")
+        spec = t.raw.get("assemble")
+        if spec is not None:
+            # the assembled document, exactly as generate writes it; never what is on disk, which
+            # a hand edit (reported below) or a stale generate could make disagree
+            doc, label = _cfn_doc(t.assembled), assemble.label(spec)
+            on_disk = t.path / "template.yaml"
+            if on_disk.is_file() and on_disk.read_text(encoding="utf-8") != t.assembled:
+                out.append(f"{where}: template.yaml differs from its assembly of {spec['from']}; generate owns "
+                           "it: edit the source, then run `python -m tools.templates generate`")
+        else:
+            doc, label = _cfn_doc((t.path / "template.yaml").read_text(encoding="utf-8")), "template.yaml"
+        out += _compare(t, cfn_params(doc), label)
+        out += _compare_outputs(t, set((doc.get("Outputs") or {}).keys()), label)
     if t.cloud == "gcp" and "terraform" in t.formats:
         out += _compare(t, from_tf(t.path), "variables.tf")
         out += _compare_outputs(t, tf_outputs(t.path), "outputs.tf")
@@ -251,18 +289,36 @@ def check(t: Template, arm: dict | None = None) -> list[str]:
             out.append(f"{where}: examples/{ex.name} is not strict JSON (JSONC comments are not allowed)")
             continue
         declared = {p.name for p in t.parameters}
-        entries = (doc.get("parameters") or {}) if isinstance(doc, dict) else {}
+        if t.cloud == "aws":
+            entries, shape = _cfn_example(doc, f"{where}: examples/{ex.name}")
+            out += shape
+        elif isinstance(doc, dict) and isinstance(doc.get("parameters"), dict):
+            entries = doc["parameters"]
+        else:
+            out.append(f"{where}: examples/{ex.name} must be an ARM parameters file: an object whose "
+                       "\"parameters\" is an object of {\"<name>\": {\"value\": ...}}")
+            continue
         for key in sorted(set(entries) - declared):
             out.append(f"{where}: examples/{ex.name} sets {key!r}, which is not a parameter")
         # Example profiles publish verbatim to the mirror, so they get the rule template.yml already
         # has for example/default: a secret is never written down, only referenced or left a hole.
         for p in t.parameters:
-            if p.name in entries and (p.secret or p.type == "securestring") and not _safe_secret_entry(entries[p.name]):
-                kind = "secret" if p.secret else "securestring"
+            if p.name not in entries or not (p.secret or p.type == "securestring"):
+                continue
+            kind = "secret" if p.secret else "securestring"
+            if t.cloud == "aws":
+                if not _PLACEHOLDER.fullmatch(entries[p.name]):
+                    out.append(f"{where}: examples/{ex.name} sets {p.name!r}, which is {kind}: use a "
+                               "<placeholder>, never a value")
+            elif not _safe_secret_entry(entries[p.name]):
                 out.append(f"{where}: examples/{ex.name} sets {p.name!r}, which is {kind}: use a Key Vault "
                            "reference ({\"reference\": {...}}) or a <placeholder>, never a value")
     if "script" in t.formats:
-        expected = "terraform.tfvars" if t.cloud == "gcp" else "parameters.example.json"
+        # Terraform reads terraform.tfvars; CloudFormation and ARM read the parameters file. An AWS
+        # template with Terraform and no CloudFormation is a Terraform template, like a GCP one.
+        tf_only = t.cloud == "gcp" or (t.cloud == "aws" and "terraform" in t.formats
+                                       and "cloudformation" not in t.formats)
+        expected = "terraform.tfvars" if tf_only else "parameters.example.json"
         if expected not in (t.path / "deploy.sh").read_text(encoding="utf-8"):
             out.append(f"{where}: deploy.sh must read {expected}")
     return out

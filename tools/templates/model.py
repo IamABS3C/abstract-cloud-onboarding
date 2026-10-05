@@ -9,6 +9,8 @@ from pathlib import Path
 import jsonschema
 import yaml
 
+from . import assemble
+
 SCHEMA = json.loads((Path(__file__).parent / "schema" / "template.schema.json").read_text())
 
 FORMATS_BY_CLOUD = {
@@ -17,8 +19,9 @@ FORMATS_BY_CLOUD = {
     "gcp": {"terraform", "script", "cloud-shell"},
 }
 
-# Files a person writes. Generated files (azuredeploy.json, parameter examples, README.md)
-# are checked by generate.py, not here.
+# Files a person writes. Generated files (azuredeploy.json, parameter examples, README.md, an
+# assembled template.yaml) are checked by generate.py, not here. A template.yml with `assemble`
+# does not author its template.yaml: generate writes it from the snippet (assemble.py).
 AUTHORED_FILES = {
     "azure": {"bicep": ["main.bicep"], "portal-ui": [],
               "script": ["deploy.sh"], "terraform": ["terraform/main.tf", "terraform/variables.tf"]},
@@ -45,8 +48,6 @@ FORM_KIND_FIELDS = {"Subscription": {"subscriptionId", "location", "parameters"}
 # as today; a folder that is NEITHER in this list NOR a template.yml folder NOR a `_`-prefixed
 # shared folder (_modules, _snippets) is a problem instead of vanishing silently (review I5).
 LEGACY_DIRS = {
-    ("aws", "cloudformation"), ("aws", "docs"), ("aws", "examples"), ("aws", "scripts"),
-    ("aws", "terraform"),
     ("gcp", "terraform"),
 }
 
@@ -105,6 +106,8 @@ class Template:
     parameters: list[Parameter]
     outputs: list[str]
     raw: dict = field(repr=False)
+    # The generated template.yaml text when template.yml has `assemble`, computed once at load.
+    assembled: str | None = field(default=None, repr=False)
 
 
 def _strings(obj: object, prefix: str = ""):
@@ -120,14 +123,15 @@ def _strings(obj: object, prefix: str = ""):
             yield from _strings(v, f"{prefix}/{i}" if prefix else str(i))
 
 
-def _problems(folder: Path, data: object) -> list[str]:
+def _problems(folder: Path, data: object) -> tuple[list[str], str | None]:
+    """(every problem, the assembled template.yaml text when template.yml has a clean `assemble`)."""
     where = f"{folder.parent.name}/{folder.name}"
     if not isinstance(data, dict):
-        return [f"{where}: template.yml is not a mapping"]
+        return [f"{where}: template.yml is not a mapping"], None
     out = [f"{where}: {'/'.join(map(str, e.path)) or '(root)'}: {e.message}"
            for e in sorted(jsonschema.Draft202012Validator(SCHEMA).iter_errors(data), key=lambda e: list(e.path))]
     if out:
-        return out
+        return out, None
     if data["id"] != folder.name:
         out.append(f"{where}: id {data['id']!r} must equal the folder name {folder.name!r}")
     cloud, role = data["id"].split("-")[0], data["id"].split("-")[1]
@@ -145,6 +149,8 @@ def _problems(folder: Path, data: object) -> list[str]:
         if f not in FORMATS_BY_CLOUD[data["cloud"]]:
             out.append(f"{where}: format {f!r} is not a {data['cloud']} format")
         for rel in AUTHORED_FILES[data["cloud"]].get(f, []):
+            if f == "cloudformation" and rel == "template.yaml" and "assemble" in data:
+                continue  # generated from the snippet; generate --check and validate own it
             if not (folder / rel).is_file():
                 out.append(f"{where}: format {f!r} needs {rel}")
     if data["cloud"] == "azure" and "portal-ui" in data["formats"]:
@@ -187,15 +193,21 @@ def _problems(folder: Path, data: object) -> list[str]:
     for path, text in _strings(data):
         if text.startswith("REVIEW:"):
             out.append(f"{where}: {path} still carries a scaffold placeholder: {text!r}")
-    return out
+    assembled = None
+    if "assemble" in data:
+        assembled, problems = assemble.build(where, folder, data["cloud"], data["formats"], data["assemble"],
+                                             description=f"Abstract Security - {data['title']}. {data['summary']}")
+        out += problems
+    return out, assembled
 
 
-def _build(folder: Path, data: dict) -> Template:
+def _build(folder: Path, data: dict, assembled: str | None) -> Template:
     params = [Parameter(name=p["name"], type=p["type"], required=p["required"], description=p["description"],
                         example=p.get("example"), default=p.get("default"), find_it=p.get("find_it"),
                         secret=p.get("secret", False)) for p in data["parameters"]]
     return Template(path=folder, id=data["id"], cloud=data["cloud"], role=data["role"], title=data["title"],
-                    formats=list(data["formats"]), parameters=params, outputs=list(data["outputs"]), raw=data)
+                    formats=list(data["formats"]), parameters=params, outputs=list(data["outputs"]), raw=data,
+                    assembled=assembled)
 
 
 def load_template(folder: Path) -> Template:
@@ -203,10 +215,10 @@ def load_template(folder: Path) -> Template:
         data = yaml.safe_load((folder / "template.yml").read_text(encoding="utf-8"))
     except yaml.YAMLError as e:
         raise ContractError([f"{folder.parent.name}/{folder.name}: template.yml is not valid YAML: {e}"]) from e
-    problems = _problems(folder, data)
+    problems, assembled = _problems(folder, data)
     if problems:
         raise ContractError(problems)
-    return _build(folder, data)
+    return _build(folder, data, assembled)
 
 
 def load_all(root: Path) -> list[Template]:

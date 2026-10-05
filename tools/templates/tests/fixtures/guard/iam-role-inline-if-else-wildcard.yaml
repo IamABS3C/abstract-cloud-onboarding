@@ -1,0 +1,25 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Fixture for no_admin_wildcards_role_inline - an !If-wrapped inline policy whose FALSE branch grants Action "*"; both branches must be evaluated.
+Conditions:
+  HasExtra: !Equals [a, a]
+Resources:
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - !If
+          - HasExtra
+          - !Ref AWS::NoValue
+          - PolicyName: extra
+            PolicyDocument:
+              Version: "2012-10-17"
+              Statement:
+                - Effect: Allow
+                  Action: ['s3:GetObject', '*']
+                  Resource: '*'

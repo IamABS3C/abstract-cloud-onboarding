@@ -66,6 +66,34 @@ results exits 2 with `ARM-TTK produced no results`. Neither is ever reported as 
   `https://github.com/Azure/arm-ttk` and point `ARM_TTK_PSD1` at its `arm-ttk/arm-ttk.psd1`; it needs
   `pwsh`. Example: `ARM_TTK_PSD1=/path/to/arm-ttk/arm-ttk/arm-ttk.psd1 python -m tools.templates lint`.
 
+## AWS specifics
+
+- **Assembled templates and `_snippets`.** The eight S3 + SQS sources are not eight hand-written files.
+  `templates/aws/_snippets/s3-log-source.yaml` is the one authored template; a source's `template.yml`
+  declares `assemble: {from: _snippets/s3-log-source.yaml, set: {SourceType: <value>}}` and `generate`
+  writes that folder's `template.yaml` by specializing the snippet (`tools/templates/cfn_specialize.py`):
+  the fixed parameter is folded away, the other sources' resources, conditions and parameters are
+  pruned, and the result is deterministic. Fix the snippet once and run `generate`; never edit a generated
+  `template.yaml` (its banner says so, and `generate --check` fails on a hand edit).
+- **Formats.** `cloudformation` (an authored or assembled `template.yaml`), `launch-stack`, `script`
+  (`deploy.sh`, which previews with a change set and applies with `--yes`) and `terraform`. A Terraform
+  module that configures an existing bucket for many sources (`aws-source-existing-bucket-queues`) is its
+  own template, not a format of a per-source one: their parameters cannot agree.
+- **Script-only wrappers.** `aws-source-s3-sqs-organization-stackset` has no template of its own; its
+  `deploy.sh` wraps `scripts/stackset.sh` around a sibling per-source template.
+- **Nested stacks.** `aws-source-multiple-sources-one-bucket` nests the per-source templates by
+  `TemplateURL`. CloudFormation only loads a nested template from an S3 https URL, so its `deploy.sh`
+  uploads the children first (`tools/aws-template-publisher/publish.sh` does the same for any bucket).
+  `publish` refuses any `TemplateURL` that points at `raw.githubusercontent.com`.
+- **Launch Stack needs S3.** The `launch-stack` format is declared on the templates where it applies; the
+  button itself is built from a presigned S3 URL, never from a GitHub raw URL.
+- **cfn-guard.** `tools/templates/guard/abstract.guard` runs on every CloudFormation template. Its inline
+  policy rule evaluates both branches of an `Fn::If` and ignores `AWS::NoValue`; it has positive controls
+  in `tools/templates/tests/test_guard.py`. A rule is fixed when it is wrong, never weakened to pass.
+- **cfn-lint.** Warnings are fixed, not skipped, where the fix does not change a deployed resource. A
+  warning whose fix would change one is a named `lint_skip` with the reason.
+- **Docs.** The per-cloud guides are in `docs/public/aws/`; the corpus node is `internal/corpus/aws/`.
+
 ## Where to work
 
 Open the repository in the dev container (DevPod, Codespaces or a Claude cloud environment), or build and run

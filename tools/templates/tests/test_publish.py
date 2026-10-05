@@ -31,7 +31,7 @@ def test_mirror_contains_templates_not_internal(repo, tmp_path):
     assert "templates/aws/aws-source-fixture-bucket/template.yaml" in files
     assert "templates/azure/azure-source-fixture-hub/azuredeploy.json" in files
     assert not any(f.startswith("internal/") for f in files)
-    assert not any(f.startswith("templates/aws/docs/") for f in files)
+    assert not any(f.startswith("templates/gcp/terraform/") for f in files)
     assert (out / "README.md").read_text().startswith("# Abstract cloud templates")
 
 
@@ -608,4 +608,39 @@ def test_leak_patterns_skip_binary_files_and_base64_payloads_like_build_public(r
     (out / "docs" / "pic.png").write_bytes(b"\x89PNG\0" + (_U + "x/y").encode())
     payload = "iVBORw0KGgo" + "AK" + "IA" + "Q" * 16 + "AAAA"      # the run sits INSIDE the base64 text
     _plant_text(out, "inline.md", f"![x](data:image/png;base64,{payload})\n")
+    assert publish.check_mirror(out, SYNTHETIC_NAMES) == []
+
+
+# --- AWS: terraform test files publish; a nested stack never loads from GitHub raw ---------------
+
+AWS = Path("templates") / "aws" / "aws-source-fixture-bucket"
+
+
+@pytest.mark.parametrize("rel", ["terraform/tests/guards.tftest.hcl", "terraform/examples/multi-source/main.tf"])
+def test_terraform_tests_and_examples_are_published(repo, tmp_path, rel):
+    plant_az(repo, rel, base=AWS)
+    assert f"{AWS.as_posix()}/{rel}" in publish.build_mirror(repo, tmp_path / "mirror")
+
+
+RAW = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/aws/x/template.yaml"
+
+
+@pytest.mark.parametrize("name,text", [
+    ("template.yaml", f"Resources:\n  S:\n    Type: AWS::CloudFormation::Stack\n    Properties:\n      TemplateURL: !Sub \"{RAW}\"\n"),
+    ("template.yaml", f"Resources:\n  S:\n    Type: AWS::CloudFormation::Stack\n    Properties:\n      TemplateURL:\n        Fn::Sub: \"{RAW}\"\n"),
+    ("x.json", '{"Resources": {"S": {"Properties": {"TemplateURL": "' + RAW + '"}}}}\n'),
+    ("x.yml", f"stack:\n  templateURL: {RAW}\n"),
+])
+def test_a_template_url_on_github_raw_is_caught(repo, tmp_path, name, text):
+    out = _built(repo, tmp_path)
+    (out / AWS / name).write_text(text)
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    assert any(name in p and "raw.githubusercontent.com" in p and "S3" in p for p in problems), problems
+
+
+def test_a_template_url_on_s3_passes(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    (out / AWS / "template.yaml").write_text(
+        "Resources:\n  S:\n    Type: AWS::CloudFormation::Stack\n    Properties:\n"
+        "      TemplateURL: !Sub \"${TemplateBaseUrl}/aws-source-cloudtrail-s3-sqs.yaml\"\n")
     assert publish.check_mirror(out, SYNTHETIC_NAMES) == []

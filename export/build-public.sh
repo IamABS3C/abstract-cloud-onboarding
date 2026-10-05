@@ -58,13 +58,13 @@ if [ "$DO_PUSH" = "1" ]; then
   ( cd "$MASTER" && bash scripts/require-release-unpaused.sh ) || exit 1
 fi
 
-if [ "$CLOUD" = "azure" ]; then
-  echo "azure is published from templates/azure by python -m tools.templates publish"
+if [ "$CLOUD" = "azure" ] || [ "$CLOUD" = "aws" ]; then
+  echo "$CLOUD is published from templates/$CLOUD by python -m tools.templates publish"
   exit 0
 fi
 case "${CLOUD:-all}" in
-  all|aws|gcp|oci) : ;;
-  *) echo "--cloud must be one of: aws gcp oci" >&2; exit 2 ;;
+  all|gcp|oci) : ;;
+  *) echo "--cloud must be one of: gcp oci" >&2; exit 2 ;;
 esac
 
 say() { printf '%s\n' "$*"; }
@@ -253,7 +253,6 @@ import pathlib, re, sys
 out, cloud = pathlib.Path(sys.argv[1]), sys.argv[2]
 prefixes = {
     "gcp":   ["templates/gcp/terraform/", "templates/gcp/"],
-    "aws":   ["templates/aws/"],
 }[cloud]
 exts = {".md", ".yml", ".yaml", ".json", ".tf", ".bicep", ".sh", ".ps1", ".hcl", ".tfvars", ".txt"}
 n = 0

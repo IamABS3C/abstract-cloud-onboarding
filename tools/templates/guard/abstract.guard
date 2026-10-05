@@ -16,45 +16,262 @@ rule buckets_block_public_access when %buckets !empty {
   <<S3 buckets must block all public access>>
 }
 
-# IAM Action accepts either a single string or a list of strings; cfn-guard does not
-# coerce one shape into the other, so each shape needs its own comparison. NotAction
-# is deliberately out of scope (statements that omit Action entirely are skipped by
-# the `exists` guard instead of failing). Verified with cfn-guard 3.2.1 that this also
-# matches a Statement written as a single object instead of a list.
+# ---------------------------------------------------------------------------------------------
+# No IAM policy may grant Action "*". The three rules below share one statement check, and the
+# check is written out at every position it applies to, for reasons measured with cfn-guard 3.2.1:
+#
+# * Templates make policies optional with Fn::If, at two positions: a whole inline policy
+#   (`Policies: [..., !If [Cond, {PolicyName, PolicyDocument}, !Ref AWS::NoValue]]`, every Role)
+#   and a single statement (`Statement: [..., !If [Cond, {Effect, Action, ...}, !Ref AWS::NoValue]]`,
+#   every User). cfn-guard sees the short-form tags as `Fn::If` maps, so a check written for a
+#   plain policy either fails the wrapper on a missing PolicyDocument (RequiredPropertyError,
+#   whatever it grants) or, behind `when this.Action exists`, skips it and passes whatever it
+#   grants. Both branches, `Fn::If[1]` and `Fn::If[2]`, are checked; a policy, statement or
+#   branch that is `Ref: AWS::NoValue` (and `Policies: !Ref AWS::NoValue`) is skipped.
+# * cfn-guard has no recursion, so ONE Fn::If level is unwrapped per path: a policy-level !If, or a
+#   statement-level !If inside a plain policy. Anything else at those positions -- a nested !If,
+#   an !If over the whole Policies list or over a PolicyDocument, a statement-level !If inside a
+#   policy-level one, an Action written as an intrinsic or a list holding one -- FAILS with the
+#   "cannot evaluate" message instead of being skipped. Rewrite the template, or extend the rule
+#   and its tests (tools/templates/tests/test_guard.py) together.
+# * The check cannot be one parameterized rule: a failure inside a parameterized rule is reported
+#   with no resource, path or message ("Number of non-compliant resources 0"). A filter after an
+#   index (`x['Fn::If'][1][ PolicyDocument exists ]`) panics the binary (exit 101). Hence the
+#   `when` blocks over each branch, and the repetition.
+# * Action is a string or a list of strings; each shape has its own comparison because cfn-guard
+#   does not coerce one into the other. A Statement written as a single object instead of a list
+#   is matched by `Statement[*]` too. NotAction is out of scope: a statement carrying only
+#   NotAction passes.
+# ---------------------------------------------------------------------------------------------
+
 let iam_policies = Resources.*[ Type == 'AWS::IAM::Policy' or Type == 'AWS::IAM::ManagedPolicy' ]
 rule no_admin_wildcards when %iam_policies !empty {
-  %iam_policies.Properties.PolicyDocument.Statement[*] {
-    when this.Action exists {
-      when this.Action is_string {
-        this.Action != '*'
-        <<IAM policies must not grant Action "*">>
-      }
-      when this.Action is_list {
-        this.Action[*] != '*'
-        <<IAM policies must not grant Action "*">>
+  %iam_policies.Properties {
+    this.PolicyDocument.Statement exists <<IAM policy statement has a shape this rule cannot evaluate, see the note above the rule>>
+    when this.PolicyDocument.Statement exists {
+      this.PolicyDocument.Statement[*] {
+        when this['Fn::If'] exists {
+          this['Fn::If'][1] {
+            this.Action exists or this.NotAction exists or this.Ref == 'AWS::NoValue' <<IAM policy statement has a shape this rule cannot evaluate, see the note above the rule>>
+            when this.Action exists {
+              this.Action is_string or this.Action is_list <<IAM policy statement has a shape this rule cannot evaluate, see the note above the rule>>
+              when this.Action is_string { this.Action != '*' <<IAM policies must not grant Action "*">> }
+              when this.Action is_list {
+                this.Action[*] is_string <<IAM policy statement has a shape this rule cannot evaluate, see the note above the rule>>
+                this.Action[*] != '*' <<IAM policies must not grant Action "*">>
+              }
+            }
+          }
+          this['Fn::If'][2] {
+            this.Action exists or this.NotAction exists or this.Ref == 'AWS::NoValue' <<IAM policy statement has a shape this rule cannot evaluate, see the note above the rule>>
+            when this.Action exists {
+              this.Action is_string or this.Action is_list <<IAM policy statement has a shape this rule cannot evaluate, see the note above the rule>>
+              when this.Action is_string { this.Action != '*' <<IAM policies must not grant Action "*">> }
+              when this.Action is_list {
+                this.Action[*] is_string <<IAM policy statement has a shape this rule cannot evaluate, see the note above the rule>>
+                this.Action[*] != '*' <<IAM policies must not grant Action "*">>
+              }
+            }
+          }
+        }
+        when this['Fn::If'] not exists {
+          this.Action exists or this.NotAction exists or this.Ref == 'AWS::NoValue' <<IAM policy statement has a shape this rule cannot evaluate, see the note above the rule>>
+          when this.Action exists {
+            this.Action is_string or this.Action is_list <<IAM policy statement has a shape this rule cannot evaluate, see the note above the rule>>
+            when this.Action is_string { this.Action != '*' <<IAM policies must not grant Action "*">> }
+            when this.Action is_list {
+              this.Action[*] is_string <<IAM policy statement has a shape this rule cannot evaluate, see the note above the rule>>
+              this.Action[*] != '*' <<IAM policies must not grant Action "*">>
+            }
+          }
+        }
       }
     }
   }
 }
 
-# AWS::IAM::Role's inline Properties.Policies[*].PolicyDocument.Statement is the same
-# shape as a standalone AWS::IAM::Policy and was missed by the rule above (review I7) --
-# every Launchpad role attaches its scoped access this way. Properties.Policies is
-# OPTIONAL on a Role (most roles carry only ManagedPolicyArns), so the `let` filters on
-# it EXISTING first: querying Properties.Policies[*] on a Role that has no Policies key
-# at all is a RequiredPropertyError that fails the resource outright, not a pass.
+# AWS::IAM::Role's inline Properties.Policies is the same document shape as a standalone policy
+# (review I7) -- every Launchpad role attaches its scoped access this way. Properties.Policies is
+# OPTIONAL on a Role (most roles carry only ManagedPolicyArns), so the `let` filters on it
+# EXISTING first: querying Properties.Policies[*] on a Role that has no Policies key at all is a
+# RequiredPropertyError that fails the resource outright, not a pass.
 let iam_roles_with_inline_policies = Resources.*[ Type == 'AWS::IAM::Role'
                                                    Properties.Policies EXISTS ]
 rule no_admin_wildcards_role_inline when %iam_roles_with_inline_policies !empty {
-  %iam_roles_with_inline_policies.Properties.Policies[*].PolicyDocument.Statement[*] {
-    when this.Action exists {
-      when this.Action is_string {
-        this.Action != '*'
-        <<IAM Role inline policies must not grant Action "*">>
+  %iam_roles_with_inline_policies.Properties.Policies[*] {
+    this.PolicyDocument exists or this['Fn::If'] exists or this.Ref == 'AWS::NoValue' <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+    when this.PolicyDocument exists {
+      this.PolicyDocument.Statement exists <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+      when this.PolicyDocument.Statement exists {
+        this.PolicyDocument.Statement[*] {
+          when this['Fn::If'] exists {
+            this['Fn::If'][1] {
+              this.Action exists or this.NotAction exists or this.Ref == 'AWS::NoValue' <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+              when this.Action exists {
+                this.Action is_string or this.Action is_list <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+                when this.Action is_string { this.Action != '*' <<IAM Role inline policies must not grant Action "*">> }
+                when this.Action is_list {
+                  this.Action[*] is_string <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+                  this.Action[*] != '*' <<IAM Role inline policies must not grant Action "*">>
+                }
+              }
+            }
+            this['Fn::If'][2] {
+              this.Action exists or this.NotAction exists or this.Ref == 'AWS::NoValue' <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+              when this.Action exists {
+                this.Action is_string or this.Action is_list <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+                when this.Action is_string { this.Action != '*' <<IAM Role inline policies must not grant Action "*">> }
+                when this.Action is_list {
+                  this.Action[*] is_string <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+                  this.Action[*] != '*' <<IAM Role inline policies must not grant Action "*">>
+                }
+              }
+            }
+          }
+          when this['Fn::If'] not exists {
+            this.Action exists or this.NotAction exists or this.Ref == 'AWS::NoValue' <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+            when this.Action exists {
+              this.Action is_string or this.Action is_list <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+              when this.Action is_string { this.Action != '*' <<IAM Role inline policies must not grant Action "*">> }
+              when this.Action is_list {
+                this.Action[*] is_string <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+                this.Action[*] != '*' <<IAM Role inline policies must not grant Action "*">>
+              }
+            }
+          }
+        }
       }
-      when this.Action is_list {
-        this.Action[*] != '*'
-        <<IAM Role inline policies must not grant Action "*">>
+    }
+    when this['Fn::If'] exists {
+      this['Fn::If'][1] {
+        this.PolicyDocument exists or this.Ref == 'AWS::NoValue' <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+        when this.PolicyDocument exists {
+          this.PolicyDocument.Statement exists <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+          when this.PolicyDocument.Statement exists {
+            this.PolicyDocument.Statement[*] {
+              this.Action exists or this.NotAction exists or this.Ref == 'AWS::NoValue' <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+              when this.Action exists {
+                this.Action is_string or this.Action is_list <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+                when this.Action is_string { this.Action != '*' <<IAM Role inline policies must not grant Action "*">> }
+                when this.Action is_list {
+                  this.Action[*] is_string <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+                  this.Action[*] != '*' <<IAM Role inline policies must not grant Action "*">>
+                }
+              }
+            }
+          }
+        }
+      }
+      this['Fn::If'][2] {
+        this.PolicyDocument exists or this.Ref == 'AWS::NoValue' <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+        when this.PolicyDocument exists {
+          this.PolicyDocument.Statement exists <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+          when this.PolicyDocument.Statement exists {
+            this.PolicyDocument.Statement[*] {
+              this.Action exists or this.NotAction exists or this.Ref == 'AWS::NoValue' <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+              when this.Action exists {
+                this.Action is_string or this.Action is_list <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+                when this.Action is_string { this.Action != '*' <<IAM Role inline policies must not grant Action "*">> }
+                when this.Action is_list {
+                  this.Action[*] is_string <<IAM Role inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+                  this.Action[*] != '*' <<IAM Role inline policies must not grant Action "*">>
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# AWS::IAM::User and AWS::IAM::Group take the same inline Properties.Policies. No rule read them
+# before Part 1C, and the real templates' Users carry the statement-level !If shape.
+let iam_users_groups_with_inline_policies = Resources.*[ Type == 'AWS::IAM::User' or Type == 'AWS::IAM::Group'
+                                                          Properties.Policies EXISTS ]
+rule no_admin_wildcards_user_group_inline when %iam_users_groups_with_inline_policies !empty {
+  %iam_users_groups_with_inline_policies.Properties.Policies[*] {
+    this.PolicyDocument exists or this['Fn::If'] exists or this.Ref == 'AWS::NoValue' <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+    when this.PolicyDocument exists {
+      this.PolicyDocument.Statement exists <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+      when this.PolicyDocument.Statement exists {
+        this.PolicyDocument.Statement[*] {
+          when this['Fn::If'] exists {
+            this['Fn::If'][1] {
+              this.Action exists or this.NotAction exists or this.Ref == 'AWS::NoValue' <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+              when this.Action exists {
+                this.Action is_string or this.Action is_list <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+                when this.Action is_string { this.Action != '*' <<IAM User and Group inline policies must not grant Action "*">> }
+                when this.Action is_list {
+                  this.Action[*] is_string <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+                  this.Action[*] != '*' <<IAM User and Group inline policies must not grant Action "*">>
+                }
+              }
+            }
+            this['Fn::If'][2] {
+              this.Action exists or this.NotAction exists or this.Ref == 'AWS::NoValue' <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+              when this.Action exists {
+                this.Action is_string or this.Action is_list <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+                when this.Action is_string { this.Action != '*' <<IAM User and Group inline policies must not grant Action "*">> }
+                when this.Action is_list {
+                  this.Action[*] is_string <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+                  this.Action[*] != '*' <<IAM User and Group inline policies must not grant Action "*">>
+                }
+              }
+            }
+          }
+          when this['Fn::If'] not exists {
+            this.Action exists or this.NotAction exists or this.Ref == 'AWS::NoValue' <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+            when this.Action exists {
+              this.Action is_string or this.Action is_list <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+              when this.Action is_string { this.Action != '*' <<IAM User and Group inline policies must not grant Action "*">> }
+              when this.Action is_list {
+                this.Action[*] is_string <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+                this.Action[*] != '*' <<IAM User and Group inline policies must not grant Action "*">>
+              }
+            }
+          }
+        }
+      }
+    }
+    when this['Fn::If'] exists {
+      this['Fn::If'][1] {
+        this.PolicyDocument exists or this.Ref == 'AWS::NoValue' <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+        when this.PolicyDocument exists {
+          this.PolicyDocument.Statement exists <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+          when this.PolicyDocument.Statement exists {
+            this.PolicyDocument.Statement[*] {
+              this.Action exists or this.NotAction exists or this.Ref == 'AWS::NoValue' <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+              when this.Action exists {
+                this.Action is_string or this.Action is_list <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+                when this.Action is_string { this.Action != '*' <<IAM User and Group inline policies must not grant Action "*">> }
+                when this.Action is_list {
+                  this.Action[*] is_string <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+                  this.Action[*] != '*' <<IAM User and Group inline policies must not grant Action "*">>
+                }
+              }
+            }
+          }
+        }
+      }
+      this['Fn::If'][2] {
+        this.PolicyDocument exists or this.Ref == 'AWS::NoValue' <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+        when this.PolicyDocument exists {
+          this.PolicyDocument.Statement exists <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+          when this.PolicyDocument.Statement exists {
+            this.PolicyDocument.Statement[*] {
+              this.Action exists or this.NotAction exists or this.Ref == 'AWS::NoValue' <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+              when this.Action exists {
+                this.Action is_string or this.Action is_list <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+                when this.Action is_string { this.Action != '*' <<IAM User and Group inline policies must not grant Action "*">> }
+                when this.Action is_list {
+                  this.Action[*] is_string <<IAM User or Group inline policy has a shape this rule cannot evaluate, see the note above the rule>>
+                  this.Action[*] != '*' <<IAM User and Group inline policies must not grant Action "*">>
+                }
+              }
+            }
+          }
+        }
       }
     }
   }

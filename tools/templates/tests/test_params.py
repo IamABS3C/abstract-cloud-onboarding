@@ -219,3 +219,123 @@ def test_example_profile_publishing_a_secret_value_is_refused(tree, kind, value)
     {"value": "<your-failure-webhook-url>"}])
 def test_example_profile_may_reference_a_key_vault_or_hold_a_placeholder_for_a_secret(tree, kind, value):
     assert _secret_hub(tree, kind, value) == []
+
+
+# --- AWS example profiles are AWS CLI parameter files: [{ParameterKey, ParameterValue}] ----------
+# Until Part 1C this read only the Azure {"parameters": {...}} shape, and a CFN list yielded no
+# entries, so nothing in an AWS example was checked at all.
+
+AWS = ("aws", "aws-source-fixture-bucket")
+
+
+def _with_example(tree, cloud_tid, doc, name="default.parameters.json"):
+    folder = tree / cloud_tid[0] / cloud_tid[1]
+    (folder / "examples").mkdir(exist_ok=True)
+    (folder / "examples" / name).write_text(doc if isinstance(doc, str) else json.dumps(doc))
+    arm = arm_of(folder) if cloud_tid[0] == "azure" else None
+    return params.check(load_template(folder), arm=arm)
+
+
+def test_aws_example_in_the_cli_shape_passes(tree):
+    assert _with_example(tree, AWS, [{"ParameterKey": "BucketName", "ParameterValue": "logs"},
+                                     {"ParameterKey": "NamePrefix", "ParameterValue": "abstract"}]) == []
+
+
+def test_aws_example_setting_an_undeclared_key_is_refused(tree):
+    problems = _with_example(tree, AWS, [{"ParameterKey": "BucketName", "ParameterValue": "logs"},
+                                         {"ParameterKey": "SourceType", "ParameterValue": "CloudTrail"}])
+    assert any("examples/default.parameters.json sets 'SourceType', which is not a parameter" in p
+               for p in problems), problems
+
+
+@pytest.mark.parametrize("doc,why", [
+    ({"parameters": {"BucketName": {"value": "logs"}}}, "must be a list"),
+    ([["BucketName", "logs"]], "entry 0"),
+    ([{"ParameterKey": "BucketName"}], "entry 0"),
+    ([{"ParameterKey": "BucketName", "ParameterValue": 5}], "entry 0"),
+    ([{"ParameterKey": "BucketName", "ParameterValue": "a", "UsePreviousValue": True}], "entry 0"),
+    ([{"ParameterKey": "BucketName", "ParameterValue": "a"}, {"ParameterKey": "BucketName", "ParameterValue": "b"}],
+     "'BucketName' twice"),
+])
+def test_aws_example_in_any_other_shape_is_refused(tree, doc, why):
+    problems = _with_example(tree, AWS, doc)
+    assert any("examples/default.parameters.json" in p and why in p for p in problems), problems
+
+
+@pytest.mark.parametrize("doc", [[{"ParameterKey": "eventHubName", "ParameterValue": "x"}], {"eventHubName": "x"},
+                                 {"parameters": ["eventHubName"]}])
+def test_azure_example_not_in_the_arm_shape_is_refused(tree, doc):
+    problems = _with_example(tree, ("azure", "azure-source-fixture-hub"), doc, "hybrid.parameters.json")
+    assert any("examples/hybrid.parameters.json" in p and "parameters" in p for p in problems), problems
+
+
+def _secret_bucket(tree, value):
+    folder = tree / "aws" / "aws-source-fixture-bucket"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    p = next(p for p in data["parameters"] if p["name"] == "BucketName")
+    p.pop("example", None)
+    p["type"] = "securestring"
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    cfn = folder / "template.yaml"
+    cfn.write_text(cfn.read_text().replace("  BucketName:\n    Type: String\n", "  BucketName:\n    Type: String\n    NoEcho: true\n"))
+    return _with_example(tree, AWS, [{"ParameterKey": "BucketName", "ParameterValue": value}])
+
+
+@pytest.mark.parametrize("value", ["REPLACE_WITH_EXTERNAL_ID", "real-secret", "", "<partly>-real"])
+def test_aws_example_publishing_a_securestring_value_is_refused(tree, value):
+    problems = _secret_bucket(tree, value)
+    assert any("examples/default.parameters.json sets 'BucketName', which is securestring" in p and "<placeholder>" in p
+               for p in problems), problems
+
+
+def test_aws_example_may_hold_a_placeholder_for_a_securestring(tree):
+    assert _secret_bucket(tree, "<BucketName>") == []
+
+
+# --- an AWS template that is Terraform only reads terraform.tfvars, like a GCP one --------------
+
+def _tf_only_aws(tree, deploy_reads):
+    folder = tree / "aws" / "aws-source-fixture-bucket"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["formats"] = ["terraform", "script"]
+    data["parameters"] = [{"name": "bucket_name", "type": "string", "required": True, "description": "Bucket",
+                           "example": "acme-security-logs"}]
+    data["outputs"] = ["queue_arn"]
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    (folder / "template.yaml").unlink()
+    (folder / "terraform").mkdir()
+    (folder / "terraform" / "variables.tf").write_text('variable "bucket_name" {\n  type = string\n}\n')
+    (folder / "terraform" / "main.tf").write_text('output "queue_arn" {\n  value = var.bucket_name\n}\n')
+    (folder / "deploy.sh").write_text(f"#!/usr/bin/env bash\nterraform -chdir=terraform apply -var-file=../{deploy_reads}\n")
+    return folder
+
+
+def test_terraform_only_aws_deploy_script_must_read_terraform_tfvars(tree):
+    folder = _tf_only_aws(tree, "parameters.example.json")
+    assert any("deploy.sh must read terraform.tfvars" in p for p in params.check(load_template(folder)))
+    (folder / "deploy.sh").write_text("#!/usr/bin/env bash\nterraform -chdir=terraform apply -var-file=../terraform.tfvars\n")
+    assert params.check(load_template(folder)) == []
+
+
+def test_aws_template_with_cloudformation_still_reads_the_parameters_file(tree):
+    folder = tree / "aws" / "aws-source-fixture-bucket"
+    (folder / "deploy.sh").write_text("#!/usr/bin/env bash\naws cloudformation deploy --template-file template.yaml # terraform.tfvars\n")
+    assert any("deploy.sh must read parameters.example.json" in p for p in params.check(load_template(folder)))
+
+
+def test_terraform_only_aws_template_generates_a_tfvars_example_not_a_cfn_parameters_file(tree):
+    from tools.templates import generate
+    folder = _tf_only_aws(tree, "terraform.tfvars")
+    files = generate.expected_files(load_template(folder))
+    assert files["terraform.tfvars.example"] == 'bucket_name = "acme-security-logs"\n'
+    assert "parameters.example.json" not in files
+
+
+def test_script_only_aws_template_generates_no_parameters_file(tree):
+    from tools.templates import generate
+    folder = tree / "aws" / "aws-source-fixture-bucket"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["formats"] = ["script"]
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    files = generate.expected_files(load_template(folder))
+    assert set(files) == {"README.md"}

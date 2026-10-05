@@ -75,9 +75,11 @@ def _params_example(t: Template, arm: dict | None) -> tuple[str, str] | None:
                "contentVersion": "1.0.0.0",
                "parameters": {p.name: {"value": _example(p)} for p in keep}}
         return "parameters.example.json", json.dumps(doc, indent=2) + "\n"
-    if t.cloud == "aws":
+    if t.cloud == "aws" and "cloudformation" in t.formats:
         doc = [{"ParameterKey": p.name, "ParameterValue": _cfn_value(_example(p))} for p in t.parameters]
         return "parameters.example.json", json.dumps(doc, indent=2) + "\n"
+    if t.cloud == "aws" and "terraform" not in t.formats:
+        return None  # a script-only AWS template (a wrapper around a sibling) has no parameters file of its own
     lines = [f"{p.name} = {_tfvalue(_example(p))}" for p in t.parameters]
     return "terraform.tfvars.example", "\n".join(lines) + "\n"
 
@@ -135,6 +137,9 @@ def _readme(t: Template) -> str:
 
 def expected_files(t: Template, arm: dict | None = None) -> dict[str, str]:
     files: dict[str, str] = {}
+    if t.assembled is not None:
+        # banner + dump(specialize(load(assemble.from), assemble.set)), computed by model at load
+        files["template.yaml"] = t.assembled
     if t.cloud == "azure" and "bicep" in t.formats:
         text = json.dumps(arm, indent=2) + "\n" if arm is not None else compile_arm(t)
         if "arm" in t.formats:

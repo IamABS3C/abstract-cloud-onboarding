@@ -1,8 +1,0 @@
-[
-  { "ParameterKey": "AuthMode", "ParameterValue": "AssumeRole" },
-  { "ParameterKey": "AbstractPrincipalArn", "ParameterValue": "REPLACE_WITH_ABSTRACT_PRINCIPAL" },
-  { "ParameterKey": "ExternalId", "ParameterValue": "REPLACE_WITH_EXTERNAL_ID" },
-  { "ParameterKey": "LogGroupName", "ParameterValue": "/aws/lambda/my-function" },
-  { "ParameterKey": "ScopeToSingleGroup", "ParameterValue": "true" },
-  { "ParameterKey": "ExportToSsm", "ParameterValue": "true" }
-]
