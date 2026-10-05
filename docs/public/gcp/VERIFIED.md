@@ -11,23 +11,23 @@ This repo uses provenance tiers rather than a blanket claim, because "it validat
 
 | | Evidence |
 |---|---|
-| `deployments/02-audit-logs-organization` **applies cleanly** | `Plan: 9 to add` → applied, no errors |
+| `templates/gcp/gcp-source-audit-logs-organization` **applies cleanly** | `Plan: 9 to add` → applied, no errors |
 | Aggregated sink at org scope | `includeChildren=True`, destination is the topic |
 | Writer identity granted publisher | `roles/pubsub.publisher: service-org-<ORG>@gcp-sa-logging` |
 | Subscription config | 60 s ack, `604800s` (7-day) retention, expiration never |
 | No sink errors | `logging.googleapis.com/sink_error` empty throughout |
 | **Audit events delivered end to end** | 3 messages pulled, with `methodName`, `principalEmail`, `resourceName`, `callerIp` |
-| `scripts/preflight.sh` | Run against the live org; found a real blocker and was verified against the org IAM policy independently |
+| `tools/gcp-guided-setup/preflight.sh` | Run against the live org; found a real blocker and was verified against the org IAM policy independently |
 | **Works with billing DISABLED** | The whole path deployed and delivered on a project with `billingEnabled=False` |
-| `deployments/03-data-access` **applies** | 3 scoped services enabled at org scope; preflight reads them back |
+| `templates/gcp/gcp-foundation-data-access-audit-logs` **applies** | 3 scoped services enabled at org scope; preflight reads them back |
 | The **authoritative-overwrite guard** fires against real state | With 3 configs present, `allServices` is refused |
 | `prevent_destroy` **actually refuses** | `terraform destroy` rejected on sink and subscription; everything survived |
-| `deployments/05-health-alerts` **applies** | 3 alert policies created, enabled, wired to a channel, documentation attached |
+| `templates/gcp/gcp-monitoring-pipeline-health-alerts` **applies** | 3 alert policies created, enabled, wired to a channel, documentation attached |
 | The stall alert's **filter matches live data** | Policy filter returned 1 series at **9,391 s** against a 3,600 s threshold |
 
 ## 🟡 Validated — compiler and linters, never executed
 
-Everything else. 20 modules and roots pass `tofu validate` at the declared provider floor
+Everything else. All 13 roots and 9 modules pass `terraform validate` (Terraform 1.15.8) at the declared provider floor
 and at latest; `tflint` (Google ruleset), `trivy config` and `shellcheck` are clean; 24
 guard tests pass with positive controls.
 
@@ -35,9 +35,11 @@ That proves structure. It does not prove runtime.
 
 | Not yet executed | Why it matters |
 |---|---|
-| `04-workspace` | Domain-wide delegation is a Workspace super-admin action; untested end to end |
-| `06-scc-findings` | Needs SCC Premium/Enterprise |
-| `09-log-archive`, `08-bucket-logs`, `07-asset-inventory` | Not applied |
+| `gcp-source-google-workspace-logs` | Domain-wide delegation is a Workspace super-admin action; untested end to end |
+| `gcp-source-security-command-center-findings` | Needs SCC Premium/Enterprise |
+| `gcp-archive-log-bucket`, `gcp-source-cloud-storage-bucket-logs`, `gcp-source-asset-and-iam-changes` | Not applied |
+| `gcp-source-billing-account-logs` | Validated only; needs `billing.admin` on the billing account. Billing-account audit logs are AuditLog records, so the managed parser keeps them |
+| `gcp-source-network-threat-logs` | Validated only, and **Abstract's managed GCP parser does not yet store these logs** (firewall, DNS, Cloud Armor and Cloud IDS are not AuditLog records). It needs a configuration-level parser built from a captured payload |
 | **Infrastructure Manager path** | Blocked — see below |
 
 ## 🔴 Blocked — could not be tested, and the reason is useful
@@ -117,13 +119,13 @@ Wait five minutes, then fire a **fresh** event.
 The first pull delivers but does not acknowledge, so the message sits inside the 60-second
 ack deadline and a second pull returns nothing. That reads as "it stopped working."
 
-Always `--auto-ack` when testing by hand.
+Use `--auto-ack` only on your own probe subscription (`abstract-probe-*`), never on the subscription Abstract reads: there it deletes events before Abstract sees them.
 
 ---
 
 ## Bugs the live run found that no amount of local validation would have
 
-All three were in `scripts/preflight.sh`, all fixed.
+All three were in `tools/gcp-guided-setup/preflight.sh`, all fixed.
 
 1. **`gcloud config get-value account` is unset under token auth** — reported "not
    authenticated" while fully authenticated. Cloud Shell service accounts behave the same
@@ -276,6 +278,6 @@ with no compute.
 
 One apply each, in a project with billing:
 
-2. **Infrastructure Manager** against `02-audit-logs-organization`, in any billed project
+2. **Infrastructure Manager** against `gcp-source-audit-logs-organization`, in any billed project
 3. **One deployment through a GCS backend**, so the documented practice has been done once
-4. `04-workspace`, which additionally needs a Workspace super admin
+4. `gcp-source-google-workspace-logs`, which additionally needs a Workspace super admin

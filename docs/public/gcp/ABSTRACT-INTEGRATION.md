@@ -16,7 +16,7 @@ The GCP side creates the pipeline. This is what you type into Abstract.
 Three fields. Get all of them from one command:
 
 ```bash
-cd deployments/02-audit-logs-organization
+cd templates/gcp/gcp-source-audit-logs-organization
 terraform output -json abstract_onboarding
 ```
 
@@ -51,12 +51,17 @@ rm abstract-key.json
 ### Verify before you blame the integration
 
 ```bash
-gcloud pubsub topics create abstract-probe --project="$LOG_PROJECT" --quiet
-gcloud pubsub topics delete abstract-probe --project="$LOG_PROJECT" --quiet
+PROBE=abstract-probe-$(date +%s)
+gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs \
+  --project="$LOG_PROJECT" --expiration-period=1d
+gcloud pubsub topics create abstract-probe-topic --project="$LOG_PROJECT" --quiet
+gcloud pubsub topics delete abstract-probe-topic --project="$LOG_PROJECT" --quiet
 sleep 75
-gcloud pubsub subscriptions pull abstract-audit-logs-sub \
-  --project="$LOG_PROJECT" --limit=5 --auto-ack
+gcloud pubsub subscriptions pull "$PROBE" --project="$LOG_PROJECT" --limit=5 --auto-ack
+gcloud pubsub subscriptions delete "$PROBE" --project="$LOG_PROJECT" --quiet
 ```
+
+Never pull from `abstract-audit-logs-sub`: Abstract reads that subscription, and `--auto-ack` there deletes events before Abstract sees them. The probe subscription above is yours and expires in a day.
 
 Events here but not in Abstract → credentials or config. Nothing here → the cloud side, and
 the integration is not the problem.
@@ -68,7 +73,7 @@ the integration is not the problem.
 **Integration:** `default.google_workspace` · Event Source · **PULL**
 
 ```bash
-cd deployments/04-workspace
+cd templates/gcp/gcp-source-google-workspace-logs
 terraform output -json workspace_onboarding
 ```
 
@@ -98,7 +103,7 @@ Add `gmail`/`drive` only after measuring; they dwarf everything else combined.
 **Its own topic and subscription**, because findings are a different shape from audit logs.
 
 ```bash
-cd deployments/06-scc-findings && terraform output
+cd templates/gcp/gcp-source-security-command-center-findings && terraform output
 ```
 
 Configure as a **separate source** in Abstract. Do not expect the audit-log parser to handle
@@ -110,14 +115,14 @@ Cloud Audit Log, after counting it as collected. Findings are collected and neve
 ## Asset inventory — resource and IAM-policy changes
 
 ```bash
-cd deployments/07-asset-inventory && terraform output -json abstract_onboarding
+cd templates/gcp/gcp-source-asset-and-iam-changes && terraform output -json abstract_onboarding
 ```
 
 Also a separate source, and it needs its own parser. The managed **GCP Pub/Sub Source** parser
 drops every message that is not a Cloud Audit Log: the configuration counts asset changes as
 collected, and none is stored. Create a GCP Pub/Sub Source configuration on
 `abstract-asset-changes-sub`, then replace its parser with
-[`parsers/cloud-asset-inventory.yml`](../parsers/cloud-asset-inventory.yml)
+[`parsers/cloud-asset-inventory.yml`](../../templates/gcp/gcp-source-asset-and-iam-changes/parsers/cloud-asset-inventory.yml)
 (`PATCH /v3/configurations/{id}/parsers` with `{"parsers": {"default.yml": <file>}, "mapper": null}`).
 
 It diffs the policy before and after, so each change arrives as `action` `iam_policy_grant`,
@@ -135,7 +140,7 @@ Three API paths to the same IAM binding give three audit entries and one identic
 ## Bucket notifications — logs already in a bucket
 
 ```bash
-cd deployments/08-bucket-logs && terraform output -json abstract_onboarding
+cd templates/gcp/gcp-source-cloud-storage-bucket-logs && terraform output -json abstract_onboarding
 ```
 
 Same three fields as the Pub/Sub source. The difference is that Abstract must also **fetch
@@ -146,7 +151,7 @@ well as `subscriber` on the subscription. Both are granted by the module.
 
 ## One identity, or several?
 
-The modules default to **reusing** the service account `02-audit-logs-organization` creates, and you
+The modules default to **reusing** the service account `gcp-source-audit-logs-organization` creates, and you
 should keep that:
 
 - one key to rotate instead of four

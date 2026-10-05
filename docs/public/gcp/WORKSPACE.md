@@ -16,7 +16,7 @@ failure rather than a scoping one.
 | They said | They probably mean | Path |
 |---|---|---|
 | "GCP identity logs" | Workspace sign-ins | **This document** |
-| "who accessed our cloud console" | GCP console logins | `admin_activity` — already covered by `02-audit-logs-organization` |
+| "who accessed our cloud console" | GCP console logins | `admin_activity` — already covered by `gcp-source-audit-logs-organization` |
 | "service account activity" | GCP | `admin_activity` |
 | "MFA / SSO / suspicious login" | Workspace | This document |
 | "who has access to what" | Both, plus IAM policy state | `admin_activity` + Cloud Asset Inventory |
@@ -141,7 +141,7 @@ compliance rather than detection.
 ### 1. Terraform creates the identity
 
 ```bash
-cd deployments/04-workspace
+cd templates/gcp/gcp-source-google-workspace-logs
 cat > terraform.tfvars <<EOF
 log_project           = "acme-security-logging"
 workspace_admin_email = "admin@acme.com"

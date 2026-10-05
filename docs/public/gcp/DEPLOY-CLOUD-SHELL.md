@@ -28,7 +28,7 @@ preinstalled, and 5 GB of persistent home directory.
 ```
 https://shell.cloud.google.com/cloudshell/editor
   ?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_git_branch=main
-  &cloudshell_workspace=templates/gcp/terraform/deployments/02-audit-logs-organization
+  &cloudshell_workspace=templates/gcp/gcp-source-audit-logs-organization
   &cloudshell_tutorial=TUTORIAL.md
 ```
 
@@ -36,9 +36,9 @@ https://shell.cloud.google.com/cloudshell/editor
 > repository root.** Google's docs: *"If the working_dir param is provided, the path to
 > this file is treated as relative to working_dir."*
 >
-> Writing `cloudshell_tutorial=deployments/02-audit-logs-organization/TUTORIAL.md` alongside
-> `cloudshell_workspace=templates/gcp/terraform/deployments/02-audit-logs-organization` resolves to
-> `deployments/02-audit-logs-organization/deployments/02-audit-logs-organization/TUTORIAL.md`, and the tutorial
+> Writing `cloudshell_tutorial=templates/gcp/gcp-source-audit-logs-organization/TUTORIAL.md` alongside
+> `cloudshell_workspace=templates/gcp/gcp-source-audit-logs-organization` resolves to
+> `templates/gcp/gcp-source-audit-logs-organization/templates/gcp/gcp-source-audit-logs-organization/TUTORIAL.md`, and the tutorial
 > silently fails to load while the terminal still opens. **This repo shipped that bug.**
 > Checking the raw GitHub URL does not catch it — that path exists; it is just not the
 > path Cloud Shell uses.
@@ -62,19 +62,19 @@ its `backend.tf` in place before `apply`, or the state disappears with the sessi
 
 ## Adding a button for a new deployment
 
-1. Create `deployments/NN-name/` with `main.tf`, `variables.tf`, `outputs.tf`.
+1. Create `templates/gcp/<template-id>/` with `main.tf`, `variables.tf`, `outputs.tf`.
 2. Add `TUTORIAL.md` **in that same directory**.
 3. Add a row to the README table:
 
 ```markdown
-[![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)](https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_git_branch=main&cloudshell_workspace=templates/gcp/terraform/deployments/NN-name&cloudshell_tutorial=TUTORIAL.md)
+[![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)](https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates&cloudshell_git_branch=main&cloudshell_workspace=templates/gcp/<template-id>&cloudshell_tutorial=TUTORIAL.md)
 ```
 
 **Verify the resolved path, not the repo path:**
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' \
-  https://raw.githubusercontent.com/IamABS3C/abstract-gcp-templates/main/templates/gcp/terraform/deployments/NN-name/TUTORIAL.md
+  https://raw.githubusercontent.com/IamABS3C/abstract-gcp-templates/main/templates/gcp/<template-id>/TUTORIAL.md
 ```
 
 ## Tutorial markup

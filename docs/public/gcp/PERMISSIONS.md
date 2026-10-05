@@ -4,7 +4,7 @@ Most GCP onboarding failures are permission failures, and almost all of them are
 **scope height** rather than role name. The role is usually obvious; *where* it has to be
 held is not.
 
-Run `scripts/preflight.sh` before anything else — it checks the ones that matter.
+Run `tools/gcp-guided-setup/preflight.sh` before anything else — it checks the ones that matter.
 
 ---
 
@@ -31,7 +31,7 @@ gcloud organizations get-iam-policy YOUR_ORG_ID \
 
 ## By deployment
 
-### `02-audit-logs-organization` / `02-audit-logs-folder` / `02-audit-logs-project`
+### `gcp-source-audit-logs-organization` / `gcp-source-audit-logs-folder` / `gcp-source-audit-logs-project`
 
 | Principal | Role | Scope | Why |
 |---|---|---|---|
@@ -45,7 +45,7 @@ gcloud organizations get-iam-policy YOUR_ORG_ID \
 The writer-identity grant is automated here. It is called out because when a customer wires
 this by hand, it is what they miss.
 
-### `03-data-access`
+### `gcp-foundation-data-access-audit-logs`
 
 | Principal | Role | Scope |
 |---|---|---|
@@ -54,7 +54,7 @@ this by hand, it is what they miss.
 Not Logging Admin. Not Owner on a project. This modifies the **organization IAM policy**,
 and it is usually a different person again from the `logging.configWriter` holder.
 
-### `04-workspace`
+### `gcp-source-google-workspace-logs`
 
 | Principal | Role | Where | Why |
 |---|---|---|---|
@@ -65,7 +65,7 @@ and it is usually a different person again from the `logging.configWriter` holde
 > A GCP Owner **cannot** grant domain-wide delegation. If nobody on the call is a Workspace
 > super admin, that is where the deployment stops.
 
-### `06-scc-findings`
+### `gcp-source-security-command-center-findings`
 
 | Principal | Role | Scope |
 |---|---|---|
@@ -74,7 +74,7 @@ and it is usually a different person again from the `logging.configWriter` holde
 
 Requires **SCC Premium or Enterprise**.
 
-### `07-asset-inventory`
+### `gcp-source-asset-and-iam-changes`
 
 | Principal | Role | Scope | Why |
 |---|---|---|---|
@@ -83,7 +83,7 @@ Requires **SCC Premium or Enterprise**.
 | **Cloud Asset service agent of the logging project** (`service-<project number>@gcp-sa-cloudasset`) | `roles/pubsub.publisher` | the topic | The feed publishes as the agent of its billing project. There is no organization-level Cloud Asset agent |
 | abstract | `roles/pubsub.subscriber` | the asset subscription | Read the changes |
 
-### `09-log-archive`
+### `gcp-archive-log-bucket`
 
 | Principal | Role | Scope |
 |---|---|---|
@@ -93,7 +93,7 @@ Requires **SCC Premium or Enterprise**.
 The archive sink has its **own** writer identity, distinct from the streaming sink's. Each
 sink gets one; each needs its own grant.
 
-### `08-bucket-logs`
+### `gcp-source-cloud-storage-bucket-logs`
 
 | Principal | Role | Scope | Why |
 |---|---|---|---|
@@ -106,13 +106,13 @@ sink gets one; each needs its own grant.
 > Missing the second gives you notifications with no content, which reads like a parser bug
 > and is not one.
 
-### `05-health-alerts`
+### `gcp-monitoring-pipeline-health-alerts`
 
 | Principal | Role | Scope |
 |---|---|---|
 | deployer | `roles/monitoring.editor` | logging project |
 
-### `01-logging-project`
+### `gcp-foundation-logging-project`
 
 | Principal | Role | Scope |
 |---|---|---|
@@ -178,7 +178,7 @@ The service-account key is the whole credential. Treat it accordingly:
 ## Checking all of this
 
 ```bash
-./scripts/preflight.sh --project YOUR_LOG_PROJECT --org-id YOUR_ORG_ID --report ~/readiness.md
+./tools/gcp-guided-setup/preflight.sh --project YOUR_LOG_PROJECT --org-id YOUR_ORG_ID --report ~/readiness.md
 ```
 
 Read-only. It checks identity, APIs, the `logging.configWriter` grant at your chosen scope,

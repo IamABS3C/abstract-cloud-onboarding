@@ -279,8 +279,8 @@ if $DATA_ACCESS; then
   note "It is an org-level IAM audit-config change — read-modify-write, and the one"
   note "genuinely risky action here, so it is deliberately left to a human:"
   note "  gcloud organizations get-iam-policy $SCOPE_ID --format=json > policy.json"
-  note "  # add auditConfigs, KEEP A COPY of the original, then:"
-  note "  gcloud organizations set-iam-policy $SCOPE_ID policy.json"
+  note "  # add auditConfigs, KEEP A COPY of the original and its etag, then:"
+  note "  gcloud organizations set-iam-policy $SCOPE_ID policy.json   (the file keeps the etag)"
   note "Until then the data_access clause in the filter matches NOTHING — which"
   note "reads exactly like a broken sink."
 fi

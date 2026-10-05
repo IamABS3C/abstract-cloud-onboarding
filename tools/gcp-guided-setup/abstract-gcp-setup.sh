@@ -16,9 +16,9 @@
 #   10  Connect Abstract                the exact values to enter
 #
 #  Usage
-#    ./scripts/abstract-gcp-setup.sh              guided: every step, asks before each change
-#    ./scripts/abstract-gcp-setup.sh --step 6     one step
-#    ./scripts/abstract-gcp-setup.sh --check      verify everything, change nothing
+#    ./tools/gcp-guided-setup/abstract-gcp-setup.sh              guided: every step, asks before each change
+#    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 6     one step
+#    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --check      verify everything, change nothing
 #
 #  Nothing changes without a "y". Every command is printed before it runs. Answers are
 #  kept in ~/.abstract-gcp-setup.env so you can stop and resume. No secret is printed;
@@ -29,7 +29,7 @@ set -uo pipefail
 
 STATE="${ABSTRACT_GCP_STATE:-$HOME/.abstract-gcp-setup.env}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-ROOT="$(cd "$HERE/.." && pwd)"
+ROOT="$(cd "$HERE/../.." && pwd)"   # the repository root: this script lives in tools/gcp-guided-setup
 
 # Defaults; anything in the state file wins.
 TOPIC="abstract-audit-logs"; SUB="abstract-audit-logs-sub"; SINK="abstract-org-audit-sink"  # the Terraform and deploy-script default
@@ -468,7 +468,7 @@ PY
 step8() {
   title 8 "Health alerts (optional)"
   why "A stopped pipeline is silent. These alerts tell you: sink export errors, no messages,"
-  why "and Abstract not consuming. This runs the repo's 05-health-alerts template."
+  why "and Abstract not consuming. This runs the repo's gcp-monitoring-pipeline-health-alerts template."
   if [[ "$ALERTS" != yes ]] && ! $CHECK_ONLY; then
     yes_no "Set up health alerts?" || { say "  skipped"; return; }
     ALERTS=yes; save
@@ -477,7 +477,7 @@ step8() {
   # REST, not "gcloud alpha": the alpha component may not be installed, and installing it prompts.
   local have; have=$(curl -s -H "Authorization: Bearer $(token)" "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/alertPolicies?pageSize=200" \
     | python3 -c 'import json,sys;print(sum(1 for p in json.load(sys.stdin).get("alertPolicies",[]) if p.get("displayName","").startswith("Abstract log pipeline")))' 2>/dev/null)
-  # 05-health-alerts makes three policies without a dead-letter topic (this setup uses none).
+  # gcp-monitoring-pipeline-health-alerts makes three policies without a dead-letter topic (this setup uses none).
   if [[ "${have:-0}" -ge 3 ]]; then pass "$have Abstract alert policies exist"; return; fi
   [[ "${have:-0}" -gt 0 ]] && warn "only ${have} of 3 alert policies exist" || warn "no Abstract alert policies yet"
   $CHECK_ONLY && return
@@ -486,7 +486,7 @@ step8() {
     ALERT_EMAIL=$(ask "Email that receives the alerts")
     [[ -n "$ALERT_EMAIL" ]] || { yes_no "Create the alerts with nobody to tell?" && break; }
   done; save
-  local dir="$ROOT/deployments/05-health-alerts" ch="[]"
+  local dir="$ROOT/templates/gcp/gcp-monitoring-pipeline-health-alerts" ch="[]"
   if [[ -n "$ALERT_EMAIL" ]]; then
     local body; body=$(python3 -c 'import json,sys;print(json.dumps({"type":"email","displayName":"Abstract log pipeline","labels":{"email_address":sys.argv[1]}}))' "$ALERT_EMAIL")
     local cname; cname=$(curl -s -X POST -H "Authorization: Bearer $(token)" -H "Content-Type: application/json" -d "$body" \
@@ -593,6 +593,7 @@ EOF
 while [[ $# -gt 0 ]]; do case "$1" in
   --check) CHECK_ONLY=true; shift ;;
   --step) ONLY_STEP="$2"; shift 2 ;;
+  # shellcheck disable=SC1090  # the state file is chosen at run time
   --state) STATE="$2"; shift 2; [[ -f "$STATE" ]] && source "$STATE" ;;
   -h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "unknown option $1 (try --help)"; exit 2 ;; esac; done

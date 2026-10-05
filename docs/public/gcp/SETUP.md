@@ -4,7 +4,7 @@ Everything needed before the first deployment: which scope, whether to create a 
 billing, quota, and every permission — for both the gcloud/Cloud Shell path and
 Infrastructure Manager.
 
-**Run [`scripts/preflight.sh`](../scripts/preflight.sh) first.** It answers most of this
+**Run [`tools/gcp-guided-setup/preflight.sh`](../../tools/gcp-guided-setup/preflight.sh) first.** It answers most of this
 against the real environment instead of in the abstract.
 
 ---
@@ -65,7 +65,7 @@ or broken by that workload's owner.
 ### Create one if there is not
 
 ```bash
-cd deployments/01-logging-project
+cd templates/gcp/gcp-foundation-logging-project
 cat > terraform.tfvars <<EOF
 create_project     = true
 project_id         = "acme-security-logging"     # globally unique
@@ -151,7 +151,7 @@ gcloud alpha services quota list --service=pubsub.googleapis.com \
 ```
 
 If a sink cannot publish, **Cloud Logging drops the entry.** No retry, no backfill — only
-`logging.googleapis.com/exports/error_count`, which `05-health-alerts` alerts on.
+`logging.googleapis.com/exports/error_count`, which `gcp-monitoring-pipeline-health-alerts` alerts on.
 
 ---
 
@@ -205,7 +205,7 @@ You only need per-project visibility to **size** the deployment and predict cost
 **Verified live:** enabling Data Access audit logging routes **nothing** on its own.
 
 ```
-Switch 1  IAM audit config     — is the log GENERATED?      deployments/03-data-access
+Switch 1  IAM audit config     — is the log GENERATED?      templates/gcp/gcp-foundation-data-access-audit-logs
 Switch 2  the sink filter      — is the log ROUTED?         log_categories
 ```
 
@@ -213,11 +213,11 @@ Flip only switch 1 and you pay to generate logs nobody receives. Flip only switc
 filter matches **nothing, with no error** — indistinguishable from a broken sink.
 
 ```hcl
-# Switch 1 — 03-data-access
+# Switch 1 — gcp-foundation-data-access-audit-logs
 services  = ["bigquery.googleapis.com", "storage.googleapis.com", "cloudkms.googleapis.com"]
 log_types = ["ADMIN_READ", "DATA_WRITE"]
 
-# Switch 2 — 02-audit-logs-organization
+# Switch 2 — gcp-source-audit-logs-organization
 log_categories       = [..., "data_access_all"]
 data_access_services = ["bigquery.googleapis.com", "storage.googleapis.com", "cloudkms.googleapis.com"]
 ```
@@ -231,10 +231,10 @@ services that generate nothing.
 
 ```
 1. preflight.sh                     read-only; resolves most of the above
-2. 01-logging-project        (optional)   create the project, enable APIs
-3. 03-data-access     (optional)   switch 1 — only if you want Data Access
-4. 02-audit-logs-organization                  the pipeline
-5. 05-health-alerts                    alerting. Do NOT defer this
+2. gcp-foundation-logging-project        (optional)   create the project, enable APIs
+3. gcp-foundation-data-access-audit-logs     (optional)   switch 1 — only if you want Data Access
+4. gcp-source-audit-logs-organization                  the pipeline
+5. gcp-monitoring-pipeline-health-alerts                    alerting. Do NOT defer this
 6. wait 5 minutes                   the sink is not live when Terraform returns
 7. verify with a FRESH event        see the tutorial
 ```

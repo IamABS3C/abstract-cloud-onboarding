@@ -4,8 +4,8 @@ Two, with different jobs. **Run `preflight.sh` first, every time.**
 
 | Script | Writes anything? | Job |
 |---|---|---|
-| `scripts/preflight.sh` | **No — read-only** | Tell you what is already true before you build |
-| `scripts/deploy-abstract-gcp.sh` | Only with `--confirm` | Deploy without Terraform |
+| `tools/gcp-guided-setup/preflight.sh` | **No — read-only** | Tell you what is already true before you build |
+| `tools/gcp-guided-setup/deploy-abstract-gcp.sh` | Only with `--confirm` | Deploy without Terraform |
 
 ---
 
@@ -18,7 +18,7 @@ Every command it runs is a `get` or a `list`. It changes nothing, and it is safe
 against production during a customer call.
 
 ```bash
-./scripts/preflight.sh --project acme-security-logging --org-id 123456789012
+./tools/gcp-guided-setup/preflight.sh --project acme-security-logging --org-id 123456789012
 ```
 
 ## Options
@@ -40,7 +40,7 @@ surprise here explains every other result.
 
 ### APIs
 Whether `pubsub.googleapis.com` and `logging.googleapis.com` are on. A warning, not a
-blocker — `01-logging-project` turns them on.
+blocker — `gcp-foundation-logging-project` turns them on.
 
 ### Permission at scope
 **The check that matters.** It reads the IAM policy at the chosen scope and looks for
@@ -72,7 +72,7 @@ v  bigquery.googleapis.com: DATA_READ  (exempt: 1)
 
 The first state is the trap this whole section exists for: filter for `data_access`
 before enabling it and you get **zero events with no error**, which is indistinguishable
-from a broken sink. Deploy `03-data-access` to fix it.
+from a broken sink. Deploy `gcp-foundation-data-access-audit-logs` to fix it.
 
 It also reminds you that **Admin Activity is always on and cannot be disabled** — there is
 nothing to check and nothing to enable.
@@ -96,7 +96,7 @@ case "$*" in
 esac
 EOF
 chmod +x /tmp/stub/gcloud
-PATH=/tmp/stub:$PATH ./scripts/preflight.sh --project p --org-id 1
+PATH=/tmp/stub:$PATH ./tools/gcp-guided-setup/preflight.sh --project p --org-id 1
 ```
 
 That is how the blocker path and both Data Access states were verified.
@@ -112,12 +112,12 @@ Terraform module encodes, printing each one before it runs.
 
 ```bash
 # Safe. Shows every command and the assembled filter.
-./scripts/deploy-abstract-gcp.sh \
+./tools/gcp-guided-setup/deploy-abstract-gcp.sh \
   --scope organization --scope-id 123456789012 \
   --log-project acme-security-logging
 
 # Same command, actually creates things.
-./scripts/deploy-abstract-gcp.sh \
+./tools/gcp-guided-setup/deploy-abstract-gcp.sh \
   --scope organization --scope-id 123456789012 \
   --log-project acme-security-logging --confirm
 ```
@@ -141,7 +141,7 @@ Terraform module encodes, printing each one before it runs.
 
 The script is a one-shot. It cannot tell you what **changed**, cannot reconcile drift, and
 cannot remove what it created. If the customer has any IaC practice at all, use
-`deployments/02-audit-logs-organization` — you get a plan, a state file, and a way to change the
+`templates/gcp/gcp-source-audit-logs-organization` — you get a plan, a state file, and a way to change the
 filter later without guessing what is currently deployed.
 
 Use the script when the alternative is a human pasting commands from a PDF.
@@ -155,17 +155,23 @@ written ~30 s and ~2 min after `CreateSink` were **never delivered**; an event a
 arrived in about a minute. Routing is write-time, so the early ones were never routed and
 cannot be recovered. Wait five minutes, then fire a **fresh** event.
 
-**`gcloud pubsub subscriptions pull` without `--auto-ack` makes the next pull look empty.**
+**A pull that does not acknowledge makes the next pull look empty.**
 The first pull delivers the message but does not acknowledge it, so it stays inside the
 60-second ack deadline and a second pull returns nothing. That reads as "it stopped
-working". Always use `--auto-ack` when testing.
+working". Use `--auto-ack` only on your own probe subscription, never on Abstract's.
 
 ```bash
-gcloud pubsub topics create abstract-probe --project=P --quiet
-gcloud pubsub topics delete abstract-probe --project=P --quiet
+PROBE=abstract-probe-$(date +%s)
+gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs \
+  --project=P --expiration-period=1d
+gcloud pubsub topics create abstract-probe-topic --project=P --quiet
+gcloud pubsub topics delete abstract-probe-topic --project=P --quiet
 sleep 75
-gcloud pubsub subscriptions pull abstract-audit-logs-sub --project=P --limit=5 --auto-ack
+gcloud pubsub subscriptions pull "$PROBE" --project=P --limit=5 --auto-ack
+gcloud pubsub subscriptions delete "$PROBE" --project=P --quiet
 ```
+
+Never pull from `abstract-audit-logs-sub`: Abstract reads that subscription, and `--auto-ack` there deletes events before Abstract sees them. The probe subscription above is yours and expires in a day.
 
 ---
 
@@ -174,7 +180,7 @@ gcloud pubsub subscriptions pull abstract-audit-logs-sub --project=P --limit=5 -
 ```
 Always:            preflight.sh
 Guided, no install: the Cloud Shell button          → docs/DEPLOY-CLOUD-SHELL.md
-Own CI and state:   terraform / tofu in deployments/
+Own CI and state:   terraform in templates/gcp/<template-id>/
 Google holds state: Infrastructure Manager          → docs/DEPLOY-INFRA-MANAGER.md
 No IaC practice:    deploy-abstract-gcp.sh
 ```

@@ -103,7 +103,7 @@ without `acknowledge_high_volume`.
 | `DATA_WRITE` | Moderate | Enable everywhere |
 | `DATA_READ` | **Very high** | Named services only |
 
-Enable them with `deployments/03-data-access`. Until you do, a filter referencing
+Enable them with `templates/gcp/gcp-foundation-data-access-audit-logs`. Until you do, a filter referencing
 `data_access` matches **nothing, with no error**.
 
 ---

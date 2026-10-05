@@ -59,7 +59,7 @@ or an unfunded project, **Cloud Shell works and Infra Manager does not.**
 | Infra Manager API | `gcloud services list --enabled --filter=config.googleapis.com` |
 | Cloud Build API | `gcloud services list --enabled --filter=cloudbuild.googleapis.com` |
 | A service account to run as | Step 2 below |
-| `roles/logging.configWriter` **at the org** | `scripts/preflight.sh` |
+| `roles/logging.configWriter` **at the org** | `tools/gcp-guided-setup/preflight.sh` |
 
 ---
 
@@ -71,7 +71,7 @@ So the service account running the deployment needs grants *above* the project t
 deployment lives in. This is the step that gets missed, and it fails at apply — after
 Terraform has already created the topic and subscription.
 
-Run [`scripts/preflight.sh`](../scripts/preflight.sh) first.
+Run [`tools/gcp-guided-setup/preflight.sh`](../../tools/gcp-guided-setup/preflight.sh) first.
 
 ---
 
@@ -132,7 +132,7 @@ gcloud organizations add-iam-policy-binding "$ORG_ID" \
 ```
 
 Add `roles/resourcemanager.organizationAdmin` **only** if you are also deploying
-`03-data-access`, which changes the org IAM policy.
+`gcp-foundation-data-access-audit-logs`, which changes the org IAM policy.
 
 ## Step 5 — Let yourself act as the service account
 
@@ -158,7 +158,7 @@ Simplest avoidance: put the service account in the logging project, as above.
 gcloud infra-manager previews create \
   "projects/$LOG_PROJECT/locations/$LOCATION/previews/abstract-preview" \
   --service-account="projects/$LOG_PROJECT/serviceAccounts/$SA_EMAIL" \
-  --local-source="./deployments/02-audit-logs-organization" \
+  --local-source="./templates/gcp/gcp-source-audit-logs-organization" \
   --input-values="org_id=$ORG_ID,log_project=$LOG_PROJECT"
 ```
 
@@ -171,7 +171,7 @@ gcloud infra-manager previews create \
 gcloud infra-manager deployments apply \
   "projects/$LOG_PROJECT/locations/$LOCATION/deployments/abstract-log-export" \
   --service-account="projects/$LOG_PROJECT/serviceAccounts/$SA_EMAIL" \
-  --local-source="./deployments/02-audit-logs-organization" \
+  --local-source="./templates/gcp/gcp-source-audit-logs-organization" \
   --input-values="org_id=$ORG_ID,log_project=$LOG_PROJECT"
 ```
 
@@ -203,7 +203,7 @@ auto-loads it from the working directory, and `--input-values` still overrides s
 top. Verified working against these modules.
 
 ```hcl
-# deployments/02-audit-logs-organization/terraform.tfvars
+# templates/gcp/gcp-source-audit-logs-organization/terraform.tfvars
 log_categories       = ["admin_activity", "system_event", "firewall", "dns_queries"]
 data_access_services = ["bigquery.googleapis.com", "storage.googleapis.com"]
 ```
@@ -229,7 +229,7 @@ gcloud infra-manager deployments apply \
   "projects/$LOG_PROJECT/locations/$LOCATION/deployments/abstract-log-export" \
   --service-account="projects/$LOG_PROJECT/serviceAccounts/$SA_EMAIL" \
   --git-source-repo="https://github.com/IamABS3C/abstract-gcp-templates" \
-  --git-source-directory="templates/gcp/terraform/deployments/02-audit-logs-organization" \
+  --git-source-directory="templates/gcp/gcp-source-audit-logs-organization" \
   --git-source-ref="<tag>" \
   --input-values="org_id=$ORG_ID,log_project=$LOG_PROJECT"
 ```
@@ -239,7 +239,7 @@ gcloud infra-manager deployments apply \
 > nobody reviewed against that environment.
 
 The repo layout is designed for this: `--git-source-directory` points at a deployment
-root, and the local `../../modules/...` references resolve inside the clone.
+root, and the local `../_modules/...` references resolve inside the clone.
 
 ---
 
@@ -272,6 +272,6 @@ gcloud infra-manager deployments delete \
   "projects/$LOG_PROJECT/locations/$LOCATION/deployments/abstract-log-export"
 ```
 
-This destroys the resources it created. It **cannot** touch `03-data-access`, which is a
+This destroys the resources it created. It **cannot** touch `gcp-foundation-data-access-audit-logs`, which is a
 separate deployment with separate state — that separation exists precisely so that
 deleting a collector can never strip an organization's Data Access audit logging.

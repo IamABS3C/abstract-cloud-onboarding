@@ -1,9 +1,9 @@
-<img src="../../brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
+<img src="../../docs/brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
 
 # Readiness assessment — start here
 
 <!-- guided-step -->
-> **This is step 2 of the guided setup (What you can change).** The guided setup does it for you and checks it: from the repository root run `./scripts/abstract-gcp-setup.sh --step 2`, or follow `WALKTHROUGH.md`. This page is the Terraform way to do the same step.
+> **This is step 2 of the guided setup (What you can change).** The guided setup does it for you and checks it: from the repository root run `./abstract-gcp-setup.sh --step 2`, or follow `tools/gcp-guided-setup/WALKTHROUGH.md`. This page is the Terraform way to do the same step.
 <!-- /guided-step -->
 
 <walkthrough-tutorial-duration duration="5"></walkthrough-tutorial-duration>
@@ -43,7 +43,7 @@ is the deployment.
 ## Step 2 — Run the assessment
 
 ```bash
-../../scripts/preflight.sh \
+./preflight.sh \
   --project "$LOG_PROJECT" \
   --org-id "$ORG_ID" \
   --report ~/abstract-readiness.md
@@ -86,13 +86,13 @@ leaves a permanent hole.</walkthrough-info-message>
 ## Step 5 — Then deploy
 
 ```bash
-cd ../02-audit-logs-organization
+cd ../../templates/gcp/gcp-source-audit-logs-organization
 ```
 
 Exit code is **0** when ready and **1** when blocked, so this also works as a CI gate:
 
 ```bash
-./scripts/preflight.sh --project "$P" --org-id "$O" || exit 1
+./preflight.sh --project "$P" --org-id "$O" || exit 1
 ```
 
 <walkthrough-conclusion-trophy></walkthrough-conclusion-trophy>
@@ -102,4 +102,4 @@ first `terraform apply`, which is exactly the point.
 
 ---
 
-<sub>**Abstract Security · GCP log export** — [all scenarios](../../README.md) · [architecture](../../docs/ARCHITECTURE.md) · [permissions](../../docs/PERMISSIONS.md) · [filters](../../docs/FILTERS.md)</sub>
+<sub>**Abstract Security · GCP log export** — [all scenarios](../../README.md) · [architecture](../../docs/gcp/ARCHITECTURE.md) · [permissions](../../docs/gcp/PERMISSIONS.md) · [filters](../../docs/gcp/FILTERS.md)</sub>
