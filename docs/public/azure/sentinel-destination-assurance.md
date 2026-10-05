@@ -270,9 +270,8 @@ identity cannot add a secret to any other app.
   the `abstract:sentinel-destination` tag. The operator script
   ([`new-app-registration.sh`](../../templates/azure/azure-destination-sentinel/scripts/new-app-registration.sh))
   applies the same rule and tags the secret it stores with the app's `appId`.
-- These decisions are tested on every change by the pytest suite
-  `tools/templates/tests/test_sentinel_app_script.py` in the template source repository,
-  which runs the script against a stubbed Azure CLI.
+- These decisions are tested on every change by running the script against a stubbed Azure
+  CLI in the templates' source repository.
 - If Key Vault is skipped (`keyVaultMode` = None), no secret is created: create one in
   Entra and paste it into Abstract once.
 - Secrets last `secretValidityYears` (default 1 year). Rotation adds a new secret; remove
@@ -480,8 +479,7 @@ originals. Review each item before enabling it.
 - Events kept arriving after Monitoring Contributor was removed from the destination's
   service principal.
 - DCR updates take about 15 minutes to settle.
-- The with-app deployment script's decisions, run against a stubbed Azure CLI by the pytest suite
-  `tools/templates/tests/test_sentinel_app_script.py` (template source repository) on every change:
+- The with-app deployment script's decisions, tested on every change against a stubbed Azure CLI:
   - it stores a new secret through a file, never on a command line;
   - it refuses a secret tagged for another app, even when rotation is forced;
   - it refuses an untagged same-named secret unless rotation is forced;

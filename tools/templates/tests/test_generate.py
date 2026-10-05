@@ -72,6 +72,23 @@ def test_readme_code_spans_keep_literal_angle_brackets(tree):
     assert "`` aws s3 ls s3://<bucket> \\| head -1 `x` ``" in row
 
 
+def test_readme_inline_code_in_prose_keeps_literal_characters(tree):
+    # A description may carry its own `code`; the text around it is escaped, the code is not.
+    folder = tree / "aws" / "aws-source-fixture-bucket"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["parameters"][0]["description"] = "Use <yours>, e.g. `az login --username <clientId>` | done"
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    readme = generate.expected_files(load_template(folder))["README.md"]
+    row = [line for line in readme.splitlines() if line.startswith("| `BucketName`")][0]
+    assert "Use &lt;yours&gt;, e.g. `az login --username <clientId>` \\| done" in row
+
+
+def test_readme_shell_line_says_or_only_after_a_button(tree):
+    folder = tree / "aws" / "aws-source-fixture-bucket"           # script format, no button
+    readme = generate.expected_files(load_template(folder))["README.md"]
+    assert "From a shell, in this folder:" in readme and "Or from a shell" not in readme
+
+
 def test_check_reports_missing_then_clean_then_hand_edit(tree):
     need("az")
     assert generate.run(tree, check=True)                     # nothing generated yet

@@ -14,7 +14,7 @@ Production, when the template should create the app registration and no pre-exis
 
 ## Deploy
 
-Or from a shell, in this folder:
+From a shell, in this folder:
 
 ```bash
 ./deploy.sh

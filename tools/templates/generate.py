@@ -27,7 +27,13 @@ def _example(p) -> object:
 
 
 def _cell(text: str) -> str:
-    return html.escape(" ".join(str(text).split()), quote=False).replace("|", "\\|")
+    """Prose for a table cell or list item: HTML-escaped, except inside `code` spans, which
+    GitHub renders literally (an escaped entity there would show as text)."""
+    parts = " ".join(str(text).split()).split("`")
+    if len(parts) % 2 == 0:                       # unbalanced backtick: treat it all as prose
+        parts = ["`".join(parts)]
+    out = [seg if i % 2 else html.escape(seg, quote=False) for i, seg in enumerate(parts)]
+    return "`".join(out).replace("|", "\\|")
 
 
 def _code(text: str) -> str:
@@ -87,12 +93,15 @@ def _readme(t: Template) -> str:
     out += ["## Deploy", ""]
     # A tenant-scope deployment from a plain template-URI portal button is unproven (spec footnote
     # dagger), so at tenant scope the button appears only with a declared portal form.
+    button = False
     if "portal-ui" in t.formats or ("arm" in t.formats and r["scope"] != "tenant"):
         out += [f"[![Deploy to Azure](https://aka.ms/deploytoazurebutton)]({links.deploy_to_azure(t)})", ""]
+        button = True
     if "cloud-shell" in t.formats:
         out += [f"[![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)]({links.cloud_shell(t)})", ""]
+        button = True
     if "script" in t.formats:
-        out += ["Or from a shell, in this folder:", "", "```bash", "./deploy.sh", "```", ""]
+        out += [f"{'Or from' if button else 'From'} a shell, in this folder:", "", "```bash", "./deploy.sh", "```", ""]
     if r.get("prerequisites"):
         out += ["## Prerequisites", ""] + [f"- {_cell(x)}" for x in r["prerequisites"]] + [""]
     if r.get("cost"):

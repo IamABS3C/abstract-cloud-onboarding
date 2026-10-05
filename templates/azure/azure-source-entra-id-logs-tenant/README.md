@@ -14,7 +14,7 @@ Always, and early: sign-in and audit logs carry the identity detections customer
 
 ## Deploy
 
-Or from a shell, in this folder:
+From a shell, in this folder:
 
 ```bash
 ./deploy.sh
