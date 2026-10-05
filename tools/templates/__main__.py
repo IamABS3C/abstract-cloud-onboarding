@@ -23,9 +23,9 @@ def _fail(problems: list[str]) -> int:
 def _scaffold(a: argparse.Namespace) -> int:
     import yaml
 
-    if len(a.args) != 2 or not a.arm or not a.catalog or not a.out:
-        return _fail(["usage: scaffold <cloud> <new-id> --arm <compiled.json> --catalog <old-id> "
-                       "[--corpus <node.yml>] [--formats a,b] [--depends-on x,y] --out <folder>"])
+    if len(a.args) != 2 or bool(a.arm) == bool(a.cfn) or not a.catalog or not a.out:
+        return _fail(["usage: scaffold <cloud> <new-id> (--arm <compiled.json> | --cfn <template.yaml>) "
+                       "--catalog <old-id> [--corpus <node.yml>] [--formats a,b] [--depends-on x,y] --out <folder>"])
     cloud, new_id = a.args
     target = a.out / "template.yml"
     if target.exists():
@@ -36,10 +36,11 @@ def _scaffold(a: argparse.Namespace) -> int:
     if entry is None:
         return _fail([f"no catalog entry with id {a.catalog!r} in {catalog}"])
     corpus = yaml.safe_load(a.corpus.read_text(encoding="utf-8")) if a.corpus else None
-    arm = json.loads(a.arm.read_text(encoding="utf-8"))
+    arm = json.loads(a.arm.read_text(encoding="utf-8")) if a.arm else None
+    cfn = params._cfn_doc(a.cfn.read_text(encoding="utf-8")) if a.cfn else None
     formats = a.formats.split(",") if a.formats else None
     depends = [x for x in (a.depends_on or "").split(",") if x]
-    text = scaffold.draft(cloud, new_id, arm, entry, corpus, formats=formats, depends_on=depends)
+    text = scaffold.draft(cloud, new_id, arm, entry, corpus, formats=formats, depends_on=depends, cfn=cfn)
     a.out.mkdir(parents=True, exist_ok=True)
     target.write_text(text, encoding="utf-8")
     print(f"wrote {target}")
@@ -57,6 +58,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-compile", action="store_true", help="validate: use committed azuredeploy.json, not az bicep")
     ap.add_argument("--out", type=Path, help="publish: where to build the mirror; scaffold: the template folder")
     ap.add_argument("--arm", type=Path, help="scaffold: the compiled ARM template")
+    ap.add_argument("--cfn", type=Path, help="scaffold: a CloudFormation template.yaml (for an assembled "
+                    "template, its generated or specialized one)")
     ap.add_argument("--catalog", help="scaffold: the old catalog entry id")
     ap.add_argument("--catalog-file", type=Path, help="scaffold: defaults to <repo>/app/catalog/entries.yml")
     ap.add_argument("--corpus", type=Path, help="scaffold: the corpus node file (optional)")
