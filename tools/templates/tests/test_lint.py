@@ -1,4 +1,3 @@
-import os
 import re
 import subprocess
 from pathlib import Path
@@ -144,14 +143,25 @@ def test_lint_reports_one_arm_ttk_count_per_arm_template(tree):
 
 
 def test_real_arm_ttk_passes_the_rg_fixture(tree):
-    need("pwsh")
-    psd1 = os.environ.get("ARM_TTK_PSD1")
-    if not psd1 or not Path(psd1).exists():
-        pytest.skip("ARM_TTK_PSD1 not set")
+    """Runs wherever the module is: ARM_TTK_PSD1, else lint.ARM_TTK (the dev container's path).
+    Under REQUIRE_TOOLS=1 a missing module FAILS this test; it used to skip whenever ARM_TTK_PSD1
+    was unset, which is every CI run. A bare rc 0 is what the old wrapper returned when ARM-TTK
+    never ran, so the count line must show tests actually ran."""
+    need_arm_ttk()
     t = load_template(tree / "azure" / "azure-source-fixture-hub")
     name, argv, cwd = next(c for c in lint.commands(t) if c[0] == "arm-ttk")
     r = subprocess.run(argv, cwd=cwd, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
+    assert re.search(r"^azure/azure-source-fixture-hub: arm-ttk [1-9]\d* tests, 0 failed$", r.stdout, re.M), r.stdout
+
+
+def test_the_default_arm_ttk_path_is_where_the_dev_container_installs_it():
+    """CI never sets ARM_TTK_PSD1, so lint.ARM_TTK must be exactly the module the dev container's
+    install-tools.sh checks out: the repository root at /opt/arm-ttk holds arm-ttk/arm-ttk.psd1."""
+    script = (Path(__file__).resolve().parents[3] / ".devcontainer" / "install-tools.sh").read_text()
+    checkout = re.search(r'git -C (\S+) checkout -q FETCH_HEAD', script).group(1)
+    assert re.search(rf'git -C {re.escape(checkout)} remote add origin https://github.com/Azure/arm-ttk', script)
+    assert lint.ARM_TTK == f"{checkout}/arm-ttk/arm-ttk.psd1"
 
 
 def test_clean_fixtures_lint_clean(tree):
