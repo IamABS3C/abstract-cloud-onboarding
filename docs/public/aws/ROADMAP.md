@@ -5,7 +5,7 @@ remaining items are noted with their rationale.
 
 ## Implemented ✅
 
-- **Lambda-backed lookup/resolve helper** — [`aws-foundation-log-delivery-helper`](../../../templates/aws/aws-foundation-log-delivery-helper/template.yaml).
+- **Lambda-backed lookup/resolve helper** — `aws-foundation-log-delivery-helper`.
   A custom-resource Lambda resolves a KMS alias / SQS queue name / Kinesis stream name / WAF
   WebACL name to its ARN, validates an S3 bucket / log group exists, and can wire producers
   (S3 source-bucket logging, ALB access logs). Deploy standalone to perform one operation and
@@ -16,17 +16,17 @@ remaining items are noted with their rationale.
   and an **alarm SNS topic + email** on every S3+SQS source (`EnableDlqAlarm`,
   `EnableQueueAgeAlarm`, `EnableDashboard`, `AlarmEmail`), also exposed through the master
   stack.
-- **StackSets rollout** — [`aws-source-s3-sqs-organization-stackset`](../../../templates/aws/aws-source-s3-sqs-organization-stackset/scripts/stackset.sh) for SERVICE_MANAGED
+- **StackSets rollout** — `aws-source-s3-sqs-organization-stackset` for SERVICE_MANAGED
   org/multi-region deployment, plus docs in [DEPLOYMENT.md](DEPLOYMENT.md).
 - **GitHub Actions CI** — `.github/workflows/ci.yml` runs
   `cfn-lint`, `shellcheck`, and compiles the embedded Lambda on every push/PR.
 - **Example parameter files** — each template's `examples/` folder and `parameters.example.json`.
 - **SSM export** — `ExportToSsm` publishes non-secret outputs to Parameter Store so other
   stacks/regions/tooling can look them up.
-- **Resource discovery + guided deploy** — [`discover.sh`](../../../tools/aws-template-publisher/discover.sh)
+- **Resource discovery + guided deploy** — `discover.sh`
   (any region / all regions). The interactive guided `deploy.sh` is retired; each template now
   ships its own `deploy.sh` (change-set preview, `--yes` to apply).
-- **Auto-create hosting bucket** — [`publish.sh --create-bucket`](../../../tools/aws-template-publisher/publish.sh).
+- **Auto-create hosting bucket** — `publish.sh --create-bucket`.
 - **Partition-aware** — every ARN uses `${AWS::Partition}`/`${AWS::Region}`, so the templates
   are GovCloud (`aws-us-gov`) / China (`aws-cn`) ready (verify service availability and the
   Abstract principal per partition before relying on it).

@@ -119,7 +119,7 @@ because it adds a Lambda + permissions and complicates quick-create.
 
 ## Looking up / resolving / wiring with the helper
 
-Deploy [`aws-foundation-log-delivery-helper`](../../../templates/aws/aws-foundation-log-delivery-helper/template.yaml) to resolve a name to an ARN
+Deploy `aws-foundation-log-delivery-helper` to resolve a name to an ARN
 or validate a resource at deploy time, and read the result from the outputs:
 
 ```bash
