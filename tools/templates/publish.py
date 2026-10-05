@@ -6,8 +6,10 @@ What can reach the mirror is decided by three independent layers, each of which 
    an untracked or ignored file (a local .env, a terraform plan, credentials) cannot ship;
 2. every tracked file must be on an ALLOWLIST (per cloud, from the layout in the part 1 spec §1)
    and must not match DENIED; anything else is refused by name before a single file is copied;
-3. check_mirror scans what was built for private keys, service-account JSON and restricted
-   customer names (the same list export/build-public.sh reads).
+3. check_mirror scans what was built for private keys, service-account JSON, storage and Event
+   Hubs keys, restricted customer names (the same list export/build-public.sh reads), and every
+   other class build-public.sh's gate refuses: local paths, AWS and Slack tokens, bearer tokens,
+   Notion ids, Abstract account ids, enrollment tokens and files over 90 MB.
 """
 from __future__ import annotations
 
@@ -268,6 +270,23 @@ _SHARED_ACCESS_KEY = re.compile(r"SharedAccessKey=[A-Za-z0-9+/]{20,}")
 _ACCOUNT_KEY = re.compile(r"AccountKey=[A-Za-z0-9+/]{40,}")
 _BASE64 = re.compile(r"data:[a-zA-Z/+-]+;base64,[A-Za-z0-9+/=]+")
 
+# The rest of export/build-public.sh's gate (section 4), so the Azure docs and templates that left
+# that export for this one keep every class it refused. Like that gate, these run on text files
+# only (grep -I) with base64 data: payloads stripped, and the matched value is never echoed.
+# tools/ never publishes, so the account ids below never reach the mirror; test_publish keeps
+# this list equal to build-public.sh's.
+ABSTRACT_ACCOUNT_IDS = ("027053844615", "489287384955", "442767638729", "710271909689", "295850666816")
+_TEXT_LEAKS = [
+    (re.compile(re.escape("/" + "Users/")), "an absolute local path (/Users/...)"),
+    (re.compile(r"AKIA[0-9A-Z]{16}"), "an AWS access key id"),
+    (re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}"), "a Slack token"),
+    (re.compile(r"Authorization:\s*Bearer\s+[A-Za-z0-9._-]{20,}", re.I), "a bearer token"),
+    (re.compile(r"[0-9a-f]{8}-e2a2-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"), "a Notion object id"),
+    (re.compile("|".join(ABSTRACT_ACCOUNT_IDS)), "an Abstract AWS account id"),
+    (re.compile(r"enrollment token", re.I), "an enrollment token"),
+]
+MAX_FILE_BYTES = 90 * 1024 * 1024
+
 
 def _content_problems(out: Path, name_patterns: str | None) -> list[str]:
     problems: list[str] = []
@@ -285,8 +304,14 @@ def _content_problems(out: Path, name_patterns: str | None) -> list[str]:
         if f.is_symlink() or not f.is_file():
             continue
         rel = f.relative_to(out)
+        if f.stat().st_size > MAX_FILE_BYTES:
+            problems.append(f"{rel}: file over 90 MB")
+            continue
         data = f.read_bytes()
         text = data.decode("utf-8", errors="replace")
+        if b"\0" not in data:
+            scrubbed = _BASE64.sub("<b64>", text)
+            problems += [f"{rel}: contains {what}" for rx, what in _TEXT_LEAKS if rx.search(scrubbed)]
         if _PRIVATE_KEY.search(text):
             problems.append(f"{rel}: contains a private key")
         if _SERVICE_ACCOUNT.search(text):

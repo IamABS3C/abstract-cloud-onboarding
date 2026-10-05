@@ -535,3 +535,77 @@ def test_a_validation_regex_that_looks_like_a_url_is_not_a_crash(repo, tmp_path)
     form = out / "templates" / "azure" / "azure-source-fixture-hub" / "createUiDefinition.json"
     form.write_text('{"regex": "^https://[A-Za-z0-9.-]+/secrets/[A-Za-z0-9-]+$"}\n')
     assert publish.check_mirror(out, SYNTHETIC_NAMES) == []
+
+
+# --- content gate parity with export/build-public.sh (B7). Canaries are assembled at run time so
+# no literal token, path or id sits in this file; tests/ never publishes either way. ---
+
+BUILD_PUBLIC = Path(__file__).resolve().parents[3] / "export" / "build-public.sh"
+_U = "/" + "Users/"
+
+
+def _plant_text(out: Path, name: str, text: str) -> None:
+    (out / "docs" / name).write_text(text)
+
+
+@pytest.mark.parametrize("name", ["notes.md", "form.json", "deploy.sh"])
+@pytest.mark.parametrize("text,why", [
+    (f"see {_U}someone/private/notes.txt", "absolute local path"),
+    ("AK" + "IA" + "Q" * 16, "AWS access key id"),
+    ("token: xo" + "xb-" + "0" * 10 + "-aaaaaaaaaaaa", "Slack token"),
+    ("Authorization: " + "Bearer " + "a" * 24, "bearer token"),
+    ("authorization:bearer " + "A1._-" * 5, "bearer token"),
+    ("page " + "0123abcd" + "-e2a2-" + "1234-5678-" + "0123456789ab", "Notion object id"),
+    ("Paste the Enrollment " + "Token here", "enrollment token"),
+])
+def test_each_build_public_leak_class_is_caught(repo, tmp_path, name, text, why):
+    out = _built(repo, tmp_path)
+    _plant_text(out, name, f"before\n{text}\nafter\n")
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    assert any(name in p and why in p for p in problems), problems
+    assert not any(text in p for p in problems)          # the matched value is never echoed
+
+
+def _build_public_account_ids() -> list[str]:
+    import re
+    line = next(l for l in BUILD_PUBLIC.read_text().splitlines() if l.startswith('gate "abstract acct ids"'))
+    return re.findall(r"\d{12}", line)
+
+
+def test_account_ids_match_build_public():
+    assert sorted(publish.ABSTRACT_ACCOUNT_IDS) == sorted(_build_public_account_ids())
+    assert len(publish.ABSTRACT_ACCOUNT_IDS) == 5
+
+
+@pytest.mark.parametrize("i", range(5))
+def test_each_abstract_account_id_is_caught(repo, tmp_path, i):
+    acct = publish.ABSTRACT_ACCOUNT_IDS[i]
+    out = _built(repo, tmp_path)
+    _plant_text(out, "roles.json", '{"principal": "arn:aws:iam::' + acct + ':root"}\n')
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    assert any("roles.json" in p and "Abstract AWS account id" in p for p in problems), problems
+    assert not any(acct in p for p in problems)
+
+
+def test_a_file_over_90_mb_is_caught_without_reading_it(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    big = out / "docs" / "huge.png"
+    with big.open("wb") as fh:
+        fh.truncate(90 * 1024 * 1024 + 1)                 # sparse: costs no disk
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    assert any("huge.png" in p and "over 90 MB" in p for p in problems), problems
+
+
+def test_a_file_of_exactly_90_mb_passes_the_size_gate(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    with (out / "docs" / "edge.png").open("wb") as fh:
+        fh.truncate(90 * 1024 * 1024)
+    assert not any("over 90 MB" in p for p in publish.check_mirror(out, SYNTHETIC_NAMES))
+
+
+def test_leak_patterns_skip_binary_files_and_base64_payloads_like_build_public(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    (out / "docs" / "pic.png").write_bytes(b"\x89PNG\0" + (_U + "x/y").encode())
+    payload = "iVBORw0KGgo" + "AK" + "IA" + "Q" * 16 + "AAAA"      # the run sits INSIDE the base64 text
+    _plant_text(out, "inline.md", f"![x](data:image/png;base64,{payload})\n")
+    assert publish.check_mirror(out, SYNTHETIC_NAMES) == []
