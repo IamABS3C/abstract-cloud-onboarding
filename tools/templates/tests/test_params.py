@@ -329,3 +329,13 @@ def test_terraform_only_aws_template_generates_a_tfvars_example_not_a_cfn_parame
     files = generate.expected_files(load_template(folder))
     assert files["terraform.tfvars.example"] == 'bucket_name = "acme-security-logs"\n'
     assert "parameters.example.json" not in files
+
+
+def test_script_only_aws_template_generates_no_parameters_file(tree):
+    from tools.templates import generate
+    folder = tree / "aws" / "aws-source-fixture-bucket"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["formats"] = ["script"]
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    files = generate.expected_files(load_template(folder))
+    assert set(files) == {"README.md"}

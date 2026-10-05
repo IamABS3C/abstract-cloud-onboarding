@@ -78,6 +78,8 @@ def _params_example(t: Template, arm: dict | None) -> tuple[str, str] | None:
     if t.cloud == "aws" and "cloudformation" in t.formats:
         doc = [{"ParameterKey": p.name, "ParameterValue": _cfn_value(_example(p))} for p in t.parameters]
         return "parameters.example.json", json.dumps(doc, indent=2) + "\n"
+    if t.cloud == "aws" and "terraform" not in t.formats:
+        return None  # a script-only AWS template (a wrapper around a sibling) has no parameters file of its own
     lines = [f"{p.name} = {_tfvalue(_example(p))}" for p in t.parameters]
     return "terraform.tfvars.example", "\n".join(lines) + "\n"
 
