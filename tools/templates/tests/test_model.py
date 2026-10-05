@@ -167,13 +167,14 @@ def test_non_secret_parameter_may_still_carry_an_example(tree):
     assert any(p.example is not None and not p.secret for p in t.parameters)
 
 
-def test_legacy_dir_is_silently_ignored(tree):
-    """templates/gcp/terraform has no template.yml and is a real pre-cutover folder (LEGACY_DIRS);
-    it must not be reported as a problem, and it must not show up as a loaded template."""
-    assert (tree / "gcp" / "terraform").is_dir()
-    assert not (tree / "gcp" / "terraform" / "template.yml").exists()
+def test_legacy_dir_is_silently_ignored(tree, monkeypatch):
+    """A folder listed in LEGACY_DIRS has no template.yml, is not reported as a problem and does not
+    load as a template. The real list is empty since 1D, so the test lists one for itself."""
+    from tools.templates import model
+    monkeypatch.setattr(model, "LEGACY_DIRS", {("gcp", "oldlayout")})
+    (tree / "gcp" / "oldlayout").mkdir()
     ids = {t.id for t in load_all(tree)}
-    assert "terraform" not in ids and len(load_all(tree)) == 4
+    assert "oldlayout" not in ids and len(load_all(tree)) == 4
 
 
 def test_unknown_folder_with_no_template_yml_is_a_problem(tree):
