@@ -222,3 +222,19 @@ def test_review_placeholder_is_rejected(tree):
     with pytest.raises(ContractError) as e:
         load_all(tree)
     assert any("never_touches/0" in p and "REVIEW:" in p for p in e.value.problems)
+
+
+def test_every_real_aws_abstract_integration_is_a_known_integration():
+    """abstract.integration on an AWS template names the Abstract integration it feeds, by its id
+    in the Launchpad's integration truth file (read from the platform's own GET /v1/integrations)
+    with `default.` and the version stripped. A name that is not there is invented, so it is
+    refused here rather than trusted. The file covers the AWS integrations only."""
+    import json
+    from pathlib import Path
+    from tools.templates.model import load_all
+    repo = Path(__file__).resolve().parents[3]
+    truth = json.loads((repo / "tools" / "launchpad" / "data" / "integration-truth.json").read_text())
+    known = {k.removeprefix("default.").rsplit(".", 1)[0] for k in truth["integrations"]}
+    named = {t.id: t.raw["abstract"]["integration"] for t in load_all(repo / "templates") if t.cloud == "aws" and t.raw.get("abstract")}
+    assert named, "no AWS template names an integration: the gate would check nothing"
+    assert {tid: i for tid, i in named.items() if i not in known} == {}
