@@ -12,8 +12,22 @@ from tools.templates import cfn_specialize, generate, params
 from tools.templates.model import ContractError, load_all, load_template
 
 REPO = Path(__file__).resolve().parents[3]
-REAL_SOURCE = REPO / "templates" / "aws" / "cloudformation" / "s3-log-source.yaml"
-REAL_CLOUDTRAIL_EXAMPLE = REPO / "templates" / "aws" / "examples" / "cloudtrail.json"
+REAL_SOURCE = REPO / "templates" / "aws" / "_snippets" / "s3-log-source.yaml"
+# The pre-port CloudTrail example (templates/aws/examples/cloudtrail.json at 34b4c33), verbatim in
+# its keys: it set SourceType and NotificationPath, which the per-source template does not declare.
+REAL_CLOUDTRAIL_EXAMPLE_DOC = [
+    {"ParameterKey": "SourceType", "ParameterValue": "CloudTrail"},
+    {"ParameterKey": "AuthMode", "ParameterValue": "AssumeRole"},
+    {"ParameterKey": "AbstractPrincipalArn", "ParameterValue": "<AbstractPrincipalArn>"},
+    {"ParameterKey": "ExternalId", "ParameterValue": "<ExternalId>"},
+    {"ParameterKey": "NotificationPath", "ParameterValue": "CloudTrailToSNSToSQS"},
+    {"ParameterKey": "CtIsMultiRegion", "ParameterValue": "true"},
+    {"ParameterKey": "CtIncludeGlobalServiceEvents", "ParameterValue": "true"},
+    {"ParameterKey": "CtIncludeManagementEvents", "ParameterValue": "true"},
+    {"ParameterKey": "CtIncludeS3DataEvents", "ParameterValue": "false"},
+    {"ParameterKey": "EnableDlqAlarm", "ParameterValue": "true"},
+    {"ParameterKey": "ExportToSsm", "ParameterValue": "true"},
+]
 
 SNIPPET = """\
 AWSTemplateFormatVersion: "2010-09-09"
@@ -262,9 +276,9 @@ def test_real_cloudtrail_assembly_is_clean(tree):
 def test_real_cloudtrail_example_still_holding_sourcetype_and_notificationpath_fails(tree):
     folder = _real_cloudtrail(tree)
     (folder / "examples").mkdir()
-    shutil.copy(REAL_CLOUDTRAIL_EXAMPLE, folder / "examples" / "default.parameters.json")
-    assert {e["ParameterKey"] for e in json.loads(REAL_CLOUDTRAIL_EXAMPLE.read_text())} >= {"SourceType", "NotificationPath"}
+    (folder / "examples" / "default.parameters.json").write_text(json.dumps(REAL_CLOUDTRAIL_EXAMPLE_DOC))
     problems = params.check(load_template(folder))
+    assert len(problems) == 2, problems                    # exactly those two keys, nothing else
     for key in ("SourceType", "NotificationPath"):
         assert any(f"examples/default.parameters.json sets {key!r}, which is not a parameter" in p
                    for p in problems), (key, problems)
