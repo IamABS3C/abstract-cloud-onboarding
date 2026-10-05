@@ -58,13 +58,13 @@ if [ "$DO_PUSH" = "1" ]; then
   ( cd "$MASTER" && bash scripts/require-release-unpaused.sh ) || exit 1
 fi
 
-if [ "$CLOUD" = "azure" ] || [ "$CLOUD" = "aws" ]; then
+if [ "$CLOUD" = "azure" ] || [ "$CLOUD" = "aws" ] || [ "$CLOUD" = "gcp" ]; then
   echo "$CLOUD is published from templates/$CLOUD by python -m tools.templates publish"
   exit 0
 fi
 case "${CLOUD:-all}" in
-  all|gcp|oci) : ;;
-  *) echo "--cloud must be one of: gcp oci" >&2; exit 2 ;;
+  all|oci) : ;;
+  *) echo "--cloud must be one of: oci" >&2; exit 2 ;;
 esac
 
 say() { printf '%s\n' "$*"; }
@@ -228,9 +228,8 @@ PYD
   rm -f "$OUT/requirements.txt"
   say "      removed corpus/ ci/ generators/ assets/ docs/ requirements.txt"
 
-  # 3. flatten. GCP nests one deeper because its tree is templates/gcp/terraform/.
+  # 3. flatten.
   SRC="$OUT/templates/$CLOUD"
-  [ -d "$SRC/terraform" ] && [ "$CLOUD" = "gcp" ] && SRC="$SRC/terraform"
   if [ -d "$SRC" ]; then
     # move everything up, but never clobber the authored root files
     while IFS= read -r -d '' item; do
@@ -252,8 +251,7 @@ PYD
 import pathlib, re, sys
 out, cloud = pathlib.Path(sys.argv[1]), sys.argv[2]
 prefixes = {
-    "gcp":   ["templates/gcp/terraform/", "templates/gcp/"],
-}[cloud]
+}.get(cloud, [])
 exts = {".md", ".yml", ".yaml", ".json", ".tf", ".bicep", ".sh", ".ps1", ".hcl", ".tfvars", ".txt"}
 n = 0
 for f in out.rglob("*"):
@@ -290,14 +288,9 @@ PYX
   fi
 fi
 
-# The consolidated repo keeps templates/gcp/terraform/, so its Cloud Shell links must clone
-# THIS repo, not abstract-gcp-templates (whose tree is flattened); otherwise the workspace path
-# does not exist in the repo Cloud Shell clones.
-if [ -z "$CLOUD" ]; then
-  grep -rl "cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates" "$OUT" --include='*.md' 2>/dev/null | while IFS= read -r f; do
-    sed -i.bak 's#cloudshell_git_repo=https://github.com/IamABS3C/abstract-gcp-templates#cloudshell_git_repo=https://github.com/IamABS3C/abstract-cloud-templates#g' "$f" && rm -f "$f.bak"
-  done
-fi
+# Google Cloud is published from templates/gcp by python -m tools.templates publish, whose mirror
+# carries the docs its tutorials link to; the all-clouds export has no docs/gcp, so it omits them.
+if [ -z "$CLOUD" ]; then rm -rf "$OUT/templates/gcp"; fi
 # the Notion registry ships only as a blank template
 if [ -z "$CLOUD" ] && [ -f "$MASTER/generators/notion-registry.json" ] && [ -d "$OUT/generators" ]; then
   python3 - "$MASTER/generators/notion-registry.json" "$OUT/generators/notion-registry.example.json" <<'PY'

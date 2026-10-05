@@ -55,10 +55,14 @@ templates/
       template.yml  main.tf  variables.tf  outputs.tf  terraform.tfvars.example
       backend.tf.example  deploy.sh  TUTORIAL.md  README.md  diagram.*
 tools/
-  gcp-guided-setup/             the guided script and walkthrough
+  gcp-guided-setup/             the guided script and walkthrough (published, like templates/)
   launchpad/                    the AWS Launchpad, imported (folded into the app in part 2)
 internal/                       never published: Notion ids, design reviews, engagement notes
 ```
+
+`tools/gcp-guided-setup/` is the one published folder under `tools/`: its scripts (`*.sh`) and
+walkthroughs (`*.md`) go to the public mirror with the templates. Everything else under `tools/`
+stays private.
 
 Rules:
 
@@ -128,7 +132,7 @@ scenarios (cross-account triangle, notification merge, SNS fan-out, EventBridge,
 multi-region, Control Tower) are combinations of templates and options; they become use-case
 pages in part 2, not templates. The AWS port lists every scenario against its template(s).
 
-GCP (11):
+GCP (13; the last two exist only in the public mirror, amended 2026-10-05):
 
 | Old id | New id |
 |---|---|
@@ -143,6 +147,8 @@ GCP (11):
 | gcp.gcs.pubsub-notifications | gcp-source-cloud-storage-bucket-logs |
 | gcp.monitoring | gcp-monitoring-pipeline-health-alerts |
 | gcp.gcs-archive | gcp-archive-log-bucket |
+| mirror `deployments/10-billing-account` (no catalog id) | gcp-source-billing-account-logs |
+| mirror `deployments/11-network-threats` (no catalog id) | gcp-source-network-threat-logs |
 
 GCP formats: terraform, tfvars example, Cloud Shell tutorial, script. The guided setup moves to
 `tools/gcp-guided-setup/`.
@@ -208,6 +214,7 @@ Brought in:
 | `Abstract-MS-Azure-` | Templates, scripts, ASIM and schema content, and its CI checks come in; it stops being the Azure upstream |
 | AWS Launchpad (`abstract-cs-nexus/report-output/abstract-aws-launchpad`, not under version control) | Imported to `tools/launchpad/` first, without `dist/`, `build/` and caches |
 | `ABSEC-AWS-CF`, `abstract-gcp-log-export` | Diffed against the ported templates; anything unique is brought in |
+| `abstract-gcp-templates` at `d9cb33e`, plus its hotfix (`27ea23f`) | The public mirror's direct edits, kept as private refs `refs/imports/gcp-mirror-d9cb33e` and `refs/imports/gcp-mirror-hotfix`. Diffed against the ported templates; anything sound is brought in through the master's gates with the 2026-10-04 review's corrections, never copied over |
 
 Published: `abstract-cloud-templates`, a new public repository with no inherited history,
 containing `templates/`, generated READMEs, diagrams and public docs. Every Deploy to Azure,

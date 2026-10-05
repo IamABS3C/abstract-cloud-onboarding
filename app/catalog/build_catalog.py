@@ -39,14 +39,14 @@ ROOT = Path(__file__).resolve().parents[2]
 ENTRIES = ROOT / "app/catalog/entries.yml"
 OUT = ROOT / "app/.build/data"
 
-CLOUD_COUNTS = {"gcp": 11}
+CLOUD_COUNTS = {}
 TIERS = ["deployed", "planned", "validated", "schema-reviewed", "cited", "not-graded"]
 DENY_SUFFIX = (".tfvars", ".orig", ".pyc")
 DENY_PARTS = {".terraform", "tests", "__pycache__", "diagrams", "node_modules"}
 DENY_NAMES = {".DS_Store"}
 DENY_PATTERN = re.compile(r"\.tfstate(\.backup)?$")
 
-DOC_GLOBS = ["docs/public/azure/*.md", "docs/public/aws/*.md", "templates/gcp/terraform/docs/*.md"]
+DOC_GLOBS = ["docs/public/azure/*.md", "docs/public/aws/*.md", "docs/public/gcp/*.md"]
 
 errors: list[str] = []
 

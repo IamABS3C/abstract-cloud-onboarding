@@ -11,7 +11,7 @@
     "cloud": {"enum": ["azure", "aws", "gcp"]},
     "role": {"enum": ["foundation", "source", "access", "destination", "monitoring", "archive"]},
     "scope": {"enum": ["tenant", "management-group", "subscription", "resource-group",
-                       "organization", "account", "region", "folder", "project"]},
+                       "organization", "account", "region", "folder", "project", "billing-account"]},
     "summary": {"type": "string", "minLength": 10},
     "formats": {"type": "array", "minItems": 1, "uniqueItems": true,
                 "items": {"enum": ["bicep", "arm", "portal-ui", "script", "terraform",

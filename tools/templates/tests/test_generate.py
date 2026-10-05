@@ -37,7 +37,23 @@ def test_azure_parameters_example_is_arm_format(tree):
 
 def test_gcp_tfvars_example(tree):
     files = generate.expected_files(load_template(tree / "gcp" / "gcp-source-fixture-topic"))
-    assert files["terraform.tfvars.example"] == 'project_id = "acme-logging"\ntopic_name = "abstract-logs"\n'
+    assert files["terraform.tfvars.example"] == ('# Project id\nproject_id = "acme-logging"\n\n'
+                                                 '# Topic name\n# topic_name = "abstract-logs"\n')
+
+
+def test_gcp_tfvars_example_wraps_descriptions_and_writes_null_defaults(tree):
+    t = load_template(tree / "gcp" / "gcp-source-fixture-topic")
+    t.parameters.append(Parameter(name="labels", type="object", required=False, description="word " * 40))
+    text = generate.expected_files(t)["terraform.tfvars.example"]
+    assert "# labels = null" in text and "None" not in text
+    assert all(len(line) <= 100 for line in text.splitlines())
+
+
+def test_gcp_tfvars_example_shows_an_optional_example_commented_out(tree):
+    t = load_template(tree / "gcp" / "gcp-source-fixture-topic")
+    t.parameters[1].example = "abstract-audit"
+    text = generate.expected_files(t)["terraform.tfvars.example"]
+    assert '# topic_name = "abstract-audit"' in text and "\ntopic_name" not in text
 
 
 def test_readme_has_deploy_and_parameters(tree):

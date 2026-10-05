@@ -100,6 +100,34 @@ def test_cli_writes_template_yml_lists_placeholders_and_refuses_to_overwrite(tmp
     assert (out / "template.yml").read_text() == before
 
 
+GCP_FIXTURE = Path(__file__).parent / "fixtures" / "templates" / "gcp" / "gcp-source-fixture-topic"
+
+
+def test_tf_draft_reads_variables_and_outputs_and_maps_gcp_scope(tmp_path):
+    root = tmp_path / "root"
+    root.mkdir()
+    (root / "variables.tf").write_text(
+        (GCP_FIXTURE / "variables.tf").read_text()
+        + 'variable "key" {\n  type      = string\n  sensitive = true\n  default   = "secret"\n}\n'
+        + 'variable "days" {\n  type    = number\n  default = 7\n  validation {\n'
+          '    condition     = var.days > 0\n    error_message = "Must be positive."\n  }\n}\n')
+    (root / "outputs.tf").write_text('output "topic_id" {\n  value = "x"\n}\n')
+    e = {"category": "source", "title": "Fixture", "scope": "Billing account", "summary": "A fixture template."}
+    d = yaml.safe_load(scaffold.draft_tf("gcp", "gcp-source-fixture", root, e))
+    assert d["scope"] == "billing-account"
+    assert d["formats"] == ["terraform", "script", "cloud-shell"]
+    assert d["outputs"] == ["topic_id"]
+    by = {p["name"]: p for p in d["parameters"]}
+    assert by["project_id"]["required"] is True and by["topic_name"]["default"] == "abstract-logs"
+    assert by["key"]["type"] == "securestring" and "default" not in by["key"]
+    assert by["days"]["type"] == "int" and "Must be positive." in by["days"]["description"]
+
+
+def test_tf_draft_without_a_catalog_entry_leaves_review_placeholders(tmp_path):
+    d = yaml.safe_load(scaffold.draft_tf("gcp", "gcp-source-new-thing", GCP_FIXTURE, None))
+    assert d["title"].startswith("REVIEW:") and d["role"] == "source"
+
+
 # --- scaffold --cfn: an AWS draft from a CloudFormation template ------------------------------
 
 CFN = """\

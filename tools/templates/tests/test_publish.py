@@ -611,6 +611,33 @@ def test_leak_patterns_skip_binary_files_and_base64_payloads_like_build_public(r
     assert publish.check_mirror(out, SYNTHETIC_NAMES) == []
 
 
+def test_gcp_root_lockfile_publishes_only_at_the_top_level(repo, tmp_path):
+    plant(repo, ".terraform.lock.hcl", "# lock\n")
+    files = publish.build_mirror(repo, tmp_path / "mirror")
+    assert "templates/gcp/gcp-source-fixture-topic/.terraform.lock.hcl" in files
+    plant(repo, "sub/.terraform.lock.hcl", "# lock\n")
+    plant(repo, ".envrc", "export X=1\n")
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, tmp_path / "mirror2")
+    joined = "\n".join(e.value.problems)
+    assert "sub/.terraform.lock.hcl" in joined and ".envrc" in joined
+
+
+def test_gcp_guided_setup_publishes_at_the_same_path(repo, tmp_path):
+    d = repo / "tools" / "gcp-guided-setup"
+    d.mkdir(parents=True)
+    (d / "preflight.sh").write_text("#!/usr/bin/env bash\n")
+    (d / "TUTORIAL.md").write_text("# Preflight\n")
+    (d / "notes.py").write_text("print(1)\n")
+    track(repo, d / "preflight.sh", d / "TUTORIAL.md")
+    files = publish.build_mirror(repo, tmp_path / "mirror")
+    assert {"tools/gcp-guided-setup/preflight.sh", "tools/gcp-guided-setup/TUTORIAL.md"} <= set(files)
+    track(repo, d / "notes.py")
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, tmp_path / "mirror2")
+    assert any("notes.py" in p for p in e.value.problems)
+
+
 # --- AWS: terraform test files publish; a nested stack never loads from GitHub raw ---------------
 
 AWS = Path("templates") / "aws" / "aws-source-fixture-bucket"

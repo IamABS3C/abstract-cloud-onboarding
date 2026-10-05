@@ -6,7 +6,7 @@ const err = (f: () => unknown) => { try { f(); } catch (e) { return e as RuleErr
 
 it('serves only catalog paths', () => {
   expect(checkPaths(['templates/a.bicep', 'templates/a.bicep'], files)).toEqual(['templates/a.bicep']);
-  expect(err(() => checkPaths(['templates/gcp/terraform/deployments/02-audit-logs-organization/terraform.tfvars'], files)).status).toBe(404);
+  expect(err(() => checkPaths(['templates/gcp/gcp-source-audit-logs-organization/terraform.tfvars'], files)).status).toBe(404);
   expect(err(() => checkPaths(['../catalog.json'], files)).status).toBe(404);
   expect(err(() => checkPaths(['constructor'], files)).status).toBe(404);
 });

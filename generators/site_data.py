@@ -41,64 +41,9 @@ SCOPES = {
 # python -m tools.templates publish); this single-page site no longer carries them.
 AZURE = []
 
-GCP = [
-    dict(id="00-preflight", name="Assessment", icon="scan", tag="Start here",
-         tagline="Read-only. Nothing is created.",
-         blurb="Tells you what you hold, what is missing, and what already exists. Critically it answers "
-               "whether the person running it has <code>roles/logging.configWriter</code> at organization "
-               "scope &mdash; the single question that decides whether this takes thirty minutes or three weeks."),
-    dict(id="02-audit-logs-organization", name="Organization sink", icon="sink", tag="The main event", first=True,
-         tagline="One sink carries the whole estate",
-         blurb="An aggregated sink with <code>--include-children</code> carries GKE audit, VPC flow, firewall, "
-               "BigQuery and IAM across every project in the organization. Projects created later are included "
-               "automatically, because the sink binds by containment rather than by enumeration &mdash; there "
-               "is no list to go stale.",
-         diagram="gcp-orgwide-audit-logs"),
-    dict(id="02-audit-logs-folder", name="Folder sink", icon="sink",
-         tagline="When org-level rights are not available",
-         blurb="The same aggregated sink, scoped to one folder. The usual fallback when nobody will grant "
-               "organization-level rights on the first engagement."),
-    dict(id="02-audit-logs-project", name="Project pilot", icon="grid",
-         tagline="Prove it on one project first",
-         blurb="A single project, for demonstrating the path end to end before asking for wider rights."),
-    dict(id="04-workspace", name="Workspace identity", icon="identity", tag="Separate pipeline",
-         tagline="Not a sink &mdash; an API poll",
-         blurb="A customer asking for &ldquo;GCP identity logs&rdquo; almost always means Workspace sign-ins. "
-               "Those come from the Admin SDK Reports API with domain-wide delegation and never touch Cloud "
-               "Logging. <strong>No sink filter at any scope will produce them.</strong> Settle which they mean "
-               "on the first call."),
-    dict(id="03-data-access", name="Data Access audit config", icon="policy",
-         tagline="Two switches, and one alone does nothing",
-         blurb="The IAM audit config makes the log <em>generated</em>. The sink filter makes it <em>routed</em>. "
-               "Enable only the audit config and the logs are produced and billed but reach nothing; flip only "
-               "the filter and it matches nothing, with no error either way. Keep the service lists identical."),
-    dict(id="01-logging-project", name="Bootstrap", icon="grid",
-         tagline="From nothing",
-         blurb="Creates the logging project, the service accounts and the permissions, for a greenfield "
-               "environment with no landing zone."),
-    dict(id="06-scc-findings", name="Security Command Center", icon="shield",
-         tagline="Needs Premium or Enterprise",
-         blurb="SCC findings to Pub/Sub. It arrives through a NotificationConfig, not a log filter &mdash; no "
-               "sink can produce findings."),
-    dict(id="09-log-archive", name="GCS archive", icon="bucket",
-         tagline="Long-term retention",
-         blurb="A retention bucket, optionally WORM-locked with a real retention policy, versioning, public "
-               "access prevention and CMEK."),
-    dict(id="08-bucket-logs", name="GCS notifications", icon="bucket",
-         tagline="Logs already in a bucket",
-         blurb="For logs a third party already writes to Cloud Storage. A notification configuration is "
-               "attached to one bucket, and the GCS service agent &mdash; not the caller &mdash; is what "
-               "publishes, so it needs the publisher grant.",
-         diagram="gcs-pubsub-notifications"),
-    dict(id="05-health-alerts", name="Monitoring", icon="alert",
-         tagline="Catch the silent failures",
-         blurb="Alerts for the failures that raise nothing at all: the sink whose writer identity lost "
-               "publisher, the subscription deleted after prolonged idleness, the backlog nobody is draining."),
-    dict(id="07-asset-inventory", name="Asset inventory", icon="flow",
-         tagline="A different signal, not a duplicate",
-         blurb="Cloud Asset Inventory org feed. It emits IAM policy <em>diffs</em> rather than the API calls "
-               "that caused them &mdash; complementary to audit logs, not a replacement."),
-]
+# The Google Cloud templates now live in templates/gcp/<id>/ (one folder each, published by
+# python -m tools.templates publish); this single-page site no longer carries them.
+GCP = []
 
 # The AWS templates now live in templates/aws/<id>/ (one folder each, published by
 # python -m tools.templates publish); this single-page site no longer carries them.
@@ -113,12 +58,12 @@ AWS = []
 
 CLOUDS = [
     {"id": "gcp", "name": "Google Cloud", "accent": "teal", "icon": "sink",
-     "ready": True,
+     "ready": False, "soon_label": "published separately",
      "tagline": "One sink can carry the whole estate",
      "what": "Almost everything is a Cloud Logging entry, and every entry can be routed. "
              "One aggregated sink covers GKE audit, VPC flow, firewall, BigQuery and IAM "
              "across every project you have — and every project created later.",
-     "count": "12 deployments", "future": "Included by containment"},
+     "count": "13 templates", "future": "Included by containment"},
     {"id": "azure", "name": "Microsoft Azure", "accent": "blue", "icon": "hub",
      "ready": False, "soon_label": "published separately",
      "tagline": "Event Hubs is the road in",

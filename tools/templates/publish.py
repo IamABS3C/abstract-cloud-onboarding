@@ -71,6 +71,12 @@ SUBDIR_GLOBS = {"examples": ["*.parameters.json"], "content": ["*.yaml", "*.yml"
 SHARED_GLOBS = {"_modules": ["*.bicep", "*.tf", "*.md", "*.sh", "*.kql", "*.json"],  # azure snippets, gcp modules
                 "_snippets": ["*.yaml", "*.md"]}               # aws CloudFormation fragments
 DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]
+# The one dotfile a template may publish: a Terraform root's committed provider lockfile, at the
+# template's top level only (part 1D Ruling 2: reproducible provider selection for the customer).
+TEMPLATE_DOTFILES = {"gcp": {".terraform.lock.hcl"}}
+# Guided-setup tooling that publishes at the same path in the mirror, so a script that resolves
+# the template folders relative to itself works in both trees (part 1D Ruling 1).
+TOOL_ROOTS = {"tools/gcp-guided-setup": ["*.sh", "*.md"]}
 
 # Written into every mirror build_mirror creates. An existing, non-empty --out is replaced only
 # when it carries this marker, so a mistyped --out can never delete someone's folder. The marker
@@ -210,8 +216,11 @@ def build_mirror(repo_root: Path, out: Path) -> list[str]:
         src = PurePosixPath(t.path.resolve().relative_to(repo_root.resolve()).as_posix())
         parser = _parser_path(t, problems)
         exact = TEMPLATE_FILES[t.cloud]
+        dotfiles = TEMPLATE_DOTFILES.get(t.cloud, set())
         plan += _plan(repo_root, tracked, str(src), links.repo_path(t),
-                      lambda rel, exact=exact, parser=parser: _allowed(rel, exact, TEMPLATE_GLOBS, TEMPLATE_GLOBS, parser, SUBDIR_GLOBS),
+                      lambda rel, exact=exact, parser=parser, dotfiles=dotfiles:
+                      (len(rel.parts) == 1 and rel.name in dotfiles)
+                      or _allowed(rel, exact, TEMPLATE_GLOBS, TEMPLATE_GLOBS, parser, SUBDIR_GLOBS),
                       problems)
     for cloud in ("azure", "aws", "gcp"):
         for shared in SHARED_DIRS:
@@ -221,6 +230,9 @@ def build_mirror(repo_root: Path, out: Path) -> list[str]:
                           lambda rel, globs=globs: _allowed(rel, set(), globs, globs, set()), problems)
     plan += _plan(repo_root, tracked, "docs/public", "docs",
                   lambda rel: _allowed(rel, set(), DOCS_GLOBS, DOCS_GLOBS, set()), problems)
+    for prefix, globs in TOOL_ROOTS.items():
+        plan += _plan(repo_root, tracked, prefix, prefix,
+                      lambda rel, globs=globs: _allowed(rel, set(), globs, globs, set()), problems)
     tracked_set = set(tracked)
     for name in ROOT_FILES:
         src = repo_root / name
@@ -277,7 +289,8 @@ _BASE64 = re.compile(r"data:[a-zA-Z/+-]+;base64,[A-Za-z0-9+/=]+")
 # The rest of export/build-public.sh's gate (section 4), so the Azure docs and templates that left
 # that export for this one keep every class it refused. Like that gate, these run on text files
 # only (grep -I) with base64 data: payloads stripped, and the matched value is never echoed.
-# tools/ never publishes, so the account ids below never reach the mirror; test_publish keeps
+# tools/ never publishes (apart from TOOL_ROOTS, which the same gate scans), so the account ids
+# below never reach the mirror; test_publish keeps
 # this list equal to build-public.sh's.
 ABSTRACT_ACCOUNT_IDS = ("027053844615", "489287384955", "442767638729", "710271909689", "295850666816")
 _TEXT_LEAKS = [

@@ -14,7 +14,11 @@ TYPE = {"string": "string", "securestring": "securestring", "int": "int", "bool"
         "array": "array", "object": "object", "secureobject": "object"}
 SCOPE = {"Resource group": "resource-group", "Subscription": "subscription",
          "Management group": "management-group", "Tenant": "tenant",
-         "Account": "account", "Organization": "organization"}
+         # Google Cloud
+         "Organization": "organization", "Folder": "folder", "Project": "project",
+         "Billing account": "billing-account",
+         # AWS
+         "Account": "account"}
 DEFAULT_FORMATS = ["bicep", "arm", "portal-ui", "script"]
 DEFAULT_FORMATS_CFN = ["cloudformation", "launch-stack", "script"]
 
@@ -100,4 +104,44 @@ def draft(cloud: str, new_id: str, arm: dict | None, entry: dict, corpus: dict |
     for path, text in _strings(d):
         if text.startswith("REVIEW:"):
             print(f"REVIEW needed: {path}: {text}", file=sys.stderr)
+    return yaml.safe_dump(d, sort_keys=False, allow_unicode=True, width=100)
+
+
+def _tf_params(folder) -> tuple[list[dict], list[str]]:
+    """Parameters and outputs from a Terraform root: a variable's description, a `sensitive`
+    variable as securestring (never a default), each validation message appended as a note."""
+    import hcl2
+
+    from .params import _tf_type, tf_outputs
+    params = []
+    for f in sorted(folder.glob("*.tf")):
+        with f.open(encoding="utf-8") as fh:
+            doc = hcl2.load(fh)
+        for block in doc.get("variable", []):
+            for name, body in block.items():
+                sensitive = body.get("sensitive") is True
+                desc = str(body.get("description") or f"REVIEW: describe {name}").strip()
+                notes = [str(v.get("error_message", "")).strip() for v in body.get("validation", []) or []]
+                notes = [n for n in notes if n and n not in desc]
+                if notes:
+                    desc = desc.rstrip(".") + ". " + " ".join(notes)
+                d = {"name": name, "type": "securestring" if sensitive else _tf_type(body.get("type")),
+                     "required": "default" not in body, "description": desc}
+                if "default" in body and not sensitive:
+                    d["default"] = body["default"]
+                params.append(d)
+    return params, sorted(tf_outputs(folder))
+
+
+def draft_tf(cloud: str, new_id: str, folder, entry: dict | None,
+             formats: list[str] | None = None, depends_on: list[str] | None = None) -> str:
+    """draft() for a Terraform root: parameters and outputs come from the .tf files; the rest from
+    the old catalog entry when there is one, else `REVIEW:` placeholders."""
+    entry = entry or {"category": new_id.split("-")[1], "title": "REVIEW: a title of six words at most",
+                      "scope": "REVIEW", "summary": "REVIEW: one or two sentences"}
+    arm = {"parameters": {}, "outputs": {}}
+    text = draft(cloud, new_id, arm, {**entry, "scope": entry["scope"] if entry["scope"] in SCOPE else "Project"},
+                 None, formats=formats or ["terraform", "script", "cloud-shell"], depends_on=depends_on)
+    d = yaml.safe_load(text)
+    d["parameters"], d["outputs"] = _tf_params(folder)
     return yaml.safe_dump(d, sort_keys=False, allow_unicode=True, width=100)

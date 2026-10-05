@@ -74,8 +74,7 @@ jobs:
         env:
           LEAK_NAME_PATTERNS: ${{ secrets.LEAK_NAME_PATTERNS }}
         run: |
-          for c in gcp; do bash export/build-public.sh --cloud "$c" --out "${RUNNER_TEMP}/public-$c"; done
-          python -m tools.templates.check_links "${RUNNER_TEMP}/public" "${RUNNER_TEMP}/public-gcp"
+          python -m tools.templates.check_links "${RUNNER_TEMP}/public"
 
       - name: exported tree carries no oversized file
         run: |
@@ -172,27 +171,6 @@ jobs:
           if [ -n "$left" ]; then echo "::error::canary file left in the tree"; echo "$left"; exit 1; fi
           echo "working tree clean"
 
-  iac:
-    name: iac syntax
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_wrapper: false
-      - name: terraform validate every gcp root and module
-        run: |
-          rc=0
-          while IFS= read -r d; do
-            [ -z "$(ls "$d"/*.tf 2>/dev/null)" ] && continue
-            echo "--- $d"
-            terraform -chdir="$d" init -backend=false -input=false -no-color >/dev/null 2>&1 || { echo "::error::init failed: $d"; rc=1; continue; }
-            terraform -chdir="$d" validate -no-color || rc=1
-          done < <(find templates/gcp/terraform/modules templates/gcp/terraform/deployments \
-                        -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
-          exit $rc
-
   app:
     name: onboarding app
     runs-on: ubuntu-latest
@@ -210,8 +188,8 @@ jobs:
         run: python export/gen_public_readmes.py --check && python app/catalog/gen_walkthrough.py --check
       - name: the single-page site is regenerated from these templates
         run: python generators/gen_assets.py && python generators/gen_site.py && git diff --exit-code --stat dist/cloud-onboarding.html
-      - name: guided GCP setup script lints
-        run: bash -n templates/gcp/terraform/scripts/abstract-gcp-setup.sh && shellcheck -S error templates/gcp/terraform/scripts/abstract-gcp-setup.sh
+      - name: guided GCP setup scripts lint
+        run: for f in tools/gcp-guided-setup/*.sh; do bash -n "$f" && shellcheck -S error "$f" || exit 1; done
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

@@ -2,7 +2,7 @@
 """Write the Cloud Shell walkthrough from app/catalog/guides.yml, so the walkthrough, the
 app's guide page and scripts/abstract-gcp-setup.sh follow the same numbered steps.
 
-  python3 app/catalog/gen_walkthrough.py          # writes templates/gcp/terraform/WALKTHROUGH.md
+  python3 app/catalog/gen_walkthrough.py          # writes tools/gcp-guided-setup/WALKTHROUGH.md
   python3 app/catalog/gen_walkthrough.py --check  # exits 1 if the committed file is stale
 
 Cloud Shell renders each `##` heading as one page and puts a copy-to-terminal button on
@@ -16,7 +16,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "templates/gcp/terraform/WALKTHROUGH.md"
+OUT = ROOT / "tools/gcp-guided-setup/WALKTHROUGH.md"
 
 
 def render(g: dict) -> str:
