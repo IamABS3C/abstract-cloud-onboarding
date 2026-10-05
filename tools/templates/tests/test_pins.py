@@ -54,3 +54,14 @@ def test_arm_ttk_full_sha_matches_the_short_sha_recorded_in_tools_lock():
     short = _tools_lock_armttk_short_sha()
     full = _armttk_ref()
     assert full.startswith(short), f"install-tools.sh pins {full!r}, tools.lock records {short!r}"
+
+
+def test_every_workflow_declares_read_only_contents_permissions():
+    """Final review minor: templates.yml (and devcontainer.yml) had no `permissions:` block, so the
+    token's scope was whatever the repository default happens to be. Declare it per workflow."""
+    import yaml
+    workflows = sorted((REPO / ".github" / "workflows").glob("*.yml"))
+    assert workflows
+    for wf in workflows:
+        perms = yaml.safe_load(wf.read_text()).get("permissions")
+        assert perms == {"contents": "read"}, f"{wf.name}: permissions is {perms!r}"

@@ -5,6 +5,8 @@ on:
   pull_request:
     paths: ['.devcontainer/**', 'requirements.txt', '.dockerignore', '.github/workflows/devcontainer.yml']
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   build:
     name: dev container builds and matches tools.lock
