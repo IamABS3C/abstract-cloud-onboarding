@@ -1,8 +1,13 @@
 variable "enable_workspace" {
   description = <<-EOT
     Set up the Google Workspace audit-log integration. This is a SEPARATE pipeline from
-    the log sink -- Workspace audit data comes from the Admin SDK Reports API and never
-    touches Cloud Logging, so no filter at any scope can collect it.
+    the log sink -- Abstract reads Workspace audit data from the Admin SDK Reports API,
+    not from Cloud Logging.
+
+    Workspace can also share a subset of its audit logs with Google Cloud (admin.google.com
+    -> Account settings -> Legal and compliance -> Sharing options). Those land in Cloud
+    Logging at the organization level, where an organization sink can route them. That path
+    is optional and covers fewer services than the Reports API; it does not replace this one.
 
     Creates a dedicated service account and emits the exact client ID, scopes and Abstract
     field values. Domain-wide delegation itself must be granted by a Workspace SUPER ADMIN
@@ -52,6 +57,12 @@ variable "log_project" {
 
 variable "acknowledge_high_volume" {
   description = "Required to include gmail or drive — on a large tenant they dwarf every other application combined."
+  type        = bool
+  default     = false
+}
+
+variable "include_directory_enrichment_scopes" {
+  description = "Also print the Admin SDK Directory API scopes (admin.directory.user.readonly, admin.directory.group.readonly) in the delegation step. Abstract's Google Workspace integration does not request these scopes today, so leave this false unless another consumer needs them: delegating them grants read access to every user and group record."
   type        = bool
   default     = false
 }

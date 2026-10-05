@@ -29,3 +29,9 @@ variable "acknowledge_high_volume" {
   type        = bool
   default     = false
 }
+
+variable "include_directory_enrichment_scopes" {
+  description = "Also print the Admin SDK Directory API scopes (admin.directory.user.readonly, admin.directory.group.readonly) in the delegation step. Abstract's Google Workspace integration does not request these scopes today, so leave this false unless another consumer needs them."
+  type        = bool
+  default     = false
+}

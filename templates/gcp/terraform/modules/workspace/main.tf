@@ -1,10 +1,16 @@
 # ---------------------------------------------------------------------------
 # Google Workspace / Cloud Identity audit logs.
 #
-# THIS IS A DIFFERENT PIPELINE. Workspace audit data comes from the Admin SDK
-# **Reports API**, not Cloud Logging — so no sink, no topic, no filter, at any
-# scope, will ever collect it. It is a separate Abstract integration
-# (default.google_workspace, PULL) with its own auth model.
+# THIS IS A DIFFERENT PIPELINE. Abstract reads Workspace audit data from the
+# Admin SDK **Reports API**, not from Cloud Logging, through a separate
+# integration (default.google_workspace, PULL) with its own auth model. No sink
+# or topic is involved.
+#
+# Workspace can also share a subset of its audit logs with Google Cloud
+# (admin.google.com > Account settings > Legal and compliance > Sharing options).
+# Shared logs land in Cloud Logging at the organization level, where an
+# organization sink can route them. That is optional, covers fewer services than
+# the Reports API, and this module neither needs nor configures it.
 #
 # The trap this exists to close: a customer asking for "GCP identity logs"
 # usually means Workspace sign-ins. GCP console and gcloud logins DO appear in
@@ -32,10 +38,17 @@ terraform {
 
 locals {
   # Verified against Google's OAuth 2.0 scope registry 2026-08-26.
-  workspace_scopes = [
+  workspace_base_scopes = [
     "https://www.googleapis.com/auth/admin.reports.audit.readonly",
     "https://www.googleapis.com/auth/admin.reports.usage.readonly",
   ]
+  # Printed only when include_directory_enrichment_scopes = true. Abstract's
+  # Google Workspace integration does not request these today.
+  workspace_directory_scopes = [
+    "https://www.googleapis.com/auth/admin.directory.user.readonly",
+    "https://www.googleapis.com/auth/admin.directory.group.readonly",
+  ]
+  workspace_scopes = var.include_directory_enrichment_scopes ? concat(local.workspace_base_scopes, local.workspace_directory_scopes) : local.workspace_base_scopes
 
   # The 23 applications the integration accepts, grouped by what they answer.
   # Verified live against default.google_workspace.0_1_0.
