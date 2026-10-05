@@ -1,0 +1,28 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Fixture for no_admin_wildcards_role_inline - a single Statement entry wrapped in !If grants Action "*" (passed silently before the rule unwrapped statement-level !If).
+Conditions:
+  HasExtra: !Equals [a, a]
+Resources:
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: scoped
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: '*'
+              - !If
+                - HasExtra
+                - Effect: Allow
+                  Action: '*'
+                  Resource: '*'
+                - !Ref AWS::NoValue

@@ -14,6 +14,7 @@ What can reach the mirror is decided by three independent layers, each of which 
 from __future__ import annotations
 
 import fnmatch
+import json
 import os
 import posixpath
 import re
@@ -21,6 +22,8 @@ import shutil
 import subprocess
 from pathlib import Path, PurePosixPath
 from urllib.parse import parse_qs, unquote, urlparse
+
+import yaml
 
 from . import links
 from .check_links import broken
@@ -58,7 +61,8 @@ TEMPLATE_FILES["azure"] |= {"uiFormDefinition.json", "bicepconfig.json", "diagra
 TEMPLATE_FILES["aws"] |= {"diagram.spec.json"}
 TEMPLATE_FILES["gcp"] |= {"diagram.spec.json"}
 TEMPLATE_GLOBS = ["*.tf", "*.bicep", "*.md", "*.drawio", "*.png", "*.svg",
-                  "backend.tf.example", "*.tfvars.example"]
+                  "backend.tf.example", "*.tfvars.example",
+                  "*.tftest.hcl"]  # terraform/tests/: `terraform test` files, plain HCL with no state
 # Template subfolders that carry content of their own: below the top level, ONLY that folder's
 # globs apply (a .bicep under scripts/ is refused). Other subfolders (terraform/, diagrams/) keep
 # the template globs.
@@ -340,12 +344,42 @@ def _content_problems(out: Path, name_patterns: str | None) -> list[str]:
     return problems
 
 
+_TEMPLATE_URL_KEYS = {"templateurl"}
+
+
+def _template_url_problems(rel: Path, text: str, suffix: str) -> list[str]:
+    """A nested stack's TemplateURL must be an S3 https URL: CloudFormation refuses any other
+    host, so a GitHub raw URL publishes a template that cannot deploy. Read structurally (YAML
+    or JSON, CFN short-form tags included) so a URL on the line after its key is still seen."""
+    from . import cfn_specialize
+    try:
+        doc = json.loads(text) if suffix == ".json" else cfn_specialize.load(text)
+    except (ValueError, yaml.YAMLError):
+        return []
+    found: list[str] = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if isinstance(k, str) and k.lower() in _TEMPLATE_URL_KEYS and "raw.githubusercontent.com" in json.dumps(v, default=str):
+                    found.append(f"{rel}: {k} loads a template from raw.githubusercontent.com, which "
+                                 "CloudFormation refuses (a nested stack's TemplateURL must be an S3 https URL)")
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+    walk(doc)
+    return found
+
+
 def check_mirror(out: Path, name_patterns: str | None = None) -> list[str]:
     """Every problem in a built mirror: broken or foreign links, and the content gates. With no
     name_patterns the restricted-name gate cannot run, and that is itself a problem (fail closed)."""
     _, problems = broken(out)
     problems = [f"broken relative link: {p}" for p in problems]
     problems += _content_problems(out, name_patterns)
+    for f in sorted(f for f in out.rglob("*") if f.suffix in (".yaml", ".yml", ".json") and f.is_file() and not f.is_symlink()):
+        problems += _template_url_problems(f.relative_to(out), f.read_text(encoding="utf-8", errors="replace"), f.suffix)
     for md in sorted(f for f in out.rglob("*") if f.suffix in LINK_CHECKED and f.is_file() and not f.is_symlink()):
         for url in _URL.findall(md.read_text(encoding="utf-8", errors="replace")):
             rel = md.relative_to(out)

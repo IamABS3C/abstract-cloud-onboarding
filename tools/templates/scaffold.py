@@ -8,6 +8,7 @@ import sys
 import yaml
 
 from .model import _strings
+from .params import cfn_params
 
 TYPE = {"string": "string", "securestring": "securestring", "int": "int", "bool": "bool",
         "array": "array", "object": "object", "secureobject": "object"}
@@ -15,8 +16,11 @@ SCOPE = {"Resource group": "resource-group", "Subscription": "subscription",
          "Management group": "management-group", "Tenant": "tenant",
          # Google Cloud
          "Organization": "organization", "Folder": "folder", "Project": "project",
-         "Billing account": "billing-account"}
+         "Billing account": "billing-account",
+         # AWS
+         "Account": "account"}
 DEFAULT_FORMATS = ["bicep", "arm", "portal-ui", "script"]
+DEFAULT_FORMATS_CFN = ["cloudformation", "launch-stack", "script"]
 
 
 def _param(name: str, p: dict) -> dict:
@@ -29,6 +33,19 @@ def _param(name: str, p: dict) -> dict:
         d["default"] = p["defaultValue"]
     if p.get("allowedValues"):
         d["allowed"] = p["allowedValues"]
+    return d
+
+
+def _cfn_param(name: str, p: dict, source) -> dict:
+    """One CloudFormation parameter. Type and required come from params.cfn_params, the reader
+    validate uses, so the draft cannot disagree with validate: NoEcho -> securestring, Number ->
+    int, List<...>/CommaDelimitedList -> array, and a String 'true'/'false' stays a string."""
+    d = {"name": name, "type": source.type, "required": source.required,
+         "description": " ".join(str(p.get("Description") or "").split()) or f"REVIEW: describe {name}"}
+    if "Default" in p and source.type != "securestring":
+        d["default"] = p["Default"]
+    if p.get("AllowedValues"):
+        d["allowed"] = list(p["AllowedValues"])
     return d
 
 
@@ -45,8 +62,11 @@ def _verify(item) -> dict:
     return {k: item[k] for k in ("check", "command", "healthy") if item.get(k)}
 
 
-def draft(cloud: str, new_id: str, arm: dict, entry: dict, corpus: dict | None,
-          formats: list[str] | None = None, depends_on: list[str] | None = None) -> str:
+def draft(cloud: str, new_id: str, arm: dict | None, entry: dict, corpus: dict | None,
+          formats: list[str] | None = None, depends_on: list[str] | None = None, cfn: dict | None = None) -> str:
+    """A template.yml draft. Parameters and outputs come from the compiled ARM template, or, for
+    AWS, from the CloudFormation document `cfn` (an assembled template is scaffolded from its
+    specialized dump, so the draft lists exactly the parameters validate will read)."""
     role = entry["category"]
     title = entry["title"]
     d: dict = {
@@ -56,7 +76,7 @@ def draft(cloud: str, new_id: str, arm: dict, entry: dict, corpus: dict | None,
         "role": role,
         "scope": SCOPE[entry["scope"]],
         "summary": entry["summary"],
-        "formats": list(formats or DEFAULT_FORMATS),
+        "formats": list(formats or (DEFAULT_FORMATS_CFN if cfn is not None else DEFAULT_FORMATS)),
         "depends_on": list(depends_on or []),
         "permissions": [{"role": p["role"], "where": p["scope"], "why": f"{p['who']}: {p['why']}"}
                         for p in entry.get("permissions") or []],
@@ -65,8 +85,13 @@ def draft(cloud: str, new_id: str, arm: dict, entry: dict, corpus: dict | None,
     }
     if entry.get("prerequisites"):
         d["prerequisites"] = list(entry["prerequisites"])
-    d["parameters"] = [_param(n, p) for n, p in (arm.get("parameters") or {}).items()]
-    d["outputs"] = list((arm.get("outputs") or {}).keys())
+    if cfn is not None:
+        sources = cfn_params(cfn)
+        d["parameters"] = [_cfn_param(n, p, sources[n]) for n, p in (cfn.get("Parameters") or {}).items()]
+        d["outputs"] = list((cfn.get("Outputs") or {}).keys())
+    else:
+        d["parameters"] = [_param(n, p) for n, p in (arm.get("parameters") or {}).items()]
+        d["outputs"] = list((arm.get("outputs") or {}).keys())
     integration = _integration(corpus)
     if integration:
         d["abstract"] = {"integration": integration}

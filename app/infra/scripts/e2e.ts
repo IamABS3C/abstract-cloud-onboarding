@@ -1,7 +1,6 @@
 // End-to-end proof on staging, through Cognito with MFA, API Gateway, Lambda and S3,
 // plus the hosted site. One e2e user; every template must download whole and match the catalog.
 // Prints PASS lines and never a secret; the passwords and TOTP secrets live in the keychain.
-import { spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import {
   AdminAddUserToGroupCommand, AdminCreateUserCommand, AdminInitiateAuthCommand, AdminRespondToAuthChallengeCommand, AdminSetUserPasswordCommand,
@@ -65,7 +64,7 @@ pass('signed in through Cognito with TOTP MFA');
 const cat = await call(author, 'GET', '/catalog');
 const n = cat.j?.entries?.length ?? 0;
 const by = (c: string) => (cat.j?.entries ?? []).filter((e: any) => e.cloud === c).length;
-expect(cat.status === 200 && n === 8 && by('aws') === 8 && by('azure') === 0 && by('gcp') === 0, `catalog: ${n} entries (aws ${by('aws')}, azure ${by('azure')}, gcp ${by('gcp')})`);
+expect(cat.status === 200 && n === 0 && by('aws') === 0 && by('azure') === 0 && by('gcp') === 0, `catalog: ${n} entries (aws ${by('aws')}, azure ${by('azure')}, gcp ${by('gcp')})`);
 const shipped = Object.keys(cat.j?.files ?? {});
 expect(shipped.length > 0 && !shipped.some((p) => /\.tfvars$|\.tfstate|\.orig$/.test(p)), `catalog ships ${shipped.length} files and none is a tfvars, tfstate or .orig`);
 
@@ -96,14 +95,8 @@ for (const e of cat.j.entries) for (const [i, f] of e.formats.entries()) {
 pass(`all ${zips} format zips download through presigned links and match the catalog`);
 const launch = cat.j.entries.filter((e: any) => e.deploy.launch_stack).map((e: any) => e.id);
 const az = cat.j.entries.filter((e: any) => e.deploy.azure_portal).map((e: any) => e.id);
-const cfn = cat.j.entries.filter((e: any) => e.cloud === 'aws' && e.formats.find((f: any) => f.recommended).kind === 'cloudformation' && !['aws.multi-source'].includes(e.id)).length;
-expect(launch.length === cfn && launch.length > 0 && !launch.includes('aws.multi-source') && !launch.includes('aws.stacksets'), `Launch Stack on ${launch.length} AWS templates: ${launch.join(', ')}`);
+expect(launch.length === 0, `no Launch Stack buttons: AWS is published from templates/aws, not this catalog`);
 expect(az.length === 0, `no Deploy to Azure buttons: Azure is published from templates/azure, not this catalog`);
-const ls = await call(author, 'POST', '/links', { entryId: 'aws.iam-role-s3-sqs', region: 'eu-west-1' });
-const tplUrl = new URL(ls.j.launchStack.split('#')[1]!, 'https://x').searchParams.get('templateURL')!;
-const v = spawnSync('aws', ['cloudformation', 'validate-template', '--region', 'eu-west-1', '--template-url', tplUrl, '--query', 'length(Parameters)', '--output', 'text'], { encoding: 'utf8' });
-expect(v.status === 0 && Number(v.stdout.trim()) > 0, `CloudFormation (eu-west-1) accepts the Launch Stack template URL: ${v.stdout.trim()} parameters`);
-expect((await call(author, 'POST', '/links', { entryId: 'aws.iam-role-s3-sqs', region: "us-east-1'; rm" })).status === 400, 'a malformed region is refused');
 
 // The Google Cloud guided setup: its zip downloads, matches the catalog, and the command opens the walkthrough.
 const gl = await call(author, 'POST', '/links', { guide: 'gcp' });

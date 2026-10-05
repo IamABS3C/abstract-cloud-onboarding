@@ -51,7 +51,7 @@ Each cloud keeps its native toolchain. Do not normalise them onto one tool.
 python -m tools.templates validate && python -m tools.templates lint   # GCP: terraform validate + tflint per template; Azure: bicep build + ARM-TTK
 
 # AWS
-cfn-lint templates/aws/cloudformation/*.yaml
+python -m tools.templates validate && python -m tools.templates lint   # AWS: cfn-lint + cfn-guard per template
 ```
 
 ## Adding a GCP log category

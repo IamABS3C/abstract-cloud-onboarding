@@ -278,12 +278,12 @@ def test_missing_tool_is_reported_not_crashed(tree, monkeypatch):
 
 def test_admin_wildcard_scalar_action_fails():
     need("cfn-guard")
-    assert _guard_validate("iam-action-scalar-wildcard.yaml") != 0
+    assert _guard_validate("iam-action-scalar-wildcard.yaml") == 19  # 19 is a FAIL; 5 (bad rules file) or 101 (panic) is not
 
 
 def test_admin_wildcard_list_action_with_wildcard_fails():
     need("cfn-guard")
-    assert _guard_validate("iam-action-list-wildcard.yaml") != 0
+    assert _guard_validate("iam-action-list-wildcard.yaml") == 19
 
 
 def test_admin_wildcard_list_action_clean_passes():
@@ -298,7 +298,7 @@ def test_admin_wildcard_notaction_only_is_out_of_scope():
 
 def test_admin_wildcard_statement_as_single_object_fails():
     need("cfn-guard")
-    assert _guard_validate("iam-statement-single-object-wildcard.yaml") != 0
+    assert _guard_validate("iam-statement-single-object-wildcard.yaml") == 19
 
 
 # no_admin_wildcards_role_inline (review I7): AWS::IAM::Role's inline Properties.Policies
@@ -313,21 +313,21 @@ def test_role_with_no_inline_policies_passes():
 def test_role_inline_scalar_wildcard_fails():
     need("cfn-guard")
     r = _guard_validate_output("iam-role-inline-scalar-wildcard.yaml")
-    assert r.returncode != 0
+    assert r.returncode == 19
     assert "no_admin_wildcards_role_inline" in r.stdout
 
 
 def test_role_inline_list_wildcard_fails():
     need("cfn-guard")
     r = _guard_validate_output("iam-role-inline-list-wildcard.yaml")
-    assert r.returncode != 0
+    assert r.returncode == 19
     assert "no_admin_wildcards_role_inline" in r.stdout
 
 
 def test_role_inline_statement_as_single_object_fails():
     need("cfn-guard")
     r = _guard_validate_output("iam-role-inline-single-object-wildcard.yaml")
-    assert r.returncode != 0
+    assert r.returncode == 19
     assert "no_admin_wildcards_role_inline" in r.stdout
 
 

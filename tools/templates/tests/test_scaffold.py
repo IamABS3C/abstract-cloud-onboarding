@@ -126,3 +126,81 @@ def test_tf_draft_reads_variables_and_outputs_and_maps_gcp_scope(tmp_path):
 def test_tf_draft_without_a_catalog_entry_leaves_review_placeholders(tmp_path):
     d = yaml.safe_load(scaffold.draft_tf("gcp", "gcp-source-new-thing", GCP_FIXTURE, None))
     assert d["title"].startswith("REVIEW:") and d["role"] == "source"
+
+
+# --- scaffold --cfn: an AWS draft from a CloudFormation template ------------------------------
+
+CFN = """\
+AWSTemplateFormatVersion: "2010-09-09"
+Parameters:
+  NamePrefix:
+    Type: String
+    Default: abstract
+    Description: >-
+      Prefix for
+      every name.
+  ExternalId:
+    Type: String
+    NoEcho: true
+    Default: ""
+  Retention:
+    Type: Number
+    Default: 365
+  VpcIds:
+    Type: CommaDelimitedList
+    Default: ""
+  Toggle:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+  BucketName:
+    Type: String
+Resources:
+  Q:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub "${NamePrefix}-q"
+Outputs:
+  QueueArn:
+    Value: !GetAtt Q.Arn
+  RoleArn:
+    Value: x
+"""
+
+
+def cfn_draft(**kw):
+    from tools.templates import params
+    e = dict(entry(), scope="Account")
+    return yaml.safe_load(scaffold.draft("aws", "aws-source-fixture", None, e, None, cfn=params._cfn_doc(CFN), **kw))
+
+
+def test_cfn_parameters_agree_with_the_reader_validate_uses():
+    p = {x["name"]: x for x in cfn_draft()["parameters"]}
+    assert list(p) == ["NamePrefix", "ExternalId", "Retention", "VpcIds", "Toggle", "BucketName"]
+    assert p["NamePrefix"] == {"name": "NamePrefix", "type": "string", "required": False,
+                               "description": "Prefix for every name.", "default": "abstract"}
+    assert p["ExternalId"]["type"] == "securestring" and "default" not in p["ExternalId"]
+    assert p["ExternalId"]["required"] is False
+    assert p["Retention"]["type"] == "int" and p["Retention"]["default"] == 365
+    assert p["VpcIds"]["type"] == "array"
+    assert p["Toggle"]["type"] == "string" and p["Toggle"]["default"] == "false" and p["Toggle"]["allowed"] == ["true", "false"]
+    assert p["BucketName"]["required"] is True and p["BucketName"]["description"] == "REVIEW: describe BucketName"
+
+
+def test_cfn_outputs_scope_and_default_formats():
+    d = cfn_draft()
+    assert d["outputs"] == ["QueueArn", "RoleArn"] and d["scope"] == "account" and d["cloud"] == "aws"
+    assert d["formats"] == ["cloudformation", "launch-stack", "script"]
+    assert cfn_draft(formats=["cloudformation", "script"])["formats"] == ["cloudformation", "script"]
+
+
+def test_cli_scaffolds_from_cfn_and_needs_exactly_one_source(tmp_path):
+    cfn = tmp_path / "template.yaml"
+    cfn.write_text(CFN)
+    out = tmp_path / "aws-source-fixture"
+    base = ["scaffold", "aws", "aws-source-fixture", "--catalog", "azure.fixture.longtitle",
+            "--catalog-file", str(CATALOG), "--out", str(out)]
+    assert main(base) == 1                                         # neither --arm nor --cfn
+    assert main(base + ["--cfn", str(cfn), "--arm", str(cfn)]) == 1  # both
+    assert main(base + ["--cfn", str(cfn)]) == 0
+    assert [p["name"] for p in yaml.safe_load((out / "template.yml").read_text())["parameters"]][0] == "NamePrefix"

@@ -1,0 +1,22 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Fixture for no_admin_wildcards_user_group_inline - an IAM User inline policy whose !If-wrapped statement grants Action "*" (the shape the real templates use for the user's optional kms statement; no rule inspected User policies before).
+Conditions:
+  HasExtra: !Equals [a, a]
+Resources:
+  User:
+    Type: AWS::IAM::User
+    Properties:
+      Policies:
+        - PolicyName: read
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject]
+                Resource: '*'
+              - !If
+                - HasExtra
+                - Effect: Allow
+                  Action: '*'
+                  Resource: '*'
+                - !Ref AWS::NoValue

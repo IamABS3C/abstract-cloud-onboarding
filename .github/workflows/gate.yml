@@ -74,8 +74,7 @@ jobs:
         env:
           LEAK_NAME_PATTERNS: ${{ secrets.LEAK_NAME_PATTERNS }}
         run: |
-          for c in aws; do bash export/build-public.sh --cloud "$c" --out "${RUNNER_TEMP}/public-$c"; done
-          python -m tools.templates.check_links "${RUNNER_TEMP}/public" "${RUNNER_TEMP}/public-aws"
+          python -m tools.templates.check_links "${RUNNER_TEMP}/public"
 
       - name: exported tree carries no oversized file
         run: |
@@ -105,7 +104,7 @@ jobs:
           fails=0
           canary() {
             desc="$1"; path="$2"; body="$3"
-            mkdir -p "$(dirname "$path")"     # corpus/aws is empty by design => absent on checkout
+            mkdir -p "$(dirname "$path")"     # the planted path may be absent on checkout
             printf '%s' "$body" > "$path"
             if bash export/build-public.sh --out "${RUNNER_TEMP}/ct" >/tmp/ct.log 2>&1; then
               echo "::error::canary NOT blocked: $desc"
@@ -115,17 +114,17 @@ jobs:
             fi
             rm -f "$path"; rm -rf "${RUNNER_TEMP}/ct"
           }
-          canary "restricted name in markdown" corpus/aws/_canary.md \
+          canary "restricted name in markdown" corpus/gcp/_canary.md \
             "Rolled out for ${LEAK_NAME_PATTERNS%%|*} last quarter."
           canary "restricted name in svg text" assets/_canary.svg \
             "<svg><text>${LEAK_NAME_PATTERNS%%|*}</text></svg>"
-          canary "private key" corpus/aws/_canary.md \
+          canary "private key" corpus/gcp/_canary.md \
             '-----BEGIN RSA PRIVATE KEY-----
           NOTAREALKEY
           -----END RSA PRIVATE KEY-----'
-          canary "service-account json" corpus/aws/_canary.json \
+          canary "service-account json" corpus/gcp/_canary.json \
             '{"type": "service_account", "project_id": "x"}'
-          canary "slack token" corpus/aws/_canary.md \
+          canary "slack token" corpus/gcp/_canary.md \
             'token: xoxb-0000000000-aaaaaaaaaaaa'
           # The local-path canary must live in a file type the scrub does NOT rewrite.
           # In .md the scrub replaces the path before the gate runs — correct behaviour,
@@ -141,15 +140,15 @@ jobs:
         run: |
           : "${LEAK_NAME_PATTERNS:=canarycorp}"
           export LEAK_NAME_PATTERNS
-          mkdir -p corpus/aws
-          printf 'See /Users/someone/private/notes.txt\n' > corpus/aws/_scrubcheck.md
+          mkdir -p corpus/gcp
+          printf 'See /Users/someone/private/notes.txt\n' > corpus/gcp/_scrubcheck.md
           # GitHub runs `run:` with `bash -e`, so guard the call or the step aborts
           # before rc is ever read.
           set +e
           bash export/build-public.sh --out "${RUNNER_TEMP}/sc" >/dev/null 2>&1
           rc=$?
           set -e
-          rm -f corpus/aws/_scrubcheck.md
+          rm -f corpus/gcp/_scrubcheck.md
           if [ "$rc" != "0" ]; then echo "::error::export failed unexpectedly"; exit 1; fi
           if grep -rqF '/Users/' "${RUNNER_TEMP}/sc/corpus" 2>/dev/null; then
             echo "::error::scrub did not rewrite an absolute path in a scrubbed type"; exit 1
@@ -171,35 +170,6 @@ jobs:
           left=$(git status --porcelain | grep -i canary || true)
           if [ -n "$left" ]; then echo "::error::canary file left in the tree"; echo "$left"; exit 1; fi
           echo "working tree clean"
-
-  iac:
-    name: iac syntax
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: cfn-lint the aws templates
-        run: |
-          python -m pip install --quiet cfn-lint
-          if ! ls templates/aws/cloudformation/*.yaml >/dev/null 2>&1; then
-            echo "::error::no CloudFormation templates found"; exit 1
-          fi
-          # cfn-lint exit code is a bitmask: 2=error, 4=warning, 8=informational.
-          # Optional parameters with empty defaults legitimately raise W1030/W1028,
-          # so gate on errors only and print warnings for visibility.
-          set +e
-          cfn-lint templates/aws/cloudformation/*.yaml
-          rc=$?
-          set -e
-          echo "cfn-lint exit bitmask: $rc"
-          if [ $((rc & 2)) -ne 0 ]; then
-            echo "::error::cfn-lint reported ERRORS"; exit 1
-          fi
-          [ $((rc & 4)) -ne 0 ] && echo "::warning::cfn-lint reported warnings only (not failing)"
-          echo "no cfn-lint errors"
 
   app:
     name: onboarding app
