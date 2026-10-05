@@ -34,7 +34,7 @@ module "abstract_ingest" {
   # Your tenant's Abstract-managed AWS account. PER-TENANT — fetch it live via
   # the Launchpad's Security lane (or POST /v1/integrations/permissions/aws/
   # launch-url); another tenant's value gives sts:AssumeRole AccessDenied.
-  abstract_aws_account_id = "999988887777"
+  abstract_aws_account_id = "111122223333"
 
   sources = {
     cloudtrail = {
