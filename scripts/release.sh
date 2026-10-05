@@ -25,9 +25,10 @@ git fetch -q origin main
 [ -z "$(git status --porcelain)" ] || die "the working tree has changes; commit them through a PR first"
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] || die "local main is not origin/main; git pull first"
 head=$(git rev-parse --short HEAD)
-ci=$(gh run list --branch main --commit "$(git rev-parse HEAD)" --json status,conclusion \
-       -q '[.[] | select(.status == "completed")] | if length == 0 then "none" else (map(.conclusion) | unique | join(",")) end')
-[ "$ci" = success ] || die "main's CI for $head is '$ci', not success"
+# Every run for the commit must be completed and green, and gate and templates must both be
+# among them (scripts/ci-verdict.sh). Counting only completed runs read a running workflow as green.
+ci=$(gh run list --branch main --commit "$(git rev-parse HEAD)" --limit 100 --json workflowName,status,conclusion \
+       | scripts/ci-verdict.sh gate templates) || die "main's CI for $head is not green: $ci"
 echo "    main $head, CI success"
 
 step "AWS session"
