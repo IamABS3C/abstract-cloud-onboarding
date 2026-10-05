@@ -40,6 +40,11 @@ locals {
       tier   = "low"
       what   = "A service denied access due to a security-policy violation. Always on, but charged."
     }
+    identity_access = {
+      clause = "(logName:\"cloudaudit.googleapis.com%2Fdata_access\" AND protoPayload.serviceName=(\"iamcredentials.googleapis.com\" OR \"sts.googleapis.com\" OR \"login.googleapis.com\" OR \"iap.googleapis.com\"))"
+      tier   = "low"
+      what   = "Authentication and identity events: service account impersonation (GenerateAccessToken), Workload Identity Federation (STS token exchange), Google Workspace shared login events, and Identity-Aware Proxy. Requires Data Access audit logging on these services."
+    }
 
     # ---- Kubernetes --------------------------------------------------------
     gke_control_plane = {
@@ -84,6 +89,20 @@ locals {
       clause = "resource.type=\"http_load_balancer\""
       tier   = "high"
       what   = "Cloud Armor WAF decisions ride inside the load-balancer request logs."
+    }
+    # load_balancer above matches only the global external Application Load Balancer.
+    # Regional external and internal (regional and cross-region) Application Load
+    # Balancers write their request logs under different monitored-resource types:
+    #   http_external_regional_lb_rule
+    #     https://docs.cloud.google.com/load-balancing/docs/https/https-reg-logging-monitoring
+    #   internal_http_lb_rule
+    #     https://docs.cloud.google.com/load-balancing/docs/l7-internal/monitoring
+    # A separate category, so selecting it never changes the filter of a sink that
+    # already routes load_balancer.
+    load_balancer_regional_internal = {
+      clause = "resource.type=(\"http_external_regional_lb_rule\" OR \"internal_http_lb_rule\")"
+      tier   = "high"
+      what   = "Request logs, and the Cloud Armor decisions inside them, from regional external and internal Application Load Balancers. Logging is enabled per backend service."
     }
 
     # ---- Compute and serverless -------------------------------------------
@@ -164,6 +183,10 @@ resource "terraform_data" "validate_categories" {
     precondition {
       condition     = var.sink_scope != "folder" || var.folder_id != ""
       error_message = "sink_scope = folder requires folder_id."
+    }
+    precondition {
+      condition     = var.sink_scope != "organization" || var.org_id != ""
+      error_message = "sink_scope = organization requires org_id. Find it with: gcloud organizations list"
     }
     precondition {
       condition     = length(local.unknown_categories) == 0
