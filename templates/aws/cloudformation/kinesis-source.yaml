@@ -86,7 +86,6 @@ Parameters:
 
   StreamName:
     Type: String
-    Default: ""
     Description: "Name of the stream (required for UseExisting; the name to create for CreateNew). Find it with: aws kinesis list-streams"
 
   ShardCount:

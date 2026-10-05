@@ -62,7 +62,6 @@ Parameters:
 
   LogBucketName:
     Type: String
-    Default: ""
     Description: "Name of the existing S3 bucket Abstract reads log objects from. Find it with: aws s3 ls"
     AllowedPattern: "^$|^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$"
 
@@ -75,7 +74,6 @@ Parameters:
 
   SqsQueueArn:
     Type: String
-    Default: ""
     Description: "ARN of the existing SQS queue that receives the S3/SNS notifications. Find it with: aws sqs get-queue-attributes --queue-url QUEUE_URL --attribute-names QueueArn"
     AllowedPattern: "^$|^arn:aws[a-z-]*:sqs:[a-z0-9-]+:[0-9]{12}:.+$"
 
