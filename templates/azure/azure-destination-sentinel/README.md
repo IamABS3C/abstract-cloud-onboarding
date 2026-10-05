@@ -42,7 +42,7 @@ Ingestion into the Abstract table is charged at the table's plan (Analytics by d
 | `tags` | object | no | Tags applied to every created resource that supports tags. |  |
 | `tagsByResource` | object | no | Resource-specific tags, keyed by fully qualified Azure resource type. |  |
 | `createWorkspace` | bool | no | Create a new Log Analytics workspace. Set false to target an EXISTING workspace in THIS resource group (provide its name in workspaceName). |  |
-| `workspaceName` | string | no | Workspace name. When creating: leave empty to auto-generate (abstract-sentinel-&lt;hash&gt;). When using an existing workspace: the exact name of that workspace (must live in this resource group). | `az monitor log-analytics workspace list -g &lt;resource-group&gt; --query [].name -o tsv` |
+| `workspaceName` | string | no | Workspace name. When creating: leave empty to auto-generate (abstract-sentinel-&lt;hash&gt;). When using an existing workspace: the exact name of that workspace (must live in this resource group). | `az monitor log-analytics workspace list -g <resource-group> --query [].name -o tsv` |
 | `workspaceSku` | string | no | Workspace pricing tier. PerGB2018 is the standard pay-as-you-go tier. |  |
 | `workspaceRetentionDays` | int | no | Workspace data retention in days. Only applied when creating a new workspace; an existing workspace is never modified. The Abstract table's own retention is customTableRetentionDays. |  |
 | `enableSentinel` | bool | no | Enable Microsoft Sentinel on the workspace (only applied when creating a new workspace; assumed already enabled for existing workspaces). |  |
@@ -58,7 +58,7 @@ Ingestion into the Abstract table is charged at the table's plan (Analytics by d
 | `customTableRetentionDays` | int | no | Retention of the Abstract table in days. 0 (default) sends no retention, so an existing table keeps its retention and a new table uses the workspace default. A value shortens or lengthens the table's total retention; shortening deletes data older than the new value. |  |
 | `customTablePlan` | string | no | Table plan for the Abstract table. Keep (default) keeps the plan an existing table already has, and create a new table as Analytics: a redeploy then never changes a table's plan, or its cost, by accident. Analytics runs analytics rules and our content pack on it. Auxiliary is the Sentinel data lake tier: cheap long retention and KQL jobs, but no analytics rules or alerts. Basic sits between them. Setting a plan on an existing table switches it; Azure applies the new plan to the whole table. |  |
 | `grantMonitoringContributor` | bool | no | Also grant Monitoring Contributor on the DCR. Off by default: sending data through the Logs Ingestion API needs only Monitoring Metrics Publisher, and Monitoring Contributor would let a leaked Abstract credential rewrite or delete the DCR and its error-log setting. Turn on only if your Abstract destination setup specifically asks for it. |  |
-| `principalId` | string | no | Object ID of the service principal Abstract authenticates as (the Enterprise Application object ID, NOT the Application/client ID). Leave empty to skip role assignments and grant them yourself later. | `az ad sp show --id &lt;application-client-id&gt; --query id -o tsv` |
+| `principalId` | string | no | Object ID of the service principal Abstract authenticates as (the Enterprise Application object ID, NOT the Application/client ID). Leave empty to skip role assignments and grant them yourself later. | `az ad sp show --id <application-client-id> --query id -o tsv` |
 | `principalType` | string | no | Type of the principal being granted RBAC (avoids PrincipalNotFound on freshly created SPNs). |  |
 
 ## Permissions
@@ -104,6 +104,6 @@ Ingestion into the Abstract table is charged at the table's plan (Analytics by d
 
 | Check | Command | Healthy when |
 |---|---|---|
-| The outputs carry the three values the Abstract destination needs | `az deployment group show -g &lt;resource-group&gt; -n &lt;deployment-name&gt; --query properties.outputs` | dataCollectionRuleImmutableId, dataCollectionEndpointUrl and logStreamName (Custom-AbstractEventLogs_CL) are present. |
-| Events are landing in the Abstract table | `AbstractEventLogs_CL \| where TimeGenerated &gt; ago(1h) \| summarize count() by vendor, product` | A count that matches the event count Abstract reports for the route. |
-| Azure is not rejecting rows | `DCRLogErrors \| where TimeGenerated &gt; ago(1h) \| summarize count() by OperationName, Message` | No rows. |
+| The outputs carry the three values the Abstract destination needs | `az deployment group show -g <resource-group> -n <deployment-name> --query properties.outputs` | dataCollectionRuleImmutableId, dataCollectionEndpointUrl and logStreamName (Custom-AbstractEventLogs_CL) are present. |
+| Events are landing in the Abstract table | `AbstractEventLogs_CL \| where TimeGenerated > ago(1h) \| summarize count() by vendor, product` | A count that matches the event count Abstract reports for the route. |
+| Azure is not rejecting rows | `DCRLogErrors \| where TimeGenerated > ago(1h) \| summarize count() by OperationName, Message` | No rows. |

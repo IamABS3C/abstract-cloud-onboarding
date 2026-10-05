@@ -91,6 +91,6 @@ No per-subscription compute and no per-run cost.
 
 | Check | Command | Healthy when |
 |---|---|---|
-| One subscription onboards end to end | `./deploy.sh onboard -g rg-abstract-automation -s &lt;subscription-id&gt;` | The run succeeds; a consent shortfall returns HTTP 500 with the verified and expected counts and creates no secret. |
-| Consent is complete | `./deploy.sh verify --app-id &lt;app-id&gt;` | No missing permissions are reported. |
+| One subscription onboards end to end | `./deploy.sh onboard -g rg-abstract-automation -s <subscription-id>` | The run succeeds; a consent shortfall returns HTTP 500 with the verified and expected counts and creates no secret. |
+| Consent is complete | `./deploy.sh verify --app-id <app-id>` | No missing permissions are reported. |
 | Current state | `../_modules/deploy-appreg.sh -a Status -g rg-abstract-automation` | Identity, consent, apps and secrets are listed as expected. |

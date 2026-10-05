@@ -30,6 +30,16 @@ def _cell(text: str) -> str:
     return html.escape(" ".join(str(text).split()), quote=False).replace("|", "\\|")
 
 
+def _code(text: str) -> str:
+    """A code span for a table cell. GitHub does not decode entities inside a code span, so
+    the command keeps its real characters; only `|` is escaped, and a backtick in the command
+    widens the fence so the span is not cut short."""
+    body = " ".join(str(text).split()).replace("|", "\\|")
+    if "`" in body:
+        return f"`` {body} ``"
+    return f"`{body}`"
+
+
 def _cfn_value(v: object) -> str:
     """The AWS CLI parameters-file format has only ever a string ParameterValue, even for a
     List<...>/CommaDelimitedList parameter (which CloudFormation parses by splitting on commas)
@@ -89,7 +99,7 @@ def _readme(t: Template) -> str:
         out += ["## Cost", "", _cell(r["cost"]), ""]
     out += ["## Parameters", "", "| Name | Type | Required | Description | Find it |", "|---|---|---|---|---|"]
     for p in t.parameters:
-        find = f"`{_cell(p.find_it)}`" if p.find_it else ""
+        find = _code(p.find_it) if p.find_it else ""
         out.append(f"| `{p.name}` | {p.type} | {'yes' if p.required else 'no'} | {_cell(p.description)} | {find} |")
     out += ["", "## Permissions", ""] + [f"- **{_cell(x['role'])}** on {_cell(x['where'])}: {_cell(x['why'])}" for x in r["permissions"]]
     out += ["", "## Creates", ""] + [f"- {_cell(x)}" for x in r["creates"]]
@@ -105,7 +115,7 @@ def _readme(t: Template) -> str:
         out += ["", "## Verify", ""]
         if rows:
             out += ["| Check | Command | Healthy when |", "|---|---|---|"]
-            out += [f"| {_cell(v['check'])} | {'`' + _cell(v['command']) + '`' if v.get('command') else ''} "
+            out += [f"| {_cell(v['check'])} | {_code(v['command']) if v.get('command') else ''} "
                     f"| {_cell(v.get('healthy', ''))} |" for v in rows]
         if rows and plain:
             out.append("")

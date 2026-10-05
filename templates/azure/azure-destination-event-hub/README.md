@@ -27,7 +27,7 @@ Or from a shell, in this folder:
 | Name | Type | Required | Description | Find it |
 |---|---|---|---|---|
 | `location` | string | no | Azure region for all resources. |  |
-| `namespaceName` | string | yes | Event Hubs namespace name - globally unique, 6-50 chars, letters/numbers/hyphens, must start with a letter. Becomes &lt;name&gt;.servicebus.windows.net. You are CREATING this, so it is a name you choose - globally unique across Azure. Check with: az eventhubs namespace list --query [].name -o tsv | `az eventhubs namespace exists --name &lt;candidate-name&gt; --query nameAvailable -o tsv` |
+| `namespaceName` | string | yes | Event Hubs namespace name - globally unique, 6-50 chars, letters/numbers/hyphens, must start with a letter. Becomes &lt;name&gt;.servicebus.windows.net. You are CREATING this, so it is a name you choose - globally unique across Azure. Check with: az eventhubs namespace list --query [].name -o tsv | `az eventhubs namespace exists --name <candidate-name> --query nameAvailable -o tsv` |
 | `sku` | string | no | Namespace pricing tier. Abstract requires Standard as the minimum tier. |  |
 | `capacity` | int | no | Throughput Units (Standard, 1-40) or Processing Units (Premium: 1, 2, 4, 8, 16). |  |
 | `autoInflate` | bool | no | Enable Auto-Inflate so the namespace scales Throughput Units automatically (Standard tier only). |  |
@@ -40,7 +40,7 @@ Or from a shell, in this folder:
 | `enableSas` | bool | no | Create the Send-only SAS rule used for "EventHub Connection String" auth in the Abstract destination modal. When false, local (SAS) auth is fully DISABLED and only Entra ID / RBAC works. |  |
 | `sendRuleName` | string | no | Name of the least-privilege Send SAS rule created at namespace level. Use its primary connection string in the Abstract destination modal instead of RootManageSharedAccessKey. |  |
 | `enableRbac` | bool | no | Also assign Azure RBAC (Azure Event Hubs Data Sender) so Abstract can deliver events using a service principal / managed identity instead of a connection string. |  |
-| `principalId` | string | no | Object ID of the service principal Abstract authenticates as (the Enterprise Application object ID, NOT the app/client ID). Required only when enableRbac = true. | `az ad sp show --id &lt;application-client-id&gt; --query id -o tsv` |
+| `principalId` | string | no | Object ID of the service principal Abstract authenticates as (the Enterprise Application object ID, NOT the app/client ID). Required only when enableRbac = true. | `az ad sp show --id <application-client-id> --query id -o tsv` |
 | `roleDefinitionName` | string | no | Built-in Event Hubs data-plane role granted to the principal. A destination only needs to SEND, so Data Sender is the least-privilege choice. |  |
 | `principalType` | string | no | Type of the principal being granted RBAC (avoids PrincipalNotFound on freshly created SPNs). |  |
 | `allowedIpRanges` | array | no | Public IP ranges (CIDR) allowed through the namespace firewall - Abstract egress IPs plus your admin ranges. A non-empty list flips the firewall default action to Deny (unless Safe Mode is on). Empty entries are filtered out. |  |
@@ -94,4 +94,4 @@ Or from a shell, in this folder:
 
 | Check | Command | Healthy when |
 |---|---|---|
-| The destination fields are available | `az deployment group show -g &lt;resource-group&gt; -n &lt;deployment-name&gt; --query properties.outputs.abstractDestinationOnboarding.value` | eventHubName and the location of the Send-only connection string are listed. |
+| The destination fields are available | `az deployment group show -g <resource-group> -n <deployment-name> --query properties.outputs.abstractDestinationOnboarding.value` | eventHubName and the location of the Send-only connection string are listed. |

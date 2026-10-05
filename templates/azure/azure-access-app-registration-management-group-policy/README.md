@@ -91,4 +91,4 @@ Each remediation run creates a storage account and container instance in the tar
 | Check | Command | Healthy when |
 |---|---|---|
 | See which subscriptions would be onboarded before anything is created |  | With effect AuditIfNotExists, Policy compliance lists exactly the subscriptions that lack an Abstract app. |
-| Consent is complete for a created app | `./deploy.sh verify --app-id &lt;app-id&gt;` | No missing permissions are reported. |
+| Consent is complete for a created app | `./deploy.sh verify --app-id <app-id>` | No missing permissions are reported. |

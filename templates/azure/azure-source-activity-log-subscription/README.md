@@ -38,8 +38,8 @@ The diagnostic setting is free; the charge is the volume into the hub. Alert, Au
 | Name | Type | Required | Description | Find it |
 |---|---|---|---|---|
 | `settingName` | string | no | Name of the subscription diagnostic setting (max 5 per subscription, unique name). |  |
-| `eventHubAuthorizationRuleId` | string | yes | Full resource ID of an Event Hubs namespace authorization rule with Send rights. Use the abstractDiagnosticsAuthRuleId output of the main template. Find it with: az eventhubs namespace authorization-rule list -g RESOURCE_GROUP --namespace-name NAMESPACE --query [].id -o tsv | `az eventhubs namespace authorization-rule list -g &lt;resource-group&gt; --namespace-name &lt;namespace&gt; --query "[?name=='abstract-diagnostics-send'].id" -o tsv` |
-| `eventHubName` | string | no | Event Hub that receives the Activity Log stream. main.bicep auto-names hubs &lt;hubPrefix&gt;-&lt;environment&gt;-&lt;source&gt;, so the default source stack creates abs-prod-activity. | `az eventhubs eventhub list -g &lt;resource-group&gt; --namespace-name &lt;namespace&gt; --query [].name -o tsv` |
+| `eventHubAuthorizationRuleId` | string | yes | Full resource ID of an Event Hubs namespace authorization rule with Send rights. Use the abstractDiagnosticsAuthRuleId output of the main template. Find it with: az eventhubs namespace authorization-rule list -g RESOURCE_GROUP --namespace-name NAMESPACE --query [].id -o tsv | `az eventhubs namespace authorization-rule list -g <resource-group> --namespace-name <namespace> --query "[?name=='abstract-diagnostics-send'].id" -o tsv` |
+| `eventHubName` | string | no | Event Hub that receives the Activity Log stream. main.bicep auto-names hubs &lt;hubPrefix&gt;-&lt;environment&gt;-&lt;source&gt;, so the default source stack creates abs-prod-activity. | `az eventhubs eventhub list -g <resource-group> --namespace-name <namespace> --query [].name -o tsv` |
 | `categories` | array | no | Activity Log categories to export. Default = all eight (recommended by Abstract Security). |  |
 
 ## Permissions
@@ -71,4 +71,4 @@ The diagnostic setting is free; the charge is the volume into the hub. Alert, Au
 |---|---|---|
 | The setting exists with the intended categories | `az monitor diagnostic-settings subscription list --query "value[].{name:name,hub:eventHubName,cats:logs[?enabled].category}" -o json` | The named setting is present, pointing at the expected hub, with the chosen categories enabled. |
 | Messages are arriving on the Activity Log hub |  | Incoming Messages non-zero within 90 minutes. |
-| A deliberate control-plane action appears end to end | `az group update -n &lt;test-resource-group&gt; --tags probe=abstract # then remove it` | The tag write appears in Abstract within minutes, with the acting identity populated. |
+| A deliberate control-plane action appears end to end | `az group update -n <test-resource-group> --tags probe=abstract # then remove it` | The tag write appears in Abstract within minutes, with the acting identity populated. |

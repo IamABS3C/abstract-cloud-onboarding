@@ -36,10 +36,10 @@ Four metric alert rules and one log search rule, a fixed cost per namespace. The
 
 | Name | Type | Required | Description | Find it |
 |---|---|---|---|---|
-| `namespaceName` | string | yes | Name of the existing Event Hubs namespace to monitor. Must already exist - deploy eventhub-source.bicep first. Find it with: az eventhubs namespace list --query [].name -o tsv | `az eventhubs namespace list -g &lt;resource-group&gt; --query [].name -o tsv` |
+| `namespaceName` | string | yes | Name of the existing Event Hubs namespace to monitor. Must already exist - deploy eventhub-source.bicep first. Find it with: az eventhubs namespace list --query [].name -o tsv | `az eventhubs namespace list -g <resource-group> --query [].name -o tsv` |
 | `location` | string | no | Location for the scheduled query rule. Metric alerts are global; this only affects the log-search rule. |  |
 | `alertPrefix` | string | no | Prefix for every alert rule name created here. |  |
-| `actionGroupId` | string | no | Action Group resource ID to notify. Leave empty to create the rules WITHOUT notifications - they will still show in Azure Monitor, but nobody will be told. Strongly recommended to supply one. | `az monitor action-group list -g &lt;resource-group&gt; --query [].id -o tsv` |
+| `actionGroupId` | string | no | Action Group resource ID to notify. Leave empty to create the rules WITHOUT notifications - they will still show in Azure Monitor, but nobody will be told. Strongly recommended to supply one. | `az monitor action-group list -g <resource-group> --query [].id -o tsv` |
 | `createDisabled` | bool | no | Create the rules in a disabled state so they can be reviewed before they start firing. |  |
 | `tags` | object | no | Tags applied to every resource created by this template. |  |
 | `consumerStallWindowMinutes` | int | no | Minutes of collapsed outgoing traffic before the consumer is considered stalled. Keep this comfortably longer than the consumer poll interval so a normal quiet period does not page anyone. |  |
@@ -79,6 +79,6 @@ Four metric alert rules and one log search rule, a fixed cost per namespace. The
 
 | Check | Command | Healthy when |
 |---|---|---|
-| The five rules exist and are enabled | `az monitor metrics alert list -g &lt;resource-group&gt; --query "[?contains(name,'abstract-eh')].{name:name,enabled:enabled,severity:severity}" -o table az monitor scheduled-query list -g &lt;resource-group&gt; --query "[?contains(name,'abstract-eh')].{name:name,enabled:enabled}" -o table` | Four metric alerts and one scheduled query rule, all enabled. |
+| The five rules exist and are enabled | `az monitor metrics alert list -g <resource-group> --query "[?contains(name,'abstract-eh')].{name:name,enabled:enabled,severity:severity}" -o table az monitor scheduled-query list -g <resource-group> --query "[?contains(name,'abstract-eh')].{name:name,enabled:enabled}" -o table` | Four metric alerts and one scheduled query rule, all enabled. |
 | The consumer-stall rule is evaluating, not sitting in Insufficient data |  | The rule's history shows evaluations on schedule with a result. |
 | The alert path works end to end |  | A test notification from the Action Group arrives. |

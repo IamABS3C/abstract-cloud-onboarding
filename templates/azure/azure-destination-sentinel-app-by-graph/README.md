@@ -45,7 +45,7 @@ Ingestion into the Abstract table is charged at the table's plan (Analytics by d
 | `secretName` | string | no | Name of the Key Vault secret that holds the client secret (automateSecret only). |  |
 | `secretValidityYears` | int | no | Client secret lifetime in years (automateSecret only). |  |
 | `forceSecretRotation` | bool | no | Mint a new secret even if the stored one is still valid (automateSecret only). |  |
-| `secretReaderObjectId` | string | no | Object ID of a user or group that may read the secret from Key Vault (Key Vault Secrets User), so someone can paste it into Abstract (automateSecret only). Empty: grant it yourself; the deployer is not given access automatically. | `az ad user show --id &lt;user-principal-name&gt; --query id -o tsv` |
+| `secretReaderObjectId` | string | no | Object ID of a user or group that may read the secret from Key Vault (Key Vault Secrets User), so someone can paste it into Abstract (automateSecret only). Empty: grant it yourself; the deployer is not given access automatically. | `az ad user show --id <user-principal-name> --query id -o tsv` |
 | `azCliVersion` | string | no | Azure CLI version for the deployment script (automateSecret only). |  |
 | `createWorkspace` | bool | no | Create a new Log Analytics workspace. Set false to target an EXISTING workspace in THIS resource group. |  |
 | `workspaceName` | string | no | Workspace name. Creating: empty auto-generates abstract-sentinel-&lt;hash&gt;. Existing: the exact name (in this resource group). |  |
@@ -104,6 +104,6 @@ Ingestion into the Abstract table is charged at the table's plan (Analytics by d
 
 | Check | Command | Healthy when |
 |---|---|---|
-| The outputs carry the three values the Abstract destination needs | `az deployment group show -g &lt;resource-group&gt; -n &lt;deployment-name&gt; --query properties.outputs` | dataCollectionRuleImmutableId, dataCollectionEndpointUrl and logStreamName (Custom-AbstractEventLogs_CL) are present. |
-| Events are landing in the Abstract table | `AbstractEventLogs_CL \| where TimeGenerated &gt; ago(1h) \| summarize count() by vendor, product` | A count that matches the event count Abstract reports for the route. |
-| Azure is not rejecting rows | `DCRLogErrors \| where TimeGenerated &gt; ago(1h) \| summarize count() by OperationName, Message` | No rows. |
+| The outputs carry the three values the Abstract destination needs | `az deployment group show -g <resource-group> -n <deployment-name> --query properties.outputs` | dataCollectionRuleImmutableId, dataCollectionEndpointUrl and logStreamName (Custom-AbstractEventLogs_CL) are present. |
+| Events are landing in the Abstract table | `AbstractEventLogs_CL \| where TimeGenerated > ago(1h) \| summarize count() by vendor, product` | A count that matches the event count Abstract reports for the route. |
+| Azure is not rejecting rows | `DCRLogErrors \| where TimeGenerated > ago(1h) \| summarize count() by OperationName, Message` | No rows. |

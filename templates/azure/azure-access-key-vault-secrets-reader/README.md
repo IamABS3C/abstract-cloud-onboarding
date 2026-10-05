@@ -25,8 +25,8 @@ Or from a shell, in this folder:
 
 | Name | Type | Required | Description | Find it |
 |---|---|---|---|---|
-| `keyVaultName` | string | yes | Name of the existing Key Vault the role is granted on, in the deployment resource group. | `az keyvault list -g &lt;resource-group&gt; --query [].name -o tsv` |
-| `principalId` | string | yes | Object ID of the identity receiving the role (a service principal, user or group), not its application (client) ID. | `az ad sp show --id &lt;application-client-id&gt; --query id -o tsv` |
+| `keyVaultName` | string | yes | Name of the existing Key Vault the role is granted on, in the deployment resource group. | `az keyvault list -g <resource-group> --query [].name -o tsv` |
+| `principalId` | string | yes | Object ID of the identity receiving the role (a service principal, user or group), not its application (client) ID. | `az ad sp show --id <application-client-id> --query id -o tsv` |
 | `roleDefinitionId` | string | yes | Full resource ID of the role definition to grant, for example the built-in Key Vault Secrets User or Key Vault Secrets Officer role. | `az role definition list --name "Key Vault Secrets User" --query [].id -o tsv` |
 | `principalType` | string | no | Principal type of principalId. Set it for a freshly created identity to avoid PrincipalNotFound while the directory replicates; leave empty when the type is not known (for example a user or group supplied by the deployer). |  |
 

@@ -58,6 +58,20 @@ def test_readme_escapes_table_cells(tree):
     assert len(row) == 1 and "\\|" in row[0] and "&lt;with&gt;" in row[0]
 
 
+def test_readme_code_spans_keep_literal_angle_brackets(tree):
+    # GitHub does not decode HTML entities inside a code span, so an escaped command shows
+    # "&lt;name&gt;" to the customer who copies it. Commands keep their real characters; only
+    # the table separator is escaped, and a backtick in the command widens the fence.
+    folder = tree / "aws" / "aws-source-fixture-bucket"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["parameters"][0]["find_it"] = "aws s3 ls s3://<bucket> | head -1 `x`"
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    readme = generate.expected_files(load_template(folder))["README.md"]
+    row = [line for line in readme.splitlines() if line.startswith("| `BucketName`")][0]
+    assert "&lt;" not in row and "<bucket>" in row
+    assert "`` aws s3 ls s3://<bucket> \\| head -1 `x` ``" in row
+
+
 def test_check_reports_missing_then_clean_then_hand_edit(tree):
     need("az")
     assert generate.run(tree, check=True)                     # nothing generated yet

@@ -43,7 +43,7 @@ Ingestion into the Abstract table is charged at the table's plan (Analytics by d
 | `managedIdentityResourceId` | string | yes | Resource ID of the user-assigned provisioning identity. Tenant bootstrap must grant it Microsoft Graph Application.ReadWrite.All with admin consent; this template does not use AppRoleAssignment.ReadWrite.All. | `az identity list --query "[].{name:name,id:id}" -o table` |
 | `appDisplayName` | string | no | Display name for the Entra app registration created for Abstract. |  |
 | `secretValidityYears` | int | no | Client-secret validity in years when a Key Vault mode generates the secret. |  |
-| `secretReaderObjectId` | string | no | Optional user or group object ID granted Key Vault Secrets User when Key Vault is enabled. | `az ad user show --id &lt;user-principal-name&gt; --query id -o tsv` |
+| `secretReaderObjectId` | string | no | Optional user or group object ID granted Key Vault Secrets User when Key Vault is enabled. | `az ad user show --id <user-principal-name> --query id -o tsv` |
 | `azCliVersion` | string | no | Azure CLI version for the deployment script container. Verify the selected image version is available before changing this value. |  |
 | `secretName` | string | no | Name of the Key Vault secret holding the client secret. |  |
 | `forceSecretRotation` | bool | no | Force a NEW client secret even when the vault already holds a valid one. Leave false. The script now rotates only when no secret exists or the existing one expires within 30 days, which makes re-running this template safe - the previous behaviour minted a fresh secret on every deployment, so a re-run silently created a new Key Vault version while Abstract kept using the old value. Set true only for a deliberate rotation, and update Abstract with the new value. |  |
@@ -114,6 +114,6 @@ Ingestion into the Abstract table is charged at the table's plan (Analytics by d
 
 | Check | Command | Healthy when |
 |---|---|---|
-| The outputs carry the three values the Abstract destination needs | `az deployment group show -g &lt;resource-group&gt; -n &lt;deployment-name&gt; --query properties.outputs` | dataCollectionRuleImmutableId, dataCollectionEndpointUrl and logStreamName (Custom-AbstractEventLogs_CL) are present. |
-| Events are landing in the Abstract table | `AbstractEventLogs_CL \| where TimeGenerated &gt; ago(1h) \| summarize count() by vendor, product` | A count that matches the event count Abstract reports for the route. |
-| Azure is not rejecting rows | `DCRLogErrors \| where TimeGenerated &gt; ago(1h) \| summarize count() by OperationName, Message` | No rows. |
+| The outputs carry the three values the Abstract destination needs | `az deployment group show -g <resource-group> -n <deployment-name> --query properties.outputs` | dataCollectionRuleImmutableId, dataCollectionEndpointUrl and logStreamName (Custom-AbstractEventLogs_CL) are present. |
+| Events are landing in the Abstract table | `AbstractEventLogs_CL \| where TimeGenerated > ago(1h) \| summarize count() by vendor, product` | A count that matches the event count Abstract reports for the route. |
+| Azure is not rejecting rows | `DCRLogErrors \| where TimeGenerated > ago(1h) \| summarize count() by OperationName, Message` | No rows. |
