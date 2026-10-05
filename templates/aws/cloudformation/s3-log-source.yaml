@@ -143,7 +143,7 @@ Parameters:
   MaxSessionDurationSeconds:
     Type: Number
     Default: 3600
-    MinValue: 900
+    MinValue: 3600
     MaxValue: 43200
     Description: Maximum duration of an assumed session.
 

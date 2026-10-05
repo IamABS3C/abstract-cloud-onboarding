@@ -98,9 +98,9 @@ Parameters:
   MaxSessionDurationSeconds:
     Type: Number
     Default: 3600
-    MinValue: 900
+    MinValue: 3600
     MaxValue: 43200
-    Description: Maximum duration of an assumed session (900-43200 seconds).
+    Description: Maximum duration of an assumed session (3600-43200 seconds, the range IAM accepts for a role).
 
   CreateAccessKeyUser:
     Type: String
