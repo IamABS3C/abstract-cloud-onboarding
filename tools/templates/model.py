@@ -51,6 +51,31 @@ LEGACY_DIRS = {
 }
 
 
+# Every ARM-TTK test a `lint_skip: arm-ttk:<name>` may name: the deploymentTemplate and AllFiles
+# groups of the pinned module (.devcontainer/tools.lock, arm-ttk 0ec9a41), which are the groups
+# `Test-AzTemplate -File azuredeploy.json` runs. Test-AzTemplate names a test after its file
+# (testcases/<group>/<Name>.test.ps1, `_` and `-` read as spaces). Checked in, so validate gives the
+# same answer with or without ARM-TTK installed; test_lint compares it with the module when present.
+ARM_TTK_TESTS = frozenset({
+    "adminPassword Should Not Be A Literal", "adminUsername Should Not Be A Literal",
+    "apiVersions Should Be Recent", "apiVersions Should Be Recent In Reference Functions",
+    "artifacts parameter", "CommandToExecute Must Use ProtectedSettings For Secrets",
+    "DependsOn Best Practices", "Deployment Resources Must Not Be Debug",
+    "DeploymentTemplate Must Not Contain Hardcoded Uri", "DeploymentTemplate Schema Is Correct",
+    "Dynamic Variable References Should Not Use Concat", "IDs Should Be Derived From ResourceIDs",
+    "JSONFiles Should Be Valid", "Location Should Not Be Hardcoded",
+    "ManagedIdentityExtension must not be used", "Min And Max Value Are Numbers",
+    "Outputs Must Not Contain Secrets", "Parameter Types Should Be Consistent",
+    "Parameters Must Be Referenced", "Password params must be secure",
+    "providers apiVersions Is Not Permitted", "ResourceIds should not contain",
+    "Resources Should Have Location", "Resources Should Not Be Ambiguous",
+    "Secure Params In Nested Deployments", "Secure String Parameters Cannot Have Default",
+    "Template Should Not Contain Blanks", "URIs Should Be Properly Constructed",
+    "Variables Must Be Referenced", "Virtual Machines Should Not Be Preview",
+    "VM Images Should Use Latest Version", "VM Size Should Be A Parameter",
+})
+
+
 class ContractError(Exception):
     def __init__(self, problems: list[str]):
         super().__init__("\n".join(problems))
@@ -152,6 +177,13 @@ def _problems(folder: Path, data: object) -> list[str]:
                 if p.get(field) is not None:
                     out.append(f"{where}: parameter {p['name']!r} is {kind} and must not carry "
                                f"a published {field} (it would publish the real value verbatim)")
+    for i, skip in enumerate(data.get("lint_skip", [])):
+        kind, _, rest = skip["check"].partition(":")
+        if kind == "arm-ttk" and rest not in ARM_TTK_TESTS:
+            out.append(f"{where}: lint_skip/{i}/check names {rest!r}, which is not an ARM-TTK test "
+                       "(exact name, as in model.ARM_TTK_TESTS), so it would skip nothing")
+        if kind == "shellcheck" and not (folder / rest).is_file():
+            out.append(f"{where}: lint_skip/{i}/check {skip['check']!r} names no such script, so it would skip nothing")
     for path, text in _strings(data):
         if text.startswith("REVIEW:"):
             out.append(f"{where}: {path} still carries a scaffold placeholder: {text!r}")

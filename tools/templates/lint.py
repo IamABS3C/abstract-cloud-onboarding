@@ -94,8 +94,11 @@ def commands(t: Template, honour_skips: bool = True) -> list[tuple[str, list[str
             rel = sh.relative_to(d).as_posix()
             cmds.append((f"shellcheck:{rel}", ["shellcheck", "-S", "warning", rel], d))
     if honour_skips:
-        skipped = {s["check"] for s in t.raw.get("lint_skip", [])}
-        cmds = [c for c in cmds if c[0] not in skipped and c[0].split(":")[0] not in skipped]
+        # Exact names only: one entry silences one check, never every check sharing its prefix.
+        # ARM-TTK as a whole is never dropped (the schema refuses a bare `arm-ttk` too); its
+        # per-test `arm-ttk:<name>` entries reach Test-AzTemplate as -Skip instead.
+        skipped = {s["check"] for s in t.raw.get("lint_skip", [])} - {"arm-ttk"}
+        cmds = [c for c in cmds if c[0] not in skipped]
     return cmds
 
 

@@ -47,13 +47,17 @@ Delete the folder and open a PR. It disappears from the app, the public mirror a
 
 `lint` runs ARM-TTK against every template that has an `azuredeploy.json`, and prints
 `<template>: arm-ttk N tests, M failed` for each one. Twelve such lines in a log prove it ran. It fails
-closed: a missing module exits 2 with "ARM-TTK module not found at <path>", and a run that returns no
-results exits 2 with "ARM-TTK produced no results". Neither is ever reported as clean.
+closed: a missing module exits 2 with `ARM-TTK module not found at <path>`, and a run that returns no
+results exits 2 with `ARM-TTK produced no results`. Neither is ever reported as clean.
 
 - **Skip per template, per test, with a reason.** Add `lint_skip: [{check: "arm-ttk:<exact test name>",
   reason: "<why this rule does not apply, at least 10 characters>"}]` to that template's `template.yml`.
   Never skip ARM-TTK as a whole; a skip names one test and says why it is a false positive or a deliberate
-  choice.
+  choice. `validate` enforces this. A `check` must be one exact check name: `arm-ttk:<test>`,
+  `shellcheck:<script>`, `bicep-lint`, `cfn-lint`, `cfn-guard`, `terraform-fmt|init|validate` or `tflint`.
+  A bare `arm-ttk` or `shellcheck` is refused. An `arm-ttk:<test>` must be a real test name of the pinned
+  module (`model.ARM_TTK_TESTS`), and a `shellcheck:<script>` must name a script that exists. A
+  misspelled skip therefore fails instead of skipping nothing.
 - **`apiVersions Should Be Recent` is skipped for every template, by the tooling.** The rule is
   time-relative: it compares each apiVersion with the age of the newest one Microsoft publishes, so a
   template that passes today fails in a few months with no change to it, which makes a PR gate

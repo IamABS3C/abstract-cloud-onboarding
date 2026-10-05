@@ -53,6 +53,8 @@
     "live_test": {"enum": ["canary", "static"]},
     "lint_skip": {"type": "array", "items": {
       "type": "object", "additionalProperties": false, "required": ["check", "reason"],
-      "properties": {"check": {"type": "string"}, "reason": {"type": "string", "minLength": 10}}}}
+      "properties": {"check": {"type": "string",
+                                "pattern": "^(arm-ttk:.+|bicep-lint|cfn-lint|cfn-guard|terraform-(fmt|init|validate)|tflint|shellcheck:.+)$"},
+                      "reason": {"type": "string", "minLength": 10}}}}
   }
 }

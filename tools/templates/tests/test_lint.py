@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 import yaml
 
-from tools.templates import lint, publish
-from tools.templates.model import load_all, load_template
+from tools.templates import lint, model, publish
+from tools.templates.model import ContractError, load_all, load_template
 from tools.templates.tests.conftest import need, need_arm_ttk
 
 GUARD_FIXTURES = Path(__file__).parent / "fixtures" / "guard"
@@ -42,12 +42,16 @@ def test_commands_per_cloud(tree):
         "terraform-fmt", "terraform-init", "terraform-validate", "tflint", "shellcheck:deploy.sh"]
 
 
-def test_lint_skip_removes_a_check(tree):
+def test_lint_skip_removes_exactly_the_named_check(tree):
     folder = tree / "azure" / "azure-source-fixture-hub"
+    (folder / "scripts").mkdir()
+    (folder / "scripts" / "other.sh").write_text("#!/usr/bin/env bash\necho ok\n")
     data = yaml.safe_load((folder / "template.yml").read_text())
-    data["lint_skip"] = [{"check": "arm-ttk", "reason": "fixture has no resources to test"}]
+    data["lint_skip"] = [{"check": "shellcheck:deploy.sh", "reason": "fixture skip of one script"}]
     (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
-    assert "arm-ttk" not in [c[0] for c in lint.commands(load_template(folder), honour_skips=True)]
+    got = [c[0] for c in lint.commands(load_template(folder), honour_skips=True)]
+    assert "shellcheck:deploy.sh" not in got
+    assert "shellcheck:scripts/other.sh" in got and "arm-ttk" in got
 
 
 def _arm_ttk_script(t):
@@ -70,19 +74,71 @@ def test_arm_ttk_always_skips_the_time_relative_api_version_rule(tree):
 def test_per_test_arm_ttk_skip_is_passed_as_skip_and_keeps_the_check(tree):
     folder = tree / "azure" / "azure-source-fixture-hub"
     t = _set_skips(folder, [{"check": "arm-ttk:Template Should Not Contain Blanks",
-                             "reason": "empty defaults compile to []"},
-                            {"check": "arm-ttk:It's Odd", "reason": "quote escaping check"}])
+                             "reason": "empty defaults compile to []"}])
     assert "arm-ttk" in [c[0] for c in lint.commands(t)]
     script = _arm_ttk_script(t)
     assert "'Template Should Not Contain Blanks'" in script
-    assert "'It''s Odd'" in script
     assert "'apiVersions Should Be Recent'" in script
 
 
-def test_plain_arm_ttk_skip_still_removes_the_whole_check(tree):
-    t = _set_skips(tree / "azure" / "azure-source-fixture-hub",
-                   [{"check": "arm-ttk", "reason": "fixture has no resources to test"}])
-    assert "arm-ttk" not in [c[0] for c in lint.commands(t)]
+def test_arm_ttk_skip_names_are_quoted_for_powershell(tree):
+    script = lint._arm_ttk(tree / "azure" / "azure-source-fixture-hub", ["It's Odd"])[-1]
+    assert "'It''s Odd'" in script
+
+
+@pytest.mark.parametrize("check", ["arm-ttk", "shellcheck", "arm-ttk:", "shellcheck:", "lint", "bicep"])
+def test_a_wholesale_or_unknown_lint_skip_fails_validate(tree, check):
+    with pytest.raises(ContractError) as e:
+        _set_skips(tree / "azure" / "azure-source-fixture-hub",
+                   [{"check": check, "reason": "would silence a whole check"}])
+    assert any("lint_skip/0/check" in p for p in e.value.problems), e.value.problems
+
+
+@pytest.mark.parametrize("name", ["Not A Real Test", "password params must be secure",
+                                  "Password-params-must-be-secure", "Password params must be secure "])
+def test_an_arm_ttk_skip_that_names_no_arm_ttk_test_fails_validate(tree, name):
+    with pytest.raises(ContractError) as e:
+        _set_skips(tree / "azure" / "azure-source-fixture-hub",
+                   [{"check": f"arm-ttk:{name}", "reason": "misspelled or stale test name"}])
+    assert any("is not an ARM-TTK test" in p and repr(name) in p for p in e.value.problems), e.value.problems
+
+
+def test_a_shellcheck_skip_for_a_script_that_does_not_exist_fails_validate(tree):
+    with pytest.raises(ContractError) as e:
+        _set_skips(tree / "azure" / "azure-source-fixture-hub",
+                   [{"check": "shellcheck:gone.sh", "reason": "script was renamed since"}])
+    assert any("shellcheck:gone.sh" in p and "no such script" in p for p in e.value.problems), e.value.problems
+
+
+def test_a_bare_prefix_in_raw_lint_skip_no_longer_silences_every_check_it_prefixes(tree):
+    """Schema validation refuses a bare `shellcheck` now; commands() must not honour one either
+    (a Template built without load_template, or a schema regression, would otherwise skip every
+    shellcheck:<script> check through the old prefix match)."""
+    t = load_template(tree / "azure" / "azure-source-fixture-hub")
+    t.raw["lint_skip"] = [{"check": "shellcheck", "reason": "x" * 10}, {"check": "arm-ttk", "reason": "x" * 10}]
+    got = [c[0] for c in lint.commands(t)]
+    assert "shellcheck:deploy.sh" in got
+    assert "arm-ttk" in got
+
+
+def test_every_real_lint_skip_check_name_is_valid():
+    templates = load_all(Path(__file__).resolve().parents[3] / "templates")         # raises ContractError on any bad entry
+    entries = [s["check"] for t in templates for s in t.raw.get("lint_skip", [])]
+    assert entries and all(e.startswith("arm-ttk:") for e in entries)
+
+
+def test_arm_ttk_test_names_list_the_always_skipped_rule():
+    assert set(lint.ALWAYS_SKIPPED_ARM_TTK) <= set(model.ARM_TTK_TESTS)
+
+
+def test_arm_ttk_test_names_match_the_pinned_module():
+    """The checked-in list is what validate accepts; it must be exactly the deploymentTemplate and
+    AllFiles test names of the pinned module (file name minus .test.ps1, `_` and `-` as spaces,
+    which is how Test-AzTemplate names them). Re-run on every ARM-TTK pin change."""
+    cases = Path(need_arm_ttk()).parent / "testcases"
+    found = sorted(re.sub(r"[_-]", " ", p.name[:-len(".test.ps1")])
+                   for group in ("deploymentTemplate", "AllFiles") for p in (cases / group).glob("*.test.ps1"))
+    assert found == sorted(model.ARM_TTK_TESTS)
 
 
 def test_arm_ttk_module_path_comes_from_env(tree, monkeypatch):
