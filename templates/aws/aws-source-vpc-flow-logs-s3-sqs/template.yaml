@@ -1,7 +1,7 @@
 # Generated from templates/aws/_snippets/s3-log-source.yaml with SourceType=VPCFlowLogs by `python -m tools.templates generate`. Do not edit: edit the source and run generate.
 # YAML comments do not survive generation: the source's comments, including the reason for each cfn-lint suppression, are in the source.
 AWSTemplateFormatVersion: '2010-09-09'
-Description: 'Abstract Security - Universal AWS S3 + SQS log source. One template that provisions the complete ingestion pipeline (S3 log bucket -> event notification -> SQS queue, optionally fanned out through SNS) plus the cross-account access Abstract uses to read it, for ANY of the eight S3 + SQS sources: CloudTrail, CloudFront, Load Balancer (ALB/NLB/CLB), Route 53 Resolver query logs, S3 Server Access Logs, VPC Flow Logs, WAF, and a generic S3 source. Pick the source with the SourceType parameter; the template wires the correct log-delivery service principal, bucket policy, and (where CloudFormation can express it) the log producer itself. Supports role-based auth (recommended) or access keys, SSE-S3/SSE-SQS or customer-managed KMS, new or existing buckets/queues, and Basic or Advanced event configuration.'
+Description: Abstract Security - VPC Flow Logs. Creates a VPC flow log on one VPC, subnet or network interface, its hardened S3 bucket, the SQS queue S3 notifies, and the cross-account role Abstract assumes to read them.
 Metadata:
   AWS::CloudFormation::Interface:
     ParameterGroups:

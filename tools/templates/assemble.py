@@ -34,8 +34,11 @@ def banner(folder: Path, spec: dict) -> str:
             "for each cfn-lint suppression, are in the source.\n")
 
 
-def build(where: str, folder: Path, cloud: str, formats: list[str], spec: dict) -> tuple[str | None, list[str]]:
-    """(the assembled template.yaml text, problems). The text is None whenever there is a problem."""
+def build(where: str, folder: Path, cloud: str, formats: list[str], spec: dict,
+          description: str | None = None) -> tuple[str | None, list[str]]:
+    """(the assembled template.yaml text, problems). The text is None whenever there is a problem.
+    `description` replaces the source's top-level Description, which speaks for every variant
+    ("pick the source with the SourceType parameter") and is what the CloudFormation console shows."""
     out: list[str] = []
     if cloud != "aws":
         out.append(f"{where}: assemble is for aws templates only (it generates a CloudFormation template.yaml)")
@@ -61,7 +64,10 @@ def build(where: str, folder: Path, cloud: str, formats: list[str], spec: dict) 
     if unknown:
         return None, [f"{where}: assemble.set names {k!r}, which is not a parameter of {spec['from']}" for k in unknown]
     try:
-        body = cfn_specialize.dump(cfn_specialize.specialize(doc, dict(spec["set"])))
+        specialized = cfn_specialize.specialize(doc, dict(spec["set"]))
+        if description:
+            specialized["Description"] = description[:1024]   # CloudFormation's limit
+        body = cfn_specialize.dump(specialized)
     except ValueError as e:
         return None, [f"{where}: assemble of {spec['from']} with {spec['set']}: {e}"]
     return banner(folder, spec) + body, []

@@ -181,7 +181,9 @@ def test_an_unreadable_source_is_a_contract_problem(beta, tree):
 def test_generate_writes_banner_plus_the_specialized_dump(beta):
     t = load_template(beta)
     text = generate.expected_files(t)["template.yaml"]
-    body = cfn_specialize.dump(cfn_specialize.specialize(cfn_specialize.load(SNIPPET), {"SourceType": "Beta"}))
+    doc = cfn_specialize.specialize(cfn_specialize.load(SNIPPET), {"SourceType": "Beta"})
+    doc["Description"] = f"Abstract Security - {t.title}. {t.raw['summary']}"   # the variant's own
+    body = cfn_specialize.dump(doc)
     banner, rest = text.split("\n", 2)[:2], text.split("\n", 2)[2]
     assert rest == body
     assert banner[0].startswith("# Generated from templates/aws/_snippets/fixture-source.yaml with SourceType=Beta")
@@ -282,3 +284,14 @@ def test_real_cloudtrail_example_still_holding_sourcetype_and_notificationpath_f
     for key in ("SourceType", "NotificationPath"):
         assert any(f"examples/default.parameters.json sets {key!r}, which is not a parameter" in p
                    for p in problems), (key, problems)
+
+
+def test_assembled_description_is_the_template_own_title_and_summary():
+    # The source's Description speaks for all eight variants ("pick the source with the
+    # SourceType parameter"); the CloudFormation console must show the variant's own one.
+    import yaml as _yaml
+    root = Path(__file__).resolve().parents[3] / "templates"
+    from tools.templates.model import load_template
+    t = load_template(root / "aws" / "aws-source-waf-logs-s3-sqs")
+    desc = [line for line in t.assembled.splitlines() if line.startswith("Description:")][0]
+    assert t.title in desc and "SourceType" not in desc

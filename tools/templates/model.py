@@ -195,7 +195,8 @@ def _problems(folder: Path, data: object) -> tuple[list[str], str | None]:
             out.append(f"{where}: {path} still carries a scaffold placeholder: {text!r}")
     assembled = None
     if "assemble" in data:
-        assembled, problems = assemble.build(where, folder, data["cloud"], data["formats"], data["assemble"])
+        assembled, problems = assemble.build(where, folder, data["cloud"], data["formats"], data["assemble"],
+                                             description=f"Abstract Security - {data['title']}. {data['summary']}")
         out += problems
     return out, assembled
 
