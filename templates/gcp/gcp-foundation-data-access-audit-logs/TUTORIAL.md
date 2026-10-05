@@ -1,9 +1,9 @@
-<img src="../../brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
+<img src="../../../docs/brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
 
 # Enable Data Access audit logs
 
 <!-- guided-step -->
-> **This is step 6 of the guided setup (Data Access logs).** The guided setup does it for you and checks it: from the repository root run `./scripts/abstract-gcp-setup.sh --step 6`, or follow `WALKTHROUGH.md`. This page is the Terraform way to do the same step.
+> **This is step 6 of the guided setup (Data Access logs).** The guided setup does it for you and checks it: from the repository root run `./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 6`, or follow `tools/gcp-guided-setup/WALKTHROUGH.md`. This page is the Terraform way to do the same step.
 <!-- /guided-step -->
 
 <walkthrough-tutorial-duration duration="10"></walkthrough-tutorial-duration>
@@ -35,7 +35,7 @@ gcloud auth application-default login
 ## Step 1 — See what is already enabled
 
 ```bash
-../../scripts/preflight.sh --project YOUR_PROJECT --org-id YOUR_ORG_ID
+../../../tools/gcp-guided-setup/preflight.sh --project YOUR_PROJECT --org-id YOUR_ORG_ID
 ```
 
 Look at the **Data Access audit logging** section.
@@ -71,4 +71,4 @@ the organization enabled — so scope deliberately at the org rather than blanke
 
 ---
 
-<sub>**Abstract Security · GCP log export** — [all scenarios](../../README.md) · [architecture](../../docs/ARCHITECTURE.md) · [permissions](../../docs/PERMISSIONS.md) · [filters](../../docs/FILTERS.md)</sub>
+<sub>**Abstract Security · GCP log export** — [all scenarios](../../../README.md) · [architecture](../../../docs/gcp/ARCHITECTURE.md) · [permissions](../../../docs/gcp/PERMISSIONS.md) · [filters](../../../docs/gcp/FILTERS.md)</sub>

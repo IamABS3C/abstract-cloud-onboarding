@@ -83,7 +83,7 @@ def _params_example(t: Template, arm: dict | None) -> tuple[str, str] | None:
 
 def _tfvars(t: Template) -> str:
     """Each variable's description as `#` lines above it; a required one set to its example (or a
-    <placeholder>), an optional one commented out at its default, so copying the file to
+    <placeholder>), an optional one commented out at its example or default, so copying the file to
     terraform.tfvars changes nothing the customer did not choose."""
     blocks = []
     for p in t.parameters:
@@ -97,7 +97,8 @@ def _tfvars(t: Template) -> str:
         if p.required or p.secret or p.type == "securestring":
             lines.append(f"{p.name} = {_tfvalue(_example(p))}")
         else:
-            lines.append(f"# {p.name} = {'null' if p.default is None else _tfvalue(p.default)}")
+            shown = p.example if p.example is not None else p.default
+            lines.append(f"# {p.name} = {'null' if shown is None else _tfvalue(shown)}")
         blocks.append("\n".join(lines))
     return "\n\n".join(blocks) + "\n"
 

@@ -1,4 +1,4 @@
-<img src="../../brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
+<img src="../../../docs/brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
 
 # Export GCP billing account audit logs to Abstract Security
 
@@ -105,7 +105,7 @@ EOF
 terraform init && terraform plan
 ```
 
-You are already in `deployments/10-billing-account` — Cloud Shell opened you here.
+You are already in `templates/gcp/gcp-source-billing-account-logs` — Cloud Shell opened you here.
 
 When the plan looks right, apply the changes:
 
@@ -209,4 +209,4 @@ Your Cloud Billing Account now exports audit logs to Abstract Security via Pub/S
 
 ---
 
-<sub>**Abstract Security · GCP log export** — [all scenarios](../../README.md) · [architecture](../../docs/ARCHITECTURE.md) · [permissions](../../docs/PERMISSIONS.md) · [filters](../../docs/FILTERS.md)</sub>
+<sub>**Abstract Security · GCP log export** — [all scenarios](../../../README.md) · [architecture](../../../docs/gcp/ARCHITECTURE.md) · [permissions](../../../docs/gcp/PERMISSIONS.md) · [filters](../../../docs/gcp/FILTERS.md)</sub>

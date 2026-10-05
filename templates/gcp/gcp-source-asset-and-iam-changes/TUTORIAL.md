@@ -1,4 +1,4 @@
-<img src="../../brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
+<img src="../../../docs/brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
 
 # Cloud Asset Inventory — resource and IAM-policy changes
 
@@ -8,7 +8,7 @@
 Inventory publishes to Pub/Sub through its own feed. Not a sink, not a filter — no
 widening of `log_categories` reaches it.</walkthrough-info-message>
 
-Deploy this **alongside** `02-audit-logs-organization`, not instead of it. They answer different
+Deploy this **alongside** `gcp-source-audit-logs-organization`, not instead of it. They answer different
 questions:
 
 | | Answers |
@@ -36,7 +36,7 @@ gcloud auth application-default login
 
 ## Step 1 — Reuse Abstract's identity
 
-If `02-audit-logs-organization` used a GCS backend, read it rather than retyping it:
+If `gcp-source-audit-logs-organization` used a GCS backend, read it rather than retyping it:
 
 ```bash
 cat > terraform.tfvars <<EOF
@@ -50,7 +50,7 @@ EOF
 No shared backend? Paste it instead — and know you now own keeping it in sync:
 
 ```bash
-cd ../02-audit-logs-organization && terraform output -json abstract_onboarding | jq -r .service_account_email
+cd ../gcp-source-audit-logs-organization && terraform output -json abstract_onboarding | jq -r .service_account_email
 ```
 
 ## Step 2 — Choose the content type
@@ -100,4 +100,4 @@ source in Abstract — the shape is nothing like an audit log.
 
 ---
 
-<sub>**Abstract Security · GCP log export** — [all scenarios](../../README.md) · [architecture](../../docs/ARCHITECTURE.md) · [permissions](../../docs/PERMISSIONS.md) · [filters](../../docs/FILTERS.md)</sub>
+<sub>**Abstract Security · GCP log export** — [all scenarios](../../../README.md) · [architecture](../../../docs/gcp/ARCHITECTURE.md) · [permissions](../../../docs/gcp/PERMISSIONS.md) · [filters](../../../docs/gcp/FILTERS.md)</sub>

@@ -49,6 +49,13 @@ def test_gcp_tfvars_example_wraps_descriptions_and_writes_null_defaults(tree):
     assert all(len(line) <= 100 for line in text.splitlines())
 
 
+def test_gcp_tfvars_example_shows_an_optional_example_commented_out(tree):
+    t = load_template(tree / "gcp" / "gcp-source-fixture-topic")
+    t.parameters[1].example = "abstract-audit"
+    text = generate.expected_files(t)["terraform.tfvars.example"]
+    assert '# topic_name = "abstract-audit"' in text and "\ntopic_name" not in text
+
+
 def test_readme_has_deploy_and_parameters(tree):
     t = load_template(tree / "gcp" / "gcp-source-fixture-topic")
     readme = generate.expected_files(t)["README.md"]

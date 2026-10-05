@@ -1,4 +1,4 @@
-<img src="../../brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
+<img src="../../../docs/brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
 
 # Cold archive and replay
 
@@ -27,8 +27,8 @@ gcloud auth application-default login
 ## Step 1 — Take the filter from the streaming deployment
 
 ```bash
-cd ../02-audit-logs-organization && terraform output -raw effective_filter
-cd ../09-log-archive
+cd ../gcp-source-audit-logs-organization && terraform output -raw effective_filter
+cd ../gcp-archive-log-bucket
 ```
 
 Use that **exact string**. An archive that quietly captures less than the stream is worse
@@ -63,4 +63,4 @@ it gets its own grant. If the bucket stays empty, that binding is where to look.
 
 ---
 
-<sub>**Abstract Security · GCP log export** — [all scenarios](../../README.md) · [architecture](../../docs/ARCHITECTURE.md) · [permissions](../../docs/PERMISSIONS.md) · [filters](../../docs/FILTERS.md)</sub>
+<sub>**Abstract Security · GCP log export** — [all scenarios](../../../README.md) · [architecture](../../../docs/gcp/ARCHITECTURE.md) · [permissions](../../../docs/gcp/PERMISSIONS.md) · [filters](../../../docs/gcp/FILTERS.md)</sub>

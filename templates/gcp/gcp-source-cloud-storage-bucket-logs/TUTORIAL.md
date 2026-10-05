@@ -1,4 +1,4 @@
-<img src="../../brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
+<img src="../../../docs/brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
 
 # Logs already sitting in a bucket
 
@@ -11,7 +11,7 @@ objects into Cloud Storage.
 bucket → OBJECT_FINALIZE notification → Pub/Sub → Abstract fetches the object
 ```
 
-<walkthrough-info-message>**If the logs are Google's own, use `02-audit-logs-organization` instead.**
+<walkthrough-info-message>**If the logs are Google's own, use `gcp-source-audit-logs-organization` instead.**
 An aggregated sink is strictly better than watching buckets: one deployment, no
 per-bucket wiring, and it covers resources created later.</walkthrough-info-message>
 
@@ -92,4 +92,4 @@ with an error that blames Storage rather than KMS, and sends you down the wrong 
 
 ---
 
-<sub>**Abstract Security · GCP log export** — [all scenarios](../../README.md) · [architecture](../../docs/ARCHITECTURE.md) · [permissions](../../docs/PERMISSIONS.md) · [filters](../../docs/FILTERS.md)</sub>
+<sub>**Abstract Security · GCP log export** — [all scenarios](../../../README.md) · [architecture](../../../docs/gcp/ARCHITECTURE.md) · [permissions](../../../docs/gcp/PERMISSIONS.md) · [filters](../../../docs/gcp/FILTERS.md)</sub>

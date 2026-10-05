@@ -1,9 +1,9 @@
-<img src="../../brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
+<img src="../../../docs/brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
 
 # Folder-scope log export
 
 <!-- guided-step -->
-> **This is step 4 of the guided setup (Log pipeline).** The guided setup does it for you and checks it: from the repository root run `./scripts/abstract-gcp-setup.sh --step 4`, or follow `WALKTHROUGH.md`. This page is the Terraform way to do the same step.
+> **This is step 4 of the guided setup (Log pipeline).** The guided setup does it for you and checks it: from the repository root run `./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4`, or follow `tools/gcp-guided-setup/WALKTHROUGH.md`. This page is the Terraform way to do the same step.
 <!-- /guided-step -->
 
 <walkthrough-tutorial-duration duration="10"></walkthrough-tutorial-duration>
@@ -36,7 +36,7 @@ gcloud resource-manager folders list --organization=YOUR_ORG_ID
 ## Step 2 — Preflight
 
 ```bash
-../../scripts/preflight.sh --project YOUR_LOG_PROJECT --folder-id YOUR_FOLDER_ID
+../../../tools/gcp-guided-setup/preflight.sh --project YOUR_LOG_PROJECT --folder-id YOUR_FOLDER_ID
 ```
 
 You need `roles/logging.configWriter` **at the folder**.
@@ -55,9 +55,9 @@ Read `effective_filter` and `volume_profile` before applying.
 
 <walkthrough-conclusion-trophy></walkthrough-conclusion-trophy>
 
-**When org scope becomes available, move to `02-audit-logs-organization`** rather than adding more
+**When org scope becomes available, move to `gcp-source-audit-logs-organization`** rather than adding more
 folder sinks. Several folder sinks is the shape this design exists to avoid.
 
 ---
 
-<sub>**Abstract Security · GCP log export** — [all scenarios](../../README.md) · [architecture](../../docs/ARCHITECTURE.md) · [permissions](../../docs/PERMISSIONS.md) · [filters](../../docs/FILTERS.md)</sub>
+<sub>**Abstract Security · GCP log export** — [all scenarios](../../../README.md) · [architecture](../../../docs/gcp/ARCHITECTURE.md) · [permissions](../../../docs/gcp/PERMISSIONS.md) · [filters](../../../docs/gcp/FILTERS.md)</sub>

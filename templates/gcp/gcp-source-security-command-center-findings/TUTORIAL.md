@@ -1,4 +1,4 @@
-<img src="../../brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
+<img src="../../../docs/brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
 
 # Security Command Center findings
 
@@ -27,19 +27,19 @@ gcloud auth application-default login
 
 ## Step 1 — Reuse Abstract's existing identity
 
-If you already deployed `02-audit-logs-organization`, take the service-account email from its output
+If you already deployed `gcp-source-audit-logs-organization`, take the service-account email from its output
 rather than making a second identity to rotate:
 
 ```bash
-cd ../02-audit-logs-organization
+cd ../gcp-source-audit-logs-organization
 terraform output -json abstract_onboarding | jq -r .service_account_email
-cd ../06-scc-findings
+cd ../gcp-source-security-command-center-findings
 ```
 
 `-json | jq`, not `-raw`: **`-raw` errors on an object output.**
 
 Better still, skip the copy entirely — set `remote_state_bucket` and it is read from
-`02-audit-logs-organization`'s state:
+`gcp-source-audit-logs-organization`'s state:
 
 ```hcl
 remote_state_bucket = "acme-abstract-tfstate"
@@ -83,4 +83,4 @@ audit-log parser to handle them.
 
 ---
 
-<sub>**Abstract Security · GCP log export** — [all scenarios](../../README.md) · [architecture](../../docs/ARCHITECTURE.md) · [permissions](../../docs/PERMISSIONS.md) · [filters](../../docs/FILTERS.md)</sub>
+<sub>**Abstract Security · GCP log export** — [all scenarios](../../../README.md) · [architecture](../../../docs/gcp/ARCHITECTURE.md) · [permissions](../../../docs/gcp/PERMISSIONS.md) · [filters](../../../docs/gcp/FILTERS.md)</sub>

@@ -1,15 +1,15 @@
-<img src="../../brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
+<img src="../../../docs/brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
 
 # Alert on the pipeline itself
 
 <!-- guided-step -->
-> **This is step 8 of the guided setup (Health alerts).** The guided setup does it for you and checks it: from the repository root run `./scripts/abstract-gcp-setup.sh --step 8`, or follow `WALKTHROUGH.md`. This page is the Terraform way to do the same step.
+> **This is step 8 of the guided setup (Health alerts).** The guided setup does it for you and checks it: from the repository root run `./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 8`, or follow `tools/gcp-guided-setup/WALKTHROUGH.md`. This page is the Terraform way to do the same step.
 <!-- /guided-step -->
 
 <walkthrough-tutorial-duration duration="10"></walkthrough-tutorial-duration>
 
 Every other deployment here documents a silent failure. **This is the one that catches
-them.** Deploy it alongside `02-audit-logs-organization`, not later.
+them.** Deploy it alongside `gcp-source-audit-logs-organization`, not later.
 
 ## Sign in first
 
@@ -139,4 +139,4 @@ to act rather than a post-mortem.
 
 ---
 
-<sub>**Abstract Security · GCP log export** — [all scenarios](../../README.md) · [architecture](../../docs/ARCHITECTURE.md) · [permissions](../../docs/PERMISSIONS.md) · [filters](../../docs/FILTERS.md)</sub>
+<sub>**Abstract Security · GCP log export** — [all scenarios](../../../README.md) · [architecture](../../../docs/gcp/ARCHITECTURE.md) · [permissions](../../../docs/gcp/PERMISSIONS.md) · [filters](../../../docs/gcp/FILTERS.md)</sub>

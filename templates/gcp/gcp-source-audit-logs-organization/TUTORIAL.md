@@ -1,9 +1,9 @@
-<img src="../../brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
+<img src="../../../docs/brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
 
 # Export GCP audit logs to Abstract Security
 
 <!-- guided-step -->
-> **This is step 4 of the guided setup (Log pipeline).** The guided setup does it for you and checks it: from the repository root run `./scripts/abstract-gcp-setup.sh --step 4`, or follow `WALKTHROUGH.md`. This page is the Terraform way to do the same step.
+> **This is step 4 of the guided setup (Log pipeline).** The guided setup does it for you and checks it: from the repository root run `./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4`, or follow `tools/gcp-guided-setup/WALKTHROUGH.md`. This page is the Terraform way to do the same step.
 <!-- /guided-step -->
 
 <walkthrough-tutorial-duration duration="15"></walkthrough-tutorial-duration>
@@ -69,7 +69,7 @@ available. Stop here and talk to whoever owns the GCP hierarchy.
 Read-only. Nothing changes.
 
 ```bash
-../../scripts/preflight.sh --project "$LOG_PROJECT" --org-id "$ORG_ID"
+../../../tools/gcp-guided-setup/preflight.sh --project "$LOG_PROJECT" --org-id "$ORG_ID"
 ```
 
 The check that matters is **`roles/logging.configWriter` at the ORGANIZATION**. It is the
@@ -82,7 +82,7 @@ The script is **dry-run by default**. It prints every command it would run and c
 nothing:
 
 ```bash
-../../scripts/deploy-abstract-gcp.sh --scope organization --scope-id "$ORG_ID" --log-project "$LOG_PROJECT"
+../../../tools/gcp-guided-setup/deploy-abstract-gcp.sh --scope organization --scope-id "$ORG_ID" --log-project "$LOG_PROJECT"
 ```
 
 Read the filter it assembles. That filter decides both your coverage and your bill.
@@ -97,7 +97,7 @@ tighten.</walkthrough-info-message>
 Once the dry run looks right, add `--confirm`:
 
 ```bash
-../../scripts/deploy-abstract-gcp.sh --scope organization --scope-id "$ORG_ID" --log-project "$LOG_PROJECT" --confirm
+../../../tools/gcp-guided-setup/deploy-abstract-gcp.sh --scope organization --scope-id "$ORG_ID" --log-project "$LOG_PROJECT" --confirm
 ```
 
 ### Or with Terraform
@@ -110,7 +110,7 @@ EOF
 terraform init && terraform plan
 ```
 
-You are already in `deployments/02-audit-logs-organization` — the button put you here.
+You are already in `templates/gcp/gcp-source-audit-logs-organization` — the button put you here.
 
 ## Step 5 — Wait before you verify
 
@@ -210,4 +210,4 @@ filter referencing `data_access` matches nothing — which looks exactly like a 
 
 ---
 
-<sub>**Abstract Security · GCP log export** — [all scenarios](../../README.md) · [architecture](../../docs/ARCHITECTURE.md) · [permissions](../../docs/PERMISSIONS.md) · [filters](../../docs/FILTERS.md)</sub>
+<sub>**Abstract Security · GCP log export** — [all scenarios](../../../README.md) · [architecture](../../../docs/gcp/ARCHITECTURE.md) · [permissions](../../../docs/gcp/PERMISSIONS.md) · [filters](../../../docs/gcp/FILTERS.md)</sub>
