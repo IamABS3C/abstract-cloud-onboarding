@@ -24,6 +24,40 @@ while [ $# -gt 0 ]; do
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
+
+# ONE PUBLISHER OF RECORD. abstract-cloud-templates is built by `python -m tools.templates
+# publish`, whose tracked-file allowlist is its boundary; this script's deny-list copy is not. So
+# refuse any output whose git repository (OUT itself, or the repository enclosing the nearest
+# folder of it that exists) has a remote, fetch or push, that is links.MIRROR. That covers the
+# default OUT above, the old clone of that repository, and the target --push would push to.
+MIRROR="$(sed -nE 's/^MIRROR = "([^"]+)"$/\1/p' "$MASTER/tools/templates/links.py")"
+[ -n "$MIRROR" ] || { echo "cannot read MIRROR from tools/templates/links.py; refusing to run" >&2; exit 1; }
+remote_repo() {  # owner/repo, lowercased, of a GitHub remote URL (https, ssh or scp form)
+  printf '%s' "$1" | tr '[:upper:]' '[:lower:]' \
+    | sed -E 's#^(https?://|ssh://)?([^@/]+@)?github\.com[:/]+##; s#/+$##; s#\.git$##'
+}
+refuse_mirror_out() {
+  local probe="$OUT" url mirror_lc
+  mirror_lc="$(printf '%s' "$MIRROR" | tr '[:upper:]' '[:lower:]')"
+  while [ ! -d "$probe" ] && [ "$probe" != "/" ] && [ "$probe" != "." ]; do probe="$(dirname "$probe")"; done
+  git -C "$probe" rev-parse --git-dir >/dev/null 2>&1 || return 0
+  while IFS= read -r url; do
+    if [ -n "$url" ] && [ "$(remote_repo "$url")" = "$mirror_lc" ]; then
+      echo "refusing to export into $OUT: its git remote $url is $MIRROR, and" \
+           "abstract-cloud-templates is built by python -m tools.templates publish" >&2
+      exit 1
+    fi
+  done < <(for r in $(git -C "$probe" remote); do
+             git -C "$probe" remote get-url --all "$r"; git -C "$probe" remote get-url --push --all "$r"
+           done)
+}
+refuse_mirror_out
+# Pushing publishes: RELEASE_PAUSED stops it like every other release route. Run from the master,
+# because the guard finds RELEASE_PAUSED at the root of the repository it is run in.
+if [ "$DO_PUSH" = "1" ]; then
+  ( cd "$MASTER" && bash scripts/require-release-unpaused.sh ) || exit 1
+fi
+
 if [ "$CLOUD" = "azure" ]; then
   echo "azure is published from templates/azure by python -m tools.templates publish"
   exit 0
