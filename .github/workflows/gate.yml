@@ -225,7 +225,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install --quiet -r requirements.txt
-      - name: catalog gate (schema, denied files, tfvars leak check, Deploy to Azure buttons match the public repo)
+      # Since 1B the catalog has no Azure entries, so --verify-public compares 0 Deploy to Azure buttons;
+      # templates/azure links are checked by `python -m tools.templates publish` (templates.yml) instead.
+      - name: catalog gate (schema, denied files, tfvars leak check; 0 Azure buttons since 1B, publish checks those)
         run: python app/catalog/build_catalog.py --verify-public
       - name: template-repo READMEs and the GCP walkthrough are generated from this catalog
         run: python export/gen_public_readmes.py --check && python app/catalog/gen_walkthrough.py --check
