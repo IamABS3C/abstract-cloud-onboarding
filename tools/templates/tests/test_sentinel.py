@@ -178,3 +178,81 @@ def test_asim_element_without_allowed_values_offers_nothing(tree):
     out = params.asim_problems(t)
     assert len(out) == len(sentinel.asim_stems(t.path.parent / "_modules" / "sentinel")) == 2
     assert all("does not offer" in p for p in out)
+
+
+# --- the column gate reads the project block by KQL structure, not by indentation (B5) ---
+
+REAL_MOD = REPO / "templates" / "azure" / "_modules" / "sentinel"
+# Columns per mapping, counted independently (a looser assignment regex over the one-per-line
+# layout) by the final review: a parser that silently under-reads also reports "0 problems".
+REAL_COUNTS = {"AuditEvent": 29, "Authentication": 32, "Dns": 34, "FileEvent": 35, "NetworkSession": 42,
+               "ProcessEvent": 31, "RegistryEvent": 27, "WebSession": 36}
+
+
+def _real_mod(tmp_path) -> Path:
+    d = tmp_path / "sentinel"
+    shutil.copytree(REAL_MOD, d)
+    return d
+
+
+def _edit_dns(d, old, new):
+    kql = d / "asim" / "Dns.kql"
+    text = kql.read_text()
+    assert old in text
+    kql.write_text(text.replace(old, new, 1))
+
+
+def test_the_parser_reads_every_projected_column_of_the_real_mappings():
+    got = {p.stem: sentinel.projected_columns(p.read_text(encoding="utf-8")) for p in sorted((REAL_MOD / "asim").glob("*.kql"))}
+    assert {k: len(v) for k, v in got.items()} == REAL_COUNTS
+    assert sentinel.column_problems(REAL_MOD) == []
+
+
+@pytest.mark.parametrize("indent", ["  ", "\t", "        ", ""])
+def test_a_bad_column_is_caught_whatever_the_indentation(tmp_path, indent):
+    d = _real_mod(tmp_path)
+    _edit_dns(d, "\n    DnsQuery = ", f"\n{indent}BogusColumnA = ")
+    assert sentinel.column_problems(d) == ["Dns.kql: column BogusColumnA is not a column of ASimDnsActivityLogs"]
+
+
+def test_a_bad_column_sharing_a_line_with_another_is_caught(tmp_path):
+    d = _real_mod(tmp_path)
+    _edit_dns(d, "    EventType = 'Query',", "    EventType = 'Query', BogusColumnB = 'x',")
+    assert sentinel.column_problems(d) == ["Dns.kql: column BogusColumnB is not a column of ASimDnsActivityLogs"]
+
+
+def test_a_project_written_on_one_line_is_read(tmp_path):
+    d = _real_mod(tmp_path)
+    kql = d / "asim" / "Dns.kql"
+    head, block = kql.read_text().split("| project\n", 1)
+    one_line = ", ".join(line.strip().rstrip(",") for line in block.splitlines() if line.strip())
+    kql.write_text(head + "| project " + one_line.replace("DnsQuery =", "BogusColumnC =") + "\n")
+    assert sentinel.column_problems(d) == ["Dns.kql: column BogusColumnC is not a column of ASimDnsActivityLogs"]
+
+
+def test_a_preceding_project_away_or_rename_does_not_stand_in_for_the_project_block(tmp_path):
+    d = _real_mod(tmp_path)
+    _edit_dns(d, "| project\n", "| project-rename\n    NotAnOutputColumn = _sev\n| project-away\n    _rcode\n| project\n")
+    assert sentinel.column_problems(d) == []
+    _edit_dns(d, "\n    DnsQuery = ", "\n    BogusColumnD = ")
+    assert sentinel.column_problems(d) == ["Dns.kql: column BogusColumnD is not a column of ASimDnsActivityLogs"]
+
+
+def test_pipes_commas_and_equals_inside_strings_and_calls_do_not_split_columns(tmp_path):
+    d = _real_mod(tmp_path)
+    _edit_dns(d, "    EventType = 'Query',",
+              "    EventType = iif(_rcode == 'a|b, c = d', 'Query', \"x, Y = z | w\"), // trailing, Bogus = 1\n")
+    assert sentinel.column_problems(d) == []
+
+
+def test_a_project_item_the_parser_cannot_read_is_a_problem_not_a_skip(tmp_path):
+    d = _real_mod(tmp_path)
+    _edit_dns(d, "    DnsQuery = tostring(dns.question.name),", "    tostring(dns.question.name),")
+    problems = sentinel.column_problems(d)
+    assert len(problems) == 1 and problems[0].startswith("Dns.kql: cannot read project item"), problems
+
+
+def test_a_mapping_with_no_project_block_is_a_problem(tmp_path):
+    d = _real_mod(tmp_path)
+    _edit_dns(d, "| project\n", "| project-away _x\n| extend\n")
+    assert sentinel.column_problems(d) == ["Dns.kql: no top-level `| project` block to check"]

@@ -184,6 +184,67 @@ def expected_files(modules_dir: Path) -> dict[str, str]:
     return files
 
 
+_OPEN, _CLOSE = "([{", ")]}"
+_PROJECT = re.compile(r"\s*project\b(?!-)")
+_ITEM_NAME = re.compile(r"\s*(?:(\w+)|\[\s*'([^']+)'\s*\]|\[\s*\"([^\"]+)\"\s*\])\s*(?:=(?!=)|$)", re.S)
+
+
+def _top_level_split(text: str, sep: str) -> list[str]:
+    """Split text on sep wherever sep is outside quotes, brackets and // comments. Quotes win over
+    brackets: '^[0-9a-f:.]+$' and ['timestamp'] are strings, not nesting. Comments are dropped."""
+    parts, buf, depth, quote, i = [], [], 0, "", 0
+    while i < len(text):
+        ch = text[i]
+        if quote:
+            buf.append(ch)
+            if ch == "\\" and i + 1 < len(text):
+                buf.append(text[i + 1])
+                i += 1
+            elif ch == quote:
+                quote = ""
+        elif ch in "'\"":
+            quote = ch
+            buf.append(ch)
+        elif text.startswith("//", i):
+            while i < len(text) and text[i] != "\n":
+                i += 1
+            continue
+        elif ch in _OPEN:
+            depth += 1
+            buf.append(ch)
+        elif ch in _CLOSE:
+            depth -= 1
+            buf.append(ch)
+        elif ch == sep and depth == 0:
+            parts.append("".join(buf))
+            buf = []
+        else:
+            buf.append(ch)
+        i += 1
+    parts.append("".join(buf))
+    return parts
+
+
+def projected_columns(kql: str) -> list[str] | None:
+    """The output columns of the mapping's last top-level `| project` (not project-away/-rename/
+    -keep/-reorder), read as comma-separated `Name = expr` items whatever the layout. None when
+    there is no such block; an item that is neither `Name = expr` nor a bare column raises."""
+    segments = _top_level_split(kql, "|")[1:]          # [0] is `source`, before the first pipe
+    blocks = [s for s in segments if _PROJECT.match(s)]
+    if not blocks:
+        return None
+    body = _PROJECT.sub("", blocks[-1], count=1)
+    out = []
+    for item in _top_level_split(body, ","):
+        if not item.strip():
+            continue
+        m = _ITEM_NAME.match(item)
+        if not m:
+            raise ValueError(" ".join(item.split())[:80])
+        out.append(next(g for g in m.groups() if g))
+    return out
+
+
 def column_problems(modules_dir: Path) -> list[str]:
     """Every column a mapping projects must exist in Microsoft's table: Azure drops unknown columns
     silently (ColumnsDroppedCount), so a typo would look like missing data."""
@@ -201,11 +262,13 @@ def column_problems(modules_dir: Path) -> list[str]:
                        "capture it from a Sentinel workspace")
             continue
         known = {c["name"] for c in json.loads(spec.read_text(encoding="utf-8"))["columns"]}
-        code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("//"))
-        block = code.split("| project", 1)[1] if "| project" in code else ""
-        projected = re.findall(r"^\s{4}(\w+)\s*=", block, re.M)
+        try:
+            projected = projected_columns(text)
+        except ValueError as e:
+            out.append(f"{path.name}: cannot read project item {str(e)!r}; write it as `Column = expression`")
+            continue
         if not projected:
-            out.append(f"{path.name}: no `| project` block with one `Column = expression` per line")
+            out.append(f"{path.name}: no top-level `| project` block to check")
             continue
         out += [f"{path.name}: column {c} is not a column of {table}" for c in sorted(set(projected) - known)]
         out += [f"{path.name}: column {c} is projected twice (table {table})"
