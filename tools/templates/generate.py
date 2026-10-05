@@ -78,8 +78,28 @@ def _params_example(t: Template, arm: dict | None) -> tuple[str, str] | None:
     if t.cloud == "aws":
         doc = [{"ParameterKey": p.name, "ParameterValue": _cfn_value(_example(p))} for p in t.parameters]
         return "parameters.example.json", json.dumps(doc, indent=2) + "\n"
-    lines = [f"{p.name} = {_tfvalue(_example(p))}" for p in t.parameters]
-    return "terraform.tfvars.example", "\n".join(lines) + "\n"
+    return "terraform.tfvars.example", _tfvars(t)
+
+
+def _tfvars(t: Template) -> str:
+    """Each variable's description as `#` lines above it; a required one set to its example (or a
+    <placeholder>), an optional one commented out at its default, so copying the file to
+    terraform.tfvars changes nothing the customer did not choose."""
+    blocks = []
+    for p in t.parameters:
+        words, lines, line = " ".join(str(p.description).split()).split(" "), [], "#"
+        for w in words:
+            if len(line) + 1 + len(w) > 100 and line != "#":
+                lines.append(line)
+                line = "#"
+            line += " " + w
+        lines.append(line)
+        if p.required or p.secret or p.type == "securestring":
+            lines.append(f"{p.name} = {_tfvalue(_example(p))}")
+        else:
+            lines.append(f"# {p.name} = {'null' if p.default is None else _tfvalue(p.default)}")
+        blocks.append("\n".join(lines))
+    return "\n\n".join(blocks) + "\n"
 
 
 def _readme(t: Template) -> str:
