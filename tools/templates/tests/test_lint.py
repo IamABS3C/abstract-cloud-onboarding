@@ -1,4 +1,5 @@
 import os
+import re
 import subprocess
 from pathlib import Path
 
@@ -6,8 +7,8 @@ import pytest
 import yaml
 
 from tools.templates import lint, publish
-from tools.templates.model import load_template
-from tools.templates.tests.conftest import need
+from tools.templates.model import load_all, load_template
+from tools.templates.tests.conftest import need, need_arm_ttk
 
 GUARD_FIXTURES = Path(__file__).parent / "fixtures" / "guard"
 
@@ -93,6 +94,55 @@ def test_arm_ttk_module_path_comes_from_env(tree, monkeypatch):
     assert "Import-Module '/opt/arm-ttk/arm-ttk/arm-ttk.psd1'" in _arm_ttk_script(t)
 
 
+ARM_TTK_FAIL = Path(__file__).parent / "fixtures" / "arm-ttk-fail"
+
+
+def _run_arm_ttk(folder, skip=()):
+    return subprocess.run(lint._arm_ttk(folder, list(skip)), capture_output=True, text=True)
+
+
+def test_arm_ttk_with_a_missing_module_fails_closed(tree, monkeypatch):
+    need("pwsh")
+    monkeypatch.setenv("ARM_TTK_PSD1", "/nonexistent/arm-ttk.psd1")
+    r = _run_arm_ttk(tree / "azure" / "azure-source-fixture-hub")
+    assert r.returncode == 2, r.stdout + r.stderr
+    assert "ARM-TTK module not found at /nonexistent/arm-ttk.psd1" in r.stdout
+
+
+def test_arm_ttk_that_returns_no_results_fails_closed(tmp_path):
+    need_arm_ttk()
+    r = _run_arm_ttk(tmp_path)          # no azuredeploy.json: Test-AzTemplate returns nothing
+    assert r.returncode == 2, r.stdout + r.stderr
+    assert "ARM-TTK produced no results" in r.stdout
+
+
+def test_arm_ttk_fails_a_template_that_breaks_a_rule():
+    need_arm_ttk()
+    r = _run_arm_ttk(ARM_TTK_FAIL)
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "Variables Must Be Referenced" in r.stdout
+    assert re.search(r"^arm-ttk-fail: arm-ttk [1-9]\d* tests, [1-9]\d* failed$", r.stdout, re.M), r.stdout
+
+
+def test_arm_ttk_skip_of_the_failing_rule_makes_the_same_template_pass():
+    need_arm_ttk()
+    r = _run_arm_ttk(ARM_TTK_FAIL, skip=["Variables Must Be Referenced"])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert re.search(r"^arm-ttk-fail: arm-ttk [1-9]\d* tests, 0 failed$", r.stdout, re.M), r.stdout
+
+
+def test_lint_reports_one_arm_ttk_count_per_arm_template(tree):
+    need_arm_ttk()
+    need("az", "shellcheck")
+    lines: list[str] = []
+    findings = [f for f in lint.run(tree, report=lines.append) if f.check == "arm-ttk"]
+    assert findings == []
+    arm = sorted(f"azure/{t.id}" for t in load_all(tree) if t.cloud == "azure" and "arm" in t.formats)
+    counted = sorted(m.group(1) for line in lines
+                     if (m := re.match(r"^(\S+): arm-ttk [1-9]\d* tests, 0 failed$", line)))
+    assert arm and counted == arm, lines
+
+
 def test_real_arm_ttk_passes_the_rg_fixture(tree):
     need("pwsh")
     psd1 = os.environ.get("ARM_TTK_PSD1")
@@ -106,6 +156,7 @@ def test_real_arm_ttk_passes_the_rg_fixture(tree):
 
 def test_clean_fixtures_lint_clean(tree):
     need("cfn-lint", "cfn-guard", "terraform", "tflint", "shellcheck", "az", "pwsh")
+    need_arm_ttk()          # without the module, ARM-TTK now fails closed instead of passing
     findings = lint.run(tree)
     assert findings == [], "\n".join(f"{f.template} {f.check}: {f.output[:400]}" for f in findings)
 

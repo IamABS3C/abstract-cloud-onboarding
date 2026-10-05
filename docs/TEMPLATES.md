@@ -45,7 +45,10 @@ Delete the folder and open a PR. It disappears from the app, the public mirror a
 
 ### ARM-TTK
 
-`lint` runs ARM-TTK against every template that has an `azuredeploy.json`.
+`lint` runs ARM-TTK against every template that has an `azuredeploy.json`, and prints
+`<template>: arm-ttk N tests, M failed` for each one. Twelve such lines in a log prove it ran. It fails
+closed: a missing module exits 2 with "ARM-TTK module not found at <path>", and a run that returns no
+results exits 2 with "ARM-TTK produced no results". Neither is ever reported as clean.
 
 - **Skip per template, per test, with a reason.** Add `lint_skip: [{check: "arm-ttk:<exact test name>",
   reason: "<why this rule does not apply, at least 10 characters>"}]` to that template's `template.yml`.

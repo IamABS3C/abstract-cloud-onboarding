@@ -67,6 +67,7 @@ def main(argv: list[str] | None = None) -> int:
         return _scaffold(a)
     if a.root is None:
         a.root = a.repo / "templates"
+    a.root = a.root.resolve()   # a relative --root once made ARM-TTK miss every template and exit 0
     try:
         templates = load_all(a.root)
     except ContractError as e:
@@ -95,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{len(changed)} file(s) {'stale' if a.check else 'written'}")
         return 0
     if a.command == "lint":
-        findings = lint.run(a.root)
+        findings = lint.run(a.root, report=print)
         if findings:
             return _fail([f"{f.template} {f.check}:\n{f.output}" for f in findings])
         print(f"{len(templates)} template(s) lint clean")

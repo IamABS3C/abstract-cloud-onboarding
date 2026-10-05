@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Callable
 
 from . import sentinel
 from .model import Template, load_all
@@ -44,13 +45,28 @@ def _arm_ttk_skips(t: Template) -> list[str]:
             if s["check"].startswith("arm-ttk:")]
 
 
-def _arm_ttk(folder: Path, skip: list[str] = ()) -> list[str]:
-    module_path = _pwsh_quote(os.environ.get(ARM_TTK_ENV) or ARM_TTK)
-    folder_path = _pwsh_quote(folder)
+def _arm_ttk(folder: Path, skip: list[str] = (), label: str | None = None) -> list[str]:
+    """pwsh argv that runs ARM-TTK on folder/azuredeploy.json and FAILS CLOSED: a missing module
+    exits 2, a failed import is terminating, and a run that returned no results exits 2, because
+    each of those used to reach the final `if ($bad)` with nothing in it and exit 0 (a clean lint
+    from a check that never ran). Every run prints `<label>: arm-ttk N tests, M failed`, so a log
+    proves it ran. Stop applies to the module check and the import only: ARM-TTK reports a failing
+    test through Write-Error, which Stop would turn into an abort (measured: 7 of 12 clean
+    templates aborted), so Test-AzTemplate itself runs under Continue."""
+    module = os.environ.get(ARM_TTK_ENV) or ARM_TTK
+    module_path = _pwsh_quote(module)
+    folder_path = _pwsh_quote(Path(folder).resolve())
+    name = _pwsh_quote(label or Path(folder).name)
     skips = ",".join(f"'{_pwsh_quote(n)}'" for n in [*ALWAYS_SKIPPED_ARM_TTK, *skip])
-    script = (f"Import-Module '{module_path}'; "
-              f"$r = Test-AzTemplate -TemplatePath '{folder_path}' -File azuredeploy.json -Skip {skips}; "
-              "$bad = $r | Where-Object { -not $_.Passed }; "
+    script = ("$ErrorActionPreference = 'Stop'; "
+              f"if (-not (Test-Path -LiteralPath '{module_path}' -PathType Leaf)) "
+              f"{{ 'ARM-TTK module not found at {module_path}'; exit 2 }}; "
+              f"Import-Module '{module_path}'; "
+              "$ErrorActionPreference = 'Continue'; "
+              f"$r = @(Test-AzTemplate -TemplatePath '{folder_path}' -File azuredeploy.json -Skip {skips}); "
+              "if (-not $r) { 'ARM-TTK produced no results'; exit 2 }; "
+              "$bad = @($r | Where-Object { -not $_.Passed }); "
+              f"'{name}: arm-ttk ' + $r.Count + ' tests, ' + $bad.Count + ' failed'; "
               "if ($bad) { $bad | ForEach-Object { $_.Name + ': ' + ($_.Errors -join '; ') }; exit 1 }")
     return ["pwsh", "-NoProfile", "-Command", script]
 
@@ -62,7 +78,7 @@ def commands(t: Template, honour_skips: bool = True) -> list[tuple[str, list[str
         if "bicep" in t.formats:
             cmds.append(("bicep-lint", ["az", "bicep", "lint", "--file", "main.bicep"], d))
         if "arm" in t.formats:
-            cmds.append(("arm-ttk", _arm_ttk(d, _arm_ttk_skips(t)), d))
+            cmds.append(("arm-ttk", _arm_ttk(d, _arm_ttk_skips(t), f"{t.cloud}/{t.id}"), d))
     if t.cloud == "aws" and "cloudformation" in t.formats:
         cmds.append(("cfn-lint", ["cfn-lint", "template.yaml"], d))
         cmds.append(("cfn-guard", ["cfn-guard", "validate", "--rules", str(GUARD_RULES),
@@ -95,7 +111,7 @@ def _terraform_copy(t: Template, tmp: Path) -> Path:
     return dest
 
 
-def _run_template(t: Template, tmp: Path) -> list[Finding]:
+def _run_template(t: Template, tmp: Path, report: Callable[[str], None] | None = None) -> list[Finding]:
     findings: list[Finding] = []
     copy: Path | None = None
     for name, argv, cwd in commands(t):
@@ -110,6 +126,11 @@ def _run_template(t: Template, tmp: Path) -> list[Finding]:
             continue
         if r.returncode != 0:
             findings.append(Finding(f"{t.cloud}/{t.id}", name, (r.stdout + r.stderr).strip()))
+        elif name == "arm-ttk" and report is not None:
+            # a clean run's output is otherwise discarded; its count line is the proof it ran
+            for line in r.stdout.splitlines():
+                if " arm-ttk " in line and line.endswith(" failed"):
+                    report(line)
     return findings
 
 
@@ -140,9 +161,11 @@ def _sentinel_columns(root: Path) -> list[Finding]:
     return [Finding("azure/_modules", "sentinel-columns", "\n".join(problems))] if problems else []
 
 
-def run(root: Path) -> list[Finding]:
+def run(root: Path, report: Callable[[str], None] | None = None) -> list[Finding]:
+    """Every finding across the tree. report, when given, receives each clean ARM-TTK run's
+    `<template>: arm-ttk N tests, 0 failed` line, which the CLI prints so a CI log shows it ran."""
     findings: list[Finding] = []
     for t in load_all(root):
         with tempfile.TemporaryDirectory(prefix="abstract-lint-") as tmp:
-            findings += _run_template(t, Path(tmp))
+            findings += _run_template(t, Path(tmp), report)
     return findings + _shared_scripts(root) + _sentinel_columns(root)

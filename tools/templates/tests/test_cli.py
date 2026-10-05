@@ -110,9 +110,19 @@ def test_generate_check_reports_stale_file(tree):
     assert "aws/aws-source-fixture-bucket/README.md" in r.stdout
 
 
+def test_lint_resolves_a_relative_root_before_linting(tree, monkeypatch, capsys):
+    """A relative --root reached ARM-TTK as a relative -TemplatePath, which it could not find,
+    and the old wrapper then exited 0 on every template."""
+    seen = []
+    monkeypatch.setattr(lint, "run", lambda root, **kw: seen.append(root) or [])
+    monkeypatch.chdir(tree.parent)
+    assert cli_main.main(["lint", "--root", tree.name]) == 0
+    assert seen == [tree.resolve()] and seen[0].is_absolute()
+
+
 def test_lint_reports_finding_and_exits_1(tree, monkeypatch, capsys):
     monkeypatch.setattr(lint, "run",
-                        lambda root: [lint.Finding("aws/aws-source-fixture-bucket", "cfn-lint", "some lint error")])
+                        lambda root, **kw: [lint.Finding("aws/aws-source-fixture-bucket", "cfn-lint", "some lint error")])
     rc = cli_main.main(["lint", "--root", str(tree)])
     out = capsys.readouterr().out
     assert rc == 1
