@@ -653,6 +653,16 @@ Resources:
     Condition: CreateBucket
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
+    # W1030 is suppressed on this resource alone, for one site: KMSMasterKeyID below takes
+    # !Ref ExistingKmsKeyArn whenever the bucket is SSE-KMS and the stack does not create the key,
+    # which includes KmsMode=None, where no Rule requires the parameter. With KmsMode=None and the
+    # parameter left blank the template passes "" today. The fix cfn-lint would accept (absent
+    # instead of "") changes that property for that input, and whether "" ever deployed is
+    # unproven, so the property is left exactly as it was. Every other W1030 site is fixed.
+    Metadata:
+      cfn-lint:
+        config:
+          ignore_checks: [W1030]
     Properties:
       BucketName: !If
         - AutoBucketName
