@@ -423,17 +423,18 @@ Parameters:
 # Mappings - per-source defaults
 ########################################################################
 Mappings:
-  # Log-delivery service principal + whether the source needs the
-  # bucket-owner-full-control ACL header by default.
+  # Log-delivery service principal, whether the source needs the
+  # bucket-owner-full-control ACL header by default, and the lowercase slug an
+  # auto-generated bucket name carries (S3 bucket names cannot hold uppercase).
   SourceConfig:
-    CloudTrail:       { Principal: "cloudtrail.amazonaws.com",                       Acl: "true" }
-    CloudFront:       { Principal: "delivery.logs.amazonaws.com",                    Acl: "false" }
-    LoadBalancer:     { Principal: "logdelivery.elasticloadbalancing.amazonaws.com", Acl: "true" }
-    Route53Resolver:  { Principal: "delivery.logs.amazonaws.com",                    Acl: "true" }
-    S3AccessLogs:     { Principal: "logging.s3.amazonaws.com",                       Acl: "false" }
-    VPCFlowLogs:      { Principal: "delivery.logs.amazonaws.com",                    Acl: "true" }
-    WAF:              { Principal: "delivery.logs.amazonaws.com",                    Acl: "false" }
-    GenericS3:        { Principal: "s3.amazonaws.com",                               Acl: "false" }
+    CloudTrail:       { Principal: "cloudtrail.amazonaws.com",                       Acl: "true",  BucketSlug: "cloudtrail" }
+    CloudFront:       { Principal: "delivery.logs.amazonaws.com",                    Acl: "false", BucketSlug: "cloudfront" }
+    LoadBalancer:     { Principal: "logdelivery.elasticloadbalancing.amazonaws.com", Acl: "true",  BucketSlug: "loadbalancer" }
+    Route53Resolver:  { Principal: "delivery.logs.amazonaws.com",                    Acl: "true",  BucketSlug: "route53resolver" }
+    S3AccessLogs:     { Principal: "logging.s3.amazonaws.com",                       Acl: "false", BucketSlug: "s3accesslogs" }
+    VPCFlowLogs:      { Principal: "delivery.logs.amazonaws.com",                    Acl: "true",  BucketSlug: "vpcflowlogs" }
+    WAF:              { Principal: "delivery.logs.amazonaws.com",                    Acl: "false", BucketSlug: "waf-logs" }
+    GenericS3:        { Principal: "s3.amazonaws.com",                               Acl: "false", BucketSlug: "generics3" }
 
 ########################################################################
 # Rules - guardrails surfaced in the console before deploy
@@ -517,7 +518,6 @@ Conditions:
   AutoBucketName: !And
     - !Equals [!Ref BucketMode, "CreateNew"]
     - !Equals [!Ref BucketName, ""]
-  SrcWaf: !Equals [!Ref SourceType, "WAF"]
   HasPrefix: !Not [!Equals [!Ref LogPrefix, ""]]
   ExpireLogs: !Not [!Equals [!Ref LogRetentionDays, 0]]
 
@@ -668,7 +668,9 @@ Resources:
         - AutoBucketName
         - !Sub
           - "${NamePrefix}-${slug}-${AWS::AccountId}-${AWS::Region}"
-          - slug: !If [SrcWaf, "waf-logs", !Select [0, !Split [":", !Sub "${SourceType}"]]]
+          # The slug was the SourceType itself (e.g. "CloudTrail"), which S3 refuses in a bucket
+          # name, so every source but WAF failed to create its auto-named bucket; WAF's is unchanged.
+          - slug: !FindInMap [SourceConfig, !Ref SourceType, BucketSlug]
         - !Ref BucketName
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
