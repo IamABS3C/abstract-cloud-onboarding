@@ -492,3 +492,46 @@ def test_content_folder_allows_release_notes_by_exact_name_only():
     assert ok("content/ReleaseNotes.md")
     assert not ok("content/NOTES.md") and not ok("content/readme.md") and not ok("content/evil.py")
     assert not ok("content/AGENTS.md") or publish._denied("AGENTS.md")
+
+
+# --- links are checked in every published text file, not only *.md (B6) ---
+
+M = "IamABS3C/abstract-cloud-templates"
+
+
+@pytest.mark.parametrize("name", ["createUiDefinition.json", "x.yml", "x.yaml", "main.bicep", "deploy.sh",
+                                  "q.kql", "main.tf", "notes.md"])
+@pytest.mark.parametrize("url,why", [
+    ("https://raw.githubusercontent.com/IamABS3C/Abstract-MS-Azure-/main/solutions/brand/portal-badge.png",
+     "raw link into another repository"),
+    ("https://github.com/IamABS3C/Abstract-MS-Azure-/blob/main/docs/azure-app-registrations.md",
+     "link into another repository"),
+    ("https://github.com/iamabs3c/abstract-gcp-templates/blob/main/README.md", "link into another repository"),
+    (f"https://github.com/{M}-archive/blob/main/README.md", "link into another repository"),
+    (f"https://raw.githubusercontent.com/{M}/main/docs/brand/no-such-badge.png", "is not in the mirror"),
+    (f"https://github.com/{M}/blob/main/docs/azure/no-such-doc.md", "is not in the mirror"),
+    (f"https://raw.githubusercontent.com/{M}/some-branch/LICENSE", f"not on {'main'}"),
+])
+def test_a_bad_github_link_in_any_published_text_file_is_caught(repo, tmp_path, name, url, why):
+    out = _built(repo, tmp_path)
+    planted = out / "templates" / "azure" / "azure-source-fixture-hub" / name
+    planted.write_text('{"badge": "' + url + '"}\n')
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    assert any(name in p and why in p for p in problems), problems
+
+
+def test_mirror_links_that_resolve_in_the_mirror_pass_in_json(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    form = out / "templates" / "azure" / "azure-source-fixture-hub" / "createUiDefinition.json"
+    form.write_text('{"a": "https://raw.githubusercontent.com/' + M + '/main/LICENSE",'
+                    ' "b": "https://github.com/' + M + '/blob/main/SECURITY.md.",'
+                    ' "c": "https://github.com/' + M + '/tree/main/templates/azure",'
+                    ' "d": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"}\n')
+    assert publish.check_mirror(out, SYNTHETIC_NAMES) == []
+
+
+def test_a_validation_regex_that_looks_like_a_url_is_not_a_crash(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    form = out / "templates" / "azure" / "azure-source-fixture-hub" / "createUiDefinition.json"
+    form.write_text('{"regex": "^https://[A-Za-z0-9.-]+/secrets/[A-Za-z0-9-]+$"}\n')
+    assert publish.check_mirror(out, SYNTHETIC_NAMES) == []

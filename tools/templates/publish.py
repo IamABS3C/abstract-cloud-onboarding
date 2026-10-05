@@ -308,10 +308,22 @@ def check_mirror(out: Path, name_patterns: str | None = None) -> list[str]:
     _, problems = broken(out)
     problems = [f"broken relative link: {p}" for p in problems]
     problems += _content_problems(out, name_patterns)
-    for md in sorted(out.rglob("*.md")):
-        for url in _URL.findall(md.read_text(encoding="utf-8")):
+    for md in sorted(f for f in out.rglob("*") if f.suffix in LINK_CHECKED and f.is_file() and not f.is_symlink()):
+        for url in _URL.findall(md.read_text(encoding="utf-8", errors="replace")):
             rel = md.relative_to(out)
-            u = urlparse(url)
+            url = url.rstrip(".,;:\\")
+            try:
+                u = urlparse(url)
+            except ValueError:
+                # not a URL but a pattern or expression that starts like one (a form's validation
+                # regex `https://[A-Za-z0-9.-]+/secrets/...`); never one of ours, unless it says so
+                if re.match(r"https://(?:raw\.githubusercontent\.com|github\.com)/", url, re.I):
+                    problems.append(f"{rel}: unreadable GitHub link: {url}")
+                continue
+            gh = _github_target(u)
+            if gh is not None:
+                problems += [f"{rel}: {p}" for p in _github_link_problems(out, url, *gh)]
+                continue
             if u.netloc == "shell.cloud.google.com":
                 q = {k: v[0] for k, v in parse_qs(u.query).items()}
                 if q.get("cloudshell_git_repo") != f"https://github.com/{links.MIRROR}":
@@ -329,8 +341,42 @@ def check_mirror(out: Path, name_patterns: str | None = None) -> list[str]:
                         problems.append(f"{rel}: Deploy to Azure link loads {target}")
                     elif not (out / target[len(prefix):]).is_file():
                         problems.append(f"{rel}: Deploy to Azure link loads {target}, which is not in the mirror")
-            elif u.netloc == "raw.githubusercontent.com" and "/IamABS3C/" in url and links.MIRROR not in url:
-                problems.append(f"{rel}: raw link into another repository: {url}")
-            elif u.netloc == "github.com" and "/IamABS3C/" in url and links.MIRROR not in url:
-                problems.append(f"{rel}: link into another repository: {url}")
     return problems
+
+
+# Every published text file is scanned for links, not only *.md: portal forms (JSON) once loaded
+# their badge from, and linked a doc in, another repository, and passed.
+LINK_CHECKED = {".md", ".json", ".yml", ".yaml", ".bicep", ".sh", ".kql", ".tf"}
+
+
+def _github_target(u) -> tuple[str, str, list[str]] | None:
+    """(kind, owner/repo, rest of the path) for a github.com or raw.githubusercontent.com URL."""
+    if u.netloc not in ("github.com", "raw.githubusercontent.com"):
+        return None
+    parts = [p for p in u.path.split("/") if p]
+    if len(parts) < 2:
+        return None
+    return ("raw" if u.netloc == "raw.githubusercontent.com" else "web", f"{parts[0]}/{parts[1]}", parts[2:])
+
+
+def _github_link_problems(out: Path, url: str, kind: str, repo: str, rest: list[str]) -> list[str]:
+    """A link into one of our repositories must be the mirror (compared by owner/repo, ignoring
+    case, so a `-archive` sibling or a lowercased owner is still caught); a mirror link to a file
+    must be on BRANCH and name something the mirror contains. Other owners are external links."""
+    owner = links.MIRROR.split("/")[0]
+    if repo.split("/")[0].lower() != owner.lower():
+        return []
+    if repo.lower() != links.MIRROR.lower():
+        return [f"{'raw link' if kind == 'raw' else 'link'} into another repository: {url}"]
+    if kind == "raw":
+        branch, path, want = (rest[0] if rest else ""), rest[1:], "file"
+    elif len(rest) >= 2 and rest[0] in ("blob", "tree"):
+        branch, path, want = rest[1], rest[2:], "file" if rest[0] == "blob" else "dir"
+    else:
+        return []                                  # the repository itself (clone URL, home page)
+    if branch != links.BRANCH:
+        return [f"mirror link {url} is not on {links.BRANCH}"]
+    target = out.joinpath(*[unquote(p) for p in path])
+    if not (target.is_file() if want == "file" else target.is_dir()):
+        return [f"mirror link {url} names {'/'.join(path)}, which is not in the mirror"]
+    return []
