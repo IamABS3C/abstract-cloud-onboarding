@@ -32,6 +32,8 @@ generators/
 ci/
   validate_corpus.py          ← schema + provenance + link + citation gate
 dist/                         ← generated. Never hand-edit.
+templates/azure/<id>/         ← Azure templates: one folder each (template.yml, main.bicep, portal form, deploy.sh);
+                                see docs/TEMPLATES.md
 ```
 
 A **node** is one deployable path: *this cloud, this service, over this transport, at this

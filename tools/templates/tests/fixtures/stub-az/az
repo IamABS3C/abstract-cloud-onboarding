@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Stub az: scripted by env vars, logs every call to $AZLOG
+echo "az $*" >> "$AZLOG"
+args="$*"
+DEFAULT_SP='{"id":"graph-sp","appRoles":[]}'; DEFAULT_ASSIGN='{"value":[]}'
+case "$args" in
+  "account show"*) echo tenant-1 ;;
+  "ad app list"*) echo "${APPS_JSON:-[]}" ;;
+  "ad app create"*) echo app-new ;;
+  "rest --method PATCH"*) : ;;
+  # Graph reads/writes used by deploy-appreg.sh (canned JSON via GRAPH_SP_JSON / GRAPH_ASSIGNMENTS_JSON)
+  "rest --method GET"*"servicePrincipals(appId="*) echo "${GRAPH_SP_JSON:-$DEFAULT_SP}" ;;
+  "rest --method GET"*"/appRoleAssignments"*) echo "${GRAPH_ASSIGNMENTS_JSON:-$DEFAULT_ASSIGN}" ;;
+  "rest --method POST"*"/appRoleAssignments"*) : ;;
+  "group create"*) : ;;
+  "identity create"*) : ;;
+  "identity show"*"principalId"*) echo principal-1 ;;
+  "identity show"*"clientId"*) echo client-1 ;;
+  "identity show"*) echo /subscriptions/s/resourceGroups/rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id ;;
+  "ad app show"*"--query id"*) echo obj-1 ;;
+  "ad app show"*) echo name ;;
+  "ad sp show"*) [ "${SP_EXISTS:-1}" = 1 ] && echo sp-1 || exit 1 ;;
+  "ad sp create"*) echo sp-1 ;;
+  "keyvault secret show"*"--query id"*) echo secret-id ;;
+  "keyvault secret show"*)
+     case "${KV_SHOW:-notfound}" in
+       notfound) echo "ERROR: (SecretNotFound) A secret with (name/id) x was not found" >&2; exit 1 ;;
+       forbidden) echo "ERROR: (Forbidden) Caller is not authorized" >&2; exit 1 ;;
+       *) echo "$KV_SHOW" ;;
+     esac ;;
+  "ad app credential list"*"endDateTime"*) echo "${CREDS_JSON:-[]}" ;;
+  "ad app credential list"*"keyId"*)
+     n=$(cat "$STATE/listcount" 2>/dev/null || echo 0); echo $((n+1)) > "$STATE/listcount"
+     if [ "$n" = 0 ]; then printf '%s\n' ${KEYS_BEFORE:-}; else printf '%s\n' ${KEYS_AFTER:-}; fi ;;
+  "ad app credential reset"*) echo "s3cr3t-value" ;;
+  "keyvault secret set"*) [ "${KV_SET_FAIL:-0}" = 1 ] && { echo "ERROR: (Forbidden)" >&2; exit 1; } || exit 0 ;;
+  "ad app credential delete"*) : ;;
+  # used by the appreg deployment script (login, addPassword, RBAC, resource-group tags)
+  "login"*) : ;;
+  "rest --method POST"*"/addPassword"*) echo "s3cr3t-value" ;;
+  # deploy-appreg.sh Grant: the vault lookup, and a scripted role-assignment failure (ROLE_ASSIGN_ERR)
+  "keyvault show"*"enableRbacAuthorization"*) echo "${KV_RBAC:-true}" ;;
+  "keyvault show"*) echo /subscriptions/s/resourceGroups/rg/providers/Microsoft.KeyVault/vaults/kv ;;
+  "role assignment create"*) [ -n "${ROLE_ASSIGN_ERR:-}" ] && { echo "$ROLE_ASSIGN_ERR" >&2; exit 1; } || : ;;
+  "group update"*) : ;;
+  "policy assignment list"*) echo "${POLICY_ASSIGNMENTS_JSON:-[]}" ;;
+  # template deploy.sh wrappers: az deployment <scope> what-if|create (the call is the assertion)
+  "deployment "*) : ;;
+  *) echo "UNSTUBBED: $args" >&2; exit 99 ;;
+esac

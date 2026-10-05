@@ -31,7 +31,7 @@ def test_mirror_contains_templates_not_internal(repo, tmp_path):
     assert "templates/aws/aws-source-fixture-bucket/template.yaml" in files
     assert "templates/azure/azure-source-fixture-hub/azuredeploy.json" in files
     assert not any(f.startswith("internal/") for f in files)
-    assert not any(f.startswith("templates/azure/bicep/") for f in files)
+    assert not any(f.startswith("templates/aws/docs/") for f in files)
     assert (out / "README.md").read_text().startswith("# Abstract cloud templates")
 
 
@@ -418,3 +418,194 @@ def test_repo_git_cannot_read_names_gits_reason(tmp_path):
         publish.build_mirror(root, tmp_path / "out")
     assert e.value.problems[0].startswith(f"refusing to publish: git cannot read {root} (")
     assert "not a git repository" in e.value.problems[0]
+
+
+AZ = Path("templates") / "azure" / "azure-source-fixture-hub"
+
+
+def plant_az(repo: Path, rel: str, text: str = "x\n", base: Path = AZ) -> Path:
+    p = repo / base / rel
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+    track(repo, p)
+    return p
+
+
+@pytest.mark.parametrize("rel", ["examples/hybrid.parameters.json", "content/rule.yaml", "content/parser.kql",
+                                 "scripts/x.sh", "bicepconfig.json", "diagram.spec.json"])
+def test_subfolder_and_new_top_level_files_are_published(repo, tmp_path, rel):
+    plant_az(repo, rel)
+    files = publish.build_mirror(repo, tmp_path / "mirror")
+    assert f"{AZ.as_posix()}/{rel}" in files
+
+
+@pytest.mark.parametrize("rel", ["examples/hybrid.json", "content/tool.py", "scripts/x.ps1", "scripts/x.bicep"])
+def test_subfolder_files_off_that_folders_globs_are_refused(repo, tmp_path, rel):
+    plant_az(repo, rel)
+    with pytest.raises(publish.PublishError) as e:
+        publish.build_mirror(repo, tmp_path / "mirror")
+    assert rel in "\n".join(e.value.problems)
+
+
+def test_shared_modules_json_is_published(repo, tmp_path):
+    plant_az(repo, "sentinel/acs-fields.json", base=Path("templates") / "azure" / "_modules")
+    files = publish.build_mirror(repo, tmp_path / "mirror")
+    assert "templates/azure/_modules/sentinel/acs-fields.json" in files
+
+
+@pytest.mark.parametrize("text,label", [
+    ("Endpoint=sb://x.servicebus.windows.net/;SharedAccessKeyName=k;SharedAccessKey=" + "Ab1+/" * 5 + "\n",
+     "SharedAccessKey"),
+    ("DefaultEndpointsProtocol=https;AccountName=a;AccountKey=" + "Zz9+/" * 9 + "==\n", "AccountKey"),
+])
+def test_real_shaped_key_literal_in_mirror_is_caught_with_its_path(repo, tmp_path, text, label):
+    out = _built(repo, tmp_path)
+    (out / "docs" / "x.json").write_text(text)
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    assert any("x.json" in p and label in p for p in problems), problems
+    assert not any("Ab1+/" in p or "Zz9+/" in p for p in problems), "the literal must not be echoed"
+
+
+def test_key_literal_gate_runs_without_a_name_list(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    (out / "docs" / "x.json").write_text("SharedAccessKey=" + "A" * 24)
+    assert any("x.json" in p and "SharedAccessKey" in p for p in publish._content_problems(out, None))
+
+
+@pytest.mark.parametrize("text", [
+    "SharedAccessKey=<your-key>",
+    '"connectionString": "[concat(\'Endpoint=sb://x/;SharedAccessKey=\', listKeys(variables(\'rule\'), \'2017-04-01\').primaryKey)]"',
+    '"[listKeys(resourceId(\'Microsoft.EventHub/namespaces/authorizationRules\', \'ns\', \'r\'), \'2017-04-01\').primaryConnectionString]"',
+    "AccountKey=<key>",
+])
+def test_placeholders_and_arm_expressions_are_not_key_literals(repo, tmp_path, text):
+    out = _built(repo, tmp_path)
+    (out / "docs" / "x.json").write_text(text)
+    assert publish.check_mirror(out, SYNTHETIC_NAMES) == []
+
+
+def test_content_folder_allows_release_notes_by_exact_name_only():
+    from pathlib import PurePosixPath as P
+    def ok(rel):
+        return publish._allowed(P(rel), publish.TEMPLATE_FILES["azure"], publish.TEMPLATE_GLOBS,
+                                publish.TEMPLATE_GLOBS, set(), publish.SUBDIR_GLOBS)
+    assert ok("content/ReleaseNotes.md")
+    assert not ok("content/NOTES.md") and not ok("content/readme.md") and not ok("content/evil.py")
+    assert not ok("content/AGENTS.md") or publish._denied("AGENTS.md")
+
+
+# --- links are checked in every published text file, not only *.md (B6) ---
+
+M = "IamABS3C/abstract-cloud-templates"
+
+
+@pytest.mark.parametrize("name", ["createUiDefinition.json", "x.yml", "x.yaml", "main.bicep", "deploy.sh",
+                                  "q.kql", "main.tf", "notes.md"])
+@pytest.mark.parametrize("url,why", [
+    ("https://raw.githubusercontent.com/IamABS3C/Abstract-MS-Azure-/main/solutions/brand/portal-badge.png",
+     "raw link into another repository"),
+    ("https://github.com/IamABS3C/Abstract-MS-Azure-/blob/main/docs/azure-app-registrations.md",
+     "link into another repository"),
+    ("https://github.com/iamabs3c/abstract-gcp-templates/blob/main/README.md", "link into another repository"),
+    (f"https://github.com/{M}-archive/blob/main/README.md", "link into another repository"),
+    (f"https://raw.githubusercontent.com/{M}/main/docs/brand/no-such-badge.png", "is not in the mirror"),
+    (f"https://github.com/{M}/blob/main/docs/azure/no-such-doc.md", "is not in the mirror"),
+    (f"https://raw.githubusercontent.com/{M}/some-branch/LICENSE", f"not on {'main'}"),
+])
+def test_a_bad_github_link_in_any_published_text_file_is_caught(repo, tmp_path, name, url, why):
+    out = _built(repo, tmp_path)
+    planted = out / "templates" / "azure" / "azure-source-fixture-hub" / name
+    planted.write_text('{"badge": "' + url + '"}\n')
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    assert any(name in p and why in p for p in problems), problems
+
+
+def test_mirror_links_that_resolve_in_the_mirror_pass_in_json(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    form = out / "templates" / "azure" / "azure-source-fixture-hub" / "createUiDefinition.json"
+    form.write_text('{"a": "https://raw.githubusercontent.com/' + M + '/main/LICENSE",'
+                    ' "b": "https://github.com/' + M + '/blob/main/SECURITY.md.",'
+                    ' "c": "https://github.com/' + M + '/tree/main/templates/azure",'
+                    ' "d": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"}\n')
+    assert publish.check_mirror(out, SYNTHETIC_NAMES) == []
+
+
+def test_a_validation_regex_that_looks_like_a_url_is_not_a_crash(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    form = out / "templates" / "azure" / "azure-source-fixture-hub" / "createUiDefinition.json"
+    form.write_text('{"regex": "^https://[A-Za-z0-9.-]+/secrets/[A-Za-z0-9-]+$"}\n')
+    assert publish.check_mirror(out, SYNTHETIC_NAMES) == []
+
+
+# --- content gate parity with export/build-public.sh (B7). Canaries are assembled at run time so
+# no literal token, path or id sits in this file; tests/ never publishes either way. ---
+
+BUILD_PUBLIC = Path(__file__).resolve().parents[3] / "export" / "build-public.sh"
+_U = "/" + "Users/"
+
+
+def _plant_text(out: Path, name: str, text: str) -> None:
+    (out / "docs" / name).write_text(text)
+
+
+@pytest.mark.parametrize("name", ["notes.md", "form.json", "deploy.sh"])
+@pytest.mark.parametrize("text,why", [
+    (f"see {_U}someone/private/notes.txt", "absolute local path"),
+    ("AK" + "IA" + "Q" * 16, "AWS access key id"),
+    ("token: xo" + "xb-" + "0" * 10 + "-aaaaaaaaaaaa", "Slack token"),
+    ("Authorization: " + "Bearer " + "a" * 24, "bearer token"),
+    ("authorization:bearer " + "A1._-" * 5, "bearer token"),
+    ("page " + "0123abcd" + "-e2a2-" + "1234-5678-" + "0123456789ab", "Notion object id"),
+    ("Paste the Enrollment " + "Token here", "enrollment token"),
+])
+def test_each_build_public_leak_class_is_caught(repo, tmp_path, name, text, why):
+    out = _built(repo, tmp_path)
+    _plant_text(out, name, f"before\n{text}\nafter\n")
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    assert any(name in p and why in p for p in problems), problems
+    assert not any(text in p for p in problems)          # the matched value is never echoed
+
+
+def _build_public_account_ids() -> list[str]:
+    import re
+    line = next(l for l in BUILD_PUBLIC.read_text().splitlines() if l.startswith('gate "abstract acct ids"'))
+    return re.findall(r"\d{12}", line)
+
+
+def test_account_ids_match_build_public():
+    assert sorted(publish.ABSTRACT_ACCOUNT_IDS) == sorted(_build_public_account_ids())
+    assert len(publish.ABSTRACT_ACCOUNT_IDS) == 5
+
+
+@pytest.mark.parametrize("i", range(5))
+def test_each_abstract_account_id_is_caught(repo, tmp_path, i):
+    acct = publish.ABSTRACT_ACCOUNT_IDS[i]
+    out = _built(repo, tmp_path)
+    _plant_text(out, "roles.json", '{"principal": "arn:aws:iam::' + acct + ':root"}\n')
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    assert any("roles.json" in p and "Abstract AWS account id" in p for p in problems), problems
+    assert not any(acct in p for p in problems)
+
+
+def test_a_file_over_90_mb_is_caught_without_reading_it(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    big = out / "docs" / "huge.png"
+    with big.open("wb") as fh:
+        fh.truncate(90 * 1024 * 1024 + 1)                 # sparse: costs no disk
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    assert any("huge.png" in p and "over 90 MB" in p for p in problems), problems
+
+
+def test_a_file_of_exactly_90_mb_passes_the_size_gate(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    with (out / "docs" / "edge.png").open("wb") as fh:
+        fh.truncate(90 * 1024 * 1024)
+    assert not any("over 90 MB" in p for p in publish.check_mirror(out, SYNTHETIC_NAMES))
+
+
+def test_leak_patterns_skip_binary_files_and_base64_payloads_like_build_public(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    (out / "docs" / "pic.png").write_bytes(b"\x89PNG\0" + (_U + "x/y").encode())
+    payload = "iVBORw0KGgo" + "AK" + "IA" + "Q" * 16 + "AAAA"      # the run sits INSIDE the base64 text
+    _plant_text(out, "inline.md", f"![x](data:image/png;base64,{payload})\n")
+    assert publish.check_mirror(out, SYNTHETIC_NAMES) == []

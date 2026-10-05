@@ -1,0 +1,2 @@
+id: azure.fixture.eventhub
+abstract_integration: {id: default.azure_eventhub.0_7_1}

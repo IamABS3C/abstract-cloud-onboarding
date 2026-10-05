@@ -58,3 +58,22 @@ def need(*tools: str) -> None:
         if os.environ.get("REQUIRE_TOOLS") == "1":
             pytest.fail(f"required tool(s) missing: {', '.join(missing)}")
         pytest.skip(f"missing tool(s): {', '.join(missing)}")
+
+
+def arm_ttk_module() -> str:
+    """The ARM-TTK module lint will import: ARM_TTK_PSD1 when set, else lint.ARM_TTK, which is
+    where .devcontainer/install-tools.sh puts the pinned checkout (/opt/arm-ttk/arm-ttk/arm-ttk.psd1)."""
+    from tools.templates import lint
+    return os.environ.get(lint.ARM_TTK_ENV) or lint.ARM_TTK
+
+
+def need_arm_ttk() -> str:
+    """need() for the ARM-TTK module, which is a file, not a CLI on PATH: skip when it is absent,
+    unless CI demands every tool (REQUIRE_TOOLS=1), where a missing module fails the test."""
+    need("pwsh")
+    path = arm_ttk_module()
+    if not Path(path).is_file():
+        if os.environ.get("REQUIRE_TOOLS") == "1":
+            pytest.fail(f"required ARM-TTK module missing: {path} (set ARM_TTK_PSD1, or install it there)")
+        pytest.skip(f"ARM-TTK module missing: {path}")
+    return path

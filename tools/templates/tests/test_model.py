@@ -13,9 +13,9 @@ def edit(folder: Path, **changes) -> None:
     p.write_text(yaml.safe_dump(data, sort_keys=False))
 
 
-def test_loads_all_three_fixtures_and_ignores_old_layout(tree):
+def test_loads_all_four_fixtures_and_ignores_old_layout(tree):
     ids = sorted(t.id for t in load_all(tree))
-    assert ids == ["aws-source-fixture-bucket", "azure-source-fixture-hub", "gcp-source-fixture-topic"]
+    assert ids == ["aws-source-fixture-bucket", "azure-source-fixture-hub", "azure-source-fixture-sub", "gcp-source-fixture-topic"]
 
 
 def test_parameters_are_typed(tree):
@@ -168,12 +168,12 @@ def test_non_secret_parameter_may_still_carry_an_example(tree):
 
 
 def test_legacy_dir_is_silently_ignored(tree):
-    """templates/azure/bicep has no template.yml and is a real pre-cutover folder (LEGACY_DIRS);
+    """templates/aws/docs has no template.yml and is a real pre-cutover folder (LEGACY_DIRS);
     it must not be reported as a problem, and it must not show up as a loaded template."""
-    assert (tree / "azure" / "bicep").is_dir()
-    assert not (tree / "azure" / "bicep" / "template.yml").exists()
+    assert (tree / "aws" / "docs").is_dir()
+    assert not (tree / "aws" / "docs" / "template.yml").exists()
     ids = {t.id for t in load_all(tree)}
-    assert "bicep" not in ids and len(load_all(tree)) == 3
+    assert "docs" not in ids and len(load_all(tree)) == 4
 
 
 def test_unknown_folder_with_no_template_yml_is_a_problem(tree):
@@ -198,3 +198,27 @@ def test_arm_format_requires_bicep_format(tree):
     with pytest.raises(ContractError) as e:
         load_all(tree)
     assert any("arm" in p and "bicep" in p for p in e.value.problems)
+
+
+def test_rich_verify_prerequisites_and_cost_load(tree):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    edit(folder, verify=[{"check": "Hubs exist", "command": "az eventhubs eventhub list", "healthy": "Three hubs"}, "az group show"],
+         prerequisites=["Register Microsoft.EventHub"], cost="Per throughput unit",
+         when_to_use="You stream Azure logs", when_not_to_use="You already have a hub")
+    t = load_template(folder)
+    assert t.raw["verify"][0]["check"] == "Hubs exist"
+
+
+def test_verify_object_without_check_is_rejected(tree):
+    edit(tree / "azure" / "azure-source-fixture-hub", verify=[{"healthy": "x"}])
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("verify/0" in p for p in e.value.problems)
+
+
+
+def test_review_placeholder_is_rejected(tree):
+    edit(tree / "azure" / "azure-source-fixture-hub", never_touches=["REVIEW: fill in"])
+    with pytest.raises(ContractError) as e:
+        load_all(tree)
+    assert any("never_touches/0" in p and "REVIEW:" in p for p in e.value.problems)

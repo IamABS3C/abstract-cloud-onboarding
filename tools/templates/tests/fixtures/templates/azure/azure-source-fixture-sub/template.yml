@@ -1,0 +1,14 @@
+id: azure-source-fixture-sub
+title: Fixture subscription source
+cloud: azure
+role: source
+scope: subscription
+summary: A minimal subscription-scope Azure template used only by the tooling tests.
+formats: [bicep, arm, portal-ui, script]
+permissions: [{role: Owner, where: subscription, why: create the fixture}]
+creates: [Nothing real]
+never_touches: [everything]
+parameters:
+  - {name: hubId, type: string, required: true, description: "Hub identifier", example: hub-1}
+outputs: [done]
+live_test: static

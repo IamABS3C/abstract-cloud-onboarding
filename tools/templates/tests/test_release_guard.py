@@ -79,3 +79,74 @@ def test_root_deploy_scripts_call_the_guard_before_anything_else():
     assert deploy_infra.index("require-release-unpaused.sh") < deploy_infra.index("pnpm catalog")
     assert "require-release-unpaused.sh" in deploy_web
     assert deploy_web.index("require-release-unpaused.sh") < deploy_web.index("deploy-web")
+
+
+# --- release.sh's CI decision (final review): fed canned `gh run list` JSON, never GitHub ---
+
+VERDICT = REPO / "scripts" / "ci-verdict.sh"
+EXPECTED = ["gate", "templates"]
+
+
+def _run(workflow: str, status: str = "completed", conclusion: str = "success") -> dict:
+    return {"workflowName": workflow, "status": status, "conclusion": conclusion}
+
+
+def _verdict(runs, expected=EXPECTED) -> subprocess.CompletedProcess:
+    data = runs if isinstance(runs, str) else json.dumps(runs)
+    return subprocess.run(["bash", str(VERDICT), *expected], input=data, capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("runs", [
+    [_run("gate"), _run("templates")],
+    [_run("gate"), _run("templates"), _run("dev container")],
+])
+def test_ci_verdict_is_success_only_when_every_expected_workflow_ran_and_every_run_succeeded(runs):
+    r = _verdict(runs)
+    assert (r.returncode, r.stdout.strip()) == (0, "success"), r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("runs,why", [
+    ([_run("gate"), _run("templates", "in_progress", "")], "CI still running: templates"),
+    ([_run("gate"), _run("templates", "queued", "")], "CI still running: templates"),
+    # the exact shape the final review fed the old filter, which answered "success"
+    ([{"status": "completed", "conclusion": "success"}, {"status": "in_progress", "conclusion": ""}], "CI still running"),
+    ([_run("gate")], "did not run: templates"),
+    ([], "no CI runs"),
+    ([_run("gate"), _run("templates", conclusion="failure")], "templates=failure"),
+    ([_run("gate"), _run("templates", conclusion="cancelled")], "templates=cancelled"),
+    ([_run("gate"), _run("templates"), _run("dev container", conclusion="failure")], "dev container=failure"),
+    ([_run("gate"), _run("templates"), _run("templates", conclusion="failure")], "templates=failure"),
+])
+def test_ci_verdict_refuses_anything_short_of_complete_green(runs, why):
+    r = _verdict(runs)
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert why in r.stdout
+
+
+@pytest.mark.parametrize("bad", ["", "not json", '{"workflowName": "gate"}'])
+def test_ci_verdict_fails_closed_on_unreadable_input(bad):
+    assert _verdict(bad).returncode != 0
+
+
+def test_ci_verdict_needs_the_expected_workflow_names():
+    assert _verdict([_run("gate")], expected=[]).returncode == 2
+
+
+def test_release_pipes_gh_run_list_into_the_verdict_for_gate_and_templates():
+    text = (REPO / "scripts" / "release.sh").read_text()
+    call = next(l for l in text.splitlines() if "gh run list" in l)
+    block = text[text.index(call):text.index("CI success")]
+    assert "--json workflowName,status,conclusion" in block
+    assert "scripts/ci-verdict.sh gate templates" in block
+    assert "die" in block
+
+
+def test_the_expected_workflows_exist_and_run_on_pushes_to_main():
+    import yaml
+    names = {}
+    for wf in (REPO / ".github" / "workflows").glob("*.yml"):
+        doc = yaml.safe_load(wf.read_text())
+        on = doc.get(True) or doc.get("on")             # YAML 1.1 reads a bare `on` key as True
+        names[doc["name"]] = "main" in ((on or {}).get("push") or {}).get("branches", [])
+    for name in EXPECTED:
+        assert names.get(name) is True, f"workflow {name!r} missing or not run on pushes to main: {names}"

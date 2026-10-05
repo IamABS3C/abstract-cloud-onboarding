@@ -1,0 +1,9 @@
+// ASIM schema: Dns (schema version 0.1.7)
+// outputStream: Microsoft-ASimDnsActivityLogs
+//
+// Fixture mapping.
+source
+| where isnotempty(tostring(dns.question.name))
+| project
+    TimeGenerated = timestamp,
+    DnsQuery = tostring(dns.question.name)

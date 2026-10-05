@@ -5,7 +5,7 @@ import html
 import json
 from pathlib import Path
 
-from . import links
+from . import links, sentinel
 from .model import Template, load_all
 from .params import compile_bicep
 
@@ -27,7 +27,23 @@ def _example(p) -> object:
 
 
 def _cell(text: str) -> str:
-    return html.escape(" ".join(str(text).split()), quote=False).replace("|", "\\|")
+    """Prose for a table cell or list item: HTML-escaped, except inside `code` spans, which
+    GitHub renders literally (an escaped entity there would show as text)."""
+    parts = " ".join(str(text).split()).split("`")
+    if len(parts) % 2 == 0:                       # unbalanced backtick: treat it all as prose
+        parts = ["`".join(parts)]
+    out = [seg if i % 2 else html.escape(seg, quote=False) for i, seg in enumerate(parts)]
+    return "`".join(out).replace("|", "\\|")
+
+
+def _code(text: str) -> str:
+    """A code span for a table cell. GitHub does not decode entities inside a code span, so
+    the command keeps its real characters; only `|` is escaped, and a backtick in the command
+    widens the fence so the span is not cut short."""
+    body = " ".join(str(text).split()).replace("|", "\\|")
+    if "`" in body:
+        return f"`` {body} ``"
+    return f"`{body}`"
 
 
 def _cfn_value(v: object) -> str:
@@ -69,23 +85,51 @@ def _params_example(t: Template, arm: dict | None) -> tuple[str, str] | None:
 def _readme(t: Template) -> str:
     r = t.raw
     out = [f"# {t.title}", "", BANNER, "", r["summary"], "",
-           f"**Cloud:** {t.cloud} · **Role:** {t.role} · **Scope:** {r['scope']}", "", "## Deploy", ""]
-    if "portal-ui" in t.formats or "arm" in t.formats:
+           f"**Cloud:** {t.cloud} · **Role:** {t.role} · **Scope:** {r['scope']}", ""]
+    if r.get("when_to_use"):
+        out += ["## When to use", "", _cell(r["when_to_use"]), ""]
+        if r.get("when_not_to_use"):
+            out += [f"**Not for:** {_cell(r['when_not_to_use'])}", ""]
+    out += ["## Deploy", ""]
+    # A tenant-scope deployment from a plain template-URI portal button is unproven (spec footnote
+    # dagger), so at tenant scope the button appears only with a declared portal form.
+    button = False
+    if "portal-ui" in t.formats or ("arm" in t.formats and r["scope"] != "tenant"):
         out += [f"[![Deploy to Azure](https://aka.ms/deploytoazurebutton)]({links.deploy_to_azure(t)})", ""]
+        button = True
     if "cloud-shell" in t.formats:
         out += [f"[![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)]({links.cloud_shell(t)})", ""]
+        button = True
     if "script" in t.formats:
-        out += ["Or from a shell, in this folder:", "", "```bash", "./deploy.sh", "```", ""]
+        out += [f"{'Or from' if button else 'From'} a shell, in this folder:", "", "```bash", "./deploy.sh", "```", ""]
+    if r.get("prerequisites"):
+        out += ["## Prerequisites", ""] + [f"- {_cell(x)}" for x in r["prerequisites"]] + [""]
+    if r.get("cost"):
+        out += ["## Cost", "", _cell(r["cost"]), ""]
     out += ["## Parameters", "", "| Name | Type | Required | Description | Find it |", "|---|---|---|---|---|"]
     for p in t.parameters:
-        find = f"`{_cell(p.find_it)}`" if p.find_it else ""
+        find = _code(p.find_it) if p.find_it else ""
         out.append(f"| `{p.name}` | {p.type} | {'yes' if p.required else 'no'} | {_cell(p.description)} | {find} |")
     out += ["", "## Permissions", ""] + [f"- **{_cell(x['role'])}** on {_cell(x['where'])}: {_cell(x['why'])}" for x in r["permissions"]]
     out += ["", "## Creates", ""] + [f"- {_cell(x)}" for x in r["creates"]]
     out += ["", "## Never touches", ""] + [f"- {_cell(x)}" for x in r["never_touches"]]
     out += ["", "## Outputs", ""] + [f"- `{o}`" for o in t.outputs]
+    # the same files params.check validates and publish SUBDIR_GLOBS ships
+    examples = sorted((t.path / "examples").glob("*.parameters.json")) if (t.path / "examples").is_dir() else []
+    if examples:
+        out += ["", "## Example parameter profiles", ""] + [f"- `{e.name}`" for e in examples if e.is_file()]
     if r.get("verify"):
-        out += ["", "## Verify", "", "```bash"] + list(r["verify"]) + ["```"]
+        rows = [v for v in r["verify"] if isinstance(v, dict)]
+        plain = [v for v in r["verify"] if isinstance(v, str)]
+        out += ["", "## Verify", ""]
+        if rows:
+            out += ["| Check | Command | Healthy when |", "|---|---|---|"]
+            out += [f"| {_cell(v['check'])} | {_code(v['command']) if v.get('command') else ''} "
+                    f"| {_cell(v.get('healthy', ''))} |" for v in rows]
+        if rows and plain:
+            out.append("")
+        if plain:
+            out += ["```bash"] + plain + ["```"]
     return "\n".join(out) + "\n"
 
 
@@ -95,6 +139,9 @@ def expected_files(t: Template, arm: dict | None = None) -> dict[str, str]:
         text = json.dumps(arm, indent=2) + "\n" if arm is not None else compile_arm(t)
         if "arm" in t.formats:
             files["azuredeploy.json"] = text
+    elif t.cloud == "azure" and "arm" in t.formats:
+        # authored ARM (a content-pack mainTemplate.json): a byte copy, so every link and ARM-TTK stays uniform
+        files["azuredeploy.json"] = (t.path / "mainTemplate.json").read_text(encoding="utf-8")
     example = _params_example(t, arm)
     if example:
         files[example[0]] = example[1]
@@ -111,6 +158,15 @@ def run(root: Path, check: bool) -> list[str]:
             if current == content:
                 continue
             changed.append(f"{t.cloud}/{t.id}/{rel}")
+            if not check:
+                target.write_text(content, encoding="utf-8")
+    modules = root / "azure" / "_modules" / "sentinel"
+    if modules.is_dir():
+        for name, content in sentinel.expected_files(modules).items():
+            target = modules / name
+            if target.is_file() and target.read_text(encoding="utf-8") == content:
+                continue
+            changed.append(f"{root.name}/azure/_modules/sentinel/{name}")
             if not check:
                 target.write_text(content, encoding="utf-8")
     return changed

@@ -41,10 +41,20 @@
         "parameters_from_outputs": {"type": "object",
           "additionalProperties": {"type": "string", "pattern": "^outputs\\.[A-Za-z0-9_]+$"}},
         "parser": {"type": ["string", "null"]}}},
-    "verify": {"type": "array", "items": {"type": "string"}},
+    "prerequisites": {"type": "array", "items": {"type": "string", "minLength": 3}},
+    "cost": {"type": "string", "minLength": 3},
+    "when_to_use": {"type": "string", "minLength": 3},
+    "when_not_to_use": {"type": "string", "minLength": 3},
+    "verify": {"type": "array", "items": {"oneOf": [
+      {"type": "string", "minLength": 3},
+      {"type": "object", "additionalProperties": false, "required": ["check"],
+       "properties": {"check": {"type": "string", "minLength": 3}, "command": {"type": "string", "minLength": 3},
+                      "healthy": {"type": "string", "minLength": 3}}}]}},
     "live_test": {"enum": ["canary", "static"]},
     "lint_skip": {"type": "array", "items": {
       "type": "object", "additionalProperties": false, "required": ["check", "reason"],
-      "properties": {"check": {"type": "string"}, "reason": {"type": "string", "minLength": 10}}}}
+      "properties": {"check": {"type": "string",
+                                "pattern": "^(arm-ttk:.+|bicep-lint|cfn-lint|cfn-guard|terraform-(fmt|init|validate)|tflint|shellcheck:.+)$"},
+                      "reason": {"type": "string", "minLength": 10}}}}
   }
 }

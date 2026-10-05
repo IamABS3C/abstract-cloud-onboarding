@@ -6,8 +6,10 @@ What can reach the mirror is decided by three independent layers, each of which 
    an untracked or ignored file (a local .env, a terraform plan, credentials) cannot ship;
 2. every tracked file must be on an ALLOWLIST (per cloud, from the layout in the part 1 spec §1)
    and must not match DENIED; anything else is refused by name before a single file is copied;
-3. check_mirror scans what was built for private keys, service-account JSON and restricted
-   customer names (the same list export/build-public.sh reads).
+3. check_mirror scans what was built for private keys, service-account JSON, storage and Event
+   Hubs keys, restricted customer names (the same list export/build-public.sh reads), and every
+   other class build-public.sh's gate refuses: local paths, AWS and Slack tokens, bearer tokens,
+   Notion ids, Abstract account ids, enrollment tokens and files over 90 MB.
 """
 from __future__ import annotations
 
@@ -52,9 +54,17 @@ TEMPLATE_FILES = {
     "gcp": {"template.yml", "main.tf", "variables.tf", "outputs.tf", "terraform.tfvars.example",
             "backend.tf.example", "deploy.sh", "TUTORIAL.md", "README.md"},
 }
+TEMPLATE_FILES["azure"] |= {"uiFormDefinition.json", "bicepconfig.json", "diagram.spec.json"}
+TEMPLATE_FILES["aws"] |= {"diagram.spec.json"}
+TEMPLATE_FILES["gcp"] |= {"diagram.spec.json"}
 TEMPLATE_GLOBS = ["*.tf", "*.bicep", "*.md", "*.drawio", "*.png", "*.svg",
                   "backend.tf.example", "*.tfvars.example"]
-SHARED_GLOBS = {"_modules": ["*.bicep", "*.tf", "*.md"],      # azure snippets, gcp modules
+# Template subfolders that carry content of their own: below the top level, ONLY that folder's
+# globs apply (a .bicep under scripts/ is refused). Other subfolders (terraform/, diagrams/) keep
+# the template globs.
+SUBDIR_GLOBS = {"examples": ["*.parameters.json"], "content": ["*.yaml", "*.yml", "*.json", "*.kql", "ReleaseNotes.md"],
+                "scripts": ["*.sh"]}
+SHARED_GLOBS = {"_modules": ["*.bicep", "*.tf", "*.md", "*.sh", "*.kql", "*.json"],  # azure snippets, gcp modules
                 "_snippets": ["*.yaml", "*.md"]}               # aws CloudFormation fragments
 DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]
 
@@ -123,12 +133,14 @@ def _under(tracked: list[str], prefix: str) -> list[str]:
 
 
 def _allowed(rel: PurePosixPath, exact: set[str], top_globs: list[str], globs: list[str],
-             extra: set[str]) -> bool:
+             extra: set[str], subdirs: dict[str, list[str]] | None = None) -> bool:
     if any(part.startswith(".") for part in rel.parts):
         return False
     if str(rel) in extra:
         return True
     name = rel.name
+    if subdirs and len(rel.parts) >= 2 and rel.parts[0] in subdirs:
+        return any(fnmatch.fnmatchcase(name, g) for g in subdirs[rel.parts[0]])
     if len(rel.parts) == 1 and (name in exact or any(fnmatch.fnmatchcase(name, g) for g in top_globs)):
         return True
     return any(fnmatch.fnmatchcase(name, g) for g in globs)
@@ -195,7 +207,7 @@ def build_mirror(repo_root: Path, out: Path) -> list[str]:
         parser = _parser_path(t, problems)
         exact = TEMPLATE_FILES[t.cloud]
         plan += _plan(repo_root, tracked, str(src), links.repo_path(t),
-                      lambda rel, exact=exact, parser=parser: _allowed(rel, exact, TEMPLATE_GLOBS, TEMPLATE_GLOBS, parser),
+                      lambda rel, exact=exact, parser=parser: _allowed(rel, exact, TEMPLATE_GLOBS, TEMPLATE_GLOBS, parser, SUBDIR_GLOBS),
                       problems)
     for cloud in ("azure", "aws", "gcp"):
         for shared in SHARED_DIRS:
@@ -252,7 +264,28 @@ def leak_name_patterns(repo_root: Path) -> str | None:
 _URL = re.compile(r"https://[^\s)\"'<>]+")
 _PRIVATE_KEY = re.compile(r"BEGIN [A-Z ]*PRIVATE KEY")
 _SERVICE_ACCOUNT = re.compile(r'"type"\s*:\s*"service_account"')
+# From the upstream ci/secrets-scan.sh: a real-shaped Event Hubs / Service Bus key or storage key.
+# Placeholders (<your-key>) and ARM expressions ('[listKeys(...)]') never match the base64 run.
+_SHARED_ACCESS_KEY = re.compile(r"SharedAccessKey=[A-Za-z0-9+/]{20,}")
+_ACCOUNT_KEY = re.compile(r"AccountKey=[A-Za-z0-9+/]{40,}")
 _BASE64 = re.compile(r"data:[a-zA-Z/+-]+;base64,[A-Za-z0-9+/=]+")
+
+# The rest of export/build-public.sh's gate (section 4), so the Azure docs and templates that left
+# that export for this one keep every class it refused. Like that gate, these run on text files
+# only (grep -I) with base64 data: payloads stripped, and the matched value is never echoed.
+# tools/ never publishes, so the account ids below never reach the mirror; test_publish keeps
+# this list equal to build-public.sh's.
+ABSTRACT_ACCOUNT_IDS = ("027053844615", "489287384955", "442767638729", "710271909689", "295850666816")
+_TEXT_LEAKS = [
+    (re.compile(re.escape("/" + "Users/")), "an absolute local path (/Users/...)"),
+    (re.compile(r"AKIA[0-9A-Z]{16}"), "an AWS access key id"),
+    (re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}"), "a Slack token"),
+    (re.compile(r"Authorization:\s*Bearer\s+[A-Za-z0-9._-]{20,}", re.I), "a bearer token"),
+    (re.compile(r"[0-9a-f]{8}-e2a2-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"), "a Notion object id"),
+    (re.compile("|".join(ABSTRACT_ACCOUNT_IDS)), "an Abstract AWS account id"),
+    (re.compile(r"enrollment token", re.I), "an enrollment token"),
+]
+MAX_FILE_BYTES = 90 * 1024 * 1024
 
 
 def _content_problems(out: Path, name_patterns: str | None) -> list[str]:
@@ -271,12 +304,22 @@ def _content_problems(out: Path, name_patterns: str | None) -> list[str]:
         if f.is_symlink() or not f.is_file():
             continue
         rel = f.relative_to(out)
+        if f.stat().st_size > MAX_FILE_BYTES:
+            problems.append(f"{rel}: file over 90 MB")
+            continue
         data = f.read_bytes()
         text = data.decode("utf-8", errors="replace")
+        if b"\0" not in data:
+            scrubbed = _BASE64.sub("<b64>", text)
+            problems += [f"{rel}: contains {what}" for rx, what in _TEXT_LEAKS if rx.search(scrubbed)]
         if _PRIVATE_KEY.search(text):
             problems.append(f"{rel}: contains a private key")
         if _SERVICE_ACCOUNT.search(text):
             problems.append(f"{rel}: contains a service account key (\"type\": \"service_account\")")
+        if _SHARED_ACCESS_KEY.search(text):
+            problems.append(f"{rel}: contains a SharedAccessKey literal")
+        if _ACCOUNT_KEY.search(text):
+            problems.append(f"{rel}: contains a storage AccountKey literal")
         # names only in text files (like grep -I), and never inside base64 data: payloads, where
         # random letters coincidentally spell a name. The name itself is never echoed.
         if names is not None and b"\0" not in data and names.search(_BASE64.sub("<b64>", text)):
@@ -290,10 +333,22 @@ def check_mirror(out: Path, name_patterns: str | None = None) -> list[str]:
     _, problems = broken(out)
     problems = [f"broken relative link: {p}" for p in problems]
     problems += _content_problems(out, name_patterns)
-    for md in sorted(out.rglob("*.md")):
-        for url in _URL.findall(md.read_text(encoding="utf-8")):
+    for md in sorted(f for f in out.rglob("*") if f.suffix in LINK_CHECKED and f.is_file() and not f.is_symlink()):
+        for url in _URL.findall(md.read_text(encoding="utf-8", errors="replace")):
             rel = md.relative_to(out)
-            u = urlparse(url)
+            url = url.rstrip(".,;:\\")
+            try:
+                u = urlparse(url)
+            except ValueError:
+                # not a URL but a pattern or expression that starts like one (a form's validation
+                # regex `https://[A-Za-z0-9.-]+/secrets/...`); never one of ours, unless it says so
+                if re.match(r"https://(?:raw\.githubusercontent\.com|github\.com)/", url, re.I):
+                    problems.append(f"{rel}: unreadable GitHub link: {url}")
+                continue
+            gh = _github_target(u)
+            if gh is not None:
+                problems += [f"{rel}: {p}" for p in _github_link_problems(out, url, *gh)]
+                continue
             if u.netloc == "shell.cloud.google.com":
                 q = {k: v[0] for k, v in parse_qs(u.query).items()}
                 if q.get("cloudshell_git_repo") != f"https://github.com/{links.MIRROR}":
@@ -311,8 +366,42 @@ def check_mirror(out: Path, name_patterns: str | None = None) -> list[str]:
                         problems.append(f"{rel}: Deploy to Azure link loads {target}")
                     elif not (out / target[len(prefix):]).is_file():
                         problems.append(f"{rel}: Deploy to Azure link loads {target}, which is not in the mirror")
-            elif u.netloc == "raw.githubusercontent.com" and "/IamABS3C/" in url and links.MIRROR not in url:
-                problems.append(f"{rel}: raw link into another repository: {url}")
-            elif u.netloc == "github.com" and "/IamABS3C/" in url and links.MIRROR not in url:
-                problems.append(f"{rel}: link into another repository: {url}")
     return problems
+
+
+# Every published text file is scanned for links, not only *.md: portal forms (JSON) once loaded
+# their badge from, and linked a doc in, another repository, and passed.
+LINK_CHECKED = {".md", ".json", ".yml", ".yaml", ".bicep", ".sh", ".kql", ".tf"}
+
+
+def _github_target(u) -> tuple[str, str, list[str]] | None:
+    """(kind, owner/repo, rest of the path) for a github.com or raw.githubusercontent.com URL."""
+    if u.netloc not in ("github.com", "raw.githubusercontent.com"):
+        return None
+    parts = [p for p in u.path.split("/") if p]
+    if len(parts) < 2:
+        return None
+    return ("raw" if u.netloc == "raw.githubusercontent.com" else "web", f"{parts[0]}/{parts[1]}", parts[2:])
+
+
+def _github_link_problems(out: Path, url: str, kind: str, repo: str, rest: list[str]) -> list[str]:
+    """A link into one of our repositories must be the mirror (compared by owner/repo, ignoring
+    case, so a `-archive` sibling or a lowercased owner is still caught); a mirror link to a file
+    must be on BRANCH and name something the mirror contains. Other owners are external links."""
+    owner = links.MIRROR.split("/")[0]
+    if repo.split("/")[0].lower() != owner.lower():
+        return []
+    if repo.lower() != links.MIRROR.lower():
+        return [f"{'raw link' if kind == 'raw' else 'link'} into another repository: {url}"]
+    if kind == "raw":
+        branch, path, want = (rest[0] if rest else ""), rest[1:], "file"
+    elif len(rest) >= 2 and rest[0] in ("blob", "tree"):
+        branch, path, want = rest[1], rest[2:], "file" if rest[0] == "blob" else "dir"
+    else:
+        return []                                  # the repository itself (clone URL, home page)
+    if branch != links.BRANCH:
+        return [f"mirror link {url} is not on {links.BRANCH}"]
+    target = out.joinpath(*[unquote(p) for p in path])
+    if not (target.is_file() if want == "file" else target.is_dir()):
+        return [f"mirror link {url} names {'/'.join(path)}, which is not in the mirror"]
+    return []

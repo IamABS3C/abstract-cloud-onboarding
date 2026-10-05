@@ -20,12 +20,22 @@ FORMATS_BY_CLOUD = {
 # Files a person writes. Generated files (azuredeploy.json, parameter examples, README.md)
 # are checked by generate.py, not here.
 AUTHORED_FILES = {
-    "azure": {"bicep": ["main.bicep"], "portal-ui": ["createUiDefinition.json"],
+    "azure": {"bicep": ["main.bicep"], "portal-ui": [],
               "script": ["deploy.sh"], "terraform": ["terraform/main.tf", "terraform/variables.tf"]},
     "aws": {"cloudformation": ["template.yaml"], "script": ["deploy.sh"],
             "terraform": ["terraform/main.tf", "terraform/variables.tf"]},
     "gcp": {"terraform": ["main.tf", "variables.tf"], "script": ["deploy.sh"], "cloud-shell": ["TUTORIAL.md"]},
 }
+
+# An Azure portal form is bound to the template's deployment scope: a resource-group template
+# uses createUiDefinition.json; every wider scope uses uiFormDefinition.json, whose
+# outputs.kind and companion fields must match the scope (checked in params.portal_kind_problems).
+PORTAL_FORM = {"resource-group": "createUiDefinition.json", "subscription": "uiFormDefinition.json",
+               "management-group": "uiFormDefinition.json", "tenant": "uiFormDefinition.json"}
+FORM_KIND = {"subscription": "Subscription", "management-group": "ManagementGroup", "tenant": "Tenant"}
+FORM_KIND_FIELDS = {"Subscription": {"subscriptionId", "location", "parameters"},
+                    "ManagementGroup": {"managementGroupId", "location", "parameters"},
+                    "Tenant": {"location", "parameters"}}
 
 # The pre-cutover, old-layout folders under templates/<cloud>/ that exist today and have no
 # template.yml (enumerated 2026-10-02 with `find templates -mindepth 2 -maxdepth 2 -type d`,
@@ -37,10 +47,33 @@ AUTHORED_FILES = {
 LEGACY_DIRS = {
     ("aws", "cloudformation"), ("aws", "docs"), ("aws", "examples"), ("aws", "scripts"),
     ("aws", "terraform"),
-    ("azure", "asim"), ("azure", "bicep"), ("azure", "docs"), ("azure", "eventhub-v2"),
-    ("azure", "managed-app"), ("azure", "parameters"), ("azure", "schema"), ("azure", "scripts"),
     ("gcp", "terraform"),
 }
+
+
+# Every ARM-TTK test a `lint_skip: arm-ttk:<name>` may name: the deploymentTemplate and AllFiles
+# groups of the pinned module (.devcontainer/tools.lock, arm-ttk 0ec9a41), which are the groups
+# `Test-AzTemplate -File azuredeploy.json` runs. Test-AzTemplate names a test after its file
+# (testcases/<group>/<Name>.test.ps1, `_` and `-` read as spaces). Checked in, so validate gives the
+# same answer with or without ARM-TTK installed; test_lint compares it with the module when present.
+ARM_TTK_TESTS = frozenset({
+    "adminPassword Should Not Be A Literal", "adminUsername Should Not Be A Literal",
+    "apiVersions Should Be Recent", "apiVersions Should Be Recent In Reference Functions",
+    "artifacts parameter", "CommandToExecute Must Use ProtectedSettings For Secrets",
+    "DependsOn Best Practices", "Deployment Resources Must Not Be Debug",
+    "DeploymentTemplate Must Not Contain Hardcoded Uri", "DeploymentTemplate Schema Is Correct",
+    "Dynamic Variable References Should Not Use Concat", "IDs Should Be Derived From ResourceIDs",
+    "JSONFiles Should Be Valid", "Location Should Not Be Hardcoded",
+    "ManagedIdentityExtension must not be used", "Min And Max Value Are Numbers",
+    "Outputs Must Not Contain Secrets", "Parameter Types Should Be Consistent",
+    "Parameters Must Be Referenced", "Password params must be secure",
+    "providers apiVersions Is Not Permitted", "ResourceIds should not contain",
+    "Resources Should Have Location", "Resources Should Not Be Ambiguous",
+    "Secure Params In Nested Deployments", "Secure String Parameters Cannot Have Default",
+    "Template Should Not Contain Blanks", "URIs Should Be Properly Constructed",
+    "Variables Must Be Referenced", "Virtual Machines Should Not Be Preview",
+    "VM Images Should Use Latest Version", "VM Size Should Be A Parameter",
+})
 
 
 class ContractError(Exception):
@@ -74,6 +107,19 @@ class Template:
     raw: dict = field(repr=False)
 
 
+def _strings(obj: object, prefix: str = ""):
+    """Yield (path, value) for every string in nested dicts and lists; the path is slash-joined
+    (the same shape as the schema errors), so it names the exact item."""
+    if isinstance(obj, str):
+        yield prefix, obj
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            yield from _strings(v, f"{prefix}/{k}" if prefix else str(k))
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            yield from _strings(v, f"{prefix}/{i}" if prefix else str(i))
+
+
 def _problems(folder: Path, data: object) -> list[str]:
     where = f"{folder.parent.name}/{folder.name}"
     if not isinstance(data, dict):
@@ -101,10 +147,22 @@ def _problems(folder: Path, data: object) -> list[str]:
         for rel in AUTHORED_FILES[data["cloud"]].get(f, []):
             if not (folder / rel).is_file():
                 out.append(f"{where}: format {f!r} needs {rel}")
+    if data["cloud"] == "azure" and "portal-ui" in data["formats"]:
+        want = PORTAL_FORM.get(data["scope"])
+        if want is None:
+            out.append(f"{where}: scope {data['scope']} has no Azure portal form (portal-ui)")
+        else:
+            other = ({"createUiDefinition.json", "uiFormDefinition.json"} - {want}).pop()
+            if not (folder / want).is_file():
+                out.append(f"{where}: scope {data['scope']} needs {want}, not {other}")
+            elif (folder / other).is_file():
+                out.append(f"{where}: scope {data['scope']} needs {want}, not {other}")
     if "launch-stack" in data["formats"] and "cloudformation" not in data["formats"]:
         out.append(f"{where}: launch-stack needs the cloudformation format")
-    if "arm" in data["formats"] and "bicep" not in data["formats"]:
-        out.append(f"{where}: arm needs the bicep format (azuredeploy.json is compiled from main.bicep)")
+    if "arm" in data["formats"] and "bicep" not in data["formats"] and not (folder / "mainTemplate.json").is_file():
+        out.append(f"{where}: arm needs the bicep format or an authored mainTemplate.json")
+    if (folder / "main.bicep").is_file() and (folder / "mainTemplate.json").is_file():
+        out.append(f"{where}: main.bicep and mainTemplate.json both exist (two sources for azuredeploy.json)")
     outputs = set(data["outputs"])
     for key, ref in (data.get("abstract") or {}).get("parameters_from_outputs", {}).items():
         if ref.split(".", 1)[1] not in outputs:
@@ -119,6 +177,16 @@ def _problems(folder: Path, data: object) -> list[str]:
                 if p.get(field) is not None:
                     out.append(f"{where}: parameter {p['name']!r} is {kind} and must not carry "
                                f"a published {field} (it would publish the real value verbatim)")
+    for i, skip in enumerate(data.get("lint_skip", [])):
+        kind, _, rest = skip["check"].partition(":")
+        if kind == "arm-ttk" and rest not in ARM_TTK_TESTS:
+            out.append(f"{where}: lint_skip/{i}/check names {rest!r}, which is not an ARM-TTK test "
+                       "(exact name, as in model.ARM_TTK_TESTS), so it would skip nothing")
+        if kind == "shellcheck" and not (folder / rest).is_file():
+            out.append(f"{where}: lint_skip/{i}/check {skip['check']!r} names no such script, so it would skip nothing")
+    for path, text in _strings(data):
+        if text.startswith("REVIEW:"):
+            out.append(f"{where}: {path} still carries a scaffold placeholder: {text!r}")
     return out
 
 

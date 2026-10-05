@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+import pytest
 import yaml
 
 from tools.templates import params
@@ -155,3 +156,66 @@ def test_cfn_type_ssm_list_parameter_is_array():
     assert params._cfn_type("List<String>") == "array"
     assert params._cfn_type("CommaDelimitedList") == "array"
     assert params._cfn_type("String") == "string"
+
+
+def _azure_with_example(tree, text):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    (folder / "examples").mkdir()
+    (folder / "examples" / "hybrid.parameters.json").write_text(text)
+    return folder
+
+
+def test_example_profile_that_is_valid_passes(tree):
+    folder = _azure_with_example(tree, json.dumps({"parameters": {"eventHubName": {"value": "x"}}}))
+    assert params.check(load_template(folder), arm=arm_of(folder)) == []
+
+
+def test_example_profile_with_jsonc_comment_is_refused(tree):
+    folder = _azure_with_example(tree, '{\n  // pick a hub\n  "parameters": {}\n}\n')
+    problems = params.check(load_template(folder), arm=arm_of(folder))
+    assert any("examples/hybrid.parameters.json is not strict JSON (JSONC comments are not allowed)" in p
+               for p in problems)
+
+
+def test_example_profile_with_unknown_parameter_is_refused(tree):
+    folder = _azure_with_example(tree, json.dumps({"parameters": {"nope": {"value": 1}}}))
+    problems = params.check(load_template(folder), arm=arm_of(folder))
+    assert any("examples/hybrid.parameters.json sets 'nope', which is not a parameter" in p for p in problems)
+
+
+def _secret_hub(tree, kind, value):
+    """The fixture hub with eventHubName made secret (kind "secret") or securestring, and an
+    example profile setting it to value."""
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    p = next(p for p in data["parameters"] if p["name"] == "eventHubName")
+    p.pop("example", None)
+    arm = arm_of(folder)
+    if kind == "secret":
+        p["secret"] = True
+    else:
+        p["type"] = "securestring"
+        arm["parameters"]["eventHubName"]["type"] = "securestring"
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    (folder / "examples").mkdir()
+    (folder / "examples" / "team.parameters.json").write_text(
+        json.dumps({"parameters": {"eventHubName": value}}))
+    return params.check(load_template(folder), arm=arm)
+
+
+@pytest.mark.parametrize("kind", ["secret", "securestring"])
+@pytest.mark.parametrize("value", [{"value": "https://hooks.example.test/T000/B000/abcdefabcdef"},
+                                   {"value": "real-but-<partly>-placeholder"}, {"value": ""},
+                                   {"value": 42}, "bare-string-not-an-entry"])
+def test_example_profile_publishing_a_secret_value_is_refused(tree, kind, value):
+    problems = _secret_hub(tree, kind, value)
+    assert any(f"examples/team.parameters.json sets 'eventHubName', which is {kind}" in p for p in problems), problems
+
+
+@pytest.mark.parametrize("kind", ["secret", "securestring"])
+@pytest.mark.parametrize("value", [
+    {"reference": {"keyVault": {"id": "/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.KeyVault/vaults/<kv>"},
+                   "secretName": "abstract-webhook"}},
+    {"value": "<your-failure-webhook-url>"}])
+def test_example_profile_may_reference_a_key_vault_or_hold_a_placeholder_for_a_secret(tree, kind, value):
+    assert _secret_hub(tree, kind, value) == []

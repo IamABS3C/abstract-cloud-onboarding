@@ -58,6 +58,37 @@ def test_readme_escapes_table_cells(tree):
     assert len(row) == 1 and "\\|" in row[0] and "&lt;with&gt;" in row[0]
 
 
+def test_readme_code_spans_keep_literal_angle_brackets(tree):
+    # GitHub does not decode HTML entities inside a code span, so an escaped command shows
+    # "&lt;name&gt;" to the customer who copies it. Commands keep their real characters; only
+    # the table separator is escaped, and a backtick in the command widens the fence.
+    folder = tree / "aws" / "aws-source-fixture-bucket"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["parameters"][0]["find_it"] = "aws s3 ls s3://<bucket> | head -1 `x`"
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    readme = generate.expected_files(load_template(folder))["README.md"]
+    row = [line for line in readme.splitlines() if line.startswith("| `BucketName`")][0]
+    assert "&lt;" not in row and "<bucket>" in row
+    assert "`` aws s3 ls s3://<bucket> \\| head -1 `x` ``" in row
+
+
+def test_readme_inline_code_in_prose_keeps_literal_characters(tree):
+    # A description may carry its own `code`; the text around it is escaped, the code is not.
+    folder = tree / "aws" / "aws-source-fixture-bucket"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data["parameters"][0]["description"] = "Use <yours>, e.g. `az login --username <clientId>` | done"
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    readme = generate.expected_files(load_template(folder))["README.md"]
+    row = [line for line in readme.splitlines() if line.startswith("| `BucketName`")][0]
+    assert "Use &lt;yours&gt;, e.g. `az login --username <clientId>` \\| done" in row
+
+
+def test_readme_shell_line_says_or_only_after_a_button(tree):
+    folder = tree / "aws" / "aws-source-fixture-bucket"           # script format, no button
+    readme = generate.expected_files(load_template(folder))["README.md"]
+    assert "From a shell, in this folder:" in readme and "Or from a shell" not in readme
+
+
 def test_check_reports_missing_then_clean_then_hand_edit(tree):
     need("az")
     assert generate.run(tree, check=True)                     # nothing generated yet
@@ -151,3 +182,64 @@ def test_aws_parameters_example_renders_bool_as_lowercase_true_false(tree):
     doc = json.loads(files["parameters.example.json"])
     row = next(p for p in doc if p["ParameterKey"] == "EnableVersioning")
     assert row["ParameterValue"] == "true"
+
+
+def _rich_hub(tree):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    data = yaml.safe_load((folder / "template.yml").read_text())
+    data.update(when_to_use="You stream Azure logs.", when_not_to_use="You already have a hub.",
+                prerequisites=["Register Microsoft.EventHub"], cost="Per throughput unit.",
+                verify=[{"check": "Hubs exist", "command": "az eventhubs eventhub list", "healthy": "Three hubs"},
+                        "az group show"])
+    (folder / "template.yml").write_text(yaml.safe_dump(data, sort_keys=False))
+    (folder / "examples").mkdir()
+    (folder / "examples" / "hybrid.parameters.json").write_text("{}\n")
+    return folder
+
+
+def test_readme_renders_guidance_prerequisites_cost_verify_table_and_examples(tree):
+    folder = _rich_hub(tree)
+    readme = generate.expected_files(load_template(folder), arm=json.loads((folder / "azuredeploy.json").read_text()))["README.md"]
+    assert "## When to use\n\nYou stream Azure logs.\n\n**Not for:** You already have a hub." in readme
+    assert readme.index("## When to use") < readme.index("## Deploy") < readme.index("## Prerequisites")
+    assert "- Register Microsoft.EventHub" in readme
+    assert "## Cost\n\nPer throughput unit." in readme
+    assert "| Check | Command | Healthy when |" in readme
+    assert "| Hubs exist | `az eventhubs eventhub list` | Three hubs |" in readme
+    assert "```bash\naz group show\n```" in readme
+    assert "## Example parameter profiles" in readme and "- `hybrid.parameters.json`" in readme
+
+
+def test_plain_string_verify_still_renders_as_a_code_block(tree):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    t = load_template(folder)
+    t.raw["verify"] = ["az group show"]
+    readme = generate.expected_files(t, arm=json.loads((folder / "azuredeploy.json").read_text()))["README.md"]
+    assert "## Verify\n\n```bash\naz group show\n```" in readme
+    assert "## When to use" not in readme and "## Cost" not in readme and "| Check |" not in readme
+
+
+def test_tenant_scope_readme_has_no_button_without_a_portal_form(tree):
+    # A plain template-URI portal button is unproven at tenant scope (spec footnote †), so a tenant
+    # template gets a Deploy-to-Azure button only once it declares a portal form (portal-ui).
+    import dataclasses
+    t = load_template(tree / "azure" / "azure-source-fixture-sub")
+    tenant = dataclasses.replace(t, raw={**t.raw, "scope": "tenant"}, formats=["bicep", "arm", "script"])
+    assert "deploytoazurebutton" not in generate.expected_files(tenant, arm={})["README.md"]
+    assert "./deploy.sh" in generate.expected_files(tenant, arm={})["README.md"]
+    with_form = dataclasses.replace(tenant, formats=["bicep", "arm", "portal-ui", "script"])
+    assert "deploytoazurebutton" in generate.expected_files(with_form, arm={})["README.md"]
+    sub_arm_only = dataclasses.replace(t, formats=["bicep", "arm", "script"])
+    assert "deploytoazurebutton" in generate.expected_files(sub_arm_only, arm={})["README.md"]
+
+
+def test_readme_lists_only_the_example_profiles_that_validate_and_publish(tree):
+    """validate (params.check) and publish (SUBDIR_GLOBS) cover examples/*.parameters.json only, so
+    the README must list exactly those: a notes.txt would be listed but never published."""
+    folder = tree / "gcp" / "gcp-source-fixture-topic"
+    (folder / "examples").mkdir()
+    (folder / "examples" / "team.parameters.json").write_text('{"parameters": {}}\n')
+    (folder / "examples" / "notes.txt").write_text("scratch\n")
+    readme = generate.expected_files(load_template(folder))["README.md"]
+    assert "- `team.parameters.json`" in readme
+    assert "notes.txt" not in readme

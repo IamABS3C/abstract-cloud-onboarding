@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -9,7 +10,8 @@ from pathlib import Path
 import hcl2
 import yaml
 
-from .model import Template
+from . import sentinel
+from .model import FORM_KIND, FORM_KIND_FIELDS, PORTAL_FORM, Template
 
 
 @dataclass(frozen=True)
@@ -77,8 +79,67 @@ def from_tf(folder: Path) -> dict[str, SourceParam]:
     return out
 
 
+def portal_form(t: Template) -> Path:
+    return t.path / PORTAL_FORM[t.raw["scope"]]
+
+
 def portal_outputs(path: Path) -> set[str]:
-    return set(json.loads(path.read_text(encoding="utf-8"))["parameters"]["outputs"])
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    if "view" in doc:                                   # uiFormDefinition
+        return set(doc["view"]["outputs"]["parameters"])
+    return set(doc["parameters"]["outputs"])            # createUiDefinition
+
+
+def portal_kind_problems(t: Template) -> list[str]:
+    path = portal_form(t)
+    if path.name != "uiFormDefinition.json":
+        return []
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    outputs = doc["view"]["outputs"]
+    want = FORM_KIND[t.raw["scope"]]
+    out = []
+    if outputs.get("kind") != want:
+        out.append(f"{t.cloud}/{t.id}: uiFormDefinition.json outputs.kind is {outputs.get('kind')!r}, "
+                   f"scope {t.raw['scope']} needs {want!r}")
+    for field in sorted(FORM_KIND_FIELDS[want] - set(outputs)):
+        out.append(f"{t.cloud}/{t.id}: uiFormDefinition.json outputs lacks {field!r}, which kind {want} requires")
+    return out
+
+
+def _find(obj: object, name: str) -> dict | None:
+    if isinstance(obj, dict):
+        if obj.get("name") == name:
+            return obj
+        obj = list(obj.values())
+    if isinstance(obj, list):
+        for v in obj:
+            hit = _find(v, name)
+            if hit is not None:
+                return hit
+    return None
+
+
+def asim_problems(t: Template) -> list[str]:
+    """A portal form's asimSchemas dropdown must offer exactly the ASIM mappings that exist, and every
+    entry of its defaultValue (when it has one) must be one of them."""
+    where = f"{t.cloud}/{t.id}"
+    form = portal_form(t)
+    element = _find(json.loads(form.read_text(encoding="utf-8")), "asimSchemas")
+    if element is None:
+        return []
+    modules = t.path.parent / "_modules" / "sentinel"
+    stems = set(sentinel.asim_stems(modules))
+    offered = {v.get("value") for v in (element.get("constraints") or {}).get("allowedValues") or []}
+    out = [f"{where}: {form.name} asimSchemas offers {x}, which has no _modules/sentinel/asim/{x}.kql"
+           for x in sorted(offered - stems)]
+    out += [f"{where}: {form.name} asimSchemas does not offer {x}, which has _modules/sentinel/asim/{x}.kql"
+            for x in sorted(stems - offered)]
+    default = element.get("defaultValue")
+    if default is not None:
+        entries = default if isinstance(default, list) else [default]
+        out += [f"{where}: {form.name} asimSchemas defaultValue includes {x}, which is not an offered ASIM schema"
+                for x in sorted({str(e) for e in entries} - stems)]
+    return out
 
 
 def arm_outputs(arm: dict) -> set[str]:
@@ -135,22 +196,45 @@ def _compare_outputs(t: Template, actual: set[str], label: str) -> list[str]:
     return out
 
 
+_PLACEHOLDER = re.compile(r"<[^<>]+>")
+
+
+def _safe_secret_entry(entry: object) -> bool:
+    """A parameters-file entry that publishes no secret: a Key Vault reference, or a value that is
+    wholly one <placeholder>."""
+    if not isinstance(entry, dict):
+        return False
+    if set(entry) == {"reference"} and isinstance(entry["reference"], dict):
+        return True
+    value = entry.get("value")
+    return set(entry) == {"value"} and isinstance(value, str) and bool(_PLACEHOLDER.fullmatch(value))
+
+
 def check(t: Template, arm: dict | None = None) -> list[str]:
     where = f"{t.cloud}/{t.id}"
     out: list[str] = []
     if t.cloud == "azure":
-        if "bicep" in t.formats:
-            compiled = arm if arm is not None else compile_bicep(t.path / "main.bicep")
-            out += _compare(t, from_arm(compiled), "main.bicep")
-            out += _compare_outputs(t, arm_outputs(compiled), "main.bicep")
+        if "bicep" in t.formats or "arm" in t.formats:
+            if arm is not None:
+                compiled = arm
+            elif "bicep" in t.formats:
+                compiled = compile_bicep(t.path / "main.bicep")
+            else:
+                compiled = json.loads((t.path / "mainTemplate.json").read_text(encoding="utf-8"))
+            label = "main.bicep" if "bicep" in t.formats else "mainTemplate.json"
+            out += _compare(t, from_arm(compiled), label)
+            out += _compare_outputs(t, arm_outputs(compiled), label)
         if "portal-ui" in t.formats:
-            ui = portal_outputs(t.path / "createUiDefinition.json")
+            form = portal_form(t)
+            ui = portal_outputs(form)
+            out += portal_kind_problems(t)
+            out += asim_problems(t)
             names = {p.name for p in t.parameters}
             for p in t.parameters:
                 if p.required and p.name not in ui:
-                    out.append(f"{where}: required parameter {p.name!r} is not an output of createUiDefinition.json")
+                    out.append(f"{where}: required parameter {p.name!r} is not an output of {form.name}")
             for n in sorted(ui - names):
-                out.append(f"{where}: createUiDefinition.json outputs {n!r}, which is not a parameter")
+                out.append(f"{where}: {form.name} outputs {n!r}, which is not a parameter")
     if t.cloud == "aws" and "cloudformation" in t.formats:
         out += _compare(t, from_cfn(t.path / "template.yaml"), "template.yaml")
         out += _compare_outputs(t, cfn_outputs(t.path / "template.yaml"), "template.yaml")
@@ -160,6 +244,23 @@ def check(t: Template, arm: dict | None = None) -> list[str]:
     if "terraform" in t.formats and t.cloud != "gcp":
         out += _compare(t, from_tf(t.path / "terraform"), "terraform/variables.tf")
         out += _compare_outputs(t, tf_outputs(t.path / "terraform"), "terraform/outputs.tf")
+    for ex in sorted((t.path / "examples").glob("*.parameters.json")):
+        try:
+            doc = json.loads(ex.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            out.append(f"{where}: examples/{ex.name} is not strict JSON (JSONC comments are not allowed)")
+            continue
+        declared = {p.name for p in t.parameters}
+        entries = (doc.get("parameters") or {}) if isinstance(doc, dict) else {}
+        for key in sorted(set(entries) - declared):
+            out.append(f"{where}: examples/{ex.name} sets {key!r}, which is not a parameter")
+        # Example profiles publish verbatim to the mirror, so they get the rule template.yml already
+        # has for example/default: a secret is never written down, only referenced or left a hole.
+        for p in t.parameters:
+            if p.name in entries and (p.secret or p.type == "securestring") and not _safe_secret_entry(entries[p.name]):
+                kind = "secret" if p.secret else "securestring"
+                out.append(f"{where}: examples/{ex.name} sets {p.name!r}, which is {kind}: use a Key Vault "
+                           "reference ({\"reference\": {...}}) or a <placeholder>, never a value")
     if "script" in t.formats:
         expected = "terraform.tfvars" if t.cloud == "gcp" else "parameters.example.json"
         if expected not in (t.path / "deploy.sh").read_text(encoding="utf-8"):
