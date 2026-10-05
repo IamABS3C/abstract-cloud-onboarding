@@ -12,19 +12,15 @@ troubleshooting.
 
 ---
 
-## Method 1 — Guided script (recommended first run)
+## Method 1 — The template's own deploy.sh (recommended first run)
+
+Every template is a folder under `templates/aws/<template-id>/` with a `deploy.sh` and a
+`parameters.example.json`. Copy the parameters file, edit it, then preview and apply:
 
 ```bash
-scripts/deploy.sh
-```
-
-You'll be prompted for region, source, auth, and (for S3+SQS sources) whether to create or
-reuse the bucket/queue — existing resources are offered as numbered menus. Non-interactive:
-
-```bash
-scripts/deploy.sh \
-  --source CloudTrail --region us-east-1 --stack-name abstract-cloudtrail \
-  --principal 111122223333 --external-id SECRET --auth AssumeRole --export-ssm
+cd templates/aws/aws-source-cloudtrail-s3-sqs
+./deploy.sh abstract-cloudtrail AbstractPrincipalArn=111122223333 ExternalId=SECRET   # change set, nothing applied
+./deploy.sh abstract-cloudtrail AbstractPrincipalArn=111122223333 ExternalId=SECRET --yes
 ```
 
 ---
@@ -33,11 +29,11 @@ scripts/deploy.sh \
 
 ```bash
 aws cloudformation deploy \
-  --template-file templates/s3-log-source.yaml \
+  --template-file templates/aws/aws-source-vpc-flow-logs-s3-sqs/template.yaml \
   --stack-name abstract-vpcflow --region us-east-1 \
   --capabilities CAPABILITY_NAMED_IAM \
   --parameter-overrides \
-      SourceType=VPCFlowLogs AuthMode=AssumeRole \
+      AuthMode=AssumeRole \
       AbstractPrincipalArn=111122223333 ExternalId=SECRET \
       VpcFlowResourceId=vpc-0abc123 VpcFlowTrafficType=ALL \
       BucketEncryption=SSE-KMS QueueEncryption=SSE-KMS KmsMode=CreateNew \
@@ -55,42 +51,40 @@ aws cloudformation describe-stacks --stack-name abstract-vpcflow \
 
 ## Method 3 — Console (Launch Stack)
 
-1. Publish the templates (Method 5 below) and copy the printed base URL.
-2. Open the README's Launch button (or paste the quick-create URL with `TEMPLATE_URL`
-   replaced).
+1. Publish the templates (Method 5 below) and note the base URL. CloudFormation only loads a
+   template from an S3 https URL; a GitHub raw URL is refused.
+2. Open the quick-create URL for the template with `templateURL` set to its S3 object.
 3. The console shows grouped, labeled parameters; enumerated ones are dropdowns. Fill the
    identity fields, choose modes, and deploy.
 
 ---
 
-## Method 4 — Master nested stack (many sources at once)
+## Method 4 — Nested stack (many sources at once)
 
 ```bash
-scripts/publish.sh --bucket my-cfn-bucket --create-bucket --region us-east-1
-
-aws cloudformation deploy \
-  --template-file templates/s3-log-sources-multi.yaml \
-  --stack-name abstract-aws --region us-east-1 --capabilities CAPABILITY_NAMED_IAM \
-  --parameter-overrides \
-      TemplateBaseUrl=https://my-cfn-bucket.s3.amazonaws.com/abstract \
-      AuthMode=AssumeRole AbstractPrincipalArn=111122223333 ExternalId=SECRET \
-      BucketEncryption=SSE-KMS KmsMode=CreateNew ExportToSsm=true \
-      EnableCloudTrail=true EnableVPCFlowLogs=true EnableWAF=true \
-      VpcFlowResourceId=vpc-0abc123 \
-      WafWebAclArn=arn:aws:wafv2:us-east-1:111122223333:regional/webacl/x/abc
+cd templates/aws/aws-source-multiple-sources-one-bucket
+./deploy.sh abstract-aws my-cfn-bucket \
+    AbstractPrincipalArn=111122223333 ExternalId=SECRET \
+    EnableCloudTrail=true EnableVPCFlowLogs=true EnableWAF=true \
+    VpcFlowResourceId=vpc-0abc123 \
+    WafWebAclArn=arn:aws:wafv2:us-east-1:111122223333:regional/webacl/x/abc --yes
 ```
 
-Shared identity/encryption/`ExportToSsm` flow down to every enabled child.
+`deploy.sh` uploads the per-source templates this stack nests to the bucket, then deploys the
+stack with `TemplateBaseUrl` pointing at them. Shared identity, encryption and `ExportToSsm`
+flow down to every enabled child.
 
 ---
 
 ## Method 5 — Publish templates for hosting
 
 ```bash
-scripts/publish.sh --bucket my-cfn-bucket --create-bucket           # create + upload
-scripts/publish.sh --bucket my-cfn-bucket --region us-west-2        # existing bucket
-scripts/publish.sh --bucket my-cfn-bucket --create-bucket --dry-run # preview
+tools/aws-template-publisher/publish.sh --bucket my-cfn-bucket --create-bucket           # create + upload
+tools/aws-template-publisher/publish.sh --bucket my-cfn-bucket --region us-west-2        # existing bucket
+tools/aws-template-publisher/publish.sh --bucket my-cfn-bucket --create-bucket --dry-run # preview
 ```
+
+Each template is uploaded as `<template-id>.yaml`.
 
 ---
 
@@ -105,8 +99,8 @@ use StackSets (below). Templates contain no hard-coded region — every ARN deri
 
 ```bash
 # 1) Discover what already exists
-scripts/discover.sh --region us-east-1 buckets queues keys
-scripts/discover.sh --all-regions streams loggroups
+tools/aws-template-publisher/discover.sh --region us-east-1 buckets queues keys
+tools/aws-template-publisher/discover.sh --all-regions streams loggroups
 
 # 2) Reference it
 ... BucketMode=UseExisting BucketName=my-existing-logs \
@@ -118,19 +112,19 @@ scripts/discover.sh --all-regions streams loggroups
 offers live dropdowns for SSM parameters and a fixed set of EC2-class types. Forcing an
 AWS-specific type would make the parameter *mandatory and non-blank*, which breaks the
 universal multi-source template (most of those params are only relevant for one source). So
-the repo provides `discover.sh` (list) + `deploy.sh` (interactive menus) instead, and
+the repo provides `discover.sh` (list) instead, and
 `ExportToSsm` so a stack's outputs become SSM-referenceable. A future **Lambda-backed lookup
 macro** (see [ROADMAP.md](ROADMAP.md)) can add true in-console live dropdowns; it's opt-in
 because it adds a Lambda + permissions and complicates quick-create.
 
 ## Looking up / resolving / wiring with the helper
 
-Deploy [`s3-log-sources-helper.yaml`](../cloudformation/s3-log-sources-helper.yaml) to resolve a name to an ARN
+Deploy [`aws-foundation-log-delivery-helper`](../../../templates/aws/aws-foundation-log-delivery-helper/template.yaml) to resolve a name to an ARN
 or validate a resource at deploy time, and read the result from the outputs:
 
 ```bash
 # Resolve a KMS alias -> key ARN
-aws cloudformation deploy --template-file templates/s3-log-sources-helper.yaml \
+aws cloudformation deploy --template-file templates/aws/aws-foundation-log-delivery-helper/template.yaml \
   --stack-name abstract-helper-kms --capabilities CAPABILITY_IAM \
   --parameter-overrides Operation=ResolveKmsKey KmsAlias=alias/my-logs-key
 aws cloudformation describe-stacks --stack-name abstract-helper-kms \
@@ -153,12 +147,12 @@ Deploy it once with `Operation=None` to keep the reusable function and reference
 
 ## Multi-region / multi-account with StackSets
 
-Use the helper script for the common case:
+Use the StackSet template's `deploy.sh` for the common case; it wraps `scripts/stackset.sh` around a
+per-source template and takes that template's `parameters.example.json` as the stack-set parameters:
 
 ```bash
-scripts/stackset.sh --name abstract-cloudtrail --template templates/s3-log-source.yaml \
-  --ou ou-xxxx-xxxxxxxx --regions "us-east-1 us-west-2 eu-west-1" --auto-deploy \
-  --param SourceType=CloudTrail --param AbstractPrincipalArn=111122223333 --param ExternalId=SECRET
+cd templates/aws/aws-source-s3-sqs-organization-stackset
+./deploy.sh aws-source-cloudtrail-s3-sqs ou-xxxx-xxxxxxxx "us-east-1 us-west-2 eu-west-1" --auto-deploy --dry-run
 ```
 
 Or by hand:
@@ -166,10 +160,9 @@ Or by hand:
 ```bash
 aws cloudformation create-stack-set \
   --stack-set-name abstract-cloudtrail \
-  --template-body file://templates/s3-log-source.yaml \
+  --template-body file://templates/aws/aws-source-cloudtrail-s3-sqs/template.yaml \
   --capabilities CAPABILITY_NAMED_IAM \
-  --parameters ParameterKey=SourceType,ParameterValue=CloudTrail \
-               ParameterKey=AbstractPrincipalArn,ParameterValue=111122223333 \
+  --parameters ParameterKey=AbstractPrincipalArn,ParameterValue=111122223333 \
                ParameterKey=ExternalId,ParameterValue=SECRET \
   --permission-model SERVICE_MANAGED \
   --auto-deployment Enabled=true,RetainStacksOnAccountRemoval=false
@@ -189,7 +182,7 @@ For org-wide CloudTrail prefer a single **organization trail** (`CtIsOrganizatio
 
 ```bash
 # Update = re-run deploy with changed parameters (creates a change set automatically)
-aws cloudformation deploy --template-file templates/s3-log-source.yaml \
+aws cloudformation deploy --template-file templates/aws/aws-source-cloudtrail-s3-sqs/template.yaml \
   --stack-name abstract-cloudtrail --capabilities CAPABILITY_NAMED_IAM \
   --parameter-overrides ... CtIncludeS3DataEvents=true
 
@@ -205,7 +198,7 @@ aws cloudformation delete-stack --stack-name abstract-cloudtrail
 | --- | --- |
 | `Requires capabilities: [CAPABILITY_NAMED_IAM]` | Add `--capabilities CAPABILITY_NAMED_IAM`. |
 | Bucket policy `CREATE_FAILED` | Check `SourceArnCondition`/`RestrictBySourceAccount`; WAF buckets must start with `aws-waf-logs-`. |
-| CloudTrail fails creating with SNS | Use `NotificationPath=CloudTrailToSNSToSQS`. |
+| CloudTrail fails creating with SNS | Use the `aws-source-cloudtrail-s3-sqs` template, which delivers trail to SNS to SQS. |
 | `Multi-Region trail must include global service events` | The template forces `IncludeGlobalServiceEvents=true` for multi-region trails and a Rule blocks the invalid combo — pull the latest template if you hit this. To run a single-region trail with global events off, set `CtIsMultiRegion=false CtIncludeGlobalServiceEvents=false`. |
 | `Insights` not generating / rejected | Insights need management events: set `CtIncludeManagementEvents=true` (a Rule enforces this). |
 | Org trail fails | Run in the management/delegated account, enable trusted access, set `CtOrganizationId`. |
@@ -217,5 +210,5 @@ aws cloudformation delete-stack --stack-name abstract-cloudtrail
 Validate locally any time:
 
 ```bash
-cfn-lint templates/*.yaml      # expect 0 errors
+python -m tools.templates lint      # cfn-lint, cfn-guard and the rest, per template
 ```

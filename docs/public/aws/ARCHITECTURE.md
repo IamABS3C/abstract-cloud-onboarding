@@ -8,24 +8,24 @@ decisions behind them.
 ```mermaid
 flowchart TB
   subgraph Repo
-    U[s3-log-source.yaml<br/>universal workhorse]
-    CWL[cloudwatch-logs-source.yaml]
-    KIN[kinesis-source.yaml]
-    SL[security-lake-source.yaml]
-    ROLE[read-role.yaml<br/>role-only]
-    HLP[s3-log-sources-helper.yaml<br/>Lambda lookup/resolve/wiring]
-    M[s3-log-sources-multi.yaml<br/>nested]
+    U[_snippets/s3-log-source.yaml<br/>assembled into the eight per-source templates]
+    CWL[aws-source-cloudwatch-logs-api]
+    KIN[aws-source-kinesis-stream]
+    SL[aws-source-security-lake]
+    ROLE[aws-access-read-role-existing-bucket-and-queue<br/>role-only]
+    HLP[aws-foundation-log-delivery-helper<br/>Lambda lookup/resolve/wiring]
+    M[aws-source-multiple-sources-one-bucket<br/>nested]
   end
   M -->|TemplateURL| U
   M --> CWL
   M --> KIN
   M --> SL
   HLP -. ServiceToken .-> U
-  scripts[publish.sh / discover.sh / deploy.sh / stackset.sh] -. operate on .- Repo
+  scripts[each template's deploy.sh / publish.sh / discover.sh / stackset.sh] -. operate on .- Repo
 ```
 
-The **universal template** is the workhorse: a single template whose `SourceType` parameter
-selects one of eight S3 + SQS sources. It centralizes the per-source differences in a
+The **universal source** (`templates/aws/_snippets/s3-log-source.yaml`) is the workhorse: one authored template whose `SourceType` parameter
+selects one of eight S3 + SQS sources. `python -m tools.templates generate` specializes it into one folder per source (`SourceType` fixed, the other sources' resources and parameters removed), so each source deploys as its own template. It centralizes the per-source differences in a
 `Mappings` table (`SourceConfig`) and a set of `Conditions`, so the same battle-tested bucket
 / queue / SNS / KMS / IAM code path serves every source. The standalone templates exist
 because their sources don't use S3 + SQS at all (CloudWatch Logs, Kinesis) or are owned by a
@@ -96,7 +96,7 @@ Abstract as a subscriber with `AccessType=S3` and an SQS notification.
 
 ## The helper (lookup / resolve / producer-wiring)
 
-[`s3-log-sources-helper.yaml`](../cloudformation/s3-log-sources-helper.yaml) deploys a Python Lambda fronted by
+[`aws-foundation-log-delivery-helper`](../../../templates/aws/aws-foundation-log-delivery-helper/template.yaml) deploys a Python Lambda fronted by
 a `Custom::AbstractHelper` resource. Read operations (`ResolveKmsKey`, `ResolveQueue`,
 `ValidateBucket`, `ResolveStream`, `ResolveWebAcl`, `CheckLogGroup`) use read-only APIs and
 return the resolved ARN/URL in the stack outputs. Write operations (`EnableS3SourceLogging`,

@@ -6,7 +6,7 @@
 # references its children by https URL).
 #
 # Usage:
-#   scripts/publish.sh --bucket <name> [options]
+#   tools/aws-template-publisher/publish.sh --bucket <name> [options]
 #
 # Options:
 #   --bucket <name>     Target S3 bucket (required).
@@ -20,8 +20,8 @@
 #   -h, --help          Show this help.
 #
 # Examples:
-#   scripts/publish.sh --bucket my-cfn-bucket --create-bucket
-#   scripts/publish.sh --bucket my-cfn-bucket --prefix abstract --region us-west-2
+#   tools/aws-template-publisher/publish.sh --bucket my-cfn-bucket --create-bucket
+#   tools/aws-template-publisher/publish.sh --bucket my-cfn-bucket --prefix abstract --region us-west-2
 #
 # The bucket stays private. CloudFormation reads a nested stack's child templates with
 # the deploying identity's own S3 access, so nothing needs to be public. Upload again
@@ -58,7 +58,10 @@ done
 command -v aws >/dev/null 2>&1 || die "aws CLI not found."
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TEMPLATE_DIR="$(cd "$SCRIPT_DIR/../cloudformation" && pwd)"
+TEMPLATE_DIR="$(cd "$SCRIPT_DIR/../../templates/aws" && pwd)"
+# every CloudFormation template, as <template-id>/template.yaml; uploaded as <template-id>.yaml, the name the
+# multi-source template nests
+TEMPLATES=("$TEMPLATE_DIR"/aws-*/template.yaml)
 
 echo "==> Region : $REGION"
 echo "==> Bucket : s3://${BUCKET}/${PREFIX}/"
@@ -68,7 +71,7 @@ $DRY_RUN && echo "==> DRY RUN (no changes will be made)"
 if $VALIDATE; then
   if command -v cfn-lint >/dev/null 2>&1; then
     echo "==> Validating templates with cfn-lint..."
-    cfn-lint "$TEMPLATE_DIR"/*.yaml && echo "    cfn-lint: 0 errors"
+    cfn-lint "${TEMPLATES[@]}" && echo "    cfn-lint: 0 errors"
   else
     echo "==> cfn-lint not installed; skipping (pip install cfn-lint to enable)."
   fi
@@ -102,8 +105,8 @@ fi
 
 # --- upload -----------------------------------------------------------------
 echo "==> Uploading templates..."
-for f in "$TEMPLATE_DIR"/*.yaml; do
-  name="$(basename "$f")"
+for f in "${TEMPLATES[@]}"; do
+  name="$(basename "$(dirname "$f")").yaml"
   run "aws s3 cp '$f' 's3://${BUCKET}/${PREFIX}/${name}' \
       --region '$REGION' --content-type 'application/x-yaml'"
   echo "    + ${name}"
@@ -125,7 +128,7 @@ TemplateBaseUrl / TEMPLATE_URL:
 
 Master nested-stack deploy:
   aws cloudformation deploy \\
-    --template-file ${TEMPLATE_DIR}/s3-log-sources-multi.yaml \\
+    --template-file ${TEMPLATE_DIR}/aws-source-multiple-sources-one-bucket/template.yaml \\
     --stack-name abstract-aws --capabilities CAPABILITY_NAMED_IAM \\
     --region ${REGION} \\
     --parameter-overrides TemplateBaseUrl=${BASE_URL} \\
