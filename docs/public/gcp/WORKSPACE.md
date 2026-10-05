@@ -1,7 +1,5 @@
 # Google Workspace and Cloud Identity
 
-![Workspace identity](../diagrams/02-workspace-identity.png)
-
 ## Start here, because it decides the whole conversation
 
 > A customer asking for **"GCP identity logs"** almost always means **Workspace sign-ins**.
