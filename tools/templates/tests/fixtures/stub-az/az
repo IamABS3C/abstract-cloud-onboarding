@@ -9,7 +9,8 @@ case "$args" in
   "ad app create"*) echo app-new ;;
   "rest --method PATCH"*) : ;;
   # Graph reads/writes used by deploy-appreg.sh (canned JSON via GRAPH_SP_JSON / GRAPH_ASSIGNMENTS_JSON)
-  "rest --method GET"*"servicePrincipals(appId="*) echo "${GRAPH_SP_JSON:-$DEFAULT_SP}" ;;
+  # GRAPH_SP_FILE serves a catalogue too large for an environment variable (Linux caps one at 128 KiB)
+  "rest --method GET"*"servicePrincipals(appId="*) if [ -n "${GRAPH_SP_FILE:-}" ]; then cat "$GRAPH_SP_FILE"; else echo "${GRAPH_SP_JSON:-$DEFAULT_SP}"; fi ;;
   "rest --method GET"*"/appRoleAssignments"*) echo "${GRAPH_ASSIGNMENTS_JSON:-$DEFAULT_ASSIGN}" ;;
   "rest --method POST"*"/appRoleAssignments"*) : ;;
   "group create"*) : ;;
