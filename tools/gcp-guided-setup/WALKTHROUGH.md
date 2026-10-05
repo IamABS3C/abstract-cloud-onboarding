@@ -11,7 +11,7 @@ Each step runs one part of the guided script. It prints what it will do, asks be
 Make the script runnable:
 
 ```bash
-chmod +x scripts/abstract-gcp-setup.sh
+chmod +x tools/gcp-guided-setup/abstract-gcp-setup.sh
 ```
 
 Click **Start** to begin.
@@ -27,7 +27,7 @@ Click **Start** to begin.
 - One project: a pilot. Other and future projects are not covered.
 
 ```bash
-./scripts/abstract-gcp-setup.sh --step 1
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1
 ```
 
 **You should see:** The account and organization are shown, and the scope is saved.
@@ -46,7 +46,7 @@ Click **Start** to begin.
 - Owner, or Pub/Sub Admin + Service Account Admin + Service Account Key Admin + Service Usage Admin on the logging project, for steps 3 to 5
 
 ```bash
-./scripts/abstract-gcp-setup.sh --step 2
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 2
 ```
 
 **You should see:** Every row is green, or you know who to ask. It also checks the org policy that blocks service-account keys.
@@ -65,12 +65,12 @@ Click **Start** to begin.
 _Billing is optional on this path. Pub/Sub and Logging free tiers cover an audit feed._
 
 ```bash
-./scripts/abstract-gcp-setup.sh --step 3
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 3
 ```
 
 **You should see:** The project is active and every API is on.
 
-Prefer Terraform? The same piece is `deployments/01-logging-project`.
+Prefer Terraform? The same piece is `templates/gcp/gcp-foundation-logging-project`.
 
 ## 4. Log pipeline
 
@@ -88,12 +88,12 @@ Prefer Terraform? The same piece is `deployments/01-logging-project`.
 _The publisher grant is the step most often missed. Without it the sink looks healthy and sends nothing._
 
 ```bash
-./scripts/abstract-gcp-setup.sh --step 4
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4
 ```
 
 **You should see:** The sink points at the topic, its filter is current, and its identity can publish.
 
-Prefer Terraform? The same piece is `deployments/02-audit-logs-organization, 02-audit-logs-folder or 02-audit-logs-project`.
+Prefer Terraform? The same piece is `templates/gcp/gcp-source-audit-logs-organization, gcp-source-audit-logs-folder or gcp-source-audit-logs-project`.
 
 ## 5. Abstract's access
 
@@ -110,7 +110,7 @@ Prefer Terraform? The same piece is `deployments/02-audit-logs-organization, 02-
 _Upload the key to Abstract, then delete the file._
 
 ```bash
-./scripts/abstract-gcp-setup.sh --step 5
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 5
 ```
 
 **You should see:** The account exists, can read the subscription, and holds no project-wide roles.
@@ -127,14 +127,14 @@ _Upload the key to Abstract, then delete the file._
 _DATA_READ is high volume and off by default. Start with ADMIN_READ and DATA_WRITE._
 
 ```bash
-./scripts/abstract-gcp-setup.sh --step 6
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 6
 ```
 
 Answer **no** at the first question to skip it.
 
 **You should see:** Both switches report on for each service.
 
-Prefer Terraform? The same piece is `deployments/03-data-access`.
+Prefer Terraform? The same piece is `templates/gcp/gcp-foundation-data-access-audit-logs`.
 
 ## 7. Google Workspace logs (optional)
 
@@ -150,14 +150,14 @@ Prefer Terraform? The same piece is `deployments/03-data-access`.
 **A person must do this part:** A Workspace super admin opens admin.google.com → Security → Access and data control → API controls → Domain-wide delegation → Add new, and enters the Client ID and the two read-only scopes the script prints. A Google Cloud Owner cannot do this step.
 
 ```bash
-./scripts/abstract-gcp-setup.sh --step 7
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 7
 ```
 
 Answer **no** at the first question to skip it.
 
 **You should see:** The script signs in as the account for your admin and gets an answer from the Reports API.
 
-Prefer Terraform? The same piece is `deployments/04-workspace`.
+Prefer Terraform? The same piece is `templates/gcp/gcp-source-google-workspace-logs`.
 
 ## 8. Health alerts (optional)
 
@@ -166,14 +166,14 @@ Prefer Terraform? The same piece is `deployments/04-workspace`.
 **Why.** A stopped pipeline is silent. These catch sink errors, no messages, and Abstract not reading.
 
 ```bash
-./scripts/abstract-gcp-setup.sh --step 8
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 8
 ```
 
 Answer **no** at the first question to skip it.
 
 **You should see:** Three "Abstract log pipeline" alert policies exist, sending to your email.
 
-Prefer Terraform? The same piece is `deployments/05-health-alerts`.
+Prefer Terraform? The same piece is `templates/gcp/gcp-monitoring-pipeline-health-alerts`.
 
 ## 9. Test and verify
 
@@ -182,7 +182,7 @@ Prefer Terraform? The same piece is `deployments/05-health-alerts`.
 **Why.** Proves the whole path before Abstract is involved. A new sink needs about 3 minutes before it routes anything.
 
 ```bash
-./scripts/abstract-gcp-setup.sh --step 9
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 9
 ```
 
 **You should see:** The probe event arrives, usually within 5 minutes.
@@ -194,10 +194,10 @@ Prefer Terraform? The same piece is `deployments/05-health-alerts`.
 **Why.** The project field is the one most often filled in wrong. It is the project with the subscription.
 
 ```bash
-./scripts/abstract-gcp-setup.sh --step 10
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 10
 ```
 
-**You should see:** Events appear in Abstract under vendor GCP. Re-check any time with: ./scripts/abstract-gcp-setup.sh --check
+**You should see:** Events appear in Abstract under vendor GCP. Re-check any time with: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --check
 
 ## Done
 
@@ -206,7 +206,7 @@ Prefer Terraform? The same piece is `deployments/05-health-alerts`.
 Check everything again at any time. It changes nothing:
 
 ```bash
-./scripts/abstract-gcp-setup.sh --check
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --check
 ```
 
 Delete the key files once they are uploaded to Abstract.

@@ -65,7 +65,7 @@ pass('signed in through Cognito with TOTP MFA');
 const cat = await call(author, 'GET', '/catalog');
 const n = cat.j?.entries?.length ?? 0;
 const by = (c: string) => (cat.j?.entries ?? []).filter((e: any) => e.cloud === c).length;
-expect(cat.status === 200 && n === 19 && by('aws') === 8 && by('azure') === 0 && by('gcp') === 11, `catalog: ${n} entries (aws ${by('aws')}, azure ${by('azure')}, gcp ${by('gcp')})`);
+expect(cat.status === 200 && n === 8 && by('aws') === 8 && by('azure') === 0 && by('gcp') === 0, `catalog: ${n} entries (aws ${by('aws')}, azure ${by('azure')}, gcp ${by('gcp')})`);
 const shipped = Object.keys(cat.j?.files ?? {});
 expect(shipped.length > 0 && !shipped.some((p) => /\.tfvars$|\.tfstate|\.orig$/.test(p)), `catalog ships ${shipped.length} files and none is a tfvars, tfstate or .orig`);
 
@@ -80,7 +80,7 @@ for (const e of cat.j.entries) {
   files += paths.length;
 }
 pass(`all ${n} templates download whole: ${files} files, every sha256 matches`);
-expect((await call(author, 'POST', '/files', { paths: ['templates/gcp/terraform/deployments/02-audit-logs-organization/terraform.tfvars'] })).status === 404, 'a tfvars path is refused by the API');
+expect((await call(author, 'POST', '/files', { paths: ['templates/gcp/gcp-source-audit-logs-organization/terraform.tfvars'] })).status === 404, 'a tfvars path is refused by the API');
 expect((await call(author, 'GET', '/bundles')).status === 404, 'the bundle routes are gone');
 
 // Deploy links: every format's zip downloads through its presigned link and matches the catalog.
@@ -108,6 +108,6 @@ expect((await call(author, 'POST', '/links', { entryId: 'aws.iam-role-s3-sqs', r
 // The Google Cloud guided setup: its zip downloads, matches the catalog, and the command opens the walkthrough.
 const gl = await call(author, 'POST', '/links', { guide: 'gcp' });
 const gz = Buffer.from(await (await fetch(gl.j.download)).arrayBuffer());
-expect(gl.status === 200 && createHash('sha256').update(gz).digest('hex') === cat.j.guides.gcp.zip.sha256 && gl.j.shell.includes('cloudshell launch-tutorial WALKTHROUGH.md'),
+expect(gl.status === 200 && createHash('sha256').update(gz).digest('hex') === cat.j.guides.gcp.zip.sha256 && gl.j.shell.includes('cloudshell launch-tutorial tools/gcp-guided-setup/WALKTHROUGH.md'),
   `guided setup: zip matches the catalog, ${cat.j.guides.gcp.steps.length} steps, command opens the walkthrough`);
 expect((await call(author, 'POST', '/links', { guide: 'nope' })).status === 404 && (await call(author, 'POST', '/links', { guide: '__proto__' })).status === 404, 'an unknown guide is refused, including inherited names');

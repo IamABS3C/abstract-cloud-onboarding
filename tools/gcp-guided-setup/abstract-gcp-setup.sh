@@ -590,10 +590,10 @@ EOF
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
+# shellcheck disable=SC1090  # the state file is chosen at run time
 while [[ $# -gt 0 ]]; do case "$1" in
   --check) CHECK_ONLY=true; shift ;;
   --step) ONLY_STEP="$2"; shift 2 ;;
-  # shellcheck disable=SC1090  # the state file is chosen at run time
   --state) STATE="$2"; shift 2; [[ -f "$STATE" ]] && source "$STATE" ;;
   -h|--help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "unknown option $1 (try --help)"; exit 2 ;; esac; done

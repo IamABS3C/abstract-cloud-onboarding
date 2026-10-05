@@ -161,19 +161,20 @@ gcloud logging read 'logName:"logging.googleapis.com%2Fsink_error"' \
 Everything above can pass while nothing flows. This is the only check that does not.
 
 ```bash
-# Fire a fresh event. Create+delete of a topic is guaranteed Admin Activity,
-# costs nothing, and leaves nothing behind.
-gcloud pubsub topics create abstract-probe --project="$LOG_PROJECT" --quiet
-gcloud pubsub topics delete abstract-probe --project="$LOG_PROJECT" --quiet
-
+# Subscribe a throwaway probe to the same topic first, so Abstract's own
+# subscription is never touched. Then fire a fresh event: creating and deleting a
+# topic is guaranteed Admin Activity and leaves nothing behind.
+PROBE=abstract-probe-$(date +%s)
+gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs \
+  --project="$LOG_PROJECT" --expiration-period=1d
+gcloud pubsub topics create abstract-probe-topic --project="$LOG_PROJECT" --quiet
+gcloud pubsub topics delete abstract-probe-topic --project="$LOG_PROJECT" --quiet
 sleep 75
-
-# --auto-ack MATTERS. Without it the message is delivered but not acknowledged,
-# so it stays inside the 60-second ack deadline and your NEXT pull returns
-# nothing — which reads as "it stopped working" and is not.
-gcloud pubsub subscriptions pull abstract-audit-logs-sub \
-  --project="$LOG_PROJECT" --limit=5 --auto-ack
+gcloud pubsub subscriptions pull "$PROBE" --project="$LOG_PROJECT" --limit=5 --auto-ack
+gcloud pubsub subscriptions delete "$PROBE" --project="$LOG_PROJECT" --quiet
 ```
+
+Never pull from `abstract-audit-logs-sub`: Abstract reads that subscription, and `--auto-ack` there deletes events before Abstract sees them. The probe subscription above is yours and expires in a day.
 
 You should see your own `CreateTopic` and `DeleteTopic`, with `principalEmail`,
 `resourceName` and `callerIp` populated. That is the whole pipeline proven.

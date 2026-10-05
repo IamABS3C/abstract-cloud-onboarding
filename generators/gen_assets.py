@@ -72,7 +72,7 @@ def build_diagrams():
 
 
 # The official Abstract mark, tracked, so a clean checkout builds the same site.
-MARK = ROOT / "templates/gcp/terraform/brand/abstract-logo-mark.svg"
+MARK = ROOT / "docs/public/brand/abstract-logo-mark.svg"
 
 
 def main():

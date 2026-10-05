@@ -47,13 +47,8 @@ scope.
 Each cloud keeps its native toolchain. Do not normalise them onto one tool.
 
 ```bash
-# GCP
-cd templates/gcp/terraform
-terraform init -backend=false && terraform validate
-tflint --chdir=modules/log-export
-
-# Azure
-python -m tools.templates validate && python -m tools.templates lint   # Azure: bicep build + ARM-TTK per template
+# GCP and Azure
+python -m tools.templates validate && python -m tools.templates lint   # GCP: terraform validate + tflint per template; Azure: bicep build + ARM-TTK
 
 # AWS
 cfn-lint templates/aws/cloudformation/*.yaml
@@ -62,10 +57,9 @@ cfn-lint templates/aws/cloudformation/*.yaml
 ## Adding a GCP log category
 
 Add an entry to `local.log_catalog` in
-`templates/gcp/terraform/modules/log-export/log_catalog.tf` with a `clause` and a volume
+`templates/gcp/_modules/log-export/log_catalog.tf` with a `clause` and a volume
 `tier`. Constrain the clause to a specific log stream — an unconstrained `protoPayload`
-match will pull in far more than intended. Then add a guard case in
-`templates/gcp/terraform/tests/`.
+match will pull in far more than intended. Then run `python -m tools.templates lint` and `python -m pytest tools/templates/tests/test_gcp_port.py`.
 
 ## Style
 

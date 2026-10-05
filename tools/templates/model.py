@@ -47,7 +47,6 @@ FORM_KIND_FIELDS = {"Subscription": {"subscriptionId", "location", "parameters"}
 LEGACY_DIRS = {
     ("aws", "cloudformation"), ("aws", "docs"), ("aws", "examples"), ("aws", "scripts"),
     ("aws", "terraform"),
-    ("gcp", "terraform"),
 }
 
 
