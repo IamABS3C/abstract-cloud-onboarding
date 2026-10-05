@@ -98,13 +98,40 @@ def test_an_output_whose_remote_is_another_repository_is_not_refused(tmp_path):
     assert REFUSAL not in r.stderr
 
 
-def test_push_runs_the_release_guard_before_anything_is_written(tmp_path):
-    """The master carries RELEASE_PAUSED during the migration, so --push must stop at the guard."""
-    assert (REPO / "RELEASE_PAUSED").is_file()
+def _scratch_master(tmp_path: Path, paused: bool) -> Path:
+    """A throwaway master holding copies of build-public.sh and the two files it reads before it
+    writes anything, so the release guard is exercised whatever the real checkout's pause state
+    (RELEASE_PAUSED is removed by a PR one day) and --push can never run in the real checkout."""
+    master = tmp_path / "master"
+    for rel in ("export/build-public.sh", "scripts/require-release-unpaused.sh", "tools/templates/links.py"):
+        (master / rel).parent.mkdir(parents=True, exist_ok=True)
+        (master / rel).write_bytes((REPO / rel).read_bytes())
+    _git(master, "init", "-q")
+    if paused:
+        (master / "RELEASE_PAUSED").write_text("Paused by the test.\n")
+    return master
+
+
+@pytest.mark.parametrize("cloud", ["aws", "azure"])
+def test_push_runs_the_release_guard_before_anything_is_written(tmp_path, cloud):
+    master = _scratch_master(tmp_path, paused=True)
     out = _scratch(tmp_path, origin=_local_remote(tmp_path))
-    r = _run("--cloud", "aws", "--out", str(out), "--push")
+    r = subprocess.run(["bash", str(master / "export" / "build-public.sh"), "--cloud", cloud, "--out", str(out),
+                        "--push"], cwd=master, capture_output=True, text=True, timeout=120)
     assert r.returncode == 1, r.stdout + r.stderr
-    assert "RELEASE STOPPED" in r.stderr
+    assert "RELEASE STOPPED" in r.stderr and "Paused by the test." in r.stderr
+    assert sorted(p.name for p in out.iterdir()) == [".git", "SENTINEL"]
+
+
+def test_push_passes_the_release_guard_when_the_master_is_not_paused(tmp_path):
+    """Control: the guard reads the master the script lives in. Unpaused, --cloud azure --push gets
+    past it to the azure short-circuit, which exits 0 before any write or push."""
+    master = _scratch_master(tmp_path, paused=False)
+    out = _scratch(tmp_path, origin=_local_remote(tmp_path))
+    r = subprocess.run(["bash", str(master / "export" / "build-public.sh"), "--cloud", "azure", "--out", str(out),
+                        "--push"], cwd=master, capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "RELEASE STOPPED" not in r.stderr
     assert sorted(p.name for p in out.iterdir()) == [".git", "SENTINEL"]
 
 
