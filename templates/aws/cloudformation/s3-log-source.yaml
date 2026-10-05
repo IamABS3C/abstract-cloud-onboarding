@@ -517,9 +517,6 @@ Conditions:
   AutoBucketName: !And
     - !Equals [!Ref BucketMode, "CreateNew"]
     - !Equals [!Ref BucketName, ""]
-  HasBucketNameOverride: !And
-    - !Equals [!Ref BucketMode, "CreateNew"]
-    - !Not [!Equals [!Ref BucketName, ""]]
   SrcWaf: !Equals [!Ref SourceType, "WAF"]
   HasPrefix: !Not [!Equals [!Ref LogPrefix, ""]]
   ExpireLogs: !Not [!Equals [!Ref LogRetentionDays, 0]]
@@ -662,7 +659,7 @@ Resources:
         - !Sub
           - "${NamePrefix}-${slug}-${AWS::AccountId}-${AWS::Region}"
           - slug: !If [SrcWaf, "waf-logs", !Select [0, !Split [":", !Sub "${SourceType}"]]]
-        - !If [HasBucketNameOverride, !Ref BucketName, !Ref "AWS::NoValue"]
+        - !Ref BucketName
       PublicAccessBlockConfiguration:
         BlockPublicAcls: true
         BlockPublicPolicy: true
@@ -1004,7 +1001,7 @@ Resources:
       IncludeGlobalServiceEvents: !If [CtMultiRegion, true, !Ref CtIncludeGlobalServiceEvents]
       IsOrganizationTrail: !Ref CtIsOrganizationTrail
       EnableLogFileValidation: !Ref CtEnableLogFileValidation
-      SnsTopicName: !If [UseSns, !GetAtt NotificationTopic.TopicName, !Ref "AWS::NoValue"]
+      SnsTopicName: !GetAtt NotificationTopic.TopicName
       KMSKeyId: !If
         - BucketKmsFromNew
         - !GetAtt AbstractKmsKey.Arn
