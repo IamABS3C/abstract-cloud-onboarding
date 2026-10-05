@@ -289,6 +289,9 @@ PYX
   fi
 fi
 
+# Google Cloud is published from templates/gcp by python -m tools.templates publish, whose mirror
+# carries the docs its tutorials link to; the all-clouds export has no docs/gcp, so it omits them.
+if [ -z "$CLOUD" ]; then rm -rf "$OUT/templates/gcp"; fi
 # the Notion registry ships only as a blank template
 if [ -z "$CLOUD" ] && [ -f "$MASTER/generators/notion-registry.json" ] && [ -d "$OUT/generators" ]; then
   python3 - "$MASTER/generators/notion-registry.json" "$OUT/generators/notion-registry.example.json" <<'PY'
