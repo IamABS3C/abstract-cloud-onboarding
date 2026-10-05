@@ -1,0 +1,4758 @@
+{
+ "deployments/01-logging-project": {
+  "module": [
+   {
+    "bootstrap": {
+     "billing_account_id": "${var.billing_account_id}",
+     "create_project": "${var.create_project}",
+     "enable_scc_api": "${var.enable_scc_api}",
+     "enable_workspace_api": "${var.enable_workspace_api}",
+     "folder_id": "${var.folder_id}",
+     "labels": "${var.labels}",
+     "org_id": "${var.org_id}",
+     "project_id": "${var.project_id}",
+     "project_name": "${var.project_name}"
+    }
+   }
+  ],
+  "output": [
+   {
+    "enabled_apis": {
+     "value": "${module.bootstrap.enabled_apis}"
+    }
+   },
+   {
+    "preflight": {
+     "value": "${module.bootstrap.preflight}"
+    }
+   },
+   {
+    "project_id": {
+     "value": "${module.bootstrap.project_id}"
+    }
+   }
+  ],
+  "provider": [
+   {
+    "google": {}
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "billing_account_id": {
+     "default": "",
+     "description": "Required when create_project = true. A project with no billing account cannot publish to Pub/Sub. Globally unique, 6-30 chars, lowercase. This is the ID you are creating, not one to look up \u2014 confirm it is still free with: gcloud projects list",
+     "type": "string"
+    }
+   },
+   {
+    "create_project": {
+     "default": false,
+     "description": "FALSE (default) only enables APIs on an existing project. TRUE also creates it, which needs billing_account_id and project-creator rights.",
+     "type": "bool"
+    }
+   },
+   {
+    "enable_scc_api": {
+     "default": false,
+     "type": "bool"
+    }
+   },
+   {
+    "enable_workspace_api": {
+     "default": false,
+     "type": "bool"
+    }
+   },
+   {
+    "folder_id": {
+     "default": "",
+     "type": "string"
+    }
+   },
+   {
+    "labels": {
+     "default": {},
+     "type": "${map(string)}"
+    }
+   },
+   {
+    "org_id": {
+     "default": "",
+     "type": "string"
+    }
+   },
+   {
+    "project_id": {
+     "type": "string"
+    }
+   },
+   {
+    "project_name": {
+     "default": "Abstract Security Logging",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ "deployments/02-audit-logs-folder": {
+  "module": [
+   {
+    "log_export": {
+     "ack_deadline_seconds": "${var.ack_deadline_seconds}",
+     "acknowledge_high_volume": "${var.acknowledge_high_volume}",
+     "custom_filter": "${var.custom_filter}",
+     "data_access_services": "${var.data_access_services}",
+     "dead_letter_max_delivery_attempts": "${var.dead_letter_max_delivery_attempts}",
+     "enable_dead_letter": "${var.enable_dead_letter}",
+     "exclusions": "${var.exclusions}",
+     "folder_id": "${var.folder_id}",
+     "labels": "${var.labels}",
+     "log_categories": "${var.log_categories}",
+     "log_project": "${var.log_project}",
+     "org_id": "${var.org_id}",
+     "platform_log_filters": "${var.platform_log_filters}",
+     "retention_days": "${var.retention_days}",
+     "service_account_id": "${var.service_account_id}",
+     "sink_name": "${var.sink_name}",
+     "sink_scope": "folder",
+     "subscription_name": "${var.subscription_name}",
+     "topic_name": "${var.topic_name}"
+    }
+   }
+  ],
+  "output": [
+   {
+    "abstract_onboarding": {
+     "description": "Paste these into the Abstract GCP Pub/Sub integration.",
+     "value": "${module.log_export.abstract_onboarding}"
+    }
+   },
+   {
+    "effective_filter": {
+     "description": "The literal Cloud Logging filter. Read this before applying \u2014 it decides both coverage and bill.",
+     "value": "${module.log_export.effective_filter}"
+    }
+   },
+   {
+    "selected_log_sources": {
+     "value": "${module.log_export.selected_log_sources}"
+    }
+   },
+   {
+    "sink_writer_identity": {
+     "value": "${module.log_export.sink_writer_identity}"
+    }
+   },
+   {
+    "volume_profile": {
+     "value": "${module.log_export.volume_profile}"
+    }
+   }
+  ],
+  "provider": [
+   {
+    "google": {
+     "project": "${var.log_project}"
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_project_service": {
+     "required": {
+      "disable_on_destroy": false,
+      "for_each": "${toset([pubsub.googleapis.com, logging.googleapis.com])}",
+      "project": "${var.log_project}",
+      "service": "${each.value}"
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "ack_deadline_seconds": {
+     "default": 60,
+     "type": "number"
+    }
+   },
+   {
+    "acknowledge_high_volume": {
+     "default": false,
+     "type": "bool"
+    }
+   },
+   {
+    "custom_filter": {
+     "default": "",
+     "description": "Replace the assembled filter entirely. Bypasses every guard in the catalog -- you own the volume.",
+     "type": "string"
+    }
+   },
+   {
+    "data_access_services": {
+     "default": [
+      "bigquery.googleapis.com",
+      "storage.googleapis.com",
+      "cloudkms.googleapis.com"
+     ],
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "dead_letter_max_delivery_attempts": {
+     "default": 5,
+     "type": "number"
+    }
+   },
+   {
+    "enable_dead_letter": {
+     "default": false,
+     "description": "Send repeatedly-failing messages to a dead-letter topic instead of retrying forever. Pair it with 05-health-alerts \u2014 a dead-letter topic nobody watches converts a loud failure into a silent one.",
+     "type": "bool"
+    }
+   },
+   {
+    "exclusions": {
+     "default": [],
+     "type": "${list(object({\"name\": \"string\", \"description\": \"string\", \"filter\": \"string\"}))}"
+    }
+   },
+   {
+    "folder_id": {
+     "description": "Folder ID the sink binds to. Find it with: gcloud resource-manager folders list --organization=ORG_ID",
+     "type": "string"
+    }
+   },
+   {
+    "labels": {
+     "default": {},
+     "type": "${map(string)}"
+    }
+   },
+   {
+    "log_categories": {
+     "default": [
+      "admin_activity",
+      "system_event",
+      "policy_denied",
+      "gke_control_plane",
+      "firewall",
+      "dns_queries"
+     ],
+     "description": "Named sources to route. See modules/log-export/log_catalog.tf for the catalog.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "log_project": {
+     "description": "DEDICATED logging or security project holding the topic and subscription. Not a workload project \u2014 Pub/Sub publish quota is consumed here, and a workload owner should not be able to read or break the security pipeline. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/01-logging-project (set create_project = true) \u2014 do not point this at a workload project.",
+     "type": "string"
+    }
+   },
+   {
+    "org_id": {
+     "default": "",
+     "description": "Organization ID. Still required \u2014 the module resolves org context even for a folder sink.",
+     "type": "string"
+    }
+   },
+   {
+    "platform_log_filters": {
+     "default": [],
+     "description": "Extra raw logName clauses the catalog does not cover, e.g. cloudaudit.googleapis.com%2Faccess_transparency",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "retention_days": {
+     "default": 7,
+     "description": "Pub/Sub message retention, 1-31. THIS IS YOUR ENTIRE RECOVERY WINDOW: when the oldest unacked message reaches it, the data is deleted permanently with no error and no backfill. 7 gives you a long weekend.",
+     "type": "number"
+    }
+   },
+   {
+    "service_account_id": {
+     "default": "abstract-pubsub-reader",
+     "type": "string"
+    }
+   },
+   {
+    "sink_name": {
+     "default": "abstract-org-audit-sink",
+     "type": "string"
+    }
+   },
+   {
+    "subscription_name": {
+     "default": "abstract-audit-logs-sub",
+     "type": "string"
+    }
+   },
+   {
+    "topic_name": {
+     "default": "abstract-audit-logs",
+     "description": "Renaming this FORCE-REPLACES the topic and cascades to the subscription, discarding every un-acked message. prevent_destroy blocks it; that is intentional.",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ "deployments/02-audit-logs-organization": {
+  "module": [
+   {
+    "log_export": {
+     "ack_deadline_seconds": "${var.ack_deadline_seconds}",
+     "acknowledge_high_volume": "${var.acknowledge_high_volume}",
+     "custom_filter": "${var.custom_filter}",
+     "data_access_services": "${var.data_access_services}",
+     "dead_letter_max_delivery_attempts": "${var.dead_letter_max_delivery_attempts}",
+     "enable_dead_letter": "${var.enable_dead_letter}",
+     "exclusions": "${var.exclusions}",
+     "labels": "${var.labels}",
+     "log_categories": "${var.log_categories}",
+     "log_project": "${var.log_project}",
+     "org_id": "${var.org_id}",
+     "platform_log_filters": "${var.platform_log_filters}",
+     "retention_days": "${var.retention_days}",
+     "service_account_id": "${var.service_account_id}",
+     "sink_name": "${var.sink_name}",
+     "sink_scope": "organization",
+     "subscription_name": "${var.subscription_name}",
+     "topic_name": "${var.topic_name}"
+    }
+   }
+  ],
+  "output": [
+   {
+    "abstract_onboarding": {
+     "description": "Paste these into the Abstract GCP Pub/Sub integration.",
+     "value": "${module.log_export.abstract_onboarding}"
+    }
+   },
+   {
+    "effective_filter": {
+     "description": "The literal Cloud Logging filter. Read this before applying \u2014 it decides both coverage and bill.",
+     "value": "${module.log_export.effective_filter}"
+    }
+   },
+   {
+    "selected_log_sources": {
+     "value": "${module.log_export.selected_log_sources}"
+    }
+   },
+   {
+    "sink_writer_identity": {
+     "value": "${module.log_export.sink_writer_identity}"
+    }
+   },
+   {
+    "volume_profile": {
+     "value": "${module.log_export.volume_profile}"
+    }
+   }
+  ],
+  "provider": [
+   {
+    "google": {
+     "project": "${var.log_project}"
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_project_service": {
+     "required": {
+      "disable_on_destroy": false,
+      "for_each": "${toset([pubsub.googleapis.com, logging.googleapis.com])}",
+      "project": "${var.log_project}",
+      "service": "${each.value}"
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "ack_deadline_seconds": {
+     "default": 60,
+     "type": "number"
+    }
+   },
+   {
+    "acknowledge_high_volume": {
+     "default": false,
+     "type": "bool"
+    }
+   },
+   {
+    "custom_filter": {
+     "default": "",
+     "description": "Replace the assembled filter entirely. Bypasses every guard in the catalog -- you own the volume.",
+     "type": "string"
+    }
+   },
+   {
+    "data_access_services": {
+     "default": [
+      "bigquery.googleapis.com",
+      "storage.googleapis.com",
+      "cloudkms.googleapis.com"
+     ],
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "dead_letter_max_delivery_attempts": {
+     "default": 5,
+     "type": "number"
+    }
+   },
+   {
+    "enable_dead_letter": {
+     "default": false,
+     "description": "Send repeatedly-failing messages to a dead-letter topic instead of retrying forever. Pair it with 05-health-alerts \u2014 a dead-letter topic nobody watches converts a loud failure into a silent one.",
+     "type": "bool"
+    }
+   },
+   {
+    "exclusions": {
+     "default": [],
+     "type": "${list(object({\"name\": \"string\", \"description\": \"string\", \"filter\": \"string\"}))}"
+    }
+   },
+   {
+    "labels": {
+     "default": {},
+     "type": "${map(string)}"
+    }
+   },
+   {
+    "log_categories": {
+     "default": [
+      "admin_activity",
+      "system_event",
+      "policy_denied",
+      "gke_control_plane",
+      "firewall",
+      "dns_queries"
+     ],
+     "description": "Named sources to route. See modules/log-export/log_catalog.tf for the catalog.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "log_project": {
+     "description": "DEDICATED logging or security project holding the topic and subscription. Not a workload project \u2014 Pub/Sub publish quota is consumed here, and a workload owner should not be able to read or break the security pipeline. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/01-logging-project (set create_project = true) \u2014 do not point this at a workload project.",
+     "type": "string"
+    }
+   },
+   {
+    "org_id": {
+     "description": "Organization ID. Find it with: gcloud organizations list",
+     "type": "string"
+    }
+   },
+   {
+    "platform_log_filters": {
+     "default": [],
+     "description": "Extra raw logName clauses the catalog does not cover, e.g. cloudaudit.googleapis.com%2Faccess_transparency",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "retention_days": {
+     "default": 7,
+     "description": "Pub/Sub message retention, 1-31. THIS IS YOUR ENTIRE RECOVERY WINDOW: when the oldest unacked message reaches it, the data is deleted permanently with no error and no backfill. 7 gives you a long weekend.",
+     "type": "number"
+    }
+   },
+   {
+    "service_account_id": {
+     "default": "abstract-pubsub-reader",
+     "type": "string"
+    }
+   },
+   {
+    "sink_name": {
+     "default": "abstract-org-audit-sink",
+     "type": "string"
+    }
+   },
+   {
+    "subscription_name": {
+     "default": "abstract-audit-logs-sub",
+     "type": "string"
+    }
+   },
+   {
+    "topic_name": {
+     "default": "abstract-audit-logs",
+     "description": "Renaming this FORCE-REPLACES the topic and cascades to the subscription, discarding every un-acked message. prevent_destroy blocks it; that is intentional.",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ "deployments/02-audit-logs-project": {
+  "module": [
+   {
+    "log_export": {
+     "ack_deadline_seconds": "${var.ack_deadline_seconds}",
+     "acknowledge_high_volume": "${var.acknowledge_high_volume}",
+     "acknowledge_pilot_scope": true,
+     "custom_filter": "${var.custom_filter}",
+     "data_access_services": "${var.data_access_services}",
+     "dead_letter_max_delivery_attempts": "${var.dead_letter_max_delivery_attempts}",
+     "enable_dead_letter": "${var.enable_dead_letter}",
+     "exclusions": "${var.exclusions}",
+     "labels": "${var.labels}",
+     "log_categories": "${var.log_categories}",
+     "log_project": "${var.log_project}",
+     "org_id": "${var.org_id}",
+     "platform_log_filters": "${var.platform_log_filters}",
+     "retention_days": "${var.retention_days}",
+     "service_account_id": "${var.service_account_id}",
+     "sink_name": "${var.sink_name}",
+     "sink_project": "${var.sink_project}",
+     "sink_scope": "project",
+     "subscription_name": "${var.subscription_name}",
+     "topic_name": "${var.topic_name}"
+    }
+   }
+  ],
+  "output": [
+   {
+    "abstract_onboarding": {
+     "description": "Paste these into the Abstract GCP Pub/Sub integration.",
+     "value": "${module.log_export.abstract_onboarding}"
+    }
+   },
+   {
+    "effective_filter": {
+     "description": "The literal Cloud Logging filter. Read this before applying \u2014 it decides both coverage and bill.",
+     "value": "${module.log_export.effective_filter}"
+    }
+   },
+   {
+    "selected_log_sources": {
+     "value": "${module.log_export.selected_log_sources}"
+    }
+   },
+   {
+    "sink_writer_identity": {
+     "value": "${module.log_export.sink_writer_identity}"
+    }
+   },
+   {
+    "volume_profile": {
+     "value": "${module.log_export.volume_profile}"
+    }
+   }
+  ],
+  "provider": [
+   {
+    "google": {
+     "project": "${var.log_project}"
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_project_service": {
+     "required": {
+      "disable_on_destroy": false,
+      "for_each": "${toset([pubsub.googleapis.com, logging.googleapis.com])}",
+      "project": "${var.log_project}",
+      "service": "${each.value}"
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "ack_deadline_seconds": {
+     "default": 60,
+     "type": "number"
+    }
+   },
+   {
+    "acknowledge_high_volume": {
+     "default": false,
+     "type": "bool"
+    }
+   },
+   {
+    "custom_filter": {
+     "default": "",
+     "description": "Replace the assembled filter entirely. Bypasses every guard in the catalog -- you own the volume.",
+     "type": "string"
+    }
+   },
+   {
+    "data_access_services": {
+     "default": [
+      "bigquery.googleapis.com",
+      "storage.googleapis.com",
+      "cloudkms.googleapis.com"
+     ],
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "dead_letter_max_delivery_attempts": {
+     "default": 5,
+     "type": "number"
+    }
+   },
+   {
+    "enable_dead_letter": {
+     "default": false,
+     "description": "Send repeatedly-failing messages to a dead-letter topic instead of retrying forever. Pair it with 05-health-alerts \u2014 a dead-letter topic nobody watches converts a loud failure into a silent one.",
+     "type": "bool"
+    }
+   },
+   {
+    "exclusions": {
+     "default": [],
+     "type": "${list(object({\"name\": \"string\", \"description\": \"string\", \"filter\": \"string\"}))}"
+    }
+   },
+   {
+    "labels": {
+     "default": {},
+     "type": "${map(string)}"
+    }
+   },
+   {
+    "log_categories": {
+     "default": [
+      "admin_activity",
+      "system_event",
+      "policy_denied",
+      "gke_control_plane",
+      "firewall",
+      "dns_queries"
+     ],
+     "description": "Named sources to route. See modules/log-export/log_catalog.tf for the catalog.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "log_project": {
+     "description": "DEDICATED logging or security project holding the topic and subscription. Not a workload project \u2014 Pub/Sub publish quota is consumed here, and a workload owner should not be able to read or break the security pipeline. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/01-logging-project (set create_project = true) \u2014 do not point this at a workload project.",
+     "type": "string"
+    }
+   },
+   {
+    "org_id": {
+     "default": "",
+     "description": "Organization ID. Optional for a project-scope pilot.",
+     "type": "string"
+    }
+   },
+   {
+    "platform_log_filters": {
+     "default": [],
+     "description": "Extra raw logName clauses the catalog does not cover, e.g. cloudaudit.googleapis.com%2Faccess_transparency",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "retention_days": {
+     "default": 7,
+     "description": "Pub/Sub message retention, 1-31. THIS IS YOUR ENTIRE RECOVERY WINDOW: when the oldest unacked message reaches it, the data is deleted permanently with no error and no backfill. 7 gives you a long weekend.",
+     "type": "number"
+    }
+   },
+   {
+    "service_account_id": {
+     "default": "abstract-pubsub-reader",
+     "type": "string"
+    }
+   },
+   {
+    "sink_name": {
+     "default": "abstract-org-audit-sink",
+     "type": "string"
+    }
+   },
+   {
+    "sink_project": {
+     "default": "",
+     "description": "The ONE project whose logs are exported. Defaults to log_project.",
+     "type": "string"
+    }
+   },
+   {
+    "subscription_name": {
+     "default": "abstract-audit-logs-sub",
+     "type": "string"
+    }
+   },
+   {
+    "topic_name": {
+     "default": "abstract-audit-logs",
+     "description": "Renaming this FORCE-REPLACES the topic and cascades to the subscription, discarding every un-acked message. prevent_destroy blocks it; that is intentional.",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ "deployments/03-data-access": {
+  "module": [
+   {
+    "audit_config": {
+     "acknowledge_authoritative_overwrite": "${var.acknowledge_authoritative_overwrite}",
+     "acknowledge_data_read": "${var.acknowledge_data_read}",
+     "exempted_members": "${var.exempted_members}",
+     "folder_id": "${var.folder_id}",
+     "log_types": "${var.log_types}",
+     "org_id": "${var.org_id}",
+     "project_id": "${var.project_id}",
+     "scope": "${var.scope}",
+     "services": "${var.services}"
+    }
+   }
+  ],
+  "output": [
+   {
+    "enabled": {
+     "value": "${module.audit_config.enabled}"
+    }
+   }
+  ],
+  "provider": [
+   {
+    "google": {}
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "acknowledge_authoritative_overwrite": {
+     "default": false,
+     "description": "Required for allServices. See scripts/preflight.sh output first \u2014 this resource can REMOVE audit log types it does not list.",
+     "type": "bool"
+    }
+   },
+   {
+    "acknowledge_data_read": {
+     "default": false,
+     "type": "bool"
+    }
+   },
+   {
+    "exempted_members": {
+     "default": [],
+     "description": "Principals excluded. One chatty ETL service account can dominate DATA_READ volume while carrying no security signal \u2014 this is the most-missed cost lever.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "folder_id": {
+     "default": "",
+     "type": "string"
+    }
+   },
+   {
+    "log_types": {
+     "default": [
+      "ADMIN_READ",
+      "DATA_WRITE"
+     ],
+     "description": "ADMIN_READ | DATA_WRITE | DATA_READ. ADMIN_WRITE is rejected \u2014 that is Admin Activity, always on.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "org_id": {
+     "default": "",
+     "type": "string"
+    }
+   },
+   {
+    "project_id": {
+     "default": "",
+     "type": "string"
+    }
+   },
+   {
+    "scope": {
+     "default": "organization",
+     "description": "organization | folder | project. Inheritance is ONE-WAY \u2014 a project can add Data Access logging but cannot disable what the organization enabled.",
+     "type": "string"
+    }
+   },
+   {
+    "services": {
+     "default": [],
+     "description": "Empty means allServices. With DATA_READ that is the expensive option and needs acknowledge_data_read.",
+     "type": "${list(string)}"
+    }
+   }
+  ]
+ },
+ "deployments/04-workspace": {
+  "module": [
+   {
+    "workspace": {
+     "acknowledge_high_volume": "${var.acknowledge_high_volume}",
+     "enable_workspace": true,
+     "include_directory_enrichment_scopes": "${var.include_directory_enrichment_scopes}",
+     "log_project": "${var.log_project}",
+     "workspace_admin_email": "${var.workspace_admin_email}",
+     "workspace_app_groups": "${var.workspace_app_groups}",
+     "workspace_applications": "${var.workspace_applications}",
+     "workspace_service_account_id": "${var.workspace_service_account_id}"
+    }
+   }
+  ],
+  "output": [
+   {
+    "workspace_applications_selected": {
+     "value": "${module.workspace.workspace_applications_selected}"
+    }
+   },
+   {
+    "workspace_onboarding": {
+     "description": "The delegation values for admin.google.com, and the field values for Abstract.",
+     "value": "${module.workspace.workspace_onboarding}"
+    }
+   }
+  ],
+  "provider": [
+   {
+    "google": {
+     "project": "${var.log_project}"
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_project_service": {
+     "required": {
+      "disable_on_destroy": false,
+      "for_each": "${toset([iam.googleapis.com, admin.googleapis.com])}",
+      "project": "${var.log_project}",
+      "service": "${each.value}"
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "acknowledge_high_volume": {
+     "default": false,
+     "description": "Required to include gmail or drive.",
+     "type": "bool"
+    }
+   },
+   {
+    "include_directory_enrichment_scopes": {
+     "default": false,
+     "description": "Also print the Admin SDK Directory API scopes (admin.directory.user.readonly, admin.directory.group.readonly) in the delegation step. Abstract's Google Workspace integration does not request these scopes today, so leave this false unless another consumer needs them.",
+     "type": "bool"
+    }
+   },
+   {
+    "log_project": {
+     "description": "Project that owns the connector service account. Can be the same one used for the Pub/Sub pipeline. Find it with: gcloud projects list",
+     "type": "string"
+    }
+   },
+   {
+    "workspace_admin_email": {
+     "description": "A Workspace ADMIN the service account impersonates. Delegation acts as a real user \u2014 without a subject the Reports API returns 401, not an empty result. A Google Workspace SUPER ADMIN, used only for domain-wide delegation. No gcloud command lists this \u2014 ask whoever administers Workspace.",
+     "type": "string"
+    }
+   },
+   {
+    "workspace_app_groups": {
+     "default": [
+      "identity",
+      "admin"
+     ],
+     "description": "identity | admin | data | endpoint | collaboration | platform. Individual application names also work.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "workspace_applications": {
+     "default": [],
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "workspace_service_account_id": {
+     "default": "abstract-workspace-reader",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ "deployments/05-health-alerts": {
+  "module": [
+   {
+    "monitoring": {
+     "absence_threshold_seconds": "${var.absence_threshold_seconds}",
+     "acknowledge_no_channel": "${var.acknowledge_no_channel}",
+     "dead_letter_topic_id": "${var.dead_letter_topic_id}",
+     "log_project": "${var.log_project}",
+     "notification_channels": "${var.notification_channels}",
+     "prefix": "${var.prefix}",
+     "retention_days": "${var.retention_days}",
+     "subscription_id": "${var.subscription_id}",
+     "topic_id": "${var.topic_id}",
+     "unacked_age_threshold_seconds": "${var.unacked_age_threshold_seconds}"
+    }
+   }
+  ],
+  "output": [
+   {
+    "alert_policies": {
+     "value": "${module.monitoring.alert_policies}"
+    }
+   }
+  ],
+  "provider": [
+   {
+    "google": {
+     "project": "${var.log_project}"
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_project_service": {
+     "required": {
+      "disable_on_destroy": false,
+      "for_each": "${toset([monitoring.googleapis.com])}",
+      "project": "${var.log_project}",
+      "service": "${each.value}"
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "absence_threshold_seconds": {
+     "default": 3600,
+     "type": "number"
+    }
+   },
+   {
+    "acknowledge_no_channel": {
+     "default": false,
+     "type": "bool"
+    }
+   },
+   {
+    "dead_letter_topic_id": {
+     "default": "",
+     "type": "string"
+    }
+   },
+   {
+    "log_project": {
+     "description": "DEDICATED logging or security project holding this pipeline. Not a workload project. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/01-logging-project (set create_project = true).",
+     "type": "string"
+    }
+   },
+   {
+    "notification_channels": {
+     "default": [],
+     "description": "Channel IDs. List them with: gcloud beta monitoring channels list --format='value(name)'",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "prefix": {
+     "default": "Abstract log pipeline",
+     "type": "string"
+    }
+   },
+   {
+    "retention_days": {
+     "default": 7,
+     "type": "number"
+    }
+   },
+   {
+    "subscription_id": {
+     "default": "abstract-audit-logs-sub",
+     "description": "Subscription NAME (not the full path), from 02-audit-logs-organization.",
+     "type": "string"
+    }
+   },
+   {
+    "topic_id": {
+     "default": "abstract-audit-logs",
+     "description": "Topic NAME (not the full path), from 02-audit-logs-organization.",
+     "type": "string"
+    }
+   },
+   {
+    "unacked_age_threshold_seconds": {
+     "default": 3600,
+     "type": "number"
+    }
+   }
+  ]
+ },
+ "deployments/06-scc-findings": {
+  "check": [
+   {
+    "subscriber_identity_resolved": {
+     "assert": [
+      {
+       "condition": "${local.subscriber_email != \"\"}",
+       "error_message": "Could not resolve Abstract's service account. Set remote_state_bucket, or paste subscriber_service_account_email."
+      }
+     ]
+    }
+   }
+  ],
+  "data": [
+   {
+    "terraform_remote_state": {
+     "log_export": {
+      "backend": "gcs",
+      "config": {
+       "bucket": "${var.remote_state_bucket}",
+       "prefix": "${var.remote_state_prefix}"
+      },
+      "count": "${var.remote_state_bucket == \"\" ? 0 : 1}"
+     }
+    }
+   }
+  ],
+  "locals": [
+   {
+    "subscriber_email": "${var.remote_state_bucket != \"\" ? try(data.terraform_remote_state.log_export[0].outputs.abstract_onboarding.service_account_email, var.subscriber_service_account_email) : var.subscriber_service_account_email}"
+   }
+  ],
+  "module": [
+   {
+    "scc": {
+     "enable_scc_findings": true,
+     "labels": "${var.labels}",
+     "log_project": "${var.log_project}",
+     "org_id": "${var.org_id}",
+     "retention_days": "${var.retention_days}",
+     "scc_config_id": "${var.scc_config_id}",
+     "scc_filter": "${var.scc_filter}",
+     "subscriber_service_account_email": "${local.subscriber_email}"
+    }
+   }
+  ],
+  "output": [
+   {
+    "scc_subscription": {
+     "value": "${module.scc.scc_subscription}"
+    }
+   },
+   {
+    "scc_topic": {
+     "value": "${module.scc.scc_topic}"
+    }
+   }
+  ],
+  "provider": [
+   {
+    "google": {
+     "project": "${var.log_project}"
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_project_service": {
+     "required": {
+      "disable_on_destroy": false,
+      "for_each": "${toset([pubsub.googleapis.com, securitycenter.googleapis.com])}",
+      "project": "${var.log_project}",
+      "service": "${each.value}"
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "labels": {
+     "default": {},
+     "type": "${map(string)}"
+    }
+   },
+   {
+    "log_project": {
+     "description": "Project holding the findings topic and subscription. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/01-logging-project (set create_project = true) \u2014 do not point this at a workload project.",
+     "type": "string"
+    }
+   },
+   {
+    "org_id": {
+     "description": "Organization ID. SCC NotificationConfig is organization-scoped. Find it with: gcloud organizations list",
+     "type": "string"
+    }
+   },
+   {
+    "remote_state_bucket": {
+     "default": "",
+     "description": "GCS bucket holding 02-audit-logs-organization's state. Set it and the value below is READ rather than retyped. Empty uses the literal.",
+     "type": "string"
+    }
+   },
+   {
+    "remote_state_prefix": {
+     "default": "01-organization",
+     "description": "State key of 02-audit-logs-organization. It keeps that folder's original name, 01-organization, so existing state is found.",
+     "type": "string"
+    }
+   },
+   {
+    "retention_days": {
+     "default": 7,
+     "type": "number"
+    }
+   },
+   {
+    "scc_config_id": {
+     "default": "abstract-findings",
+     "type": "string"
+    }
+   },
+   {
+    "scc_filter": {
+     "default": "state=\"ACTIVE\" AND NOT mute=\"MUTED\"",
+     "description": "SCC streaming filter. The default is active, unmuted findings \u2014 muted and resolved findings are noise in a SIEM, and they are the bulk of the volume on a mature SCC deployment.",
+     "type": "string"
+    }
+   },
+   {
+    "subscriber_service_account_email": {
+     "default": "",
+     "description": "Fallback when remote_state_bucket is empty. Abstract's identity from 02-audit-logs-organization \u2014 reusing it means ONE identity reads every feed instead of several to rotate.",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ "deployments/07-asset-inventory": {
+  "check": [
+   {
+    "subscriber_identity_resolved": {
+     "assert": [
+      {
+       "condition": "${local.subscriber_email != \"\"}",
+       "error_message": "Could not resolve Abstract's service account.\nEither set remote_state_bucket + remote_state_prefix to read it from 02-audit-logs-organization's state, or paste subscriber_service_account_email directly."
+      }
+     ]
+    }
+   }
+  ],
+  "data": [
+   {
+    "terraform_remote_state": {
+     "log_export": {
+      "backend": "gcs",
+      "config": {
+       "bucket": "${var.remote_state_bucket}",
+       "prefix": "${var.remote_state_prefix}"
+      },
+      "count": "${var.remote_state_bucket == \"\" ? 0 : 1}"
+     }
+    }
+   }
+  ],
+  "locals": [
+   {
+    "subscriber_email": "${var.remote_state_bucket != \"\" ? try(data.terraform_remote_state.log_export[0].outputs.abstract_onboarding.service_account_email, var.subscriber_service_account_email) : var.subscriber_service_account_email}"
+   }
+  ],
+  "module": [
+   {
+    "asset_inventory": {
+     "acknowledge_all_asset_types": "${var.acknowledge_all_asset_types}",
+     "asset_types": "${var.asset_types}",
+     "content_type": "${var.content_type}",
+     "labels": "${var.labels}",
+     "log_project": "${var.log_project}",
+     "org_id": "${var.org_id}",
+     "retention_days": "${var.retention_days}",
+     "subscriber_service_account_email": "${local.subscriber_email}"
+    }
+   }
+  ],
+  "output": [
+   {
+    "abstract_onboarding": {
+     "value": "${module.asset_inventory.abstract_onboarding}"
+    }
+   },
+   {
+    "cai_service_agent": {
+     "value": "${module.asset_inventory.cai_service_agent}"
+    }
+   }
+  ],
+  "provider": [
+   {
+    "google": {
+     "billing_project": "${var.log_project}",
+     "project": "${var.log_project}",
+     "user_project_override": true
+    }
+   },
+   {
+    "google-beta": {
+     "billing_project": "${var.log_project}",
+     "project": "${var.log_project}",
+     "user_project_override": true
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_project_service": {
+     "required": {
+      "disable_on_destroy": false,
+      "for_each": "${toset([cloudasset.googleapis.com, pubsub.googleapis.com])}",
+      "project": "${var.log_project}",
+      "service": "${each.value}"
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      },
+      "google-beta": {
+       "source": "hashicorp/google-beta",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "acknowledge_all_asset_types": {
+     "default": false,
+     "type": "bool"
+    }
+   },
+   {
+    "asset_types": {
+     "default": [
+      "cloudresourcemanager.googleapis.com/Project",
+      "cloudresourcemanager.googleapis.com/Folder",
+      "iam.googleapis.com/ServiceAccount",
+      "iam.googleapis.com/ServiceAccountKey",
+      "storage.googleapis.com/Bucket",
+      "compute.googleapis.com/Firewall"
+     ],
+     "description": "Asset types to watch. Empty means everything and requires acknowledge_all_asset_types.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "content_type": {
+     "default": "IAM_POLICY",
+     "description": "IAM_POLICY (default, highest security value) | RESOURCE | ORG_POLICY | ACCESS_POLICY | OS_INVENTORY | RELATIONSHIP",
+     "type": "string"
+    }
+   },
+   {
+    "labels": {
+     "default": {},
+     "type": "${map(string)}"
+    }
+   },
+   {
+    "log_project": {
+     "description": "DEDICATED logging or security project holding this pipeline. Not a workload project. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/01-logging-project (set create_project = true).",
+     "type": "string"
+    }
+   },
+   {
+    "org_id": {
+     "description": "Organization ID the inventory feed binds to. Find it with: gcloud organizations list",
+     "type": "string"
+    }
+   },
+   {
+    "remote_state_bucket": {
+     "default": "",
+     "description": "GCS bucket holding 02-audit-logs-organization's state. Set this and Abstract's identity is READ rather than retyped. Empty falls back to subscriber_service_account_email.",
+     "type": "string"
+    }
+   },
+   {
+    "remote_state_prefix": {
+     "default": "01-organization",
+     "description": "State key of 02-audit-logs-organization. It keeps that folder's original name, 01-organization, so existing state is found.",
+     "type": "string"
+    }
+   },
+   {
+    "retention_days": {
+     "default": 7,
+     "type": "number"
+    }
+   },
+   {
+    "subscriber_service_account_email": {
+     "default": "",
+     "description": "Fallback when remote_state_bucket is empty. From 02-audit-logs-organization's abstract_onboarding output.",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ "deployments/08-bucket-logs": {
+  "module": [
+   {
+    "gcs_notifications": {
+     "acknowledge_bucket_sprawl": "${var.acknowledge_bucket_sprawl}",
+     "bucket_map": "${var.bucket_map}",
+     "bucket_project": "${var.bucket_project}",
+     "buckets": "${var.buckets}",
+     "cmek_crypto_key_id": "${var.cmek_crypto_key_id}",
+     "create_service_account": "${var.existing_service_account_email == \"\"}",
+     "existing_service_account_email": "${var.existing_service_account_email}",
+     "labels": "${var.labels}",
+     "log_project": "${var.log_project}",
+     "object_name_prefix": "${var.object_name_prefix}"
+    }
+   }
+  ],
+  "output": [
+   {
+    "abstract_onboarding": {
+     "value": "${module.gcs_notifications.abstract_onboarding}"
+    }
+   },
+   {
+    "gcs_service_agents": {
+     "value": "${module.gcs_notifications.gcs_service_agents}"
+    }
+   }
+  ],
+  "provider": [
+   {
+    "google": {
+     "project": "${var.log_project}"
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_project_service": {
+     "required": {
+      "disable_on_destroy": false,
+      "for_each": "${toset([pubsub.googleapis.com, storage.googleapis.com])}",
+      "project": "${var.log_project}",
+      "service": "${each.value}"
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "acknowledge_bucket_sprawl": {
+     "default": false,
+     "type": "bool"
+    }
+   },
+   {
+    "bucket_map": {
+     "default": {},
+     "description": "bucket => owning project, when buckets span several projects. Each project has its OWN GCS service agent and each must be granted publisher \u2014 this is what makes that happen.",
+     "type": "${map(string)}"
+    }
+   },
+   {
+    "bucket_project": {
+     "default": "",
+     "type": "string"
+    }
+   },
+   {
+    "buckets": {
+     "default": [],
+     "description": "Buckets to watch, all in bucket_project.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "cmek_crypto_key_id": {
+     "default": "",
+     "type": "string"
+    }
+   },
+   {
+    "existing_service_account_email": {
+     "default": "",
+     "description": "Reuse Abstract's identity from the log-export deployment. Empty creates a new one.",
+     "type": "string"
+    }
+   },
+   {
+    "labels": {
+     "default": {},
+     "type": "${map(string)}"
+    }
+   },
+   {
+    "log_project": {
+     "description": "DEDICATED logging or security project holding this pipeline. Not a workload project. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/01-logging-project (set create_project = true).",
+     "type": "string"
+    }
+   },
+   {
+    "object_name_prefix": {
+     "default": "",
+     "description": "Scope to a prefix so irrelevant objects never generate a message you then pay to fetch.",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ "deployments/09-log-archive": {
+  "check": [
+   {
+    "archive_filter_matches_stream": {
+     "assert": [
+      {
+       "condition": "${local.archive_filter != \"\"}",
+       "error_message": "No filter resolved. Set remote_state_bucket to read it from 02-audit-logs-organization, or pass `filter` explicitly."
+      }
+     ]
+    }
+   },
+   {
+    "hand_copy_matches_when_used": {
+     "assert": [
+      {
+       "condition": "${var.remote_state_bucket != \"\" || var.stream_filter == \"\" || trimspace(var.filter) == trimspace(var.stream_filter)}",
+       "error_message": "filter does not match stream_filter \u2014 the archive would capture a DIFFERENT set of logs from the streaming sink.\nBetter: set remote_state_bucket and stop hand-copying it."
+      }
+     ]
+    }
+   }
+  ],
+  "data": [
+   {
+    "terraform_remote_state": {
+     "log_export": {
+      "backend": "gcs",
+      "config": {
+       "bucket": "${var.remote_state_bucket}",
+       "prefix": "${var.remote_state_prefix}"
+      },
+      "count": "${var.remote_state_bucket == \"\" ? 0 : 1}"
+     }
+    }
+   }
+  ],
+  "locals": [
+   {
+    "archive_filter": "${local.stream_filter_resolved != \"\" ? local.stream_filter_resolved : var.filter}",
+    "stream_filter_resolved": "${var.remote_state_bucket != \"\" ? try(data.terraform_remote_state.log_export[0].outputs.effective_filter, var.stream_filter) : var.stream_filter}"
+   }
+  ],
+  "module": [
+   {
+    "archive": {
+     "archive_bucket_location": "${var.archive_bucket_location}",
+     "archive_bucket_name": "${var.archive_bucket_name}",
+     "archive_cmek_key": "${var.archive_cmek_key}",
+     "archive_nearline_after_days": "${var.archive_nearline_after_days}",
+     "archive_retention_days": "${var.archive_retention_days}",
+     "archive_retention_locked": "${var.archive_retention_locked}",
+     "archive_versioning": "${var.archive_versioning}",
+     "enable_gcs_archive": true,
+     "filter": "${local.archive_filter}",
+     "labels": "${var.labels}",
+     "log_project": "${var.log_project}",
+     "org_id": "${var.org_id}",
+     "sink_name": "${var.sink_name}",
+     "sink_scope": "organization"
+    }
+   }
+  ],
+  "output": [
+   {
+    "archive_bucket": {
+     "value": "${module.archive.archive_bucket}"
+    }
+   }
+  ],
+  "provider": [
+   {
+    "google": {
+     "project": "${var.log_project}"
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_project_service": {
+     "required": {
+      "disable_on_destroy": false,
+      "for_each": "${toset([logging.googleapis.com, storage.googleapis.com])}",
+      "project": "${var.log_project}",
+      "service": "${each.value}"
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "archive_bucket_location": {
+     "default": "US",
+     "description": "US, EU, or a region. Consider data-residency obligations before defaulting.",
+     "type": "string"
+    }
+   },
+   {
+    "archive_bucket_name": {
+     "description": "Globally unique across ALL of GCS, so prefix it with your org: acme-abstract-audit-archive. Existing buckets: gcloud storage buckets list",
+     "type": "string"
+    }
+   },
+   {
+    "archive_cmek_key": {
+     "default": "",
+     "description": "Customer-managed KMS key. The Cloud Storage service agent needs roles/cloudkms.cryptoKeyEncrypterDecrypter on it.",
+     "type": "string"
+    }
+   },
+   {
+    "archive_nearline_after_days": {
+     "default": 30,
+     "type": "number"
+    }
+   },
+   {
+    "archive_retention_days": {
+     "default": 0,
+     "description": "Retention period in days; 0 disables. On its own this is a DEFAULT that anyone with storage.buckets.update can shorten or remove. Pair it with archive_retention_locked to make it immutable.",
+     "type": "number"
+    }
+   },
+   {
+    "archive_retention_locked": {
+     "default": false,
+     "description": "LOCK the retention policy. IRREVERSIBLE \u2014 once set, the period cannot be shortened or removed for the life of the bucket, by anyone. This is what makes the archive evidentiary; it is also why it is not the default.",
+     "type": "bool"
+    }
+   },
+   {
+    "archive_versioning": {
+     "default": true,
+     "type": "bool"
+    }
+   },
+   {
+    "filter": {
+     "default": "",
+     "description": "Fallback filter, used only when remote_state_bucket and stream_filter are both empty. Prefer remote state: an archive that quietly captures LESS than the stream is worse than no archive, because you will trust it during an investigation.",
+     "type": "string"
+    }
+   },
+   {
+    "labels": {
+     "default": {},
+     "type": "${map(string)}"
+    }
+   },
+   {
+    "log_project": {
+     "description": "DEDICATED logging or security project holding the archive sink. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/01-logging-project (set create_project = true) \u2014 do not point this at a workload project.",
+     "type": "string"
+    }
+   },
+   {
+    "org_id": {
+     "description": "Organization ID the archive sink binds to. Find it with: gcloud organizations list",
+     "type": "string"
+    }
+   },
+   {
+    "remote_state_bucket": {
+     "default": "",
+     "description": "GCS bucket holding 02-audit-logs-organization's state. Set it and the value below is READ rather than retyped. Empty uses the literal.",
+     "type": "string"
+    }
+   },
+   {
+    "remote_state_prefix": {
+     "default": "01-organization",
+     "description": "State key of 02-audit-logs-organization. It keeps that folder's original name, 01-organization, so existing state is found.",
+     "type": "string"
+    }
+   },
+   {
+    "sink_name": {
+     "default": "abstract-org-audit-sink",
+     "type": "string"
+    }
+   },
+   {
+    "stream_filter": {
+     "default": "",
+     "description": "Optional. Paste `terraform output -raw effective_filter` from 02-audit-logs-organization here and a check block asserts the archive matches the stream. Empty skips the check \u2014 but then nothing stops the two diverging.",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ "deployments/10-billing-account": {
+  "module": [
+   {
+    "log_export": {
+     "ack_deadline_seconds": "${var.ack_deadline_seconds}",
+     "acknowledge_pilot_scope": false,
+     "audit_streams": [],
+     "billing_account_id": "${var.billing_account_id}",
+     "custom_filter": "${var.custom_filter}",
+     "exclusions": "${var.exclusions}",
+     "labels": "${var.labels}",
+     "log_categories": "${var.log_categories}",
+     "log_project": "${var.log_project}",
+     "retention_days": "${var.retention_days}",
+     "service_account_id": "${var.service_account_id}",
+     "sink_name": "${var.sink_name}",
+     "sink_scope": "billing_account",
+     "subscription_name": "${var.subscription_name}",
+     "topic_name": "${var.topic_name}"
+    }
+   }
+  ],
+  "output": [
+   {
+    "abstract_onboarding": {
+     "description": "Paste these into the Abstract GCP Pub/Sub integration.",
+     "value": "${module.log_export.abstract_onboarding}"
+    }
+   },
+   {
+    "effective_filter": {
+     "description": "The literal Cloud Logging filter applied to the billing account sink. Read this before applying.",
+     "value": "${module.log_export.effective_filter}"
+    }
+   },
+   {
+    "selected_log_sources": {
+     "description": "Resolved log categories.",
+     "value": "${module.log_export.selected_log_sources}"
+    }
+   },
+   {
+    "service_account_email": {
+     "description": "Identity Abstract authenticates as. Holds subscriber on the subscription.",
+     "value": "${module.log_export.service_account_email}"
+    }
+   },
+   {
+    "sink_writer_identity": {
+     "description": "The sink's service identity that publishes to the topic.",
+     "value": "${module.log_export.sink_writer_identity}"
+    }
+   },
+   {
+    "subscription_id": {
+     "description": "Pub/Sub subscription ID for Abstract to pull from.",
+     "value": "${module.log_export.subscription_id}"
+    }
+   },
+   {
+    "topic_id": {
+     "description": "Pub/Sub topic the sink publishes to.",
+     "value": "${module.log_export.topic_id}"
+    }
+   },
+   {
+    "volume_profile": {
+     "description": "Count of selected sources by volume tier.",
+     "value": "${module.log_export.volume_profile}"
+    }
+   }
+  ],
+  "provider": [
+   {
+    "google": {
+     "project": "${var.log_project}"
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_project_service": {
+     "required": {
+      "disable_on_destroy": false,
+      "for_each": "${toset([pubsub.googleapis.com, logging.googleapis.com])}",
+      "project": "${var.log_project}",
+      "service": "${each.value}"
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "ack_deadline_seconds": {
+     "default": 60,
+     "description": "Pub/Sub subscriber acknowledgement deadline in seconds.",
+     "type": "number"
+    }
+   },
+   {
+    "billing_account_id": {
+     "description": "GCP billing account ID formatted e.g. 012345-567890-ABCDEF. Find it with: gcloud billing accounts list",
+     "type": "string"
+    }
+   },
+   {
+    "custom_filter": {
+     "default": "",
+     "description": "Replace the assembled filter entirely. Bypasses every guard in the catalog -- you own the volume.",
+     "type": "string"
+    }
+   },
+   {
+    "exclusions": {
+     "default": [],
+     "description": "Sink exclusion filters for known noise. Exclusions cost nothing to evaluate while ingestion and Pub/Sub throughput are billed. Max 50 per sink.",
+     "type": "${list(object({\"name\": \"string\", \"description\": \"string\", \"filter\": \"string\"}))}"
+    }
+   },
+   {
+    "labels": {
+     "default": {},
+     "description": "Resource labels applied to the Pub/Sub topic and subscription.",
+     "type": "${map(string)}"
+    }
+   },
+   {
+    "log_categories": {
+     "default": [
+      "admin_activity"
+     ],
+     "description": "Named sources to route. Cloud Billing writes Admin Activity audit logs (IAM policy changes, project billing links and unlinks, account create, close, reopen, rename and move) and Data Access audit logs, and no System Event logs (https://docs.cloud.google.com/billing/docs/audit-logging). Defaults to admin_activity. See modules/log-export/log_catalog.tf for the catalog.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "log_project": {
+     "description": "DEDICATED logging or security project holding the topic and subscription. Not a workload project \u2014 Pub/Sub publish quota is consumed here, and a workload owner should not be able to read or break the security pipeline. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/01-logging-project (set create_project = true) \u2014 do not point this at a workload project.",
+     "type": "string"
+    }
+   },
+   {
+    "retention_days": {
+     "default": 7,
+     "description": "Pub/Sub message retention, 1-31. THIS IS YOUR ENTIRE RECOVERY WINDOW: when the oldest unacked message reaches it, the data is deleted permanently with no error and no backfill. 7 gives you a long weekend.",
+     "type": "number"
+    }
+   },
+   {
+    "service_account_id": {
+     "default": "abstract-billing-reader",
+     "description": "Service account ID created for Abstract Security pull access.",
+     "type": "string"
+    }
+   },
+   {
+    "sink_name": {
+     "default": "abstract-billing-audit-sink",
+     "description": "Name of the Cloud Logging billing account sink.",
+     "type": "string"
+    }
+   },
+   {
+    "subscription_name": {
+     "default": "abstract-billing-audit-logs-sub",
+     "description": "Pub/Sub subscription name Abstract pulls from.",
+     "type": "string"
+    }
+   },
+   {
+    "topic_name": {
+     "default": "abstract-billing-audit-logs",
+     "description": "Renaming this FORCE-REPLACES the topic and cascades to the subscription, discarding every un-acked message. prevent_destroy blocks it; that is intentional.",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ "deployments/11-network-threats": {
+  "module": [
+   {
+    "log_export": {
+     "ack_deadline_seconds": "${var.ack_deadline_seconds}",
+     "acknowledge_high_volume": "${var.acknowledge_high_volume}",
+     "acknowledge_pilot_scope": "${var.acknowledge_pilot_scope}",
+     "audit_streams": "${var.audit_streams}",
+     "custom_filter": "${var.custom_filter}",
+     "dead_letter_max_delivery_attempts": "${var.dead_letter_max_delivery_attempts}",
+     "enable_dead_letter": "${var.enable_dead_letter}",
+     "exclusions": "${var.exclusions}",
+     "folder_id": "${var.folder_id}",
+     "labels": "${var.labels}",
+     "log_categories": "${var.log_categories}",
+     "log_project": "${var.log_project}",
+     "org_id": "${var.org_id}",
+     "platform_log_filters": "${var.platform_log_filters}",
+     "retention_days": "${var.retention_days}",
+     "service_account_id": "${var.service_account_id}",
+     "sink_name": "${var.sink_name}",
+     "sink_project": "${var.sink_project}",
+     "sink_scope": "${var.sink_scope}",
+     "subscription_name": "${var.subscription_name}",
+     "topic_name": "${var.topic_name}"
+    }
+   }
+  ],
+  "output": [
+   {
+    "abstract_onboarding": {
+     "description": "Everything needed to configure the Abstract GCP Pub/Sub Source, in one object.",
+     "value": "${module.log_export.abstract_onboarding}"
+    }
+   },
+   {
+    "effective_filter": {
+     "description": "The literal Cloud Logging filter configured on the sink.",
+     "value": "${module.log_export.effective_filter}"
+    }
+   },
+   {
+    "selected_log_sources": {
+     "description": "Resolved categories with their volume tier.",
+     "value": "${module.log_export.selected_log_sources}"
+    }
+   },
+   {
+    "service_account_email": {
+     "description": "Identity Abstract authenticates as. Holds subscriber on one subscription only.",
+     "value": "${module.log_export.service_account_email}"
+    }
+   },
+   {
+    "sink_writer_identity": {
+     "description": "The sink's writer identity.",
+     "value": "${module.log_export.sink_writer_identity}"
+    }
+   },
+   {
+    "subscription_id": {
+     "description": "Short subscription name. This is what goes in the Abstract integration's Subscription ID field.",
+     "value": "${module.log_export.subscription_id}"
+    }
+   },
+   {
+    "topic_id": {
+     "description": "Pub/Sub topic the sink publishes to.",
+     "value": "${module.log_export.topic_id}"
+    }
+   },
+   {
+    "volume_profile": {
+     "description": "Count of selected sources by volume tier.",
+     "value": "${module.log_export.volume_profile}"
+    }
+   }
+  ],
+  "provider": [
+   {
+    "google": {
+     "project": "${var.log_project}"
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_project_service": {
+     "required": {
+      "disable_on_destroy": false,
+      "for_each": "${toset([pubsub.googleapis.com, logging.googleapis.com])}",
+      "project": "${var.log_project}",
+      "service": "${each.value}"
+     }
+    }
+   },
+   {
+    "terraform_data": {
+     "volume_acknowledgement": {
+      "lifecycle": [
+       {
+        "precondition": [
+         {
+          "condition": "${var.acknowledge_high_volume || (module.log_export.volume_profile.high + module.log_export.volume_profile.extreme) == 0}",
+          "error_message": "High-volume categories selected (${join(\", \", var.log_categories)}). They can dominate your bill.\nMeasure a 7-day baseline first. To proceed set acknowledge_high_volume = true (or -var acknowledge_high_volume=true)."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "ack_deadline_seconds": {
+     "default": 60,
+     "description": "Pub/Sub subscription acknowledgement deadline in seconds.",
+     "type": "number"
+    }
+   },
+   {
+    "acknowledge_high_volume": {
+     "default": false,
+     "description": "Required when any high- or extreme-tier category is selected (the defaults dns_queries, load_balancer and load_balancer_regional_internal are high tier). These can dominate the bill; measure a 7-day baseline first.",
+     "type": "bool"
+    }
+   },
+   {
+    "acknowledge_pilot_scope": {
+     "default": false,
+     "description": "Required when sink_scope = project to acknowledge single-project scope.",
+     "type": "bool"
+    }
+   },
+   {
+    "audit_streams": {
+     "default": [],
+     "description": "Cloud Audit Log streams to route. Set to empty by default for network threat focus.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "custom_filter": {
+     "default": "",
+     "description": "Override the assembled filter completely. Bypasses catalog compilation.",
+     "type": "string"
+    }
+   },
+   {
+    "dead_letter_max_delivery_attempts": {
+     "default": 5,
+     "description": "Deliveries attempted before sending message to dead-letter topic (5-100).",
+     "type": "number"
+    }
+   },
+   {
+    "enable_dead_letter": {
+     "default": false,
+     "description": "Send repeatedly failing messages to a dead-letter topic.",
+     "type": "bool"
+    }
+   },
+   {
+    "exclusions": {
+     "default": [],
+     "description": "Sink exclusion filters for known noise (e.g. internal health check probers).",
+     "type": "${list(object({\"name\": \"string\", \"description\": \"string\", \"filter\": \"string\"}))}"
+    }
+   },
+   {
+    "folder_id": {
+     "default": "",
+     "description": "Folder ID. Required when sink_scope = folder.",
+     "type": "string"
+    }
+   },
+   {
+    "labels": {
+     "default": {},
+     "description": "Resource labels applied to Pub/Sub topic and subscription.",
+     "type": "${map(string)}"
+    }
+   },
+   {
+    "log_categories": {
+     "default": [
+      "firewall",
+      "dns_queries",
+      "load_balancer",
+      "load_balancer_regional_internal"
+     ],
+     "description": "Named sources to route from the log catalog. The network threat default is firewall, dns_queries, load_balancer (global external Application Load Balancer, with its Cloud Armor decisions) and load_balancer_regional_internal (regional external and internal Application Load Balancers).",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "log_project": {
+     "description": "DEDICATED logging or security project holding the topic and subscription. Find it with: gcloud projects list.",
+     "type": "string"
+    }
+   },
+   {
+    "org_id": {
+     "default": "",
+     "description": "Organization ID. Required when sink_scope = organization. Find it with: gcloud organizations list",
+     "type": "string"
+    }
+   },
+   {
+    "platform_log_filters": {
+     "default": [
+      "ids.googleapis.com%2Fthreat"
+     ],
+     "description": "Extra raw logName clauses to route. Defaults to Cloud IDS threat logs (ids.googleapis.com%2Fthreat).",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "retention_days": {
+     "default": 7,
+     "description": "Pub/Sub message retention in days (1-31). This is your recovery window.",
+     "type": "number",
+     "validation": [
+      {
+       "condition": "${var.retention_days >= 1 && var.retention_days <= 31}",
+       "error_message": "retention_days must be between 1 and 31."
+      }
+     ]
+    }
+   },
+   {
+    "service_account_id": {
+     "default": "abstract-net-threat-reader",
+     "description": "Service account ID for Abstract subscriber identity.",
+     "type": "string"
+    }
+   },
+   {
+    "sink_name": {
+     "default": "abstract-network-threats-sink",
+     "description": "Log sink name.",
+     "type": "string"
+    }
+   },
+   {
+    "sink_project": {
+     "default": "",
+     "description": "Project to bind the sink to when sink_scope = project. Defaults to log_project.",
+     "type": "string"
+    }
+   },
+   {
+    "sink_scope": {
+     "default": "organization",
+     "description": "Where the sink binds:\n  organization    Everything, current and future, by containment (recommended).\n  folder          All projects within a folder and subfolders.\n  project         ONE project (requires acknowledge_pilot_scope = true).",
+     "type": "string",
+     "validation": [
+      {
+       "condition": "${contains([organization, folder, project], var.sink_scope)}",
+       "error_message": "sink_scope must be one of: organization, folder, project."
+      }
+     ]
+    }
+   },
+   {
+    "subscription_name": {
+     "default": "abstract-network-threats-sub",
+     "description": "Pub/Sub pull subscription name for Abstract.",
+     "type": "string"
+    }
+   },
+   {
+    "topic_name": {
+     "default": "abstract-network-threats",
+     "description": "Pub/Sub topic name for network threat logs.",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ "modules/archive": {
+  "output": [
+   {
+    "archive_bucket": {
+     "description": "Bucket the archive sink writes to.",
+     "value": "${try(google_storage_bucket.archive[0].name, null)}"
+    }
+   },
+   {
+    "archive_writer_identity": {
+     "description": "The archive sink's writer identity. Distinct from the streaming sink's \u2014 each sink gets its own, and each needs its own grant.",
+     "value": "${try(google_logging_organization_sink.archive[0].writer_identity, null)}"
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_logging_organization_sink": {
+     "archive": {
+      "count": "${var.enable_gcs_archive && var.sink_scope == \"organization\" ? 1 : 0}",
+      "destination": "storage.googleapis.com/${google_storage_bucket.archive[0].name}",
+      "filter": "${var.filter}",
+      "include_children": true,
+      "name": "${var.sink_name}-archive",
+      "org_id": "${var.org_id}"
+     }
+    }
+   },
+   {
+    "google_storage_bucket": {
+     "archive": {
+      "count": "${var.enable_gcs_archive ? 1 : 0}",
+      "dynamic": [
+       {
+        "retention_policy": {
+         "content": [
+          {
+           "is_locked": "${var.archive_retention_locked}",
+           "retention_period": "${var.archive_retention_days * 24 * 60 * 60}"
+          }
+         ],
+         "for_each": "${var.archive_retention_days > 0 ? [1] : []}"
+        }
+       },
+       {
+        "encryption": {
+         "content": [
+          {
+           "default_kms_key_name": "${var.archive_cmek_key}"
+          }
+         ],
+         "for_each": "${var.archive_cmek_key == \"\" ? [] : [1]}"
+        }
+       }
+      ],
+      "force_destroy": false,
+      "labels": "${var.labels}",
+      "lifecycle_rule": [
+       {
+        "action": [
+         {
+          "storage_class": "NEARLINE",
+          "type": "SetStorageClass"
+         }
+        ],
+        "condition": [
+         {
+          "age": "${var.archive_nearline_after_days}"
+         }
+        ]
+       }
+      ],
+      "location": "${var.archive_bucket_location}",
+      "name": "${var.archive_bucket_name}",
+      "project": "${var.log_project}",
+      "public_access_prevention": "enforced",
+      "uniform_bucket_level_access": true,
+      "versioning": [
+       {
+        "enabled": "${var.archive_versioning}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "google_storage_bucket_iam_member": {
+     "archive_writer": {
+      "bucket": "${google_storage_bucket.archive[0].name}",
+      "count": "${var.enable_gcs_archive && var.sink_scope == \"organization\" ? 1 : 0}",
+      "member": "${google_logging_organization_sink.archive[0].writer_identity}",
+      "role": "roles/storage.objectCreator"
+     }
+    }
+   },
+   {
+    "terraform_data": {
+     "guards": {
+      "count": "${var.enable_gcs_archive ? 1 : 0}",
+      "lifecycle": [
+       {
+        "precondition": [
+         {
+          "condition": "${var.archive_bucket_name != \"\"}",
+          "error_message": "enable_gcs_archive requires archive_bucket_name (globally unique across all of GCS)."
+         },
+         {
+          "condition": "${var.sink_scope == \"organization\"}",
+          "error_message": "The archive sink is organization-scope only for now. Open an issue if you need folder or project scope."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "archive_bucket_location": {
+     "default": "US",
+     "description": "Bucket location, e.g. US, EU, us-central1. Consider data-residency obligations.",
+     "type": "string"
+    }
+   },
+   {
+    "archive_bucket_name": {
+     "default": "",
+     "description": "Globally unique bucket name for the archive sink.",
+     "type": "string"
+    }
+   },
+   {
+    "archive_cmek_key": {
+     "default": "",
+     "description": "Customer-managed KMS key for the bucket. The Cloud Storage service agent needs roles/cloudkms.cryptoKeyEncrypterDecrypter on it.",
+     "type": "string"
+    }
+   },
+   {
+    "archive_nearline_after_days": {
+     "default": 30,
+     "description": "Transition archived objects to NEARLINE after this many days.",
+     "type": "number"
+    }
+   },
+   {
+    "archive_retention_days": {
+     "default": 0,
+     "description": "Retention period in days; 0 disables. On its own this is a DEFAULT, not immutability -- it can be shortened or removed by anyone with storage.buckets.update. Set archive_retention_locked to make it real.",
+     "type": "number"
+    }
+   },
+   {
+    "archive_retention_locked": {
+     "default": false,
+     "description": "    LOCK the retention policy. THIS IS IRREVERSIBLE.\n\n    Once locked, the retention period cannot be shortened or removed for the LIFE OF THE\n    BUCKET -- not by you, not by an org admin, not by Google support. Objects cannot be\n    deleted before it expires, and the bucket cannot be deleted while it holds them.\n\n    That is exactly what makes the archive evidentiary, and exactly why it is not the\n    default. Set it only when you have decided the retention period is correct and you\n    have accepted that a mistake is permanent.",
+     "type": "bool"
+    }
+   },
+   {
+    "archive_versioning": {
+     "default": true,
+     "description": "Keep superseded object versions. On for an evidentiary archive by default.",
+     "type": "bool"
+    }
+   },
+   {
+    "enable_gcs_archive": {
+     "default": false,
+     "description": "    Add a SECOND sink writing to Cloud Storage for cold storage and backfill.\n\n    NOT the streaming path -- GCS batches, so detection latency becomes minutes to hours.\n    Reserve it for archive and replay. Organization scope only, for now.",
+     "type": "bool"
+    }
+   },
+   {
+    "filter": {
+     "description": "The Cloud Logging filter. Passed in from log-export so archive and stream cannot silently diverge.",
+     "type": "string"
+    }
+   },
+   {
+    "labels": {
+     "default": {},
+     "type": "${map(string)}"
+    }
+   },
+   {
+    "log_project": {
+     "type": "string"
+    }
+   },
+   {
+    "org_id": {
+     "default": "",
+     "type": "string"
+    }
+   },
+   {
+    "sink_name": {
+     "default": "abstract-org-audit-sink",
+     "type": "string"
+    }
+   },
+   {
+    "sink_scope": {
+     "default": "organization",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ "modules/asset-inventory": {
+  "output": [
+   {
+    "abstract_onboarding": {
+     "description": "Values for the Abstract integration. A SEPARATE source from the audit-log feed \u2014 different shape, different parser.",
+     "value": {
+      "asset_types": "${var.asset_types}",
+      "content_type": "${var.content_type}",
+      "project_id": "${var.log_project}",
+      "subscription_id": "${var.subscription_name}"
+     }
+    }
+   },
+   {
+    "cai_service_agent": {
+     "description": "The principal that publishes. If the feed exists and nothing arrives, check this holds roles/pubsub.publisher on the topic.",
+     "value": "${google_project_service_identity.cai.email}"
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_cloud_asset_organization_feed": {
+     "abstract": {
+      "asset_types": "${var.asset_types}",
+      "billing_project": "${var.log_project}",
+      "content_type": "${var.content_type}",
+      "depends_on": [
+       "${google_pubsub_topic_iam_member.cai_publisher}"
+      ],
+      "feed_id": "${var.feed_id}",
+      "feed_output_config": [
+       {
+        "pubsub_destination": [
+         {
+          "topic": "${google_pubsub_topic.assets.id}"
+         }
+        ]
+       }
+      ],
+      "org_id": "${var.org_id}"
+     }
+    }
+   },
+   {
+    "google_project_service_identity": {
+     "cai": {
+      "project": "${var.log_project}",
+      "provider": "${google-beta}",
+      "service": "cloudasset.googleapis.com"
+     }
+    }
+   },
+   {
+    "google_pubsub_subscription": {
+     "assets": {
+      "ack_deadline_seconds": "${var.ack_deadline_seconds}",
+      "expiration_policy": [
+       {
+        "ttl": ""
+       }
+      ],
+      "labels": "${var.labels}",
+      "lifecycle": [
+       {
+        "prevent_destroy": true
+       }
+      ],
+      "message_retention_duration": "${var.retention_days * 24 * 60 * 60}s",
+      "name": "${var.subscription_name}",
+      "project": "${var.log_project}",
+      "topic": "${google_pubsub_topic.assets.id}"
+     }
+    }
+   },
+   {
+    "google_pubsub_subscription_iam_member": {
+     "abstract": {
+      "member": "serviceAccount:${var.subscriber_service_account_email}",
+      "project": "${var.log_project}",
+      "role": "roles/pubsub.subscriber",
+      "subscription": "${google_pubsub_subscription.assets.id}"
+     }
+    }
+   },
+   {
+    "google_pubsub_topic": {
+     "assets": {
+      "labels": "${var.labels}",
+      "lifecycle": [
+       {
+        "prevent_destroy": true
+       }
+      ],
+      "name": "${var.topic_name}",
+      "project": "${var.log_project}"
+     }
+    }
+   },
+   {
+    "google_pubsub_topic_iam_member": {
+     "cai_publisher": {
+      "member": "serviceAccount:${google_project_service_identity.cai.email}",
+      "project": "${var.log_project}",
+      "role": "roles/pubsub.publisher",
+      "topic": "${google_pubsub_topic.assets.id}"
+     }
+    }
+   },
+   {
+    "terraform_data": {
+     "guards": {
+      "lifecycle": [
+       {
+        "precondition": [
+         {
+          "condition": "${var.org_id != \"\"}",
+          "error_message": "org_id is required \u2014 the feed is organization-scoped, and its service agent identity is derived from it."
+         },
+         {
+          "condition": "${var.subscriber_service_account_email != \"\"}",
+          "error_message": "subscriber_service_account_email is required. Pass the identity 02-audit-logs-organization created, so ONE service account reads every feed rather than several to rotate."
+         },
+         {
+          "condition": "${length(var.asset_types) > 0 || var.acknowledge_all_asset_types}",
+          "error_message": "An empty asset_types feeds EVERY asset type in the organization \u2014 on a large estate that is a very large stream, and most of it is not security signal.\nStart with IAM policies and the resource types you actually detect on. To take everything deliberately, set acknowledge_all_asset_types = true."
+         },
+         {
+          "condition": "${contains([RESOURCE, IAM_POLICY, ORG_POLICY, ACCESS_POLICY, OS_INVENTORY, RELATIONSHIP], var.content_type)}",
+          "error_message": "content_type must be one of RESOURCE, IAM_POLICY, ORG_POLICY, ACCESS_POLICY, OS_INVENTORY, RELATIONSHIP.\nIAM_POLICY is the highest-value one for security: it carries the policy diff, which admin_activity does not."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      },
+      "google-beta": {
+       "source": "hashicorp/google-beta",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "ack_deadline_seconds": {
+     "default": 60,
+     "type": "number"
+    }
+   },
+   {
+    "acknowledge_all_asset_types": {
+     "default": false,
+     "type": "bool"
+    }
+   },
+   {
+    "asset_types": {
+     "default": [
+      "cloudresourcemanager.googleapis.com/Project",
+      "cloudresourcemanager.googleapis.com/Folder",
+      "iam.googleapis.com/ServiceAccount",
+      "iam.googleapis.com/ServiceAccountKey",
+      "storage.googleapis.com/Bucket",
+      "compute.googleapis.com/Firewall"
+     ],
+     "description": "    Asset types to watch, as regexes. EMPTY means everything, which on a large estate\n    is a very large stream with a low signal ratio.\n\n    A reasonable security-first start:\n      [\"cloudresourcemanager.googleapis.com/Project\",\n       \"cloudresourcemanager.googleapis.com/Folder\",\n       \"iam.googleapis.com/ServiceAccount\",\n       \"iam.googleapis.com/ServiceAccountKey\",\n       \"storage.googleapis.com/Bucket\",\n       \"compute.googleapis.com/Firewall\"]",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "content_type": {
+     "default": "IAM_POLICY",
+     "description": "    What the feed carries.\n\n      IAM_POLICY     Policy changes WITH the prior state. The highest-value one:\n                     admin_activity tells you who called what API, this tells you\n                     what the policy now IS. Three different API paths produce\n                     three audit entries and one identical diff.\n      RESOURCE       Full resource metadata on change. Inventory for an asset model.\n      ORG_POLICY     Organization policy constraint changes.\n      ACCESS_POLICY  VPC Service Controls and Access Context Manager changes.\n      OS_INVENTORY   Installed packages and patches, where the Ops Agent runs.\n      RELATIONSHIP   Resource-to-resource relationships.",
+     "type": "string"
+    }
+   },
+   {
+    "feed_id": {
+     "default": "abstract-asset-feed",
+     "type": "string"
+    }
+   },
+   {
+    "labels": {
+     "default": {},
+     "type": "${map(string)}"
+    }
+   },
+   {
+    "log_project": {
+     "description": "Project holding the topic and subscription, and the billing project for the feed.",
+     "type": "string"
+    }
+   },
+   {
+    "org_id": {
+     "type": "string"
+    }
+   },
+   {
+    "retention_days": {
+     "default": 7,
+     "type": "number"
+    }
+   },
+   {
+    "subscriber_service_account_email": {
+     "default": "",
+     "description": "Abstract's identity, from 02-audit-logs-organization's abstract_onboarding output.",
+     "type": "string"
+    }
+   },
+   {
+    "subscription_name": {
+     "default": "abstract-asset-changes-sub",
+     "type": "string"
+    }
+   },
+   {
+    "topic_name": {
+     "default": "abstract-asset-changes",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ "modules/audit-config": {
+  "locals": [
+   {
+    "log_types": "${var.log_types}",
+    "service_config": "${{for s in local.services : s => local.log_types}}",
+    "services": "${length(var.services) > 0 ? var.services : ['allServices']}"
+   }
+  ],
+  "output": [
+   {
+    "enabled": {
+     "description": "Resolved audit configuration.",
+     "value": {
+      "exempted_members": "${var.exempted_members}",
+      "log_types": "${local.log_types}",
+      "note": "Admin Activity is always on and is not managed here. Only Data Access is.",
+      "scope": "${var.scope}",
+      "services": "${local.services}"
+     }
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_folder_iam_audit_config": {
+     "this": {
+      "dynamic": [
+       {
+        "audit_log_config": {
+         "content": [
+          {
+           "exempted_members": "${var.exempted_members}",
+           "log_type": "${audit_log_config.value}"
+          }
+         ],
+         "for_each": "${each.value}"
+        }
+       }
+      ],
+      "folder": "${var.folder_id}",
+      "for_each": "${var.scope == \"folder\" ? local.service_config : {}}",
+      "service": "${each.key}"
+     }
+    }
+   },
+   {
+    "google_organization_iam_audit_config": {
+     "this": {
+      "dynamic": [
+       {
+        "audit_log_config": {
+         "content": [
+          {
+           "exempted_members": "${var.exempted_members}",
+           "log_type": "${audit_log_config.value}"
+          }
+         ],
+         "for_each": "${each.value}"
+        }
+       }
+      ],
+      "for_each": "${var.scope == \"organization\" ? local.service_config : {}}",
+      "org_id": "${var.org_id}",
+      "service": "${each.key}"
+     }
+    }
+   },
+   {
+    "google_project_iam_audit_config": {
+     "this": {
+      "dynamic": [
+       {
+        "audit_log_config": {
+         "content": [
+          {
+           "exempted_members": "${var.exempted_members}",
+           "log_type": "${audit_log_config.value}"
+          }
+         ],
+         "for_each": "${each.value}"
+        }
+       }
+      ],
+      "for_each": "${var.scope == \"project\" ? local.service_config : {}}",
+      "project": "${var.project_id}",
+      "service": "${each.key}"
+     }
+    }
+   },
+   {
+    "terraform_data": {
+     "guards": {
+      "lifecycle": [
+       {
+        "precondition": [
+         {
+          "condition": "${contains([organization, folder, project], var.scope)}",
+          "error_message": "scope must be organization, folder or project."
+         },
+         {
+          "condition": "${var.scope != \"organization\" || var.org_id != \"\"}",
+          "error_message": "scope = organization requires org_id."
+         },
+         {
+          "condition": "${var.scope != \"folder\" || var.folder_id != \"\"}",
+          "error_message": "scope = folder requires folder_id."
+         },
+         {
+          "condition": "${var.scope != \"project\" || var.project_id != \"\"}",
+          "error_message": "scope = project requires project_id."
+         },
+         {
+          "condition": "${!contains(local.services, \"allServices\") || var.acknowledge_authoritative_overwrite}",
+          "error_message": "services resolves to `allServices`, and google_*_iam_audit_config is AUTHORITATIVE for the service it names.\nIf this scope ALREADY has an allServices audit config with log types you are not listing, THIS APPLY REMOVES THEM.\n\nRun `scripts/preflight.sh` first and read the 'Data Access audit logging' section \u2014 it prints what is enabled today.\nThen either list every log type you intend to keep, target named services instead, or set acknowledge_authoritative_overwrite = true."
+         },
+         {
+          "condition": "${!contains(local.log_types, \"ADMIN_WRITE\")}",
+          "error_message": "ADMIN_WRITE is Admin Activity \u2014 always on, cannot be disabled, and not something this module should claim to manage. Remove it."
+         },
+         {
+          "condition": "${var.acknowledge_data_read || !contains(local.log_types, \"DATA_READ\") || length(var.services) > 0}",
+          "error_message": "DATA_READ on allServices routes every read in the organization.\nOn a BigQuery-heavy estate that moves total volume by one to two orders of magnitude.\nScope it via `services`, or set acknowledge_data_read = true."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "acknowledge_authoritative_overwrite": {
+     "default": false,
+     "description": "Required when services resolves to allServices. This resource is authoritative per service \u2014 applying a narrower set of log types REMOVES the ones you did not list, including ones a landing zone or CIS benchmark put there. Read preflight.sh output before setting this.",
+     "type": "bool"
+    }
+   },
+   {
+    "acknowledge_data_read": {
+     "default": false,
+     "description": "Required for DATA_READ on allServices.",
+     "type": "bool"
+    }
+   },
+   {
+    "exempted_members": {
+     "default": [],
+     "description": "Principals excluded from this logging, e.g. serviceAccount:noisy-etl@project.iam.gserviceaccount.com. The most-missed cost lever \u2014 one chatty ETL account can dominate DATA_READ volume while carrying no security signal.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "folder_id": {
+     "default": "",
+     "type": "string"
+    }
+   },
+   {
+    "log_types": {
+     "default": [
+      "ADMIN_READ",
+      "DATA_WRITE"
+     ],
+     "description": "    Which Data Access log types to enable.\n\n      ADMIN_READ  metadata/config reads. Low volume, high signal. Safe everywhere.\n      DATA_WRITE  data-modifying operations. Moderate.\n      DATA_READ   data reads. THE cost driver \u2014 and also where the exfiltration\n                  signal lives, so scope it rather than refusing it.\n\n    ADMIN_WRITE is not accepted: that is Admin Activity, always on, and cannot be\n    disabled by anyone.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "org_id": {
+     "default": "",
+     "type": "string"
+    }
+   },
+   {
+    "project_id": {
+     "default": "",
+     "type": "string"
+    }
+   },
+   {
+    "scope": {
+     "default": "organization",
+     "description": "organization | folder | project. Inheritance is one-way: a project can ADD Data Access logging but cannot disable what the organization enabled.",
+     "type": "string"
+    }
+   },
+   {
+    "services": {
+     "default": [],
+     "description": "    Services to enable it for, e.g. bigquery.googleapis.com. EMPTY means allServices,\n    which with DATA_READ is the expensive option and requires acknowledge_data_read.\n\n    Recommended opening position: ADMIN_READ + DATA_WRITE on allServices, and DATA_READ\n    only on bigquery.googleapis.com and storage.googleapis.com.",
+     "type": "${list(string)}"
+    }
+   }
+  ]
+ },
+ "modules/bootstrap": {
+  "data": [
+   {
+    "google_client_openid_userinfo": {
+     "me": {}
+    }
+   }
+  ],
+  "locals": [
+   {
+    "project_id": "${var.create_project ? google_project.logging[0].project_id : var.project_id}",
+    "required_apis": "${distinct(concat([pubsub.googleapis.com, logging.googleapis.com], var.enable_workspace_api ? ['admin.googleapis.com'] : [], var.enable_scc_api ? ['securitycenter.googleapis.com'] : [], var.additional_apis))}"
+   }
+  ],
+  "output": [
+   {
+    "enabled_apis": {
+     "value": "${local.required_apis}"
+    }
+   },
+   {
+    "preflight": {
+     "description": "Who Terraform is running as, and what that identity still needs.",
+     "value": {
+      "apis": "${local.required_apis}",
+      "check_command": "bash scripts/preflight.sh --org-id ${var.org_id} --project ${local.project_id}",
+      "project": "${local.project_id}",
+      "running_as": "${data.google_client_openid_userinfo.me.email}",
+      "still_verify_by_hand": [
+       "roles/logging.configWriter at the ORGANIZATION \u2014 the blocking prerequisite, and usually held by someone other than the project owner",
+       "roles/pubsub.admin on the logging project",
+       "Organization Admin \u2014 ONLY if you are also enabling Data Access audit logs",
+       "Workspace SUPER ADMIN in admin.google.com \u2014 ONLY for Workspace domain-wide delegation. A GCP Owner cannot do this"
+      ]
+     }
+    }
+   },
+   {
+    "project_id": {
+     "description": "The logging project, created or existing.",
+     "value": "${local.project_id}"
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_project": {
+     "logging": {
+      "auto_create_network": false,
+      "billing_account": "${var.billing_account_id}",
+      "count": "${var.create_project ? 1 : 0}",
+      "deletion_policy": "${var.deletion_policy}",
+      "folder_id": "${var.folder_id == \"\" ? null : var.folder_id}",
+      "labels": "${var.labels}",
+      "name": "${var.project_name}",
+      "org_id": "${var.folder_id == \"\" ? var.org_id : null}",
+      "project_id": "${var.project_id}"
+     }
+    }
+   },
+   {
+    "google_project_service": {
+     "required": {
+      "disable_on_destroy": false,
+      "for_each": "${toset(local.required_apis)}",
+      "project": "${local.project_id}",
+      "service": "${each.value}"
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "additional_apis": {
+     "default": [],
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "billing_account_id": {
+     "default": "",
+     "description": "Required when create_project = true. A project with no billing account cannot publish to Pub/Sub.",
+     "type": "string"
+    }
+   },
+   {
+    "create_project": {
+     "default": false,
+     "description": "Create the logging project. FALSE (default) uses an existing one \u2014 which is the normal case.",
+     "type": "bool"
+    }
+   },
+   {
+    "deletion_policy": {
+     "default": "PREVENT",
+     "description": "PREVENT (default) refuses to delete the project via Terraform. DELETE allows it. PREVENT is the right default for a project holding an audit pipeline.",
+     "type": "string"
+    }
+   },
+   {
+    "enable_scc_api": {
+     "default": false,
+     "type": "bool"
+    }
+   },
+   {
+    "enable_workspace_api": {
+     "default": false,
+     "type": "bool"
+    }
+   },
+   {
+    "folder_id": {
+     "default": "",
+     "description": "Create the project under this folder instead of directly under the org.",
+     "type": "string"
+    }
+   },
+   {
+    "labels": {
+     "default": {},
+     "type": "${map(string)}"
+    }
+   },
+   {
+    "org_id": {
+     "default": "",
+     "type": "string"
+    }
+   },
+   {
+    "project_id": {
+     "description": "Project ID to create or use. Globally unique when creating.",
+     "type": "string"
+    }
+   },
+   {
+    "project_name": {
+     "default": "Abstract Security Logging",
+     "description": "Display name when creating.",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ "modules/gcs-notifications": {
+  "data": [
+   {
+    "google_storage_project_service_account": {
+     "gcs": {
+      "for_each": "${toset(local.distinct_projects)}",
+      "project": "${each.value}"
+     }
+    }
+   }
+  ],
+  "locals": [
+   {
+    "bucket_projects": "${length(var.bucket_map) > 0 ? var.bucket_map : {for b in var.buckets : b => var.bucket_project}}",
+    "distinct_projects": "${distinct(values(local.bucket_projects))}"
+   },
+   {
+    "sa_email": "${var.create_service_account ? google_service_account.abstract[0].email : var.existing_service_account_email}"
+   }
+  ],
+  "output": [
+   {
+    "abstract_onboarding": {
+     "description": "Values for the Abstract integration.",
+     "value": {
+      "buckets": "${keys(local.bucket_projects)}",
+      "note": "The notification is a POINTER. Abstract needs pubsub.subscriber on the subscription AND storage.objectViewer on each bucket \u2014 both are granted here.",
+      "project_id": "${var.log_project}",
+      "service_account_email": "${local.sa_email}",
+      "subscription_id": "${var.subscription_name}"
+     }
+    }
+   },
+   {
+    "gcs_service_agents": {
+     "description": "Per owning project, the principal that actually publishes. If notifications never arrive from a bucket, check ITS project's agent holds roles/pubsub.publisher on the topic.",
+     "value": "${{for p , sa in data.google_storage_project_service_account.gcs : p => sa.email_address}}"
+    }
+   },
+   {
+    "notification_ids": {
+     "value": "${{for k , n in google_storage_notification.abstract : k => n.notification_id}}"
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_kms_crypto_key_iam_member": {
+     "abstract_decrypter": {
+      "count": "${var.cmek_crypto_key_id == \"\" ? 0 : 1}",
+      "crypto_key_id": "${var.cmek_crypto_key_id}",
+      "member": "serviceAccount:${local.sa_email}",
+      "role": "roles/cloudkms.cryptoKeyDecrypter"
+     }
+    }
+   },
+   {
+    "google_pubsub_subscription": {
+     "notifications": {
+      "ack_deadline_seconds": "${var.ack_deadline_seconds}",
+      "expiration_policy": [
+       {
+        "ttl": ""
+       }
+      ],
+      "labels": "${var.labels}",
+      "message_retention_duration": "${var.retention_days * 24 * 60 * 60}s",
+      "name": "${var.subscription_name}",
+      "project": "${var.log_project}",
+      "topic": "${google_pubsub_topic.notifications.id}"
+     }
+    }
+   },
+   {
+    "google_pubsub_subscription_iam_member": {
+     "abstract": {
+      "member": "serviceAccount:${local.sa_email}",
+      "project": "${var.log_project}",
+      "role": "roles/pubsub.subscriber",
+      "subscription": "${google_pubsub_subscription.notifications.id}"
+     }
+    }
+   },
+   {
+    "google_pubsub_topic": {
+     "notifications": {
+      "labels": "${var.labels}",
+      "name": "${var.topic_name}",
+      "project": "${var.log_project}"
+     }
+    }
+   },
+   {
+    "google_pubsub_topic_iam_member": {
+     "gcs_publisher": {
+      "for_each": "${data.google_storage_project_service_account.gcs}",
+      "member": "serviceAccount:${each.value.email_address}",
+      "project": "${var.log_project}",
+      "role": "roles/pubsub.publisher",
+      "topic": "${google_pubsub_topic.notifications.id}"
+     }
+    }
+   },
+   {
+    "google_service_account": {
+     "abstract": {
+      "account_id": "${var.service_account_id}",
+      "count": "${var.create_service_account ? 1 : 0}",
+      "display_name": "Abstract Security \u2014 GCS object log reader",
+      "project": "${var.log_project}"
+     }
+    }
+   },
+   {
+    "google_storage_bucket_iam_member": {
+     "abstract_object_reader": {
+      "bucket": "${each.key}",
+      "dynamic": [
+       {
+        "condition": {
+         "content": [
+          {
+           "description": "Read only objects under ${var.object_name_prefix}, matching the notification config.",
+           "expression": "resource.name.startsWith(\"projects/_/buckets/${each.key}/objects/${var.object_name_prefix}\")",
+           "title": "prefix-scoped"
+          }
+         ],
+         "for_each": "${var.object_name_prefix == \"\" ? [] : [1]}"
+        }
+       }
+      ],
+      "for_each": "${local.bucket_projects}",
+      "member": "serviceAccount:${local.sa_email}",
+      "role": "roles/storage.objectViewer"
+     }
+    }
+   },
+   {
+    "google_storage_notification": {
+     "abstract": {
+      "bucket": "${each.key}",
+      "depends_on": [
+       "${google_pubsub_topic_iam_member.gcs_publisher}"
+      ],
+      "event_types": "${var.event_types}",
+      "for_each": "${local.bucket_projects}",
+      "object_name_prefix": "${var.object_name_prefix}",
+      "payload_format": "JSON_API_V1",
+      "topic": "${google_pubsub_topic.notifications.id}"
+     }
+    }
+   },
+   {
+    "terraform_data": {
+     "guards": {
+      "lifecycle": [
+       {
+        "precondition": [
+         {
+          "condition": "${length(local.bucket_projects) > 0}",
+          "error_message": "buckets must name at least one bucket. There is no org-level equivalent of a notification config \u2014 each bucket is wired individually."
+         },
+         {
+          "condition": "${var.create_service_account || var.existing_service_account_email != \"\"}",
+          "error_message": "Set create_service_account = true, or pass existing_service_account_email to reuse the identity the log-export module created."
+         },
+         {
+          "condition": "${!contains(var.event_types, \"OBJECT_DELETE\") || var.acknowledge_delete_events}",
+          "error_message": "OBJECT_DELETE notifications describe objects that no longer exist, so the fetch that follows will 404.\nUseful only if you are watching for deletions as a signal in itself. Set acknowledge_delete_events = true."
+         },
+         {
+          "condition": "${length(local.bucket_projects) <= 10 || var.acknowledge_bucket_sprawl}",
+          "error_message": "${length(local.bucket_projects)} buckets wired individually. A notification config binds to ONE bucket with no inheritance, so an estate that keeps creating log buckets has an architecture problem an aggregated sink would solve.\nIf these really are third-party exports you do not control, set acknowledge_bucket_sprawl = true."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "ack_deadline_seconds": {
+     "default": 120,
+     "description": "Higher than the log-sink default on purpose: Abstract must FETCH each object after receiving the pointer, so the work per message is larger.",
+     "type": "number"
+    }
+   },
+   {
+    "acknowledge_bucket_sprawl": {
+     "default": false,
+     "type": "bool"
+    }
+   },
+   {
+    "acknowledge_delete_events": {
+     "default": false,
+     "type": "bool"
+    }
+   },
+   {
+    "bucket_map": {
+     "default": {},
+     "description": "    bucket name => owning project. Use this when buckets live in DIFFERENT projects:\n    each project has its own GCS service agent, and each must be granted publisher\n    separately. Granting only one leaves the other buckets with a notification config\n    that creates successfully and delivers nothing.\n\n      bucket_map = {\n        \"acme-vendor-logs\"  = \"acme-shared\"\n        \"acme-appliance-out\" = \"acme-network\"\n      }\n\n    Takes precedence over buckets + bucket_project.",
+     "type": "${map(string)}"
+    }
+   },
+   {
+    "bucket_project": {
+     "default": "",
+     "description": "Project owning every bucket in `buckets`. Its GCS service agent is the principal that publishes. Ignored when bucket_map is set.",
+     "type": "string"
+    }
+   },
+   {
+    "buckets": {
+     "default": [],
+     "description": "Bucket names, all in bucket_project. Simple case. For buckets across several projects use bucket_map.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "cmek_crypto_key_id": {
+     "default": "",
+     "description": "KMS key protecting the bucket, if any. Without the decrypter role every fetch fails with an error that blames Storage rather than KMS.",
+     "type": "string"
+    }
+   },
+   {
+    "create_service_account": {
+     "default": true,
+     "description": "Create a new identity for Abstract. FALSE reuses one, which is preferable when the Pub/Sub pipeline already made one.",
+     "type": "bool"
+    }
+   },
+   {
+    "event_types": {
+     "default": [
+      "OBJECT_FINALIZE"
+     ],
+     "description": "OBJECT_FINALIZE is object-created. Anything else describes an object you probably cannot then fetch.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "existing_service_account_email": {
+     "default": "",
+     "type": "string"
+    }
+   },
+   {
+    "labels": {
+     "default": {},
+     "type": "${map(string)}"
+    }
+   },
+   {
+    "log_project": {
+     "description": "Project holding the topic and subscription. Can be the same as bucket_project.",
+     "type": "string"
+    }
+   },
+   {
+    "object_name_prefix": {
+     "default": "",
+     "description": "Only notify for objects under this prefix, AND scope Abstract's read permission to the same prefix via an IAM condition. Without a prefix the read grant is bucket-wide.",
+     "type": "string"
+    }
+   },
+   {
+    "retention_days": {
+     "default": 7,
+     "type": "number"
+    }
+   },
+   {
+    "service_account_id": {
+     "default": "abstract-gcs-reader",
+     "type": "string"
+    }
+   },
+   {
+    "subscription_name": {
+     "default": "abstract-gcs-notifications-sub",
+     "type": "string"
+    }
+   },
+   {
+    "topic_name": {
+     "default": "abstract-gcs-notifications",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ "modules/log-export": {
+  "data": [
+   {
+    "google_project": {
+     "log": {
+      "project_id": "${var.log_project}"
+     }
+    }
+   }
+  ],
+  "locals": [
+   {
+    "all_clauses": "${[for c in concat(local.catalog_clauses, local.data_access_clause, local.extra_clauses) : substr(c, 0, 1) == \"(\" ? c : \"(${c})\"]}",
+    "assembled_filter": "${join(\"\\n  OR \", local.all_clauses)}",
+    "catalog_clauses": "${[for c in local.selected : local.log_catalog[c].clause if contains(keys(local.log_catalog), c)]}",
+    "data_access_clause": "${!local.wants_data_access ? [] : (length(var.data_access_services) > 0 ? ['(logName:\"cloudaudit.googleapis.com%2Fdata_access\" AND protoPayload.serviceName=(${join(\" OR \", [for s in var.data_access_services : \"\"${s}\"\"])}))'] : ['logName:\"cloudaudit.googleapis.com%2Fdata_access\"'])}",
+    "effective_filter": "${var.custom_filter != \"\" ? var.custom_filter : local.assembled_filter}",
+    "extra_clauses": "${[for f in var.platform_log_filters : \"logName:\\\"${f}\\\"\"]}",
+    "extreme_selected": "${[for c in local.selected : c if try(local.log_catalog[c].tier, \"\") == \"extreme\"]}",
+    "log_catalog": {
+     "access_transparency": {
+      "clause": "logName:\"cloudaudit.googleapis.com%2Faccess_transparency\"",
+      "tier": "low",
+      "what": "GOOGLE EMPLOYEE access to your data, with the justification. A named control in most cloud-security questionnaires, and tiny volume. Requires an eligible support tier or Assured Workloads \u2014 if that is not in place the stream simply does not exist and this collects nothing."
+     },
+     "admin_activity": {
+      "clause": "logName:\"cloudaudit.googleapis.com%2Factivity\"",
+      "tier": "low",
+      "what": "Every IAM change and every resource create/update/delete. The single highest-value stream in GCP. Always on, cannot be disabled, free to generate."
+     },
+     "binary_authorization": {
+      "clause": "logName:\"binaryauthorization.googleapis.com%2Fcontinuous_validation\"",
+      "tier": "low",
+      "what": "Unsigned or unattested container images admitted or blocked. A DISTINCT log ID from the Binary Authorization policy-change events, which are already in admin_activity \u2014 this is enforcement, those are configuration."
+     },
+     "cloud_run": {
+      "clause": "resource.type=(\"cloud_run_revision\" OR \"cloud_function\")",
+      "tier": "high",
+      "what": "Request logs plus stdout/stderr. Application signal, not control plane."
+     },
+     "cloudsql": {
+      "clause": "logName:\"cloudsql.googleapis.com%2Fpostgres.log\" OR logName:\"cloudsql.googleapis.com%2Fmysql.err\" OR logName:\"cloudsql.googleapis.com%2Fsqlserver.err\"",
+      "tier": "high",
+      "what": "Engine logs. Auth and admin events are already in admin_activity; these add query-level detail."
+     },
+     "dns_queries": {
+      "clause": "logName:\"dns.googleapis.com%2Fdns_queries\"",
+      "tier": "high",
+      "what": "The best C2 and exfiltration signal in GCP. Off by default; enabled per VPC network policy."
+     },
+     "firewall": {
+      "clause": "logName:\"compute.googleapis.com%2Ffirewall\"",
+      "tier": "medium",
+      "what": "Denied and allowed connections against specific rules. Must be enabled PER FIREWALL RULE \u2014 the sink cannot turn it on."
+     },
+     "gke_container_logs": {
+      "clause": "resource.type=\"k8s_container\"",
+      "tier": "extreme",
+      "what": "Application stdout/stderr from every pod. Usually a platform-observability concern, not a SOC one. Exclude unless a named detection needs it."
+     },
+     "gke_control_plane": {
+      "clause": "(logName:\"cloudaudit.googleapis.com%2Factivity\" AND protoPayload.serviceName=(\"k8s.io\" OR \"container.googleapis.com\"))",
+      "tier": "medium",
+      "what": "Pod exec, RBAC changes, privileged workload creation, cluster admin. The parser lifts pod-exec into process.command_line \u2014 the container-breakout precursor."
+     },
+     "identity_access": {
+      "clause": "(logName:\"cloudaudit.googleapis.com%2Fdata_access\" AND protoPayload.serviceName=(\"iamcredentials.googleapis.com\" OR \"sts.googleapis.com\" OR \"login.googleapis.com\" OR \"iap.googleapis.com\"))",
+      "tier": "low",
+      "what": "Authentication and identity events: service account impersonation (GenerateAccessToken), Workload Identity Federation (STS token exchange), Google Workspace shared login events, and Identity-Aware Proxy. Requires Data Access audit logging on these services."
+     },
+     "load_balancer": {
+      "clause": "resource.type=\"http_load_balancer\"",
+      "tier": "high",
+      "what": "Cloud Armor WAF decisions ride inside the load-balancer request logs."
+     },
+     "load_balancer_regional_internal": {
+      "clause": "resource.type=(\"http_external_regional_lb_rule\" OR \"internal_http_lb_rule\")",
+      "tier": "high",
+      "what": "Request logs, and the Cloud Armor decisions inside them, from regional external and internal Application Load Balancers. Logging is enabled per backend service."
+     },
+     "nat_flows": {
+      "clause": "logName:\"compute.googleapis.com%2Fnat_flows\"",
+      "tier": "high",
+      "what": "Egress attribution. Consider log translations only, or errors only."
+     },
+     "policy_denied": {
+      "clause": "logName:\"cloudaudit.googleapis.com%2Fpolicy\"",
+      "tier": "low",
+      "what": "A service denied access due to a security-policy violation. Always on, but charged."
+     },
+     "system_event": {
+      "clause": "logName:\"cloudaudit.googleapis.com%2Fsystem_event\"",
+      "tier": "low",
+      "what": "Google-initiated actions \u2014 live migration, automatic restarts. Always on."
+     },
+     "vm_guest": {
+      "clause": "logName:\"compute.googleapis.com%2Fserial_port\"",
+      "tier": "high",
+      "what": "Serial-port output from VMs. Narrowed deliberately: a bare resource.type=gce_instance also matches every log entry ATTRIBUTED to a VM org-wide, which is an extreme-tier volume wearing a high-tier label. For guest OS logs use a forwarder, not the Log Router."
+     },
+     "vpc_flows": {
+      "clause": "logName:\"compute.googleapis.com%2Fvpc_flows\"",
+      "tier": "extreme",
+      "what": "Enabled per subnet with a configurable SAMPLING RATE \u2014 sampling is the cost control, and it belongs at the subnet, not here. Unlike Azure, these genuinely can reach the streaming path."
+     }
+    },
+    "requested": "${distinct(concat(var.log_categories, local.audit_derived_categories))}",
+    "selected": "${[for c in local.requested : c if c != \"data_access_all\"]}",
+    "unknown_categories": "${[for c in local.selected : c if !contains(keys(local.log_catalog), c)]}",
+    "wants_data_access": "${contains(distinct(concat(var.log_categories, local.audit_derived_categories)), \"data_access_all\")}"
+   },
+   {
+    "audit_derived_categories": "${[for s in var.audit_streams : lookup(local.audit_stream_alias, s, s)]}",
+    "audit_stream_alias": {
+     "activity": "admin_activity",
+     "data_access": "data_access_all",
+     "policy": "policy_denied",
+     "system_event": "system_event"
+    }
+   },
+   {
+    "writer_identity": "${coalesce(one(google_logging_organization_sink.abstract[*].writer_identity), one(google_logging_folder_sink.abstract[*].writer_identity), one(google_logging_project_sink.abstract[*].writer_identity), one(google_logging_billing_account_sink.abstract[*].writer_identity))}"
+   }
+  ],
+  "output": [
+   {
+    "abstract_onboarding": {
+     "description": "Everything needed to configure the Abstract GCP Pub/Sub Source, in one object.",
+     "value": {
+      "credentials": "${var.create_service_account_key ? \"see terraform output -raw service_account_key (WARNING: also in state)\" : \"create out of band, outside the repo clone: mkdir -p ~/abstract-keys && chmod 700 ~/abstract-keys && gcloud iam service-accounts keys create ~/abstract-keys/abstract-pubsub-key.json --iam-account=${google_service_account.abstract.email} && chmod 600 ~/abstract-keys/abstract-pubsub-key.json\"}",
+      "integration": "default.google_cloud_pub_sub.0_0_11",
+      "next_steps": [
+       "1. Verify the sink publishes: check logging.googleapis.com/exports/error_count and look for sink_error entries.",
+       "2. Confirm topic/send_request_count is rising. Zero here is the sink or the publisher binding, NOT Abstract.",
+       "3. Enable Data Access audit logs in the org IAM audit config if data_access is in audit_streams \u2014 the filter matches NOTHING until you do, and that reads exactly like a broken sink.",
+       "4. Configure the Abstract integration with project_id + subscription_id + the key file.",
+       "5. Spot-check that user_name, related.user and cloud.project_id are populated. That proves value, not just plumbing."
+      ],
+      "project_id": "${var.log_project}",
+      "subscription_id": "${google_pubsub_subscription.abstract.name}"
+     }
+    }
+   },
+   {
+    "abstract_project_id": {
+     "description": "Goes in the Abstract integration's Project ID field. NOTE: this is the project holding the SUBSCRIPTION, not the projects generating logs. With an org sink the logs come from dozens of projects and this field still names one \u2014 the field people fill in wrong most often.",
+     "value": "${var.log_project}"
+    }
+   },
+   {
+    "effective_filter": {
+     "description": "The filter actually applied. Read it before applying: routing is write-time and there is NO backfill, so anything this filter misses is permanently lost.",
+     "value": "${local.effective_filter}"
+    }
+   },
+   {
+    "selected_log_sources": {
+     "description": "Resolved categories with their volume tier \u2014 read this before applying.",
+     "value": "${{for c in local.selected : c => {\"tier\": \"${try(local.log_catalog[c].tier, \"unknown\")}\", \"what\": \"${try(local.log_catalog[c].what, \"\")}\"}}}"
+    }
+   },
+   {
+    "service_account_email": {
+     "description": "Identity Abstract authenticates as. Holds subscriber on one subscription only.",
+     "value": "${google_service_account.abstract.email}"
+    }
+   },
+   {
+    "service_account_key": {
+     "description": "Base64 service-account key, only when create_service_account_key = true. Prefer creating it out of band \u2014 this value lands in Terraform state.",
+     "sensitive": true,
+     "value": "${var.create_service_account_key ? google_service_account_key.abstract[0].private_key : \"\"}"
+    }
+   },
+   {
+    "sink_writer_identity": {
+     "description": "The sink's own service identity. It holds NO permissions until granted pubsub.publisher on the topic \u2014 which this module does. If you ever rebuild the sink by hand, this is the grant to remember.",
+     "value": "${local.writer_identity}"
+    }
+   },
+   {
+    "subscription_id": {
+     "description": "Short subscription name. This is what goes in the Abstract integration's Subscription ID field.",
+     "value": "${google_pubsub_subscription.abstract.name}"
+    }
+   },
+   {
+    "topic_id": {
+     "description": "Pub/Sub topic the sink publishes to.",
+     "value": "${google_pubsub_topic.abstract.id}"
+    }
+   },
+   {
+    "volume_profile": {
+     "description": "Count of selected sources by volume tier. Any 'extreme' entry needs a measured baseline before you quote a number.",
+     "value": {
+      "extreme": "${length([for c in local.selected : c if try(local.log_catalog[c].tier, \"\") == \"extreme\"])}",
+      "high": "${length([for c in local.selected : c if try(local.log_catalog[c].tier, \"\") == \"high\"])}",
+      "low": "${length([for c in local.selected : c if try(local.log_catalog[c].tier, \"\") == \"low\"])}",
+      "medium": "${length([for c in local.selected : c if try(local.log_catalog[c].tier, \"\") == \"medium\"])}"
+     }
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_logging_billing_account_sink": {
+     "abstract": {
+      "billing_account": "${var.billing_account_id}",
+      "count": "${var.sink_scope == \"billing_account\" ? 1 : 0}",
+      "destination": "pubsub.googleapis.com/${google_pubsub_topic.abstract.id}",
+      "dynamic": [
+       {
+        "exclusions": {
+         "content": [
+          {
+           "description": "${exclusions.value.description}",
+           "filter": "${exclusions.value.filter}",
+           "name": "${exclusions.value.name}"
+          }
+         ],
+         "for_each": "${var.exclusions}"
+        }
+       }
+      ],
+      "filter": "${local.effective_filter}",
+      "lifecycle": [
+       {
+        "prevent_destroy": true
+       }
+      ],
+      "name": "${var.sink_name}"
+     }
+    }
+   },
+   {
+    "google_logging_folder_sink": {
+     "abstract": {
+      "count": "${var.sink_scope == \"folder\" ? 1 : 0}",
+      "destination": "pubsub.googleapis.com/${google_pubsub_topic.abstract.id}",
+      "dynamic": [
+       {
+        "exclusions": {
+         "content": [
+          {
+           "description": "${exclusions.value.description}",
+           "filter": "${exclusions.value.filter}",
+           "name": "${exclusions.value.name}"
+          }
+         ],
+         "for_each": "${var.exclusions}"
+        }
+       }
+      ],
+      "filter": "${local.effective_filter}",
+      "folder": "${var.folder_id}",
+      "include_children": true,
+      "lifecycle": [
+       {
+        "prevent_destroy": true
+       }
+      ],
+      "name": "${var.sink_name}"
+     }
+    }
+   },
+   {
+    "google_logging_organization_sink": {
+     "abstract": {
+      "count": "${var.sink_scope == \"organization\" ? 1 : 0}",
+      "destination": "pubsub.googleapis.com/${google_pubsub_topic.abstract.id}",
+      "dynamic": [
+       {
+        "exclusions": {
+         "content": [
+          {
+           "description": "${exclusions.value.description}",
+           "filter": "${exclusions.value.filter}",
+           "name": "${exclusions.value.name}"
+          }
+         ],
+         "for_each": "${var.exclusions}"
+        }
+       }
+      ],
+      "filter": "${local.effective_filter}",
+      "include_children": true,
+      "lifecycle": [
+       {
+        "prevent_destroy": true
+       }
+      ],
+      "name": "${var.sink_name}",
+      "org_id": "${var.org_id}"
+     }
+    }
+   },
+   {
+    "google_logging_project_sink": {
+     "abstract": {
+      "count": "${var.sink_scope == \"project\" ? 1 : 0}",
+      "destination": "pubsub.googleapis.com/${google_pubsub_topic.abstract.id}",
+      "dynamic": [
+       {
+        "exclusions": {
+         "content": [
+          {
+           "description": "${exclusions.value.description}",
+           "filter": "${exclusions.value.filter}",
+           "name": "${exclusions.value.name}"
+          }
+         ],
+         "for_each": "${var.exclusions}"
+        }
+       }
+      ],
+      "filter": "${local.effective_filter}",
+      "lifecycle": [
+       {
+        "prevent_destroy": true
+       }
+      ],
+      "name": "${var.sink_name}",
+      "project": "${var.sink_project != \"\" ? var.sink_project : var.log_project}",
+      "unique_writer_identity": true
+     }
+    }
+   },
+   {
+    "google_pubsub_subscription": {
+     "abstract": {
+      "ack_deadline_seconds": "${var.ack_deadline_seconds}",
+      "dynamic": [
+       {
+        "push_config": {
+         "content": [
+          {
+           "oidc_token": [
+            {
+             "service_account_email": "${var.push_service_account_email}"
+            }
+           ],
+           "push_endpoint": "${var.push_endpoint}"
+          }
+         ],
+         "for_each": "${var.push_endpoint != \"\" ? [1] : []}"
+        }
+       },
+       {
+        "dead_letter_policy": {
+         "content": [
+          {
+           "dead_letter_topic": "${google_pubsub_topic.dead_letter[0].id}",
+           "max_delivery_attempts": "${var.dead_letter_max_delivery_attempts}"
+          }
+         ],
+         "for_each": "${var.enable_dead_letter ? [1] : []}"
+        }
+       }
+      ],
+      "expiration_policy": [
+       {
+        "ttl": ""
+       }
+      ],
+      "labels": "${var.labels}",
+      "lifecycle": [
+       {
+        "prevent_destroy": true
+       }
+      ],
+      "message_retention_duration": "${var.retention_days * 24 * 60 * 60}s",
+      "name": "${var.subscription_name}",
+      "project": "${var.log_project}",
+      "retry_policy": [
+       {
+        "maximum_backoff": "600s",
+        "minimum_backoff": "10s"
+       }
+      ],
+      "topic": "${google_pubsub_topic.abstract.id}"
+     }
+    }
+   },
+   {
+    "google_pubsub_subscription_iam_member": {
+     "abstract": {
+      "member": "serviceAccount:${google_service_account.abstract.email}",
+      "project": "${var.log_project}",
+      "role": "roles/pubsub.subscriber",
+      "subscription": "${google_pubsub_subscription.abstract.id}"
+     }
+    }
+   },
+   {
+    "google_pubsub_subscription_iam_member": {
+     "dead_letter_subscriber": {
+      "count": "${var.enable_dead_letter ? 1 : 0}",
+      "member": "serviceAccount:service-${data.google_project.log.number}@gcp-sa-pubsub.iam.gserviceaccount.com",
+      "project": "${var.log_project}",
+      "role": "roles/pubsub.subscriber",
+      "subscription": "${google_pubsub_subscription.abstract.id}"
+     }
+    }
+   },
+   {
+    "google_pubsub_topic": {
+     "abstract": {
+      "labels": "${var.labels}",
+      "lifecycle": [
+       {
+        "create_before_destroy": true,
+        "prevent_destroy": true
+       }
+      ],
+      "name": "${var.topic_name}",
+      "project": "${var.log_project}"
+     }
+    }
+   },
+   {
+    "google_pubsub_topic": {
+     "dead_letter": {
+      "count": "${var.enable_dead_letter ? 1 : 0}",
+      "labels": "${var.labels}",
+      "name": "${var.topic_name}-dead-letter",
+      "project": "${var.log_project}"
+     }
+    }
+   },
+   {
+    "google_pubsub_topic_iam_member": {
+     "dead_letter_publisher": {
+      "count": "${var.enable_dead_letter ? 1 : 0}",
+      "member": "serviceAccount:service-${data.google_project.log.number}@gcp-sa-pubsub.iam.gserviceaccount.com",
+      "project": "${var.log_project}",
+      "role": "roles/pubsub.publisher",
+      "topic": "${google_pubsub_topic.dead_letter[0].id}"
+     }
+    }
+   },
+   {
+    "google_pubsub_topic_iam_member": {
+     "sink_writer": {
+      "member": "${local.writer_identity}",
+      "project": "${var.log_project}",
+      "role": "roles/pubsub.publisher",
+      "topic": "${google_pubsub_topic.abstract.id}"
+     }
+    }
+   },
+   {
+    "google_service_account": {
+     "abstract": {
+      "account_id": "${var.service_account_id}",
+      "description": "Pulls Cloud Logging entries from the Abstract Pub/Sub subscription. Least privilege: subscriber on one subscription.",
+      "display_name": "Abstract Security log reader",
+      "project": "${var.log_project}"
+     }
+    }
+   },
+   {
+    "google_service_account_key": {
+     "abstract": {
+      "count": "${var.create_service_account_key ? 1 : 0}",
+      "service_account_id": "${google_service_account.abstract.name}"
+     }
+    }
+   },
+   {
+    "terraform_data": {
+     "validate_categories": {
+      "lifecycle": [
+       {
+        "precondition": [
+         {
+          "condition": "${var.push_endpoint == \"\" || var.push_service_account_email != \"\"}",
+          "error_message": "push_endpoint requires push_service_account_email for OIDC. An unauthenticated push endpoint accepts anything that can reach it.\nNote: Abstract PULLS -- leave push_endpoint empty unless the destination is an HTTP collector."
+         },
+         {
+          "condition": "${var.sink_scope != \"project\" || var.acknowledge_pilot_scope}",
+          "error_message": "sink_scope = project covers ONE project and does not include future projects.\nThat defeats the point of an aggregated sink. For a deliberate pilot set acknowledge_pilot_scope = true, and schedule the org conversation."
+         },
+         {
+          "condition": "${var.sink_scope != \"billing_account\" || var.billing_account_id != \"\"}",
+          "error_message": "sink_scope = billing_account requires billing_account_id. Find it with: gcloud billing accounts list"
+         },
+         {
+          "condition": "${var.sink_scope != \"folder\" || var.folder_id != \"\"}",
+          "error_message": "sink_scope = folder requires folder_id."
+         },
+         {
+          "condition": "${var.sink_scope != \"organization\" || var.org_id != \"\"}",
+          "error_message": "sink_scope = organization requires org_id. Find it with: gcloud organizations list"
+         },
+         {
+          "condition": "${length(local.unknown_categories) == 0}",
+          "error_message": "Unknown log_categories: ${join(\", \", local.unknown_categories)}.\nValid: ${join(\", \", sort(keys(local.log_catalog)))}, data_access_all.\nAn unrecognised name would silently collect nothing."
+         },
+         {
+          "condition": "${var.acknowledge_high_volume || length(local.extreme_selected) == 0}",
+          "error_message": "These categories can dominate your entire bill: ${join(\", \", local.extreme_selected)}.\nMeasure a 7-day baseline first. To proceed anyway set acknowledge_high_volume = true."
+         },
+         {
+          "condition": "${var.acknowledge_high_volume || !local.wants_data_access || length(var.data_access_services) > 0}",
+          "error_message": "data_access_all with an EMPTY data_access_services routes Data Access logs for every service, estate-wide.\nOn a BigQuery-heavy estate that moves total volume by one to two orders of magnitude.\nScope it (bigquery.googleapis.com, storage.googleapis.com) or set acknowledge_high_volume = true."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "ack_deadline_seconds": {
+     "default": 60,
+     "type": "number"
+    }
+   },
+   {
+    "acknowledge_high_volume": {
+     "default": false,
+     "description": "Required to select any 'extreme' tier category (vpc_flows, gke_container_logs, data_access_all). These can dominate the entire bill; measure a 7-day baseline first.",
+     "type": "bool"
+    }
+   },
+   {
+    "acknowledge_pilot_scope": {
+     "default": false,
+     "description": "Required for sink_scope = project. A project sink does not cover future projects, which defeats the purpose of an aggregated sink. Set true only for a deliberate pilot.",
+     "type": "bool"
+    }
+   },
+   {
+    "audit_streams": {
+     "default": [
+      "activity",
+      "system_event"
+     ],
+     "description": "    Which Cloud Audit Log streams to route. THE cost and value fork for the whole engagement.\n\n      activity      Admin Activity \u2014 always on, free to generate, LOW volume. Every IAM change\n                    and every resource create/delete/modify. Carries most control-plane detections.\n      system_event  Always on, low volume.\n      policy        Policy Denied. Always on, and charged.\n      data_access   OFF BY DEFAULT and dominated by DATA_READ. BigQuery query bytes and GCS\n                    object-level access \u2014 the exfiltration signal \u2014 exist nowhere else. On a\n                    BigQuery-heavy estate this moves volume by 1-2 ORDERS OF MAGNITUDE.\n\n    Routing is evaluated at WRITE TIME. There is no backfill. Start broader than you think you\n    need for a 7-day baseline, then tighten \u2014 the reverse leaves a permanent hole.",
+     "type": "${list(string)}",
+     "validation": [
+      {
+       "condition": "${length([for s in var.audit_streams : s if !contains([activity, system_event, policy, data_access], s)]) == 0}",
+       "error_message": "audit_streams entries must be one of: activity, system_event, policy, data_access."
+      }
+     ]
+    }
+   },
+   {
+    "billing_account_id": {
+     "default": "",
+     "description": "Billing account ID when sink_scope = billing_account. Find it with: gcloud billing accounts list",
+     "type": "string"
+    }
+   },
+   {
+    "create_service_account_key": {
+     "default": false,
+     "description": "Generate the service-account JSON key in Terraform. Default FALSE because it puts the private key in Terraform STATE. Prefer creating it out of band with gcloud and uploading it straight to Abstract.",
+     "type": "bool"
+    }
+   },
+   {
+    "custom_filter": {
+     "default": "",
+     "description": "Complete override. When non-empty, audit_streams / data_access_services / platform_log_filters are ignored and this is used verbatim. Escape hatch for a filter the module cannot express.",
+     "type": "string"
+    }
+   },
+   {
+    "data_access_services": {
+     "default": [
+      "bigquery.googleapis.com",
+      "storage.googleapis.com",
+      "cloudkms.googleapis.com",
+      "iamcredentials.googleapis.com",
+      "sts.googleapis.com",
+      "login.googleapis.com"
+     ],
+     "description": "When data_access is in audit_streams, restrict it to these services rather than the whole\nestate. Recommended opening position: bigquery.googleapis.com, storage.googleapis.com,\ncloudkms.googleapis.com, iamcredentials.googleapis.com, sts.googleapis.com, login.googleapis.com \u2014\ncaptures data exfiltration and identity/auth token events without ingesting every routine read.\nEmpty list means ALL services, which is the expensive option. Choose it deliberately.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "dead_letter_max_delivery_attempts": {
+     "default": 10,
+     "description": "Deliveries attempted before a message is dead-lettered. Pub/Sub requires 5-100.",
+     "type": "number",
+     "validation": [
+      {
+       "condition": "${var.dead_letter_max_delivery_attempts >= 5 && var.dead_letter_max_delivery_attempts <= 100}",
+       "error_message": "max_delivery_attempts must be between 5 and 100 (Pub/Sub limit)."
+      }
+     ]
+    }
+   },
+   {
+    "enable_dead_letter": {
+     "default": false,
+     "description": "Create a dead-letter topic AND wire it to the subscription. Default false on purpose: a DLQ nobody reads converts a loud failure into a silent one. Enable it only alongside an alert on its depth.",
+     "type": "bool"
+    }
+   },
+   {
+    "exclusions": {
+     "default": [],
+     "description": "Sink exclusion filters for known noise \u2014 health checks, chatty service accounts. Exclusions cost NOTHING to evaluate while ingestion and Pub/Sub throughput are billed, so this is the cheapest cost lever available. Max 50 per sink.",
+     "type": "${list(object({\"name\": \"string\", \"description\": \"string\", \"filter\": \"string\"}))}"
+    }
+   },
+   {
+    "folder_id": {
+     "default": "",
+     "description": "Folder ID. Required when sink_scope = folder.",
+     "type": "string"
+    }
+   },
+   {
+    "labels": {
+     "default": {},
+     "type": "${map(string)}"
+    }
+   },
+   {
+    "log_categories": {
+     "default": [
+      "admin_activity",
+      "system_event",
+      "gke_control_plane",
+      "firewall",
+      "dns_queries"
+     ],
+     "description": "    Named log sources to route, from the catalog in log_catalog.tf. Pick by intent;\n    the module composes the filter. An unknown name FAILS AT PLAN rather than\n    silently collecting nothing.\n\n    Audit and identity : admin_activity, system_event, policy_denied, identity_access\n    Kubernetes         : gke_control_plane, gke_container_logs\n    Networking         : firewall, dns_queries, vpc_flows, nat_flows, load_balancer,\n                         load_balancer_regional_internal\n    Compute            : cloud_run, vm_guest\n    Databases          : cloudsql\n    Data plane         : data_access_all (prefer data_access_services to scope it)\n\n    Default is the Tier-1 security set: control plane, Kubernetes admin, firewall\n    and DNS. Small, high signal, and it delivers most detections on its own.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "log_project": {
+     "description": "DEDICATED logging/security project that hosts the topic and subscription. Do not use a workload project: Pub/Sub publish quota is consumed here, and a workload owner should not be able to read or break the security pipeline.",
+     "type": "string",
+     "validation": [
+      {
+       "condition": "${length(var.log_project) > 0}",
+       "error_message": "log_project is required."
+      }
+     ]
+    }
+   },
+   {
+    "org_id": {
+     "default": "",
+     "description": "Organization ID. Required when sink_scope = organization. Find it with: gcloud organizations list",
+     "type": "string"
+    }
+   },
+   {
+    "platform_log_filters": {
+     "default": [],
+     "description": "    Extra Cloud Logging filter clauses OR-ed onto the audit filter. These are the high-value\n    platform logs \u2014 all of them arrive through this same sink, because in GCP almost everything\n    is a Cloud Logging entry.\n\n      compute.googleapis.com%2Ffirewall     firewall rule hits \u2014 enabled PER RULE\n      dns.googleapis.com%2Fdns_queries      best C2 and exfil signal in GCP \u2014 off by default\n      compute.googleapis.com%2Fvpc_flows    VERY high volume; use the native sampling rate\n      compute.googleapis.com%2Fnat_flows    egress attribution\n\n    Deliberately EXCLUDES GKE container stdout/stderr, which is enormous and almost entirely\n    not security signal.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "push_endpoint": {
+     "default": "",
+     "description": "    Optional Pub/Sub PUSH endpoint (HTTPS).\n\n    LEAVE THIS EMPTY for Abstract. The Abstract GCP integration is a PULL consumer -- it\n    authenticates with a service-account key and pulls from the subscription. Setting a\n    push endpoint creates a subscription Abstract cannot read from, and the symptom is\n    zero events with a perfectly healthy sink.\n\n    Set it only when the destination is an HTTP collector that expects to be pushed to.",
+     "type": "string"
+    }
+   },
+   {
+    "push_service_account_email": {
+     "default": "",
+     "description": "Service account whose OIDC token signs push requests. Required when push_endpoint is set -- an unauthenticated push endpoint accepts anything that can reach it.",
+     "type": "string"
+    }
+   },
+   {
+    "retention_days": {
+     "default": 7,
+     "description": "Pub/Sub message retention. 7 days absorbs an Abstract-side outage without loss. This is your entire recovery window.",
+     "type": "number",
+     "validation": [
+      {
+       "condition": "${var.retention_days >= 1 && var.retention_days <= 31}",
+       "error_message": "Pub/Sub message retention must be between 1 and 31 days."
+      }
+     ]
+    }
+   },
+   {
+    "service_account_id": {
+     "default": "abstract-pubsub-reader",
+     "type": "string"
+    }
+   },
+   {
+    "sink_name": {
+     "default": "abstract-org-audit-sink",
+     "type": "string"
+    }
+   },
+   {
+    "sink_project": {
+     "default": "",
+     "description": "Project to bind the sink to when sink_scope = project. Defaults to log_project.",
+     "type": "string"
+    }
+   },
+   {
+    "sink_scope": {
+     "default": "organization",
+     "description": "    Where the sink binds. THIS IS THE MOST CONSEQUENTIAL CHOICE IN THE MODULE.\n\n      organization    Everything, current and future, by containment. The right answer\n                      for almost everyone.\n      folder          Same guarantee, narrower containment. Use when org scope is not\n                      granted yet.\n      project         ONE project. Does NOT cover future projects, and there is no\n                      include_children below a project. Pilot only -- requires\n                      acknowledge_pilot_scope = true so nobody ships it by accident.\n      billing_account Billing account logs, which live OUTSIDE the resource hierarchy\n                      and are NOT captured by an organization sink.",
+     "type": "string",
+     "validation": [
+      {
+       "condition": "${contains([organization, folder, project, billing_account], var.sink_scope)}",
+       "error_message": "sink_scope must be one of: organization, folder, project, billing_account."
+      }
+     ]
+    }
+   },
+   {
+    "subscription_name": {
+     "default": "abstract-audit-logs-sub",
+     "type": "string"
+    }
+   },
+   {
+    "topic_name": {
+     "default": "abstract-audit-logs",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ "modules/monitoring": {
+  "locals": [
+   {
+    "channels": "${var.notification_channels}"
+   }
+  ],
+  "output": [
+   {
+    "alert_policies": {
+     "description": "The policies created. Four failure modes, each otherwise silent.",
+     "value": {
+      "consumer_stalled": "${google_monitoring_alert_policy.consumer_stalled.name}",
+      "dead_letter": "${try(google_monitoring_alert_policy.dead_letter[0].name, null)}",
+      "feed_went_dark": "${google_monitoring_alert_policy.feed_dark.name}",
+      "sink_cannot_publish": "${google_monitoring_alert_policy.sink_errors.name}"
+     }
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_monitoring_alert_policy": {
+     "consumer_stalled": {
+      "combiner": "OR",
+      "conditions": [
+       {
+        "condition_threshold": [
+         {
+          "aggregations": [
+           {
+            "alignment_period": "60s",
+            "per_series_aligner": "ALIGN_MAX"
+           }
+          ],
+          "comparison": "COMPARISON_GT",
+          "duration": "300s",
+          "filter": "metric.type=\"pubsub.googleapis.com/subscription/oldest_unacked_message_age\" AND resource.type=\"pubsub_subscription\" AND resource.label.\"subscription_id\"=\"${var.subscription_id}\"",
+          "threshold_value": "${var.unacked_age_threshold_seconds}"
+         }
+        ],
+        "display_name": "oldest unacked message older than ${var.unacked_age_threshold_seconds}s"
+       }
+      ],
+      "display_name": "${var.prefix} \u2014 Abstract is not consuming (data loss pending)",
+      "documentation": [
+       {
+        "content": "Messages are sitting unacknowledged. Abstract is not consuming, or cannot.\n\n**This is a countdown, not a warning.** Pub/Sub retention is ${var.retention_days} days. When the oldest message reaches that age it is DELETED and the data is gone permanently \u2014 no error, no backfill.\n\nThis alert fires at ${var.unacked_age_threshold_seconds}s, deliberately a small fraction of the window, so there is time to act.\n\nCheck the Abstract integration's credentials and status first; the cloud side is almost certainly fine if this alert fired and the sink-error alert did not.",
+        "mime_type": "text/markdown"
+       }
+      ],
+      "notification_channels": "${local.channels}",
+      "project": "${var.log_project}",
+      "severity": "CRITICAL"
+     }
+    }
+   },
+   {
+    "google_monitoring_alert_policy": {
+     "dead_letter": {
+      "combiner": "OR",
+      "conditions": [
+       {
+        "condition_threshold": [
+         {
+          "aggregations": [
+           {
+            "alignment_period": "300s",
+            "per_series_aligner": "ALIGN_SUM"
+           }
+          ],
+          "comparison": "COMPARISON_GT",
+          "duration": "300s",
+          "filter": "metric.type=\"pubsub.googleapis.com/topic/send_request_count\" AND resource.type=\"pubsub_topic\" AND resource.label.\"topic_id\"=\"${var.dead_letter_topic_id}\"",
+          "threshold_value": 0
+         }
+        ],
+        "display_name": "dead-letter topic receiving messages"
+       }
+      ],
+      "count": "${var.dead_letter_topic_id == \"\" ? 0 : 1}",
+      "display_name": "${var.prefix} \u2014 messages arriving in the dead-letter topic",
+      "documentation": [
+       {
+        "content": "Messages are being dead-lettered \u2014 Abstract repeatedly failed to process them.\n\nA dead-letter topic that nobody reads is worse than none: it turns a loud failure into a silent one and charges you for the storage. This alert is what makes it worth having.",
+        "mime_type": "text/markdown"
+       }
+      ],
+      "notification_channels": "${local.channels}",
+      "project": "${var.log_project}",
+      "severity": "WARNING"
+     }
+    }
+   },
+   {
+    "google_monitoring_alert_policy": {
+     "feed_dark": {
+      "combiner": "OR",
+      "conditions": [
+       {
+        "condition_absent": [
+         {
+          "aggregations": [
+           {
+            "alignment_period": "300s",
+            "per_series_aligner": "ALIGN_SUM"
+           }
+          ],
+          "duration": "${var.absence_threshold_seconds}s",
+          "filter": "metric.type=\"pubsub.googleapis.com/topic/send_request_count\" AND resource.type=\"pubsub_topic\" AND resource.label.\"topic_id\"=\"${var.topic_id}\""
+         }
+        ],
+        "display_name": "topic send_request_count absent"
+       }
+      ],
+      "display_name": "${var.prefix} \u2014 no logs published for ${var.absence_threshold_seconds}s",
+      "documentation": [
+       {
+        "content": "Nothing has been published to the topic. Either the estate genuinely went quiet \u2014 implausible for org-wide audit logs \u2014 or the sink was deleted, disabled, or its filter was narrowed to match nothing.\n\nA narrowed filter is the likeliest cause and the hardest to spot, because routing is evaluated at WRITE TIME: the logs are not queued anywhere, they were simply never routed, and they cannot be recovered later.",
+        "mime_type": "text/markdown"
+       }
+      ],
+      "notification_channels": "${local.channels}",
+      "project": "${var.log_project}",
+      "severity": "ERROR"
+     }
+    }
+   },
+   {
+    "google_monitoring_alert_policy": {
+     "sink_errors": {
+      "combiner": "OR",
+      "conditions": [
+       {
+        "condition_threshold": [
+         {
+          "aggregations": [
+           {
+            "alignment_period": "300s",
+            "per_series_aligner": "ALIGN_SUM"
+           }
+          ],
+          "comparison": "COMPARISON_GT",
+          "duration": "300s",
+          "filter": "metric.type=\"logging.googleapis.com/exports/error_count\" AND resource.type=\"logging_sink\"",
+          "threshold_value": 0
+         }
+        ],
+        "display_name": "exports/error_count > 0"
+       }
+      ],
+      "display_name": "${var.prefix} \u2014 log sink is failing to export",
+      "documentation": [
+       {
+        "content": "The Cloud Logging sink is failing to export. Almost always the sink's writer identity lacks roles/pubsub.publisher on the topic, or Pub/Sub publish quota in the DESTINATION project is exhausted.\n\nLog entries that fail to export are DROPPED. There is no retry and no backfill, so every minute this is firing is permanently lost data.\n\nCheck: gcloud logging sinks describe SINK --organization=ORG --format='value(writerIdentity)' then the topic's IAM policy.",
+        "mime_type": "text/markdown"
+       }
+      ],
+      "notification_channels": "${local.channels}",
+      "project": "${var.log_project}",
+      "severity": "CRITICAL"
+     }
+    }
+   },
+   {
+    "terraform_data": {
+     "guards": {
+      "lifecycle": [
+       {
+        "precondition": [
+         {
+          "condition": "${length(var.notification_channels) > 0 || var.acknowledge_no_channel}",
+          "error_message": "No notification_channels. These policies would fire into the void \u2014 the same failure mode as an Action Group with a dead webhook, and indistinguishable from having no alerting at all until the day it matters.\nCreate a channel (gcloud beta monitoring channels create) or set acknowledge_no_channel = true if you are wiring them by hand."
+         },
+         {
+          "condition": "${var.unacked_age_threshold_seconds < var.retention_days * 86400}",
+          "error_message": "unacked_age_threshold_seconds (${var.unacked_age_threshold_seconds}) is not less than the retention window (${var.retention_days * 86400}s).\nAn alert that fires only once retention has already expired tells you about data you have already lost. Set it to a fraction of the window \u2014 the default is 1 hour."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "absence_threshold_seconds": {
+     "default": 3600,
+     "description": "Fire when nothing has been published for this long. Default 1 hour; org-wide audit logs are never genuinely quiet for that long.",
+     "type": "number"
+    }
+   },
+   {
+    "acknowledge_no_channel": {
+     "default": false,
+     "type": "bool"
+    }
+   },
+   {
+    "dead_letter_topic_id": {
+     "default": "",
+     "description": "Dead-letter topic to watch. Empty disables that policy.",
+     "type": "string"
+    }
+   },
+   {
+    "log_project": {
+     "type": "string"
+    }
+   },
+   {
+    "notification_channels": {
+     "default": [],
+     "description": "Monitoring notification channel IDs. Without at least one, every policy below fires into the void.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "prefix": {
+     "default": "Abstract log pipeline",
+     "description": "Alert display-name prefix, so these are findable among a customer's existing policies.",
+     "type": "string"
+    }
+   },
+   {
+    "retention_days": {
+     "default": 7,
+     "description": "Pub/Sub message retention. This is your ENTIRE recovery window, and it is what the stall alert counts down against.",
+     "type": "number"
+    }
+   },
+   {
+    "subscription_id": {
+     "type": "string"
+    }
+   },
+   {
+    "topic_id": {
+     "type": "string"
+    }
+   },
+   {
+    "unacked_age_threshold_seconds": {
+     "default": 3600,
+     "description": "Fire when the oldest unacked message is older than this. Default 1 hour \u2014 a small fraction of a 7-day window, so there is time to act before anything is lost.",
+     "type": "number"
+    }
+   }
+  ]
+ },
+ "modules/scc": {
+  "output": [
+   {
+    "notification_config": {
+     "description": "The org NotificationConfig. Its existence is what makes SCC reach Pub/Sub at all \u2014 no log filter can substitute.",
+     "value": "${try(google_scc_v2_organization_notification_config.abstract[0].name, null)}"
+    }
+   },
+   {
+    "scc_subscription": {
+     "description": "Subscription Abstract pulls findings from.",
+     "value": "${try(google_pubsub_subscription.scc[0].name, null)}"
+    }
+   },
+   {
+    "scc_topic": {
+     "description": "Topic SCC publishes findings to. Separate from the audit-log topic on purpose \u2014 different shape, different rate.",
+     "value": "${try(google_pubsub_topic.scc[0].id, null)}"
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_pubsub_subscription": {
+     "scc": {
+      "ack_deadline_seconds": "${var.ack_deadline_seconds}",
+      "count": "${var.enable_scc_findings ? 1 : 0}",
+      "expiration_policy": [
+       {
+        "ttl": ""
+       }
+      ],
+      "labels": "${var.labels}",
+      "message_retention_duration": "${var.retention_days * 24 * 60 * 60}s",
+      "name": "${var.subscription_name}-scc",
+      "project": "${var.log_project}",
+      "topic": "${google_pubsub_topic.scc[0].id}"
+     }
+    }
+   },
+   {
+    "google_pubsub_subscription_iam_member": {
+     "scc_subscriber": {
+      "count": "${var.enable_scc_findings ? 1 : 0}",
+      "member": "serviceAccount:${var.subscriber_service_account_email}",
+      "project": "${var.log_project}",
+      "role": "roles/pubsub.subscriber",
+      "subscription": "${google_pubsub_subscription.scc[0].id}"
+     }
+    }
+   },
+   {
+    "google_pubsub_topic": {
+     "scc": {
+      "count": "${var.enable_scc_findings ? 1 : 0}",
+      "labels": "${var.labels}",
+      "name": "${var.topic_name}-scc",
+      "project": "${var.log_project}"
+     }
+    }
+   },
+   {
+    "google_scc_v2_organization_notification_config": {
+     "abstract": {
+      "config_id": "${var.scc_config_id}",
+      "count": "${var.enable_scc_findings ? 1 : 0}",
+      "description": "Security Command Center findings to Abstract Security",
+      "location": "global",
+      "organization": "${var.org_id}",
+      "pubsub_topic": "${google_pubsub_topic.scc[0].id}",
+      "streaming_config": [
+       {
+        "filter": "${var.scc_filter}"
+       }
+      ]
+     }
+    }
+   },
+   {
+    "terraform_data": {
+     "guards": {
+      "count": "${var.enable_scc_findings ? 1 : 0}",
+      "lifecycle": [
+       {
+        "precondition": [
+         {
+          "condition": "${var.org_id != \"\"}",
+          "error_message": "SCC findings use an ORGANIZATION NotificationConfig, so org_id is required.\nSCC does not flow through the Log Router at all \u2014 no filter can collect it."
+         },
+         {
+          "condition": "${var.subscriber_service_account_email != \"\"}",
+          "error_message": "subscriber_service_account_email is required \u2014 pass the service account the log-export module created, so one identity reads both feeds."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "ack_deadline_seconds": {
+     "default": 60,
+     "type": "number"
+    }
+   },
+   {
+    "enable_scc_findings": {
+     "default": false,
+     "description": "    Collect Security Command Center findings. SCC does NOT flow through the Log Router --\n    it publishes to Pub/Sub through its own NotificationConfig, so no log filter can ever\n    collect it. Creates a separate topic and subscription, because findings are a\n    different shape from audit logs.\n\n    Requires SCC Premium or Enterprise, and roles/securitycenter.notificationConfigEditor\n    at the organization.",
+     "type": "bool"
+    }
+   },
+   {
+    "labels": {
+     "default": {},
+     "type": "${map(string)}"
+    }
+   },
+   {
+    "log_project": {
+     "type": "string"
+    }
+   },
+   {
+    "org_id": {
+     "default": "",
+     "type": "string"
+    }
+   },
+   {
+    "retention_days": {
+     "default": 7,
+     "type": "number"
+    }
+   },
+   {
+    "scc_config_id": {
+     "default": "abstract-findings",
+     "description": "SCC NotificationConfig ID. Lowercase letters, numbers and hyphens.",
+     "type": "string"
+    }
+   },
+   {
+    "scc_filter": {
+     "default": "state=\"ACTIVE\" AND NOT mute=\"MUTED\"",
+     "description": "SCC streaming filter. Default is active findings only -- muted and resolved findings are noise in a SIEM.",
+     "type": "string"
+    }
+   },
+   {
+    "subscriber_service_account_email": {
+     "description": "Abstract's service account, created by the log-export module. Passed in rather than created again so both feeds are read by ONE identity.",
+     "type": "string"
+    }
+   },
+   {
+    "subscription_name": {
+     "default": "abstract-audit-logs-sub",
+     "type": "string"
+    }
+   },
+   {
+    "topic_name": {
+     "default": "abstract-audit-logs",
+     "type": "string"
+    }
+   }
+  ]
+ },
+ "modules/workspace": {
+  "locals": [
+   {
+    "workspace_app_groups": {
+     "admin": [
+      "admin",
+      "groups",
+      "groups_enterprise",
+      "rules"
+     ],
+     "collaboration": [
+      "chat",
+      "meet",
+      "jamboard",
+      "gplus"
+     ],
+     "data": [
+      "drive",
+      "gmail",
+      "calendar",
+      "keep",
+      "vault"
+     ],
+     "endpoint": [
+      "chrome",
+      "mobile"
+     ],
+     "identity": [
+      "login",
+      "saml",
+      "token",
+      "user_accounts",
+      "context_aware_access"
+     ],
+     "platform": [
+      "access_transparency",
+      "gcp",
+      "data_studio"
+     ]
+    },
+    "workspace_apps": "${length(var.workspace_applications) > 0 ? var.workspace_applications : local.workspace_expanded}",
+    "workspace_base_scopes": [
+     "https://www.googleapis.com/auth/admin.reports.audit.readonly",
+     "https://www.googleapis.com/auth/admin.reports.usage.readonly"
+    ],
+    "workspace_directory_scopes": [
+     "https://www.googleapis.com/auth/admin.directory.user.readonly",
+     "https://www.googleapis.com/auth/admin.directory.group.readonly"
+    ],
+    "workspace_expanded": "${distinct(flatten([for g in var.workspace_app_groups : lookup(local.workspace_app_groups, g, [${g}])]))}",
+    "workspace_scopes": "${var.include_directory_enrichment_scopes ? concat(local.workspace_base_scopes, local.workspace_directory_scopes) : local.workspace_base_scopes}",
+    "workspace_unknown_groups": "${[for g in var.workspace_app_groups : g if !contains(keys(local.workspace_app_groups), g) && !contains(flatten(values(local.workspace_app_groups)), g)]}"
+   }
+  ],
+  "output": [
+   {
+    "workspace_applications_selected": {
+     "description": "Resolved Workspace applications after group expansion.",
+     "value": "${var.enable_workspace ? local.workspace_apps : []}"
+    }
+   },
+   {
+    "workspace_onboarding": {
+     "description": "Everything needed to finish the Google Workspace integration \u2014 the delegation values for the Admin console, and the field values for Abstract.",
+     "value": "${!var.enable_workspace ? null : {'step_1_domain_wide_delegation': {'where': 'admin.google.com \u2192 Security \u2192 Access and data control \u2192 API controls \u2192 Domain-wide delegation \u2192 Add new', 'client_id': '${try(google_service_account.workspace[0].unique_id, \"(known after apply)\")}', 'scopes': '${join(\",\", local.workspace_scopes)}', 'note': \"Paste client_id into 'Client ID' and the scopes string into 'OAuth scopes' EXACTLY as shown, comma-separated with no spaces. Requires a Workspace SUPER ADMIN \u2014 a GCP Owner cannot do this.\"}, 'step_2_create_key': {'command': 'mkdir -p ~/abstract-keys && chmod 700 ~/abstract-keys && gcloud iam service-accounts keys create ~/abstract-keys/abstract-workspace-key.json --iam-account=${try(google_service_account.workspace[0].email, \"\")} && chmod 600 ~/abstract-keys/abstract-workspace-key.json', 'note': 'Upload to Abstract, then DELETE the local copy. Not created in Terraform on purpose \u2014 it would put a private key in state.'}, 'step_3_abstract_integration': {'integration': 'default.google_workspace (Event Source, PULL)', 'admin_email': '${var.workspace_admin_email}', 'credentials': 'the JSON key from step 2 \u2014 must be under 1 MB', 'application_name': '${local.workspace_apps}'}, 'service_account_email': '${try(google_service_account.workspace[0].email, \"\")}'}}"
+    }
+   }
+  ],
+  "resource": [
+   {
+    "google_project_service": {
+     "admin_sdk": {
+      "count": "${var.enable_workspace ? 1 : 0}",
+      "disable_on_destroy": false,
+      "project": "${var.log_project}",
+      "service": "admin.googleapis.com"
+     }
+    }
+   },
+   {
+    "google_service_account": {
+     "workspace": {
+      "account_id": "${var.workspace_service_account_id}",
+      "count": "${var.enable_workspace ? 1 : 0}",
+      "description": "Domain-wide delegated. Reads Admin SDK Reports API audit activity. Grants NO Google Cloud permissions.",
+      "display_name": "Abstract Security \u2014 Google Workspace Reports API",
+      "project": "${var.log_project}"
+     }
+    }
+   },
+   {
+    "terraform_data": {
+     "validate_workspace": {
+      "count": "${var.enable_workspace ? 1 : 0}",
+      "lifecycle": [
+       {
+        "precondition": [
+         {
+          "condition": "${length(local.workspace_unknown_groups) == 0}",
+          "error_message": "Unknown workspace_app_groups: ${join(\", \", local.workspace_unknown_groups)}.\nValid groups: identity, admin, data, endpoint, collaboration, platform.\nOr name individual applications in workspace_applications."
+         },
+         {
+          "condition": "${var.workspace_admin_email != \"\"}",
+          "error_message": "enable_workspace requires workspace_admin_email \u2014 the Workspace admin the service account impersonates.\nDomain-wide delegation acts AS a real user; without a subject the Reports API returns 401."
+         },
+         {
+          "condition": "${var.acknowledge_high_volume || length(setintersection(toset(local.workspace_apps), toset([gmail, drive]))) == 0}",
+          "error_message": "gmail and drive are the volume monsters in Workspace audit \u2014 on a large tenant they dwarf every other application combined.\nStart with identity + admin, measure, then add. To proceed set acknowledge_high_volume = true."
+         }
+        ]
+       }
+      ]
+     }
+    }
+   }
+  ],
+  "terraform": [
+   {
+    "required_providers": [
+     {
+      "google": {
+       "source": "hashicorp/google",
+       "version": "~> 6.0"
+      }
+     }
+    ],
+    "required_version": ">= 1.5"
+   }
+  ],
+  "variable": [
+   {
+    "acknowledge_high_volume": {
+     "default": false,
+     "description": "Required to include gmail or drive \u2014 on a large tenant they dwarf every other application combined.",
+     "type": "bool"
+    }
+   },
+   {
+    "enable_workspace": {
+     "default": false,
+     "description": "    Set up the Google Workspace audit-log integration. This is a SEPARATE pipeline from\n    the log sink -- Abstract reads Workspace audit data from the Admin SDK Reports API,\n    not from Cloud Logging.\n\n    Workspace can also share a subset of its audit logs with Google Cloud (admin.google.com\n    -> Account settings -> Legal and compliance -> Sharing options). Those land in Cloud\n    Logging at the organization level, where an organization sink can route them. That path\n    is optional and covers fewer services than the Reports API; it does not replace this one.\n\n    Creates a dedicated service account and emits the exact client ID, scopes and Abstract\n    field values. Domain-wide delegation itself must be granted by a Workspace SUPER ADMIN\n    in admin.google.com -- there is no API for it.",
+     "type": "bool"
+    }
+   },
+   {
+    "include_directory_enrichment_scopes": {
+     "default": false,
+     "description": "Also print the Admin SDK Directory API scopes (admin.directory.user.readonly, admin.directory.group.readonly) in the delegation step. Abstract's Google Workspace integration does not request these scopes today, so leave this false unless another consumer needs them: delegating them grants read access to every user and group record.",
+     "type": "bool"
+    }
+   },
+   {
+    "log_project": {
+     "description": "Project owning the connector service account and the Admin SDK API enablement.",
+     "type": "string"
+    }
+   },
+   {
+    "workspace_admin_email": {
+     "default": "",
+     "description": "A Google Workspace ADMIN user the service account impersonates. Domain-wide delegation acts as a real user; without a subject the Reports API returns 401. Goes into Abstract's Admin Email field.",
+     "type": "string"
+    }
+   },
+   {
+    "workspace_app_groups": {
+     "default": [
+      "identity",
+      "admin"
+     ],
+     "description": "    Which Workspace applications to collect, by group. Individual application names also\n    work here.\n\n      identity      login, saml, token, user_accounts, context_aware_access\n                    -- the answer to \"who signed in\", and what most customers actually mean\n      admin         admin, groups, groups_enterprise, rules\n      data          drive, gmail, calendar, keep, vault  -- gmail and drive are the volume monsters\n      endpoint      chrome, mobile\n      collaboration chat, meet, jamboard, gplus\n      platform      access_transparency, gcp, data_studio\n\n    Default is identity + admin: the high-signal control-plane set.",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "workspace_applications": {
+     "default": [],
+     "description": "Explicit application list, overriding workspace_app_groups. Valid: access_transparency, admin, calendar, chat, chrome, context_aware_access, data_studio, drive, gcp, gmail, gplus, groups, groups_enterprise, jamboard, keep, login, meet, mobile, rules, saml, token, user_accounts, vault",
+     "type": "${list(string)}"
+    }
+   },
+   {
+    "workspace_service_account_id": {
+     "default": "abstract-workspace-reader",
+     "description": "Account ID for the Workspace connector service account. Deliberately separate from the Pub/Sub one -- domain-wide delegation is a much broader trust and should be revocable on its own.",
+     "type": "string"
+    }
+   }
+  ]
+ }
+}
