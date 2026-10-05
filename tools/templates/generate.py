@@ -95,7 +95,8 @@ def _readme(t: Template) -> str:
     out += ["", "## Creates", ""] + [f"- {_cell(x)}" for x in r["creates"]]
     out += ["", "## Never touches", ""] + [f"- {_cell(x)}" for x in r["never_touches"]]
     out += ["", "## Outputs", ""] + [f"- `{o}`" for o in t.outputs]
-    examples = sorted((t.path / "examples").glob("*")) if (t.path / "examples").is_dir() else []
+    # the same files params.check validates and publish SUBDIR_GLOBS ships
+    examples = sorted((t.path / "examples").glob("*.parameters.json")) if (t.path / "examples").is_dir() else []
     if examples:
         out += ["", "## Example parameter profiles", ""] + [f"- `{e.name}`" for e in examples if e.is_file()]
     if r.get("verify"):

@@ -200,3 +200,15 @@ def test_tenant_scope_readme_has_no_button_without_a_portal_form(tree):
     assert "deploytoazurebutton" in generate.expected_files(with_form, arm={})["README.md"]
     sub_arm_only = dataclasses.replace(t, formats=["bicep", "arm", "script"])
     assert "deploytoazurebutton" in generate.expected_files(sub_arm_only, arm={})["README.md"]
+
+
+def test_readme_lists_only_the_example_profiles_that_validate_and_publish(tree):
+    """validate (params.check) and publish (SUBDIR_GLOBS) cover examples/*.parameters.json only, so
+    the README must list exactly those: a notes.txt would be listed but never published."""
+    folder = tree / "gcp" / "gcp-source-fixture-topic"
+    (folder / "examples").mkdir()
+    (folder / "examples" / "team.parameters.json").write_text('{"parameters": {}}\n')
+    (folder / "examples" / "notes.txt").write_text("scratch\n")
+    readme = generate.expected_files(load_template(folder))["README.md"]
+    assert "- `team.parameters.json`" in readme
+    assert "notes.txt" not in readme
