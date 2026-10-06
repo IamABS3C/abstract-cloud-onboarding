@@ -1,0 +1,106 @@
+import hashlib
+import json
+import zipfile
+
+import pytest
+
+from tools.templates import catalog, links
+from tools.templates.tests.conftest import track
+
+NAMES = "zqxsyntheticcorp"
+
+
+@pytest.fixture
+def built(repo, tmp_path, monkeypatch):
+    monkeypatch.setenv("LEAK_NAME_PATTERNS", NAMES)
+
+    def run():
+        site, data, launch = tmp_path / "site", tmp_path / "data", tmp_path / "launch"
+        pub = catalog.build(repo, site, data, launch, tmp_path / "mirror")
+        return pub, site, data, launch
+    return run
+
+
+def test_every_template_is_public_without_staff_fields(built):
+    pub, site, *_ = built()
+    ids = {t["id"] for t in pub["templates"]}
+    assert ids == {"aws-source-fixture-bucket", "azure-source-fixture-hub", "azure-source-fixture-sub", "gcp-source-fixture-topic"}
+    on_disk = json.loads((site / "public.json").read_text())
+    assert on_disk == pub
+    for t in pub["templates"]:
+        assert "live_test" not in t and "lint_skip" not in t
+        assert t["links"]["repo"].startswith(f"https://github.com/{links.MIRROR}/tree/main/")
+    hub = next(t for t in pub["templates"] if t["id"] == "azure-source-fixture-hub")
+    assert "deploy_to_azure" in hub["links"] and hub["diagram"] is None and hub["launch_stack_key"] is None
+
+
+def test_internal_text_never_reaches_public_json(repo, built):
+    marker = "ZQX-INTERNAL-MARKER-41"
+    note = repo / "internal" / "aws-note.md"
+    note.write_text(f"# Field note\n\nOnly for staff: {marker} about aws-source-fixture-bucket.\n")
+    track(repo, note)
+    pub, site, data, _ = built()
+    assert marker not in (site / "public.json").read_text()
+    staff = json.loads((data / "staff.json").read_text())
+    assert staff["templates"]["aws-source-fixture-bucket"]["notes"] == ["internal/aws-note.md"]
+    assert staff["templates"]["aws-source-fixture-bucket"]["live_test"] == "static"
+    assert any(n["path"] == "internal/aws-note.md" and marker in n["text"] and n["title"] == "Field note" for n in staff["notes"])
+
+
+def test_zip_is_deterministic_and_carries_shared_modules(repo, built):
+    mod = repo / "templates" / "gcp" / "_modules" / "topic" / "main.tf"
+    mod.parent.mkdir(parents=True)
+    mod.write_text('resource "null_resource" "x" {}\n')
+    track(repo, mod)
+    _, site, *_ = built()
+    first = (site / "zips" / "gcp-source-fixture-topic.zip").read_bytes()
+    pub2, site, *_ = built()
+    assert (site / "zips" / "gcp-source-fixture-topic.zip").read_bytes() == first
+    gcp = next(t for t in pub2["templates"] if t["id"] == "gcp-source-fixture-topic")
+    assert gcp["zip"] == {"path": "zips/gcp-source-fixture-topic.zip", "sha256": hashlib.sha256(first).hexdigest(), "size": len(first)}
+    names = zipfile.ZipFile(site / "zips" / "gcp-source-fixture-topic.zip").namelist()
+    assert "gcp-source-fixture-topic/main.tf" in names and "_modules/topic/main.tf" in names
+    assert not any(n.endswith(".tfvars") for n in names)
+
+
+def test_diagram_and_launch_stack_copies(repo, built):
+    aws = repo / "templates" / "aws" / "aws-source-fixture-bucket"
+    (aws / "diagram.png").write_bytes(b"\x89PNG\r\n\x1a\nfixture")
+    yml = aws / "template.yml"
+    yml.write_text(yml.read_text().replace("formats: [cloudformation, script]", "formats: [cloudformation, launch-stack, script]"))
+    track(repo, aws / "diagram.png", yml)
+    pub, site, _, launch = built()
+    t = next(x for x in pub["templates"] if x["id"] == "aws-source-fixture-bucket")
+    assert t["diagram"] == "diagrams/aws-source-fixture-bucket.png"
+    assert (site / t["diagram"]).read_bytes() == b"\x89PNG\r\n\x1a\nfixture"
+    assert t["launch_stack_key"] == "templates/aws/aws-source-fixture-bucket/template.yaml"
+    assert (launch / t["launch_stack_key"]).read_bytes() == (aws / "template.yaml").read_bytes()
+    assert sorted(p.relative_to(launch).as_posix() for p in launch.rglob("*") if p.is_file()) == [t["launch_stack_key"]]
+
+
+def test_refuses_without_the_restricted_name_list(repo, tmp_path, monkeypatch):
+    monkeypatch.delenv("LEAK_NAME_PATTERNS", raising=False)
+    monkeypatch.delenv("LEAK_NAMES_FILE", raising=False)
+    with pytest.raises(catalog.CatalogError) as e:
+        catalog.build(repo, tmp_path / "s", tmp_path / "d", tmp_path / "l", tmp_path / "m")
+    assert any("restricted-name" in p for p in e.value.problems)
+    assert not (tmp_path / "s" / "public.json").exists()
+
+
+def test_verify_public_passes_when_raw_matches_and_retries_then_names_the_file(built, tmp_path):
+    pub, *_ = built()
+    mirror = tmp_path / "mirror"
+
+    def good(url):
+        return (mirror / url.split("/main/", 1)[1]).read_bytes()
+    assert catalog.verify_public(mirror, pub, fetch=good, sleep=lambda s: None) == []
+    calls = []
+
+    def stale(url):
+        calls.append(url)
+        return b"old"
+    problems = catalog.verify_public(mirror, pub, fetch=stale, sleep=lambda s: None, rounds=2)
+    assert problems and all("differs from the file built from this commit" in p for p in problems)
+    assert any(p.startswith("https://raw.githubusercontent.com/") and "azuredeploy.json" in p for p in problems)
+    assert any("TUTORIAL.md" in p for p in problems)
+    assert len(calls) == 2 * len(problems)

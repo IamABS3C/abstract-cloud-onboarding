@@ -52,7 +52,7 @@ def _scaffold(a: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m tools.templates")
-    ap.add_argument("command", choices=["validate", "generate", "lint", "publish", "scaffold"])
+    ap.add_argument("command", choices=["validate", "generate", "lint", "publish", "scaffold", "catalog"])
     ap.add_argument("args", nargs="*", help="scaffold: <cloud> <new-id>")
     ap.add_argument("--repo", type=Path, default=REPO,
                      help="repository root; --root defaults to <repo>/templates, and publish refuses any other --root")
@@ -60,6 +60,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--check", action="store_true", help="generate: report stale files, write nothing")
     ap.add_argument("--no-compile", action="store_true", help="validate: use committed azuredeploy.json, not az bicep")
     ap.add_argument("--out", type=Path, help="publish: where to build the mirror; scaffold: the template folder")
+    ap.add_argument("--verify-public", action="store_true",
+                    help="catalog: fetch every public button target anonymously and compare it with this commit")
     ap.add_argument("--arm", type=Path, help="scaffold: the compiled ARM template")
     ap.add_argument("--tf", type=Path, help="scaffold: a Terraform root folder (instead of --arm)")
     ap.add_argument("--cfn", type=Path, help="scaffold: a CloudFormation template.yaml (for an assembled "
@@ -107,6 +109,24 @@ def main(argv: list[str] | None = None) -> int:
         if findings:
             return _fail([f"{f.template} {f.check}:\n{f.output}" for f in findings])
         print(f"{len(templates)} template(s) lint clean")
+        return 0
+    if a.command == "catalog":
+        import tempfile
+
+        from . import catalog
+        mirror = Path(tempfile.mkdtemp(prefix="abstract-catalog-")) / "mirror"
+        try:
+            pub = catalog.build(a.repo, a.repo / "app" / "web" / "public" / "catalog", a.repo / "app" / ".build" / "data",
+                                a.repo / "app" / ".build" / "launch", mirror)
+        except catalog.CatalogError as e:
+            return _fail(e.problems)
+        launch = sum(1 for t in pub["templates"] if t["launch_stack_key"])
+        print(f"catalog: {len(pub['templates'])} template(s), {launch} Launch Stack, commit {pub['source']['commit']}")
+        if a.verify_public:
+            problems = catalog.verify_public(mirror, pub)
+            if problems:
+                return _fail(problems + ["the public mirror is not this commit: republish it, then release again"])
+            print("every public button target matches this commit")
         return 0
     expected_root = (a.repo / "templates").resolve()
     if a.root.resolve() != expected_root:
