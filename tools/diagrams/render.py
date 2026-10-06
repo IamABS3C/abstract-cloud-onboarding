@@ -27,6 +27,7 @@ the output files, never by the exporter's exit code (it returns 0 on failure).
 from __future__ import annotations
 
 import copy
+import os
 import json
 import pathlib
 import sys
@@ -70,7 +71,7 @@ def _asset(rel: str, spec_dir: pathlib.Path) -> str:
     p = ASSETS / rel
     if not p.is_file():
         raise SpecError(f"asset not found: {rel}")
-    return "img:" + str(pathlib.Path(*([".."] * len(spec_dir.relative_to(REPO).parts)), p.relative_to(REPO)))
+    return "img:" + os.path.relpath(p, spec_dir)
 
 
 def _icon(icon: str, spec_dir: pathlib.Path) -> str:
@@ -168,8 +169,12 @@ def check(spec: dict, folder: pathlib.Path, cloud: str) -> list[str]:
         for end in (e["from"], e["to"]):
             if end not in ids:
                 out.append(f"{where}: edge {e['from']}->{e['to']} names no node {end!r}")
-    if not any(e["to"] == "abstract" for e in page.get("edges", [])) and not spec.get("frame", {}).get("no_data_path"):
-        out.append(f"{where}: no edge reaches Abstract (set frame.no_data_path for an access-only template)")
+    # Data reaches Abstract (sources) or leaves it (destinations); either way an edge touches it.
+    touches = any("abstract" in (e["from"], e["to"]) for e in page.get("edges", []))
+    if not touches and not spec.get("frame", {}).get("no_data_path"):
+        out.append(f"{where}: no edge reaches or leaves Abstract (set frame.no_data_path for an access-only template)")
+    if touches and spec.get("frame", {}).get("no_data_path"):
+        out.append(f"{where}: frame.no_data_path is set but an edge touches Abstract; drop the flag")
     return out
 
 
