@@ -44,44 +44,6 @@ jobs:
           sys.exit(1 if missing else 0)
           PY
 
-  export-gate:
-    name: public export gate
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: python -m pip install --quiet -r requirements.txt
-
-      # The restricted-name list is never committed — it would itself name the
-      # customers it exists to protect. Supply it as a repository secret.
-      # The gate FAILS CLOSED: with no list, the export refuses to run.
-      - name: run the export gate
-        env:
-          LEAK_NAME_PATTERNS: ${{ secrets.LEAK_NAME_PATTERNS }}
-        run: |
-          if [ -z "${LEAK_NAME_PATTERNS}" ]; then
-            echo "::error::LEAK_NAME_PATTERNS secret is not set."
-            echo "The restricted-name check is the strongest gate and cannot run without it."
-            echo "Set it under Settings -> Secrets and variables -> Actions, as a"
-            echo "pipe-separated extended-regex alternation, e.g.  acme|globex|initech"
-            exit 1
-          fi
-          bash export/build-public.sh --out "${RUNNER_TEMP}/public"
-
-      - name: every relative link and image in the exported repos resolves
-        env:
-          LEAK_NAME_PATTERNS: ${{ secrets.LEAK_NAME_PATTERNS }}
-        run: |
-          python -m tools.templates.check_links "${RUNNER_TEMP}/public"
-
-      - name: exported tree carries no oversized file
-        run: |
-          big=$(find "${RUNNER_TEMP}/public" -type f -size +90M 2>/dev/null || true)
-          if [ -n "$big" ]; then echo "::error::file over 90 MB"; echo "$big"; exit 1; fi
-          echo "no file over 90 MB"
-
   gate-selftest:
     name: gate self-test (must block planted canaries)
     runs-on: ubuntu-latest
@@ -92,8 +54,9 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install --quiet -r requirements.txt
 
-      # A gate that only ever reports success is indistinguishable from one that is
-      # broken. Plant a canary of each class and require the export to REFUSE.
+      # A gate that only ever reports success is indistinguishable from one that is broken. Plant a
+      # canary of each class in a published template folder, stage it (the publisher reads only
+      # git-tracked files), and require `python -m tools.templates publish` to REFUSE.
       - name: each canary must be blocked
         env:
           LEAK_NAME_PATTERNS: ${{ secrets.LEAK_NAME_PATTERNS }}
@@ -101,60 +64,32 @@ jobs:
           set -u
           : "${LEAK_NAME_PATTERNS:=canarycorp}"
           export LEAK_NAME_PATTERNS
+          dir=templates/gcp/gcp-source-audit-logs-project
           fails=0
+          # Each canary must be refused by its own content gate, named in the log: a refusal for any
+          # other reason (say, the file falling off the allowlist) would leave that gate untested.
           canary() {
-            desc="$1"; path="$2"; body="$3"
-            mkdir -p "$(dirname "$path")"     # the planted path may be absent on checkout
-            printf '%s' "$body" > "$path"
-            if bash export/build-public.sh --out "${RUNNER_TEMP}/ct" >/tmp/ct.log 2>&1; then
-              echo "::error::canary NOT blocked: $desc"
-              fails=1
+            desc="$1"; file="$dir/$2"; body="$3"; want="$file: $4"
+            printf '%s' "$body" > "$file"
+            git add -f "$file"
+            if python -m tools.templates publish --out "${RUNNER_TEMP}/ct" >/tmp/ct.log 2>&1; then
+              echo "::error::canary NOT blocked: $desc"; fails=1
+            elif ! grep -qF "$want" /tmp/ct.log; then
+              echo "::error::canary blocked for the wrong reason: $desc (wanted: $want)"; cat /tmp/ct.log; fails=1
             else
-              echo "blocked: $desc  [$(grep -m1 'FAIL:' /tmp/ct.log | sed 's/.*FAIL: //')]"
+              echo "blocked: $desc"
             fi
-            rm -f "$path"; rm -rf "${RUNNER_TEMP}/ct"
+            git rm -q --cached -f "$file"; rm -f "$file"; rm -rf "${RUNNER_TEMP}/ct"
           }
-          canary "restricted name in markdown" corpus/gcp/_canary.md \
-            "Rolled out for ${LEAK_NAME_PATTERNS%%|*} last quarter."
-          canary "restricted name in svg text" assets/_canary.svg \
-            "<svg><text>${LEAK_NAME_PATTERNS%%|*}</text></svg>"
-          canary "private key" corpus/gcp/_canary.md \
-            '-----BEGIN RSA PRIVATE KEY-----
+          canary "restricted name in markdown" _canary.md "Rolled out for ${LEAK_NAME_PATTERNS%%|*} last quarter." "contains a restricted customer name"
+          canary "restricted name in svg text" _canary.svg "<svg><text>${LEAK_NAME_PATTERNS%%|*}</text></svg>" "contains a restricted customer name"
+          canary "private key" _canary.md '-----BEGIN RSA PRIVATE KEY-----
           NOTAREALKEY
-          -----END RSA PRIVATE KEY-----'
-          canary "service-account json" corpus/gcp/_canary.json \
-            '{"type": "service_account", "project_id": "x"}'
-          canary "slack token" corpus/gcp/_canary.md \
-            'token: xoxb-0000000000-aaaaaaaaaaaa'
-          # The local-path canary must live in a file type the scrub does NOT rewrite.
-          # In .md the scrub replaces the path before the gate runs — correct behaviour,
-          # but it means a .md canary would test nothing. .svg is deliberately unscrubbed
-          # (base64 payloads), so the gate is the only thing standing there.
-          canary "absolute local path in svg" assets/_canary.svg \
-            '<svg><text>/Users/someone/private/notes.txt</text></svg>'
+          -----END RSA PRIVATE KEY-----' "contains a private key"
+          canary "service-account json" _canary.md '{"type": "service_account", "project_id": "x"}' "contains a service account key"
+          canary "slack token" _canary.md 'token: xoxb-0000000000-aaaaaaaaaaaa' "contains a Slack token"
+          canary "absolute local path in svg" _canary.svg '<svg><text>/Users/someone/private/notes.txt</text></svg>' "contains an absolute local path"
           exit $fails
-
-      - name: scrub neutralises local paths in scrubbed types
-        env:
-          LEAK_NAME_PATTERNS: ${{ secrets.LEAK_NAME_PATTERNS }}
-        run: |
-          : "${LEAK_NAME_PATTERNS:=canarycorp}"
-          export LEAK_NAME_PATTERNS
-          mkdir -p corpus/gcp
-          printf 'See /Users/someone/private/notes.txt\n' > corpus/gcp/_scrubcheck.md
-          # GitHub runs `run:` with `bash -e`, so guard the call or the step aborts
-          # before rc is ever read.
-          set +e
-          bash export/build-public.sh --out "${RUNNER_TEMP}/sc" >/dev/null 2>&1
-          rc=$?
-          set -e
-          rm -f corpus/gcp/_scrubcheck.md
-          if [ "$rc" != "0" ]; then echo "::error::export failed unexpectedly"; exit 1; fi
-          if grep -rqF '/Users/' "${RUNNER_TEMP}/sc/corpus" 2>/dev/null; then
-            echo "::error::scrub did not rewrite an absolute path in a scrubbed type"; exit 1
-          fi
-          echo "scrub rewrote the path as expected"
-          rm -rf "${RUNNER_TEMP}/sc"
 
       - name: and a clean tree must still pass
         env:
@@ -162,8 +97,7 @@ jobs:
         run: |
           : "${LEAK_NAME_PATTERNS:=canarycorp}"
           export LEAK_NAME_PATTERNS
-          bash export/build-public.sh --out "${RUNNER_TEMP}/clean"
-          echo "clean tree passed: $(find "${RUNNER_TEMP}/clean" -type f | wc -l) files"
+          python -m tools.templates publish --out "${RUNNER_TEMP}/clean"
 
       - name: no canary left behind
         run: |
@@ -180,12 +114,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install --quiet -r requirements.txt
-      # Since 1B the catalog has no Azure entries, so --verify-public compares 0 Deploy to Azure buttons;
-      # templates/azure links are checked by `python -m tools.templates publish` (templates.yml) instead.
-      - name: catalog gate (schema, denied files, tfvars leak check; 0 Azure buttons since 1B, publish checks those)
-        run: python app/catalog/build_catalog.py --verify-public
-      - name: template-repo READMEs and the GCP walkthrough are generated from this catalog
-        run: python export/gen_public_readmes.py --check && python app/catalog/gen_walkthrough.py --check
+      - name: build the app catalog from template.yml (public, staff, zips, Launch Stack copies)
+        env:
+          LEAK_NAME_PATTERNS: ${{ secrets.LEAK_NAME_PATTERNS }}
+        run: python -m tools.templates catalog
       - name: the single-page site is regenerated from these templates
         run: python generators/gen_assets.py && python generators/gen_site.py && git diff --exit-code --stat dist/cloud-onboarding.html
       - name: guided GCP setup scripts lint

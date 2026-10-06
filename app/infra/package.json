@@ -9,7 +9,8 @@
     "deploy": "bash ../../scripts/require-release-unpaused.sh && cdk deploy CloudOnboardingStaging --require-approval never",
     "deploy-web": "bash ../../scripts/require-release-unpaused.sh && tsx scripts/deploy-web.ts",
     "add-user": "tsx scripts/add-user.ts",
-    "e2e": "tsx scripts/e2e.ts"
+    "e2e": "tsx scripts/e2e.ts",
+    "test": "vitest run"
   },
   "dependencies": {
     "aws-cdk-lib": "^2.271.0",
@@ -19,11 +20,13 @@
     "@aws-sdk/client-amplify": "^3.1141.0",
     "@aws-sdk/client-cloudformation": "^3.1141.0",
     "@aws-sdk/client-cognito-identity-provider": "^3.1141.0",
+    "@aws-sdk/client-s3": "^3.1141.0",
     "@types/node": "^26.6.3",
     "aws-cdk": "^2.1143.0",
     "esbuild": "^0.28.2",
     "playwright-core": "^1.63.0",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.2"
   }
 }

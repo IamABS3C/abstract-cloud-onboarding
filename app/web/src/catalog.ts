@@ -1,85 +1,55 @@
-// The catalog as app/catalog/build_catalog.py writes it. Every fact on screen comes from here.
+// The catalog as `python -m tools.templates catalog` writes it. public.json is a static file on
+// this site (no sign-in); staff.json comes from the API after sign-in.
 
 export type Cloud = 'aws' | 'azure' | 'gcp';
-export type Tier = 'deployed' | 'planned' | 'validated' | 'schema-reviewed' | 'cited' | 'not-graded';
-
-export interface Param {
-  name: string; type: string; description: string;
-  default: unknown; default_is_expression: boolean; required: boolean; secret: boolean; allowed: unknown[] | null;
+export interface Param { name: string; type: string; required: boolean; description: string; default?: unknown; example?: unknown; find_it?: string | null; secret: boolean }
+export interface Permission { role: string; where: string; why: string }
+export type VerifyStep = string | { check: string; command?: string; healthy?: string };
+export interface Template {
+  id: string; title: string; cloud: Cloud; role: string; scope: string; summary: string;
+  when_to_use?: string; when_not_to_use?: string; cost?: string; formats: string[]; depends_on?: string[];
+  creates: string[]; never_touches: string[]; permissions: Permission[]; prerequisites?: string[];
+  parameters: Param[]; outputs: string[]; verify?: VerifyStep[]; abstract?: { integration: string };
+  links: { repo: string; deploy_to_azure?: string; cloud_shell?: string };
+  diagram: string | null; zip: { path: string; sha256: string; size: number }; launch_stack_key: string | null;
 }
-export interface Format {
-  kind: string; label: string; path: string; recommended?: boolean; tier: Tier; target_scope?: string;
-  files: string[]; parameters: Param[]; zip?: { key: string; name: string; folder: string; size: number };
-}
-export interface Permission { who: string; role: string; scope: string; why?: string }
-export interface Check { check: string; command?: string; healthy?: string }
-export interface Decision { question: string; why: string; options: { value: string; note: string }[] }
-export interface Trouble { symptom: string; cause: string; fix: string }
-export interface Entry {
-  id: string; cloud: Cloud; title: string; summary: string; category: string; scope: string; transport: string;
-  corpus: string | null; tier: Tier; tier_evidence: string; formats: Format[];
-  depends_on_paths?: string[]; depends_on_files: string[]; deploy_command?: string;
-  creates?: string[]; never_touches?: string[]; permissions?: Permission[]; prerequisites?: string[];
-  verification?: Check[]; cost?: string; when_to_use?: string; when_not_to_use?: string;
-  decisions?: Decision[]; troubleshooting?: Trouble[]; sources: string[];
-  diagram?: string | null; deploy?: { azure_portal: string | null; launch_stack: boolean; shell: Cloud };
-}
-export interface GuideStep {
-  n: number; title: string; what: string; why: string; optional?: boolean; choices?: string[];
-  needs?: { role: string; where: string; for: string }[]; creates?: string[]; manual?: string; note?: string;
-  terraform?: string; templates?: string[]; verify: string;
-}
-export interface Guide { title: string; intro: string; script: string; walkthrough: string; minutes: number; steps: GuideStep[]; more?: string[]; zip?: { name: string } }
-export interface Catalog {
-  version: number;
-  source: { repo: string; commit: string; hash?: string; built_at: string };
-  entries: Entry[];
-  held: { path: string; reason: string }[];
-  docs: { path: string; title: string }[];
-  guides?: Record<string, Guide>;
-  files: Record<string, { size: number; sha256: string }>;
-}
+export interface PublicCatalog { version: 1; source: { repo: string; commit: string }; templates: Template[] }
+export interface StaffTemplate { live_test: 'canary' | 'static'; lint_skip: { check: string; reason: string }[]; notes: string[] }
+export interface Note { path: string; title: string; text: string }
+export interface Scenario { id: string; title: string; category: string; difficulty: string; whenToUse: string; [k: string]: unknown }
+export interface StaffCatalog { templates: Record<string, StaffTemplate>; notes: Note[]; scenarios: Scenario[] }
 
 export const CLOUDS: { id: Cloud; label: string; badge: string; name: string }[] = [
   { id: 'aws', label: 'AWS', badge: 'AWS', name: 'Amazon Web Services' },
   { id: 'azure', label: 'Azure', badge: 'AZURE', name: 'Microsoft Azure' },
   { id: 'gcp', label: 'Google Cloud', badge: 'GCP', name: 'Google Cloud' },
 ];
-
-export const TIER: Record<Tier, { label: string; dot: string; means: string; rank: number }> = {
-  deployed: { label: 'Deployed', dot: '#0AB16B', means: 'ran against a real account', rank: 0 },
-  planned: { label: 'Planned', dot: '#009EFC', means: 'plan or what-if against real credentials', rank: 1 },
-  validated: { label: 'Validated', dot: '#F5C518', means: 'compiler or linter passed', rank: 2 },
-  'schema-reviewed': { label: 'Schema-reviewed', dot: '#FF800A', means: 'written to the provider schema, never run', rank: 3 },
-  cited: { label: 'Cited', dot: '#A09B9E', means: 'reproduced from named vendor documentation', rank: 4 },
-  'not-graded': { label: 'Not graded', dot: '#807B7D', means: 'not in the evidence corpus yet', rank: 5 },
-};
-
 /** One order everywhere: set up first, then sources, access, destinations, monitoring, archive. */
-export const KINDS: { id: string; label: string }[] = [
+export const ROLES: { id: string; label: string }[] = [
   { id: 'foundation', label: 'Set up first' }, { id: 'source', label: 'Source' }, { id: 'access', label: 'Access' },
   { id: 'destination', label: 'Destination' }, { id: 'monitoring', label: 'Monitoring' }, { id: 'archive', label: 'Archive' },
 ];
-export const kindRank = (c: string) => { const i = KINDS.findIndex((k) => k.id === c); return i < 0 ? 99 : i; };
-export const kindName = (c: string) => KINDS.find((k) => k.id === c)?.label ?? c;
-export const recommended = (e: Entry): Format => e.formats.find((f) => f.recommended) ?? e.formats[0]!;
-export const KIND: Record<string, string> = {
-  cloudformation: 'CloudFormation', terraform: 'Terraform', bicep: 'Bicep', 'arm-json': 'ARM JSON', 'arm-ui': 'Portal form',
-  shell: 'Shell', powershell: 'PowerShell', 'azure-cli': 'Azure CLI', kql: 'KQL', config: 'Parameter file',
-};
-export const kindLabel = (k: string) => KIND[k] ?? k;
-export const formatsLabel = (e: Entry) => [...new Set(e.formats.map((f) => kindLabel(f.kind)))].join(' · ');
-export const byCloud = (c: Catalog, cloud: Cloud) => c.entries.filter((e) => e.cloud === cloud);
+export const roleRank = (r: string) => { const i = ROLES.findIndex((k) => k.id === r); return i < 0 ? 99 : i; };
+export const roleName = (r: string) => ROLES.find((k) => k.id === r)?.label ?? r;
+export const cloudName = (c: Cloud) => CLOUDS.find((x) => x.id === c)!.label;
 
-/** The strongest tier among a cloud's recommended paths, for the cloud card. */
-export function bestTier(entries: Entry[]): Tier {
-  return entries.map((e) => e.tier).sort((a, b) => TIER[a].rank - TIER[b].rank)[0] ?? 'not-graded';
+export function filterTemplates(ts: Template[], f: { cloud: string; role: string; q: string }): Template[] {
+  const q = f.q.trim().toLowerCase();
+  return ts.filter((t) => (f.cloud === 'all' || t.cloud === f.cloud) && (!f.role || t.role === f.role)
+    && (!q || `${t.title} ${t.summary} ${t.id}`.toLowerCase().includes(q)))
+    .sort((a, b) => a.cloud.localeCompare(b.cloud) || roleRank(a.role) - roleRank(b.role) || a.title.localeCompare(b.title));
 }
 
-/** A parameter the builder may prefill: not a secret, and its default is a literal. */
-export const fillable = (p: Param) => !p.secret;
-export function defaultText(p: Param): string {
-  if (p.default === null || p.default === undefined) return '';
-  if (p.default_is_expression) return '';
-  return typeof p.default === 'object' ? JSON.stringify(p.default) : String(p.default);
+/** The CloudFormation console's create-stack page, preloaded with the public template copy. */
+export function launchStackUrl(bucketUrl: string, key: string, region: string, id: string): string {
+  const stackName = `abstract-${id.replace(/^aws-/, '')}`.slice(0, 120);
+  return `https://${region}.console.aws.amazon.com/cloudformation/home?region=${region}#/stacks/create/review?templateURL=${encodeURIComponent(`${bucketUrl}/${key}`)}&stackName=${encodeURIComponent(stackName)}`;
 }
+
+export const STAFF_PATHS = ['/use-cases', '/notes', '/assurance'];
+export const needsSignIn = (path: string) => STAFF_PATHS.includes(path.replace(/\/+$/, '') || '/');
+
+let pub: Promise<PublicCatalog> | null = null;
+export const loadPublic = () => (pub ??= fetch('/catalog/public.json', { cache: 'no-cache' })
+  .then((r) => { if (!r.ok) throw new Error(`The template catalog did not load (HTTP ${r.status}).`); return r.json() as Promise<PublicCatalog>; })
+  .catch((e) => { pub = null; throw e; }));

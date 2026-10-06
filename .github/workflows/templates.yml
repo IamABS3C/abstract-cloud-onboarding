@@ -15,7 +15,7 @@ jobs:
         with:
           imageName: ghcr.io/iamabs3c/abstract-cloud-onboarding-dev
           push: never
-          # LEAK_NAME_PATTERNS is the same repository secret export/build-public.sh's gate
+          # LEAK_NAME_PATTERNS is the same repository secret the publisher's gate
           # reads (see gate.yml): the restricted-name list is never committed, so the final
           # publish step's content gate (and the CLI test that exercises it) fail closed
           # without it.
@@ -30,3 +30,4 @@ jobs:
             python -m tools.templates generate --check
             python -m tools.templates lint
             python -m tools.templates publish --out /tmp/mirror
+            python -m tools.templates.check_links /tmp/mirror

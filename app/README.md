@@ -1,71 +1,50 @@
 # Cloud Onboarding app
 
-A private web app over this repo's deployment templates. It lists every AWS, Azure and
-Google Cloud template with what it creates, what it never touches, the permissions it needs
-and how well it is proven, and lets you download it. Standalone for now; it is meant to
-join the customer onboarding platform later.
+A web app over this repo's deployment templates. Customers browse every AWS, Azure and Google
+Cloud template without signing in: what it creates, what it never touches, the permissions it
+needs, its parameters and how to verify it, with Deploy to Azure, Launch Stack, Open in Cloud
+Shell and Download. Staff sign in for internal notes, Launchpad use cases and assurance.
 
-It never deploys anything, stores nothing per user and never accepts a secret. You deploy
-a downloaded template in your own cloud, with your own credentials.
+It never deploys anything, stores nothing per user and never accepts a secret. You deploy a
+template in your own cloud, with your own credentials.
 
 ## How it fits together
 
 ```
-Amplify Hosting (static SPA, no data)  →  Cognito managed login (invite only, TOTP MFA required)
-        →  HTTP API + JWT authorizer  →  one Lambda  →  S3 (catalog + template files, private)
+Amplify Hosting: app shell + public catalog (public.json, zips, diagrams), no sign-in
+  → Cognito managed login (staff only, invite only, TOTP MFA) → HTTP API + JWT → one Lambda → private S3 (staff.json)
+Launch Stack: a public-read S3 bucket holding only the AWS templates whose formats include launch-stack
 ```
 
-Each template page has a diagram and one Deploy panel:
-- **Deploy to Azure** opens the portal on the public copy in `Abstract-MS-Azure-`. The build
-  (`--verify-public`, also in CI) fetches every public file behind a button and fails unless it
-  is byte-identical to the file here, so a button can never deploy something else.
-- **Launch Stack** opens the CloudFormation console with a presigned template URL (1 hour).
-  Not offered for the multi-source master stack (its children need one base URL) or StackSets.
-- **Open … Cloud Shell** copies a one-line `curl … && unzip … && cd …` command for a presigned
-  zip (15 minutes) and opens that cloud's shell.
-- **Download** is the same zip: the format's files at their repo paths (so child templates and
-  Terraform modules resolve), the files it depends on, any script its steps name, and a README.
-
-Nothing in the data bucket is public; every link is presigned by the API after sign-in.
+Each template page has a diagram (where one is drawn) and one Deploy panel:
+- **Deploy to Azure** and **Open in Cloud Shell** open the public mirror
+  `IamABS3C/abstract-cloud-templates`, through the same links its READMEs use (`tools/templates/links.py`).
+- **Launch Stack** opens the CloudFormation console on the template's copy in the Launch Stack
+  bucket. Anyone can read `templates/*` there; no one can list it.
+- **Download** is a zip of the template folder plus its cloud's shared `_modules` / `_snippets`,
+  laid out so relative references resolve. Built with fixed timestamps: same input, same bytes.
 
 | Path | What it is |
 | --- | --- |
-| `catalog/entries.yml` | The curated catalog: 32 entries (AWS 8, Azure 13, Google Cloud 11). Every fact names its source files |
-| `catalog/deploy.py` | Deploy buttons, diagrams and zips; `verify_public()` is the Azure button gate |
-| `catalog/build_catalog.py` | Builds `.build/data/` from the entries, the corpus and the templates. It is also the gate on what can ship |
-| `api/` | The Lambda: `/catalog`, `/files` and `/links` (presigned download, shell command, Launch Stack). Rules are pure and unit-tested |
-| `web/` | React + Vite SPA on the Parallax tokens (dark only): Home, Templates, template pages, Assurance |
-| `infra/` | CDK stack `CloudOnboardingStaging` (SE account, us-east-1) and the deploy, invite, e2e and screenshot scripts |
+| `tools/templates/catalog.py` | Builds every app file from the gated public mirror: `python -m tools.templates catalog` |
+| `api/` | The Lambda: `/health`, `/me` and `/staff`. Rules are pure and unit-tested |
+| `web/` | React + Vite SPA on the Parallax tokens (dark only): Home, Templates and template pages (public); Use cases, Notes and Assurance (staff) |
+| `infra/` | CDK stack `CloudOnboardingStaging` (SE account, us-east-1), its tests, and the deploy, invite, e2e and screenshot scripts |
 
-## The gate
-
-`python3 app/catalog/build_catalog.py` fails the build when:
-- an entry breaks the schema: ids, per-cloud counts, one recommended format, paths that exist;
-- a denied file would ship: `*.tfvars`, `*.tfstate*`, `*.orig`, `.terraform/`, `tests/`;
-- any string from a tracked `*.tfvars` file appears in a shipped file. Those files hold real
-  identifiers; the check compares values and never prints them.
-
-The API also refuses any path that is not in the built catalog, so nothing else in the repo
-is reachable through it.
-
-## The template repos
-
-`export/gen_public_readmes.py` writes the READMEs of `abstract-{aws,azure,gcp}-templates` and
-`abstract-cloud-templates` from this catalog (a diagram, the title, scope and a deploy button per
-template). `export/build-public.sh --cloud <cloud>` refuses to ship a stale one.
+The catalog is built only from a mirror that passed the publisher's content gates; `pnpm release`
+also fetches every public button target anonymously and stops unless each equals the file built
+from `main`.
 
 ## Run it
 
 ```bash
 pnpm install
-pnpm catalog                                   # build and gate the data plane
+pnpm catalog                                   # web/public/catalog, .build/data/staff.json, .build/launch
 pnpm test && pnpm typecheck
-eval "$(aws configure export-credentials --format env)"   # SE account; `aws sso login` first if expired
-pnpm deploy:infra                              # catalog + CDK stack
-pnpm deploy:web                                # build the SPA and publish it to Amplify
-pnpm --filter @onboarding/infra e2e            # PASS lines end to end, through MFA: every template downloads whole
+pnpm release                                   # main only: verify the mirror, deploy, prove it end to end
 pnpm --filter @onboarding/infra add-user <email> <admin|security|devops|se>
 ```
 
-Local development: add `http://localhost:5180` (already an allowed origin), put a
-`config.json` from the stack outputs in `web/public/`, and run `pnpm dev`.
+Local development: `pnpm catalog`, then `pnpm dev`. Public pages work without a `config.json`;
+for staff sign-in put one from the stack outputs in `web/public/` (`http://localhost:5180` is
+already an allowed origin).

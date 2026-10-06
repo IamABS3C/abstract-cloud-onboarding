@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@11.6.0",
   "scripts": {
-    "catalog": "python3 app/catalog/build_catalog.py",
+    "catalog": "bash scripts/venv-python.sh -m tools.templates catalog",
     "dev": "pnpm --filter @onboarding/web dev",
     "build": "pnpm --filter @onboarding/web build",
     "typecheck": "pnpm -r typecheck",

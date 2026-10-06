@@ -1,4 +1,0 @@
-# Curated catalog for the multi-cloud onboarding app.
-# Every cloud is now published from templates/<cloud>/ by python -m tools.templates publish, so no
-# entry remains here.
-entries: []

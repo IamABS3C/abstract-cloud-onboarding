@@ -2,15 +2,20 @@
 // Amplify app as a manual deployment (the app is not connected to a Git provider).
 // Prints the job status and the URL; succeeds only when Amplify reports SUCCEED.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AmplifyClient, CreateDeploymentCommand, GetJobCommand, StartDeploymentCommand, UpdateAppCommand } from '@aws-sdk/client-amplify';
 import { outputs, region } from './outputs';
 
 const o = await outputs();
 const web = join(import.meta.dirname, '../../web');
+if (!existsSync(join(web, 'public/catalog/public.json'))) {
+  console.error('FAIL: app/web/public/catalog/public.json is missing. Run: pnpm catalog');
+  process.exit(1);
+}
 const config = {
   apiUrl: o.ApiUrl, authority: o.CognitoAuthority, clientId: o.UserPoolClientId, domain: o.CognitoDomain, stage: 'staging',
+  launchBucketUrl: o.LaunchBucketUrl,
 };
 writeFileSync(join(web, 'public/config.json'), `${JSON.stringify(config, null, 2)}\n`);
 execFileSync('pnpm', ['--filter', '@onboarding/web', 'build'], { stdio: 'inherit' });
