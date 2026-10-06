@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { App } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
@@ -32,4 +32,9 @@ it('the SPA rewrite leaves zips alone, so downloads are not turned into index.ht
 it('outputs the Launch Stack bucket URL', () => {
   t.hasOutput('LaunchBucketUrl', {});
   t.hasOutput('LaunchBucket', {});
+});
+
+it('names the Launch Stack bucket from tools/templates/launch.json', () => {
+  const cfg = JSON.parse(readFileSync(join(import.meta.dirname, '../../../tools/templates/launch.json'), 'utf8'));
+  t.hasResourceProperties('AWS::S3::Bucket', { BucketName: cfg.bucket, PublicAccessBlockConfiguration: Match.objectLike({ BlockPublicPolicy: false }) });
 });

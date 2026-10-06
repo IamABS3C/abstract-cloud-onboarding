@@ -141,3 +141,14 @@ def test_verify_public_passes_when_raw_matches_and_retries_then_names_the_file(b
     assert any(p.startswith("https://raw.githubusercontent.com/") and "azuredeploy.json" in p for p in problems)
     assert any("TUTORIAL.md" in p for p in problems)
     assert len(calls) == 2 * len(problems)
+
+
+def test_a_nesting_master_gets_its_children_copied_where_it_looks(repo, built):
+    aws = repo / "templates" / "aws" / "aws-source-fixture-bucket"
+    yml = aws / "template.yml"
+    yml.write_text(yml.read_text().replace("formats: [cloudformation, script]", "formats: [cloudformation, launch-stack, script]")
+                   + "depends_on: [aws-source-fixture-bucket]\n")
+    track(repo, yml)
+    _, _, _, launch = built()
+    nested = launch / "templates" / "aws" / "nested" / "aws-source-fixture-bucket.yaml"
+    assert nested.read_bytes() == (aws / "template.yaml").read_bytes()

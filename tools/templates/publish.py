@@ -190,15 +190,17 @@ def _plan(repo_root: Path, tracked: list[str], src_prefix: str, dst_prefix: str,
     return plan
 
 
-def _root_readme(templates) -> str:
+def _root_readme(templates, repo_root: Path) -> str:
     out = ["# Abstract cloud templates", "",
            "Deployment templates for sending AWS, Azure and Google Cloud logs to Abstract Security.", ""]
     for cloud in ("azure", "aws", "gcp"):
         group = sorted((t for t in templates if t.cloud == cloud), key=lambda t: (t.role, t.id))
         if not group:
             continue
-        out += [f"## {dict(azure='Azure', aws='AWS', gcp='Google Cloud')[cloud]}", "",
-                "| Template | Role | Summary |", "|---|---|---|"]
+        out += [f"## {dict(azure='Azure', aws='AWS', gcp='Google Cloud')[cloud]}", ""]
+        if (repo_root / "docs" / "public" / cloud / "CHOOSE.md").is_file():
+            out += [f"Not sure which one? Start with [the chooser](docs/{cloud}/CHOOSE.md).", ""]
+        out += ["| Template | Role | Summary |", "|---|---|---|"]
         out += [f"| [{t.title}]({links.repo_path(t)}/README.md) | {t.role} | {t.raw['summary']} |" for t in group]
         out.append("")
     return "\n".join(out)
@@ -255,7 +257,7 @@ def build_mirror(repo_root: Path, out: Path) -> list[str]:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, target)
         files.append(dst)
-    (out / "README.md").write_text(_root_readme(templates), encoding="utf-8")
+    (out / "README.md").write_text(_root_readme(templates, repo_root), encoding="utf-8")
     files.append("README.md")
     return sorted(files)
 

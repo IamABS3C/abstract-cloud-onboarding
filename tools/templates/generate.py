@@ -120,12 +120,20 @@ def _readme(t: Template) -> str:
         out += ["## When to use", "", _cell(r["when_to_use"]), ""]
         if r.get("when_not_to_use"):
             out += [f"**Not for:** {_cell(r['when_not_to_use'])}", ""]
+    if (t.path.parents[2] / "docs" / "public" / t.cloud / "CHOOSE.md").is_file():
+        out += [f"Not sure this is the right one? See [the chooser](https://github.com/{links.MIRROR}/blob/"
+                f"{links.BRANCH}/docs/{t.cloud}/CHOOSE.md).", ""]
     out += ["## Deploy", ""]
     # A tenant-scope deployment from a plain template-URI portal button is unproven (spec footnote
     # dagger), so at tenant scope the button appears only with a declared portal form.
     button = False
     if (azure := links.azure_button(t)) is not None:
         out += [f"[![Deploy to Azure](https://aka.ms/deploytoazurebutton)]({azure})", ""]
+        button = True
+    if (launch := links.launch_stack_url(t)) is not None:
+        out += [f"[![Launch Stack]({links.LAUNCH_BADGE})]({launch})", "",
+                f"Opens the CloudFormation console in {links.LAUNCH['region']}. For another Region, change "
+                f"`{links.LAUNCH['region']}` in both places in the link, or use the Region picker in the onboarding app.", ""]
         button = True
     if "cloud-shell" in t.formats:
         out += [f"[![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)]({links.cloud_shell(t)})", ""]
