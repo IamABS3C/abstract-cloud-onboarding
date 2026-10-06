@@ -112,6 +112,10 @@ def _readme(t: Template) -> str:
     r = t.raw
     out = [f"# {t.title}", "", BANNER, "", r["summary"], "",
            f"**Cloud:** {t.cloud} · **Role:** {t.role} · **Scope:** {r['scope']}", ""]
+    if (t.path / "diagram.png").is_file():
+        # Rendered by tools/diagrams/render.py; diagram.drawio beside it opens in diagrams.net.
+        out += [f"![How {_cell(t.title)} fits together](diagram.png)", "",
+                "Editable source: [diagram.drawio](diagram.drawio)", ""]
     if r.get("when_to_use"):
         out += ["## When to use", "", _cell(r["when_to_use"]), ""]
         if r.get("when_not_to_use"):
