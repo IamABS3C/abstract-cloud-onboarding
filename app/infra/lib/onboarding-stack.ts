@@ -5,6 +5,7 @@ import * as apigw from 'aws-cdk-lib/aws-apigatewayv2';
 import { HttpJwtAuthorizer } from 'aws-cdk-lib/aws-apigatewayv2-authorizers';
 import { HttpLambdaIntegration } from 'aws-cdk-lib/aws-apigatewayv2-integrations';
 import * as cognito from 'aws-cdk-lib/aws-cognito';
+import * as iam from 'aws-cdk-lib/aws-iam';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as nodejs from 'aws-cdk-lib/aws-lambda-nodejs';
 import * as logs from 'aws-cdk-lib/aws-logs';
@@ -19,7 +20,8 @@ const DEV_ORIGIN = 'http://localhost:5180';
  * Cloud Onboarding, standalone (repo app/README.md). One stack:
  *   Amplify Hosting (static SPA, no data in it) → Cognito sign-in (TOTP MFA required, invite only)
  *   → HTTP API + JWT authorizer → one Lambda → private S3 (catalog + template files). Nothing is stored per user.
- * The SPA shell is public; everything it shows comes from the API, so nothing is readable without signing in.
+ * The SPA shell and the public catalog are public; staff data comes from the API after sign-in.
+ * Launch Stack templates sit in a separate bucket anyone can read (templates/* only) and no one can list.
  */
 export class OnboardingStack extends Stack {
   constructor(scope: Construct, id: string, props: StackProps) {
@@ -31,7 +33,7 @@ export class OnboardingStack extends Stack {
       platform: 'WEB',
       description: 'Abstract Cloud Onboarding (standalone). Deployed from app/web by scripts/deploy-web.ts.',
       customRules: [
-        { source: '</^[^.]+$|\\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json|webp)$)([^.]+$)/>', target: '/index.html', status: '200' },
+        { source: '</^[^.]+$|\\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json|webp|zip)$)([^.]+$)/>', target: '/index.html', status: '200' },
       ],
     });
     const branch = new amplify.CfnBranch(this, 'WebMain', { appId: hosting.attrAppId, branchName: 'main', stage: 'PRODUCTION', enableAutoBuild: false });
@@ -88,6 +90,28 @@ export class OnboardingStack extends Stack {
       memoryLimit: 512,
     });
 
+    // Launch Stack: CloudFormation only opens a template from S3, so the published AWS templates
+    // whose formats include launch-stack are copied here. Readable by anyone under templates/,
+    // listable by no one, written only by this deployment from the gated mirror build.
+    const launch = new s3.Bucket(this, 'LaunchTemplates', {
+      blockPublicAccess: new s3.BlockPublicAccess({ blockPublicAcls: true, ignorePublicAcls: true, blockPublicPolicy: false, restrictPublicBuckets: false }),
+      objectOwnership: s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
+      enforceSSL: true,
+      encryption: s3.BucketEncryption.S3_MANAGED,
+      versioned: true,
+      removalPolicy: RemovalPolicy.DESTROY,
+      autoDeleteObjects: true,
+    });
+    launch.addToResourcePolicy(new iam.PolicyStatement({
+      actions: ['s3:GetObject'], principals: [new iam.AnyPrincipal()], resources: [launch.arnForObjects('templates/*')],
+    }));
+    new s3deploy.BucketDeployment(this, 'LaunchDeploy', {
+      sources: [s3deploy.Source.asset(join(import.meta.dirname, '../../.build/launch'))],
+      destinationBucket: launch,
+      prune: true,
+      contentType: 'text/yaml',
+    });
+
     const fn = new nodejs.NodejsFunction(this, 'ApiFn', {
       entry: join(import.meta.dirname, '../../api/src/handler.ts'),
       runtime: lambda.Runtime.NODEJS_22_X,
@@ -128,5 +152,7 @@ export class OnboardingStack extends Stack {
     new CfnOutput(this, 'CognitoDomain', { value: cognitoHost });
     new CfnOutput(this, 'CognitoAuthority', { value: `https://cognito-idp.${this.region}.amazonaws.com/${pool.userPoolId}` });
     new CfnOutput(this, 'DataBucket', { value: data.bucketName });
+    new CfnOutput(this, 'LaunchBucket', { value: launch.bucketName });
+    new CfnOutput(this, 'LaunchBucketUrl', { value: `https://${launch.bucketRegionalDomainName}` });
   }
 }
