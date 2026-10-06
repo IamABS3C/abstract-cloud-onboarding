@@ -119,6 +119,15 @@ def build(repo_root: Path, site_out: Path, data_out: Path, launch_out: Path, mir
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(mirror / e["launch_stack_key"], target)
         entries.append(e)
+    # A nesting master (multiple sources) looks for its children at <base>/<id>.yaml, so each child it
+    # depends on is also copied flat under the nested prefix its TemplateBaseUrl defaults to.
+    by_id = {t.id: t for t in templates}
+    for t in templates:
+        if links.launch_stack_key(t) and t.raw.get("depends_on"):
+            for dep in t.raw["depends_on"]:
+                target = launch_out / links.NESTED_PREFIX / f"{dep}.yaml"
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(mirror / links.repo_path(by_id[dep], "template.yaml"), target)
     public = {"version": 1, "source": {"repo": links.MIRROR, "commit": _commit(repo_root)}, "templates": entries}
     (site_out / "public.json").write_text(json.dumps(public, indent=1, sort_keys=True, default=str) + "\n", encoding="utf-8")
     public = json.loads((site_out / "public.json").read_text(encoding="utf-8"))

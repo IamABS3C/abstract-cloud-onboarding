@@ -2,7 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../api';
 import type { Me } from '../auth';
-import { type Template, type VerifyStep, cloudName, launchStackUrl, loadPublic, roleName } from '../catalog';
+import { CHOOSE_AWS, type Template, type VerifyStep, cloudName, launchStackUrl, loadPublic, roleName } from '../catalog';
 import { config } from '../config';
 import { Back, CloudBadge, Failure, Loading, Never, Square, useAsync } from '../ui';
 
@@ -24,6 +24,7 @@ function Deploy({ t }: { t: Template }) {
       <a className="btn btn--secondary" href={`/catalog/${t.zip.path}`} download={`${t.id}.zip`}>Download (.zip, {Math.max(1, Math.round(t.zip.size / 1024))} KB)</a>
       {t.formats.includes('script') && <p className="small muted">Or unzip it and run <span className="mono">./deploy.sh</span> in the template folder.</p>}
       <a className="small" href={t.links.repo} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600 }}>View the files on GitHub</a>
+      {t.cloud === 'aws' && <a className="small" href={CHOOSE_AWS} target="_blank" rel="noopener noreferrer">Not sure this is the right AWS template?</a>}
       <dl className="facts"><dt>Scope</dt><dd>{t.scope}</dd><dt>You supply</dt><dd>{((n) => `${n} required value${n === 1 ? '' : 's'}`)(t.parameters.filter((p) => p.required).length)}</dd></dl>
     </section>
   );

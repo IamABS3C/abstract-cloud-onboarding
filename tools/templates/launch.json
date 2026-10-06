@@ -1,0 +1,5 @@
+{
+  "bucket": "abstract-cloud-templates-launch",
+  "region": "us-east-1",
+  "nested_prefix": "templates/aws/nested"
+}

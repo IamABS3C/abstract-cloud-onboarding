@@ -1,12 +1,21 @@
 """Every public link a template exposes points at the one mirror, on main."""
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from urllib.parse import quote
 
 from .model import PORTAL_FORM, Template
 
 MIRROR = "IamABS3C/abstract-cloud-templates"
 BRANCH = "main"
+
+# The public Launch Stack bucket. One file, read here, by the catalog and by the CDK stack that
+# creates the bucket, so a README button can never point at a bucket the stack named differently.
+LAUNCH = json.loads((Path(__file__).parent / "launch.json").read_text())
+LAUNCH_BASE = f"https://{LAUNCH['bucket']}.s3.{LAUNCH['region']}.amazonaws.com"
+NESTED_PREFIX = LAUNCH["nested_prefix"]
+LAUNCH_BADGE = "https://s3.amazonaws.com/cloudformation-examples/cloudformation-launch-stack.png"
 
 
 def repo_path(t: Template, file: str = "") -> str:
@@ -56,3 +65,14 @@ def public_links(t: Template) -> dict[str, str]:
 def launch_stack_key(t: Template) -> str | None:
     """The object key a Launch Stack button opens, in the public Launch Stack bucket."""
     return repo_path(t, "template.yaml") if "launch-stack" in t.formats else None
+
+
+def launch_stack_url(t: Template, region: str | None = None) -> str | None:
+    """The CloudFormation console's create-stack page, preloaded with the template's public copy."""
+    key = launch_stack_key(t)
+    if key is None:
+        return None
+    region = region or LAUNCH["region"]
+    stack = f"abstract-{t.id.removeprefix('aws-')}"[:120]
+    return (f"https://{region}.console.aws.amazon.com/cloudformation/home?region={region}"
+            f"#/stacks/create/review?templateURL={quote(f'{LAUNCH_BASE}/{key}', safe='')}&stackName={stack}")

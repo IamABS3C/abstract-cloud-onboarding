@@ -46,6 +46,9 @@ export function launchStackUrl(bucketUrl: string, key: string, region: string, i
   return `https://${region}.console.aws.amazon.com/cloudformation/home?region=${region}#/stacks/create/review?templateURL=${encodeURIComponent(`${bucketUrl}/${key}`)}&stackName=${encodeURIComponent(stackName)}`;
 }
 
+/** The AWS chooser: which template for which situation, published with the templates. */
+export const CHOOSE_AWS = 'https://github.com/IamABS3C/abstract-cloud-templates/blob/main/docs/aws/CHOOSE.md';
+
 export const STAFF_PATHS = ['/use-cases', '/notes', '/assurance'];
 export const needsSignIn = (path: string) => STAFF_PATHS.includes(path.replace(/\/+$/, '') || '/');
 

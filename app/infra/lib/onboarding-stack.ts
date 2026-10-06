@@ -1,4 +1,5 @@
 import { CfnOutput, Duration, RemovalPolicy, Stack, type StackProps } from 'aws-cdk-lib';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as amplify from 'aws-cdk-lib/aws-amplify';
 import * as apigw from 'aws-cdk-lib/aws-apigatewayv2';
@@ -93,7 +94,11 @@ export class OnboardingStack extends Stack {
     // Launch Stack: CloudFormation only opens a template from S3, so the published AWS templates
     // whose formats include launch-stack are copied here. Readable by anyone under templates/,
     // listable by no one, written only by this deployment from the gated mirror build.
+    // A fixed name, from the same file the README generator reads, so the Launch Stack buttons on
+    // GitHub keep working when this stack is rebuilt.
+    const launchCfg = JSON.parse(readFileSync(join(import.meta.dirname, '../../../tools/templates/launch.json'), 'utf8')) as { bucket: string };
     const launch = new s3.Bucket(this, 'LaunchTemplates', {
+      bucketName: launchCfg.bucket,
       blockPublicAccess: new s3.BlockPublicAccess({ blockPublicAcls: true, ignorePublicAcls: true, blockPublicPolicy: false, restrictPublicBuckets: false }),
       objectOwnership: s3.ObjectOwnership.BUCKET_OWNER_ENFORCED,
       enforceSSL: true,

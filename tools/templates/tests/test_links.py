@@ -33,3 +33,26 @@ def test_public_links_and_launch_stack_key():
     assert links.launch_stack_key(aws) is None
     aws.formats = ["cloudformation", "launch-stack", "script"]
     assert links.launch_stack_key(aws) == "templates/aws/aws-source-fixture-bucket/template.yaml"
+
+
+def test_launch_stack_url_uses_the_fixed_public_bucket():
+    aws = _by_id()["aws-source-fixture-bucket"]
+    assert links.launch_stack_url(aws) is None
+    aws.formats = ["cloudformation", "launch-stack", "script"]
+    url = links.launch_stack_url(aws)
+    base = "https://abstract-cloud-templates-launch.s3.us-east-1.amazonaws.com"
+    assert links.LAUNCH_BASE == base
+    assert url.startswith("https://us-east-1.console.aws.amazon.com/cloudformation/home?region=us-east-1#/stacks/create/review?templateURL=")
+    assert "templateURL=https%3A%2F%2Fabstract-cloud-templates-launch.s3.us-east-1.amazonaws.com%2Ftemplates%2Faws%2Faws-source-fixture-bucket%2Ftemplate.yaml" in url
+    assert url.endswith("&stackName=abstract-source-fixture-bucket")
+    assert links.launch_stack_url(aws, "eu-west-1").startswith("https://eu-west-1.console.aws.amazon.com/cloudformation/home?region=eu-west-1#")
+
+
+def test_readme_carries_the_launch_stack_button():
+    from tools.templates import generate
+    aws = _by_id()["aws-source-fixture-bucket"]
+    assert "Launch Stack" not in generate._readme(aws)
+    aws.formats = ["cloudformation", "launch-stack", "script"]
+    readme = generate._readme(aws)
+    assert f"[![Launch Stack]({links.LAUNCH_BADGE})]({links.launch_stack_url(aws)})" in readme
+    assert "Or from a shell" in readme
