@@ -35,6 +35,32 @@ The catalog is built only from a mirror that passed the publisher's content gate
 also fetches every public button target anonymously and stops unless each equals the file built
 from `main`.
 
+## Staff access
+
+Customers never sign in: every template page is public. Abstract staff sign in for the Internal tab on
+each template, Use cases (the Launchpad scenarios), Notes (`internal/`) and Assurance.
+
+**Sign in.** Open the app and choose **Staff sign-in**, top right, or go straight to `/notes`.
+- Cognito's sign-in page asks for your email, your password and a code from your authenticator app.
+  Multi-factor sign-in is required for every account.
+- If you have forgotten your password, use **Forgot your password?** on that page. The reset code goes
+  to your email.
+
+**Accounts are invite only.** There is no sign-up. Someone with access to the SE AWS account invites you:
+
+```bash
+aws sso login
+pnpm --filter @onboarding/infra add-user <email> <admin|security|devops|se>
+```
+
+Cognito emails a temporary password. At first sign-in you set your own password and add an authenticator
+app (scan the QR code). The groups are labels only; every staff account sees the same pages.
+
+**Lost your authenticator?** There is no self-service reset. An admin deletes the user in the Cognito
+console and invites them again:
+- the pool is `cloud-onboarding-staging`, in us-east-1;
+- its id is the `UserPoolId` output of the `CloudOnboardingStaging` stack.
+
 ## Run it
 
 ```bash

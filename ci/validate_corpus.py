@@ -245,7 +245,7 @@ def check_images(nid: str, doc: dict, root: Path) -> None:
     if steps and with_img == 0:
         warn(nid, f"console_walkthrough has {len(steps)} steps and no images -- a GUI "
                   f"walkthrough with no visuals is the weakest form of this section. "
-                  f"See docs/IMAGE-SOURCING.md for the sources that carry no licence risk.")
+                  f"See docs/archive/IMAGE-SOURCING.md for the sources that carry no licence risk.")
 
 
 def _readability(text: str) -> tuple[float, int]:

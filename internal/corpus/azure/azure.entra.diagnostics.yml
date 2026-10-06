@@ -549,7 +549,7 @@ references:
   retrieved: '2026-08-25'
   supports: P1/P2 requirement, the per-tenant volume table, and availability in all national clouds.
 - title: Internal verified reference — Entra log categories
-  url: https://github.com/IamABS3C/abstract-cloud-onboarding/blob/main/docs/reviews/entra-log-categories.md
+  url: https://github.com/IamABS3C/abstract-cloud-onboarding/blob/main/docs/archive/research/entra-log-categories.md
   tier: internal-repo
   retrieved: '2026-08-26'
   supports: The verbatim-quoted licensing table, the NOT-VERIFIED findings, and the 24h-to-3-day propagation
