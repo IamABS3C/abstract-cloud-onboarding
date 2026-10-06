@@ -140,6 +140,45 @@ def _fetch(url: str) -> bytes:
         return r.read()
 
 
+def git_blob_sha(data: bytes) -> str:
+    """The id git gives a file's content, which the GitHub tree API reports for every file."""
+    return hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest()  # noqa: S324 - git's object id, not security
+
+
+def _fetch_json(url: str) -> dict:
+    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(req, timeout=30) as r:  # anonymous: the mirror is public
+        return json.loads(r.read())
+
+
+def verify_tree(mirror: Path, fetch_json=_fetch_json, sleep=time.sleep, rounds: int = 20, wait: int = 30) -> list[str]:
+    """Every file of the public mirror on main, compared by git blob id with the mirror built from this
+    commit: what Open in Cloud Shell clones is the whole repository, not only the file a button names.
+    Added, removed and changed files are all findings. Retried, since a push takes a moment to land."""
+    local = {p.relative_to(mirror).as_posix(): git_blob_sha(p.read_bytes())
+             for p in mirror.rglob("*") if p.is_file() and p.name != publish.MARKER}
+    url = f"https://api.github.com/repos/{links.MIRROR}/git/trees/{links.BRANCH}?recursive=1"
+    problems: list[str] = []
+    for i in range(rounds):
+        try:
+            listing = fetch_json(url)
+        except Exception as ex:  # noqa: BLE001 - any failure to fetch is a finding
+            problems = [f"{url}: could not be fetched ({ex})"]
+        else:
+            if listing.get("truncated"):
+                return ["the public mirror's file listing came back truncated, so it cannot be compared"]
+            remote = {e["path"]: e["sha"] for e in listing.get("tree", []) if e.get("type") == "blob"}
+            problems = sorted(
+                [f"{p}: differs from the file built from this commit" for p in local.keys() & remote.keys() if local[p] != remote[p]]
+                + [f"{p}: missing from the public mirror" for p in local.keys() - remote.keys()]
+                + [f"{p}: in the public mirror but not built from this commit" for p in remote.keys() - local.keys()])
+        if not problems:
+            return []
+        if i < rounds - 1:
+            sleep(wait)
+    return problems
+
+
 def verify_public(mirror: Path, public: dict, fetch=_fetch, sleep=time.sleep, rounds: int = 20, wait: int = 30) -> list[str]:
     """Every file a public button opens, fetched anonymously, must equal the file built from this
     commit. raw.githubusercontent.com caches for about five minutes, so mismatches are retried."""

@@ -123,7 +123,7 @@ def main(argv: list[str] | None = None) -> int:
         launch = sum(1 for t in pub["templates"] if t["launch_stack_key"])
         print(f"catalog: {len(pub['templates'])} template(s), {launch} Launch Stack, commit {pub['source']['commit']}")
         if a.verify_public:
-            problems = catalog.verify_public(mirror, pub)
+            problems = catalog.verify_tree(mirror) or catalog.verify_public(mirror, pub)
             if problems:
                 return _fail(problems + ["the public mirror is not this commit: republish it, then release again"])
             print("every public button target matches this commit")

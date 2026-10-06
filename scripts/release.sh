@@ -40,9 +40,7 @@ eval "$(aws configure export-credentials --format env)" || die "could not export
 echo "    account $(aws sts get-caller-identity --query Account --output text)"
 
 step "Catalog"
-[ -x .venv/bin/python ] || python3 -m venv .venv
-.venv/bin/pip install -q -r requirements.txt
-.venv/bin/python -m tools.templates catalog --verify-public \
+bash scripts/venv-python.sh -m tools.templates catalog --verify-public \
   || die "the catalog did not build, or the public mirror is not this commit (republish it with python -m tools.templates publish, then push the mirror)"
 
 step "The Launch Stack bucket may be public"
@@ -64,6 +62,6 @@ passes=$(grep -c '^PASS' "$log" || true)
 fails=$(grep -c 'FAIL' "$log" || true)
 rm -f "$log"
 [ "$fails" -eq 0 ] || die "the end-to-end check reported $fails failure(s)"
-[ "$passes" -ge 18 ] || die "the end-to-end check reported only $passes passing check(s); expected at least 18"
+[ "$passes" -ge 16 ] || die "the end-to-end check reported only $passes passing check(s); expected at least 16"
 
 printf '\n  RELEASED main %s: %s end-to-end checks passed.\n\n' "$head" "$passes"

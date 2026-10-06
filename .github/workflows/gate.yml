@@ -66,25 +66,29 @@ jobs:
           export LEAK_NAME_PATTERNS
           dir=templates/gcp/gcp-source-audit-logs-project
           fails=0
+          # Each canary must be refused by its own content gate, named in the log: a refusal for any
+          # other reason (say, the file falling off the allowlist) would leave that gate untested.
           canary() {
-            desc="$1"; file="$dir/$2"; body="$3"
+            desc="$1"; file="$dir/$2"; body="$3"; want="$file: $4"
             printf '%s' "$body" > "$file"
             git add -f "$file"
             if python -m tools.templates publish --out "${RUNNER_TEMP}/ct" >/tmp/ct.log 2>&1; then
               echo "::error::canary NOT blocked: $desc"; fails=1
+            elif ! grep -qF "$want" /tmp/ct.log; then
+              echo "::error::canary blocked for the wrong reason: $desc (wanted: $want)"; cat /tmp/ct.log; fails=1
             else
               echo "blocked: $desc"
             fi
             git rm -q --cached -f "$file"; rm -f "$file"; rm -rf "${RUNNER_TEMP}/ct"
           }
-          canary "restricted name in markdown" _canary.md "Rolled out for ${LEAK_NAME_PATTERNS%%|*} last quarter."
-          canary "restricted name in svg text" _canary.svg "<svg><text>${LEAK_NAME_PATTERNS%%|*}</text></svg>"
+          canary "restricted name in markdown" _canary.md "Rolled out for ${LEAK_NAME_PATTERNS%%|*} last quarter." "contains a restricted customer name"
+          canary "restricted name in svg text" _canary.svg "<svg><text>${LEAK_NAME_PATTERNS%%|*}</text></svg>" "contains a restricted customer name"
           canary "private key" _canary.md '-----BEGIN RSA PRIVATE KEY-----
           NOTAREALKEY
-          -----END RSA PRIVATE KEY-----'
-          canary "service-account json" _canary.md '{"type": "service_account", "project_id": "x"}'
-          canary "slack token" _canary.md 'token: xoxb-0000000000-aaaaaaaaaaaa'
-          canary "absolute local path in svg" _canary.svg '<svg><text>/Users/someone/private/notes.txt</text></svg>'
+          -----END RSA PRIVATE KEY-----' "contains a private key"
+          canary "service-account json" _canary.md '{"type": "service_account", "project_id": "x"}' "contains a service account key"
+          canary "slack token" _canary.md 'token: xoxb-0000000000-aaaaaaaaaaaa' "contains a Slack token"
+          canary "absolute local path in svg" _canary.svg '<svg><text>/Users/someone/private/notes.txt</text></svg>' "contains an absolute local path"
           exit $fails
 
       - name: and a clean tree must still pass

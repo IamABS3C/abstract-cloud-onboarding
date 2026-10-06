@@ -87,6 +87,43 @@ def test_refuses_without_the_restricted_name_list(repo, tmp_path, monkeypatch):
     assert not (tmp_path / "s" / "public.json").exists()
 
 
+def test_an_untracked_template_folder_stops_the_build(repo, tmp_path, monkeypatch):
+    """template.yml is read from the working tree, so a folder git does not track must stop the build
+    (its README is not in the mirror, so the mirror's index links a file that is not there)."""
+    import shutil
+    monkeypatch.setenv("LEAK_NAME_PATTERNS", NAMES)
+    src = repo / "templates" / "gcp" / "gcp-source-fixture-topic"
+    dst = repo / "templates" / "gcp" / "gcp-source-fixture-untracked"
+    shutil.copytree(src, dst)
+    (dst / "template.yml").write_text((dst / "template.yml").read_text().replace("gcp-source-fixture-topic", "gcp-source-fixture-untracked"))
+    with pytest.raises(catalog.CatalogError):
+        catalog.build(repo, tmp_path / "s", tmp_path / "d", tmp_path / "l", tmp_path / "m")
+    assert not (tmp_path / "s" / "public.json").exists()
+
+
+def _tree(mirror):
+    files = [p for p in mirror.rglob("*") if p.is_file() and p.name != ".abstract-mirror"]
+    return {"truncated": False, "tree": [{"type": "blob", "path": p.relative_to(mirror).as_posix(),
+                                          "sha": catalog.git_blob_sha(p.read_bytes())} for p in files]}
+
+
+def test_verify_tree_compares_every_published_file_with_the_mirror_repo(built, tmp_path):
+    built()
+    mirror = tmp_path / "mirror"
+    assert catalog.verify_tree(mirror, fetch_json=lambda url: _tree(mirror), sleep=lambda s: None) == []
+    stale = _tree(mirror)
+    tf = next(e for e in stale["tree"] if e["path"] == "templates/gcp/gcp-source-fixture-topic/main.tf")
+    tf["sha"] = "0" * 40
+    stale["tree"] = [e for e in stale["tree"] if e["path"] != "templates/aws/aws-source-fixture-bucket/deploy.sh"]
+    stale["tree"].append({"type": "blob", "path": "templates/gcp/removed-template/main.tf", "sha": "1" * 40})
+    problems = catalog.verify_tree(mirror, fetch_json=lambda url: stale, sleep=lambda s: None, rounds=2)
+    assert "templates/gcp/gcp-source-fixture-topic/main.tf: differs from the file built from this commit" in problems
+    assert "templates/aws/aws-source-fixture-bucket/deploy.sh: missing from the public mirror" in problems
+    assert "templates/gcp/removed-template/main.tf: in the public mirror but not built from this commit" in problems
+    assert catalog.verify_tree(mirror, fetch_json=lambda url: {**_tree(mirror), "truncated": True}, sleep=lambda s: None, rounds=1) \
+        == ["the public mirror's file listing came back truncated, so it cannot be compared"]
+
+
 def test_verify_public_passes_when_raw_matches_and_retries_then_names_the_file(built, tmp_path):
     pub, *_ = built()
     mirror = tmp_path / "mirror"
