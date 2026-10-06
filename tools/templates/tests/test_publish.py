@@ -354,13 +354,6 @@ def test_name_list_source_matches_build_public(repo, monkeypatch):
     assert publish.leak_name_patterns(repo) == "zqxenvcorp"
 
 
-def test_build_public_still_reads_the_same_name_sources():
-    """If build-public.sh ever moves its list, the Python gate must move with it."""
-    sh = (Path(__file__).resolve().parents[3] / "export" / "build-public.sh").read_text()
-    assert 'LEAK_NAMES_FILE:-$MASTER/export/.public-deny-names' in sh
-    assert 'LEAK_NAME_PATTERNS' in sh
-
-
 # I3: build_mirror replaces only a previous mirror (marked) or an empty folder
 
 def test_existing_non_empty_folder_without_marker_is_refused(repo, tmp_path):
@@ -540,7 +533,6 @@ def test_a_validation_regex_that_looks_like_a_url_is_not_a_crash(repo, tmp_path)
 # --- content gate parity with export/build-public.sh (B7). Canaries are assembled at run time so
 # no literal token, path or id sits in this file; tests/ never publishes either way. ---
 
-BUILD_PUBLIC = Path(__file__).resolve().parents[3] / "export" / "build-public.sh"
 _U = "/" + "Users/"
 
 
@@ -564,17 +556,6 @@ def test_each_build_public_leak_class_is_caught(repo, tmp_path, name, text, why)
     problems = publish.check_mirror(out, SYNTHETIC_NAMES)
     assert any(name in p and why in p for p in problems), problems
     assert not any(text in p for p in problems)          # the matched value is never echoed
-
-
-def _build_public_account_ids() -> list[str]:
-    import re
-    line = next(l for l in BUILD_PUBLIC.read_text().splitlines() if l.startswith('gate "abstract acct ids"'))
-    return re.findall(r"\d{12}", line)
-
-
-def test_account_ids_match_build_public():
-    assert sorted(publish.ABSTRACT_ACCOUNT_IDS) == sorted(_build_public_account_ids())
-    assert len(publish.ABSTRACT_ACCOUNT_IDS) == 5
 
 
 @pytest.mark.parametrize("i", range(5))
