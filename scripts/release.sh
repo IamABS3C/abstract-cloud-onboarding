@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Release the Cloud Onboarding app: gate, build the catalog, deploy the stack and the web
-# app, then prove it end to end. Every step must succeed or nothing after it runs.
+# Release the Cloud Onboarding app: build the catalog from template.yml, prove the public mirror is this
+# commit, deploy the stack and the web app, then prove it end to end. Every step must succeed or nothing after it runs.
 #
 #   pnpm release
 #
@@ -40,7 +40,16 @@ eval "$(aws configure export-credentials --format env)" || die "could not export
 echo "    account $(aws sts get-caller-identity --query Account --output text)"
 
 step "Catalog"
-python3 app/catalog/build_catalog.py --verify-public
+[ -x .venv/bin/python ] || python3 -m venv .venv
+.venv/bin/pip install -q -r requirements.txt
+.venv/bin/python -m tools.templates catalog --verify-public \
+  || die "the catalog did not build, or the public mirror is not this commit (republish it with python -m tools.templates publish, then push the mirror)"
+
+step "The Launch Stack bucket may be public"
+acct=$(aws sts get-caller-identity --query Account --output text)
+bpp=$(aws s3control get-public-access-block --account-id "$acct" --query 'PublicAccessBlockConfiguration.BlockPublicPolicy' --output text 2>/dev/null || echo False)
+[ "$bpp" != "True" ] || die "account $acct blocks public bucket policies (S3 Block Public Access, account level); the Launch Stack bucket cannot serve templates"
+echo "    account-level BlockPublicPolicy: $bpp"
 
 step "Stack"
 pnpm --filter @onboarding/infra run deploy

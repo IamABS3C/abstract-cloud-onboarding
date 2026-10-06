@@ -1,7 +1,10 @@
-// End-to-end proof on staging, through Cognito with MFA, API Gateway, Lambda and S3,
-// plus the hosted site. One e2e user; every template must download whole and match the catalog.
+// End-to-end proof on staging: the public site signed out (catalog, zips, diagrams, Launch Stack
+// copies), then staff data through Cognito with MFA, API Gateway, Lambda and S3. One e2e user.
 // Prints PASS lines and never a secret; the passwords and TOTP secrets live in the keychain.
 import { createHash, randomBytes } from 'node:crypto';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { ListObjectsV2Command, S3Client } from '@aws-sdk/client-s3';
 import {
   AdminAddUserToGroupCommand, AdminCreateUserCommand, AdminInitiateAuthCommand, AdminRespondToAuthChallengeCommand, AdminSetUserPasswordCommand,
   AssociateSoftwareTokenCommand, CognitoIdentityProviderClient, VerifySoftwareTokenCommand,
@@ -48,59 +51,60 @@ const call = async (token: string | null, method: string, path: string, body?: u
 };
 const expect = (cond: unknown, m: string) => (cond ? pass(m) : fail(m));
 
-// Hosting: the shell and its config, and nothing without the API.
+const root = join(import.meta.dirname, '../..');
+const local = JSON.parse(readFileSync(join(root, 'web/public/catalog/public.json'), 'utf8'));
+const staffLocal = JSON.parse(readFileSync(join(root, '.build/data/staff.json'), 'utf8'));
+const walk = (d: string): string[] => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
+const launchDir = join(root, '.build/launch');
+const launchKeys = walk(launchDir).map((p) => relative(launchDir, p)).sort();
+const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex');
+const n = local.templates.length;
+
+// Hosting: the shell, its config, its headers, and SPA deep links.
 const page = await fetch(o.WebOrigin!);
 expect(page.status === 200 && (await page.text()).includes('<div id="root">'), `site ${o.WebOrigin} serves the app shell`);
 const cfg: any = await fetch(`${o.WebOrigin}/config.json`).then((r) => r.json()).catch(() => null);
-expect(cfg?.clientId === o.UserPoolClientId && cfg?.apiUrl === o.ApiUrl, 'site config.json names this stack’s API and client');
+expect(cfg?.clientId === o.UserPoolClientId && cfg?.apiUrl === o.ApiUrl && cfg?.launchBucketUrl === o.LaunchBucketUrl, 'site config.json names this stack’s API, client and Launch Stack bucket');
 expect(/Content-Security-Policy/i.test([...page.headers.keys()].join(' ')), 'site sends a Content-Security-Policy');
+const deep = await fetch(`${o.WebOrigin}/templates/${local.templates[0].id}`);
+expect(deep.status === 200 && (await deep.text()).includes('<div id="root">'), 'a template deep link serves the app shell');
 
-expect((await call(null, 'GET', '/health')).status === 200, 'API /health answers without a token');
-expect((await call(null, 'GET', '/catalog')).status === 401, 'API /catalog refuses a request without a token');
-
-const author = await user('onboarding-e2e-author@abstract.security', 'devops');
-pass('signed in through Cognito with TOTP MFA');
-
-const cat = await call(author, 'GET', '/catalog');
-const n = cat.j?.entries?.length ?? 0;
-const by = (c: string) => (cat.j?.entries ?? []).filter((e: any) => e.cloud === c).length;
-expect(cat.status === 200 && n === 0 && by('aws') === 0 && by('azure') === 0 && by('gcp') === 0, `catalog: ${n} entries (aws ${by('aws')}, azure ${by('azure')}, gcp ${by('gcp')})`);
-const shipped = Object.keys(cat.j?.files ?? {});
-expect(shipped.length > 0 && !shipped.some((p) => /\.tfvars$|\.tfstate|\.orig$/.test(p)), `catalog ships ${shipped.length} files and none is a tfvars, tfstate or .orig`);
-
-// Every template's recommended format, with the files it depends on, downloads whole and matches the catalog.
-let files = 0;
-for (const e of cat.j.entries) {
-  const f = e.formats.find((x: any) => x.recommended);
-  const paths = [...new Set([...f.files, ...e.depends_on_files])] as string[];
-  const r = await call(author, 'POST', '/files', { paths });
-  if (r.status !== 200 || r.j.files.length !== paths.length) fail(`${e.id}: /files answered ${r.status} with ${r.j?.files?.length} of ${paths.length}`);
-  for (const x of r.j.files) if (createHash('sha256').update(x.encoding === 'base64' ? Buffer.from(x.content, 'base64') : x.content).digest('hex') !== cat.j.files[x.path].sha256) fail(`${x.path} does not match its catalog sha256`);
-  files += paths.length;
-}
-pass(`all ${n} templates download whole: ${files} files, every sha256 matches`);
-expect((await call(author, 'POST', '/files', { paths: ['templates/gcp/gcp-source-audit-logs-organization/terraform.tfvars'] })).status === 404, 'a tfvars path is refused by the API');
-expect((await call(author, 'GET', '/bundles')).status === 404, 'the bundle routes are gone');
-
-// Deploy links: every format's zip downloads through its presigned link and matches the catalog.
+// Public catalog, signed out.
+const pub: any = await fetch(`${o.WebOrigin}/catalog/public.json`).then((r) => r.json());
+expect(pub.templates.length === n && pub.source.commit === local.source.commit, `public catalog signed out: ${n} templates at ${pub.source.commit}`);
 let zips = 0;
-for (const e of cat.j.entries) for (const [i, f] of e.formats.entries()) {
-  const l = await call(author, 'POST', '/links', { entryId: e.id, format: i, region: 'us-east-1' });
-  if (l.status !== 200) fail(`${e.id} format ${i}: /links answered ${l.status}`);
-  const bytes = Buffer.from(await (await fetch(l.j.download)).arrayBuffer());
-  if (createHash('sha256').update(bytes).digest('hex') !== f.zip.sha256) fail(`${e.id} format ${i}: zip does not match the catalog`);
-  if (!l.j.shell.includes(f.zip.folder)) fail(`${e.id}: the shell command does not open its folder`);
+for (const t of pub.templates) {
+  const r = await fetch(`${o.WebOrigin}/catalog/${t.zip.path}`);
+  const b = Buffer.from(await r.arrayBuffer());
+  if (r.status !== 200 || sha(b) !== t.zip.sha256) fail(`${t.id}: zip answered ${r.status} or does not match its sha256 (got ${r.headers.get('content-type')})`);
   zips++;
 }
-pass(`all ${zips} format zips download through presigned links and match the catalog`);
-const launch = cat.j.entries.filter((e: any) => e.deploy.launch_stack).map((e: any) => e.id);
-const az = cat.j.entries.filter((e: any) => e.deploy.azure_portal).map((e: any) => e.id);
-expect(launch.length === 0, `no Launch Stack buttons: AWS is published from templates/aws, not this catalog`);
-expect(az.length === 0, `no Deploy to Azure buttons: Azure is published from templates/azure, not this catalog`);
+pass(`all ${zips} zips download signed out and match their sha256`);
+const diagrams = pub.templates.filter((t: any) => t.diagram);
+for (const t of diagrams) { const r = await fetch(`${o.WebOrigin}/catalog/${t.diagram}`); if (r.status !== 200 || !/image\/png/.test(r.headers.get('content-type') ?? '')) fail(`${t.id}: diagram answered ${r.status}`); }
+pass(`all ${diagrams.length} diagrams load`);
 
-// The Google Cloud guided setup: its zip downloads, matches the catalog, and the command opens the walkthrough.
-const gl = await call(author, 'POST', '/links', { guide: 'gcp' });
-const gz = Buffer.from(await (await fetch(gl.j.download)).arrayBuffer());
-expect(gl.status === 200 && createHash('sha256').update(gz).digest('hex') === cat.j.guides.gcp.zip.sha256 && gl.j.shell.includes('cloudshell launch-tutorial tools/gcp-guided-setup/WALKTHROUGH.md'),
-  `guided setup: zip matches the catalog, ${cat.j.guides.gcp.steps.length} steps, command opens the walkthrough`);
-expect((await call(author, 'POST', '/links', { guide: 'nope' })).status === 404 && (await call(author, 'POST', '/links', { guide: '__proto__' })).status === 404, 'an unknown guide is refused, including inherited names');
+// Launch Stack: every key opens anonymously, byte-identical; the bucket holds nothing else and is not listable.
+const launch = pub.templates.filter((t: any) => t.launch_stack_key);
+for (const t of launch) {
+  const r = await fetch(`${o.LaunchBucketUrl}/${t.launch_stack_key}`);
+  if (r.status !== 200 || sha(Buffer.from(await r.arrayBuffer())) !== sha(readFileSync(join(launchDir, t.launch_stack_key)))) fail(`${t.id}: Launch Stack object answered ${r.status} or differs from the build`);
+}
+pass(`all ${launch.length} Launch Stack templates open anonymously and match the build`);
+const listed = (await new S3Client({ region }).send(new ListObjectsV2Command({ Bucket: o.LaunchBucket }))).Contents?.map((c) => c.Key!).sort() ?? [];
+expect(JSON.stringify(listed) === JSON.stringify(launchKeys), `the Launch Stack bucket holds exactly the ${launchKeys.length} built templates and nothing else`);
+expect((await fetch(`${o.LaunchBucketUrl}/`)).status === 403, 'the Launch Stack bucket cannot be listed anonymously');
+
+// API: staff only.
+expect((await call(null, 'GET', '/health')).status === 200, 'API /health answers without a token');
+expect((await call(null, 'GET', '/staff')).status === 401, 'API /staff refuses a request without a token');
+const author = await user('onboarding-e2e-author@abstract.security', 'devops');
+pass('signed in through Cognito with TOTP MFA');
+expect((await call(author, 'GET', '/me')).status === 200, 'API /me answers a signed-in user');
+const st = await call(author, 'GET', '/staff');
+expect(st.status === 200 && Object.keys(st.j.templates).length === n && st.j.notes.length === staffLocal.notes.length && st.j.scenarios.length === staffLocal.scenarios.length,
+  `staff catalog: ${n} templates, ${staffLocal.notes.length} notes, ${staffLocal.scenarios.length} use cases`);
+for (const [m, p] of [['GET', '/catalog'], ['POST', '/files'], ['POST', '/links']] as const) {
+  if ((await call(author, m, p, m === 'POST' ? {} : undefined)).status !== 404) fail(`${m} ${p} still answers`);
+}
+pass('the old /catalog, /files and /links routes are gone');
