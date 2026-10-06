@@ -120,8 +120,8 @@ def _readme(t: Template) -> str:
     # A tenant-scope deployment from a plain template-URI portal button is unproven (spec footnote
     # dagger), so at tenant scope the button appears only with a declared portal form.
     button = False
-    if "portal-ui" in t.formats or ("arm" in t.formats and r["scope"] != "tenant"):
-        out += [f"[![Deploy to Azure](https://aka.ms/deploytoazurebutton)]({links.deploy_to_azure(t)})", ""]
+    if (azure := links.azure_button(t)) is not None:
+        out += [f"[![Deploy to Azure](https://aka.ms/deploytoazurebutton)]({azure})", ""]
         button = True
     if "cloud-shell" in t.formats:
         out += [f"[![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)]({links.cloud_shell(t)})", ""]
