@@ -20,12 +20,16 @@ export function initAuth(c: AppConfig) {
 export interface Me { email: string; groups: string[]; token: string }
 
 export async function currentUser(): Promise<Me | null> {
+  if (!um) return null;
   const u = await um!.getUser();
   if (!u || u.expired) return null;
   const g = u.profile['cognito:groups'];
   return { email: String(u.profile.email ?? ''), groups: Array.isArray(g) ? g.map(String) : [], token: u.id_token ?? '' };
 }
-export const signIn = (returnTo = location.pathname) => um!.signinRedirect({ state: { returnTo } });
+export const signIn = (returnTo = location.pathname) => {
+  if (!um) throw new Error('Sign-in is not configured on this site.');
+  return um.signinRedirect({ state: { returnTo } });
+};
 export async function handleCallback(): Promise<string> {
   const u = await um!.signinRedirectCallback();
   const s = u.state as { returnTo?: string } | undefined;

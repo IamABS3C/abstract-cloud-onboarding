@@ -15,8 +15,8 @@ export function SignIn() {
       <section className="signin__form">
         <div className="card" style={{ width: 400, padding: 32, display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <h2 style={{ fontSize: 22, lineHeight: '28px', fontWeight: 800 }}>Sign in to Cloud Onboarding</h2>
-            <span className="small muted">Use the email your Abstract team invited.</span>
+            <h2 style={{ fontSize: 22, lineHeight: '28px', fontWeight: 800 }}>Staff sign-in</h2>
+            <span className="small muted">For Abstract staff. Customers do not need an account: every template is public.</span>
           </div>
           <button className="btn btn--primary btn--lg" onClick={() => signIn()}>Continue to sign in</button>
           <div className="row" style={{ alignItems: 'flex-start', padding: '12px 14px', borderRadius: 6, background: 'var(--chip)' }}>

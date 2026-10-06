@@ -1,12 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router';
-import { signOut, type Me } from './auth';
-import { TIER, type Tier } from './catalog';
+import { signIn, signOut, type Me } from './auth';
 
-export function TierChip({ tier }: { tier: Tier }) {
-  const t = TIER[tier] ?? TIER['not-graded'];
-  return <span className="tier" title={`${t.label}: ${t.means}`}><i style={{ background: t.dot }} />{t.label}</span>;
-}
 export function CloudBadge({ cloud }: { cloud: string }) {
   return <span className="badge">{cloud === 'gcp' ? 'GCP' : cloud.toUpperCase()}</span>;
 }
@@ -48,9 +43,9 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]) {
 
 const initials = (email: string) => email.split('@')[0]!.split(/[.\-_]/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join('') || '?';
 
-export function Header({ me }: { me: Me }) {
+export function Header({ me, canSignIn }: { me: Me | null; canSignIn: boolean }) {
   const [open, setOpen] = useState(false);
-  const nav: [string, string][] = [['/', 'Home'], ['/templates', 'Templates'], ['/guides/gcp', 'Google Cloud setup'], ['/assurance', 'Assurance']];
+  const nav: [string, string][] = [['/', 'Home'], ['/templates', 'Templates'], ...(me ? [['/use-cases', 'Use cases'], ['/notes', 'Notes'], ['/assurance', 'Assurance']] as [string, string][] : [])];
   return (
     <header className="hdr">
       <Link to="/" className="hdr__brand"><img src="/logo-mark.svg" alt="Abstract" />Cloud Onboarding</Link>
@@ -58,18 +53,19 @@ export function Header({ me }: { me: Me }) {
         {nav.map(([to, label]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive ? 'active' : '')}>{label}</NavLink>)}
       </nav>
       <div className="hdr__right">
-        <div className="menu">
-          <button className="avatar" style={{ all: 'unset', cursor: 'pointer' }} aria-haspopup="menu" aria-expanded={open} aria-label={`Account: ${me.email}`} onClick={() => setOpen(!open)}>
-            <span className="avatar">{initials(me.email)}</span>
-          </button>
-          {open && (
-            <div className="menu__pop" role="menu">
-              <span className="small muted" style={{ padding: '6px 8px' }}>{me.email}</span>
-              <span className="small muted" style={{ padding: '0 8px 6px' }}>{me.groups.length ? me.groups.join(', ') : 'No role yet'}</span>
-              <button role="menuitem" className="btn btn--tertiary" style={{ justifyContent: 'flex-start' }} onClick={() => signOut()}>Sign out</button>
-            </div>
-          )}
-        </div>
+        {me ? (
+          <div className="menu">
+            <button className="avatar" style={{ all: 'unset', cursor: 'pointer' }} aria-haspopup="menu" aria-expanded={open} aria-label={`Account: ${me.email}`} onClick={() => setOpen(!open)}>
+              <span className="avatar">{initials(me.email)}</span>
+            </button>
+            {open && (
+              <div className="menu__pop" role="menu">
+                <span className="small muted" style={{ padding: '6px 8px' }}>{me.email}</span>
+                <button role="menuitem" className="btn btn--tertiary" style={{ justifyContent: 'flex-start' }} onClick={() => signOut()}>Sign out</button>
+              </div>
+            )}
+          </div>
+        ) : canSignIn ? <button className="btn btn--tertiary btn--sm" onClick={() => signIn()}>Staff sign-in</button> : null}
       </div>
     </header>
   );
