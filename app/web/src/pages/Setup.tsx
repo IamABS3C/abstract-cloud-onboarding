@@ -11,7 +11,7 @@ function Copy({ text }: { text: string }) {
 
 function TemplateCard({ t }: { t: Template }) {
   return (
-    <Link to={`/templates/${t.id}`} className="card card--pad row" style={{ gap: 14, color: 'var(--fg)' }}>
+    <Link to={`/templates/${t.id}`} className="card card--pad row tcard" style={{ gap: 14, color: 'var(--fg)' }}>
       {t.diagram && <img src={`/catalog/${t.diagram}`} alt="" style={{ width: 120, height: 68, objectFit: 'cover', borderRadius: 4, flexShrink: 0 }} />}
       <span className="grow"><b>{t.title}</b><span className="small muted" style={{ display: 'block' }}>{t.links.deploy_to_azure ? 'Deploy to Azure' : t.launch_stack_key ? 'Launch Stack' : t.links.cloud_shell ? 'Open in Cloud Shell' : 'Terraform or script'}, and what it creates</span></span>
       <span className="btn btn--secondary btn--sm">Open</span>
@@ -34,8 +34,6 @@ function StepCard({ n, s, byId }: { n: number; s: Step; byId: Map<string, Templa
       {s.commands && <div style={{ position: 'relative' }}><pre className="code">{s.commands.trim()}</pre><div style={{ position: 'absolute', top: 6, right: 6 }}><Copy text={s.commands.trim()} /></div></div>}
       {ids.length > 1 && <span className="small muted">Pick the one for your source:</span>}
       {ids.map((id) => byId.get(id)).filter(Boolean).map((t) => <TemplateCard key={t!.id} t={t!} />)}
-      {(s.needs?.length || s.gives?.length) ? <div className="row row--wrap small muted" style={{ gap: 6 }}>
-        {s.needs?.map((x) => <span key={`n${x}`} className="chip">needs {x}</span>)}{s.gives?.map((x) => <span key={`g${x}`} className="chip">gives {x}</span>)}</div> : null}
       {s.verify && <p className="small" style={{ margin: 0 }}><b>Check:</b> {s.verify}</p>}
     </li>
   );

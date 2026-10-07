@@ -64,11 +64,12 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* The discovery script is published with the templates. Run it in the account and Region you will deploy to.
+   *Note:* Run it in the account you will deploy to, and set --region to the Region your logs are in.
 
    ```bash
-   git clone https://github.com/IamABS3C/abstract-cloud-templates.git && cd abstract-cloud-templates
-   bash tools/aws-template-publisher/discover.sh --help
+   curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
+   bash discover.sh --region us-east-1
+   bash discover.sh --all-regions trails streams loggroups
    ```
 
    **Check:** You know whether the logs are already in S3, CloudWatch Logs, Kinesis or Security Lake.
@@ -123,11 +124,12 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* The discovery script is published with the templates. Run it in the account and Region you will deploy to.
+   *Note:* Run it in the account you will deploy to, and set --region to the Region your logs are in.
 
    ```bash
-   git clone https://github.com/IamABS3C/abstract-cloud-templates.git && cd abstract-cloud-templates
-   bash tools/aws-template-publisher/discover.sh --help
+   curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
+   bash discover.sh --region us-east-1
+   bash discover.sh --all-regions trails streams loggroups
    ```
 
    **Check:** You know whether the logs are already in S3, CloudWatch Logs, Kinesis or Security Lake.
@@ -183,11 +185,12 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* The discovery script is published with the templates. Run it in the account and Region you will deploy to.
+   *Note:* Run it in the account you will deploy to, and set --region to the Region your logs are in.
 
    ```bash
-   git clone https://github.com/IamABS3C/abstract-cloud-templates.git && cd abstract-cloud-templates
-   bash tools/aws-template-publisher/discover.sh --help
+   curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
+   bash discover.sh --region us-east-1
+   bash discover.sh --all-regions trails streams loggroups
    ```
 
    **Check:** You know whether the logs are already in S3, CloudWatch Logs, Kinesis or Security Lake.
@@ -233,11 +236,12 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* The discovery script is published with the templates. Run it in the account and Region you will deploy to.
+   *Note:* Run it in the account you will deploy to, and set --region to the Region your logs are in.
 
    ```bash
-   git clone https://github.com/IamABS3C/abstract-cloud-templates.git && cd abstract-cloud-templates
-   bash tools/aws-template-publisher/discover.sh --help
+   curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
+   bash discover.sh --region us-east-1
+   bash discover.sh --all-regions trails streams loggroups
    ```
 
    **Check:** You know whether the logs are already in S3, CloudWatch Logs, Kinesis or Security Lake.
@@ -285,11 +289,12 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* The discovery script is published with the templates. Run it in the account and Region you will deploy to.
+   *Note:* Run it in the account you will deploy to, and set --region to the Region your logs are in.
 
    ```bash
-   git clone https://github.com/IamABS3C/abstract-cloud-templates.git && cd abstract-cloud-templates
-   bash tools/aws-template-publisher/discover.sh --help
+   curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
+   bash discover.sh --region us-east-1
+   bash discover.sh --all-regions trails streams loggroups
    ```
 
    **Check:** You know whether the logs are already in S3, CloudWatch Logs, Kinesis or Security Lake.
@@ -335,11 +340,12 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* The discovery script is published with the templates. Run it in the account and Region you will deploy to.
+   *Note:* Run it in the account you will deploy to, and set --region to the Region your logs are in.
 
    ```bash
-   git clone https://github.com/IamABS3C/abstract-cloud-templates.git && cd abstract-cloud-templates
-   bash tools/aws-template-publisher/discover.sh --help
+   curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
+   bash discover.sh --region us-east-1
+   bash discover.sh --all-regions trails streams loggroups
    ```
 
    **Check:** You know whether the logs are already in S3, CloudWatch Logs, Kinesis or Security Lake.
@@ -387,11 +393,12 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* The discovery script is published with the templates. Run it in the account and Region you will deploy to.
+   *Note:* Run it in the account you will deploy to, and set --region to the Region your logs are in.
 
    ```bash
-   git clone https://github.com/IamABS3C/abstract-cloud-templates.git && cd abstract-cloud-templates
-   bash tools/aws-template-publisher/discover.sh --help
+   curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
+   bash discover.sh --region us-east-1
+   bash discover.sh --all-regions trails streams loggroups
    ```
 
    **Check:** You know whether the logs are already in S3, CloudWatch Logs, Kinesis or Security Lake.
@@ -439,11 +446,12 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* The discovery script is published with the templates. Run it in the account and Region you will deploy to.
+   *Note:* Run it in the account you will deploy to, and set --region to the Region your logs are in.
 
    ```bash
-   git clone https://github.com/IamABS3C/abstract-cloud-templates.git && cd abstract-cloud-templates
-   bash tools/aws-template-publisher/discover.sh --help
+   curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
+   bash discover.sh --region us-east-1
+   bash discover.sh --all-regions trails streams loggroups
    ```
 
    **Check:** You know whether the logs are already in S3, CloudWatch Logs, Kinesis or Security Lake.
@@ -491,11 +499,12 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* The discovery script is published with the templates. Run it in the account and Region you will deploy to.
+   *Note:* Run it in the account you will deploy to, and set --region to the Region your logs are in.
 
    ```bash
-   git clone https://github.com/IamABS3C/abstract-cloud-templates.git && cd abstract-cloud-templates
-   bash tools/aws-template-publisher/discover.sh --help
+   curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
+   bash discover.sh --region us-east-1
+   bash discover.sh --all-regions trails streams loggroups
    ```
 
    **Check:** You know whether the logs are already in S3, CloudWatch Logs, Kinesis or Security Lake.
@@ -543,11 +552,12 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* The discovery script is published with the templates. Run it in the account and Region you will deploy to.
+   *Note:* Run it in the account you will deploy to, and set --region to the Region your logs are in.
 
    ```bash
-   git clone https://github.com/IamABS3C/abstract-cloud-templates.git && cd abstract-cloud-templates
-   bash tools/aws-template-publisher/discover.sh --help
+   curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
+   bash discover.sh --region us-east-1
+   bash discover.sh --all-regions trails streams loggroups
    ```
 
    **Check:** You know whether the logs are already in S3, CloudWatch Logs, Kinesis or Security Lake.
@@ -593,11 +603,12 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* The discovery script is published with the templates. Run it in the account and Region you will deploy to.
+   *Note:* Run it in the account you will deploy to, and set --region to the Region your logs are in.
 
    ```bash
-   git clone https://github.com/IamABS3C/abstract-cloud-templates.git && cd abstract-cloud-templates
-   bash tools/aws-template-publisher/discover.sh --help
+   curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
+   bash discover.sh --region us-east-1
+   bash discover.sh --all-regions trails streams loggroups
    ```
 
    **Check:** You know whether the logs are already in S3, CloudWatch Logs, Kinesis or Security Lake.
@@ -641,11 +652,12 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* The discovery script is published with the templates. Run it in the account and Region you will deploy to.
+   *Note:* Run it in the account you will deploy to, and set --region to the Region your logs are in.
 
    ```bash
-   git clone https://github.com/IamABS3C/abstract-cloud-templates.git && cd abstract-cloud-templates
-   bash tools/aws-template-publisher/discover.sh --help
+   curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
+   bash discover.sh --region us-east-1
+   bash discover.sh --all-regions trails streams loggroups
    ```
 
    **Check:** You know whether the logs are already in S3, CloudWatch Logs, Kinesis or Security Lake.
