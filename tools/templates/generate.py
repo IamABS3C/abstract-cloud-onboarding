@@ -3,7 +3,10 @@ from __future__ import annotations
 
 import html
 import json
+import re
 from pathlib import Path
+
+import yaml
 
 from . import links, sentinel
 from .model import Template, load_all
@@ -187,6 +190,9 @@ def expected_files(t: Template, arm: dict | None = None) -> dict[str, str]:
     if example:
         files[example[0]] = example[1]
     files["README.md"] = _readme(t)
+    tutorial = _tutorial(t)
+    if tutorial is not None:
+        files["TUTORIAL.md"] = tutorial
     return files
 
 
@@ -211,3 +217,109 @@ def run(root: Path, check: bool) -> list[str]:
             if not check:
                 target.write_text(content, encoding="utf-8")
     return changed
+
+
+# ── GCP Cloud Shell tutorials ────────────────────────────────────────────────
+# A tutorial is written by hand, except its shared sections, which sit between
+# <!-- abstract:<name> --> markers and are generated here. They used to be copied by hand,
+# and the copies drifted: three ways to deploy offered as equals, and a Terraform path that
+# wrote a partial terraform.tfvars through a heredoc, stopped at `terraform plan`, and kept
+# its state in a session Google deletes. One generator means one way, complete, everywhere.
+_BLOCK = re.compile(r"<!-- abstract:(\w+) -->.*?<!-- /abstract:\1 -->", re.S)
+_GUIDE = Path(__file__).resolve().parents[1] / "guides" / "gcp.yml"
+
+
+def guided_step(t: Template) -> int | None:
+    """The guided setup step that deploys this template, from tools/guides/gcp.yml, or None."""
+    if not _GUIDE.is_file():
+        return None
+    g = yaml.safe_load(_GUIDE.read_text(encoding="utf-8"))
+    steps = [*g.get("before", []), *g.get("after", []), *(s for p in g.get("plans", []) for s in p["steps"])]
+    for s in steps:
+        m = re.search(r"--step (\d+)", s.get("commands", ""))
+        if s.get("template") == t.id and m:
+            return int(m.group(1))
+    return None
+
+
+def _tutorial_blocks(t: Template) -> dict[str, str]:
+    step = guided_step(t)
+    root = 'cd "$(git rev-parse --show-toplevel)"'
+    here = f'cd "$(git rev-parse --show-toplevel)/templates/gcp/{t.id}"'
+    tf_title = "Terraform instead" if step else "Deploy with Terraform"
+    note = t.raw.get("cleanup_note")
+    blocks = {
+        "signin": "\n".join([
+            "## Sign in first", "",
+            "Cloud Shell opened the public templates repository in a **temporary** session. Google gives a "
+            "repository it does not own none of your credentials, and deletes the session's files when it ends. "
+            "Sign in, then give the scripts and Terraform the same sign-in:", "",
+            "```bash", "gcloud auth login", "gcloud auth application-default login", "```"]),
+        "check": "\n".join([
+            "## Check first", "",
+            "Read-only: nothing changes. The estate audit lists your organization, folders, projects, and the log "
+            "sinks and topics you already have. Steps 1 and 2 of the guided setup record your scope and check every "
+            "permission the deploy needs.", "",
+            "```bash", root, "./tools/gcp-guided-setup/audit-gcp-estate.sh",
+            "./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1",
+            "./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 2", "```", "",
+            "If a permission row is red, find the person who holds that role before you go on.", "",
+            "The guided setup saves your answers (organization, scope, logging project, topic, subscription). Load them "
+            "for the commands on this page:", "",
+            "```bash", "source ~/.abstract-gcp-setup.env", "```"]),
+        "deploy": "\n".join([
+            "## Deploy", "",
+            f"Run step {step} of the guided setup. It prints each command, asks before it changes anything, and "
+            "checks the result. Run it again at any time: it only adds what is missing.", "",
+            "```bash", root, f"./tools/gcp-guided-setup/abstract-gcp-setup.sh --step {step}", "```", "",
+            "Your team requires infrastructure as code? Use [Terraform instead](#terraform-instead) at the end of "
+            "this page. It creates the same resources. Use one or the other, not both."]) if step else "\n".join([
+            "## Deploy", "",
+            "This piece is not part of the guided setup script. Deploy it with Terraform: follow "
+            "[Deploy with Terraform](#deploy-with-terraform) at the end of this page, then come back here to verify."]),
+        "cleanup": "\n".join([
+            "## Clean up", "",
+            "Delete the integration in Abstract first, so it stops reading. Then list what the clean-up would "
+            "remove, and remove it:", "",
+            "```bash", root, "./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove",
+            "./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove --confirm", "```", "",
+            "It removes only what the guided setup created, and never the logging project. If you deployed with "
+            "Terraform instead, run `terraform destroy` in this folder with the same `backend.tf`."]
+            + ([ "", note] if note else [])) if step else "\n".join([
+            "## Clean up", "",
+            "Delete the integration in Abstract first, if this piece feeds one. Then, with the same `backend.tf`:", "",
+            "```bash", here, "terraform destroy", "```"] + (["", note] if note else [])),
+        "terraform": "\n".join([
+            f"## {tf_title}", "",
+            "Run every command in this template's folder.", "",
+            "**1. Keep the state outside this session.** Cloud Shell deletes its files when the session ends, "
+            "state included. Create a versioned bucket in your logging project once, and point `backend.tf` at it. "
+            "The state key in `backend.tf.example` is fixed: do not change it.", "",
+            "```bash", here,
+            "source ~/.abstract-gcp-setup.env 2>/dev/null   # the guided setup's saved answers, if you ran it",
+            'echo "Logging project: ${LOG_PROJECT:?not set: run export LOG_PROJECT=<your-logging-project-id> first}"',
+            'export STATE_BUCKET="$LOG_PROJECT-abstract-tfstate"',
+            'gcloud storage buckets describe "gs://$STATE_BUCKET" >/dev/null 2>&1 || \\',
+            '  gcloud storage buckets create "gs://$STATE_BUCKET" --project="$LOG_PROJECT" --location=US --uniform-bucket-level-access',
+            'gcloud storage buckets update "gs://$STATE_BUCKET" --versioning',
+            'sed "s/acme-abstract-tfstate/$STATE_BUCKET/" backend.tf.example > backend.tf', "```", "",
+            "**2. Fill in your values.** Every value is explained in the file and in this template's README:", "",
+            "```bash", "cp terraform.tfvars.example terraform.tfvars", "cloudshell edit terraform.tfvars", "```", "",
+            "**3. Preview, then apply exactly what you previewed:**", "",
+            "```bash", "terraform init", "terraform plan -out=abstract.tfplan", "terraform apply abstract.tfplan", "```", "",
+            "**To remove it later**, run `terraform destroy` in this folder with the same `backend.tf`."]),
+    }
+    return blocks
+
+
+def _tutorial(t: Template) -> str | None:
+    """The tutorial with its shared sections regenerated, or None when it has no markers."""
+    path = t.path / "TUTORIAL.md"
+    if t.cloud != "gcp" or not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8")
+    if not _BLOCK.search(text):
+        return None
+    blocks = _tutorial_blocks(t)
+    return _BLOCK.sub(lambda m: (f"<!-- abstract:{m.group(1)} -->\n{blocks[m.group(1)]}\n<!-- /abstract:{m.group(1)} -->"
+                                 if m.group(1) in blocks else m.group(0)), text)
