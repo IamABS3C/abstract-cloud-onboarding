@@ -14,6 +14,14 @@ Answer the questions below. Each answer leads to the next question or to one pla
 - **In CloudWatch Logs** → [Let Abstract read CloudWatch Logs directly](#let-abstract-read-cloudwatch-logs-directly)
 - **In a Kinesis data stream** → [Let Abstract read a Kinesis data stream](#let-abstract-read-a-kinesis-data-stream)
 - **In Amazon Security Lake** → [Make Abstract a Security Lake subscriber](#make-abstract-a-security-lake-subscriber)
+- **In an AWS security service's own console** → [Which security service?](#which-security-service)
+  GuardDuty findings, Security Hub findings, Network Firewall logs or AWS Config history that no bucket of yours receives yet.
+
+## Which security service?
+
+If Security Lake already collects it, choose In Amazon Security Lake instead; one subscriber covers several of these.
+
+- **GuardDuty findings** → [Send GuardDuty findings, through an encrypted bucket](#send-guardduty-findings-through-an-encrypted-bucket)
 
 ## What is in that bucket?
 
@@ -714,6 +722,57 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
    ```
 
    **Check:** The stack shows DELETE_COMPLETE.
+
+## Send GuardDuty findings, through an encrypted bucket
+
+**Fits when:** GuardDuty is on in this Region and its findings should reach Abstract.
+
+**Why this way:** GuardDuty exports findings only to S3, and only under a customer managed KMS key. The stack creates the key, the bucket, the queue and the role, and points your detector's export at the bucket.
+
+**Not chosen:** Security Hub or Security Lake: worth it only if you collect those anyway; a second path duplicates every finding.
+
+1. **Check first.** Cloud admin, in AWS CloudShell.
+
+   Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
+
+   *Note:* Run it in the account you will deploy to, and set --region to the Region your logs are in.
+
+   ```bash
+   curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
+   bash discover.sh --region us-east-1
+   bash discover.sh --all-regions trails streams loggroups
+   ```
+
+   **Check:** You know whether the logs are already in S3, CloudWatch Logs, Kinesis or Security Lake.
+
+2. **Foundation.** Abstract admin, in Abstract console.
+
+   Add the integration for your source in Abstract and choose IAM role authentication. Copy the two values it shows: Abstract's AWS account ID and the External ID. Keep the page open until the last step; starting again creates a new External ID, and the role you deploy would no longer match.
+
+3. **Set up.** Cloud admin, in AWS console, in the GuardDuty delegated administrator account for an organization.
+
+   Launch the GuardDuty stack with the values from Abstract and your detector ID. If the detector already exports to another bucket, set CreatePublishingDestination to false and decide which export to keep. Then set the detector's finding-update frequency to 15 minutes, or updated findings lag the console by up to six hours.
+
+   Template: [GuardDuty findings to Abstract: new key, bucket and queue](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-guardduty-findings-s3-sqs)
+
+   **Check:** The stack shows CREATE_COMPLETE, and list-publishing-destinations shows the bucket as PUBLISHING.
+
+4. **Verify.** Abstract admin, in Abstract console.
+
+   Paste the stack's outputs into the same integration page: the role ARN, the queue URL and ARN (or the stream), the bucket and the Region. Save. Then run the template's own verify steps from its page.
+
+   **Check:** Events from the source appear in Abstract within minutes of new log files landing.
+
+5. **Clean up.** Cloud admin and Abstract admin, in Abstract console, then AWS console.
+
+   Delete the integration in Abstract first, so it stops polling. Then delete the stack; that also removes the detector's export to the bucket. The bucket and the KMS key are kept on purpose, because the findings in the bucket are encrypted under that key: empty and delete the bucket first, and only then schedule the key for deletion.
+
+   ```bash
+   aws cloudformation delete-stack --stack-name <your-stack-name>
+   aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
+   ```
+
+   **Check:** The stack shows DELETE_COMPLETE and list-publishing-destinations no longer lists the bucket.
 
 ## Other templates
 

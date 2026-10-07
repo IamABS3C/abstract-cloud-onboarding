@@ -46,6 +46,15 @@ questions:
         next: plan:kinesis
       - label: In Amazon Security Lake
         next: plan:security-lake
+      - label: In an AWS security service's own console
+        help: GuardDuty findings, Security Hub findings, Network Firewall logs or AWS Config history that no bucket of yours receives yet.
+        next: security-service
+  - id: security-service
+    ask: Which security service?
+    help: If Security Lake already collects it, choose In Amazon Security Lake instead; one subscriber covers several of these.
+    options:
+      - label: GuardDuty findings
+        next: plan:guardduty
   - id: existing-shape
     ask: What is in that bucket?
     options:
@@ -377,6 +386,38 @@ plans:
         verify: In Security Lake, the subscriber shows as active.
       - *abstract-verify
       - *cfn-cleanup
+  - id: guardduty
+    title: Send GuardDuty findings, through an encrypted bucket
+    fits: GuardDuty is on in this Region and its findings should reach Abstract.
+    why: GuardDuty exports findings only to S3, and only under a customer managed KMS key. The stack creates the key, the bucket, the queue and the role, and points your detector's export at the bucket.
+    ruled_out:
+      - "Security Hub or Security Lake: worth it only if you collect those anyway; a second path duplicates every finding."
+    steps:
+      - stage: source
+        who: Cloud admin
+        where: AWS console, in the GuardDuty delegated administrator account for an organization
+        do: >-
+          Launch the GuardDuty stack with the values from Abstract and your detector ID. If the detector already
+          exports to another bucket, set CreatePublishingDestination to false and decide which export to keep.
+          Then set the detector's finding-update frequency to 15 minutes, or updated findings lag the console by
+          up to six hours.
+        template: aws-source-guardduty-findings-s3-sqs
+        needs: [AbstractPrincipal, ExternalId]
+        gives: [StackOutputs]
+        verify: The stack shows CREATE_COMPLETE, and list-publishing-destinations shows the bucket as PUBLISHING.
+      - *abstract-verify
+      - stage: cleanup
+        who: Cloud admin and Abstract admin
+        where: Abstract console, then AWS console
+        do: >-
+          Delete the integration in Abstract first, so it stops polling. Then delete the stack; that also removes
+          the detector's export to the bucket. The bucket and the KMS key are kept on purpose, because the findings
+          in the bucket are encrypted under that key: empty and delete the bucket first, and only then schedule the
+          key for deletion.
+        commands: |
+          aws cloudformation delete-stack --stack-name <your-stack-name>
+          aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
+        verify: The stack shows DELETE_COMPLETE and list-publishing-destinations no longer lists the bucket.
 
 advanced:
   - template: aws-foundation-log-delivery-helper
