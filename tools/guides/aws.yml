@@ -41,7 +41,7 @@ questions:
         help: CloudTrail, VPC Flow Logs, WAF, load balancer, CloudFront, Route 53 Resolver, S3 access logs, or anything you write to S3.
         next: accounts
       - label: In CloudWatch Logs
-        next: plan:cloudwatch
+        next: cloudwatch-volume
       - label: In a Kinesis data stream
         next: plan:kinesis
       - label: In Amazon Security Lake
@@ -49,6 +49,14 @@ questions:
       - label: In an AWS security service's own console
         help: GuardDuty findings, Security Hub findings, Network Firewall logs or AWS Config history that no bucket of yours receives yet.
         next: security-service
+  - id: cloudwatch-volume
+    ask: What is in the log group, and how busy is it?
+    options:
+      - label: Any log group at modest volume
+        next: plan:cloudwatch
+      - label: EKS control-plane logs from a busy cluster
+        help: Audit logging on a busy cluster outruns an API read; Firehose takes the whole stream.
+        next: plan:eks
   - id: security-service
     ask: Which security service?
     help: If Security Lake already collects it, choose In Amazon Security Lake instead; one subscriber covers several of these.
@@ -358,7 +366,7 @@ plans:
         template: aws-source-cloudwatch-logs-api
         needs: [AbstractPrincipal, ExternalId]
         gives: [StackOutputs]
-        note: For high-volume log groups, API reads cost more than a subscription to a stream. A Firehose route is not templated yet.
+        note: For high-volume log groups, API reads cost more than a subscription to a stream. EKS control-plane logs have a Firehose template; other log groups do not yet.
         verify: The stack shows CREATE_COMPLETE and outputs RoleArn.
       - *abstract-verify
       - *cfn-cleanup
@@ -511,6 +519,27 @@ plans:
         verify: The stack shows CREATE_COMPLETE, and objects appear under securityhub/ after the next finding update.
       - *abstract-verify
       - *cfn-cleanup
+  - id: eks
+    title: Send EKS control-plane logs from a busy cluster, through Firehose
+    fits: A cluster's control-plane logs (audit above all) are in CloudWatch Logs at a rate an API read cannot keep up with.
+    why: A subscription filter streams the log group to Firehose, which decompresses it and writes plain log lines to a bucket that notifies a queue. Nothing polls the Logs API.
+    ruled_out:
+      - "The CloudWatch Logs API read: one role instead of six resources, and the right choice for a quiet cluster."
+      - "Security Lake: the better path if you run it; EKS audit logs are a native source there."
+    steps:
+      - stage: source
+        who: Cloud admin
+        where: AWS console
+        do: >-
+          Turn on control-plane logging for the log types you need, if it is not on yet (audit is the one that
+          matters for security). Then launch the EKS stack with the values from Abstract and the cluster name.
+        template: aws-source-eks-control-plane-logs
+        needs: [AbstractPrincipal, ExternalId]
+        gives: [StackOutputs]
+        note: In Abstract, set dataformat nd and use a parser for EKS audit JSON; there is no managed EKS integration.
+        verify: The stack shows CREATE_COMPLETE, describe-subscription-filters lists the filter, and objects appear under eks/.
+      - *abstract-verify
+      - *cfn-cleanup
 
 advanced:
   - template: aws-foundation-log-delivery-helper
@@ -524,6 +553,6 @@ advanced:
 
 gaps:
   - "EventBridge routing exists only as Terraform (the shared-bucket template); there is no Launch Stack version."
-  - "Firehose aggregation for high-volume CloudWatch Logs or WAF has no template yet."
+  - "Firehose delivery for high-volume CloudWatch Logs exists only for EKS control-plane logs; other log groups and WAF have no Firehose template yet."
   - "Reading several sources from one queue with a single parser is parser work in Abstract, not a template."
   - "Several integrations sharing one External ID (multiple sources, StackSet) is not yet proven against the Abstract console; each template's role takes a single External ID."

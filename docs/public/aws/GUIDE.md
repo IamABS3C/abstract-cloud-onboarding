@@ -11,11 +11,17 @@ Answer the questions below. Each answer leads to the next question or to one pla
 - **Already landing in an S3 bucket** → [What is in that bucket?](#what-is-in-that-bucket)
 - **Not in S3 yet. I want to start collecting an AWS service's logs** → [How many AWS accounts?](#how-many-aws-accounts)
   CloudTrail, VPC Flow Logs, WAF, load balancer, CloudFront, Route 53 Resolver, S3 access logs, or anything you write to S3.
-- **In CloudWatch Logs** → [Let Abstract read CloudWatch Logs directly](#let-abstract-read-cloudwatch-logs-directly)
+- **In CloudWatch Logs** → [What is in the log group, and how busy is it?](#what-is-in-the-log-group-and-how-busy-is-it)
 - **In a Kinesis data stream** → [Let Abstract read a Kinesis data stream](#let-abstract-read-a-kinesis-data-stream)
 - **In Amazon Security Lake** → [Make Abstract a Security Lake subscriber](#make-abstract-a-security-lake-subscriber)
 - **In an AWS security service's own console** → [Which security service?](#which-security-service)
   GuardDuty findings, Security Hub findings, Network Firewall logs or AWS Config history that no bucket of yours receives yet.
+
+## What is in the log group, and how busy is it?
+
+- **Any log group at modest volume** → [Let Abstract read CloudWatch Logs directly](#let-abstract-read-cloudwatch-logs-directly)
+- **EKS control-plane logs from a busy cluster** → [Send EKS control-plane logs from a busy cluster, through Firehose](#send-eks-control-plane-logs-from-a-busy-cluster-through-firehose)
+  Audit logging on a busy cluster outruns an API read; Firehose takes the whole stream.
 
 ## Which security service?
 
@@ -601,7 +607,7 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    Launch the CloudWatch Logs stack with the values from Abstract, naming the log groups Abstract may read.
 
-   *Note:* For high-volume log groups, API reads cost more than a subscription to a stream. A Firehose route is not templated yet.
+   *Note:* For high-volume log groups, API reads cost more than a subscription to a stream. EKS control-plane logs have a Firehose template; other log groups do not yet.
 
    Template: [CloudWatch Logs to Abstract: direct API read](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-cloudwatch-logs-api)
 
@@ -938,6 +944,61 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    **Check:** The stack shows DELETE_COMPLETE.
 
+## Send EKS control-plane logs from a busy cluster, through Firehose
+
+**Fits when:** A cluster's control-plane logs (audit above all) are in CloudWatch Logs at a rate an API read cannot keep up with.
+
+**Why this way:** A subscription filter streams the log group to Firehose, which decompresses it and writes plain log lines to a bucket that notifies a queue. Nothing polls the Logs API.
+
+**Not chosen:** The CloudWatch Logs API read: one role instead of six resources, and the right choice for a quiet cluster.
+
+**Not chosen:** Security Lake: the better path if you run it; EKS audit logs are a native source there.
+
+1. **Check first.** Cloud admin, in AWS CloudShell.
+
+   Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
+
+   *Note:* Run it in the account you will deploy to, and set --region to the Region your logs are in.
+
+   ```bash
+   curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
+   bash discover.sh --region us-east-1
+   bash discover.sh --all-regions trails streams loggroups
+   ```
+
+   **Check:** You know whether the logs are already in S3, CloudWatch Logs, Kinesis or Security Lake.
+
+2. **Foundation.** Abstract admin, in Abstract console.
+
+   Add the integration for your source in Abstract and choose IAM role authentication. Copy the two values it shows: Abstract's AWS account ID and the External ID. Keep the page open until the last step; starting again creates a new External ID, and the role you deploy would no longer match.
+
+3. **Set up.** Cloud admin, in AWS console.
+
+   Turn on control-plane logging for the log types you need, if it is not on yet (audit is the one that matters for security). Then launch the EKS stack with the values from Abstract and the cluster name.
+
+   *Note:* In Abstract, set dataformat nd and use a parser for EKS audit JSON; there is no managed EKS integration.
+
+   Template: [EKS control-plane logs to Abstract: Firehose to S3](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-eks-control-plane-logs)
+
+   **Check:** The stack shows CREATE_COMPLETE, describe-subscription-filters lists the filter, and objects appear under eks/.
+
+4. **Verify.** Abstract admin, in Abstract console.
+
+   Paste the stack's outputs into the same integration page: the role ARN, the queue URL and ARN (or the stream), the bucket and the Region. Save. Then run the template's own verify steps from its page.
+
+   **Check:** Events from the source appear in Abstract within minutes of new log files landing.
+
+5. **Clean up.** Cloud admin and Abstract admin, in Abstract console, then AWS console.
+
+   Delete the integration in Abstract first, so it stops polling. Then delete the CloudFormation stack. The log bucket is kept on purpose, because it holds your logs: to remove it too, empty it in the S3 console (Empty also removes old versions), then delete it.
+
+   ```bash
+   aws cloudformation delete-stack --stack-name <your-stack-name>
+   aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
+   ```
+
+   **Check:** The stack shows DELETE_COMPLETE.
+
 ## Other templates
 
 No plan above needs these on their own.
@@ -950,6 +1011,6 @@ No plan above needs these on their own.
 ## Not covered yet
 
 - EventBridge routing exists only as Terraform (the shared-bucket template); there is no Launch Stack version.
-- Firehose aggregation for high-volume CloudWatch Logs or WAF has no template yet.
+- Firehose delivery for high-volume CloudWatch Logs exists only for EKS control-plane logs; other log groups and WAF have no Firehose template yet.
 - Reading several sources from one queue with a single parser is parser work in Abstract, not a template.
 - Several integrations sharing one External ID (multiple sources, StackSet) is not yet proven against the Abstract console; each template's role takes a single External ID.
