@@ -16,6 +16,17 @@ chmod +x tools/gcp-guided-setup/abstract-gcp-setup.sh
 
 Click **Start** to begin.
 
+## Check first
+
+**Why.** See what you already have before anything is created. The estate audit is read-only: it lists your organization, folders and projects, every log sink that already exports logs, Pub/Sub topics, and your audit settings.
+
+```bash
+chmod +x tools/gcp-guided-setup/audit-gcp-estate.sh
+./tools/gcp-guided-setup/audit-gcp-estate.sh
+```
+
+**You should see:** Your organization, and any sinks that already send logs somewhere. If one already sends audit logs to a topic, tell whoever owns it before you add a second.
+
 ## 1. Sign-in and organization
 
 **What it does.** Confirms who you are signed in as, finds your organization and asks how much of Google Cloud should send logs.
@@ -198,6 +209,22 @@ Prefer Terraform? The same piece is `templates/gcp/gcp-monitoring-pipeline-healt
 ```
 
 **You should see:** Events appear in Abstract under vendor GCP. Re-check any time with: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --check
+
+## Clean up
+
+To remove the setup later, delete the integration in Abstract first, so it stops reading. Then list what would be removed. Nothing is deleted without --confirm:
+
+```bash
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove
+```
+
+When the list is right, remove it:
+
+```bash
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove --confirm
+```
+
+It removes only what this setup created: the sink, topic and subscription, the service accounts, the health alerts and the key files. It never deletes the logging project. Data Access audit settings, and anything that existed before you started, are listed for you to change by hand.
 
 ## Done
 
