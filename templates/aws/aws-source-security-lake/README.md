@@ -1,4 +1,4 @@
-# Security Lake subscriber
+# Security Lake to Abstract: subscriber and SQS notification
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Registers Abstract as a Security Lake subscriber with S3 data access and an SQS 
 
 **Cloud:** aws · **Role:** source · **Scope:** account
 
-![How Security Lake subscriber fits together](diagram.png)
+![How Security Lake to Abstract: subscriber and SQS notification fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

@@ -1,4 +1,4 @@
-# Sentinel destination
+# Abstract to Microsoft Sentinel: with your app registration
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Prepares Azure for the Abstract Azure Sentinel Destination: a Data Collection En
 
 **Cloud:** azure · **Role:** destination · **Scope:** resource-group
 
-![How Sentinel destination fits together](diagram.png)
+![How Abstract to Microsoft Sentinel: with your app registration fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

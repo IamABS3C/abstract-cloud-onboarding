@@ -1,4 +1,4 @@
-# CloudFront logs
+# CloudFront logs to Abstract: new bucket and queue
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Creates the hardened S3 bucket CloudFront standard logging writes to, the SQS qu
 
 **Cloud:** aws · **Role:** source · **Scope:** account
 
-![How CloudFront logs fits together](diagram.png)
+![How CloudFront logs to Abstract: new bucket and queue fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

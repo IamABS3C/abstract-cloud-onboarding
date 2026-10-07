@@ -1,4 +1,4 @@
-# Sentinel content pack
+# Sentinel content for Abstract data: rules and workbooks
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ A self-contained approximation of the Abstract Microsoft Sentinel solution that 
 
 **Cloud:** azure · **Role:** destination · **Scope:** resource-group
 
-![How Sentinel content pack fits together](diagram.png)
+![How Sentinel content for Abstract data: rules and workbooks fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

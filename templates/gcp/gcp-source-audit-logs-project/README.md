@@ -1,4 +1,4 @@
-# Audit logs, one project
+# One project's audit logs to Abstract: project sink
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ A project-scope sink that proves the whole pipeline end to end before organizati
 
 **Cloud:** gcp · **Role:** source · **Scope:** project
 
-![How Audit logs, one project fits together](diagram.png)
+![How One project's audit logs to Abstract: project sink fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

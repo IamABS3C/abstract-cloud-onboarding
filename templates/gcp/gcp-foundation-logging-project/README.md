@@ -1,4 +1,4 @@
-# Logging project
+# Google Cloud first step: logging project and APIs
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Optional: enables the APIs the pipeline needs on an existing project, or creates
 
 **Cloud:** gcp · **Role:** foundation · **Scope:** project
 
-![How Logging project fits together](diagram.png)
+![How Google Cloud first step: logging project and APIs fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

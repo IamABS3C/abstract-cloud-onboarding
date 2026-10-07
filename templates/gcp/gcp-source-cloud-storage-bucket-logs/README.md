@@ -1,4 +1,4 @@
-# Logs in a Cloud Storage bucket
+# Cloud Storage bucket logs to Abstract: object notifications
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ For logs that are already objects in a bucket, such as a vendor export or an arc
 
 **Cloud:** gcp · **Role:** source · **Scope:** project
 
-![How Logs in a Cloud Storage bucket fits together](diagram.png)
+![How Cloud Storage bucket logs to Abstract: object notifications fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

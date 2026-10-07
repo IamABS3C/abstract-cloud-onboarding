@@ -1,4 +1,4 @@
-# Log archive bucket
+# Archive Google Cloud logs to Cloud Storage: second sink
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ A second organization sink writing to a Cloud Storage bucket for evidence and ba
 
 **Cloud:** gcp · **Role:** archive · **Scope:** organization
 
-![How Log archive bucket fits together](diagram.png)
+![How Archive Google Cloud logs to Cloud Storage: second sink fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

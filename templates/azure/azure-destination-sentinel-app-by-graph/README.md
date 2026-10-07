@@ -1,4 +1,4 @@
-# Sentinel destination, app by Graph
+# Abstract to Sentinel: app registration created by Graph
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Creates the Entra app registration and service principal as the person deploying
 
 **Cloud:** azure · **Role:** destination · **Scope:** resource-group
 
-![How Sentinel destination, app by Graph fits together](diagram.png)
+![How Abstract to Sentinel: app registration created by Graph fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

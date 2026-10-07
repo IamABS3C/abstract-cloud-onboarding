@@ -1,4 +1,4 @@
-# Pipeline health alerts
+# Azure alerts when the Abstract feed stalls
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Event Hubs publishes no consumer-lag metric, so when the Abstract consumer stall
 
 **Cloud:** azure · **Role:** monitoring · **Scope:** resource-group
 
-![How Pipeline health alerts fits together](diagram.png)
+![How Azure alerts when the Abstract feed stalls fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

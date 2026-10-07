@@ -1,4 +1,4 @@
-# Log delivery lookup helper
+# AWS helper: look up resources and switch on logging
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ A Lambda-backed custom resource that does at deploy time what plain CloudFormati
 
 **Cloud:** aws · **Role:** foundation · **Scope:** account
 
-![How Log delivery lookup helper fits together](diagram.png)
+![How AWS helper: look up resources and switch on logging fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

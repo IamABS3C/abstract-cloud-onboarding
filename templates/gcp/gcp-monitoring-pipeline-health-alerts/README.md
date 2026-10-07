@@ -1,4 +1,4 @@
-# Pipeline health alerts
+# Google Cloud alerts when the Abstract feed stalls
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ A stalled consumer, a missing IAM grant and a deleted sink all look the same fro
 
 **Cloud:** gcp · **Role:** monitoring · **Scope:** project
 
-![How Pipeline health alerts fits together](diagram.png)
+![How Google Cloud alerts when the Abstract feed stalls fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

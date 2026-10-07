@@ -1,4 +1,4 @@
-# S3 server access logs
+# S3 access logs to Abstract: new bucket and queue
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Creates the hardened destination bucket for S3 server access logging, the SQS qu
 
 **Cloud:** aws · **Role:** source · **Scope:** account
 
-![How S3 server access logs fits together](diagram.png)
+![How S3 access logs to Abstract: new bucket and queue fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

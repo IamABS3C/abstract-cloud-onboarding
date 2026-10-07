@@ -1,4 +1,4 @@
-# Several sources, one stack
+# Several AWS sources to Abstract in one deploy
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ A master stack nests the per-source child templates, so one deploy provisions an
 
 **Cloud:** aws · **Role:** source · **Scope:** account
 
-![How Several sources, one stack fits together](diagram.png)
+![How Several AWS sources to Abstract in one deploy fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

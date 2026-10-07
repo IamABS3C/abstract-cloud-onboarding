@@ -1,4 +1,4 @@
-# Any logs in an S3 bucket
+# Any S3 logs to Abstract: new bucket and queue
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Creates a hardened S3 bucket any log shipper can write to, the SQS queue S3 noti
 
 **Cloud:** aws · **Role:** source · **Scope:** account
 
-![How Any logs in an S3 bucket fits together](diagram.png)
+![How Any S3 logs to Abstract: new bucket and queue fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

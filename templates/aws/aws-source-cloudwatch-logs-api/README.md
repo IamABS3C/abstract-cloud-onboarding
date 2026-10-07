@@ -1,4 +1,4 @@
-# CloudWatch Logs by API
+# CloudWatch Logs to Abstract: direct API read
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ CloudWatch Logs is an API-poll source with no bucket or queue: Abstract reads lo
 
 **Cloud:** aws · **Role:** source · **Scope:** account
 
-![How CloudWatch Logs by API fits together](diagram.png)
+![How CloudWatch Logs to Abstract: direct API read fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

@@ -1,4 +1,4 @@
-# Entra ID logs
+# Entra ID sign-in and audit logs to Abstract
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Entra ID activity logs are a single tenant-level diagnostic setting on the micro
 
 **Cloud:** azure · **Role:** source · **Scope:** tenant
 
-![How Entra ID logs fits together](diagram.png)
+![How Entra ID sign-in and audit logs to Abstract fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

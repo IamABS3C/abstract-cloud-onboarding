@@ -1,4 +1,4 @@
-# VPC Flow Logs
+# VPC Flow Logs to Abstract: new bucket and queue
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Creates a VPC flow log on one VPC, subnet or network interface, its hardened S3 
 
 **Cloud:** aws · **Role:** source · **Scope:** account
 
-![How VPC Flow Logs fits together](diagram.png)
+![How VPC Flow Logs to Abstract: new bucket and queue fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

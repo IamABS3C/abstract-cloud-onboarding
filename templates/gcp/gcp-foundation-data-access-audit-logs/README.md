@@ -1,4 +1,4 @@
-# Data Access audit logging
+# Turn on Data Access audit logs: organization, folder or project
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Admin Activity audit logs are always on; Data Access logs are off by default, an
 
 **Cloud:** gcp · **Role:** foundation · **Scope:** organization
 
-![How Data Access audit logging fits together](diagram.png)
+![How Turn on Data Access audit logs: organization, folder or project fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

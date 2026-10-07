@@ -1,4 +1,4 @@
-# Billing account audit logs
+# Billing account audit logs to Abstract: billing sink
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ A Cloud Logging sink on the billing account, which sits outside the organization
 
 **Cloud:** gcp · **Role:** source · **Scope:** billing-account
 
-![How Billing account audit logs fits together](diagram.png)
+![How Billing account audit logs to Abstract: billing sink fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

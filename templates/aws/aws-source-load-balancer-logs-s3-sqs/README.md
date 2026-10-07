@@ -1,4 +1,4 @@
-# Load balancer access logs
+# Load balancer logs to Abstract: new bucket and queue
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Creates the hardened S3 bucket an Application, Network or Classic Load Balancer 
 
 **Cloud:** aws · **Role:** source · **Scope:** account
 
-![How Load balancer access logs fits together](diagram.png)
+![How Load balancer logs to Abstract: new bucket and queue fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

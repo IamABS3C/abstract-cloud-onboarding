@@ -1,4 +1,4 @@
-# WAF logs
+# WAF logs to Abstract: new bucket and queue
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Turns on logging for one WAF web ACL into a hardened S3 bucket, with the SQS que
 
 **Cloud:** aws · **Role:** source · **Scope:** account
 
-![How WAF logs fits together](diagram.png)
+![How WAF logs to Abstract: new bucket and queue fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

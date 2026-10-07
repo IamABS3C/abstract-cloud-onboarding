@@ -1,4 +1,4 @@
-# Security Command Center findings
+# Security Command Center findings to Abstract: notification feed
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Security Command Center does not flow through the Log Router; it publishes to Pu
 
 **Cloud:** gcp · **Role:** source · **Scope:** organization
 
-![How Security Command Center findings fits together](diagram.png)
+![How Security Command Center findings to Abstract: notification feed fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

@@ -1,5 +1,5 @@
 id: gcp-foundation-data-access-audit-logs
-title: Data Access audit logging
+title: 'Turn on Data Access audit logs: organization, folder or project'
 cloud: gcp
 role: foundation
 scope: organization

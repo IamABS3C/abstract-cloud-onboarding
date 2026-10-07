@@ -1,4 +1,4 @@
-# CloudTrail logs
+# CloudTrail to Abstract: new trail, bucket and queue
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Creates a CloudTrail trail, its hardened S3 bucket, the SNS topic and SQS queue 
 
 **Cloud:** aws · **Role:** source · **Scope:** account
 
-![How CloudTrail logs fits together](diagram.png)
+![How CloudTrail to Abstract: new trail, bucket and queue fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

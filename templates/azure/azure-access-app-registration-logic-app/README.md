@@ -1,4 +1,4 @@
-# App registrations, by Logic App
+# Abstract access to new subscriptions: app registrations by Logic App
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ The recommended path for per-subscription app registrations: one Logic App in on
 
 **Cloud:** azure · **Role:** access · **Scope:** resource-group
 
-![How App registrations, by Logic App fits together](diagram.png)
+![How Abstract access to new subscriptions: app registrations by Logic App fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

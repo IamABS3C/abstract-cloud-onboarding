@@ -1,4 +1,4 @@
-# Kinesis data stream
+# Kinesis stream to Abstract: direct stream read
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Kinesis is an API-poll source: Abstract reads records directly from a stream. Th
 
 **Cloud:** aws · **Role:** source · **Scope:** account
 
-![How Kinesis data stream fits together](diagram.png)
+![How Kinesis stream to Abstract: direct stream read fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

@@ -1,4 +1,4 @@
-# One source, every account
+# One AWS source in every account: organization StackSet
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ A wrapper around CloudFormation StackSets, service-managed for AWS Organizations
 
 **Cloud:** aws · **Role:** source · **Scope:** organization
 
-![How One source, every account fits together](diagram.png)
+![How One AWS source in every account: organization StackSet fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

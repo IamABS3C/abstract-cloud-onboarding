@@ -1,4 +1,4 @@
-# Audit logs, one folder
+# One folder's audit logs to Abstract: folder sink
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ The same aggregated sink one ring in: every project in a folder and its sub-fold
 
 **Cloud:** gcp · **Role:** source · **Scope:** folder
 
-![How Audit logs, one folder fits together](diagram.png)
+![How One folder's audit logs to Abstract: folder sink fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

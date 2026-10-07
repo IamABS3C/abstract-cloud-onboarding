@@ -1,4 +1,4 @@
-# Sentinel destination, app by script
+# Abstract to Sentinel: app registration created by script
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ The portal-wizard variant of the Sentinel destination: a deployment script creat
 
 **Cloud:** azure · **Role:** destination · **Scope:** resource-group
 
-![How Sentinel destination, app by script fits together](diagram.png)
+![How Abstract to Sentinel: app registration created by script fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

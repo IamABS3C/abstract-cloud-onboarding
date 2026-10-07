@@ -1,4 +1,4 @@
-# Read role, existing bucket
+# Existing S3 logs to Abstract: read-only access role
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Creates only the least-privilege IAM role Abstract assumes, with an External ID,
 
 **Cloud:** aws · **Role:** access · **Scope:** account
 
-![How Read role, existing bucket fits together](diagram.png)
+![How Existing S3 logs to Abstract: read-only access role fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

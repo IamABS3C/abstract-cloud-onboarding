@@ -1,4 +1,4 @@
-# Queues for an existing bucket
+# Shared S3 bucket to Abstract: one queue per source
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ A Terraform or OpenTofu module for a security bucket that holds several log sour
 
 **Cloud:** aws · **Role:** source · **Scope:** account
 
-![How Queues for an existing bucket fits together](diagram.png)
+![How Shared S3 bucket to Abstract: one queue per source fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

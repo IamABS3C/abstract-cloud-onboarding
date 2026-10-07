@@ -1,4 +1,4 @@
-# Network threat logs
+# Firewall, DNS and IDS logs to Abstract: filtered sink
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Routes firewall rule, Cloud DNS query, load balancer (Cloud Armor) and Cloud IDS
 
 **Cloud:** gcp · **Role:** source · **Scope:** organization
 
-![How Network threat logs fits together](diagram.png)
+![How Firewall, DNS and IDS logs to Abstract: filtered sink fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

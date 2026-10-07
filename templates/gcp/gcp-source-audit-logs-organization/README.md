@@ -1,4 +1,4 @@
-# Audit logs, whole organization
+# All Google Cloud audit logs to Abstract: organization sink
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ One aggregated Cloud Logging sink at organization scope routes audit and platfor
 
 **Cloud:** gcp · **Role:** source · **Scope:** organization
 
-![How Audit logs, whole organization fits together](diagram.png)
+![How All Google Cloud audit logs to Abstract: organization sink fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

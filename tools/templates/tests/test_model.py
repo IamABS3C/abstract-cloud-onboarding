@@ -46,11 +46,16 @@ def test_schema_violation_is_reported(tree):
     assert any("gcp-source-fixture-topic" in p for p in e.value.problems)
 
 
-def test_title_has_at_most_six_words(tree):
-    edit(tree / "gcp" / "gcp-source-fixture-topic", title="One two three four five six seven")
+def test_title_has_at_most_ten_words(tree):
+    edit(tree / "gcp" / "gcp-source-fixture-topic", title="One two three four five six seven eight nine ten eleven")
     with pytest.raises(ContractError) as e:
         load_all(tree)
-    assert any("six words" in p for p in e.value.problems)
+    assert any("ten words" in p for p in e.value.problems)
+
+
+def test_a_ten_word_outcome_and_method_title_passes(tree):
+    edit(tree / "gcp" / "gcp-source-fixture-topic", title="Fixture logs to Abstract: new topic and pull subscription")
+    assert any(t.title.startswith("Fixture logs to Abstract") for t in load_all(tree))
 
 
 def test_format_must_belong_to_cloud(tree):
@@ -99,11 +104,10 @@ def test_malformed_yaml_is_reported_as_contract_error(tree):
     assert any("azure-source-fixture-hub" in p and "not valid YAML" in p for p in e.value.problems)
 
 
-def test_title_must_not_contain_abstract(tree):
-    edit(tree / "azure" / "azure-source-fixture-hub", title="Abstract fixture hub")
-    with pytest.raises(ContractError) as e:
-        load_all(tree)
-    assert any("must not contain 'Abstract'" in p for p in e.value.problems)
+def test_title_may_name_abstract(tree):
+    """Titles say what reaches Abstract (spec 2026-10-07 guided setup, section 4)."""
+    edit(tree / "azure" / "azure-source-fixture-hub", title="Fixture hub to Abstract")
+    assert any(t.title == "Fixture hub to Abstract" for t in load_all(tree))
 
 
 def test_title_must_start_with_capital_letter(tree):

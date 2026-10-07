@@ -1,4 +1,4 @@
-# Google Workspace logs
+# Google Workspace audit logs to Abstract: Reports API
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ A separate pipeline: Abstract's Google Workspace integration reads Workspace aud
 
 **Cloud:** gcp · **Role:** source · **Scope:** project
 
-![How Google Workspace logs fits together](diagram.png)
+![How Google Workspace audit logs to Abstract: Reports API fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

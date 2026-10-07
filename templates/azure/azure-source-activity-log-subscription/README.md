@@ -1,4 +1,4 @@
-# Activity Log, one subscription
+# Activity Log to Abstract: one subscription
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ The pilot path: streams one subscription's Activity Log, every ARM create, updat
 
 **Cloud:** azure · **Role:** source · **Scope:** subscription
 
-![How Activity Log, one subscription fits together](diagram.png)
+![How Activity Log to Abstract: one subscription fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 

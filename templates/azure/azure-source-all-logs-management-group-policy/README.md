@@ -1,4 +1,4 @@
-# Azure logs, every subscription
+# All Azure logs to Abstract: every subscription by Policy
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
@@ -6,7 +6,7 @@ Assign once at a management group and every subscription in it, today's and ever
 
 **Cloud:** azure · **Role:** source · **Scope:** management-group
 
-![How Azure logs, every subscription fits together](diagram.png)
+![How All Azure logs to Abstract: every subscription by Policy fits together](diagram.png)
 
 Editable source: [diagram.drawio](diagram.drawio)
 
