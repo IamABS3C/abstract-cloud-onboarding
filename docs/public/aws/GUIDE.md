@@ -4,7 +4,7 @@
 
 For each log source you end up with three things in your AWS account: somewhere the logs land, an SQS queue (or a stream) that announces each new file, and an IAM role only Abstract can assume, with an External ID. Abstract polls the queue and reads the files. You start in Abstract, deploy one stack in AWS with the values Abstract gives you, then paste the stack's outputs back into Abstract.
 
-Answer the questions below. Each answer leads to the next question or to one plan: the steps in order, from checking what you have to cleaning it all up.
+Answer the questions below. Each answer leads to the next question or to one plan: the steps in order, from checking what you have to cleaning it all up. The same questions are in the [onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws), which gives each plan a link you can share.
 
 ## Where are your logs today?
 
@@ -55,6 +55,8 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 **Fits when:** The source is not writing to S3 yet, and only Abstract needs the notifications.
 
 **Why this way:** The fewest moving parts. The stack creates the bucket, switches on the logging where AWS allows it, and has the bucket notify the queue directly.
+
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=1.0.0.0). To send someone this plan, share this link.
 
 **Not chosen:** SNS fan-out: nothing else needs the notifications.
 
@@ -118,6 +120,8 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
 **Why this way:** S3 can send one prefix's events to only one destination. SNS takes that one and fans it out, so Abstract and the other consumer each get their own copy.
 
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=1.0.0.1). To send someone this plan, share this link.
+
 **Not chosen:** Direct S3 to SQS: the other consumer would have nothing to subscribe to.
 
 1. **Check first.** Cloud admin, in AWS CloudShell.
@@ -179,6 +183,8 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
 **Why this way:** One master stack nests the per-source stacks, so every source gets its own bucket, queue and role from a single launch.
 
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=1.0.1). To send someone this plan, share this link.
+
 **Not chosen:** One stack per source: more launches for the same result.
 
 1. **Check first.** Cloud admin, in AWS CloudShell.
@@ -231,6 +237,8 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 **Fits when:** You use AWS Organizations and want API activity from every account, including accounts added later.
 
 **Why this way:** One organization trail, deployed once in the management account, already covers every member account. Abstract reads one bucket.
+
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=1.1.0). To send someone this plan, share this link.
 
 **Not chosen:** A StackSet with one trail per account: many trails and buckets for what one organization trail does.
 
@@ -285,6 +293,8 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
 **Why this way:** A service-managed StackSet rolls the source's stack into each account and Region, and into accounts added to the unit later.
 
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=1.1.1). To send someone this plan, share this link.
+
 **Not chosen:** Deploying account by account: slow, and new accounts are missed.
 
 1. **Check first.** Cloud admin, in AWS CloudShell.
@@ -336,6 +346,8 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 **Fits when:** The logs already land in a bucket that notifies an SQS queue, and only Abstract will read that queue.
 
 **Why this way:** Nothing about your bucket or queue changes. The stack creates only the role Abstract assumes.
+
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=0.0). To send someone this plan, share this link.
 
 **Not chosen:** A new bucket and queue: you already have both.
 
@@ -390,6 +402,8 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
 **Why this way:** Each prefix notifies its own queue directly, so each source gets its own parser in Abstract.
 
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=0.1.0). To send someone this plan, share this link.
+
 **Not chosen:** SNS or EventBridge: nothing else needs the events.
 
 1. **Check first.** Cloud admin, in AWS CloudShell.
@@ -441,6 +455,8 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 **Fits when:** One bucket holds several sources, and other systems need the same events.
 
 **Why this way:** The bucket notifies one SNS topic, and each source's queue subscribes with a filter, so the other systems can subscribe too.
+
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=0.1.1). To send someone this plan, share this link.
 
 **Not chosen:** Direct notifications: they would take the events away from the other systems.
 
@@ -494,6 +510,8 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
 **Why this way:** EventBridge rules filter on more than prefix and suffix, and adding a source adds a rule instead of rewriting the bucket's settings.
 
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=0.1.2). To send someone this plan, share this link.
+
 **Not chosen:** Direct notifications: you cannot safely edit a bucket another team owns.
 
 1. **Check first.** Cloud admin, in AWS CloudShell.
@@ -545,6 +563,8 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 **Fits when:** The logs are in CloudWatch Logs, at modest volume.
 
 **Why this way:** Abstract reads the log groups by API. Nothing is copied to S3.
+
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=2). To send someone this plan, share this link.
 
 **Not chosen:** Exporting to S3 first: worth it only at high volume.
 
@@ -599,6 +619,8 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
 **Why this way:** Abstract reads the stream directly; there is no bucket or queue.
 
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=3). To send someone this plan, share this link.
+
 1. **Check first.** Cloud admin, in AWS CloudShell.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
@@ -647,6 +669,8 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 **Fits when:** Your logs are centralised in Amazon Security Lake.
 
 **Why this way:** Abstract subscribes to Security Lake and is notified of each new object, without a bucket of your own.
+
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=4). To send someone this plan, share this link.
 
 1. **Check first.** Cloud admin, in AWS CloudShell.
 

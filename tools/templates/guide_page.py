@@ -30,6 +30,31 @@ def _target(guide: dict, nxt: str) -> str:
     return f"[{title}](#{slug(title)})"
 
 
+def plan_path(guide: dict, plan_id: str) -> list[int] | None:
+    """The answers (option indexes) that lead from the first question to a plan, or None. The app's
+    pathToPlan in app/web/src/guides.ts does the same, so the two links always agree."""
+    questions = {q["id"]: q for q in guide["questions"]}
+
+    def search(qid: str, seen: frozenset) -> list[int] | None:
+        q = questions.get(qid)
+        if q is None or qid in seen:
+            return None
+        for i, o in enumerate(q["options"]):
+            if o["next"] == f"plan:{plan_id}":
+                return [i]
+            if not o["next"].startswith("plan:"):
+                rest = search(o["next"], seen | {qid})
+                if rest is not None:
+                    return [i, *rest]
+        return None
+    return search(guide["start"], frozenset())
+
+
+def plan_url(guide: dict, plan_id: str) -> str | None:
+    path = plan_path(guide, plan_id)
+    return None if path is None else f"{links.APP_URL}/setup/{guide['cloud']}?a={'.'.join(map(str, path))}"
+
+
 def _template_link(t: Template) -> str:
     return f"[{t.title}]({links.public_links(t)['repo']})"
 
@@ -58,7 +83,8 @@ def _step(n: int, s: dict, templates: dict[str, Template]) -> list[str]:
 def render(guide: dict, templates: dict[str, Template]) -> str:
     out = [f"# {guide['title']}", "", BANNER.format(cloud=guide["cloud"]), "", " ".join(guide["intro"].split()), "",
            "Answer the questions below. Each answer leads to the next question or to one plan: the steps in "
-           "order, from checking what you have to cleaning it all up.", ""]
+           "order, from checking what you have to cleaning it all up. The same questions are in the "
+           f"[onboarding app]({links.APP_URL}/setup/{guide['cloud']}), which gives each plan a link you can share.", ""]
     if guide.get("walkthrough"):
         out += [f"[![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)]"
                 f"({links.cloud_shell_walkthrough(guide['walkthrough'])})", "",
@@ -74,6 +100,8 @@ def render(guide: dict, templates: dict[str, Template]) -> str:
         out.append("")
     for p in guide["plans"]:
         out += [f"## {p['title']}", "", f"**Fits when:** {p['fits']}", "", f"**Why this way:** {p['why']}", ""]
+        if (url := plan_url(guide, p["id"])):
+            out += [f"[Open this plan in the onboarding app]({url}). To send someone this plan, share this link.", ""]
         for r in p.get("ruled_out", []):
             out += [f"**Not chosen:** {r}", ""]
         for n, s in enumerate(resolve(guide, p), 1):
