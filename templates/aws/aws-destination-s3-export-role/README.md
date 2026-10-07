@@ -2,7 +2,7 @@
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
-Creates only the IAM role Abstract assumes, with an External ID, to write exported events into one existing S3 bucket under one prefix, for the S3 Export destination. The role cannot read your objects. Not yet deployed by Abstract; canary pending.
+Creates only the IAM role Abstract assumes, with an External ID, to write exported events into one existing S3 bucket under one prefix, for the S3 Export destination. The role cannot read your objects. Deployed in a test account on 2026-10-07. The role was assumed with its External ID.
 
 **Cloud:** aws · **Role:** destination · **Scope:** account
 

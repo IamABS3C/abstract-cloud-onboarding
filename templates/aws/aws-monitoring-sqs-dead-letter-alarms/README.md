@@ -2,7 +2,7 @@
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
-Creates a CloudWatch alarm on each of up to ten existing SQS dead-letter queues and one SNS topic they publish to, with an optional email subscription, so a message Abstract could not process is seen within minutes. It creates no queue and changes none. Not yet deployed by Abstract; canary pending.
+Creates a CloudWatch alarm on each of up to ten existing SQS dead-letter queues and one SNS topic they publish to, with an optional email subscription, so a message Abstract could not process is seen within minutes. It creates no queue and changes none. Deployed in a test account on 2026-10-07. A message on the dead-letter queue put the alarm in ALARM.
 
 **Cloud:** aws · **Role:** monitoring · **Scope:** account
 

@@ -2,7 +2,7 @@
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
-Creates a hardened bucket AWS Config may deliver to, the SQS queue it notifies for each configuration history file, the role Abstract assumes to read them and, only when you opt in, this Region's AWS Config delivery channel. Abstract reads it with the generic S3 source and a custom parser. Not yet deployed by Abstract; canary pending.
+Creates a hardened bucket AWS Config may deliver to, the SQS queue it notifies for each configuration history file, the role Abstract assumes to read them and, only when you opt in, this Region's AWS Config delivery channel. Abstract reads it with the generic S3 source and a custom parser. Deployed in a test account on 2026-10-07. A Config history file reached the queue, and the role was assumed with its External ID.
 
 **Cloud:** aws · **Role:** source · **Scope:** account
 

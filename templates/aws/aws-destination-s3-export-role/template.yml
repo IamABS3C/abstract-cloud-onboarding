@@ -4,8 +4,7 @@ cloud: aws
 role: destination
 scope: account
 summary: Creates only the IAM role Abstract assumes, with an External ID, to write exported events into one existing
-  S3 bucket under one prefix, for the S3 Export destination. The role cannot read your objects. Not yet deployed by
-  Abstract; canary pending.
+  S3 bucket under one prefix, for the S3 Export destination. The role cannot read your objects. Deployed in a test account on 2026-10-07. The role was assumed with its External ID.
 formats:
 - cloudformation
 - script
@@ -112,4 +111,4 @@ when_to_use: Abstract should write its normalized events to your own bucket, for
   another tool's ingest bucket.
 when_not_to_use: You want Abstract to read logs from a bucket; use one of the source templates or the read-only role
   (aws-access-read-role-existing-bucket-and-queue).
-live_test: static
+live_test: canary

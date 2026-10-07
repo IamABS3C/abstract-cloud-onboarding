@@ -2,7 +2,7 @@
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
-Creates only the read-only IAM role Abstract assumes, with an External ID, to read CloudWatch metrics and describe RDS instances for the AWS CloudWatch Metrics integration. There is no bucket and no queue. Not yet deployed by Abstract; canary pending.
+Creates only the read-only IAM role Abstract assumes, with an External ID, to read CloudWatch metrics and describe RDS instances for the AWS CloudWatch Metrics integration. There is no bucket and no queue. Deployed in a test account on 2026-10-07. The role was assumed with its External ID.
 
 **Cloud:** aws · **Role:** access · **Scope:** account
 

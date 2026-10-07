@@ -4,8 +4,7 @@ cloud: aws
 role: access
 scope: account
 summary: Creates only the read-only IAM role Abstract assumes, with an External ID, to read CloudWatch metrics and
-  describe RDS instances for the AWS CloudWatch Metrics integration. There is no bucket and no queue. Not yet deployed
-  by Abstract; canary pending.
+  describe RDS instances for the AWS CloudWatch Metrics integration. There is no bucket and no queue. Deployed in a test account on 2026-10-07. The role was assumed with its External ID.
 formats:
 - cloudformation
 - script
@@ -82,4 +81,4 @@ verify:
   healthy: Run as the role (or an identity with the same policy), the call returns metrics instead of AccessDenied.
 when_to_use: You want infrastructure metrics in Abstract next to your logs, usually for correlation rather than detection.
 when_not_to_use: You want log data; CloudWatch Logs has its own template (aws-source-cloudwatch-logs-api).
-live_test: static
+live_test: canary

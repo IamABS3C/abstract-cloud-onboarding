@@ -5,7 +5,7 @@ role: monitoring
 scope: account
 summary: Creates a CloudWatch alarm on each of up to ten existing SQS dead-letter queues and one SNS topic they publish
   to, with an optional email subscription, so a message Abstract could not process is seen within minutes. It creates
-  no queue and changes none. Not yet deployed by Abstract; canary pending.
+  no queue and changes none. Deployed in a test account on 2026-10-07. A message on the dead-letter queue put the alarm in ALARM.
 formats:
 - cloudformation
 - script
@@ -81,4 +81,4 @@ when_to_use: Your Abstract queues have dead-letter queues and nobody would notic
 when_not_to_use: The queue was created by a source template here with EnableDlqAlarm=true; it already has this alarm.
 cleanup_note: Deleting the stack removes the alarms, the topic and its subscriptions; the queues and their messages
   are untouched.
-live_test: static
+live_test: canary
