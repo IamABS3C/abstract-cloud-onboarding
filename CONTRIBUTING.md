@@ -1,69 +1,69 @@
 # Contributing
 
-## The one rule that matters
+Every change goes through a pull request on a branch. `main` is what customers get the next time
+someone publishes and releases. CI must be green before a merge.
 
-**Label provenance honestly.** Every artifact declares how well it is evidenced, and a node
-never advertises a tier higher than its weakest artifact. An unproven claim marked
-`deployed` is worse than no claim at all — it sends someone into a customer's cloud with
-false confidence.
+## Change an existing template
 
-| Tier | You may claim it when |
-|---|---|
-| `deployed` | You executed it against a real cloud organization and have the output |
-| `planned` | `terraform plan`, `az deployment what-if` or a CFN changeset ran against real credentials |
-| `validated` | A compiler or linter passed locally — `terraform validate`, `az bicep build`, `cfn-lint` |
-| `schema-reviewed` | Written against the current provider schema, never executed |
-| `cited` | Reproduced from named vendor documentation, with the URL |
+1. Edit the template code (`main.bicep`, `template.yaml`, `main.tf`, `deploy.sh`), its `template.yml`,
+   or both. Never edit a generated file: `README.md`, `parameters.example.json`, `terraform.tfvars.example`,
+   `azuredeploy.json`, or an assembled AWS `template.yaml` (one whose `template.yml` has `assemble:`).
+2. Regenerate and check:
+   ```bash
+   bash scripts/venv-python.sh -m tools.templates generate
+   bash scripts/venv-python.sh -m tools.templates validate
+   bash scripts/venv-python.sh -m pytest -q
+   ```
+3. If what the template builds changed, update its diagram (see [docs/DIAGRAMS.md](docs/DIAGRAMS.md)):
+   ```bash
+   bash scripts/venv-python.sh tools/diagrams/render.py <id>
+   ```
+   Then open `templates/<cloud>/<id>/diagram.png` and look at it.
+4. Open a pull request. CI runs the full suite in the dev container, with every linter.
 
-`ci/validate_corpus.py` fails the build if an artifact claims `validated` or better without
-recording the command that was actually run and its output. The gate exists to protect you,
-not to catch you — if you did not run it, say `schema-reviewed` and move on.
+## Add a template
 
-## Before every commit
+1. Pick the id. It is the folder name and it is permanent once published, because it is in every
+   public link.
+   - The pattern is `<cloud>-<role>-<what>`, lowercase, hyphenated.
+   - The cloud is `aws`, `azure` or `gcp`.
+   - The role is `foundation`, `source`, `access`, `destination`, `monitoring` or `archive`.
+   - Examples: `aws-source-vpc-flow-logs-s3-sqs`, `gcp-monitoring-pipeline-health-alerts`.
+2. Create `templates/<cloud>/<id>/` with the template code and a `template.yml`. Copy a neighbour of the
+   same cloud and role as the starting point. Every field is described in
+   [docs/TEMPLATES.md](docs/TEMPLATES.md).
+   - The title is sentence case, at most six words, and never contains "Abstract".
+   - `formats` lists only what the folder really ships.
+3. For an AWS per-source template that shares the S3 and SQS stack, use `assemble:` and let `generate`
+   write `template.yaml` from `templates/aws/_snippets/`.
+4. Write `diagram.spec.json` and render it ([docs/DIAGRAMS.md](docs/DIAGRAMS.md)).
+5. Run `generate`, `validate` and the tests, as above, and open a pull request.
 
-```bash
-python3 -m pip install -r requirements.txt
-python3 ci/validate_corpus.py          # must report 0 errors
-python3 ci/validate_corpus.py --strict # warnings become failures
-```
+`python -m tools.templates scaffold` can draft a `template.yml` from a compiled ARM file, a Terraform
+folder or a CloudFormation template. Everything it cannot infer is marked `REVIEW:`, and `validate`
+fails until each one is replaced.
 
-## Adding a node
+## Checks a pull request must pass
 
-A **node** is one deployable path: this cloud, this service, over this transport, at this
-scope.
+| Check | Where | Fails when |
+|---|---|---|
+| Schema and parameters | `validate` | A `template.yml` breaks the schema, or its parameters disagree with the template code |
+| Generated files | `generate --check` | A generated file is stale or missing |
+| Cloud linters | `lint` | `cfn-lint`, `cfn-guard`, `bicep lint`, ARM-TTK, `terraform validate`, `tflint` or `shellcheck` reports a finding that is not waived in `lint_skip` with a reason |
+| Publish gates | `publish` | A file outside the allowlist, a symlink, a secret, a local path, an Abstract account ID, a restricted customer name, or a broken link would reach the public repo |
+| Diagrams | `tools/templates/tests/test_diagrams.py` | A template has no diagram, or its diagram shows something the code does not build |
+| Gate self-test | CI `gate` workflow | A planted secret or customer name is not refused, each for its own reason |
+| App | CI `gate` workflow | The catalog does not build, or the app's tests, typecheck or build fail |
 
-1. Copy an existing `corpus/<cloud>/*.yml`.
-2. Fill in `decision` **first.** If you cannot name the forks and say which person answers
-   each one, you do not yet understand the path well enough to document it. This block is
-   the valuable part; the YAML around it is packaging.
-3. Add artifacts. Run the real validator for each and paste the actual command and its
-   output into `validation`.
-4. Point `external_path` at the vendored template under `templates/`, **repo-relative**.
-   Never an absolute path — those leak a local checkout onto a reader's screen.
-5. Re-run the validator until clean.
+## Commits
 
-## Working on templates
+- Imperative subject, one sentence: "Add the WAF source template", not "Added …" or "WAF changes".
+- No co-author footers.
+- Never commit `*.tfvars`, Terraform state, keys, or anything copied from a customer environment.
+- Never add a customer name anywhere: the publish gate fails on any name in the restricted list, in
+  any published file.
 
-Each cloud keeps its native toolchain. Do not normalise them onto one tool.
+## After the merge
 
-```bash
-# GCP and Azure
-python -m tools.templates validate && python -m tools.templates lint   # GCP: terraform validate + tflint per template; Azure: bicep build + ARM-TTK
-
-# AWS
-python -m tools.templates validate && python -m tools.templates lint   # AWS: cfn-lint + cfn-guard per template
-```
-
-## Adding a GCP log category
-
-Add an entry to `local.log_catalog` in
-`templates/gcp/_modules/log-export/log_catalog.tf` with a `clause` and a volume
-`tier`. Constrain the clause to a specific log stream — an unconstrained `protoPayload`
-match will pull in far more than intended. Then run `python -m tools.templates lint` and `python -m pytest tools/templates/tests/test_gcp_port.py`.
-
-## Style
-
-- British spelling in prose, except where quoting a vendor string verbatim.
-- Match the surrounding file's conventions rather than introducing your own.
-- Prefer a table or a command over a paragraph.
-- State what you verified and how. "Should work" is not a claim.
+Merging does not reach customers on its own. Someone publishes the public repo and then releases the
+app: [docs/RELEASING.md](docs/RELEASING.md).

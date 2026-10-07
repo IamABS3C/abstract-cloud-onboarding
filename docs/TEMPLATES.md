@@ -1,101 +1,77 @@
-# Adding, changing or removing a template
+# The template contract: `template.yml`
 
-A template is one folder: `templates/<cloud>/<template-id>/`, recognised by its `template.yml`.
-The id is `<cloud>-<role>-<what>[-<scope>]` and equals the folder name.
+Every template is one folder, `templates/<cloud>/<id>/`. A folder is a template because it holds a
+`template.yml`. That file is the contract: `validate` checks it against
+[`tools/templates/schema/template.schema.json`](../tools/templates/schema/template.schema.json) and
+against the template code, and everything customers read is generated from it. That covers the README,
+the parameter examples, the app's template pages and the Launch Stack catalog.
 
-## Add
+## What a folder holds
 
-1. Create the folder and write `template.yml` (see `tools/templates/schema/template.schema.json`).
-2. Write the authored files for each format:
-   - Azure: `main.bicep`, `createUiDefinition.json`, `deploy.sh` (plus `terraform/main.tf` and
-     `terraform/variables.tf` if the template also offers the terraform format)
-   - AWS: `template.yaml`, `deploy.sh` (plus `terraform/main.tf` and `terraform/variables.tf` if
-     the template also offers the terraform format)
-   - Google Cloud: `main.tf`, `variables.tf`, `deploy.sh`, `TUTORIAL.md`
-3. Generate the rest: `python -m tools.templates generate`
-4. Check: `python -m tools.templates validate && python -m tools.templates generate --check && python -m tools.templates lint && python -m tools.templates publish`
-5. Open a PR. CI runs the same commands in the dev container.
+| Cloud | You write | `generate` writes |
+|---|---|---|
+| Azure | `template.yml`, `main.bicep` (or an authored `mainTemplate.json`), `deploy.sh`, the portal form (`createUiDefinition.json` for resource-group scope, `uiFormDefinition.json` for wider scopes) | `azuredeploy.json` (compiled from Bicep), `parameters.example.json`, `README.md` |
+| AWS | `template.yml`, `template.yaml` (unless it is assembled), `deploy.sh` | `template.yaml` when `template.yml` has `assemble:`, `parameters.example.json`, `README.md` |
+| Google Cloud | `template.yml`, `main.tf`, `variables.tf`, `outputs.tf`, `deploy.sh`, `TUTORIAL.md` (with the `cloud-shell` format), `backend.tf.example` | `terraform.tfvars.example`, `README.md` |
 
-## Change
+Every folder also has `diagram.spec.json`, plus `diagram.drawio`, `diagram.svg` and `diagram.png` rendered
+from it ([DIAGRAMS.md](DIAGRAMS.md)). Shared code lives in `templates/azure/_modules`, `templates/gcp/_modules`
+and `templates/aws/_snippets`. These are published too, so relative references resolve in the public repo.
 
-Edit `template.yml` and the authored files, then repeat steps 3–5. Never edit `azuredeploy.json`,
-`parameters.example.json`, `terraform.tfvars.example` or `README.md`: they are generated.
+## Fields
 
-## Remove
+Required fields are marked ●.
 
-Delete the folder and open a PR. It disappears from the app, the public mirror and the READMEs.
+| Field | Meaning |
+|---|---|
+| `id` ● | Must equal the folder name: `<cloud>-<role>-<what>`. Permanent once published |
+| `title` ● | Sentence case, at most six words, never containing "Abstract" |
+| `cloud` ● | `aws`, `azure` or `gcp`; must match the parent folder and the id |
+| `role` ● | `foundation`, `source`, `access`, `destination`, `monitoring` or `archive`; must match the id |
+| `scope` ● | `tenant`, `management-group`, `subscription`, `resource-group`, `organization`, `account`, `region`, `folder`, `project` or `billing-account` |
+| `summary` ● | One paragraph: what it builds and why. It opens the README and the app page |
+| `formats` ● | What the folder ships. Azure: `bicep`, `arm`, `portal-ui`, `script`, `terraform`. AWS: `cloudformation`, `launch-stack`, `script`, `terraform`. Google Cloud: `terraform`, `script`, `cloud-shell` |
+| `permissions` ● | List of `{role, where, why}`: what the deployer and Abstract need, and why |
+| `creates` ● | List of what it builds, in plain words |
+| `never_touches` ● | List of what it leaves alone. Customers read this first |
+| `parameters` ● | List of `{name, type, required, description}`, plus optional `example`, `default`, `allowed`, `find_it`, `secret`. `type` is `string`, `int`, `bool`, `array`, `object` or `securestring`. A `secret` or `securestring` parameter may not carry an `example` or `default` |
+| `outputs` ● | The names of the template's outputs |
+| `live_test` ● | `canary` (deployed and torn down in a test account) or `static` (checked, never deployed by CI) |
+| `when_to_use`, `when_not_to_use` | The decision text on the README and the app page |
+| `prerequisites` | What must be true before deploying |
+| `cost` | What drives the cost |
+| `verify` | Steps to confirm it worked: plain strings, or `{check, command, healthy}` |
+| `depends_on` | Template ids that must be deployed first, or that a master stack nests |
+| `abstract` | `{integration, parameters_from_outputs, parser}`: the Abstract integration this feeds, and which outputs fill its fields |
+| `assemble` | AWS only: `{from: _snippets/<file>, set: {Param: value}}` builds `template.yaml` from a shared snippet |
+| `lint_skip` | List of `{check, reason}` waivers: `arm-ttk:<exact test name>`, `cfn-lint`, `cfn-guard`, `bicep-lint`, `terraform-fmt`, `terraform-init`, `terraform-validate`, `tflint` or `shellcheck:<script>`. A waiver without a real target fails `validate` |
 
-## Azure specifics
+## Rules `validate` enforces beyond the schema
 
-- **Portal form, chosen by scope.** A `portal-ui` template carries exactly one form file, and `validate`
-  rejects the wrong one: `resource-group` uses `createUiDefinition.json`; `subscription`,
-  `management-group` and `tenant` use `uiFormDefinition.json` (its `kind` must be `Subscription`,
-  `ManagementGroup` or `Tenant`).
-- **Authored files.** `main.bicep` (or `mainTemplate.json` where there is no Bicep source), the form,
-  `deploy.sh`, an optional `examples/` folder of ready-made parameter files and an optional `scripts/`
-  folder for helpers that ship with the template. Everything else is generated: `azuredeploy.json`
-  (compiled from `main.bicep`), `parameters.example.json`, `README.md`.
-- **Shared code lives in `templates/azure/_modules/`.** Bicep modules and scripts used by more than one
-  template are referenced from there. `_modules/sentinel/*.generated.json` is written by `generate`
-  from the schema and the ASIM sources beside it; edit the sources and regenerate.
-- **Proving a move or a refactor.** Compile before and after and compare:
-  `python -m tools.templates.armdiff <before>/azuredeploy.json <after>/azuredeploy.json` prints
-  `identical ignoring metadata._generator` or the exact delta. Put a behaviour-preserving move and any
-  real fix in separate commits so the delta of the fix is the only thing the second diff shows.
+- The id, cloud and role agree with each other and with the folder.
+- Each format has its authored files. `launch-stack` needs `cloudformation`. `arm` needs Bicep or an
+  authored `mainTemplate.json`.
+- An Azure portal form matches the scope: `createUiDefinition.json` for resource group,
+  `uiFormDefinition.json` otherwise.
+- Parameters are unique, and `abstract.parameters_from_outputs` names real outputs.
+- No `REVIEW:` placeholder from `scaffold` is left.
+- `depends_on` names real templates.
 
-### ARM-TTK
+## How the buttons are decided
 
-`lint` runs ARM-TTK against every template that has an `azuredeploy.json`, and prints
-`<template>: arm-ttk N tests, M failed` for each one. Twelve such lines in a log prove it ran. It fails
-closed: a missing module exits 2 with `ARM-TTK module not found at <path>`, and a run that returns no
-results exits 2 with `ARM-TTK produced no results`. Neither is ever reported as clean.
+The README buttons and the app's buttons come from one place, `tools/templates/links.py`:
 
-- **Skip per template, per test, with a reason.** Add `lint_skip: [{check: "arm-ttk:<exact test name>",
-  reason: "<why this rule does not apply, at least 10 characters>"}]` to that template's `template.yml`.
-  Never skip ARM-TTK as a whole; a skip names one test and says why it is a false positive or a deliberate
-  choice. `validate` enforces this. A `check` must be one exact check name: `arm-ttk:<test>`,
-  `shellcheck:<script>`, `bicep-lint`, `cfn-lint`, `cfn-guard`, `terraform-fmt|init|validate` or `tflint`.
-  A bare `arm-ttk` or `shellcheck` is refused. An `arm-ttk:<test>` must be a real test name of the pinned
-  module (`model.ARM_TTK_TESTS`), and a `shellcheck:<script>` must name a script that exists. A
-  misspelled skip therefore fails instead of skipping nothing.
-- **`apiVersions Should Be Recent` is skipped for every template, by the tooling.** The rule is
-  time-relative: it compares each apiVersion with the age of the newest one Microsoft publishes, so a
-  template that passes today fails in a few months with no change to it, which makes a PR gate
-  non-deterministic. Reviewing apiVersion currency is a deliberate, dated task, not a gate.
-- **Local runs.** ARM-TTK is installed in the dev container. Elsewhere, clone
-  `https://github.com/Azure/arm-ttk` and point `ARM_TTK_PSD1` at its `arm-ttk/arm-ttk.psd1`; it needs
-  `pwsh`. Example: `ARM_TTK_PSD1=/path/to/arm-ttk/arm-ttk/arm-ttk.psd1 python -m tools.templates lint`.
+| Button | Shown when |
+|---|---|
+| Deploy to Azure | An Azure template has `portal-ui`, or has `arm` at a scope other than tenant (a tenant-scope portal deployment is unproven) |
+| Launch Stack | An AWS template has `launch-stack`. It opens the copy in `abstract-cloud-templates-launch` (named in `tools/templates/launch.json`) |
+| Open in Cloud Shell | A Google Cloud template has `cloud-shell`. It clones the public repo and opens the folder with its `TUTORIAL.md` |
 
-## AWS specifics
+Every link points at the public repo `IamABS3C/abstract-cloud-templates` on `main`, or at the Launch Stack
+bucket.
 
-- **Assembled templates and `_snippets`.** The eight S3 + SQS sources are not eight hand-written files.
-  `templates/aws/_snippets/s3-log-source.yaml` is the one authored template; a source's `template.yml`
-  declares `assemble: {from: _snippets/s3-log-source.yaml, set: {SourceType: <value>}}` and `generate`
-  writes that folder's `template.yaml` by specializing the snippet (`tools/templates/cfn_specialize.py`):
-  the fixed parameter is folded away, the other sources' resources, conditions and parameters are
-  pruned, and the result is deterministic. Fix the snippet once and run `generate`; never edit a generated
-  `template.yaml` (its banner says so, and `generate --check` fails on a hand edit).
-- **Formats.** `cloudformation` (an authored or assembled `template.yaml`), `launch-stack`, `script`
-  (`deploy.sh`, which previews with a change set and applies with `--yes`) and `terraform`. A Terraform
-  module that configures an existing bucket for many sources (`aws-source-existing-bucket-queues`) is its
-  own template, not a format of a per-source one: their parameters cannot agree.
-- **Script-only wrappers.** `aws-source-s3-sqs-organization-stackset` has no template of its own; its
-  `deploy.sh` wraps `scripts/stackset.sh` around a sibling per-source template.
-- **Nested stacks.** `aws-source-multiple-sources-one-bucket` nests the per-source templates by
-  `TemplateURL`. CloudFormation only loads a nested template from an S3 https URL, so its `deploy.sh`
-  uploads the children first (`tools/aws-template-publisher/publish.sh` does the same for any bucket).
-  `publish` refuses any `TemplateURL` that points at `raw.githubusercontent.com`.
-- **Launch Stack needs S3.** The `launch-stack` format is declared on the templates where it applies; the
-  button itself is built from a presigned S3 URL, never from a GitHub raw URL.
-- **cfn-guard.** `tools/templates/guard/abstract.guard` runs on every CloudFormation template. Its inline
-  policy rule evaluates both branches of an `Fn::If` and ignores `AWS::NoValue`; it has positive controls
-  in `tools/templates/tests/test_guard.py`. A rule is fixed when it is wrong, never weakened to pass.
-- **cfn-lint.** Warnings are fixed, not skipped, where the fix does not change a deployed resource. A
-  warning whose fix would change one is a named `lint_skip` with the reason.
-- **Docs.** The per-cloud guides are in `docs/public/aws/`; the corpus node is `internal/corpus/aws/`.
+## Terraform state
 
-## Where to work
-
-Open the repository in the dev container (DevPod, Codespaces or a Claude cloud environment), or build and run
-it locally: `docker build -f .devcontainer/Dockerfile -t abstract-cloud-onboarding-dev:local .` from the repo
-root, then `docker run --rm -it -v "$PWD":/w -w /w -e REQUIRE_TOOLS=1 abstract-cloud-onboarding-dev:local bash`.
+The Google Cloud templates are Terraform roots. Each `backend.tf.example` prefix and each
+`remote_state_prefix` default addresses existing state, so never change them when renaming or moving
+a template. Local `*.tfstate` and `*.tfvars` are ignored by git and refused by the publisher.
