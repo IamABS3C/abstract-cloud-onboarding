@@ -30,9 +30,12 @@ export ORG_ID=123456789012
 
 ## 1. Is anything writing the logs?
 
+Set `SOURCE_PROJECT` to a project inside the sink's scope that should be producing logs.
+
 ```bash
+SOURCE_PROJECT="replace-with-a-source-project-id"
 gcloud logging read 'logName:"cloudaudit.googleapis.com%2Factivity"' \
-  --project=<a-source-project> --limit=3 \
+  --project="$SOURCE_PROJECT" --limit=3 \
   --format="table(timestamp,protoPayload.methodName,protoPayload.authenticationInfo.principalEmail)"
 ```
 
@@ -111,7 +114,7 @@ the sink's own project. For a folder sink it must be a project inside that folde
 project may not be one. Set `PROBE_PROJECT` to that project.
 
 ```bash
-PROBE_PROJECT=<a-project-inside-the-sink-scope>
+PROBE_PROJECT="replace-with-a-project-inside-the-sink-scope"
 PROBE=abstract-probe-$(date +%s)
 TOPIC=abstract-probe-topic-$(date +%s)
 gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs \
