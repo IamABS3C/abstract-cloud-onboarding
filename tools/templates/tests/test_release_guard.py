@@ -170,7 +170,7 @@ def _preflight(tmp_path: Path, stdout: str = "", stderr: str = "", code: int = 0
 
 
 def test_preflight_allows_an_account_that_does_not_block_public_policies(tmp_path):
-    r = _preflight(tmp_path, stdout="False\n")
+    r = _preflight(tmp_path, stdout="False\tFalse\n")
     assert r.returncode == 0, r.stdout + r.stderr
     assert "BlockPublicPolicy: False" in r.stdout
 
@@ -183,10 +183,13 @@ def test_preflight_allows_an_account_with_no_block_public_access_configuration(t
     assert "not configured" in r.stdout
 
 
-def test_preflight_refuses_an_account_that_blocks_public_policies(tmp_path):
-    r = _preflight(tmp_path, stdout="True\n")
+@pytest.mark.parametrize("stdout,what", [("True\tFalse\n", "BlockPublicPolicy"), ("False\tTrue\n", "RestrictPublicBuckets"),
+                                         ("True\tTrue\n", "BlockPublicPolicy")])
+def test_preflight_refuses_an_account_that_blocks_public_access(tmp_path, stdout, what):
+    # RestrictPublicBuckets alone also stops anonymous reads through a public bucket policy.
+    r = _preflight(tmp_path, stdout=stdout)
     assert r.returncode == 1
-    assert "blocks public bucket policies" in r.stdout
+    assert what in r.stdout
 
 
 @pytest.mark.parametrize("stdout,stderr,code", [
@@ -194,6 +197,8 @@ def test_preflight_refuses_an_account_that_blocks_public_policies(tmp_path):
     ("", "Error when retrieving token from sso: Token has expired and refresh failed\n", 255),
     ("", "", 1),
     ("None\n", "", 0),
+    ("False\n", "", 0),
+    ("None\tNone\n", "", 0),
     ("", "", 0),
 ])
 def test_preflight_fails_closed_when_the_setting_cannot_be_read(tmp_path, stdout, stderr, code):
