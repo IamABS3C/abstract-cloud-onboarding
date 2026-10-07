@@ -40,9 +40,11 @@ Parameters:
   NamePrefix:
     Type: String
     Default: abstract
-    AllowedPattern: "^[a-z][a-z0-9-]{1,30}$"
+    AllowedPattern: "^[a-z][a-z0-9-]{1,10}$"
+    ConstraintDescription: 2 to 11 lowercase letters, digits or hyphens, starting with a letter.
     Description: >-
-      Prefix for every child stack's resource names. IAM role names are global to the account, so a
+      Prefix for every child stack's resource names, 2 to 11 characters so every bucket name stays within
+      S3's 63-character limit in every Region. IAM role names are global to the account, so a
       second Region, or a second copy in the same Region, needs a different prefix. Keep "abstract"
       for an existing stack: changing it renames, and so replaces, its roles and queues.
   TemplateBaseUrl:

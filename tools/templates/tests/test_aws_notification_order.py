@@ -83,3 +83,21 @@ def test_the_master_takes_a_name_prefix_so_a_second_region_or_copy_can_deploy():
     assert len(named) >= 9                                    # Security Lake's child takes no prefix
     for c in named:
         assert "NamePrefix" in _refs(c["Properties"]["Parameters"]["NamePrefix"]), c["Properties"]["TemplateURL"]
+
+
+def test_the_longest_master_prefix_still_makes_valid_names_in_every_region():
+    # S3 bucket names stop at 63 characters. The longest child bucket is
+    # <prefix>-route53-route53resolver-<12-digit account>-<14-character Region, e.g. ap-southeast-2>.
+    import re
+    doc = cfn_specialize.load((AWS / "aws-source-multiple-sources-one-bucket" / "template.yaml").read_text())
+    m = re.fullmatch(r"\^\[a-z\]\[a-z0-9-\]\{1,(\d+)\}\$", doc["Parameters"]["NamePrefix"]["AllowedPattern"])
+    longest = 1 + int(m.group(1))
+    snippet = (AWS / "_snippets" / "s3-log-source.yaml").read_text()
+    slugs = dict(re.findall(r"^    (\w+):\s+\{.*BucketSlug: \"([a-z0-9-]+)\" \}", snippet, re.M))
+    pairs = {"cloudtrail": "CloudTrail", "cloudfront": "CloudFront", "alb": "LoadBalancer", "route53": "Route53Resolver",
+             "s3access": "S3AccessLogs", "vpcflow": "VPCFlowLogs", "waf": "WAF"}
+    for child, source in pairs.items():
+        bucket = f"{'a' * longest}-{child}-{slugs[source]}-123456789012-ap-southeast-2"
+        assert len(bucket) <= 63, (child, len(bucket))
+        role = f"{'a' * longest}-{child}-{source}-role"
+        assert len(role) <= 64, (child, len(role))
