@@ -1,0 +1,330 @@
+cloud: aws
+title: Set up AWS
+intro: >-
+  For each log source you end up with three things in your AWS account: somewhere the logs land, an SQS
+  queue (or a stream) that announces each new file, and an IAM role only Abstract can assume, with an
+  External ID. Abstract polls the queue and reads the files. You start in Abstract, deploy one stack in
+  AWS with the values Abstract gives you, then paste the stack's outputs back into Abstract.
+start: where
+
+before:
+  - stage: assess
+    who: Cloud admin
+    where: AWS CloudShell
+    do: >-
+      Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS
+      keys, Kinesis streams and log groups you already have, so you can tell whether your logs already
+      land somewhere Abstract can read.
+    commands: |
+      git clone https://github.com/IamABS3C/abstract-cloud-templates.git && cd abstract-cloud-templates
+      bash tools/aws-template-publisher/discover.sh --help
+    note: The discovery script is published with the templates. Run it in the account and Region you will deploy to.
+    verify: You know whether the logs are already in S3, CloudWatch Logs, Kinesis or Security Lake.
+  - stage: foundation
+    who: Abstract admin
+    where: Abstract console
+    do: >-
+      Add the integration for your source in Abstract and choose IAM role authentication. Copy the two
+      values it shows: Abstract's AWS account ID and the External ID. Keep the page open until the last
+      step; starting again creates a new External ID, and the role you deploy would no longer match.
+    gives: [AbstractPrincipal, ExternalId]
+
+after:
+  - stage: verify
+    who: Abstract admin
+    where: Abstract console
+    do: >-
+      Paste the stack's outputs into the same integration page: the role ARN, the queue URL and ARN (or
+      the stream), the bucket and the Region. Save. Then run the template's own verify steps from its page.
+    needs: [AbstractPrincipal, ExternalId, StackOutputs]
+    verify: Events from the source appear in Abstract within minutes of new log files landing.
+  - stage: cleanup
+    who: Cloud admin and Abstract admin
+    where: Abstract console, then AWS console
+    do: >-
+      Delete the integration in Abstract first, so it stops polling. Then delete the CloudFormation stack.
+      The log bucket is kept on purpose, because it holds your logs: to remove it too, empty it in the S3
+      console (Empty also removes old versions), then delete it.
+    commands: |
+      aws cloudformation delete-stack --stack-name <your-stack-name>
+      aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
+    verify: The stack shows DELETE_COMPLETE.
+
+questions:
+  - id: where
+    ask: Where are your logs today?
+    options:
+      - label: Already landing in an S3 bucket
+        next: existing-shape
+      - label: Not in S3 yet. I want to start collecting an AWS service's logs
+        help: CloudTrail, VPC Flow Logs, WAF, load balancer, CloudFront, Route 53 Resolver, S3 access logs, or anything you write to S3.
+        next: accounts
+      - label: In CloudWatch Logs
+        next: plan:cloudwatch
+      - label: In a Kinesis data stream
+        next: plan:kinesis
+      - label: In Amazon Security Lake
+        next: plan:security-lake
+  - id: existing-shape
+    ask: What is in that bucket?
+    options:
+      - label: One source, and the bucket already notifies an SQS queue
+        next: plan:existing-read-role
+      - label: Several sources under different prefixes, or no queue yet
+        help: Each source needs its own queue, because each needs its own parser in Abstract.
+        next: existing-routing
+  - id: existing-routing
+    ask: Who owns the bucket's event notifications, and does anything else read them?
+    help: S3 sends each event to only one place per prefix, and replacing a bucket's notification settings removes everyone else's.
+    options:
+      - label: My team owns them, and only Abstract needs the events
+        next: plan:existing-direct
+      - label: Other systems also need the same events
+        next: plan:existing-sns
+      - label: Another team owns them, or the list of sources keeps growing
+        next: plan:existing-eventbridge
+  - id: accounts
+    ask: How many AWS accounts?
+    options:
+      - label: One account
+        next: count
+      - label: Every account in an organizational unit
+        next: org-source
+  - id: org-source
+    ask: Which source, across the organization?
+    options:
+      - label: CloudTrail
+        help: One organization trail covers every account, including ones added later.
+        next: plan:org-trail
+      - label: Another source, in every account
+        next: plan:stackset
+  - id: count
+    ask: How many sources in this account?
+    options:
+      - label: One
+        next: fanout
+      - label: Several
+        next: plan:multi-source
+  - id: fanout
+    ask: Does anything besides Abstract need to know when a new log file lands?
+    options:
+      - label: No, only Abstract (most common)
+        next: plan:new-direct
+      - label: Yes, another SIEM, a Lambda function or a data lake
+        next: plan:new-sns
+
+plans:
+  - id: new-direct
+    title: Start collecting one AWS log source, with a new bucket and queue
+    fits: The source is not writing to S3 yet, and only Abstract needs the notifications.
+    why: The fewest moving parts. The stack creates the bucket, switches on the logging where AWS allows it, and has the bucket notify the queue directly.
+    ruled_out:
+      - "SNS fan-out: nothing else needs the notifications."
+      - "EventBridge: one stable source does not need its filtering."
+    steps:
+      - stage: source
+        who: Cloud admin
+        where: AWS console
+        do: >-
+          Launch the stack for your source with the two values from Abstract. Leave Notification routing at
+          S3ToSQS, the default. CloudTrail always goes trail to SNS to SQS, which is right for it.
+        choose_template: [aws-source-cloudtrail-s3-sqs, aws-source-vpc-flow-logs-s3-sqs, aws-source-waf-logs-s3-sqs,
+                          aws-source-load-balancer-logs-s3-sqs, aws-source-cloudfront-logs-s3-sqs,
+                          aws-source-route53-resolver-logs-s3-sqs, aws-source-s3-access-logs-s3-sqs, aws-source-generic-s3-sqs]
+        needs: [AbstractPrincipal, ExternalId]
+        gives: [StackOutputs]
+        verify: The stack shows CREATE_COMPLETE and its Outputs tab lists the role, queue and bucket.
+  - id: new-sns
+    title: Start collecting one AWS log source, with SNS fan-out
+    fits: The source is not writing to S3 yet, and another consumer needs the same new-file notifications.
+    why: S3 can send one prefix's events to only one destination. SNS takes that one and fans it out, so Abstract and the other consumer each get their own copy.
+    ruled_out:
+      - "Direct S3 to SQS: the other consumer would have nothing to subscribe to."
+    steps:
+      - stage: source
+        who: Cloud admin
+        where: AWS console
+        do: >-
+          Launch the stack for your source with the two values from Abstract, and Notification routing set to
+          S3ToSNSToSQS. Then subscribe the other consumer to the SNS topic the stack outputs. For CloudTrail,
+          use the CloudTrail template: it already publishes through SNS.
+        choose_template: [aws-source-vpc-flow-logs-s3-sqs, aws-source-waf-logs-s3-sqs, aws-source-load-balancer-logs-s3-sqs,
+                          aws-source-cloudfront-logs-s3-sqs, aws-source-route53-resolver-logs-s3-sqs,
+                          aws-source-s3-access-logs-s3-sqs, aws-source-generic-s3-sqs]
+        set: {NotificationPath: S3ToSNSToSQS}
+        needs: [AbstractPrincipal, ExternalId]
+        gives: [StackOutputs]
+        verify: The stack shows CREATE_COMPLETE and its outputs include SnsTopicArn.
+  - id: multi-source
+    title: Start collecting several AWS sources in one account, in one deploy
+    fits: You want several sources in the same account and Region, with the identity and encryption set once.
+    why: One master stack nests the per-source stacks, so every source gets its own bucket, queue and role from a single launch.
+    ruled_out:
+      - "One stack per source: more launches for the same result."
+    steps:
+      - stage: source
+        who: Cloud admin
+        where: AWS console
+        do: >-
+          Launch the master stack with the values from Abstract and switch on the sources you want. Each source
+          is its own nested stack with its own outputs, and each needs its own integration in Abstract: add
+          one per source, each with the same External ID.
+        template: aws-source-multiple-sources-one-bucket
+        needs: [AbstractPrincipal, ExternalId]
+        gives: [StackOutputs]
+        verify: The master and every nested stack show CREATE_COMPLETE.
+  - id: org-trail
+    title: Send CloudTrail from every account in your organization
+    fits: You use AWS Organizations and want API activity from every account, including accounts added later.
+    why: One organization trail, deployed once in the management account, already covers every member account. Abstract reads one bucket.
+    ruled_out:
+      - "A StackSet with one trail per account: many trails and buckets for what one organization trail does."
+    steps:
+      - stage: source
+        who: Cloud admin
+        where: AWS console, in the management account
+        do: >-
+          Launch the CloudTrail stack in the management account (or a delegated administrator account) with
+          the values from Abstract, Is organization trail set to true, and your organization ID.
+        template: aws-source-cloudtrail-s3-sqs
+        set: {CtIsOrganizationTrail: "true"}
+        needs: [AbstractPrincipal, ExternalId]
+        gives: [StackOutputs]
+        verify: In CloudTrail, the trail shows as an organization trail, and log files arrive under each account's prefix.
+  - id: stackset
+    title: Start collecting one source in every account of an organizational unit
+    fits: The same source, such as VPC Flow Logs, should exist in every account of an organizational unit, including accounts added later.
+    why: A service-managed StackSet rolls the source's stack into each account and Region, and into accounts added to the unit later.
+    ruled_out:
+      - "Deploying account by account: slow, and new accounts are missed."
+    steps:
+      - stage: source
+        who: Cloud admin
+        where: CloudShell, in the management account
+        do: >-
+          Run the StackSet's deploy.sh from the management account or a delegated StackSets administrator, naming
+          the source template, the organizational unit and the Regions. Each account gets its own bucket, queue
+          and role; add one integration per account in Abstract with that account's outputs.
+        template: aws-source-s3-sqs-organization-stackset
+        needs: [AbstractPrincipal, ExternalId]
+        gives: [StackOutputs]
+        verify: Every stack instance in the StackSet shows CURRENT.
+  - id: existing-read-role
+    title: Let Abstract read logs you already collect, with a read-only role
+    fits: The logs already land in a bucket that notifies an SQS queue, and only Abstract will read that queue.
+    why: Nothing about your bucket or queue changes. The stack creates only the role Abstract assumes.
+    ruled_out:
+      - "A new bucket and queue: you already have both."
+    steps:
+      - stage: source
+        who: Cloud admin
+        where: AWS console
+        do: Launch the read role stack with the values from Abstract, your bucket name and your queue's ARN.
+        template: aws-access-read-role-existing-bucket-and-queue
+        needs: [AbstractPrincipal, ExternalId]
+        gives: [StackOutputs]
+        note: Never point a second integration at the same queue. SQS hands each message to only one reader, so two readers would each get a random half, with no error.
+        verify: The stack shows CREATE_COMPLETE and outputs RoleArn.
+  - id: existing-direct
+    title: One queue per source, for a bucket you already have
+    fits: One bucket holds several sources under different prefixes, your team owns its notifications, and only Abstract needs them.
+    why: Each prefix notifies its own queue directly, so each source gets its own parser in Abstract.
+    ruled_out:
+      - "SNS or EventBridge: nothing else needs the events."
+    steps:
+      - stage: source
+        who: Cloud admin
+        where: CloudShell, with Terraform
+        do: >-
+          Deploy the shared-bucket template with routing_mode = direct, listing each source's prefix. It reads
+          the bucket's existing notification settings and adds to them, so nothing else is removed.
+        template: aws-source-existing-bucket-queues
+        set: {routing_mode: direct}
+        needs: [AbstractPrincipal, ExternalId]
+        gives: [StackOutputs]
+        verify: terraform apply completes, and the output abstract_configurations lists one queue per source.
+  - id: existing-sns
+    title: One queue per source, for a bucket other systems also read
+    fits: One bucket holds several sources, and other systems need the same events.
+    why: The bucket notifies one SNS topic, and each source's queue subscribes with a filter, so the other systems can subscribe too.
+    ruled_out:
+      - "Direct notifications: they would take the events away from the other systems."
+    steps:
+      - stage: source
+        who: Cloud admin
+        where: CloudShell, with Terraform
+        do: Deploy the shared-bucket template with routing_mode = sns, listing each source's prefix.
+        template: aws-source-existing-bucket-queues
+        set: {routing_mode: sns}
+        needs: [AbstractPrincipal, ExternalId]
+        gives: [StackOutputs]
+        verify: terraform apply completes, and each source's queue is subscribed to the topic.
+  - id: existing-eventbridge
+    title: One queue per source, routed by EventBridge
+    fits: Another team owns the bucket's notifications, or the list of sources keeps growing and needs richer filtering.
+    why: EventBridge rules filter on more than prefix and suffix, and adding a source adds a rule instead of rewriting the bucket's settings.
+    ruled_out:
+      - "Direct notifications: you cannot safely edit a bucket another team owns."
+    steps:
+      - stage: source
+        who: Cloud admin
+        where: CloudShell, with Terraform
+        do: >-
+          Deploy the shared-bucket template with routing_mode = eventbridge, listing each source's prefix. The
+          bucket owner switches on EventBridge notifications for the bucket once.
+        template: aws-source-existing-bucket-queues
+        set: {routing_mode: eventbridge}
+        needs: [AbstractPrincipal, ExternalId]
+        gives: [StackOutputs]
+        verify: terraform apply completes, and eventbridge_rule_arns lists one rule per source.
+  - id: cloudwatch
+    title: Let Abstract read CloudWatch Logs directly
+    fits: The logs are in CloudWatch Logs, at modest volume.
+    why: Abstract reads the log groups by API. Nothing is copied to S3.
+    ruled_out:
+      - "Exporting to S3 first: worth it only at high volume."
+    steps:
+      - stage: source
+        who: Cloud admin
+        where: AWS console
+        do: Launch the CloudWatch Logs stack with the values from Abstract, naming the log groups Abstract may read.
+        template: aws-source-cloudwatch-logs-api
+        needs: [AbstractPrincipal, ExternalId]
+        gives: [StackOutputs]
+        note: For high-volume log groups, API reads cost more than a subscription to a stream. A Firehose route is not templated yet.
+        verify: The stack shows CREATE_COMPLETE and outputs RoleArn.
+  - id: kinesis
+    title: Let Abstract read a Kinesis data stream
+    fits: Records already flow into a Kinesis data stream, or should.
+    why: Abstract reads the stream directly; there is no bucket or queue.
+    steps:
+      - stage: source
+        who: Cloud admin
+        where: AWS console
+        do: Launch the Kinesis stack with the values from Abstract. Choose your existing stream, or let it create one.
+        template: aws-source-kinesis-stream
+        needs: [AbstractPrincipal, ExternalId]
+        gives: [StackOutputs]
+        verify: The stack shows CREATE_COMPLETE and outputs the stream ARN and RoleArn.
+  - id: security-lake
+    title: Make Abstract a Security Lake subscriber
+    fits: Your logs are centralised in Amazon Security Lake.
+    why: Abstract subscribes to Security Lake and is notified of each new object, without a bucket of your own.
+    steps:
+      - stage: source
+        who: Cloud admin
+        where: AWS console, in the Security Lake delegated administrator account
+        do: Launch the Security Lake stack. Give Abstract's account as a bare 12-digit account ID, not an ARN.
+        template: aws-source-security-lake
+        needs: [AbstractPrincipal, ExternalId]
+        gives: [StackOutputs]
+        verify: In Security Lake, the subscriber shows as active.
+
+advanced:
+  - template: aws-foundation-log-delivery-helper
+    why: A support stack. Deploy it only when another stack needs a lookup CloudFormation cannot do by name (a KMS alias, a queue name, a web ACL name), or to switch on S3 or load balancer access logging for resources you already have.
+
+gaps:
+  - "EventBridge routing exists only as Terraform (the shared-bucket template); there is no Launch Stack version."
+  - "Firehose aggregation for high-volume CloudWatch Logs or WAF has no template yet."
+  - "Reading several sources from one queue with a single parser is parser work in Abstract, not a template."

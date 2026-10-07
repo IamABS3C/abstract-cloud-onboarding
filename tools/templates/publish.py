@@ -76,7 +76,8 @@ DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]
 TEMPLATE_DOTFILES = {"gcp": {".terraform.lock.hcl"}}
 # Guided-setup tooling that publishes at the same path in the mirror, so a script that resolves
 # the template folders relative to itself works in both trees (part 1D Ruling 1).
-TOOL_ROOTS = {"tools/gcp-guided-setup": ["*.sh", "*.md"]}
+TOOL_ROOTS = {"tools/gcp-guided-setup": ["*.sh", "*.md"],
+              "tools/aws-template-publisher": ["discover.sh"]}   # the read-only inventory the AWS guide runs first
 
 # Written into every mirror build_mirror creates. An existing, non-empty --out is replaced only
 # when it carries this marker, so a mistyped --out can never delete someone's folder. The marker
