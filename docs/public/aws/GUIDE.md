@@ -581,7 +581,7 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
 **Why this way:** Abstract reads the log groups by API. Nothing is copied to S3.
 
-[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=2). To send someone this plan, share this link.
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=2.0). To send someone this plan, share this link.
 
 **Not chosen:** Exporting to S3 first: worth it only at high volume.
 
@@ -738,6 +738,8 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
 **Why this way:** GuardDuty exports findings only to S3, and only under a customer managed KMS key. The stack creates the key, the bucket, the queue and the role, and points your detector's export at the bucket.
 
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=5.0). To send someone this plan, share this link.
+
 **Not chosen:** Security Hub or Security Lake: worth it only if you collect those anyway; a second path duplicates every finding.
 
 1. **Check first.** Cloud admin, in AWS CloudShell.
@@ -788,6 +790,8 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 **Fits when:** An AWS Network Firewall has no logging yet, and its alert (and flow or TLS) logs should reach Abstract.
 
 **Why this way:** Alert, flow and TLS logs are three different record shapes. The stack logs each to its own prefix and notifies its own queue, so each gets its own configuration and parser in Abstract.
+
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=5.2). To send someone this plan, share this link.
 
 **Not chosen:** One queue for all three types: mixed shapes in one configuration parse badly.
 
@@ -844,6 +848,8 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
 **Why this way:** AWS Config delivers history files only to S3. The stack creates a bucket AWS Config may write to and a queue notified for each history file; you point the account's delivery channel at it.
 
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=5.3). To send someone this plan, share this link.
+
 **Not chosen:** Reading the bucket AWS Config already uses: possible with the read-only role, but its notifications are usually owned by someone else.
 
 1. **Check first.** Cloud admin, in AWS CloudShell.
@@ -897,6 +903,8 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
 **Why this way:** Security Hub sends findings only to EventBridge. The stack routes them through Firehose into a bucket, one finding per line, and notifies a queue Abstract polls.
 
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=5.1). To send someone this plan, share this link.
+
 **Not chosen:** Security Lake: the better path if you run it, since one subscriber covers Security Hub and more.
 
 1. **Check first.** Cloud admin, in AWS CloudShell.
@@ -949,6 +957,8 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 **Fits when:** A cluster's control-plane logs (audit above all) are in CloudWatch Logs at a rate an API read cannot keep up with.
 
 **Why this way:** A subscription filter streams the log group to Firehose, which decompresses it and writes plain log lines to a bucket that notifies a queue. Nothing polls the Logs API.
+
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/aws?a=2.1). To send someone this plan, share this link.
 
 **Not chosen:** The CloudWatch Logs API read: one role instead of six resources, and the right choice for a quiet cluster.
 
