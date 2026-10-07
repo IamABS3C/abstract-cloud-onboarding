@@ -22,6 +22,7 @@ Answer the questions below. Each answer leads to the next question or to one pla
 If Security Lake already collects it, choose In Amazon Security Lake instead; one subscriber covers several of these.
 
 - **GuardDuty findings** → [Send GuardDuty findings, through an encrypted bucket](#send-guardduty-findings-through-an-encrypted-bucket)
+- **Network Firewall alert, flow or TLS logs** → [Send AWS Network Firewall logs, one queue per log type](#send-aws-network-firewall-logs-one-queue-per-log-type)
 
 ## What is in that bucket?
 
@@ -773,6 +774,61 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
    ```
 
    **Check:** The stack shows DELETE_COMPLETE and list-publishing-destinations no longer lists the bucket.
+
+## Send AWS Network Firewall logs, one queue per log type
+
+**Fits when:** An AWS Network Firewall has no logging yet, and its alert (and flow or TLS) logs should reach Abstract.
+
+**Why this way:** Alert, flow and TLS logs are three different record shapes. The stack logs each to its own prefix and notifies its own queue, so each gets its own configuration and parser in Abstract.
+
+**Not chosen:** One queue for all three types: mixed shapes in one configuration parse badly.
+
+**Not chosen:** A bucket you already log to: use the shared-bucket template's per-prefix queues instead.
+
+1. **Check first.** Cloud admin, in AWS CloudShell.
+
+   Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
+
+   *Note:* Run it in the account you will deploy to, and set --region to the Region your logs are in.
+
+   ```bash
+   curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
+   bash discover.sh --region us-east-1
+   bash discover.sh --all-regions trails streams loggroups
+   ```
+
+   **Check:** You know whether the logs are already in S3, CloudWatch Logs, Kinesis or Security Lake.
+
+2. **Foundation.** Abstract admin, in Abstract console.
+
+   Add the integration for your source in Abstract and choose IAM role authentication. Copy the two values it shows: Abstract's AWS account ID and the External ID. Keep the page open until the last step; starting again creates a new External ID, and the role you deploy would no longer match.
+
+3. **Set up.** Cloud admin, in AWS console.
+
+   Launch the Network Firewall stack with the values from Abstract and your firewall's ARN. Alert logs are always on; choose flow and TLS logs. Later, switch one log type per stack update: Network Firewall accepts only one logging change at a time.
+
+   *Note:* Add one AWS S3 SQS Source integration in Abstract per log type you turned on, each with that type's queue, dataformat nd and the same External ID.
+
+   Template: [Network Firewall logs to Abstract: bucket and three queues](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-network-firewall-logs-s3-sqs)
+
+   **Check:** The stack shows CREATE_COMPLETE, and describe-logging-configuration lists the bucket for each type you chose.
+
+4. **Verify.** Abstract admin, in Abstract console.
+
+   Paste the stack's outputs into the same integration page: the role ARN, the queue URL and ARN (or the stream), the bucket and the Region. Save. Then run the template's own verify steps from its page.
+
+   **Check:** Events from the source appear in Abstract within minutes of new log files landing.
+
+5. **Clean up.** Cloud admin and Abstract admin, in Abstract console, then AWS console.
+
+   Delete the integrations in Abstract first, so they stop polling. Then delete the stack; that also turns the firewall's logging off. The log bucket is kept on purpose: empty it in the S3 console, then delete it.
+
+   ```bash
+   aws cloudformation delete-stack --stack-name <your-stack-name>
+   aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
+   ```
+
+   **Check:** The stack shows DELETE_COMPLETE and describe-logging-configuration shows no destinations.
 
 ## Other templates
 

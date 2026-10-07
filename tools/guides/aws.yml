@@ -55,6 +55,8 @@ questions:
     options:
       - label: GuardDuty findings
         next: plan:guardduty
+      - label: Network Firewall alert, flow or TLS logs
+        next: plan:network-firewall
   - id: existing-shape
     ask: What is in that bucket?
     options:
@@ -418,6 +420,39 @@ plans:
           aws cloudformation delete-stack --stack-name <your-stack-name>
           aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
         verify: The stack shows DELETE_COMPLETE and list-publishing-destinations no longer lists the bucket.
+  - id: network-firewall
+    title: Send AWS Network Firewall logs, one queue per log type
+    fits: An AWS Network Firewall has no logging yet, and its alert (and flow or TLS) logs should reach Abstract.
+    why: Alert, flow and TLS logs are three different record shapes. The stack logs each to its own prefix and notifies its own queue, so each gets its own configuration and parser in Abstract.
+    ruled_out:
+      - "One queue for all three types: mixed shapes in one configuration parse badly."
+      - "A bucket you already log to: use the shared-bucket template's per-prefix queues instead."
+    steps:
+      - stage: source
+        who: Cloud admin
+        where: AWS console
+        do: >-
+          Launch the Network Firewall stack with the values from Abstract and your firewall's ARN. Alert logs are
+          always on; choose flow and TLS logs. Later, switch one log type per stack update: Network Firewall accepts
+          only one logging change at a time.
+        template: aws-source-network-firewall-logs-s3-sqs
+        needs: [AbstractPrincipal, ExternalId]
+        gives: [StackOutputs]
+        note: >-
+          Add one AWS S3 SQS Source integration in Abstract per log type you turned on, each with that type's queue,
+          dataformat nd and the same External ID.
+        verify: The stack shows CREATE_COMPLETE, and describe-logging-configuration lists the bucket for each type you chose.
+      - *abstract-verify
+      - stage: cleanup
+        who: Cloud admin and Abstract admin
+        where: Abstract console, then AWS console
+        do: >-
+          Delete the integrations in Abstract first, so they stop polling. Then delete the stack; that also turns
+          the firewall's logging off. The log bucket is kept on purpose: empty it in the S3 console, then delete it.
+        commands: |
+          aws cloudformation delete-stack --stack-name <your-stack-name>
+          aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
+        verify: The stack shows DELETE_COMPLETE and describe-logging-configuration shows no destinations.
 
 advanced:
   - template: aws-foundation-log-delivery-helper
