@@ -14,7 +14,7 @@ Metadata:
     - https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-available-cloudwatch-metrics.html
       # ApproximateNumberOfMessagesVisible, namespace AWS/SQS, dimension QueueName.
     - https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html
-    - https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/AlarmThatSendsEmail.html
+    - https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Alarms.html
       # TreatMissingData notBreaching: a DLQ that has never held a message publishes no data.
     - https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Notify_Users_Alarm_Changes.html
       # An alarm cannot publish to a topic encrypted with the AWS managed key alias/aws/sns,

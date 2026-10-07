@@ -20,7 +20,7 @@ Metadata:
       # a write under SSE-KMS needs kms:GenerateDataKey; a multipart write also needs kms:Decrypt.
     - https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html
       # BucketOwnerEnforced makes the bucket owner own every object Abstract writes.
-    - https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-user_externalid.html
+    - https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_third-party.html
   AWS::CloudFormation::Interface:
     ParameterGroups:
       - Label: { default: "Naming" }

@@ -16,7 +16,7 @@ Metadata:
       # Security Hub sends "Findings Imported V2" (OCSF). Both use source aws.securityhub, so a
       # rule must name the detail-type or it receives both shapes. The Launchpad names only the
       # CSPM type; FindingsDetailType chooses one shape per stack.
-    - https://docs.aws.amazon.com/firehose/latest/dev/controlgranting-access.html#using-iam-s3
+    - https://docs.aws.amazon.com/firehose/latest/dev/controlling-access.html#using-iam-s3
       # The Firehose role's S3 actions and its sts:ExternalId = account condition.
     - https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-properties-kinesisfirehose-deliverystream-processor.html
       # AppendDelimiterToRecord puts each finding on its own line (dataformat nd); compression

@@ -23,7 +23,7 @@ Metadata:
       # extraction delivers only the log lines; AppendDelimiterToRecord ends each record with
       # a newline so batches do not fuse. EKS audit lines are JSON, so dataformat nd works.
       # Extraction drops the envelope's logGroup and logStream; the prefix names the cluster.
-    - https://docs.aws.amazon.com/firehose/latest/dev/controlgranting-access.html#using-iam-s3
+    - https://docs.aws.amazon.com/firehose/latest/dev/controlling-access.html#using-iam-s3
     - tools/launchpad/data/scenarios.json eks-control-plane-logs and cloudwatch-logs-firehose-s3 (the five decode settings)
   AWS::CloudFormation::Interface:
     ParameterGroups:

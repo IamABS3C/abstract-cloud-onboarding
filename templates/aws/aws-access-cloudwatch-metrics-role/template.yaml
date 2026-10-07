@@ -13,10 +13,10 @@ Metadata:
     - https://docs.aws.amazon.com/service-authorization/latest/reference/list_cloudwatch.html
       # cloudwatch:GetMetricStatistics and cloudwatch:ListMetrics name no resource type, so
       # IAM accepts them only on Resource "*". They are reads of metric data, not of logs.
-    - https://docs.aws.amazon.com/service-authorization/latest/reference/list_amazonrds.html
+    - https://docs.aws.amazon.com/service-authorization/latest/reference/list_rds.html
       # rds:DescribeDBInstances takes the db resource type, so it is scoped to this account's
       # instances (any Region, because the Abstract integration names its own Region).
-    - https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_create_for-user_externalid.html
+    - https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_common-scenarios_third-party.html
     - tools/launchpad/launchpad.py _cfn_cwmetrics and data/api-contract.json (cloudwatch_metrics_api_role)
   AWS::CloudFormation::Interface:
     ParameterGroups:
