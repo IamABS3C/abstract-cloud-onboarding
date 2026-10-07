@@ -4,7 +4,7 @@
 
 Creates a CloudWatch alarm on each of up to ten existing SQS dead-letter queues and one SNS topic they publish to, with an optional email subscription, so a message Abstract could not process is seen within minutes. It creates no queue and changes none. Not yet deployed by Abstract; canary pending.
 
-**Cloud:** aws · **Role:** monitoring · **Scope:** region
+**Cloud:** aws · **Role:** monitoring · **Scope:** account
 
 ![How Dead-letter queue alarms: email when Abstract cannot read fits together](diagram.png)
 

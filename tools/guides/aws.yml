@@ -409,9 +409,9 @@ plans:
     steps:
       - stage: source
         who: Cloud admin
-        where: AWS console, in the GuardDuty delegated administrator account for an organization
+        where: CloudShell, in the GuardDuty delegated administrator account for an organization
         do: >-
-          Launch the GuardDuty stack with the values from Abstract and your detector ID. If the detector already
+          Run the GuardDuty template's deploy.sh with the values from Abstract and your detector ID. If the detector already
           exports to another bucket, set CreatePublishingDestination to false and decide which export to keep.
           Then set the detector's finding-update frequency to 15 minutes, or updated findings lag the console by
           up to six hours.
@@ -442,9 +442,9 @@ plans:
     steps:
       - stage: source
         who: Cloud admin
-        where: AWS console
+        where: CloudShell
         do: >-
-          Launch the Network Firewall stack with the values from Abstract and your firewall's ARN. Alert logs are
+          Run the Network Firewall template's deploy.sh with the values from Abstract and your firewall's ARN. Alert logs are
           always on; choose flow and TLS logs. Later, switch one log type per stack update: Network Firewall accepts
           only one logging change at a time.
         template: aws-source-network-firewall-logs-s3-sqs
@@ -474,9 +474,9 @@ plans:
     steps:
       - stage: source
         who: Cloud admin
-        where: AWS console
+        where: CloudShell
         do: >-
-          Launch the AWS Config stack with the values from Abstract. Leave CreateDeliveryChannel at false when the
+          Run the AWS Config template's deploy.sh with the values from Abstract. Leave CreateDeliveryChannel at false when the
           account already has a delivery channel (most do), then repoint that channel at the new bucket with
           put-delivery-channel, as the template's prerequisites show.
         template: aws-source-config-history-s3-sqs
@@ -507,9 +507,9 @@ plans:
     steps:
       - stage: source
         who: Cloud admin
-        where: AWS console, in the Security Hub administrator account's aggregation Region
+        where: CloudShell, in the Security Hub administrator account's aggregation Region
         do: >-
-          Launch the Security Hub stack with the values from Abstract. Choose the finding events: "Security Hub
+          Run the Security Hub template's deploy.sh with the values from Abstract. Choose the finding events: "Security Hub
           Findings - Imported" for Security Hub CSPM (ASFF), or "Findings Imported V2" for Security Hub (OCSF).
           For both, deploy the stack twice with different name prefixes, one per shape.
         template: aws-source-security-hub-findings-firehose
@@ -529,10 +529,11 @@ plans:
     steps:
       - stage: source
         who: Cloud admin
-        where: AWS console
+        where: CloudShell
         do: >-
           Turn on control-plane logging for the log types you need, if it is not on yet (audit is the one that
-          matters for security). Then launch the EKS stack with the values from Abstract and the cluster name.
+          matters for security). Then run the EKS template's deploy.sh with the values from Abstract and the
+          cluster name.
         template: aws-source-eks-control-plane-logs
         needs: [AbstractPrincipal, ExternalId]
         gives: [StackOutputs]

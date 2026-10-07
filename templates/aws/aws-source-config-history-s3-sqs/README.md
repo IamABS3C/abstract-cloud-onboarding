@@ -30,7 +30,7 @@ From a shell, in this folder:
 
 - AWS CLI v2, authenticated to the account and Region, and jq for deploy.sh
 - AWS Config recording in this Region (aws configservice describe-configuration-recorders)
-- With an existing delivery channel (the usual case), leave CreateDeliveryChannel=false and repoint it after deploying: aws configservice put-delivery-channel --delivery-channel name=&lt;channel-name&gt;,s3BucketName=&lt;BucketNameOut&gt;
+- With an existing delivery channel (the usual case), leave CreateDeliveryChannel=false and repoint it after deploying, with no key prefix: aws configservice put-delivery-channel --delivery-channel name=&lt;channel-name&gt;,s3BucketName=&lt;BucketNameOut&gt;. Then confirm aws configservice describe-delivery-channels shows no s3KeyPrefix: a prefix moves the files outside AWSLogs/&lt;account&gt;/Config/, where the bucket policy refuses them and the queue never hears of them
 - The Abstract principal ARN (or account ID) and External ID, from the AWS S3 SQS Source integration in the Abstract console
 - In Abstract, the AWS S3 SQS Source with dataformat json and json_key configurationItems, and a parser built against a real ConfigHistory file. Abstract has no managed AWS Config integration
 - Configuration snapshots re-send every recorded resource; this template does not schedule them. If you deliver snapshots on purpose, they reach the same queue

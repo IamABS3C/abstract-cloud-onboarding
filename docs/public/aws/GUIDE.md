@@ -758,9 +758,9 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    Add the integration for your source in Abstract and choose IAM role authentication. Copy the two values it shows: Abstract's AWS account ID and the External ID. Keep the page open until the last step; starting again creates a new External ID, and the role you deploy would no longer match.
 
-3. **Set up.** Cloud admin, in AWS console, in the GuardDuty delegated administrator account for an organization.
+3. **Set up.** Cloud admin, in CloudShell, in the GuardDuty delegated administrator account for an organization.
 
-   Launch the GuardDuty stack with the values from Abstract and your detector ID. If the detector already exports to another bucket, set CreatePublishingDestination to false and decide which export to keep. Then set the detector's finding-update frequency to 15 minutes, or updated findings lag the console by up to six hours.
+   Run the GuardDuty template's deploy.sh with the values from Abstract and your detector ID. If the detector already exports to another bucket, set CreatePublishingDestination to false and decide which export to keep. Then set the detector's finding-update frequency to 15 minutes, or updated findings lag the console by up to six hours.
 
    Template: [GuardDuty findings to Abstract: new key, bucket and queue](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-guardduty-findings-s3-sqs)
 
@@ -811,9 +811,9 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    Add the integration for your source in Abstract and choose IAM role authentication. Copy the two values it shows: Abstract's AWS account ID and the External ID. Keep the page open until the last step; starting again creates a new External ID, and the role you deploy would no longer match.
 
-3. **Set up.** Cloud admin, in AWS console.
+3. **Set up.** Cloud admin, in CloudShell.
 
-   Launch the Network Firewall stack with the values from Abstract and your firewall's ARN. Alert logs are always on; choose flow and TLS logs. Later, switch one log type per stack update: Network Firewall accepts only one logging change at a time.
+   Run the Network Firewall template's deploy.sh with the values from Abstract and your firewall's ARN. Alert logs are always on; choose flow and TLS logs. Later, switch one log type per stack update: Network Firewall accepts only one logging change at a time.
 
    *Note:* Add one AWS S3 SQS Source integration in Abstract per log type you turned on, each with that type's queue, dataformat nd and the same External ID.
 
@@ -864,9 +864,9 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    Add the integration for your source in Abstract and choose IAM role authentication. Copy the two values it shows: Abstract's AWS account ID and the External ID. Keep the page open until the last step; starting again creates a new External ID, and the role you deploy would no longer match.
 
-3. **Set up.** Cloud admin, in AWS console.
+3. **Set up.** Cloud admin, in CloudShell.
 
-   Launch the AWS Config stack with the values from Abstract. Leave CreateDeliveryChannel at false when the account already has a delivery channel (most do), then repoint that channel at the new bucket with put-delivery-channel, as the template's prerequisites show.
+   Run the AWS Config template's deploy.sh with the values from Abstract. Leave CreateDeliveryChannel at false when the account already has a delivery channel (most do), then repoint that channel at the new bucket with put-delivery-channel, as the template's prerequisites show.
 
    *Note:* In Abstract, set dataformat json and json_key configurationItems; AWS Config needs a custom parser, because Abstract has no managed AWS Config integration.
 
@@ -917,9 +917,9 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    Add the integration for your source in Abstract and choose IAM role authentication. Copy the two values it shows: Abstract's AWS account ID and the External ID. Keep the page open until the last step; starting again creates a new External ID, and the role you deploy would no longer match.
 
-3. **Set up.** Cloud admin, in AWS console, in the Security Hub administrator account's aggregation Region.
+3. **Set up.** Cloud admin, in CloudShell, in the Security Hub administrator account's aggregation Region.
 
-   Launch the Security Hub stack with the values from Abstract. Choose the finding events: "Security Hub Findings - Imported" for Security Hub CSPM (ASFF), or "Findings Imported V2" for Security Hub (OCSF). For both, deploy the stack twice with different name prefixes, one per shape.
+   Run the Security Hub template's deploy.sh with the values from Abstract. Choose the finding events: "Security Hub Findings - Imported" for Security Hub CSPM (ASFF), or "Findings Imported V2" for Security Hub (OCSF). For both, deploy the stack twice with different name prefixes, one per shape.
 
    *Note:* In Abstract, set dataformat nd and use a parser for the shape you chose; there is no managed Security Hub integration.
 
@@ -972,9 +972,9 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    Add the integration for your source in Abstract and choose IAM role authentication. Copy the two values it shows: Abstract's AWS account ID and the External ID. Keep the page open until the last step; starting again creates a new External ID, and the role you deploy would no longer match.
 
-3. **Set up.** Cloud admin, in AWS console.
+3. **Set up.** Cloud admin, in CloudShell.
 
-   Turn on control-plane logging for the log types you need, if it is not on yet (audit is the one that matters for security). Then launch the EKS stack with the values from Abstract and the cluster name.
+   Turn on control-plane logging for the log types you need, if it is not on yet (audit is the one that matters for security). Then run the EKS template's deploy.sh with the values from Abstract and the cluster name.
 
    *Note:* In Abstract, set dataformat nd and use a parser for EKS audit JSON; there is no managed EKS integration.
 

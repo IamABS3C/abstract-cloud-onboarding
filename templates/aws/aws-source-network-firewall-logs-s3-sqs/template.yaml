@@ -21,7 +21,8 @@ Metadata:
     - https://docs.aws.amazon.com/AmazonCloudWatch/latest/logs/AWS-logs-infrastructure-V2-S3.html
     - https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-networkfirewall-loggingconfiguration.html
       # The logging configuration changes ONE log destination per update: switch one log type
-      # on or off per stack update. Creating several at once is the first thing the canary checks.
+      # on or off per stack update. A create may hold several (the page's own example creates
+      # an ALERT and a FLOW destination in one resource).
     - tools/launchpad/data/scenarios.json network-firewall-logs (three queues, three configurations, dataformat nd)
   AWS::CloudFormation::Interface:
     ParameterGroups:

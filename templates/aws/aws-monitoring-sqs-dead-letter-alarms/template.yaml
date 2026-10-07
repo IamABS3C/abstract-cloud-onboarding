@@ -66,8 +66,9 @@ Parameters:
 Rules:
   RequireQueues:
     Assertions:
-      - Assert: !Not [!Equals [!Join ["", !Ref DeadLetterQueueNames], ""]]
-        AssertDescription: DeadLetterQueueNames needs at least one queue name.
+      # Rules allow only rule functions (no Fn::Join), so an empty entry is refused instead.
+      - Assert: !Not [!Contains [!Ref DeadLetterQueueNames, ""]]
+        AssertDescription: DeadLetterQueueNames needs one or more queue names and no empty entries.
 
 Conditions:
   # A CommaDelimitedList has no length function without a transform, so the list is
