@@ -68,7 +68,10 @@ const cfg: any = await fetch(`${o.WebOrigin}/config.json`).then((r) => r.json())
 expect(cfg?.clientId === o.UserPoolClientId && cfg?.apiUrl === o.ApiUrl && cfg?.launchBucketUrl === o.LaunchBucketUrl, 'site config.json names this stack’s API, client and Launch Stack bucket');
 expect(/Content-Security-Policy/i.test([...page.headers.keys()].join(' ')), 'site sends a Content-Security-Policy');
 const deep = await fetch(`${o.WebOrigin}/templates/${local.templates[0].id}`);
-expect(deep.status === 200 && (await deep.text()).includes('<div id="root">'), 'a template deep link serves the app shell');
+// A customer's plan link carries its answers in the query string; it must open signed out too.
+const planLink = await fetch(`${o.WebOrigin}/setup/aws?a=1.0.0.0`);
+expect(deep.status === 200 && (await deep.text()).includes('<div id="root">') && planLink.status === 200 && (await planLink.text()).includes('<div id="root">'),
+  'a template deep link and a shared plan link both serve the app shell');
 
 // Public catalog, signed out.
 const pub: any = await fetch(`${o.WebOrigin}/catalog/public.json`).then((r) => r.json());

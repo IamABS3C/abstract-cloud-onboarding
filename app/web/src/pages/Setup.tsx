@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { CLOUDS, type Cloud, type Template, loadPublic } from '../catalog';
-import { type Guide, type Plan, STAGES, type Step, loadGuides, parseAnswers, planSteps, setupLink, stepTemplates, walk } from '../guides';
+import { type Guide, type Plan, STAGES, type Step, loadGuides, parseAnswers, pathToPlan, planSteps, setupLink, stepTemplates, walk } from '../guides';
 import { Back, Failure, Loading, useAsync } from '../ui';
 
 function Copy({ text }: { text: string }) {
@@ -39,6 +39,36 @@ function StepCard({ n, s, byId }: { n: number; s: Step; byId: Map<string, Templa
   );
 }
 
+/** The plan's own link, shown in full: the answers are in it, so whoever opens it lands on this plan. */
+function ShareLink({ g, plan, cloud }: { g: Guide; plan: Plan; cloud: Guide['cloud'] }) {
+  const path = pathToPlan(g, plan.id);
+  if (!path) return null;
+  const url = `${location.origin}${setupLink(cloud, path)}`;
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <span className="small muted">Send this plan to a customer or a colleague. No sign-in needed:</span>
+      <div className="row" style={{ gap: 8 }}>
+        <input className="mono small" readOnly value={url} aria-label="Link to this plan" onFocus={(e) => e.currentTarget.select()}
+          style={{ flex: 1, minWidth: 0, padding: '6px 8px', borderRadius: 6, border: '1px solid var(--line)', background: 'var(--well)', color: 'var(--fg)' }} />
+        <Copy text={url} />
+      </div>
+    </div>
+  );
+}
+
+/** Every plan with its link, so a plan can be picked and shared without answering the questions. */
+function AllPlans({ g }: { g: Guide }) {
+  return (
+    <details className="card card--pad">
+      <summary className="small" style={{ cursor: 'pointer', fontWeight: 600 }}>Already know what you need? Every {g.title.replace(/^Set up /, '')} plan</summary>
+      <ul className="list" style={{ marginTop: 10 }}>{g.plans.map((p) => {
+        const path = pathToPlan(g, p.id);
+        return path ? <li key={p.id} className="li" style={{ display: 'block' }}><Link to={setupLink(g.cloud, path)}><b>{p.title}</b></Link><span className="small muted" style={{ display: 'block' }}>{p.fits}</span></li> : null;
+      })}</ul>
+    </details>
+  );
+}
+
 function PlanView({ g, plan, byId }: { g: Guide; plan: Plan; byId: Map<string, Template> }) {
   const steps = planSteps(g, plan).map((s, i) => ({ s, n: i + 1 }));
   return (
@@ -49,7 +79,7 @@ function PlanView({ g, plan, byId }: { g: Guide; plan: Plan; byId: Map<string, T
         <p style={{ margin: 0 }}><b>Fits when:</b> {plan.fits}</p>
         <p style={{ margin: 0 }}><b>Why this way:</b> {plan.why}</p>
         {plan.ruled_out?.map((r) => <p key={r} className="small muted" style={{ margin: 0 }}>Not chosen: {r}</p>)}
-        <div className="row" style={{ gap: 8 }}><Copy text={location.href} /><span className="small muted">Copy a link to this plan to share it.</span></div>
+        <ShareLink cloud={g.cloud} plan={plan} g={g} />
       </div>
       {STAGES.map((st) => {
         const here = steps.filter((x) => x.s.stage === st.id);
@@ -91,6 +121,7 @@ function Guided({ g, templates, repo }: { g: Guide; templates: Template[]; repo:
           </Link>))}</div>
         {kept.length > 0 && <Link to={setupLink(g.cloud, kept.slice(0, -1))} className="small">Back</Link>}
       </section>}
+      {r.question && <AllPlans g={g} />}
       {r.plan && <PlanView g={g} plan={r.plan} byId={byId} />}
       {r.plan && <Link to={setupLink(g.cloud, [])} className="small">Start over</Link>}
     </main>

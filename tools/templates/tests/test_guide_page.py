@@ -86,3 +86,27 @@ def test_a_guide_with_a_walkthrough_opens_it_in_cloud_shell(tree):
     page = guide_page.render({**GUIDE, "walkthrough": "tools/gcp-guided-setup/WALKTHROUGH.md"}, {t.id: t})
     assert ("cloudshell_workspace=tools/gcp-guided-setup&cloudshell_tutorial=WALKTHROUGH.md") in page
     assert "Open in Cloud Shell" not in _page(tree)
+
+
+def test_the_answers_that_lead_to_each_plan_are_found():
+    assert guide_page.plan_path(GUIDE, "bucket") == [0]
+    other = {**GUIDE, "plans": GUIDE["plans"] + [{**GUIDE["plans"][0], "id": "nowhere"}]}
+    assert guide_page.plan_path(other, "nowhere") is None
+
+
+def test_each_plan_links_to_the_same_plan_in_the_app(tree):
+    from tools.templates import links
+    page = _page(tree)
+    assert f"({links.APP_URL}/setup/aws?a=0)" in page
+    assert "share this link" in page.lower()
+
+
+def test_every_real_plan_has_a_working_app_link():
+    from tools.templates import links
+    templates = {t.id: t for t in load_all(REPO / "templates")}
+    for cloud, g in guides.load_all(REPO / "tools" / "guides").items():
+        page = guide_page.render(g, templates)
+        for p in g["plans"]:
+            path = guide_page.plan_path(g, p["id"])
+            assert path is not None, (cloud, p["id"])
+            assert f"{links.APP_URL}/setup/{cloud}?a={'.'.join(map(str, path))}" in page, (cloud, p["id"])

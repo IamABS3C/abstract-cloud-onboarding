@@ -9,6 +9,9 @@ from .model import PORTAL_FORM, Template
 
 MIRROR = "IamABS3C/abstract-cloud-templates"
 BRANCH = "main"
+# The onboarding app customers open without signing in. A plan's link is this, /setup/<cloud> and the
+# answers that lead to the plan, so a page here and the app's plan page are the same plan.
+APP_URL = "https://main.d3lmkfjwtkmxi3.amplifyapp.com"
 
 # The public Launch Stack bucket. One file, read here, by the catalog and by the CDK stack that
 # creates the bucket, so a README button can never point at a bucket the stack named differently.
