@@ -44,15 +44,29 @@ def test_the_population_is_every_s3_to_queue_template():
     assert len(ASSEMBLED) >= 8, ASSEMBLED
 
 
+def _closure(res: dict, start: str) -> set[str]:
+    """Every resource `start` waits for: its DependsOn and the resources it references, transitively."""
+    seen: set[str] = set()
+    todo = [start]
+    while todo:
+        r = res.get(todo.pop())
+        if r is None:
+            continue
+        deps = r.get("DependsOn", [])
+        deps = [deps] if isinstance(deps, str) else deps
+        for d in set(deps) | (_refs({k: v for k, v in r.items() if k != "DependsOn"}) & set(res)):
+            if d not in seen:
+                seen.add(d)
+                todo.append(d)
+    return seen
+
+
 @pytest.mark.parametrize("tid", ASSEMBLED)
 def test_the_bucket_waits_for_the_policies_its_notifications_need(tid):
     doc = cfn_specialize.load((AWS / tid / "template.yaml").read_text())
     res = doc["Resources"]
-    for name in POLICIES:
-        if name in res:
-            assert "LogBucket" not in _refs(res[name]), f"{tid}: {name} depends on LogBucket"
-    deps = res["LogBucket"].get("DependsOn", [])
-    deps = [deps] if isinstance(deps, str) else deps
-    assert "NotificationDestinationsReady" in deps, f"{tid}: LogBucket does not wait for its destinations"
-    ready = _refs(res["NotificationDestinationsReady"])
-    assert {p for p in POLICIES if p in res} <= ready, f"{tid}: the wait does not cover every policy"
+    policies = {k for k, v in res.items() if v.get("Type") in ("AWS::SQS::QueuePolicy", "AWS::SNS::TopicPolicy")}
+    for name in policies:
+        assert "LogBucket" not in _refs(res[name]), f"{tid}: {name} depends on LogBucket"
+    waits = _closure(res, "LogBucket")
+    assert policies <= waits, f"{tid}: LogBucket does not wait for {sorted(policies - waits)}"
