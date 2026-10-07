@@ -46,7 +46,9 @@ pnpm release
 - the catalog builds, **and** every file in the public repo, plus every Deploy and Cloud Shell target,
   is byte-identical to the build from `main`. GitHub's raw cache lags about five minutes after a push,
   so mismatches are retried for up to ten;
-- the account allows a public bucket policy. The Launch Stack bucket needs one.
+- the account allows a public bucket policy. The Launch Stack bucket needs one. If the setting cannot be
+  read (for example `AccessDenied` on `s3control:GetPublicAccessBlock`), the release stops rather than
+  assume it is allowed (`scripts/public-bucket-preflight.sh`).
 
 Then it deploys the CDK stack and the web app, and runs `app/infra/scripts/e2e.ts`. The release passes
 only if every end-to-end check passes. The e2e checks:
@@ -58,8 +60,9 @@ only if every end-to-end check passes. The e2e checks:
   nothing else, and it cannot be listed;
 - **Staff API:** it refuses a caller without a token, and answers a signed-in user who passed MFA.
 
-A test (`app/infra/test/e2e-floor.test.ts`) keeps the release's pass count equal to the number of checks
-in e2e.
+Every check that covers a list of items also requires at least one item, so an empty catalog or bucket
+cannot pass. A test (`app/infra/test/e2e-floor.test.ts`) keeps the release's pass count equal to the
+number of checks in e2e.
 
 ## What each step changes
 

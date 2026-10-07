@@ -68,6 +68,13 @@ def _title(text: str, fallback: str) -> str:
     return fallback
 
 
+def names(text: str, template_id: str) -> bool:
+    """Whether a note names this template. A bare substring test listed azure-destination-sentinel's
+    notes under every azure-destination-sentinel-app-* too, so the id must stand alone: not run into
+    another id character on either side. A trailing '.', '/' or backtick still counts as a mention."""
+    return re.search(rf"(?<![A-Za-z0-9_-]){re.escape(template_id)}(?![A-Za-z0-9_-])", text) is not None
+
+
 def _staff(repo_root: Path, templates) -> dict:
     tracked = set(publish._tracked(repo_root))
     notes = []
@@ -78,7 +85,7 @@ def _staff(repo_root: Path, templates) -> dict:
     scenarios = json.loads(scenarios_file.read_text())["scenarios"] if scenarios_file.is_file() else []
     return {
         "templates": {t.id: {"live_test": t.raw["live_test"], "lint_skip": t.raw.get("lint_skip", []),
-                             "notes": [n["path"] for n in notes if t.id in n["text"]]} for t in templates},
+                             "notes": [n["path"] for n in notes if names(n["text"], t.id)]} for t in templates},
         "notes": notes,
         "scenarios": scenarios,
     }

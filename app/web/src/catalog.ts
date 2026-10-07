@@ -48,7 +48,8 @@ export function launchStackUrl(bucketUrl: string, key: string, region: string, i
 
 
 export const STAFF_PATHS = ['/use-cases', '/notes', '/assurance'];
-export const needsSignIn = (path: string) => STAFF_PATHS.includes(path.replace(/\/+$/, '') || '/');
+/** React Router matches routes case-insensitively, so /NOTES renders the Notes page: the gate must too. */
+export const needsSignIn = (path: string) => STAFF_PATHS.includes(path.toLowerCase().replace(/\/+$/, '') || '/');
 
 let pub: Promise<PublicCatalog> | null = null;
 export const loadPublic = () => (pub ??= fetch('/catalog/public.json', { cache: 'no-cache' })

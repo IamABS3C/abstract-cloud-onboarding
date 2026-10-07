@@ -12,6 +12,8 @@ The design behind this work is in `docs/superpowers/specs/`, and the implementat
 | **Part 2: the onboarding app on `template.yml`.** Public pages for customers, staff pages behind Cognito, the Launch Stack bucket, and a release that verifies the public repo and runs end-to-end checks | #27 |
 | **Branded diagrams for every template.** Official cloud and Abstract icons, and a check that each diagram draws only what the code builds | #28 |
 | **AWS Launch Stack and the chooser.** Buttons on every AWS template that can be one click, a fixed bucket name, a one-click multi-source master, and "Choose your AWS template" | #29 |
+| **Guided setup.** A step-by-step setup page for AWS, Azure and Google Cloud that asks a few questions and lists the templates to deploy, in order, from the same guide data as `docs/public/<cloud>/GUIDE.md` | #31 |
+| **Retired the first design's leftovers.** Removed `corpus/`, `ci/`, `generators/`, `dist/` and `assets/` and their CI job and step, and closed the app's known gaps: minimum counts in the end-to-end checks, a public-bucket preflight that fails closed, a current screenshot script, a case-insensitive staff sign-in gate, whole-id note matching on the Internal tab, and a header that fits a 390 px phone | — |
 
 ## Next
 
@@ -37,19 +39,4 @@ These are left over from the first design. Nothing customers see depends on them
 
 | Folder | What it was | What to do |
 |---|---|---|
-| `corpus/`, `ci/validate_corpus.py` | The YAML corpus that once generated everything. Only its schema remains, so the CI job validates nothing | Remove the job and both folders |
-| `generators/`, `dist/cloud-onboarding.html` | The single-page site and the Notion sync. The app replaced the site | Remove, along with the CI step that regenerates the site |
-| `assets/` | Early diagram and Notion assets. `tools/diagrams/assets` replaced them | Remove |
 | `export/` | Now holds only the restricted-name list (`.public-deny-names`, never committed) | Keep the folder for the list, or move the list's default path |
-
-## Known gaps in the app
-
-None of these affect customers today.
-
-- Some end-to-end checks would pass with zero items. They need minimum counts.
-- The release's public-bucket preflight treats a failed lookup as "allowed". The end-to-end check still
-  catches a blocked bucket, but only after deploy.
-- `app/infra/scripts/screens.ts`, the screenshot script, still drives the old pages.
-- Staff page paths are case-sensitive in the sign-in gate.
-- The Internal tab matches notes to a template by substring, so a template whose id prefixes another's
-  also lists the other's notes.

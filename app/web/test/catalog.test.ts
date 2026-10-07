@@ -20,3 +20,8 @@ it('only staff pages need sign-in', () => {
   for (const p of ['/', '/templates', '/templates/aws-source-a']) expect(needsSignIn(p)).toBe(false);
   for (const p of ['/use-cases', '/notes', '/assurance', '/notes/']) expect(needsSignIn(p)).toBe(true);
 });
+
+it('the sign-in gate ignores case, as the router does', () => {
+  for (const p of ['/NOTES', '/Notes', '/Assurance/', '/USE-CASES', '/Use-Cases//']) expect(needsSignIn(p)).toBe(true);
+  for (const p of ['/Templates', '/TEMPLATES/aws-source-a', '/Setup/aws']) expect(needsSignIn(p)).toBe(false);
+});

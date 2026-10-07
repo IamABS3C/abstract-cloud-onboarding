@@ -78,8 +78,7 @@ internal/                   never published: evidence corpus, Launchpad panel no
 scripts/                    release.sh, venv-python.sh and CI helpers
 ```
 
-Some folders are left over from the first design and are being retired: `corpus/`, `ci/`,
-`generators/`, `dist/` and `assets/`. See [docs/ROADMAP.md](docs/ROADMAP.md#retire).
+`export/` is not tracked: it only holds the local restricted-name list, `export/.public-deny-names`.
 
 ## Rules that keep this safe
 
