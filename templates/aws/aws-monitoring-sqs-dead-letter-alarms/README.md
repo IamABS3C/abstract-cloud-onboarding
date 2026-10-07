@@ -37,7 +37,7 @@ From a shell, in this folder:
 | Name | Type | Required | Description | Find it |
 |---|---|---|---|---|
 | `NamePrefix` | string | no | Prefix for the alarm and topic names. |  |
-| `DeadLetterQueueNames` | array | yes | Names (not URLs or ARNs) of up to ten existing dead-letter queues in this account and Region, comma separated, e.g. abstract-CloudTrail-dlq,abstract-VPCFlow-dlq. Names beyond the tenth are ignored. | `aws sqs list-queues --queue-name-prefix abstract` |
+| `DeadLetterQueueNames` | array | yes | Names (not URLs or ARNs) of up to ten existing dead-letter queues in this account and Region, comma separated, e.g. abstract-CloudTrail-dlq,abstract-VPCFlow-dlq. Names beyond the tenth get no alarm, so deploy.sh refuses more than ten. | `aws sqs list-queues --queue-name-prefix abstract` |
 | `AlarmThreshold` | int | no | The alarm fires when a queue holds MORE than this many visible messages. 0 fires on the first one. |  |
 | `PeriodSeconds` | int | no | How often each queue's depth is evaluated. SQS publishes these metrics every minute at most. |  |
 | `AlarmEmail` | string | no | Optional email address subscribed to the alarm topic. AWS sends a confirmation email that must be accepted. |  |

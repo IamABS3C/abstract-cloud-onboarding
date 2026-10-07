@@ -38,7 +38,7 @@ parameters:
   type: array
   required: true
   description: Names (not URLs or ARNs) of up to ten existing dead-letter queues in this account and Region, comma
-    separated, e.g. abstract-CloudTrail-dlq,abstract-VPCFlow-dlq. Names beyond the tenth are ignored.
+    separated, e.g. abstract-CloudTrail-dlq,abstract-VPCFlow-dlq. Names beyond the tenth get no alarm, so deploy.sh refuses more than ten.
   find_it: aws sqs list-queues --queue-name-prefix abstract
 - name: AlarmThreshold
   type: int

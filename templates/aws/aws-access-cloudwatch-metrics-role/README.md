@@ -47,7 +47,7 @@ From a shell, in this folder:
 - **Create IAM roles** on The target AWS account: Deployer: the template creates the role Abstract assumes; deploy.sh passes CAPABILITY_NAMED_IAM because it names the role.
 - **sts:AssumeRole, conditioned on sts:ExternalId** on &lt;NamePrefix&gt;-role: Abstract: only the Abstract principal you supply can assume it, and only with the matching External ID.
 - **cloudwatch:GetMetricStatistics, cloudwatch:ListMetrics** on Resource "*", because these two actions have no resource type in IAM: Abstract: read metric data points and list the metrics in a namespace.
-- **rds:DescribeDBInstances** on This account's RDS instances (arn:aws:rds:*:&lt;account&gt;:db:*): Abstract: resolve RDS instance dimensions to names.
+- **rds:DescribeDBInstances** on All RDS instances in the account (the list action cannot be scoped to a resource): Abstract: resolve RDS instance dimensions to names.
 
 ## Creates
 

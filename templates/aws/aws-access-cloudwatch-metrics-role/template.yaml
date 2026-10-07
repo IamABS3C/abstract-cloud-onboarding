@@ -117,7 +117,9 @@ Resources:
               - Sid: DescribeRdsInstances
                 Effect: Allow
                 Action: [rds:DescribeDBInstances]
-                Resource: !Sub "arn:${AWS::Partition}:rds:*:${AWS::AccountId}:db:*"
+                # Listing every instance is not authorized against a db ARN, so a scoped
+                # resource here would deny it. The statement holds this one read action only.
+                Resource: "*"
       Tags:
         - { Key: Purpose, Value: AbstractSecurity }
         - { Key: ManagedBy, Value: CloudFormation }

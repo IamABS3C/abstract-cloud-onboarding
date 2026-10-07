@@ -42,7 +42,7 @@ Parameters:
     Description: >-
       Names (not URLs or ARNs) of up to ten existing dead-letter queues in this account
       and Region, comma separated, e.g. abstract-CloudTrail-dlq,abstract-VPCFlow-dlq.
-      Names beyond the tenth are ignored. Find them with: aws sqs list-queues --queue-name-prefix abstract
+      Names beyond the tenth get no alarm (deploy.sh refuses more than ten). Find them with: aws sqs list-queues --queue-name-prefix abstract
 
   AlarmThreshold:
     Type: Number
@@ -358,5 +358,5 @@ Outputs:
     Description: The SNS topic every dead-letter alarm publishes to. Subscribe a pager, chat webhook or ticketing integration here.
     Value: !Ref AlarmTopic
   WatchedQueues:
-    Description: The queue names this stack watches (the first ten given).
+    Description: The queue names you passed. Only the first ten have an alarm; deploy.sh refuses more than ten, and a second stack covers the rest.
     Value: !Join [",", !Ref DeadLetterQueueNames]

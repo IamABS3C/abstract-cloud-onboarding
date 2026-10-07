@@ -21,6 +21,13 @@ OVERRIDES+=("${ARGS[@]:1}")
 if grep -q '=<' <(printf '%s\n' "${OVERRIDES[@]}"); then
   echo "parameters.example.json still holds a <placeholder>; set it or pass Key=Value" >&2; exit 2
 fi
+# The stack has ten alarm slots; refuse more names rather than leave some queues silently unwatched.
+for kv in "${OVERRIDES[@]}"; do
+  case "$kv" in DeadLetterQueueNames=*)
+    n=$(printf '%s' "${kv#*=}" | tr ',' '\n' | grep -c .)
+    [ "$n" -le 10 ] || { echo "DeadLetterQueueNames has $n names; this stack alarms on ten at most. Deploy a second stack for the rest." >&2; exit 2; } ;;
+  esac
+done
 MODE=(--no-execute-changeset); $EXECUTE && MODE=()
 aws cloudformation deploy --stack-name "$STACK" --template-file template.yaml \
   --capabilities CAPABILITY_NAMED_IAM --parameter-overrides "${OVERRIDES[@]}" ${MODE[@]+"${MODE[@]}"}

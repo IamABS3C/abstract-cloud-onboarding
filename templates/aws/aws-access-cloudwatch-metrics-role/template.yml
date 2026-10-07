@@ -20,7 +20,7 @@ permissions:
   where: Resource "*", because these two actions have no resource type in IAM
   why: 'Abstract: read metric data points and list the metrics in a namespace.'
 - role: rds:DescribeDBInstances
-  where: This account's RDS instances (arn:aws:rds:*:<account>:db:*)
+  where: All RDS instances in the account (the list action cannot be scoped to a resource)
   why: 'Abstract: resolve RDS instance dimensions to names.'
 creates:
 - An IAM role <NamePrefix>-role trusted only by the Abstract principal, conditioned on the External ID
