@@ -721,6 +721,7 @@ No plan above needs these on their own.
 
 - [AWS helper: look up resources and switch on logging](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-foundation-log-delivery-helper): A support stack. Deploy it only when another stack needs a lookup CloudFormation cannot do by name (a KMS alias, a queue name, a web ACL name), or to switch on S3 or load balancer access logging for resources you already have.
 - [CloudWatch metrics to Abstract: read-only role](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-access-cloudwatch-metrics-role): Metrics, not logs. Deploy it only when you also want CloudWatch metrics in Abstract, usually for correlation; it is one read-only role with no bucket or queue, and no log source depends on it.
+- [Abstract to your S3 bucket: write-only export role](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-destination-s3-export-role): The other direction. Deploy it only when Abstract should write its normalized events out to a bucket of yours (the S3 Export destination); it is a write role for one bucket and prefix, and no source plan needs it.
 
 ## Not covered yet
 
