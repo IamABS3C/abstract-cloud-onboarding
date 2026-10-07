@@ -122,6 +122,49 @@ Gaps, shown in the guide rather than hidden:
 The Azure and Google Cloud trees are written from the templates' own `when_to_use`, `depends_on` and the
 public guides. They are checked against the templates in review, not invented.
 
+## 2a. Every guide is a full lifecycle (added 2026-10-07)
+
+Every cloud's guide runs in the same five stages, in this order. A plan always includes stages 1, 2,
+4 and 5. Stage 3 is the part the questions choose.
+
+| Stage | AWS | Azure | Google Cloud |
+|---|---|---|---|
+| 1. Check what you have (read-only) | `tools/aws-template-publisher/discover.sh`: buckets, queues, trails, keys, streams | A read-only `az` check listed in the guide: subscriptions, management groups, existing diagnostic settings and Event Hubs | `tools/gcp-guided-setup/audit-gcp-estate.sh` (the whole estate), then `preflight.sh` (your permissions) |
+| 2. Lay the foundation | Nothing shared; each stack is self-contained | The Event Hub foundation template | **The logging project first**: create one or choose an existing one. Then choose the scope: organization, folder or project |
+| 3. Add sources | The plan's templates | The plan's templates | The plan's guided-setup steps |
+| 4. Verify and connect Abstract | The template's `verify` steps, then paste the outputs into Abstract | Same | Same; the probe subscription, never Abstract's |
+| 5. Clean up or remove | Delete the stack (the log bucket is retained by design, and the guide says how to empty and remove it) | Delete the deployment's resources and Policy assignments, in a stated order | **A new clean-up mode of the guided script**: dry-run by default, lists exactly what it would remove by name, and removes nothing it did not create. It never deletes the logging project |
+
+## 2b. Google Cloud: one path (decided 2026-10-07)
+
+**The guided setup script** (`tools/gcp-guided-setup/abstract-gcp-setup.sh`) is the one recommended way:
+
+- it runs in Cloud Shell;
+- it has no state files to lose;
+- it checks each step;
+- it can assess with `--check`, and gains a clean-up mode.
+
+**Terraform is a complete add-on section** in each tutorial, for teams that require infrastructure as
+code. It creates a state bucket first, then runs `init`, `plan`, `apply`, and `destroy` to clean up.
+Today's tutorials stop at `terraform plan` after writing a partial `terraform.tfvars` through a heredoc,
+and that dead end is removed.
+
+**`deploy-abstract-gcp.sh` is no longer offered to customers.** Its work is covered by the guided
+script.
+
+Every GCP `TUTORIAL.md` follows one shape:
+
+1. Sign in.
+2. Check first: assessment and permissions.
+3. Deploy: the guided script's step for this template.
+4. Wait, then verify.
+5. Connect Abstract.
+6. Clean up.
+7. Appendix: Terraform, complete.
+
+A test enforces the shape. It fails a tutorial that is missing a section, that runs `terraform plan`
+with no `apply` after it, or that writes `terraform.tfvars` with a heredoc.
+
 ## 3. Where it shows
 
 - **App, public: `/setup/aws`, `/setup/azure`, `/setup/gcp`.**
