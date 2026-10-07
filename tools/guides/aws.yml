@@ -381,6 +381,8 @@ plans:
 advanced:
   - template: aws-foundation-log-delivery-helper
     why: A support stack. Deploy it only when another stack needs a lookup CloudFormation cannot do by name (a KMS alias, a queue name, a web ACL name), or to switch on S3 or load balancer access logging for resources you already have.
+  - template: aws-access-cloudwatch-metrics-role
+    why: Metrics, not logs. Deploy it only when you also want CloudWatch metrics in Abstract, usually for correlation; it is one read-only role with no bucket or queue, and no log source depends on it.
 
 gaps:
   - "EventBridge routing exists only as Terraform (the shared-bucket template); there is no Launch Stack version."
