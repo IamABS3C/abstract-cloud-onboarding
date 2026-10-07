@@ -1,0 +1,116 @@
+"""Guided setup: questions per cloud that lead to one ordered plan of existing templates.
+
+tools/guides/<cloud>.yml is the single source for the app's /setup pages and the public repo's
+docs/<cloud>/GUIDE.md. The gate here keeps a guide honest: every answer leads somewhere, every step
+names a real template and real parameters, every value a step needs was given by an earlier one,
+every plan runs check → … → verify → clean up, and every template is reachable from some guide.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import jsonschema
+import yaml
+
+SCHEMA = json.loads((Path(__file__).resolve().parents[1] / "guides" / "schema.json").read_text())
+REQUIRED_STAGES = ("assess", "verify", "cleanup")
+
+
+class GuideError(Exception):
+    pass
+
+
+def validate(guide: dict) -> dict:
+    errors = sorted(jsonschema.Draft202012Validator(SCHEMA).iter_errors(guide), key=lambda e: list(e.path))
+    if errors:
+        raise GuideError("; ".join(f"{'/'.join(map(str, e.path)) or '(root)'}: {e.message}" for e in errors))
+    return guide
+
+
+def load(path: Path) -> dict:
+    return validate(yaml.safe_load(path.read_text(encoding="utf-8")))
+
+
+def load_all(folder: Path) -> dict[str, dict]:
+    return {g["cloud"]: g for g in (load(p) for p in sorted(folder.glob("*.yml")))}
+
+
+def resolve(guide: dict, plan: dict) -> list[dict]:
+    """The plan as it runs: the guide's shared opening steps, the plan's own, then the shared closing ones."""
+    return [*guide.get("before", []), *plan["steps"], *guide.get("after", [])]
+
+
+def step_templates(step: dict) -> list[str]:
+    return ([step["template"]] if "template" in step else []) + step.get("choose_template", [])
+
+
+def _reach(guide: dict) -> tuple[set[str], set[str]]:
+    """The questions and plans a reader can arrive at from the first question."""
+    questions = {q["id"]: q for q in guide["questions"]}
+    seen_q, seen_p, todo = set(), set(), [guide["start"]]
+    while todo:
+        target = todo.pop()
+        if target.startswith("plan:"):
+            seen_p.add(target[5:])
+            continue
+        if target in seen_q or target not in questions:
+            continue
+        seen_q.add(target)
+        todo += [o["next"] for o in questions[target]["options"]]
+    return seen_q, seen_p
+
+
+def problems(guide: dict, templates: dict) -> list[str]:
+    """Everything wrong with one guide, against that cloud's templates (id -> model.Template)."""
+    out: list[str] = []
+    qids = {q["id"] for q in guide["questions"]}
+    pids = {p["id"] for p in guide["plans"]}
+    targets = qids | {f"plan:{p}" for p in pids}
+    if guide["start"] not in qids:
+        out.append(f"start names no question: {guide['start']}")
+    for q in guide["questions"]:
+        for o in q["options"]:
+            if o["next"] not in targets:
+                out.append(f"question {q['id']}, answer {o['label']!r}: next names no question or plan: {o['next']}")
+    seen_q, seen_p = _reach(guide)
+    out += [f"question {q} is never reached" for q in sorted(qids - seen_q)]
+    out += [f"plan {p} is never reached" for p in sorted(pids - seen_p)]
+    for plan in guide["plans"]:
+        steps = resolve(guide, plan)
+        stages = {s["stage"] for s in steps}
+        out += [f"plan {plan['id']} has no {s} step" for s in REQUIRED_STAGES if s not in stages]
+        given: set[str] = set()
+        for i, s in enumerate(steps, 1):
+            where = f"plan {plan['id']} step {i}"
+            for need in s.get("needs", []):
+                if need not in given:
+                    out.append(f"{where} needs {need}, which no earlier step gives")
+            given |= set(s.get("gives", []))
+            for tid in step_templates(s):
+                t = templates.get(tid)
+                if t is None:
+                    out.append(f"{where}: unknown template {tid}")
+                    continue
+                params = {p["name"]: p for p in t.raw["parameters"]}
+                for name, value in (s.get("set") or {}).items():
+                    if name not in params:
+                        out.append(f"{where} sets {name}, which {tid} does not have")
+                    elif params[name].get("allowed") and value not in params[name]["allowed"]:
+                        out.append(f"{where} sets {name} to {value!r}, which {tid} does not allow "
+                                   f"(allowed: {params[name]['allowed']})")
+    for a in guide.get("advanced", []):
+        if a["template"] not in templates:
+            out.append(f"advanced: unknown template {a['template']}")
+    return out
+
+
+def unreached(guides_by_cloud: dict[str, dict], templates: dict) -> list[str]:
+    """Templates no plan uses and no guide lists as advanced: the orphans nobody would find."""
+    used: set[str] = set()
+    for g in guides_by_cloud.values():
+        for plan in g.get("plans", []):
+            for s in resolve(g, plan):
+                used |= set(step_templates(s))
+        used |= {a["template"] for a in g.get("advanced", [])}
+    return sorted(set(templates) - used)
