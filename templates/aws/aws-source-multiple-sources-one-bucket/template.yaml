@@ -341,6 +341,9 @@ Resources:
       TemplateURL: !Sub "${TemplateBaseUrl}/aws-source-waf-logs-s3-sqs.yaml"
       Parameters:
         NamePrefix: !Sub "${NamePrefix}-waf"
+        # WAF delivers only to a bucket whose name starts with aws-waf-logs-, which the child's generated
+        # name never does. 52 characters at the longest prefix and Region, within S3's 63.
+        BucketName: !Sub "aws-waf-logs-${NamePrefix}-${AWS::AccountId}-${AWS::Region}"
         AuthMode: !Ref AuthMode
         AbstractPrincipalArn: !Ref AbstractPrincipalArn
         ExternalId: !Ref ExternalId
