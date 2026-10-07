@@ -70,3 +70,16 @@ def test_the_bucket_waits_for_the_policies_its_notifications_need(tid):
         assert "LogBucket" not in _refs(res[name]), f"{tid}: {name} depends on LogBucket"
     waits = _closure(res, "LogBucket")
     assert policies <= waits, f"{tid}: LogBucket does not wait for {sorted(policies - waits)}"
+
+
+def test_the_master_takes_a_name_prefix_so_a_second_region_or_copy_can_deploy():
+    # IAM role names are account-wide. The master hard-coded each child's NamePrefix, so a second
+    # Region (or a second master) collided on every role.
+    doc = cfn_specialize.load((AWS / "aws-source-multiple-sources-one-bucket" / "template.yaml").read_text())
+    assert doc["Parameters"]["NamePrefix"]["Default"] == "abstract"      # existing stacks keep their names
+    children = [r for r in doc["Resources"].values() if r.get("Type") == "AWS::CloudFormation::Stack"]
+    assert children
+    named = [c for c in children if "NamePrefix" in c["Properties"]["Parameters"]]
+    assert len(named) >= 9                                    # Security Lake's child takes no prefix
+    for c in named:
+        assert "NamePrefix" in _refs(c["Properties"]["Parameters"]["NamePrefix"]), c["Properties"]["TemplateURL"]
