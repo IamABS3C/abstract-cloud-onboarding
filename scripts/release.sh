@@ -39,6 +39,13 @@ aws sts get-caller-identity --query Account --output text >/dev/null 2>&1 \
 eval "$(aws configure export-credentials --format env)" || die "could not export AWS credentials; run: aws sso login"
 echo "    account $(aws sts get-caller-identity --query Account --output text)"
 
+step "The Launch Stack bucket may be public"
+# Before publishing: every check that can stop the release runs before anything public changes.
+acct=$(aws sts get-caller-identity --query Account --output text)
+# Fails closed: a lookup that errors is a stop, not "allowed" (scripts/public-bucket-preflight.sh).
+bpa=$(bash scripts/public-bucket-preflight.sh "$acct") || die "$bpa"
+echo "    $bpa"
+
 step "Public repo"
 # Publish first, so one command ships. publish-mirror.sh refuses anything but this clean main and
 # says so when the public repo already matches. verify-public below then waits out GitHub's raw
@@ -49,12 +56,6 @@ bash scripts/publish-mirror.sh --push \
 step "Catalog"
 bash scripts/venv-python.sh -m tools.templates catalog --verify-public \
   || die "the catalog did not build, or the public repo still is not this commit after the wait (see above)"
-
-step "The Launch Stack bucket may be public"
-acct=$(aws sts get-caller-identity --query Account --output text)
-# Fails closed: a lookup that errors is a stop, not "allowed" (scripts/public-bucket-preflight.sh).
-bpa=$(bash scripts/public-bucket-preflight.sh "$acct") || die "$bpa"
-echo "    $bpa"
 
 step "Stack"
 pnpm --filter @onboarding/infra run deploy

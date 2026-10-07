@@ -223,6 +223,8 @@ def test_release_publishes_the_public_repo_before_it_verifies_it():
     assert "bash scripts/publish-mirror.sh --push" in text
     i = text.index("publish-mirror.sh --push")
     assert text.index("ci-verdict.sh") < i < text.index("catalog --verify-public") < text.index("run deploy")
+    # Nothing public changes until every check that can stop the release has passed.
+    assert text.index("public-bucket-preflight.sh") < i
     assert "publish-mirror.sh --push \\\n  || die" in text or "publish-mirror.sh --push || die" in text
 
 
