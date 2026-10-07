@@ -55,6 +55,8 @@ questions:
     options:
       - label: GuardDuty findings
         next: plan:guardduty
+      - label: Security Hub findings
+        next: plan:security-hub
       - label: Network Firewall alert, flow or TLS logs
         next: plan:network-firewall
       - label: AWS Config configuration history
@@ -488,6 +490,27 @@ plans:
           aws cloudformation delete-stack --stack-name <your-stack-name>
           aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
         verify: The stack shows DELETE_COMPLETE, and describe-delivery-channels names the bucket you want.
+  - id: security-hub
+    title: Send Security Hub findings, through EventBridge and Firehose
+    fits: Security Hub (or Security Hub CSPM) is on, Security Lake is not, and its findings should reach Abstract.
+    why: Security Hub sends findings only to EventBridge. The stack routes them through Firehose into a bucket, one finding per line, and notifies a queue Abstract polls.
+    ruled_out:
+      - "Security Lake: the better path if you run it, since one subscriber covers Security Hub and more."
+    steps:
+      - stage: source
+        who: Cloud admin
+        where: AWS console, in the Security Hub administrator account's aggregation Region
+        do: >-
+          Launch the Security Hub stack with the values from Abstract. Choose the finding events: "Security Hub
+          Findings - Imported" for Security Hub CSPM (ASFF), or "Findings Imported V2" for Security Hub (OCSF).
+          For both, deploy the stack twice with different name prefixes, one per shape.
+        template: aws-source-security-hub-findings-firehose
+        needs: [AbstractPrincipal, ExternalId]
+        gives: [StackOutputs]
+        note: In Abstract, set dataformat nd and use a parser for the shape you chose; there is no managed Security Hub integration.
+        verify: The stack shows CREATE_COMPLETE, and objects appear under securityhub/ after the next finding update.
+      - *abstract-verify
+      - *cfn-cleanup
 
 advanced:
   - template: aws-foundation-log-delivery-helper

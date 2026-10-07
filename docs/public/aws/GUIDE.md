@@ -22,6 +22,7 @@ Answer the questions below. Each answer leads to the next question or to one pla
 If Security Lake already collects it, choose In Amazon Security Lake instead; one subscriber covers several of these.
 
 - **GuardDuty findings** → [Send GuardDuty findings, through an encrypted bucket](#send-guardduty-findings-through-an-encrypted-bucket)
+- **Security Hub findings** → [Send Security Hub findings, through EventBridge and Firehose](#send-security-hub-findings-through-eventbridge-and-firehose)
 - **Network Firewall alert, flow or TLS logs** → [Send AWS Network Firewall logs, one queue per log type](#send-aws-network-firewall-logs-one-queue-per-log-type)
 - **AWS Config configuration history** → [Send AWS Config configuration history, through a new bucket](#send-aws-config-configuration-history-through-a-new-bucket)
 
@@ -883,6 +884,59 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
    ```
 
    **Check:** The stack shows DELETE_COMPLETE, and describe-delivery-channels names the bucket you want.
+
+## Send Security Hub findings, through EventBridge and Firehose
+
+**Fits when:** Security Hub (or Security Hub CSPM) is on, Security Lake is not, and its findings should reach Abstract.
+
+**Why this way:** Security Hub sends findings only to EventBridge. The stack routes them through Firehose into a bucket, one finding per line, and notifies a queue Abstract polls.
+
+**Not chosen:** Security Lake: the better path if you run it, since one subscriber covers Security Hub and more.
+
+1. **Check first.** Cloud admin, in AWS CloudShell.
+
+   Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
+
+   *Note:* Run it in the account you will deploy to, and set --region to the Region your logs are in.
+
+   ```bash
+   curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
+   bash discover.sh --region us-east-1
+   bash discover.sh --all-regions trails streams loggroups
+   ```
+
+   **Check:** You know whether the logs are already in S3, CloudWatch Logs, Kinesis or Security Lake.
+
+2. **Foundation.** Abstract admin, in Abstract console.
+
+   Add the integration for your source in Abstract and choose IAM role authentication. Copy the two values it shows: Abstract's AWS account ID and the External ID. Keep the page open until the last step; starting again creates a new External ID, and the role you deploy would no longer match.
+
+3. **Set up.** Cloud admin, in AWS console, in the Security Hub administrator account's aggregation Region.
+
+   Launch the Security Hub stack with the values from Abstract. Choose the finding events: "Security Hub Findings - Imported" for Security Hub CSPM (ASFF), or "Findings Imported V2" for Security Hub (OCSF). For both, deploy the stack twice with different name prefixes, one per shape.
+
+   *Note:* In Abstract, set dataformat nd and use a parser for the shape you chose; there is no managed Security Hub integration.
+
+   Template: [Security Hub findings to Abstract: EventBridge and Firehose](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-security-hub-findings-firehose)
+
+   **Check:** The stack shows CREATE_COMPLETE, and objects appear under securityhub/ after the next finding update.
+
+4. **Verify.** Abstract admin, in Abstract console.
+
+   Paste the stack's outputs into the same integration page: the role ARN, the queue URL and ARN (or the stream), the bucket and the Region. Save. Then run the template's own verify steps from its page.
+
+   **Check:** Events from the source appear in Abstract within minutes of new log files landing.
+
+5. **Clean up.** Cloud admin and Abstract admin, in Abstract console, then AWS console.
+
+   Delete the integration in Abstract first, so it stops polling. Then delete the CloudFormation stack. The log bucket is kept on purpose, because it holds your logs: to remove it too, empty it in the S3 console (Empty also removes old versions), then delete it.
+
+   ```bash
+   aws cloudformation delete-stack --stack-name <your-stack-name>
+   aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
+   ```
+
+   **Check:** The stack shows DELETE_COMPLETE.
 
 ## Other templates
 
