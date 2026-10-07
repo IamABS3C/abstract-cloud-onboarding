@@ -178,3 +178,37 @@ exit 0
     assert "could not check" not in r.stdout
     for what in ("subscription abstract-audit-logs-sub", "topic abstract-audit-logs", "service account"):
         assert f"found, not recorded: {what}" not in r.stdout, what
+
+
+def test_an_error_that_could_mean_absent_or_denied_is_not_absent(stubbed, tmp_path):
+    run, state = stubbed
+    state.unlink()
+    (tmp_path / "bin" / "gcloud").write_text(r"""#!/usr/bin/env bash
+case "$*" in
+  *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
+  *describe*) echo "ERROR: PERMISSION_DENIED: project p does not exist or you do not have access (NOT_FOUND)" >&2; exit 1 ;;
+esac
+exit 0
+""")
+    r, *_ = run("--remove", "--project", "p")
+    assert "could not check subscription abstract-audit-logs-sub" in r.stdout and r.returncode != 0
+
+
+def test_a_listing_it_cannot_make_is_not_an_empty_list(stubbed, tmp_path):
+    run, state = stubbed
+    state.unlink()
+    (tmp_path / "bin" / "gcloud").write_text(r"""#!/usr/bin/env bash
+case "$*" in
+  *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
+  *describe*) echo "ERROR: NOT_FOUND: Resource not found" >&2; exit 1 ;;
+  *"subscriptions list"*) echo "ERROR: PERMISSION_DENIED" >&2; exit 1 ;;
+esac
+exit 0
+""")
+    (tmp_path / "bin" / "curl").write_text(r"""#!/usr/bin/env bash
+case "$*" in *"-w"*) printf '{"error":{"code":403}}\n403' ;; *) echo '{"error":{"code":403}}' ;; esac
+""")
+    r, *_ = run("--remove", "--project", "p")
+    assert "could not list probe subscriptions" in r.stdout
+    assert "could not list alert policies" in r.stdout
+    assert r.returncode != 0
