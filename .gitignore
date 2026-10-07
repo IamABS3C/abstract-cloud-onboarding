@@ -2,7 +2,6 @@ __pycache__/
 *.pyc
 .DS_Store
 .venv/
-dist/notion-plan.json
 
 # Terraform/OpenTofu provider binaries — never commit (117 MB blob once blocked a push)
 .terraform/
@@ -11,9 +10,6 @@ dist/notion-plan.json
 
 # Restricted-name list for the public export gate — never committed.
 export/.public-deny-names
-
-# generated asset payload for the site build
-generators/_assets.json
 
 # Onboarding app
 node_modules/

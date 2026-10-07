@@ -20,7 +20,10 @@ const errors: string[] = [];
 page.on('pageerror', (e) => errors.push(e.message));
 page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 
-await page.goto(o.WebOrigin!);
+// Public pages need no sign-in, so start from a staff page: it shows the sign-in screen and, once
+// signed in, returns to it.
+await page.goto(`${o.WebOrigin}/assurance`);
+await page.getByRole('button', { name: 'Continue to sign in' }).waitFor({ timeout: 20000 });
 await page.screenshot({ path: join(out, '00-signin.png') });
 await page.getByRole('button', { name: 'Continue to sign in' }).click();
 await page.waitForURL(/amazoncognito\.com/);
@@ -36,30 +39,34 @@ await page.locator('input[type="submit"]:visible, button[type="submit"]:visible'
 await page.waitForURL((u) => u.origin === new URL(o.WebOrigin!).origin && !u.pathname.startsWith('/auth'), { timeout: 30000 });
 console.log('PASS: signed in through managed login with TOTP');
 
-const shots: [string, string, string?][] = [
-  ['01-home', '/', 'Deploy Abstract into your cloud'],
-  ['02-templates', '/templates', 'Every template'],
-  ['03-template', '/templates/azure.policy.log-streams', 'Deploy to Azure'],
-  ['03d-gcp', '/templates/gcp.pubsub.audit-logs', 'Open in Cloud Shell'],
-  ['07-assurance', '/assurance', 'never change'],
-  ['08-guide-gcp', '/guides/gcp', 'Google Cloud guided setup'],
+// One template per cloud, each with its deploy button. test/screens.test.ts checks every id is a real
+// template, so the list cannot drift to a retired id again.
+const AZURE = 'azure-source-activity-log-subscription';
+const shots: [string, string, string][] = [
+  ['01-home', '/', 'Send your cloud logs to Abstract'],
+  ['02-setup-aws', '/setup/aws', 'Set up AWS'],
+  ['03-setup-gcp', '/setup/gcp?a=0', 'Set up Google Cloud'],
+  ['04-templates', '/templates', 'Every template, what it builds and what it needs'],
+  ['05-template-aws', '/templates/aws-source-cloudtrail-s3-sqs', 'Launch Stack'],
+  ['05-template-azure', `/templates/${AZURE}`, 'Deploy to Azure'],
+  ['05-template-gcp', '/templates/gcp-source-audit-logs-project', 'Open in Cloud Shell'],
+  ['06-assurance', '/assurance', 'How each template is proven'],
 ];
 for (const [name, path, text] of shots) {
   await page.goto(`${o.WebOrigin}${path}`);
-  if (text) await page.getByText(text, { exact: false }).first().waitFor({ timeout: 20000 });
+  await page.getByText(text, { exact: false }).first().waitFor({ timeout: 20000 });
   await page.waitForTimeout(600);
   await page.screenshot({ path: join(out, `${name}.png`), fullPage: true });
   console.log(`PASS: ${path}`);
 }
-// Download a template from its page and check what is inside.
-await page.goto(`${o.WebOrigin}/templates/azure.policy.log-streams`);
-await page.getByRole('button', { name: /^Download Bicep/ }).waitFor();
-const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /^Download Bicep/ }).click()]);
+// Download a template's zip from its page, as a customer does.
+await page.goto(`${o.WebOrigin}/templates/${AZURE}`);
+const download = page.getByRole('link', { name: /^Download \(\.zip/ });
+await download.waitFor();
+const [dl] = await Promise.all([page.waitForEvent('download'), download.click()]);
+if (dl.suggestedFilename() !== `${AZURE}.zip`) { console.error(`FAIL: downloaded ${dl.suggestedFilename()}, expected ${AZURE}.zip`); process.exit(1); }
 await dl.saveAs(join(out, 'template.zip'));
 console.log(`PASS: downloaded ${dl.suggestedFilename()}`);
-await page.getByRole('link', { name: 'Deploy to Azure' }).waitFor();
-await page.waitForTimeout(400);
-await page.screenshot({ path: join(out, '03b-template-deploy.png'), fullPage: true });
 await browser.close();
 if (errors.length) { console.error(`FAIL: ${errors.length} browser errors:\n${errors.slice(0, 5).join('\n')}`); process.exit(1); }
 console.log('PASS: no browser errors');

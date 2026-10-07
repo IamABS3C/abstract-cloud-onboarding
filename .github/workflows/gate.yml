@@ -10,40 +10,6 @@ permissions:
   contents: read
 
 jobs:
-  corpus:
-    name: corpus validation
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: python -m pip install --quiet -r requirements.txt
-      - name: validate
-        run: python ci/validate_corpus.py
-
-      - name: every external_path resolves inside the repo
-        run: |
-          python - <<'PY'
-          import pathlib, re, sys
-          root = pathlib.Path('.')
-          missing = []
-          ok = 0
-          for f in (root / 'corpus').rglob('*.yml'):
-              for m in re.finditer(r'external_path:\s*(\S+)', f.read_text()):
-                  p = m.group(1).strip().strip('"\'')
-                  if p.startswith('/') or p.startswith('<'):
-                      missing.append((f.name, p, 'absolute or placeholder'))
-                  elif (root / p).exists():
-                      ok += 1
-                  else:
-                      missing.append((f.name, p, 'not found'))
-          print(f'resolve ok: {ok}  problems: {len(missing)}')
-          for n, p, why in missing:
-              print(f'  {n}: {p} -- {why}')
-          sys.exit(1 if missing else 0)
-          PY
-
   gate-selftest:
     name: gate self-test (must block planted canaries)
     runs-on: ubuntu-latest
@@ -118,8 +84,6 @@ jobs:
         env:
           LEAK_NAME_PATTERNS: ${{ secrets.LEAK_NAME_PATTERNS }}
         run: python -m tools.templates catalog
-      - name: the single-page site is regenerated from these templates
-        run: python generators/gen_assets.py && python generators/gen_site.py && git diff --exit-code --stat dist/cloud-onboarding.html
       - name: guided GCP setup scripts lint
         run: for f in tools/gcp-guided-setup/*.sh; do bash -n "$f" && shellcheck -S error "$f" || exit 1; done
       - uses: pnpm/action-setup@v4

@@ -9,6 +9,7 @@ import {
   AdminAddUserToGroupCommand, AdminCreateUserCommand, AdminInitiateAuthCommand, AdminRespondToAuthChallengeCommand, AdminSetUserPasswordCommand,
   AssociateSoftwareTokenCommand, CognitoIdentityProviderClient, VerifySoftwareTokenCommand,
 } from '@aws-sdk/client-cognito-identity-provider';
+import { nonEmpty } from './counts';
 import { keychain, outputs, region } from './outputs';
 import { totp } from './totp';
 
@@ -71,7 +72,7 @@ expect(deep.status === 200 && (await deep.text()).includes('<div id="root">'), '
 
 // Public catalog, signed out.
 const pub: any = await fetch(`${o.WebOrigin}/catalog/public.json`).then((r) => r.json());
-expect(pub.templates.length === n && pub.source.commit === local.source.commit, `public catalog signed out: ${n} templates at ${pub.source.commit}`);
+expect(nonEmpty(n) && pub.templates.length === n && pub.source.commit === local.source.commit, `public catalog signed out: ${n} templates at ${pub.source.commit}`);
 let zips = 0;
 for (const t of pub.templates) {
   const r = await fetch(`${o.WebOrigin}/catalog/${t.zip.path}`);
@@ -79,17 +80,17 @@ for (const t of pub.templates) {
   if (r.status !== 200 || sha(b) !== t.zip.sha256) fail(`${t.id}: zip answered ${r.status} or does not match its sha256 (got ${r.headers.get('content-type')})`);
   zips++;
 }
-pass(`all ${zips} zips download signed out and match their sha256`);
+expect(nonEmpty(zips) && zips === n, `all ${zips} zips download signed out and match their sha256`);
 const diagrams = pub.templates.filter((t: any) => t.diagram);
 for (const t of diagrams) { const r = await fetch(`${o.WebOrigin}/catalog/${t.diagram}`); if (r.status !== 200 || !/image\/png/.test(r.headers.get('content-type') ?? '')) fail(`${t.id}: diagram answered ${r.status}`); }
-pass(`all ${diagrams.length} diagrams load`);
+expect(nonEmpty(diagrams.length) && diagrams.length === local.templates.filter((t: any) => t.diagram).length, `all ${diagrams.length} diagrams load`);
 
 // Guided setup: the guides load signed out, and every template a plan names is in the catalog.
 const guides: any = await fetch(`${o.WebOrigin}/catalog/guides.json`).then((r) => r.json()).catch(() => null);
 const ids = new Set(pub.templates.map((t: any) => t.id));
 const named = Object.values(guides?.guides ?? {}).flatMap((g: any) => [...(g.before ?? []), ...(g.after ?? []), ...g.plans.flatMap((p: any) => p.steps)]
   .flatMap((s: any) => [...(s.template ? [s.template] : []), ...(s.choose_template ?? [])]));
-expect(Object.keys(guides?.guides ?? {}).length === 3 && named.length > 0 && named.every((id: string) => ids.has(id)),
+expect(nonEmpty(named.length) && Object.keys(guides?.guides ?? {}).length === 3 && named.every((id: string) => ids.has(id)),
   `setup guides load signed out for 3 clouds, and all ${named.length} template references resolve`);
 
 // Launch Stack: every key opens anonymously, byte-identical; the bucket holds nothing else and is not listable.
@@ -98,9 +99,9 @@ for (const t of launch) {
   const r = await fetch(`${o.LaunchBucketUrl}/${t.launch_stack_key}`);
   if (r.status !== 200 || sha(Buffer.from(await r.arrayBuffer())) !== sha(readFileSync(join(launchDir, t.launch_stack_key)))) fail(`${t.id}: Launch Stack object answered ${r.status} or differs from the build`);
 }
-pass(`all ${launch.length} Launch Stack templates open anonymously and match the build`);
+expect(nonEmpty(launch.length) && launch.length === local.templates.filter((t: any) => t.launch_stack_key).length, `all ${launch.length} Launch Stack templates open anonymously and match the build`);
 const listed = (await new S3Client({ region }).send(new ListObjectsV2Command({ Bucket: o.LaunchBucket }))).Contents?.map((c) => c.Key!).sort() ?? [];
-expect(JSON.stringify(listed) === JSON.stringify(launchKeys), `the Launch Stack bucket holds exactly the ${launchKeys.length} built templates and nothing else`);
+expect(nonEmpty(launchKeys.length) && JSON.stringify(listed) === JSON.stringify(launchKeys), `the Launch Stack bucket holds exactly the ${launchKeys.length} built templates and nothing else`);
 expect((await fetch(`${o.LaunchBucketUrl}/`)).status === 403, 'the Launch Stack bucket cannot be listed anonymously');
 
 // API: staff only.
@@ -110,7 +111,7 @@ const author = await user('onboarding-e2e-author@abstract.security', 'devops');
 pass('signed in through Cognito with TOTP MFA');
 expect((await call(author, 'GET', '/me')).status === 200, 'API /me answers a signed-in user');
 const st = await call(author, 'GET', '/staff');
-expect(st.status === 200 && Object.keys(st.j.templates).length === n && st.j.notes.length === staffLocal.notes.length && st.j.scenarios.length === staffLocal.scenarios.length,
+expect(nonEmpty(n, staffLocal.notes.length, staffLocal.scenarios.length) && st.status === 200 && Object.keys(st.j.templates).length === n && st.j.notes.length === staffLocal.notes.length && st.j.scenarios.length === staffLocal.scenarios.length,
   `staff catalog: ${n} templates, ${staffLocal.notes.length} notes, ${staffLocal.scenarios.length} use cases`);
 for (const [m, p] of [['GET', '/catalog'], ['POST', '/files'], ['POST', '/links']] as const) {
   if ((await call(author, m, p, m === 'POST' ? {} : undefined)).status !== 404) fail(`${m} ${p} still answers`);

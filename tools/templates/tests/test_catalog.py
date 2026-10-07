@@ -47,6 +47,31 @@ def test_internal_text_never_reaches_public_json(repo, built):
     assert any(n["path"] == "internal/aws-note.md" and marker in n["text"] and n["title"] == "Field note" for n in staff["notes"])
 
 
+
+def test_a_note_is_listed_only_under_the_template_it_names_not_one_whose_id_prefixes_it(repo, built):
+    """azure-destination-sentinel prefixes azure-destination-sentinel-app-by-graph: a substring test
+    listed the longer template's notes under the shorter one."""
+    note = repo / "internal" / "longer-id.md"
+    note.write_text("# Longer id\n\nOnly about `aws-source-fixture-bucket-extra` and templates/aws/aws-source-fixture-bucket-v2/.\n")
+    track(repo, note)
+    _, _, data, _ = built()
+    staff = json.loads((data / "staff.json").read_text())
+    assert "internal/longer-id.md" not in staff["templates"]["aws-source-fixture-bucket"]["notes"]
+    assert any(n["path"] == "internal/longer-id.md" for n in staff["notes"])
+
+
+@pytest.mark.parametrize("text, hit", [
+    ("about azure-destination-sentinel.", True),
+    ("see templates/azure/azure-destination-sentinel/template.yml", True),
+    ("`azure-destination-sentinel`", True),
+    ("azure-destination-sentinel\nnext line", True),
+    ("about azure-destination-sentinel-app-by-graph only", False),
+    ("pre-azure-destination-sentinel", False),
+    ("azure-destination-sentinel_v2", False),
+])
+def test_names_matches_the_whole_id_only(text, hit):
+    assert catalog.names(text, "azure-destination-sentinel") is hit
+
 def test_zip_is_deterministic_and_carries_shared_modules(repo, built):
     mod = repo / "templates" / "gcp" / "_modules" / "topic" / "main.tf"
     mod.parent.mkdir(parents=True)

@@ -45,9 +45,9 @@ bash scripts/venv-python.sh -m tools.templates catalog --verify-public \
 
 step "The Launch Stack bucket may be public"
 acct=$(aws sts get-caller-identity --query Account --output text)
-bpp=$(aws s3control get-public-access-block --account-id "$acct" --query 'PublicAccessBlockConfiguration.BlockPublicPolicy' --output text 2>/dev/null || echo False)
-[ "$bpp" != "True" ] || die "account $acct blocks public bucket policies (S3 Block Public Access, account level); the Launch Stack bucket cannot serve templates"
-echo "    account-level BlockPublicPolicy: $bpp"
+# Fails closed: a lookup that errors is a stop, not "allowed" (scripts/public-bucket-preflight.sh).
+bpa=$(bash scripts/public-bucket-preflight.sh "$acct") || die "$bpa"
+echo "    $bpa"
 
 step "Stack"
 pnpm --filter @onboarding/infra run deploy

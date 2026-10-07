@@ -150,3 +150,67 @@ def test_the_expected_workflows_exist_and_run_on_pushes_to_main():
         names[doc["name"]] = "main" in ((on or {}).get("push") or {}).get("branches", [])
     for name in EXPECTED:
         assert names.get(name) is True, f"workflow {name!r} missing or not run on pushes to main: {names}"
+
+
+# --- release.sh's public-bucket preflight: a stub `aws` on PATH, never AWS ---
+
+PREFLIGHT = REPO / "scripts" / "public-bucket-preflight.sh"
+
+
+def _preflight(tmp_path: Path, stdout: str = "", stderr: str = "", code: int = 0) -> subprocess.CompletedProcess:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "out").write_text(stdout)
+    (bin_dir / "err").write_text(stderr)
+    stub = bin_dir / "aws"
+    stub.write_text(f'#!/usr/bin/env bash\ncat "{bin_dir}/out"; cat "{bin_dir}/err" >&2; exit {code}\n')
+    stub.chmod(0o755)
+    env = {"PATH": f"{bin_dir}:/usr/bin:/bin", "HOME": str(tmp_path)}
+    return subprocess.run(["bash", str(PREFLIGHT), "123456789012"], capture_output=True, text=True, env=env)
+
+
+def test_preflight_allows_an_account_that_does_not_block_public_policies(tmp_path):
+    r = _preflight(tmp_path, stdout="False\tFalse\n")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "BlockPublicPolicy: False" in r.stdout
+
+
+def test_preflight_allows_an_account_with_no_block_public_access_configuration(tmp_path):
+    err = ("An error occurred (NoSuchPublicAccessBlockConfiguration) when calling the GetPublicAccessBlock "
+           "operation: The public access block configuration was not found\n")
+    r = _preflight(tmp_path, stderr=err, code=254)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "not configured" in r.stdout
+
+
+@pytest.mark.parametrize("stdout,what", [("True\tFalse\n", "BlockPublicPolicy"), ("False\tTrue\n", "RestrictPublicBuckets"),
+                                         ("True\tTrue\n", "BlockPublicPolicy")])
+def test_preflight_refuses_an_account_that_blocks_public_access(tmp_path, stdout, what):
+    # RestrictPublicBuckets alone also stops anonymous reads through a public bucket policy.
+    r = _preflight(tmp_path, stdout=stdout)
+    assert r.returncode == 1
+    assert what in r.stdout
+
+
+@pytest.mark.parametrize("stdout,stderr,code", [
+    ("", "An error occurred (AccessDenied) when calling the GetPublicAccessBlock operation: Access Denied\n", 254),
+    ("", "Error when retrieving token from sso: Token has expired and refresh failed\n", 255),
+    ("", "", 1),
+    ("None\n", "", 0),
+    ("False\n", "", 0),
+    ("None\tNone\n", "", 0),
+    ("", "", 0),
+])
+def test_preflight_fails_closed_when_the_setting_cannot_be_read(tmp_path, stdout, stderr, code):
+    """The old check read every failed lookup as "allowed"; a blocked bucket then surfaced only in e2e,
+    after the deploy."""
+    r = _preflight(tmp_path, stdout=stdout, stderr=stderr, code=code)
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "could not" in r.stdout
+
+
+def test_release_runs_the_preflight_before_the_stack_and_stops_on_it():
+    text = (REPO / "scripts" / "release.sh").read_text()
+    assert 'bash scripts/public-bucket-preflight.sh "$acct") || die' in text
+    assert text.index("public-bucket-preflight.sh") < text.index("run deploy")
+    assert "|| echo False" not in text

@@ -78,4 +78,4 @@ accepts a secret. Details: [app/README.md](../app/README.md).
 ## Diagrams (`tools/diagrams/`)
 
 `render.py` wraps each `diagram.spec.json` in the house frame and renders it with the vendored draw.io
-generator. Icons come from the official vendor packs in `assets/`. See [DIAGRAMS.md](DIAGRAMS.md).
+generator. Icons come from the official vendor packs in `tools/diagrams/assets/`. See [DIAGRAMS.md](DIAGRAMS.md).
