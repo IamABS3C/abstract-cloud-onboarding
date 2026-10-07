@@ -105,21 +105,36 @@ If the oldest message approaches seven days, messages are about to be lost. Fix 
 
 This proves the whole path to Pub/Sub without touching Abstract's subscription.
 
+The subscription lives in the logging project. The test event must be written in a project the
+sink covers. For an organization sink the logging project is fine. For a project sink it must be
+the sink's own project. For a folder sink it must be a project inside that folder, and the logging
+project may not be one. Set `PROBE_PROJECT` to that project.
+
 ```bash
+PROBE_PROJECT=<a-project-inside-the-sink-scope>
 PROBE=abstract-probe-$(date +%s)
+TOPIC=abstract-probe-topic-$(date +%s)
 gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs \
   --project=$LOG_PROJECT --expiration-period=1d --message-retention-duration=10m
 # write a harmless admin event: create and delete a topic
-gcloud pubsub topics create abstract-probe-topic --project=$LOG_PROJECT --quiet
-gcloud pubsub topics delete abstract-probe-topic --project=$LOG_PROJECT --quiet
-sleep 120
-gcloud pubsub subscriptions pull "$PROBE" --project=$LOG_PROJECT --limit=5 --format=json
+gcloud pubsub topics create "$TOPIC" --project=$PROBE_PROJECT --quiet
+gcloud pubsub topics delete "$TOPIC" --project=$PROBE_PROJECT --quiet
+for i in $(seq 1 10); do   # every 30 s, up to 5 minutes
+  sleep 30
+  gcloud pubsub subscriptions pull "$PROBE" --project=$LOG_PROJECT --limit=50 --format=json 2>/dev/null \
+    | python3 -c '
+import base64, json, sys
+for m in json.load(sys.stdin) or []:
+    d = base64.b64decode(m.get("message", {}).get("data", "")).decode("utf-8", "replace")
+    if sys.argv[1] in d: print("FOUND", sys.argv[1]); sys.exit(0)
+sys.exit(1)' "$TOPIC" && break
+done
 gcloud pubsub subscriptions delete "$PROBE" --project=$LOG_PROJECT --quiet
 ```
 
-A message with `methodName` for the topic you made means the path works up to Pub/Sub. If the pull
-is empty, wait a few minutes and pull again before concluding anything: the first pull of a
-subscription can return nothing while messages are still in flight. The probe subscription expires
+Pub/Sub returns each message with its body base64-encoded in `message.data`, so the loop decodes
+it before matching. `FOUND` means the path works up to Pub/Sub. Nothing after ten tries means one
+of checks 1 to 3 is failing, or the sink is under three minutes old. The probe subscription expires
 in a day, so a forgotten one cleans itself up. Guided setup step 9 does the same test for you.
 
 ## 6. Is Abstract reading?

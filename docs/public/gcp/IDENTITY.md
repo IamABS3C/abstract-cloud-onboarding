@@ -36,11 +36,39 @@ Reports API path for Workspace.
 Admin Activity needs nothing. For impersonation and federation events, turn on Data Access for
 those two services only.
 
-With the guided script, run step 6:
+With the guided script, run step 6, and do not accept its defaults. The defaults are BigQuery,
+Cloud Storage and KMS with `ADMIN_READ,DATA_WRITE`, which log neither IAM Credentials nor STS:
 
 ```bash
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 6
 ```
+
+Answer the two prompts like this. Keep any services and log types you already have and add to
+them:
+
+| Prompt | Enter |
+|---|---|
+| `Services (comma-separated)` | `bigquery.googleapis.com,storage.googleapis.com,cloudkms.googleapis.com,iamcredentials.googleapis.com,sts.googleapis.com` (your existing list plus the last two) |
+| `Log types (ADMIN_READ, DATA_WRITE, DATA_READ)` | `ADMIN_READ,DATA_WRITE,DATA_READ` |
+
+The script lists what is missing, saves a copy of your current audit settings, and changes only the
+audit settings. Log types apply to every service you list, so `DATA_READ` is switched on for
+BigQuery, Storage and KMS too, which is the high-volume choice. If you only want identity events,
+enter only `iamcredentials.googleapis.com,sts.googleapis.com`.
+
+Then check both switches. The script reports `switch 1` (audit config) and `switch 2` (sink
+filter). If the sink already routed some Data Access logs, switch 2 can pass without the new
+services in the filter, so re-run step 4 and read the filter yourself:
+
+```bash
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4
+gcloud logging sinks describe abstract-org-audit-sink --organization=123456789012 \
+  --format="value(filter)" | grep -o "iamcredentials.googleapis.com\|sts.googleapis.com"
+gcloud organizations get-iam-policy 123456789012 --format="yaml(auditConfigs)"
+```
+
+Both service names must show in the filter, and the audit config must list both with `DATA_READ`.
+Use `--folder=<id>` or `--project=<id>` for those scopes.
 
 With Terraform, use [gcp-foundation-data-access-audit-logs](../../templates/gcp/gcp-foundation-data-access-audit-logs/README.md):
 
@@ -145,31 +173,55 @@ that does not exist matches nothing and does not warn you.
 ## Check that it works
 
 Make an impersonation call on purpose and look for it on a probe subscription. This needs Data
-Access on for `iamcredentials.googleapis.com` and a sink whose filter includes it.
+Access on for `iamcredentials.googleapis.com` (see above) and a sink whose filter includes it. The
+test grants you `roles/iam.serviceAccountTokenCreator` on a throwaway service account. The script
+removes it on exit, even if you interrupt it. If the shell dies before it can, run the cleanup
+commands at the end by hand, because the grant stays until someone removes it.
 
 ```bash
 export LOG_PROJECT=acme-security-logging
 TEST_SA=probe-identity@${LOG_PROJECT}.iam.gserviceaccount.com
 ME=$(gcloud config get-value account)
+PROBE=abstract-probe-$(date +%s)
+
+cleanup() {
+  gcloud pubsub subscriptions delete "$PROBE" --project=$LOG_PROJECT --quiet 2>/dev/null
+  gcloud iam service-accounts remove-iam-policy-binding "$TEST_SA" --project=$LOG_PROJECT \
+    --member="user:$ME" --role="roles/iam.serviceAccountTokenCreator" 2>/dev/null
+  gcloud iam service-accounts delete "$TEST_SA" --project=$LOG_PROJECT --quiet 2>/dev/null
+}
+trap cleanup EXIT
 
 gcloud iam service-accounts create probe-identity --project=$LOG_PROJECT
 gcloud iam service-accounts add-iam-policy-binding "$TEST_SA" --project=$LOG_PROJECT \
   --member="user:$ME" --role="roles/iam.serviceAccountTokenCreator"
-
-PROBE=abstract-probe-$(date +%s)
 gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs \
   --project=$LOG_PROJECT --expiration-period=1d --message-retention-duration=10m
 
 gcloud auth print-access-token --impersonate-service-account="$TEST_SA" >/dev/null
-sleep 180
-gcloud pubsub subscriptions pull "$PROBE" --project=$LOG_PROJECT --limit=10 --format=json \
-  | grep -c "GenerateAccessToken"
-
-gcloud pubsub subscriptions delete "$PROBE" --project=$LOG_PROJECT --quiet
-gcloud iam service-accounts delete "$TEST_SA" --project=$LOG_PROJECT --quiet
+for i in $(seq 1 10); do   # every 30 s, up to 5 minutes
+  sleep 30
+  gcloud pubsub subscriptions pull "$PROBE" --project=$LOG_PROJECT --limit=50 --format=json 2>/dev/null \
+    | python3 -c '
+import base64, json, sys
+for m in json.load(sys.stdin) or []:
+    d = base64.b64decode(m.get("message", {}).get("data", "")).decode("utf-8", "replace")
+    if "GenerateAccessToken" in d and sys.argv[1] in d: print("FOUND"); sys.exit(0)
+sys.exit(1)' "$TEST_SA" && break
+done
 ```
 
-A count above zero means the identity path works. Zero means the same as any quiet feed: it is a
+If the shell stops before the trap runs, remove the grant and the leftovers by hand:
+
+```bash
+gcloud iam service-accounts remove-iam-policy-binding probe-identity@acme-security-logging.iam.gserviceaccount.com \
+  --project=acme-security-logging --member="user:<your-account>" --role="roles/iam.serviceAccountTokenCreator"
+gcloud iam service-accounts delete probe-identity@acme-security-logging.iam.gserviceaccount.com \
+  --project=acme-security-logging --quiet
+gcloud pubsub subscriptions list --project=acme-security-logging --filter="name:abstract-probe"
+```
+
+`FOUND` means the identity path works: the message body names both the method and your test service account. Nothing found means the same as any quiet feed: it is a
 claim to prove, not a result. Work through [Troubleshooting](TROUBLESHOOTING.md). The probe reads
 a subscription of its own and never touches the one Abstract reads.
 
