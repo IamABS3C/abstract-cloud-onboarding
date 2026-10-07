@@ -101,3 +101,14 @@ def test_the_longest_master_prefix_still_makes_valid_names_in_every_region():
         assert len(bucket) <= 63, (child, len(bucket))
         role = f"{'a' * longest}-{child}-{source}-role"
         assert len(role) <= 64, (child, len(role))
+
+
+def test_the_master_names_the_waf_bucket_the_way_waf_requires():
+    # WAF delivers only to a bucket whose name starts with aws-waf-logs-; the child's generated name
+    # (<prefix>-waf-logs-…) never does, so the master must pass an explicit one.
+    doc = cfn_specialize.load((AWS / "aws-source-multiple-sources-one-bucket" / "template.yaml").read_text())
+    waf = doc["Resources"]["WAFStack"]["Properties"]["Parameters"]
+    sub = waf["BucketName"]["Fn::Sub"]
+    assert sub.startswith("aws-waf-logs-"), sub
+    longest = sub.replace("${NamePrefix}", "a" * 11).replace("${AWS::AccountId}", "1" * 12).replace("${AWS::Region}", "ap-southeast-2")
+    assert len(longest) <= 63, longest
