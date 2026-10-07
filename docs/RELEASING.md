@@ -1,10 +1,16 @@
 # Publishing and releasing
 
-A merge to `main` changes nothing customers see. Two steps do, and they always run in this order:
+A merge to `main` changes nothing customers see. One command ships it:
 
-1. **Publish the public repo**, so GitHub, the Deploy and Cloud Shell buttons, and the READMEs match `main`.
-2. **Release the app**, which also refreshes the Launch Stack bucket. The release stops if the public
-   repo does not match `main`, so step 1 must come first.
+```bash
+cd abstract-cloud-onboarding && git checkout main && git pull
+aws sso login                      # the SE account that holds the CloudOnboardingStaging stack
+pnpm release
+```
+
+`pnpm release` publishes the public repo first (step 1 below, so GitHub, the Deploy and Cloud Shell
+buttons and the READMEs match `main`), waits until GitHub serves the new files, then releases the
+app and refreshes the Launch Stack bucket (step 2). You can still publish on its own, as below.
 
 ## 1. Publish the public repo
 
@@ -33,10 +39,7 @@ The restricted-name list must be available: `LEAK_NAME_PATTERNS` in the environm
 
 ## 2. Release the app
 
-```bash
-aws sso login                      # the SE account that holds the CloudOnboardingStaging stack
-pnpm release
-```
+`pnpm release` runs this after publishing.
 
 `scripts/release.sh` stops before deploying anything unless:
 

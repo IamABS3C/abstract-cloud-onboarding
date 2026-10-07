@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Release the Cloud Onboarding app: build the catalog from template.yml, prove the public mirror is this
-# commit, deploy the stack and the web app, then prove it end to end. Every step must succeed or nothing after it runs.
+# Release the Cloud Onboarding app: publish the public repo from this commit, build the catalog from
+# template.yml, prove the public mirror is this commit, deploy the stack and the web app, then prove it end to end. Every step must succeed or nothing after it runs.
 #
 #   pnpm release
 #
@@ -39,9 +39,16 @@ aws sts get-caller-identity --query Account --output text >/dev/null 2>&1 \
 eval "$(aws configure export-credentials --format env)" || die "could not export AWS credentials; run: aws sso login"
 echo "    account $(aws sts get-caller-identity --query Account --output text)"
 
+step "Public repo"
+# Publish first, so one command ships. publish-mirror.sh refuses anything but this clean main and
+# says so when the public repo already matches. verify-public below then waits out GitHub's raw
+# cache (about five minutes) before anything is deployed.
+bash scripts/publish-mirror.sh --push \
+  || die "the public repo could not be published from main $head (see above)"
+
 step "Catalog"
 bash scripts/venv-python.sh -m tools.templates catalog --verify-public \
-  || die "the catalog did not build, or the public mirror is not this commit (republish it with python -m tools.templates publish, then push the mirror)"
+  || die "the catalog did not build, or the public repo still is not this commit after the wait (see above)"
 
 step "The Launch Stack bucket may be public"
 acct=$(aws sts get-caller-identity --query Account --output text)

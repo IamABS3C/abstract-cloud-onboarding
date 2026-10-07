@@ -214,3 +214,20 @@ def test_release_runs_the_preflight_before_the_stack_and_stops_on_it():
     assert 'bash scripts/public-bucket-preflight.sh "$acct") || die' in text
     assert text.index("public-bucket-preflight.sh") < text.index("run deploy")
     assert "|| echo False" not in text
+
+
+def test_release_publishes_the_public_repo_before_it_verifies_it():
+    # One command ships: the public repo is published from this main, then verify-public waits out
+    # GitHub's raw cache (its retry window) before anything is deployed.
+    text = (REPO / "scripts" / "release.sh").read_text()
+    assert "bash scripts/publish-mirror.sh --push" in text
+    i = text.index("publish-mirror.sh --push")
+    assert text.index("ci-verdict.sh") < i < text.index("catalog --verify-public") < text.index("run deploy")
+    assert "publish-mirror.sh --push \\\n  || die" in text or "publish-mirror.sh --push || die" in text
+
+
+def test_verify_public_waits_longer_than_the_raw_cache():
+    import inspect
+    from tools.templates import catalog
+    sig = inspect.signature(catalog.verify_public)
+    assert sig.parameters["rounds"].default * sig.parameters["wait"].default >= 300
