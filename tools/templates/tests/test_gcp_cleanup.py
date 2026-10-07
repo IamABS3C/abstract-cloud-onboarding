@@ -141,3 +141,40 @@ def test_a_retry_after_a_partial_clean_up_finishes(stubbed):
     run, state = stubbed
     r, *_ = run("--remove", "--confirm", STUB_GONE="1")
     assert not state.exists(), r.stdout                              # already gone counts as removed
+
+
+def test_a_lookup_it_is_not_allowed_to_make_is_never_reported_as_absent(stubbed, tmp_path):
+    # Measured 2026-10-07: without access to the project, every describe failed, and the listing
+    # read as "nothing here" while the topic and subscription existed. A denied read is a stop.
+    run, state = stubbed
+    state.unlink()
+    gcloud = tmp_path / "bin" / "gcloud"
+    gcloud.write_text(r"""#!/usr/bin/env bash
+echo "$*" >> "$STUB_LOG/gcloud"
+case "$*" in
+  *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
+  *describe*|*" list "*) echo "ERROR: (gcloud) does not have permission to access projects instance [p]: PERMISSION_DENIED" >&2; exit 1 ;;
+esac
+exit 0
+""")
+    r, *_ = run("--remove", "--project", "p")
+    assert "could not check subscription abstract-audit-logs-sub" in r.stdout
+    assert "could not check topic abstract-audit-logs" in r.stdout
+    assert r.returncode != 0
+
+
+def test_a_resource_that_is_not_there_is_simply_not_listed(stubbed, tmp_path):
+    run, state = stubbed
+    state.unlink()
+    gcloud = tmp_path / "bin" / "gcloud"
+    gcloud.write_text(r"""#!/usr/bin/env bash
+case "$*" in
+  *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
+  *describe*) echo "ERROR: (gcloud) NOT_FOUND: Resource not found" >&2; exit 1 ;;
+esac
+exit 0
+""")
+    r, *_ = run("--remove", "--project", "p")
+    assert "could not check" not in r.stdout
+    for what in ("subscription abstract-audit-logs-sub", "topic abstract-audit-logs", "service account"):
+        assert f"found, not recorded: {what}" not in r.stdout, what

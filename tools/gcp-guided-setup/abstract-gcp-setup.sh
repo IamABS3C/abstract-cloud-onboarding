@@ -643,6 +643,14 @@ mon_delete() {
 alert_policy_names() { api_names "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/alertPolicies?pageSize=200" alertPolicies "Abstract log pipeline"; }
 alert_channel_names() { api_names "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/notificationChannels?pageSize=200" notificationChannels "Abstract log pipeline"; }
 found() { byhand "found, not recorded: $1. Check it is Abstract's, then: $2"; }
+# look <what> <how to remove> <describe command...>: found, absent, or COULD NOT CHECK. A denied or
+# failed lookup is never read as absent; that false zero once listed nothing beside a live topic.
+look() {
+  local what="$1" how="$2" out; shift 2
+  if out=$("$@" 2>&1); then found "$what" "$how"
+  elif grep -qiE 'NOT_FOUND|not found|does not exist' <<<"$out"; then :
+  else bad "could not check $what: ${out%%$'\n'*}"; fi
+}
 
 # Without saved answers (a Cloud Shell session opened from the templates button is temporary), look
 # for what the setup makes by its default names, and list it. Nothing found by name is deleted:
@@ -650,13 +658,13 @@ found() { byhand "found, not recorded: $1. Check it is Abstract's, then: $2"; }
 discover_all() {
   LOG_PROJECT="$FIND_PROJECT"
   why "No saved answers, so nothing is recorded as made here. Listing what carries the setup's names in $LOG_PROJECT."
-  gcloud pubsub subscriptions describe "$SUB" --project="$LOG_PROJECT" >/dev/null 2>&1 \
-    && found "subscription $SUB" "gcloud pubsub subscriptions delete $SUB --project=$LOG_PROJECT"
-  gcloud pubsub topics describe "$TOPIC" --project="$LOG_PROJECT" >/dev/null 2>&1 \
-    && found "topic $TOPIC" "gcloud pubsub topics delete $TOPIC --project=$LOG_PROJECT"
+  look "subscription $SUB" "gcloud pubsub subscriptions delete $SUB --project=$LOG_PROJECT" \
+    gcloud pubsub subscriptions describe "$SUB" --project="$LOG_PROJECT"
+  look "topic $TOPIC" "gcloud pubsub topics delete $TOPIC --project=$LOG_PROJECT" \
+    gcloud pubsub topics describe "$TOPIC" --project="$LOG_PROJECT"
   local a; for a in "$SA" "$WS_SA"; do
-    gcloud iam service-accounts describe "$a@$LOG_PROJECT.iam.gserviceaccount.com" --project="$LOG_PROJECT" >/dev/null 2>&1 \
-      && found "service account $a" "gcloud iam service-accounts delete $a@$LOG_PROJECT.iam.gserviceaccount.com --project=$LOG_PROJECT"; done
+    look "service account $a" "gcloud iam service-accounts delete $a@$LOG_PROJECT.iam.gserviceaccount.com --project=$LOG_PROJECT" \
+      gcloud iam service-accounts describe "$a@$LOG_PROJECT.iam.gserviceaccount.com" --project="$LOG_PROJECT"; done
   local n; for n in $(gcloud pubsub subscriptions list --project="$LOG_PROJECT" --filter='name:abstract-probe-' --format='value(name.basename())' 2>/dev/null); do
     found "probe subscription $n" "gcloud pubsub subscriptions delete $n --project=$LOG_PROJECT"; done
   for n in $(alert_policy_names) $(alert_channel_names); do found "alert $n" "delete it under Monitoring > Alerting in the console"; done
