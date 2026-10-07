@@ -57,6 +57,8 @@ questions:
         next: plan:guardduty
       - label: Network Firewall alert, flow or TLS logs
         next: plan:network-firewall
+      - label: AWS Config configuration history
+        next: plan:config
   - id: existing-shape
     ask: What is in that bucket?
     options:
@@ -453,6 +455,39 @@ plans:
           aws cloudformation delete-stack --stack-name <your-stack-name>
           aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
         verify: The stack shows DELETE_COMPLETE and describe-logging-configuration shows no destinations.
+  - id: config
+    title: Send AWS Config configuration history, through a new bucket
+    fits: AWS Config records this Region and its configuration history should reach Abstract.
+    why: AWS Config delivers history files only to S3. The stack creates a bucket AWS Config may write to and a queue notified for each history file; you point the account's delivery channel at it.
+    ruled_out:
+      - "Reading the bucket AWS Config already uses: possible with the read-only role, but its notifications are usually owned by someone else."
+    steps:
+      - stage: source
+        who: Cloud admin
+        where: AWS console
+        do: >-
+          Launch the AWS Config stack with the values from Abstract. Leave CreateDeliveryChannel at false when the
+          account already has a delivery channel (most do), then repoint that channel at the new bucket with
+          put-delivery-channel, as the template's prerequisites show.
+        template: aws-source-config-history-s3-sqs
+        needs: [AbstractPrincipal, ExternalId]
+        gives: [StackOutputs]
+        note: >-
+          In Abstract, set dataformat json and json_key configurationItems; AWS Config needs a custom parser,
+          because Abstract has no managed AWS Config integration.
+        verify: The stack shows CREATE_COMPLETE, and describe-delivery-channels names the new bucket.
+      - *abstract-verify
+      - stage: cleanup
+        who: Cloud admin and Abstract admin
+        where: Abstract console, then AWS console
+        do: >-
+          Delete the integration in Abstract first, so it stops polling. Repoint the delivery channel at its old
+          bucket if you moved it (a channel the stack created is deleted with the stack, and AWS Config then
+          delivers nothing). Then delete the stack. The bucket is kept on purpose: empty it, then delete it.
+        commands: |
+          aws cloudformation delete-stack --stack-name <your-stack-name>
+          aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
+        verify: The stack shows DELETE_COMPLETE, and describe-delivery-channels names the bucket you want.
 
 advanced:
   - template: aws-foundation-log-delivery-helper

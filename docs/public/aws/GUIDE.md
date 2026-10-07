@@ -23,6 +23,7 @@ If Security Lake already collects it, choose In Amazon Security Lake instead; on
 
 - **GuardDuty findings** → [Send GuardDuty findings, through an encrypted bucket](#send-guardduty-findings-through-an-encrypted-bucket)
 - **Network Firewall alert, flow or TLS logs** → [Send AWS Network Firewall logs, one queue per log type](#send-aws-network-firewall-logs-one-queue-per-log-type)
+- **AWS Config configuration history** → [Send AWS Config configuration history, through a new bucket](#send-aws-config-configuration-history-through-a-new-bucket)
 
 ## What is in that bucket?
 
@@ -829,6 +830,59 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
    ```
 
    **Check:** The stack shows DELETE_COMPLETE and describe-logging-configuration shows no destinations.
+
+## Send AWS Config configuration history, through a new bucket
+
+**Fits when:** AWS Config records this Region and its configuration history should reach Abstract.
+
+**Why this way:** AWS Config delivers history files only to S3. The stack creates a bucket AWS Config may write to and a queue notified for each history file; you point the account's delivery channel at it.
+
+**Not chosen:** Reading the bucket AWS Config already uses: possible with the read-only role, but its notifications are usually owned by someone else.
+
+1. **Check first.** Cloud admin, in AWS CloudShell.
+
+   Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
+
+   *Note:* Run it in the account you will deploy to, and set --region to the Region your logs are in.
+
+   ```bash
+   curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
+   bash discover.sh --region us-east-1
+   bash discover.sh --all-regions trails streams loggroups
+   ```
+
+   **Check:** You know whether the logs are already in S3, CloudWatch Logs, Kinesis or Security Lake.
+
+2. **Foundation.** Abstract admin, in Abstract console.
+
+   Add the integration for your source in Abstract and choose IAM role authentication. Copy the two values it shows: Abstract's AWS account ID and the External ID. Keep the page open until the last step; starting again creates a new External ID, and the role you deploy would no longer match.
+
+3. **Set up.** Cloud admin, in AWS console.
+
+   Launch the AWS Config stack with the values from Abstract. Leave CreateDeliveryChannel at false when the account already has a delivery channel (most do), then repoint that channel at the new bucket with put-delivery-channel, as the template's prerequisites show.
+
+   *Note:* In Abstract, set dataformat json and json_key configurationItems; AWS Config needs a custom parser, because Abstract has no managed AWS Config integration.
+
+   Template: [AWS Config history to Abstract: new bucket and queue](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-config-history-s3-sqs)
+
+   **Check:** The stack shows CREATE_COMPLETE, and describe-delivery-channels names the new bucket.
+
+4. **Verify.** Abstract admin, in Abstract console.
+
+   Paste the stack's outputs into the same integration page: the role ARN, the queue URL and ARN (or the stream), the bucket and the Region. Save. Then run the template's own verify steps from its page.
+
+   **Check:** Events from the source appear in Abstract within minutes of new log files landing.
+
+5. **Clean up.** Cloud admin and Abstract admin, in Abstract console, then AWS console.
+
+   Delete the integration in Abstract first, so it stops polling. Repoint the delivery channel at its old bucket if you moved it (a channel the stack created is deleted with the stack, and AWS Config then delivers nothing). Then delete the stack. The bucket is kept on purpose: empty it, then delete it.
+
+   ```bash
+   aws cloudformation delete-stack --stack-name <your-stack-name>
+   aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
+   ```
+
+   **Check:** The stack shows DELETE_COMPLETE, and describe-delivery-channels names the bucket you want.
 
 ## Other templates
 
