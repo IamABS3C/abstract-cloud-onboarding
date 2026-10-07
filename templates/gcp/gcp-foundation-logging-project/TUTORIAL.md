@@ -112,13 +112,19 @@ Run every command in this template's folder.
 
 **1. Keep the state outside this session.** Cloud Shell deletes its files when the session ends, state included. Create a versioned bucket in your logging project once, and point `backend.tf` at it. The state key in `backend.tf.example` is fixed: do not change it.
 
+Creating the logging project with Terraform (`create_project = true`)? It does not exist yet, so keep the state in a project that does. Set it first, with your own project ID:
+
+```bash
+export STATE_PROJECT=<an-existing-project-id>
+```
+
 ```bash
 cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-foundation-logging-project"
 source ~/.abstract-gcp-setup.env 2>/dev/null   # the guided setup's saved answers, if you ran it
 echo "Logging project: ${LOG_PROJECT:?not set: run export LOG_PROJECT=<your-logging-project-id> first}"
-export STATE_BUCKET="$LOG_PROJECT-abstract-tfstate"
+export STATE_PROJECT="${STATE_PROJECT:-$LOG_PROJECT}" STATE_BUCKET="$LOG_PROJECT-abstract-tfstate"
 gcloud storage buckets describe "gs://$STATE_BUCKET" >/dev/null 2>&1 || \
-  gcloud storage buckets create "gs://$STATE_BUCKET" --project="$LOG_PROJECT" --location=US --uniform-bucket-level-access
+  gcloud storage buckets create "gs://$STATE_BUCKET" --project="$STATE_PROJECT" --location=US --uniform-bucket-level-access
 gcloud storage buckets update "gs://$STATE_BUCKET" --versioning
 sed "s/acme-abstract-tfstate/$STATE_BUCKET/" backend.tf.example > backend.tf
 ```

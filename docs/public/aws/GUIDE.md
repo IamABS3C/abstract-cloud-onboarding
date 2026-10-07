@@ -201,7 +201,9 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
 3. **Set up.** Cloud admin, in AWS console.
 
-   Launch the master stack with the values from Abstract and switch on the sources you want. Each source is its own nested stack with its own outputs, and each needs its own integration in Abstract: add one per source, each with the same External ID.
+   Launch the master stack with the values from Abstract and switch on the sources you want. Each source is its own nested stack with its own outputs, and each needs its own integration in Abstract. Every nested role trusts the one External ID the master stack was given, so each integration must be saved with that same External ID, not a new one.
+
+   *Note:* If the integration form shows a new External ID and will not take yours, the extra integrations cannot assume their roles. Deploy one per-source stack per integration instead.
 
    Template: [Several AWS sources to Abstract in one deploy](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-multiple-sources-one-bucket)
 
@@ -305,7 +307,7 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
 3. **Set up.** Cloud admin, in CloudShell, in the management account.
 
-   Run the StackSet's deploy.sh from the management account or a delegated StackSets administrator, naming the source template, the organizational unit and the Regions. Each account gets its own bucket, queue and role; add one integration per account in Abstract with that account's outputs.
+   Run the StackSet's deploy.sh from the management account or a delegated StackSets administrator, naming the source template, the organizational unit and the Regions. Each account gets its own bucket, queue and role, and every role trusts the one External ID you deploy with; add one integration per account in Abstract with that account's outputs and that same External ID.
 
    Template: [One AWS source in every account: organization StackSet](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-s3-sqs-organization-stackset)
 
@@ -700,3 +702,4 @@ No plan above needs these on their own.
 - EventBridge routing exists only as Terraform (the shared-bucket template); there is no Launch Stack version.
 - Firehose aggregation for high-volume CloudWatch Logs or WAF has no template yet.
 - Reading several sources from one queue with a single parser is parser work in Abstract, not a template.
+- Several integrations sharing one External ID (multiple sources, StackSet) is not yet proven against the Abstract console; each template's role takes a single External ID.

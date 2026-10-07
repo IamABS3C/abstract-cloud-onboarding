@@ -181,9 +181,9 @@ Run every command in this template's folder.
 cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-monitoring-pipeline-health-alerts"
 source ~/.abstract-gcp-setup.env 2>/dev/null   # the guided setup's saved answers, if you ran it
 echo "Logging project: ${LOG_PROJECT:?not set: run export LOG_PROJECT=<your-logging-project-id> first}"
-export STATE_BUCKET="$LOG_PROJECT-abstract-tfstate"
+export STATE_PROJECT="${STATE_PROJECT:-$LOG_PROJECT}" STATE_BUCKET="$LOG_PROJECT-abstract-tfstate"
 gcloud storage buckets describe "gs://$STATE_BUCKET" >/dev/null 2>&1 || \
-  gcloud storage buckets create "gs://$STATE_BUCKET" --project="$LOG_PROJECT" --location=US --uniform-bucket-level-access
+  gcloud storage buckets create "gs://$STATE_BUCKET" --project="$STATE_PROJECT" --location=US --uniform-bucket-level-access
 gcloud storage buckets update "gs://$STATE_BUCKET" --versioning
 sed "s/acme-abstract-tfstate/$STATE_BUCKET/" backend.tf.example > backend.tf
 ```

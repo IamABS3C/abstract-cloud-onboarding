@@ -505,12 +505,13 @@ step8() {
   terraform -chdir="$dir" init -input=false >/dev/null || { bad "terraform init failed in $dir"; return; }
   terraform -chdir="$dir" plan -input=false -out=abstract.tfplan || { bad "terraform plan failed"; return; }
   # The plan above is the preview; approving it here is the only confirmation.
-  local before; before=$(alert_policy_names)
-  if run terraform -chdir="$dir" apply -input=false abstract.tfplan; then
-    pass "alerts created"
-    # Record what this apply added, so clean-up removes these and never someone else's.
-    ALERT_POLICIES=$(comm -13 <(printf '%s\n' "$before" | sort) <(alert_policy_names | sort) | tr '\n' ' '); save
-  fi
+  local before ok=0; before=$(alert_policy_names)
+  run terraform -chdir="$dir" apply -input=false abstract.tfplan && ok=1
+  # Record what this apply added, even when it failed part-way, and keep what earlier attempts
+  # recorded: clean-up removes exactly these and never someone else's.
+  local added; added=$(comm -13 <(printf '%s\n' "$before" | sort) <(alert_policy_names | sort))
+  ALERT_POLICIES=$(printf '%s\n' $ALERT_POLICIES $added | sort -u | tr '\n' ' '); save
+  (( ok )) && pass "alerts created" || bad "terraform apply failed; the alerts it did create are recorded for clean-up"
 }
 
 # Where the probe must be written: somewhere the sink can see, with an API that is on.

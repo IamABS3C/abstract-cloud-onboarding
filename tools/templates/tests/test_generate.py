@@ -325,3 +325,12 @@ def test_a_terraform_only_tutorial_deploys_with_terraform(tree, monkeypatch):
 def test_a_tutorial_without_markers_is_left_alone(tree):
     folder = tree / "gcp" / "gcp-source-fixture-topic"
     assert "TUTORIAL.md" not in generate.expected_files(load_template(folder))
+
+
+def test_a_tutorial_that_can_create_the_logging_project_keeps_state_elsewhere():
+    # Terraform cannot keep its state in a project it has not created yet.
+    repo = Path(__file__).resolve().parents[3]
+    text = generate.expected_files(load_template(repo / "templates" / "gcp" / "gcp-foundation-logging-project"))["TUTORIAL.md"]
+    assert '--project="$STATE_PROJECT"' in text and "export STATE_PROJECT=<an-existing-project-id>" in text
+    other = generate.expected_files(load_template(repo / "templates" / "gcp" / "gcp-source-audit-logs-project"))["TUTORIAL.md"]
+    assert "STATE_PROJECT=<an-existing-project-id>" not in other
