@@ -25,8 +25,9 @@ export const STAGES: { id: Stage; label: string }[] = [
 
 export interface Walk { answered: { question: Question; option: Option; index: number }[]; question: Question | null; plan: Plan | null }
 
-/** Follow answers (option indexes, from the URL) from the first question. An answer that names no
- *  option drops it and everything after it, so a stale or edited link lands on a real question. */
+/** Follow answers (option indexes, from the URL) from the first question. A link with any answer
+ *  that names no option starts over at the first question, so a stale or edited link never shows a
+ *  plan the reader did not choose. */
 export function walk(g: Guide, answers: number[]): Walk {
   const byId = new Map(g.questions.map((q) => [q.id, q]));
   const first = (byId.get(g.start) ?? g.questions[0])!;   // the gate guarantees start names a question

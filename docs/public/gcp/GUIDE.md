@@ -188,24 +188,25 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 16. **Verify.** Abstract admin, in Abstract console.
 
-   Step 10 prints the exact values. In Abstract, add the Google Cloud Pub/Sub integration with the project that holds the subscription (not the projects the logs come from), the subscription's short name, and the key file. Then delete the key file from Cloud Shell. If you set up Workspace, add the Google Workspace integration the same way.
+   Step 10 prints the exact values. In Abstract, add the Google Cloud Pub/Sub integration with the project that holds the subscription (not the projects the logs come from), the subscription's short name, and the key file. Then delete the key file from Cloud Shell. If you set up Workspace, add the Google Workspace integration the same way. Last, download your answers: the Cloud Shell session is temporary, and the clean-up needs them to know what the setup made.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 10
+   cloudshell download ~/.abstract-gcp-setup.env
    ```
 
    **Check:** Events appear in Abstract under vendor GCP within a few minutes. Re-check the cloud side any time with --check.
 
 17. **Clean up.** Cloud admin, in Cloud Shell.
 
-   To remove the setup, run the clean-up mode. Without --confirm it only lists, by name, what it would delete. It removes only what the guided setup created, and never the logging project. Delete the integration in Abstract first, so it stops reading.
+   To remove the setup, run the clean-up mode with the answers file you downloaded (upload it to Cloud Shell first). Without --confirm it only lists, by name, what it would delete. It removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project <logging-project-id> lists what carries the setup's names and deletes nothing. Delete the integration in Abstract first, so it stops reading.
 
    ```bash
-   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove
-   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove --confirm
+   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove
+   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
    ```
 
-   **Check:** The list it prints is empty when run again.
+   **Check:** Every item shows as removed, and --remove --project <logging-project-id> then finds nothing that carries the setup's names.
 
 ## Send audit logs from one Google Cloud folder
 
@@ -374,24 +375,25 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 16. **Verify.** Abstract admin, in Abstract console.
 
-   Step 10 prints the exact values. In Abstract, add the Google Cloud Pub/Sub integration with the project that holds the subscription (not the projects the logs come from), the subscription's short name, and the key file. Then delete the key file from Cloud Shell. If you set up Workspace, add the Google Workspace integration the same way.
+   Step 10 prints the exact values. In Abstract, add the Google Cloud Pub/Sub integration with the project that holds the subscription (not the projects the logs come from), the subscription's short name, and the key file. Then delete the key file from Cloud Shell. If you set up Workspace, add the Google Workspace integration the same way. Last, download your answers: the Cloud Shell session is temporary, and the clean-up needs them to know what the setup made.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 10
+   cloudshell download ~/.abstract-gcp-setup.env
    ```
 
    **Check:** Events appear in Abstract under vendor GCP within a few minutes. Re-check the cloud side any time with --check.
 
 17. **Clean up.** Cloud admin, in Cloud Shell.
 
-   To remove the setup, run the clean-up mode. Without --confirm it only lists, by name, what it would delete. It removes only what the guided setup created, and never the logging project. Delete the integration in Abstract first, so it stops reading.
+   To remove the setup, run the clean-up mode with the answers file you downloaded (upload it to Cloud Shell first). Without --confirm it only lists, by name, what it would delete. It removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project <logging-project-id> lists what carries the setup's names and deletes nothing. Delete the integration in Abstract first, so it stops reading.
 
    ```bash
-   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove
-   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove --confirm
+   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove
+   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
    ```
 
-   **Check:** The list it prints is empty when run again.
+   **Check:** Every item shows as removed, and --remove --project <logging-project-id> then finds nothing that carries the setup's names.
 
 ## Send audit logs from one Google Cloud project, as a pilot
 
@@ -560,24 +562,25 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 16. **Verify.** Abstract admin, in Abstract console.
 
-   Step 10 prints the exact values. In Abstract, add the Google Cloud Pub/Sub integration with the project that holds the subscription (not the projects the logs come from), the subscription's short name, and the key file. Then delete the key file from Cloud Shell. If you set up Workspace, add the Google Workspace integration the same way.
+   Step 10 prints the exact values. In Abstract, add the Google Cloud Pub/Sub integration with the project that holds the subscription (not the projects the logs come from), the subscription's short name, and the key file. Then delete the key file from Cloud Shell. If you set up Workspace, add the Google Workspace integration the same way. Last, download your answers: the Cloud Shell session is temporary, and the clean-up needs them to know what the setup made.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 10
+   cloudshell download ~/.abstract-gcp-setup.env
    ```
 
    **Check:** Events appear in Abstract under vendor GCP within a few minutes. Re-check the cloud side any time with --check.
 
 17. **Clean up.** Cloud admin, in Cloud Shell.
 
-   To remove the setup, run the clean-up mode. Without --confirm it only lists, by name, what it would delete. It removes only what the guided setup created, and never the logging project. Delete the integration in Abstract first, so it stops reading.
+   To remove the setup, run the clean-up mode with the answers file you downloaded (upload it to Cloud Shell first). Without --confirm it only lists, by name, what it would delete. It removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project <logging-project-id> lists what carries the setup's names and deletes nothing. Delete the integration in Abstract first, so it stops reading.
 
    ```bash
-   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove
-   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove --confirm
+   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove
+   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
    ```
 
-   **Check:** The list it prints is empty when run again.
+   **Check:** Every item shows as removed, and --remove --project <logging-project-id> then finds nothing that carries the setup's names.
 
 ## Not covered yet
 

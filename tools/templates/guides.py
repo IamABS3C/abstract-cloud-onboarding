@@ -81,8 +81,13 @@ def problems(guide: dict, templates: dict) -> list[str]:
         stages = {s["stage"] for s in steps}
         out += [f"plan {plan['id']} has no {s} step" for s in REQUIRED_STAGES if s not in stages]
         given: set[str] = set()
+        cleaned = False
         for i, s in enumerate(steps, 1):
             where = f"plan {plan['id']} step {i}"
+            # Clean-up is the end of a plan: a step after it would run against what was just removed.
+            if cleaned and s["stage"] != "cleanup":
+                out.append(f"{where} ({s['stage']}) comes after a clean-up step")
+            cleaned = cleaned or s["stage"] == "cleanup"
             for need in s.get("needs", []):
                 if need not in given:
                     out.append(f"{where} needs {need}, which no earlier step gives")

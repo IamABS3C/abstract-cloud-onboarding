@@ -115,9 +115,14 @@ you can stop and resume.
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh              # every step, asking before each change
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4     # one step
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --check      # check everything, change nothing
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove     # list what clean-up would delete
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove --confirm
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove     # list what clean-up would delete
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove --project <logging-project-id>  # no answers file: list by name
 ```
+
+A Cloud Shell session opened from the templates button is temporary, so download the answers
+file (`cloudshell download ~/.abstract-gcp-setup.env`) when the setup finishes. The clean-up
+needs it to know what the setup made.
 
 | Step | What it does |
 |---|---|
@@ -134,7 +139,8 @@ you can stop and resume.
 
 **Clean-up removes only what the setup created.** It records each thing it creates, so
 `--remove` deletes the sink, topic, subscription, service accounts, alerts and key files it
-made, and lists anything that existed before for you to decide on. It never deletes the logging
+made, and lists anything that existed before for you to decide on. Without the answers file it
+lists what carries the setup's names and deletes nothing. It never deletes the logging
 project. Without `--confirm` it only prints the list.
 
 ## When to use Terraform instead
@@ -179,5 +185,5 @@ Always first:        audit-gcp-estate.sh, then abstract-gcp-setup.sh --step 1 an
 Deploy:              abstract-gcp-setup.sh (or the Terraform appendix, if you keep IaC)
 Detail on a project: preflight.sh
 Later, any time:     abstract-gcp-setup.sh --check
-To remove it:        abstract-gcp-setup.sh --remove, then --remove --confirm
+To remove it:        abstract-gcp-setup.sh --state <answers-file> --remove, then add --confirm
 ```

@@ -260,6 +260,26 @@ def guided_step(t: Template) -> int | None:
     return None
 
 
+def _deploy_steps(step: int) -> list[int]:
+    """The guided steps a tutorial runs. The pipeline (step 4) cannot stand alone: it stops without
+    the logging project from step 3, and Abstract cannot read it without the account from step 5."""
+    return [3, 4, 5, 9, 10] if step == 4 else [step]
+
+
+def _deploy_intro(step: int) -> str:
+    how = "Each step prints its commands, asks before it changes anything, and checks the result. Run it again " \
+          "at any time: it only adds what is missing."
+    if step == 4:
+        return ("Run steps 3, 4 and 5 of the guided setup: the logging project, then the pipeline, then the account "
+                "Abstract reads with. Step 9 then sends a test event end to end, and step 10 prints the values to "
+                f"enter in Abstract. {how}")
+    if step in (6, 8):
+        return f"Run step {step} of the guided setup. It needs the log pipeline from steps 3 to 5; run those first. {how}"
+    if step == 7:
+        return f"Run step 7 of the guided setup. It needs the logging project from step 3; run that first. {how}"
+    return f"Run step {step} of the guided setup. {how}"
+
+
 def _tutorial_blocks(t: Template) -> dict[str, str]:
     step = guided_step(t)
     root = 'cd "$(git rev-parse --show-toplevel)"'
@@ -287,22 +307,25 @@ def _tutorial_blocks(t: Template) -> dict[str, str]:
             "```bash", "source ~/.abstract-gcp-setup.env", "```"]),
         "deploy": "\n".join([
             "## Deploy", "",
-            f"Run step {step} of the guided setup. It prints each command, asks before it changes anything, and "
-            "checks the result. Run it again at any time: it only adds what is missing.", "",
-            "```bash", root, f"./tools/gcp-guided-setup/abstract-gcp-setup.sh --step {step}", "```", "",
+            _deploy_intro(step), "",
+            "```bash", root, *(f"./tools/gcp-guided-setup/abstract-gcp-setup.sh --step {n}" for n in _deploy_steps(step)),
+            "```", "",
             "Your team requires infrastructure as code? Use [Terraform instead](#terraform-instead) at the end of "
-            "this page. It creates the same resources. Use one or the other, not both."]) if step else "\n".join([
+            "this page. Use one or the other, not both."]) if step else "\n".join([
             "## Deploy", "",
             "This piece is not part of the guided setup script. Deploy it with Terraform: follow "
             "[Deploy with Terraform](#deploy-with-terraform) at the end of this page, then come back here to verify."]),
         "cleanup": "\n".join([
             "## Clean up", "",
-            "Delete the integration in Abstract first, so it stops reading. Then list what the clean-up would "
-            "remove, and remove it:", "",
-            "```bash", root, "./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove",
-            "./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove --confirm", "```", "",
-            "It removes only what the guided setup created, and never the logging project. If you deployed with "
-            "Terraform instead, run `terraform destroy` in this folder with the same `backend.tf`."]
+            "Delete the integration in Abstract first, so it stops reading. The clean-up needs the answers file "
+            "the guided setup saved; in a new Cloud Shell session, upload the copy you downloaded at the end of "
+            "the setup. Then list what the clean-up would remove, and remove it:", "",
+            "```bash", root, "./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove",
+            "./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm", "```", "",
+            "It removes only what the guided setup recorded creating, and never the logging project. Lost the "
+            "answers file? `--remove --project <logging-project-id>` lists everything that carries the setup's "
+            "names, with the command to remove each, and deletes nothing itself. If you deployed with Terraform "
+            "instead, run `terraform destroy` in this folder with the same `backend.tf`."]
             + ([ "", note] if note else [])) if step else "\n".join([
             "## Clean up", "",
             "Delete the integration in Abstract first, if this piece feeds one. Then, with the same `backend.tf`:", "",

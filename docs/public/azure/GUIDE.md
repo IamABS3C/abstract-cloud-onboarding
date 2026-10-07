@@ -110,12 +110,12 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
 8. **Clean up.** Cloud admin, in Abstract console, then Cloud Shell.
 
-   Remove in this order, so nothing keeps sending to a hub that is gone. First delete the integrations in Abstract. Then delete the Policy assignments. Deleting an assignment does NOT remove the diagnostic settings it already deployed, so delete those next: the subscription setting abstract-logstream in each subscription, and the resource-level settings the remediation created. Then the Entra setting, if you added it. Last, the Event Hub's resource group.
+   Remove in this order, so nothing keeps sending to a hub that is gone. First delete the integrations in Abstract. Then delete the Policy assignments. Deleting an assignment does NOT remove the diagnostic settings it already deployed, so delete those next: the subscription setting abstract-activity-logs in each subscription, and the resource-level settings named abstract-logstream that the remediation created. If you turned on SQL auditing or Defender for Cloud export, delete those assignments too, and the rg-abstract-defender-export resource group. Then the Entra setting, if you added it. Last, the Event Hub's resource group.
 
    ```bash
-   az policy assignment list --scope /providers/Microsoft.Management/managementGroups/<mg-id> --query "[].name" -o tsv
+   az policy assignment list --scope /providers/Microsoft.Management/managementGroups/<mg-id> --query "[?starts_with(name, 'abs-')].name" -o tsv
    az policy assignment delete --name <assignment-name> --scope /providers/Microsoft.Management/managementGroups/<mg-id>
-   az monitor diagnostic-settings subscription delete --name abstract-logstream --subscription <subscription-id> --yes
+   az monitor diagnostic-settings subscription delete --name abstract-activity-logs --subscription <subscription-id> --yes
    az rest --method delete --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings/abstract-entra-logstream?api-version=2017-04-01"
    az group delete --name <event-hub-resource-group>
    ```

@@ -15,7 +15,9 @@ SCRIPT = REPO / "tools" / "gcp-guided-setup" / "abstract-gcp-setup.sh"
 GCLOUD = r"""#!/usr/bin/env bash
 echo "$*" >> "$STUB_LOG/gcloud"
 case "$*" in
-  *"auth print-access-token"*) echo token ;;
+  *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
+  *" delete "*) if [ -n "${STUB_GONE:-}" ]; then echo "ERROR: NOT_FOUND" >&2; exit 1; fi ;;
+  *" describe "*) exit 0 ;;
   *"subscriptions list"*) echo abstract-probe-1700000000 ;;
 esac
 exit 0
@@ -23,8 +25,8 @@ exit 0
 CURL = r"""#!/usr/bin/env bash
 echo "$*" >> "$STUB_LOG/curl"
 case "$*" in
-  *"-X DELETE"*) exit 0 ;;
-  *alertPolicies*) echo '{"alertPolicies":[{"name":"projects/p/alertPolicies/1","displayName":"Abstract log pipeline: feed dark"},{"name":"projects/p/alertPolicies/2","displayName":"Someone else"}]}' ;;
+  *"-X DELETE"*) echo 200; exit 0 ;;
+  *alertPolicies*) echo '{"alertPolicies":[{"name":"projects/p/alertPolicies/1","displayName":"Abstract log pipeline: feed dark"},{"name":"projects/p/alertPolicies/2","displayName":"Someone else"},{"name":"projects/p/alertPolicies/3","displayName":"Abstract log pipeline: from Terraform"}]}' ;;
   *notificationChannels*) echo '{"notificationChannels":[{"name":"projects/p/notificationChannels/9","displayName":"Abstract log pipeline"}]}' ;;
 esac
 """
@@ -41,6 +43,8 @@ SUB_CREATED=1
 SA_CREATED=0
 WS_SA_CREATED=0
 DATA_ACCESS=yes
+ALERT_POLICIES=projects/p/alertPolicies/1
+ALERT_CHANNELS=projects/p/notificationChannels/9
 """
 
 
@@ -55,8 +59,8 @@ def stubbed(tmp_path):
     env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "STUB_LOG": str(logs),
            "ABSTRACT_GCP_STATE": str(state), "HOME": str(tmp_path), "ABSTRACT_KEY_DIR": str(tmp_path / "keys")}
 
-    def run(*args):
-        r = subprocess.run(["bash", str(SCRIPT), *args], env=env, capture_output=True, text=True, timeout=60)
+    def run(*args, **extra):
+        r = subprocess.run(["bash", str(SCRIPT), *args], env={**env, **extra}, capture_output=True, text=True, timeout=60)
         r.stdout = re.sub(r"\x1b\[[0-9;]*m", "", r.stdout)   # the script colours its output
         read = lambda n: (logs / n).read_text() if (logs / n).exists() else ""
         return r, read("gcloud"), read("curl")
@@ -92,7 +96,7 @@ def test_confirm_removes_only_what_it_created(stubbed):
     assert "-X DELETE" in curl and "alertPolicies/1" in curl and "alertPolicies/2" not in curl
     assert not state.exists()                                 # answers moved aside
     r2, *_ = run("--remove")
-    assert "nothing this script created to remove" in r2.stdout
+    assert "No saved answers" in r2.stdout and "--project" in r2.stdout
 
 
 def test_confirm_alone_is_refused(stubbed):
@@ -107,3 +111,33 @@ def test_a_sink_this_setup_created_is_removed(stubbed):
     state.write_text(STATE.replace("SINK_CREATED_AT=0", "SINK_CREATED_AT=1700000000"))
     _, gcloud, _ = run("--remove", "--confirm")
     assert "logging sinks delete abstract-org-audit-sink --organization=123 --quiet" in gcloud
+
+
+def test_the_dry_run_never_prints_the_access_token(stubbed):
+    run, _ = stubbed
+    r, *_ = run("--remove")
+    assert "ya29" not in r.stdout and "Bearer" not in r.stdout
+    assert "would remove alert email channel projects/p/notificationChannels/9" in r.stdout
+
+
+def test_only_recorded_alerts_are_removed(stubbed):
+    run, _ = stubbed
+    _, _, curl = run("--remove", "--confirm")
+    assert "alertPolicies/1" in curl and "alertPolicies/3" not in curl   # 3 matches the name but was not made here
+
+
+def test_without_saved_answers_it_never_reports_nothing_to_remove(stubbed):
+    run, state = stubbed
+    state.unlink()
+    r, gcloud, _ = run("--remove")
+    assert "nothing this script created" not in r.stdout
+    assert "No saved answers" in r.stdout and "--project" in r.stdout and r.returncode != 0
+    r, gcloud, _ = run("--remove", "--confirm", "--project", "p")
+    assert "delete" not in gcloud                                     # found by name is not proof it is ours
+    assert "found, not recorded" in r.stdout and "abstract-audit-logs-sub" in r.stdout
+
+
+def test_a_retry_after_a_partial_clean_up_finishes(stubbed):
+    run, state = stubbed
+    r, *_ = run("--remove", "--confirm", STUB_GONE="1")
+    assert not state.exists(), r.stdout                              # already gone counts as removed

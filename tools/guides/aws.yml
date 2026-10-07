@@ -30,26 +30,6 @@ before:
       step; starting again creates a new External ID, and the role you deploy would no longer match.
     gives: [AbstractPrincipal, ExternalId]
 
-after:
-  - stage: verify
-    who: Abstract admin
-    where: Abstract console
-    do: >-
-      Paste the stack's outputs into the same integration page: the role ARN, the queue URL and ARN (or
-      the stream), the bucket and the Region. Save. Then run the template's own verify steps from its page.
-    needs: [AbstractPrincipal, ExternalId, StackOutputs]
-    verify: Events from the source appear in Abstract within minutes of new log files landing.
-  - stage: cleanup
-    who: Cloud admin and Abstract admin
-    where: Abstract console, then AWS console
-    do: >-
-      Delete the integration in Abstract first, so it stops polling. Then delete the CloudFormation stack.
-      The log bucket is kept on purpose, because it holds your logs: to remove it too, empty it in the S3
-      console (Empty also removes old versions), then delete it.
-    commands: |
-      aws cloudformation delete-stack --stack-name <your-stack-name>
-      aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
-    verify: The stack shows DELETE_COMPLETE.
 
 questions:
   - id: where
@@ -135,6 +115,27 @@ plans:
         needs: [AbstractPrincipal, ExternalId]
         gives: [StackOutputs]
         verify: The stack shows CREATE_COMPLETE and its Outputs tab lists the role, queue and bucket.
+      - &abstract-verify
+        stage: verify
+        who: Abstract admin
+        where: Abstract console
+        do: >-
+          Paste the stack's outputs into the same integration page: the role ARN, the queue URL and ARN (or
+          the stream), the bucket and the Region. Save. Then run the template's own verify steps from its page.
+        needs: [AbstractPrincipal, ExternalId, StackOutputs]
+        verify: Events from the source appear in Abstract within minutes of new log files landing.
+      - &cfn-cleanup
+        stage: cleanup
+        who: Cloud admin and Abstract admin
+        where: Abstract console, then AWS console
+        do: >-
+          Delete the integration in Abstract first, so it stops polling. Then delete the CloudFormation stack.
+          The log bucket is kept on purpose, because it holds your logs: to remove it too, empty it in the S3
+          console (Empty also removes old versions), then delete it.
+        commands: |
+          aws cloudformation delete-stack --stack-name <your-stack-name>
+          aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
+        verify: The stack shows DELETE_COMPLETE.
   - id: new-sns
     title: Start collecting one AWS log source, with SNS fan-out
     fits: The source is not writing to S3 yet, and another consumer needs the same new-file notifications.
@@ -156,6 +157,8 @@ plans:
         needs: [AbstractPrincipal, ExternalId]
         gives: [StackOutputs]
         verify: The stack shows CREATE_COMPLETE and its outputs include SnsTopicArn.
+      - *abstract-verify
+      - *cfn-cleanup
   - id: multi-source
     title: Start collecting several AWS sources in one account, in one deploy
     fits: You want several sources in the same account and Region, with the identity and encryption set once.
@@ -174,6 +177,8 @@ plans:
         needs: [AbstractPrincipal, ExternalId]
         gives: [StackOutputs]
         verify: The master and every nested stack show CREATE_COMPLETE.
+      - *abstract-verify
+      - *cfn-cleanup
   - id: org-trail
     title: Send CloudTrail from every account in your organization
     fits: You use AWS Organizations and want API activity from every account, including accounts added later.
@@ -192,6 +197,8 @@ plans:
         needs: [AbstractPrincipal, ExternalId]
         gives: [StackOutputs]
         verify: In CloudTrail, the trail shows as an organization trail, and log files arrive under each account's prefix.
+      - *abstract-verify
+      - *cfn-cleanup
   - id: stackset
     title: Start collecting one source in every account of an organizational unit
     fits: The same source, such as VPC Flow Logs, should exist in every account of an organizational unit, including accounts added later.
@@ -210,6 +217,20 @@ plans:
         needs: [AbstractPrincipal, ExternalId]
         gives: [StackOutputs]
         verify: Every stack instance in the StackSet shows CURRENT.
+      - *abstract-verify
+      - stage: cleanup
+        who: Cloud admin and Abstract admin
+        where: Abstract console, then CloudShell in the management account
+        do: >-
+          Delete the integrations in Abstract first. Then remove the stack instances from every account, wait for
+          that operation to finish, and delete the StackSet. The StackSet is named abstract- plus the source, for
+          example abstract-vpc-flow-logs-s3-sqs. Each account's log bucket is kept; empty and delete it there if
+          you no longer need the logs.
+        commands: |
+          aws cloudformation delete-stack-instances --stack-set-name abstract-<source>-s3-sqs --deployment-targets OrganizationalUnitIds=<ou-id> --regions <region> --no-retain-stacks
+          aws cloudformation list-stack-set-operations --stack-set-name abstract-<source>-s3-sqs --max-results 1
+          aws cloudformation delete-stack-set --stack-set-name abstract-<source>-s3-sqs
+        verify: The last operation shows SUCCEEDED, and the StackSet no longer appears in list-stack-sets.
   - id: existing-read-role
     title: Let Abstract read logs you already collect, with a read-only role
     fits: The logs already land in a bucket that notifies an SQS queue, and only Abstract will read that queue.
@@ -226,6 +247,8 @@ plans:
         gives: [StackOutputs]
         note: Never point a second integration at the same queue. SQS hands each message to only one reader, so two readers would each get a random half, with no error.
         verify: The stack shows CREATE_COMPLETE and outputs RoleArn.
+      - *abstract-verify
+      - *cfn-cleanup
   - id: existing-direct
     title: One queue per source, for a bucket you already have
     fits: One bucket holds several sources under different prefixes, your team owns its notifications, and only Abstract needs them.
@@ -237,13 +260,27 @@ plans:
         who: Cloud admin
         where: CloudShell, with Terraform
         do: >-
-          Deploy the shared-bucket template with routing_mode = direct, listing each source's prefix. It reads
-          the bucket's existing notification settings and adds to them, so nothing else is removed.
+          Deploy the shared-bucket template with routing_mode = direct and manage_bucket_notification = false,
+          listing each source's prefix. A bucket has one notification configuration and every write replaces
+          all of it, so Terraform does not write it: merge the queue entries from the bucket_notification_plan
+          output into the bucket's existing notifications yourself, keeping everything already there.
         template: aws-source-existing-bucket-queues
-        set: {routing_mode: direct}
+        set: {routing_mode: direct, manage_bucket_notification: false}
         needs: [AbstractPrincipal, ExternalId]
         gives: [StackOutputs]
         verify: terraform apply completes, and the output abstract_configurations lists one queue per source.
+      - *abstract-verify
+      - &tf-cleanup
+        stage: cleanup
+        who: Cloud admin, Abstract admin and the bucket owner
+        where: Abstract console, then CloudShell with Terraform
+        do: >-
+          Delete the integrations in Abstract first, so they stop polling. Then the bucket owner removes the
+          entries they merged into the bucket's notifications (or switches EventBridge off, if nothing else uses
+          it). Then destroy, in the same folder and with the same state. Your bucket and its logs are never
+          touched.
+        commands: terraform destroy
+        verify: terraform destroy completes, and the bucket's notification configuration no longer names an Abstract queue.
   - id: existing-sns
     title: One queue per source, for a bucket other systems also read
     fits: One bucket holds several sources, and other systems need the same events.
@@ -254,12 +291,17 @@ plans:
       - stage: source
         who: Cloud admin
         where: CloudShell, with Terraform
-        do: Deploy the shared-bucket template with routing_mode = sns, listing each source's prefix.
+        do: >-
+          Deploy the shared-bucket template with routing_mode = sns and manage_bucket_notification = false, listing
+          each source's prefix. Then add the topic entry from the bucket_notification_plan output to the bucket's
+          notifications, keeping the existing ones, and move the other systems onto the topic when they are ready.
         template: aws-source-existing-bucket-queues
-        set: {routing_mode: sns}
+        set: {routing_mode: sns, manage_bucket_notification: false}
         needs: [AbstractPrincipal, ExternalId]
         gives: [StackOutputs]
         verify: terraform apply completes, and each source's queue is subscribed to the topic.
+      - *abstract-verify
+      - *tf-cleanup
   - id: existing-eventbridge
     title: One queue per source, routed by EventBridge
     fits: Another team owns the bucket's notifications, or the list of sources keeps growing and needs richer filtering.
@@ -271,13 +313,17 @@ plans:
         who: Cloud admin
         where: CloudShell, with Terraform
         do: >-
-          Deploy the shared-bucket template with routing_mode = eventbridge, listing each source's prefix. The
-          bucket owner switches on EventBridge notifications for the bucket once.
+          Deploy the shared-bucket template with routing_mode = eventbridge and manage_bucket_notification =
+          false, listing each source's prefix. Then give the bucket owner the manual_bucket_steps output: it
+          switches on EventBridge for the bucket while keeping every existing notification. Switching it on with
+          nothing else in the request removes them all.
         template: aws-source-existing-bucket-queues
-        set: {routing_mode: eventbridge}
+        set: {routing_mode: eventbridge, manage_bucket_notification: false}
         needs: [AbstractPrincipal, ExternalId]
         gives: [StackOutputs]
         verify: terraform apply completes, and eventbridge_rule_arns lists one rule per source.
+      - *abstract-verify
+      - *tf-cleanup
   - id: cloudwatch
     title: Let Abstract read CloudWatch Logs directly
     fits: The logs are in CloudWatch Logs, at modest volume.
@@ -294,6 +340,8 @@ plans:
         gives: [StackOutputs]
         note: For high-volume log groups, API reads cost more than a subscription to a stream. A Firehose route is not templated yet.
         verify: The stack shows CREATE_COMPLETE and outputs RoleArn.
+      - *abstract-verify
+      - *cfn-cleanup
   - id: kinesis
     title: Let Abstract read a Kinesis data stream
     fits: Records already flow into a Kinesis data stream, or should.
@@ -307,6 +355,8 @@ plans:
         needs: [AbstractPrincipal, ExternalId]
         gives: [StackOutputs]
         verify: The stack shows CREATE_COMPLETE and outputs the stream ARN and RoleArn.
+      - *abstract-verify
+      - *cfn-cleanup
   - id: security-lake
     title: Make Abstract a Security Lake subscriber
     fits: Your logs are centralised in Amazon Security Lake.
@@ -320,6 +370,8 @@ plans:
         needs: [AbstractPrincipal, ExternalId]
         gives: [StackOutputs]
         verify: In Security Lake, the subscriber shows as active.
+      - *abstract-verify
+      - *cfn-cleanup
 
 advanced:
   - template: aws-foundation-log-delivery-helper

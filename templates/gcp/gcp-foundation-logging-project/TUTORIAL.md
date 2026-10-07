@@ -68,14 +68,14 @@ pipeline.
 <!-- abstract:deploy -->
 ## Deploy
 
-Run step 3 of the guided setup. It prints each command, asks before it changes anything, and checks the result. Run it again at any time: it only adds what is missing.
+Run step 3 of the guided setup. Each step prints its commands, asks before it changes anything, and checks the result. Run it again at any time: it only adds what is missing.
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 3
 ```
 
-Your team requires infrastructure as code? Use [Terraform instead](#terraform-instead) at the end of this page. It creates the same resources. Use one or the other, not both.
+Your team requires infrastructure as code? Use [Terraform instead](#terraform-instead) at the end of this page. Use one or the other, not both.
 <!-- /abstract:deploy -->
 
 ## Verify
@@ -92,15 +92,15 @@ That names the grants Terraform cannot verify for you — including
 <!-- abstract:cleanup -->
 ## Clean up
 
-Delete the integration in Abstract first, so it stops reading. Then list what the clean-up would remove, and remove it:
+Delete the integration in Abstract first, so it stops reading. The clean-up needs the answers file the guided setup saved; in a new Cloud Shell session, upload the copy you downloaded at the end of the setup. Then list what the clean-up would remove, and remove it:
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove --confirm
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
 ```
 
-It removes only what the guided setup created, and never the logging project. If you deployed with Terraform instead, run `terraform destroy` in this folder with the same `backend.tf`.
+It removes only what the guided setup recorded creating, and never the logging project. Lost the answers file? `--remove --project <logging-project-id>` lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself. If you deployed with Terraform instead, run `terraform destroy` in this folder with the same `backend.tf`.
 
 terraform destroy never deletes the logging project: a project it created has deletion_policy PREVENT, and the APIs stay on (disable_on_destroy = false). Delete the project yourself in the console only when nothing else uses it; Google keeps it recoverable for 30 days.
 <!-- /abstract:cleanup -->

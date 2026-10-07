@@ -296,13 +296,23 @@ def test_a_script_backed_tutorial_runs_the_guided_step_and_offers_complete_terra
     assert "Intro written by hand." in text and "Hand-written checks." in text
     assert "gcloud auth application-default login" in text
     assert "./tools/gcp-guided-setup/audit-gcp-estate.sh" in text
-    assert "./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4" in text
-    assert "./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove" in text
+    # Step 4 alone stops without a logging project and never makes the key Abstract needs, so the
+    # pipeline tutorial runs the steps around it: project, pipeline, access, test, connect.
+    for n in (3, 4, 5, 9, 10):
+        assert f"./tools/gcp-guided-setup/abstract-gcp-setup.sh --step {n}" in text, n
+    assert text.index("--step 3") < text.index("--step 4") < text.index("--step 5")
+    assert "./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove" in text
     assert "## Terraform instead" in text
     for cmd in ("--versioning", "backend.tf.example > backend.tf", "cp terraform.tfvars.example terraform.tfvars",
                 "terraform plan -out=abstract.tfplan", "terraform apply abstract.tfplan", "terraform destroy"):
         assert cmd in text, cmd
     assert "<<EOF" not in text and "<< EOF" not in text
+
+
+def test_a_later_step_tutorial_says_what_must_run_first(tree, monkeypatch):
+    text = _tutorial(tree, 6, monkeypatch)
+    assert "./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 6" in text
+    assert "steps 3 to 5" in text
 
 
 def test_a_terraform_only_tutorial_deploys_with_terraform(tree, monkeypatch):

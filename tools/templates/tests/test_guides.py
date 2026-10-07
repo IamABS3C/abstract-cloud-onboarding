@@ -67,6 +67,9 @@ def test_resolve_wraps_each_plan_in_before_and_after():
     (lambda g: g.update(after=[]), "plan topic has no cleanup step"),
     (lambda g: g.update(before=[]), "plan topic has no assess step"),
     (lambda g: g["plans"][0]["steps"].pop(), "plan topic has no verify step"),
+    (lambda g: g.update(after=[g["after"][0], {"stage": "verify", "who": "Admin", "where": "Console", "do": "Check."}]),
+     "plan topic step 6 (verify) comes after a clean-up step"),
+    (lambda g: g.update(before=[g["after"][0], *g["before"]]), "plan topic step 2 (assess) comes after a clean-up step"),
 ])
 def test_each_broken_guide_is_named(mutate, expect):
     g = copy.deepcopy(GOOD)
@@ -125,3 +128,27 @@ def test_a_step_can_be_optional_and_must_say_when_to_skip():
                for p in guides.problems(guides.validate(g), _gcp_only(_templates())))
     g["plans"][0]["steps"][1]["note"] = "Skip unless you need the fixture topic."
     assert guides.problems(guides.validate(g), _gcp_only(_templates())) == []
+
+
+def _never_overwrites_bucket_notifications(guide):
+    """A bucket has one notification configuration and every write replaces all of it, so a guide
+    step that deploys the shared-bucket template must leave the bucket to its owner."""
+    steps = [s for p in guide["plans"] for s in guides.resolve(guide, p)
+             if s.get("template") == "aws-source-existing-bucket-queues"]
+    return bool(steps) and all((s.get("set") or {}).get("manage_bucket_notification") is False for s in steps)
+
+
+def test_the_aws_guide_never_overwrites_a_bucket_s_notifications():
+    assert _never_overwrites_bucket_notifications(guides.load(REPO / "tools" / "guides" / "aws.yml"))
+
+
+def test_azure_policy_clean_up_deletes_the_setting_the_policy_creates():
+    # The Activity Log policy names its subscription setting itself; abstract-logstream is the
+    # resource-level name, and deleting that at subscription scope finds nothing.
+    g = guides.load(REPO / "tools" / "guides" / "azure.yml")
+    plan = next(p for p in g["plans"] if p["id"] == "all-subscriptions")
+    clean = next(s for s in plan["steps"] if s["stage"] == "cleanup")
+    bicep = (REPO / "templates" / "azure" / "azure-source-all-logs-management-group-policy" / "main.bicep").read_text()
+    assert "defaultValue: 'abstract-activity-logs'" in bicep
+    assert "subscription delete --name abstract-activity-logs" in clean["commands"]
+    assert "subscription delete --name abstract-logstream" not in clean["commands"]

@@ -317,16 +317,17 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    **Check:** Events from the source appear in Abstract within minutes of new log files landing.
 
-5. **Clean up.** Cloud admin and Abstract admin, in Abstract console, then AWS console.
+5. **Clean up.** Cloud admin and Abstract admin, in Abstract console, then CloudShell in the management account.
 
-   Delete the integration in Abstract first, so it stops polling. Then delete the CloudFormation stack. The log bucket is kept on purpose, because it holds your logs: to remove it too, empty it in the S3 console (Empty also removes old versions), then delete it.
+   Delete the integrations in Abstract first. Then remove the stack instances from every account, wait for that operation to finish, and delete the StackSet. The StackSet is named abstract- plus the source, for example abstract-vpc-flow-logs-s3-sqs. Each account's log bucket is kept; empty and delete it there if you no longer need the logs.
 
    ```bash
-   aws cloudformation delete-stack --stack-name <your-stack-name>
-   aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
+   aws cloudformation delete-stack-instances --stack-set-name abstract-<source>-s3-sqs --deployment-targets OrganizationalUnitIds=<ou-id> --regions <region> --no-retain-stacks
+   aws cloudformation list-stack-set-operations --stack-set-name abstract-<source>-s3-sqs --max-results 1
+   aws cloudformation delete-stack-set --stack-set-name abstract-<source>-s3-sqs
    ```
 
-   **Check:** The stack shows DELETE_COMPLETE.
+   **Check:** The last operation shows SUCCEEDED, and the StackSet no longer appears in list-stack-sets.
 
 ## Let Abstract read logs you already collect, with a read-only role
 
@@ -409,11 +410,11 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
 3. **Set up.** Cloud admin, in CloudShell, with Terraform.
 
-   Deploy the shared-bucket template with routing_mode = direct, listing each source's prefix. It reads the bucket's existing notification settings and adds to them, so nothing else is removed.
+   Deploy the shared-bucket template with routing_mode = direct and manage_bucket_notification = false, listing each source's prefix. A bucket has one notification configuration and every write replaces all of it, so Terraform does not write it: merge the queue entries from the bucket_notification_plan output into the bucket's existing notifications yourself, keeping everything already there.
 
    Template: [Shared S3 bucket to Abstract: one queue per source](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-existing-bucket-queues)
 
-   Set: `routing_mode` = `direct`
+   Set: `routing_mode` = `direct`, `manage_bucket_notification` = `False`
 
    **Check:** terraform apply completes, and the output abstract_configurations lists one queue per source.
 
@@ -423,16 +424,15 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    **Check:** Events from the source appear in Abstract within minutes of new log files landing.
 
-5. **Clean up.** Cloud admin and Abstract admin, in Abstract console, then AWS console.
+5. **Clean up.** Cloud admin, Abstract admin and the bucket owner, in Abstract console, then CloudShell with Terraform.
 
-   Delete the integration in Abstract first, so it stops polling. Then delete the CloudFormation stack. The log bucket is kept on purpose, because it holds your logs: to remove it too, empty it in the S3 console (Empty also removes old versions), then delete it.
+   Delete the integrations in Abstract first, so they stop polling. Then the bucket owner removes the entries they merged into the bucket's notifications (or switches EventBridge off, if nothing else uses it). Then destroy, in the same folder and with the same state. Your bucket and its logs are never touched.
 
    ```bash
-   aws cloudformation delete-stack --stack-name <your-stack-name>
-   aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
+   terraform destroy
    ```
 
-   **Check:** The stack shows DELETE_COMPLETE.
+   **Check:** terraform destroy completes, and the bucket's notification configuration no longer names an Abstract queue.
 
 ## One queue per source, for a bucket other systems also read
 
@@ -462,11 +462,11 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
 3. **Set up.** Cloud admin, in CloudShell, with Terraform.
 
-   Deploy the shared-bucket template with routing_mode = sns, listing each source's prefix.
+   Deploy the shared-bucket template with routing_mode = sns and manage_bucket_notification = false, listing each source's prefix. Then add the topic entry from the bucket_notification_plan output to the bucket's notifications, keeping the existing ones, and move the other systems onto the topic when they are ready.
 
    Template: [Shared S3 bucket to Abstract: one queue per source](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-existing-bucket-queues)
 
-   Set: `routing_mode` = `sns`
+   Set: `routing_mode` = `sns`, `manage_bucket_notification` = `False`
 
    **Check:** terraform apply completes, and each source's queue is subscribed to the topic.
 
@@ -476,16 +476,15 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    **Check:** Events from the source appear in Abstract within minutes of new log files landing.
 
-5. **Clean up.** Cloud admin and Abstract admin, in Abstract console, then AWS console.
+5. **Clean up.** Cloud admin, Abstract admin and the bucket owner, in Abstract console, then CloudShell with Terraform.
 
-   Delete the integration in Abstract first, so it stops polling. Then delete the CloudFormation stack. The log bucket is kept on purpose, because it holds your logs: to remove it too, empty it in the S3 console (Empty also removes old versions), then delete it.
+   Delete the integrations in Abstract first, so they stop polling. Then the bucket owner removes the entries they merged into the bucket's notifications (or switches EventBridge off, if nothing else uses it). Then destroy, in the same folder and with the same state. Your bucket and its logs are never touched.
 
    ```bash
-   aws cloudformation delete-stack --stack-name <your-stack-name>
-   aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
+   terraform destroy
    ```
 
-   **Check:** The stack shows DELETE_COMPLETE.
+   **Check:** terraform destroy completes, and the bucket's notification configuration no longer names an Abstract queue.
 
 ## One queue per source, routed by EventBridge
 
@@ -515,11 +514,11 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
 3. **Set up.** Cloud admin, in CloudShell, with Terraform.
 
-   Deploy the shared-bucket template with routing_mode = eventbridge, listing each source's prefix. The bucket owner switches on EventBridge notifications for the bucket once.
+   Deploy the shared-bucket template with routing_mode = eventbridge and manage_bucket_notification = false, listing each source's prefix. Then give the bucket owner the manual_bucket_steps output: it switches on EventBridge for the bucket while keeping every existing notification. Switching it on with nothing else in the request removes them all.
 
    Template: [Shared S3 bucket to Abstract: one queue per source](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-existing-bucket-queues)
 
-   Set: `routing_mode` = `eventbridge`
+   Set: `routing_mode` = `eventbridge`, `manage_bucket_notification` = `False`
 
    **Check:** terraform apply completes, and eventbridge_rule_arns lists one rule per source.
 
@@ -529,16 +528,15 @@ S3 sends each event to only one place per prefix, and replacing a bucket's notif
 
    **Check:** Events from the source appear in Abstract within minutes of new log files landing.
 
-5. **Clean up.** Cloud admin and Abstract admin, in Abstract console, then AWS console.
+5. **Clean up.** Cloud admin, Abstract admin and the bucket owner, in Abstract console, then CloudShell with Terraform.
 
-   Delete the integration in Abstract first, so it stops polling. Then delete the CloudFormation stack. The log bucket is kept on purpose, because it holds your logs: to remove it too, empty it in the S3 console (Empty also removes old versions), then delete it.
+   Delete the integrations in Abstract first, so they stop polling. Then the bucket owner removes the entries they merged into the bucket's notifications (or switches EventBridge off, if nothing else uses it). Then destroy, in the same folder and with the same state. Your bucket and its logs are never touched.
 
    ```bash
-   aws cloudformation delete-stack --stack-name <your-stack-name>
-   aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
+   terraform destroy
    ```
 
-   **Check:** The stack shows DELETE_COMPLETE.
+   **Check:** terraform destroy completes, and the bucket's notification configuration no longer names an Abstract queue.
 
 ## Let Abstract read CloudWatch Logs directly
 
