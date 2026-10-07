@@ -7,6 +7,7 @@ intro: >-
   will do, asks before changing anything, and checks the result. Each step names the Terraform
   template that does the same thing, for teams that need infrastructure as code.
 start: scope
+walkthrough: tools/gcp-guided-setup/WALKTHROUGH.md
 
 before:
   - stage: assess

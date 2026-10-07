@@ -14,7 +14,7 @@ Editable source: [diagram.drawio](diagram.drawio)
 
 Logs already land in a bucket that notifies a queue, and Abstract only needs a role to read them.
 
-Not sure this is the right one? See [the chooser](https://github.com/IamABS3C/abstract-cloud-templates/blob/main/docs/aws/CHOOSE.md).
+Not sure this is the right one, or what to deploy before it? Answer a few questions in [the setup guide](https://github.com/IamABS3C/abstract-cloud-templates/blob/main/docs/aws/GUIDE.md).
 
 ## Deploy
 

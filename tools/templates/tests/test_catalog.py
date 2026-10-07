@@ -152,3 +152,19 @@ def test_a_nesting_master_gets_its_children_copied_where_it_looks(repo, built):
     _, _, _, launch = built()
     nested = launch / "templates" / "aws" / "nested" / "aws-source-fixture-bucket.yaml"
     assert nested.read_bytes() == (aws / "template.yaml").read_bytes()
+
+
+def test_guides_json_carries_each_cloud_guide(repo, built):
+    import yaml
+
+    from tools.templates.tests.test_guide_page import GUIDE
+    (repo / "tools" / "guides").mkdir(parents=True, exist_ok=True)
+    (repo / "tools" / "guides" / "aws.yml").write_text(yaml.safe_dump(GUIDE))
+    _, site, _, _ = built()
+    out = json.loads((site / "guides.json").read_text())
+    assert out["version"] == 1 and out["guides"]["aws"]["plans"][0]["id"] == "bucket"
+
+
+def test_guides_json_is_empty_without_guides(built):
+    _, site, _, _ = built()
+    assert json.loads((site / "guides.json").read_text()) == {"version": 1, "guides": {}}

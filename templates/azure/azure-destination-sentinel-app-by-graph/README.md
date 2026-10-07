@@ -16,6 +16,8 @@ Production, when the template should create the app registration and no pre-exis
 
 **Not for:** Portal-only deployments; Microsoft Graph Bicep is documented only for Azure CLI and PowerShell.
 
+Not sure this is the right one, or what to deploy before it? Answer a few questions in [the setup guide](https://github.com/IamABS3C/abstract-cloud-templates/blob/main/docs/azure/GUIDE.md).
+
 ## Deploy
 
 From a shell, in this folder:

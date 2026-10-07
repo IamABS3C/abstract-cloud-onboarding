@@ -16,7 +16,7 @@ You want S3 server access logs for one or more buckets in Abstract.
 
 **Not for:** Access logs already land in a bucket: use the read role for an existing bucket and queue.
 
-Not sure this is the right one? See [the chooser](https://github.com/IamABS3C/abstract-cloud-templates/blob/main/docs/aws/CHOOSE.md).
+Not sure this is the right one, or what to deploy before it? Answer a few questions in [the setup guide](https://github.com/IamABS3C/abstract-cloud-templates/blob/main/docs/aws/GUIDE.md).
 
 ## Deploy
 

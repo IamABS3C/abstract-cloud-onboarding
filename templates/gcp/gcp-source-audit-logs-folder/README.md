@@ -16,6 +16,8 @@ Organization-scope logging.configWriter is not yet available.
 
 **Not for:** Once organization scope is available: move to gcp-source-audit-logs-organization rather than adding more folder sinks.
 
+Not sure this is the right one, or what to deploy before it? Answer a few questions in [the setup guide](https://github.com/IamABS3C/abstract-cloud-templates/blob/main/docs/gcp/GUIDE.md).
+
 ## Deploy
 
 [![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)](https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-cloud-templates&cloudshell_git_branch=main&cloudshell_workspace=templates/gcp/gcp-source-audit-logs-folder&cloudshell_tutorial=TUTORIAL.md)

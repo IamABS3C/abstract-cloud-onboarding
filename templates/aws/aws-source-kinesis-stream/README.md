@@ -14,7 +14,7 @@ Editable source: [diagram.drawio](diagram.drawio)
 
 Records already flow into a Kinesis data stream (or should), and Abstract should read the stream directly.
 
-Not sure this is the right one? See [the chooser](https://github.com/IamABS3C/abstract-cloud-templates/blob/main/docs/aws/CHOOSE.md).
+Not sure this is the right one, or what to deploy before it? Answer a few questions in [the setup guide](https://github.com/IamABS3C/abstract-cloud-templates/blob/main/docs/aws/GUIDE.md).
 
 ## Deploy
 

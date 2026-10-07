@@ -16,6 +16,8 @@ Detecting billing-account takeover, project link changes and billing IAM changes
 
 **Not for:** Cost or usage data: that is the Cloud Billing export to BigQuery, not a log sink.
 
+Not sure this is the right one, or what to deploy before it? Answer a few questions in [the setup guide](https://github.com/IamABS3C/abstract-cloud-templates/blob/main/docs/gcp/GUIDE.md).
+
 ## Deploy
 
 [![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)](https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-cloud-templates&cloudshell_git_branch=main&cloudshell_workspace=templates/gcp/gcp-source-billing-account-logs&cloudshell_tutorial=TUTORIAL.md)

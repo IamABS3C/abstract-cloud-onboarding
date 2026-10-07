@@ -16,6 +16,8 @@ Greenfield, or when the only candidate is a workload project.
 
 **Not for:** When a security or logging project already exists; point gcp-source-audit-logs-organization at it instead.
 
+Not sure this is the right one, or what to deploy before it? Answer a few questions in [the setup guide](https://github.com/IamABS3C/abstract-cloud-templates/blob/main/docs/gcp/GUIDE.md).
+
 ## Deploy
 
 [![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)](https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/IamABS3C/abstract-cloud-templates&cloudshell_git_branch=main&cloudshell_workspace=templates/gcp/gcp-foundation-logging-project&cloudshell_tutorial=TUTORIAL.md)

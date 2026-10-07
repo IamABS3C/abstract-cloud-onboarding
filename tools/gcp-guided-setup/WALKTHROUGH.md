@@ -11,7 +11,8 @@ Each step runs one part of the guided script. It prints what it will do, asks be
 Make the script runnable:
 
 ```bash
-chmod +x tools/gcp-guided-setup/abstract-gcp-setup.sh
+cd "$(git rev-parse --show-toplevel)"
+chmod +x tools/gcp-guided-setup/*.sh
 ```
 
 Click **Start** to begin.
@@ -21,7 +22,6 @@ Click **Start** to begin.
 **Why.** See what you already have before anything is created. The estate audit is read-only: it lists your organization, folders and projects, every log sink that already exports logs, Pub/Sub topics, and your audit settings.
 
 ```bash
-chmod +x tools/gcp-guided-setup/audit-gcp-estate.sh
 ./tools/gcp-guided-setup/audit-gcp-estate.sh
 ```
 

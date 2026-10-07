@@ -8,7 +8,7 @@ from pathlib import Path
 
 import yaml
 
-from . import links, sentinel
+from . import guide_page, guides, links, sentinel
 from .model import Template, load_all
 from .params import compile_bicep
 
@@ -123,9 +123,9 @@ def _readme(t: Template) -> str:
         out += ["## When to use", "", _cell(r["when_to_use"]), ""]
         if r.get("when_not_to_use"):
             out += [f"**Not for:** {_cell(r['when_not_to_use'])}", ""]
-    if (t.path.parents[2] / "docs" / "public" / t.cloud / "CHOOSE.md").is_file():
-        out += [f"Not sure this is the right one? See [the chooser](https://github.com/{links.MIRROR}/blob/"
-                f"{links.BRANCH}/docs/{t.cloud}/CHOOSE.md).", ""]
+    if (t.path.parents[2] / "docs" / "public" / t.cloud / "GUIDE.md").is_file():
+        out += [f"Not sure this is the right one, or what to deploy before it? Answer a few questions in "
+                f"[the setup guide](https://github.com/{links.MIRROR}/blob/{links.BRANCH}/docs/{t.cloud}/GUIDE.md).", ""]
     out += ["## Deploy", ""]
     # A tenant-scope deployment from a plain template-URI portal button is unproven (spec footnote
     # dagger), so at tenant scope the button appears only with a declared portal form.
@@ -196,8 +196,26 @@ def expected_files(t: Template, arm: dict | None = None) -> dict[str, str]:
     return files
 
 
+def _guide_pages(root: Path) -> dict[Path, str]:
+    """docs/public/<cloud>/GUIDE.md for each tools/guides/<cloud>.yml beside this templates root."""
+    folder = root.parent / "tools" / "guides"
+    if not folder.is_dir():
+        return {}
+    templates = {t.id: t for t in load_all(root)}
+    return {root.parent / "docs" / "public" / cloud / "GUIDE.md": guide_page.render(g, templates)
+            for cloud, g in guides.load_all(folder).items()}
+
+
 def run(root: Path, check: bool) -> list[str]:
     changed: list[str] = []
+    # Guide pages first: a template README links to its cloud's guide only once the page exists.
+    for target, content in _guide_pages(root).items():
+        if target.is_file() and target.read_text(encoding="utf-8") == content:
+            continue
+        changed.append(str(target.relative_to(root.parent)))
+        if not check:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content, encoding="utf-8")
     for t in load_all(root):
         for rel, content in expected_files(t).items():
             target = t.path / rel

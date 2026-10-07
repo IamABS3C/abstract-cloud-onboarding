@@ -199,8 +199,9 @@ def _root_readme(templates, repo_root: Path) -> str:
         if not group:
             continue
         out += [f"## {dict(azure='Azure', aws='AWS', gcp='Google Cloud')[cloud]}", ""]
-        if (repo_root / "docs" / "public" / cloud / "CHOOSE.md").is_file():
-            out += [f"Not sure which one? Start with [the chooser](docs/{cloud}/CHOOSE.md).", ""]
+        if (repo_root / "docs" / "public" / cloud / "GUIDE.md").is_file():
+            out += [f"**Start here: [the setup guide](docs/{cloud}/GUIDE.md).** A few questions lead to one plan, "
+                    "in order, from checking what you have to cleaning it up.", ""]
         out += ["| Template | Role | Summary |", "|---|---|---|"]
         out += [f"| [{t.title}]({links.repo_path(t)}/README.md) | {t.role} | {t.raw['summary']} |" for t in group]
         out.append("")

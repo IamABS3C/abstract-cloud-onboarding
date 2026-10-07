@@ -16,7 +16,7 @@ Logs live in CloudWatch Logs and Abstract should read them by API, with no bucke
 
 **Not for:** High-volume log groups, where an S3 export or a subscription to Kinesis is cheaper than API polling.
 
-Not sure this is the right one? See [the chooser](https://github.com/IamABS3C/abstract-cloud-templates/blob/main/docs/aws/CHOOSE.md).
+Not sure this is the right one, or what to deploy before it? Answer a few questions in [the setup guide](https://github.com/IamABS3C/abstract-cloud-templates/blob/main/docs/aws/GUIDE.md).
 
 ## Deploy
 
