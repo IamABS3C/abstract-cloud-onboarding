@@ -259,3 +259,78 @@ def test_readme_lists_only_the_example_profiles_that_validate_and_publish(tree):
     readme = generate.expected_files(load_template(folder))["README.md"]
     assert "- `team.parameters.json`" in readme
     assert "notes.txt" not in readme
+
+
+# --- GCP tutorials: the shared sections are generated, so no tutorial can dead-end again ---
+
+MARKED = """# Fixture topic source
+
+Intro written by hand.
+
+<!-- abstract:signin --><!-- /abstract:signin -->
+
+<!-- abstract:check --><!-- /abstract:check -->
+
+<!-- abstract:deploy --><!-- /abstract:deploy -->
+
+## Verify
+
+Hand-written checks.
+
+<!-- abstract:cleanup --><!-- /abstract:cleanup -->
+
+<!-- abstract:terraform --><!-- /abstract:terraform -->
+"""
+
+
+def _tutorial(tree, guided_step, monkeypatch):
+    folder = tree / "gcp" / "gcp-source-fixture-topic"
+    (folder / "TUTORIAL.md").write_text(MARKED)
+    (folder / "backend.tf.example").write_text('terraform {\n  backend "gcs" {\n    bucket = "acme-abstract-tfstate"\n    prefix = "x"\n  }\n}\n')
+    monkeypatch.setattr(generate, "guided_step", lambda t: guided_step)
+    return generate.expected_files(load_template(folder))["TUTORIAL.md"]
+
+
+def test_a_script_backed_tutorial_runs_the_guided_step_and_offers_complete_terraform(tree, monkeypatch):
+    text = _tutorial(tree, 4, monkeypatch)
+    assert "Intro written by hand." in text and "Hand-written checks." in text
+    assert "gcloud auth application-default login" in text
+    assert "./tools/gcp-guided-setup/audit-gcp-estate.sh" in text
+    # Step 4 alone stops without a logging project and never makes the key Abstract needs, so the
+    # pipeline tutorial runs the steps around it: project, pipeline, access, test, connect.
+    for n in (3, 4, 5, 9, 10):
+        assert f"./tools/gcp-guided-setup/abstract-gcp-setup.sh --step {n}" in text, n
+    assert text.index("--step 3") < text.index("--step 4") < text.index("--step 5")
+    assert "./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove" in text
+    assert "## Terraform instead" in text
+    for cmd in ("--versioning", "backend.tf.example > backend.tf", "cp terraform.tfvars.example terraform.tfvars",
+                "terraform plan -out=abstract.tfplan", "terraform apply abstract.tfplan", "terraform destroy"):
+        assert cmd in text, cmd
+    assert "<<EOF" not in text and "<< EOF" not in text
+
+
+def test_a_later_step_tutorial_says_what_must_run_first(tree, monkeypatch):
+    text = _tutorial(tree, 6, monkeypatch)
+    assert "./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 6" in text
+    assert "steps 3 to 5" in text
+
+
+def test_a_terraform_only_tutorial_deploys_with_terraform(tree, monkeypatch):
+    text = _tutorial(tree, None, monkeypatch)
+    assert "## Deploy with Terraform" in text and "## Terraform instead" not in text
+    assert "Run step" not in text and "--remove" not in text   # only the read-only steps 1 and 2, in Check first
+    assert "terraform apply abstract.tfplan" in text and "terraform destroy" in text
+
+
+def test_a_tutorial_without_markers_is_left_alone(tree):
+    folder = tree / "gcp" / "gcp-source-fixture-topic"
+    assert "TUTORIAL.md" not in generate.expected_files(load_template(folder))
+
+
+def test_a_tutorial_that_can_create_the_logging_project_keeps_state_elsewhere():
+    # Terraform cannot keep its state in a project it has not created yet.
+    repo = Path(__file__).resolve().parents[3]
+    text = generate.expected_files(load_template(repo / "templates" / "gcp" / "gcp-foundation-logging-project"))["TUTORIAL.md"]
+    assert '--project="$STATE_PROJECT"' in text and "export STATE_PROJECT=<an-existing-project-id>" in text
+    other = generate.expected_files(load_template(repo / "templates" / "gcp" / "gcp-source-audit-logs-project"))["TUTORIAL.md"]
+    assert "STATE_PROJECT=<an-existing-project-id>" not in other

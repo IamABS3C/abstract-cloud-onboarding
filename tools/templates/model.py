@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import json
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -138,10 +137,9 @@ def _problems(folder: Path, data: object) -> tuple[list[str], str | None]:
         out.append(f"{where}: cloud {data['cloud']!r} must match the id and the parent folder {folder.parent.name!r}")
     if role != data["role"]:
         out.append(f"{where}: role {data['role']!r} must match the role in the id ({role!r})")
-    if len(data["title"].split()) > 6:
-        out.append(f"{where}: title must be six words at most: {data['title']!r}")
-    if re.search(r"\babstract\b", data["title"], re.IGNORECASE):
-        out.append(f"{where}: title must not contain 'Abstract': {data['title']!r}")
+    # Outcome and method, e.g. "CloudTrail to Abstract: new trail, bucket and queue" (guided setup spec).
+    if len(data["title"].split()) > 10:
+        out.append(f"{where}: title must be ten words at most: {data['title']!r}")
     if not data["title"][:1].isupper():
         out.append(f"{where}: title must start with a capital letter: {data['title']!r}")
     for f in data["formats"]:

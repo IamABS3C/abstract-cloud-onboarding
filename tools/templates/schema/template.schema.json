@@ -58,6 +58,7 @@
        "properties": {"check": {"type": "string", "minLength": 3}, "command": {"type": "string", "minLength": 3},
                       "healthy": {"type": "string", "minLength": 3}}}]}},
     "live_test": {"enum": ["canary", "static"]},
+    "cleanup_note": {"type": "string", "minLength": 10},
     "lint_skip": {"type": "array", "items": {
       "type": "object", "additionalProperties": false, "required": ["check", "reason"],
       "properties": {"check": {"type": "string",

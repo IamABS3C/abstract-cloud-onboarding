@@ -43,6 +43,17 @@ def cloud_shell(t: Template) -> str:
             "&cloudshell_tutorial=TUTORIAL.md")
 
 
+def cloud_shell_walkthrough(path: str) -> str:
+    """Open the mirror in Cloud Shell with a walkthrough that is not a template's TUTORIAL.md.
+    The tutorial path is relative to the workspace, so the workspace is the walkthrough's folder."""
+    folder, _, name = path.rpartition("/")
+    return ("https://shell.cloud.google.com/cloudshell/editor"
+            f"?cloudshell_git_repo=https://github.com/{MIRROR}"
+            f"&cloudshell_git_branch={BRANCH}"
+            f"&cloudshell_workspace={folder}"
+            f"&cloudshell_tutorial={name}")
+
+
 def azure_button(t: Template) -> str | None:
     """Deploy to Azure, when the template has one. A tenant-scope deployment from a plain
     template-URI button is unproven, so at tenant scope it needs a declared portal form."""

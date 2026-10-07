@@ -6,6 +6,7 @@ import { loadConfig } from './config';
 import { Assurance } from './pages/Assurance';
 import { Home } from './pages/Home';
 import { Notes } from './pages/Notes';
+import { Setup } from './pages/Setup';
 import { SignIn } from './pages/SignIn';
 import { TemplateDetail } from './pages/TemplateDetail';
 import { Templates } from './pages/Templates';
@@ -28,6 +29,7 @@ function Shell({ me, canSignIn }: { me: Me | null; canSignIn: boolean }) {
       <Header me={me} canSignIn={canSignIn} />
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/setup/:cloud" element={<Setup />} />
         <Route path="/templates" element={<Templates />} />
         <Route path="/templates/:id" element={<TemplateDetail me={me} />} />
         <Route path="/use-cases" element={<UseCases />} />

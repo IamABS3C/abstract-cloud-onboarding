@@ -76,7 +76,8 @@ DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]
 TEMPLATE_DOTFILES = {"gcp": {".terraform.lock.hcl"}}
 # Guided-setup tooling that publishes at the same path in the mirror, so a script that resolves
 # the template folders relative to itself works in both trees (part 1D Ruling 1).
-TOOL_ROOTS = {"tools/gcp-guided-setup": ["*.sh", "*.md"]}
+TOOL_ROOTS = {"tools/gcp-guided-setup": ["*.sh", "*.md"],
+              "tools/aws-template-publisher": ["*.sh"]}   # discover.sh, which the AWS guide runs first, and publish.sh
 
 # Written into every mirror build_mirror creates. An existing, non-empty --out is replaced only
 # when it carries this marker, so a mistyped --out can never delete someone's folder. The marker
@@ -198,8 +199,9 @@ def _root_readme(templates, repo_root: Path) -> str:
         if not group:
             continue
         out += [f"## {dict(azure='Azure', aws='AWS', gcp='Google Cloud')[cloud]}", ""]
-        if (repo_root / "docs" / "public" / cloud / "CHOOSE.md").is_file():
-            out += [f"Not sure which one? Start with [the chooser](docs/{cloud}/CHOOSE.md).", ""]
+        if (repo_root / "docs" / "public" / cloud / "GUIDE.md").is_file():
+            out += [f"**Start here: [the setup guide](docs/{cloud}/GUIDE.md).** A few questions lead to one plan, "
+                    "in order, from checking what you have to cleaning it up.", ""]
         out += ["| Template | Role | Summary |", "|---|---|---|"]
         out += [f"| [{t.title}]({links.repo_path(t)}/README.md) | {t.role} | {t.raw['summary']} |" for t in group]
         out.append("")

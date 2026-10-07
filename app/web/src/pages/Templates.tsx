@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { CHOOSE_AWS, CLOUDS, ROLES, filterTemplates, loadPublic, roleName } from '../catalog';
+import { CLOUDS, ROLES, filterTemplates, loadPublic, roleName } from '../catalog';
 import { Chevron, Failure, Hero, Loading, useAsync } from '../ui';
 
 export function Templates() {
@@ -25,11 +25,11 @@ export function Templates() {
           <label className="search" style={{ marginLeft: 'auto', width: 280 }}><span className="sr">Search templates</span>
             <input type="search" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} /></label>
         </div>
-        {cloud === 'aws' && <a className="card card--pad row" href={CHOOSE_AWS} target="_blank" rel="noopener noreferrer" style={{ gap: 14, color: 'var(--fg)' }}>
-          <span className="badge">AWS</span>
-          <span className="grow"><b>Not sure which AWS template?</b><span className="small muted" style={{ display: 'block' }}>Existing bucket or new source, one account or a whole organization, S3 or CloudWatch, Kinesis or Security Lake: answer four questions.</span></span>
-          <span className="btn btn--secondary btn--sm">Choose</span>
-        </a>}
+        {cloud !== 'all' && <Link className="card card--pad row" to={`/setup/${cloud}`} style={{ gap: 14, color: 'var(--fg)' }}>
+          <span className="badge">{cloud === 'gcp' ? 'GCP' : cloud.toUpperCase()}</span>
+          <span className="grow"><b>Not sure which template, or in what order?</b><span className="small muted" style={{ display: 'block' }}>Answer a few questions and get one plan: every step in order, from checking what you have to cleaning it up.</span></span>
+          <span className="btn btn--secondary btn--sm">Set up step by step</span>
+        </Link>}
         <section className="card" aria-label="Templates" style={{ overflow: 'hidden' }}>
           {!shown.length ? <div className="empty">No template matches these filters.</div> : (
             <table className="tbl">

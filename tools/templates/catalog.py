@@ -20,7 +20,7 @@ import zipfile
 from pathlib import Path
 from urllib.parse import unquote
 
-from . import links, publish
+from . import guides, links, publish
 from .model import load_all
 
 PUBLIC_FIELDS = ("id", "title", "cloud", "role", "scope", "summary", "when_to_use", "when_not_to_use", "cost",
@@ -132,6 +132,11 @@ def build(repo_root: Path, site_out: Path, data_out: Path, launch_out: Path, mir
     (site_out / "public.json").write_text(json.dumps(public, indent=1, sort_keys=True, default=str) + "\n", encoding="utf-8")
     public = json.loads((site_out / "public.json").read_text(encoding="utf-8"))
     (data_out / "staff.json").write_text(json.dumps(_staff(repo_root, templates), indent=1) + "\n", encoding="utf-8")
+    # The app's /setup pages read the same guide data as docs/<cloud>/GUIDE.md.
+    folder = repo_root / "tools" / "guides"
+    found = guides.load_all(folder) if folder.is_dir() else {}
+    (site_out / "guides.json").write_text(json.dumps({"version": 1, "guides": found}, indent=1, sort_keys=True) + "\n",
+                                          encoding="utf-8")
     return public
 
 

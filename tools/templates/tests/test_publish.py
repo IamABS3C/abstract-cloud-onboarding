@@ -652,3 +652,8 @@ def test_a_template_url_on_s3_passes(repo, tmp_path):
         "Resources:\n  S:\n    Type: AWS::CloudFormation::Stack\n    Properties:\n"
         "      TemplateURL: !Sub \"${TemplateBaseUrl}/aws-source-cloudtrail-s3-sqs.yaml\"\n")
     assert publish.check_mirror(out, SYNTHETIC_NAMES) == []
+
+
+def test_the_retired_gcp_deploy_script_is_not_published():
+    # One GCP path (guided setup spec 2b): the guided script replaced deploy-abstract-gcp.sh.
+    assert not (Path(__file__).resolve().parents[3] / "tools" / "gcp-guided-setup" / "deploy-abstract-gcp.sh").exists()
