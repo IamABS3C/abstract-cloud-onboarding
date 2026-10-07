@@ -21,7 +21,8 @@
         "needs": {"type": "array", "items": {"type": "string"}},
         "gives": {"type": "array", "items": {"type": "string"}},
         "verify": {"type": "string", "minLength": 3},
-        "note": {"type": "string", "minLength": 3}
+        "note": {"type": "string", "minLength": 3},
+        "optional": {"type": "boolean"}
       }
     }
   },

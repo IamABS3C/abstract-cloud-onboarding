@@ -86,6 +86,8 @@ def problems(guide: dict, templates: dict) -> list[str]:
             for need in s.get("needs", []):
                 if need not in given:
                     out.append(f"{where} needs {need}, which no earlier step gives")
+            if s.get("optional") and not s.get("note"):
+                out.append(f"{where} is optional but has no note saying when to skip it")
             given |= set(s.get("gives", []))
             for tid in step_templates(s):
                 t = templates.get(tid)

@@ -116,3 +116,12 @@ def test_the_real_guides_are_sound():
         mine = {k: v for k, v in templates.items() if v.cloud == cloud}
         assert guides.problems(g, mine) == [], cloud
     assert guides.unreached(shipped, templates) == []
+
+
+def test_a_step_can_be_optional_and_must_say_when_to_skip():
+    g = copy.deepcopy(GOOD)
+    g["plans"][0]["steps"][1]["optional"] = True
+    assert any("optional but has no note saying when to skip it" in p
+               for p in guides.problems(guides.validate(g), _gcp_only(_templates())))
+    g["plans"][0]["steps"][1]["note"] = "Skip unless you need the fixture topic."
+    assert guides.problems(guides.validate(g), _gcp_only(_templates())) == []
