@@ -62,6 +62,6 @@ passes=$(grep -c '^PASS' "$log" || true)
 fails=$(grep -c 'FAIL' "$log" || true)
 rm -f "$log"
 [ "$fails" -eq 0 ] || die "the end-to-end check reported $fails failure(s)"
-[ "$passes" -ge 16 ] || die "the end-to-end check reported only $passes passing check(s); expected at least 16"
+[ "$passes" -ge 17 ] || die "the end-to-end check reported only $passes passing check(s); expected at least 17"
 
 printf '\n  RELEASED main %s: %s end-to-end checks passed.\n\n' "$head" "$passes"

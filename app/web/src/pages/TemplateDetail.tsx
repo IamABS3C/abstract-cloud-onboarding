@@ -2,8 +2,9 @@ import { type ReactNode, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../api';
 import type { Me } from '../auth';
-import { CHOOSE_AWS, type Template, type VerifyStep, cloudName, launchStackUrl, loadPublic, roleName } from '../catalog';
+import { type Template, type VerifyStep, cloudName, launchStackUrl, loadPublic, roleName } from '../catalog';
 import { config } from '../config';
+import { loadGuides, pathToPlan, plansUsing, setupLink } from '../guides';
 import { Back, CloudBadge, Failure, Loading, Never, Square, useAsync } from '../ui';
 
 type Tab = 'overview' | 'parameters' | 'permissions' | 'verify' | 'outputs' | 'internal';
@@ -24,7 +25,7 @@ function Deploy({ t }: { t: Template }) {
       <a className="btn btn--secondary" href={`/catalog/${t.zip.path}`} download={`${t.id}.zip`}>Download (.zip, {Math.max(1, Math.round(t.zip.size / 1024))} KB)</a>
       {t.formats.includes('script') && <p className="small muted">Or unzip it and run <span className="mono">./deploy.sh</span> in the template folder.</p>}
       <a className="small" href={t.links.repo} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600 }}>View the files on GitHub</a>
-      {t.cloud === 'aws' && <a className="small" href={CHOOSE_AWS} target="_blank" rel="noopener noreferrer">Not sure this is the right AWS template?</a>}
+      <Link className="small" to={`/setup/${t.cloud}`}>Not sure this is the right template?</Link>
       <dl className="facts"><dt>Scope</dt><dd>{t.scope}</dd><dt>You supply</dt><dd>{((n) => `${n} required value${n === 1 ? '' : 's'}`)(t.parameters.filter((p) => p.required).length)}</dd></dl>
     </section>
   );
@@ -59,6 +60,23 @@ function Internal({ id }: { id: string }) {
   );
 }
 
+/** The guided plans that deploy this template, each linked with the answers that lead to it. */
+function UsedIn({ id }: { id: string }) {
+  const g = useAsync(() => loadGuides(), []);
+  if (g.loading || g.error) return null;   // the template page stands on its own without the guides
+  const uses = plansUsing(g.data!.guides, id);
+  if (!uses.length) return null;
+  return (
+    <section className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 10 }} aria-labelledby="h-used">
+      <h2 id="h-used" className="card__title" style={{ fontSize: 15 }}>Used in these plans</h2>
+      <ul className="list">{uses.map(({ cloud, plan }) => {
+        const path = pathToPlan(g.data!.guides[cloud]!, plan.id);
+        return <li key={`${cloud}${plan.id}`} className="li"><Square />{path ? <Link to={setupLink(cloud, path)}>{plan.title}</Link> : plan.title}</li>;
+      })}</ul>
+    </section>
+  );
+}
+
 function Detail({ t, me }: { t: Template; me: Me | null }) {
   const [tab, setTab] = useState<Tab>('overview');
   const tabs: [Tab, string][] = [['overview', 'Overview'], ['parameters', 'Parameters'], ['permissions', 'Permissions'], ['verify', 'Verify'], ['outputs', 'Outputs'], ...(me ? [['internal', 'Internal'] as [Tab, string]] : [])];
@@ -79,6 +97,7 @@ function Detail({ t, me }: { t: Template; me: Me | null }) {
         <Deploy t={t} />
       </div>
       <div className="grid g2"><List title="Creates" items={t.creates} icon={<Square />} /><List title="Never touches" items={t.never_touches} icon={<Never />} well /></div>
+      <UsedIn id={t.id} />
       <div role="tablist" aria-label="Details" className="tabs">
         {tabs.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{label}</button>)}
       </div>

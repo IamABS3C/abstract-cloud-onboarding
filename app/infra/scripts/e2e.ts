@@ -84,6 +84,14 @@ const diagrams = pub.templates.filter((t: any) => t.diagram);
 for (const t of diagrams) { const r = await fetch(`${o.WebOrigin}/catalog/${t.diagram}`); if (r.status !== 200 || !/image\/png/.test(r.headers.get('content-type') ?? '')) fail(`${t.id}: diagram answered ${r.status}`); }
 pass(`all ${diagrams.length} diagrams load`);
 
+// Guided setup: the guides load signed out, and every template a plan names is in the catalog.
+const guides: any = await fetch(`${o.WebOrigin}/catalog/guides.json`).then((r) => r.json()).catch(() => null);
+const ids = new Set(pub.templates.map((t: any) => t.id));
+const named = Object.values(guides?.guides ?? {}).flatMap((g: any) => [...(g.before ?? []), ...(g.after ?? []), ...g.plans.flatMap((p: any) => p.steps)]
+  .flatMap((s: any) => [...(s.template ? [s.template] : []), ...(s.choose_template ?? [])]));
+expect(Object.keys(guides?.guides ?? {}).length === 3 && named.length > 0 && named.every((id: string) => ids.has(id)),
+  `setup guides load signed out for 3 clouds, and all ${named.length} template references resolve`);
+
 // Launch Stack: every key opens anonymously, byte-identical; the bucket holds nothing else and is not listable.
 const launch = pub.templates.filter((t: any) => t.launch_stack_key);
 for (const t of launch) {

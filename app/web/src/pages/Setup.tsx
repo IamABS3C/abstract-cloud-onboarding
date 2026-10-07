@@ -1,0 +1,112 @@
+import { useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router';
+import { CLOUDS, type Cloud, type Template, loadPublic } from '../catalog';
+import { type Guide, type Plan, STAGES, type Step, loadGuides, parseAnswers, planSteps, setupLink, stepTemplates, walk } from '../guides';
+import { Back, Failure, Loading, useAsync } from '../ui';
+
+function Copy({ text }: { text: string }) {
+  const [done, setDone] = useState(false);
+  return <button className="btn btn--tertiary btn--sm" onClick={() => navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1500); })}>{done ? 'Copied' : 'Copy'}</button>;
+}
+
+function TemplateCard({ t }: { t: Template }) {
+  return (
+    <Link to={`/templates/${t.id}`} className="card card--pad row" style={{ gap: 14, color: 'var(--fg)' }}>
+      {t.diagram && <img src={`/catalog/${t.diagram}`} alt="" style={{ width: 120, height: 68, objectFit: 'cover', borderRadius: 4, flexShrink: 0 }} />}
+      <span className="grow"><b>{t.title}</b><span className="small muted" style={{ display: 'block' }}>{t.links.deploy_to_azure ? 'Deploy to Azure' : t.launch_stack_key ? 'Launch Stack' : t.links.cloud_shell ? 'Open in Cloud Shell' : 'Terraform or script'}, and what it creates</span></span>
+      <span className="btn btn--secondary btn--sm">Open</span>
+    </Link>
+  );
+}
+
+function StepCard({ n, s, byId }: { n: number; s: Step; byId: Map<string, Template> }) {
+  const ids = stepTemplates(s);
+  return (
+    <li className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 10, listStyle: 'none' }}>
+      <div className="row row--wrap" style={{ gap: 8 }}>
+        <span className="mono" style={{ fontWeight: 700, color: 'var(--pink)' }}>{n}</span>
+        <b>{s.who}</b><span className="small muted">in {s.where}</span>
+        {s.optional && <span className="chip">Optional</span>}
+      </div>
+      <p style={{ margin: 0 }}>{s.do}</p>
+      {s.note && <p className="small muted" style={{ margin: 0 }}>{s.optional ? 'Skip it? ' : 'Note: '}{s.note}</p>}
+      {s.set && <p className="small" style={{ margin: 0 }}>Set {Object.entries(s.set).map(([k, v], i) => <span key={k}>{i ? ', ' : ''}<span className="mono">{k}</span> = <span className="mono">{String(v)}</span></span>)}</p>}
+      {s.commands && <div style={{ position: 'relative' }}><pre className="code">{s.commands.trim()}</pre><div style={{ position: 'absolute', top: 6, right: 6 }}><Copy text={s.commands.trim()} /></div></div>}
+      {ids.length > 1 && <span className="small muted">Pick the one for your source:</span>}
+      {ids.map((id) => byId.get(id)).filter(Boolean).map((t) => <TemplateCard key={t!.id} t={t!} />)}
+      {(s.needs?.length || s.gives?.length) ? <div className="row row--wrap small muted" style={{ gap: 6 }}>
+        {s.needs?.map((x) => <span key={`n${x}`} className="chip">needs {x}</span>)}{s.gives?.map((x) => <span key={`g${x}`} className="chip">gives {x}</span>)}</div> : null}
+      {s.verify && <p className="small" style={{ margin: 0 }}><b>Check:</b> {s.verify}</p>}
+    </li>
+  );
+}
+
+function PlanView({ g, plan, byId }: { g: Guide; plan: Plan; byId: Map<string, Template> }) {
+  const steps = planSteps(g, plan).map((s, i) => ({ s, n: i + 1 }));
+  return (
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 16 }} aria-labelledby="h-plan">
+      <div className="card card--pad card--accent" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <span className="section-label">Your plan</span>
+        <h2 id="h-plan" className="card__title" style={{ fontSize: 20 }}>{plan.title}</h2>
+        <p style={{ margin: 0 }}><b>Fits when:</b> {plan.fits}</p>
+        <p style={{ margin: 0 }}><b>Why this way:</b> {plan.why}</p>
+        {plan.ruled_out?.map((r) => <p key={r} className="small muted" style={{ margin: 0 }}>Not chosen: {r}</p>)}
+        <div className="row" style={{ gap: 8 }}><Copy text={location.href} /><span className="small muted">Copy a link to this plan to share it.</span></div>
+      </div>
+      {STAGES.map((st) => {
+        const here = steps.filter((x) => x.s.stage === st.id);
+        return here.length ? <section key={st.id} style={{ display: 'flex', flexDirection: 'column', gap: 10 }} aria-label={st.label}>
+          <h3 className="section-label">{st.label}</h3>
+          <ol style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: 0, padding: 0 }}>{here.map(({ s, n }) => <StepCard key={n} n={n} s={s} byId={byId} />)}</ol>
+        </section> : null;
+      })}
+      {g.gaps?.length ? <section className="card card--pad card--well"><h3 className="section-label" style={{ marginBottom: 8 }}>Not covered yet</h3><ul className="list">{g.gaps.map((x) => <li key={x} className="li">{x}</li>)}</ul></section> : null}
+    </section>
+  );
+}
+
+function Guided({ g, templates, repo }: { g: Guide; templates: Template[]; repo: string }) {
+  const [sp] = useSearchParams();
+  const answers = parseAnswers(sp.get('a'));
+  const r = walk(g, answers);
+  const byId = new Map(templates.map((t) => [t.id, t]));
+  const kept = r.answered.map((a) => a.index);
+  const walkthrough = g.walkthrough && (() => {
+    const i = g.walkthrough!.lastIndexOf('/');
+    return `https://shell.cloud.google.com/cloudshell/editor?cloudshell_git_repo=https://github.com/${repo}&cloudshell_git_branch=main`
+      + `&cloudshell_workspace=${g.walkthrough!.slice(0, i)}&cloudshell_tutorial=${g.walkthrough!.slice(i + 1)}`;
+  })();
+  return (
+    <main className="page" style={{ gap: 18 }}>
+      <nav aria-label="Breadcrumb" className="crumbs"><Link to="/" aria-label="Home"><Back /></Link><Link to="/">Home</Link><span>/</span><span aria-current="page">{g.title}</span></nav>
+      <div className="hero__text"><span className="eyebrow">Guided setup</span><h1 className="h1 h1--sm">{g.title}</h1><p className="lede">{g.intro}</p></div>
+      {walkthrough && <a className="btn btn--primary" href={walkthrough} target="_blank" rel="noopener noreferrer" style={{ alignSelf: 'flex-start' }}>Open the guided setup in Cloud Shell</a>}
+      {r.answered.length > 0 && <ol className="list" aria-label="Your answers" style={{ margin: 0 }}>{r.answered.map((a, i) => (
+        <li key={a.question.id} className="li" style={{ alignItems: 'baseline' }}><span className="muted">{a.question.ask}</span><b>{a.option.label}</b>
+          <Link to={setupLink(g.cloud, kept.slice(0, i))} className="small">Change</Link></li>))}</ol>}
+      {r.question && <section className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 12 }} aria-labelledby="h-q">
+        <h2 id="h-q" className="card__title" style={{ fontSize: 20 }}>{r.question.ask}</h2>
+        {r.question.help && <p className="small muted" style={{ margin: 0 }}>{r.question.help}</p>}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{r.question.options.map((o, i) => (
+          <Link key={o.label} to={setupLink(g.cloud, [...kept, i])} className="card card--pad row" style={{ gap: 12, color: 'var(--fg)' }}>
+            <span className="grow"><b>{o.label}</b>{o.help && <span className="small muted" style={{ display: 'block' }}>{o.help}</span>}</span><span aria-hidden="true">→</span>
+          </Link>))}</div>
+        {kept.length > 0 && <Link to={setupLink(g.cloud, kept.slice(0, -1))} className="small">Back</Link>}
+      </section>}
+      {r.plan && <PlanView g={g} plan={r.plan} byId={byId} />}
+      {r.plan && <Link to={setupLink(g.cloud, [])} className="small">Start over</Link>}
+    </main>
+  );
+}
+
+export function Setup() {
+  const { cloud } = useParams();
+  const data = useAsync(() => Promise.all([loadGuides(), loadPublic()]), []);
+  if (data.loading) return <main className="page"><Loading what="the setup guide" /></main>;
+  if (data.error) return <main className="page"><Failure what="The setup guide" error={data.error} retry={data.reload} /></main>;
+  const [guides, cat] = data.data!;
+  const g = CLOUDS.some((c) => c.id === cloud) ? guides.guides[cloud as Cloud] : undefined;
+  if (!g) return <main className="page"><h1 className="h1">No setup guide for {cloud}</h1><Link to="/">Go home</Link></main>;
+  return <Guided g={g} templates={cat.templates} repo={cat.source.repo} />;
+}
+
