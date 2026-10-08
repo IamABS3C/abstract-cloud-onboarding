@@ -1,6 +1,6 @@
 # Customer plan builder
 
-Status: draft for review, 2026-10-07. Driven by the experience panel of the same day
+Status: decisions made 2026-10-07 (below); ready for an implementation plan. Driven by the experience panel of the same day
 (`report-output/experience-panel-2026-10-07/LEDGER.md`, seven reviewers).
 
 ## The problem
@@ -93,10 +93,10 @@ guides cannot drift apart.
 - Live: a plan built for QA1 is used to run the Google Cloud and Azure steps on QA1, and the AWS
   steps against acme, as the guides already do.
 
-## Decisions needed
+## Decisions (2026-10-07)
 
-1. **Where plans live:** in the link (v1, recommended) or stored server-side (v2).
-2. **Who builds:** staff only (recommended), or customers too, from a "make this my plan" button on
-   the public pages.
-3. **Repository owner:** every plan points at `IamABS3C/abstract-cloud-templates`. Should customer plans
-   say "preview" until the templates move to an Abstract-owned account?
+1. **Where plans live: in the link** (v1). No server, no database. A sent link is not revocable; send a
+   new one. Stored plans (v2) stay out of scope.
+2. **Who builds: staff only.** `/plans/new` sits behind the staff sign-in. Customers only open `/plan`.
+3. **"Preview" label.** Customer plans, and the app's public pages, say "Preview" while the templates
+   live in the personal `IamABS3C` account, until they move to an Abstract-owned account.
