@@ -317,3 +317,54 @@ def test_no_terminal_means_defaults_and_no_not_an_unbound_variable(stubbed):
     run, _ = stubbed
     r, *_ = run("--step", "3")
     assert "unbound variable" not in r.stderr
+
+
+# ── PR #47 review ────────────────────────────────────────────────────────────────────────────────
+def test_a_key_lost_before_the_upload_has_a_way_on(stubbed, tmp_path):
+    # Google keeps only a key's public half, so a lost file cannot be downloaded again.
+    run, _ = stubbed
+    (tmp_path / "bin" / "gcloud").write_text(r"""#!/usr/bin/env bash
+case "$*" in
+  *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
+  *"keys list"*) echo abc123 ;;
+esac
+exit 0
+""")
+    r, *_ = run("--step", "10")
+    assert "--step 5 (answer y to a new key)" in r.stdout
+    assert "gcloud iam service-accounts keys delete abc123 --iam-account=abstract-pubsub-reader@p.iam.gserviceaccount.com" in r.stdout
+
+
+SINK_GCLOUD = r"""#!/usr/bin/env bash
+echo "$*" >> "$STUB_LOG/gcloud"
+case "$*" in
+  *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
+  *"pubsub topics describe"*|*"pubsub subscriptions describe"*) exit 0 ;;
+  *"logging sinks describe"*) exit 1 ;;
+  *"logging sinks list"*) %s ;;
+esac
+exit 0
+"""
+
+
+def _scoped(stubbed, tmp_path, listing):
+    run, state = stubbed
+    state.write_text(STATE.replace("SCOPE=organization\nSCOPE_ID=123", "SCOPE=folder\nSCOPE_ID=456"))
+    (tmp_path / "bin" / "gcloud").write_text(SINK_GCLOUD % listing)
+    return run("--step", "4")
+
+
+def test_a_folder_sink_that_already_exports_audit_logs_is_named_before_another_is_added(stubbed, tmp_path):
+    listing = (r"""printf 'siem-feed\tpubsub.googleapis.com/projects/x/topics/siem\tlogName:"cloudaudit.googleapis.com%%2Factivity"\n"""
+               r"""dns-only\tstorage.googleapis.com/b\tlogName:"dns_queries"\n_Default\tlogging.googleapis.com/x\t\n'""")
+    r, gcloud, _ = _scoped(stubbed, tmp_path, listing)
+    assert "logging sinks list --folder=456" in gcloud
+    assert "sink siem-feed at the folder already exports audit logs" in r.stdout
+    assert "dns-only" not in r.stdout and "_Default" not in r.stdout
+    assert "sinks create" not in gcloud                          # no terminal: nothing was approved
+
+
+def test_a_sink_listing_it_cannot_make_is_not_none(stubbed, tmp_path):
+    r, *_ = _scoped(stubbed, tmp_path, 'echo "ERROR: PERMISSION_DENIED" >&2; exit 1')
+    assert "could not list the sinks already at the folder" in r.stdout
+    assert "no other sink" not in r.stdout

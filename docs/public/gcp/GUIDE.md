@@ -41,7 +41,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ./tools/gcp-guided-setup/audit-gcp-estate.sh
    ```
 
-   **Check:** The audit prints your organization and lists every log sink that already exports logs. If one already sends audit logs to a topic, tell whoever owns it before you add a second.
+   **Check:** The audit prints your organization and lists the log sinks set on it. If one already sends audit logs to a topic, tell whoever owns it before you add a second. Sinks on a folder or a project are listed by script step 4, at your scope, before it adds one.
 
 2. **Check first.** Cloud admin, in Cloud Shell.
 
@@ -288,7 +288,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ./tools/gcp-guided-setup/audit-gcp-estate.sh
    ```
 
-   **Check:** The audit prints your organization and lists every log sink that already exports logs. If one already sends audit logs to a topic, tell whoever owns it before you add a second.
+   **Check:** The audit prints your organization and lists the log sinks set on it. If one already sends audit logs to a topic, tell whoever owns it before you add a second. Sinks on a folder or a project are listed by script step 4, at your scope, before it adds one.
 
 2. **Check first.** Cloud admin, in Cloud Shell.
 
@@ -473,7 +473,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ./tools/gcp-guided-setup/audit-gcp-estate.sh
    ```
 
-   **Check:** The audit prints your organization and lists every log sink that already exports logs. If one already sends audit logs to a topic, tell whoever owns it before you add a second.
+   **Check:** The audit prints your organization and lists the log sinks set on it. If one already sends audit logs to a topic, tell whoever owns it before you add a second. Sinks on a folder or a project are listed by script step 4, at your scope, before it adds one.
 
 2. **Check first.** Cloud admin, in Cloud Shell.
 

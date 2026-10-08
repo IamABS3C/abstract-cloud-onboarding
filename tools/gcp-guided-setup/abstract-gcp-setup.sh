@@ -237,6 +237,28 @@ filter() {
   printf '%s' "$f"
 }
 
+# Sinks already at this scope that export audit logs somewhere else. The estate audit lists only
+# organization sinks, so a folder or project export is seen here, before a second sink is added.
+# A listing that fails is said to have failed, never read as "none".
+existing_audit_sinks() {  # existing_audit_sinks <scope flag> <our destination>
+  local out
+  if ! out=$(gcloud logging sinks list "$1" --format='value(name,destination,filter)' 2>&1); then
+    warn "could not list the sinks already at the $SCOPE (${out%%$'\n'*}). Check them before you add one: gcloud logging sinks list $1"
+    return
+  fi
+  local name dest filter found=0
+  while IFS=$'\t' read -r name dest filter; do
+    [[ -z "$name" || "$dest" == "$2" ]] && continue
+    # An empty filter routes every log, audit logs included. _Required and _Default are Google's own.
+    [[ "$name" == _Required || "$name" == _Default ]] && continue
+    if [[ -z "$filter" || "$filter" == *cloudaudit* ]]; then
+      warn "sink $name at the $SCOPE already exports audit logs, to $dest"; found=1
+    fi
+  done <<<"$out"
+  (( found )) && why "A new sink adds a second copy for Abstract; it changes nothing for those. If one of them is meant to feed Abstract, stop and ask its owner first."
+  (( found )) || pass "no other sink at the $SCOPE exports audit logs"
+}
+
 step4() {
   title 4 "Log pipeline"
   why "A sink at the ${SCOPE:-chosen scope} copies matching audit logs, as they are written, to a Pub/Sub topic."
@@ -291,6 +313,7 @@ PY
          run gcloud logging sinks update "$SINK" "$sf" --log-filter="($f) OR $missing_clauses" && pass "sink filter extended"; fi
   else
     warn "sink $SINK does not exist at the $SCOPE"
+    existing_audit_sinks "$sf" "$dest"
     say "   filter: $want"
     local ic=""; [[ "$SCOPE" != project ]] && ic="--include-children"
     # shellcheck disable=SC2086
@@ -634,11 +657,18 @@ EOF
     if [[ -f "$f" ]]; then say "    cloudshell download $f"; continue; fi
     # No file is normal after the upload: the guide says to delete it. Only a missing key is a problem.
     if [[ "$f" == "$WS_KEY_FILE" ]]; then acct="$WS_SA@$LOG_PROJECT.iam.gserviceaccount.com"; else acct="$SA@$LOG_PROJECT.iam.gserviceaccount.com"; fi
-    n=$(gcloud iam service-accounts keys list --iam-account="$acct" --managed-by=user --format='value(name)' 2>/dev/null | grep -c .)
+    local step; step=$([[ "$f" == "$WS_KEY_FILE" ]] && echo 7 || echo 5)
+    local ids; ids=$(gcloud iam service-accounts keys list --iam-account="$acct" --managed-by=user --format='value(name.basename())' 2>/dev/null)
+    n=$(grep -c . <<<"$ids")
     if [[ "${n:-0}" -gt 0 ]]; then
       say "    $(basename "$f") is no longer in Cloud Shell, and $acct has $n key(s). If Abstract already has it, nothing to do."
+      # Google keeps only the public half of a key, so a file lost before the upload cannot be
+      # downloaded again. The way on is a new key, then deleting the one nobody holds.
+      say "    Lost it before Abstract had it? Make a new one: $0 --step $step (answer y to a new key)."
+      say "    Then delete the lost one, once the new key is in Abstract:"
+      local id; for id in $ids; do say "      gcloud iam service-accounts keys delete $id --iam-account=$acct"; done
     else
-      warn "no key for $acct, here or in Google Cloud. Step $([[ "$f" == "$WS_KEY_FILE" ]] && echo 7 || echo 5) makes one: run it again."
+      warn "no key for $acct, here or in Google Cloud. Step $step makes one: run it again."
     fi
   done
   why "If someone else fills in the Abstract form, hand the key over through your password manager or"

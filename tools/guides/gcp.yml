@@ -29,8 +29,9 @@ before:
       gcloud auth application-default login
       ./tools/gcp-guided-setup/audit-gcp-estate.sh
     verify: >-
-      The audit prints your organization and lists every log sink that already exports logs. If one
-      already sends audit logs to a topic, tell whoever owns it before you add a second.
+      The audit prints your organization and lists the log sinks set on it. If one already sends
+      audit logs to a topic, tell whoever owns it before you add a second. Sinks on a folder or a
+      project are listed by script step 4, at your scope, before it adds one.
   - stage: assess
     who: Cloud admin
     where: Cloud Shell

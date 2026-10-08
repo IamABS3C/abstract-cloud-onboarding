@@ -25,7 +25,7 @@ Click **Start** to begin.
 ./tools/gcp-guided-setup/audit-gcp-estate.sh
 ```
 
-**You should see:** Your organization, and any sinks that already send logs somewhere. If one already sends audit logs to a topic, tell whoever owns it before you add a second.
+**You should see:** Your organization, and the sinks set on it that already send logs somewhere. If one already sends audit logs to a topic, tell whoever owns it before you add a second. Sinks on a folder or a project are listed by script step 4, at your scope, before it adds one.
 
 ## Script step 1: Sign-in and organization
 
