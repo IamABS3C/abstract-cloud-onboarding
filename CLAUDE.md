@@ -26,11 +26,11 @@ Start with [README.md](README.md), then [docs/ARCHITECTURE.md](docs/ARCHITECTURE
 - **Never change a Terraform state key:** the `backend.tf.example` prefix, or a `remote_state_prefix` default.
 - **Never commit or publish** `*.tfvars`, Terraform state, keys, customer names or local paths.
   The publisher's gates catch these. Do not route around a gate; fix the content.
-- **Publish only with `scripts/publish-mirror.sh`.** Never push to the public repo from a local folder:
+- **Publish only with `scripts/publish-mirror.sh`** (which `pnpm release` runs first). Never push to the public repo from a local folder:
   an old clone of the renamed private repo, whose history holds customer names, resolves to the
   public URL.
-- **Releases and deploys are run by the repo owner:** `pnpm release`, `cdk deploy`, `terraform apply`.
-  Prepare and verify; do not run them.
+- **Releases and deploys run only when the repo owner asks:** `pnpm release`, `cdk deploy`. `terraform apply`
+  against a customer organization is always the owner's. Otherwise prepare and verify.
 - **GitHub is the personal `IamABS3C` account only.** Never push to an organization.
 - **Commits:** an imperative one-sentence subject, and no co-author footer.
 

@@ -57,7 +57,7 @@ All template commands are `python -m tools.templates <command>`. Run them throug
 |---|---|
 | `pnpm test`, `pnpm typecheck` | The app, API and infra tests |
 | `pnpm dev` | Runs the app locally (after `pnpm catalog`) |
-| `pnpm release` | Releases the app from `main`; see [docs/RELEASING.md](docs/RELEASING.md) |
+| `pnpm release` | Publishes the public repo, then releases the app, from `main`; see [docs/RELEASING.md](docs/RELEASING.md) |
 
 ## Layout
 
