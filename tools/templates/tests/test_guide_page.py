@@ -121,3 +121,12 @@ def test_a_warning_and_the_abstract_form_show_at_the_step(tree):
     assert "**This changes:** Replaces the bucket's notification settings." in page
     assert "In Abstract, add the **AWS S3 SQS Source** integration" in page
     assert "   - **Role ARN:** RoleArn output" in page
+
+
+def test_a_console_name_ending_in_integration_is_not_doubled(tree):
+    t = load_template(tree / "aws" / "aws-source-fixture-bucket")
+    g = {**GUIDE, "plans": [{**GUIDE["plans"][0], "steps": [{**GUIDE["plans"][0]["steps"][0],
+        "abstract": {"integration": "Google Workspace Audit Log Integration", "fields": [{"field": "Admin Email", "value": "your admin"}]}}]}]}
+    page = guide_page.render(guides.validate(g), {t.id: t})
+    assert "add the **Google Workspace Audit Log Integration** and fill in:" in page
+    assert "Integration** integration" not in page

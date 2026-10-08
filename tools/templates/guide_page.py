@@ -80,7 +80,9 @@ def _step(n: int, s: dict, templates: dict[str, Template]) -> list[str]:
     if s.get("abstract"):
         a = s["abstract"]
         # A list, not a table: a table inside a numbered step does not render on every Markdown viewer.
-        out += [f"   In Abstract, add the **{a['integration']}** integration and fill in:", "",
+        # Some console names already end in "Integration"; never print "Integration integration".
+        kind = "" if a["integration"].lower().endswith("integration") else " integration"
+        out += [f"   In Abstract, add the **{a['integration']}**{kind} and fill in:", "",
                 *(f"   - **{f['field']}:** {f['value']}" for f in a["fields"]), ""]
     if s.get("verify"):
         out += [f"   **Check:** {s['verify']}", ""]

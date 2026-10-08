@@ -174,6 +174,47 @@ def test_azure_policy_plan_grants_and_remediates_after_enforcing():
 def test_every_azure_step_says_how_to_check_it():
     g = guides.load(REPO / "tools" / "guides" / "azure.yml")
     missing = [f"{p['id']} step {i}" for p in g["plans"] for i, s in enumerate(guides.resolve(g, p), 1)
+
+
+# ── Google Cloud: the guide's words match the cards it renders on ──────────────────────────────
+import re  # noqa: E402
+
+_BARE_STEP = re.compile(r"(?<![Ss]cript )(?<![Gg]uided )\b[Ss]teps? \d")
+
+
+def _step_texts(guide):
+    """Every prose field a reader sees on a card, with where it came from."""
+    steps = [("before", s) for s in guide.get("before", [])] + [("after", s) for s in guide.get("after", [])]
+    steps += [(f"plan {p['id']}", s) for p in guide["plans"] for s in p["steps"]]
+    for where, s in steps:
+        for key in ("do", "note", "verify", "warning"):
+            if s.get(key):
+                yield where, key, s[key]
+        for f in (s.get("abstract") or {}).get("fields", []):
+            yield where, "abstract", f["value"]
+
+
+def _bare_step_numbers(guide):
+    return [f"{where} {key}: {m.group(0)!r} in {text[:60]!r}"
+            for where, key, text in _step_texts(guide) for m in _BARE_STEP.finditer(text)]
+
+
+def test_the_gcp_guide_never_writes_a_bare_step_number():
+    # Cards are numbered 1..N over the whole plan; the script's steps are 1..10. "Step 8" on card 14
+    # sent readers to the wrong card, so every script step is called "script step N".
+    assert _bare_step_numbers(guides.load(REPO / "tools" / "guides" / "gcp.yml")) == []
+
+
+def test_the_bare_step_check_bites():
+    g = copy.deepcopy(guides.load(REPO / "tools" / "guides" / "gcp.yml"))
+    g["after"][0]["do"] = "Step 8 creates three alerts."
+    g["plans"][1]["steps"][0]["verify"] = "Done in steps 3 to 5."
+    assert len(_bare_step_numbers(g)) == 2
+
+
+def test_every_gcp_step_says_how_to_check_it():
+    g = guides.load(REPO / "tools" / "guides" / "gcp.yml")
+    missing = [f"plan {p['id']} step {i}" for p in g["plans"] for i, s in enumerate(guides.resolve(g, p), 1)
                if not s.get("verify")]
     assert missing == []
 
@@ -210,3 +251,32 @@ def test_azure_app_registration_plans_tag_before_onboarding():
     # the Policy assignment's own identity deploys the script, so it needs Owner before remediation
     assert policy.index("--role Owner") < policy.index("./deploy.sh remediate")
     assert any("not wired" in gap or "onboards a new subscription" in gap for gap in g["gaps"])
+
+
+ORG_ONLY = {"gcp-source-security-command-center-findings", "gcp-source-asset-and-iam-changes",
+            "gcp-source-network-threat-logs", "gcp-source-billing-account-logs", "gcp-archive-log-bucket",
+            "gcp-foundation-data-access-audit-logs", "gcp-source-audit-logs-organization"}
+
+
+def test_a_folder_or_project_plan_offers_nothing_wider_than_its_scope():
+    g = guides.load(REPO / "tools" / "guides" / "gcp.yml")
+    templates = {t.id: t for t in load_all(REPO / "templates") if t.cloud == "gcp"}
+    # The list is the templates' own scope, so a new organization template cannot slip past it.
+    assert {k for k, t in templates.items() if t.raw.get("scope") in ("organization", "billing-account")} == ORG_ONLY
+    for plan in g["plans"]:
+        used = {tid for s in guides.resolve(g, plan) for tid in guides.step_templates(s)}
+        if plan["id"] == "organization":
+            assert ORG_ONLY <= used
+        else:
+            assert not used & ORG_ONLY, (plan["id"], used & ORG_ONLY)
+
+
+def test_the_gcp_key_leaves_cloud_shell_and_the_console_form_is_named():
+    g = guides.load(REPO / "tools" / "guides" / "gcp.yml")
+    commands = "\n".join(s.get("commands", "") for s in g["after"])
+    assert "cloudshell download ~/abstract-keys/abstract-pubsub-key.json" in commands
+    assert "cloudshell download ~/abstract-keys/abstract-workspace-key.json" in commands
+    forms = {s["abstract"]["integration"]: [f["field"] for f in s["abstract"]["fields"]] for s in g["after"] if "abstract" in s}
+    # The names and labels are the console's own (GET /v1/integrations/{id} on QA1, 2026-10-07).
+    assert forms == {"GCP Pub/Sub Source": ["Project ID", "Subscription ID", "Credentials"],
+                     "Google Workspace Audit Log Integration": ["Admin Email", "Credentials", "Application Name"]}
