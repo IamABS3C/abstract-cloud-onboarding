@@ -30,6 +30,7 @@ From a shell, in this folder:
 
 - Terraform 1.5 or later and AWS credentials for the account that owns the bucket
 - If the bucket already sends event notifications anywhere, keep manage_bucket_notification = false (the default). With true in direct or sns mode, apply replaces the bucket's entire notification configuration and destroy deletes it. Save it first either way: aws s3api get-bucket-notification-configuration --bucket &lt;bucket&gt; &gt; notification-backup.json
+- Upgrading a deployment made before the default became false, that relied on it: set manage_bucket_notification = true explicitly before you apply. If terraform plan shows aws_s3_bucket_notification being destroyed, stop: the apply would empty the bucket's notification configuration and the feed would stop without an error
 - Terraform or OpenTofu 1.10 or later, AWS provider 6.0 or later
 - An existing bucket; point the provider at the bucket's region, because the queues must be in the same region
 - Your tenant's Abstract-managed AWS account ID (per tenant, not a published constant)

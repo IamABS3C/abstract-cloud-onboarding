@@ -108,6 +108,10 @@ variable "manage_bucket_notification" {
     the way "direct" mode would.
 
     Defaults to false, so nothing on the bucket changes unless you choose it.
+    Upgrading a deployment made while the default was true? Set this to true
+    explicitly before you apply. If terraform plan shows
+    aws_s3_bucket_notification being destroyed, stop: the apply would empty
+    the bucket's notification configuration and the feed would stop silently.
   EOT
 }
 

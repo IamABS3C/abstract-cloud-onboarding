@@ -91,12 +91,13 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
@@ -113,7 +114,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 3. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the two values the page shows: the External ID and Abstract's AWS account ID. Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
+   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates (the account its trust policy names). Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -192,19 +193,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the two values the page shows: the External ID and Abstract's AWS account ID. Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
+   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates (the account its trust policy names). Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -286,19 +288,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the two values the page shows: the External ID and Abstract's AWS account ID. Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
+   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates (the account its trust policy names). Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -382,19 +385,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the two values the page shows: the External ID and Abstract's AWS account ID. Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
+   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates (the account its trust policy names). Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -430,7 +434,7 @@ Several sources in the same account and Region? Choose the last answer.
    aws elbv2 describe-load-balancer-attributes --load-balancer-arn <load-balancer-arn> --query "Attributes[?starts_with(Key,'access_logs.s3')]"
    ```
 
-   **Check:** The last command shows access_logs.s3.enabled true and the bucket, and within about 5 minutes of traffic aws s3 ls s3://<BucketNameOut>/ --recursive lists .log.gz files.
+   **Check:** The last command shows access_logs.s3.enabled true and the bucket, and within about 5 minutes of traffic the stack's bucket holds .log.gz files (S3 console, the bucket, Objects).
 
 5. **Verify.** Abstract admin, then cloud admin, in Abstract console, then AWS CloudShell.
 
@@ -484,19 +488,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the two values the page shows: the External ID and Abstract's AWS account ID. Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
+   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates (the account its trust policy names). Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -521,18 +526,18 @@ Several sources in the same account and Region? Choose the last answer.
 
 4. **Set up.** Cloud admin, in CloudFront console, or AWS CloudShell in us-east-1.
 
-   Point each distribution's standard logging at the bucket from the BucketNameOut output. In the console: CloudFront, the distribution, Logging tab, Add, Amazon S3, destination arn:aws:s3:::<BucketNameOut>, output format W3C with the default fields in their default order, because the integration reads the classic tab-separated CloudFront line. The commands do the same; run the first and last once per distribution. Standard logging needs the Pro plan or pay-as-you-go pricing.
+   Point each distribution's standard logging at the bucket from the BucketNameOut output. In the console: CloudFront, the distribution, Logging tab, Add, Amazon S3, the bucket's ARN (arn:aws:s3::: followed by the bucket name), output format W3C, field delimiter tab, and the standard fields in their standard order: the integration reads the classic tab-separated CloudFront line, field by field. The commands do the same and set the delimiter and the fields explicitly; run the first once and the next two once per distribution. Standard logging needs the Pro plan or pay-as-you-go pricing.
 
    > **This changes:** Adds a log delivery to each distribution. CloudFront bills standard-log delivery per GB; logging the distribution already has elsewhere is left alone.
 
    ```bash
    aws logs put-delivery-destination --region us-east-1 --name abstract-cloudfront --output-format w3c --delivery-destination-configuration destinationResourceArn=arn:aws:s3:::<BucketNameOut>
    aws logs put-delivery-source --region us-east-1 --name abstract-cf-<distribution-id> --resource-arn arn:aws:cloudfront::<account-id>:distribution/<distribution-id> --log-type ACCESS_LOGS
-   aws logs create-delivery --region us-east-1 --delivery-source-name abstract-cf-<distribution-id> --delivery-destination-arn <deliveryDestination.arn printed by the first command>
+   aws logs create-delivery --region us-east-1 --delivery-source-name abstract-cf-<distribution-id> --delivery-destination-arn <deliveryDestination.arn printed by the first command> --field-delimiter $'\t' --record-fields date time x-edge-location sc-bytes c-ip cs-method 'cs(Host)' cs-uri-stem sc-status 'cs(Referer)' 'cs(User-Agent)' cs-uri-query 'cs(Cookie)' x-edge-result-type x-edge-request-id x-host-header cs-protocol cs-bytes time-taken x-forwarded-for ssl-protocol ssl-cipher x-edge-response-result-type cs-protocol-version fle-status fle-encrypted-fields c-port time-to-first-byte x-edge-detailed-result-type sc-content-type sc-content-len sc-range-start sc-range-end
    aws logs describe-deliveries --region us-east-1 --query 'deliveries[].[deliverySourceName,deliveryDestinationArn]' --output table
    ```
 
-   **Check:** describe-deliveries lists one delivery per distribution to the abstract-cloudfront destination, and within about 10 minutes of traffic aws s3 ls s3://<BucketNameOut>/ --recursive lists log files.
+   **Check:** describe-deliveries lists one delivery per distribution to the abstract-cloudfront destination, and within about 10 minutes of traffic the stack's bucket holds log files (S3 console, the bucket, Objects).
 
 5. **Verify.** Abstract admin, then cloud admin, in Abstract console, then AWS CloudShell.
 
@@ -561,7 +566,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 6. **Clean up.** Cloud admin and Abstract admin, in Abstract console, then AWS console.
 
-   Delete the integration in Abstract first, so it stops polling. Remove each distribution's delivery (CloudFront, the distribution, Logging tab, or aws logs delete-delivery --region us-east-1 --id <id> with the id from describe-deliveries). Then delete the CloudFormation stack. The log bucket is kept on purpose: empty it in the S3 console, then delete it.
+   Delete the integration in Abstract first, so it stops polling. Remove each distribution's delivery (CloudFront, the distribution, Logging tab, or aws logs delete-delivery in us-east-1 with the delivery's id from describe-deliveries). Then delete the CloudFormation stack. The log bucket is kept on purpose: empty it in the S3 console, then delete it.
 
    > **This changes:** Removing a delivery stops that distribution's standard logging to this bucket.
 
@@ -586,19 +591,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the two values the page shows: the External ID and Abstract's AWS account ID. Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
+   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates (the account its trust policy names). Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -679,19 +685,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the two values the page shows: the External ID and Abstract's AWS account ID. Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
+   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates (the account its trust policy names). Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -726,7 +733,7 @@ Several sources in the same account and Region? Choose the last answer.
    aws s3api get-bucket-logging --bucket <source-bucket>
    ```
 
-   **Check:** The last command prints the new TargetBucket, and within about an hour of activity on the source bucket aws s3 ls s3://<BucketNameOut>/<source-bucket>/ lists log objects (S3 delivers these logs on a best-effort basis, often after a delay).
+   **Check:** The last command prints the new TargetBucket, and within about an hour of activity on the source bucket the stack's bucket holds log objects under the source bucket's name (S3 delivers these logs on a best-effort basis, often after a delay).
 
 5. **Verify.** Abstract admin, then cloud admin, in Abstract console, then AWS CloudShell.
 
@@ -755,7 +762,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 6. **Clean up.** Cloud admin and Abstract admin, in Abstract console, then AWS console.
 
-   Delete the integration in Abstract first, so it stops polling. Turn access logging off on each source bucket, or point it back at the target you had (aws s3api put-bucket-logging --bucket <source-bucket> --bucket-logging-status '{}' turns it off). Then delete the CloudFormation stack. The log bucket is kept on purpose: empty it in the S3 console, then delete it.
+   Delete the integration in Abstract first, so it stops polling. Turn access logging off on each source bucket, or point it back at the target you had (put-bucket-logging with --bucket-logging-status '{}' turns it off). Then delete the CloudFormation stack. The log bucket is kept on purpose: empty it in the S3 console, then delete it.
 
    > **This changes:** Turning access logging off on a source bucket stops its access logging everywhere, not only for Abstract.
 
@@ -780,19 +787,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the two values the page shows: the External ID and Abstract's AWS account ID. Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
+   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates (the account its trust policy names). Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -871,19 +879,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration for the first source you will switch on (the names are in the Verify step) and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID and Abstract's AWS account ID into one record the cloud admin can read, such as a shared secrets vault entry. Every source shares this one External ID.
+   Start adding the integration for the first source you will switch on (the names are in the Verify step) and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates, into one record the cloud admin can read, such as a shared secrets vault entry. Every source shares this one External ID.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -903,7 +912,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 4. **Verify.** Abstract admin, then cloud admin, in Abstract console, then AWS CloudShell.
 
-   Add one integration per source, each named for its source: CloudTrail via S3 + SQS, VPC / Transit Gateway Flow via S3 + SQS, AWS WAF via S3 + SQS, AWS Load Balancer via S3 + SQS, AWS CloudFront via S3 + SQS, AWS Route 53 via S3 + SQS, AWS S3 Access Logs via S3+SQS, GuardDuty via S3 + SQS, and AWS S3 SQS Source for anything else. In each, choose Role Based Authentication and fill SQS URL, AWS Region, S3 Bucket, AWS SQS Queue ARN, External ID and Assume Role ARN from that source's own outputs. Never point two integrations at the same queue: SQS gives each message to one reader, so each would get a random part of the logs, with no error.
+   Add one integration per source, each named for its source: CloudTrail via S3 + SQS, VPC / Transit Gateway Flow via S3 + SQS, AWS WAF via S3 + SQS, AWS Load Balancer via S3 + SQS, AWS CloudFront via S3 + SQS, AWS Route 53 via S3 + SQS, AWS S3 Access Logs via S3+SQS, GuardDuty via S3 + SQS, and AWS S3 SQS Source for anything else. In each, choose Role Based Authentication and fill SQS URL, AWS Region, S3 Bucket, AWS SQS Queue ARN, External ID and Assume Role ARN from that source's own outputs. Never point two integrations at the same queue: SQS gives each message to one reader, so each would get a random part of the logs, with no error. If a form shows a different External ID than the shared record, do not start over: change the stack's External ID to the form's value (Update, Use existing template) and save after UPDATE_COMPLETE.
 
    *Note:* If nothing arrives: a queue whose count keeps growing means Abstract is not reading it, so check that Assume Role ARN and External ID on the form match the stack; messages in the dead-letter queue mean Abstract took them and could not read the file, usually a KMS key that does not admit the role.
 
@@ -943,12 +952,13 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
@@ -966,7 +976,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 3. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the two values the page shows: the External ID and Abstract's AWS account ID. Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
+   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates (the account its trust policy names). Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -994,7 +1004,7 @@ Several sources in the same account and Region? Choose the last answer.
    aws s3 ls s3://<BucketNameOut>/AWSLogs/ --recursive | head
    ```
 
-   **Check:** The stack shows CREATE_COMPLETE, the trail is logging, and within about 15 minutes the bucket holds log files under AWSLogs/<organization-id>/<account-id>/ for more than one account.
+   **Check:** The stack shows CREATE_COMPLETE, the trail is logging, and within about 15 minutes the bucket holds log files under AWSLogs/, then your organization ID, then one folder per account, for more than one account.
 
 5. **Verify.** Abstract admin, then cloud admin, in Abstract console, then AWS CloudShell.
 
@@ -1050,19 +1060,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration for the source you will roll out (the names are in the Verify step) and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID and Abstract's AWS account ID into one record the cloud admin can read. Every account's role trusts this one External ID.
+   Start adding the integration for the source you will roll out (the names are in the Verify step) and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates, into one record the cloud admin can read. Every account's role trusts this one External ID.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -1084,7 +1095,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 4. **Verify.** Abstract admin, then cloud admin, in Abstract console, then AWS CloudShell.
 
-   Add one integration per account, each named for the source (for example AWS Load Balancer via S3 + SQS), with Role Based Authentication, the same External ID, and SQS URL, AWS Region, S3 Bucket, AWS SQS Queue ARN and Assume Role ARN from that account's stack outputs (CloudFormation in that account, the stack, Outputs).
+   Add one integration per account, each named for the source (for example AWS Load Balancer via S3 + SQS), with Role Based Authentication, the same External ID, and SQS URL, AWS Region, S3 Bucket, AWS SQS Queue ARN and Assume Role ARN from that account's stack outputs (CloudFormation in that account, the stack, Outputs). If a form shows a different External ID than the shared record, change it on the StackSet (aws cloudformation update-stack-set with ParameterKey=ExternalId and UsePreviousValue=true for the rest) rather than starting over.
 
    *Note:* If nothing arrives: a queue whose count keeps growing means Abstract is not reading it, so check that Assume Role ARN and External ID on the form match the stack; messages in the dead-letter queue mean Abstract took them and could not read the file, usually a KMS key that does not admit the role.
 
@@ -1121,21 +1132,22 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration named for what the bucket holds (the names are in the Verify step) and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID and Abstract's AWS account ID into one record the cloud admin can read, such as a shared secrets vault entry.
+   Start adding the integration named for what the bucket holds (the names are in the Verify step) and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates, into one record the cloud admin can read, such as a shared secrets vault entry.
 
-   *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
+   *Note:* Your bucket and queue already exist, so you can fill SQS URL, S3 Bucket and AWS SQS Queue ARN now. Only Assume Role ARN waits for the stack, in the Verify step.
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -1151,7 +1163,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 4. **Verify.** Abstract admin, then cloud admin, in Abstract console, then AWS CloudShell.
 
-   Finish the integration you started, the one named for what the bucket holds: CloudTrail via S3 + SQS, VPC / Transit Gateway Flow via S3 + SQS, AWS WAF via S3 + SQS, AWS Load Balancer via S3 + SQS, AWS CloudFront via S3 + SQS, AWS Route 53 via S3 + SQS, AWS S3 Access Logs via S3+SQS, GuardDuty via S3 + SQS, or AWS S3 SQS Source for anything else. Fill SQS URL and AWS SQS Queue ARN with your queue's, S3 Bucket with your bucket, AWS Region with theirs, External ID with the value in the shared record, and Assume Role ARN with the stack's RoleArn output.
+   Finish the integration you started, the one named for what the bucket holds: CloudTrail via S3 + SQS, VPC / Transit Gateway Flow via S3 + SQS, AWS WAF via S3 + SQS, AWS Load Balancer via S3 + SQS, AWS CloudFront via S3 + SQS, AWS Route 53 via S3 + SQS, AWS S3 Access Logs via S3+SQS, GuardDuty via S3 + SQS, or AWS S3 SQS Source for anything else. Fill SQS URL and AWS SQS Queue ARN with your queue's, S3 Bucket with your bucket, AWS Region with theirs, External ID with the value in the shared record, and Assume Role ARN with the stack's RoleArn output. If the form shows a different External ID, the cloud admin changes the stack's External ID to match (Update, Use existing template) before you save.
 
    *Note:* If nothing arrives: a queue whose count keeps growing means Abstract is not reading it, so check that Assume Role ARN and External ID on the form match the stack; messages in the dead-letter queue mean Abstract took them and could not read the file, usually a KMS key that does not admit the role.
 
@@ -1188,19 +1200,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration for the first source in the bucket (the names are in the Verify step) and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID and Abstract's AWS account ID into one record the cloud admin can read. Every source's queue is read by one role that trusts this External ID.
+   Start adding the integration for the first source in the bucket (the names are in the Verify step) and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates, into one record the cloud admin can read. Every source's queue is read by one role that trusts this External ID.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -1223,7 +1236,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 4. **Set up.** Bucket owner, in AWS CloudShell, in the Terraform folder.
 
-   Save the bucket's current notification configuration first: it is your rollback. Then add the queue entries from the bucket_notification_plan output to it, keeping every entry already there, write the result back, and compare. The commands do exactly that; replace <bucket> with the bucket's name.
+   Save the bucket's current notification configuration first: it is your rollback. Then add the queue entries from the bucket_notification_plan output to it, keeping every entry already there, write the result back, and compare. The commands do exactly that; put the bucket's name where they say bucket.
 
    > **This changes:** Rewrites the bucket's notification configuration. A bucket has one, and every write replaces all of it, so writing anything but the merged file removes other teams' notifications. If two teams edit it at once, one loses: agree a time.
 
@@ -1240,7 +1253,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 5. **Verify.** Abstract admin, then cloud admin, in Abstract console, then AWS CloudShell.
 
-   Add one integration per entry in the abstract_configurations output, the one named for that source: CloudTrail via S3 + SQS, VPC / Transit Gateway Flow via S3 + SQS, AWS WAF via S3 + SQS, AWS Load Balancer via S3 + SQS, AWS CloudFront via S3 + SQS, AWS Route 53 via S3 + SQS, AWS S3 Access Logs via S3+SQS, GuardDuty via S3 + SQS, or AWS S3 SQS Source for anything else. Choose Role Based Authentication and fill SQS URL (sqs_url), AWS Region (region), S3 Bucket (s3_bucket), AWS SQS Queue ARN (sqs_queue_arn), External ID (the shared record, also the external_id output) and Assume Role ARN (role_arn); for AWS S3 SQS Source also Data Format (dataformat).
+   Add one integration per entry in the abstract_configurations output, the one named for that source: CloudTrail via S3 + SQS, VPC / Transit Gateway Flow via S3 + SQS, AWS WAF via S3 + SQS, AWS Load Balancer via S3 + SQS, AWS CloudFront via S3 + SQS, AWS Route 53 via S3 + SQS, AWS S3 Access Logs via S3+SQS, GuardDuty via S3 + SQS, or AWS S3 SQS Source for anything else. Choose Role Based Authentication and fill SQS URL (sqs_url), AWS Region (region), S3 Bucket (s3_bucket), AWS SQS Queue ARN (sqs_queue_arn), External ID (the shared record, also the external_id output) and Assume Role ARN (role_arn); for AWS S3 SQS Source also Data Format (dataformat). If a form shows a different External ID than the shared record, the cloud admin sets external_id to the form's value and runs terraform apply again before you save; nothing is recreated but the role's trust policy.
 
    *Note:* If nothing arrives: a queue whose count keeps growing means Abstract is not reading it, so check that Assume Role ARN and External ID on the form match the stack; messages in the dead-letter queue mean Abstract took them and could not read the file, usually a KMS key that does not admit the role.
 
@@ -1279,19 +1292,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration for the first source in the bucket (the names are in the Verify step) and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID and Abstract's AWS account ID into one record the cloud admin can read. Every source's queue is read by one role that trusts this External ID.
+   Start adding the integration for the first source in the bucket (the names are in the Verify step) and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates, into one record the cloud admin can read. Every source's queue is read by one role that trusts this External ID.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -1331,7 +1345,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 5. **Verify.** Abstract admin, then cloud admin, in Abstract console, then AWS CloudShell.
 
-   Add one integration per entry in the abstract_configurations output, the one named for that source: CloudTrail via S3 + SQS, VPC / Transit Gateway Flow via S3 + SQS, AWS WAF via S3 + SQS, AWS Load Balancer via S3 + SQS, AWS CloudFront via S3 + SQS, AWS Route 53 via S3 + SQS, AWS S3 Access Logs via S3+SQS, GuardDuty via S3 + SQS, or AWS S3 SQS Source for anything else. Choose Role Based Authentication and fill SQS URL (sqs_url), AWS Region (region), S3 Bucket (s3_bucket), AWS SQS Queue ARN (sqs_queue_arn), External ID (the shared record, also the external_id output) and Assume Role ARN (role_arn); for AWS S3 SQS Source also Data Format (dataformat).
+   Add one integration per entry in the abstract_configurations output, the one named for that source: CloudTrail via S3 + SQS, VPC / Transit Gateway Flow via S3 + SQS, AWS WAF via S3 + SQS, AWS Load Balancer via S3 + SQS, AWS CloudFront via S3 + SQS, AWS Route 53 via S3 + SQS, AWS S3 Access Logs via S3+SQS, GuardDuty via S3 + SQS, or AWS S3 SQS Source for anything else. Choose Role Based Authentication and fill SQS URL (sqs_url), AWS Region (region), S3 Bucket (s3_bucket), AWS SQS Queue ARN (sqs_queue_arn), External ID (the shared record, also the external_id output) and Assume Role ARN (role_arn); for AWS S3 SQS Source also Data Format (dataformat). If a form shows a different External ID than the shared record, the cloud admin sets external_id to the form's value and runs terraform apply again before you save; nothing is recreated but the role's trust policy.
 
    *Note:* If nothing arrives: a queue whose count keeps growing means Abstract is not reading it, so check that Assume Role ARN and External ID on the form match the stack; messages in the dead-letter queue mean Abstract took them and could not read the file, usually a KMS key that does not admit the role.
 
@@ -1370,19 +1384,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration for the first source in the bucket (the names are in the Verify step) and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID and Abstract's AWS account ID into one record the cloud admin can read. Every source's queue is read by one role that trusts this External ID.
+   Start adding the integration for the first source in the bucket (the names are in the Verify step) and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates, into one record the cloud admin can read. Every source's queue is read by one role that trusts this External ID.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -1419,7 +1434,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 5. **Verify.** Abstract admin, then cloud admin, in Abstract console, then AWS CloudShell.
 
-   Add one integration per entry in the abstract_configurations output, the one named for that source: CloudTrail via S3 + SQS, VPC / Transit Gateway Flow via S3 + SQS, AWS WAF via S3 + SQS, AWS Load Balancer via S3 + SQS, AWS CloudFront via S3 + SQS, AWS Route 53 via S3 + SQS, AWS S3 Access Logs via S3+SQS, GuardDuty via S3 + SQS, or AWS S3 SQS Source for anything else. Choose Role Based Authentication and fill SQS URL (sqs_url), AWS Region (region), S3 Bucket (s3_bucket), AWS SQS Queue ARN (sqs_queue_arn), External ID (the shared record, also the external_id output) and Assume Role ARN (role_arn); for AWS S3 SQS Source also Data Format (dataformat).
+   Add one integration per entry in the abstract_configurations output, the one named for that source: CloudTrail via S3 + SQS, VPC / Transit Gateway Flow via S3 + SQS, AWS WAF via S3 + SQS, AWS Load Balancer via S3 + SQS, AWS CloudFront via S3 + SQS, AWS Route 53 via S3 + SQS, AWS S3 Access Logs via S3+SQS, GuardDuty via S3 + SQS, or AWS S3 SQS Source for anything else. Choose Role Based Authentication and fill SQS URL (sqs_url), AWS Region (region), S3 Bucket (s3_bucket), AWS SQS Queue ARN (sqs_queue_arn), External ID (the shared record, also the external_id output) and Assume Role ARN (role_arn); for AWS S3 SQS Source also Data Format (dataformat). If a form shows a different External ID than the shared record, the cloud admin sets external_id to the form's value and runs terraform apply again before you save; nothing is recreated but the role's trust policy.
 
    *Note:* If nothing arrives: a queue whose count keeps growing means Abstract is not reading it, so check that Assume Role ARN and External ID on the form match the stack; messages in the dead-letter queue mean Abstract took them and could not read the file, usually a KMS key that does not admit the role.
 
@@ -1458,19 +1473,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the two values the page shows: the External ID and Abstract's AWS account ID. Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
+   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates (the account its trust policy names). Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
 
    *Note:* The form also asks for the log group, which you can fill now. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -1535,19 +1551,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the two values the page shows: the External ID and Abstract's AWS account ID. Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
+   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates (the account its trust policy names). Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
 
    *Note:* The form also asks for the stream name and Region, which you can fill now if the stream exists. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -1613,19 +1630,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the two values the page shows: the External ID and Abstract's AWS account ID. Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
+   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates (the account its trust policy names). Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -1655,8 +1673,8 @@ Several sources in the same account and Region? Choose the last answer.
    *Note:* If nothing arrives: a queue whose count keeps growing means Abstract is not reading it, so check that Assume Role ARN and External ID on the form match the stack; messages in the dead-letter queue mean Abstract took them and could not read the file, usually a KMS key that does not admit the role.
 
    ```bash
-   aws sqs get-queue-attributes --queue-url <SqsQueueUrl> --attribute-names ApproximateNumberOfMessagesVisible
-   aws sqs get-queue-attributes --queue-url <DeadLetterQueueUrl> --attribute-names ApproximateNumberOfMessagesVisible
+   aws sqs list-queues
+   aws sqs get-queue-attributes --queue-url <subscriber-queue-url> --attribute-names ApproximateNumberOfMessagesVisible
    ```
 
    In Abstract, add the **AWS WAF Security Lake via S3 + SQS** integration and fill in:
@@ -1700,19 +1718,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the two values the page shows: the External ID and Abstract's AWS account ID. Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
+   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates (the account its trust policy names). Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -1794,19 +1813,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the two values the page shows: the External ID and Abstract's AWS account ID. Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
+   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates (the account its trust policy names). Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -1886,19 +1906,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the two values the page shows: the External ID and Abstract's AWS account ID. Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
+   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates (the account its trust policy names). Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -1980,19 +2001,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the two values the page shows: the External ID and Abstract's AWS account ID. Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
+   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates (the account its trust policy names). Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
@@ -2070,19 +2092,20 @@ Several sources in the same account and Region? Choose the last answer.
 
    Take stock first. The discovery script is read-only: it lists the buckets, SQS queues, trails, KMS keys, Kinesis streams and log groups you already have, so you can tell whether your logs already land somewhere Abstract can read.
 
-   *Note:* Run it in the account you will deploy to, with the Region your logs are in. To see whether a bucket already announces new files to a queue, run aws s3api get-bucket-notification-configuration --bucket <bucket>: a QueueConfigurations entry means it does.
+   *Note:* Run it in the account you will deploy to, with the Region your logs are in. The last command tells you whether a bucket already announces new files to a queue: a QueueConfigurations entry means it does.
 
    ```bash
    curl -fsSLO https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/tools/aws-template-publisher/discover.sh
    bash discover.sh --region <your-region>
    bash discover.sh --all-regions trails streams loggroups
+   aws s3api get-bucket-notification-configuration --bucket <bucket>
    ```
 
    **Check:** The output starts with Account: and your 12-digit account ID, then one section per resource type. A trail under CloudTrail trails, or a bucket you recognise as a log bucket, means those logs are already in S3: answer Already landing in an S3 bucket below.
 
 2. **Foundation.** Abstract admin, in Abstract console.
 
-   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the two values the page shows: the External ID and Abstract's AWS account ID. Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
+   Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates (the account its trust policy names). Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
 
    *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
