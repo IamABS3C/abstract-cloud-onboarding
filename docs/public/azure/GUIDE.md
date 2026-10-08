@@ -2,7 +2,7 @@
 
 <!-- Generated from tools/guides/azure.yml by `python -m tools.templates generate`. Do not edit. -->
 
-Azure cannot send its logs straight to a third party, so every Azure log source goes through an Event Hub in your subscription: Azure writes to the hub, and Abstract reads from it with a listen-only key. You deploy the hub first, point your sources at it, then add one Azure Event Hub integration in Abstract per hub. Sending events the other way, from Abstract into Microsoft Sentinel or an Event Hub of yours, is a separate setup further down the same questions.
+Azure cannot send its logs straight to a third party, so every Azure log source goes through an Event Hub in your subscription: Azure writes to the hub, and Abstract reads from it with a listen-only key. You deploy the hub first, point your sources at it, then add one Azure EventHub integration in Abstract per hub. Sending events the other way, from Abstract into Microsoft Sentinel or an Event Hub of yours, is a separate job: choose "Send data out of Abstract" below.
 
 Answer the questions below. Each answer leads to the next question or to one plan: the steps in order, from checking what you have to cleaning it all up. The same questions are in the [onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure), which gives each plan a link you can share.
 
@@ -10,10 +10,10 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
 - **Send Azure logs to Abstract** → [How much of Azure should send logs?](#how-much-of-azure-should-send-logs)
   Activity Log, resource logs and Entra ID sign-in and audit logs, through an Event Hub.
-- **Send events from Abstract into Microsoft Sentinel** → [Abstract writes to Sentinel as an Entra app registration. Who creates it?](#abstract-writes-to-sentinel-as-an-entra-app-registration-who-creates-it)
-- **Send events from Abstract into an Event Hub of yours** → [Send Abstract events to an Event Hub of yours](#send-abstract-events-to-an-event-hub-of-yours)
-- **Give Abstract API access in each subscription, with an app registration** → [Must every control in your estate arrive through Azure Policy?](#must-every-control-in-your-estate-arrive-through-azure-policy)
-  For Abstract integrations that read the Microsoft Graph or Microsoft 365 APIs. Event Hub collection needs none of this.
+- **Give Abstract API access in each subscription, with an app registration** → [Does your organization require every Azure change to be made through Azure Policy?](#does-your-organization-require-every-azure-change-to-be-made-through-azure-policy)
+  For Abstract integrations that read the Microsoft Graph or Microsoft 365 APIs. Each subscription gets its own Entra app, with a role on that subscription and Graph read permissions, which are always tenant-wide. Event Hub collection needs none of this.
+- **Send data out of Abstract, into Microsoft Sentinel or an Event Hub of yours** → [Send data out of Abstract: where should Abstract deliver its events?](#send-data-out-of-abstract-where-should-abstract-deliver-its-events)
+  The other direction. Nothing here collects Azure logs.
 
 ## How much of Azure should send logs?
 
@@ -23,19 +23,27 @@ Answer the questions below. Each answer leads to the next question or to one pla
   Proves the pipeline. Nothing extends it to other subscriptions.
 - **Only Entra ID sign-in and audit logs** → [Send Entra ID sign-in and audit logs only](#send-entra-id-sign-in-and-audit-logs-only)
 
+## Send data out of Abstract: where should Abstract deliver its events?
+
+Abstract writes processed events to a system of yours. This does not bring any Azure logs into Abstract.
+
+- **Microsoft Sentinel** → [Abstract writes to Sentinel as an Entra app registration. Who creates it?](#abstract-writes-to-sentinel-as-an-entra-app-registration-who-creates-it)
+- **An Event Hub of yours, for another tool to read** → [Send Abstract events to an Event Hub of yours](#send-abstract-events-to-an-event-hub-of-yours)
+
 ## Abstract writes to Sentinel as an Entra app registration. Who creates it?
 
 - **I create the app registration myself (recommended for production)** → [Send Abstract events to Microsoft Sentinel, with your app registration](#send-abstract-events-to-microsoft-sentinel-with-your-app-registration)
 - **The template creates it, from the Azure CLI** → [Send Abstract events to Sentinel, app created by Graph](#send-abstract-events-to-sentinel-app-created-by-graph)
   Uses Microsoft Graph as you, the person deploying. No standing privileged identity.
 - **The template creates it, from the Azure portal** → [Send Abstract events to Sentinel, app created in the portal](#send-abstract-events-to-sentinel-app-created-in-the-portal)
-  For portal-only teams and labs. Needs a privileged managed identity you create first.
+  For portal-only teams and labs. You first create a managed identity holding Microsoft Graph Application.ReadWrite.All, which can add a credential to any app in your tenant: treat it as tier-0 and remove that permission after the deploy.
 
-## Must every control in your estate arrive through Azure Policy?
+## Does your organization require every Azure change to be made through Azure Policy?
 
-- **No (most estates)** → [Abstract API access to new subscriptions, by Logic App](#abstract-api-access-to-new-subscriptions-by-logic-app)
+- **No (most organizations)** → [Abstract API access to new subscriptions, by Logic App](#abstract-api-access-to-new-subscriptions-by-logic-app)
   One Logic App creates the app registrations, so there is one identity to audit.
-- **Yes, governance requires Azure Policy** → [Abstract API access to every subscription, by Policy](#abstract-api-access-to-every-subscription-by-policy)
+- **Yes, every change must arrive by Azure Policy** → [Abstract API access to every subscription, by Policy](#abstract-api-access-to-every-subscription-by-policy)
+  A Policy runs a script in each subscription as a managed identity that can grant itself any directory permission (tier-0), and each app it creates gets tenant-wide Microsoft Graph read permissions.
 
 ## Send logs from every Azure subscription, by Policy
 
@@ -60,41 +68,150 @@ Answer the questions below. Each answer leads to the next question or to one pla
    az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01"
    ```
 
-   **Check:** You know which subscriptions and management groups are in scope, and whether anything already streams to an Event Hub.
+   **Check:** The output names the management group and subscriptions you will cover, and the diagnostic-settings and aadiam lists show any setting that already sends to an Event Hub (a non-empty hub or eventHubName). Note those: Azure allows at most 5 diagnostic settings per subscription, per resource and on the tenant.
 
-2. **Foundation.** Cloud admin, in Azure portal (Deploy to Azure) or Cloud Shell.
+2. **Foundation.** Cloud admin, in Azure Cloud Shell (Bash).
 
-   Deploy the Event Hub first, in a resource group of its own. It creates the namespace, one hub per log source, an abstract consumer group, a listen-only key named abstract-access, and the storage account Abstract keeps its place in.
+   Azure only accepts a resource's logs into an Event Hub in the same region as the resource, so deploy one Event Hub namespace per region that holds resources, each in a resource group of its own. The first query lists those regions. In your main region, create the hubs activity, entra and resource (the Activity Log and Entra ID are not regional, so they need one hub each, in one place). In every other region, create only the resource hub; it is still named abs-prod-resource. In the portal form the field is "Log sources (comma-separated)": enter activity,entra,resource in the main region and resource elsewhere. The default, activity,entra,defender, creates no resource hub, and the Policy would then have nowhere to send resource logs. Last, read the two IDs the next steps need from each namespace.
+
+   *Note:* Clean-up deletes these resource groups whole, so put nothing else in them.
 
    Template: [Azure first step: Event Hub that receives all logs](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-foundation-event-hub)
 
-   **Check:** The namespace is Active, and each hub has a consumer group named abstract.
+   ```bash
+   az graph query -q "resources | where location !in ('global', '') | summarize resources=count() by location" --management-groups <mg-id> -o table
+   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates.git ~/abstract-cloud-templates
+   cd ~/abstract-cloud-templates/templates/azure
+   # Main region: Activity Log, Entra ID and that region's resource logs
+   az group create --name rg-abstract-eh-<main-region> --location <main-region>
+   ./azure-foundation-event-hub/deploy.sh rg-abstract-eh-<main-region> --parameters namespaceName=<unique-name> 'hubSources=["activity","entra","resource"]' --yes
+   # Repeat for every other region the query listed: resource logs only
+   az group create --name rg-abstract-eh-<region> --location <region>
+   ./azure-foundation-event-hub/deploy.sh rg-abstract-eh-<region> --parameters namespaceName=<unique-name-for-region> 'hubSources=["resource"]' --yes
+   # For each namespace: its Send rule ID (for the Policy) and its resource ID (for the grant)
+   az eventhubs namespace authorization-rule show -g <resource-group> --namespace-name <namespace> -n abstract-diagnostics-send --query id -o tsv
+   az eventhubs namespace show -g <resource-group> -n <namespace> --query id -o tsv
+   ```
 
-3. **Set up.** Cloud admin with rights on the management group, in Azure portal (Deploy to Azure) or Cloud Shell.
+   **Check:** az eventhubs eventhub list -g <resource-group> --namespace-name <namespace> --query "[].name" -o tsv lists abs-prod-resource in every namespace, and also abs-prod-activity and abs-prod-entra in the main region's namespace.
 
-   Assign the Policy at the management group, pointing at the Event Hub. Start with enforcementMode DoNotEnforce to see what it would change, then switch it to Default. Existing subscriptions are brought in by a remediation task; new ones join on their own.
+3. **Set up.** Cloud admin with Owner on the management group, in Azure Cloud Shell (Bash), or the Azure portal (Deploy to Azure).
+
+   Assign the Policy in report-only mode first. It changes nothing: it only counts what it would change. Copy the report-only parameter file and edit it: activityLogAuthorizationRuleId is the main region's Send rule ID, and regions has one row per region, each with that region's Send rule ID and eventHubName abs-prod-resource. Leave effect AuditIfNotExists and enforcementMode DoNotEnforce. The script validates and previews, then asks before it deploys. In the portal, choose Rollout mode "Report first (recommended)" and add one row per region under "Regions — one row per region that holds resources".
 
    Template: [All Azure logs to Abstract: every subscription by Policy](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-source-all-logs-management-group-policy)
 
-   **Check:** One assignment per log type exists, each with a managed identity, and the remediation tasks succeed.
+   ```bash
+   cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
+   cp examples/default.parameters.json abstract-policy.parameters.json
+   # edit abstract-policy.parameters.json now: activityLogAuthorizationRuleId and the regions rows
+   ./scripts/deploy-log-streams.sh -a Deploy -m <mg-id> -p abstract-policy.parameters.json
+   ./scripts/deploy-log-streams.sh -a Status -m <mg-id>
+   ```
 
-4. **Set up (optional).** Cloud admin with an Entra ID role that can manage diagnostic settings, in Cloud Shell.
+   **Check:** Status lists abs-activitylog and one abs-r-… assignment per region, each with enforcement DoNotEnforce and an identity. After about 30 minutes its compliance summary shows nonCompliantResources: that count is how many resources the next two steps will change.
 
-   Entra ID logs belong to the tenant, not a subscription, so no Policy reaches them. One CLI deploy creates the tenant's diagnostic setting, pointing at the identity hub.
+4. **Set up.** Cloud admin with Owner on the management group, in Azure Cloud Shell (Bash), or the Azure portal (Deploy to Azure).
+
+   Switch the same assignments to Enforce by deploying again with effect DeployIfNotExists and enforcementMode Default. In the portal, deploy again with the same values and choose Rollout mode "Enforce — deploy the settings".
+
+   > **This changes:** From now on Azure Policy writes a diagnostic setting on every subscription (abstract-activity-logs) and on every supported resource in the listed regions (abstract-logstream) that is created or changed under <mg-id>, sending allLogs to your Event Hubs. Each subscription and resource allows at most 5 diagnostic settings, and existing exports count. Event Hub volume and cost follow the report-only count.
+
+   ```bash
+   cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
+   sed -i 's/"AuditIfNotExists"/"DeployIfNotExists"/; s/"DoNotEnforce"/"Default"/' abstract-policy.parameters.json
+   ./scripts/deploy-log-streams.sh -a Deploy -m <mg-id> -p abstract-policy.parameters.json
+   ./scripts/deploy-log-streams.sh -a Status -m <mg-id>
+   ```
+
+   **Check:** Status shows enforcement Default on every abs- assignment.
+
+5. **Set up.** Cloud admin with Owner on the Event Hub resource groups, in Azure Cloud Shell (Bash).
+
+   Give each Policy assignment's managed identity access to the Event Hubs. The template cannot do this, because the namespaces sit outside the management group's scope, and without it every setting the Policy writes fails. Run the grant once per namespace, with the namespace resource ID from the first step. If you changed namePrefix from abs, add -x <prefix>.
+
+   > **This changes:** Gives every abs- Policy assignment identity the Azure Event Hubs Data Owner role on the namespace, which is broader than the listKeys right it needs.
+
+   ```bash
+   cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
+   ./scripts/deploy-log-streams.sh -a Grant -m <mg-id> -n <namespace-resource-id>
+   az role assignment list --scope <namespace-resource-id> --role "Azure Event Hubs Data Owner" --query "[].principalId" -o tsv
+   ```
+
+   **Check:** The script prints "granted" or "already present" for every assignment and no FAILED line, and the role assignment list shows one principal ID for each identity Status listed, on every namespace.
+
+6. **Set up.** Cloud admin with Owner on the management group, in Azure Cloud Shell (Bash).
+
+   Bring in the subscriptions and resources that already exist. Policy only acts on resources that are created or changed, so without a remediation task your current estate never sends anything. The script creates one task per policy. It hides the errors of the tasks it creates, so read the task list to see that they ran.
+
+   > **This changes:** This is the mass change. It writes abstract-activity-logs to every existing subscription and abstract-logstream to every existing supported resource under <mg-id>, in every listed region. Run it only after reading the report-only count.
+
+   ```bash
+   cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
+   ./scripts/deploy-log-streams.sh -a Remediate -m <mg-id>
+   az policy remediation list --management-group <mg-id> --query "[].{name:name, state:provisioningState, ok:deploymentStatus.successfulDeployments, failed:deploymentStatus.failedDeployments}" -o table
+   ./scripts/deploy-log-streams.sh -a Status -m <mg-id>
+   ```
+
+   **Check:** Every remediation task reaches Succeeded with failed 0 (they run for minutes to hours), and Status shows nonCompliantResources falling. Spot-check one resource: az monitor diagnostic-settings list --resource <resource-id> shows abstract-logstream pointing at abs-prod-resource.
+
+7. **Set up (optional).** Cloud admin with rights on the root management group, in Azure Cloud Shell (Bash).
+
+   Make <mg-id> the default management group for new subscriptions, so each one is covered as soon as it is created. The first command shows the current setting.
+
+   > **This changes:** Changes where every new subscription in the tenant is placed, which also changes the Policies and roles they inherit.
+
+   *Optional:* Skip if new subscriptions are already created in, or moved into, <mg-id>. Azure puts a new subscription in the root management group by default, where this Policy does not reach it.
+
+   ```bash
+   az account management-group hierarchy-settings list --name <tenant-id>
+   az account management-group hierarchy-settings create --name <tenant-id> --default-management-group /providers/Microsoft.Management/managementGroups/<mg-id>
+   ```
+
+   **Check:** hierarchy-settings list shows defaultManagementGroup ending in /<mg-id>.
+
+8. **Set up (optional).** Cloud admin who is an Entra Security Administrator and can deploy at tenant scope, in Azure Cloud Shell (Bash).
+
+   Entra ID logs belong to the tenant, not a subscription, so no Policy reaches them. One CLI deploy creates the tenant's diagnostic setting, pointing at the abs-prod-entra hub. Run it without --yes first to preview, then with --yes. A tenant-scope deploy needs, besides the Entra role, the right to run deployments at the root scope "/" (for example Owner there, which a Global Administrator grants after elevating access). Expect 24 hours to 3 days before the first records arrive.
 
    *Optional:* Recommended. Sign-in and audit logs carry most identity detections. Skip only if they already stream to another Event Hub you will use.
 
    Template: [Entra ID sign-in and audit logs to Abstract](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-source-entra-id-logs-tenant)
 
-   **Check:** The setting abstract-entra-logstream exists and points at the identity hub.
+   ```bash
+   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates.git ~/abstract-cloud-templates
+   cd ~/abstract-cloud-templates/templates/azure
+   az eventhubs namespace authorization-rule show -g <resource-group> --namespace-name <namespace> -n abstract-diagnostics-send --query id -o tsv
+   ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id>
+   ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id> --yes
+   ```
 
-5. **Verify.** Abstract admin, in Abstract console, then Azure portal.
+   **Check:** az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01" lists abstract-entra-logstream with eventHubName abs-prod-entra.
 
-   Add one Azure Event Hub integration in Abstract for each hub. The Event Hub deploy's abstractOnboarding output lists every value: namespace, hub, consumer group, storage account and container. It also says where in the portal to copy the two connection strings; paste them straight into Abstract and nowhere else.
+9. **Verify.** Abstract admin, with a Cloud admin to read the key, in Abstract console, then Azure Cloud Shell.
 
-   **Check:** Each integration saves without errors.
+   Add one Azure EventHub integration in Abstract for each hub, in every namespace. The connection string is the namespace's listen-only key abstract-access; read it with the command below, or in the portal under the namespace's Shared access policies, and paste it straight into Abstract and nowhere else. The Event Hub deploys Standard tier, which needs no storage account in Abstract.
 
-6. **Verify (optional).** Cloud admin, in Azure portal (Deploy to Azure) or Cloud Shell.
+   ```bash
+   az eventhubs eventhub list -g <resource-group> --namespace-name <namespace> --query "[].name" -o tsv
+   az eventhubs namespace authorization-rule keys list -g <resource-group> --namespace-name <namespace> -n abstract-access --query primaryConnectionString -o tsv
+   ```
+
+   In Abstract, add the **Azure EventHub** integration and fill in:
+
+   | Field | Value |
+   |---|---|
+   | Event Hubs Namespace Tier | Standard, Premium, or Dedicated (high throughput) |
+   | Authentication Method | Connection String |
+   | EventHub Name | One hub per integration, from the first command (abs-prod-activity, abs-prod-entra, abs-prod-resource) |
+   | EventHub Consumer Group | abstract |
+   | EventHub Connection String | The abstract-access connection string, from the second command |
+   | Storage Blob Container Name (Basic tier only) | Leave empty |
+   | Storage Account Connection String (Basic tier only) | Leave empty |
+
+   **Check:** Within minutes of saving, the namespace's Metrics show Outgoing Messages above zero for each hub that has Incoming Messages: that is Abstract reading.
+
+10. **Verify (optional).** Cloud admin, in Azure portal (Deploy to Azure) or Cloud Shell.
 
    Add the health alerts, so you hear when Abstract stops reading while logs keep arriving.
 
@@ -102,17 +219,17 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
    Template: [Azure alerts when the Abstract feed stalls](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-monitoring-event-hub-health-alerts)
 
-   **Check:** The alert rules exist and send to your action group.
+   **Check:** az monitor metrics alert list -g <resource-group> --query "[?contains(name,'abstract-eh')].{name:name,enabled:enabled}" -o table shows four enabled metric alerts, and the Action Group's test notification arrives.
 
-7. **Verify.** Cloud admin and Abstract admin, in Azure portal, then Abstract.
+11. **Verify.** Cloud admin and Abstract admin, in Azure portal, then Abstract.
 
-   In the namespace's Metrics, Incoming Messages should be non-zero once a source points at the hub, and Outgoing Messages should follow it. In Abstract, the Azure integrations should show events within 15 minutes. Entra ID can take longer when there are few sign-ins.
+   In each namespace's Metrics, Incoming Messages should be non-zero once a source points at the hub, and Outgoing Messages should follow it. In Abstract, search the last 15 minutes for events from each Azure EventHub integration. Entra ID can take longer when there are few sign-ins.
 
-   **Check:** Outgoing tracks Incoming with no lasting gap, and events appear in Abstract.
+   **Check:** Outgoing tracks Incoming on every hub with no lasting gap, and the Abstract search returns events for each integration, with cloud.project_id holding the subscription ID.
 
-8. **Clean up.** Cloud admin, in Abstract console, then Cloud Shell.
+12. **Clean up.** Cloud admin, in Abstract console, then Cloud Shell.
 
-   Remove in this order, so nothing keeps sending to a hub that is gone. First delete the integrations in Abstract. Then delete the Policy assignments. Deleting an assignment does NOT remove the diagnostic settings it already deployed, so delete those next: the subscription setting abstract-activity-logs in each subscription, and the resource-level settings named abstract-logstream that the remediation created. If you turned on SQL auditing or Defender for Cloud export, delete those assignments too, and the rg-abstract-defender-export resource group. Then the Entra setting, if you added it. Last, the Event Hub's resource group.
+   Remove in this order, so nothing keeps sending to a hub that is gone. First delete the integrations in Abstract. Then delete the Policy assignments. Deleting an assignment does NOT remove the diagnostic settings it already deployed, so delete those next: the subscription setting abstract-activity-logs in each subscription, and the resource-level settings named abstract-logstream that the remediation created. If you turned on SQL auditing or Defender for Cloud export, delete those assignments too, and the rg-abstract-defender-export resource group. Then the Entra setting, if you added it. Last, every Event Hub resource group, one per region.
 
    ```bash
    az policy assignment list --scope /providers/Microsoft.Management/managementGroups/<mg-id> --query "[?starts_with(name, 'abs-')].name" -o tsv
@@ -122,7 +239,7 @@ Answer the questions below. Each answer leads to the next question or to one pla
    az group delete --name <event-hub-resource-group>
    ```
 
-   **Check:** The namespace is gone and no diagnostic setting points at it.
+   **Check:** Every namespace is gone and no diagnostic setting points at one.
 
 ## Send the Activity Log from one Azure subscription, as a pilot
 
@@ -147,39 +264,66 @@ Answer the questions below. Each answer leads to the next question or to one pla
    az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01"
    ```
 
-   **Check:** You know which subscriptions and management groups are in scope, and whether anything already streams to an Event Hub.
+   **Check:** The output names the management group and subscriptions you will cover, and the diagnostic-settings and aadiam lists show any setting that already sends to an Event Hub (a non-empty hub or eventHubName). Note those: Azure allows at most 5 diagnostic settings per subscription, per resource and on the tenant.
 
 2. **Foundation.** Cloud admin, in Azure portal (Deploy to Azure) or Cloud Shell.
 
-   Deploy the Event Hub first, in a resource group of its own. It creates the namespace, one hub per log source, an abstract consumer group, a listen-only key named abstract-access, and the storage account Abstract keeps its place in.
+   Deploy the Event Hub first. It creates the namespace, one hub per log source (abs-prod-activity, abs-prod-entra and abs-prod-defender by default), an abstract consumer group, a listen-only key named abstract-access, a Send rule named abstract-diagnostics-send for Azure to write with, and a checkpoint storage account.
+
+   *Note:* Put it in a resource group of its own. Clean-up deletes that resource group whole.
 
    Template: [Azure first step: Event Hub that receives all logs](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-foundation-event-hub)
 
-   **Check:** The namespace is Active, and each hub has a consumer group named abstract.
+   **Check:** az eventhubs eventhub list -g <resource-group> --namespace-name <namespace> --query "[].name" -o tsv lists the hubs, and the namespace's Overview shows Status Active.
 
 3. **Set up.** Cloud admin with Owner or Monitoring Contributor on the subscription, in Azure portal (Deploy to Azure) or Cloud Shell.
 
-   Point this subscription's Activity Log at the Event Hub. Redeploying replaces the setting's category list instead of adding to it, so read the current one first (the check-first commands show it).
+   Point this subscription's Activity Log at the abs-prod-activity hub, with the namespace's abstract-diagnostics-send rule ID. Redeploying replaces the setting's category list instead of adding to it, so read the current one first (the check-first commands show it).
 
    Template: [Activity Log to Abstract: one subscription](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-source-activity-log-subscription)
 
-   **Check:** The setting abstract-activity-logs exists, pointing at the activity hub.
+   **Check:** az monitor diagnostic-settings subscription list --query "value[?name=='abstract-activity-logs'].eventHubName" -o tsv prints abs-prod-activity.
 
-4. **Set up (optional).** Cloud admin with an Entra ID role that can manage diagnostic settings, in Cloud Shell.
+4. **Set up (optional).** Cloud admin who is an Entra Security Administrator and can deploy at tenant scope, in Azure Cloud Shell (Bash).
 
-   Entra ID logs belong to the tenant, not a subscription, so no Policy reaches them. One CLI deploy creates the tenant's diagnostic setting, pointing at the identity hub.
+   Entra ID logs belong to the tenant, not a subscription, so no Policy reaches them. One CLI deploy creates the tenant's diagnostic setting, pointing at the abs-prod-entra hub. Run it without --yes first to preview, then with --yes. A tenant-scope deploy needs, besides the Entra role, the right to run deployments at the root scope "/" (for example Owner there, which a Global Administrator grants after elevating access). Expect 24 hours to 3 days before the first records arrive.
 
    *Optional:* Recommended. Sign-in and audit logs carry most identity detections. Skip only if they already stream to another Event Hub you will use.
 
    Template: [Entra ID sign-in and audit logs to Abstract](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-source-entra-id-logs-tenant)
 
-   **Check:** The setting abstract-entra-logstream exists and points at the identity hub.
+   ```bash
+   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates.git ~/abstract-cloud-templates
+   cd ~/abstract-cloud-templates/templates/azure
+   az eventhubs namespace authorization-rule show -g <resource-group> --namespace-name <namespace> -n abstract-diagnostics-send --query id -o tsv
+   ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id>
+   ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id> --yes
+   ```
 
-5. **Verify.** Abstract admin, in Abstract console, then Azure portal.
+   **Check:** az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01" lists abstract-entra-logstream with eventHubName abs-prod-entra.
 
-   Add one Azure Event Hub integration in Abstract for each hub. The Event Hub deploy's abstractOnboarding output lists every value: namespace, hub, consumer group, storage account and container. It also says where in the portal to copy the two connection strings; paste them straight into Abstract and nowhere else.
+5. **Verify.** Abstract admin, with a Cloud admin to read the key, in Abstract console, then Azure Cloud Shell.
 
-   **Check:** Each integration saves without errors.
+   Add one Azure EventHub integration in Abstract for each hub, in every namespace. The connection string is the namespace's listen-only key abstract-access; read it with the command below, or in the portal under the namespace's Shared access policies, and paste it straight into Abstract and nowhere else. The Event Hub deploys Standard tier, which needs no storage account in Abstract.
+
+   ```bash
+   az eventhubs eventhub list -g <resource-group> --namespace-name <namespace> --query "[].name" -o tsv
+   az eventhubs namespace authorization-rule keys list -g <resource-group> --namespace-name <namespace> -n abstract-access --query primaryConnectionString -o tsv
+   ```
+
+   In Abstract, add the **Azure EventHub** integration and fill in:
+
+   | Field | Value |
+   |---|---|
+   | Event Hubs Namespace Tier | Standard, Premium, or Dedicated (high throughput) |
+   | Authentication Method | Connection String |
+   | EventHub Name | One hub per integration, from the first command (abs-prod-activity, abs-prod-entra, abs-prod-resource) |
+   | EventHub Consumer Group | abstract |
+   | EventHub Connection String | The abstract-access connection string, from the second command |
+   | Storage Blob Container Name (Basic tier only) | Leave empty |
+   | Storage Account Connection String (Basic tier only) | Leave empty |
+
+   **Check:** Within minutes of saving, the namespace's Metrics show Outgoing Messages above zero for each hub that has Incoming Messages: that is Abstract reading.
 
 6. **Verify (optional).** Cloud admin, in Azure portal (Deploy to Azure) or Cloud Shell.
 
@@ -189,13 +333,13 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
    Template: [Azure alerts when the Abstract feed stalls](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-monitoring-event-hub-health-alerts)
 
-   **Check:** The alert rules exist and send to your action group.
+   **Check:** az monitor metrics alert list -g <resource-group> --query "[?contains(name,'abstract-eh')].{name:name,enabled:enabled}" -o table shows four enabled metric alerts, and the Action Group's test notification arrives.
 
 7. **Verify.** Cloud admin and Abstract admin, in Azure portal, then Abstract.
 
-   In the namespace's Metrics, Incoming Messages should be non-zero once a source points at the hub, and Outgoing Messages should follow it. In Abstract, the Azure integrations should show events within 15 minutes. Entra ID can take longer when there are few sign-ins.
+   In each namespace's Metrics, Incoming Messages should be non-zero once a source points at the hub, and Outgoing Messages should follow it. In Abstract, search the last 15 minutes for events from each Azure EventHub integration. Entra ID can take longer when there are few sign-ins.
 
-   **Check:** Outgoing tracks Incoming with no lasting gap, and events appear in Abstract.
+   **Check:** Outgoing tracks Incoming on every hub with no lasting gap, and the Abstract search returns events for each integration, with cloud.project_id holding the subscription ID.
 
 8. **Clean up.** Cloud admin, in Abstract console, then Cloud Shell.
 
@@ -230,29 +374,56 @@ Answer the questions below. Each answer leads to the next question or to one pla
    az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01"
    ```
 
-   **Check:** You know which subscriptions and management groups are in scope, and whether anything already streams to an Event Hub.
+   **Check:** The output names the management group and subscriptions you will cover, and the diagnostic-settings and aadiam lists show any setting that already sends to an Event Hub (a non-empty hub or eventHubName). Note those: Azure allows at most 5 diagnostic settings per subscription, per resource and on the tenant.
 
 2. **Foundation.** Cloud admin, in Azure portal (Deploy to Azure) or Cloud Shell.
 
-   Deploy the Event Hub first, in a resource group of its own. It creates the namespace, one hub per log source, an abstract consumer group, a listen-only key named abstract-access, and the storage account Abstract keeps its place in.
+   Deploy the Event Hub first. It creates the namespace, one hub per log source (abs-prod-activity, abs-prod-entra and abs-prod-defender by default), an abstract consumer group, a listen-only key named abstract-access, a Send rule named abstract-diagnostics-send for Azure to write with, and a checkpoint storage account.
+
+   *Note:* Put it in a resource group of its own. Clean-up deletes that resource group whole.
 
    Template: [Azure first step: Event Hub that receives all logs](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-foundation-event-hub)
 
-   **Check:** The namespace is Active, and each hub has a consumer group named abstract.
+   **Check:** az eventhubs eventhub list -g <resource-group> --namespace-name <namespace> --query "[].name" -o tsv lists the hubs, and the namespace's Overview shows Status Active.
 
-3. **Set up.** Cloud admin with an Entra ID role that can manage diagnostic settings, in Cloud Shell.
+3. **Set up.** Cloud admin who is an Entra Security Administrator and can deploy at tenant scope, in Azure Cloud Shell (Bash).
 
-   Entra ID logs belong to the tenant, so this is one CLI deploy at tenant scope, pointing at the identity hub. It cannot be done by Policy.
+   Entra ID logs belong to the tenant, so this is one CLI deploy at tenant scope, pointing at the abs-prod-entra hub. It cannot be done by Policy. Run it without --yes first to preview, then with --yes. A tenant-scope deploy needs, besides the Entra role, the right to run deployments at the root scope "/" (for example Owner there, which a Global Administrator grants after elevating access). Expect 24 hours to 3 days before the first records arrive.
 
    Template: [Entra ID sign-in and audit logs to Abstract](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-source-entra-id-logs-tenant)
 
-   **Check:** The setting abstract-entra-logstream exists and points at the identity hub.
+   ```bash
+   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates.git ~/abstract-cloud-templates
+   cd ~/abstract-cloud-templates/templates/azure
+   az eventhubs namespace authorization-rule show -g <resource-group> --namespace-name <namespace> -n abstract-diagnostics-send --query id -o tsv
+   ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id>
+   ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id> --yes
+   ```
 
-4. **Verify.** Abstract admin, in Abstract console, then Azure portal.
+   **Check:** az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01" lists abstract-entra-logstream with eventHubName abs-prod-entra.
 
-   Add one Azure Event Hub integration in Abstract for each hub. The Event Hub deploy's abstractOnboarding output lists every value: namespace, hub, consumer group, storage account and container. It also says where in the portal to copy the two connection strings; paste them straight into Abstract and nowhere else.
+4. **Verify.** Abstract admin, with a Cloud admin to read the key, in Abstract console, then Azure Cloud Shell.
 
-   **Check:** Each integration saves without errors.
+   Add one Azure EventHub integration in Abstract for each hub, in every namespace. The connection string is the namespace's listen-only key abstract-access; read it with the command below, or in the portal under the namespace's Shared access policies, and paste it straight into Abstract and nowhere else. The Event Hub deploys Standard tier, which needs no storage account in Abstract.
+
+   ```bash
+   az eventhubs eventhub list -g <resource-group> --namespace-name <namespace> --query "[].name" -o tsv
+   az eventhubs namespace authorization-rule keys list -g <resource-group> --namespace-name <namespace> -n abstract-access --query primaryConnectionString -o tsv
+   ```
+
+   In Abstract, add the **Azure EventHub** integration and fill in:
+
+   | Field | Value |
+   |---|---|
+   | Event Hubs Namespace Tier | Standard, Premium, or Dedicated (high throughput) |
+   | Authentication Method | Connection String |
+   | EventHub Name | One hub per integration, from the first command (abs-prod-activity, abs-prod-entra, abs-prod-resource) |
+   | EventHub Consumer Group | abstract |
+   | EventHub Connection String | The abstract-access connection string, from the second command |
+   | Storage Blob Container Name (Basic tier only) | Leave empty |
+   | Storage Account Connection String (Basic tier only) | Leave empty |
+
+   **Check:** Within minutes of saving, the namespace's Metrics show Outgoing Messages above zero for each hub that has Incoming Messages: that is Abstract reading.
 
 5. **Verify (optional).** Cloud admin, in Azure portal (Deploy to Azure) or Cloud Shell.
 
@@ -262,13 +433,13 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
    Template: [Azure alerts when the Abstract feed stalls](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-monitoring-event-hub-health-alerts)
 
-   **Check:** The alert rules exist and send to your action group.
+   **Check:** az monitor metrics alert list -g <resource-group> --query "[?contains(name,'abstract-eh')].{name:name,enabled:enabled}" -o table shows four enabled metric alerts, and the Action Group's test notification arrives.
 
 6. **Verify.** Cloud admin and Abstract admin, in Azure portal, then Abstract.
 
-   In the namespace's Metrics, Incoming Messages should be non-zero once a source points at the hub, and Outgoing Messages should follow it. In Abstract, the Azure integrations should show events within 15 minutes. Entra ID can take longer when there are few sign-ins.
+   In each namespace's Metrics, Incoming Messages should be non-zero once a source points at the hub, and Outgoing Messages should follow it. In Abstract, search the last 15 minutes for events from each Azure EventHub integration. Entra ID can take longer when there are few sign-ins.
 
-   **Check:** Outgoing tracks Incoming with no lasting gap, and events appear in Abstract.
+   **Check:** Outgoing tracks Incoming on every hub with no lasting gap, and the Abstract search returns events for each integration, with cloud.project_id holding the subscription ID.
 
 7. **Clean up.** Cloud admin, in Abstract console, then Cloud Shell.
 
@@ -287,7 +458,7 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
 **Why this way:** No privileged identity is involved. The template builds the ingestion stack and gives your app the one role it needs.
 
-[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=1.0). To send someone this plan, share this link.
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=2.0.0). To send someone this plan, share this link.
 
 **Not chosen:** The template-created app: needs either the Graph Bicep extension or a privileged managed identity.
 
@@ -304,11 +475,19 @@ Answer the questions below. Each answer leads to the next question or to one pla
    az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01"
    ```
 
-   **Check:** You know which subscriptions and management groups are in scope, and whether anything already streams to an Event Hub.
+   **Check:** The output names the management group and subscriptions you will cover, and the diagnostic-settings and aadiam lists show any setting that already sends to an Event Hub (a non-empty hub or eventHubName). Note those: Azure allows at most 5 diagnostic settings per subscription, per resource and on the tenant.
 
-2. **Foundation.** Entra admin, in Entra admin center.
+2. **Foundation.** Entra admin, in Entra admin center, or Cloud Shell.
 
-   Create an app registration for Abstract and a client secret. Keep the client ID, tenant ID and secret for the last step; the secret is shown only once.
+   Create an app registration for Abstract and a client secret. Keep the client ID, tenant ID and secret value for the last step; the secret value is shown only once. The app needs no API permissions: its only right will be the role the next step grants on the data collection rule.
+
+   ```bash
+   az ad app create --display-name abstract-sentinel-ingest --query appId -o tsv
+   az ad sp create --id <client-id>
+   az ad app credential reset --id <client-id> --display-name abstract --query password -o tsv
+   ```
+
+   **Check:** az ad sp show --id <client-id> --query id -o tsv prints the Enterprise Application object ID the next step needs, and az ad app credential list --id <client-id> lists one secret.
 
 3. **Set up.** Cloud admin, in Azure portal (Deploy to Azure) or Cloud Shell.
 
@@ -316,19 +495,32 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
    Template: [Abstract to Microsoft Sentinel: with your app registration](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel)
 
-   **Check:** The abstractSentinelOnboarding output lists the endpoint, the rule's immutable ID and the stream name.
+   **Check:** The abstractSentinelOnboarding output lists the endpoint, the rule's immutable ID and the stream name, and rbac names your app's object ID.
 
 4. **Set up (optional).** Cloud admin, in Azure portal (Deploy to Azure).
 
-   Install the Abstract content into the same workspace.
+   Install the Abstract content into the same workspace. The two analytics rules and three automation rules arrive disabled.
 
    *Optional:* Skip unless you want Abstract's analytics rules, workbooks and hunting queries in a lab or private workspace. It is not the Content Hub solution.
 
    Template: [Sentinel content for Abstract data: rules and workbooks](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-content-pack)
 
+   **Check:** In Microsoft Sentinel, Hunting lists Abstract_RareProduct, Abstract_HighRiskIdentities and Abstract_DailyValueSummary, and Analytics lists the two Abstract rules as disabled.
+
 5. **Verify.** Abstract admin, in Abstract console, then Log Analytics.
 
-   Add the Azure Sentinel destination in Abstract with the app's tenant ID, client ID and secret, and the endpoint, rule ID and stream name from the deploy's outputs. Send a test, then query the custom table in the workspace.
+   Add the Azure Sentinel Destination in Abstract with the values below, send a test, then query the custom table in the workspace.
+
+   In Abstract, add the **Azure Sentinel Destination** integration and fill in:
+
+   | Field | Value |
+   |---|---|
+   | Client ID | The app's Application (client) ID (clientId output, when the template created the app) |
+   | Client Secret Value | The secret value (in Key Vault, when the template stored it) |
+   | Application Tenant ID | Your Entra tenant ID (applicationTenantId output) |
+   | Data Collection Rule ID | The dataCollectionRuleImmutableId output (dcr-…), not the rule's resource ID |
+   | Data Collection Endpoint | The dataCollectionEndpointUrl output |
+   | Log Stream Name | The logStreamName output |
 
    **Check:** Rows from Abstract appear in the custom table within a few minutes.
 
@@ -336,7 +528,7 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
    Delete the destination in Abstract first. Then delete the data collection rule and endpoint (the resources this deploy created), and the custom table only if you no longer need its data. Last, delete the app registration in Entra if nothing else uses it.
 
-   **Check:** Abstract shows no Sentinel destination, and the app registration is gone.
+   **Check:** Abstract shows no Sentinel destination, and az ad app show --id <client-id> reports that the app does not exist.
 
 ## Send Abstract events to Sentinel, app created by Graph
 
@@ -344,7 +536,7 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
 **Why this way:** The app is created as you, through Microsoft Graph, so no standing privileged identity has to exist first.
 
-[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=1.1). To send someone this plan, share this link.
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=2.0.1). To send someone this plan, share this link.
 
 **Not chosen:** Portal deployment: the Graph Bicep extension works only from the Azure CLI or PowerShell.
 
@@ -361,11 +553,11 @@ Answer the questions below. Each answer leads to the next question or to one pla
    az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01"
    ```
 
-   **Check:** You know which subscriptions and management groups are in scope, and whether anything already streams to an Event Hub.
+   **Check:** The output names the management group and subscriptions you will cover, and the diagnostic-settings and aadiam lists show any setting that already sends to an Event Hub (a non-empty hub or eventHubName). Note those: Azure allows at most 5 diagnostic settings per subscription, per resource and on the tenant.
 
 2. **Set up.** Cloud admin who can create app registrations, in Cloud Shell.
 
-   Deploy the Graph variant. It creates the app and its service principal, then the same ingestion stack.
+   Deploy the Graph variant. It creates the app and its service principal, then the same ingestion stack. Leave automateSecret off unless you want a managed identity that can rotate this app's secret; then create the secret yourself with the secretCommand output.
 
    Template: [Abstract to Sentinel: app registration created by Graph](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-app-by-graph)
 
@@ -373,15 +565,28 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
 3. **Set up (optional).** Cloud admin, in Azure portal (Deploy to Azure).
 
-   Install the Abstract content into the same workspace.
+   Install the Abstract content into the same workspace. The two analytics rules and three automation rules arrive disabled.
 
    *Optional:* Skip unless you want Abstract's analytics rules, workbooks and hunting queries in a lab or private workspace. It is not the Content Hub solution.
 
    Template: [Sentinel content for Abstract data: rules and workbooks](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-content-pack)
 
+   **Check:** In Microsoft Sentinel, Hunting lists Abstract_RareProduct, Abstract_HighRiskIdentities and Abstract_DailyValueSummary, and Analytics lists the two Abstract rules as disabled.
+
 4. **Verify.** Abstract admin, in Abstract console, then Log Analytics.
 
-   Add the Azure Sentinel destination in Abstract with the app's tenant ID, client ID and secret, and the endpoint, rule ID and stream name from the deploy's outputs. Send a test, then query the custom table in the workspace.
+   Add the Azure Sentinel Destination in Abstract with the values below, send a test, then query the custom table in the workspace.
+
+   In Abstract, add the **Azure Sentinel Destination** integration and fill in:
+
+   | Field | Value |
+   |---|---|
+   | Client ID | The app's Application (client) ID (clientId output, when the template created the app) |
+   | Client Secret Value | The secret value (in Key Vault, when the template stored it) |
+   | Application Tenant ID | Your Entra tenant ID (applicationTenantId output) |
+   | Data Collection Rule ID | The dataCollectionRuleImmutableId output (dcr-…), not the rule's resource ID |
+   | Data Collection Endpoint | The dataCollectionEndpointUrl output |
+   | Log Stream Name | The logStreamName output |
 
    **Check:** Rows from Abstract appear in the custom table within a few minutes.
 
@@ -389,7 +594,7 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
    Delete the destination in Abstract first. Then delete the data collection rule and endpoint (the resources this deploy created), and the custom table only if you no longer need its data. Last, delete the app registration in Entra if nothing else uses it.
 
-   **Check:** Abstract shows no Sentinel destination, and the app registration is gone.
+   **Check:** Abstract shows no Sentinel destination, and az ad app show --id <client-id> reports that the app does not exist.
 
 ## Send Abstract events to Sentinel, app created in the portal
 
@@ -397,7 +602,7 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
 **Why this way:** A deployment script creates the app and its secret, so the whole setup runs from the portal wizard.
 
-[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=1.2). To send someone this plan, share this link.
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=2.0.2). To send someone this plan, share this link.
 
 **Not chosen:** Production: it needs a privileged managed identity that outlives the deploy.
 
@@ -414,13 +619,13 @@ Answer the questions below. Each answer leads to the next question or to one pla
    az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01"
    ```
 
-   **Check:** You know which subscriptions and management groups are in scope, and whether anything already streams to an Event Hub.
+   **Check:** The output names the management group and subscriptions you will cover, and the diagnostic-settings and aadiam lists show any setting that already sends to an Event Hub (a non-empty hub or eventHubName). Note those: Azure allows at most 5 diagnostic settings per subscription, per resource and on the tenant.
 
-2. **Set up.** Cloud admin, in Azure portal (Deploy to Azure).
+2. **Set up.** Cloud admin, and a Global Administrator for the one-time consent, in Azure portal (Deploy to Azure).
 
-   Create the managed identity the template asks for first, with the Graph permission to create applications. Then deploy. With Key Vault, the secret is stored there and never shown.
+   Create the managed identity the template asks for first, with the Microsoft Graph permission Application.ReadWrite.All, admin-consented. Then deploy. With Key Vault, the secret is stored there and never shown.
 
-   *Note:* Delete or strip that managed identity's Graph permission after the deploy; it can create applications in your tenant.
+   > **This changes:** The managed identity holds Microsoft Graph Application.ReadWrite.All across your whole tenant: it can add a credential to any app, so treat it as tier-0. Remove that permission, or delete the identity, as soon as the deploy finishes.
 
    Template: [Abstract to Sentinel: app registration created by script](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-app-by-script)
 
@@ -428,15 +633,28 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
 3. **Set up (optional).** Cloud admin, in Azure portal (Deploy to Azure).
 
-   Install the Abstract content into the same workspace.
+   Install the Abstract content into the same workspace. The two analytics rules and three automation rules arrive disabled.
 
    *Optional:* Skip unless you want Abstract's analytics rules, workbooks and hunting queries in a lab or private workspace. It is not the Content Hub solution.
 
    Template: [Sentinel content for Abstract data: rules and workbooks](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-content-pack)
 
+   **Check:** In Microsoft Sentinel, Hunting lists Abstract_RareProduct, Abstract_HighRiskIdentities and Abstract_DailyValueSummary, and Analytics lists the two Abstract rules as disabled.
+
 4. **Verify.** Abstract admin, in Abstract console, then Log Analytics.
 
-   Add the Azure Sentinel destination in Abstract with the app's tenant ID, client ID and secret, and the endpoint, rule ID and stream name from the deploy's outputs. Send a test, then query the custom table in the workspace.
+   Add the Azure Sentinel Destination in Abstract with the values below, send a test, then query the custom table in the workspace.
+
+   In Abstract, add the **Azure Sentinel Destination** integration and fill in:
+
+   | Field | Value |
+   |---|---|
+   | Client ID | The app's Application (client) ID (clientId output, when the template created the app) |
+   | Client Secret Value | The secret value (in Key Vault, when the template stored it) |
+   | Application Tenant ID | Your Entra tenant ID (applicationTenantId output) |
+   | Data Collection Rule ID | The dataCollectionRuleImmutableId output (dcr-…), not the rule's resource ID |
+   | Data Collection Endpoint | The dataCollectionEndpointUrl output |
+   | Log Stream Name | The logStreamName output |
 
    **Check:** Rows from Abstract appear in the custom table within a few minutes.
 
@@ -444,7 +662,7 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
    Delete the destination in Abstract first. Then delete the data collection rule and endpoint (the resources this deploy created), and the custom table only if you no longer need its data. Last, delete the app registration in Entra if nothing else uses it.
 
-   **Check:** Abstract shows no Sentinel destination, and the app registration is gone.
+   **Check:** Abstract shows no Sentinel destination, and az ad app show --id <client-id> reports that the app does not exist.
 
 ## Send Abstract events to an Event Hub of yours
 
@@ -452,7 +670,7 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
 **Why this way:** A namespace and one hub with a send-only key, so Abstract can write and nothing else.
 
-[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=2). To send someone this plan, share this link.
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=2.1). To send someone this plan, share this link.
 
 1. **Check first.** Cloud admin, in Azure Cloud Shell (Bash).
 
@@ -467,7 +685,7 @@ Answer the questions below. Each answer leads to the next question or to one pla
    az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01"
    ```
 
-   **Check:** You know which subscriptions and management groups are in scope, and whether anything already streams to an Event Hub.
+   **Check:** The output names the management group and subscriptions you will cover, and the diagnostic-settings and aadiam lists show any setting that already sends to an Event Hub (a non-empty hub or eventHubName). Note those: Azure allows at most 5 diagnostic settings per subscription, per resource and on the tenant.
 
 2. **Set up.** Cloud admin, in Azure portal (Deploy to Azure) or Cloud Shell.
 
@@ -475,11 +693,22 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
    Template: [Abstract to your Event Hub: namespace and hub](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-event-hub)
 
-   **Check:** The namespace is Active and the hub exists.
+   **Check:** The namespace is Active, and the eventHubName and sendRuleName outputs are set.
 
-3. **Verify.** Abstract admin, in Abstract console.
+3. **Verify.** Abstract admin, with a Cloud admin to read the key, in Abstract console.
 
-   Add the Azure Event Hub destination in Abstract with the namespace and hub from the outputs, and the send rule's connection string from the portal (Shared access policies). Send a test event.
+   Add the Azure EventHub Destination in Abstract with the hub name and the send-only connection string, then send a test event.
+
+   ```bash
+   az eventhubs namespace authorization-rule keys list -g <destination-resource-group> --namespace-name <namespace> -n abstract-send --query primaryConnectionString -o tsv
+   ```
+
+   In Abstract, add the **Azure EventHub Destination** integration and fill in:
+
+   | Field | Value |
+   |---|---|
+   | EventHub Name | The eventHubName output |
+   | EventHub Connection String | The abstract-send connection string, from the command |
 
    **Check:** Incoming Messages on the hub rise when Abstract sends.
 
@@ -499,7 +728,7 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
 **Why this way:** One Logic App with one pre-consented identity creates the app registration when a subscription is created or tagged, so there is one identity to audit.
 
-[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=3.0). To send someone this plan, share this link.
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=1.0). To send someone this plan, share this link.
 
 **Not chosen:** The Policy variant: it runs a privileged script inside every subscription.
 
@@ -516,23 +745,41 @@ Answer the questions below. Each answer leads to the next question or to one pla
    az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01"
    ```
 
-   **Check:** You know which subscriptions and management groups are in scope, and whether anything already streams to an Event Hub.
+   **Check:** The output names the management group and subscriptions you will cover, and the diagnostic-settings and aadiam lists show any setting that already sends to an Event Hub (a non-empty hub or eventHubName). Note those: Azure allows at most 5 diagnostic settings per subscription, per resource and on the tenant.
 
-2. **Set up.** Cloud admin and Entra admin (for consent), in Azure portal (Deploy to Azure) or Cloud Shell.
+2. **Set up.** Cloud admin, and a Global Administrator for the one-time consent, in Azure Cloud Shell (Bash).
 
-   Deploy the Logic App, then grant its identity the Graph permissions the nextSteps output lists.
+   First create the managed identity the Logic App runs as and consent its Graph permissions (bootstrap, once per tenant). Then deploy the Logic App with that identity and your central Key Vault, give the identity its roles on the vault and on each target subscription, and onboard one test subscription. Only subscriptions tagged abstract-onboard=true are onboarded.
+
+   > **This changes:** The identity holds Microsoft Graph Application.ReadWrite.All and AppRoleAssignment.ReadWrite.All for the whole tenant: it can grant itself any directory permission, so treat it as tier-0. Every app it creates gets tenant-wide Graph read permissions, and Owner on each target subscription is given to the identity.
 
    Template: [Abstract access to new subscriptions: app registrations by Logic App](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-access-app-registration-logic-app)
 
-3. **Verify.** Cloud admin, then Abstract admin, in Azure portal, then Abstract console.
+   ```bash
+   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates.git ~/abstract-cloud-templates
+   cd ~/abstract-cloud-templates/templates/azure/azure-access-app-registration-logic-app
+   ./deploy.sh bootstrap -g rg-abstract-automation -l <region>
+   ../_modules/deploy-appreg.sh -a DeployB -g rg-abstract-automation -k <key-vault-name>
+   ./deploy.sh grant -g rg-abstract-automation -k <key-vault-name> -s <subscription-id>
+   ./deploy.sh onboard -g rg-abstract-automation -s <test-subscription-id>
+   ```
 
-   Create or tag one test subscription and confirm its app registration appears in Entra. Add the matching Abstract integration with that app's tenant ID, client ID and credential.
+   **Check:** The onboard run succeeds; a consent shortfall returns HTTP 500 with the verified and expected counts and creates no secret.
 
-   **Check:** The app registration exists with a role on the test subscription only, and the integration saves.
+3. **Verify.** Cloud admin, then Abstract admin, in Azure Cloud Shell, then Abstract console.
+
+   Confirm the test subscription's app registration appears in Entra with its consent complete and its roles only on that subscription. Then add the matching Abstract integration with that app's tenant ID, client ID and the secret from Key Vault.
+
+   ```bash
+   ./deploy.sh verify --app-id <app-id>   # from the template folder you deployed
+   az role assignment list --all --assignee <app-id> --query "[].{role:roleDefinitionName, scope:scope}" -o table
+   ```
+
+   **Check:** verify reports no missing permissions, and the role list shows Reader and Azure Event Hubs Data Receiver on /subscriptions/<test-subscription-id> only. The Graph permissions are tenant-wide by design.
 
 4. **Clean up.** Cloud admin and Entra admin, in Azure, then Entra admin center.
 
-   Delete the Logic App's resource group, then the app registrations it created (one per subscription) if Abstract no longer uses them.
+   Delete the Logic App's resource group, then the app registrations it created (one per subscription) if Abstract no longer uses them, then the managed identity or its Graph permissions.
 
    **Check:** The workflows are gone and no Abstract app registration remains.
 
@@ -542,7 +789,7 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
 **Why this way:** Policy cannot create Entra objects, so the assignment runs a deployment script as a pre-consented identity in each subscription.
 
-[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=3.1). To send someone this plan, share this link.
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=1.1). To send someone this plan, share this link.
 
 **Not chosen:** The Logic App: preferred, but not delivered through Policy.
 
@@ -559,25 +806,41 @@ Answer the questions below. Each answer leads to the next question or to one pla
    az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01"
    ```
 
-   **Check:** You know which subscriptions and management groups are in scope, and whether anything already streams to an Event Hub.
+   **Check:** The output names the management group and subscriptions you will cover, and the diagnostic-settings and aadiam lists show any setting that already sends to an Event Hub (a non-empty hub or eventHubName). Note those: Azure allows at most 5 diagnostic settings per subscription, per resource and on the tenant.
 
-2. **Set up.** Cloud admin with rights on the management group, and Entra admin (for consent), in Azure portal (Deploy to Azure) or Cloud Shell.
+2. **Set up.** Cloud admin with rights on the management group, and a Global Administrator for the one-time consent, in Azure Cloud Shell (Bash), then the Azure portal (Deploy to Azure).
 
-   Assign the Policy with enforcementMode DoNotEnforce first, check what it reports, then switch it to Default.
+   First create the managed identity and consent its Graph permissions (bootstrap, once per tenant). Then assign the Policy report-only (the DeployA command, or Rollout mode "Report only (recommended)" in the portal), check what it reports, and deploy again in the portal with "Enforce — create app registrations". Existing subscriptions are onboarded only by the remediate command; new ones on their own. Only subscriptions tagged abstract-onboard=true are onboarded.
+
+   > **This changes:** The identity holds Microsoft Graph Application.ReadWrite.All and AppRoleAssignment.ReadWrite.All for the whole tenant: it can grant itself any directory permission, so treat it as tier-0. With Enforce, each tagged subscription gets an Entra app with a client secret and tenant-wide Graph read permissions.
 
    Template: [Abstract access to every subscription: app registrations by Policy](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-access-app-registration-management-group-policy)
 
-   **Check:** The assignment exists with a managed identity.
+   ```bash
+   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates.git ~/abstract-cloud-templates
+   cd ~/abstract-cloud-templates/templates/azure/azure-access-app-registration-management-group-policy
+   ./deploy.sh bootstrap -g rg-abstract-automation -l <region>
+   ../_modules/deploy-appreg.sh -a DeployA -m <mg-id> -g rg-abstract-automation -k <key-vault-name>
+   # read Policy > Compliance, then deploy again in the portal with Enforce, then backfill existing subscriptions:
+   ./deploy.sh remediate -m <mg-id>
+   ```
 
-3. **Verify.** Cloud admin, then Abstract admin, in Azure portal, then Abstract console.
+   **Check:** az policy assignment list --scope /providers/Microsoft.Management/managementGroups/<mg-id> --query "[].{name:name, enforcement:enforcementMode, identity:identity.principalId}" -o table shows the assignment with a managed identity.
 
-   Create or tag one test subscription and confirm its app registration appears in Entra. Add the matching Abstract integration with that app's tenant ID, client ID and credential.
+3. **Verify.** Cloud admin, then Abstract admin, in Azure Cloud Shell, then Abstract console.
 
-   **Check:** The app registration exists with a role on the test subscription only, and the integration saves.
+   Confirm the test subscription's app registration appears in Entra with its consent complete and its roles only on that subscription. Then add the matching Abstract integration with that app's tenant ID, client ID and the secret from Key Vault.
+
+   ```bash
+   ./deploy.sh verify --app-id <app-id>   # from the template folder you deployed
+   az role assignment list --all --assignee <app-id> --query "[].{role:roleDefinitionName, scope:scope}" -o table
+   ```
+
+   **Check:** verify reports no missing permissions, and the role list shows Reader and Azure Event Hubs Data Receiver on /subscriptions/<test-subscription-id> only. The Graph permissions are tenant-wide by design.
 
 4. **Clean up.** Cloud admin and Entra admin, in Cloud Shell, then Entra admin center.
 
-   Delete the Policy assignment first, then the app registrations it created, if Abstract no longer uses them.
+   Delete the Policy assignment first, then the app registrations it created, if Abstract no longer uses them, then the managed identity or its Graph permissions.
 
    ```bash
    az policy assignment delete --name <assignment-name> --scope /providers/Microsoft.Management/managementGroups/<mg-id>
@@ -595,3 +858,4 @@ No plan above needs these on their own.
 
 - Entra ID logs cannot be set by Policy, and a portal deploy at tenant scope is not proven yet, so that step is CLI only.
 - Removing the Policy plan's resource-level diagnostic settings is by hand: Azure keeps them after the assignment is deleted.
+- The Abstract field labels come from the Azure EventHub integration 0.7.2. An older version may still ask for the storage fields on Standard tier.

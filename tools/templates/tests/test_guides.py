@@ -152,3 +152,27 @@ def test_azure_policy_clean_up_deletes_the_setting_the_policy_creates():
     assert "defaultValue: 'abstract-activity-logs'" in bicep
     assert "subscription delete --name abstract-activity-logs" in clean["commands"]
     assert "subscription delete --name abstract-logstream" not in clean["commands"]
+
+
+def test_azure_policy_plan_grants_and_remediates_after_enforcing():
+    # Assigning the Policy reaches only resources created or changed later: without the grant and a
+    # remediation task, existing subscriptions send nothing while every check before it looks green.
+    g = guides.load(REPO / "tools" / "guides" / "azure.yml")
+    plan = next(p for p in g["plans"] if p["id"] == "all-subscriptions")
+    cmds = [s.get("commands", "") for s in plan["steps"]]
+
+    def first(text):
+        return next(i for i, c in enumerate(cmds) if text in c)
+    assert first('"DeployIfNotExists"') < first("-a Grant") < first("-a Remediate")
+    assert "az policy remediation list" in cmds[first("-a Remediate")]
+    script = (REPO / "templates" / "azure" / "azure-source-all-logs-management-group-policy" / "scripts"
+              / "deploy-log-streams.sh").read_text()
+    assert "Grant|grant)" in script and "Remediate|remediate)" in script
+    assert 'hubSources=["activity","entra","resource"]' in cmds[0]
+
+
+def test_every_azure_step_says_how_to_check_it():
+    g = guides.load(REPO / "tools" / "guides" / "azure.yml")
+    missing = [f"{p['id']} step {i}" for p in g["plans"] for i, s in enumerate(guides.resolve(g, p), 1)
+               if not s.get("verify")]
+    assert missing == []
