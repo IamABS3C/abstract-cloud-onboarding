@@ -237,11 +237,9 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    In Abstract, add the **GCP Pub/Sub Source** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Project ID | The logging project ID script step 10 prints. It is the project that holds the subscription, not the projects the logs come from. |
-   | Subscription ID | abstract-audit-logs-sub, the short name only, not projects/…/subscriptions/… |
-   | Credentials | Upload abstract-pubsub-key.json, the key you downloaded. |
+   - **Project ID:** The logging project ID script step 10 prints. It is the project that holds the subscription, not the projects the logs come from.
+   - **Subscription ID:** abstract-audit-logs-sub, the short name only, not projects/…/subscriptions/…
+   - **Credentials:** Upload abstract-pubsub-key.json, the key you downloaded.
 
    **Check:** Events from this integration appear in Abstract's event search within a few minutes. They include the test events script step 9 wrote (abstract-probe-…), which waited on the subscription with everything else sent since script step 4.
 
@@ -253,11 +251,9 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    In Abstract, add the **Google Workspace Audit Log Integration** and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Admin Email | The Workspace admin email you gave script step 7. |
-   | Credentials | Upload abstract-workspace-key.json, the key you downloaded. |
-   | Application Name | Every application is selected by default. To start small, keep Login, Admin, Token, SAML, User Accounts and Groups. |
+   - **Admin Email:** The Workspace admin email you gave script step 7.
+   - **Credentials:** Upload abstract-workspace-key.json, the key you downloaded.
+   - **Application Name:** Every application is selected by default. To start small, keep Login, Admin, Token, SAML, User Accounts and Groups.
 
    **Check:** Google Workspace login events appear in Abstract's event search. Google publishes some Workspace reports hours late, so allow a few hours before deciding it failed.
 
@@ -426,11 +422,9 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    In Abstract, add the **GCP Pub/Sub Source** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Project ID | The logging project ID script step 10 prints. It is the project that holds the subscription, not the projects the logs come from. |
-   | Subscription ID | abstract-audit-logs-sub, the short name only, not projects/…/subscriptions/… |
-   | Credentials | Upload abstract-pubsub-key.json, the key you downloaded. |
+   - **Project ID:** The logging project ID script step 10 prints. It is the project that holds the subscription, not the projects the logs come from.
+   - **Subscription ID:** abstract-audit-logs-sub, the short name only, not projects/…/subscriptions/…
+   - **Credentials:** Upload abstract-pubsub-key.json, the key you downloaded.
 
    **Check:** Events from this integration appear in Abstract's event search within a few minutes. They include the test events script step 9 wrote (abstract-probe-…), which waited on the subscription with everything else sent since script step 4.
 
@@ -442,11 +436,9 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    In Abstract, add the **Google Workspace Audit Log Integration** and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Admin Email | The Workspace admin email you gave script step 7. |
-   | Credentials | Upload abstract-workspace-key.json, the key you downloaded. |
-   | Application Name | Every application is selected by default. To start small, keep Login, Admin, Token, SAML, User Accounts and Groups. |
+   - **Admin Email:** The Workspace admin email you gave script step 7.
+   - **Credentials:** Upload abstract-workspace-key.json, the key you downloaded.
+   - **Application Name:** Every application is selected by default. To start small, keep Login, Admin, Token, SAML, User Accounts and Groups.
 
    **Check:** Google Workspace login events appear in Abstract's event search. Google publishes some Workspace reports hours late, so allow a few hours before deciding it failed.
 
@@ -615,11 +607,9 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    In Abstract, add the **GCP Pub/Sub Source** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Project ID | The logging project ID script step 10 prints. It is the project that holds the subscription, not the projects the logs come from. |
-   | Subscription ID | abstract-audit-logs-sub, the short name only, not projects/…/subscriptions/… |
-   | Credentials | Upload abstract-pubsub-key.json, the key you downloaded. |
+   - **Project ID:** The logging project ID script step 10 prints. It is the project that holds the subscription, not the projects the logs come from.
+   - **Subscription ID:** abstract-audit-logs-sub, the short name only, not projects/…/subscriptions/…
+   - **Credentials:** Upload abstract-pubsub-key.json, the key you downloaded.
 
    **Check:** Events from this integration appear in Abstract's event search within a few minutes. They include the test events script step 9 wrote (abstract-probe-…), which waited on the subscription with everything else sent since script step 4.
 
@@ -631,11 +621,9 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    In Abstract, add the **Google Workspace Audit Log Integration** and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Admin Email | The Workspace admin email you gave script step 7. |
-   | Credentials | Upload abstract-workspace-key.json, the key you downloaded. |
-   | Application Name | Every application is selected by default. To start small, keep Login, Admin, Token, SAML, User Accounts and Groups. |
+   - **Admin Email:** The Workspace admin email you gave script step 7.
+   - **Credentials:** Upload abstract-workspace-key.json, the key you downloaded.
+   - **Application Name:** Every application is selected by default. To start small, keep Login, Admin, Token, SAML, User Accounts and Groups.
 
    **Check:** Google Workspace login events appear in Abstract's event search. Google publishes some Workspace reports hours late, so allow a few hours before deciding it failed.
 
