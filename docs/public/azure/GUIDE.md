@@ -201,15 +201,13 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    In Abstract, add the **Azure EventHub** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Event Hubs Namespace Tier | Standard, Premium, or Dedicated (high throughput) |
-   | Authentication Method | Connection String |
-   | EventHub Name | One hub per integration, from the first command (abs-prod-activity, abs-prod-entra, abs-prod-resource) |
-   | EventHub Consumer Group | abstract |
-   | EventHub Connection String | The abstract-access connection string, from the second command |
-   | Storage Blob Container Name (Basic tier only) | Leave empty |
-   | Storage Account Connection String (Basic tier only) | Leave empty |
+   - **Event Hubs Namespace Tier:** Standard, Premium, or Dedicated (high throughput)
+   - **Authentication Method:** Connection String
+   - **EventHub Name:** One hub per integration, from the first command (abs-prod-activity, abs-prod-entra, abs-prod-resource)
+   - **EventHub Consumer Group:** abstract
+   - **EventHub Connection String:** The abstract-access connection string, from the second command
+   - **Storage Blob Container Name (Basic tier only):** Leave empty
+   - **Storage Account Connection String (Basic tier only):** Leave empty
 
    **Check:** Within minutes of saving, the namespace's Metrics show Outgoing Messages above zero for each hub that has Incoming Messages: that is Abstract reading.
 
@@ -315,15 +313,13 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    In Abstract, add the **Azure EventHub** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Event Hubs Namespace Tier | Standard, Premium, or Dedicated (high throughput) |
-   | Authentication Method | Connection String |
-   | EventHub Name | One hub per integration, from the first command (abs-prod-activity, abs-prod-entra, abs-prod-resource) |
-   | EventHub Consumer Group | abstract |
-   | EventHub Connection String | The abstract-access connection string, from the second command |
-   | Storage Blob Container Name (Basic tier only) | Leave empty |
-   | Storage Account Connection String (Basic tier only) | Leave empty |
+   - **Event Hubs Namespace Tier:** Standard, Premium, or Dedicated (high throughput)
+   - **Authentication Method:** Connection String
+   - **EventHub Name:** One hub per integration, from the first command (abs-prod-activity, abs-prod-entra, abs-prod-resource)
+   - **EventHub Consumer Group:** abstract
+   - **EventHub Connection String:** The abstract-access connection string, from the second command
+   - **Storage Blob Container Name (Basic tier only):** Leave empty
+   - **Storage Account Connection String (Basic tier only):** Leave empty
 
    **Check:** Within minutes of saving, the namespace's Metrics show Outgoing Messages above zero for each hub that has Incoming Messages: that is Abstract reading.
 
@@ -415,15 +411,13 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    In Abstract, add the **Azure EventHub** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Event Hubs Namespace Tier | Standard, Premium, or Dedicated (high throughput) |
-   | Authentication Method | Connection String |
-   | EventHub Name | One hub per integration, from the first command (abs-prod-activity, abs-prod-entra, abs-prod-resource) |
-   | EventHub Consumer Group | abstract |
-   | EventHub Connection String | The abstract-access connection string, from the second command |
-   | Storage Blob Container Name (Basic tier only) | Leave empty |
-   | Storage Account Connection String (Basic tier only) | Leave empty |
+   - **Event Hubs Namespace Tier:** Standard, Premium, or Dedicated (high throughput)
+   - **Authentication Method:** Connection String
+   - **EventHub Name:** One hub per integration, from the first command (abs-prod-activity, abs-prod-entra, abs-prod-resource)
+   - **EventHub Consumer Group:** abstract
+   - **EventHub Connection String:** The abstract-access connection string, from the second command
+   - **Storage Blob Container Name (Basic tier only):** Leave empty
+   - **Storage Account Connection String (Basic tier only):** Leave empty
 
    **Check:** Within minutes of saving, the namespace's Metrics show Outgoing Messages above zero for each hub that has Incoming Messages: that is Abstract reading.
 
@@ -515,14 +509,12 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    In Abstract, add the **Azure Sentinel Destination** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Client ID | The app's Application (client) ID (clientId output, when the template created the app) |
-   | Client Secret Value | The secret value (in Key Vault, when the template stored it) |
-   | Application Tenant ID | Your Entra tenant ID (applicationTenantId output) |
-   | Data Collection Rule ID | The dataCollectionRuleImmutableId output (dcr-…), not the rule's resource ID |
-   | Data Collection Endpoint | The dataCollectionEndpointUrl output |
-   | Log Stream Name | The logStreamName output |
+   - **Client ID:** The app's Application (client) ID (clientId output, when the template created the app)
+   - **Client Secret Value:** The secret value (in Key Vault, when the template stored it)
+   - **Application Tenant ID:** Your Entra tenant ID (applicationTenantId output)
+   - **Data Collection Rule ID:** The dataCollectionRuleImmutableId output (dcr-…), not the rule's resource ID
+   - **Data Collection Endpoint:** The dataCollectionEndpointUrl output
+   - **Log Stream Name:** The logStreamName output
 
    **Check:** Rows from Abstract appear in the custom table within a few minutes.
 
@@ -581,14 +573,12 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    In Abstract, add the **Azure Sentinel Destination** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Client ID | The app's Application (client) ID (clientId output, when the template created the app) |
-   | Client Secret Value | The secret value (in Key Vault, when the template stored it) |
-   | Application Tenant ID | Your Entra tenant ID (applicationTenantId output) |
-   | Data Collection Rule ID | The dataCollectionRuleImmutableId output (dcr-…), not the rule's resource ID |
-   | Data Collection Endpoint | The dataCollectionEndpointUrl output |
-   | Log Stream Name | The logStreamName output |
+   - **Client ID:** The app's Application (client) ID (clientId output, when the template created the app)
+   - **Client Secret Value:** The secret value (in Key Vault, when the template stored it)
+   - **Application Tenant ID:** Your Entra tenant ID (applicationTenantId output)
+   - **Data Collection Rule ID:** The dataCollectionRuleImmutableId output (dcr-…), not the rule's resource ID
+   - **Data Collection Endpoint:** The dataCollectionEndpointUrl output
+   - **Log Stream Name:** The logStreamName output
 
    **Check:** Rows from Abstract appear in the custom table within a few minutes.
 
@@ -649,14 +639,12 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    In Abstract, add the **Azure Sentinel Destination** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Client ID | The app's Application (client) ID (clientId output, when the template created the app) |
-   | Client Secret Value | The secret value (in Key Vault, when the template stored it) |
-   | Application Tenant ID | Your Entra tenant ID (applicationTenantId output) |
-   | Data Collection Rule ID | The dataCollectionRuleImmutableId output (dcr-…), not the rule's resource ID |
-   | Data Collection Endpoint | The dataCollectionEndpointUrl output |
-   | Log Stream Name | The logStreamName output |
+   - **Client ID:** The app's Application (client) ID (clientId output, when the template created the app)
+   - **Client Secret Value:** The secret value (in Key Vault, when the template stored it)
+   - **Application Tenant ID:** Your Entra tenant ID (applicationTenantId output)
+   - **Data Collection Rule ID:** The dataCollectionRuleImmutableId output (dcr-…), not the rule's resource ID
+   - **Data Collection Endpoint:** The dataCollectionEndpointUrl output
+   - **Log Stream Name:** The logStreamName output
 
    **Check:** Rows from Abstract appear in the custom table within a few minutes.
 
@@ -707,10 +695,8 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    In Abstract, add the **Azure EventHub Destination** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | EventHub Name | The eventHubName output |
-   | EventHub Connection String | The abstract-send connection string, from the command |
+   - **EventHub Name:** The eventHubName output
+   - **EventHub Connection String:** The abstract-send connection string, from the command
 
    **Check:** Incoming Messages on the hub rise when Abstract sends.
 
