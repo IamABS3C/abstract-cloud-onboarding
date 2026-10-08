@@ -80,7 +80,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    ```bash
    az graph query -q "resources | where location !in ('global', '') | summarize resources=count() by location" --management-groups <mg-id> -o table
-   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates.git ~/abstract-cloud-templates
+   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates ~/abstract-cloud-templates
    cd ~/abstract-cloud-templates/templates/azure
    # Main region: Activity Log, Entra ID and that region's resource logs
    az group create --name rg-abstract-eh-<main-region> --location <main-region>
@@ -181,7 +181,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
    Template: [Entra ID sign-in and audit logs to Abstract](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-source-entra-id-logs-tenant)
 
    ```bash
-   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates.git ~/abstract-cloud-templates
+   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates ~/abstract-cloud-templates
    cd ~/abstract-cloud-templates/templates/azure
    az eventhubs namespace authorization-rule show -g <resource-group> --namespace-name <namespace> -n abstract-diagnostics-send --query id -o tsv
    ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id>
@@ -293,7 +293,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
    Template: [Entra ID sign-in and audit logs to Abstract](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-source-entra-id-logs-tenant)
 
    ```bash
-   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates.git ~/abstract-cloud-templates
+   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates ~/abstract-cloud-templates
    cd ~/abstract-cloud-templates/templates/azure
    az eventhubs namespace authorization-rule show -g <resource-group> --namespace-name <namespace> -n abstract-diagnostics-send --query id -o tsv
    ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id>
@@ -391,7 +391,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
    Template: [Entra ID sign-in and audit logs to Abstract](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-source-entra-id-logs-tenant)
 
    ```bash
-   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates.git ~/abstract-cloud-templates
+   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates ~/abstract-cloud-templates
    cd ~/abstract-cloud-templates/templates/azure
    az eventhubs namespace authorization-rule show -g <resource-group> --namespace-name <namespace> -n abstract-diagnostics-send --query id -o tsv
    ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id>
@@ -744,7 +744,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
    Template: [Abstract access to new subscriptions: app registrations by Logic App](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-access-app-registration-logic-app)
 
    ```bash
-   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates.git ~/abstract-cloud-templates
+   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates ~/abstract-cloud-templates
    cd ~/abstract-cloud-templates/templates/azure/azure-access-app-registration-logic-app
    ./deploy.sh bootstrap -g rg-abstract-automation -l <region>
    ../_modules/deploy-appreg.sh -a DeployB -g rg-abstract-automation -k <key-vault-name>
@@ -805,7 +805,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
    Template: [Abstract access to every subscription: app registrations by Policy](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-access-app-registration-management-group-policy)
 
    ```bash
-   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates.git ~/abstract-cloud-templates
+   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates ~/abstract-cloud-templates
    cd ~/abstract-cloud-templates/templates/azure/azure-access-app-registration-management-group-policy
    ./deploy.sh bootstrap -g rg-abstract-automation -l <region>
    ../_modules/deploy-appreg.sh -a DeployA -m <mg-id> -g rg-abstract-automation -k <key-vault-name>

@@ -176,3 +176,10 @@ def test_every_azure_step_says_how_to_check_it():
     missing = [f"{p['id']} step {i}" for p in g["plans"] for i, s in enumerate(guides.resolve(g, p), 1)
                if not s.get("verify")]
     assert missing == []
+
+
+def test_no_guide_clones_a_url_the_publish_gate_reads_as_another_repo():
+    # A clone URL ending in .git names repo "abstract-cloud-templates.git", which the mirror's link
+    # gate refuses; this broke the release build twice. Clone the plain repo URL instead.
+    for f in (REPO / "tools" / "guides").glob("*.yml"):
+        assert "abstract-cloud-templates.git" not in f.read_text(), f.name

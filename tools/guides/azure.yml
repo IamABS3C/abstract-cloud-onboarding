@@ -114,7 +114,7 @@ plans:
           resource logs. Last, read the two IDs the next steps need from each namespace.
         commands: |
           az graph query -q "resources | where location !in ('global', '') | summarize resources=count() by location" --management-groups <mg-id> -o table
-          [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates.git ~/abstract-cloud-templates
+          [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates ~/abstract-cloud-templates
           cd ~/abstract-cloud-templates/templates/azure
           # Main region: Activity Log, Entra ID and that region's resource logs
           az group create --name rg-abstract-eh-<main-region> --location <main-region>
@@ -250,7 +250,7 @@ plans:
           to run deployments at the root scope "/" (for example Owner there, which a Global Administrator
           grants after elevating access). Expect 24 hours to 3 days before the first records arrive.
         commands: |
-          [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates.git ~/abstract-cloud-templates
+          [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates ~/abstract-cloud-templates
           cd ~/abstract-cloud-templates/templates/azure
           az eventhubs namespace authorization-rule show -g <resource-group> --namespace-name <namespace> -n abstract-diagnostics-send --query id -o tsv
           ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id>
@@ -399,7 +399,7 @@ plans:
           root scope "/" (for example Owner there, which a Global Administrator grants after elevating
           access). Expect 24 hours to 3 days before the first records arrive.
         commands: |
-          [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates.git ~/abstract-cloud-templates
+          [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates ~/abstract-cloud-templates
           cd ~/abstract-cloud-templates/templates/azure
           az eventhubs namespace authorization-rule show -g <resource-group> --namespace-name <namespace> -n abstract-diagnostics-send --query id -o tsv
           ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id>
@@ -600,7 +600,7 @@ plans:
           app it creates gets tenant-wide Graph read permissions, and Owner on each target subscription is
           given to the identity.
         commands: |
-          [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates.git ~/abstract-cloud-templates
+          [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates ~/abstract-cloud-templates
           cd ~/abstract-cloud-templates/templates/azure/azure-access-app-registration-logic-app
           ./deploy.sh bootstrap -g rg-abstract-automation -l <region>
           ../_modules/deploy-appreg.sh -a DeployB -g rg-abstract-automation -k <key-vault-name>
@@ -652,7 +652,7 @@ plans:
           Enforce, each tagged subscription gets an Entra app with a client secret and tenant-wide Graph
           read permissions.
         commands: |
-          [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates.git ~/abstract-cloud-templates
+          [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates ~/abstract-cloud-templates
           cd ~/abstract-cloud-templates/templates/azure/azure-access-app-registration-management-group-policy
           ./deploy.sh bootstrap -g rg-abstract-automation -l <region>
           ../_modules/deploy-appreg.sh -a DeployA -m <mg-id> -g rg-abstract-automation -k <key-vault-name>
