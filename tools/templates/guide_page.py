@@ -62,6 +62,8 @@ def _template_link(t: Template) -> str:
 def _step(n: int, s: dict, templates: dict[str, Template]) -> list[str]:
     head = f"{n}. **{STAGES[s['stage']]}{' (optional)' if s.get('optional') else ''}.** {s['who']}, in {s['where']}."
     out = [head, "", f"   {' '.join(s['do'].split())}", ""]
+    if s.get("warning"):
+        out += [f"   > **This changes:** {' '.join(s['warning'].split())}", ""]
     if s.get("optional"):
         out += [f"   *Optional:* {s['note']}", ""]
     elif s.get("note"):
@@ -75,6 +77,11 @@ def _step(n: int, s: dict, templates: dict[str, Template]) -> list[str]:
         out += ["   Set: " + ", ".join(f"`{k}` = `{v}`" for k, v in s["set"].items()), ""]
     if s.get("commands"):
         out += ["   ```bash", *(f"   {line}" for line in s["commands"].strip().splitlines()), "   ```", ""]
+    if s.get("abstract"):
+        a = s["abstract"]
+        # A list, not a table: a table inside a numbered step does not render on every Markdown viewer.
+        out += [f"   In Abstract, add the **{a['integration']}** integration and fill in:", "",
+                *(f"   - **{f['field']}:** {f['value']}" for f in a["fields"]), ""]
     if s.get("verify"):
         out += [f"   **Check:** {s['verify']}", ""]
     return out

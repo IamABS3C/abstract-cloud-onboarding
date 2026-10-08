@@ -29,11 +29,18 @@ function StepCard({ n, s, byId }: { n: number; s: Step; byId: Map<string, Templa
         {s.optional && <span className="chip">Optional</span>}
       </div>
       <p style={{ margin: 0 }}>{s.do}</p>
+      {s.warning && <div className="callout" role="note" style={{ borderLeft: '3px solid var(--amber, #f5c61e)', padding: '8px 12px', background: 'var(--well)', borderRadius: 6 }}>
+        <b className="small">This changes:</b> <span className="small">{s.warning}</span></div>}
       {s.note && <p className="small muted" style={{ margin: 0 }}>{s.optional ? 'Skip it? ' : 'Note: '}{s.note}</p>}
       {s.set && <p className="small" style={{ margin: 0 }}>Set {Object.entries(s.set).map(([k, v], i) => <span key={k}>{i ? ', ' : ''}<span className="mono">{k}</span> = <span className="mono">{String(v)}</span></span>)}</p>}
       {s.commands && <div style={{ position: 'relative' }}><pre className="code">{s.commands.trim()}</pre><div style={{ position: 'absolute', top: 6, right: 6 }}><Copy text={s.commands.trim()} /></div></div>}
       {ids.length > 1 && <span className="small muted">Pick the one for your source:</span>}
       {ids.map((id) => byId.get(id)).filter(Boolean).map((t) => <TemplateCard key={t!.id} t={t!} />)}
+      {s.abstract && <div className="card card--well card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <span className="small">In Abstract, add the <b>{s.abstract.integration}</b> integration and fill in:</span>
+        <table className="tbl small" style={{ cursor: 'default' }}><thead><tr><th>Field</th><th>Value</th></tr></thead>
+          <tbody>{s.abstract.fields.map((f) => <tr key={f.field} style={{ cursor: 'default' }}><td style={{ fontWeight: 600 }}>{f.field}</td><td className="muted">{f.value}</td></tr>)}</tbody></table>
+      </div>}
       {s.verify && <p className="small" style={{ margin: 0 }}><b>Check:</b> {s.verify}</p>}
     </li>
   );
