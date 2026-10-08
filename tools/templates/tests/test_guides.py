@@ -152,3 +152,61 @@ def test_azure_policy_clean_up_deletes_the_setting_the_policy_creates():
     assert "defaultValue: 'abstract-activity-logs'" in bicep
     assert "subscription delete --name abstract-activity-logs" in clean["commands"]
     assert "subscription delete --name abstract-logstream" not in clean["commands"]
+
+
+def test_azure_policy_plan_grants_and_remediates_after_enforcing():
+    # Assigning the Policy reaches only resources created or changed later: without the grant and a
+    # remediation task, existing subscriptions send nothing while every check before it looks green.
+    g = guides.load(REPO / "tools" / "guides" / "azure.yml")
+    plan = next(p for p in g["plans"] if p["id"] == "all-subscriptions")
+    cmds = [s.get("commands", "") for s in plan["steps"]]
+
+    def first(text):
+        return next(i for i, c in enumerate(cmds) if text in c)
+    assert first("-a Grant") < first('"DeployIfNotExists"') < first("-a Remediate")
+    assert "az policy remediation list" in cmds[first("-a Remediate")]
+    script = (REPO / "templates" / "azure" / "azure-source-all-logs-management-group-policy" / "scripts"
+              / "deploy-log-streams.sh").read_text()
+    assert "Grant|grant)" in script and "Remediate|remediate)" in script
+    assert 'hubSources=["activity","entra","resource"]' in cmds[0]
+
+
+def test_every_azure_step_says_how_to_check_it():
+    g = guides.load(REPO / "tools" / "guides" / "azure.yml")
+    missing = [f"{p['id']} step {i}" for p in g["plans"] for i, s in enumerate(guides.resolve(g, p), 1)
+               if not s.get("verify")]
+    assert missing == []
+
+
+def test_no_guide_clones_a_url_the_publish_gate_reads_as_another_repo():
+    # A clone URL ending in .git names repo "abstract-cloud-templates.git", which the mirror's link
+    # gate refuses; this broke the release build twice. Clone the plain repo URL instead.
+    for f in (REPO / "tools" / "guides").glob("*.yml"):
+        assert "abstract-cloud-templates.git" not in f.read_text(), f.name
+
+
+SECRET_PRINTERS = ("--query password", "primaryConnectionString", "secondaryConnectionString", "secret show",
+                   "keys list", "listCallbackUrl")
+
+
+def test_no_azure_step_prints_a_secret():
+    # A client secret or a SAS connection string printed to a terminal outlives the step in shell
+    # history and transcripts. Secrets go to Key Vault or are copied in the portal, never echoed.
+    g = guides.load(REPO / "tools" / "guides" / "azure.yml")
+    found = [f"{p['id']} step {i}: {pat}" for p in g["plans"] for i, s in enumerate(guides.resolve(g, p), 1)
+             for pat in SECRET_PRINTERS if pat in s.get("commands", "")]
+    assert found == []
+    out = (REPO / "templates" / "azure" / "azure-foundation-event-hub" / "main.bicep").read_text()
+    assert "keys list" not in out
+
+
+def test_azure_app_registration_plans_tag_before_onboarding():
+    # Both paths skip a subscription without abstract-onboard=true and still exit 0.
+    g = guides.load(REPO / "tools" / "guides" / "azure.yml")
+    for pid, action in (("access-logic-app", "./deploy.sh onboard"), ("access-policy", "./deploy.sh remediate")):
+        cmds = "\n".join(s.get("commands", "") for s in next(p for p in g["plans"] if p["id"] == pid)["steps"])
+        assert cmds.index("--tags abstract-onboard=true") < cmds.index(action), pid
+    policy = "\n".join(s.get("commands", "") for s in next(p for p in g["plans"] if p["id"] == "access-policy")["steps"])
+    # the Policy assignment's own identity deploys the script, so it needs Owner before remediation
+    assert policy.index("--role Owner") < policy.index("./deploy.sh remediate")
+    assert any("not wired" in gap or "onboards a new subscription" in gap for gap in g["gaps"])
