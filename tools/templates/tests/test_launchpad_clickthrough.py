@@ -40,14 +40,19 @@ def _free_port():
         return s.getsockname()[1]
 
 
-@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
-@pytest.mark.skipif(CHROMIUM is None, reason=f"no Playwright Chromium under {CHROMIUM_DIR}")
-@pytest.mark.skipif(not PW_CORE.exists(), reason="playwright-core missing: run pnpm install")
-def test_the_launchpad_page_survives_a_click_through():
+needs_browser = [
+    pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed"),
+    pytest.mark.skipif(CHROMIUM is None, reason=f"no Playwright Chromium under {CHROMIUM_DIR}"),
+    pytest.mark.skipif(not PW_CORE.exists(), reason="playwright-core missing: run pnpm install"),
+]
+
+
+def _drive(mode, extra_env):
     port = _free_port()
     # A clean environment: any LAUNCHPAD_* setting (export-only, light, a bind) would
     # serve a different page from the one under test.
     env = {k: v for k, v in os.environ.items() if not k.startswith("LAUNCHPAD_")}
+    env.update(extra_env)
     srv = subprocess.Popen([sys.executable, "-u", str(LAUNCHPAD), "--no-open", "--port", str(port)],
                            env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     base = f"http://127.0.0.1:{port}/"
@@ -62,7 +67,7 @@ def test_the_launchpad_page_survives_a_click_through():
                 time.sleep(0.1)
         else:
             pytest.fail("server did not answer within 10 s")
-        run = subprocess.run(["node", str(DRIVER), base, str(CHROMIUM), str(PW_CORE.resolve())],
+        run = subprocess.run(["node", str(DRIVER), base, str(CHROMIUM), str(PW_CORE.resolve()), mode],
                              capture_output=True, text=True, timeout=180)
         assert run.returncode == 0, run.stdout + run.stderr
     finally:
@@ -71,3 +76,20 @@ def test_the_launchpad_page_survives_a_click_through():
             srv.wait(timeout=5)
         except subprocess.TimeoutExpired:
             srv.kill()
+
+
+@needs_browser[0]
+@needs_browser[1]
+@needs_browser[2]
+def test_the_launchpad_page_survives_a_click_through():
+    _drive("local", {})
+
+
+@needs_browser[0]
+@needs_browser[1]
+@needs_browser[2]
+def test_the_hosted_page_never_collects_or_sends_an_api_key():
+    """Export-only, the full page: no key field on the onboarding form or in Settings,
+    no request to the API proxy, and a rejected account edit does not leave the trust
+    pack holding a value the field no longer shows (PR #46 review)."""
+    _drive("hosted", {"LAUNCHPAD_EXPORT_ONLY": "1"})

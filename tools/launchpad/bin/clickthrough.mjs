@@ -1,7 +1,11 @@
 // Headless click-through of the full Launchpad page. Run by
 // tools/templates/tests/test_launchpad_clickthrough.py against a live server:
 //
-//   node tools/launchpad/bin/clickthrough.mjs <base-url> <chromium-binary> <playwright-core-dir>
+//   node tools/launchpad/bin/clickthrough.mjs <base-url> <chromium-binary> <playwright-core-dir> [local|hosted]
+//
+// "hosted" runs a different script against a server started with LAUNCHPAD_EXPORT_ONLY=1:
+// no key field anywhere, no call to the API proxy, and a rejected account edit that does
+// not leave a stale value behind the field.
 //
 // It drives Home, then each intent card, then the first actions of Onboard, then the
 // templates-only flow and the template library. It prints one JSON object and exits 1
@@ -12,7 +16,7 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 
-const [base, chromiumPath, pwDir] = process.argv.slice(2);
+const [base, chromiumPath, pwDir, mode = 'local'] = process.argv.slice(2);
 if (!base || !chromiumPath || !pwDir) {
   console.error('usage: clickthrough.mjs <base-url> <chromium-binary> <playwright-core-dir>');
   process.exit(2);
@@ -35,10 +39,34 @@ try {
   const main = () => page.locator('#main').innerText();
   const crumb = () => page.locator('#crumb').textContent();   // innerText is CSS-uppercased
   const hash = () => page.evaluate(() => location.hash);
+  const proxyCalls = [];
+  page.on('request', (r) => { if (r.url().includes('/api/abstract/request')) proxyCalls.push(r.url()); });
   const home = async () => {
     await page.evaluate(() => clearIntent());
     await page.waitForSelector('.intent-card', { timeout: 20000 });
   };
+
+  if (mode === 'hosted') {
+    await page.goto(base + '#/onboard');
+    await page.waitForSelector('#s-acct', { timeout: 30000 });
+    check('hosted onboard has no API key field', (await page.locator('#s-key').count()) === 0);
+    const acct = async () => page.evaluate(() => S.security.prep.abstract_account_id || '');
+    await page.locator('#s-acct').fill('111122223333');
+    await page.locator('#s-acct').press('Tab');
+    await page.waitForTimeout(500);
+    check('hosted: a valid account is stored', (await acct()) === '111122223333', await acct());
+    await page.locator('#s-acct').fill('123');
+    await page.locator('#s-acct').press('Tab');
+    await page.waitForTimeout(500);
+    const shown = await page.locator('#s-acct').inputValue();
+    check('hosted: a rejected account edit shows the stored value again', shown === (await acct()), `field ${shown} vs state ${await acct()}`);
+    await page.evaluate(() => { location.hash = '#/settings?tab=connection'; });
+    await page.waitForTimeout(800);
+    check('hosted settings have no API key field', (await page.locator('#set-key').count()) === 0);
+    check('hosted page has no password field at all', (await page.locator('input[type=password]').count()) === 0);
+    check('hosted page never called the API proxy', proxyCalls.length === 0, proxyCalls.join(' '));
+    throw { done: true };
+  }
 
   // ── Home ────────────────────────────────────────────────────────────────
   await page.goto(base + '#/');
@@ -83,6 +111,14 @@ try {
   await onboardIntact('picking a source');
   check('onboard: a source pick shows its configure step',
     !(await main()).includes('Pick a source in step 3 first.'));
+  // The trust values come from step 2 only. Clearing one there must take it out of the
+  // generated template too, not leave the old value behind (PR #46 review).
+  const tpl = async () => { const c = page.locator('#d-code pre.code').first(); return (await c.count()) ? c.innerText() : ''; };
+  check('onboard: the template carries the minted External ID', (await tpl()).includes(ext));
+  await page.locator('#s-ext').fill('');
+  await page.locator('#s-ext').press('Tab');
+  await page.waitForTimeout(1500);
+  check('onboard: a cleared External ID leaves the template', !(await tpl()).includes(ext));
 
   // ── Templates only: paste the values, pick a source, get real files ────
   await home();
@@ -119,7 +155,7 @@ try {
     check('library code shows quotes, not &#39;', !t.includes('&#39;') && t.includes("'"));
   }
 } catch (e) {
-  failures.push(`driver: ${e.message.split('\n')[0]}`);
+  if (!e?.done) failures.push(`driver: ${String(e?.message ?? e).split('\n')[0]}`);
 } finally {
   await browser.close();
 }

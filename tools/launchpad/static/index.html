@@ -1384,6 +1384,7 @@ async function devGenerateInto(){
     new_bucket:d.scenario==="s3-new", name:(o.bucket||d.scenario||"source").slice(0,20)};
   const r = await api("/api/templates/generate", {kind:d.kind, scenario:d.scenario, options:opts});
   if(r.detail){
+    d.files = []; save();        // never leave the last good files downloadable after a failure
     box.innerHTML = `<div class="callout ${r.kind==="internal"?"error":"warn"}">
       <b style="color:var(--ink)">${r.kind==="internal"?"Generation failed":"Fix this to generate"}</b><br>${esc(r.detail)}</div>`;
     return;
@@ -1881,11 +1882,12 @@ function splitSections(html){
 function renderOnboard(q){
   crumb("Onboard a new AWS log source");
   // On this page the AWS side's "paste the two values" section is not shown, because
-  // step 2 just produced them. So carry them across; otherwise the templates in step 5
-  // were generated without the account and External ID the trust policy needs.
+  // step 2 just produced them, so step 2 is the ONLY source of the trust values. Copy
+  // them across unconditionally: copying only non-empty values (the first version)
+  // kept a cleared account or External ID alive in the generated templates.
   const prep = S.security.prep || {}, o = S.devops.opts;
-  if(prep.abstract_account_id) o.abstract_account_id = prep.abstract_account_id;
-  if(prep.external_id) o.external_id = prep.external_id;
+  o.abstract_account_id = prep.abstract_account_id || "";
+  o.external_id = prep.external_id || "";
   const sec = splitSections(secHtml(q)), dev = splitSections(devHtml(q));
   const pick = {sec, dev};
   const body = ONBOARD_STEPS.map((st, n) => {
@@ -2181,6 +2183,7 @@ function integrationRow(id){
 // Each now re-renders the single form, so no caller had to change.
 function secStep1(){ renderSecurity({}); }
 async function secConnect(){
+  if(HOSTED()) return toast(BOOT.apiProxyReason||"This hosted Launchpad does not accept API keys.","err");
   const k=$("#s-key").value.trim(); if(k) KEY=k;
   S.conn.base=$("#s-base").value; S.conn.tenant=$("#s-tenant").value.trim();
   if(!KEY) return toast("Paste an API key first","warn");
@@ -2197,10 +2200,17 @@ async function secConnect(){
   }catch(e){ toast("Connection failed: "+e.message,"err"); }
 }
 // Hosted mode only: with no API to fetch it, the account is typed in.
+// A rejected edit puts the stored value back in the field: leaving the bad text on
+// screen while the state (and the trust-pack export) kept the old value meant the pack
+// carried an account the user could no longer see.
 function secSetAcct(v){
-  const val=(v||"").trim();
-  if(val && !/^[0-9]{12}$/.test(val)) return toast("An AWS account ID is exactly 12 digits.","err");
-  S.security.prep.abstract_account_id=val; save(); renderSecurity({});
+  const s=S.security, val=(v||"").trim();
+  if(val && !/^[0-9]{12}$/.test(val)){
+    const el=$("#s-acct"); if(el) el.value=s.prep.abstract_account_id||"";
+    return toast("An AWS account ID is exactly 12 digits. The field is back to the last valid value.","err");
+  }
+  if(val!==(s.prep.abstract_account_id||"")) s.prep.exported=false;   // any exported pack is stale
+  s.prep.abstract_account_id=val; save(); renderSecurity({});
 }
 async function secFetchAcct(){
   if(!S.conn.verified) return toast("Connect first","warn");
@@ -2218,8 +2228,10 @@ function secSetExternalId(v){
   const s=S.security; s.prep=s.prep||{};
   const val=(v||"").trim();
   if(!val){ s.prep.external_id=""; save(); return renderSecurity({}); }
-  if(!/^[\w+=,.@:/-]{2,1224}$/.test(val))
+  if(!/^[\w+=,.@:/-]{2,1224}$/.test(val)){
+    const el=$("#s-ext"); if(el) el.value=s.prep.external_id||"";      // same rule as secSetAcct
     return toast("STS allows 2-1224 characters of [A-Za-z0-9+=,.@:/-] only. Paste the value from the deployed trust policy.","err");
+  }
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val))
     toast("Accepted, though that is not a UUID — make sure it matches the trust policy exactly.","warn");
   s.prep.external_id=val;
@@ -3040,6 +3052,15 @@ function renderSettings(q){
 
 function setConnection(){
   const c=S.conn;
+  // Hosted: no key field here either. The onboarding form already hid its own, but this
+  // one still collected a key the page promises not to take.
+  if(HOSTED()){ $("#set-body").innerHTML = `
+  <div class="card" style="padding:var(--s5);margin-bottom:var(--s4)">
+    <span class="overline">Abstract API</span>
+    <div class="callout warn" style="margin-top:var(--s3)">${esc(BOOT.apiProxyReason||"")}<br>
+      Run the local tool for those steps: <span class="mono">python3 tools/launchpad/launchpad.py</span></div>
+    <div style="display:flex;margin-top:var(--s3)"><button class="btn danger" style="margin-left:auto" onclick="setClear()">Clear session data</button></div>
+  </div>`; return; }
   $("#set-body").innerHTML = `
   <div class="card" style="padding:var(--s5);margin-bottom:var(--s4)">
     <span class="overline">Abstract API</span>
@@ -3222,6 +3243,7 @@ function setAppearance(){
 }
 
 async function setTest(){
+  if(HOSTED()) return toast(BOOT.apiProxyReason||"This hosted Launchpad does not accept API keys.","err");
   const k=$("#set-key").value.trim(); if(k) KEY=k;
   S.conn.base=$("#set-base").value; S.conn.tenant=$("#set-tenant").value.trim(); save();
   const r = await abs("verify");

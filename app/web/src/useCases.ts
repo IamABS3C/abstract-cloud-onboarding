@@ -2,25 +2,30 @@
 import type { Scenario } from './catalog';
 import { type Guide, pathToPlan, setupLink } from './guides';
 
-/** Scenario id -> the AWS guide plan that sets the same thing up. Curated by hand: the two
- *  files grew separately and share no key. A scenario not listed has no plan that matches it
- *  closely enough to send someone there. */
+/** Scenario id -> the AWS guide plan that builds the SAME shape. Curated by hand: the two
+ *  files grew separately and share no key. Matching the shape (new vs existing resources, one
+ *  queue vs several) matters more than matching the topic: a link that builds something else
+ *  is worse than no link. Deliberately NOT mapped (see UNMAPPED_ON_PURPOSE). */
 export const SCENARIO_PLAN: Record<string, string> = {
   's3-new-bucket-allinone': 'new-direct',
-  's3-existing-direct': 'existing-direct',
   'multisource-one-bucket': 'existing-direct',
   'sns-fanout': 'existing-sns',
   'eventbridge-input-transformer': 'existing-eventbridge',
-  'cloudtrail-org-trail-archive': 'org-trail',
   'org-stackset-per-account-trails': 'stackset',
   'cloudwatch-logs-api-pull': 'cloudwatch',
   'kinesis-native-stream': 'kinesis',
   'security-lake-parquet': 'security-lake',
   'guardduty-s3-export': 'guardduty',
-  'network-firewall-logs': 'network-firewall',
   'aws-config-generic': 'config',
   'security-hub-firehose': 'security-hub',
   'eks-control-plane-logs': 'eks',
+};
+
+/** Same topic, different shape, so no link until a plan covers them (PR #46 review). */
+export const UNMAPPED_ON_PURPOSE: Record<string, string> = {
+  's3-existing-direct': 'one source, one new queue; existing-direct is a queue per prefix for a multi-source bucket',
+  'cloudtrail-org-trail-archive': 'the org trail already exists; org-trail creates a new one in the management account',
+  'network-firewall-logs': 'logging already writes to a bucket; network-firewall is for a firewall with no logging yet',
 };
 
 /** A link to the plan only when the guide really has it AND a reader can reach it by answering
