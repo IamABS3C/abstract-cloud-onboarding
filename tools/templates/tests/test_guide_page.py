@@ -120,4 +120,4 @@ def test_a_warning_and_the_abstract_form_show_at_the_step(tree):
     page = guide_page.render(guides.validate(g), {t.id: t})
     assert "**This changes:** Replaces the bucket's notification settings." in page
     assert "In Abstract, add the **AWS S3 SQS Source** integration" in page
-    assert "| Role ARN | RoleArn output |" in page
+    assert "   - **Role ARN:** RoleArn output" in page

@@ -79,8 +79,9 @@ def _step(n: int, s: dict, templates: dict[str, Template]) -> list[str]:
         out += ["   ```bash", *(f"   {line}" for line in s["commands"].strip().splitlines()), "   ```", ""]
     if s.get("abstract"):
         a = s["abstract"]
+        # A list, not a table: a table inside a numbered step does not render on every Markdown viewer.
         out += [f"   In Abstract, add the **{a['integration']}** integration and fill in:", "",
-                "   | Field | Value |", "   |---|---|", *(f"   | {f['field']} | {f['value']} |" for f in a["fields"]), ""]
+                *(f"   - **{f['field']}:** {f['value']}" for f in a["fields"]), ""]
     if s.get("verify"):
         out += [f"   **Check:** {s['verify']}", ""]
     return out
