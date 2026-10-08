@@ -40,7 +40,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 ## Does your organization require every Azure change to be made through Azure Policy?
 
-- **No (most organizations)** → [Abstract API access to new subscriptions, by Logic App](#abstract-api-access-to-new-subscriptions-by-logic-app)
+- **No (most organizations)** → [Abstract API access per subscription, by Logic App](#abstract-api-access-per-subscription-by-logic-app)
   One Logic App creates the app registrations, so there is one identity to audit.
 - **Yes, every change must arrive by Azure Policy** → [Abstract API access to every subscription, by Policy](#abstract-api-access-to-every-subscription-by-policy)
   A Policy runs a script in each subscription as a managed identity that can grant itself any directory permission (tier-0), and each app it creates gets tenant-wide Microsoft Graph read permissions.
@@ -190,13 +190,12 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    **Check:** az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01" lists abstract-entra-logstream with eventHubName abs-prod-entra.
 
-9. **Verify.** Abstract admin, with a Cloud admin to read the key, in Abstract console, then Azure Cloud Shell.
+9. **Verify.** Abstract admin, with a Cloud admin to copy the key, in Abstract console, then the Azure portal.
 
-   Add one Azure EventHub integration in Abstract for each hub, in every namespace. The connection string is the namespace's listen-only key abstract-access; read it with the command below, or in the portal under the namespace's Shared access policies, and paste it straight into Abstract and nowhere else. The Event Hub deploys Standard tier, which needs no storage account in Abstract.
+   Add one Azure EventHub integration in Abstract for each hub, in every namespace. The connection string is the namespace's listen-only key abstract-access, and it is a secret: copy it in the Azure portal (Event Hubs namespace > Settings > Shared access policies > abstract-access > Connection string–primary key) and paste it straight into Abstract, never into a terminal, chat or ticket. The Event Hub deploys Standard tier, which needs no storage account in Abstract.
 
    ```bash
    az eventhubs eventhub list -g <resource-group> --namespace-name <namespace> --query "[].name" -o tsv
-   az eventhubs namespace authorization-rule keys list -g <resource-group> --namespace-name <namespace> -n abstract-access --query primaryConnectionString -o tsv
    ```
 
    In Abstract, add the **Azure EventHub** integration and fill in:
@@ -205,7 +204,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
    - **Authentication Method:** Connection String
    - **EventHub Name:** One hub per integration, from the first command (abs-prod-activity, abs-prod-entra, abs-prod-resource)
    - **EventHub Consumer Group:** abstract
-   - **EventHub Connection String:** The abstract-access connection string, from the second command
+   - **EventHub Connection String:** The abstract-access Connection string–primary key, copied in the portal
    - **Storage Blob Container Name (Basic tier only):** Leave empty
    - **Storage Account Connection String (Basic tier only):** Leave empty
 
@@ -302,13 +301,12 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    **Check:** az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01" lists abstract-entra-logstream with eventHubName abs-prod-entra.
 
-5. **Verify.** Abstract admin, with a Cloud admin to read the key, in Abstract console, then Azure Cloud Shell.
+5. **Verify.** Abstract admin, with a Cloud admin to copy the key, in Abstract console, then the Azure portal.
 
-   Add one Azure EventHub integration in Abstract for each hub, in every namespace. The connection string is the namespace's listen-only key abstract-access; read it with the command below, or in the portal under the namespace's Shared access policies, and paste it straight into Abstract and nowhere else. The Event Hub deploys Standard tier, which needs no storage account in Abstract.
+   Add one Azure EventHub integration in Abstract for each hub, in every namespace. The connection string is the namespace's listen-only key abstract-access, and it is a secret: copy it in the Azure portal (Event Hubs namespace > Settings > Shared access policies > abstract-access > Connection string–primary key) and paste it straight into Abstract, never into a terminal, chat or ticket. The Event Hub deploys Standard tier, which needs no storage account in Abstract.
 
    ```bash
    az eventhubs eventhub list -g <resource-group> --namespace-name <namespace> --query "[].name" -o tsv
-   az eventhubs namespace authorization-rule keys list -g <resource-group> --namespace-name <namespace> -n abstract-access --query primaryConnectionString -o tsv
    ```
 
    In Abstract, add the **Azure EventHub** integration and fill in:
@@ -317,7 +315,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
    - **Authentication Method:** Connection String
    - **EventHub Name:** One hub per integration, from the first command (abs-prod-activity, abs-prod-entra, abs-prod-resource)
    - **EventHub Consumer Group:** abstract
-   - **EventHub Connection String:** The abstract-access connection string, from the second command
+   - **EventHub Connection String:** The abstract-access Connection string–primary key, copied in the portal
    - **Storage Blob Container Name (Basic tier only):** Leave empty
    - **Storage Account Connection String (Basic tier only):** Leave empty
 
@@ -400,13 +398,12 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    **Check:** az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01" lists abstract-entra-logstream with eventHubName abs-prod-entra.
 
-4. **Verify.** Abstract admin, with a Cloud admin to read the key, in Abstract console, then Azure Cloud Shell.
+4. **Verify.** Abstract admin, with a Cloud admin to copy the key, in Abstract console, then the Azure portal.
 
-   Add one Azure EventHub integration in Abstract for each hub, in every namespace. The connection string is the namespace's listen-only key abstract-access; read it with the command below, or in the portal under the namespace's Shared access policies, and paste it straight into Abstract and nowhere else. The Event Hub deploys Standard tier, which needs no storage account in Abstract.
+   Add one Azure EventHub integration in Abstract for each hub, in every namespace. The connection string is the namespace's listen-only key abstract-access, and it is a secret: copy it in the Azure portal (Event Hubs namespace > Settings > Shared access policies > abstract-access > Connection string–primary key) and paste it straight into Abstract, never into a terminal, chat or ticket. The Event Hub deploys Standard tier, which needs no storage account in Abstract.
 
    ```bash
    az eventhubs eventhub list -g <resource-group> --namespace-name <namespace> --query "[].name" -o tsv
-   az eventhubs namespace authorization-rule keys list -g <resource-group> --namespace-name <namespace> -n abstract-access --query primaryConnectionString -o tsv
    ```
 
    In Abstract, add the **Azure EventHub** integration and fill in:
@@ -415,7 +412,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
    - **Authentication Method:** Connection String
    - **EventHub Name:** One hub per integration, from the first command (abs-prod-activity, abs-prod-entra, abs-prod-resource)
    - **EventHub Consumer Group:** abstract
-   - **EventHub Connection String:** The abstract-access connection string, from the second command
+   - **EventHub Connection String:** The abstract-access Connection string–primary key, copied in the portal
    - **Storage Blob Container Name (Basic tier only):** Leave empty
    - **Storage Account Connection String (Basic tier only):** Leave empty
 
@@ -473,17 +470,17 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    **Check:** The output names the management group and subscriptions you will cover, and the diagnostic-settings and aadiam lists show any setting that already sends to an Event Hub (a non-empty hub or eventHubName). Note those: Azure allows at most 5 diagnostic settings per subscription, per resource and on the tenant.
 
-2. **Foundation.** Entra admin, in Entra admin center, or Cloud Shell.
+2. **Foundation.** Entra admin, with Key Vault Secrets Officer on a Key Vault, in Azure Cloud Shell (Bash), or the Entra admin center.
 
-   Create an app registration for Abstract and a client secret. Keep the client ID, tenant ID and secret value for the last step; the secret value is shown only once. The app needs no API permissions: its only right will be the role the next step grants on the data collection rule.
+   Create an app registration for Abstract and a client secret. The script creates the app and its service principal and writes the secret straight into your Key Vault as abstract-sentinel-client-secret: it never prints the value. Keep the client ID and tenant ID it prints for the last step. The app needs no API permissions: its only right will be the role the next step grants on the data collection rule. Without a Key Vault, create the secret in the Entra admin center instead (App registrations > the app > Certificates & secrets > New client secret): the value is shown once, in the browser, and goes straight into Abstract.
 
    ```bash
-   az ad app create --display-name abstract-sentinel-ingest --query appId -o tsv
-   az ad sp create --id <client-id>
-   az ad app credential reset --id <client-id> --display-name abstract --query password -o tsv
+   [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates ~/abstract-cloud-templates
+   cd ~/abstract-cloud-templates/templates/azure/azure-destination-sentinel
+   ./scripts/new-app-registration.sh --app-name Abstract-Sentinel-App --keyvault <key-vault-name>
    ```
 
-   **Check:** az ad sp show --id <client-id> --query id -o tsv prints the Enterprise Application object ID the next step needs, and az ad app credential list --id <client-id> lists one secret.
+   **Check:** az ad sp show --id <client-id> --query id -o tsv prints the Enterprise Application object ID the next step needs, az ad app credential list --id <client-id> lists one secret, and az keyvault secret list --vault-name <key-vault-name> --query "[].name" -o tsv lists abstract-sentinel-client-secret (names only, never the value).
 
 3. **Set up.** Cloud admin, in Azure portal (Deploy to Azure) or Cloud Shell.
 
@@ -510,7 +507,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
    In Abstract, add the **Azure Sentinel Destination** integration and fill in:
 
    - **Client ID:** The app's Application (client) ID (clientId output, when the template created the app)
-   - **Client Secret Value:** The secret value (in Key Vault, when the template stored it)
+   - **Client Secret Value:** The client secret, copied in the browser and never printed in a terminal. From Key Vault: Azure portal > Key Vault > Secrets > abstract-sentinel-client-secret (or the secret the deploy output names) > current version > Show Secret Value. Or straight from the Entra admin center when you create it there.
    - **Application Tenant ID:** Your Entra tenant ID (applicationTenantId output)
    - **Data Collection Rule ID:** The dataCollectionRuleImmutableId output (dcr-…), not the rule's resource ID
    - **Data Collection Endpoint:** The dataCollectionEndpointUrl output
@@ -551,7 +548,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 2. **Set up.** Cloud admin who can create app registrations, in Cloud Shell.
 
-   Deploy the Graph variant. It creates the app and its service principal, then the same ingestion stack. Leave automateSecret off unless you want a managed identity that can rotate this app's secret; then create the secret yourself with the secretCommand output.
+   Deploy the Graph variant. It creates the app and its service principal, then the same ingestion stack. Leave automateSecret off unless you want a managed identity that can rotate this app's secret. With it off, create the secret in the Entra admin center (App registrations > the app > Certificates & secrets > New client secret) and copy it from the browser straight into Abstract. Do not run the secretCommand output: it prints the secret to the terminal.
 
    Template: [Abstract to Sentinel: app registration created by Graph](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-app-by-graph)
 
@@ -574,7 +571,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
    In Abstract, add the **Azure Sentinel Destination** integration and fill in:
 
    - **Client ID:** The app's Application (client) ID (clientId output, when the template created the app)
-   - **Client Secret Value:** The secret value (in Key Vault, when the template stored it)
+   - **Client Secret Value:** The client secret, copied in the browser and never printed in a terminal. From Key Vault: Azure portal > Key Vault > Secrets > abstract-sentinel-client-secret (or the secret the deploy output names) > current version > Show Secret Value. Or straight from the Entra admin center when you create it there.
    - **Application Tenant ID:** Your Entra tenant ID (applicationTenantId output)
    - **Data Collection Rule ID:** The dataCollectionRuleImmutableId output (dcr-…), not the rule's resource ID
    - **Data Collection Endpoint:** The dataCollectionEndpointUrl output
@@ -640,7 +637,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
    In Abstract, add the **Azure Sentinel Destination** integration and fill in:
 
    - **Client ID:** The app's Application (client) ID (clientId output, when the template created the app)
-   - **Client Secret Value:** The secret value (in Key Vault, when the template stored it)
+   - **Client Secret Value:** The client secret, copied in the browser and never printed in a terminal. From Key Vault: Azure portal > Key Vault > Secrets > abstract-sentinel-client-secret (or the secret the deploy output names) > current version > Show Secret Value. Or straight from the Entra admin center when you create it there.
    - **Application Tenant ID:** Your Entra tenant ID (applicationTenantId output)
    - **Data Collection Rule ID:** The dataCollectionRuleImmutableId output (dcr-…), not the rule's resource ID
    - **Data Collection Endpoint:** The dataCollectionEndpointUrl output
@@ -685,18 +682,14 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    **Check:** The namespace is Active, and the eventHubName and sendRuleName outputs are set.
 
-3. **Verify.** Abstract admin, with a Cloud admin to read the key, in Abstract console.
+3. **Verify.** Abstract admin, with a Cloud admin to copy the key, in Abstract console, then the Azure portal.
 
-   Add the Azure EventHub Destination in Abstract with the hub name and the send-only connection string, then send a test event.
-
-   ```bash
-   az eventhubs namespace authorization-rule keys list -g <destination-resource-group> --namespace-name <namespace> -n abstract-send --query primaryConnectionString -o tsv
-   ```
+   Add the Azure EventHub Destination in Abstract with the hub name and the send-only connection string, then send a test event. Copy the connection string in the Azure portal (Event Hubs namespace > Settings > Shared access policies > abstract-send > Connection string–primary key) and paste it straight into Abstract; it is a secret, so never print it in a terminal.
 
    In Abstract, add the **Azure EventHub Destination** integration and fill in:
 
    - **EventHub Name:** The eventHubName output
-   - **EventHub Connection String:** The abstract-send connection string, from the command
+   - **EventHub Connection String:** The abstract-send Connection string–primary key, copied in the portal
 
    **Check:** Incoming Messages on the hub rise when Abstract sends.
 
@@ -710,11 +703,11 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    **Check:** The namespace is gone.
 
-## Abstract API access to new subscriptions, by Logic App
+## Abstract API access per subscription, by Logic App
 
 **Fits when:** Abstract reads the Microsoft Graph or Microsoft 365 APIs in each subscription, and Policy is not mandated.
 
-**Why this way:** One Logic App with one pre-consented identity creates the app registration when a subscription is created or tagged, so there is one identity to audit.
+**Why this way:** One Logic App with one pre-consented identity creates each subscription's app registration when you onboard it, so there is one identity to audit.
 
 [Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=2.0). To send someone this plan, share this link.
 
@@ -737,7 +730,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 2. **Set up.** Cloud admin, and a Global Administrator for the one-time consent, in Azure Cloud Shell (Bash).
 
-   First create the managed identity the Logic App runs as and consent its Graph permissions (bootstrap, once per tenant). Then deploy the Logic App with that identity and your central Key Vault, give the identity its roles on the vault and on each target subscription, and onboard one test subscription. Only subscriptions tagged abstract-onboard=true are onboarded.
+   First create the managed identity the Logic App runs as and consent its Graph permissions (bootstrap, once per tenant). Then deploy the Logic App with that identity and your central Key Vault, give the identity its roles on the vault and on each target subscription, tag the test subscription abstract-onboard=true (an untagged one is skipped, and the command still exits 0), and onboard it. Repeat the grant, tag and onboard commands for every other subscription, including each new one: nothing onboards a subscription on its own yet.
 
    > **This changes:** The identity holds Microsoft Graph Application.ReadWrite.All and AppRoleAssignment.ReadWrite.All for the whole tenant: it can grant itself any directory permission, so treat it as tier-0. Every app it creates gets tenant-wide Graph read permissions, and Owner on each target subscription is given to the identity.
 
@@ -748,15 +741,17 @@ Abstract writes processed events to a system of yours. This does not bring any A
    cd ~/abstract-cloud-templates/templates/azure/azure-access-app-registration-logic-app
    ./deploy.sh bootstrap -g rg-abstract-automation -l <region>
    ../_modules/deploy-appreg.sh -a DeployB -g rg-abstract-automation -k <key-vault-name>
-   ./deploy.sh grant -g rg-abstract-automation -k <key-vault-name> -s <subscription-id>
+   ./deploy.sh grant -g rg-abstract-automation -k <key-vault-name> -s <test-subscription-id>
+   az tag update --resource-id /subscriptions/<test-subscription-id> --operation Merge --tags abstract-onboard=true
    ./deploy.sh onboard -g rg-abstract-automation -s <test-subscription-id>
+   az ad app list --display-name Abstract-<test-subscription-id> --query "[].appId" -o tsv
    ```
 
-   **Check:** The onboard run succeeds; a consent shortfall returns HTTP 500 with the verified and expected counts and creates no secret.
+   **Check:** onboard prints status onboarded (not skipped-not-tagged), and az ad app list returns one app ID for Abstract-<test-subscription-id>. A consent shortfall returns HTTP 500 with the verified and expected counts and creates no secret.
 
 3. **Verify.** Cloud admin, then Abstract admin, in Azure Cloud Shell, then Abstract console.
 
-   Confirm the test subscription's app registration appears in Entra with its consent complete and its roles only on that subscription. Then add the matching Abstract integration with that app's tenant ID, client ID and the secret from Key Vault.
+   Confirm the test subscription's app registration appears in Entra with its consent complete and its roles only on that subscription. Then add the matching Abstract integration with that app's tenant ID, client ID and secret. Copy the secret in the Azure portal: Key Vault > Secrets > the secret named for the subscription > current version > Show Secret Value, then copy it into Abstract. Never read it with a command that prints it.
 
    ```bash
    ./deploy.sh verify --app-id <app-id>   # from the template folder you deployed
@@ -798,9 +793,9 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 2. **Set up.** Cloud admin with rights on the management group, and a Global Administrator for the one-time consent, in Azure Cloud Shell (Bash), then the Azure portal (Deploy to Azure).
 
-   First create the managed identity and consent its Graph permissions (bootstrap, once per tenant). Then assign the Policy report-only (the DeployA command, or Rollout mode "Report only (recommended)" in the portal), check what it reports, and deploy again in the portal with "Enforce — create app registrations". Existing subscriptions are onboarded only by the remediate command; new ones on their own. Only subscriptions tagged abstract-onboard=true are onboarded.
+   First create the managed identity and consent its Graph permissions (bootstrap, once per tenant). Then assign the Policy report-only (the DeployA command, or Rollout mode "Report only (recommended)" in the portal), check what it reports, and deploy again in the portal with "Enforce — create app registrations". Before remediating, tag each target subscription abstract-onboard=true (untagged ones are skipped), and give both identities their roles: the bootstrap identity runs the script, and the Policy assignment's own identity deploys it, so each needs Owner on every target subscription and Key Vault Secrets Officer on the central vault. Existing subscriptions are onboarded only by the remediate command.
 
-   > **This changes:** The identity holds Microsoft Graph Application.ReadWrite.All and AppRoleAssignment.ReadWrite.All for the whole tenant: it can grant itself any directory permission, so treat it as tier-0. With Enforce, each tagged subscription gets an Entra app with a client secret and tenant-wide Graph read permissions.
+   > **This changes:** The identity holds Microsoft Graph Application.ReadWrite.All and AppRoleAssignment.ReadWrite.All for the whole tenant: it can grant itself any directory permission, so treat it as tier-0. It and the Policy assignment identity each get Owner on every target subscription. With Enforce, each tagged subscription gets an Entra app with a client secret and tenant-wide Graph read permissions.
 
    Template: [Abstract access to every subscription: app registrations by Policy](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-access-app-registration-management-group-policy)
 
@@ -809,15 +804,21 @@ Abstract writes processed events to a system of yours. This does not bring any A
    cd ~/abstract-cloud-templates/templates/azure/azure-access-app-registration-management-group-policy
    ./deploy.sh bootstrap -g rg-abstract-automation -l <region>
    ../_modules/deploy-appreg.sh -a DeployA -m <mg-id> -g rg-abstract-automation -k <key-vault-name>
-   # read Policy > Compliance, then deploy again in the portal with Enforce, then backfill existing subscriptions:
+   # read Policy > Compliance, then deploy again in the portal with Enforce. Then, per target subscription:
+   az tag update --resource-id /subscriptions/<subscription-id> --operation Merge --tags abstract-onboard=true
+   ./deploy.sh grant -g rg-abstract-automation -k <key-vault-name> -s <subscription-id>
+   pid=$(az policy assignment show --name abs-appreg --scope /providers/Microsoft.Management/managementGroups/<mg-id> --query identity.principalId -o tsv)
+   az role assignment create --assignee-object-id "$pid" --assignee-principal-type ServicePrincipal --role Owner --scope /subscriptions/<subscription-id>
+   az role assignment create --assignee-object-id "$pid" --assignee-principal-type ServicePrincipal --role "Key Vault Secrets Officer" --scope "$(az keyvault show -n <key-vault-name> --query id -o tsv)"
    ./deploy.sh remediate -m <mg-id>
+   az policy remediation list --management-group <mg-id> --query "[].{name:name, state:provisioningState, ok:deploymentStatus.successfulDeployments, failed:deploymentStatus.failedDeployments}" -o table
    ```
 
-   **Check:** az policy assignment list --scope /providers/Microsoft.Management/managementGroups/<mg-id> --query "[].{name:name, enforcement:enforcementMode, identity:identity.principalId}" -o table shows the assignment with a managed identity.
+   **Check:** az role assignment list --assignee "$pid" --all --query "[].{role:roleDefinitionName, scope:scope}" -o table shows Owner on every target subscription and Key Vault Secrets Officer on the vault, the remediation task reaches Succeeded with failed 0, and az ad app list --display-name Abstract-<subscription-id> returns an app for each tagged subscription.
 
 3. **Verify.** Cloud admin, then Abstract admin, in Azure Cloud Shell, then Abstract console.
 
-   Confirm the test subscription's app registration appears in Entra with its consent complete and its roles only on that subscription. Then add the matching Abstract integration with that app's tenant ID, client ID and the secret from Key Vault.
+   Confirm the test subscription's app registration appears in Entra with its consent complete and its roles only on that subscription. Then add the matching Abstract integration with that app's tenant ID, client ID and secret. Copy the secret in the Azure portal: Key Vault > Secrets > the secret named for the subscription > current version > Show Secret Value, then copy it into Abstract. Never read it with a command that prints it.
 
    ```bash
    ./deploy.sh verify --app-id <app-id>   # from the template folder you deployed
@@ -846,4 +847,5 @@ No plan above needs these on their own.
 
 - Entra ID logs cannot be set by Policy, and a portal deploy at tenant scope is not proven yet, so that step is CLI only.
 - Removing the Policy plan's resource-level diagnostic settings is by hand: Azure keeps them after the assignment is deleted.
+- Nothing onboards a new subscription to the Logic App automatically yet. enableEventTrigger only creates the Event Grid system topic; no event subscription is wired, and the workflow's plain HTTP trigger does not answer Event Grid's validation handshake, so onboard each subscription with ./deploy.sh onboard.
 - The Abstract field labels come from the Azure EventHub integration 0.7.2. An older version may still ask for the storage fields on Standard tier.
