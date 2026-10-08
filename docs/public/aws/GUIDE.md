@@ -120,10 +120,8 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **CloudTrail via S3 + SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Authentication Type | Role Based Authentication |
-   | External ID | Copy it into the shared record and leave it as it is |
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** Copy it into the shared record and leave it as it is
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -154,15 +152,13 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **CloudTrail via S3 + SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | SQS URL | SqsQueueUrl |
-   | AWS Region | AwsRegion |
-   | Authentication Type | Role Based Authentication |
-   | S3 Bucket | BucketNameOut |
-   | AWS SQS Queue ARN | SqsQueueArn |
-   | External ID | The value in the shared record; it must match the stack's External ID |
-   | Assume Role ARN | RoleArn |
+   - **SQS URL:** SqsQueueUrl
+   - **AWS Region:** AwsRegion
+   - **Authentication Type:** Role Based Authentication
+   - **S3 Bucket:** BucketNameOut
+   - **AWS SQS Queue ARN:** SqsQueueArn
+   - **External ID:** The value in the shared record; it must match the stack's External ID
+   - **Assume Role ARN:** RoleArn
 
    **Check:** Within 15 minutes of a new log file landing, the queue's ApproximateNumberOfMessagesVisible goes back to 0 (Abstract is taking the messages), the dead-letter queue stays at 0, and a search in Abstract over the last 15 minutes for this integration's events returns results.
 
@@ -212,10 +208,8 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **VPC / Transit Gateway Flow via S3 + SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Authentication Type | Role Based Authentication |
-   | External ID | Copy it into the shared record and leave it as it is |
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** Copy it into the shared record and leave it as it is
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -248,16 +242,14 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **VPC / Transit Gateway Flow via S3 + SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | SQS URL | SqsQueueUrl |
-   | AWS Region | AwsRegion |
-   | Custom Log Format | Leave blank unless you set Flow log record format on the stack; then paste the same string |
-   | Authentication Type | Role Based Authentication |
-   | S3 Bucket | BucketNameOut |
-   | AWS SQS Queue ARN | SqsQueueArn |
-   | External ID | The value in the shared record; it must match the stack's External ID |
-   | Assume Role ARN | RoleArn |
+   - **SQS URL:** SqsQueueUrl
+   - **AWS Region:** AwsRegion
+   - **Custom Log Format:** Leave blank unless you set Flow log record format on the stack; then paste the same string
+   - **Authentication Type:** Role Based Authentication
+   - **S3 Bucket:** BucketNameOut
+   - **AWS SQS Queue ARN:** SqsQueueArn
+   - **External ID:** The value in the shared record; it must match the stack's External ID
+   - **Assume Role ARN:** RoleArn
 
    **Check:** Within 15 minutes of a new log file landing, the queue's ApproximateNumberOfMessagesVisible goes back to 0 (Abstract is taking the messages), the dead-letter queue stays at 0, and a search in Abstract over the last 15 minutes for this integration's events returns results.
 
@@ -307,10 +299,8 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS WAF via S3 + SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Authentication Type | Role Based Authentication |
-   | External ID | Copy it into the shared record and leave it as it is |
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** Copy it into the shared record and leave it as it is
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -346,15 +336,13 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS WAF via S3 + SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | SQS URL | SqsQueueUrl |
-   | AWS Region | AwsRegion |
-   | Authentication Type | Role Based Authentication |
-   | S3 Bucket | BucketNameOut |
-   | AWS SQS Queue ARN | SqsQueueArn |
-   | External ID | The value in the shared record; it must match the stack's External ID |
-   | Assume Role ARN | RoleArn |
+   - **SQS URL:** SqsQueueUrl
+   - **AWS Region:** AwsRegion
+   - **Authentication Type:** Role Based Authentication
+   - **S3 Bucket:** BucketNameOut
+   - **AWS SQS Queue ARN:** SqsQueueArn
+   - **External ID:** The value in the shared record; it must match the stack's External ID
+   - **Assume Role ARN:** RoleArn
 
    **Check:** Within 15 minutes of a new log file landing, the queue's ApproximateNumberOfMessagesVisible goes back to 0 (Abstract is taking the messages), the dead-letter queue stays at 0, and a search in Abstract over the last 15 minutes for this integration's events returns results.
 
@@ -404,10 +392,8 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS Load Balancer via S3 + SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Authentication Type | Role Based Authentication |
-   | External ID | Copy it into the shared record and leave it as it is |
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** Copy it into the shared record and leave it as it is
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -449,15 +435,13 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS Load Balancer via S3 + SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | SQS URL | SqsQueueUrl |
-   | AWS Region | AwsRegion |
-   | Authentication Type | Role Based Authentication |
-   | S3 Bucket | BucketNameOut |
-   | AWS SQS Queue ARN | SqsQueueArn |
-   | External ID | The value in the shared record; it must match the stack's External ID |
-   | Assume Role ARN | RoleArn |
+   - **SQS URL:** SqsQueueUrl
+   - **AWS Region:** AwsRegion
+   - **Authentication Type:** Role Based Authentication
+   - **S3 Bucket:** BucketNameOut
+   - **AWS SQS Queue ARN:** SqsQueueArn
+   - **External ID:** The value in the shared record; it must match the stack's External ID
+   - **Assume Role ARN:** RoleArn
 
    **Check:** Within 15 minutes of a new log file landing, the queue's ApproximateNumberOfMessagesVisible goes back to 0 (Abstract is taking the messages), the dead-letter queue stays at 0, and a search in Abstract over the last 15 minutes for this integration's events returns results.
 
@@ -507,10 +491,8 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS CloudFront via S3 + SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Authentication Type | Role Based Authentication |
-   | External ID | Copy it into the shared record and leave it as it is |
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** Copy it into the shared record and leave it as it is
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -552,15 +534,13 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS CloudFront via S3 + SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | SQS URL | SqsQueueUrl |
-   | AWS Region | AwsRegion |
-   | Authentication Type | Role Based Authentication |
-   | S3 Bucket | BucketNameOut |
-   | AWS SQS Queue ARN | SqsQueueArn |
-   | External ID | The value in the shared record; it must match the stack's External ID |
-   | Assume Role ARN | RoleArn |
+   - **SQS URL:** SqsQueueUrl
+   - **AWS Region:** AwsRegion
+   - **Authentication Type:** Role Based Authentication
+   - **S3 Bucket:** BucketNameOut
+   - **AWS SQS Queue ARN:** SqsQueueArn
+   - **External ID:** The value in the shared record; it must match the stack's External ID
+   - **Assume Role ARN:** RoleArn
 
    **Check:** Within 15 minutes of a new log file landing, the queue's ApproximateNumberOfMessagesVisible goes back to 0 (Abstract is taking the messages), the dead-letter queue stays at 0, and a search in Abstract over the last 15 minutes for this integration's events returns results.
 
@@ -610,10 +590,8 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS Route 53 via S3 + SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Authentication Type | Role Based Authentication |
-   | External ID | Copy it into the shared record and leave it as it is |
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** Copy it into the shared record and leave it as it is
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -646,15 +624,13 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS Route 53 via S3 + SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | SQS URL | SqsQueueUrl |
-   | AWS Region | AwsRegion |
-   | Authentication Type | Role Based Authentication |
-   | S3 Bucket | BucketNameOut |
-   | AWS SQS Queue ARN | SqsQueueArn |
-   | External ID | The value in the shared record; it must match the stack's External ID |
-   | Assume Role ARN | RoleArn |
+   - **SQS URL:** SqsQueueUrl
+   - **AWS Region:** AwsRegion
+   - **Authentication Type:** Role Based Authentication
+   - **S3 Bucket:** BucketNameOut
+   - **AWS SQS Queue ARN:** SqsQueueArn
+   - **External ID:** The value in the shared record; it must match the stack's External ID
+   - **Assume Role ARN:** RoleArn
 
    **Check:** Within 15 minutes of a new log file landing, the queue's ApproximateNumberOfMessagesVisible goes back to 0 (Abstract is taking the messages), the dead-letter queue stays at 0, and a search in Abstract over the last 15 minutes for this integration's events returns results.
 
@@ -704,10 +680,8 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS S3 Access Logs via S3+SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Authentication Type | Role Based Authentication |
-   | External ID | Copy it into the shared record and leave it as it is |
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** Copy it into the shared record and leave it as it is
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -748,15 +722,13 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS S3 Access Logs via S3+SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | SQS URL | SqsQueueUrl |
-   | AWS Region | AwsRegion |
-   | Authentication Type | Role Based Authentication |
-   | S3 Bucket | BucketNameOut |
-   | AWS SQS Queue ARN | SqsQueueArn |
-   | External ID | The value in the shared record; it must match the stack's External ID |
-   | Assume Role ARN | RoleArn |
+   - **SQS URL:** SqsQueueUrl
+   - **AWS Region:** AwsRegion
+   - **Authentication Type:** Role Based Authentication
+   - **S3 Bucket:** BucketNameOut
+   - **AWS SQS Queue ARN:** SqsQueueArn
+   - **External ID:** The value in the shared record; it must match the stack's External ID
+   - **Assume Role ARN:** RoleArn
 
    **Check:** Within 15 minutes of a new log file landing, the queue's ApproximateNumberOfMessagesVisible goes back to 0 (Abstract is taking the messages), the dead-letter queue stays at 0, and a search in Abstract over the last 15 minutes for this integration's events returns results.
 
@@ -806,10 +778,8 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS S3 SQS Source** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Authentication Type | Role Based Authentication |
-   | External ID | Copy it into the shared record and leave it as it is |
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** Copy it into the shared record and leave it as it is
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -840,17 +810,15 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS S3 SQS Source** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | SQS URL | SqsQueueUrl |
-   | AWS Region | AwsRegion |
-   | Authentication Type | Role Based Authentication |
-   | S3 Bucket | BucketNameOut |
-   | AWS SQS Queue ARN | SqsQueueArn |
-   | External ID | The value in the shared record; it must match the stack's External ID |
-   | Assume Role ARN | RoleArn |
-   | Data Format | The writer's format: JSON, Newline Delimited (one JSON record per line), Apache Parquet or Concatenated JSON |
-   | JSON Key | Only when each file is one JSON object holding the records in one array; the name of that key |
+   - **SQS URL:** SqsQueueUrl
+   - **AWS Region:** AwsRegion
+   - **Authentication Type:** Role Based Authentication
+   - **S3 Bucket:** BucketNameOut
+   - **AWS SQS Queue ARN:** SqsQueueArn
+   - **External ID:** The value in the shared record; it must match the stack's External ID
+   - **Assume Role ARN:** RoleArn
+   - **Data Format:** The writer's format: JSON, Newline Delimited (one JSON record per line), Apache Parquet or Concatenated JSON
+   - **JSON Key:** Only when each file is one JSON object holding the records in one array; the name of that key
 
    **Check:** Within 15 minutes of a new log file landing, the queue's ApproximateNumberOfMessagesVisible goes back to 0 (Abstract is taking the messages), the dead-letter queue stays at 0, and a search in Abstract over the last 15 minutes for this integration's events returns results.
 
@@ -982,10 +950,8 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **CloudTrail via S3 + SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Authentication Type | Role Based Authentication |
-   | External ID | Copy it into the shared record and leave it as it is |
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** Copy it into the shared record and leave it as it is
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -1019,15 +985,13 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **CloudTrail via S3 + SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | SQS URL | SqsQueueUrl |
-   | AWS Region | AwsRegion |
-   | Authentication Type | Role Based Authentication |
-   | S3 Bucket | BucketNameOut |
-   | AWS SQS Queue ARN | SqsQueueArn |
-   | External ID | The value in the shared record; it must match the stack's External ID |
-   | Assume Role ARN | RoleArn |
+   - **SQS URL:** SqsQueueUrl
+   - **AWS Region:** AwsRegion
+   - **Authentication Type:** Role Based Authentication
+   - **S3 Bucket:** BucketNameOut
+   - **AWS SQS Queue ARN:** SqsQueueArn
+   - **External ID:** The value in the shared record; it must match the stack's External ID
+   - **Assume Role ARN:** RoleArn
 
    **Check:** Within 15 minutes of a new log file landing, the queue's ApproximateNumberOfMessagesVisible goes back to 0 (Abstract is taking the messages), the dead-letter queue stays at 0, and a search in Abstract over the last 15 minutes for this integration's events returns results.
 
@@ -1492,10 +1456,8 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS CloudWatch Logs** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Authentication Type | Role Based Authentication |
-   | External ID | Copy it into the shared record and leave it as it is |
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** Copy it into the shared record and leave it as it is
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -1517,14 +1479,12 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS CloudWatch Logs** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Region | AwsRegion |
-   | Log Group Name | The log group the stack lets Abstract read |
-   | Log Stream Name Match Pattern | .* (every stream) unless you want fewer |
-   | Authentication Type | Role Based Authentication |
-   | External ID | The value in the shared record; it must match the stack's External ID |
-   | Assume Role ARN | RoleArn |
+   - **Region:** AwsRegion
+   - **Log Group Name:** The log group the stack lets Abstract read
+   - **Log Stream Name Match Pattern:** .* (every stream) unless you want fewer
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** The value in the shared record; it must match the stack's External ID
+   - **Assume Role ARN:** RoleArn
 
    **Check:** Within 15 minutes of new events in the log group, a search in Abstract over the last 15 minutes for this integration's events returns results.
 
@@ -1570,10 +1530,8 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS Kinesis Integration** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Authentication Type | Role Based Authentication |
-   | External ID | Copy it into the shared record and leave it as it is |
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** Copy it into the shared record and leave it as it is
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -1593,15 +1551,13 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS Kinesis Integration** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Stream Name | StreamNameOut |
-   | AWS Region | AwsRegion |
-   | Newline Delimited | On only if each record holds several records, one per line |
-   | Compression | Gzip if the producer compresses records; otherwise None |
-   | Authentication Type | Role Based Authentication |
-   | External ID | The value in the shared record; it must match the stack's External ID |
-   | Assume Role ARN | RoleArn |
+   - **Stream Name:** StreamNameOut
+   - **AWS Region:** AwsRegion
+   - **Newline Delimited:** On only if each record holds several records, one per line
+   - **Compression:** Gzip if the producer compresses records; otherwise None
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** The value in the shared record; it must match the stack's External ID
+   - **Assume Role ARN:** RoleArn
 
    **Check:** Within 15 minutes of new records, a search in Abstract over the last 15 minutes for this integration's events returns results.
 
@@ -1649,10 +1605,8 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS WAF Security Lake via S3 + SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Authentication Type | Role Based Authentication |
-   | External ID | Copy it into the shared record and leave it as it is |
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** Copy it into the shared record and leave it as it is
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -1679,15 +1633,13 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS WAF Security Lake via S3 + SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | SQS URL | The queue Security Lake created for this subscriber (aws sqs list-queues) |
-   | AWS Region | AwsRegion |
-   | Authentication Type | Role Based Authentication |
-   | S3 Bucket | The bucket name in S3BucketArn (the part after arn:aws:s3:::) |
-   | AWS SQS Queue ARN | The same queue's ARN |
-   | External ID | The value in the shared record; it must match the stack's External ID |
-   | Assume Role ARN | SubscriberRoleArn |
+   - **SQS URL:** The queue Security Lake created for this subscriber (aws sqs list-queues)
+   - **AWS Region:** AwsRegion
+   - **Authentication Type:** Role Based Authentication
+   - **S3 Bucket:** The bucket name in S3BucketArn (the part after arn:aws:s3:::)
+   - **AWS SQS Queue ARN:** The same queue's ARN
+   - **External ID:** The value in the shared record; it must match the stack's External ID
+   - **Assume Role ARN:** SubscriberRoleArn
 
    **Check:** Within 15 minutes of a new log file landing, the queue's ApproximateNumberOfMessagesVisible goes back to 0 (Abstract is taking the messages), the dead-letter queue stays at 0, and a search in Abstract over the last 15 minutes for this integration's events returns results.
 
@@ -1737,10 +1689,8 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **GuardDuty via S3 + SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Authentication Type | Role Based Authentication |
-   | External ID | Copy it into the shared record and leave it as it is |
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** Copy it into the shared record and leave it as it is
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -1772,15 +1722,13 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **GuardDuty via S3 + SQS** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | SQS URL | SqsQueueUrl |
-   | AWS Region | AwsRegion |
-   | Authentication Type | Role Based Authentication |
-   | S3 Bucket | BucketNameOut |
-   | AWS SQS Queue ARN | SqsQueueArn |
-   | External ID | The value in the shared record; it must match the stack's External ID |
-   | Assume Role ARN | RoleArn |
+   - **SQS URL:** SqsQueueUrl
+   - **AWS Region:** AwsRegion
+   - **Authentication Type:** Role Based Authentication
+   - **S3 Bucket:** BucketNameOut
+   - **AWS SQS Queue ARN:** SqsQueueArn
+   - **External ID:** The value in the shared record; it must match the stack's External ID
+   - **Assume Role ARN:** RoleArn
 
    **Check:** Within 15 minutes of a new log file landing, the queue's ApproximateNumberOfMessagesVisible goes back to 0 (Abstract is taking the messages), the dead-letter queue stays at 0, and a search in Abstract over the last 15 minutes for this integration's events returns results.
 
@@ -1832,10 +1780,8 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS S3 SQS Source** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Authentication Type | Role Based Authentication |
-   | External ID | Copy it into the shared record and leave it as it is |
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** Copy it into the shared record and leave it as it is
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -1866,16 +1812,14 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS S3 SQS Source** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | SQS URL | AlertQueueUrl |
-   | AWS Region | AwsRegion |
-   | Authentication Type | Role Based Authentication |
-   | S3 Bucket | BucketNameOut |
-   | AWS SQS Queue ARN | AlertQueueArn |
-   | External ID | The value in the shared record; it must match the stack's External ID |
-   | Assume Role ARN | RoleArn |
-   | Data Format | Newline Delimited (one JSON record per line) |
+   - **SQS URL:** AlertQueueUrl
+   - **AWS Region:** AwsRegion
+   - **Authentication Type:** Role Based Authentication
+   - **S3 Bucket:** BucketNameOut
+   - **AWS SQS Queue ARN:** AlertQueueArn
+   - **External ID:** The value in the shared record; it must match the stack's External ID
+   - **Assume Role ARN:** RoleArn
+   - **Data Format:** Newline Delimited (one JSON record per line)
 
    **Check:** Within 15 minutes of a new log file landing, the queue's ApproximateNumberOfMessagesVisible goes back to 0 (Abstract is taking the messages), the dead-letter queue stays at 0, and a search in Abstract over the last 15 minutes for this integration's events returns results.
 
@@ -1925,10 +1869,8 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS S3 SQS Source** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Authentication Type | Role Based Authentication |
-   | External ID | Copy it into the shared record and leave it as it is |
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** Copy it into the shared record and leave it as it is
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -1960,17 +1902,15 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS S3 SQS Source** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | SQS URL | SqsQueueUrl |
-   | AWS Region | AwsRegion |
-   | Authentication Type | Role Based Authentication |
-   | S3 Bucket | BucketNameOut |
-   | AWS SQS Queue ARN | SqsQueueArn |
-   | External ID | The value in the shared record; it must match the stack's External ID |
-   | Assume Role ARN | RoleArn |
-   | Data Format | JSON |
-   | JSON Key | configurationItems |
+   - **SQS URL:** SqsQueueUrl
+   - **AWS Region:** AwsRegion
+   - **Authentication Type:** Role Based Authentication
+   - **S3 Bucket:** BucketNameOut
+   - **AWS SQS Queue ARN:** SqsQueueArn
+   - **External ID:** The value in the shared record; it must match the stack's External ID
+   - **Assume Role ARN:** RoleArn
+   - **Data Format:** JSON
+   - **JSON Key:** configurationItems
 
    **Check:** Within 15 minutes of a new log file landing, the queue's ApproximateNumberOfMessagesVisible goes back to 0 (Abstract is taking the messages), the dead-letter queue stays at 0, and a search in Abstract over the last 15 minutes for this integration's events returns results.
 
@@ -2020,10 +1960,8 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS S3 SQS Source** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Authentication Type | Role Based Authentication |
-   | External ID | Copy it into the shared record and leave it as it is |
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** Copy it into the shared record and leave it as it is
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -2052,16 +1990,14 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS S3 SQS Source** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | SQS URL | SqsQueueUrl |
-   | AWS Region | AwsRegion |
-   | Authentication Type | Role Based Authentication |
-   | S3 Bucket | BucketNameOut |
-   | AWS SQS Queue ARN | SqsQueueArn |
-   | External ID | The value in the shared record; it must match the stack's External ID |
-   | Assume Role ARN | RoleArn |
-   | Data Format | Newline Delimited (one finding per line) |
+   - **SQS URL:** SqsQueueUrl
+   - **AWS Region:** AwsRegion
+   - **Authentication Type:** Role Based Authentication
+   - **S3 Bucket:** BucketNameOut
+   - **AWS SQS Queue ARN:** SqsQueueArn
+   - **External ID:** The value in the shared record; it must match the stack's External ID
+   - **Assume Role ARN:** RoleArn
+   - **Data Format:** Newline Delimited (one finding per line)
 
    **Check:** Within 15 minutes of a new log file landing, the queue's ApproximateNumberOfMessagesVisible goes back to 0 (Abstract is taking the messages), the dead-letter queue stays at 0, and a search in Abstract over the last 15 minutes for this integration's events returns results.
 
@@ -2111,10 +2047,8 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS S3 SQS Source** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | Authentication Type | Role Based Authentication |
-   | External ID | Copy it into the shared record and leave it as it is |
+   - **Authentication Type:** Role Based Authentication
+   - **External ID:** Copy it into the shared record and leave it as it is
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -2146,16 +2080,14 @@ Several sources in the same account and Region? Choose the last answer.
 
    In Abstract, add the **AWS S3 SQS Source** integration and fill in:
 
-   | Field | Value |
-   |---|---|
-   | SQS URL | SqsQueueUrl |
-   | AWS Region | AwsRegion |
-   | Authentication Type | Role Based Authentication |
-   | S3 Bucket | BucketNameOut |
-   | AWS SQS Queue ARN | SqsQueueArn |
-   | External ID | The value in the shared record; it must match the stack's External ID |
-   | Assume Role ARN | RoleArn |
-   | Data Format | Newline Delimited (one log line per line) |
+   - **SQS URL:** SqsQueueUrl
+   - **AWS Region:** AwsRegion
+   - **Authentication Type:** Role Based Authentication
+   - **S3 Bucket:** BucketNameOut
+   - **AWS SQS Queue ARN:** SqsQueueArn
+   - **External ID:** The value in the shared record; it must match the stack's External ID
+   - **Assume Role ARN:** RoleArn
+   - **Data Format:** Newline Delimited (one log line per line)
 
    **Check:** Within 15 minutes of a new log file landing, the queue's ApproximateNumberOfMessagesVisible goes back to 0 (Abstract is taking the messages), the dead-letter queue stays at 0, and a search in Abstract over the last 15 minutes for this integration's events returns results.
 
