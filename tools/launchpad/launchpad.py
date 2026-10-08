@@ -21,7 +21,9 @@ Design constraints:
   * Binds 127.0.0.1 only. Every /api call requires the per-run session token
     that is injected into the served page (blocks cross-origin/drive-by calls).
   * The Abstract API key lives in the BROWSER TAB's memory and is passed per
-    request; it is never written to disk and never logged.
+    request; it is never written to disk and never logged. A hosted instance
+    (LAUNCHPAD_EXPORT_ONLY, or any non-loopback bind) refuses the API proxy
+    outright, so it never receives a key at all.
 """
 import argparse
 import base64
@@ -145,9 +147,9 @@ TRUST_FORWARDED_PROTO = _env_flag("LAUNCHPAD_TRUST_FORWARDED_PROTO")
 #
 # Refused: everything that shells out — cloudformation deploy/describe, the
 # validator ladder (cfn-lint / terraform / aws validate-template / bash -n run over
-# submitted content) and local profile discovery. NOT refused: template generation
-# and the Abstract API proxy, which carry the visitor's own credentials and are the
-# entire point of the tool.
+# submitted content) and local profile discovery — AND the Abstract API proxy (below).
+# NOT refused: template generation, which needs no credential of any kind and is the
+# entire point of a hosted instance.
 EXPORT_ONLY = _env_flag("LAUNCHPAD_EXPORT_ONLY")
 
 # Every path that reaches a local binary. Kept as data so the refusal and the
@@ -157,12 +159,28 @@ LOCAL_EXEC_ROUTES = {
     "/api/aws/outputs":    "read CloudFormation stack outputs",
     "/api/validators/run": "run cfn-lint / terraform / shell validators",
 }
-# Deliberately NOT refused, and each for a reason worth writing down:
-#   /api/abstract/request — the Abstract API proxy. Carries the VISITOR's own API key
-#     (browser-memory only, never stored) and is how they search integrations, validate
-#     and CREATE the configuration on THEIR tenant. That is the product; the cross-account
-#     AssumeRole behind validate/create is performed by the Abstract platform, not here,
-#     so it needs no AWS credentials on this box.
+# The Abstract API proxy. Every call carries the visitor's Abstract API key in the
+# POST body. On the visitor's own laptop that is fine: the key goes from their browser
+# tab to a process they started, and on to their tenant. On a hosted instance it means
+# a server we run receives customers' API keys, which the onboarding app must never do
+# (the hosted app holds no Abstract key, by rule). So the proxy only exists on a
+# loopback-bound, non-export-only server — i.e. the local tool. This was "deliberately
+# NOT refused" until 2026-10-07; the experience panel flagged it.
+API_PROXY_ROUTE = "/api/abstract/request"
+
+def api_proxy_allowed():
+    """Read at call time, not import time, so a test can flip EXPORT_ONLY/BIND_HOST.
+    Both halves are needed: EXPORT_ONLY is how both hosted deploys are configured, and
+    a non-loopback bind is reachable by people who are not the person who started it,
+    whatever the flags say."""
+    return not EXPORT_ONLY and _is_loopback(BIND_HOST)
+
+API_PROXY_MSG = ("This Launchpad is hosted, so it does not accept Abstract API keys. "
+                 "Connecting, fetching the account, validating, creating and diagnosing "
+                 "run only in the local tool (python3 launchpad.py). Here, download the "
+                 "templates and create the integration in the Abstract console with the "
+                 "values shown.")
+# Deliberately NOT refused:
 #   /api/sources/check — pure input validation (live prefix-overlap feedback while the
 #     user types). Reads nothing, shells out to nothing. Refusing it would break the UI
 #     for no security gain.
@@ -170,8 +188,9 @@ LOCAL_EXEC_ROUTES = {
 
 EXPORT_ONLY_MSG = ("This is a hosted, export-only Launchpad: it has no AWS credentials "
                    "and cannot reach any AWS account. Download the generated template "
-                   "and run it yourself with your own credentials. Everything else — "
-                   "template generation and the Abstract API steps — works normally.")
+                   "and run it yourself with your own credentials. Template generation "
+                   "works normally; the steps that need an Abstract API key run only in "
+                   "the local tool.")
 
 # Cookie signing key. Regenerated per run, so every restart invalidates every
 # session — correct for a tool whose whole session model is already per-run.
@@ -4993,6 +5012,9 @@ class Handler(BaseHTTPRequestHandler):
                 "aiProviders": {k: {kk: vv for kk, vv in v.items() if kk != "probe"}
                                 for k, v in AI_PROVIDERS.items()},
                 "light": LIGHT, "formats": LIGHT_FORMATS if LIGHT else ALL_FORMATS,
+                # The pages hide every API-key step when this is false, so the UI and
+                # the router answer the same question from the same function.
+                "apiProxy": api_proxy_allowed(), "apiProxyReason": API_PROXY_MSG,
             })
         if path == "/api/ai/local":
             return self._send(200, {"local": ai_detect_local()})
@@ -5022,6 +5044,10 @@ class Handler(BaseHTTPRequestHandler):
         if EXPORT_ONLY and path in LOCAL_EXEC_ROUTES:
             return self._send(403, {"detail": EXPORT_ONLY_MSG, "kind": "export_only",
                                     "capability": LOCAL_EXEC_ROUTES[path]})
+        # Same position, same reason: refuse before the body (which holds the key) is
+        # even read, let alone parsed or forwarded.
+        if path == API_PROXY_ROUTE and not api_proxy_allowed():
+            return self._send(403, {"detail": API_PROXY_MSG, "kind": "api_proxy_refused"})
         try:
             p = self._body()
         except (ValueError, json.JSONDecodeError) as e:
@@ -5392,9 +5418,10 @@ def preflight():
     if EXPORT_ONLY:
         # MEASURED, not assumed: the Light page calls only /api/bootstrap,
         # /api/templates/generate, /api/handoff/parse, /api/notification/steps and
-        # /api/abstract/request — none of them refused above. Light never had in-app
-        # deploy; it prints the `aws cloudformation deploy` command for the user to run
-        # themselves. So export-only removes nothing the Light flow offered.
+        # /api/abstract/request. Light never had in-app deploy; it prints the
+        # `aws cloudformation deploy` command for the user to run themselves. Since
+        # 2026-10-07 /api/abstract/request IS refused here (see api_proxy_allowed), and
+        # the Light page reads bootstrap.apiProxy to swap its key steps for a notice.
         #
         # The FULL page does expose deploy and the validator ladder, and it already
         # degrades gracefully when the AWS CLI is absent. Reporting the tools as absent
