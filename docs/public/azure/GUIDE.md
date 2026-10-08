@@ -93,13 +93,13 @@ Abstract writes processed events to a system of yours. This does not bring any A
    az eventhubs namespace show -g <resource-group> -n <namespace> --query id -o tsv
    ```
 
-   **Check:** az eventhubs eventhub list -g <resource-group> --namespace-name <namespace> --query "[].name" -o tsv lists abs-prod-resource in every namespace, and also abs-prod-activity and abs-prod-entra in the main region's namespace.
+   **Check:** az eventhubs eventhub list -g &lt;resource-group> --namespace-name &lt;namespace> --query "[].name" -o tsv lists abs-prod-resource in every namespace, and also abs-prod-activity and abs-prod-entra in the main region's namespace.
 
 3. **Set up.** Cloud admin with Owner on the management group, in Azure Cloud Shell (Bash), or the Azure portal (Deploy to Azure).
 
    Assign the Policy in report-only mode first. It writes no diagnostic setting yet: it only counts what it would change. Copy the report-only parameter file and edit it: activityLogAuthorizationRuleId is the main region's Send rule ID, and regions has one row per region, each with that region's Send rule ID and eventHubName abs-prod-resource. Leave effect AuditIfNotExists and enforcementMode DoNotEnforce. The script validates and previews, then asks before it deploys. In the portal, choose Rollout mode "Report first (recommended)" and add one row per region under "Regions — one row per region that holds resources".
 
-   > **This changes:** Even report-only creates a custom policy definition and one assignment per log type, each with its own managed identity, and gives those identities Monitoring Contributor and Log Analytics Contributor on the whole management group <mg-id>. No diagnostic setting is written yet.
+   > **This changes:** Even report-only creates a custom policy definition and one assignment per log type, each with its own managed identity, and gives those identities Monitoring Contributor and Log Analytics Contributor on the whole management group &lt;mg-id>. No diagnostic setting is written yet.
 
    Template: [All Azure logs to Abstract: every subscription by Policy](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-source-all-logs-management-group-policy)
 
@@ -115,7 +115,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 4. **Set up.** Cloud admin with Owner on the Event Hub resource groups, in Azure Cloud Shell (Bash).
 
-   Before enforcing, give each Policy assignment's managed identity access to the Event Hubs. The template cannot do this, because the namespaces sit outside the management group's scope, and without it every setting the Policy writes fails. The identities already exist from the report-only step. Run the grant once per namespace, with the namespace resource ID from the first step. If you changed namePrefix from abs, add -x <prefix>.
+   Before enforcing, give each Policy assignment's managed identity access to the Event Hubs. The template cannot do this, because the namespaces sit outside the management group's scope, and without it every setting the Policy writes fails. The identities already exist from the report-only step. Run the grant once per namespace, with the namespace resource ID from the first step. If you changed namePrefix from abs, add -x &lt;prefix>.
 
    > **This changes:** Gives every abs- Policy assignment identity the Azure Event Hubs Data Owner role on the namespace, which is broader than the listKeys right it needs.
 
@@ -131,7 +131,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    Switch the same assignments to Enforce by deploying again with effect DeployIfNotExists and enforcementMode Default. In the portal, deploy again with the same values and choose Rollout mode "Enforce — deploy the settings".
 
-   > **This changes:** From now on Azure Policy writes a diagnostic setting on every subscription (abstract-activity-logs) and on every supported resource in the listed regions (abstract-logstream) that is created or changed under <mg-id>, sending allLogs to your Event Hubs. Each subscription and resource allows at most 5 diagnostic settings, and existing exports count. Event Hub volume and cost follow the report-only count.
+   > **This changes:** From now on Azure Policy writes a diagnostic setting on every subscription (abstract-activity-logs) and on every supported resource in the listed regions (abstract-logstream) that is created or changed under &lt;mg-id>, sending allLogs to your Event Hubs. Each subscription and resource allows at most 5 diagnostic settings, and existing exports count. Event Hub volume and cost follow the report-only count.
 
    ```bash
    cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
@@ -146,7 +146,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    Bring in the subscriptions and resources that already exist. Policy only acts on resources that are created or changed, so without a remediation task your current estate never sends anything. The script creates one task per policy. It hides the errors of the tasks it creates, so read the task list to see that they ran.
 
-   > **This changes:** This is the mass change. It writes abstract-activity-logs to every existing subscription and abstract-logstream to every existing supported resource under <mg-id>, in every listed region. Run it only after reading the report-only count.
+   > **This changes:** This is the mass change. It writes abstract-activity-logs to every existing subscription and abstract-logstream to every existing supported resource under &lt;mg-id>, in every listed region. Run it only after reading the report-only count.
 
    ```bash
    cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
@@ -155,22 +155,22 @@ Abstract writes processed events to a system of yours. This does not bring any A
    ./scripts/deploy-log-streams.sh -a Status -m <mg-id>
    ```
 
-   **Check:** Every remediation task reaches Succeeded with failed 0 (they run for minutes to hours), and Status shows nonCompliantResources falling. Spot-check one resource: az monitor diagnostic-settings list --resource <resource-id> shows abstract-logstream pointing at abs-prod-resource.
+   **Check:** Every remediation task reaches Succeeded with failed 0 (they run for minutes to hours), and Status shows nonCompliantResources falling. Spot-check one resource: az monitor diagnostic-settings list --resource &lt;resource-id> shows abstract-logstream pointing at abs-prod-resource.
 
 7. **Set up (optional).** Cloud admin with rights on the root management group, in Azure Cloud Shell (Bash).
 
-   Make <mg-id> the default management group for new subscriptions, so each one is covered as soon as it is created. The first command shows the current setting.
+   Make &lt;mg-id> the default management group for new subscriptions, so each one is covered as soon as it is created. The first command shows the current setting.
 
    > **This changes:** Changes where every new subscription in the tenant is placed, which also changes the Policies and roles they inherit.
 
-   *Optional:* Skip if new subscriptions are already created in, or moved into, <mg-id>. Azure puts a new subscription in the root management group by default, where this Policy does not reach it.
+   *Optional:* Skip if new subscriptions are already created in, or moved into, &lt;mg-id>. Azure puts a new subscription in the root management group by default, where this Policy does not reach it.
 
    ```bash
    az account management-group hierarchy-settings list --name <tenant-id>
    az account management-group hierarchy-settings create --name <tenant-id> --default-management-group /providers/Microsoft.Management/managementGroups/<mg-id>
    ```
 
-   **Check:** hierarchy-settings list shows defaultManagementGroup ending in /<mg-id>.
+   **Check:** hierarchy-settings list shows defaultManagementGroup ending in /&lt;mg-id>.
 
 8. **Set up (optional).** Cloud admin who is an Entra Security Administrator and can deploy at tenant scope, in Azure Cloud Shell (Bash).
 
@@ -218,7 +218,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    Template: [Azure alerts when the Abstract feed stalls](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-monitoring-event-hub-health-alerts)
 
-   **Check:** az monitor metrics alert list -g <resource-group> --query "[?contains(name,'abstract-eh')].{name:name,enabled:enabled}" -o table shows four enabled metric alerts, and the Action Group's test notification arrives.
+   **Check:** az monitor metrics alert list -g &lt;resource-group> --query "[?contains(name,'abstract-eh')].{name:name,enabled:enabled}" -o table shows four enabled metric alerts, and the Action Group's test notification arrives.
 
 11. **Verify.** Cloud admin and Abstract admin, in Azure portal, then Abstract.
 
@@ -273,7 +273,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    Template: [Azure first step: Event Hub that receives all logs](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-foundation-event-hub)
 
-   **Check:** az eventhubs eventhub list -g <resource-group> --namespace-name <namespace> --query "[].name" -o tsv lists the hubs, and the namespace's Overview shows Status Active.
+   **Check:** az eventhubs eventhub list -g &lt;resource-group> --namespace-name &lt;namespace> --query "[].name" -o tsv lists the hubs, and the namespace's Overview shows Status Active.
 
 3. **Set up.** Cloud admin with Owner or Monitoring Contributor on the subscription, in Azure portal (Deploy to Azure) or Cloud Shell.
 
@@ -329,7 +329,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    Template: [Azure alerts when the Abstract feed stalls](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-monitoring-event-hub-health-alerts)
 
-   **Check:** az monitor metrics alert list -g <resource-group> --query "[?contains(name,'abstract-eh')].{name:name,enabled:enabled}" -o table shows four enabled metric alerts, and the Action Group's test notification arrives.
+   **Check:** az monitor metrics alert list -g &lt;resource-group> --query "[?contains(name,'abstract-eh')].{name:name,enabled:enabled}" -o table shows four enabled metric alerts, and the Action Group's test notification arrives.
 
 7. **Verify.** Cloud admin and Abstract admin, in Azure portal, then Abstract.
 
@@ -380,7 +380,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    Template: [Azure first step: Event Hub that receives all logs](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-foundation-event-hub)
 
-   **Check:** az eventhubs eventhub list -g <resource-group> --namespace-name <namespace> --query "[].name" -o tsv lists the hubs, and the namespace's Overview shows Status Active.
+   **Check:** az eventhubs eventhub list -g &lt;resource-group> --namespace-name &lt;namespace> --query "[].name" -o tsv lists the hubs, and the namespace's Overview shows Status Active.
 
 3. **Set up.** Cloud admin who is an Entra Security Administrator and can deploy at tenant scope, in Azure Cloud Shell (Bash).
 
@@ -426,7 +426,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    Template: [Azure alerts when the Abstract feed stalls](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-monitoring-event-hub-health-alerts)
 
-   **Check:** az monitor metrics alert list -g <resource-group> --query "[?contains(name,'abstract-eh')].{name:name,enabled:enabled}" -o table shows four enabled metric alerts, and the Action Group's test notification arrives.
+   **Check:** az monitor metrics alert list -g &lt;resource-group> --query "[?contains(name,'abstract-eh')].{name:name,enabled:enabled}" -o table shows four enabled metric alerts, and the Action Group's test notification arrives.
 
 6. **Verify.** Cloud admin and Abstract admin, in Azure portal, then Abstract.
 
@@ -480,7 +480,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
    ./scripts/new-app-registration.sh --app-name Abstract-Sentinel-App --keyvault <key-vault-name>
    ```
 
-   **Check:** az ad sp show --id <client-id> --query id -o tsv prints the Enterprise Application object ID the next step needs, az ad app credential list --id <client-id> lists one secret, and az keyvault secret list --vault-name <key-vault-name> --query "[].name" -o tsv lists abstract-sentinel-client-secret (names only, never the value).
+   **Check:** az ad sp show --id &lt;client-id> --query id -o tsv prints the Enterprise Application object ID the next step needs, az ad app credential list --id &lt;client-id> lists one secret, and az keyvault secret list --vault-name &lt;key-vault-name> --query "[].name" -o tsv lists abstract-sentinel-client-secret (names only, never the value).
 
 3. **Set up.** Cloud admin, in Azure portal (Deploy to Azure) or Cloud Shell.
 
@@ -519,7 +519,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    Delete the destination in Abstract first. Then delete the data collection rule and endpoint (the resources this deploy created), and the custom table only if you no longer need its data. Last, delete the app registration in Entra if nothing else uses it.
 
-   **Check:** Abstract shows no Sentinel destination, and az ad app show --id <client-id> reports that the app does not exist.
+   **Check:** Abstract shows no Sentinel destination, and az ad app show --id &lt;client-id> reports that the app does not exist.
 
 ## Send Abstract events to Sentinel, app created by Graph
 
@@ -583,7 +583,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    Delete the destination in Abstract first. Then delete the data collection rule and endpoint (the resources this deploy created), and the custom table only if you no longer need its data. Last, delete the app registration in Entra if nothing else uses it.
 
-   **Check:** Abstract shows no Sentinel destination, and az ad app show --id <client-id> reports that the app does not exist.
+   **Check:** Abstract shows no Sentinel destination, and az ad app show --id &lt;client-id> reports that the app does not exist.
 
 ## Send Abstract events to Sentinel, app created in the portal
 
@@ -649,7 +649,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    Delete the destination in Abstract first. Then delete the data collection rule and endpoint (the resources this deploy created), and the custom table only if you no longer need its data. Last, delete the app registration in Entra if nothing else uses it.
 
-   **Check:** Abstract shows no Sentinel destination, and az ad app show --id <client-id> reports that the app does not exist.
+   **Check:** Abstract shows no Sentinel destination, and az ad app show --id &lt;client-id> reports that the app does not exist.
 
 ## Send Abstract events to an Event Hub of yours
 
@@ -747,7 +747,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
    az ad app list --display-name Abstract-<test-subscription-id> --query "[].appId" -o tsv
    ```
 
-   **Check:** onboard prints status onboarded (not skipped-not-tagged), and az ad app list returns one app ID for Abstract-<test-subscription-id>. A consent shortfall returns HTTP 500 with the verified and expected counts and creates no secret.
+   **Check:** onboard prints status onboarded (not skipped-not-tagged), and az ad app list returns one app ID for Abstract-&lt;test-subscription-id>. A consent shortfall returns HTTP 500 with the verified and expected counts and creates no secret.
 
 3. **Verify.** Cloud admin, then Abstract admin, in Azure Cloud Shell, then Abstract console.
 
@@ -758,7 +758,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
    az role assignment list --all --assignee <app-id> --query "[].{role:roleDefinitionName, scope:scope}" -o table
    ```
 
-   **Check:** verify reports no missing permissions, and the role list shows Reader and Azure Event Hubs Data Receiver on /subscriptions/<test-subscription-id> only. The Graph permissions are tenant-wide by design.
+   **Check:** verify reports no missing permissions, and the role list shows Reader and Azure Event Hubs Data Receiver on /subscriptions/&lt;test-subscription-id> only. The Graph permissions are tenant-wide by design.
 
 4. **Clean up.** Cloud admin and Entra admin, in Azure, then Entra admin center.
 
@@ -814,7 +814,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
    az policy remediation list --management-group <mg-id> --query "[].{name:name, state:provisioningState, ok:deploymentStatus.successfulDeployments, failed:deploymentStatus.failedDeployments}" -o table
    ```
 
-   **Check:** az role assignment list --assignee "$pid" --all --query "[].{role:roleDefinitionName, scope:scope}" -o table shows Owner on every target subscription and Key Vault Secrets Officer on the vault, the remediation task reaches Succeeded with failed 0, and az ad app list --display-name Abstract-<subscription-id> returns an app for each tagged subscription.
+   **Check:** az role assignment list --assignee "$pid" --all --query "[].{role:roleDefinitionName, scope:scope}" -o table shows Owner on every target subscription and Key Vault Secrets Officer on the vault, the remediation task reaches Succeeded with failed 0, and az ad app list --display-name Abstract-&lt;subscription-id> returns an app for each tagged subscription.
 
 3. **Verify.** Cloud admin, then Abstract admin, in Azure Cloud Shell, then Abstract console.
 
@@ -825,7 +825,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
    az role assignment list --all --assignee <app-id> --query "[].{role:roleDefinitionName, scope:scope}" -o table
    ```
 
-   **Check:** verify reports no missing permissions, and the role list shows Reader and Azure Event Hubs Data Receiver on /subscriptions/<test-subscription-id> only. The Graph permissions are tenant-wide by design.
+   **Check:** verify reports no missing permissions, and the role list shows Reader and Azure Event Hubs Data Receiver on /subscriptions/&lt;test-subscription-id> only. The Graph permissions are tenant-wide by design.
 
 4. **Clean up.** Cloud admin and Entra admin, in Cloud Shell, then Entra admin center.
 
