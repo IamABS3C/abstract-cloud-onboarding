@@ -669,7 +669,10 @@ function hl(code){
     .replace(/(^|\n)(\s*#[^\n]*)/g, (m,a,b)=>a+`<span class="c">${b}</span>`)
     .replace(/(&#39;[^&]*?&#39;|&quot;[^&]*?&quot;)/g, '<span class="s">$1</span>')
     .replace(/(^|\n)(\s*(?:-\s+)?)([A-Za-z_][\w.-]*)(\s*[:=])/g, (m,a,b,k,c)=>`${a}${b}<span class="k">${k}</span>${c}`)
-    .replace(/\b(\d+)\b/g, '<span class="n">$1</span>');
+    // Entities are matched FIRST and passed through untouched: esc() turns ' into &#39;,
+    // and a bare number pass wrapped the 39 in a span, which broke the entity and put a
+    // literal &#39; on screen around every quoted YAML value.
+    .replace(/(&#?\w+;)|\b(\d+)\b/g, (m, ent, num) => ent ? ent : `<span class="n">${num}</span>`);
 }
 function codeViewer(files, id){
   const fid = id||"cv"+Math.random().toString(36).slice(2,7);
@@ -1178,7 +1181,20 @@ function devGoto(n){ renderDevops({}); }
 // ONE form. Paste the two values, say what you're onboarding, get the files, deploy
 // them yourself, send the outputs back. The five-step wizard implied the app was
 // doing the deploying; it isn't and shouldn't.
+// About 33 handlers (pick a source, Mint, Fetch, import a record...) finish by calling
+// renderDevops/renderSecurity to redraw. Those painted the OLD one-team screens, so the
+// first click on #/onboard, #/diagnose or #/templates-only swapped the page for a
+// different one while the URL stayed put (found 2026-10-07 in a headless browser).
+// The redraw now goes back to whichever view the user is actually on.
+function currentView(){
+  const path = (location.hash||"#/").split("?")[0];
+  if(path.startsWith("#/onboard")) return renderOnboard;
+  if(path.startsWith("#/diagnose")) return renderDiagnose;
+  if(path.startsWith("#/templates-only")) return renderTemplatesOnly;
+  return null;
+}
 function renderDevops(q){
+  const view = currentView(); if(view) return view(q||{});
   crumb("AWS side · build it, then send the outputs back");
   $("#main").innerHTML = devHtml(q);
   devAfter();
@@ -1803,7 +1819,12 @@ const INTENTS = [
    sub:"Routing patterns, quotas, gotchas, every integration and what it needs.",
    note:"Reference only.", icon:"templates"},
 ];
-function setIntent(id){ S.intent = id; save(); location.hash = "#/" + id; }
+// The intent id is not always the route: "templates" is the TASK view at
+// #/templates-only, while #/templates is the reference library (which renders sample
+// templates, not the user's). Building "#/"+id sent the templates card to the library.
+const INTENT_ROUTE = {onboard:"#/onboard", diagnose:"#/diagnose",
+                      templates:"#/templates-only", reference:"#/reference"};
+function setIntent(id){ S.intent = id; save(); location.hash = INTENT_ROUTE[id] || "#/"; }
 function clearIntent(){ S.intent = null; save(); location.hash = "#/"; }
 
 function renderIntent(){
@@ -1852,11 +1873,22 @@ function splitSections(html){
 }
 function renderOnboard(q){
   crumb("Onboard a new AWS log source");
+  // On this page the AWS side's "paste the two values" section is not shown, because
+  // step 2 just produced them. So carry them across; otherwise the templates in step 5
+  // were generated without the account and External ID the trust policy needs.
+  const prep = S.security.prep || {}, o = S.devops.opts;
+  if(prep.abstract_account_id) o.abstract_account_id = prep.abstract_account_id;
+  if(prep.external_id) o.external_id = prep.external_id;
   const sec = splitSections(secHtml(q)), dev = splitSections(devHtml(q));
   const pick = {sec, dev};
   const body = ONBOARD_STEPS.map((st, n) => {
     const raw = (pick[st.src] || [])[st.i];
-    if(!raw) return "";
+    // Show a step that is not reachable yet as locked, rather than dropping it: the
+    // page used to jump from 3 to 7 until a source was picked.
+    if(!raw) return `<section class="blk" style="opacity:.55"><div class="steprow">
+        <span class="stepno">${n+1}</span><h2 class="ptitle">${esc(st.t)}</h2>
+        <span class="badge ${st.src==="dev"?"amber":"gray"}">${esc(st.who)}</span></div>
+        <p class="hint">${st.src==="dev" ? "Pick a source in step 3 first." : "Finish the steps above first."}</p></section>`;
     // One numbering for the whole task. The old titles each restarted at 1 and
     // referred to "the other side", which is what made the order unreadable.
     const swap = `<div class="steprow"><span class="stepno">${n+1}</span>` +
@@ -1917,6 +1949,7 @@ function renderTemplatesOnly(q){
   devAfter();
 }
 function renderSecurity(q){
+  const view = currentView(); if(view) return view(q||{});
   crumb("Abstract side · get two values, then create the integration");
   $("#main").innerHTML = secHtml(q);
   secAfter();
@@ -2928,11 +2961,23 @@ function renderRunbooks(q){
 }
 
 /* ═══ TEMPLATES LIBRARY ═════════════════════════════════════════════ */
+// Sample values for the library. The bucket MUST be a legal S3 name: the server rejects
+// uppercase, and "YOUR-BUCKET" made every library template — even the ones with no
+// bucket at all — render only that error.
+const TPL_KINDS = ["cfn","tf","cli","ansible","gha","role"];
+const TPL_LABEL = {cfn:"CFN", tf:"Terraform", cli:"CLI", ansible:"Ansible", gha:"GitHub Actions", role:"IAM JSON"};
+function tplSampleOpts(s){
+  return {region:"us-east-1", dlq:true, routing_mode:"direct", bucket:"your-log-bucket",
+    sources:[{name:"cloudtrail",prefix:"AWSLogs/",suffix:".json.gz"},{name:"guardduty",prefix:"guardduty/"}],
+    log_group:"/aws/lambda/your-function", stream:"your-stream",
+    sqs_queue_arn:"arn:aws:sqs:us-east-1:111122223333:your-queue",
+    new_bucket: s.id==="s3-new"};
+}
 async function renderTemplates(){
   crumb("Template library");
   $("#main").innerHTML = `<div style="display:flex;gap:var(--s3);align-items:center;margin-bottom:var(--s4)">
     <span class="display" style="font-size:20px">Template library</span>
-    <div class="toggle" style="margin-left:auto">${["cfn","tf","cli","ansible"].map(k=>`<button class="${(S.tplKind||"cfn")===k?"on":""}" onclick="S.tplKind=${jsArg(k)};save();renderTemplates()">${{cfn:"CFN",tf:"Terraform",cli:"CLI",ansible:"Ansible"}[k]}</button>`).join("")}</div>
+    <div class="toggle" style="margin-left:auto">${TPL_KINDS.map(k=>`<button class="${(S.tplKind||"cfn")===k?"on":""}" onclick="S.tplKind=${jsArg(k)};save();renderTemplates()">${TPL_LABEL[k]}</button>`).join("")}</div>
     <button class="btn sm" onclick="tplDownloadAll()">Download all</button></div>
   <div style="display:grid;grid-template-columns:300px 1fr;gap:var(--s4)">
     <div id="tpl-list">${SCENARIOS.map((s,i)=>`
@@ -2941,24 +2986,22 @@ async function renderTemplates(){
     <div id="tpl-code"><div class="empty">Loading…</div></div>
   </div>`;
   const sel=SCENARIOS[S.tplSel||0];
-  const opts={region:"us-east-1", dlq:true, routing_mode:"direct", bucket:"YOUR-BUCKET",
-    sources:[{name:"cloudtrail",prefix:"AWSLogs/",suffix:".json.gz"},{name:"guardduty",prefix:"guardduty/"}],
-    log_group:"/aws/lambda/YOUR-FN", stream:"YOUR-STREAM", sqs_queue_arn:"arn:aws:sqs:us-east-1:111122223333:YOUR-QUEUE",
-    new_bucket: sel.id==="s3-new"};
-  const r=await api("/api/templates/generate",{kind:S.tplKind||"cfn", scenario:sel.id, options:opts});
+  const r=await api("/api/templates/generate",{kind:S.tplKind||"cfn", scenario:sel.id, options:tplSampleOpts(sel)});
   $("#tpl-code").innerHTML = r.files? codeViewer(r.files,"tplcv") : `<div class="callout error">${esc(r.detail||"error")}</div>`;
 }
 async function tplDownloadAll(){
+  // Report what actually happened. This used to say "All templates downloaded" even
+  // when every request failed and nothing was saved.
+  let n=0; const skipped=[];
   for(const s of SCENARIOS){
-    const opts={region:"us-east-1", dlq:true, routing_mode:"direct", bucket:"YOUR-BUCKET",
-      sources:[{name:"cloudtrail",prefix:"AWSLogs/"},{name:"guardduty",prefix:"guardduty/"}],
-      log_group:"/aws/lambda/YOUR-FN", stream:"YOUR-STREAM", sqs_queue_arn:"arn:aws:sqs:us-east-1:111122223333:YOUR-QUEUE",
-      new_bucket:s.id==="s3-new"};
-    const r=await api("/api/templates/generate",{kind:S.tplKind||"cfn",scenario:s.id,options:opts});
-    (r.files||[]).forEach(f=>dl(s.id+"-"+f.name, f.content));
+    const r=await api("/api/templates/generate",{kind:S.tplKind||"cfn",scenario:s.id,options:tplSampleOpts(s)});
+    const files=r.files||[];
+    if(!files.length) skipped.push(s.label);
+    files.forEach(f=>{ dl(s.id+"-"+f.name, f.content); n++; });
     await new Promise(x=>setTimeout(x,350));
   }
-  toast("All templates downloaded");
+  if(!n) return toast("Nothing was downloaded: no template could be generated in this format.","err");
+  toast(`${n} file${n===1?"":"s"} downloaded`+(skipped.length?` · not available in this format: ${skipped.join(", ")}`:""));
 }
 
 /* ═══ SETTINGS ══════════════════════════════════════════════════════ */
