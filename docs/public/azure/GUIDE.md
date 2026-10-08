@@ -10,10 +10,10 @@ Answer the questions below. Each answer leads to the next question or to one pla
 
 - **Send Azure logs to Abstract** → [How much of Azure should send logs?](#how-much-of-azure-should-send-logs)
   Activity Log, resource logs and Entra ID sign-in and audit logs, through an Event Hub.
-- **Give Abstract API access in each subscription, with an app registration** → [Does your organization require every Azure change to be made through Azure Policy?](#does-your-organization-require-every-azure-change-to-be-made-through-azure-policy)
-  For Abstract integrations that read the Microsoft Graph or Microsoft 365 APIs. Each subscription gets its own Entra app, with a role on that subscription and Graph read permissions, which are always tenant-wide. Event Hub collection needs none of this.
 - **Send data out of Abstract, into Microsoft Sentinel or an Event Hub of yours** → [Send data out of Abstract: where should Abstract deliver its events?](#send-data-out-of-abstract-where-should-abstract-deliver-its-events)
   The other direction. Nothing here collects Azure logs.
+- **Give Abstract API access in each subscription, with an app registration** → [Does your organization require every Azure change to be made through Azure Policy?](#does-your-organization-require-every-azure-change-to-be-made-through-azure-policy)
+  For Abstract integrations that read the Microsoft Graph or Microsoft 365 APIs. Each subscription gets its own Entra app, with a role on that subscription and Graph read permissions, which are always tenant-wide. Event Hub collection needs none of this.
 
 ## How much of Azure should send logs?
 
@@ -97,7 +97,9 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 3. **Set up.** Cloud admin with Owner on the management group, in Azure Cloud Shell (Bash), or the Azure portal (Deploy to Azure).
 
-   Assign the Policy in report-only mode first. It changes nothing: it only counts what it would change. Copy the report-only parameter file and edit it: activityLogAuthorizationRuleId is the main region's Send rule ID, and regions has one row per region, each with that region's Send rule ID and eventHubName abs-prod-resource. Leave effect AuditIfNotExists and enforcementMode DoNotEnforce. The script validates and previews, then asks before it deploys. In the portal, choose Rollout mode "Report first (recommended)" and add one row per region under "Regions — one row per region that holds resources".
+   Assign the Policy in report-only mode first. It writes no diagnostic setting yet: it only counts what it would change. Copy the report-only parameter file and edit it: activityLogAuthorizationRuleId is the main region's Send rule ID, and regions has one row per region, each with that region's Send rule ID and eventHubName abs-prod-resource. Leave effect AuditIfNotExists and enforcementMode DoNotEnforce. The script validates and previews, then asks before it deploys. In the portal, choose Rollout mode "Report first (recommended)" and add one row per region under "Regions — one row per region that holds resources".
+
+   > **This changes:** Even report-only creates a custom policy definition and one assignment per log type, each with its own managed identity, and gives those identities Monitoring Contributor and Log Analytics Contributor on the whole management group <mg-id>. No diagnostic setting is written yet.
 
    Template: [All Azure logs to Abstract: every subscription by Policy](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-source-all-logs-management-group-policy)
 
@@ -109,9 +111,23 @@ Abstract writes processed events to a system of yours. This does not bring any A
    ./scripts/deploy-log-streams.sh -a Status -m <mg-id>
    ```
 
-   **Check:** Status lists abs-activitylog and one abs-r-… assignment per region, each with enforcement DoNotEnforce and an identity. After about 30 minutes its compliance summary shows nonCompliantResources: that count is how many resources the next two steps will change.
+   **Check:** Status lists abs-activitylog and one abs-r-… assignment per region, each with enforcement DoNotEnforce and an identity. After about 30 minutes its compliance summary shows nonCompliantResources: that count is how many resources Enforce and the remediation will change.
 
-4. **Set up.** Cloud admin with Owner on the management group, in Azure Cloud Shell (Bash), or the Azure portal (Deploy to Azure).
+4. **Set up.** Cloud admin with Owner on the Event Hub resource groups, in Azure Cloud Shell (Bash).
+
+   Before enforcing, give each Policy assignment's managed identity access to the Event Hubs. The template cannot do this, because the namespaces sit outside the management group's scope, and without it every setting the Policy writes fails. The identities already exist from the report-only step. Run the grant once per namespace, with the namespace resource ID from the first step. If you changed namePrefix from abs, add -x <prefix>.
+
+   > **This changes:** Gives every abs- Policy assignment identity the Azure Event Hubs Data Owner role on the namespace, which is broader than the listKeys right it needs.
+
+   ```bash
+   cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
+   ./scripts/deploy-log-streams.sh -a Grant -m <mg-id> -n <namespace-resource-id>
+   az role assignment list --scope <namespace-resource-id> --role "Azure Event Hubs Data Owner" --query "[].principalId" -o tsv
+   ```
+
+   **Check:** The script prints "granted" or "already present" for every assignment and no FAILED line, and the role assignment list shows one principal ID for each identity Status listed, on every namespace.
+
+5. **Set up.** Cloud admin with Owner on the management group, in Azure Cloud Shell (Bash), or the Azure portal (Deploy to Azure).
 
    Switch the same assignments to Enforce by deploying again with effect DeployIfNotExists and enforcementMode Default. In the portal, deploy again with the same values and choose Rollout mode "Enforce — deploy the settings".
 
@@ -125,20 +141,6 @@ Abstract writes processed events to a system of yours. This does not bring any A
    ```
 
    **Check:** Status shows enforcement Default on every abs- assignment.
-
-5. **Set up.** Cloud admin with Owner on the Event Hub resource groups, in Azure Cloud Shell (Bash).
-
-   Give each Policy assignment's managed identity access to the Event Hubs. The template cannot do this, because the namespaces sit outside the management group's scope, and without it every setting the Policy writes fails. Run the grant once per namespace, with the namespace resource ID from the first step. If you changed namePrefix from abs, add -x <prefix>.
-
-   > **This changes:** Gives every abs- Policy assignment identity the Azure Event Hubs Data Owner role on the namespace, which is broader than the listKeys right it needs.
-
-   ```bash
-   cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
-   ./scripts/deploy-log-streams.sh -a Grant -m <mg-id> -n <namespace-resource-id>
-   az role assignment list --scope <namespace-resource-id> --role "Azure Event Hubs Data Owner" --query "[].principalId" -o tsv
-   ```
-
-   **Check:** The script prints "granted" or "already present" for every assignment and no FAILED line, and the role assignment list shows one principal ID for each identity Status listed, on every namespace.
 
 6. **Set up.** Cloud admin with Owner on the management group, in Azure Cloud Shell (Bash).
 
@@ -458,7 +460,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 **Why this way:** No privileged identity is involved. The template builds the ingestion stack and gives your app the one role it needs.
 
-[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=2.0.0). To send someone this plan, share this link.
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=1.0.0). To send someone this plan, share this link.
 
 **Not chosen:** The template-created app: needs either the Graph Bicep extension or a privileged managed identity.
 
@@ -536,7 +538,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 **Why this way:** The app is created as you, through Microsoft Graph, so no standing privileged identity has to exist first.
 
-[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=2.0.1). To send someone this plan, share this link.
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=1.0.1). To send someone this plan, share this link.
 
 **Not chosen:** Portal deployment: the Graph Bicep extension works only from the Azure CLI or PowerShell.
 
@@ -602,7 +604,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 **Why this way:** A deployment script creates the app and its secret, so the whole setup runs from the portal wizard.
 
-[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=2.0.2). To send someone this plan, share this link.
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=1.0.2). To send someone this plan, share this link.
 
 **Not chosen:** Production: it needs a privileged managed identity that outlives the deploy.
 
@@ -670,7 +672,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 **Why this way:** A namespace and one hub with a send-only key, so Abstract can write and nothing else.
 
-[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=2.1). To send someone this plan, share this link.
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=1.1). To send someone this plan, share this link.
 
 1. **Check first.** Cloud admin, in Azure Cloud Shell (Bash).
 
@@ -728,7 +730,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 **Why this way:** One Logic App with one pre-consented identity creates the app registration when a subscription is created or tagged, so there is one identity to audit.
 
-[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=1.0). To send someone this plan, share this link.
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=2.0). To send someone this plan, share this link.
 
 **Not chosen:** The Policy variant: it runs a privileged script inside every subscription.
 
@@ -789,7 +791,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 **Why this way:** Policy cannot create Entra objects, so the assignment runs a deployment script as a pre-consented identity in each subscription.
 
-[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=1.1). To send someone this plan, share this link.
+[Open this plan in the onboarding app](https://main.d3lmkfjwtkmxi3.amplifyapp.com/setup/azure?a=2.1). To send someone this plan, share this link.
 
 **Not chosen:** The Logic App: preferred, but not delivered through Policy.
 

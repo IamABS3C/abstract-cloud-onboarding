@@ -163,7 +163,7 @@ def test_azure_policy_plan_grants_and_remediates_after_enforcing():
 
     def first(text):
         return next(i for i, c in enumerate(cmds) if text in c)
-    assert first('"DeployIfNotExists"') < first("-a Grant") < first("-a Remediate")
+    assert first("-a Grant") < first('"DeployIfNotExists"') < first("-a Remediate")
     assert "az policy remediation list" in cmds[first("-a Remediate")]
     script = (REPO / "templates" / "azure" / "azure-source-all-logs-management-group-policy" / "scripts"
               / "deploy-log-streams.sh").read_text()

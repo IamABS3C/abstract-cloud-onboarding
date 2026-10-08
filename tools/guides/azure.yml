@@ -36,15 +36,15 @@ questions:
       - label: Send Azure logs to Abstract
         help: Activity Log, resource logs and Entra ID sign-in and audit logs, through an Event Hub.
         next: coverage
+      - label: Send data out of Abstract, into Microsoft Sentinel or an Event Hub of yours
+        help: The other direction. Nothing here collects Azure logs.
+        next: send-out
       - label: Give Abstract API access in each subscription, with an app registration
         help: >-
           For Abstract integrations that read the Microsoft Graph or Microsoft 365 APIs. Each subscription
           gets its own Entra app, with a role on that subscription and Graph read permissions, which are
           always tenant-wide. Event Hub collection needs none of this.
         next: access-governance
-      - label: Send data out of Abstract, into Microsoft Sentinel or an Event Hub of yours
-        help: The other direction. Nothing here collects Azure logs.
-        next: send-out
   - id: coverage
     ask: How much of Azure should send logs?
     options:
@@ -136,13 +136,17 @@ plans:
         who: Cloud admin with Owner on the management group
         where: Azure Cloud Shell (Bash), or the Azure portal (Deploy to Azure)
         do: >-
-          Assign the Policy in report-only mode first. It changes nothing: it only counts what it would
-          change. Copy the report-only parameter file and edit it: activityLogAuthorizationRuleId is the
+          Assign the Policy in report-only mode first. It writes no diagnostic setting yet: it only counts
+          what it would change. Copy the report-only parameter file and edit it: activityLogAuthorizationRuleId is the
           main region's Send rule ID, and regions has one row per region, each with that region's Send
           rule ID and eventHubName abs-prod-resource. Leave effect AuditIfNotExists and enforcementMode
           DoNotEnforce. The script validates and previews, then asks before it deploys. In the portal,
           choose Rollout mode "Report first (recommended)" and add one row per region under "Regions — one
           row per region that holds resources".
+        warning: >-
+          Even report-only creates a custom policy definition and one assignment per log type, each with
+          its own managed identity, and gives those identities Monitoring Contributor and Log Analytics
+          Contributor on the whole management group <mg-id>. No diagnostic setting is written yet.
         commands: |
           cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
           cp examples/default.parameters.json abstract-policy.parameters.json
@@ -154,7 +158,27 @@ plans:
         verify: >-
           Status lists abs-activitylog and one abs-r-… assignment per region, each with enforcement
           DoNotEnforce and an identity. After about 30 minutes its compliance summary shows
-          nonCompliantResources: that count is how many resources the next two steps will change.
+          nonCompliantResources: that count is how many resources Enforce and the remediation will change.
+      - stage: source
+        who: Cloud admin with Owner on the Event Hub resource groups
+        where: Azure Cloud Shell (Bash)
+        do: >-
+          Before enforcing, give each Policy assignment's managed identity access to the Event Hubs. The
+          template cannot do this, because the namespaces sit outside the management group's scope, and
+          without it every setting the Policy writes fails. The identities already exist from the
+          report-only step. Run the grant once per namespace, with the namespace resource ID
+          from the first step. If you changed namePrefix from abs, add -x <prefix>.
+        warning: >-
+          Gives every abs- Policy assignment identity the Azure Event Hubs Data Owner role on the namespace,
+          which is broader than the listKeys right it needs.
+        commands: |
+          cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
+          ./scripts/deploy-log-streams.sh -a Grant -m <mg-id> -n <namespace-resource-id>
+          az role assignment list --scope <namespace-resource-id> --role "Azure Event Hubs Data Owner" --query "[].principalId" -o tsv
+        needs: [EventHub]
+        verify: >-
+          The script prints "granted" or "already present" for every assignment and no FAILED line, and the
+          role assignment list shows one principal ID for each identity Status listed, on every namespace.
       - stage: source
         who: Cloud admin with Owner on the management group
         where: Azure Cloud Shell (Bash), or the Azure portal (Deploy to Azure)
@@ -175,25 +199,6 @@ plans:
           ./scripts/deploy-log-streams.sh -a Status -m <mg-id>
         needs: [EventHub]
         verify: Status shows enforcement Default on every abs- assignment.
-      - stage: source
-        who: Cloud admin with Owner on the Event Hub resource groups
-        where: Azure Cloud Shell (Bash)
-        do: >-
-          Give each Policy assignment's managed identity access to the Event Hubs. The template cannot do
-          this, because the namespaces sit outside the management group's scope, and without it every
-          setting the Policy writes fails. Run the grant once per namespace, with the namespace resource ID
-          from the first step. If you changed namePrefix from abs, add -x <prefix>.
-        warning: >-
-          Gives every abs- Policy assignment identity the Azure Event Hubs Data Owner role on the namespace,
-          which is broader than the listKeys right it needs.
-        commands: |
-          cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
-          ./scripts/deploy-log-streams.sh -a Grant -m <mg-id> -n <namespace-resource-id>
-          az role assignment list --scope <namespace-resource-id> --role "Azure Event Hubs Data Owner" --query "[].principalId" -o tsv
-        needs: [EventHub]
-        verify: >-
-          The script prints "granted" or "already present" for every assignment and no FAILED line, and the
-          role assignment list shows one principal ID for each identity Status listed, on every namespace.
       - stage: source
         who: Cloud admin with Owner on the management group
         where: Azure Cloud Shell (Bash)
