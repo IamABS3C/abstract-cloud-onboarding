@@ -341,7 +341,7 @@ it('the builder is staff only', () => { expect(needsSignIn('/plans/new')).toBe(t
 - [ ] **Step 2: Run them.** Expected: FAIL.
 
 - [ ] **Step 3: Implement**
-- `placeholdersFor`: scan `planSteps(g, plan)` text fields for `<name>`. Keep the names that are in the vocabulary with `secret: false`, deduplicated in order of first appearance.
+- `placeholdersFor`: scan `planSteps(g, plan)` text fields for `<name>`. Keep the names that are in the vocabulary with `secret: false`, deduplicated in order of first appearance. For an AWS section, also always append `aws-region`, `name-prefix` and `abstract-account` (the Launch Stack prefill values). Task 1 must define these three in `placeholders.yml` (`abstract-account`: "Abstract's AWS account for your tenant, shown on the integration page", `secret: false`). Add a test for the append.
 - The page has a Customer name field (required) and a Note. "Add a section": choose a cloud, then answer that cloud's questions inline. Reuse the `walk` logic: render the current question's options as buttons, then show the resolved plan title with "Change". Add an optional section label, then inputs for `placeholdersFor(...)`, each showing the vocabulary `label` and `help`. Sections can be removed and repeated.
 - "Preview" opens `/plan#${encodePlan(plan)}` in a new tab. "Copy customer link" copies `${location.origin}/plan#…`.
 - Show the link length, and warn above 6,000 characters ("Split this into two plans").
