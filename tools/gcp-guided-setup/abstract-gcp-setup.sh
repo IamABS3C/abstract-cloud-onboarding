@@ -148,19 +148,25 @@ step2() {
     local o; o=$(held "https://cloudresourcemanager.googleapis.com/v3/organizations/$ORG_ID" resourcemanager.projects.create)
     has "$o" resourcemanager.projects.create && pass "create a new logging project (step 3)" || warn "you cannot create projects in the organization; pick an existing logging project in step 3"
   fi
-  if [[ -n "$LOG_PROJECT" ]]; then
-    local p; p=$(held "https://cloudresourcemanager.googleapis.com/v3/projects/$LOG_PROJECT" pubsub.topics.create pubsub.subscriptions.create iam.serviceAccounts.create iam.serviceAccountKeys.create serviceusage.services.enable pubsub.topics.setIamPolicy)
-    local miss=""; for x in pubsub.topics.create pubsub.subscriptions.create pubsub.topics.setIamPolicy iam.serviceAccounts.create iam.serviceAccountKeys.create serviceusage.services.enable; do
-      has "$p" "$x" || miss+=" $x"; done
-    [[ -z "$miss" ]] && pass "build the pipeline in $LOG_PROJECT (steps 3-5)" \
-      || bad "missing in $LOG_PROJECT:$miss — Owner, or Pub/Sub Admin + Service Account Admin + Service Account Key Admin + Service Usage Admin"
-    # The org policy that most often blocks the key in step 5.
-    local kp; kp=$(gcloud resource-manager org-policies describe iam.disableServiceAccountKeyCreation --project="$LOG_PROJECT" --effective --format='value(booleanPolicy.enforced)' 2>/dev/null)
-    [[ "$kp" == "True" ]] && bad "org policy iam.disableServiceAccountKeyCreation is enforced on $LOG_PROJECT: step 5 cannot create a key. Ask for an exception on this project." \
-      || pass "service-account keys are allowed on $LOG_PROJECT"
+  if [[ -n "$LOG_PROJECT" ]]; then project_checks
   else
-    warn "project checks run once the logging project is chosen (step 3)"
+    warn "not checked yet: your rights in the logging project, and whether an org policy blocks the key step 5 makes. Step 3 checks both as soon as the project is chosen, before step 4 builds anything."
   fi
+}
+
+# What steps 4 and 5 need in the logging project. Step 2 runs it when the project is already known,
+# and step 3 runs it again, so a blocked key shows up before step 4 creates the sink, not after.
+# Called directly, never through $(...): a subshell would lose the pass and fail counts.
+project_checks() {
+  local p; p=$(held "https://cloudresourcemanager.googleapis.com/v3/projects/$LOG_PROJECT" pubsub.topics.create pubsub.subscriptions.create iam.serviceAccounts.create iam.serviceAccountKeys.create serviceusage.services.enable pubsub.topics.setIamPolicy)
+  local miss=""; for x in pubsub.topics.create pubsub.subscriptions.create pubsub.topics.setIamPolicy iam.serviceAccounts.create iam.serviceAccountKeys.create serviceusage.services.enable; do
+    has "$p" "$x" || miss+=" $x"; done
+  [[ -z "$miss" ]] && pass "build the pipeline in $LOG_PROJECT (steps 3-5)" \
+    || bad "missing in $LOG_PROJECT:$miss — Owner, or Pub/Sub Admin + Service Account Admin + Service Account Key Admin + Service Usage Admin"
+  # The org policy that most often blocks the key in step 5.
+  local kp; kp=$(gcloud resource-manager org-policies describe iam.disableServiceAccountKeyCreation --project="$LOG_PROJECT" --effective --format='value(booleanPolicy.enforced)' 2>/dev/null)
+  [[ "$kp" == "True" ]] && bad "org policy iam.disableServiceAccountKeyCreation is enforced on $LOG_PROJECT: step 5 cannot create a key. Ask for an exception on this project before step 4." \
+    || pass "service-account keys are allowed on $LOG_PROJECT (org policy iam.disableServiceAccountKeyCreation is not enforced)"
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -208,6 +214,10 @@ step3() {
     # shellcheck disable=SC2086
     run gcloud services enable $missing --project="$LOG_PROJECT" && pass "APIs enabled"
   fi
+  # Step 2 cannot check the project before it is chosen. Check now, once the APIs these lookups
+  # use are on, and before step 4 creates the sink outside this project.
+  why "What steps 4 and 5 need in $LOG_PROJECT:"
+  project_checks
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -594,23 +604,39 @@ for m in json.load(sys.stdin) or []:
 step10() {
   title 10 "Connect Abstract"
   cat <<EOF
-  In Abstract: Integrations → ${B}GCP Pub/Sub${O} (pull)
+  In Abstract, add the ${B}GCP Pub/Sub Source${O} integration:
     Project ID        ${B}$LOG_PROJECT${O}     ← the project with the SUBSCRIPTION, not the ones sending logs
     Subscription ID   ${B}$SUB${O}      ← the short name only
-    Credentials       ${B}$KEY_FILE${O}
+    Credentials       ${B}$(basename "$KEY_FILE")${O}      ← the key file, downloaded below
 EOF
   [[ "$WORKSPACE" == yes ]] && cat <<EOF
 
-  In Abstract: Integrations → ${B}Google Workspace${O}
+  In Abstract, add the ${B}Google Workspace Audit Log Integration${O}:
     Admin Email       ${B}$WS_ADMIN${O}
-    Credentials       ${B}$WS_KEY_FILE${O}
-    Applications      login, admin, token, saml, user_accounts, groups (start here)
+    Credentials       ${B}$(basename "$WS_KEY_FILE")${O}      ← the key file, downloaded below
+    Application Name  every application is selected by default. To start small, keep
+                      Login, Admin, Token, SAML, User Accounts and Groups.
 EOF
-  cat <<EOF
-
-  After uploading, delete the key files:  rm -f "$KEY_FILE" "$WS_KEY_FILE"
-  Re-check everything any time:           $0 --check
-EOF
+  # The keys exist only in this Cloud Shell session, which is temporary. Whoever fills in the
+  # Abstract form needs them on their own computer: download, upload to Abstract, delete everywhere.
+  local keys=("$KEY_FILE") f; [[ "$WORKSPACE" == yes ]] && keys+=("$WS_KEY_FILE")
+  say ""
+  say "  ${B}Download the key files.${O} They exist only in this Cloud Shell session, which is temporary:"
+  for f in "${keys[@]}"; do
+    if [[ -f "$f" ]]; then say "    cloudshell download $f"
+    else warn "no key file at $f. Step $([[ "$f" == "$WS_KEY_FILE" ]] && echo 7 || echo 5) makes one: run it again."; fi
+  done
+  why "If someone else fills in the Abstract form, hand the key over through your password manager or"
+  why "secret-sharing tool, never by email or chat. Anyone holding it can read the subscription."
+  say ""
+  say "  ${B}Download your answers too.${O} The clean-up needs them to know what this setup made:"
+  say "    cloudshell download $STATE"
+  say ""
+  say "  ${B}Once Abstract has saved the integration, delete every copy of the keys:${O}"
+  say "    rm -f$(printf ' %q' "${keys[@]}")"
+  say "    and delete the downloaded copies from your computer."
+  say ""
+  say "  Re-check everything any time:  $0 --check"
 }
 
 # ─────────────────────────────────────────────────────────────────────────────

@@ -212,3 +212,68 @@ case "$*" in *"-w"*) printf '{"error":{"code":403}}\n403' ;; *) echo '{"error":{
     assert "could not list probe subscriptions" in r.stdout
     assert "could not list alert policies" in r.stdout
     assert r.returncode != 0
+
+
+# ── Step 10: the keys leave the temporary Cloud Shell session, then are deleted ──────────────────
+def _keys(tmp_path, *names):
+    keys = tmp_path / "keys"
+    keys.mkdir(exist_ok=True)
+    for n in names:
+        (keys / n).write_text("{}")
+    return keys
+
+
+def test_connect_step_downloads_the_key_and_says_to_delete_it(stubbed, tmp_path):
+    run, state = stubbed
+    keys = _keys(tmp_path, "abstract-pubsub-key.json")
+    r, gcloud, _ = run("--step", "10")
+    out = r.stdout
+    assert "GCP Pub/Sub Source" in out                                   # the console's real tile name
+    assert f"cloudshell download {keys}/abstract-pubsub-key.json" in out
+    assert f"cloudshell download {state}" in out                         # the answers file, wherever it is
+    assert f"rm -f {keys}/abstract-pubsub-key.json" in out
+    assert "abstract-workspace-key.json" not in out                      # no Workspace, no Workspace key
+    assert "Google Workspace Audit Log Integration" not in out
+    assert "delete" not in gcloud                                        # it prints; it changes nothing
+
+
+def test_connect_step_downloads_the_workspace_key_when_workspace_is_on(stubbed, tmp_path):
+    run, state = stubbed
+    state.write_text(STATE + "WORKSPACE=yes\nWS_ADMIN=admin@example.com\n")
+    keys = _keys(tmp_path, "abstract-pubsub-key.json", "abstract-workspace-key.json")
+    r, *_ = run("--step", "10")
+    out = r.stdout
+    assert "Google Workspace Audit Log Integration" in out and "admin@example.com" in out
+    assert f"cloudshell download {keys}/abstract-workspace-key.json" in out
+    assert f"rm -f {keys}/abstract-pubsub-key.json {keys}/abstract-workspace-key.json" in out
+
+
+def test_connect_step_says_when_a_key_is_missing(stubbed, tmp_path):
+    run, _ = stubbed
+    r, *_ = run("--step", "10")
+    assert "cloudshell download" in r.stdout                              # the answers file still is
+    assert "no key file at" in r.stdout and "Step 5 makes one" in r.stdout
+
+
+# ── Step 3: the key policy is checked before step 4 builds anything ─────────────────────────────
+def test_the_logging_project_step_checks_the_key_policy_before_the_pipeline(stubbed, tmp_path):
+    run, _ = stubbed
+    (tmp_path / "bin" / "gcloud").write_text(r"""#!/usr/bin/env bash
+echo "$*" >> "$STUB_LOG/gcloud"
+case "$*" in
+  *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
+  *"projects describe"*) echo ACTIVE ;;
+  *"billing projects describe"*) echo True ;;
+  *"services list"*) printf '%s\n' pubsub.googleapis.com logging.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com ;;
+  *"org-policies describe iam.disableServiceAccountKeyCreation"*) echo True ;;
+esac
+exit 0
+""")
+    (tmp_path / "bin" / "curl").write_text(r"""#!/usr/bin/env bash
+echo '{"permissions":["pubsub.topics.create","pubsub.subscriptions.create","pubsub.topics.setIamPolicy","iam.serviceAccounts.create","iam.serviceAccountKeys.create","serviceusage.services.enable"]}'
+""")
+    r, gcloud, _ = run("--step", "3")
+    assert "iam.disableServiceAccountKeyCreation is enforced on p" in r.stdout
+    assert "build the pipeline in p" in r.stdout
+    assert r.returncode != 0                                               # a blocked key is a failure now, not at step 5
+    assert "create" not in gcloud.replace("subscriptions.create", "")      # read-only: nothing was made
