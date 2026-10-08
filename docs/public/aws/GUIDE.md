@@ -862,7 +862,7 @@ Several sources in the same account and Region? Choose the last answer.
 
    Start adding the integration for the first source you will switch on (the names are in the Verify step) and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates, into one record the cloud admin can read, such as a shared secrets vault entry. Every source shares this one External ID.
 
-   *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
+   *Note:* The form also asks for the bucket and the queue, which the deployment creates next, so you finish this form in the Verify step. Every integration on this deployment must be saved with this same External ID; the Verify step says what to do if a form will not keep it.
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
@@ -880,7 +880,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 4. **Verify.** Abstract admin, then cloud admin, in Abstract console, then AWS CloudShell.
 
-   Add one integration per source, each named for its source: CloudTrail via S3 + SQS, VPC / Transit Gateway Flow via S3 + SQS, AWS WAF via S3 + SQS, AWS Load Balancer via S3 + SQS, AWS CloudFront via S3 + SQS, AWS Route 53 via S3 + SQS, AWS S3 Access Logs via S3+SQS, GuardDuty via S3 + SQS, and AWS S3 SQS Source for anything else. In each, choose Role Based Authentication and fill SQS URL, AWS Region, S3 Bucket, AWS SQS Queue ARN, External ID and Assume Role ARN from that source's own outputs. Never point two integrations at the same queue: SQS gives each message to one reader, so each would get a random part of the logs, with no error. If a form shows a different External ID than the shared record, do not start over: change the stack's External ID to the form's value (Update, Use existing template) and save after UPDATE_COMPLETE.
+   Add one integration per source, each named for its source: CloudTrail via S3 + SQS, VPC / Transit Gateway Flow via S3 + SQS, AWS WAF via S3 + SQS, AWS Load Balancer via S3 + SQS, AWS CloudFront via S3 + SQS, AWS Route 53 via S3 + SQS, AWS S3 Access Logs via S3+SQS, GuardDuty via S3 + SQS, and AWS S3 SQS Source for anything else. In each, choose Role Based Authentication and fill SQS URL, AWS Region, S3 Bucket, AWS SQS Queue ARN, External ID and Assume Role ARN from that source's own outputs. Never point two integrations at the same queue: SQS gives each message to one reader, so each would get a random part of the logs, with no error. If a form shows a different External ID than the shared record and will not keep the shared value: while no integration on this deployment is saved yet, the cloud admin may change the deployment's External ID to the form's value; once any integration is saved, never change it, because every saved integration keeps presenting the old value and would stop. Deploy that source as its own stack, with its own External ID, instead.
 
    *Note:* If nothing arrives: a queue whose count keeps growing means Abstract is not reading it, so check that Assume Role ARN and External ID on the form match the stack; messages in the dead-letter queue mean Abstract took them and could not read the file, usually a KMS key that does not admit the role.
 
@@ -1039,19 +1039,23 @@ Several sources in the same account and Region? Choose the last answer.
 
    Start adding the integration for the source you will roll out (the names are in the Verify step) and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates, into one record the cloud admin can read. Every account's role trusts this one External ID.
 
-   *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
+   *Note:* The form also asks for the bucket and the queue, which the deployment creates next, so you finish this form in the Verify step. Every integration on this deployment must be saved with this same External ID; the Verify step says what to do if a form will not keep it.
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
 3. **Set up.** Cloud admin, in CloudShell, in the management account.
 
-   Put the two values from the shared record in the source template's parameters.example.json, then run the StackSet's deploy.sh from the management account or a delegated StackSets administrator, naming the source template, the organizational unit and the Regions. Each account gets its own bucket, queue and role. For load balancer, CloudFront or S3 access logs, still point the producers in each account at that account's bucket, as the source's own plan shows.
+   Set the two values from the shared record as environment variables in CloudShell, as the commands show, then run the StackSet's deploy.sh from the management account or a delegated StackSets administrator, naming the source template, the organizational unit and the Regions. Never write the External ID into parameters.example.json or any file in the folder: those files are tracked and published. Each account gets its own bucket, queue and role. For load balancer, CloudFront or S3 access logs, still point the producers in each account at that account's bucket, as the source's own plan shows.
 
    > **This changes:** Deploys a stack into every account of the unit, and into each account added to it later, until the StackSet is deleted.
 
    Template: [One AWS source in every account: organization StackSet](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-s3-sqs-organization-stackset)
 
    ```bash
+   read -rs ABSTRACT_EXTERNAL_ID && export ABSTRACT_EXTERNAL_ID
+   export ABSTRACT_PRINCIPAL=<abstract-account-id>
+   ./deploy.sh aws-source-<source>-s3-sqs <ou-id> "<region> [<region> ...]" --dry-run
+   ./deploy.sh aws-source-<source>-s3-sqs <ou-id> "<region> [<region> ...]"
    aws cloudformation list-stack-instances --stack-set-name abstract-<source>-s3-sqs --query 'Summaries[].[Account,Region,Status]' --output table
    ```
 
@@ -1059,7 +1063,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 4. **Verify.** Abstract admin, then cloud admin, in Abstract console, then AWS CloudShell.
 
-   Add one integration per account, each named for the source (for example AWS Load Balancer via S3 + SQS), with Role Based Authentication, the same External ID, and SQS URL, AWS Region, S3 Bucket, AWS SQS Queue ARN and Assume Role ARN from that account's stack outputs (CloudFormation in that account, the stack, Outputs). If a form shows a different External ID than the shared record, change it on the StackSet (aws cloudformation update-stack-set with ParameterKey=ExternalId and UsePreviousValue=true for the rest) rather than starting over.
+   Add one integration per account, each named for the source (for example AWS Load Balancer via S3 + SQS), with Role Based Authentication, the same External ID, and SQS URL, AWS Region, S3 Bucket, AWS SQS Queue ARN and Assume Role ARN from that account's stack outputs (CloudFormation in that account, the stack, Outputs). If a form shows a different External ID than the shared record and will not keep the shared value: while no integration on this deployment is saved yet, the cloud admin may change the StackSet's External ID (deploy.sh --update) to the form's value; once any integration is saved, never change it, because every saved integration keeps presenting the old value and would stop. Deploy that source as its own stack, with its own External ID, instead.
 
    *Note:* If nothing arrives: a queue whose count keeps growing means Abstract is not reading it, so check that Assume Role ARN and External ID on the form match the stack; messages in the dead-letter queue mean Abstract took them and could not read the file, usually a KMS key that does not admit the role.
 
@@ -1179,13 +1183,13 @@ Several sources in the same account and Region? Choose the last answer.
 
    Start adding the integration for the first source in the bucket (the names are in the Verify step) and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates, into one record the cloud admin can read. Every source's queue is read by one role that trusts this External ID.
 
-   *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
+   *Note:* The form also asks for the bucket and the queue, which the deployment creates next, so you finish this form in the Verify step. Every integration on this deployment must be saved with this same External ID; the Verify step says what to do if a form will not keep it.
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
 3. **Set up.** Cloud admin, in CloudShell, with Terraform.
 
-   Deploy the shared-bucket template with routing_mode = direct, manage_bucket_notification = false (the default), abstract_aws_account_id and external_id from the shared record, and each source's prefix. Terraform creates the queues and the role and does not touch the bucket.
+   Deploy the shared-bucket template with routing_mode = direct, manage_bucket_notification = false (the default), the two values from the shared record as TF_VAR_abstract_aws_account_id and TF_VAR_external_id environment variables (never in terraform.tfvars or any other file), and each source's prefix. Terraform creates the queues and the role and does not touch the bucket.
 
    Template: [Shared S3 bucket to Abstract: one queue per source](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-existing-bucket-queues)
 
@@ -1217,7 +1221,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 5. **Verify.** Abstract admin, then cloud admin, in Abstract console, then AWS CloudShell.
 
-   Add one integration per entry in the abstract_configurations output, the one named for that source: CloudTrail via S3 + SQS, VPC / Transit Gateway Flow via S3 + SQS, AWS WAF via S3 + SQS, AWS Load Balancer via S3 + SQS, AWS CloudFront via S3 + SQS, AWS Route 53 via S3 + SQS, AWS S3 Access Logs via S3+SQS, GuardDuty via S3 + SQS, or AWS S3 SQS Source for anything else. Choose Role Based Authentication and fill SQS URL (sqs_url), AWS Region (region), S3 Bucket (s3_bucket), AWS SQS Queue ARN (sqs_queue_arn), External ID (the shared record, also the external_id output) and Assume Role ARN (role_arn); for AWS S3 SQS Source also Data Format (dataformat). If a form shows a different External ID than the shared record, the cloud admin sets external_id to the form's value and runs terraform apply again before you save; nothing is recreated but the role's trust policy.
+   Add one integration per entry in the abstract_configurations output, the one named for that source: CloudTrail via S3 + SQS, VPC / Transit Gateway Flow via S3 + SQS, AWS WAF via S3 + SQS, AWS Load Balancer via S3 + SQS, AWS CloudFront via S3 + SQS, AWS Route 53 via S3 + SQS, AWS S3 Access Logs via S3+SQS, GuardDuty via S3 + SQS, or AWS S3 SQS Source for anything else. Choose Role Based Authentication and fill SQS URL (sqs_url), AWS Region (region), S3 Bucket (s3_bucket), AWS SQS Queue ARN (sqs_queue_arn), External ID (the shared record, also the external_id output) and Assume Role ARN (role_arn); for AWS S3 SQS Source also Data Format (dataformat). If a form shows a different External ID than the shared record and will not keep the shared value: while no integration is saved yet, the cloud admin may set TF_VAR_external_id to the form's value and run terraform apply again; once any integration is saved, never change it, because every saved integration keeps presenting the old value and would stop. Give that source its own deployment instead.
 
    *Note:* If nothing arrives: a queue whose count keeps growing means Abstract is not reading it, so check that Assume Role ARN and External ID on the form match the stack; messages in the dead-letter queue mean Abstract took them and could not read the file, usually a KMS key that does not admit the role.
 
@@ -1244,7 +1248,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 ## One queue per source, for a bucket other systems also read
 
-**Fits when:** One bucket holds one source or several, and other systems need the same events.
+**Fits when:** One bucket holds one source or several, other systems need the same events, and every new-object notification the bucket has can move onto one SNS topic.
 
 **Why this way:** The bucket notifies one SNS topic, and each source's queue subscribes with a filter, so the other systems can subscribe too.
 
@@ -1271,13 +1275,13 @@ Several sources in the same account and Region? Choose the last answer.
 
    Start adding the integration for the first source in the bucket (the names are in the Verify step) and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates, into one record the cloud admin can read. Every source's queue is read by one role that trusts this External ID.
 
-   *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
+   *Note:* The form also asks for the bucket and the queue, which the deployment creates next, so you finish this form in the Verify step. Every integration on this deployment must be saved with this same External ID; the Verify step says what to do if a form will not keep it.
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
 3. **Set up.** Cloud admin, in CloudShell, with Terraform.
 
-   Deploy the shared-bucket template with routing_mode = sns, manage_bucket_notification = false (the default), abstract_aws_account_id and external_id from the shared record, and each source's prefix. Terraform creates the topic, the queues and the role and does not touch the bucket.
+   Deploy the shared-bucket template with routing_mode = sns, manage_bucket_notification = false (the default), the two values from the shared record as TF_VAR_abstract_aws_account_id and TF_VAR_external_id environment variables (never in terraform.tfvars or any other file), and each source's prefix. Terraform creates the topic, the queues and the role and does not touch the bucket.
 
    Template: [Shared S3 bucket to Abstract: one queue per source](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-existing-bucket-queues)
 
@@ -1292,15 +1296,16 @@ Several sources in the same account and Region? Choose the last answer.
 
 4. **Set up.** Bucket owner, in AWS CloudShell, in the Terraform folder.
 
-   Save the bucket's current notification configuration first: it is your rollback. Then add the topic entry from the bucket_notification_plan output, keeping every entry already there, and compare. Move the other systems onto the topic when they are ready; a prefix that already notifies them directly overlaps the topic entry, so S3 refuses the write until that entry moves to the topic.
+   Save the bucket's current notification configuration first: it is your rollback. The topic entry has no prefix filter, so it overlaps every other new-object notification on the bucket, for any prefix, and S3 refuses the write while one exists. The third command counts them: it must print 0. If it does not, move each of those consumers onto the topic first (subscribe it with a filter for its own prefix, then remove its bucket entry), or use EventBridge routing instead. Then add the topic entry and compare.
 
    > **This changes:** Rewrites the bucket's notification configuration. A bucket has one, and every write replaces all of it, so writing anything but the merged file removes other teams' notifications.
 
    ```bash
    aws s3api get-bucket-notification-configuration --bucket <bucket> > notification-backup.json
    [ -s notification-backup.json ] || echo '{}' > notification-backup.json
+   jq '[(.QueueConfigurations, .TopicConfigurations, .LambdaFunctionConfigurations)[]? | select(any(.Events[]; startswith("s3:ObjectCreated")))] | length' notification-backup.json
    terraform output -raw bucket_notification_plan > plan.json
-   jq -s '(.[0] | del(.ResponseMetadata)) as $cur | .[1] as $add | $cur + {QueueConfigurations: (($cur.QueueConfigurations // []) + ($add.QueueConfigurations // [])), TopicConfigurations: (($cur.TopicConfigurations // []) + ($add.TopicConfigurations // []))}' notification-backup.json plan.json > merged.json
+   jq -s '(.[0] | del(.ResponseMetadata)) as $cur | .[1] as $add | $cur + {TopicConfigurations: (($cur.TopicConfigurations // []) + ($add.TopicConfigurations // []))}' notification-backup.json plan.json > merged.json
    aws s3api put-bucket-notification-configuration --bucket <bucket> --notification-configuration file://merged.json
    aws s3api get-bucket-notification-configuration --bucket <bucket> | jq -r '[.[]? | arrays | .[].Id] | sort | .[]'
    ```
@@ -1309,7 +1314,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 5. **Verify.** Abstract admin, then cloud admin, in Abstract console, then AWS CloudShell.
 
-   Add one integration per entry in the abstract_configurations output, the one named for that source: CloudTrail via S3 + SQS, VPC / Transit Gateway Flow via S3 + SQS, AWS WAF via S3 + SQS, AWS Load Balancer via S3 + SQS, AWS CloudFront via S3 + SQS, AWS Route 53 via S3 + SQS, AWS S3 Access Logs via S3+SQS, GuardDuty via S3 + SQS, or AWS S3 SQS Source for anything else. Choose Role Based Authentication and fill SQS URL (sqs_url), AWS Region (region), S3 Bucket (s3_bucket), AWS SQS Queue ARN (sqs_queue_arn), External ID (the shared record, also the external_id output) and Assume Role ARN (role_arn); for AWS S3 SQS Source also Data Format (dataformat). If a form shows a different External ID than the shared record, the cloud admin sets external_id to the form's value and runs terraform apply again before you save; nothing is recreated but the role's trust policy.
+   Add one integration per entry in the abstract_configurations output, the one named for that source: CloudTrail via S3 + SQS, VPC / Transit Gateway Flow via S3 + SQS, AWS WAF via S3 + SQS, AWS Load Balancer via S3 + SQS, AWS CloudFront via S3 + SQS, AWS Route 53 via S3 + SQS, AWS S3 Access Logs via S3+SQS, GuardDuty via S3 + SQS, or AWS S3 SQS Source for anything else. Choose Role Based Authentication and fill SQS URL (sqs_url), AWS Region (region), S3 Bucket (s3_bucket), AWS SQS Queue ARN (sqs_queue_arn), External ID (the shared record, also the external_id output) and Assume Role ARN (role_arn); for AWS S3 SQS Source also Data Format (dataformat). If a form shows a different External ID than the shared record and will not keep the shared value: while no integration is saved yet, the cloud admin may set TF_VAR_external_id to the form's value and run terraform apply again; once any integration is saved, never change it, because every saved integration keeps presenting the old value and would stop. Give that source its own deployment instead.
 
    *Note:* If nothing arrives: a queue whose count keeps growing means Abstract is not reading it, so check that Assume Role ARN and External ID on the form match the stack; messages in the dead-letter queue mean Abstract took them and could not read the file, usually a KMS key that does not admit the role.
 
@@ -1363,13 +1368,13 @@ Several sources in the same account and Region? Choose the last answer.
 
    Start adding the integration for the first source in the bucket (the names are in the Verify step) and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates, into one record the cloud admin can read. Every source's queue is read by one role that trusts this External ID.
 
-   *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
+   *Note:* The form also asks for the bucket and the queue, which the deployment creates next, so you finish this form in the Verify step. Every integration on this deployment must be saved with this same External ID; the Verify step says what to do if a form will not keep it.
 
    **Check:** The shared record holds a 12-digit AWS account ID and an External ID, and the cloud admin has confirmed they can open it.
 
 3. **Set up.** Cloud admin, in CloudShell, with Terraform.
 
-   Deploy the shared-bucket template with routing_mode = eventbridge, manage_bucket_notification = false (the default), abstract_aws_account_id and external_id from the shared record, and each source's prefix. Terraform creates one rule and queue per source and the role, and does not touch the bucket.
+   Deploy the shared-bucket template with routing_mode = eventbridge, manage_bucket_notification = false (the default), the two values from the shared record as TF_VAR_abstract_aws_account_id and TF_VAR_external_id environment variables (never in terraform.tfvars or any other file), and each source's prefix. Terraform creates one rule and queue per source and the role, and does not touch the bucket.
 
    Template: [Shared S3 bucket to Abstract: one queue per source](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-existing-bucket-queues)
 
@@ -1398,7 +1403,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 5. **Verify.** Abstract admin, then cloud admin, in Abstract console, then AWS CloudShell.
 
-   Add one integration per entry in the abstract_configurations output, the one named for that source: CloudTrail via S3 + SQS, VPC / Transit Gateway Flow via S3 + SQS, AWS WAF via S3 + SQS, AWS Load Balancer via S3 + SQS, AWS CloudFront via S3 + SQS, AWS Route 53 via S3 + SQS, AWS S3 Access Logs via S3+SQS, GuardDuty via S3 + SQS, or AWS S3 SQS Source for anything else. Choose Role Based Authentication and fill SQS URL (sqs_url), AWS Region (region), S3 Bucket (s3_bucket), AWS SQS Queue ARN (sqs_queue_arn), External ID (the shared record, also the external_id output) and Assume Role ARN (role_arn); for AWS S3 SQS Source also Data Format (dataformat). If a form shows a different External ID than the shared record, the cloud admin sets external_id to the form's value and runs terraform apply again before you save; nothing is recreated but the role's trust policy.
+   Add one integration per entry in the abstract_configurations output, the one named for that source: CloudTrail via S3 + SQS, VPC / Transit Gateway Flow via S3 + SQS, AWS WAF via S3 + SQS, AWS Load Balancer via S3 + SQS, AWS CloudFront via S3 + SQS, AWS Route 53 via S3 + SQS, AWS S3 Access Logs via S3+SQS, GuardDuty via S3 + SQS, or AWS S3 SQS Source for anything else. Choose Role Based Authentication and fill SQS URL (sqs_url), AWS Region (region), S3 Bucket (s3_bucket), AWS SQS Queue ARN (sqs_queue_arn), External ID (the shared record, also the external_id output) and Assume Role ARN (role_arn); for AWS S3 SQS Source also Data Format (dataformat). If a form shows a different External ID than the shared record and will not keep the shared value: while no integration is saved yet, the cloud admin may set TF_VAR_external_id to the form's value and run terraform apply again; once any integration is saved, never change it, because every saved integration keeps presenting the old value and would stop. Give that source its own deployment instead.
 
    *Note:* If nothing arrives: a queue whose count keeps growing means Abstract is not reading it, so check that Assume Role ARN and External ID on the form match the stack; messages in the dead-letter queue mean Abstract took them and could not read the file, usually a KMS key that does not admit the role.
 
@@ -1776,7 +1781,7 @@ Several sources in the same account and Region? Choose the last answer.
 
    Start adding the integration named below and choose Role Based Authentication. On the Generate Assume Role Authentication step, copy the External ID, and Abstract's 12-digit AWS account ID from the role that step generates (the account its trust policy names). Put both in one record the cloud admin can read, such as an entry in a shared secrets vault, never chat or email. The cloud admin needs nothing else from Abstract and no Abstract login.
 
-   *Note:* The form also asks for the bucket and the queue, which the stack creates in the next step, so you finish this form in the Verify step. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
+   *Note:* The form also asks for the bucket and the queue, which the deployment creates next, so you finish this form in the Verify step. Every integration on this deployment must be saved with this same External ID; the Verify step says what to do if a form will not keep it.
 
    In Abstract, add the **AWS S3 SQS Source** integration and fill in:
 
@@ -1801,7 +1806,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 4. **Verify.** Abstract admin, then cloud admin, in Abstract console, then AWS CloudShell.
 
-   Add one AWS S3 SQS Source integration per log type you turned on (the first one is the integration you started), each with that type's queue and the same External ID, as the table shows for alert logs; for flow and TLS logs use FlowQueueUrl and FlowQueueArn, or TlsQueueUrl and TlsQueueArn. Before you save, compare the External ID with the shared record; if they differ, the cloud admin updates the stack's External ID to the form's value and you save after UPDATE_COMPLETE.
+   Add one AWS S3 SQS Source integration per log type you turned on (the first one is the integration you started), each with that type's queue and the same External ID, as the table shows for alert logs; for flow and TLS logs use FlowQueueUrl and FlowQueueArn, or TlsQueueUrl and TlsQueueArn. All of them share one role. If a form shows a different External ID than the shared record and will not keep the shared value: while none of these integrations is saved yet, the cloud admin may change the stack's External ID to the form's value; once one is saved, never change it, because it keeps presenting the old value and would stop.
 
    *Note:* Abstract has no ready-made Network Firewall parser in this integration, so events arrive unparsed until your Abstract team adds one for each log type. If nothing arrives at all, a growing queue means the role ARN or External ID on the form does not match the stack.
 
@@ -1876,7 +1881,7 @@ Several sources in the same account and Region? Choose the last answer.
 
 3. **Set up.** Cloud admin, in CloudShell.
 
-   Save the delivery channel as it is today: it records the bucket you are moving away from. Then run the AWS Config template's deploy.sh with the two values from the shared record. Leave CreateDeliveryChannel at false when the account already has a delivery channel (most do), and repoint that channel at the new bucket with put-delivery-channel, as the template's prerequisites show.
+   Save the delivery channel exactly as it is today, every field: it is your rollback. Then run the AWS Config template's deploy.sh with the two values from the shared record. Leave CreateDeliveryChannel at false when the account already has a delivery channel (most do), and repoint that channel with the commands: they copy the saved channel, change only the bucket, and drop the key prefix and KMS key the new bucket cannot use, so the SNS topic and snapshot frequency carry over.
 
    > **This changes:** Repointing the delivery channel moves all future configuration history out of the bucket it uses today. Anything reading that bucket (an aggregator, a log archive, another SIEM) stops receiving files. In a Control Tower account, Control Tower manages the channel: change it there or not at all.
 
@@ -1884,10 +1889,12 @@ Several sources in the same account and Region? Choose the last answer.
 
    ```bash
    aws configservice describe-delivery-channels > config-channel-backup.json
-   aws configservice describe-delivery-channels --query 'DeliveryChannels[].[name,s3BucketName]' --output table
+   jq '.DeliveryChannels[0] | .s3BucketName = "<BucketNameOut>" | del(.s3KeyPrefix, .s3KmsKeyArn)' config-channel-backup.json > config-channel-abstract.json
+   aws configservice put-delivery-channel --delivery-channel file://config-channel-abstract.json
+   aws configservice describe-delivery-channels --query 'DeliveryChannels[].[name,s3BucketName,s3KeyPrefix,snsTopicARN]' --output table
    ```
 
-   **Check:** The stack shows CREATE_COMPLETE, config-channel-backup.json names the old bucket, and the second command names the new one.
+   **Check:** The stack shows CREATE_COMPLETE, config-channel-backup.json holds the old channel, and the last command shows the new bucket, no key prefix, and the same SNS topic as before.
 
 4. **Verify.** Abstract admin, then cloud admin, in Abstract console, then AWS CloudShell.
 
@@ -1916,16 +1923,19 @@ Several sources in the same account and Region? Choose the last answer.
 
 5. **Clean up.** Cloud admin and Abstract admin, in Abstract console, then AWS console.
 
-   Delete the integration in Abstract first, so it stops polling. Repoint the delivery channel at the bucket named in config-channel-backup.json if you moved it (a channel the stack created is deleted with the stack, and AWS Config then delivers nothing). Then delete the stack. The bucket is kept on purpose: empty it, then delete it.
+   Delete the integration in Abstract first, so it stops polling. If you repointed an existing channel, restore it from config-channel-backup.json with the first two commands: that puts back every field, including the old key prefix, KMS key and SNS topic, not only the bucket. A channel the stack created is deleted with the stack, and AWS Config then delivers nothing. Then delete the stack. The bucket is kept on purpose: empty it, then delete it.
 
    > **This changes:** Deleting a delivery channel the stack created stops AWS Config history delivery for the account.
 
    ```bash
+   jq '.DeliveryChannels[0]' config-channel-backup.json > config-channel-original.json
+   aws configservice put-delivery-channel --delivery-channel file://config-channel-original.json
    aws cloudformation delete-stack --stack-name <your-stack-name>
    aws cloudformation wait stack-delete-complete --stack-name <your-stack-name>
+   aws configservice describe-delivery-channels
    ```
 
-   **Check:** The stack shows DELETE_COMPLETE, and describe-delivery-channels names the bucket you want.
+   **Check:** The stack shows DELETE_COMPLETE, and the last command prints the same channel as config-channel-backup.json.
 
 ## Send Security Hub findings, through EventBridge and Firehose
 
