@@ -70,9 +70,10 @@ save() {
 }
 
 # Ask with a default. In --check mode nothing is asked.
-ask() { local q="$1" def="${2:-}" a; if $CHECK_ONLY; then printf '%s' "$def"; return; fi
-  read -r -p "  $q${def:+ [$def]}: " a </dev/tty; printf '%s' "${a:-$def}"; }
-yes_no() { $CHECK_ONLY && return 1; local a; read -r -p "  $1 [y/N] " a </dev/tty; [[ "$a" == y || "$a" == Y ]]; }
+# Without a terminal (CI, a pipe) a read fails: the default is taken and a yes/no is a "no", never an abort.
+ask() { local q="$1" def="${2:-}" a=""; if $CHECK_ONLY; then printf '%s' "$def"; return; fi
+  read -r -p "  $q${def:+ [$def]}: " a </dev/tty 2>/dev/null || true; printf '%s' "${a:-$def}"; }
+yes_no() { $CHECK_ONLY && return 1; local a=""; read -r -p "  $1 [y/N] " a </dev/tty 2>/dev/null || true; [[ "$a" == y || "$a" == Y ]]; }
 
 # Show the command, ask, run it. Returns the command's status; "no" is not a failure.
 run() { printf '%s   $' "$D"; printf ' %q' "$@"; printf '%s\n' "$O"; if $CHECK_ONLY; then return 3; fi

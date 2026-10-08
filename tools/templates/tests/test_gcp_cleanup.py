@@ -310,3 +310,10 @@ exit 0
     r, *_ = run("--step", "3")
     assert "service-account keys are allowed" not in r.stdout
     assert "could not read the org policy iam.disableServiceAccountKeyCreation" in r.stdout
+
+
+def test_no_terminal_means_defaults_and_no_not_an_unbound_variable(stubbed):
+    # CI has no /dev/tty: a failed read once aborted the script with "a: unbound variable".
+    run, _ = stubbed
+    r, *_ = run("--step", "3")
+    assert "unbound variable" not in r.stderr
