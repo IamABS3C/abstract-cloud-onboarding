@@ -115,9 +115,14 @@ def _tag_of(d: dict) -> str | None:
         return "!Ref"
     if k == "Condition" and isinstance(v, str):
         return "!Condition"
-    if isinstance(k, str) and k.startswith("Fn::") and len(k) > 4:
+    if isinstance(k, str) and k.startswith("Fn::") and len(k) > 4 and k not in _LONG_FORM_ONLY:
         return "!" + k[4:]
     return None
+
+
+# The rule-only functions are documented with no YAML short form, so they are written long-form.
+_LONG_FORM_ONLY = frozenset({"Fn::Contains", "Fn::EachMemberEquals", "Fn::EachMemberIn", "Fn::RefAll",
+                             "Fn::ValueOf", "Fn::ValueOfAll"})
 
 
 def _represent_str(dumper: _Dumper, s: str) -> yaml.Node:

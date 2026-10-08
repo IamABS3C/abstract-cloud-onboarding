@@ -83,6 +83,17 @@ def test_dump_writes_short_form_tags():
     assert cs.load(text)["C"] == {"Fn::GetAtt": ["R", "Arn"]}
 
 
+def test_dump_writes_rule_only_functions_long_form():
+    """Rule functions such as Fn::EachMemberEquals have no documented short form; a !EachMemberEquals
+    tag would be a guess at what CloudFormation accepts."""
+    doc = {"R": {"Fn::Not": [{"Fn::EachMemberEquals": [{"Ref": "L"}, ""]}]},
+           "S": {"Fn::Contains": [["a"], {"Ref": "X"}]}}
+    text = cs.dump(doc)
+    assert "Fn::EachMemberEquals:" in text and "Fn::Contains:" in text
+    assert "!EachMemberEquals" not in text and "!Contains" not in text
+    assert cs.load(text) == doc
+
+
 def test_dump_keeps_strings_that_look_like_other_types_quoted():
     doc = {"Version": "2012-10-17", "T": "true", "N": "0", "S": "*", "E": "", "Dash": "per-tenant — copy",
            "Multi": "line one\nline two\n", "Int": 3600, "Bool": True}
@@ -763,6 +774,9 @@ class Resolver:
                 if isinstance(lst, list) and all(isinstance(e, str) for e in lst):
                     return lst[int(i)]
                 return {k: [i, lst]}
+            if k == "Fn::EachMemberEquals":       # a rule function: every member of the list equals the string
+                lst, want = (self.ev(j, P, cache) for j in v)
+                return isinstance(lst, list) and all(e == want for e in lst)
             if k == "Fn::Join":
                 d, lst = (self.ev(j, P, cache) for j in v)
                 if isinstance(lst, list) and all(isinstance(e, str) for e in lst):
@@ -832,7 +846,9 @@ _VALUES = {
     "VpcFlowResourceId": ["", "vpc-0123456789abcdef0"],
     "VpcFlowLogFormat": ["", "${version} ${account-id}"],
     "WafWebAclArn": ["", "arn:aws:wafv2:us-east-1:111122223333:regional/webacl/w/1"],
-    "Route53VpcIds": ["", "vpc-1,vpc-2"],
+    # Three values: none, two, and eleven, so every one of the ten associations is instantiated and the
+    # eleventh VPC shows the cap.
+    "Route53VpcIds": ["", "vpc-1,vpc-2", ",".join(f"vpc-{i}" for i in range(1, 12))],
     "AlarmEmail": ["", "alarms@example.com"],
     "LogRetentionDays": ["0", "365"],
     # Every parameter takes two values (test_the_grid_varies_every_parameter): with one, a
