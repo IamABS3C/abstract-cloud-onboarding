@@ -1817,7 +1817,7 @@ function renderIntent(){
         ${INTENTS.map(i=>`
           <button class="card intent-card" onclick="setIntent(${jsArg(i.id)})">
             <div style="display:flex;gap:var(--s3);align-items:flex-start;text-align:left">
-              <span class="ico">${ICON[i.icon]||""}</span>
+              <span class="ico">${ICONS[i.icon]||""}</span>
               <span>
                 <b style="color:var(--ink);font-size:15px">${esc(i.title)}</b>
                 <span class="hint" style="display:block;margin-top:4px">${esc(i.sub)}</span>
