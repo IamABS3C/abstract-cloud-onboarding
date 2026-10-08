@@ -1,13 +1,20 @@
 cloud: gcp
 title: Set up Google Cloud
 intro: >-
-  You end up with one log sink that copies your Google Cloud audit logs to a Pub/Sub topic in a
-  logging project, a subscription Abstract reads, and a service account that can read only that
-  subscription. Everything runs from Cloud Shell with the guided setup script: it shows what it
-  will do, asks before changing anything, and checks the result. Each step names the Terraform
+  You end up with one log sink (a Cloud Logging rule that copies matching logs as they are written)
+  that sends your Google Cloud audit logs to a Pub/Sub topic in a logging project (one project kept
+  only for this pipeline), a subscription Abstract reads, and a service account that can read only
+  that subscription. Everything runs from Cloud Shell with the guided setup script: it shows what it
+  will do, asks before changing anything, and checks the result. Its ten parts are called script
+  steps 1 to 10 below, to tell them apart from the numbered cards. Each step names the Terraform
   template that does the same thing, for teams that need infrastructure as code.
 start: scope
 walkthrough: tools/gcp-guided-setup/WALKTHROUGH.md
+
+# Script steps 5 to 7 come after the plan's own sink (script step 4), and the optional sources after
+# them, so they live in each plan. Steps every plan shares are written once, as YAML anchors in the
+# first plan, and repeated by alias. Sources wider than the plan's scope appear only in the
+# organization plan.
 
 before:
   - stage: assess
@@ -21,149 +28,137 @@ before:
       gcloud auth login
       gcloud auth application-default login
       ./tools/gcp-guided-setup/audit-gcp-estate.sh
-    verify: The audit prints your organization and lists any sinks that already export logs.
+    verify: >-
+      The audit prints your organization and lists the log sinks set on it. If one already sends
+      audit logs to a topic, tell whoever owns it before you add a second. Sinks on a folder or a
+      project are listed by script step 4, at your scope, before it adds one.
   - stage: assess
     who: Cloud admin
     where: Cloud Shell
     do: >-
-      Steps 1 and 2 of the guided setup: confirm who you are signed in as, choose your scope, and
-      check you hold every permission before anything is created. The one people lack is Logs
+      Script steps 1 and 2: confirm who you are signed in as, choose your scope, and check you hold
+      the rights the sink needs before anything is created. The one people lack is Logs
       Configuration Writer (roles/logging.configWriter) on the organization or folder; Organization
-      Admin does not include it.
+      Admin does not include it. Your rights in the logging project, and the organization policy
+      that can block the service-account key (iam.disableServiceAccountKeyCreation), are checked in
+      script step 3, once that project is chosen.
     commands: |
       ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1
       ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 2
-    verify: Every permission row is green, or you know who to ask.
+    verify: >-
+      Script step 2 shows a ✓ for creating the log sink at your scope. A ✗ names the role you lack
+      and the command an admin runs to grant it. A ! saying the logging project is not checked yet
+      is expected the first time.
   - stage: foundation
     who: Cloud admin
     where: Cloud Shell
     do: >-
-      Step 3: create a dedicated logging project, or choose one you already use for security
+      Script step 3: create a dedicated logging project, or choose one you already use for security
       tooling, and turn on its APIs. Keep it separate from workload projects. Everything Abstract
-      reads lives here.
+      reads lives here. The script then checks your rights in the project and whether an
+      organization policy blocks the service-account key, before script step 4 builds anything.
     commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 3
     template: gcp-foundation-logging-project
     gives: [LoggingProject]
-    verify: The project is active and the Pub/Sub, Logging, IAM and Resource Manager APIs are on.
+    verify: >-
+      Script step 3 shows a ✓ for the active project, the Pub/Sub, Logging, IAM and Resource Manager
+      APIs, building the pipeline in the project, and "service-account keys are allowed". A ✗ on
+      iam.disableServiceAccountKeyCreation means: ask for an exception on this project before you go
+      on.
 
 after:
-  - stage: source
-    who: Cloud admin
-    where: Cloud Shell
-    do: >-
-      Step 5: create the service account Abstract signs in as. It can read only the one
-      subscription. The key is written to ~/abstract-keys, outside any repository.
-    commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 5
-    needs: [SubscriptionId]
-    gives: [ServiceAccountKey]
-    verify: The account exists, can read the subscription, and holds no project-wide role.
-  - stage: source
-    who: Cloud admin
-    where: Cloud Shell
-    optional: true
-    note: Skip unless you need to know who read or changed data in BigQuery, Cloud Storage or Cloud KMS. It adds volume and cost.
-    do: >-
-      Step 6: turn on Data Access audit logs and route them. Both switches are needed: the audit
-      settings make Google write the logs, and the sink filter sends them. Either alone does nothing.
-    commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 6
-    template: gcp-foundation-data-access-audit-logs
-    verify: Both switches report on for each service you chose.
-  - stage: source
-    who: Cloud admin and a Workspace super admin
-    where: Cloud Shell, then admin.google.com
-    optional: true
-    note: Skip unless you use Google Workspace and want its sign-in, admin and token logs.
-    do: >-
-      Step 7: create the Workspace reader account. A Workspace super admin then allows it in
-      admin.google.com, under Security, Access and data control, API controls, Domain-wide
-      delegation, with the Client ID and the two read-only scopes the script prints.
-    commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 7
-    template: gcp-source-google-workspace-logs
-    gives: [WorkspaceKey]
-    verify: The script reads one page from the Reports API as the new account.
-  - stage: source
-    who: Cloud admin
-    where: Cloud Shell
-    optional: true
-    note: Skip unless you have Security Command Center (Premium or Enterprise) and want its findings in Abstract.
-    do: Send Security Command Center findings to their own topic and subscription. Open the template's Cloud Shell tutorial and follow it.
-    template: gcp-source-security-command-center-findings
-  - stage: source
-    who: Cloud admin
-    where: Cloud Shell
-    optional: true
-    note: Skip unless you want a record of every IAM policy and resource change across the organization.
-    do: Send asset and IAM policy changes from an organization asset feed to their own topic. Open the template's Cloud Shell tutorial and follow it.
-    template: gcp-source-asset-and-iam-changes
-  - stage: source
-    who: Cloud admin
-    where: Cloud Shell
-    optional: true
-    note: Skip unless another product already writes logs to a Cloud Storage bucket and you want them in Abstract.
-    do: Notify a topic for each new object in that bucket, so Abstract fetches it. Open the template's Cloud Shell tutorial and follow it.
-    template: gcp-source-cloud-storage-bucket-logs
-  - stage: source
-    who: Cloud admin
-    where: Cloud Shell
-    optional: true
-    note: Skip unless you want firewall, Cloud DNS, load balancer and Cloud IDS logs. Each one must also be switched on at its source.
-    do: Add a filtered sink for network threat logs. Open the template's Cloud Shell tutorial and follow it.
-    template: gcp-source-network-threat-logs
-  - stage: source
-    who: Cloud admin
-    where: Cloud Shell
-    optional: true
-    note: Skip unless you want billing account audit logs. A billing account sits outside the organization, so it needs its own sink.
-    do: Add a sink on the billing account. Open the template's Cloud Shell tutorial and follow it.
-    template: gcp-source-billing-account-logs
-  - stage: source
-    who: Cloud admin
-    where: Cloud Shell
-    optional: true
-    note: Skip unless you need to keep logs for evidence or backfill. It is not the detection path; files land minutes to hours later.
-    do: Add a second sink that writes the same logs to a Cloud Storage bucket. Open the template's Cloud Shell tutorial and follow it.
-    template: gcp-archive-log-bucket
   - stage: verify
     who: Cloud admin
     where: Cloud Shell
     optional: true
     note: Recommended for production. Skip only for a short pilot.
-    do: Step 8 creates three alerts and an email channel, so you hear when the pipeline stops sending.
+    do: Script step 8 creates three alerts and an email channel in the logging project, so you hear when the pipeline stops sending.
     commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 8
     template: gcp-monitoring-pipeline-health-alerts
-    verify: Three "Abstract log pipeline" alert policies exist, sending to your email.
+    verify: >-
+      Script step 8 shows a ✓ for 3 Abstract alert policies. In the Google Cloud console, Monitoring,
+      then Alerting, lists three "Abstract log pipeline" policies that send to your email.
   - stage: verify
     who: Cloud admin
     where: Cloud Shell
     do: >-
-      Step 9 writes a harmless admin event inside your scope and waits for it on a probe
+      Script step 9 writes a harmless admin event inside your scope and waits for it on a probe
       subscription of its own. It never reads Abstract's subscription. A new sink needs about three
       minutes before it routes anything, so wait five before deciding it failed.
     commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 9
-    verify: The probe event arrives, usually within five minutes.
+    verify: >-
+      Script step 9 shows a ✓ "the test event arrived on abstract-audit-logs", usually within five
+      minutes. If not, it prints the command that reads the sink's errors.
+  - stage: verify
+    who: Cloud admin
+    where: Cloud Shell
+    do: >-
+      Script step 10 prints the values for the Abstract form and the commands below. The key files
+      exist only in this Cloud Shell session, which is temporary, so download them to the computer
+      you use for Abstract, with your answers file: the clean-up needs it to know what the setup
+      made. If someone else fills in the Abstract form, hand the key over through your password
+      manager or secret-sharing tool, never by email or chat.
+    commands: |
+      ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 10
+      cloudshell download ~/abstract-keys/abstract-pubsub-key.json
+      ls ~/abstract-keys/abstract-workspace-key.json 2>/dev/null && cloudshell download ~/abstract-keys/abstract-workspace-key.json
+      cloudshell download ~/.abstract-gcp-setup.env
+    needs: [LoggingProject, SubscriptionId, ServiceAccountKey]
+    verify: >-
+      Your browser saves abstract-pubsub-key.json, .abstract-gcp-setup.env (a hidden file on macOS
+      and Linux), and abstract-workspace-key.json if you set up Workspace.
   - stage: verify
     who: Abstract admin
     where: Abstract console
     do: >-
-      Step 10 prints the exact values. In Abstract, add the Google Cloud Pub/Sub integration with the
-      project that holds the subscription (not the projects the logs come from), the subscription's
-      short name, and the key file. Then delete the key file from Cloud Shell. If you set up
-      Workspace, add the Google Workspace integration the same way. Last, download your answers:
-      the Cloud Shell session is temporary, and the clean-up needs them to know what the setup made.
-    commands: |
-      ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 10
-      cloudshell download ~/.abstract-gcp-setup.env
-    needs: [LoggingProject, SubscriptionId, ServiceAccountKey]
-    verify: Events appear in Abstract under vendor GCP within a few minutes. Re-check the cloud side any time with --check.
+      Add the integration with the values script step 10 printed. Once it saves, delete every copy
+      of the key: the Cloud admin runs rm -f ~/abstract-keys/abstract-pubsub-key.json in Cloud
+      Shell, and you delete the downloaded file.
+    abstract:
+      integration: GCP Pub/Sub Source
+      fields:
+        - field: Project ID
+          value: The logging project ID script step 10 prints. It is the project that holds the subscription, not the projects the logs come from.
+        - field: Subscription ID
+          value: abstract-audit-logs-sub, the short name only, not projects/…/subscriptions/…
+        - field: Credentials
+          value: Upload abstract-pubsub-key.json, the key you downloaded.
+    verify: >-
+      Events from this integration appear in Abstract's event search within a few minutes. They
+      include the test events script step 9 wrote (abstract-probe-…), which waited on the
+      subscription with everything else sent since script step 4.
+  - stage: verify
+    who: Abstract admin
+    where: Abstract console
+    optional: true
+    note: Skip unless you set up Google Workspace in script step 7.
+    do: >-
+      Add the Workspace integration with the values script step 10 printed. Once it saves, delete
+      every copy of the Workspace key: rm -f ~/abstract-keys/abstract-workspace-key.json in Cloud
+      Shell, and the downloaded file.
+    needs: [WorkspaceKey]
+    abstract:
+      integration: Google Workspace Audit Log Integration
+      fields:
+        - field: Admin Email
+          value: The Workspace admin email you gave script step 7.
+        - field: Credentials
+          value: Upload abstract-workspace-key.json, the key you downloaded.
+        - field: Application Name
+          value: Every application is selected by default. To start small, keep Login, Admin, Token, SAML, User Accounts and Groups.
+    verify: >-
+      Google Workspace login events appear in Abstract's event search. Google publishes some
+      Workspace reports hours late, so allow a few hours before deciding it failed.
   - stage: cleanup
     who: Cloud admin
     where: Cloud Shell
     do: >-
-      To remove the setup, run the clean-up mode with the answers file you downloaded (upload it to
-      Cloud Shell first). Without --confirm it only lists, by name, what it would delete. It removes
-      only what the guided setup recorded creating, and never the logging project. Lost the file?
-      --remove --project <logging-project-id> lists what carries the setup's names and deletes nothing.
-      Delete the integration in Abstract first, so it stops reading.
+      Delete the integrations in Abstract first, so they stop reading. Then run the clean-up mode
+      with the answers file you downloaded (upload it to Cloud Shell first). Without --confirm it
+      only lists, by name, what it would delete. It removes only what the guided setup recorded
+      creating, and never the logging project. Lost the file? --remove --project
+      <logging-project-id> lists what carries the setup's names and deletes nothing. If you set up
+      Workspace, a Workspace super admin also removes its domain-wide delegation entry.
     commands: |
       ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove
       ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
@@ -196,14 +191,168 @@ plans:
         who: Cloud admin
         where: Cloud Shell
         do: >-
-          Step 4: create the topic and subscription in the logging project, then the organization
-          sink, and let the sink's identity publish to the topic. That last grant is the step most
-          often missed; without it the sink looks healthy and sends nothing.
+          Script step 4: create the topic and subscription in the logging project, then the
+          organization sink, and let the sink's writer identity (the Google-managed account the sink
+          publishes as) publish to the topic. That last grant is the step most often missed; without
+          it the sink looks healthy and sends nothing.
+        warning: >-
+          Adds a log sink, abstract-org-audit-sink, to your organization. It copies the Admin
+          Activity, System Event and Policy audit logs of every project, including ones created
+          later, and changes nothing inside those projects. A sink that already sends to the same
+          topic is reused, and its filter is only ever extended.
         commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4
         template: gcp-source-audit-logs-organization
         needs: [LoggingProject]
         gives: [SubscriptionId]
-        verify: The sink includes child projects, points at the topic, and its identity can publish.
+        verify: &verify-sink >-
+          Script step 4 shows a ✓ for the sink sending to the topic, covering child projects (not
+          shown for a project sink), and "the sink's own identity can publish". To see the grant
+          yourself, gcloud pubsub topics get-iam-policy abstract-audit-logs
+          --project=<logging-project-id> lists the sink's writer identity under roles/pubsub.publisher.
+      - &access
+        stage: source
+        who: Cloud admin
+        where: Cloud Shell
+        do: >-
+          Script step 5: create the service account Abstract signs in as. It can read only the one
+          subscription. Its key is written to ~/abstract-keys, outside any repository, and leaves
+          Cloud Shell in script step 10.
+        commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 5
+        needs: [SubscriptionId]
+        gives: [ServiceAccountKey]
+        verify: >-
+          Script step 5 shows a ✓ for the account, for reading abstract-audit-logs-sub, for "no
+          project-wide roles", and for a key file in ~/abstract-keys.
+      - stage: source
+        who: Cloud admin
+        where: Cloud Shell
+        optional: true
+        note: &data-access-note Skip unless you need to know who read or changed data in BigQuery, Cloud Storage or Cloud KMS. It adds volume and cost.
+        do: &data-access-do >-
+          Script step 6: turn on Data Access audit logs and route them. Both switches are needed:
+          the audit settings make Google write the logs, and the sink filter sends them. Either
+          alone does nothing.
+        warning: &data-access-warning >-
+          Changes the audit settings (auditConfigs) at your organization, folder or project, so
+          Google writes Data Access logs for the services you choose, and extends the sink's filter.
+          Role bindings are untouched. A copy of the earlier settings is saved first, as
+          abstract-audit-config-backup-*.json.
+        commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 6
+        template: gcp-foundation-data-access-audit-logs
+        verify: &data-access-verify >-
+          Script step 6 shows a ✓ for switch 1 (Data Access is generated for each service you chose)
+          and for switch 2 (the sink routes Data Access logs).
+      - &workspace
+        stage: source
+        who: Cloud admin and a Workspace super admin
+        where: Cloud Shell, then admin.google.com
+        optional: true
+        note: Skip unless you use Google Workspace and want its sign-in, admin and token logs.
+        do: >-
+          Script step 7: create the Workspace reader account. A Workspace super admin then allows it
+          in admin.google.com, under Security, Access and data control, API controls, Domain-wide
+          delegation, with the Client ID and the two read-only scopes the script prints.
+        warning: >-
+          Domain-wide delegation lets the new service account read your Workspace audit reports as
+          the admin you name, for the two read-only Reports scopes only, until a super admin
+          removes the entry.
+        commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 7
+        template: gcp-source-google-workspace-logs
+        gives: [WorkspaceKey]
+        verify: >-
+          Script step 7 shows a ✓ "delegation works: the Reports API answered as" your admin. The
+          delegation can take a few minutes after the super admin saves it; run script step 7 again
+          until it does.
+      - stage: source
+        who: Cloud admin
+        where: Cloud Shell
+        optional: true
+        note: Skip unless you have Security Command Center (Premium or Enterprise).
+        do: >-
+          Send Security Command Center findings to their own topic and subscription. Open the
+          template's Cloud Shell tutorial and follow it. Abstract collects these findings but does
+          not store them yet: the GCP Pub/Sub Source parser keeps only Cloud Audit Log records, and
+          a findings parser is pending. Ask Abstract before you count on findings in search or
+          detections.
+        warning: Adds a Security Command Center notification config, abstract-findings, to your organization.
+        template: gcp-source-security-command-center-findings
+        verify: >-
+          gcloud scc notifications list --organization=<org-id> shows abstract-findings, and gcloud
+          pubsub subscriptions describe abstract-audit-logs-sub-scc --project=<logging-project-id>
+          finds the subscription.
+      - stage: source
+        who: Cloud admin
+        where: Cloud Shell
+        optional: true
+        note: Skip unless you want a record of every IAM policy and resource change across the organization.
+        do: >-
+          Send asset and IAM policy changes from an organization asset feed to their own topic.
+          Open the template's Cloud Shell tutorial and follow it. Abstract stores them only through
+          their own GCP Pub/Sub Source integration, on abstract-asset-changes-sub, with the
+          template's parsers/cloud-asset-inventory.yml attached; the managed parser keeps only Cloud
+          Audit Log records. Never attach that parser to the audit-log integration: it would
+          replace the managed one there.
+        warning: Adds a Cloud Asset Inventory feed, abstract-asset-feed, to your organization.
+        template: gcp-source-asset-and-iam-changes
+        verify: >-
+          gcloud asset feeds list --organization=<org-id> shows abstract-asset-feed, and gcloud
+          pubsub subscriptions describe abstract-asset-changes-sub --project=<logging-project-id>
+          finds the subscription.
+      - &bucket-logs
+        stage: source
+        who: Cloud admin
+        where: Cloud Shell
+        optional: true
+        note: Skip unless another product already writes logs to a Cloud Storage bucket and you want them in Abstract.
+        do: >-
+          Notify a topic for each new object in that bucket, so Abstract fetches it. Open the
+          template's Cloud Shell tutorial and follow it. Abstract stores the objects' content only
+          once a parser for their format is attached to this subscription's own integration; the
+          managed GCP Pub/Sub Source parser keeps only Cloud Audit Log records. Ask Abstract for
+          that parser first, with a real file from the product.
+        warning: Adds a Pub/Sub notification to each bucket you name, and lets Abstract's reader account read their objects.
+        template: gcp-source-cloud-storage-bucket-logs
+        verify: >-
+          gcloud storage buckets notifications list gs://<your-bucket> shows a notification on the
+          topic abstract-gcs-notifications.
+      - stage: source
+        who: Cloud admin
+        where: Cloud Shell
+        optional: true
+        note: Skip unless you want firewall, Cloud DNS, load balancer and Cloud IDS logs. Each one must also be switched on at its source.
+        do: >-
+          Add a filtered sink for network threat logs. Open the template's Cloud Shell tutorial and
+          follow it. Abstract does not store these logs yet: the managed parser keeps only Cloud
+          Audit Log records, and a parser for them is being built. Ask Abstract before you count on
+          them in search or detections.
+        warning: Adds a second log sink, abstract-network-threats-sink, to your organization.
+        template: gcp-source-network-threat-logs
+        verify: >-
+          gcloud logging sinks describe abstract-network-threats-sink --organization=<org-id> shows
+          the sink and its Pub/Sub destination.
+      - stage: source
+        who: Cloud admin
+        where: Cloud Shell
+        optional: true
+        note: Skip unless you want billing account audit logs. A billing account sits outside the organization, so it needs its own sink.
+        do: Add a sink on the billing account. Open the template's Cloud Shell tutorial and follow it.
+        warning: Adds a log sink, abstract-billing-audit-sink, to the billing account.
+        template: gcp-source-billing-account-logs
+        verify: >-
+          gcloud logging sinks describe abstract-billing-audit-sink
+          --billing-account=<billing-account-id> shows the sink and its Pub/Sub destination.
+      - stage: source
+        who: Cloud admin
+        where: Cloud Shell
+        optional: true
+        note: Skip unless you need to keep logs for evidence or backfill. It is not the detection path; files land minutes to hours later.
+        do: Add a second sink that writes the same logs to a Cloud Storage bucket. Open the template's Cloud Shell tutorial and follow it.
+        warning: Adds a second log sink, abstract-org-audit-sink-archive, to your organization, and a bucket for it.
+        template: gcp-archive-log-bucket
+        verify: >-
+          gcloud logging sinks describe abstract-org-audit-sink-archive --organization=<org-id>
+          points at your bucket, and gcloud storage ls gs://<your-bucket> lists log files within a
+          few hours.
   - id: folder
     title: Send audit logs from one Google Cloud folder
     fits: Abstract should see one business unit or environment, held in one folder.
@@ -215,13 +364,31 @@ plans:
         who: Cloud admin
         where: Cloud Shell
         do: >-
-          Step 4, with the folder you chose in step 1: create the topic and subscription, then the
-          folder sink, and let the sink's identity publish to the topic.
+          Script step 4, with the folder you chose in script step 1: create the topic and
+          subscription, then the folder sink, and let the sink's writer identity (the
+          Google-managed account the sink publishes as) publish to the topic.
+        warning: >-
+          Adds a log sink, abstract-org-audit-sink, to your folder. It copies the audit logs of
+          every project in the folder, including ones created later, and changes nothing inside
+          those projects.
         commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4
         template: gcp-source-audit-logs-folder
         needs: [LoggingProject]
         gives: [SubscriptionId]
-        verify: The sink includes child projects, points at the topic, and its identity can publish.
+        verify: *verify-sink
+      - *access
+      - &data-access-scoped
+        stage: source
+        who: Cloud admin
+        where: Cloud Shell
+        optional: true
+        note: *data-access-note
+        do: *data-access-do
+        warning: *data-access-warning
+        commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 6
+        verify: *data-access-verify
+      - *workspace
+      - *bucket-logs
   - id: project
     title: Send audit logs from one Google Cloud project, as a pilot
     fits: You want to try Abstract on one project before covering more.
@@ -233,14 +400,22 @@ plans:
         who: Cloud admin
         where: Cloud Shell
         do: >-
-          Step 4, with the project you chose in step 1: create the topic and subscription, then the
-          project sink, and let the sink's identity publish to the topic.
+          Script step 4, with the project you chose in script step 1: create the topic and
+          subscription, then the project sink, and let the sink's writer identity (the
+          Google-managed account the sink publishes as) publish to the topic.
+        warning: Adds a log sink, abstract-org-audit-sink, to the project you chose. It copies that project's audit logs and changes nothing else in it.
         commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4
         template: gcp-source-audit-logs-project
         needs: [LoggingProject]
         gives: [SubscriptionId]
-        verify: The sink points at the topic and its identity can publish.
+        verify: *verify-sink
+      - *access
+      - *data-access-scoped
+      - *workspace
+      - *bucket-logs
 
 advanced: []
 gaps:
   - The guided setup script covers the core pipeline. The optional sources run from their own Cloud Shell tutorials (Terraform).
+  - The Terraform template for Data Access logs sets them at the organization only. On a folder or project plan, script step 6 sets them at your scope.
+  - Security Command Center findings and network threat logs are collected but not stored until Abstract ships parsers for them.

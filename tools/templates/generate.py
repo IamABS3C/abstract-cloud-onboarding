@@ -270,14 +270,17 @@ def _deploy_intro(step: int) -> str:
     how = "Each step prints its commands, asks before it changes anything, and checks the result. Run it again " \
           "at any time: it only adds what is missing."
     if step == 4:
-        return ("Run steps 3, 4 and 5 of the guided setup: the logging project, then the pipeline, then the account "
-                "Abstract reads with. Step 9 then sends a test event end to end, and step 10 prints the values to "
-                f"enter in Abstract. {how}")
+        return ("Run script steps 3, 4 and 5 of the guided setup: the logging project, then the pipeline, then the "
+                "account Abstract reads with. Script step 9 then sends a test event end to end, and script step 10 "
+                "prints the values to enter in Abstract and the commands that download the key from this temporary "
+                f"session. Delete every copy of the key once Abstract has it. {how}")
     if step in (6, 8):
-        return f"Run step {step} of the guided setup. It needs the log pipeline from steps 3 to 5; run those first. {how}"
+        return (f"Run script step {step} of the guided setup. It needs the log pipeline from script steps 3 to 5; "
+                f"run those first. {how}")
     if step == 7:
-        return f"Run step 7 of the guided setup. It needs the logging project from step 3; run that first. {how}"
-    return f"Run step {step} of the guided setup. {how}"
+        return (f"Run script step 7 of the guided setup. It needs the logging project from script step 3; run that "
+                f"first. Script step 10 then prints the commands that download its key from this temporary session. {how}")
+    return f"Run script step {step} of the guided setup. {how}"
 
 
 def _tutorial_blocks(t: Template) -> dict[str, str]:
@@ -302,12 +305,13 @@ def _tutorial_blocks(t: Template) -> dict[str, str]:
         "check": "\n".join([
             "## Check first", "",
             "Read-only: nothing changes. The estate audit lists your organization, folders, projects, and the log "
-            "sinks and topics you already have. Steps 1 and 2 of the guided setup record your scope and check every "
-            "permission the deploy needs.", "",
+            "sinks and topics you already have. Script steps 1 and 2 of the guided setup record your scope and check "
+            "the rights the sink needs; script step 3 checks the logging project, and the organization policy that "
+            "can block the service-account key.", "",
             "```bash", root, "./tools/gcp-guided-setup/audit-gcp-estate.sh",
             "./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1",
             "./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 2", "```", "",
-            "If a permission row is red, find the person who holds that role before you go on.", "",
+            "If a permission row shows ✗, find the person who holds that role before you go on.", "",
             "The guided setup saves your answers (organization, scope, logging project, topic, subscription). Load them "
             "for the commands on this page:", "",
             "```bash", "source ~/.abstract-gcp-setup.env", "```"]),

@@ -37,7 +37,7 @@ function StepCard({ n, s, byId }: { n: number; s: Step; byId: Map<string, Templa
       {ids.length > 1 && <span className="small muted">Pick the one for your source:</span>}
       {ids.map((id) => byId.get(id)).filter(Boolean).map((t) => <TemplateCard key={t!.id} t={t!} />)}
       {s.abstract && <div className="card card--well card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        <span className="small">In Abstract, add the <b>{s.abstract.integration}</b> integration and fill in:</span>
+        <span className="small">In Abstract, add the <b>{s.abstract.integration}</b>{/integration$/i.test(s.abstract.integration) ? '' : ' integration'} and fill in:</span>
         <table className="tbl small" style={{ cursor: 'default' }}><thead><tr><th>Field</th><th>Value</th></tr></thead>
           <tbody>{s.abstract.fields.map((f) => <tr key={f.field} style={{ cursor: 'default' }}><td style={{ fontWeight: 600 }}>{f.field}</td><td className="muted">{f.value}</td></tr>)}</tbody></table>
       </div>}

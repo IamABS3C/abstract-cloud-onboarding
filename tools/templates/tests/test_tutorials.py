@@ -24,3 +24,12 @@ def test_tutorial_shape(path):
     assert "deploy-abstract-gcp.sh" not in text, "deploy-abstract-gcp.sh is no longer offered to customers"
     plans, applies = text.count("terraform plan"), text.count("terraform apply")
     assert applies >= plans, "a terraform plan with no apply after it"
+
+
+@pytest.mark.parametrize("path", TUTORIALS, ids=lambda p: p.parent.name)
+def test_generated_sections_call_the_script_s_steps_script_steps(path):
+    # A tutorial page has its own sections; "step 9" there reads as a section. The guided script's
+    # steps are always "script step N", as in tools/guides/gcp.yml.
+    generated = "\n".join(re.findall(r"<!-- abstract:\w+ -->(.*?)<!-- /abstract:\w+ -->", path.read_text(), re.S))
+    bare = re.findall(r"(?<![Ss]cript )(?<!--)\b[Ss]teps? \d", generated)   # --step N is a command
+    assert bare == [], bare

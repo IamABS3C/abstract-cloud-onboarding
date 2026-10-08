@@ -212,3 +212,159 @@ case "$*" in *"-w"*) printf '{"error":{"code":403}}\n403' ;; *) echo '{"error":{
     assert "could not list probe subscriptions" in r.stdout
     assert "could not list alert policies" in r.stdout
     assert r.returncode != 0
+
+
+# ── Step 10: the keys leave the temporary Cloud Shell session, then are deleted ──────────────────
+def _keys(tmp_path, *names):
+    keys = tmp_path / "keys"
+    keys.mkdir(exist_ok=True)
+    for n in names:
+        (keys / n).write_text("{}")
+    return keys
+
+
+def test_connect_step_downloads_the_key_and_says_to_delete_it(stubbed, tmp_path):
+    run, state = stubbed
+    keys = _keys(tmp_path, "abstract-pubsub-key.json")
+    r, gcloud, _ = run("--step", "10")
+    out = r.stdout
+    assert "GCP Pub/Sub Source" in out                                   # the console's real tile name
+    assert f"cloudshell download {keys}/abstract-pubsub-key.json" in out
+    assert f"cloudshell download {state}" in out                         # the answers file, wherever it is
+    assert f"rm -f {keys}/abstract-pubsub-key.json" in out
+    assert "abstract-workspace-key.json" not in out                      # no Workspace, no Workspace key
+    assert "Google Workspace Audit Log Integration" not in out
+    assert "delete" not in gcloud                                        # it prints; it changes nothing
+
+
+def test_connect_step_downloads_the_workspace_key_when_workspace_is_on(stubbed, tmp_path):
+    run, state = stubbed
+    state.write_text(STATE + "WORKSPACE=yes\nWS_ADMIN=admin@example.com\n")
+    keys = _keys(tmp_path, "abstract-pubsub-key.json", "abstract-workspace-key.json")
+    r, *_ = run("--step", "10")
+    out = r.stdout
+    assert "Google Workspace Audit Log Integration" in out and "admin@example.com" in out
+    assert f"cloudshell download {keys}/abstract-workspace-key.json" in out
+    assert f"rm -f {keys}/abstract-pubsub-key.json {keys}/abstract-workspace-key.json" in out
+
+
+def test_connect_step_says_when_a_key_is_missing(stubbed, tmp_path):
+    run, _ = stubbed
+    r, *_ = run("--step", "10")
+    assert "cloudshell download" in r.stdout                              # the answers file still is
+    assert "no key for abstract-pubsub-reader@p.iam.gserviceaccount.com" in r.stdout and "Step 5 makes one" in r.stdout
+
+
+# ── Step 3: the key policy is checked before step 4 builds anything ─────────────────────────────
+def test_the_logging_project_step_checks_the_key_policy_before_the_pipeline(stubbed, tmp_path):
+    run, _ = stubbed
+    (tmp_path / "bin" / "gcloud").write_text(r"""#!/usr/bin/env bash
+echo "$*" >> "$STUB_LOG/gcloud"
+case "$*" in
+  *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
+  *"projects describe"*) echo ACTIVE ;;
+  *"billing projects describe"*) echo True ;;
+  *"services list"*) printf '%s\n' pubsub.googleapis.com logging.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com ;;
+  *"org-policies describe iam.disableServiceAccountKeyCreation"*) echo True ;;
+esac
+exit 0
+""")
+    (tmp_path / "bin" / "curl").write_text(r"""#!/usr/bin/env bash
+echo '{"permissions":["pubsub.topics.create","pubsub.subscriptions.create","pubsub.topics.setIamPolicy","iam.serviceAccounts.create","iam.serviceAccountKeys.create","serviceusage.services.enable"]}'
+""")
+    r, gcloud, _ = run("--step", "3")
+    assert "iam.disableServiceAccountKeyCreation is enforced on p" in r.stdout
+    assert "build the pipeline in p" in r.stdout
+    assert r.returncode != 0                                               # a blocked key is a failure now, not at step 5
+    assert "create" not in gcloud.replace("subscriptions.create", "")      # read-only: nothing was made
+
+
+def test_connect_step_after_the_key_was_uploaded_and_deleted_asks_for_nothing(stubbed, tmp_path):
+    # The guide says to delete the key once Abstract has it, then re-check with --check. That
+    # re-check must not tell anyone to make a second live key.
+    run, _ = stubbed
+    (tmp_path / "bin" / "gcloud").write_text(r"""#!/usr/bin/env bash
+case "$*" in
+  *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
+  *"keys list"*) echo projects/p/serviceAccounts/x/keys/abc123 ;;
+esac
+exit 0
+""")
+    r, *_ = run("--step", "10")
+    assert "no key for" not in r.stdout and "makes one" not in r.stdout
+    assert "If Abstract already has it, nothing to do" in r.stdout
+
+
+def test_a_key_policy_it_cannot_read_is_not_reported_as_allowed(stubbed, tmp_path):
+    run, _ = stubbed
+    (tmp_path / "bin" / "gcloud").write_text(r"""#!/usr/bin/env bash
+case "$*" in
+  *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
+  *"projects describe"*) echo ACTIVE ;;
+  *"billing projects describe"*) echo True ;;
+  *"services list"*) printf '%s\n' pubsub.googleapis.com logging.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com ;;
+  *"org-policies describe"*) echo "ERROR: PERMISSION_DENIED" >&2; exit 1 ;;
+esac
+exit 0
+""")
+    r, *_ = run("--step", "3")
+    assert "service-account keys are allowed" not in r.stdout
+    assert "could not read the org policy iam.disableServiceAccountKeyCreation" in r.stdout
+
+
+def test_no_terminal_means_defaults_and_no_not_an_unbound_variable(stubbed):
+    # CI has no /dev/tty: a failed read once aborted the script with "a: unbound variable".
+    run, _ = stubbed
+    r, *_ = run("--step", "3")
+    assert "unbound variable" not in r.stderr
+
+
+# ── PR #47 review ────────────────────────────────────────────────────────────────────────────────
+def test_a_key_lost_before_the_upload_has_a_way_on(stubbed, tmp_path):
+    # Google keeps only a key's public half, so a lost file cannot be downloaded again.
+    run, _ = stubbed
+    (tmp_path / "bin" / "gcloud").write_text(r"""#!/usr/bin/env bash
+case "$*" in
+  *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
+  *"keys list"*) echo abc123 ;;
+esac
+exit 0
+""")
+    r, *_ = run("--step", "10")
+    assert "--step 5 (answer y to a new key)" in r.stdout
+    assert "gcloud iam service-accounts keys delete abc123 --iam-account=abstract-pubsub-reader@p.iam.gserviceaccount.com" in r.stdout
+
+
+SINK_GCLOUD = r"""#!/usr/bin/env bash
+echo "$*" >> "$STUB_LOG/gcloud"
+case "$*" in
+  *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
+  *"pubsub topics describe"*|*"pubsub subscriptions describe"*) exit 0 ;;
+  *"logging sinks describe"*) exit 1 ;;
+  *"logging sinks list"*) %s ;;
+esac
+exit 0
+"""
+
+
+def _scoped(stubbed, tmp_path, listing):
+    run, state = stubbed
+    state.write_text(STATE.replace("SCOPE=organization\nSCOPE_ID=123", "SCOPE=folder\nSCOPE_ID=456"))
+    (tmp_path / "bin" / "gcloud").write_text(SINK_GCLOUD % listing)
+    return run("--step", "4")
+
+
+def test_a_folder_sink_that_already_exports_audit_logs_is_named_before_another_is_added(stubbed, tmp_path):
+    listing = (r"""printf 'siem-feed\tpubsub.googleapis.com/projects/x/topics/siem\tlogName:"cloudaudit.googleapis.com%%2Factivity"\n"""
+               r"""dns-only\tstorage.googleapis.com/b\tlogName:"dns_queries"\n_Default\tlogging.googleapis.com/x\t\n'""")
+    r, gcloud, _ = _scoped(stubbed, tmp_path, listing)
+    assert "logging sinks list --folder=456" in gcloud
+    assert "sink siem-feed at the folder already exports audit logs" in r.stdout
+    assert "dns-only" not in r.stdout and "_Default" not in r.stdout
+    assert "sinks create" not in gcloud                          # no terminal: nothing was approved
+
+
+def test_a_sink_listing_it_cannot_make_is_not_none(stubbed, tmp_path):
+    r, *_ = _scoped(stubbed, tmp_path, 'echo "ERROR: PERMISSION_DENIED" >&2; exit 1')
+    assert "could not list the sinks already at the folder" in r.stdout
+    assert "no other sink" not in r.stdout
