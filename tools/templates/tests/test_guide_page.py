@@ -130,3 +130,12 @@ def test_a_console_name_ending_in_integration_is_not_doubled(tree):
     page = guide_page.render(guides.validate(g), {t.id: t})
     assert "add the **Google Workspace Audit Log Integration** and fill in:" in page
     assert "Integration** integration" not in page
+
+
+def test_a_placeholder_in_step_prose_survives_markdown(tree):
+    t = load_template(tree / "aws" / "aws-source-fixture-bucket")
+    g = {**GUIDE, "plans": [{**GUIDE["plans"][0], "steps": [{**GUIDE["plans"][0]["steps"][0],
+        "verify": "gcloud scc notifications list --organization=<org-id> shows it."}]}]}
+    page = guide_page.render(guides.validate(g), {t.id: t})
+    assert "--organization=&lt;org-id> shows it." in page
+    assert "<org-id>" not in page

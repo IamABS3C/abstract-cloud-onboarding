@@ -164,9 +164,15 @@ project_checks() {
   [[ -z "$miss" ]] && pass "build the pipeline in $LOG_PROJECT (steps 3-5)" \
     || bad "missing in $LOG_PROJECT:$miss — Owner, or Pub/Sub Admin + Service Account Admin + Service Account Key Admin + Service Usage Admin"
   # The org policy that most often blocks the key in step 5.
-  local kp; kp=$(gcloud resource-manager org-policies describe iam.disableServiceAccountKeyCreation --project="$LOG_PROJECT" --effective --format='value(booleanPolicy.enforced)' 2>/dev/null)
-  [[ "$kp" == "True" ]] && bad "org policy iam.disableServiceAccountKeyCreation is enforced on $LOG_PROJECT: step 5 cannot create a key. Ask for an exception on this project before step 4." \
-    || pass "service-account keys are allowed on $LOG_PROJECT (org policy iam.disableServiceAccountKeyCreation is not enforced)"
+  # A lookup that fails is not an answer: it is reported as unknown, never as "allowed".
+  local kp
+  if ! kp=$(gcloud resource-manager org-policies describe iam.disableServiceAccountKeyCreation --project="$LOG_PROJECT" --effective --format='value(booleanPolicy.enforced)' 2>/dev/null); then
+    warn "could not read the org policy iam.disableServiceAccountKeyCreation on $LOG_PROJECT (it needs Organization Policy Viewer). If it is enforced, step 5 cannot create a key; ask your organization admin before step 4."
+  elif [[ "$kp" == "True" ]]; then
+    bad "org policy iam.disableServiceAccountKeyCreation is enforced on $LOG_PROJECT: step 5 cannot create a key. Ask for an exception on this project before step 4."
+  else
+    pass "service-account keys are allowed on $LOG_PROJECT (org policy iam.disableServiceAccountKeyCreation is not enforced)"
+  fi
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -622,9 +628,17 @@ EOF
   local keys=("$KEY_FILE") f; [[ "$WORKSPACE" == yes ]] && keys+=("$WS_KEY_FILE")
   say ""
   say "  ${B}Download the key files.${O} They exist only in this Cloud Shell session, which is temporary:"
+  local acct n
   for f in "${keys[@]}"; do
-    if [[ -f "$f" ]]; then say "    cloudshell download $f"
-    else warn "no key file at $f. Step $([[ "$f" == "$WS_KEY_FILE" ]] && echo 7 || echo 5) makes one: run it again."; fi
+    if [[ -f "$f" ]]; then say "    cloudshell download $f"; continue; fi
+    # No file is normal after the upload: the guide says to delete it. Only a missing key is a problem.
+    if [[ "$f" == "$WS_KEY_FILE" ]]; then acct="$WS_SA@$LOG_PROJECT.iam.gserviceaccount.com"; else acct="$SA@$LOG_PROJECT.iam.gserviceaccount.com"; fi
+    n=$(gcloud iam service-accounts keys list --iam-account="$acct" --managed-by=user --format='value(name)' 2>/dev/null | grep -c .)
+    if [[ "${n:-0}" -gt 0 ]]; then
+      say "    $(basename "$f") is no longer in Cloud Shell, and $acct has $n key(s). If Abstract already has it, nothing to do."
+    else
+      warn "no key for $acct, here or in Google Cloud. Step $([[ "$f" == "$WS_KEY_FILE" ]] && echo 7 || echo 5) makes one: run it again."
+    fi
   done
   why "If someone else fills in the Abstract form, hand the key over through your password manager or"
   why "secret-sharing tool, never by email or chat. Anyone holding it can read the subscription."

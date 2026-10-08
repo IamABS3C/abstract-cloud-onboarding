@@ -78,7 +78,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4
    ```
 
-   **Check:** Script step 4 shows a ✓ for the sink sending to the topic, covering child projects (not shown for a project sink), and "the sink's own identity can publish". To see the grant yourself, gcloud pubsub topics get-iam-policy abstract-audit-logs --project=<logging-project-id> lists the sink's writer identity under roles/pubsub.publisher.
+   **Check:** Script step 4 shows a ✓ for the sink sending to the topic, covering child projects (not shown for a project sink), and "the sink's own identity can publish". To see the grant yourself, gcloud pubsub topics get-iam-policy abstract-audit-logs --project=&lt;logging-project-id> lists the sink's writer identity under roles/pubsub.publisher.
 
 5. **Set up.** Cloud admin, in Cloud Shell.
 
@@ -132,7 +132,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    Template: [Security Command Center findings to Abstract: notification feed](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-source-security-command-center-findings)
 
-   **Check:** gcloud scc notifications list --organization=<org-id> shows abstract-findings, and gcloud pubsub subscriptions describe abstract-audit-logs-sub-scc --project=<logging-project-id> finds the subscription.
+   **Check:** gcloud scc notifications list --organization=&lt;org-id> shows abstract-findings, and gcloud pubsub subscriptions describe abstract-audit-logs-sub-scc --project=&lt;logging-project-id> finds the subscription.
 
 9. **Set up (optional).** Cloud admin, in Cloud Shell.
 
@@ -144,7 +144,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    Template: [Asset and IAM changes to Abstract: asset feed](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-source-asset-and-iam-changes)
 
-   **Check:** gcloud asset feeds list --organization=<org-id> shows abstract-asset-feed, and gcloud pubsub subscriptions describe abstract-asset-changes-sub --project=<logging-project-id> finds the subscription.
+   **Check:** gcloud asset feeds list --organization=&lt;org-id> shows abstract-asset-feed, and gcloud pubsub subscriptions describe abstract-asset-changes-sub --project=&lt;logging-project-id> finds the subscription.
 
 10. **Set up (optional).** Cloud admin, in Cloud Shell.
 
@@ -156,7 +156,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    Template: [Cloud Storage bucket logs to Abstract: object notifications](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-source-cloud-storage-bucket-logs)
 
-   **Check:** gcloud storage buckets notifications list gs://<your-bucket> shows a notification on the topic abstract-gcs-notifications.
+   **Check:** gcloud storage buckets notifications list gs://&lt;your-bucket> shows a notification on the topic abstract-gcs-notifications.
 
 11. **Set up (optional).** Cloud admin, in Cloud Shell.
 
@@ -168,7 +168,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    Template: [Firewall, DNS and IDS logs to Abstract: filtered sink](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-source-network-threat-logs)
 
-   **Check:** gcloud logging sinks describe abstract-network-threats-sink --organization=<org-id> shows the sink and its Pub/Sub destination.
+   **Check:** gcloud logging sinks describe abstract-network-threats-sink --organization=&lt;org-id> shows the sink and its Pub/Sub destination.
 
 12. **Set up (optional).** Cloud admin, in Cloud Shell.
 
@@ -180,7 +180,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    Template: [Billing account audit logs to Abstract: billing sink](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-source-billing-account-logs)
 
-   **Check:** gcloud logging sinks describe abstract-billing-audit-sink --billing-account=<billing-account-id> shows the sink and its Pub/Sub destination.
+   **Check:** gcloud logging sinks describe abstract-billing-audit-sink --billing-account=&lt;billing-account-id> shows the sink and its Pub/Sub destination.
 
 13. **Set up (optional).** Cloud admin, in Cloud Shell.
 
@@ -192,7 +192,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    Template: [Archive Google Cloud logs to Cloud Storage: second sink](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-archive-log-bucket)
 
-   **Check:** gcloud logging sinks describe abstract-org-audit-sink-archive --organization=<org-id> points at your bucket, and gcloud storage ls gs://<your-bucket> lists log files within a few hours.
+   **Check:** gcloud logging sinks describe abstract-org-audit-sink-archive --organization=&lt;org-id> points at your bucket, and gcloud storage ls gs://&lt;your-bucket> lists log files within a few hours.
 
 14. **Verify (optional).** Cloud admin, in Cloud Shell.
 
@@ -225,7 +225,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 10
    cloudshell download ~/abstract-keys/abstract-pubsub-key.json
-   cloudshell download ~/abstract-keys/abstract-workspace-key.json   # only if you ran script step 7
+   ls ~/abstract-keys/abstract-workspace-key.json 2>/dev/null && cloudshell download ~/abstract-keys/abstract-workspace-key.json
    cloudshell download ~/.abstract-gcp-setup.env
    ```
 
@@ -243,7 +243,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    | Subscription ID | abstract-audit-logs-sub, the short name only, not projects/…/subscriptions/… |
    | Credentials | Upload abstract-pubsub-key.json, the key you downloaded. |
 
-   **Check:** Events from this integration appear in Abstract's event search within a few minutes. The first are the test events script step 9 wrote (abstract-probe-…), which waited on the subscription.
+   **Check:** Events from this integration appear in Abstract's event search within a few minutes. They include the test events script step 9 wrote (abstract-probe-…), which waited on the subscription with everything else sent since script step 4.
 
 18. **Verify (optional).** Abstract admin, in Abstract console.
 
@@ -263,14 +263,14 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 19. **Clean up.** Cloud admin, in Cloud Shell.
 
-   Delete the integrations in Abstract first, so they stop reading. Then run the clean-up mode with the answers file you downloaded (upload it to Cloud Shell first). Without --confirm it only lists, by name, what it would delete. It removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project <logging-project-id> lists what carries the setup's names and deletes nothing. If you set up Workspace, a Workspace super admin also removes its domain-wide delegation entry.
+   Delete the integrations in Abstract first, so they stop reading. Then run the clean-up mode with the answers file you downloaded (upload it to Cloud Shell first). Without --confirm it only lists, by name, what it would delete. It removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project &lt;logging-project-id> lists what carries the setup's names and deletes nothing. If you set up Workspace, a Workspace super admin also removes its domain-wide delegation entry.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
    ```
 
-   **Check:** Every item shows as removed, and --remove --project <logging-project-id> then finds nothing that carries the setup's names.
+   **Check:** Every item shows as removed, and --remove --project &lt;logging-project-id> then finds nothing that carries the setup's names.
 
 ## Send audit logs from one Google Cloud folder
 
@@ -329,7 +329,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4
    ```
 
-   **Check:** Script step 4 shows a ✓ for the sink sending to the topic, covering child projects (not shown for a project sink), and "the sink's own identity can publish". To see the grant yourself, gcloud pubsub topics get-iam-policy abstract-audit-logs --project=<logging-project-id> lists the sink's writer identity under roles/pubsub.publisher.
+   **Check:** Script step 4 shows a ✓ for the sink sending to the topic, covering child projects (not shown for a project sink), and "the sink's own identity can publish". To see the grant yourself, gcloud pubsub topics get-iam-policy abstract-audit-logs --project=&lt;logging-project-id> lists the sink's writer identity under roles/pubsub.publisher.
 
 5. **Set up.** Cloud admin, in Cloud Shell.
 
@@ -381,7 +381,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    Template: [Cloud Storage bucket logs to Abstract: object notifications](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-source-cloud-storage-bucket-logs)
 
-   **Check:** gcloud storage buckets notifications list gs://<your-bucket> shows a notification on the topic abstract-gcs-notifications.
+   **Check:** gcloud storage buckets notifications list gs://&lt;your-bucket> shows a notification on the topic abstract-gcs-notifications.
 
 9. **Verify (optional).** Cloud admin, in Cloud Shell.
 
@@ -414,7 +414,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 10
    cloudshell download ~/abstract-keys/abstract-pubsub-key.json
-   cloudshell download ~/abstract-keys/abstract-workspace-key.json   # only if you ran script step 7
+   ls ~/abstract-keys/abstract-workspace-key.json 2>/dev/null && cloudshell download ~/abstract-keys/abstract-workspace-key.json
    cloudshell download ~/.abstract-gcp-setup.env
    ```
 
@@ -432,7 +432,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    | Subscription ID | abstract-audit-logs-sub, the short name only, not projects/…/subscriptions/… |
    | Credentials | Upload abstract-pubsub-key.json, the key you downloaded. |
 
-   **Check:** Events from this integration appear in Abstract's event search within a few minutes. The first are the test events script step 9 wrote (abstract-probe-…), which waited on the subscription.
+   **Check:** Events from this integration appear in Abstract's event search within a few minutes. They include the test events script step 9 wrote (abstract-probe-…), which waited on the subscription with everything else sent since script step 4.
 
 13. **Verify (optional).** Abstract admin, in Abstract console.
 
@@ -452,14 +452,14 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 14. **Clean up.** Cloud admin, in Cloud Shell.
 
-   Delete the integrations in Abstract first, so they stop reading. Then run the clean-up mode with the answers file you downloaded (upload it to Cloud Shell first). Without --confirm it only lists, by name, what it would delete. It removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project <logging-project-id> lists what carries the setup's names and deletes nothing. If you set up Workspace, a Workspace super admin also removes its domain-wide delegation entry.
+   Delete the integrations in Abstract first, so they stop reading. Then run the clean-up mode with the answers file you downloaded (upload it to Cloud Shell first). Without --confirm it only lists, by name, what it would delete. It removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project &lt;logging-project-id> lists what carries the setup's names and deletes nothing. If you set up Workspace, a Workspace super admin also removes its domain-wide delegation entry.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
    ```
 
-   **Check:** Every item shows as removed, and --remove --project <logging-project-id> then finds nothing that carries the setup's names.
+   **Check:** Every item shows as removed, and --remove --project &lt;logging-project-id> then finds nothing that carries the setup's names.
 
 ## Send audit logs from one Google Cloud project, as a pilot
 
@@ -518,7 +518,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4
    ```
 
-   **Check:** Script step 4 shows a ✓ for the sink sending to the topic, covering child projects (not shown for a project sink), and "the sink's own identity can publish". To see the grant yourself, gcloud pubsub topics get-iam-policy abstract-audit-logs --project=<logging-project-id> lists the sink's writer identity under roles/pubsub.publisher.
+   **Check:** Script step 4 shows a ✓ for the sink sending to the topic, covering child projects (not shown for a project sink), and "the sink's own identity can publish". To see the grant yourself, gcloud pubsub topics get-iam-policy abstract-audit-logs --project=&lt;logging-project-id> lists the sink's writer identity under roles/pubsub.publisher.
 
 5. **Set up.** Cloud admin, in Cloud Shell.
 
@@ -570,7 +570,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    Template: [Cloud Storage bucket logs to Abstract: object notifications](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-source-cloud-storage-bucket-logs)
 
-   **Check:** gcloud storage buckets notifications list gs://<your-bucket> shows a notification on the topic abstract-gcs-notifications.
+   **Check:** gcloud storage buckets notifications list gs://&lt;your-bucket> shows a notification on the topic abstract-gcs-notifications.
 
 9. **Verify (optional).** Cloud admin, in Cloud Shell.
 
@@ -603,7 +603,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 10
    cloudshell download ~/abstract-keys/abstract-pubsub-key.json
-   cloudshell download ~/abstract-keys/abstract-workspace-key.json   # only if you ran script step 7
+   ls ~/abstract-keys/abstract-workspace-key.json 2>/dev/null && cloudshell download ~/abstract-keys/abstract-workspace-key.json
    cloudshell download ~/.abstract-gcp-setup.env
    ```
 
@@ -621,7 +621,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    | Subscription ID | abstract-audit-logs-sub, the short name only, not projects/…/subscriptions/… |
    | Credentials | Upload abstract-pubsub-key.json, the key you downloaded. |
 
-   **Check:** Events from this integration appear in Abstract's event search within a few minutes. The first are the test events script step 9 wrote (abstract-probe-…), which waited on the subscription.
+   **Check:** Events from this integration appear in Abstract's event search within a few minutes. They include the test events script step 9 wrote (abstract-probe-…), which waited on the subscription with everything else sent since script step 4.
 
 13. **Verify (optional).** Abstract admin, in Abstract console.
 
@@ -641,14 +641,14 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 14. **Clean up.** Cloud admin, in Cloud Shell.
 
-   Delete the integrations in Abstract first, so they stop reading. Then run the clean-up mode with the answers file you downloaded (upload it to Cloud Shell first). Without --confirm it only lists, by name, what it would delete. It removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project <logging-project-id> lists what carries the setup's names and deletes nothing. If you set up Workspace, a Workspace super admin also removes its domain-wide delegation entry.
+   Delete the integrations in Abstract first, so they stop reading. Then run the clean-up mode with the answers file you downloaded (upload it to Cloud Shell first). Without --confirm it only lists, by name, what it would delete. It removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project &lt;logging-project-id> lists what carries the setup's names and deletes nothing. If you set up Workspace, a Workspace super admin also removes its domain-wide delegation entry.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
    ```
 
-   **Check:** Every item shows as removed, and --remove --project <logging-project-id> then finds nothing that carries the setup's names.
+   **Check:** Every item shows as removed, and --remove --project &lt;logging-project-id> then finds nothing that carries the setup's names.
 
 ## Not covered yet
 

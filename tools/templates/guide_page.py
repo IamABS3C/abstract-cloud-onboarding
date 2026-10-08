@@ -59,15 +59,22 @@ def _template_link(t: Template) -> str:
     return f"[{t.title}]({links.public_links(t)['repo']})"
 
 
+def _prose(text: str) -> str:
+    """One line of step prose for Markdown. A placeholder such as <org-id> is an HTML tag to a Markdown
+    renderer, and GitHub drops the tags it does not know, so `--organization=<org-id>` showed as
+    `--organization=`. Commands sit in code fences and are left alone."""
+    return " ".join(text.split()).replace("<", "&lt;")
+
+
 def _step(n: int, s: dict, templates: dict[str, Template]) -> list[str]:
     head = f"{n}. **{STAGES[s['stage']]}{' (optional)' if s.get('optional') else ''}.** {s['who']}, in {s['where']}."
-    out = [head, "", f"   {' '.join(s['do'].split())}", ""]
+    out = [head, "", f"   {_prose(s['do'])}", ""]
     if s.get("warning"):
-        out += [f"   > **This changes:** {' '.join(s['warning'].split())}", ""]
+        out += [f"   > **This changes:** {_prose(s['warning'])}", ""]
     if s.get("optional"):
-        out += [f"   *Optional:* {s['note']}", ""]
+        out += [f"   *Optional:* {_prose(s['note'])}", ""]
     elif s.get("note"):
-        out += [f"   *Note:* {s['note']}", ""]
+        out += [f"   *Note:* {_prose(s['note'])}", ""]
     ids = step_templates(s)
     if len(ids) == 1:
         out += [f"   Template: {_template_link(templates[ids[0]])}", ""]
@@ -83,9 +90,9 @@ def _step(n: int, s: dict, templates: dict[str, Template]) -> list[str]:
         # Some console names already end in "Integration"; never print "Integration integration".
         kind = "" if a["integration"].lower().endswith("integration") else " integration"
         out += [f"   In Abstract, add the **{a['integration']}**{kind} and fill in:", "",
-                *(f"   - **{f['field']}:** {f['value']}" for f in a["fields"]), ""]
+                *(f"   - **{f['field']}:** {_prose(f['value'])}" for f in a["fields"]), ""]
     if s.get("verify"):
-        out += [f"   **Check:** {s['verify']}", ""]
+        out += [f"   **Check:** {_prose(s['verify'])}", ""]
     return out
 
 

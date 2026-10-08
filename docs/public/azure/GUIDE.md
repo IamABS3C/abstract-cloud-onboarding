@@ -484,7 +484,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 3. **Set up.** Cloud admin, in Azure portal (Deploy to Azure) or Cloud Shell.
 
-   Deploy the Sentinel destination in the workspace's resource group. For principalId give the app's Enterprise Application object ID, not its client ID (az ad sp show --id <client-id> --query id -o tsv). It creates the data collection endpoint and rule and the custom Abstract table, and grants your app Monitoring Metrics Publisher on the rule.
+   Deploy the Sentinel destination in the workspace's resource group. For principalId give the app's Enterprise Application object ID, not its client ID (az ad sp show --id &lt;client-id> --query id -o tsv). It creates the data collection endpoint and rule and the custom Abstract table, and grants your app Monitoring Metrics Publisher on the rule.
 
    Template: [Abstract to Microsoft Sentinel: with your app registration](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel)
 

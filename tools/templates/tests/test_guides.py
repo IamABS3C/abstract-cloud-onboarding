@@ -275,7 +275,7 @@ def test_the_gcp_key_leaves_cloud_shell_and_the_console_form_is_named():
     g = guides.load(REPO / "tools" / "guides" / "gcp.yml")
     commands = "\n".join(s.get("commands", "") for s in g["after"])
     assert "cloudshell download ~/abstract-keys/abstract-pubsub-key.json" in commands
-    assert "cloudshell download ~/abstract-keys/abstract-workspace-key.json" in commands
+    assert "&& cloudshell download ~/abstract-keys/abstract-workspace-key.json" in commands   # copied whole, so it must not fail without Workspace
     forms = {s["abstract"]["integration"]: [f["field"] for f in s["abstract"]["fields"]] for s in g["after"] if "abstract" in s}
     # The names and labels are the console's own (GET /v1/integrations/{id} on QA1, 2026-10-07).
     assert forms == {"GCP Pub/Sub Source": ["Project ID", "Subscription ID", "Credentials"],

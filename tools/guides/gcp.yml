@@ -100,7 +100,7 @@ after:
     commands: |
       ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 10
       cloudshell download ~/abstract-keys/abstract-pubsub-key.json
-      cloudshell download ~/abstract-keys/abstract-workspace-key.json   # only if you ran script step 7
+      ls ~/abstract-keys/abstract-workspace-key.json 2>/dev/null && cloudshell download ~/abstract-keys/abstract-workspace-key.json
       cloudshell download ~/.abstract-gcp-setup.env
     needs: [LoggingProject, SubscriptionId, ServiceAccountKey]
     verify: >-
@@ -123,8 +123,9 @@ after:
         - field: Credentials
           value: Upload abstract-pubsub-key.json, the key you downloaded.
     verify: >-
-      Events from this integration appear in Abstract's event search within a few minutes. The first
-      are the test events script step 9 wrote (abstract-probe-…), which waited on the subscription.
+      Events from this integration appear in Abstract's event search within a few minutes. They
+      include the test events script step 9 wrote (abstract-probe-…), which waited on the
+      subscription with everything else sent since script step 4.
   - stage: verify
     who: Abstract admin
     where: Abstract console

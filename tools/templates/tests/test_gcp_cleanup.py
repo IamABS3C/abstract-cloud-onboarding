@@ -252,7 +252,7 @@ def test_connect_step_says_when_a_key_is_missing(stubbed, tmp_path):
     run, _ = stubbed
     r, *_ = run("--step", "10")
     assert "cloudshell download" in r.stdout                              # the answers file still is
-    assert "no key file at" in r.stdout and "Step 5 makes one" in r.stdout
+    assert "no key for abstract-pubsub-reader@p.iam.gserviceaccount.com" in r.stdout and "Step 5 makes one" in r.stdout
 
 
 # ── Step 3: the key policy is checked before step 4 builds anything ─────────────────────────────
@@ -277,3 +277,36 @@ echo '{"permissions":["pubsub.topics.create","pubsub.subscriptions.create","pubs
     assert "build the pipeline in p" in r.stdout
     assert r.returncode != 0                                               # a blocked key is a failure now, not at step 5
     assert "create" not in gcloud.replace("subscriptions.create", "")      # read-only: nothing was made
+
+
+def test_connect_step_after_the_key_was_uploaded_and_deleted_asks_for_nothing(stubbed, tmp_path):
+    # The guide says to delete the key once Abstract has it, then re-check with --check. That
+    # re-check must not tell anyone to make a second live key.
+    run, _ = stubbed
+    (tmp_path / "bin" / "gcloud").write_text(r"""#!/usr/bin/env bash
+case "$*" in
+  *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
+  *"keys list"*) echo projects/p/serviceAccounts/x/keys/abc123 ;;
+esac
+exit 0
+""")
+    r, *_ = run("--step", "10")
+    assert "no key for" not in r.stdout and "makes one" not in r.stdout
+    assert "If Abstract already has it, nothing to do" in r.stdout
+
+
+def test_a_key_policy_it_cannot_read_is_not_reported_as_allowed(stubbed, tmp_path):
+    run, _ = stubbed
+    (tmp_path / "bin" / "gcloud").write_text(r"""#!/usr/bin/env bash
+case "$*" in
+  *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
+  *"projects describe"*) echo ACTIVE ;;
+  *"billing projects describe"*) echo True ;;
+  *"services list"*) printf '%s\n' pubsub.googleapis.com logging.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com ;;
+  *"org-policies describe"*) echo "ERROR: PERMISSION_DENIED" >&2; exit 1 ;;
+esac
+exit 0
+""")
+    r, *_ = run("--step", "3")
+    assert "service-account keys are allowed" not in r.stdout
+    assert "could not read the org policy iam.disableServiceAccountKeyCreation" in r.stdout
