@@ -1533,7 +1533,7 @@ Several sources in the same account and Region? Choose the last answer.
 
    *Note:* The form also asks for the stream name and Region, which you can fill now if the stream exists. If the form shows a different External ID when you come back, nobody redeploys: the Verify step changes the stack to match.
 
-   In Abstract, add the **AWS Kinesis Integration** integration and fill in:
+   In Abstract, add the **AWS Kinesis Integration** and fill in:
 
    - **Authentication Type:** Role Based Authentication
    - **External ID:** Copy it into the shared record and leave it as it is
@@ -1554,7 +1554,7 @@ Several sources in the same account and Region? Choose the last answer.
 
    *Note:* If nothing arrives, check that records are still being written (Kinesis, the stream, Monitoring, Incoming data) and that Assume Role ARN and External ID match the stack.
 
-   In Abstract, add the **AWS Kinesis Integration** integration and fill in:
+   In Abstract, add the **AWS Kinesis Integration** and fill in:
 
    - **Stream Name:** StreamNameOut
    - **AWS Region:** AwsRegion

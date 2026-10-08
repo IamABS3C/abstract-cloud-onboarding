@@ -7,7 +7,7 @@ import { type Guide, pathToPlan, setupLink } from './guides';
  *  queue vs several) matters more than matching the topic: a link that builds something else
  *  is worse than no link. Deliberately NOT mapped (see UNMAPPED_ON_PURPOSE). */
 export const SCENARIO_PLAN: Record<string, string> = {
-  's3-new-bucket-allinone': 'new-direct',
+  's3-new-bucket-allinone': 'generic',   // new bucket, queue and role for one source (the per-source plans replaced new-direct)
   'multisource-one-bucket': 'existing-direct',
   'sns-fanout': 'existing-sns',
   'eventbridge-input-transformer': 'existing-eventbridge',
