@@ -7,6 +7,7 @@ export interface Step {
   stage: Stage | string; who: string; where: string; do: string; commands?: string;
   template?: string; choose_template?: string[]; set?: Record<string, unknown>;
   needs?: string[]; gives?: string[]; verify?: string; note?: string; optional?: boolean;
+  warning?: string; abstract?: { integration: string; fields: { field: string; value: string }[] };
 }
 export interface Option { label: string; help?: string; next: string }
 export interface Question { id: string; ask: string; help?: string; options: Option[] }

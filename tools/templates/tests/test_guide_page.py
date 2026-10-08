@@ -110,3 +110,14 @@ def test_every_real_plan_has_a_working_app_link():
             path = guide_page.plan_path(g, p["id"])
             assert path is not None, (cloud, p["id"])
             assert f"{links.APP_URL}/setup/{cloud}?a={'.'.join(map(str, path))}" in page, (cloud, p["id"])
+
+
+def test_a_warning_and_the_abstract_form_show_at_the_step(tree):
+    t = load_template(tree / "aws" / "aws-source-fixture-bucket")
+    g = {**GUIDE, "plans": [{**GUIDE["plans"][0], "steps": [{**GUIDE["plans"][0]["steps"][0],
+        "warning": "Replaces the bucket's notification settings.",
+        "abstract": {"integration": "AWS S3 SQS Source", "fields": [{"field": "Role ARN", "value": "RoleArn output"}]}}]}]}
+    page = guide_page.render(guides.validate(g), {t.id: t})
+    assert "**This changes:** Replaces the bucket's notification settings." in page
+    assert "In Abstract, add the **AWS S3 SQS Source** integration" in page
+    assert "| Role ARN | RoleArn output |" in page
