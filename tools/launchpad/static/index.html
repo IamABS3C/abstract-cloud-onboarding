@@ -612,7 +612,13 @@ function clientError(path, kind, e, extra){
 }
 // Always resolves. A failure carries status 0 (so every `r.status < 300` check treats
 // it as a failure) plus a `detail` that says what actually went wrong.
+// A hosted Launchpad refuses the Abstract API proxy (bootstrap says apiProxy:false), so
+// the key is never even put on the wire: every API step fails here, locally, with the
+// reason, and the Connect section shows that reason instead of a key field.
+const HOSTED = () => BOOT.apiProxy === false;
 async function abs(action, payload){
+  if(HOSTED()) return failure("hosted", BOOT.apiProxyReason ||
+    "This hosted Launchpad does not accept Abstract API keys. Run the local tool for the API steps.");
   if(!KEY) return failure("no-key",
     "Your API key isn't in this tab — it is deliberately never stored, so a page reload "
     + "clears it. Re-enter it in Settings → Connection to continue.");
@@ -669,7 +675,10 @@ function hl(code){
     .replace(/(^|\n)(\s*#[^\n]*)/g, (m,a,b)=>a+`<span class="c">${b}</span>`)
     .replace(/(&#39;[^&]*?&#39;|&quot;[^&]*?&quot;)/g, '<span class="s">$1</span>')
     .replace(/(^|\n)(\s*(?:-\s+)?)([A-Za-z_][\w.-]*)(\s*[:=])/g, (m,a,b,k,c)=>`${a}${b}<span class="k">${k}</span>${c}`)
-    .replace(/\b(\d+)\b/g, '<span class="n">$1</span>');
+    // Entities are matched FIRST and passed through untouched: esc() turns ' into &#39;,
+    // and a bare number pass wrapped the 39 in a span, which broke the entity and put a
+    // literal &#39; on screen around every quoted YAML value.
+    .replace(/(&#?\w+;)|\b(\d+)\b/g, (m, ent, num) => ent ? ent : `<span class="n">${num}</span>`);
 }
 function codeViewer(files, id){
   const fid = id||"cv"+Math.random().toString(36).slice(2,7);
@@ -1178,7 +1187,20 @@ function devGoto(n){ renderDevops({}); }
 // ONE form. Paste the two values, say what you're onboarding, get the files, deploy
 // them yourself, send the outputs back. The five-step wizard implied the app was
 // doing the deploying; it isn't and shouldn't.
+// About 33 handlers (pick a source, Mint, Fetch, import a record...) finish by calling
+// renderDevops/renderSecurity to redraw. Those painted the OLD one-team screens, so the
+// first click on #/onboard, #/diagnose or #/templates-only swapped the page for a
+// different one while the URL stayed put (found 2026-10-07 in a headless browser).
+// The redraw now goes back to whichever view the user is actually on.
+function currentView(){
+  const path = (location.hash||"#/").split("?")[0];
+  if(path.startsWith("#/onboard")) return renderOnboard;
+  if(path.startsWith("#/diagnose")) return renderDiagnose;
+  if(path.startsWith("#/templates-only")) return renderTemplatesOnly;
+  return null;
+}
 function renderDevops(q){
+  const view = currentView(); if(view) return view(q||{});
   crumb("AWS side · build it, then send the outputs back");
   $("#main").innerHTML = devHtml(q);
   devAfter();
@@ -1362,6 +1384,7 @@ async function devGenerateInto(){
     new_bucket:d.scenario==="s3-new", name:(o.bucket||d.scenario||"source").slice(0,20)};
   const r = await api("/api/templates/generate", {kind:d.kind, scenario:d.scenario, options:opts});
   if(r.detail){
+    d.files = []; save();        // never leave the last good files downloadable after a failure
     box.innerHTML = `<div class="callout ${r.kind==="internal"?"error":"warn"}">
       <b style="color:var(--ink)">${r.kind==="internal"?"Generation failed":"Fix this to generate"}</b><br>${esc(r.detail)}</div>`;
     return;
@@ -1803,7 +1826,12 @@ const INTENTS = [
    sub:"Routing patterns, quotas, gotchas, every integration and what it needs.",
    note:"Reference only.", icon:"templates"},
 ];
-function setIntent(id){ S.intent = id; save(); location.hash = "#/" + id; }
+// The intent id is not always the route: "templates" is the TASK view at
+// #/templates-only, while #/templates is the reference library (which renders sample
+// templates, not the user's). Building "#/"+id sent the templates card to the library.
+const INTENT_ROUTE = {onboard:"#/onboard", diagnose:"#/diagnose",
+                      templates:"#/templates-only", reference:"#/reference"};
+function setIntent(id){ S.intent = id; save(); location.hash = INTENT_ROUTE[id] || "#/"; }
 function clearIntent(){ S.intent = null; save(); location.hash = "#/"; }
 
 function renderIntent(){
@@ -1821,7 +1849,8 @@ function renderIntent(){
               <span>
                 <b style="color:var(--ink);font-size:15px">${esc(i.title)}</b>
                 <span class="hint" style="display:block;margin-top:4px">${esc(i.sub)}</span>
-                <span class="hint" style="display:block;margin-top:6px;opacity:.75">${esc(i.note)}</span>
+                <span class="hint" style="display:block;margin-top:6px;color:var(--ink-2,var(--ink))">${esc(i.note)}</span>
+                ${HOSTED()&&(i.id==="onboard"||i.id==="diagnose")?`<span class="hint" style="display:block;margin-top:6px;color:var(--amber)">Hosted: the API-key steps run only in the local tool.</span>`:""}
               </span>
             </div>
           </button>`).join("")}
@@ -1852,11 +1881,23 @@ function splitSections(html){
 }
 function renderOnboard(q){
   crumb("Onboard a new AWS log source");
+  // On this page the AWS side's "paste the two values" section is not shown, because
+  // step 2 just produced them, so step 2 is the ONLY source of the trust values. Copy
+  // them across unconditionally: copying only non-empty values (the first version)
+  // kept a cleared account or External ID alive in the generated templates.
+  const prep = S.security.prep || {}, o = S.devops.opts;
+  o.abstract_account_id = prep.abstract_account_id || "";
+  o.external_id = prep.external_id || "";
   const sec = splitSections(secHtml(q)), dev = splitSections(devHtml(q));
   const pick = {sec, dev};
   const body = ONBOARD_STEPS.map((st, n) => {
     const raw = (pick[st.src] || [])[st.i];
-    if(!raw) return "";
+    // Show a step that is not reachable yet as locked, rather than dropping it: the
+    // page used to jump from 3 to 7 until a source was picked.
+    if(!raw) return `<section class="blk" style="opacity:.55"><div class="steprow">
+        <span class="stepno">${n+1}</span><h2 class="ptitle">${esc(st.t)}</h2>
+        <span class="badge ${st.src==="dev"?"amber":"gray"}">${esc(st.who)}</span></div>
+        <p class="hint">${st.src==="dev" ? "Pick a source in step 3 first." : "Finish the steps above first."}</p></section>`;
     // One numbering for the whole task. The old titles each restarted at 1 and
     // referred to "the other side", which is what made the order unreadable.
     const swap = `<div class="steprow"><span class="stepno">${n+1}</span>` +
@@ -1917,6 +1958,7 @@ function renderTemplatesOnly(q){
   devAfter();
 }
 function renderSecurity(q){
+  const view = currentView(); if(view) return view(q||{});
   crumb("Abstract side · get two values, then create the integration");
   $("#main").innerHTML = secHtml(q);
   secAfter();
@@ -1934,6 +1976,8 @@ function secHtml(q){
     <section class="blk">
       <h2 class="ptitle">1 · Connect</h2>
       <div class="card" style="padding:var(--s5)">
+        ${HOSTED()?`<div class="callout warn">${esc(BOOT.apiProxyReason||"")}<br>
+          Run the local tool for those steps: <span class="mono">python3 tools/launchpad/launchpad.py</span></div>`:`
         <div style="display:grid;grid-template-columns:130px 1fr 1fr auto;gap:var(--s3);align-items:end">
           <div class="field"><label class="overline">Environment</label>
             <select id="s-base"><option value="${esc(BOOT.bases.prod)}">Prod</option>
@@ -1943,7 +1987,7 @@ function secHtml(q){
           <div class="field"><label class="overline">Tenant (vendor account ID)</label>
             <input class="mono" id="s-tenant" value="${esc(c.tenant||"")}"></div>
           <button class="btn teal" onclick="secConnect()">${connected?"Reconnect":"Connect"}</button>
-        </div>
+        </div>`}
         ${connected?`<div class="callout success" style="margin-top:var(--s3)">Connected to <b style="color:var(--ink)">${esc(c.tenantName||c.tenant)}</b></div>`:""}
         ${(!connected&&c.needsKey)?`<div class="callout warn" style="margin-top:var(--s3)">
           You were connected before this page reloaded. Your answers were kept; the API key was not
@@ -1960,8 +2004,10 @@ function secHtml(q){
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)">
           <div class="field"><label class="overline">Abstract AWS account (per-tenant)</label>
             <div style="display:flex;gap:8px">
-              <input class="mono" id="s-acct" value="${esc(prep.abstract_account_id||"")}" placeholder="12 digits" readonly>
-              <button class="btn sm" ${connected?"":"disabled"} onclick="secFetchAcct()">Fetch</button></div></div>
+              ${HOSTED()
+                ? `<input class="mono" id="s-acct" value="${esc(prep.abstract_account_id||"")}" placeholder="12 digits — from the Abstract integration setup page" onchange="secSetAcct(this.value)">`
+                : `<input class="mono" id="s-acct" value="${esc(prep.abstract_account_id||"")}" placeholder="12 digits" readonly>
+              <button class="btn sm" ${connected?"":"disabled"} onclick="secFetchAcct()">Fetch</button>`}</div></div>
           <div class="field"><label class="overline">External ID — mint ONCE</label>
             <div style="display:flex;gap:8px">
               <input class="mono" id="s-ext" value="${esc(prep.external_id||"")}" placeholder="paste an existing one, or Mint"
@@ -2137,6 +2183,7 @@ function integrationRow(id){
 // Each now re-renders the single form, so no caller had to change.
 function secStep1(){ renderSecurity({}); }
 async function secConnect(){
+  if(HOSTED()) return toast(BOOT.apiProxyReason||"This hosted Launchpad does not accept API keys.","err");
   const k=$("#s-key").value.trim(); if(k) KEY=k;
   S.conn.base=$("#s-base").value; S.conn.tenant=$("#s-tenant").value.trim();
   if(!KEY) return toast("Paste an API key first","warn");
@@ -2151,6 +2198,19 @@ async function secConnect(){
     } else { S.conn.verified=false; save();
       toast(failMsg(r, "We couldn't verify this API key. Check the key and the environment (Prod vs Dev), then try again."),"err"); }
   }catch(e){ toast("Connection failed: "+e.message,"err"); }
+}
+// Hosted mode only: with no API to fetch it, the account is typed in.
+// A rejected edit puts the stored value back in the field: leaving the bad text on
+// screen while the state (and the trust-pack export) kept the old value meant the pack
+// carried an account the user could no longer see.
+function secSetAcct(v){
+  const s=S.security, val=(v||"").trim();
+  if(val && !/^[0-9]{12}$/.test(val)){
+    const el=$("#s-acct"); if(el) el.value=s.prep.abstract_account_id||"";
+    return toast("An AWS account ID is exactly 12 digits. The field is back to the last valid value.","err");
+  }
+  if(val!==(s.prep.abstract_account_id||"")) s.prep.exported=false;   // any exported pack is stale
+  s.prep.abstract_account_id=val; save(); renderSecurity({});
 }
 async function secFetchAcct(){
   if(!S.conn.verified) return toast("Connect first","warn");
@@ -2168,8 +2228,10 @@ function secSetExternalId(v){
   const s=S.security; s.prep=s.prep||{};
   const val=(v||"").trim();
   if(!val){ s.prep.external_id=""; save(); return renderSecurity({}); }
-  if(!/^[\w+=,.@:/-]{2,1224}$/.test(val))
+  if(!/^[\w+=,.@:/-]{2,1224}$/.test(val)){
+    const el=$("#s-ext"); if(el) el.value=s.prep.external_id||"";      // same rule as secSetAcct
     return toast("STS allows 2-1224 characters of [A-Za-z0-9+=,.@:/-] only. Paste the value from the deployed trust policy.","err");
+  }
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val))
     toast("Accepted, though that is not a UUID — make sure it matches the trust policy exactly.","warn");
   s.prep.external_id=val;
@@ -2928,11 +2990,23 @@ function renderRunbooks(q){
 }
 
 /* ═══ TEMPLATES LIBRARY ═════════════════════════════════════════════ */
+// Sample values for the library. The bucket MUST be a legal S3 name: the server rejects
+// uppercase, and "YOUR-BUCKET" made every library template — even the ones with no
+// bucket at all — render only that error.
+const TPL_KINDS = ["cfn","tf","cli","ansible","gha","role"];
+const TPL_LABEL = {cfn:"CFN", tf:"Terraform", cli:"CLI", ansible:"Ansible", gha:"GitHub Actions", role:"IAM JSON"};
+function tplSampleOpts(s){
+  return {region:"us-east-1", dlq:true, routing_mode:"direct", bucket:"your-log-bucket",
+    sources:[{name:"cloudtrail",prefix:"AWSLogs/",suffix:".json.gz"},{name:"guardduty",prefix:"guardduty/"}],
+    log_group:"/aws/lambda/your-function", stream:"your-stream",
+    sqs_queue_arn:"arn:aws:sqs:us-east-1:111122223333:your-queue",
+    new_bucket: s.id==="s3-new"};
+}
 async function renderTemplates(){
   crumb("Template library");
   $("#main").innerHTML = `<div style="display:flex;gap:var(--s3);align-items:center;margin-bottom:var(--s4)">
     <span class="display" style="font-size:20px">Template library</span>
-    <div class="toggle" style="margin-left:auto">${["cfn","tf","cli","ansible"].map(k=>`<button class="${(S.tplKind||"cfn")===k?"on":""}" onclick="S.tplKind=${jsArg(k)};save();renderTemplates()">${{cfn:"CFN",tf:"Terraform",cli:"CLI",ansible:"Ansible"}[k]}</button>`).join("")}</div>
+    <div class="toggle" style="margin-left:auto">${TPL_KINDS.map(k=>`<button class="${(S.tplKind||"cfn")===k?"on":""}" onclick="S.tplKind=${jsArg(k)};save();renderTemplates()">${TPL_LABEL[k]}</button>`).join("")}</div>
     <button class="btn sm" onclick="tplDownloadAll()">Download all</button></div>
   <div style="display:grid;grid-template-columns:300px 1fr;gap:var(--s4)">
     <div id="tpl-list">${SCENARIOS.map((s,i)=>`
@@ -2941,24 +3015,22 @@ async function renderTemplates(){
     <div id="tpl-code"><div class="empty">Loading…</div></div>
   </div>`;
   const sel=SCENARIOS[S.tplSel||0];
-  const opts={region:"us-east-1", dlq:true, routing_mode:"direct", bucket:"YOUR-BUCKET",
-    sources:[{name:"cloudtrail",prefix:"AWSLogs/",suffix:".json.gz"},{name:"guardduty",prefix:"guardduty/"}],
-    log_group:"/aws/lambda/YOUR-FN", stream:"YOUR-STREAM", sqs_queue_arn:"arn:aws:sqs:us-east-1:111122223333:YOUR-QUEUE",
-    new_bucket: sel.id==="s3-new"};
-  const r=await api("/api/templates/generate",{kind:S.tplKind||"cfn", scenario:sel.id, options:opts});
+  const r=await api("/api/templates/generate",{kind:S.tplKind||"cfn", scenario:sel.id, options:tplSampleOpts(sel)});
   $("#tpl-code").innerHTML = r.files? codeViewer(r.files,"tplcv") : `<div class="callout error">${esc(r.detail||"error")}</div>`;
 }
 async function tplDownloadAll(){
+  // Report what actually happened. This used to say "All templates downloaded" even
+  // when every request failed and nothing was saved.
+  let n=0; const skipped=[];
   for(const s of SCENARIOS){
-    const opts={region:"us-east-1", dlq:true, routing_mode:"direct", bucket:"YOUR-BUCKET",
-      sources:[{name:"cloudtrail",prefix:"AWSLogs/"},{name:"guardduty",prefix:"guardduty/"}],
-      log_group:"/aws/lambda/YOUR-FN", stream:"YOUR-STREAM", sqs_queue_arn:"arn:aws:sqs:us-east-1:111122223333:YOUR-QUEUE",
-      new_bucket:s.id==="s3-new"};
-    const r=await api("/api/templates/generate",{kind:S.tplKind||"cfn",scenario:s.id,options:opts});
-    (r.files||[]).forEach(f=>dl(s.id+"-"+f.name, f.content));
+    const r=await api("/api/templates/generate",{kind:S.tplKind||"cfn",scenario:s.id,options:tplSampleOpts(s)});
+    const files=r.files||[];
+    if(!files.length) skipped.push(s.label);
+    files.forEach(f=>{ dl(s.id+"-"+f.name, f.content); n++; });
     await new Promise(x=>setTimeout(x,350));
   }
-  toast("All templates downloaded");
+  if(!n) return toast("Nothing was downloaded: no template could be generated in this format.","err");
+  toast(`${n} file${n===1?"":"s"} downloaded`+(skipped.length?` · not available in this format: ${skipped.join(", ")}`:""));
 }
 
 /* ═══ SETTINGS ══════════════════════════════════════════════════════ */
@@ -2980,6 +3052,15 @@ function renderSettings(q){
 
 function setConnection(){
   const c=S.conn;
+  // Hosted: no key field here either. The onboarding form already hid its own, but this
+  // one still collected a key the page promises not to take.
+  if(HOSTED()){ $("#set-body").innerHTML = `
+  <div class="card" style="padding:var(--s5);margin-bottom:var(--s4)">
+    <span class="overline">Abstract API</span>
+    <div class="callout warn" style="margin-top:var(--s3)">${esc(BOOT.apiProxyReason||"")}<br>
+      Run the local tool for those steps: <span class="mono">python3 tools/launchpad/launchpad.py</span></div>
+    <div style="display:flex;margin-top:var(--s3)"><button class="btn danger" style="margin-left:auto" onclick="setClear()">Clear session data</button></div>
+  </div>`; return; }
   $("#set-body").innerHTML = `
   <div class="card" style="padding:var(--s5);margin-bottom:var(--s4)">
     <span class="overline">Abstract API</span>
@@ -3162,6 +3243,7 @@ function setAppearance(){
 }
 
 async function setTest(){
+  if(HOSTED()) return toast(BOOT.apiProxyReason||"This hosted Launchpad does not accept API keys.","err");
   const k=$("#set-key").value.trim(); if(k) KEY=k;
   S.conn.base=$("#set-base").value; S.conn.tenant=$("#set-tenant").value.trim(); save();
   const r = await abs("verify");

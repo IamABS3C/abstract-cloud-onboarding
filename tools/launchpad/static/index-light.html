@@ -143,7 +143,18 @@ async function api(path, body){
   try { j = await r.json(); } catch(e) { j = {detail: "server sent no JSON"}; }
   return [r.status, j];
 }
+// A hosted instance (bootstrap apiProxy:false) refuses the Abstract API proxy, so the
+// key is never sent: every API step stops here with the reason.
+const HOSTED = () => BOOT.apiProxy === false;
+const HOSTED_MSG = () => BOOT.apiProxyReason ||
+  "This hosted Launchpad does not accept Abstract API keys. Run the local tool for the API steps.";
+const LOCAL_CMD = "python3 tools/launchpad/launchpad.py --light";
+function hostedNote(){
+  return `<div class="note warn">${esc(HOSTED_MSG())}
+    <div style="margin-top:6px">Run the local tool for those steps:</div><pre class="mono">${esc(LOCAL_CMD)}</pre></div>`;
+}
 async function abs(action, payload){
+  if(HOSTED()) return [403, {detail: HOSTED_MSG()}];
   const [http, env] = await api("/api/abstract/request",
     {action, base: S.base, key: S.key, tenant: S.tenant, payload: payload || {}});
   // The transport succeeded (200) but the Abstract call inside may not have. Return the
@@ -154,7 +165,8 @@ async function abs(action, payload){
 
 function say(msg, kind){ $("#bar").innerHTML = msg
   ? `<span style="color:${kind === "bad" ? "var(--brand)" : kind === "good" ? "var(--teal)" : "var(--muted)"}">${esc(msg)}</span>`
-  : "API key stays in this browser tab. Nothing is written to disk."; }
+  : (HOSTED() ? "Hosted: no API key is accepted here. Templates are generated in this page and nothing is stored."
+               : "API key stays in this browser tab. Nothing is written to disk."); }
 
 function dl(name, content){
   const a = document.createElement("a");
@@ -178,6 +190,9 @@ function step(n, title, who, body, opts){
 
 /* ── 1 · connect ───────────────────────────────────────────────────────── */
 function connectBody(){
+  if(HOSTED()) return hostedNote() + `<p class="hint">Carry on without connecting: type the two
+    values in step 2, generate the templates, then create the integration in the Abstract
+    console with the values step 8 shows.</p>`;
   if(S.tenantName) return `<div class="kv">
       <div>Tenant</div><div class="mono">${esc(S.tenantName)}</div>
       <div>Tenant id</div><div class="mono">${esc(S.tenantId || "—")}</div>
@@ -217,7 +232,7 @@ async function doConnect(){
    one way of expressing it, so fetching can legitimately come up empty — that must be a
    field you type in, not a dead end. */
 function valuesBody(){
-  if(!S.tenantName) return `<p class="hint">Connect first.</p>`;
+  if(!S.tenantName && !HOSTED()) return `<p class="hint">Connect first.</p>`;
   const acctOk = /^[0-9]{12}$/.test(S.acct || "");
   const both = acctOk && S.ext;
   return `<div class="row">
@@ -227,6 +242,7 @@ function valuesBody(){
                onchange="setAcct(this.value)">
         <p class="hint">${S.acctVia
           ? "Found via " + esc(S.acctVia) + "."
+          : HOSTED() ? "Per-tenant — never a constant. Copy it from the Abstract integration setup page."
           : "Per-tenant — never a constant. Fetch it, or paste it if you already know it."}</p>
       </div>
       <div class="f">
@@ -236,7 +252,7 @@ function valuesBody(){
         <p class="hint">Paste the existing one if a role is already deployed.</p>
       </div>
     </div>
-    <button class="go" onclick="doMint()">Fetch the account</button>
+    ${HOSTED() ? "" : `<button class="go" onclick="doMint()">Fetch the account</button>`}
     <button class="alt" onclick="newUuid()">Generate an External ID</button>
     ${both ? `
       <button class="alt" onclick="copyTrustValues()">Copy both</button>
@@ -621,6 +637,11 @@ function createBody(){
   const need = (BOOT.familyRequired || {})[famOf(S.scenario)] || [];
   const missing = need.filter(k => !S.fields[k]);
   if(!S.scenario) return `<p class="hint">Pick a source first.</p>`;
+  if(HOSTED()) return hostedNote() + (missing.length
+      ? `<div class="note bad"><b>Not ready.</b> Still missing ${esc(missing.join(", "))}.</div>` : "")
+    + `<p class="hint">Create the integration in the Abstract console with these values:</p>
+       <pre class="mono">${esc(JSON.stringify(previewFields(), null, 2))}</pre>
+       <button class="alt" onclick="copy(JSON.stringify(previewFields(), null, 2))">Copy</button>`;
   return `<div class="row">
       <div class="f"><label>Configuration name</label>
         <input id="i-name" class="mono" value="abstract-${esc(S.scenario)}"></div>
@@ -787,6 +808,7 @@ async function doCreate(){
 
 /* ── diagnose ──────────────────────────────────────────────────────────── */
 function diagnoseView(){
+  if(HOSTED()) return step(1, "Diagnose runs in the local tool", null, hostedNote());
   return step(1, "Connect to Abstract", null, connectBody(), {done: !!S.tenantName})
     + step(2, "Pick the configuration and diagnose it", null,
         !S.tenantName ? `<p class="hint">Connect first.</p>` : `
@@ -825,7 +847,7 @@ function render(){
   $("#view").innerHTML = [
     step(1, "Connect to Abstract", "You", connectBody(), {done: !!S.tenantName}),
     step(2, "Get the two values the AWS side needs", "You", valuesBody(),
-         {done: /^[0-9]{12}$/.test(S.acct || "") && !!S.ext, off: !S.tenantName}),
+         {done: /^[0-9]{12}$/.test(S.acct || "") && !!S.ext, off: !S.tenantName && !HOSTED()}),
     step(3, "What are you onboarding?", "AWS", sourceBody(), {done: !!S.scenario}),
     step(4, "Configure it", "AWS", configBody(), {off: !S.scenario}),
     step(5, "Get the templates", "AWS", planBody(),
@@ -848,6 +870,7 @@ function render(){
   if(bst >= 300) say("Could not load app config (HTTP " + bst + ") — reload the page", "bad");
   BOOT = b || {};
   if(BOOT.bases) S.base = BOOT.bases.prod;
+  say("");
   render();
 })();
 </script>

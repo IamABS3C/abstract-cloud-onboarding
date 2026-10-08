@@ -2669,7 +2669,10 @@ def journey_light_build(srv):
         body = lp.read_text(encoding="utf-8")
         src = body[body.index("async function abs(action, payload)"):]
         src = src[:src.index("\nfunction ", 10)]
-        prog = ("let S={base:'b',key:'k',tenant:'t'};"
+        # abs() short-circuits on a hosted instance (bootstrap apiProxy:false); this is
+        # the local case, so give the extracted function the bootstrap it reads.
+        pre = "let BOOT={apiProxy:true};const HOSTED=()=>BOOT.apiProxy===false;const HOSTED_MSG=()=>'';"
+        prog = (pre + "let S={base:'b',key:'k',tenant:'t'};"
                 "async function api(p,b){return [200,{status:200,body:{abstract_account_id:'027053844615'}}];}"
                 + src +
                 "abs('launch_url',{}).then(r=>console.log(JSON.stringify(r)));")
@@ -2677,7 +2680,7 @@ def journey_light_build(srv):
         got = json.loads(pr.stdout.strip() or "[]")
         check("the client UNWRAPS the envelope", isinstance(got, list) and len(got) == 2
               and (got[1] or {}).get("abstract_account_id") == "027053844615", pr.stdout[:200])
-        prog2 = ("let S={base:'b',key:'k',tenant:'t'};"
+        prog2 = (pre + "let S={base:'b',key:'k',tenant:'t'};"
                  "async function api(p,b){return [200,{status:403,body:{detail:'nope'}}];}"
                  + src +
                  "abs('verify',{}).then(r=>console.log(JSON.stringify(r)));")

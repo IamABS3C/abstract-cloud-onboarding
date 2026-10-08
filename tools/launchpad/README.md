@@ -97,13 +97,14 @@ regenerated mid-flight.
 
 ## Generators
 
-The lanes surface **CloudFormation** and the **AWS CLI script** — the two formats
-every AWS shop can run. The engine behind `/api/templates/generate` also produces
+Every format is offered in the full app: **CloudFormation**, the **AWS CLI script**,
 **Terraform** (role-only, or instantiating the shipped module), **Ansible**
 (amazon.aws + community.aws), **GitHub Actions** (OIDC, no stored keys, cfn-lint
 job, environment-gated deploy), and **plain IAM role JSON** (trust + permission
-policies + README — what a security-review process actually approves); they are
-generated and gated but not offered in the UI yet.
+policies + README — what a security-review process actually approves). Pick one in
+"Just give me the IAM templates" or in the Reference template library. The Light
+build (`--light`, and the hosted instance) offers CloudFormation and the CLI script
+only.
 
 - Template **scopes**: combined (infra + role), infrastructure-only, role-only —
   for shops where different teams own the queue and the role.
@@ -161,6 +162,20 @@ written to disk, never logged, gone on reload.
   Settings page has a one-click revoke for the key it minted).
 
 ## Security posture
+
+### Hosted mode never takes an Abstract API key
+
+A hosted Launchpad (`LAUNCHPAD_EXPORT_ONLY=1`, which both `docker-compose.yml` and
+`deploy/apprunner-deploy.sh` set, **or any non-loopback `LAUNCHPAD_BIND`**) refuses
+`/api/abstract/request` with HTTP 403 (`kind: api_proxy_refused`) before it reads the
+request body, and `/api/bootstrap` reports `apiProxy: false`. Both pages then hide
+the API key field: Connect, Fetch, Validate, Create and Diagnose run only in the
+local tool (`python3 tools/launchpad/launchpad.py`). In hosted mode you generate the
+External ID in the page, type the Abstract AWS account in, download the templates,
+and create the integration in the Abstract console with the values the page shows.
+There is no override: running the local tool is the way to use the API steps.
+
+### Local mode
 
 - Binds `127.0.0.1` only; every `/api` call requires a per-run session token
   injected into the page (cross-origin calls get 403 — verified). Host-header
