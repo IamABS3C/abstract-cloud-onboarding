@@ -31,6 +31,7 @@ Start with [README.md](README.md), then [docs/ARCHITECTURE.md](docs/ARCHITECTURE
   public URL.
 - **Releases and deploys run only when the repo owner asks:** `pnpm release`, `cdk deploy`. `terraform apply`
   against a customer organization is always the owner's. Otherwise prepare and verify.
+- **Cloud sessions** (claude.ai/code) can edit, test and open PRs; live tests, QA1 and releases stay local. See `docs/CLOUD.md`.
 - **GitHub is the personal `IamABS3C` account only.** Never push to an organization.
 - **Commits:** an imperative one-sentence subject, and no co-author footer.
 
