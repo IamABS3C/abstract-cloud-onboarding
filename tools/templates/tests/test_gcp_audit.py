@@ -104,11 +104,12 @@ def test_saved_answers_for_this_organization_are_used(tmp_path):
 ORG_400 = '{"error":{"code":400,"message":"Permission securitycenter.notificationconfigs.create is not valid for this resource.","status":"INVALID_ARGUMENT"}}'
 
 
-def curl_answering(org_body, log=None):
+def curl_answering(org_body, log=None, project_body="{}"):
     record = f'echo "$*" >> {log}\n' if log else ""
     return ("#!/usr/bin/env bash\n" + record +
             'case "$*" in\n'
             f"  *organizations/*) echo '{org_body}' ;;\n"
+            f"  *projects/*) echo '{project_body}' ;;\n"
             "  *) echo '{}' ;;\n"
             "esac\n")
 
@@ -144,3 +145,23 @@ def test_the_organization_check_only_asks_about_permissions_an_organization_can_
     run(tmp_path, curl=curl_answering('{"permissions":[]}', log))
     org_calls = [l for l in log.read_text().splitlines() if "organizations/" in l]
     assert org_calls and not any("securitycenter." in l for l in org_calls)
+
+
+def test_no_answer_at_all_is_unchecked_not_missing(tmp_path):
+    # A dropped connection gives curl an empty body; that says nothing about what the caller holds.
+    out = run(tmp_path, curl=curl_answering("", project_body=""))
+    assert "is MISSING" not in out.split("Permissions & Policy Governance")[1].split("Existing Log Sinks")[0]
+    assert "Could not check organization permissions" in out
+    assert "Could not check permissions on 'acme-security-logging'" in out
+
+
+def test_an_error_without_a_message_is_unchecked(tmp_path):
+    out = run(tmp_path, curl=curl_answering('{"error":{"code":403}}'))
+    assert "Sink Creator (roles/logging.configWriter) is MISSING" not in out
+    assert "Could not check organization permissions" in out
+
+
+def test_googles_empty_object_still_means_none_are_held(tmp_path):
+    # testIamPermissions leaves the list out entirely when the caller holds none of the permissions.
+    out = run(tmp_path, curl=curl_answering("{}"))
+    assert "Organization Sink Creator (roles/logging.configWriter) is MISSING" in out

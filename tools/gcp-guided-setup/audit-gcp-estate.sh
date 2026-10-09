@@ -159,11 +159,20 @@ fi
 
 # 3. Permissions & Policy Governance
 ! $JSON_OUTPUT && heading "3. Permissions & Policy Governance" "━━━━━━━━━━━━━━━━━━━━━━"
-# testIamPermissions answers with the subset of permissions the caller holds, or with an error. An error
-# names permissions too, so only the "permissions" list is ever read as an answer.
+# testIamPermissions answers with the subset of permissions the caller holds ({} when none), or with an
+# error. An error names permissions too, so only the "permissions" list is ever read as an answer, and
+# anything that is not a clean answer - no body, not JSON, any error - leaves the check unanswered.
 granted()    { python3 -c 'import json,sys; d=json.loads(sys.argv[1] or "{}"); sys.exit(0 if sys.argv[2] in d.get("permissions",[]) else 1)' "$1" "$2" 2>/dev/null; }
-perm_error() { python3 -c 'import json,sys; d=json.loads(sys.argv[1] or "{}"); e=d.get("error"); print(e.get("message","") if isinstance(e,dict) else "")' "$1" 2>/dev/null \
-                 || echo "the answer was not JSON"; }
+perm_error() { python3 -c '
+import json, sys
+body = sys.argv[1].strip()
+if not body: sys.exit(print("no answer from Google (network or sign-in problem)"))
+try: d = json.loads(body)
+except ValueError: sys.exit(print("the answer was not JSON"))
+if not isinstance(d, dict): sys.exit(print("the answer was not a permissions list"))
+e = d.get("error")
+if e is not None: print((e.get("message") if isinstance(e, dict) else "") or "Google returned an error")
+' "$1" 2>/dev/null || echo "the answer could not be read"; }
 
 if [[ -n "$TARGET_ORG" && -n "$TOKEN" ]]; then
   # Only permissions an organization can answer for: Google rejects the whole call if one is not.
