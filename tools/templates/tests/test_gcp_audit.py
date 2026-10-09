@@ -25,11 +25,11 @@ exit 0
 """
 
 
-def run(tmp_path, *args, state=None, gcloud=GCLOUD):
+def run(tmp_path, *args, state=None, gcloud=GCLOUD, curl="#!/usr/bin/env bash\necho '{}'\n"):
     b = tmp_path / "bin"
     b.mkdir(exist_ok=True)
     (b / "gcloud").write_text(gcloud); (b / "gcloud").chmod(0o755)
-    (b / "curl").write_text("#!/usr/bin/env bash\necho '{}'\n"); (b / "curl").chmod(0o755)
+    (b / "curl").write_text(curl); (b / "curl").chmod(0o755)
     env = {**os.environ, "PATH": f"{b}:{os.environ['PATH']}", "HOME": str(tmp_path)}
     if state:
         (tmp_path / ".abstract-gcp-setup.env").write_text(state)
@@ -97,3 +97,71 @@ def test_saved_answers_from_another_organization_are_not_used(tmp_path):
 def test_saved_answers_for_this_organization_are_used(tmp_path):
     out = run(tmp_path, "--org-id", "123456789012", state="ORG_ID=123456789012\nLOG_PROJECT=app-prod\n")
     assert "inspection target project: app-prod" in out
+
+
+# Google's real answer, measured 2026-10-09, when one permission in the list cannot be tested on an
+# organization: the whole call fails, and the error text names that permission.
+ORG_400 = '{"error":{"code":400,"message":"Permission securitycenter.notificationconfigs.create is not valid for this resource.","status":"INVALID_ARGUMENT"}}'
+
+
+def curl_answering(org_body, log=None, project_body="{}"):
+    record = f'echo "$*" >> {log}\n' if log else ""
+    return ("#!/usr/bin/env bash\n" + record +
+            'case "$*" in\n'
+            f"  *organizations/*) echo '{org_body}' ;;\n"
+            f"  *projects/*) echo '{project_body}' ;;\n"
+            "  *) echo '{}' ;;\n"
+            "esac\n")
+
+
+def test_an_error_from_google_is_never_read_as_a_permission_held_or_missing(tmp_path):
+    # Measured 2026-10-09: the 400 above made the audit report the SCC permission as HELD (its name
+    # is in the error text) and the sink role as a critical MISSING blocker, for an account that
+    # holds logging.configWriter, cloudasset.owner and organizationAdmin.
+    out = run(tmp_path, curl=curl_answering(ORG_400))
+    assert "is HELD" not in out.split("Permissions & Policy Governance")[1].split("Pub/Sub")[0]
+    assert "Sink Creator (roles/logging.configWriter) is MISSING" not in out
+    assert "Could not check organization permissions" in out
+    assert "Permission securitycenter.notificationconfigs.create is not valid" in out
+
+
+def test_permissions_google_grants_are_reported_held(tmp_path):
+    body = '{"permissions":["cloudasset.feeds.create","resourcemanager.organizations.setIamPolicy","logging.sinks.create"]}'
+    out = run(tmp_path, curl=curl_answering(body))
+    assert "Organization Sink Creator (roles/logging.configWriter) is HELD" in out
+    assert "Organization IAM Admin (resourcemanager.organizations.setIamPolicy) is HELD" in out
+    assert "Cloud Asset Owner (cloudasset.feeds.create) is HELD" in out
+    assert "Request 'roles/logging.configWriter'" not in out
+
+
+def test_permissions_google_does_not_grant_are_reported_missing(tmp_path):
+    out = run(tmp_path, curl=curl_answering('{"permissions":[]}'))
+    assert "Organization Sink Creator (roles/logging.configWriter) is MISSING" in out
+    assert "Cloud Asset Owner is MISSING" in out
+
+
+def test_the_organization_check_only_asks_about_permissions_an_organization_can_answer(tmp_path):
+    log = tmp_path / "curl.log"
+    run(tmp_path, curl=curl_answering('{"permissions":[]}', log))
+    org_calls = [l for l in log.read_text().splitlines() if "organizations/" in l]
+    assert org_calls and not any("securitycenter." in l for l in org_calls)
+
+
+def test_no_answer_at_all_is_unchecked_not_missing(tmp_path):
+    # A dropped connection gives curl an empty body; that says nothing about what the caller holds.
+    out = run(tmp_path, curl=curl_answering("", project_body=""))
+    assert "is MISSING" not in out.split("Permissions & Policy Governance")[1].split("Existing Log Sinks")[0]
+    assert "Could not check organization permissions" in out
+    assert "Could not check permissions on 'acme-security-logging'" in out
+
+
+def test_an_error_without_a_message_is_unchecked(tmp_path):
+    out = run(tmp_path, curl=curl_answering('{"error":{"code":403}}'))
+    assert "Sink Creator (roles/logging.configWriter) is MISSING" not in out
+    assert "Could not check organization permissions" in out
+
+
+def test_googles_empty_object_still_means_none_are_held(tmp_path):
+    # testIamPermissions leaves the list out entirely when the caller holds none of the permissions.
+    out = run(tmp_path, curl=curl_answering("{}"))
+    assert "Organization Sink Creator (roles/logging.configWriter) is MISSING" in out
