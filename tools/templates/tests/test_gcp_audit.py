@@ -76,3 +76,24 @@ def test_a_sign_in_that_needs_renewing_stops_the_audit_instead_of_reporting_an_e
     out = run(tmp_path, gcloud=stub)
     assert "cannot get a token" in out and "gcloud auth login" in out
     assert "No Google Cloud Organization detected" not in out
+
+
+def test_the_audit_sink_wins_over_another_pubsub_sink_listed_first(tmp_path):
+    # PR #49 review: the network-threat sink, also Pub/Sub, can sort before the audit sink.
+    stub = GCLOUD.replace(
+        "abstract-org-audit-sink\\tpubsub.googleapis.com/projects/acme-security-logging/topics/abstract-audit-logs\\n",
+        "abstract-network-threats-sink\\tpubsub.googleapis.com/projects/network-logs/topics/abstract-network-threats\\n"
+        "abstract-org-audit-sink\\tpubsub.googleapis.com/projects/acme-security-logging/topics/abstract-audit-logs\\n")
+    assert "network-logs" in stub
+    out = run(tmp_path, gcloud=stub)
+    assert "inspection target project: acme-security-logging" in out
+
+
+def test_saved_answers_from_another_organization_are_not_used(tmp_path):
+    out = run(tmp_path, "--org-id", "123456789012", state="ORG_ID=999999999999\nLOG_PROJECT=app-prod\n")
+    assert "inspection target project: acme-security-logging" in out
+
+
+def test_saved_answers_for_this_organization_are_used(tmp_path):
+    out = run(tmp_path, "--org-id", "123456789012", state="ORG_ID=123456789012\nLOG_PROJECT=app-prod\n")
+    assert "inspection target project: app-prod" in out

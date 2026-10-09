@@ -26,13 +26,14 @@ before:
       Pub/Sub topics and audit settings. Nothing changes. Every command from here on runs from the
       top folder of the templates repository.
     note: >-
-      Opened Cloud Shell from the button? You are already in the repository: skip the git clone line.
-      Anywhere else, the clone line fetches it; otherwise the scripts are not found ("no such file or
-      directory").
+      Opened Cloud Shell from the button? You are already in the repository: skip the git clone line, and
+      the next line moves you to its top folder (the button opens in tools/gcp-guided-setup). Anywhere else,
+      the clone line fetches it; without it the scripts are not found ("no such file or directory").
     commands: |
       gcloud auth login
       gcloud auth application-default login
       git clone https://github.com/IamABS3C/abstract-cloud-templates && cd abstract-cloud-templates
+      cd "$(git rev-parse --show-toplevel)"
       ./tools/gcp-guided-setup/audit-gcp-estate.sh
     verify: >-
       The audit prints your organization and lists the log sinks set on it. If one already sends

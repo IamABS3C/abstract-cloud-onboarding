@@ -125,16 +125,25 @@ TARGET_REASON="--project"
 if [[ -z "$TARGET_PROJECT" ]]; then
   saved="${ABSTRACT_GCP_STATE:-$HOME/.abstract-gcp-setup.env}"
   if [[ -f "$saved" ]]; then
-    TARGET_PROJECT=$(sed -n 's/^LOG_PROJECT=//p' "$saved" | head -n1 | tr -d "'\"")
-    TARGET_REASON="the guided setup's saved answers name it"
+    saved_org=$(sed -n 's/^ORG_ID=//p' "$saved" | head -n1 | tr -d "'\"")
+    # Answers saved for another organization describe another estate: never mix the two.
+    if [[ -z "$TARGET_ORG" || -z "$saved_org" || "$saved_org" == "$TARGET_ORG" ]]; then
+      TARGET_PROJECT=$(sed -n 's/^LOG_PROJECT=//p' "$saved" | head -n1 | tr -d "'\"")
+      TARGET_REASON="the guided setup's saved answers name it"
+    fi
   fi
 fi
 if [[ -z "$TARGET_PROJECT" && -n "$TARGET_ORG" ]]; then
-  sink_line=$(gcloud logging sinks list --organization="$TARGET_ORG" --format="value(name,destination)" 2>/dev/null \
-    | awk -F'\t' '$2 ~ /^pubsub\.googleapis\.com\/projects\// {print; exit}')
+  # The AUDIT sink, not merely the first Pub/Sub one: the network-threat sink also sends to Pub/Sub.
+  pubsub_sinks=$(gcloud logging sinks list --organization="$TARGET_ORG" --format="value(name,destination)" 2>/dev/null \
+    | awk -F'\t' '$2 ~ /^pubsub\.googleapis\.com\/projects\//')
+  sink_line=$(echo "$pubsub_sinks" | awk -F'\t' '$1 == "abstract-org-audit-sink" || $2 ~ /\/topics\/abstract-audit-logs$/ {print; exit}')
+  if [[ -z "$sink_line" && $(echo "$pubsub_sinks" | grep -c .) -eq 1 ]]; then sink_line="$pubsub_sinks"; fi
   if [[ -n "$sink_line" ]]; then
     TARGET_PROJECT=$(echo "$sink_line" | sed -E 's|.*pubsub\.googleapis\.com/projects/([^/]+)/.*|\1|')
     TARGET_REASON="the organization sink $(echo "$sink_line" | cut -f1) sends there"
+  elif [[ -n "$pubsub_sinks" ]]; then
+    ! $JSON_OUTPUT && warn "Several organization sinks send to Pub/Sub and none is the audit sink; pass --project to choose: $(echo "$pubsub_sinks" | cut -f1 | tr '\n' ' ')"
   fi
 fi
 if [[ -z "$TARGET_PROJECT" && ${#CANDIDATE_LOG_PROJECTS[@]} -gt 0 ]]; then
