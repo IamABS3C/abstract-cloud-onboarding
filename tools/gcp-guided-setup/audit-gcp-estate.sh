@@ -109,16 +109,37 @@ done <<< "$ALL_PROJECTS"
 
 if [[ ${#CANDIDATE_LOG_PROJECTS[@]} -gt 0 ]]; then
   ! $JSON_OUTPUT && pass "Candidate Centralized Logging Project(s): ${B}${CANDIDATE_LOG_PROJECTS[*]}${O}"
-  if [[ -z "$TARGET_PROJECT" ]]; then
-    TARGET_PROJECT="${CANDIDATE_LOG_PROJECTS[0]}"
+fi
+# Which project to inspect, most certain first: --project; the guided setup's saved answers; the project
+# an organization sink already sends to over Pub/Sub; then the first log-like name. Picking the first
+# name alone once inspected a leftover duplicate and said nothing about the project Abstract reads.
+TARGET_REASON="--project"
+if [[ -z "$TARGET_PROJECT" ]]; then
+  saved="${ABSTRACT_GCP_STATE:-$HOME/.abstract-gcp-setup.env}"
+  if [[ -f "$saved" ]]; then
+    TARGET_PROJECT=$(sed -n 's/^LOG_PROJECT=//p' "$saved" | head -n1 | tr -d "'\"")
+    TARGET_REASON="the guided setup's saved answers name it"
   fi
+fi
+if [[ -z "$TARGET_PROJECT" && -n "$TARGET_ORG" ]]; then
+  sink_line=$(gcloud logging sinks list --organization="$TARGET_ORG" --format="value(name,destination)" 2>/dev/null \
+    | awk -F'\t' '$2 ~ /^pubsub\.googleapis\.com\/projects\// {print; exit}')
+  if [[ -n "$sink_line" ]]; then
+    TARGET_PROJECT=$(echo "$sink_line" | sed -E 's|.*pubsub\.googleapis\.com/projects/([^/]+)/.*|\1|')
+    TARGET_REASON="the organization sink $(echo "$sink_line" | cut -f1) sends there"
+  fi
+fi
+if [[ -z "$TARGET_PROJECT" && ${#CANDIDATE_LOG_PROJECTS[@]} -gt 0 ]]; then
+  TARGET_PROJECT="${CANDIDATE_LOG_PROJECTS[0]}"
+  TARGET_REASON="first project with a logging-like name; pass --project to choose another"
 fi
 
 CURRENT_PROJECT=$(gcloud config get-value project 2>/dev/null | grep -v "^(unset)$" || true)
 if [[ -z "$TARGET_PROJECT" ]]; then
   TARGET_PROJECT="$CURRENT_PROJECT"
 fi
-! $JSON_OUTPUT && info "Active audit inspection target project: ${B}${TARGET_PROJECT:-none}${O}"
+if [[ -z "$TARGET_PROJECT" && -n "$CURRENT_PROJECT" ]]; then TARGET_REASON="gcloud's current project"; fi
+! $JSON_OUTPUT && info "Active audit inspection target project: ${B}${TARGET_PROJECT:-none}${O} (${TARGET_REASON:-none found})"
 
 # 3. Permissions & Policy Governance
 ! $JSON_OUTPUT && heading "3. Permissions & Policy Governance" "━━━━━━━━━━━━━━━━━━━━━━"
@@ -179,7 +200,9 @@ fi
 # 4. Existing Log Sinks & Pub/Sub Pipelines
 ! $JSON_OUTPUT && heading "4. Existing Log Sinks & Telemetry Streams" "━━━━━━━━━━━━━━━━━━━━"
 if [[ -n "$TARGET_ORG" ]]; then
-  ORG_SINKS=$(gcloud logging sinks list --organization="$TARGET_ORG" --format="value(name,destination)" 2>/dev/null || true)
+  # Google's own _Required and _Default sinks exist in every organization; they export nothing.
+  ORG_SINKS=$(gcloud logging sinks list --organization="$TARGET_ORG" --format="value(name,destination)" 2>/dev/null \
+    | grep -v -E '^_(Required|Default)\b' || true)
   ORG_SINK_COUNT=$(echo "$ORG_SINKS" | grep -c . || true)
   if [[ "$ORG_SINK_COUNT" -gt 0 ]]; then
     ! $JSON_OUTPUT && pass "Found $ORG_SINK_COUNT Organization-level log sink(s)"
@@ -330,7 +353,7 @@ if ! $JSON_OUTPUT; then
   fi
 
   printf "\n%sOnboarding & Standalone Setup Options:%s\n" "$B" "$O"
-  printf "  • Guided interactive walkthrough:  %scloudshell launch-tutorial WALKTHROUGH.md%s\n" "$C" "$O"
+  printf "  • Guided interactive walkthrough:  %scloudshell launch-tutorial tools/gcp-guided-setup/WALKTHROUGH.md%s\n" "$C" "$O"
   printf "  • Guided setup:                     %s./tools/gcp-guided-setup/abstract-gcp-setup.sh%s\n" "$C" "$O"
   printf "  • One template per source:          %stemplates/gcp/<template-id>/ (README.md and TUTORIAL.md)%s\n\n" "$C" "$O"
 fi
