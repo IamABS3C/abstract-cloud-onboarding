@@ -21,6 +21,7 @@ edited by hand.
 | Know every field of `template.yml` | [docs/TEMPLATES.md](docs/TEMPLATES.md) |
 | Draw or fix a diagram | [docs/DIAGRAMS.md](docs/DIAGRAMS.md) |
 | Publish the public repo and release the app | [docs/RELEASING.md](docs/RELEASING.md) |
+| Work from a Claude Code cloud session | [docs/CLOUD.md](docs/CLOUD.md) |
 | Sign in to the app, or invite someone | [app/README.md](app/README.md#staff-access) |
 | See what is done and what is next | [docs/ROADMAP.md](docs/ROADMAP.md) |
 | Work in this repo as an AI agent | [CLAUDE.md](CLAUDE.md) (`AGENTS.md` is generated estate-wide) |
