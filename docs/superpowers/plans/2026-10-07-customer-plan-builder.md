@@ -4,7 +4,7 @@
 
 **Goal:** Staff build one named, multi-cloud plan with a customer's non-secret values. The customer opens it from one link, with no sign-in, sees every command filled in, and ticks steps off.
 
-**Architecture:** The plan is a small JSON document, base64url-encoded into the URL fragment of `/plan#…`, so nothing is stored or sent to a server. A placeholder vocabulary (`tools/guides/placeholders.yml`) defines every `<name>` the guides use. The template gate enforces it, and the catalog publishes it in `guides.json` so the builder knows which values each section needs. Two React pages: `/plans/new`, staff only, and `/plan`, public.
+**Architecture:** The plan is a small JSON document, base64url-encoded into the URL fragment of `/plan#…`, so nothing is stored or sent to a server. A placeholder vocabulary (`tools/guides/vocabulary/placeholders.yml`) defines every `<name>` the guides use. The template gate enforces it, and the catalog publishes it in `guides.json` so the builder knows which values each section needs. Two React pages: `/plans/new`, staff only, and `/plan`, public.
 
 **Tech Stack:** Python 3 (tools/templates), React + TypeScript + Vite + vitest (app/web), the existing CDK/Amplify release.
 
@@ -16,7 +16,7 @@
 - Never put an External ID, connection string, key file or API key in a plan, a link, `?a=`, localStorage or a `param_`. The app never holds an Abstract API key.
 - `/plans/new` is staff only (added to `STAFF_PATHS`). `/plan` is public.
 - Customer plans and the app's public pages show a "Preview" label while the templates live in the personal `IamABS3C` account.
-- Every placeholder `<name>` in guide text must be defined in `tools/guides/placeholders.yml`; the gate fails otherwise.
+- Every placeholder `<name>` in guide text must be defined in `tools/guides/vocabulary/placeholders.yml`; the gate fails otherwise.
 - Copy rules: plain sentences, sentence-case headings, no jargon without a gloss, no emoji.
 - One PR, gated by CI; `pnpm release` after merge.
 
@@ -33,8 +33,10 @@
 ### Task 1: Placeholder vocabulary, gate, and publication
 
 **Files:**
-- Create: `tools/guides/placeholders.yml`
+- Create: `tools/guides/vocabulary/placeholders.yml`
 - Modify: `tools/templates/guides.py` (new `placeholder_problems`), `tools/templates/catalog.py` (publish the vocabulary in guides.json), `tools/templates/tests/test_guides.py`, `tools/templates/tests/test_catalog.py`
+
+**Where the vocabulary lives:** in a subfolder, `tools/guides/vocabulary/`. `guides.load_all` globs `tools/guides/*.yml` and validates every match as a cloud guide, so a vocabulary file beside `aws.yml` would break the catalog and every generated page (PR #51 review). Add a test that `load_all` returns exactly `{"aws", "azure", "gcp"}`.
 
 **Interfaces:**
 - Produces: `guides.json` gains `"placeholders": {"<name>": {"label": str, "cloud": "aws"|"azure"|"gcp"|"any", "help": str, "secret": bool}}`. `guides.PLACEHOLDER = re.compile(r"<([a-z][a-z0-9-]*)>")`. `guides.placeholder_problems(guides_by_cloud, vocab) -> list[str]`.
@@ -74,7 +76,7 @@ Expected: FAIL (`placeholder_problems` does not exist; `placeholders.yml` is mis
 
 - [ ] **Step 4: Implement**
 
-`tools/guides/placeholders.yml`: one entry for every name from Step 1, with this shape:
+`tools/guides/vocabulary/placeholders.yml`: one entry for every name from Step 1, with this shape:
 
 ```yaml
 mg-id: {label: "Management group ID", cloud: azure, secret: false,
@@ -101,11 +103,11 @@ def placeholder_problems(guides_by_cloud: dict[str, dict], vocab: dict) -> list[
             for f in _TEXT_FIELDS:
                 for name in PLACEHOLDER.findall(s.get(f, "") or ""):
                     if name not in vocab:
-                        out.append(f"{cloud}: <{name}> in a step's {f} is not defined in tools/guides/placeholders.yml")
+                        out.append(f"{cloud}: <{name}> in a step's {f} is not defined in tools/guides/vocabulary/placeholders.yml")
     return sorted(set(out))
 ```
 
-`catalog.py`, where guides.json is written: load `tools/guides/placeholders.yml` when present, and add `"placeholders": vocab` to the JSON.
+`catalog.py`, where guides.json is written: load `tools/guides/vocabulary/placeholders.yml` when present, and add `"placeholders": vocab` to the JSON.
 
 - [ ] **Step 5: Run the tests to verify they pass, plus the catalog test**
 
@@ -115,7 +117,7 @@ Expected: PASS.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add tools/guides/placeholders.yml tools/templates/guides.py tools/templates/catalog.py tools/templates/tests
+git add tools/guides/vocabulary/placeholders.yml tools/templates/guides.py tools/templates/catalog.py tools/templates/tests
 git commit -m "Define every guide placeholder once and fail the gate on an undefined one."
 ```
 

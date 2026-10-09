@@ -71,7 +71,7 @@ Abstract API key.
 Guide steps use a fixed set of placeholders, for example `<aws-account>`, `<aws-region>`,
 `<name-prefix>`, `<mg-id>`, `<subscription-id>`, `<azure-region>`, `<gcp-org-id>` and
 `<logging-project-id>`. Each one is defined once, with its label and how to find it, in
-`tools/guides/placeholders.yml`. The builder asks only for the placeholders its sections use. A gate
+`tools/guides/vocabulary/placeholders.yml`. The builder asks only for the placeholders its sections use. A gate
 fails any guide command that uses a placeholder the vocabulary does not define, so the builder and the
 guides cannot drift apart.
 
