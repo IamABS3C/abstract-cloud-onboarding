@@ -282,3 +282,12 @@ def test_the_gcp_key_leaves_cloud_shell_and_the_console_form_is_named():
     # The names and labels are the console's own (GET /v1/integrations/{id} on QA1, 2026-10-07).
     assert forms == {"GCP Pub/Sub Source": ["Project ID", "Subscription ID", "Credentials"],
                      "Google Workspace Audit Log Integration": ["Admin Email", "Credentials", "Application Name"]}
+
+
+def test_the_first_gcp_step_moves_to_the_repository_root_before_any_script():
+    # PR #49 review: the Cloud Shell button opens in tools/gcp-guided-setup; skipping the clone line left
+    # the reader there, and ./tools/... was not found.
+    g = guides.load(REPO / "tools" / "guides" / "gcp.yml")
+    lines = g["before"][0]["commands"].splitlines()
+    first_script = next(i for i, l in enumerate(lines) if l.startswith("./tools/"))
+    assert 'cd "$(git rev-parse --show-toplevel)"' in lines[:first_script]
