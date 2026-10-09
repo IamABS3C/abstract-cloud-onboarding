@@ -8,6 +8,9 @@
 #   Infrastructure Manager readiness.
 # =============================================================================
 set -uo pipefail
+# Read-only: gcloud must never stop to ask (for example "enable the Compute API and retry?"). A prompt
+# here once left the audit waiting for hours on a project without the Compute API.
+export CLOUDSDK_CORE_DISABLE_PROMPTS=1
 
 B=$'\033[1m'; P=$'\033[38;5;198m'; G=$'\033[0;32m'; Y=$'\033[0;33m'; R=$'\033[0;31m'; C=$'\033[0;36m'; D=$'\033[2m'; O=$'\033[0m'
 banner() {
@@ -66,7 +69,12 @@ else
   exit 1
 fi
 
-TOKEN=$(gcloud auth print-access-token 2>/dev/null || true)
+# A configured account is not a working sign-in: when gcloud needs to sign in again, every later call
+# fails quietly and the audit used to report "no organization, 0 projects" as if the estate were empty.
+if ! TOKEN=$(gcloud auth print-access-token 2>&1) || [[ -z "$TOKEN" || "$TOKEN" == *ERROR* ]]; then
+  ! $JSON_OUTPUT && fail "gcloud is signed in as $ACTIVE_ACCOUNT but cannot get a token: run 'gcloud auth login' (and 'gcloud auth application-default login'), then run this audit again. Nothing was checked."
+  exit 2
+fi
 
 # 2. Resource Hierarchy Discovery
 ! $JSON_OUTPUT && heading "2. Resource Hierarchy Discovery" "━━━━━━━━━━━━━━━━━━━━━━━"
@@ -136,9 +144,8 @@ fi
 
 CURRENT_PROJECT=$(gcloud config get-value project 2>/dev/null | grep -v "^(unset)$" || true)
 if [[ -z "$TARGET_PROJECT" ]]; then
-  TARGET_PROJECT="$CURRENT_PROJECT"
+  TARGET_PROJECT="$CURRENT_PROJECT"; TARGET_REASON="gcloud's current project"
 fi
-if [[ -z "$TARGET_PROJECT" && -n "$CURRENT_PROJECT" ]]; then TARGET_REASON="gcloud's current project"; fi
 ! $JSON_OUTPUT && info "Active audit inspection target project: ${B}${TARGET_PROJECT:-none}${O} (${TARGET_REASON:-none found})"
 
 # 3. Permissions & Policy Governance

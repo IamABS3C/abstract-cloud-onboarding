@@ -25,10 +25,10 @@ exit 0
 """
 
 
-def run(tmp_path, *args, state=None):
+def run(tmp_path, *args, state=None, gcloud=GCLOUD):
     b = tmp_path / "bin"
     b.mkdir(exist_ok=True)
-    (b / "gcloud").write_text(GCLOUD); (b / "gcloud").chmod(0o755)
+    (b / "gcloud").write_text(gcloud); (b / "gcloud").chmod(0o755)
     (b / "curl").write_text("#!/usr/bin/env bash\necho '{}'\n"); (b / "curl").chmod(0o755)
     env = {**os.environ, "PATH": f"{b}:{os.environ['PATH']}", "HOME": str(tmp_path)}
     if state:
@@ -63,10 +63,16 @@ def test_the_walkthrough_hint_is_a_path_that_exists(tmp_path):
 def test_gcloud_never_prompts_during_the_read_only_audit(tmp_path):
     # Measured 2026-10-08: on a project without the Compute API, `gcloud compute backend-services list`
     # asked "enable and retry? (y/N)" and the audit waited for an answer for hours.
-    b = tmp_path / "bin"
-    b.mkdir()
     log = tmp_path / "prompts"
-    (b / "gcloud").write_text(GCLOUD.replace("case \"$*\" in", f'echo "${{CLOUDSDK_CORE_DISABLE_PROMPTS:-unset}}" >> {log}\ncase "$*" in', 1))
-    (b / "gcloud").chmod(0o755)
-    run(tmp_path)
+    run(tmp_path, gcloud=GCLOUD.replace('case "$*" in', f'echo "${{CLOUDSDK_CORE_DISABLE_PROMPTS:-unset}}" >> {log}\ncase "$*" in', 1))
     assert set(log.read_text().split()) == {"1"}
+
+
+def test_a_sign_in_that_needs_renewing_stops_the_audit_instead_of_reporting_an_empty_estate(tmp_path):
+    # Measured 2026-10-09: with gcloud needing to sign in again, the audit printed "No Google Cloud
+    # Organization detected" and "0 projects" - a false empty estate.
+    stub = GCLOUD.replace('  *"auth print-access-token"*) echo token ;;',
+                          '  *"auth print-access-token"*) echo "ERROR: Reauthentication failed." >&2; exit 1 ;;')
+    out = run(tmp_path, gcloud=stub)
+    assert "cannot get a token" in out and "gcloud auth login" in out
+    assert "No Google Cloud Organization detected" not in out
