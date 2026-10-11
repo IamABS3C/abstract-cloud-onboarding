@@ -29,6 +29,9 @@ before:
       Opened Cloud Shell from the button? You are already in the repository: skip the git clone line, and
       the next line moves you to its top folder (the button opens in tools/gcp-guided-setup). Anywhere else,
       the clone line fetches it; without it the scripts are not found ("no such file or directory").
+      Google opens a repository that is not its own in a temporary Cloud Shell without your credentials,
+      so start with the two sign-in lines; the guided script also offers to sign in, or switch account,
+      on its first screen.
     commands: |
       gcloud auth login
       gcloud auth application-default login

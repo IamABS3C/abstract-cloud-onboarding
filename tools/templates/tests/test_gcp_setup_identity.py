@@ -90,7 +90,7 @@ def test_the_sink_filter_step_4_builds_routes_token_minting(tmp_path):
 
 
 def test_the_default_answer_includes_identity_services():
-    m = re.search(r'^DA_SERVICES="([^"]+)"', SCRIPT.read_text(), re.M)
+    m = re.search(r'^\s*DA_SERVICES="([^"]+)"', SCRIPT.read_text(), re.M)
     assert m and {"iam.googleapis.com", "sts.googleapis.com"} <= set(m.group(1).split(","))
 
 
