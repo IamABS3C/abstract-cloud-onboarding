@@ -39,7 +39,7 @@ exit 0
 """)
     policy = json.dumps({"etag": "e1", "auditConfigs": [
         {"service": s, "auditLogConfigs": [{"logType": t} for t in types]} for s, types in configs]})
-    (b / "curl").write_text(f"#!/usr/bin/env bash\necho '{policy}'\n")
+    (b / "curl").write_text(f"#!/usr/bin/env bash\nprintf '%s\\n200' '{policy}'\n")
     for f in ("gcloud", "curl"):
         (b / f).chmod(0o755)
     state = tmp_path / "answers.env"

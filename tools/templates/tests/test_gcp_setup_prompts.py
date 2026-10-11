@@ -40,7 +40,7 @@ exit 0
 """
 
 
-def run(tmp_path, args, answers=(), signed_in=True, state="", timeout=30, gcloud=GCLOUD, git=None):
+def run(tmp_path, args, answers=(), signed_in=True, state="", timeout=30, gcloud=GCLOUD, git=None, curl=None, env=None):
     """Run the script in a pseudo-terminal. answers: (regex, text) pairs, each typed once, in order, when its
     regex appears on screen after the previous answer. Returns the screen text (colour codes removed)."""
     stub = tmp_path / "stub"
@@ -50,15 +50,17 @@ def run(tmp_path, args, answers=(), signed_in=True, state="", timeout=30, gcloud
     if signed_in:
         (stub / "signed-in").touch()
     (b / "gcloud").write_text(gcloud)
-    (b / "curl").write_text("#!/usr/bin/env bash\necho '{}'\n")
+    (b / "curl").write_text(curl or "#!/usr/bin/env bash\necho '{}'\n")
     (b / "git").write_text(git or "#!/usr/bin/env bash\necho \"$*\" >> \"$STUB/git\"\n")
     for f in ("gcloud", "curl", "git"):
         (b / f).chmod(0o755)
     st = tmp_path / "answers.env"
     st.write_text(state)
+    extra_env = env
     env = {**os.environ, "PATH": f"{b}:{os.environ['PATH']}", "HOME": str(tmp_path), "STUB": str(stub),
            "ABSTRACT_GCP_STATE": str(st), "TERM": "xterm-256color", "COLUMNS": "100"}
     env.pop("CLOUD_SHELL", None)
+    env.update(extra_env or {})
     master, slave = os.openpty()
 
     def own_terminal():

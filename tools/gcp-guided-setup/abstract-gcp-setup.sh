@@ -43,6 +43,9 @@ defaults() {
   DATA_ACCESS=no; WORKSPACE=no; ALERTS=no
   ORG_ID=""; SCOPE=""; SCOPE_ID=""; LOG_PROJECT=""; BILLING=""; WS_ADMIN=""; ALERT_EMAIL=""
   ALERT_POLICIES=""; ALERT_CHANNELS=""   # the alerts step 8 made, recorded by name
+  # Step 6: 1 once Google confirmed the audit-settings change, 0 when this script decided not to change them,
+  # empty when unknown (an answers file written before this was recorded). DA_BACKUP is the copy taken first.
+  DA_CHANGED=""; DA_BACKUP=""; DA_ADDED=""
   SINK_CREATED_AT=0
   # Set to 1 only when THIS script creates the piece, so --remove never deletes something it found.
   TOPIC_CREATED=0; SUB_CREATED=0; SA_CREATED=0; WS_SA_CREATED=0
@@ -71,7 +74,7 @@ save() {
   { echo "# Abstract GCP guided setup — your answers. Safe to delete; nothing secret is kept here."
     local v; for v in ORG_ID SCOPE SCOPE_ID LOG_PROJECT BILLING TOPIC SUB SINK SA RETENTION_DAYS DATA_ACCESS DA_SERVICES DA_TYPES \
       WORKSPACE WS_SA WS_ADMIN ALERTS ALERT_EMAIL SINK_CREATED_AT TOPIC_CREATED SUB_CREATED SA_CREATED WS_SA_CREATED \
-      ALERT_POLICIES ALERT_CHANNELS; do printf '%s=%q\n' "$v" "${!v}"; done; } > "$STATE"
+      ALERT_POLICIES ALERT_CHANNELS DA_CHANGED DA_BACKUP DA_ADDED; do printf '%s=%q\n' "$v" "${!v}"; done; } > "$STATE"
 }
 
 # gcloud must never stop to ask something itself: its questions go to stderr, which the lookups below hide,
@@ -269,6 +272,12 @@ explain_cloud_shell() {
   say "    - sign in here, and download the key in step 5 before you close Cloud Shell, or"
   say "    - open Cloud Shell from the Google Cloud console (the >_ button, top right) and run:"
   say "        git clone $MIRROR_URL && cd abstract-cloud-templates && ./tools/gcp-guided-setup/abstract-gcp-setup.sh"
+}
+
+# In Cloud Shell, a file that must outlive the session is downloaded as soon as it exists.
+offer_download() {  # offer_download <file> <what it is>
+  [[ "${CLOUD_SHELL:-}" == true && -f "$1" ]] || return 0
+  say "  ${B}Download $2 now${O} (this Cloud Shell session may be temporary):  cloudshell download $1"
 }
 
 launch() {
@@ -627,9 +636,20 @@ make_key() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-audit_config_json() {  # the current auditConfigs at the scope, as JSON
-  curl -s -X POST -H "Authorization: Bearer $(token)" -H "Content-Type: application/json" -d '{}' "$(scope_url):getIamPolicy" \
-    | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({"etag":d.get("etag"),"auditConfigs":d.get("auditConfigs",[])}))'
+audit_config_json() {  # the current auditConfigs at the scope, as JSON; on failure, why, and status 1
+  [[ -n "$SCOPE" && -n "$SCOPE_ID" ]] || { printf 'no scope chosen'; return 1; }
+  local body; body=$(curl -s -w '\n%{http_code}' -X POST -H "Authorization: Bearer $(token)" -H "Content-Type: application/json" \
+    -d '{}' "$(scope_url):getIamPolicy") || { printf 'the request did not complete'; return 1; }
+  # An error, an empty body or a policy with no etag is never read as "no audit settings": a write built on
+  # it would replace every audit config at the scope, unguarded by an etag.
+  python3 -c 'import json, sys
+code, raw = sys.argv[1], sys.stdin.read()
+try: d = json.loads(raw)
+except Exception: print(f"HTTP {code}, " + ("an empty reply" if not raw.strip() else "a reply that is not JSON")); sys.exit(1)
+if not isinstance(d, dict) or "error" in d or code != "200" or not d.get("etag"):
+    e = d.get("error", {}) if isinstance(d, dict) else {}
+    print(f"HTTP {code}: " + ((e.get("message") if isinstance(e, dict) else str(e)) or "no etag in the reply")); sys.exit(1)
+print(json.dumps({"etag": d["etag"], "auditConfigs": d.get("auditConfigs", [])}))' "${body##*$'\n'}" <<<"${body%$'\n'*}"
 }
 
 step6() {
@@ -642,7 +662,7 @@ step6() {
   why "Either alone does nothing, silently. DATA_READ is high volume; it is off by default here."
   if [[ "$DATA_ACCESS" != yes ]] && ! $CHECK_ONLY; then
     yes_no "Turn on Data Access logs?" || { say "  skipped — Admin Activity still flows"; return; }
-    DATA_ACCESS=yes
+    DATA_ACCESS=yes; DA_CHANGED=0
     why "iam.googleapis.com records service-account impersonation and token minting; sts.googleapis.com"
     why "records Workload Identity Federation (GitHub Actions, AWS, Azure). Keep both unless you have a reason."
     DA_SERVICES=$(csv "$(ask "Services (comma-separated)" "$DA_SERVICES" valid_services)")
@@ -650,9 +670,12 @@ step6() {
     save
   fi
   [[ "$DATA_ACCESS" == yes ]] || { say "  off (your choice)"; return; }
+  [[ -n "$SCOPE" && -n "$SCOPE_ID" ]] || { bad "choose a scope first (step 1)"; return; }
 
-  local cur; cur=$(audit_config_json); local switched; switched=$(audit_services "$DA_SERVICES")
-  local missing; missing=$(python3 - "$cur" "$switched" "$DA_TYPES" <<'PY'
+  local cur missing switched; switched=$(audit_services "$DA_SERVICES")
+  if ! cur=$(audit_config_json); then
+    bad "could not read the audit settings at the $SCOPE ($cur). Switch 1 was not checked, and nothing was changed."
+  elif ! missing=$(python3 - "$cur" "$switched" "$DA_TYPES" <<'PY'
 import json, sys
 cur = json.loads(sys.argv[1]); svcs = sys.argv[2].split(","); types = sys.argv[3].split(",")
 have = {}
@@ -661,18 +684,24 @@ for c in cur.get("auditConfigs", []):
 allsvc = have.get("allServices", set())
 print(" ".join(f"{s}:{t}" for s in svcs for t in types if t not in have.get(s, set()) and t not in allsvc))
 PY
-)
-  if [[ -z "$missing" ]]; then pass "switch 1: Data Access is generated for ${switched//,/, } ($DA_TYPES)"
+); then
+    bad "could not compare the audit settings at the $SCOPE with these answers. Nothing was changed."
+  elif [[ -z "$missing" ]]; then pass "switch 1: Data Access is generated for ${switched//,/, } ($DA_TYPES)"
   else
     bad "switch 1 is off for: $missing"
     why "This changes ONLY the audit settings at the ${SCOPE:-chosen scope} (updateMask=auditConfigs); role bindings are untouched."
     why "A copy of the current settings is saved first."
     if ! $CHECK_ONLY && yes_no "Turn switch 1 on now?"; then
-      local backup; backup="$PWD/abstract-audit-config-backup-$(date +%Y%m%d%H%M%S).json"
-      printf '%s\n' "$cur" > "$backup"; say "  saved current settings to $backup"
-      local body; body=$(python3 - "$cur" "$switched" "$DA_TYPES" <<'PY'
+      # Next to the answers file, not in the current folder: clean-up points at it, so it must be findable.
+      local backup; backup="$(dirname "$STATE")/abstract-audit-config-backup-$(date +%Y%m%d%H%M%S).json"
+      ( umask 077; printf '%s\n' "$cur" > "$backup" ) && say "  saved current settings to $backup"
+      offer_download "$backup" "the copy of the current audit settings"
+      local body
+      if ! body=$(python3 - "$cur" "$switched" "$DA_TYPES" <<'PY'
 import json, sys
 cur = json.loads(sys.argv[1]); svcs = sys.argv[2].split(","); types = sys.argv[3].split(",")
+if not cur.get("etag"):
+    sys.exit(1)                     # never write without the etag: it is what stops a lost update
 cfgs = {c["service"]: c for c in cur.get("auditConfigs", [])}
 for s in svcs:
     c = cfgs.setdefault(s, {"service": s, "auditLogConfigs": []})
@@ -680,9 +709,20 @@ for s in svcs:
     c["auditLogConfigs"] += [{"logType": t} for t in types if t not in have]
 print(json.dumps({"policy": {"etag": cur["etag"], "auditConfigs": list(cfgs.values())}, "updateMask": "auditConfigs"}))
 PY
-)
-      local out; out=$(curl -s -X POST -H "Authorization: Bearer $(token)" -H "Content-Type: application/json" -d "$body" "$(scope_url):setIamPolicy")
-      grep -q '"error"' <<<"$out" && bad "Google refused: $(python3 -c 'import json,sys;print(json.load(sys.stdin)["error"]["message"])' <<<"$out")" || pass "switch 1 on"
+); then bad "the audit settings had no etag; nothing was sent"
+      else
+        local out code; out=$(curl -s -w '\n%{http_code}' -X POST -H "Authorization: Bearer $(token)" -H "Content-Type: application/json" \
+          -d "$body" "$(scope_url):setIamPolicy"); code=${out##*$'\n'}; out=${out%$'\n'*}
+        # On only when Google answers with the policy it stored; an error or an empty reply is not a yes.
+        if [[ "$code" == 200 ]] && python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if "auditConfigs" in d and "error" not in d else 1)' <<<"$out" 2>/dev/null; then
+          pass "switch 1 on"
+          DA_CHANGED=1; DA_BACKUP="$backup"; DA_ADDED="$missing"; save
+        else
+          bad "Google did not confirm the change (HTTP ${code:-?}: $(python3 -c 'import json,sys
+try: print(json.load(sys.stdin)["error"]["message"])
+except Exception: print("<empty or unreadable reply>")' <<<"$out")). Check with --step 6 --check before trying again; the copy of the settings stays at $backup."
+        fi
+      fi
     fi
   fi
   local sf; sf=$(scope_flag); local routed; routed=$(routed_services "$DA_SERVICES")
@@ -945,6 +985,12 @@ EOF
   why "If someone else fills in the Abstract form, hand the key over through your password manager or"
   why "secret-sharing tool, never by email or chat. Anyone holding it can read the subscription."
   say ""
+  if [[ -n "$DA_BACKUP" ]]; then
+    say ""
+    say "  ${B}Keep the copy of the audit settings step 6 saved${O} (clean-up uses it): $DA_BACKUP"
+    [[ "${CLOUD_SHELL:-}" == true ]] && say "    cloudshell download $DA_BACKUP"
+  fi
+  say ""
   say "  ${B}Download your answers too.${O} The clean-up needs them to know what this setup made:"
   say "    cloudshell download $STATE"
   say ""
@@ -1065,7 +1111,11 @@ remove_all() {
   for n in $(alert_policy_names) $(alert_channel_names); do
     [[ " $ALERT_POLICIES $ALERT_CHANNELS " == *" $n "* ]] || kept "alert $n: not made by this setup (Terraform, or another setup)"; done
   local f; for f in "$KEY_FILE" "$WS_KEY_FILE"; do [[ -f "$f" ]] && gone "key file $f" rm -f "$f"; done
-  [[ "$DATA_ACCESS" == yes ]] && byhand "Data Access audit settings were changed in step 6. A copy of the earlier settings was saved as abstract-audit-config-backup-*.json where step 6 ran. Restore it with get-iam-policy, edit, then set-iam-policy, keeping the etag."
+  if [[ "${DA_CHANGED:-}" == 1 ]]; then
+    byhand "step 6 turned on Data Access logs at the $SCOPE $SCOPE_ID (${DA_ADDED:-see the backup}). The settings before that are in ${DA_BACKUP:-the backup step 6 saved}. To undo, remove those log types with get-iam-policy, edit, then set-iam-policy (keep the etag); never set the whole backup back over changes made since."
+  elif [[ "$DATA_ACCESS" == yes && -z "${DA_CHANGED:-}" ]]; then
+    byhand "Data Access audit settings may have been changed in step 6 (this answers file predates the record of it). If they were, a copy of the earlier settings was saved as abstract-audit-config-backup-*.json in the folder step 6 ran in. Compare it with get-iam-policy before changing anything."
+  fi
   kept "logging project $LOG_PROJECT: this script never deletes it. If you created it only for Abstract: gcloud projects delete $LOG_PROJECT"
   if $CONFIRM && (( FAILS == 0 )); then mv "$STATE" "$STATE.removed-$(date +%Y%m%d%H%M%S)"; say "  saved answers moved aside; running --remove again lists nothing"
   elif ! $CONFIRM; then say ""; say "  Nothing was removed. Run again with --remove --confirm to remove the items marked 'would remove'."; fi

@@ -130,7 +130,7 @@ case "$*" in{stub}
 esac
 exit 0
 """)
-    (b / "curl").write_text("#!/usr/bin/env bash\necho '{\"etag\":\"e1\",\"auditConfigs\":[]}'\n")
+    (b / "curl").write_text("#!/usr/bin/env bash\nprintf '{\"etag\":\"e1\",\"auditConfigs\":[]}\\n200'\n")
     for f in ("gcloud", "curl"):
         (b / f).chmod(0o755)
     state = tmp_path / "answers.env"

@@ -79,7 +79,7 @@ def test_dry_run_lists_and_deletes_nothing(stubbed):
     assert "alertPolicies/2" not in out                       # someone else's alert is never touched
     assert "log sink abstract-org-audit-sink: it existed before this setup" in out
     assert "service account abstract-pubsub-reader was not recorded as created here" in out
-    assert "Data Access audit settings were changed" in out
+    assert "Data Access audit settings may have been changed in step 6" in out   # no DA_CHANGED: an older answers file
     assert "this script never deletes it" in out
     assert "Nothing was removed" in out
 
