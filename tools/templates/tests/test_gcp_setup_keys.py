@@ -179,3 +179,15 @@ def test_clean_up_says_when_it_could_not_list_those_keys(tmp_path):
     out, _ = run(tmp_path, "--remove", state=STATE + "SA_CREATED=0\n",
                  stub=gcloud(keys="echo 'ERROR: PERMISSION_DENIED' >&2; exit 1"))
     assert f"could not list the keys of {SA}" in out
+
+
+def test_a_key_file_moved_aside_is_named_for_deletion(tmp_path):
+    # A file moved aside by step 5 or 7 is still a live private key: step 10's rm line and clean-up name it.
+    keys = tmp_path / "keys"
+    fake_key(keys / "abstract-pubsub-key.json")
+    fake_key(keys / "abstract-pubsub-key.json.other-20261011000000", email="abstract-pubsub-reader@old.iam.gserviceaccount.com")
+    out, _ = run(tmp_path, "--step", "10")
+    rm = next(l for l in out.splitlines() if l.strip().startswith("rm -f"))
+    assert "abstract-pubsub-key.json.other-20261011000000" in rm
+    out, _ = run(tmp_path, "--remove")
+    assert "would remove key file " + str(keys / "abstract-pubsub-key.json.other-20261011000000") in out

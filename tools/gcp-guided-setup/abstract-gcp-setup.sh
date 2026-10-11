@@ -724,6 +724,8 @@ print(" ".join(sorted({b["role"] for b in d.get("bindings", []) if sys.argv[1] i
 key_field() { python3 -c 'import json, sys
 v = json.load(open(sys.argv[1])).get(sys.argv[2], "")
 print(v) if v else sys.exit(1)' "$1" "$2" 2>/dev/null; }
+# Key files steps 5 and 7 moved aside (they belonged to another account): still live private keys until deleted.
+aside_keys() { local f; for f in "$KEY_FILE".other-* "$WS_KEY_FILE".other-*; do [[ -f "$f" ]] && printf '%s\n' "$f"; done; }
 key_for() { [[ "$(key_field "$1" client_email)" == "$2" ]]; }   # key_for <file> <service-account email>
 
 make_key() {  # make_key <service-account email> <file> <variable that records its id>
@@ -1192,7 +1194,8 @@ EOF
   say "    In another session, put that file back and load it with:  $0 --state $(printf '%q' "$STATE") --check"
   say ""
   say "  ${B}Once Abstract has saved the integration, delete every copy of the keys.${O} A key file stays on disk until you delete it:"
-  say "    rm -f$(printf ' %q' "${keys[@]}")"
+  local -a aside=(); while IFS= read -r f; do aside+=("$f"); done < <(aside_keys)
+  say "    rm -f$(printf ' %q' "${keys[@]}" ${aside[@]+"${aside[@]}"})"
   say "    and delete any copy you downloaded or handed over."
   say ""
   say "  Re-check everything any time:  $(again --check)"
@@ -1328,7 +1331,8 @@ remove_all() {
   mon_list notificationChannels "notification channels" && others+=" $MON_NAMES"
   for n in $others; do
     [[ " $ALERT_POLICIES $ALERT_CHANNELS " == *" $n "* ]] || kept "alert $n: not made by this setup (Terraform, or another setup)"; done
-  local f; for f in "$KEY_FILE" "$WS_KEY_FILE"; do [[ -f "$f" ]] && gone "key file $f" rm -f "$f"; done
+  local f; local -a aside=(); while IFS= read -r f; do aside+=("$f"); done < <(aside_keys)
+  for f in "$KEY_FILE" "$WS_KEY_FILE" ${aside[@]+"${aside[@]}"}; do [[ -f "$f" ]] && gone "key file $f" rm -f "$f"; done
   if [[ "${DA_CHANGED:-}" == 1 ]]; then
     byhand "step 6 turned on Data Access logs at the $SCOPE $SCOPE_ID (${DA_ADDED:-see the backup}). The settings before that are in ${DA_BACKUP:-the backup step 6 saved}. To undo, remove those log types with get-iam-policy, edit, then set-iam-policy (keep the etag); never set the whole backup back over changes made since."
   elif [[ "$DATA_ACCESS" == yes && -z "${DA_CHANGED:-}" ]]; then

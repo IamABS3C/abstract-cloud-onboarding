@@ -50,8 +50,8 @@ def test_a_busy_topic_is_drained_until_the_probe_is_found(tmp_path):
 
 
 def test_the_pass_does_not_claim_more_than_the_sink_and_topic(tmp_path):
-    screen = probe(tmp_path, ORG, UNDER_ORG)
-    assert "end to end" not in screen
+    screen = probe(tmp_path, ORG, UNDER_ORG, total=1)          # a quiet topic: the probe is the only message
+    assert "the test event arrived" in screen and "end to end" not in screen
 
 
 def test_no_probe_points_at_the_backlog_and_the_sink(tmp_path):
