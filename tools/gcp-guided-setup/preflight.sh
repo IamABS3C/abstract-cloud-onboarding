@@ -67,6 +67,18 @@ if [[ -z "$ACCT" ]]; then
     [[ -n "$ACCT" ]] && ACCT="$ACCT (application-default credentials)"
   fi
 fi
+# The token, not the configured account, decides what every check below can see (see token_email in
+# abstract-gcp-setup.sh): stop when they differ instead of reporting another account's view.
+if [[ -n "$ACCT" && "$ACCT" != *"(application-default credentials)" ]]; then
+  _who=$(curl -s "https://oauth2.googleapis.com/tokeninfo?access_token=$(gcloud auth print-access-token 2>/dev/null)" 2>/dev/null \
+         | python3 -c 'import json,sys
+try: print(json.load(sys.stdin).get("email",""))
+except Exception: print("")' 2>/dev/null)
+  if [[ -n "$_who" && "$_who" != "$ACCT" ]]; then
+    b "gcloud is set to $ACCT, but its stored sign-in acts as $_who, so every check would be $_who's view. Sign in again as $ACCT: gcloud auth login $ACCT"
+    exit 1
+  fi
+fi
 if [[ -n "$ACCT" ]]; then
   g "authenticated as $ACCT"
 else

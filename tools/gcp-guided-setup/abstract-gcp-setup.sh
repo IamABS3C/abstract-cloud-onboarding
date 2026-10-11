@@ -239,7 +239,30 @@ MIRROR_URL="https://github.com/IamABS3C/abstract-cloud-templates"
 
 # A listed account is not a working sign-in: gcloud keeps showing an account as active after its sign-in
 # has expired (measured 2026-10-09). Only a token proves it.
-signed_in() { [[ -n "$(gcloud config get-value account 2>/dev/null)" ]] && gcloud auth print-access-token >/dev/null 2>&1; }
+# The account a token acts as, asked of Google itself (tokeninfo). Empty when Google cannot be asked.
+# A configured account is not proof of who the token is: measured 2026-10-11, gcloud listed one account as
+# active while its stored sign-in belonged to another account that could see nothing, and every check then
+# reported that other account's empty view as missing organizations and permissions.
+token_email() {
+  local t; t=$(gcloud auth print-access-token 2>/dev/null) || return 0
+  curl -s "https://oauth2.googleapis.com/tokeninfo?access_token=$t" 2>/dev/null | python3 -c '
+import json, sys
+try: print(json.load(sys.stdin).get("email", ""))
+except Exception: print("")' 2>/dev/null
+}
+# Signed in = the configured account can mint a token AND the token is that account (when Google says).
+signed_in() {
+  local acct who; acct=$(gcloud config get-value account 2>/dev/null)
+  [[ -n "$acct" ]] && gcloud auth print-access-token >/dev/null 2>&1 || return 1
+  who=$(token_email); [[ -z "$who" || "$who" == "$acct" ]]
+}
+# Why signed_in failed, for the person: a wrong account is told apart from no sign-in at all.
+signed_in_problem() {
+  local acct who; acct=$(gcloud config get-value account 2>/dev/null)
+  if [[ -z "$acct" ]]; then echo "not signed in to gcloud. Sign in: gcloud auth login --update-adc"
+  elif ! gcloud auth print-access-token >/dev/null 2>&1; then echo "$acct must sign in again: gcloud auth login $acct --update-adc"
+  else who=$(token_email); echo "gcloud is set to $acct, but its stored sign-in acts as $who. Sign in again as $acct: gcloud auth login $acct"; fi
+}
 
 sign_in() {
   say "  Signing in. A browser opens, or gcloud prints a link to open; finish there and come back."
@@ -307,8 +330,7 @@ launch() {
   acct=$(gcloud config get-value account 2>/dev/null)
   signed_in && ok=true
   if $ok; then st+=("ok|signed in as $acct")
-  elif [[ -n "$acct" ]]; then st+=("bad|$acct must sign in again")
-  else st+=("bad|not signed in to gcloud"); fi
+  else st+=("bad|$(signed_in_problem)"); fi
   [[ -n "$ORG_ID$SCOPE$LOG_PROJECT" ]] && st+=("info|saved: organization ${ORG_ID:-?}, scope ${SCOPE:-?} ${SCOPE_ID}, logging project ${LOG_PROJECT:-not chosen}")
   python3 "$HERE/brand.py" header "Google Cloud setup" "$($CHECK_ONLY && echo 'check only - nothing will change' || echo 'guided setup')" ${st[@]+"${st[@]}"}
   # Shown whenever this is Cloud Shell, signed in or not: the session may be the temporary kind either way.
@@ -338,7 +360,7 @@ step1() {
   title 1 "Sign-in and organization"
   why "Everything below is checked for the account you are signed in as."
   local acct; acct=$(gcloud config get-value account 2>/dev/null)
-  signed_in && pass "signed in as $acct" || { bad "not signed in, or the sign-in has expired. Start the script again and choose to sign in, or run: gcloud auth login --update-adc"; return; }
+  signed_in && pass "signed in as $acct" || { bad "$(signed_in_problem) (or start the script again and choose to sign in)"; return; }
 
   local orgs; orgs=$(listing gcloud organizations list --format='value(ID,displayName)')
   if [[ -z "$orgs" ]]; then bad "no organization visible to $acct. An organization is needed for org or folder scope; a project pilot still works."
@@ -1453,7 +1475,7 @@ summary() { printf '\n%s%d passed%s · %s%d to look at%s · %s%d to fix%s\n' "$G
 # Signed out, every read fails, and a failed read must never be reported as absent or as fine.
 need_sign_in() {
   signed_in && return 0
-  bad "not signed in to gcloud, or the sign-in has expired. Nothing was $1. Sign in (gcloud auth login --update-adc), then run this again."
+  bad "$(signed_in_problem). Nothing was $1; run this again once signed in."
   summary; exit 1
 }
 

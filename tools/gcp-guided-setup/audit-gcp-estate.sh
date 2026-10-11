@@ -73,7 +73,7 @@ if [[ -z "$ACTIVE_ACCOUNT" ]]; then
 fi
 
 if [[ -n "$ACTIVE_ACCOUNT" ]]; then
-  pass "Authenticated as: ${B}$ACTIVE_ACCOUNT${O}"
+  : # reported once the token is proven to be this account, below
 else
   fail "No active gcloud authentication detected. Run 'gcloud auth login' first."
   exit 1
@@ -85,6 +85,17 @@ if ! TOKEN=$(gcloud auth print-access-token 2>&1) || [[ -z "$TOKEN" || "$TOKEN" 
   fail "gcloud is signed in as $ACTIVE_ACCOUNT but cannot get a token: run 'gcloud auth login' (and 'gcloud auth application-default login'), then run this audit again. Nothing was checked."
   exit 2
 fi
+
+TOKEN_EMAIL=$(curl -s "https://oauth2.googleapis.com/tokeninfo?access_token=$TOKEN" 2>/dev/null | python3 -c '
+import json, sys
+try: print(json.load(sys.stdin).get("email", ""))
+except Exception: print("")' 2>/dev/null)
+# The token, not the configured account, decides what this audit can see (see token_email in abstract-gcp-setup.sh).
+if [[ -n "$TOKEN_EMAIL" && "$TOKEN_EMAIL" != "$ACTIVE_ACCOUNT" ]]; then
+  fail "gcloud is set to $ACTIVE_ACCOUNT, but its stored sign-in acts as $TOKEN_EMAIL, so every result would be $TOKEN_EMAIL's view. Sign in again as $ACTIVE_ACCOUNT: gcloud auth login $ACTIVE_ACCOUNT. Nothing was checked."
+  exit 2
+fi
+pass "Authenticated as: ${B}$ACTIVE_ACCOUNT${O}"
 
 # 2. Resource Hierarchy Discovery
 heading "2. Resource Hierarchy Discovery" "━━━━━━━━━━━━━━━━━━━━━━━"
