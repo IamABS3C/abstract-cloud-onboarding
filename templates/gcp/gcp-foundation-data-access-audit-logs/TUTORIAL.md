@@ -60,7 +60,7 @@ Service account impersonation and token minting (`GenerateAccessToken`, `SignBlo
 Workload Identity Federation token exchange are among the highest-signal identity events in Google Cloud,
 and they are Data Access logs: off until you turn them on. Two names matter, and they differ:
 
-| | Turn it on here (`services`) | The events carry (sink `data_access_services`) |
+| | Turn it on here (`services`) | The events carry (`serviceName`) |
 |---|---|---|
 | Token minting | `iam.googleapis.com` | `iamcredentials.googleapis.com` |
 | Federation | `sts.googleapis.com` | `sts.googleapis.com` |
@@ -68,8 +68,11 @@ and they are Data Access logs: off until you turn them on. Two names matter, and
 - Google turns token-minting logs on **only** through `iam.googleapis.com` (or allServices). Listing
   `iamcredentials.googleapis.com` in this template does nothing.
 - Both are `ADMIN_READ`, so the default log types already cover them. No `DATA_READ` is needed.
-- The sink in gcp-source-audit-logs-organization must route them too: add `iamcredentials.googleapis.com`
-  and `sts.googleapis.com` to its `data_access_services`, then apply it before this template.
+- The sink must route them too. In the sink you deployed (gcp-source-audit-logs-organization, -folder or
+  -project), add `identity_access` to `log_categories` and apply that first. `identity_access` routes the
+  `iamcredentials`, `sts`, `login` and `iap` entries; it is low volume and needs no acknowledgement.
+- Adding the services to the sink's `data_access_services` alone does nothing: that list is read only when
+  `data_access_all` is also in `log_categories`. The plan shows no change, and the events are never routed.
 - `iam.googleapis.com` also records routine IAM reads. Those stay in Cloud Logging; the sink forwards only
   the token events.
 

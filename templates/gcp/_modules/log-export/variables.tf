@@ -88,8 +88,9 @@ variable "audit_streams" {
 
 variable "data_access_services" {
   description = <<-EOT
-    When data_access is in audit_streams, restrict it to these services rather than the whole
-    estate. Recommended opening position: bigquery.googleapis.com, storage.googleapis.com,
+    When data_access is in audit_streams, or data_access_all is in log_categories, restrict it
+    to these services rather than the whole estate. Read ONLY then: on its own this list routes
+    nothing, so for identity events use the identity_access category instead. Recommended opening position: bigquery.googleapis.com, storage.googleapis.com,
     cloudkms.googleapis.com, iamcredentials.googleapis.com, sts.googleapis.com, login.googleapis.com —
     captures data exfiltration and identity/auth token events without ingesting every routine read.
     Empty list means ALL services, which is the expensive option. Choose it deliberately.
@@ -211,15 +212,19 @@ variable "log_categories" {
     Databases          : cloudsql
     Data plane         : data_access_all (prefer data_access_services to scope it)
 
-    Default is the Tier-1 security set: control plane, Kubernetes admin, firewall
-    and DNS. Small, high signal, and it delivers most detections on its own.
+    Default is the three Cloud Audit Logs that Abstract's managed GCP Pub/Sub parser
+    stores: Admin Activity, System Event and Policy Denied. That parser drops every
+    record that is not a Cloud Audit Log, so the networking, compute and database
+    categories are routed, pulled and then discarded until a parser for them ships.
+    identity_access is a Cloud Audit Log too, and the way to route token minting
+    and federation events.
   EOT
   type        = list(string)
-  default     = ["admin_activity", "system_event", "gke_control_plane", "firewall", "dns_queries"]
+  default     = ["admin_activity", "system_event", "policy_denied"]
 }
 
 variable "acknowledge_high_volume" {
-  description = "Required to select any 'extreme' tier category (vpc_flows, gke_container_logs, data_access_all). These can dominate the entire bill; measure a 7-day baseline first."
+  description = "Required to select any 'extreme' tier category (vpc_flows, gke_container_logs), and for data_access_all only when data_access_services is empty. These can dominate the entire bill; measure a 7-day baseline first."
   type        = bool
   default     = false
 }

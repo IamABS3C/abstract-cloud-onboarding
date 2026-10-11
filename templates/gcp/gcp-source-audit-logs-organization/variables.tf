@@ -9,14 +9,15 @@ variable "log_project" {
 }
 
 variable "log_categories" {
-  description = "Named sources to route. See modules/log-export/log_catalog.tf for the catalog."
+  description = "Named sources to route, from templates/gcp/_modules/log-export/log_catalog.tf. The default is the three Cloud Audit Logs Abstract's managed GCP Pub/Sub parser stores; it drops every record that is not a Cloud Audit Log, so use gcp-source-network-threat-logs for firewall, DNS and load-balancer logs. Add identity_access to route service account token minting (iamcredentials) and Workload Identity Federation (sts)."
   type        = list(string)
-  default     = ["admin_activity", "system_event", "policy_denied", "gke_control_plane", "firewall", "dns_queries"]
+  default     = ["admin_activity", "system_event", "policy_denied"]
 }
 
 variable "data_access_services" {
-  type    = list(string)
-  default = ["bigquery.googleapis.com", "storage.googleapis.com", "cloudkms.googleapis.com"]
+  description = "Read only when data_access_all is in log_categories; on its own it routes nothing (for identity events add identity_access to log_categories). Use the serviceName the events carry: iamcredentials.googleapis.com for token minting, sts.googleapis.com for federation. Empty means every service."
+  type        = list(string)
+  default     = ["bigquery.googleapis.com", "storage.googleapis.com", "cloudkms.googleapis.com", "iamcredentials.googleapis.com", "sts.googleapis.com"]
 }
 
 variable "exclusions" {
