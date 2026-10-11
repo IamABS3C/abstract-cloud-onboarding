@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Re-fetch every page in tools/guides/references/google.json and check it is still the page we reviewed.
+
+  bash scripts/venv-python.sh tools/guides/check-references.py            # every entry
+  bash scripts/venv-python.sh tools/guides/check-references.py pubsub-pull # only these topic ids
+
+It needs the network, so CI does not run it: run it before a release, and whenever you add an entry.
+For each entry it checks:
+
+- the answer is HTTP 200 after redirects;
+- the final URL is the catalogue URL (the #anchor is never sent to the server, so it is compared
+  without it): a redirect means the page moved, and the catalogue should carry the new URL;
+- the page <title> contains the catalogue title, which catches the old cloud.google.com pages that
+  answer 200 with a "page not found" body;
+- an #anchor still exists on the page (an id= or name= attribute).
+
+registry.terraform.io renders its pages in the browser, so its <title> is always "Terraform Registry"
+and its anchors are not in the HTML: for that host only the status and the final URL are checked.
+
+Exit status 1 when any entry fails. Update `retrieved` by hand once you have looked at a page again.
+"""
+from __future__ import annotations
+
+import html
+import json
+import re
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+from urllib.parse import urldefrag, urlsplit
+
+CATALOGUE = Path(__file__).resolve().parent / "references" / "google.json"
+CLIENT_RENDERED = {"registry.terraform.io"}
+TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.S | re.I)
+
+
+def _norm(text: str) -> str:
+    return " ".join(html.unescape(text).replace("\xa0", " ").split())
+
+
+def check(entry: dict, timeout: float = 30) -> list[str]:
+    url = entry["url"]
+    page, anchor = urldefrag(url)
+    req = urllib.request.Request(page, headers={"User-Agent": "Mozilla/5.0 (abstract check-references)"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            status, final, body = r.status, r.geturl(), r.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as e:
+        return [f"HTTP {e.code}"]
+    except (urllib.error.URLError, TimeoutError) as e:
+        return [f"could not fetch: {getattr(e, 'reason', e)}"]
+    out = []
+    if status != 200:
+        out.append(f"HTTP {status}")
+    if urldefrag(final)[0].rstrip("/") != page.rstrip("/"):
+        out.append(f"moved to {final}")
+    if urlsplit(page).hostname in CLIENT_RENDERED:
+        return out
+    m = TITLE.search(body)
+    title = _norm(m.group(1)) if m else ""
+    if _norm(entry["title"]) not in title:
+        out.append(f"title is {title!r}, not {entry['title']!r}")
+    if anchor and not re.search(rf"""\b(?:id|name)=["']{re.escape(anchor)}["']""", body):
+        out.append(f"anchor #{anchor} is not on the page")
+    return out
+
+
+def main(argv: list[str]) -> int:
+    entries = json.loads(CATALOGUE.read_text(encoding="utf-8"))
+    if argv:
+        wanted = set(argv)
+        entries = [e for e in entries if e["topic_id"] in wanted]
+        missing = wanted - {e["topic_id"] for e in entries}
+        if missing:
+            print(f"unknown topic id(s): {', '.join(sorted(missing))}")
+            return 1
+    failed = 0
+    for e in entries:
+        problems = check(e)
+        failed += bool(problems)
+        print(f"{'FAIL' if problems else 'ok  '} {e['topic_id']}: {e['url']}" + "".join(f"\n     {p}" for p in problems))
+    print(f"{len(entries)} checked, {failed} failed")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

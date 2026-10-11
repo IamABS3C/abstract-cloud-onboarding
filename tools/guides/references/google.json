@@ -1,0 +1,642 @@
+[
+  {
+    "topic_id": "audit-logs-overview",
+    "title": "Cloud Audit Logs overview",
+    "url": "https://docs.cloud.google.com/logging/docs/audit#types",
+    "covers": "Defines the four audit log types (Admin Activity, Data Access, System Event, Policy Denied), which are always on versus opt-in, and the audit log name/entry structure the SIEM will parse.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "audit-logs-services",
+    "title": "Google Cloud services with audit logs",
+    "url": "https://docs.cloud.google.com/logging/docs/audit/services",
+    "covers": "Index of every Google Cloud service that writes audit logs, with links to each service's per-method audit logging page.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "data-access-config",
+    "title": "Enable Data Access audit logs",
+    "url": "https://docs.cloud.google.com/logging/docs/audit/configure-data-access#auditconfig_objects",
+    "covers": "AuditConfig objects in the IAM policy: service, auditLogConfigs, logType (ADMIN_READ/DATA_READ/DATA_WRITE) and exemptedMembers, configurable at organization, folder, project and billing-account level.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "data-access-config-scope",
+    "title": "Enable Data Access audit logs",
+    "url": "https://docs.cloud.google.com/logging/docs/audit/configure-data-access#project-and-organization",
+    "covers": "How organization- and folder-level Data Access settings apply to all existing and new child projects, and that a project cannot disable a Data Access log enabled by a parent.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "iamcredentials-audit",
+    "title": "Service Account Credentials audit logging",
+    "url": "https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-iamcreds",
+    "covers": "Audit log methods for iamcredentials.googleapis.com (GenerateAccessToken, GenerateIdToken, SignBlob, SignJwt) and the note that its Data Access logs cannot be enabled on their own: they are turned on through the IAM API (iam.googleapis.com) or all services.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "iam-audit",
+    "title": "Identity and Access Management audit logging",
+    "url": "https://docs.cloud.google.com/iam/docs/audit-logging",
+    "covers": "Audit log methods and permission types for iam.googleapis.com, including CreateServiceAccount, CreateServiceAccountKey and SetIAMPolicy.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "sts-audit",
+    "title": "Security Token Service audit logging",
+    "url": "https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-sts",
+    "covers": "Audit log methods for sts.googleapis.com (including ExchangeToken), the serviceName filter, and which permission types produce Data Access versus Admin Activity entries.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "aggregated-sinks-overview",
+    "title": "Aggregated sinks overview",
+    "url": "https://docs.cloud.google.com/logging/docs/export/aggregated_sinks_overview",
+    "covers": "What organization- and folder-level aggregated sinks are, intercepting versus non-intercepting behaviour, supported destinations and VPC Service Controls limitations.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "aggregated-sinks",
+    "title": "Collate and route organization- and folder-level logs to supported destinations",
+    "url": "https://docs.cloud.google.com/logging/docs/export/aggregated_sinks#aggregated-sinks",
+    "covers": "Creating an organization or folder aggregated sink with gcloud --include-children or the API includeChildren field, plus filters for aggregated sinks.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "route-to-pubsub",
+    "title": "Route logs to supported destinations",
+    "url": "https://docs.cloud.google.com/logging/docs/export/configure_export_v2#creating_sink",
+    "covers": "Creating a sink with a Pub/Sub topic destination, the destination path formats, and the --exclusion and filter options; the same procedure applies to organization, folder and billing-account sinks.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "route-to-pubsub-destinations",
+    "title": "Route log entries",
+    "url": "https://docs.cloud.google.com/logging/docs/routing/overview#destinations",
+    "covers": "Supported sink destinations (including Pub/Sub topics) and the destination limitations that apply to them.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "route-to-pubsub-view",
+    "title": "View logs routed to Pub/Sub",
+    "url": "https://docs.cloud.google.com/logging/docs/export/pubsub",
+    "covers": "That each Pub/Sub message's data field is a base64-encoded LogEntry (with a decoded sample), third-party integration through Pub/Sub, and troubleshooting.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "sink-writer-identity",
+    "title": "Route logs to supported destinations",
+    "url": "https://docs.cloud.google.com/logging/docs/export/configure_export_v2#dest-auth",
+    "covers": "Finding the sink's writer identity and granting it roles/pubsub.publisher on the destination topic; sinks created on or after 22 May 2023 use a shared service account per resource.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "sink-writer-identity-aggregated",
+    "title": "Collate and route organization- and folder-level logs to supported destinations",
+    "url": "https://docs.cloud.google.com/logging/docs/export/aggregated_sinks#dest-auth",
+    "covers": "Setting destination permissions for an aggregated (organization/folder) sink's writer identity.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "logging-query-language",
+    "title": "Logging query language",
+    "url": "https://docs.cloud.google.com/logging/docs/view/logging-query-language",
+    "covers": "Syntax, comparison operators, field paths and functions used in sink inclusion and exclusion filters (for example logName and protoPayload.serviceName).",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "sink-exclusions",
+    "title": "Route log entries",
+    "url": "https://docs.cloud.google.com/logging/docs/routing/overview#exclusions",
+    "covers": "How a sink's single inclusion filter and multiple exclusion filters decide whether a log entry is routed, and that exclusions do not reduce entries.write API quota.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "sink-create-gcloud",
+    "title": "gcloud logging sinks create",
+    "url": "https://docs.cloud.google.com/sdk/gcloud/reference/logging/sinks/create",
+    "covers": "Full flag reference for gcloud logging sinks create: --log-filter, --exclusion, --include-children, --intercept-children, --custom-writer-identity and --organization/--folder/--billing-account/--project.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "pubsub-create-topic",
+    "title": "Create a topic",
+    "url": "https://docs.cloud.google.com/pubsub/docs/create-topic",
+    "covers": "Creating the destination topic (gcloud pubsub topics create), topic properties such as message retention and encryption key, and organization policy constraints on topics.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "pubsub-create-subscription",
+    "title": "Create pull subscriptions",
+    "url": "https://docs.cloud.google.com/pubsub/docs/create-subscription#create_a_pull_subscription",
+    "covers": "Creating the pull subscription on the topic with gcloud pubsub subscriptions create SUBSCRIPTION_ID --topic=TOPIC_ID, required roles and cross-project subscriptions.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "pubsub-subscription-properties",
+    "title": "Subscription properties",
+    "url": "https://docs.cloud.google.com/pubsub/docs/subscription-properties",
+    "covers": "Message retention duration, expiration period (default 31 days; set never-expire), acknowledgment deadline, retry policy and dead-letter topics for the subscription the SIEM reads.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "pubsub-pull",
+    "title": "Pull subscriptions",
+    "url": "https://docs.cloud.google.com/pubsub/docs/pull",
+    "covers": "Pull workflow and the Pull versus StreamingPull service APIs, including that an empty unary Pull response does not mean the backlog is empty.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "pubsub-access-control",
+    "title": "Access control with Identity and Access Management",
+    "url": "https://docs.cloud.google.com/pubsub/docs/access-control#roles",
+    "covers": "Pub/Sub predefined roles (Publisher, Subscriber, Viewer, Admin), required permissions for subscriptions, and how to set a policy on a single subscription.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "logging-roles",
+    "title": "Cloud Logging roles and permissions",
+    "url": "https://docs.cloud.google.com/iam/docs/roles-permissions/logging#logging.configWriter",
+    "covers": "Exact permissions in roles/logging.configWriter (Logs Configuration Writer) and the other Logging roles.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "logging-access-control",
+    "title": "Access control with IAM",
+    "url": "https://docs.cloud.google.com/logging/docs/access-control",
+    "covers": "Which Logging role to grant for which task, including Logs Configuration Writer for creating and modifying sinks.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "test-iam-permissions",
+    "title": "Method: projects.testIamPermissions",
+    "url": "https://docs.cloud.google.com/resource-manager/reference/rest/v3/projects/testIamPermissions",
+    "covers": "REST method that returns which of a supplied list of permissions the caller holds on a project.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "test-iam-permissions-org",
+    "title": "Method: organizations.testIamPermissions",
+    "url": "https://docs.cloud.google.com/resource-manager/reference/rest/v3/organizations/testIamPermissions",
+    "covers": "REST method that returns which of a supplied list of permissions the caller holds on an organization.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "service-accounts-create",
+    "title": "Create service accounts",
+    "url": "https://docs.cloud.google.com/iam/docs/service-accounts-create#creating",
+    "covers": "Creating the reader service account with the console or gcloud iam service-accounts create, and the roles needed to do so.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "service-account-keys-create",
+    "title": "Create and delete service account keys",
+    "url": "https://docs.cloud.google.com/iam/docs/keys-create-delete#creating",
+    "covers": "Creating a JSON key with gcloud iam service-accounts keys create, allowing key creation when an org policy blocks it, and deleting keys.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "service-account-keys-best-practices",
+    "title": "Best practices for managing service account keys",
+    "url": "https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys",
+    "covers": "Google's guidance on alternatives to keys, rotation, expiry, not storing keys in repos or temporary locations, and org-policy controls on key creation.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "org-policy-disable-sa-key-creation-managed",
+    "title": "Restrict IAM service account usage",
+    "url": "https://docs.cloud.google.com/organization-policy/restrict-service-accounts#managed-constraints",
+    "covers": "The managed constraint iam.managed.disableServiceAccountKeyCreation, which blocks creation of new external service account keys.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "org-policy-disable-sa-key-creation",
+    "title": "Restrict IAM service account usage",
+    "url": "https://docs.cloud.google.com/organization-policy/restrict-service-accounts#boolean_constraints",
+    "covers": "The legacy boolean managed constraint iam.disableServiceAccountKeyCreation, which disables creation of new external service account keys.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "org-policy-constraints-list",
+    "title": "Organization policy constraints",
+    "url": "https://docs.cloud.google.com/organization-policy/reference/org-policy-constraints",
+    "covers": "Reference list of organization policy constraints, including both iam.managed.disableServiceAccountKeyCreation and iam.disableServiceAccountKeyCreation.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "workload-identity-federation",
+    "title": "Workload Identity Federation",
+    "url": "https://docs.cloud.google.com/iam/docs/workload-identity-federation",
+    "covers": "Keyless alternative to service account keys: workload identity pools, providers, attribute mappings, and direct access versus service account impersonation.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "create-project",
+    "title": "Create projects",
+    "url": "https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects",
+    "covers": "Creating the project that will hold the topic and subscription (console or gcloud projects create).",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "link-billing",
+    "title": "Enable, disable, or change billing for a project",
+    "url": "https://docs.cloud.google.com/billing/docs/how-to/modify-project#enable_billing_for_an_existing_project",
+    "covers": "Linking a Cloud Billing account to a project in the console and the permissions required.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "link-billing-gcloud",
+    "title": "gcloud billing projects link",
+    "url": "https://docs.cloud.google.com/sdk/gcloud/reference/billing/projects/link",
+    "covers": "CLI reference for linking a project to a billing account with gcloud billing projects link PROJECT_ID --billing-account=ACCOUNT_ID.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "enable-apis",
+    "title": "Enable and disable services",
+    "url": "https://docs.cloud.google.com/service-usage/docs/enable-disable#enabling",
+    "covers": "Enabling APIs (for example pubsub.googleapis.com, logging.googleapis.com) in a project with the console, gcloud services enable or the REST API, and the roles required.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "enable-apis-gcloud",
+    "title": "gcloud services enable",
+    "url": "https://docs.cloud.google.com/sdk/gcloud/reference/services/enable",
+    "covers": "CLI reference for gcloud services enable, with flags and examples.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "cloud-shell-open-in",
+    "title": "Open in Cloud Shell",
+    "url": "https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter",
+    "covers": "Open in Cloud Shell URL parameters (cloudshell_git_repo and others), and that only allow-listed Google-owned repos open in the default environment with the user's credentials; all other repos get a temporary environment without them.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "cloud-shell-ephemeral",
+    "title": "Use Cloud Shell",
+    "url": "https://docs.cloud.google.com/shell/docs/using-cloud-shell#choose_ephemeral_mode",
+    "covers": "Ephemeral mode (ephemeral=true): files created in the session are deleted when it ends, versus the default 5 GB persistent home directory.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "cloud-shell-download",
+    "title": "Manage files with Cloud Shell",
+    "url": "https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files",
+    "covers": "Downloading files from Cloud Shell with the menu or the cloudshell download command, and gcloud cloud-shell scp from a local terminal; transfers are limited to the home directory.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "cloud-shell-scp",
+    "title": "gcloud cloud-shell scp",
+    "url": "https://docs.cloud.google.com/sdk/gcloud/reference/cloud-shell/scp",
+    "covers": "CLI reference for copying files between Cloud Shell and the local machine.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "gcloud-auth-login",
+    "title": "gcloud auth login",
+    "url": "https://docs.cloud.google.com/sdk/gcloud/reference/auth/login",
+    "covers": "CLI reference for gcloud auth login, including --update-adc (also write the credentials to the Application Default Credentials location) and --no-launch-browser.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "application-default-credentials",
+    "title": "How Application Default Credentials works",
+    "url": "https://docs.cloud.google.com/docs/authentication/application-default-credentials#order",
+    "covers": "The ADC search order: GOOGLE_APPLICATION_CREDENTIALS, the gcloud auth application-default login credential file, then the attached service account.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "application-default-credentials-setup",
+    "title": "Set up Application Default Credentials",
+    "url": "https://docs.cloud.google.com/docs/authentication/provide-credentials-adc#gcloud-credentials",
+    "covers": "Providing credentials to ADC with gcloud auth application-default login for local development.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "terraform-on-gcp",
+    "title": "Overview of Terraform on Google Cloud",
+    "url": "https://docs.cloud.google.com/docs/terraform/terraform-overview",
+    "covers": "Google's overview of using the Terraform provider for Google Cloud to provision and manage resources.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "terraform-on-gcp-docs",
+    "title": "Terraform on Google Cloud documentation",
+    "url": "https://docs.cloud.google.com/docs/terraform",
+    "covers": "Landing page for Google's Terraform on Google Cloud documentation set.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "tf-google_logging_organization_sink",
+    "title": "logging_organization_sink",
+    "url": "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/logging_organization_sink",
+    "covers": "Terraform resource for an organization-level sink, including include_children, filter, exclusions and the writer_identity attribute.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "tf-google_logging_folder_sink",
+    "title": "logging_folder_sink",
+    "url": "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/logging_folder_sink",
+    "covers": "Terraform resource for a folder-level sink, including include_children.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "tf-google_logging_project_sink",
+    "title": "logging_project_sink",
+    "url": "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/logging_project_sink",
+    "covers": "Terraform resource for a project-level sink, including unique_writer_identity.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "tf-google_pubsub_topic",
+    "title": "pubsub_topic",
+    "url": "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/pubsub_topic",
+    "covers": "Terraform resource for the destination topic, including message_retention_duration and kms_key_name (CMEK).",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "tf-google_pubsub_subscription",
+    "title": "pubsub_subscription",
+    "url": "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/pubsub_subscription",
+    "covers": "Terraform resource for the pull subscription, including ack_deadline_seconds, message_retention_duration, expiration_policy and retry_policy.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "tf-google_pubsub_subscription_iam",
+    "title": "pubsub_subscription_iam",
+    "url": "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/pubsub_subscription_iam",
+    "covers": "Terraform IAM resources for granting roles/pubsub.subscriber on the single subscription.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "tf-google_pubsub_topic_iam",
+    "title": "pubsub_topic_iam",
+    "url": "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/pubsub_topic_iam",
+    "covers": "Terraform IAM resources for granting the sink writer identity roles/pubsub.publisher on the topic.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "tf-google_organization_iam_audit_config",
+    "title": "google_organization_iam",
+    "url": "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/google_organization_iam",
+    "covers": "Organization IAM resources page; google_organization_iam_audit_config (enabling Data Access audit logs per service at the org) is a section of this page, not a separate page.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "tf-google_service_account",
+    "title": "google_service_account",
+    "url": "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/google_service_account",
+    "covers": "Terraform resource for creating the reader service account (account_id, display_name).",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "tf-google_service_account_key",
+    "title": "google_service_account_key",
+    "url": "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/google_service_account_key",
+    "covers": "Terraform resource for service account keys, with the provider's warning that the key is stored in plaintext in Terraform state.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "tf-google_project_service",
+    "title": "google_project_service",
+    "url": "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/google_project_service",
+    "covers": "Terraform resource for enabling an API on a project, including disable_on_destroy.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "workspace-share-with-gcp",
+    "title": "View and manage audit logs for Google Workspace",
+    "url": "https://docs.cloud.google.com/logging/docs/audit/configure-gsuite-audit-logs#share_audit_logs",
+    "covers": "Turning on Google Workspace data sharing with Google Cloud so Workspace audit logs land in Cloud Logging at the organization, and using sinks with exclusion filters to drop unwanted Workspace logs.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "workspace-audit-logs-gcp",
+    "title": "Audit logs for Google Workspace",
+    "url": "https://docs.cloud.google.com/logging/docs/audit/gsuite-audit-logging",
+    "covers": "Which Workspace services forward audit logs to Google Cloud (Admin, Enterprise Groups, Login, OAuth Token, SAML), their format, routing and retention.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "workspace-domain-wide-delegation",
+    "title": "Create access credentials",
+    "url": "https://developers.google.com/workspace/guides/create-credentials#set-up-domain-wide-delegation",
+    "covers": "Optional step to set up domain-wide delegation for a service account: a super administrator pastes the service account's client ID and a comma-delimited list of OAuth scopes under Manage Domain Wide Delegation in the Admin console.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "workspace-reports-api-scopes",
+    "title": "Choose Reports API scopes",
+    "url": "https://developers.google.com/workspace/admin/reports/auth#scopes",
+    "covers": "Reports API OAuth scopes, including https://www.googleapis.com/auth/admin.reports.audit.readonly (view audit reports for the domain).",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "scc-notifications",
+    "title": "Enable finding notifications for Pub/Sub",
+    "url": "https://docs.cloud.google.com/security-command-center/docs/how-to-notifications",
+    "covers": "Creating a Security Command Center NotificationConfig that publishes findings to a Pub/Sub topic, the topic permissions, and VPC Service Controls perimeter rules.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "asset-feeds",
+    "title": "Monitor asset changes with Pub/Sub",
+    "url": "https://docs.cloud.google.com/asset-inventory/docs/monitor-asset-changes#create_feeds",
+    "covers": "Creating Cloud Asset Inventory feeds (gcloud asset feeds create ... --pubsub-topic) for real-time resource and IAM policy change notifications, with feed limits and conditions.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "firewall-rules-logging",
+    "title": "VPC firewall rules logging overview",
+    "url": "https://docs.cloud.google.com/firewall/docs/vpc-firewall-rules-logging-overview",
+    "covers": "What VPC firewall rules logging records, its specifications and limitations.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "firewall-rules-logging-enable",
+    "title": "Manage VPC firewall rules logging",
+    "url": "https://docs.cloud.google.com/firewall/docs/manage-vpc-firewall-rules-logging#enable-vpc-firewall-rule-logging",
+    "covers": "Enabling logging on a VPC firewall rule (gcloud compute firewall-rules update RULE_NAME --enable-logging) and viewing the logs.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "firewall-policy-rules-logging",
+    "title": "Firewall policy rules logging overview",
+    "url": "https://docs.cloud.google.com/firewall/docs/firewall-policy-rules-logging-overview",
+    "covers": "Logging for firewall policy rules in hierarchical, global network and regional network firewall policies (a separate page from VPC firewall rules logging).",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "cloud-dns-logging",
+    "title": "Use logging and monitoring",
+    "url": "https://docs.cloud.google.com/dns/docs/monitoring#using_logging",
+    "covers": "Enabling Cloud DNS query logging for private zones (DNS server policy with --enable-logging) and public zones (--log-dns-queries), and the log record format.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "billing-account-sinks",
+    "title": "gcloud logging sinks create",
+    "url": "https://docs.cloud.google.com/sdk/gcloud/reference/logging/sinks/create#--billing-account",
+    "covers": "The --billing-account=BILLING_ACCOUNT_ID flag: billing account of the sink to create (mutually exclusive with --folder, --organization and --project).",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "billing-audit-logs",
+    "title": "Cloud Billing audit logging",
+    "url": "https://docs.cloud.google.com/billing/docs/audit-logging",
+    "covers": "Audit log methods for cloudbilling.googleapis.com and the serviceName filter for Cloud Billing audit logs.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "log-buckets-retention",
+    "title": "Configure log buckets",
+    "url": "https://docs.cloud.google.com/logging/docs/buckets#custom-retention",
+    "covers": "Creating log buckets and configuring custom retention on a bucket.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "log-buckets-lock",
+    "title": "Configure log buckets",
+    "url": "https://docs.cloud.google.com/logging/docs/buckets#locking-logs-buckets",
+    "covers": "Locking a bucket (gcloud logging buckets update --locked, not available in the console), which is irreversible and locks the retention policy so the bucket cannot be deleted until every entry has met its retention period.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "monitoring-alert-policies",
+    "title": "Alerting overview",
+    "url": "https://docs.cloud.google.com/monitoring/alerts",
+    "covers": "How Cloud Monitoring alerting policies work, their components, and the policy types (metric, log, SQL).",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "monitoring-alert-policies-create",
+    "title": "Create metric-threshold alerting policies",
+    "url": "https://docs.cloud.google.com/monitoring/alerts/using-alerting-ui",
+    "covers": "Creating a metric-threshold alerting policy in the Google Cloud console, including filtering the selected time series and troubleshooting.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "pubsub-monitoring",
+    "title": "Monitor Pub/Sub in Cloud Monitoring",
+    "url": "https://docs.cloud.google.com/pubsub/docs/monitoring#monitoring_the_backlog",
+    "covers": "Monitoring a subscription's backlog; Google directs you to the regional metrics subscription/num_unacked_messages_by_region and subscription/oldest_unacked_message_age_by_region instead of the global num_undelivered_messages and oldest_unacked_message_age.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "pubsub-metrics-reference",
+    "title": "Google Cloud metrics: P through Z",
+    "url": "https://docs.cloud.google.com/monitoring/api/metrics_gcp_p_z#gcp-pubsub",
+    "covers": "Reference definitions for the pubsub.googleapis.com metrics, including subscription/oldest_unacked_message_age and subscription/num_undelivered_messages.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "vpc-service-controls-pubsub-logging",
+    "title": "Supported products and limitations",
+    "url": "https://docs.cloud.google.com/vpc-service-controls/docs/supported-products#table_logging",
+    "covers": "Cloud Logging VPC Service Controls limitations: org/folder sinks cannot be protected by a perimeter, and routing to a perimeter-protected resource needs an ingress rule for the sink's service account.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "vpc-service-controls-pubsub",
+    "title": "Supported products and limitations",
+    "url": "https://docs.cloud.google.com/vpc-service-controls/docs/supported-products#table_pubsub",
+    "covers": "Pub/Sub VPC Service Controls limitations, including that the subscription must be in the same perimeter as the topic or have egress rules.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "vpc-service-controls-aggregated-sinks",
+    "title": "Aggregated sinks overview",
+    "url": "https://docs.cloud.google.com/logging/docs/export/aggregated_sinks_overview#vpssc-limitations",
+    "covers": "Limitations that apply when aggregated sinks are used with VPC Service Controls.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "cmek-pubsub",
+    "title": "Configure message encryption",
+    "url": "https://docs.cloud.google.com/pubsub/docs/encryption#configure_a_topic_with_cmek",
+    "covers": "Configuring a Pub/Sub topic with a customer-managed Cloud KMS key (gcloud pubsub topics create --topic-encryption-key), required roles, key rotation and disabling keys.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  }
+]

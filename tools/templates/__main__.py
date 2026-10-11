@@ -7,7 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from . import generate, lint, params, publish, scaffold
+from . import generate, lint, params, publish, references, scaffold
 from .model import ContractError, load_all
 
 REPO = Path(__file__).resolve().parents[2]
@@ -94,6 +94,7 @@ def main(argv: list[str] | None = None) -> int:
                 detail = (e.stderr or e.stdout or str(e)).strip()
                 first_line = detail.splitlines()[0] if detail else str(e)
                 problems.append(f"{t.cloud}/{t.id}: bicep build failed: {first_line}")
+        problems += [f"{references.PATH.name}: {p}" for p in references.problems(references.load())]
         if problems:
             return _fail(problems)
         print(f"{len(templates)} template(s) valid")

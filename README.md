@@ -53,6 +53,7 @@ All template commands are `python -m tools.templates <command>`. Run them throug
 | `publish --out <dir>` | Builds the public mirror from git-tracked files and checks it for leaks and broken links |
 | `catalog [--verify-public]` | Builds the app's data and the Launch Stack copies; with the flag, proves the public repo matches this commit |
 | `python tools/diagrams/render.py [<id>…] [--check]` | Renders diagrams; `--check` verifies them without draw.io |
+| `python tools/guides/check-references.py [<topic-id>…]` | Re-fetches every Google documentation page the GCP guide links (status, final URL, title, anchor). Needs the network, so CI does not run it: run it before a release and after adding an entry to `tools/guides/references/google.json` |
 
 | pnpm script | What it does |
 |---|---|
