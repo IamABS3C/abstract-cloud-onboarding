@@ -194,3 +194,10 @@ def test_the_subscription_retries_like_the_terraform_template(tmp_path):
     out, _ = step(tmp_path, 4, WANT, stub='\n  *"subscriptions describe"*) exit 1 ;;')
     line = next(l for l in out.splitlines() if "subscriptions create" in l)
     assert "--min-retry-delay=10s" in line and "--max-retry-delay=600s" in line
+
+
+def test_a_sink_with_no_exclusions_is_not_flagged(tmp_path):
+    # Measured 2026-10-11 against a real org: `gcloud logging sinks describe --format='json(exclusions)'` prints the
+    # literal `null` when a sink has no exclusions. Read as an error, it flagged every sink as "(unreadable)".
+    out, _ = step(tmp_path, 4, WANT, exclusions="null")
+    assert "has exclusions" not in out and "(unreadable)" not in out, out

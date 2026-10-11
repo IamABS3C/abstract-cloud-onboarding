@@ -595,7 +595,7 @@ step4() {
     # An exclusion drops matching entries even when the filter routes them.
     if ex=$(gcloud logging sinks describe "$SINK" "$sf" --format='json(exclusions)' 2>/dev/null); then
       ex=$(python3 -c 'import json,sys
-d=json.loads(sys.stdin.read() or "{}")
+d=json.loads(sys.stdin.read() or "null") or {}   # no exclusions: Google prints null
 print(" ".join(e.get("name","?") for e in d.get("exclusions",[]) if not e.get("disabled")))' <<<"$ex" 2>/dev/null) \
         || ex="(unreadable)"
       [[ -n "$ex" ]] && warn "sink $SINK has exclusions that drop entries before they reach Abstract: $ex. Check none of them matches audit logs: gcloud logging sinks describe $SINK $sf"
