@@ -141,9 +141,10 @@ data "google_project" "log" {
 resource "google_logging_organization_sink" "abstract" {
   lifecycle { prevent_destroy = true }
 
-  count  = var.sink_scope == "organization" ? 1 : 0
-  name   = var.sink_name
-  org_id = var.org_id
+  count       = var.sink_scope == "organization" ? 1 : 0
+  name        = var.sink_name
+  description = "managed-by: abstract-cloud-templates (terraform)"
+  org_id      = var.org_id
 
   destination      = "pubsub.googleapis.com/${google_pubsub_topic.abstract.id}"
   include_children = true
@@ -162,9 +163,10 @@ resource "google_logging_organization_sink" "abstract" {
 resource "google_logging_folder_sink" "abstract" {
   lifecycle { prevent_destroy = true }
 
-  count  = var.sink_scope == "folder" ? 1 : 0
-  name   = var.sink_name
-  folder = var.folder_id
+  count       = var.sink_scope == "folder" ? 1 : 0
+  name        = var.sink_name
+  description = "managed-by: abstract-cloud-templates (terraform)"
+  folder      = var.folder_id
 
   destination      = "pubsub.googleapis.com/${google_pubsub_topic.abstract.id}"
   include_children = true
@@ -183,9 +185,10 @@ resource "google_logging_folder_sink" "abstract" {
 resource "google_logging_project_sink" "abstract" {
   lifecycle { prevent_destroy = true }
 
-  count   = var.sink_scope == "project" ? 1 : 0
-  name    = var.sink_name
-  project = var.sink_project != "" ? var.sink_project : var.log_project
+  count       = var.sink_scope == "project" ? 1 : 0
+  name        = var.sink_name
+  description = "managed-by: abstract-cloud-templates (terraform)"
+  project     = var.sink_project != "" ? var.sink_project : var.log_project
 
   destination = "pubsub.googleapis.com/${google_pubsub_topic.abstract.id}"
   filter      = local.effective_filter
@@ -213,6 +216,7 @@ resource "google_logging_billing_account_sink" "abstract" {
 
   count           = var.sink_scope == "billing_account" ? 1 : 0
   name            = var.sink_name
+  description     = "managed-by: abstract-cloud-templates (terraform)"
   billing_account = var.billing_account_id
 
   destination = "pubsub.googleapis.com/${google_pubsub_topic.abstract.id}"
