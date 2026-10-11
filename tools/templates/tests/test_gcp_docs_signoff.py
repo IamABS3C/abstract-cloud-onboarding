@@ -15,7 +15,7 @@ GUIDE = REPO / "tools" / "guides" / "gcp.yml"
 WALKTHROUGH = REPO / "tools" / "gcp-guided-setup" / "WALKTHROUGH.md"
 DOCS = REPO / "docs" / "public" / "gcp"
 ANSWERS = "~/.abstract-gcp-setup.env"
-BACKUP_LINE = "ls abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download abstract-audit-config-backup-*.json"
+BACKUP_LINE = "ls ~/abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download ~/abstract-audit-config-backup-*.json"
 _FENCE = re.compile(r"```(?:bash|sh|shell)\n(.*?)```", re.S)
 
 

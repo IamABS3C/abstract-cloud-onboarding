@@ -97,7 +97,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    Script step 6: turn on Data Access audit logs and route them. Both switches are needed: the audit settings make Google write the logs, and the sink filter sends them. Either alone does nothing. Keep the suggested services: iam.googleapis.com and sts.googleapis.com record identity, and the script routes their events (as iamcredentials.googleapis.com and sts.googleapis.com) for you.
 
-   > **This changes:** Changes the audit settings (auditConfigs) at your organization, folder or project, so Google writes Data Access logs for the services you choose, and extends the sink's filter. Role bindings are untouched. A copy of the earlier settings is saved first, as abstract-audit-config-backup-*.json.
+   > **This changes:** Changes the audit settings (auditConfigs) at your organization, folder or project, so Google writes Data Access logs for the services you choose, and extends the sink's filter. Role bindings are untouched. A copy of the earlier settings is saved first, as abstract-audit-config-backup-….json beside your answers file (your home folder).
 
    *Optional:* Recommended for identity: this is where service account impersonation, token minting and Workload Identity Federation (GitHub Actions, AWS, Azure) are recorded. Also records who read or changed data in BigQuery, Cloud Storage and Cloud KMS. It adds volume and cost.
 
@@ -230,7 +230,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    cloudshell download ~/abstract-keys/abstract-pubsub-key.json
    ls ~/abstract-keys/abstract-workspace-key.json 2>/dev/null && cloudshell download ~/abstract-keys/abstract-workspace-key.json
    cloudshell download ~/.abstract-gcp-setup.env
-   ls abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download abstract-audit-config-backup-*.json
+   ls ~/abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download ~/abstract-audit-config-backup-*.json
    ```
 
    **Check:** Your browser saves abstract-pubsub-key.json and your answers file (.abstract-gcp-setup.env), plus abstract-workspace-key.json if you set up Workspace, and abstract-audit-config-backup-….json if script step 6 changed your audit settings. Keep the answers file and the backup until you have cleaned up.
@@ -357,7 +357,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    Script step 6: turn on Data Access audit logs and route them. Both switches are needed: the audit settings make Google write the logs, and the sink filter sends them. Either alone does nothing. Keep the suggested services: iam.googleapis.com and sts.googleapis.com record identity, and the script routes their events (as iamcredentials.googleapis.com and sts.googleapis.com) for you.
 
-   > **This changes:** Changes the audit settings (auditConfigs) at your organization, folder or project, so Google writes Data Access logs for the services you choose, and extends the sink's filter. Role bindings are untouched. A copy of the earlier settings is saved first, as abstract-audit-config-backup-*.json.
+   > **This changes:** Changes the audit settings (auditConfigs) at your organization, folder or project, so Google writes Data Access logs for the services you choose, and extends the sink's filter. Role bindings are untouched. A copy of the earlier settings is saved first, as abstract-audit-config-backup-….json beside your answers file (your home folder).
 
    *Optional:* Recommended for identity: this is where service account impersonation, token minting and Workload Identity Federation (GitHub Actions, AWS, Azure) are recorded. Also records who read or changed data in BigQuery, Cloud Storage and Cloud KMS. It adds volume and cost.
 
@@ -430,7 +430,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    cloudshell download ~/abstract-keys/abstract-pubsub-key.json
    ls ~/abstract-keys/abstract-workspace-key.json 2>/dev/null && cloudshell download ~/abstract-keys/abstract-workspace-key.json
    cloudshell download ~/.abstract-gcp-setup.env
-   ls abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download abstract-audit-config-backup-*.json
+   ls ~/abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download ~/abstract-audit-config-backup-*.json
    ```
 
    **Check:** Your browser saves abstract-pubsub-key.json and your answers file (.abstract-gcp-setup.env), plus abstract-workspace-key.json if you set up Workspace, and abstract-audit-config-backup-….json if script step 6 changed your audit settings. Keep the answers file and the backup until you have cleaned up.
@@ -557,7 +557,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    Script step 6: turn on Data Access audit logs and route them. Both switches are needed: the audit settings make Google write the logs, and the sink filter sends them. Either alone does nothing. Keep the suggested services: iam.googleapis.com and sts.googleapis.com record identity, and the script routes their events (as iamcredentials.googleapis.com and sts.googleapis.com) for you.
 
-   > **This changes:** Changes the audit settings (auditConfigs) at your organization, folder or project, so Google writes Data Access logs for the services you choose, and extends the sink's filter. Role bindings are untouched. A copy of the earlier settings is saved first, as abstract-audit-config-backup-*.json.
+   > **This changes:** Changes the audit settings (auditConfigs) at your organization, folder or project, so Google writes Data Access logs for the services you choose, and extends the sink's filter. Role bindings are untouched. A copy of the earlier settings is saved first, as abstract-audit-config-backup-….json beside your answers file (your home folder).
 
    *Optional:* Recommended for identity: this is where service account impersonation, token minting and Workload Identity Federation (GitHub Actions, AWS, Azure) are recorded. Also records who read or changed data in BigQuery, Cloud Storage and Cloud KMS. It adds volume and cost.
 
@@ -630,7 +630,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    cloudshell download ~/abstract-keys/abstract-pubsub-key.json
    ls ~/abstract-keys/abstract-workspace-key.json 2>/dev/null && cloudshell download ~/abstract-keys/abstract-workspace-key.json
    cloudshell download ~/.abstract-gcp-setup.env
-   ls abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download abstract-audit-config-backup-*.json
+   ls ~/abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download ~/abstract-audit-config-backup-*.json
    ```
 
    **Check:** Your browser saves abstract-pubsub-key.json and your answers file (.abstract-gcp-setup.env), plus abstract-workspace-key.json if you set up Workspace, and abstract-audit-config-backup-….json if script step 6 changed your audit settings. Keep the answers file and the backup until you have cleaned up.

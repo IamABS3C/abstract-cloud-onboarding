@@ -117,7 +117,7 @@ after:
       cloudshell download ~/abstract-keys/abstract-pubsub-key.json
       ls ~/abstract-keys/abstract-workspace-key.json 2>/dev/null && cloudshell download ~/abstract-keys/abstract-workspace-key.json
       cloudshell download ~/.abstract-gcp-setup.env
-      ls abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download abstract-audit-config-backup-*.json
+      ls ~/abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download ~/abstract-audit-config-backup-*.json
     needs: [LoggingProject, SubscriptionId, ServiceAccountKey]
     verify: >-
       Your browser saves abstract-pubsub-key.json and your answers file (.abstract-gcp-setup.env), plus
@@ -273,7 +273,7 @@ plans:
           Changes the audit settings (auditConfigs) at your organization, folder or project, so
           Google writes Data Access logs for the services you choose, and extends the sink's filter.
           Role bindings are untouched. A copy of the earlier settings is saved first, as
-          abstract-audit-config-backup-*.json.
+          abstract-audit-config-backup-….json beside your answers file (your home folder).
         commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 6
         template: gcp-foundation-data-access-audit-logs
         verify: &data-access-verify >-

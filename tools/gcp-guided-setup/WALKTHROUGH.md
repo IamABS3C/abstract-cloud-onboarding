@@ -248,7 +248,7 @@ Then download your answers. A Cloud Shell session opened from this link is tempo
 
 ```bash
 cloudshell download ~/.abstract-gcp-setup.env
-ls abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download abstract-audit-config-backup-*.json
+ls ~/abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download ~/abstract-audit-config-backup-*.json
 ```
 
 ## Clean up
