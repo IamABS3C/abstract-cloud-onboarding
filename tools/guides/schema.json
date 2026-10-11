@@ -83,6 +83,15 @@
         "optional": {
           "type": "boolean"
         },
+        "docs": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Google documentation for this step: topic ids from tools/guides/references/google.json, the reviewed list. Every Google Cloud step needs at least one.",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9_-]*$"
+          }
+        },
         "warning": {
           "type": "string",
           "minLength": 10,

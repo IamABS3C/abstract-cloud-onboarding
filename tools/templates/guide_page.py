@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from . import links
+from . import links, references
 from .guides import resolve, step_templates
 from .model import Template
 
@@ -66,7 +66,12 @@ def _prose(text: str) -> str:
     return " ".join(text.split()).replace("<", "&lt;")
 
 
-def _step(n: int, s: dict, templates: dict[str, Template]) -> list[str]:
+def doc_line(docs: list[dict]) -> str:
+    """One line of links, page titles as the text. A title can hold a comma, so they are not comma-separated."""
+    return "Google documentation: " + " · ".join(f"[{d['title']}]({d['url']})" for d in docs)
+
+
+def _step(n: int, s: dict, templates: dict[str, Template], refs: dict[str, dict]) -> list[str]:
     head = f"{n}. **{STAGES[s['stage']]}{' (optional)' if s.get('optional') else ''}.** {s['who']}, in {s['where']}."
     out = [head, "", f"   {_prose(s['do'])}", ""]
     if s.get("warning"):
@@ -93,10 +98,13 @@ def _step(n: int, s: dict, templates: dict[str, Template]) -> list[str]:
                 *(f"   - **{f['field']}:** {_prose(f['value'])}" for f in a["fields"]), ""]
     if s.get("verify"):
         out += [f"   **Check:** {_prose(s['verify'])}", ""]
+    if s.get("docs"):
+        out += [f"   {doc_line(references.resolve(s['docs'], refs, f'step {n}'))}", ""]
     return out
 
 
-def render(guide: dict, templates: dict[str, Template]) -> str:
+def render(guide: dict, templates: dict[str, Template], refs: dict[str, dict] | None = None) -> str:
+    refs = references.index() if refs is None else refs
     out = [f"# {guide['title']}", "", BANNER.format(cloud=guide["cloud"]), "", " ".join(guide["intro"].split()), "",
            "Answer the questions below. Each answer leads to the next question or to one plan: the steps in "
            "order, from checking what you have to cleaning it all up. The same questions are in the "
@@ -121,7 +129,7 @@ def render(guide: dict, templates: dict[str, Template]) -> str:
         for r in p.get("ruled_out", []):
             out += [f"**Not chosen:** {r}", ""]
         for n, s in enumerate(resolve(guide, p), 1):
-            out += _step(n, s, templates)
+            out += _step(n, s, templates, refs)
     if guide.get("advanced"):
         out += ["## Other templates", "", "No plan above needs these on their own.", ""]
         out += [f"- {_template_link(templates[a['template']])}: {a['why']}" for a in guide["advanced"]] + [""]

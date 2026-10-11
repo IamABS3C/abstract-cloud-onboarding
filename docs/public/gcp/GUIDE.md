@@ -46,6 +46,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** The audit prints your organization and lists the log sinks set on it. If one already sends audit logs to a topic, tell whoever owns it before you add a second. Sinks on a folder or a project are listed by script step 4, at your scope, before it adds one.
 
+   Google documentation: [Open in Cloud Shell](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#choose_ephemeral_mode) · [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login) · [Route log entries](https://docs.cloud.google.com/logging/docs/routing/overview#destinations)
+
 2. **Check first.** Cloud admin, in Cloud Shell.
 
    Script steps 1 and 2: confirm who you are signed in as, choose your scope, and check you hold the rights the sink needs before anything is created. The one people lack is Logs Configuration Writer (roles/logging.configWriter) at your scope: the organization, folder or project you choose. At the organization, Organization Admin does not include it. Your rights in the logging project, and the organization policy that can block the service-account key (iam.disableServiceAccountKeyCreation), are checked in script step 3, once that project is chosen.
@@ -56,6 +58,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ```
 
    **Check:** Script step 2 shows a ✓ for creating the log sink at your scope. A ✗ names the role you lack and the command an admin runs to grant it. A ! saying the logging project is not checked yet is expected the first time.
+
+   Google documentation: [Cloud Logging roles and permissions](https://docs.cloud.google.com/iam/docs/roles-permissions/logging#logging.configWriter) · [Access control with IAM](https://docs.cloud.google.com/logging/docs/access-control) · [Method: organizations.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/organizations/testIamPermissions) · [Aggregated sinks overview](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks_overview)
 
 3. **Foundation.** Cloud admin, in Cloud Shell.
 
@@ -68,6 +72,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ```
 
    **Check:** Script step 3 shows a ✓ for the active project, the Pub/Sub, Logging, IAM and Resource Manager APIs, building the pipeline in the project, and "service-account keys are allowed". A ✗ on iam.disableServiceAccountKeyCreation means: ask for an exception on this project before you go on.
+
+   Google documentation: [Create projects](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects) · [Enable and disable services](https://docs.cloud.google.com/service-usage/docs/enable-disable#enabling) · [Enable, disable, or change billing for a project](https://docs.cloud.google.com/billing/docs/how-to/modify-project#enable_billing_for_an_existing_project) · [Restrict IAM service account usage](https://docs.cloud.google.com/organization-policy/restrict-service-accounts#boolean_constraints)
 
 4. **Set up.** Cloud admin, in Cloud Shell.
 
@@ -83,6 +89,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Script step 4 shows a ✓ for the sink sending to the topic, covering child projects (not shown for a project sink), and "the sink's own identity can publish". To see the grant yourself, gcloud pubsub topics get-iam-policy abstract-audit-logs --project=&lt;logging-project-id> lists the sink's writer identity under roles/pubsub.publisher.
 
+   Google documentation: [Collate and route organization- and folder-level logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks#aggregated-sinks) · [Route logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/configure_export_v2#dest-auth) · [Create pull subscriptions](https://docs.cloud.google.com/pubsub/docs/create-subscription#create_a_pull_subscription) · [Subscription properties](https://docs.cloud.google.com/pubsub/docs/subscription-properties)
+
 5. **Set up.** Cloud admin, in Cloud Shell.
 
    Script step 5: create the service account Abstract signs in as. It can read only the one subscription. Its key is written to ~/abstract-keys, outside any repository. In a temporary Cloud Shell session, download the key as soon as script step 5 makes it, with cloudshell download ~/abstract-keys/abstract-pubsub-key.json, so a session that ends early does not take it with it. Script step 10 prints the same line again.
@@ -92,6 +100,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ```
 
    **Check:** Script step 5 shows a ✓ for the account, for reading abstract-audit-logs-sub, for "no project-wide roles", and for a key file in ~/abstract-keys.
+
+   Google documentation: [Create service accounts](https://docs.cloud.google.com/iam/docs/service-accounts-create#creating) · [Access control with Identity and Access Management](https://docs.cloud.google.com/pubsub/docs/access-control#roles) · [Create and delete service account keys](https://docs.cloud.google.com/iam/docs/keys-create-delete#creating) · [Manage files with Cloud Shell](https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files)
 
 6. **Set up (optional).** Cloud admin, in Cloud Shell.
 
@@ -109,6 +119,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Script step 6 shows a ✓ for switch 1 (Data Access is generated for each service you chose) and for switch 2 (the sink routes Data Access logs for each of them, naming iamcredentials.googleapis.com and sts.googleapis.com).
 
+   Google documentation: [Cloud Audit Logs overview](https://docs.cloud.google.com/logging/docs/audit#types) · [Enable Data Access audit logs](https://docs.cloud.google.com/logging/docs/audit/configure-data-access#auditconfig_objects) · [Service Account Credentials audit logging](https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-iamcreds) · [Security Token Service audit logging](https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-sts)
+
 7. **Set up (optional).** Cloud admin and a Workspace super admin, in Cloud Shell, then admin.google.com.
 
    Script step 7: create the Workspace reader account. A Workspace super admin then allows it in admin.google.com, under Security, Access and data control, API controls, Domain-wide delegation, with the Client ID and the two read-only scopes the script prints.
@@ -125,6 +137,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Script step 7 shows a ✓ "delegation works: the Reports API answered as" your admin. The delegation can take a few minutes after the super admin saves it; run script step 7 again until it does.
 
+   Google documentation: [Create service accounts](https://docs.cloud.google.com/iam/docs/service-accounts-create#creating) · [Create access credentials](https://developers.google.com/workspace/guides/create-credentials#set-up-domain-wide-delegation) · [Choose Reports API scopes](https://developers.google.com/workspace/admin/reports/auth#scopes)
+
 8. **Set up (optional).** Cloud admin, in Cloud Shell.
 
    Send Security Command Center findings to their own topic and subscription. Open the template's Cloud Shell tutorial and follow it. Abstract collects these findings but does not store them yet: the GCP Pub/Sub Source parser keeps only Cloud Audit Log records, and a findings parser is pending. Ask Abstract before you count on findings in search or detections.
@@ -136,6 +150,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    Template: [Security Command Center findings to Abstract: notification feed](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-source-security-command-center-findings)
 
    **Check:** gcloud scc notifications list --organization=&lt;org-id> shows abstract-findings, and gcloud pubsub subscriptions describe abstract-audit-logs-sub-scc --project=&lt;logging-project-id> finds the subscription.
+
+   Google documentation: [Enable finding notifications for Pub/Sub](https://docs.cloud.google.com/security-command-center/docs/how-to-notifications) · [Create pull subscriptions](https://docs.cloud.google.com/pubsub/docs/create-subscription#create_a_pull_subscription)
 
 9. **Set up (optional).** Cloud admin, in Cloud Shell.
 
@@ -149,6 +165,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** gcloud asset feeds list --organization=&lt;org-id> shows abstract-asset-feed, and gcloud pubsub subscriptions describe abstract-asset-changes-sub --project=&lt;logging-project-id> finds the subscription.
 
+   Google documentation: [Monitor asset changes with Pub/Sub](https://docs.cloud.google.com/asset-inventory/docs/monitor-asset-changes#create_feeds) · [Create pull subscriptions](https://docs.cloud.google.com/pubsub/docs/create-subscription#create_a_pull_subscription)
+
 10. **Set up (optional).** Cloud admin, in Cloud Shell.
 
    Notify a topic for each new object in that bucket, so Abstract fetches it. Open the template's Cloud Shell tutorial and follow it. Abstract stores the objects' content only once a parser for their format is attached to this subscription's own integration; the managed GCP Pub/Sub Source parser keeps only Cloud Audit Log records. Ask Abstract for that parser first, with a real file from the product.
@@ -160,6 +178,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    Template: [Cloud Storage bucket logs to Abstract: object notifications](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-source-cloud-storage-bucket-logs)
 
    **Check:** gcloud storage buckets notifications list gs://&lt;your-bucket> shows a notification on the topic abstract-gcs-notifications.
+
+   Google documentation: [Create a topic](https://docs.cloud.google.com/pubsub/docs/create-topic) · [Access control with Identity and Access Management](https://docs.cloud.google.com/pubsub/docs/access-control#roles)
 
 11. **Set up (optional).** Cloud admin, in Cloud Shell.
 
@@ -173,6 +193,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** gcloud logging sinks describe abstract-network-threats-sink --organization=&lt;org-id> shows the sink and its Pub/Sub destination.
 
+   Google documentation: [Manage VPC firewall rules logging](https://docs.cloud.google.com/firewall/docs/manage-vpc-firewall-rules-logging#enable-vpc-firewall-rule-logging) · [Firewall policy rules logging overview](https://docs.cloud.google.com/firewall/docs/firewall-policy-rules-logging-overview) · [Use logging and monitoring](https://docs.cloud.google.com/dns/docs/monitoring#using_logging) · [Collate and route organization- and folder-level logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks#aggregated-sinks)
+
 12. **Set up (optional).** Cloud admin, in Cloud Shell.
 
    Add a sink on the billing account. Open the template's Cloud Shell tutorial and follow it.
@@ -185,6 +207,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** gcloud logging sinks describe abstract-billing-audit-sink --billing-account=&lt;billing-account-id> shows the sink and its Pub/Sub destination.
 
+   Google documentation: [gcloud logging sinks create](https://docs.cloud.google.com/sdk/gcloud/reference/logging/sinks/create#--billing-account) · [Cloud Billing audit logging](https://docs.cloud.google.com/billing/docs/audit-logging)
+
 13. **Set up (optional).** Cloud admin, in Cloud Shell.
 
    Add a second sink that writes the same logs to a Cloud Storage bucket. Open the template's Cloud Shell tutorial and follow it.
@@ -196,6 +220,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    Template: [Archive Google Cloud logs to Cloud Storage: second sink](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-archive-log-bucket)
 
    **Check:** gcloud logging sinks describe abstract-org-audit-sink-archive --organization=&lt;org-id> points at your bucket, and gcloud storage ls gs://&lt;your-bucket> lists log files within a few hours.
+
+   Google documentation: [Collate and route organization- and folder-level logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks#aggregated-sinks) · [Route log entries](https://docs.cloud.google.com/logging/docs/routing/overview#destinations)
 
 14. **Verify (optional).** Cloud admin, in Cloud Shell.
 
@@ -211,6 +237,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Script step 8 shows a ✓ for 3 Abstract alert policies. In the Google Cloud console, Monitoring, then Alerting, lists three "Abstract log pipeline" policies that send to your email.
 
+   Google documentation: [Alerting overview](https://docs.cloud.google.com/monitoring/alerts) · [Create metric-threshold alerting policies](https://docs.cloud.google.com/monitoring/alerts/using-alerting-ui) · [Monitor Pub/Sub in Cloud Monitoring](https://docs.cloud.google.com/pubsub/docs/monitoring#monitoring_the_backlog)
+
 15. **Verify.** Cloud admin, in Cloud Shell.
 
    Script step 9 writes a harmless admin event inside your scope and waits for it on a probe subscription of its own. It never reads Abstract's subscription. A new sink needs about three minutes before it routes anything, so wait five before deciding it failed.
@@ -220,6 +248,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ```
 
    **Check:** Script step 9 shows a ✓ "the test event arrived on abstract-audit-logs", usually within five minutes. If not, it prints the command that reads the sink's errors.
+
+   Google documentation: [View logs routed to Pub/Sub](https://docs.cloud.google.com/logging/docs/export/pubsub) · [Pull subscriptions](https://docs.cloud.google.com/pubsub/docs/pull) · [Cloud Audit Logs overview](https://docs.cloud.google.com/logging/docs/audit#types)
 
 16. **Verify.** Cloud admin, in Cloud Shell.
 
@@ -235,6 +265,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Your browser saves abstract-pubsub-key.json and your answers file (.abstract-gcp-setup.env), plus abstract-workspace-key.json if you set up Workspace, and abstract-audit-config-backup-….json if script step 6 changed your audit settings. Keep the answers file and the backup until you have cleaned up.
 
+   Google documentation: [Manage files with Cloud Shell](https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files) · [Best practices for managing service account keys](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys)
+
 17. **Verify.** Abstract admin, in Abstract console.
 
    Add the integration with the values script step 10 printed. Once it saves, delete every copy of the key: the Cloud admin runs rm -f ~/abstract-keys/abstract-pubsub-key.json in Cloud Shell, and you delete the downloaded file.
@@ -246,6 +278,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    - **Credentials:** Upload abstract-pubsub-key.json, the key you downloaded.
 
    **Check:** Events from this integration appear in Abstract's event search within a few minutes. They include the test events script step 9 wrote (abstract-probe-…), which waited on the subscription with everything else sent since script step 4. Connect Abstract within 7 days of script step 4: the subscription keeps unread events for 7 days, and older ones are lost.
+
+   Google documentation: [View logs routed to Pub/Sub](https://docs.cloud.google.com/logging/docs/export/pubsub) · [Subscription properties](https://docs.cloud.google.com/pubsub/docs/subscription-properties) · [Best practices for managing service account keys](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys)
 
 18. **Verify (optional).** Abstract admin, in Abstract console.
 
@@ -261,6 +295,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Google Workspace login events appear in Abstract's event search. Google publishes some Workspace reports hours late, so allow a few hours before deciding it failed.
 
+   Google documentation: [Choose Reports API scopes](https://developers.google.com/workspace/admin/reports/auth#scopes) · [Best practices for managing service account keys](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys)
+
 19. **Clean up.** Cloud admin, in Cloud Shell.
 
    Delete the integrations in Abstract first, so they stop reading. Then list what the clean-up would remove; this deletes nothing. It reads your answers file, ~/.abstract-gcp-setup.env. In the session where you ran the setup it is already there. In a new Cloud Shell session, upload the copy you downloaded (More, then Upload); if it is saved under another name, put that path after --state. The clean-up removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project &lt;logging-project-id> lists what carries the setup's names and deletes nothing.
@@ -271,6 +307,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** One line per item, marked would remove, kept or by hand, in the logging project you expect. If a name is not one this setup made, stop: the answers file is the wrong one.
 
+   Google documentation: [Manage files with Cloud Shell](https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files)
+
 20. **Clean up.** Cloud admin, in Cloud Shell.
 
    When the list is right, remove it. Anything that existed before you started, such as Data Access audit settings, is listed by hand with the command to change it, never removed. If you set up Workspace, a Workspace super admin also removes its domain-wide delegation entry.
@@ -280,6 +318,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ```
 
    **Check:** Every item shows as removed, kept or by hand; act on each by-hand line. Then --remove --project &lt;logging-project-id> finds nothing that carries the setup's names, except what you chose to keep.
+
+   Google documentation: [Enable Data Access audit logs](https://docs.cloud.google.com/logging/docs/audit/configure-data-access#auditconfig_objects) · [Create access credentials](https://developers.google.com/workspace/guides/create-credentials#set-up-domain-wide-delegation) · [Create and delete service account keys](https://docs.cloud.google.com/iam/docs/keys-create-delete#creating)
 
 ## Send audit logs from one Google Cloud folder
 
@@ -306,6 +346,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** The audit prints your organization and lists the log sinks set on it. If one already sends audit logs to a topic, tell whoever owns it before you add a second. Sinks on a folder or a project are listed by script step 4, at your scope, before it adds one.
 
+   Google documentation: [Open in Cloud Shell](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#choose_ephemeral_mode) · [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login) · [Route log entries](https://docs.cloud.google.com/logging/docs/routing/overview#destinations)
+
 2. **Check first.** Cloud admin, in Cloud Shell.
 
    Script steps 1 and 2: confirm who you are signed in as, choose your scope, and check you hold the rights the sink needs before anything is created. The one people lack is Logs Configuration Writer (roles/logging.configWriter) at your scope: the organization, folder or project you choose. At the organization, Organization Admin does not include it. Your rights in the logging project, and the organization policy that can block the service-account key (iam.disableServiceAccountKeyCreation), are checked in script step 3, once that project is chosen.
@@ -316,6 +358,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ```
 
    **Check:** Script step 2 shows a ✓ for creating the log sink at your scope. A ✗ names the role you lack and the command an admin runs to grant it. A ! saying the logging project is not checked yet is expected the first time.
+
+   Google documentation: [Cloud Logging roles and permissions](https://docs.cloud.google.com/iam/docs/roles-permissions/logging#logging.configWriter) · [Access control with IAM](https://docs.cloud.google.com/logging/docs/access-control) · [Method: organizations.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/organizations/testIamPermissions) · [Aggregated sinks overview](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks_overview)
 
 3. **Foundation.** Cloud admin, in Cloud Shell.
 
@@ -328,6 +372,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ```
 
    **Check:** Script step 3 shows a ✓ for the active project, the Pub/Sub, Logging, IAM and Resource Manager APIs, building the pipeline in the project, and "service-account keys are allowed". A ✗ on iam.disableServiceAccountKeyCreation means: ask for an exception on this project before you go on.
+
+   Google documentation: [Create projects](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects) · [Enable and disable services](https://docs.cloud.google.com/service-usage/docs/enable-disable#enabling) · [Enable, disable, or change billing for a project](https://docs.cloud.google.com/billing/docs/how-to/modify-project#enable_billing_for_an_existing_project) · [Restrict IAM service account usage](https://docs.cloud.google.com/organization-policy/restrict-service-accounts#boolean_constraints)
 
 4. **Set up.** Cloud admin, in Cloud Shell.
 
@@ -343,6 +389,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Script step 4 shows a ✓ for the sink sending to the topic, covering child projects (not shown for a project sink), and "the sink's own identity can publish". To see the grant yourself, gcloud pubsub topics get-iam-policy abstract-audit-logs --project=&lt;logging-project-id> lists the sink's writer identity under roles/pubsub.publisher.
 
+   Google documentation: [Collate and route organization- and folder-level logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks#aggregated-sinks) · [Route logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/configure_export_v2#dest-auth) · [Create pull subscriptions](https://docs.cloud.google.com/pubsub/docs/create-subscription#create_a_pull_subscription) · [Subscription properties](https://docs.cloud.google.com/pubsub/docs/subscription-properties)
+
 5. **Set up.** Cloud admin, in Cloud Shell.
 
    Script step 5: create the service account Abstract signs in as. It can read only the one subscription. Its key is written to ~/abstract-keys, outside any repository. In a temporary Cloud Shell session, download the key as soon as script step 5 makes it, with cloudshell download ~/abstract-keys/abstract-pubsub-key.json, so a session that ends early does not take it with it. Script step 10 prints the same line again.
@@ -352,6 +400,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ```
 
    **Check:** Script step 5 shows a ✓ for the account, for reading abstract-audit-logs-sub, for "no project-wide roles", and for a key file in ~/abstract-keys.
+
+   Google documentation: [Create service accounts](https://docs.cloud.google.com/iam/docs/service-accounts-create#creating) · [Access control with Identity and Access Management](https://docs.cloud.google.com/pubsub/docs/access-control#roles) · [Create and delete service account keys](https://docs.cloud.google.com/iam/docs/keys-create-delete#creating) · [Manage files with Cloud Shell](https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files)
 
 6. **Set up (optional).** Cloud admin, in Cloud Shell.
 
@@ -369,6 +419,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Script step 6 shows a ✓ for switch 1 (Data Access is generated for each service you chose) and for switch 2 (the sink routes Data Access logs for each of them, naming iamcredentials.googleapis.com and sts.googleapis.com).
 
+   Google documentation: [Cloud Audit Logs overview](https://docs.cloud.google.com/logging/docs/audit#types) · [Enable Data Access audit logs](https://docs.cloud.google.com/logging/docs/audit/configure-data-access#auditconfig_objects) · [Service Account Credentials audit logging](https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-iamcreds) · [Security Token Service audit logging](https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-sts)
+
 7. **Set up (optional).** Cloud admin and a Workspace super admin, in Cloud Shell, then admin.google.com.
 
    Script step 7: create the Workspace reader account. A Workspace super admin then allows it in admin.google.com, under Security, Access and data control, API controls, Domain-wide delegation, with the Client ID and the two read-only scopes the script prints.
@@ -385,6 +437,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Script step 7 shows a ✓ "delegation works: the Reports API answered as" your admin. The delegation can take a few minutes after the super admin saves it; run script step 7 again until it does.
 
+   Google documentation: [Create service accounts](https://docs.cloud.google.com/iam/docs/service-accounts-create#creating) · [Create access credentials](https://developers.google.com/workspace/guides/create-credentials#set-up-domain-wide-delegation) · [Choose Reports API scopes](https://developers.google.com/workspace/admin/reports/auth#scopes)
+
 8. **Set up (optional).** Cloud admin, in Cloud Shell.
 
    Notify a topic for each new object in that bucket, so Abstract fetches it. Open the template's Cloud Shell tutorial and follow it. Abstract stores the objects' content only once a parser for their format is attached to this subscription's own integration; the managed GCP Pub/Sub Source parser keeps only Cloud Audit Log records. Ask Abstract for that parser first, with a real file from the product.
@@ -396,6 +450,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    Template: [Cloud Storage bucket logs to Abstract: object notifications](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-source-cloud-storage-bucket-logs)
 
    **Check:** gcloud storage buckets notifications list gs://&lt;your-bucket> shows a notification on the topic abstract-gcs-notifications.
+
+   Google documentation: [Create a topic](https://docs.cloud.google.com/pubsub/docs/create-topic) · [Access control with Identity and Access Management](https://docs.cloud.google.com/pubsub/docs/access-control#roles)
 
 9. **Verify (optional).** Cloud admin, in Cloud Shell.
 
@@ -411,6 +467,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Script step 8 shows a ✓ for 3 Abstract alert policies. In the Google Cloud console, Monitoring, then Alerting, lists three "Abstract log pipeline" policies that send to your email.
 
+   Google documentation: [Alerting overview](https://docs.cloud.google.com/monitoring/alerts) · [Create metric-threshold alerting policies](https://docs.cloud.google.com/monitoring/alerts/using-alerting-ui) · [Monitor Pub/Sub in Cloud Monitoring](https://docs.cloud.google.com/pubsub/docs/monitoring#monitoring_the_backlog)
+
 10. **Verify.** Cloud admin, in Cloud Shell.
 
    Script step 9 writes a harmless admin event inside your scope and waits for it on a probe subscription of its own. It never reads Abstract's subscription. A new sink needs about three minutes before it routes anything, so wait five before deciding it failed.
@@ -420,6 +478,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ```
 
    **Check:** Script step 9 shows a ✓ "the test event arrived on abstract-audit-logs", usually within five minutes. If not, it prints the command that reads the sink's errors.
+
+   Google documentation: [View logs routed to Pub/Sub](https://docs.cloud.google.com/logging/docs/export/pubsub) · [Pull subscriptions](https://docs.cloud.google.com/pubsub/docs/pull) · [Cloud Audit Logs overview](https://docs.cloud.google.com/logging/docs/audit#types)
 
 11. **Verify.** Cloud admin, in Cloud Shell.
 
@@ -435,6 +495,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Your browser saves abstract-pubsub-key.json and your answers file (.abstract-gcp-setup.env), plus abstract-workspace-key.json if you set up Workspace, and abstract-audit-config-backup-….json if script step 6 changed your audit settings. Keep the answers file and the backup until you have cleaned up.
 
+   Google documentation: [Manage files with Cloud Shell](https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files) · [Best practices for managing service account keys](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys)
+
 12. **Verify.** Abstract admin, in Abstract console.
 
    Add the integration with the values script step 10 printed. Once it saves, delete every copy of the key: the Cloud admin runs rm -f ~/abstract-keys/abstract-pubsub-key.json in Cloud Shell, and you delete the downloaded file.
@@ -446,6 +508,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    - **Credentials:** Upload abstract-pubsub-key.json, the key you downloaded.
 
    **Check:** Events from this integration appear in Abstract's event search within a few minutes. They include the test events script step 9 wrote (abstract-probe-…), which waited on the subscription with everything else sent since script step 4. Connect Abstract within 7 days of script step 4: the subscription keeps unread events for 7 days, and older ones are lost.
+
+   Google documentation: [View logs routed to Pub/Sub](https://docs.cloud.google.com/logging/docs/export/pubsub) · [Subscription properties](https://docs.cloud.google.com/pubsub/docs/subscription-properties) · [Best practices for managing service account keys](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys)
 
 13. **Verify (optional).** Abstract admin, in Abstract console.
 
@@ -461,6 +525,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Google Workspace login events appear in Abstract's event search. Google publishes some Workspace reports hours late, so allow a few hours before deciding it failed.
 
+   Google documentation: [Choose Reports API scopes](https://developers.google.com/workspace/admin/reports/auth#scopes) · [Best practices for managing service account keys](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys)
+
 14. **Clean up.** Cloud admin, in Cloud Shell.
 
    Delete the integrations in Abstract first, so they stop reading. Then list what the clean-up would remove; this deletes nothing. It reads your answers file, ~/.abstract-gcp-setup.env. In the session where you ran the setup it is already there. In a new Cloud Shell session, upload the copy you downloaded (More, then Upload); if it is saved under another name, put that path after --state. The clean-up removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project &lt;logging-project-id> lists what carries the setup's names and deletes nothing.
@@ -471,6 +537,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** One line per item, marked would remove, kept or by hand, in the logging project you expect. If a name is not one this setup made, stop: the answers file is the wrong one.
 
+   Google documentation: [Manage files with Cloud Shell](https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files)
+
 15. **Clean up.** Cloud admin, in Cloud Shell.
 
    When the list is right, remove it. Anything that existed before you started, such as Data Access audit settings, is listed by hand with the command to change it, never removed. If you set up Workspace, a Workspace super admin also removes its domain-wide delegation entry.
@@ -480,6 +548,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ```
 
    **Check:** Every item shows as removed, kept or by hand; act on each by-hand line. Then --remove --project &lt;logging-project-id> finds nothing that carries the setup's names, except what you chose to keep.
+
+   Google documentation: [Enable Data Access audit logs](https://docs.cloud.google.com/logging/docs/audit/configure-data-access#auditconfig_objects) · [Create access credentials](https://developers.google.com/workspace/guides/create-credentials#set-up-domain-wide-delegation) · [Create and delete service account keys](https://docs.cloud.google.com/iam/docs/keys-create-delete#creating)
 
 ## Send audit logs from one Google Cloud project, as a pilot
 
@@ -506,6 +576,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** The audit prints your organization and lists the log sinks set on it. If one already sends audit logs to a topic, tell whoever owns it before you add a second. Sinks on a folder or a project are listed by script step 4, at your scope, before it adds one.
 
+   Google documentation: [Open in Cloud Shell](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#choose_ephemeral_mode) · [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login) · [Route log entries](https://docs.cloud.google.com/logging/docs/routing/overview#destinations)
+
 2. **Check first.** Cloud admin, in Cloud Shell.
 
    Script steps 1 and 2: confirm who you are signed in as, choose your scope, and check you hold the rights the sink needs before anything is created. The one people lack is Logs Configuration Writer (roles/logging.configWriter) at your scope: the organization, folder or project you choose. At the organization, Organization Admin does not include it. Your rights in the logging project, and the organization policy that can block the service-account key (iam.disableServiceAccountKeyCreation), are checked in script step 3, once that project is chosen.
@@ -516,6 +588,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ```
 
    **Check:** Script step 2 shows a ✓ for creating the log sink at your scope. A ✗ names the role you lack and the command an admin runs to grant it. A ! saying the logging project is not checked yet is expected the first time.
+
+   Google documentation: [Cloud Logging roles and permissions](https://docs.cloud.google.com/iam/docs/roles-permissions/logging#logging.configWriter) · [Access control with IAM](https://docs.cloud.google.com/logging/docs/access-control) · [Method: organizations.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/organizations/testIamPermissions) · [Aggregated sinks overview](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks_overview)
 
 3. **Foundation.** Cloud admin, in Cloud Shell.
 
@@ -528,6 +602,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ```
 
    **Check:** Script step 3 shows a ✓ for the active project, the Pub/Sub, Logging, IAM and Resource Manager APIs, building the pipeline in the project, and "service-account keys are allowed". A ✗ on iam.disableServiceAccountKeyCreation means: ask for an exception on this project before you go on.
+
+   Google documentation: [Create projects](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects) · [Enable and disable services](https://docs.cloud.google.com/service-usage/docs/enable-disable#enabling) · [Enable, disable, or change billing for a project](https://docs.cloud.google.com/billing/docs/how-to/modify-project#enable_billing_for_an_existing_project) · [Restrict IAM service account usage](https://docs.cloud.google.com/organization-policy/restrict-service-accounts#boolean_constraints)
 
 4. **Set up.** Cloud admin, in Cloud Shell.
 
@@ -543,6 +619,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Script step 4 shows a ✓ for the sink sending to the topic, covering child projects (not shown for a project sink), and "the sink's own identity can publish". To see the grant yourself, gcloud pubsub topics get-iam-policy abstract-audit-logs --project=&lt;logging-project-id> lists the sink's writer identity under roles/pubsub.publisher.
 
+   Google documentation: [Route logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/configure_export_v2#creating_sink) · [Create a topic](https://docs.cloud.google.com/pubsub/docs/create-topic) · [Create pull subscriptions](https://docs.cloud.google.com/pubsub/docs/create-subscription#create_a_pull_subscription) · [Subscription properties](https://docs.cloud.google.com/pubsub/docs/subscription-properties)
+
 5. **Set up.** Cloud admin, in Cloud Shell.
 
    Script step 5: create the service account Abstract signs in as. It can read only the one subscription. Its key is written to ~/abstract-keys, outside any repository. In a temporary Cloud Shell session, download the key as soon as script step 5 makes it, with cloudshell download ~/abstract-keys/abstract-pubsub-key.json, so a session that ends early does not take it with it. Script step 10 prints the same line again.
@@ -552,6 +630,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ```
 
    **Check:** Script step 5 shows a ✓ for the account, for reading abstract-audit-logs-sub, for "no project-wide roles", and for a key file in ~/abstract-keys.
+
+   Google documentation: [Create service accounts](https://docs.cloud.google.com/iam/docs/service-accounts-create#creating) · [Access control with Identity and Access Management](https://docs.cloud.google.com/pubsub/docs/access-control#roles) · [Create and delete service account keys](https://docs.cloud.google.com/iam/docs/keys-create-delete#creating) · [Manage files with Cloud Shell](https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files)
 
 6. **Set up (optional).** Cloud admin, in Cloud Shell.
 
@@ -569,6 +649,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Script step 6 shows a ✓ for switch 1 (Data Access is generated for each service you chose) and for switch 2 (the sink routes Data Access logs for each of them, naming iamcredentials.googleapis.com and sts.googleapis.com).
 
+   Google documentation: [Cloud Audit Logs overview](https://docs.cloud.google.com/logging/docs/audit#types) · [Enable Data Access audit logs](https://docs.cloud.google.com/logging/docs/audit/configure-data-access#auditconfig_objects) · [Service Account Credentials audit logging](https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-iamcreds) · [Security Token Service audit logging](https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-sts)
+
 7. **Set up (optional).** Cloud admin and a Workspace super admin, in Cloud Shell, then admin.google.com.
 
    Script step 7: create the Workspace reader account. A Workspace super admin then allows it in admin.google.com, under Security, Access and data control, API controls, Domain-wide delegation, with the Client ID and the two read-only scopes the script prints.
@@ -585,6 +667,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Script step 7 shows a ✓ "delegation works: the Reports API answered as" your admin. The delegation can take a few minutes after the super admin saves it; run script step 7 again until it does.
 
+   Google documentation: [Create service accounts](https://docs.cloud.google.com/iam/docs/service-accounts-create#creating) · [Create access credentials](https://developers.google.com/workspace/guides/create-credentials#set-up-domain-wide-delegation) · [Choose Reports API scopes](https://developers.google.com/workspace/admin/reports/auth#scopes)
+
 8. **Set up (optional).** Cloud admin, in Cloud Shell.
 
    Notify a topic for each new object in that bucket, so Abstract fetches it. Open the template's Cloud Shell tutorial and follow it. Abstract stores the objects' content only once a parser for their format is attached to this subscription's own integration; the managed GCP Pub/Sub Source parser keeps only Cloud Audit Log records. Ask Abstract for that parser first, with a real file from the product.
@@ -596,6 +680,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    Template: [Cloud Storage bucket logs to Abstract: object notifications](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-source-cloud-storage-bucket-logs)
 
    **Check:** gcloud storage buckets notifications list gs://&lt;your-bucket> shows a notification on the topic abstract-gcs-notifications.
+
+   Google documentation: [Create a topic](https://docs.cloud.google.com/pubsub/docs/create-topic) · [Access control with Identity and Access Management](https://docs.cloud.google.com/pubsub/docs/access-control#roles)
 
 9. **Verify (optional).** Cloud admin, in Cloud Shell.
 
@@ -611,6 +697,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Script step 8 shows a ✓ for 3 Abstract alert policies. In the Google Cloud console, Monitoring, then Alerting, lists three "Abstract log pipeline" policies that send to your email.
 
+   Google documentation: [Alerting overview](https://docs.cloud.google.com/monitoring/alerts) · [Create metric-threshold alerting policies](https://docs.cloud.google.com/monitoring/alerts/using-alerting-ui) · [Monitor Pub/Sub in Cloud Monitoring](https://docs.cloud.google.com/pubsub/docs/monitoring#monitoring_the_backlog)
+
 10. **Verify.** Cloud admin, in Cloud Shell.
 
    Script step 9 writes a harmless admin event inside your scope and waits for it on a probe subscription of its own. It never reads Abstract's subscription. A new sink needs about three minutes before it routes anything, so wait five before deciding it failed.
@@ -620,6 +708,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ```
 
    **Check:** Script step 9 shows a ✓ "the test event arrived on abstract-audit-logs", usually within five minutes. If not, it prints the command that reads the sink's errors.
+
+   Google documentation: [View logs routed to Pub/Sub](https://docs.cloud.google.com/logging/docs/export/pubsub) · [Pull subscriptions](https://docs.cloud.google.com/pubsub/docs/pull) · [Cloud Audit Logs overview](https://docs.cloud.google.com/logging/docs/audit#types)
 
 11. **Verify.** Cloud admin, in Cloud Shell.
 
@@ -635,6 +725,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Your browser saves abstract-pubsub-key.json and your answers file (.abstract-gcp-setup.env), plus abstract-workspace-key.json if you set up Workspace, and abstract-audit-config-backup-….json if script step 6 changed your audit settings. Keep the answers file and the backup until you have cleaned up.
 
+   Google documentation: [Manage files with Cloud Shell](https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files) · [Best practices for managing service account keys](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys)
+
 12. **Verify.** Abstract admin, in Abstract console.
 
    Add the integration with the values script step 10 printed. Once it saves, delete every copy of the key: the Cloud admin runs rm -f ~/abstract-keys/abstract-pubsub-key.json in Cloud Shell, and you delete the downloaded file.
@@ -646,6 +738,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    - **Credentials:** Upload abstract-pubsub-key.json, the key you downloaded.
 
    **Check:** Events from this integration appear in Abstract's event search within a few minutes. They include the test events script step 9 wrote (abstract-probe-…), which waited on the subscription with everything else sent since script step 4. Connect Abstract within 7 days of script step 4: the subscription keeps unread events for 7 days, and older ones are lost.
+
+   Google documentation: [View logs routed to Pub/Sub](https://docs.cloud.google.com/logging/docs/export/pubsub) · [Subscription properties](https://docs.cloud.google.com/pubsub/docs/subscription-properties) · [Best practices for managing service account keys](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys)
 
 13. **Verify (optional).** Abstract admin, in Abstract console.
 
@@ -661,6 +755,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Google Workspace login events appear in Abstract's event search. Google publishes some Workspace reports hours late, so allow a few hours before deciding it failed.
 
+   Google documentation: [Choose Reports API scopes](https://developers.google.com/workspace/admin/reports/auth#scopes) · [Best practices for managing service account keys](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys)
+
 14. **Clean up.** Cloud admin, in Cloud Shell.
 
    Delete the integrations in Abstract first, so they stop reading. Then list what the clean-up would remove; this deletes nothing. It reads your answers file, ~/.abstract-gcp-setup.env. In the session where you ran the setup it is already there. In a new Cloud Shell session, upload the copy you downloaded (More, then Upload); if it is saved under another name, put that path after --state. The clean-up removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project &lt;logging-project-id> lists what carries the setup's names and deletes nothing.
@@ -671,6 +767,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** One line per item, marked would remove, kept or by hand, in the logging project you expect. If a name is not one this setup made, stop: the answers file is the wrong one.
 
+   Google documentation: [Manage files with Cloud Shell](https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files)
+
 15. **Clean up.** Cloud admin, in Cloud Shell.
 
    When the list is right, remove it. Anything that existed before you started, such as Data Access audit settings, is listed by hand with the command to change it, never removed. If you set up Workspace, a Workspace super admin also removes its domain-wide delegation entry.
@@ -680,6 +778,8 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ```
 
    **Check:** Every item shows as removed, kept or by hand; act on each by-hand line. Then --remove --project &lt;logging-project-id> finds nothing that carries the setup's names, except what you chose to keep.
+
+   Google documentation: [Enable Data Access audit logs](https://docs.cloud.google.com/logging/docs/audit/configure-data-access#auditconfig_objects) · [Create access credentials](https://developers.google.com/workspace/guides/create-credentials#set-up-domain-wide-delegation) · [Create and delete service account keys](https://docs.cloud.google.com/iam/docs/keys-create-delete#creating)
 
 ## Not covered yet
 

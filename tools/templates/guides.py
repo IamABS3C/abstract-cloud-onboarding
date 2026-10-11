@@ -3,7 +3,9 @@
 tools/guides/<cloud>.yml is the single source for the app's /setup pages and the public repo's
 docs/<cloud>/GUIDE.md. The gate here keeps a guide honest: every answer leads somewhere, every step
 names a real template and real parameters, every value a step needs was given by an earlier one,
-every plan runs check → … → verify → clean up, and every template is reachable from some guide.
+every plan runs check → … → verify → clean up, every template is reachable from some guide, and every
+Google Cloud step links Google's own documentation for what it does (ids from the reviewed list in
+tools/guides/references/google.json).
 """
 from __future__ import annotations
 
@@ -13,8 +15,12 @@ from pathlib import Path
 import jsonschema
 import yaml
 
+from . import references
+
 SCHEMA = json.loads((Path(__file__).resolve().parents[1] / "guides" / "schema.json").read_text())
 REQUIRED_STAGES = ("assess", "verify", "cleanup")
+# Clouds whose every step must link Google's (or the vendor's) documentation. AWS and Azure come later.
+DOCS_REQUIRED = {"gcp"}
 
 
 class GuideError(Exception):
@@ -45,6 +51,23 @@ def step_templates(step: dict) -> list[str]:
     return ([step["template"]] if "template" in step else []) + step.get("choose_template", [])
 
 
+def located_steps(guide: dict) -> list[tuple[str, dict]]:
+    """Every step where it is written, once: the shared opening and closing steps, then each plan's own."""
+    out = [(f"before step {i}", s) for i, s in enumerate(guide.get("before", []), 1)]
+    for p in guide["plans"]:
+        out += [(f"plan {p['id']} own step {i}", s) for i, s in enumerate(p["steps"], 1)]
+    return out + [(f"after step {i}", s) for i, s in enumerate(guide.get("after", []), 1)]
+
+
+def doc_problems(guide: dict, idx: dict[str, dict]) -> list[str]:
+    out: list[str] = []
+    for where, s in located_steps(guide):
+        if guide["cloud"] in DOCS_REQUIRED and not s.get("docs"):
+            out.append(f"{where} has no Google documentation (docs)")
+        out += references.id_problems(s.get("docs", []), idx, where)
+    return out
+
+
 def _reach(guide: dict) -> tuple[set[str], set[str]]:
     """The questions and plans a reader can arrive at from the first question."""
     questions = {q["id"]: q for q in guide["questions"]}
@@ -61,9 +84,10 @@ def _reach(guide: dict) -> tuple[set[str], set[str]]:
     return seen_q, seen_p
 
 
-def problems(guide: dict, templates: dict) -> list[str]:
-    """Everything wrong with one guide, against that cloud's templates (id -> model.Template)."""
-    out: list[str] = []
+def problems(guide: dict, templates: dict, refs: dict[str, dict] | None = None) -> list[str]:
+    """Everything wrong with one guide, against that cloud's templates (id -> model.Template) and the
+    reviewed documentation list (topic id -> entry; the shipped list unless given)."""
+    out: list[str] = doc_problems(guide, references.index() if refs is None else refs)
     qids = {q["id"] for q in guide["questions"]}
     pids = {p["id"] for p in guide["plans"]}
     targets = qids | {f"plan:{p}" for p in pids}
