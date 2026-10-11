@@ -9,7 +9,9 @@ usage:
                                         Access alternative is cut down to the services HAVE drops. Nothing
                                         when HAVE routes all of WANT; an empty HAVE routes every log entry.
   sink_routes.py --tfvars HAVE WANT     the same gap as Terraform variables of the abstract-cloud-templates
-                                        audit roots (log_categories, data_access_services), one per line
+                                        audit roots (log_categories, data_access_services), one per line, and
+                                        only ever as additions: the identity services as identity_access,
+                                        other services as data_access_services next to data_access_all
 
 Used by audit-gcp-estate.sh and abstract-gcp-setup.sh so both read a filter alike.
 
@@ -169,27 +171,50 @@ def missing(have: str, want: str) -> str:
     return " OR ".join(parts)
 
 
+def _data_access_lists(have: str):
+    """(does HAVE carry a data_access_all clause, the services its data_access_all clauses name).
+
+    identity_access is a Data Access clause too, but naming only the identity services: it is not
+    data_access_all, and the data_access_services variable is read only for data_access_all."""
+    present, listed = False, set()
+    for alt in alternatives(have):
+        c = classify(alt)
+        if c and c[0] == "data_access" and (c[1] is None or not c[1] <= TF_IDENTITY):
+            present = True
+            listed |= c[1] or set()
+    return present, listed
+
+
 def tfvars(have: str, want: str) -> list[str]:
-    lines, services = [], set()
+    """Terraform variable changes that close the gap, always ADDING: a list replaced by what WANT names
+    drops what the sink routes today, and a sink has no backfill. data_access_services is read only with
+    data_access_all, so it is never advised without it."""
+    lines, identity, others = [], set(), set()
+    has_all, listed = _data_access_lists(have)
     for w, drop in gaps(have, want):
         c = classify(w)
         if c and c[0] in TF_CATEGORY:
             lines.append(f'log_categories: add "{TF_CATEGORY[c[0]]}"')
         elif c and c[0] == "data_access" and drop is None:
-            lines.append('log_categories: add "data_access_all", with data_access_services = [] and '
-                         "acknowledge_high_volume = true (every service's Data Access logs)")
+            lines.append(('log_categories: add "data_access_all", ' if not has_all else "with data_access_all, ")
+                         + "make data_access_services = [] and acknowledge_high_volume = true (every service's Data Access logs)")
         elif drop:
-            services |= set(drop)
-            services |= c[1]
+            identity |= {s for s in drop if s in TF_IDENTITY}
+            others |= {s for s in drop if s not in TF_IDENTITY}
         else:
             lines.append(f"no catalog category matches ({unwrap(w)}): add it with platform_log_filters or custom_filter")
-    if services:
-        dropped = {s for w, d in gaps(have, want) if d for s in d}
-        if dropped <= TF_IDENTITY:
-            lines.append('log_categories: add "identity_access" (routes ' + ", ".join(sorted(dropped)) + ")")
+    if identity:
+        lines.append('log_categories: add "identity_access" (routes ' + ", ".join(sorted(identity)) + ")")
+    if others:
+        added = ", ".join(f'"{s}"' for s in sorted(others))
+        if has_all:
+            keep = ", ".join(f'"{s}"' for s in sorted(listed))
+            lines.append(f"data_access_services (read with data_access_all, already in log_categories): add {added}; "
+                         f"keep {keep}, which it routes today")
         else:
-            lines.append('log_categories: add "data_access_all", and set data_access_services = ['
-                         + ", ".join(f'"{s}"' for s in sorted(services)) + "]")
+            lines.append('log_categories: add "data_access_all"')
+            lines.append(f"data_access_services (read only with data_access_all): add {added} to the services already "
+                         "listed, and keep them")
     return lines
 
 

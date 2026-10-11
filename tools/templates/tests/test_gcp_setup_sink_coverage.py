@@ -100,6 +100,47 @@ def test_the_legacy_call_is_unchanged():
         "iamcredentials.googleapis.com sts.googleapis.com"
 
 
+# ── sink_routes.py --tfvars: additive advice for a Terraform-managed sink (round 2: M1, n7) ───────
+def tfvars(have, want=WANT):
+    return sink_routes("--tfvars", have, want)
+
+
+def test_identity_services_are_advised_as_identity_access_never_data_access_services():
+    out = tfvars(EVIDENCE)
+    assert 'add "identity_access"' in out
+    assert "data_access_services" not in out
+
+
+def test_the_advice_adds_to_data_access_services_and_keeps_what_the_sink_routes():
+    # n7, measured: a sink routing secretmanager and bigquery through data_access_all was told to
+    # "set data_access_services = [the five]", and the next apply would drop secretmanager for good.
+    have = BASE + da("secretmanager.googleapis.com", "bigquery.googleapis.com")
+    out = tfvars(have)
+    assert " set " not in f" {out} " and "= [" not in out, out
+    assert "secretmanager.googleapis.com" in out, out
+    line = next(l for l in out.splitlines() if "data_access_services" in l)
+    assert '"storage.googleapis.com"' in line and '"cloudkms.googleapis.com"' in line
+    assert '"bigquery.googleapis.com"' not in line.split("keep")[0]      # already routed: not added again
+    assert 'add "data_access_all"' not in out                               # already there
+
+
+def test_data_access_all_is_advised_only_when_the_sink_has_none():
+    out = tfvars(BASE, BASE + da("storage.googleapis.com"))
+    assert 'log_categories: add "data_access_all"' in out
+    # identity_access is not data_access_all: a sink with only that still needs it
+    out = tfvars(BASE + " OR " + IDENTITY_ACCESS, BASE + da("storage.googleapis.com"))
+    assert 'log_categories: add "data_access_all"' in out
+
+
+@pytest.mark.parametrize("have", [EVIDENCE, BASE, BASE + " OR " + IDENTITY_ACCESS, BASE + da("secretmanager.googleapis.com"),
+                                  BASE + da("bigquery.googleapis.com", "iamcredentials.googleapis.com")])
+def test_data_access_services_is_never_advised_without_data_access_all(have):
+    out = tfvars(have)
+    for line in out.splitlines():
+        if "data_access_services" in line:
+            assert "data_access_all" in line, line
+
+
 # ── allServices (F7) ───────────────────────────────────────────────────────────────────────────────
 def test_all_services_is_routed_only_by_an_unrestricted_data_access_clause():
     assert sink_routes(BASE + da("allServices"), "allServices") == "allServices"
