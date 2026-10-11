@@ -28,11 +28,10 @@ You need `roles/cloudasset.owner` at the organization.
 <!-- abstract:signin -->
 ## Sign in first
 
-Cloud Shell opened the public templates repository in a **temporary** session. Google gives a repository it does not own none of your credentials, and deletes the session's files when it ends. Sign in, then give the scripts and Terraform the same sign-in:
+Cloud Shell opened the public templates repository in a **temporary** session. Google gives a repository it does not own none of your credentials, and deletes the session's files when it ends. Sign in; `--update-adc` gives the scripts and Terraform the same sign-in:
 
 ```bash
-gcloud auth login
-gcloud auth application-default login
+gcloud auth login --update-adc
 ```
 <!-- /abstract:signin -->
 
@@ -121,12 +120,7 @@ source in Abstract — the shape is nothing like an audit log.
 <!-- abstract:cleanup -->
 ## Clean up
 
-Delete the integration in Abstract first, if this piece feeds one. Then, with the same `backend.tf`:
-
-```bash
-cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-source-asset-and-iam-changes"
-terraform destroy
-```
+Delete the integration in Abstract first, if this piece feeds one. Then follow **To remove it later** at the end of [Deploy with Terraform](#deploy-with-terraform), with the same `backend.tf`.
 <!-- /abstract:cleanup -->
 
 <!-- abstract:terraform -->
@@ -162,7 +156,15 @@ terraform plan -out=abstract.tfplan
 terraform apply abstract.tfplan
 ```
 
-**To remove it later**, run `terraform destroy` in this folder with the same `backend.tf`.
+**To remove it later**, delete the integration in Abstract first. The topic and the subscription carry `prevent_destroy`, so a stray `terraform destroy`, or a rename that would replace them, cannot drop security logs Abstract has not read yet; `terraform destroy` on its own is refused. Take them out of the state, destroy the rest, then delete them with gcloud, the subscription first, then the topic. Use your own names if you changed them in terraform.tfvars:
+
+```bash
+cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-source-asset-and-iam-changes"
+terraform state rm 'module.asset_inventory.google_pubsub_topic.assets' 'module.asset_inventory.google_pubsub_subscription.assets'
+terraform destroy
+gcloud pubsub subscriptions delete abstract-asset-changes-sub --project=<log-project-id>
+gcloud pubsub topics delete abstract-asset-changes --project=<log-project-id>
+```
 <!-- /abstract:terraform -->
 
 ---

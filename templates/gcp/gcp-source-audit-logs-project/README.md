@@ -28,6 +28,8 @@ Or from a shell, in this folder:
 ./deploy.sh
 ```
 
+In Cloud Shell, create `backend.tf` first (TUTORIAL.md, the Terraform section, step 1): the session's files, Terraform state included, are deleted when it ends, so `./deploy.sh` stops there without it.
+
 ## Prerequisites
 
 - One project to pilot on
@@ -41,12 +43,12 @@ Pub/Sub throughput for one project's audit logs.
 | Name | Type | Required | Description | Find it |
 |---|---|---|---|---|
 | `org_id` | string | no | Organization ID. Optional for a project-scope pilot. | `gcloud organizations list --format='value(ID)'` |
-| `sink_project` | string | no | The ONE project whose logs are exported. Defaults to log_project. |  |
+| `sink_project` | string | yes | The ONE project whose logs are exported: the project running the workload you are piloting. It may be the same as log_project for a pilot, but a dedicated logging project runs no workload and exports almost nothing. Find it with: gcloud projects list | `gcloud projects list --format='value(projectId)'` |
 | `log_project` | string | yes | DEDICATED logging or security project holding the topic and subscription. Not a workload project — Pub/Sub publish quota is consumed here, and a workload owner should not be able to read or break the security pipeline. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with templates/gcp/gcp-foundation-logging-project (set create_project = true) — do not point this at a workload project. | `gcloud projects list --format='value(projectId)'` |
-| `log_categories` | array | no | Named sources to route. See _modules/log-export/log_catalog.tf for the catalog. |  |
-| `data_access_services` | array | no | When data_access_all is in log_categories, restrict Data Access logs to these services rather than the whole estate. Empty means allServices, the expensive option. |  |
+| `log_categories` | array | no | Named sources to route, from the catalog in templates/gcp/_modules/log-export/log_catalog.tf. The default is the three Cloud Audit Logs that Abstract's managed GCP Pub/Sub parser stores (Admin Activity, System Event, Policy Denied); that parser drops every record that is not a Cloud Audit Log, so firewall, DNS, NAT, load-balancer and Cloud SQL logs routed here are pulled and discarded. Use gcp-source-network-threat-logs for those. To record service account token minting (iamcredentials.googleapis.com) and Workload Identity Federation (sts.googleapis.com), add identity_access and apply this before turning their Data Access logs on with gcp-foundation-data-access-audit-logs. It is low volume and needs no acknowledgement. |  |
+| `data_access_services` | array | no | Read only when data_access_all is in log_categories; on its own this list routes nothing, identity services included (for those, add identity_access to log_categories instead). With data_access_all, it restricts Data Access logs to these services rather than the whole estate; empty means every service, the expensive option. Use the serviceName the events carry - for service account token minting that is iamcredentials.googleapis.com, even though gcp-foundation-data-access-audit-logs turns it on as iam.googleapis.com - and sts.googleapis.com for Workload Identity Federation. |  |
 | `exclusions` | array | no | Sink exclusion filters for known noise (health checks, chatty service accounts). Exclusions cost nothing to evaluate while ingestion and Pub/Sub throughput are billed, so this is the cheapest cost lever. Max 50 per sink. |  |
-| `acknowledge_high_volume` | bool | no | Required to select any extreme-tier category (vpc_flows, gke_container_logs, data_access_all). These can dominate the bill; measure a 7-day baseline first. |  |
+| `acknowledge_high_volume` | bool | no | Required to select an extreme-tier category (vpc_flows, gke_container_logs), and for data_access_all only when data_access_services is empty. These can dominate the bill; measure a 7-day baseline first. |  |
 | `labels` | object | no | Labels applied to every resource this template creates. |  |
 | `retention_days` | int | no | Pub/Sub message retention, 1-31. THIS IS YOUR ENTIRE RECOVERY WINDOW: when the oldest unacked message reaches it, the data is deleted permanently with no error and no backfill. 7 gives you a long weekend. |  |
 | `ack_deadline_seconds` | int | no | Pub/Sub ack deadline for Abstract's subscription, in seconds. |  |

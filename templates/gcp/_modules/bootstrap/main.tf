@@ -37,6 +37,8 @@ locals {
   required_apis = distinct(concat([
     "pubsub.googleapis.com",
     "logging.googleapis.com",
+    "iam.googleapis.com",
+    "cloudresourcemanager.googleapis.com",
     ], var.enable_workspace_api ? ["admin.googleapis.com"] : [],
     var.enable_scc_api ? ["securitycenter.googleapis.com"] : [],
   var.additional_apis))
@@ -76,6 +78,6 @@ output "preflight" {
       "Organization Admin — ONLY if you are also enabling Data Access audit logs",
       "Workspace SUPER ADMIN in admin.google.com — ONLY for Workspace domain-wide delegation. A GCP Owner cannot do this",
     ]
-    check_command = "bash scripts/preflight.sh --org-id ${var.org_id} --project ${local.project_id}"
+    check_command = "cd \"$(git rev-parse --show-toplevel)\" && bash tools/gcp-guided-setup/preflight.sh --org-id ${var.org_id} --project ${local.project_id}"
   }
 }

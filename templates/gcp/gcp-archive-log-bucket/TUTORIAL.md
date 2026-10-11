@@ -14,11 +14,10 @@ backfill.</walkthrough-info-message>
 <!-- abstract:signin -->
 ## Sign in first
 
-Cloud Shell opened the public templates repository in a **temporary** session. Google gives a repository it does not own none of your credentials, and deletes the session's files when it ends. Sign in, then give the scripts and Terraform the same sign-in:
+Cloud Shell opened the public templates repository in a **temporary** session. Google gives a repository it does not own none of your credentials, and deletes the session's files when it ends. Sign in; `--update-adc` gives the scripts and Terraform the same sign-in:
 
 ```bash
-gcloud auth login
-gcloud auth application-default login
+gcloud auth login --update-adc
 ```
 <!-- /abstract:signin -->
 
@@ -82,12 +81,7 @@ it gets its own grant. If the bucket stays empty, that binding is where to look.
 <!-- abstract:cleanup -->
 ## Clean up
 
-Delete the integration in Abstract first, if this piece feeds one. Then, with the same `backend.tf`:
-
-```bash
-cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-archive-log-bucket"
-terraform destroy
-```
+Delete the integration in Abstract first, if this piece feeds one. Then follow **To remove it later** at the end of [Deploy with Terraform](#deploy-with-terraform), with the same `backend.tf`.
 <!-- /abstract:cleanup -->
 
 <!-- abstract:terraform -->

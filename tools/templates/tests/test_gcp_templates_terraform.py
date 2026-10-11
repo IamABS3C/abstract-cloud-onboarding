@@ -1,0 +1,250 @@
+"""Structural checks on the Google Cloud Terraform, read with python-hcl2. Nothing touches Google Cloud."""
+import re
+from pathlib import Path
+
+import hcl2
+import pytest
+
+REPO = Path(__file__).resolve().parents[3]
+GCP = REPO / "templates" / "gcp"
+MODULES = GCP / "_modules"
+ROOTS = sorted(p.parent for p in GCP.glob("gcp-*/main.tf"))
+
+
+def hcl(path: Path) -> dict:
+    with path.open(encoding="utf-8") as fh:
+        return hcl2.load(fh)
+
+
+def blocks(folder: Path, kind: str) -> dict:
+    """Every block of one kind in a folder's .tf files, as {type: {name: body}} for resources/data, or
+    {name: body} for modules, variables and outputs."""
+    out: dict = {}
+    for f in sorted(folder.glob("*.tf")):
+        for block in hcl(f).get(kind, []):
+            for k, v in block.items():
+                if kind in ("resource", "data"):
+                    for name, body in v.items():
+                        out.setdefault(k, {})[name] = body
+                else:
+                    out[k] = v
+    return out
+
+
+# ── F13: the sinks say who manages them ──────────────────────────────────────
+
+MARKER = "managed-by: abstract-cloud-templates (terraform)"
+
+
+@pytest.mark.parametrize("kind", ["google_logging_organization_sink", "google_logging_folder_sink",
+                                  "google_logging_project_sink", "google_logging_billing_account_sink"])
+def test_every_pubsub_sink_carries_the_terraform_marker(kind):
+    # The guided setup reads this marker and prints the tfvars change instead of an out-of-band
+    # `sinks update` that the next apply would silently revert.
+    sink = blocks(MODULES / "log-export", "resource")[kind]["abstract"]
+    assert sink.get("description") == MARKER, kind
+
+
+# ── F16: a fresh project gets every API before anything uses it ──────────────
+
+NEEDS_IAM = ["gcp-source-audit-logs-organization", "gcp-source-audit-logs-folder", "gcp-source-audit-logs-project",
+             "gcp-source-billing-account-logs", "gcp-source-network-threat-logs", "gcp-source-cloud-storage-bucket-logs"]
+IAM_APIS = ['"iam.googleapis.com"', '"cloudresourcemanager.googleapis.com"']
+
+
+@pytest.mark.parametrize("root", NEEDS_IAM)
+def test_roots_that_create_a_service_account_enable_the_iam_api(root):
+    # log-export and gcs-notifications create a google_service_account, which needs iam.googleapis.com.
+    text = (GCP / root / "apis.tf").read_text(encoding="utf-8")
+    for api in IAM_APIS:
+        assert api in text, (root, api)
+
+
+def test_bootstrap_enables_the_iam_api():
+    text = (MODULES / "bootstrap" / "main.tf").read_text(encoding="utf-8")
+    apis = re.search(r"required_apis = distinct\(concat\(\[(.*?)\]", text, re.S).group(1)
+    for api in IAM_APIS:
+        assert api in apis, api
+
+
+@pytest.mark.parametrize("root", [r for r in ROOTS if (r / "apis.tf").is_file()], ids=lambda p: p.name)
+def test_every_module_call_waits_for_the_apis(root):
+    # Without it the module races API enablement and the first apply on a fresh project fails partway.
+    for name, body in blocks(root, "module").items():
+        assert "${google_project_service.required}" in body.get("depends_on", []), (root.name, name)
+
+
+def test_the_gcs_service_agents_are_never_an_unknown_for_each():
+    # A module-level depends_on defers the module's data sources to apply on a first run. for_each over the
+    # data source would then be unknown at plan; keyed on the input projects it never is.
+    body = blocks(MODULES / "gcs-notifications", "resource")["google_pubsub_topic_iam_member"]["gcs_publisher"]
+    assert "data." not in body["for_each"], body["for_each"]
+
+
+# ── F21: every cross-root read resolves ──────────────────────────────────────
+
+def _prefix(root: Path) -> str:
+    return re.search(r'prefix\s*=\s*"([^"]+)"', (root / "backend.tf.example").read_text(encoding="utf-8")).group(1)
+
+
+READERS = sorted(p.parent for p in GCP.glob("gcp-*/remote-state.tf"))
+
+
+@pytest.mark.parametrize("root", READERS, ids=lambda p: p.name)
+def test_every_remote_state_path_exists_in_the_source_root(root):
+    # try() hides a wrong path: it falls back to "" and the plan then fails on a "required" message.
+    default_prefix = blocks(root, "variable")["remote_state_prefix"]["default"]
+    sources = [r for r in ROOTS if (r / "backend.tf.example").is_file() and _prefix(r) == default_prefix]
+    assert len(sources) == 1, (root.name, default_prefix)
+    source = sources[0]
+    outputs = blocks(source, "output")
+    text = "\n".join(f.read_text(encoding="utf-8") for f in root.glob("*.tf"))
+    paths = re.findall(r"terraform_remote_state\.\w+\[0\]\.outputs\.(\w+)(?:\.(\w+))?", text)
+    assert paths, root.name
+    for top, key in paths:
+        assert top in outputs, (root.name, top)
+        if not key:
+            continue
+        ref = re.fullmatch(r"\$\{module\.(\w+)\.(\w+)\}", outputs[top]["value"])
+        assert ref, (source.name, top)
+        module = blocks(source, "module")[ref.group(1)]["source"]
+        value = blocks((source / module).resolve(), "output")[ref.group(2)]["value"]
+        assert key in value, (root.name, f"{top}.{key}", sorted(value))
+
+
+# ── The integration named in outputs is the one the guide names ──────────────
+
+def _guide_integrations() -> set[str]:
+    return set(re.findall(r"^\s+integration: (.+)$", (REPO / "tools" / "guides" / "gcp.yml").read_text(encoding="utf-8"), re.M))
+
+
+@pytest.mark.parametrize("module", ["log-export", "workspace"])
+def test_outputs_name_the_integration_as_the_guide_does(module):
+    names = re.findall(r'\bintegration\s*=\s*"([^"]+)"', (MODULES / module / "outputs.tf").read_text(encoding="utf-8"))
+    assert names, module
+    for name in names:
+        assert name in _guide_integrations(), (module, name)
+
+
+# ── F9: the archive never creates an org-wide sink with an empty filter ──────
+
+def test_an_empty_archive_filter_fails_at_plan():
+    # A check block only warns, and an org sink with include_children and an empty filter archives every
+    # log in the organization, possibly under a retention lock. So the module's input refuses it.
+    import shutil
+    import subprocess
+    import tempfile
+    if shutil.which("terraform") is None:
+        pytest.skip("terraform is not installed")
+    with tempfile.TemporaryDirectory() as d:
+        shutil.copy(MODULES / "archive" / "variables.tf", Path(d) / "variables.tf")
+        subprocess.run(["terraform", "init", "-backend=false", "-input=false"], cwd=d, check=True, capture_output=True)
+
+        def console(value):
+            return subprocess.run(["terraform", "console", "-no-color", "-var", "log_project=p", "-var", f"filter={value}"],
+                                  cwd=d, input="var.filter\n", capture_output=True, text=True, timeout=120)
+        bad = console("  ")
+        assert "Invalid value for variable" in bad.stderr + bad.stdout
+        for name in ("remote_state_bucket", "stream_filter", "filter"):
+            assert name in bad.stderr + bad.stdout, name
+        good = console('logName:"cloudaudit.googleapis.com%2Factivity"')
+        assert "Invalid value for variable" not in good.stderr + good.stdout
+
+
+# ── F5 / F29 / F27: the Data Access audit config ─────────────────────────────
+
+DA = GCP / "gcp-foundation-data-access-audit-logs"
+GUIDED_FIVE = ["bigquery.googleapis.com", "storage.googleapis.com", "cloudkms.googleapis.com", "iam.googleapis.com",
+               "sts.googleapis.com"]
+
+
+def _guards() -> list[dict]:
+    body = blocks(MODULES / "audit-config", "resource")["terraform_data"]["guards"]
+    return body["lifecycle"][0]["precondition"]
+
+
+def test_the_overwrite_acknowledgement_covers_every_service():
+    # google_*_iam_audit_config is authoritative PER SERVICE, so a named service that already logs DATA_READ
+    # or exempts members loses that on apply too, not only allServices. The plan shows only a create.
+    guard = [g for g in _guards() if "acknowledge_authoritative_overwrite" in g["condition"]]
+    assert len(guard) == 1
+    assert guard[0]["condition"] == "${var.acknowledge_authoritative_overwrite}"
+    msg = guard[0]["error_message"]
+    assert "join(" in msg and "local.services" in msg
+    assert "replaces" in msg.lower() and "removes" in msg.lower() and "destroy" in msg
+    assert "terraform state rm 'module.audit_config'" in msg
+    assert "tools/gcp-guided-setup/preflight.sh" in msg
+
+
+def test_the_data_access_template_explains_the_acknowledgement_and_offboarding():
+    text = (DA / "TUTORIAL.md").read_text(encoding="utf-8")
+    assert "acknowledge_authoritative_overwrite = true" in text
+    assert "terraform state rm 'module.audit_config'" in text
+    assert "safe, low volume" not in text            # allServices is authoritative, never "safe"
+    assert 'scope = "organization"` and' not in text  # the Terraform step names every scope
+    for s in GUIDED_FIVE:
+        assert s in text, s
+
+
+def test_the_data_access_tfvars_example_lists_the_guided_five():
+    text = (DA / "terraform.tfvars.example").read_text(encoding="utf-8")
+    assert "# services = " + str(GUIDED_FIVE).replace("'", '"') in text
+
+
+def test_the_data_access_permissions_follow_the_scope():
+    import yaml
+    doc = yaml.safe_load((DA / "template.yml").read_text(encoding="utf-8"))
+    where = " ".join(p["where"] + " " + p["role"] for p in doc["permissions"]).lower()
+    for scope in ("organization", "folder", "project"):
+        assert scope in where, scope
+
+
+# ── F23: no path printed to a customer points at a folder that no longer exists ──
+
+STALE = [re.compile(r"scripts/preflight\.sh"), re.compile(r"deployments/"), re.compile(r"(?<![_\w])modules/log-export")]
+NUMBERED = re.compile(r"\b\d\d-[a-z][a-z0-9-]*")
+
+
+def _state_keys() -> set[str]:
+    # Backend prefixes and remote_state_prefix defaults address existing state: they keep the old names.
+    keys = {m for p in GCP.glob("*/backend.tf.example")
+            for m in re.findall(r'prefix\s*=\s*"([^"]+)"', p.read_text(encoding="utf-8"))}
+    keys |= {m for p in GCP.glob("*/*.tf")
+             for m in re.findall(r'variable "remote_state_prefix" \{.*?default\s*=\s*"([^"]+)"',
+                                 p.read_text(encoding="utf-8"), re.S)}
+    return keys
+
+
+def test_no_stale_paths_under_templates_gcp():
+    keys = _state_keys()
+    assert "01-organization" in keys
+    hits = []
+    for p in sorted(GCP.rglob("*")):
+        if not p.is_file() or p.suffix == ".png" or p.name == "backend.tf.example" or ".terraform" in p.parts:
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        for i, line in enumerate(text.splitlines(), 1):
+            for rx in STALE:
+                if rx.search(line):
+                    hits.append(f"{p.relative_to(GCP)}:{i}: {rx.pattern}")
+            for m in NUMBERED.findall(line):
+                if m not in keys:
+                    hits.append(f"{p.relative_to(GCP)}:{i}: {m}")
+    assert not hits, "\n".join(hits)
+
+
+def test_the_preflight_command_terraform_prints_exists():
+    text = (MODULES / "bootstrap" / "main.tf").read_text(encoding="utf-8")
+    cmd = next(line for line in text.splitlines() if "check_command" in line)
+    path = re.search(r"(tools/[\w./-]+\.sh)", cmd).group(1)
+    assert (REPO / path).is_file(), path
+
+
+def test_tfvars_snippets_use_placeholders_deploy_sh_catches():
+    # deploy.sh refuses a terraform.tfvars line matching <[A-Za-z_]+>; <org-id> (a hyphen) slips past it.
+    text = (DA / "TUTORIAL.md").read_text(encoding="utf-8")
+    hcl_blocks = re.findall(r"```hcl\n(.*?)```", text, re.S)
+    assert hcl_blocks
+    for block in hcl_blocks:
+        for placeholder in re.findall(r"<[^>\s]+>", block):
+            assert re.fullmatch(r"<[A-Za-z_]+>", placeholder), placeholder

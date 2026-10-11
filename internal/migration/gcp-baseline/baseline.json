@@ -54,7 +54,7 @@
    {
     "billing_account_id": {
      "default": "",
-     "description": "Required when create_project = true. A project with no billing account cannot publish to Pub/Sub. Globally unique, 6-30 chars, lowercase. This is the ID you are creating, not one to look up \u2014 confirm it is still free with: gcloud projects list",
+     "description": "Billing account to link when create_project = true. The log pipeline itself was measured delivering on a project with billing disabled (docs/public/gcp/VERIFIED.md), but an API that requires billing cannot be enabled without one. Find it with: gcloud billing accounts list",
      "type": "string"
     }
    },
@@ -117,6 +117,9 @@
      "custom_filter": "${var.custom_filter}",
      "data_access_services": "${var.data_access_services}",
      "dead_letter_max_delivery_attempts": "${var.dead_letter_max_delivery_attempts}",
+     "depends_on": [
+      "${google_project_service.required}"
+     ],
      "enable_dead_letter": "${var.enable_dead_letter}",
      "exclusions": "${var.exclusions}",
      "folder_id": "${var.folder_id}",
@@ -175,7 +178,7 @@
     "google_project_service": {
      "required": {
       "disable_on_destroy": false,
-      "for_each": "${toset([pubsub.googleapis.com, logging.googleapis.com])}",
+      "for_each": "${toset([pubsub.googleapis.com, logging.googleapis.com, iam.googleapis.com, cloudresourcemanager.googleapis.com])}",
       "project": "${var.log_project}",
       "service": "${each.value}"
      }
@@ -220,8 +223,11 @@
      "default": [
       "bigquery.googleapis.com",
       "storage.googleapis.com",
-      "cloudkms.googleapis.com"
+      "cloudkms.googleapis.com",
+      "iamcredentials.googleapis.com",
+      "sts.googleapis.com"
      ],
+     "description": "Read only when data_access_all is in log_categories; on its own it routes nothing (for identity events add identity_access to log_categories). Use the serviceName the events carry: iamcredentials.googleapis.com for token minting, sts.googleapis.com for federation. Empty means every service.",
      "type": "${list(string)}"
     }
    },
@@ -234,7 +240,7 @@
    {
     "enable_dead_letter": {
      "default": false,
-     "description": "Send repeatedly-failing messages to a dead-letter topic instead of retrying forever. Pair it with 05-health-alerts \u2014 a dead-letter topic nobody watches converts a loud failure into a silent one.",
+     "description": "Send repeatedly-failing messages to a dead-letter topic instead of retrying forever. Pair it with gcp-monitoring-pipeline-health-alerts \u2014 a dead-letter topic nobody watches converts a loud failure into a silent one.",
      "type": "bool"
     }
    },
@@ -261,18 +267,15 @@
      "default": [
       "admin_activity",
       "system_event",
-      "policy_denied",
-      "gke_control_plane",
-      "firewall",
-      "dns_queries"
+      "policy_denied"
      ],
-     "description": "Named sources to route. See modules/log-export/log_catalog.tf for the catalog.",
+     "description": "Named sources to route, from templates/gcp/_modules/log-export/log_catalog.tf. The default is the three Cloud Audit Logs Abstract's managed GCP Pub/Sub parser stores; it drops every record that is not a Cloud Audit Log, so use gcp-source-network-threat-logs for firewall, DNS and load-balancer logs. Add identity_access to route service account token minting (iamcredentials) and Workload Identity Federation (sts).",
      "type": "${list(string)}"
     }
    },
    {
     "log_project": {
-     "description": "DEDICATED logging or security project holding the topic and subscription. Not a workload project \u2014 Pub/Sub publish quota is consumed here, and a workload owner should not be able to read or break the security pipeline. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/01-logging-project (set create_project = true) \u2014 do not point this at a workload project.",
+     "description": "DEDICATED logging or security project holding the topic and subscription. Not a workload project \u2014 Pub/Sub publish quota is consumed here, and a workload owner should not be able to read or break the security pipeline. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with templates/gcp/gcp-foundation-logging-project (set create_project = true) \u2014 do not point this at a workload project.",
      "type": "string"
     }
    },
@@ -333,6 +336,9 @@
      "custom_filter": "${var.custom_filter}",
      "data_access_services": "${var.data_access_services}",
      "dead_letter_max_delivery_attempts": "${var.dead_letter_max_delivery_attempts}",
+     "depends_on": [
+      "${google_project_service.required}"
+     ],
      "enable_dead_letter": "${var.enable_dead_letter}",
      "exclusions": "${var.exclusions}",
      "labels": "${var.labels}",
@@ -390,7 +396,7 @@
     "google_project_service": {
      "required": {
       "disable_on_destroy": false,
-      "for_each": "${toset([pubsub.googleapis.com, logging.googleapis.com])}",
+      "for_each": "${toset([pubsub.googleapis.com, logging.googleapis.com, iam.googleapis.com, cloudresourcemanager.googleapis.com])}",
       "project": "${var.log_project}",
       "service": "${each.value}"
      }
@@ -435,8 +441,11 @@
      "default": [
       "bigquery.googleapis.com",
       "storage.googleapis.com",
-      "cloudkms.googleapis.com"
+      "cloudkms.googleapis.com",
+      "iamcredentials.googleapis.com",
+      "sts.googleapis.com"
      ],
+     "description": "Read only when data_access_all is in log_categories; on its own it routes nothing (for identity events add identity_access to log_categories). Use the serviceName the events carry: iamcredentials.googleapis.com for token minting, sts.googleapis.com for federation. Empty means every service.",
      "type": "${list(string)}"
     }
    },
@@ -449,7 +458,7 @@
    {
     "enable_dead_letter": {
      "default": false,
-     "description": "Send repeatedly-failing messages to a dead-letter topic instead of retrying forever. Pair it with 05-health-alerts \u2014 a dead-letter topic nobody watches converts a loud failure into a silent one.",
+     "description": "Send repeatedly-failing messages to a dead-letter topic instead of retrying forever. Pair it with gcp-monitoring-pipeline-health-alerts \u2014 a dead-letter topic nobody watches converts a loud failure into a silent one.",
      "type": "bool"
     }
    },
@@ -470,18 +479,15 @@
      "default": [
       "admin_activity",
       "system_event",
-      "policy_denied",
-      "gke_control_plane",
-      "firewall",
-      "dns_queries"
+      "policy_denied"
      ],
-     "description": "Named sources to route. See modules/log-export/log_catalog.tf for the catalog.",
+     "description": "Named sources to route, from templates/gcp/_modules/log-export/log_catalog.tf. The default is the three Cloud Audit Logs Abstract's managed GCP Pub/Sub parser stores; it drops every record that is not a Cloud Audit Log, so use gcp-source-network-threat-logs for firewall, DNS and load-balancer logs. Add identity_access to route service account token minting (iamcredentials) and Workload Identity Federation (sts).",
      "type": "${list(string)}"
     }
    },
    {
     "log_project": {
-     "description": "DEDICATED logging or security project holding the topic and subscription. Not a workload project \u2014 Pub/Sub publish quota is consumed here, and a workload owner should not be able to read or break the security pipeline. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/01-logging-project (set create_project = true) \u2014 do not point this at a workload project.",
+     "description": "DEDICATED logging or security project holding the topic and subscription. Not a workload project \u2014 Pub/Sub publish quota is consumed here, and a workload owner should not be able to read or break the security pipeline. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with templates/gcp/gcp-foundation-logging-project (set create_project = true) \u2014 do not point this at a workload project.",
      "type": "string"
     }
    },
@@ -542,6 +548,9 @@
      "custom_filter": "${var.custom_filter}",
      "data_access_services": "${var.data_access_services}",
      "dead_letter_max_delivery_attempts": "${var.dead_letter_max_delivery_attempts}",
+     "depends_on": [
+      "${google_project_service.required}"
+     ],
      "enable_dead_letter": "${var.enable_dead_letter}",
      "exclusions": "${var.exclusions}",
      "labels": "${var.labels}",
@@ -600,7 +609,7 @@
     "google_project_service": {
      "required": {
       "disable_on_destroy": false,
-      "for_each": "${toset([pubsub.googleapis.com, logging.googleapis.com])}",
+      "for_each": "${toset([pubsub.googleapis.com, logging.googleapis.com, iam.googleapis.com, cloudresourcemanager.googleapis.com])}",
       "project": "${var.log_project}",
       "service": "${each.value}"
      }
@@ -645,8 +654,11 @@
      "default": [
       "bigquery.googleapis.com",
       "storage.googleapis.com",
-      "cloudkms.googleapis.com"
+      "cloudkms.googleapis.com",
+      "iamcredentials.googleapis.com",
+      "sts.googleapis.com"
      ],
+     "description": "Read only when data_access_all is in log_categories; on its own it routes nothing (for identity events add identity_access to log_categories). Use the serviceName the events carry: iamcredentials.googleapis.com for token minting, sts.googleapis.com for federation. Empty means every service.",
      "type": "${list(string)}"
     }
    },
@@ -659,7 +671,7 @@
    {
     "enable_dead_letter": {
      "default": false,
-     "description": "Send repeatedly-failing messages to a dead-letter topic instead of retrying forever. Pair it with 05-health-alerts \u2014 a dead-letter topic nobody watches converts a loud failure into a silent one.",
+     "description": "Send repeatedly-failing messages to a dead-letter topic instead of retrying forever. Pair it with gcp-monitoring-pipeline-health-alerts \u2014 a dead-letter topic nobody watches converts a loud failure into a silent one.",
      "type": "bool"
     }
    },
@@ -680,18 +692,15 @@
      "default": [
       "admin_activity",
       "system_event",
-      "policy_denied",
-      "gke_control_plane",
-      "firewall",
-      "dns_queries"
+      "policy_denied"
      ],
-     "description": "Named sources to route. See modules/log-export/log_catalog.tf for the catalog.",
+     "description": "Named sources to route, from templates/gcp/_modules/log-export/log_catalog.tf. The default is the three Cloud Audit Logs Abstract's managed GCP Pub/Sub parser stores; it drops every record that is not a Cloud Audit Log, so use gcp-source-network-threat-logs for firewall, DNS and load-balancer logs. Add identity_access to route service account token minting (iamcredentials) and Workload Identity Federation (sts).",
      "type": "${list(string)}"
     }
    },
    {
     "log_project": {
-     "description": "DEDICATED logging or security project holding the topic and subscription. Not a workload project \u2014 Pub/Sub publish quota is consumed here, and a workload owner should not be able to read or break the security pipeline. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/01-logging-project (set create_project = true) \u2014 do not point this at a workload project.",
+     "description": "DEDICATED logging or security project holding the topic and subscription. Not a workload project \u2014 Pub/Sub publish quota is consumed here, and a workload owner should not be able to read or break the security pipeline. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with templates/gcp/gcp-foundation-logging-project (set create_project = true) \u2014 do not point this at a workload project.",
      "type": "string"
     }
    },
@@ -730,9 +739,14 @@
    },
    {
     "sink_project": {
-     "default": "",
-     "description": "The ONE project whose logs are exported. Defaults to log_project.",
-     "type": "string"
+     "description": "The ONE project whose logs are exported: the project running the workload you are piloting. It may be the same as log_project for a pilot, but a dedicated logging project runs no workload and exports almost nothing. Find it with: gcloud projects list",
+     "type": "string",
+     "validation": [
+      {
+       "condition": "${length(var.sink_project) > 0}",
+       "error_message": "sink_project is required: the project whose audit logs this pilot exports."
+      }
+     ]
     }
    },
    {
@@ -795,7 +809,7 @@
    {
     "acknowledge_authoritative_overwrite": {
      "default": false,
-     "description": "Required for allServices. See scripts/preflight.sh output first \u2014 this resource can REMOVE audit log types it does not list.",
+     "description": "Required for every apply: the audit config is authoritative for EVERY service it names, so applying replaces the log types and exempted members already set on them, and destroy removes them. Read tools/gcp-guided-setup/preflight.sh output first. To offboard without changing logging, run terraform state rm 'module.audit_config'.",
      "type": "bool"
     }
    },
@@ -850,7 +864,7 @@
    {
     "services": {
      "default": [],
-     "description": "Empty means allServices. With DATA_READ that is the expensive option and needs acknowledge_data_read.",
+     "description": "Services to turn Data Access logs on for, e.g. the guided setup's five: bigquery, storage, cloudkms, iam and sts (.googleapis.com). Empty means allServices: authoritative for every service, and with DATA_READ the expensive option that needs acknowledge_data_read.",
      "type": "${list(string)}"
     }
    }
@@ -861,6 +875,9 @@
    {
     "workspace": {
      "acknowledge_high_volume": "${var.acknowledge_high_volume}",
+     "depends_on": [
+      "${google_project_service.required}"
+     ],
      "enable_workspace": true,
      "include_directory_enrichment_scopes": "${var.include_directory_enrichment_scopes}",
      "log_project": "${var.log_project}",
@@ -974,6 +991,9 @@
      "absence_threshold_seconds": "${var.absence_threshold_seconds}",
      "acknowledge_no_channel": "${var.acknowledge_no_channel}",
      "dead_letter_topic_id": "${var.dead_letter_topic_id}",
+     "depends_on": [
+      "${google_project_service.required}"
+     ],
      "log_project": "${var.log_project}",
      "notification_channels": "${var.notification_channels}",
      "prefix": "${var.prefix}",
@@ -1044,7 +1064,7 @@
    },
    {
     "log_project": {
-     "description": "DEDICATED logging or security project holding this pipeline. Not a workload project. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/01-logging-project (set create_project = true).",
+     "description": "DEDICATED logging or security project holding this pipeline. Not a workload project. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with templates/gcp/gcp-foundation-logging-project (set create_project = true).",
      "type": "string"
     }
    },
@@ -1070,14 +1090,14 @@
    {
     "subscription_id": {
      "default": "abstract-audit-logs-sub",
-     "description": "Subscription NAME (not the full path), from 02-audit-logs-organization.",
+     "description": "Subscription NAME (not the full path), from gcp-source-audit-logs-organization.",
      "type": "string"
     }
    },
    {
     "topic_id": {
      "default": "abstract-audit-logs",
-     "description": "Topic NAME (not the full path), from 02-audit-logs-organization.",
+     "description": "Topic NAME (not the full path), from gcp-source-audit-logs-organization.",
      "type": "string"
     }
    },
@@ -1124,6 +1144,9 @@
   "module": [
    {
     "scc": {
+     "depends_on": [
+      "${google_project_service.required}"
+     ],
      "enable_scc_findings": true,
      "labels": "${var.labels}",
      "log_project": "${var.log_project}",
@@ -1188,7 +1211,7 @@
    },
    {
     "log_project": {
-     "description": "Project holding the findings topic and subscription. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/01-logging-project (set create_project = true) \u2014 do not point this at a workload project.",
+     "description": "Project holding the findings topic and subscription. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with templates/gcp/gcp-foundation-logging-project (set create_project = true) \u2014 do not point this at a workload project.",
      "type": "string"
     }
    },
@@ -1201,14 +1224,14 @@
    {
     "remote_state_bucket": {
      "default": "",
-     "description": "GCS bucket holding 02-audit-logs-organization's state. Set it and the value below is READ rather than retyped. Empty uses the literal.",
+     "description": "GCS bucket holding gcp-source-audit-logs-organization's state. Set it and the value below is READ rather than retyped. Empty uses the literal.",
      "type": "string"
     }
    },
    {
     "remote_state_prefix": {
      "default": "01-organization",
-     "description": "State key of 02-audit-logs-organization. It keeps that folder's original name, 01-organization, so existing state is found.",
+     "description": "State key of gcp-source-audit-logs-organization. It keeps that folder's original name, 01-organization, so existing state is found.",
      "type": "string"
     }
    },
@@ -1234,7 +1257,7 @@
    {
     "subscriber_service_account_email": {
      "default": "",
-     "description": "Fallback when remote_state_bucket is empty. Abstract's identity from 02-audit-logs-organization \u2014 reusing it means ONE identity reads every feed instead of several to rotate.",
+     "description": "Fallback when remote_state_bucket is empty. Abstract's identity from gcp-source-audit-logs-organization \u2014 reusing it means ONE identity reads every feed instead of several to rotate.",
      "type": "string"
     }
    }
@@ -1247,7 +1270,7 @@
      "assert": [
       {
        "condition": "${local.subscriber_email != \"\"}",
-       "error_message": "Could not resolve Abstract's service account.\nEither set remote_state_bucket + remote_state_prefix to read it from 02-audit-logs-organization's state, or paste subscriber_service_account_email directly."
+       "error_message": "Could not resolve Abstract's service account.\nEither set remote_state_bucket + remote_state_prefix to read it from gcp-source-audit-logs-organization's state, or paste subscriber_service_account_email directly."
       }
      ]
     }
@@ -1278,6 +1301,9 @@
      "acknowledge_all_asset_types": "${var.acknowledge_all_asset_types}",
      "asset_types": "${var.asset_types}",
      "content_type": "${var.content_type}",
+     "depends_on": [
+      "${google_project_service.required}"
+     ],
      "labels": "${var.labels}",
      "log_project": "${var.log_project}",
      "org_id": "${var.org_id}",
@@ -1379,7 +1405,7 @@
    },
    {
     "log_project": {
-     "description": "DEDICATED logging or security project holding this pipeline. Not a workload project. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/01-logging-project (set create_project = true).",
+     "description": "DEDICATED logging or security project holding this pipeline. Not a workload project. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with templates/gcp/gcp-foundation-logging-project (set create_project = true).",
      "type": "string"
     }
    },
@@ -1392,14 +1418,14 @@
    {
     "remote_state_bucket": {
      "default": "",
-     "description": "GCS bucket holding 02-audit-logs-organization's state. Set this and Abstract's identity is READ rather than retyped. Empty falls back to subscriber_service_account_email.",
+     "description": "GCS bucket holding gcp-source-audit-logs-organization's state. Set this and Abstract's identity is READ rather than retyped. Empty falls back to subscriber_service_account_email.",
      "type": "string"
     }
    },
    {
     "remote_state_prefix": {
      "default": "01-organization",
-     "description": "State key of 02-audit-logs-organization. It keeps that folder's original name, 01-organization, so existing state is found.",
+     "description": "State key of gcp-source-audit-logs-organization. It keeps that folder's original name, 01-organization, so existing state is found.",
      "type": "string"
     }
    },
@@ -1412,7 +1438,7 @@
    {
     "subscriber_service_account_email": {
      "default": "",
-     "description": "Fallback when remote_state_bucket is empty. From 02-audit-logs-organization's abstract_onboarding output.",
+     "description": "Fallback when remote_state_bucket is empty. From gcp-source-audit-logs-organization's abstract_onboarding output.",
      "type": "string"
     }
    }
@@ -1428,6 +1454,9 @@
      "buckets": "${var.buckets}",
      "cmek_crypto_key_id": "${var.cmek_crypto_key_id}",
      "create_service_account": "${var.existing_service_account_email == \"\"}",
+     "depends_on": [
+      "${google_project_service.required}"
+     ],
      "existing_service_account_email": "${var.existing_service_account_email}",
      "labels": "${var.labels}",
      "log_project": "${var.log_project}",
@@ -1459,7 +1488,7 @@
     "google_project_service": {
      "required": {
       "disable_on_destroy": false,
-      "for_each": "${toset([pubsub.googleapis.com, storage.googleapis.com])}",
+      "for_each": "${toset([pubsub.googleapis.com, storage.googleapis.com, iam.googleapis.com, cloudresourcemanager.googleapis.com])}",
       "project": "${var.log_project}",
       "service": "${each.value}"
      }
@@ -1527,7 +1556,7 @@
    },
    {
     "log_project": {
-     "description": "DEDICATED logging or security project holding this pipeline. Not a workload project. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/01-logging-project (set create_project = true).",
+     "description": "DEDICATED logging or security project holding this pipeline. Not a workload project. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with templates/gcp/gcp-foundation-logging-project (set create_project = true).",
      "type": "string"
     }
    },
@@ -1547,7 +1576,7 @@
      "assert": [
       {
        "condition": "${local.archive_filter != \"\"}",
-       "error_message": "No filter resolved. Set remote_state_bucket to read it from 02-audit-logs-organization, or pass `filter` explicitly."
+       "error_message": "No filter resolved. Set remote_state_bucket to read it from gcp-source-audit-logs-organization, or pass `filter` explicitly."
       }
      ]
     }
@@ -1593,6 +1622,9 @@
      "archive_retention_days": "${var.archive_retention_days}",
      "archive_retention_locked": "${var.archive_retention_locked}",
      "archive_versioning": "${var.archive_versioning}",
+     "depends_on": [
+      "${google_project_service.required}"
+     ],
      "enable_gcs_archive": true,
      "filter": "${local.archive_filter}",
      "labels": "${var.labels}",
@@ -1704,7 +1736,7 @@
    },
    {
     "log_project": {
-     "description": "DEDICATED logging or security project holding the archive sink. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/01-logging-project (set create_project = true) \u2014 do not point this at a workload project.",
+     "description": "DEDICATED logging or security project holding the archive sink. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with templates/gcp/gcp-foundation-logging-project (set create_project = true) \u2014 do not point this at a workload project.",
      "type": "string"
     }
    },
@@ -1717,14 +1749,14 @@
    {
     "remote_state_bucket": {
      "default": "",
-     "description": "GCS bucket holding 02-audit-logs-organization's state. Set it and the value below is READ rather than retyped. Empty uses the literal.",
+     "description": "GCS bucket holding gcp-source-audit-logs-organization's state. Set it and the value below is READ rather than retyped. Empty uses the literal.",
      "type": "string"
     }
    },
    {
     "remote_state_prefix": {
      "default": "01-organization",
-     "description": "State key of 02-audit-logs-organization. It keeps that folder's original name, 01-organization, so existing state is found.",
+     "description": "State key of gcp-source-audit-logs-organization. It keeps that folder's original name, 01-organization, so existing state is found.",
      "type": "string"
     }
    },
@@ -1737,7 +1769,7 @@
    {
     "stream_filter": {
      "default": "",
-     "description": "Optional. Paste `terraform output -raw effective_filter` from 02-audit-logs-organization here and a check block asserts the archive matches the stream. Empty skips the check \u2014 but then nothing stops the two diverging.",
+     "description": "Optional. Paste `terraform output -raw effective_filter` from gcp-source-audit-logs-organization here and a check block asserts the archive matches the stream. Empty skips the check \u2014 but then nothing stops the two diverging.",
      "type": "string"
     }
    }
@@ -1752,6 +1784,9 @@
      "audit_streams": [],
      "billing_account_id": "${var.billing_account_id}",
      "custom_filter": "${var.custom_filter}",
+     "depends_on": [
+      "${google_project_service.required}"
+     ],
      "exclusions": "${var.exclusions}",
      "labels": "${var.labels}",
      "log_categories": "${var.log_categories}",
@@ -1827,7 +1862,7 @@
     "google_project_service": {
      "required": {
       "disable_on_destroy": false,
-      "for_each": "${toset([pubsub.googleapis.com, logging.googleapis.com])}",
+      "for_each": "${toset([pubsub.googleapis.com, logging.googleapis.com, iam.googleapis.com, cloudresourcemanager.googleapis.com])}",
       "project": "${var.log_project}",
       "service": "${each.value}"
      }
@@ -1887,13 +1922,13 @@
      "default": [
       "admin_activity"
      ],
-     "description": "Named sources to route. Cloud Billing writes Admin Activity audit logs (IAM policy changes, project billing links and unlinks, account create, close, reopen, rename and move) and Data Access audit logs, and no System Event logs (https://docs.cloud.google.com/billing/docs/audit-logging). Defaults to admin_activity. See modules/log-export/log_catalog.tf for the catalog.",
+     "description": "Named sources to route. Cloud Billing writes Admin Activity audit logs (IAM policy changes, project billing links and unlinks, account create, close, reopen, rename and move) and Data Access audit logs, and no System Event logs (https://docs.cloud.google.com/billing/docs/audit-logging). Defaults to admin_activity. See templates/gcp/_modules/log-export/log_catalog.tf for the catalog.",
      "type": "${list(string)}"
     }
    },
    {
     "log_project": {
-     "description": "DEDICATED logging or security project holding the topic and subscription. Not a workload project \u2014 Pub/Sub publish quota is consumed here, and a workload owner should not be able to read or break the security pipeline. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with deployments/01-logging-project (set create_project = true) \u2014 do not point this at a workload project.",
+     "description": "DEDICATED logging or security project holding the topic and subscription. Not a workload project \u2014 Pub/Sub publish quota is consumed here, and a workload owner should not be able to read or break the security pipeline. Find it with: gcloud projects list. If no dedicated logging project exists yet, create one first with templates/gcp/gcp-foundation-logging-project (set create_project = true) \u2014 do not point this at a workload project.",
      "type": "string"
     }
    },
@@ -1944,6 +1979,9 @@
      "audit_streams": "${var.audit_streams}",
      "custom_filter": "${var.custom_filter}",
      "dead_letter_max_delivery_attempts": "${var.dead_letter_max_delivery_attempts}",
+     "depends_on": [
+      "${google_project_service.required}"
+     ],
      "enable_dead_letter": "${var.enable_dead_letter}",
      "exclusions": "${var.exclusions}",
      "folder_id": "${var.folder_id}",
@@ -2024,7 +2062,7 @@
     "google_project_service": {
      "required": {
       "disable_on_destroy": false,
-      "for_each": "${toset([pubsub.googleapis.com, logging.googleapis.com])}",
+      "for_each": "${toset([pubsub.googleapis.com, logging.googleapis.com, iam.googleapis.com, cloudresourcemanager.googleapis.com])}",
       "project": "${var.log_project}",
       "service": "${each.value}"
      }
@@ -2417,8 +2455,14 @@
    },
    {
     "filter": {
-     "description": "The Cloud Logging filter. Passed in from log-export so archive and stream cannot silently diverge.",
-     "type": "string"
+     "description": "The Cloud Logging filter. Passed in from log-export so archive and stream cannot silently diverge. Must not be empty: an organization sink with include_children and an empty filter archives every log in the organization.",
+     "type": "string",
+     "validation": [
+      {
+       "condition": "${trimspace(var.filter) != \"\"}",
+       "error_message": "The archive filter is empty, and an organization sink with an empty filter archives EVERY log in the organization.\nSet remote_state_bucket (with remote_state_prefix) to read the filter from gcp-source-audit-logs-organization's state, or set stream_filter or filter to the filter to archive."
+      }
+     ]
     }
    },
    {
@@ -2573,7 +2617,7 @@
          },
          {
           "condition": "${var.subscriber_service_account_email != \"\"}",
-          "error_message": "subscriber_service_account_email is required. Pass the identity 02-audit-logs-organization created, so ONE service account reads every feed rather than several to rotate."
+          "error_message": "subscriber_service_account_email is required. Pass the identity gcp-source-audit-logs-organization created, so ONE service account reads every feed rather than several to rotate."
          },
          {
           "condition": "${length(var.asset_types) > 0 || var.acknowledge_all_asset_types}",
@@ -2673,7 +2717,7 @@
    {
     "subscriber_service_account_email": {
      "default": "",
-     "description": "Abstract's identity, from 02-audit-logs-organization's abstract_onboarding output.",
+     "description": "Abstract's identity, from gcp-source-audit-logs-organization's abstract_onboarding output.",
      "type": "string"
     }
    },
@@ -2803,8 +2847,8 @@
           "error_message": "scope = project requires project_id."
          },
          {
-          "condition": "${!contains(local.services, \"allServices\") || var.acknowledge_authoritative_overwrite}",
-          "error_message": "services resolves to `allServices`, and google_*_iam_audit_config is AUTHORITATIVE for the service it names.\nIf this scope ALREADY has an allServices audit config with log types you are not listing, THIS APPLY REMOVES THEM.\n\nRun `scripts/preflight.sh` first and read the 'Data Access audit logging' section \u2014 it prints what is enabled today.\nThen either list every log type you intend to keep, target named services instead, or set acknowledge_authoritative_overwrite = true."
+          "condition": "${var.acknowledge_authoritative_overwrite}",
+          "error_message": "google_*_iam_audit_config is AUTHORITATIVE for each service it names. For these services:\n  ${join(\", \", local.services)}\nTHIS APPLY REPLACES every Data Access log type and exempted member already set at this scope, and `terraform destroy` REMOVES them, including settings that predate this template.\n\nRun tools/gcp-guided-setup/preflight.sh first and read its 'Data Access audit logging' section: it prints what is enabled today. List every log type you intend to keep on each service, then set acknowledge_authoritative_overwrite = true.\nTo stop managing these settings without changing them (offboarding), run: terraform state rm 'module.audit_config'. Use terraform destroy only to turn this logging off on purpose."
          },
          {
           "condition": "${!contains(local.log_types, \"ADMIN_WRITE\")}",
@@ -2838,7 +2882,7 @@
    {
     "acknowledge_authoritative_overwrite": {
      "default": false,
-     "description": "Required when services resolves to allServices. This resource is authoritative per service \u2014 applying a narrower set of log types REMOVES the ones you did not list, including ones a landing zone or CIS benchmark put there. Read preflight.sh output before setting this.",
+     "description": "Required for every apply. This resource is authoritative for EVERY service it names, not only allServices: applying REPLACES the log types and exempted members already set on those services (including ones a landing zone or CIS benchmark put there), and destroy REMOVES them. Read tools/gcp-guided-setup/preflight.sh output before setting this. To offboard without changing logging, run terraform state rm 'module.audit_config' instead of destroy.",
      "type": "bool"
     }
    },
@@ -2894,7 +2938,7 @@
    {
     "services": {
      "default": [],
-     "description": "    Services to enable it for, e.g. bigquery.googleapis.com. EMPTY means allServices,\n    which with DATA_READ is the expensive option and requires acknowledge_data_read.\n\n    Recommended opening position: ADMIN_READ + DATA_WRITE on allServices, and DATA_READ\n    only on bigquery.googleapis.com and storage.googleapis.com.",
+     "description": "    Services to enable it for, e.g. bigquery.googleapis.com. EMPTY means allServices,\n    which with DATA_READ is the expensive option and requires acknowledge_data_read.\n\n    Recommended opening position, the guided setup's five: bigquery.googleapis.com,\n    storage.googleapis.com, cloudkms.googleapis.com, iam.googleapis.com (token minting) and\n    sts.googleapis.com (federation), with ADMIN_READ + DATA_WRITE. Every service named here,\n    allServices included, is managed authoritatively.",
      "type": "${list(string)}"
     }
    }
@@ -2911,7 +2955,7 @@
   "locals": [
    {
     "project_id": "${var.create_project ? google_project.logging[0].project_id : var.project_id}",
-    "required_apis": "${distinct(concat([pubsub.googleapis.com, logging.googleapis.com], var.enable_workspace_api ? ['admin.googleapis.com'] : [], var.enable_scc_api ? ['securitycenter.googleapis.com'] : [], var.additional_apis))}"
+    "required_apis": "${distinct(concat([pubsub.googleapis.com, logging.googleapis.com, iam.googleapis.com, cloudresourcemanager.googleapis.com], var.enable_workspace_api ? ['admin.googleapis.com'] : [], var.enable_scc_api ? ['securitycenter.googleapis.com'] : [], var.additional_apis))}"
    }
   ],
   "output": [
@@ -2925,7 +2969,7 @@
      "description": "Who Terraform is running as, and what that identity still needs.",
      "value": {
       "apis": "${local.required_apis}",
-      "check_command": "bash scripts/preflight.sh --org-id ${var.org_id} --project ${local.project_id}",
+      "check_command": "cd \"$(git rev-parse --show-toplevel)\" && bash tools/gcp-guided-setup/preflight.sh --org-id ${var.org_id} --project ${local.project_id}",
       "project": "${local.project_id}",
       "running_as": "${data.google_client_openid_userinfo.me.email}",
       "still_verify_by_hand": [
@@ -2994,7 +3038,7 @@
    {
     "billing_account_id": {
      "default": "",
-     "description": "Required when create_project = true. A project with no billing account cannot publish to Pub/Sub.",
+     "description": "Billing account to link when create_project = true. The log pipeline itself was measured delivering on a project with billing disabled (docs/public/gcp/VERIFIED.md), but an API that requires billing cannot be enabled without one. Find it with: gcloud billing accounts list",
      "type": "string"
     }
    },
@@ -3153,8 +3197,8 @@
    {
     "google_pubsub_topic_iam_member": {
      "gcs_publisher": {
-      "for_each": "${data.google_storage_project_service_account.gcs}",
-      "member": "serviceAccount:${each.value.email_address}",
+      "for_each": "${toset(local.distinct_projects)}",
+      "member": "serviceAccount:${data.google_storage_project_service_account.gcs[each.key].email_address}",
       "project": "${var.log_project}",
       "role": "roles/pubsub.publisher",
       "topic": "${google_pubsub_topic.notifications.id}"
@@ -3497,15 +3541,16 @@
      "description": "Everything needed to configure the Abstract GCP Pub/Sub Source, in one object.",
      "value": {
       "credentials": "${var.create_service_account_key ? \"see terraform output -raw service_account_key (WARNING: also in state)\" : \"create out of band, outside the repo clone: mkdir -p ~/abstract-keys && chmod 700 ~/abstract-keys && gcloud iam service-accounts keys create ~/abstract-keys/abstract-pubsub-key.json --iam-account=${google_service_account.abstract.email} && chmod 600 ~/abstract-keys/abstract-pubsub-key.json\"}",
-      "integration": "default.google_cloud_pub_sub.0_0_11",
+      "integration": "GCP Pub/Sub Source",
       "next_steps": [
        "1. Verify the sink publishes: check logging.googleapis.com/exports/error_count and look for sink_error entries.",
        "2. Confirm topic/send_request_count is rising. Zero here is the sink or the publisher binding, NOT Abstract.",
-       "3. Enable Data Access audit logs in the org IAM audit config if data_access is in audit_streams \u2014 the filter matches NOTHING until you do, and that reads exactly like a broken sink.",
+       "3. If identity_access or data_access_all is in log_categories, turn on Data Access audit logs for those services (gcp-foundation-data-access-audit-logs) \u2014 the filter matches NOTHING until you do, and that reads exactly like a broken sink.",
        "4. Configure the Abstract integration with project_id + subscription_id + the key file.",
        "5. Spot-check that user_name, related.user and cloud.project_id are populated. That proves value, not just plumbing."
       ],
       "project_id": "${var.log_project}",
+      "service_account_email": "${google_service_account.abstract.email}",
       "subscription_id": "${google_pubsub_subscription.abstract.name}"
      }
     }
@@ -3577,6 +3622,7 @@
      "abstract": {
       "billing_account": "${var.billing_account_id}",
       "count": "${var.sink_scope == \"billing_account\" ? 1 : 0}",
+      "description": "managed-by: abstract-cloud-templates (terraform)",
       "destination": "pubsub.googleapis.com/${google_pubsub_topic.abstract.id}",
       "dynamic": [
        {
@@ -3606,6 +3652,7 @@
     "google_logging_folder_sink": {
      "abstract": {
       "count": "${var.sink_scope == \"folder\" ? 1 : 0}",
+      "description": "managed-by: abstract-cloud-templates (terraform)",
       "destination": "pubsub.googleapis.com/${google_pubsub_topic.abstract.id}",
       "dynamic": [
        {
@@ -3637,6 +3684,7 @@
     "google_logging_organization_sink": {
      "abstract": {
       "count": "${var.sink_scope == \"organization\" ? 1 : 0}",
+      "description": "managed-by: abstract-cloud-templates (terraform)",
       "destination": "pubsub.googleapis.com/${google_pubsub_topic.abstract.id}",
       "dynamic": [
        {
@@ -3668,6 +3716,7 @@
     "google_logging_project_sink": {
      "abstract": {
       "count": "${var.sink_scope == \"project\" ? 1 : 0}",
+      "description": "managed-by: abstract-cloud-templates (terraform)",
       "destination": "pubsub.googleapis.com/${google_pubsub_topic.abstract.id}",
       "dynamic": [
        {
@@ -3904,7 +3953,7 @@
    {
     "acknowledge_high_volume": {
      "default": false,
-     "description": "Required to select any 'extreme' tier category (vpc_flows, gke_container_logs, data_access_all). These can dominate the entire bill; measure a 7-day baseline first.",
+     "description": "Required to select any 'extreme' tier category (vpc_flows, gke_container_logs), and for data_access_all only when data_access_services is empty. These can dominate the entire bill; measure a 7-day baseline first.",
      "type": "bool"
     }
    },
@@ -3962,7 +4011,7 @@
       "sts.googleapis.com",
       "login.googleapis.com"
      ],
-     "description": "When data_access is in audit_streams, restrict it to these services rather than the whole\nestate. Recommended opening position: bigquery.googleapis.com, storage.googleapis.com,\ncloudkms.googleapis.com, iamcredentials.googleapis.com, sts.googleapis.com, login.googleapis.com \u2014\ncaptures data exfiltration and identity/auth token events without ingesting every routine read.\nEmpty list means ALL services, which is the expensive option. Choose it deliberately.",
+     "description": "When data_access is in audit_streams, or data_access_all is in log_categories, restrict it\nto these services rather than the whole estate. Read ONLY then: on its own this list routes\nnothing, so for identity events use the identity_access category instead. Recommended opening position: bigquery.googleapis.com, storage.googleapis.com,\ncloudkms.googleapis.com, iamcredentials.googleapis.com, sts.googleapis.com, login.googleapis.com \u2014\ncaptures data exfiltration and identity/auth token events without ingesting every routine read.\nEmpty list means ALL services, which is the expensive option. Choose it deliberately.",
      "type": "${list(string)}"
     }
    },
@@ -4011,11 +4060,9 @@
      "default": [
       "admin_activity",
       "system_event",
-      "gke_control_plane",
-      "firewall",
-      "dns_queries"
+      "policy_denied"
      ],
-     "description": "    Named log sources to route, from the catalog in log_catalog.tf. Pick by intent;\n    the module composes the filter. An unknown name FAILS AT PLAN rather than\n    silently collecting nothing.\n\n    Audit and identity : admin_activity, system_event, policy_denied, identity_access\n    Kubernetes         : gke_control_plane, gke_container_logs\n    Networking         : firewall, dns_queries, vpc_flows, nat_flows, load_balancer,\n                         load_balancer_regional_internal\n    Compute            : cloud_run, vm_guest\n    Databases          : cloudsql\n    Data plane         : data_access_all (prefer data_access_services to scope it)\n\n    Default is the Tier-1 security set: control plane, Kubernetes admin, firewall\n    and DNS. Small, high signal, and it delivers most detections on its own.",
+     "description": "    Named log sources to route, from the catalog in log_catalog.tf. Pick by intent;\n    the module composes the filter. An unknown name FAILS AT PLAN rather than\n    silently collecting nothing.\n\n    Audit and identity : admin_activity, system_event, policy_denied, identity_access\n    Kubernetes         : gke_control_plane, gke_container_logs\n    Networking         : firewall, dns_queries, vpc_flows, nat_flows, load_balancer,\n                         load_balancer_regional_internal\n    Compute            : cloud_run, vm_guest\n    Databases          : cloudsql\n    Data plane         : data_access_all (prefer data_access_services to scope it)\n\n    Default is the three Cloud Audit Logs that Abstract's managed GCP Pub/Sub parser\n    stores: Admin Activity, System Event and Policy Denied. That parser drops every\n    record that is not a Cloud Audit Log, so the networking, compute and database\n    categories are routed, pulled and then discarded until a parser for them ships.\n    identity_access is a Cloud Audit Log too, and the way to route token minting\n    and federation events.",
      "type": "${list(string)}"
     }
    },
@@ -4607,8 +4654,7 @@
     },
     "workspace_apps": "${length(var.workspace_applications) > 0 ? var.workspace_applications : local.workspace_expanded}",
     "workspace_base_scopes": [
-     "https://www.googleapis.com/auth/admin.reports.audit.readonly",
-     "https://www.googleapis.com/auth/admin.reports.usage.readonly"
+     "https://www.googleapis.com/auth/admin.reports.audit.readonly"
     ],
     "workspace_directory_scopes": [
      "https://www.googleapis.com/auth/admin.directory.user.readonly",
@@ -4629,7 +4675,7 @@
    {
     "workspace_onboarding": {
      "description": "Everything needed to finish the Google Workspace integration \u2014 the delegation values for the Admin console, and the field values for Abstract.",
-     "value": "${!var.enable_workspace ? null : {'step_1_domain_wide_delegation': {'where': 'admin.google.com \u2192 Security \u2192 Access and data control \u2192 API controls \u2192 Domain-wide delegation \u2192 Add new', 'client_id': '${try(google_service_account.workspace[0].unique_id, \"(known after apply)\")}', 'scopes': '${join(\",\", local.workspace_scopes)}', 'note': \"Paste client_id into 'Client ID' and the scopes string into 'OAuth scopes' EXACTLY as shown, comma-separated with no spaces. Requires a Workspace SUPER ADMIN \u2014 a GCP Owner cannot do this.\"}, 'step_2_create_key': {'command': 'mkdir -p ~/abstract-keys && chmod 700 ~/abstract-keys && gcloud iam service-accounts keys create ~/abstract-keys/abstract-workspace-key.json --iam-account=${try(google_service_account.workspace[0].email, \"\")} && chmod 600 ~/abstract-keys/abstract-workspace-key.json', 'note': 'Upload to Abstract, then DELETE the local copy. Not created in Terraform on purpose \u2014 it would put a private key in state.'}, 'step_3_abstract_integration': {'integration': 'default.google_workspace (Event Source, PULL)', 'admin_email': '${var.workspace_admin_email}', 'credentials': 'the JSON key from step 2 \u2014 must be under 1 MB', 'application_name': '${local.workspace_apps}'}, 'service_account_email': '${try(google_service_account.workspace[0].email, \"\")}'}}"
+     "value": "${!var.enable_workspace ? null : {'step_1_domain_wide_delegation': {'where': 'admin.google.com \u2192 Security \u2192 Access and data control \u2192 API controls \u2192 Domain-wide delegation \u2192 Add new', 'client_id': '${try(google_service_account.workspace[0].unique_id, \"(known after apply)\")}', 'scopes': '${join(\",\", local.workspace_scopes)}', 'note': \"Paste client_id into 'Client ID' and the scopes string into 'OAuth scopes' EXACTLY as shown, comma-separated with no spaces. Requires a Workspace SUPER ADMIN \u2014 a GCP Owner cannot do this.\"}, 'step_2_create_key': {'command': 'mkdir -p ~/abstract-keys && chmod 700 ~/abstract-keys && gcloud iam service-accounts keys create ~/abstract-keys/abstract-workspace-key.json --iam-account=${try(google_service_account.workspace[0].email, \"\")} && chmod 600 ~/abstract-keys/abstract-workspace-key.json', 'note': 'Upload to Abstract, then DELETE the local copy. Not created in Terraform on purpose \u2014 it would put a private key in state.'}, 'step_3_abstract_integration': {'integration': 'Google Workspace Audit Log Integration', 'admin_email': '${var.workspace_admin_email}', 'credentials': 'the JSON key from step 2 \u2014 must be under 1 MB', 'application_name': '${local.workspace_apps}'}, 'service_account_email': '${try(google_service_account.workspace[0].email, \"\")}'}}"
     }
    }
   ],

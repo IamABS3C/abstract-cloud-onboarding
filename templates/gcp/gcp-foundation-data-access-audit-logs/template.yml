@@ -11,21 +11,27 @@ formats:
 - script
 - cloud-shell
 permissions:
-- role: Organization Admin (resourcemanager.organizations.setIamPolicy)
-  where: The organization
-  why: 'Deployer: This modifies the organization IAM policy.'
+- role: roles/resourcemanager.organizationAdmin or roles/iam.securityAdmin (resourcemanager.organizations.setIamPolicy)
+  where: The organization, when scope = organization
+  why: 'Deployer: This modifies the organization IAM policy''s audit configuration.'
+- role: roles/resourcemanager.folderAdmin or roles/iam.securityAdmin (resourcemanager.folders.setIamPolicy)
+  where: The folder, when scope = folder
+  why: 'Deployer: This modifies the folder IAM policy''s audit configuration.'
+- role: roles/resourcemanager.projectIamAdmin or roles/iam.securityAdmin (resourcemanager.projects.setIamPolicy)
+  where: The project, when scope = project
+  why: 'Deployer: This modifies the project IAM policy''s audit configuration.'
 creates:
 - An IAM audit config at the chosen scope (organization, folder or project) enabling the listed Data Access
   log types
-cleanup_note: 'terraform destroy turns Data Access audit logging OFF for every service this template manages, including any setting that existed before you applied it, because the audit config is authoritative for those services. Admin Activity logs are always on and are not affected.'
+cleanup_note: 'To stop managing these settings and leave logging as it is, run terraform state rm ''module.audit_config'' with the same backend.tf. terraform destroy instead turns Data Access audit logging OFF for every service this template manages, including any setting that existed before you applied it, because the audit config is authoritative for those services. Use it only to turn that logging off on purpose. Admin Activity logs are always on and are not affected.'
 never_touches:
 - 'Admin Activity audit logs: always on, and nothing here can turn them off'
 - 'The log-export pipeline: this is deliberately separate state'
 prerequisites:
 - 'Read the preflight output first: the resource is authoritative per service, so a narrower set removes
   log types you did not list'
-- acknowledge_authoritative_overwrite when services resolves to allServices, and acknowledge_data_read
-  for DATA_READ
+- acknowledge_authoritative_overwrite = true on every apply, after reading the preflight output, and acknowledge_data_read
+  for DATA_READ on allServices
 parameters:
 - name: scope
   type: string
@@ -61,10 +67,18 @@ parameters:
 - name: services
   type: array
   required: false
-  description: Empty means allServices. With DATA_READ that is the expensive option and needs acknowledge_data_read.
-    Service account token minting and impersonation is recorded only through iam.googleapis.com (ADMIN_READ);
-    listing iamcredentials.googleapis.com does nothing. Add sts.googleapis.com for Workload Identity Federation.
+  description: Services to turn Data Access logs on for. Name them; the guided setup's five are the example.
+    Empty means allServices, which is authoritative for every service at this scope and, with DATA_READ, the
+    expensive option that needs acknowledge_data_read. Service account token minting and impersonation is
+    recorded only through iam.googleapis.com (ADMIN_READ); listing iamcredentials.googleapis.com does nothing.
+    Add sts.googleapis.com for Workload Identity Federation.
   default: []
+  example:
+  - bigquery.googleapis.com
+  - storage.googleapis.com
+  - cloudkms.googleapis.com
+  - iam.googleapis.com
+  - sts.googleapis.com
 - name: exempted_members
   type: array
   required: false
@@ -79,9 +93,12 @@ parameters:
 - name: acknowledge_authoritative_overwrite
   type: bool
   required: false
-  description: Required for allServices. See tools/gcp-guided-setup/preflight.sh output first — this resource
-    can REMOVE audit log types it does not list.
+  description: Required on every apply. The audit config is authoritative for every service it names, not
+    only allServices - applying REPLACES the log types and exempted members already set on those services,
+    and destroy REMOVES them. Read tools/gcp-guided-setup/preflight.sh output first. To offboard without
+    changing logging, run terraform state rm 'module.audit_config'.
   default: false
+  example: true
 outputs:
 - enabled
 verify:

@@ -17,7 +17,9 @@ organization's audit logging.</walkthrough-info-message>
 
 ## Before you start
 
-You need **Organization Admin** — `resourcemanager.organizations.setIamPolicy`.
+You need the right to change the IAM policy at the scope you choose: `resourcemanager.organizations.setIamPolicy`,
+`resourcemanager.folders.setIamPolicy` or `resourcemanager.projects.setIamPolicy`. Organization Administrator,
+Folder Admin, Project IAM Admin and Security Admin each hold it at their level.
 
 **Inheritance is one-way.** A project can add Data Access logging but cannot disable what
 the organization enabled — so scope deliberately at the org rather than blanket-enabling.
@@ -25,11 +27,10 @@ the organization enabled — so scope deliberately at the org rather than blanke
 <!-- abstract:signin -->
 ## Sign in first
 
-Cloud Shell opened the public templates repository in a **temporary** session. Google gives a repository it does not own none of your credentials, and deletes the session's files when it ends. Sign in, then give the scripts and Terraform the same sign-in:
+Cloud Shell opened the public templates repository in a **temporary** session. Google gives a repository it does not own none of your credentials, and deletes the session's files when it ends. Sign in; `--update-adc` gives the scripts and Terraform the same sign-in:
 
 ```bash
-gcloud auth login
-gcloud auth application-default login
+gcloud auth login --update-adc
 ```
 <!-- /abstract:signin -->
 
@@ -60,7 +61,7 @@ Service account impersonation and token minting (`GenerateAccessToken`, `SignBlo
 Workload Identity Federation token exchange are among the highest-signal identity events in Google Cloud,
 and they are Data Access logs: off until you turn them on. Two names matter, and they differ:
 
-| | Turn it on here (`services`) | The events carry (sink `data_access_services`) |
+| | Turn it on here (`services`) | The events carry (`serviceName`) |
 |---|---|---|
 | Token minting | `iam.googleapis.com` | `iamcredentials.googleapis.com` |
 | Federation | `sts.googleapis.com` | `sts.googleapis.com` |
@@ -68,8 +69,11 @@ and they are Data Access logs: off until you turn them on. Two names matter, and
 - Google turns token-minting logs on **only** through `iam.googleapis.com` (or allServices). Listing
   `iamcredentials.googleapis.com` in this template does nothing.
 - Both are `ADMIN_READ`, so the default log types already cover them. No `DATA_READ` is needed.
-- The sink in gcp-source-audit-logs-organization must route them too: add `iamcredentials.googleapis.com`
-  and `sts.googleapis.com` to its `data_access_services`, then apply it before this template.
+- The sink must route them too. In the sink you deployed (gcp-source-audit-logs-organization, -folder or
+  -project), add `identity_access` to `log_categories` and apply that first. `identity_access` routes the
+  `iamcredentials`, `sts`, `login` and `iap` entries; it is low volume and needs no acknowledgement.
+- Adding the services to the sink's `data_access_services` alone does nothing: that list is read only when
+  `data_access_all` is also in `log_categories`. The plan shows no change, and the events are never routed.
 - `iam.googleapis.com` also records routine IAM reads. Those stay in Cloud Logging; the sink forwards only
   the token events.
 
@@ -79,15 +83,36 @@ The guided setup's script step 6 does all of this by default and checks both nam
 
 This is the cost decision for the whole engagement.
 
-- `ADMIN_READ` + `DATA_WRITE` on `allServices` — safe, low volume, high signal
-- `DATA_READ` **only** on BigQuery and the buckets holding regulated data
+- `ADMIN_READ` + `DATA_WRITE` on **named services**: the guided setup's five, `bigquery.googleapis.com`,
+  `storage.googleapis.com`, `cloudkms.googleapis.com`, `iam.googleapis.com` and `sts.googleapis.com`. Low
+  volume, high signal.
+- `DATA_READ` **only** on BigQuery and the buckets holding regulated data.
 
 BigQuery `DATA_READ` on a BigQuery-heavy estate can move total volume by one to two orders
 of magnitude — and it is also where the exfiltration signal lives. **Scope it, don't refuse
 it.**
 
-Set `scope = "organization"` and `log_types` (for example `["ADMIN_READ", "DATA_WRITE"]`)
-in terraform.tfvars.
+Avoid `allServices` (an empty `services` list). The audit config is **authoritative** for every service it
+names: it replaces whatever log types and exempted members are already set on that service at this scope.
+On `allServices` that means every service's settings, including ones a platform team or a landing zone put
+there.
+
+In terraform.tfvars, set `scope` (`organization`, `folder` or `project`) and the matching ID (`org_id`,
+`folder_id` or `project_id`), then `log_types` and `services`:
+
+```hcl
+scope      = "organization"   # or "folder" / "project"
+org_id     = "<org_id>"       # or folder_id / project_id
+log_types  = ["ADMIN_READ", "DATA_WRITE"]
+services   = ["bigquery.googleapis.com", "storage.googleapis.com", "cloudkms.googleapis.com", "iam.googleapis.com", "sts.googleapis.com"]
+acknowledge_authoritative_overwrite = true
+```
+
+`acknowledge_authoritative_overwrite = true` is required on every apply. Set it only after reading what is
+enabled today (`tools/gcp-guided-setup/preflight.sh`, the "Data Access audit logging" section) and adding any
+log type you want to keep on each service to `log_types`: the apply replaces the settings on these services,
+and `terraform destroy` removes them. To stop managing them and leave logging as it is, run
+`terraform state rm 'module.audit_config'` instead of destroy.
 
 <!-- abstract:deploy -->
 ## Deploy
@@ -112,17 +137,23 @@ no error.
 <!-- abstract:cleanup -->
 ## Clean up
 
-Delete the integration in Abstract first, so it stops reading. The clean-up needs the answers file the guided setup saved; in a new Cloud Shell session, upload the copy you downloaded at the end of the setup. Then list what the clean-up would remove, and remove it:
+Delete the integration in Abstract first, so it stops reading. The clean-up needs the answers file the guided setup saved, `~/.abstract-gcp-setup.env`; in a new Cloud Shell session, upload the copy you downloaded at the end of the setup to your home folder. First list what the clean-up would remove. This deletes nothing:
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove
 ```
 
-It removes only what the guided setup recorded creating, and never the logging project. Lost the answers file? `--remove --project <logging-project-id>` lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself. If you deployed with Terraform instead, run `terraform destroy` in this folder with the same `backend.tf`.
+When the list is right, remove it:
 
-terraform destroy turns Data Access audit logging OFF for every service this template manages, including any setting that existed before you applied it, because the audit config is authoritative for those services. Admin Activity logs are always on and are not affected.
+```bash
+cd "$(git rev-parse --show-toplevel)"
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove --confirm
+```
+
+It removes only what the guided setup recorded creating, and never the logging project. Lost the answers file? `--remove --project <logging-project-id>` lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself. If you deployed with Terraform instead, follow **To remove it later** at the end of [Terraform instead](#terraform-instead).
+
+To stop managing these settings and leave logging as it is, run terraform state rm 'module.audit_config' with the same backend.tf. terraform destroy instead turns Data Access audit logging OFF for every service this template manages, including any setting that existed before you applied it, because the audit config is authoritative for those services. Use it only to turn that logging off on purpose. Admin Activity logs are always on and are not affected.
 <!-- /abstract:cleanup -->
 
 <!-- abstract:terraform -->
@@ -158,7 +189,14 @@ terraform plan -out=abstract.tfplan
 terraform apply abstract.tfplan
 ```
 
-**To remove it later**, run `terraform destroy` in this folder with the same `backend.tf`.
+**To remove it later**, decide what should happen to the logging it turned on. To stop managing it and leave Data Access logging exactly as it is (the usual offboarding), remove it from the state; nothing changes in Google Cloud:
+
+```bash
+cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-foundation-data-access-audit-logs"
+terraform state rm 'module.audit_config'
+```
+
+Run `terraform destroy` only to turn this logging off on purpose: the audit config is authoritative, so destroy removes the Data Access settings for every service this template manages, including any that existed before you applied it.
 <!-- /abstract:terraform -->
 
 ---
