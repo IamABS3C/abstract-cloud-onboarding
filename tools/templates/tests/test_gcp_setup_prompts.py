@@ -40,7 +40,7 @@ exit 0
 """
 
 
-def run(tmp_path, args, answers=(), signed_in=True, state="", timeout=30, gcloud=GCLOUD, git=None, curl=None, env=None):
+def run(tmp_path, args, answers=(), signed_in=True, state="", timeout=30, gcloud=GCLOUD, git=None, curl=None, env=None, script=SCRIPT):
     """Run the script in a pseudo-terminal. answers: (regex, text) pairs, each typed once, in order, when its
     regex appears on screen after the previous answer. Returns the screen text (colour codes removed)."""
     stub = tmp_path / "stub"
@@ -67,7 +67,7 @@ def run(tmp_path, args, answers=(), signed_in=True, state="", timeout=30, gcloud
         os.setsid()
         fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
 
-    p = subprocess.Popen(["bash", str(SCRIPT), *args], stdin=slave, stdout=slave, stderr=slave, env=env,
+    p = subprocess.Popen(["bash", str(script), *args], stdin=slave, stdout=slave, stderr=slave, env=env,
                          preexec_fn=own_terminal, close_fds=True)
     os.close(slave)
     out, mark, todo, start = b"", 0, list(answers), time.time()

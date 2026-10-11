@@ -876,8 +876,8 @@ step7() {
     admin.google.com → Security → Access and data control → API controls
       → Domain-wide delegation → Add new
     Client ID     $cid
-    OAuth scopes  https://www.googleapis.com/auth/admin.reports.audit.readonly,https://www.googleapis.com/auth/admin.reports.usage.readonly
-    (one line, comma-separated, no spaces; both are read-only)
+    OAuth scope   https://www.googleapis.com/auth/admin.reports.audit.readonly
+    (read-only, and the only scope Abstract's Workspace integration requests)
 
 EOF
   if [[ -f "$WS_KEY_FILE" ]] && key_for "$WS_KEY_FILE" "$email"; then pass "key file ready: $WS_KEY_FILE"
@@ -943,12 +943,23 @@ step8() {
     ALERTS=yes; save
   fi
   [[ "$ALERTS" == yes ]] || { say "  off (your choice)"; return; }
+  # Alerts, and the channel they mail, live in the Monitoring API: turn it on before anything is made there.
+  local apis
+  if ! apis=$(gcloud services list --enabled --project="$LOG_PROJECT" --format='value(config.name)' 2>&1); then
+    warn "could not list the APIs on in $LOG_PROJECT (${apis%%$'\n'*}); the Monitoring API was not checked"
+  elif ! grep -qx monitoring.googleapis.com <<<"$apis"; then
+    warn "the Monitoring API is off in $LOG_PROJECT; alerts need it"
+    $CHECK_ONLY && return
+    run gcloud services enable monitoring.googleapis.com --project="$LOG_PROJECT" && pass "Monitoring API enabled" \
+      || { bad "alerts were not created: the Monitoring API is off"; return; }
+  fi
   # REST, not "gcloud alpha": the alpha component may not be installed, and installing it prompts.
-  local have; have=$(curl -s -H "Authorization: Bearer $(token)" "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/alertPolicies?pageSize=200" \
-    | python3 -c 'import json,sys;print(sum(1 for p in json.load(sys.stdin).get("alertPolicies",[]) if p.get("displayName","").startswith("Abstract log pipeline")))' 2>/dev/null)
+  # A listing that failed is not "no alerts" (mon_list says so and counts it).
+  mon_list alertPolicies "alert policies" || return
+  local before="$MON_NAMES" have; have=$(grep -c . <<<"$before")
   # gcp-monitoring-pipeline-health-alerts makes three policies without a dead-letter topic (this setup uses none).
-  if [[ "${have:-0}" -ge 3 ]]; then pass "$have Abstract alert policies exist"; return; fi
-  [[ "${have:-0}" -gt 0 ]] && warn "only ${have} of 3 alert policies exist" || warn "no Abstract alert policies yet"
+  if (( have >= 3 )); then pass "$have Abstract alert policies exist"; return; fi
+  (( have > 0 )) && warn "only ${have} of 3 alert policies exist" || warn "no Abstract alert policies yet"
   $CHECK_ONLY && return
   need terraform
   while [[ -z "$ALERT_EMAIL" ]]; do
@@ -957,23 +968,40 @@ step8() {
   done; save
   local dir="$ROOT/templates/gcp/gcp-monitoring-pipeline-health-alerts" ch="[]"
   if [[ -n "$ALERT_EMAIL" ]]; then
-    local body; body=$(python3 -c 'import json,sys;print(json.dumps({"type":"email","displayName":"Abstract log pipeline","labels":{"email_address":sys.argv[1]}}))' "$ALERT_EMAIL")
-    local cname; cname=$(curl -s -X POST -H "Authorization: Bearer $(token)" -H "Content-Type: application/json" -d "$body" \
-      "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/notificationChannels" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("name",""))')
-    [[ -n "$cname" ]] || { bad "could not create the email channel for $ALERT_EMAIL; alerts not created, so none are silent. Check that the Monitoring API is on (step 3)."; return; }
-    pass "email channel for $ALERT_EMAIL"; ch="[\"$cname\"]"; ALERT_CHANNELS="$cname"; save
+    # One channel per address: a retry reuses the channel an earlier attempt made, never adds another.
+    local cname="" list code
+    list=$(curl -s -w '\n%{http_code}' -H "Authorization: Bearer $(token)" "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/notificationChannels?pageSize=200")
+    code=${list##*$'\n'}
+    [[ "$code" == 200 ]] && cname=$(python3 -c 'import json, sys
+for c in json.loads(sys.argv[1]).get("notificationChannels", []):
+    if c.get("type") == "email" and c.get("displayName", "").startswith("Abstract log pipeline") \
+       and c.get("labels", {}).get("email_address", "").lower() == sys.argv[2].lower():
+        print(c["name"]); break' "${list%$'\n'*}" "$ALERT_EMAIL" 2>/dev/null)
+    if [[ -n "$cname" ]]; then pass "email channel for $ALERT_EMAIL already exists ($cname); using it"
+    else
+      local body; body=$(python3 -c 'import json,sys;print(json.dumps({"type":"email","displayName":"Abstract log pipeline","labels":{"email_address":sys.argv[1]}}))' "$ALERT_EMAIL")
+      cname=$(curl -s -X POST -H "Authorization: Bearer $(token)" -H "Content-Type: application/json" -d "$body" \
+        "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/notificationChannels" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("name",""))' 2>/dev/null)
+      [[ -n "$cname" ]] || { bad "could not create the email channel for $ALERT_EMAIL; alerts not created, so none are silent."; return; }
+      pass "email channel for $ALERT_EMAIL"
+      # Added to what earlier attempts recorded, never in place of it: clean-up removes exactly these.
+      ALERT_CHANNELS=$(printf '%s\n' $ALERT_CHANNELS "$cname" | grep . | sort -u | paste -sd' ' -); save
+    fi
+    ch="[\"$cname\"]"
   fi
   python3 -c 'import json,sys;print(json.dumps({"log_project":sys.argv[1],"topic_id":sys.argv[2],"subscription_id":sys.argv[3],"notification_channels":json.loads(sys.argv[4]),"acknowledge_no_channel":sys.argv[4]=="[]"}, indent=2))' \
     "$LOG_PROJECT" "$TOPIC" "$SUB" "$ch" > "$dir/abstract.auto.tfvars.json"
   terraform -chdir="$dir" init -input=false >/dev/null || { bad "terraform init failed in $dir"; return; }
   terraform -chdir="$dir" plan -input=false -out=abstract.tfplan || { bad "terraform plan failed"; return; }
   # The plan above is the preview; approving it here is the only confirmation.
-  local before ok=0; before=$(alert_policy_names)
+  local ok=0
   run terraform -chdir="$dir" apply -input=false abstract.tfplan && ok=1
   # Record what this apply added, even when it failed part-way, and keep what earlier attempts
-  # recorded: clean-up removes exactly these and never someone else's.
-  local added; added=$(comm -13 <(printf '%s\n' "$before" | sort) <(alert_policy_names | sort))
-  ALERT_POLICIES=$(printf '%s\n' $ALERT_POLICIES $added | sort -u | tr '\n' ' '); save
+  # recorded: clean-up removes exactly these and never someone else's. A listing that failed records nothing.
+  if mon_list alertPolicies "alert policies"; then
+    local added; added=$(comm -13 <(printf '%s\n' "$before" | sort) <(printf '%s\n' "$MON_NAMES" | sort))
+    ALERT_POLICIES=$(printf '%s\n' $ALERT_POLICIES $added | grep . | sort -u | paste -sd' ' -); save
+  else warn "the alerts this apply made were not recorded; clean-up will list them as not made here"; fi
   (( ok )) && pass "alerts created" || bad "terraform apply failed; the alerts it did create are recorded for clean-up"
 }
 
@@ -1182,12 +1210,6 @@ gone() {  # gone <what> <command...>
 }
 kept()   { printf '  %skept%s    %s\n' "$G" "$O" "$*"; }
 byhand() { printf '  %sby hand%s %s\n' "$Y" "$O" "$*"; WARNS=$((WARNS+1)); }
-api_names() {  # api_names <url> <collection> <display-name prefix>: names of matching monitoring objects
-  curl -s -H "Authorization: Bearer $(token)" "$1" | python3 -c '
-import json, sys
-for o in json.load(sys.stdin).get(sys.argv[1], []):
-    if o.get("displayName", "").startswith(sys.argv[2]): print(o["name"])' "$2" "$3" 2>/dev/null
-}
 # Deletes one Monitoring object by name. Defined as a function so a dry run prints its name, never
 # the bearer token the request carries. 404 counts as done, so a retried clean-up can finish.
 mon_delete() {
@@ -1200,8 +1222,6 @@ try: print(json.loads(sys.argv[1])["error"]["message"])
 except Exception: print("no reason given")' "${out%$'\n'*}")"
   return 1
 }
-alert_policy_names() { api_names "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/alertPolicies?pageSize=200" alertPolicies "Abstract log pipeline"; }
-alert_channel_names() { api_names "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/notificationChannels?pageSize=200" notificationChannels "Abstract log pipeline"; }
 found() { byhand "found, not recorded: $1. Check it is Abstract's, then: $2"; }
 # look <what> <how to remove> <describe command...>: found, absent, or COULD NOT CHECK. A denied or
 # failed lookup is never read as absent; that false zero once listed nothing beside a live topic.
