@@ -187,23 +187,37 @@ else:
     for c in cfgs:
         svc = c.get("service", "?")
         types = ", ".join(l.get("logType", "?") for l in c.get("auditLogConfigs", []))
-        ex = [m for l in c.get("auditLogConfigs", []) for m in l.get("exemptedMembers", [])]
-        suffix = "  (exempt: %d)" % len(ex) if ex else ""
-        print("  v  %s: %s%s" % (svc, types, suffix))
+        ex = sorted({m for l in c.get("auditLogConfigs", []) for m in l.get("exemptedMembers", [])})
+        print("  v  %s: %s" % (svc, types))
+        if ex:
+            print("       exempted: %s" % ", ".join(ex))
 '
 else
   w "could not read the audit config at $SCOPE scope"
   rec "Could not read the audit config at $SCOPE scope — check you can run get-iam-policy there."
 fi
-if echo "$AUDIT" | grep -q '"auditConfigs"'; then
-  # If something already enabled DATA_READ, warn LOUDLY that gcp-foundation-data-access-audit-logs is
-  # authoritative and its narrower default would REMOVE it. A security tool
-  # silently switching off audit logging is the worst failure on this path.
+if [[ -z "$AUDIT" ]]; then
+  :   # unread: reported above, and an unread config says nothing about what is enabled
+elif echo "$AUDIT" | grep -q '"auditConfigs"'; then
+  # google_*_iam_audit_config is AUTHORITATIVE PER NAMED SERVICE: for each service it names (allServices
+  # when services is empty) apply replaces that service's whole audit config - every log type and every
+  # exempted member - and destroy removes it. Naming services narrows WHICH configs are replaced; it
+  # does not make replacing them safe. So the inputs must carry what is already there.
+  TODAY=$(echo "$AUDIT" | python3 -c '
+import json, sys
+out = []
+for c in (json.load(sys.stdin) or {}).get("auditConfigs") or []:
+    types = [l.get("logType", "?") for l in c.get("auditLogConfigs", [])]
+    ex = sorted({m for l in c.get("auditLogConfigs", []) for m in l.get("exemptedMembers", [])})
+    out.append("%s [%s%s]" % (c.get("service", "?"), ", ".join(types), "; exempted " + ", ".join(ex) if ex else ""))
+print("; ".join(out))
+' 2>/dev/null)
   if echo "$AUDIT" | grep -q 'DATA_READ'; then
+    # A security tool silently switching off audit logging is the worst failure on this path.
     printf "\n"
     w "DATA_READ is ALREADY enabled here — by a landing zone, a CIS benchmark, or a platform team."
-    rec "DO NOT apply gcp-foundation-data-access-audit-logs with its default log_types. google_*_iam_audit_config is AUTHORITATIVE: applying [ADMIN_READ, DATA_WRITE] would REMOVE the existing DATA_READ. List every type you intend to keep, or target named services."
   fi
+  rec "Data Access audit logging is already configured at this $SCOPE. gcp-foundation-data-access-audit-logs is authoritative per named service: for every service it names (allServices when services is empty), apply REPLACES that service's audit config with your log_types and exempted_members, and terraform destroy removes it. Naming services does not avoid this. Before applying, set log_types to include every log type already set on each service you name, and exempted_members every member already exempted there, or apply removes them. Today: ${TODAY:-see the list above}."
 else
   rec "Data Access audit logging is not enabled. Deploy gcp-foundation-data-access-audit-logs BEFORE using any data_access log category — until then such a filter matches nothing, with no error."
 fi

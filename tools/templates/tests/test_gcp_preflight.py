@@ -150,3 +150,35 @@ def test_someone_who_cannot_set_the_policy_is_told_to_ask(tmp_path):
     r = run(tmp_path, curl="{}")
     assert "add-iam-policy-binding" not in r.stdout
     assert "BLOCKER: obtain roles/logging.configWriter" in r.stdout
+
+
+# ---- F5 -------------------------------------------------------------------------------------------
+EXISTING = [("bigquery.googleapis.com", [{"logType": "DATA_WRITE"}, {"logType": "ADMIN_READ",
+                                          "exemptedMembers": ["serviceAccount:etl@example.iam.gserviceaccount.com"]}]),
+            ("storage.googleapis.com", [{"logType": "DATA_READ"}])]
+
+
+def test_existing_audit_configs_are_printed_with_their_exempted_members(tmp_path):
+    r = run(tmp_path, gcloud=gcloud_stub(pol=policy(audit=EXISTING)))
+    da = r.stdout.split("Data Access audit logging", 1)[1].split("Project coverage", 1)[0]
+    assert "bigquery.googleapis.com: DATA_WRITE, ADMIN_READ" in da
+    assert "serviceAccount:etl@example.iam.gserviceaccount.com" in da
+
+
+def test_named_services_are_not_offered_as_the_safe_option(tmp_path):
+    for audit in (EXISTING, EXISTING[:1]):      # with and without DATA_READ already on
+        r = run(tmp_path, gcloud=gcloud_stub(pol=policy(audit=audit)))
+        out = r.stdout
+        assert "target named services" not in out
+        steps = out.split("Recommended next steps", 1)[1]
+        assert "authoritative per named service" in steps
+        assert "log_types" in steps and "exempted_members" in steps
+        assert "bigquery.googleapis.com" in steps
+
+
+def test_an_unreadable_audit_config_is_not_data_access_off(tmp_path):
+    stub = re.sub(r"  \*get-iam-policy\*\) .*\n", '  *get-iam-policy*) echo "ERROR: denied" >&2; exit 1 ;;\n', gcloud_stub())
+    assert "ERROR: denied" in stub
+    r = run(tmp_path, gcloud=stub)
+    assert "could not read the audit config" in r.stdout
+    assert "Data Access audit logging is not enabled" not in r.stdout
