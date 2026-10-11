@@ -108,11 +108,14 @@ services   = ["bigquery.googleapis.com", "storage.googleapis.com", "cloudkms.goo
 acknowledge_authoritative_overwrite = true
 ```
 
-`acknowledge_authoritative_overwrite = true` is required on every apply. Set it only after reading what is
-enabled today (`tools/gcp-guided-setup/preflight.sh`, the "Data Access audit logging" section) and adding any
-log type you want to keep on each service to `log_types`: the apply replaces the settings on these services,
-and `terraform destroy` removes them. To stop managing them and leave logging as it is, run
-`terraform state rm 'module.audit_config'` instead of destroy.
+`acknowledge_authoritative_overwrite = true` is required on every apply. The template applies ONE log_types list and ONE exempted_members list to every service it names, and the apply replaces what each named
+service has today with those two lists; `terraform destroy` removes them. So read what is enabled today first
+(`tools/gcp-guided-setup/preflight.sh`, the "Data Access audit logging" section, which marks each service that
+differs from what the template sets), and name only services whose existing settings you accept being
+replaced. Leave out of `services`, or manage from a separate root, any service that already has DATA_READ or exempted members. Copying one service's `DATA_READ` into `log_types`, or its exemptions into
+`exempted_members`, applies them to every named service: `DATA_READ` everywhere is the cost driver, and an
+exempted principal on `iam.googleapis.com` stops its token minting being recorded. To stop managing these
+settings and leave logging as it is, run `terraform state rm 'module.audit_config'` instead of destroy.
 
 <!-- abstract:deploy -->
 ## Deploy

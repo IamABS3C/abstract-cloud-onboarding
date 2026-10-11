@@ -186,6 +186,63 @@ def test_the_data_access_template_explains_the_acknowledgement_and_offboarding()
         assert s in text, s
 
 
+# Round 2 M2: the module applies one log_types list and one exempted_members list to every named service, so
+# "keep what each service has" cannot be done per service: copying BigQuery's DATA_READ into log_types turns it
+# on for every named service, and copying an exemption hides that principal's token minting too.
+ONE_LIST = "ONE log_types list and ONE exempted_members list to every service it names"
+COPY_ADVICE = ("add every log type already set on those services", "List every log type you intend to keep on each service",
+               "adding any log type you want to keep on each service", "a narrower set removes log types you did not list")
+
+
+def _flat(text):
+    return " ".join(text.replace("\\n", " ").split())
+
+
+def test_every_data_access_text_says_one_list_applies_to_every_named_service():
+    guard = next(g for g in _guards() if "acknowledge_authoritative_overwrite" in g["condition"])["error_message"]
+    texts = {"module guard": guard,
+             "TUTORIAL.md": (DA / "TUTORIAL.md").read_text(encoding="utf-8"),
+             "template.yml": (DA / "template.yml").read_text(encoding="utf-8"),
+             "README.md": (DA / "README.md").read_text(encoding="utf-8"),
+             "root variables.tf": (DA / "variables.tf").read_text(encoding="utf-8"),
+             "module variables.tf": (MODULES / "audit-config" / "variables.tf").read_text(encoding="utf-8"),
+             "IDENTITY.md": (REPO / "docs" / "public" / "gcp" / "IDENTITY.md").read_text(encoding="utf-8")}
+    for where, text in texts.items():
+        flat = _flat(text)
+        assert ONE_LIST in flat, where
+        assert "DATA_READ or exempted members" in flat, where
+        for bad in COPY_ADVICE:
+            assert bad not in flat, (where, bad)
+
+
+def test_iamcredentials_in_services_fails_at_plan():
+    # Round 2 n13: Google turns token-minting logs on only through iam.googleapis.com, so a config naming
+    # iamcredentials.googleapis.com is accepted and records nothing.
+    import shutil
+    import subprocess
+    import tempfile
+    if shutil.which("terraform") is None:
+        pytest.skip("terraform is not installed")
+    with tempfile.TemporaryDirectory() as d:
+        shutil.copy(MODULES / "audit-config" / "variables.tf", Path(d) / "variables.tf")
+        subprocess.run(["terraform", "init", "-backend=false", "-input=false"], cwd=d, check=True, capture_output=True)
+
+        def console(value):
+            r = subprocess.run(["terraform", "console", "-no-color", "-var", f"services={value}"],
+                               cwd=d, input="var.services\n", capture_output=True, text=True, timeout=120)
+            return r.stderr + r.stdout
+        bad = console('["iamcredentials.googleapis.com","sts.googleapis.com"]')
+        assert "Invalid value for variable" in bad and "iam.googleapis.com" in bad, bad
+        assert "Invalid value for variable" not in console('["iam.googleapis.com","sts.googleapis.com"]')
+
+
+def test_next_steps_name_the_services_that_turn_identity_on():
+    text = (MODULES / "log-export" / "outputs.tf").read_text(encoding="utf-8")
+    step = next(l for l in text.splitlines() if '"3. ' in l)
+    assert "iam.googleapis.com" in step and "sts.googleapis.com" in step, step
+    assert "not iamcredentials" in step, step
+
+
 def test_the_data_access_tfvars_example_lists_the_guided_five():
     text = (DA / "terraform.tfvars.example").read_text(encoding="utf-8")
     assert "# services = " + str(GUIDED_FIVE).replace("'", '"') in text

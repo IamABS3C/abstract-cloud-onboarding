@@ -18,9 +18,11 @@
 # Services to turn Data Access logs on for. Name them; the guided setup's five are the example.
 # Empty means allServices, which is authoritative for every service at this scope and, with
 # DATA_READ, the expensive option that needs acknowledge_data_read. Service account token minting
-# and impersonation is recorded only through iam.googleapis.com (ADMIN_READ); listing
-# iamcredentials.googleapis.com does nothing. Add sts.googleapis.com for Workload Identity
-# Federation.
+# and impersonation is recorded only through iam.googleapis.com (ADMIN_READ);
+# iamcredentials.googleapis.com is refused at plan, because it does nothing. Add sts.googleapis.com
+# for Workload Identity Federation. The template applies ONE log_types list and ONE exempted_members
+# list to every service it names, so leave out (or manage from a separate root) any service that
+# already has DATA_READ or exempted members.
 # services = ["bigquery.googleapis.com", "storage.googleapis.com", "cloudkms.googleapis.com", "iam.googleapis.com", "sts.googleapis.com"]
 
 # Principals excluded. One chatty ETL service account can dominate DATA_READ volume while carrying

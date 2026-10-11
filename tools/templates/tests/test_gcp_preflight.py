@@ -182,3 +182,37 @@ def test_an_unreadable_audit_config_is_not_data_access_off(tmp_path):
     r = run(tmp_path, gcloud=stub)
     assert "could not read the audit config" in r.stdout
     assert "Data Access audit logging is not enabled" not in r.stdout
+
+
+# ---- Round 2 M2: one log_types list and one exempted_members list for every named service ----------
+ONE_LIST = "ONE log_types list and ONE exempted_members list to every service it names"
+
+
+def _da(out):
+    return out.split("Data Access audit logging", 1)[1].split("Project coverage", 1)[0]
+
+
+def test_each_existing_service_says_whether_the_template_would_change_it(tmp_path):
+    audit = EXISTING + [("iam.googleapis.com", [{"logType": "ADMIN_READ"}, {"logType": "DATA_WRITE"}])]
+    da = _da(run(tmp_path, gcloud=gcloud_stub(pol=policy(audit=audit))).stdout)
+    lines = da.splitlines()
+
+    def after(service):
+        i = next(n for n, l in enumerate(lines) if f"{service}:" in l)
+        return " ".join(lines[i:i + 3])
+    assert "differs from what the template sets" in after("bigquery.googleapis.com"), da
+    assert "exempted" in after("bigquery.googleapis.com")
+    assert "differs from what the template sets" in after("storage.googleapis.com")
+    assert "DATA_READ" in after("storage.googleapis.com")
+    assert "same as what the template sets" in after("iam.googleapis.com"), da
+    assert "ADMIN_READ, DATA_WRITE" in da and "no exempted members" in da     # what it compared against
+
+
+def test_the_recommendation_never_says_to_copy_one_services_settings_into_the_lists(tmp_path):
+    for audit in (EXISTING, EXISTING[:1]):
+        steps = run(tmp_path, gcloud=gcloud_stub(pol=policy(audit=audit))).stdout.split("Recommended next steps", 1)[1]
+        flat = " ".join(steps.split())
+        assert ONE_LIST in flat, flat
+        assert "leave it out of services" in flat and "separate root" in flat
+        assert "include every log type already set on each service you name" not in flat
+        assert "bigquery.googleapis.com" in flat        # the services that differ are named

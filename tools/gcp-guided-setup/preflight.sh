@@ -174,24 +174,39 @@ case "$SCOPE" in
   folder)       [[ -n "$FOLDER_ID" ]] && AUDIT=$(gcloud resource-manager folders get-iam-policy "$FOLDER_ID" --format="json(auditConfigs)" 2>/dev/null) ;;
   project)      AUDIT=$(gcloud projects get-iam-policy "$PROJECT" --format="json(auditConfigs)" 2>/dev/null) ;;
 esac
+# What gcp-foundation-data-access-audit-logs sets on EVERY service it names, with its defaults: one
+# log_types list and one exempted_members list. A service whose settings today differ from that is
+# changed by an apply that names it, so each one is marked.
+TEMPLATE_TYPES="ADMIN_READ,DATA_WRITE"
 if [[ -n "$AUDIT" ]]; then
   echo "$AUDIT" | python3 -c '
 import json,sys
 d = json.load(sys.stdin) or {}
 cfgs = d.get("auditConfigs") or []
+want = set(sys.argv[1].split(","))
 if not cfgs:
     print("  !  Data Access is NOT enabled anywhere at this scope.")
     print("     A sink filter referencing data_access will match NOTHING, with no error,")
     print("     which is indistinguishable from a broken sink. Deploy gcp-foundation-data-access-audit-logs.")
 else:
+    print("  Compared with what gcp-foundation-data-access-audit-logs sets, with its defaults, on every service")
+    print("  it names: log types %s, and no exempted members.\n" % ", ".join(sorted(want)))
     for c in cfgs:
         svc = c.get("service", "?")
-        types = ", ".join(l.get("logType", "?") for l in c.get("auditLogConfigs", []))
+        types = [l.get("logType", "?") for l in c.get("auditLogConfigs", [])]
         ex = sorted({m for l in c.get("auditLogConfigs", []) for m in l.get("exemptedMembers", [])})
-        print("  v  %s: %s" % (svc, types))
+        print("  v  %s: %s" % (svc, ", ".join(types)))
         if ex:
             print("       exempted: %s" % ", ".join(ex))
-'
+        why = []
+        if set(types) - want: why.append("has " + ", ".join(sorted(set(types) - want)))
+        if want - set(types): why.append("lacks " + ", ".join(sorted(want - set(types))))
+        if ex: why.append("has exempted members")
+        if why:
+            print("       differs from what the template sets (%s): naming it replaces that" % "; ".join(why))
+        else:
+            print("       same as what the template sets")
+' "$TEMPLATE_TYPES"
 else
   w "could not read the audit config at $SCOPE scope"
   rec "Could not read the audit config at $SCOPE scope — check you can run get-iam-policy there."
@@ -217,7 +232,18 @@ print("; ".join(out))
     printf "\n"
     w "DATA_READ is ALREADY enabled here — by a landing zone, a CIS benchmark, or a platform team."
   fi
-  rec "Data Access audit logging is already configured at this $SCOPE. gcp-foundation-data-access-audit-logs is authoritative per named service: for every service it names (allServices when services is empty), apply REPLACES that service's audit config with your log_types and exempted_members, and terraform destroy removes it. Naming services does not avoid this. Before applying, set log_types to include every log type already set on each service you name, and exempted_members every member already exempted there, or apply removes them. Today: ${TODAY:-see the list above}."
+  # The services an apply would change: those with DATA_READ, exempted members, or other log types.
+  DIFFER=$(echo "$AUDIT" | python3 -c '
+import json, sys
+want = set(sys.argv[1].split(","))
+out = []
+for c in (json.load(sys.stdin) or {}).get("auditConfigs") or []:
+    types = {l.get("logType", "?") for l in c.get("auditLogConfigs", [])}
+    if types != want or any(l.get("exemptedMembers") for l in c.get("auditLogConfigs", [])):
+        out.append(c.get("service", "?"))
+print(", ".join(out))
+' "$TEMPLATE_TYPES" 2>/dev/null)
+  rec "Data Access audit logging is already configured at this $SCOPE. gcp-foundation-data-access-audit-logs is authoritative per named service, and applies ONE log_types list and ONE exempted_members list to every service it names (allServices when services is empty): apply REPLACES each named service's audit config with those two lists, and terraform destroy removes it. So name only services whose settings today you accept being replaced by those lists. A service that already has DATA_READ or exempted members: leave it out of services (its settings stay as they are), or manage it from a separate root. Copying its DATA_READ into log_types, or its exemptions into exempted_members, applies them to every named service. ${DIFFER:+Differ from the template defaults today: $DIFFER. }Today: ${TODAY:-see the list above}."
 else
   rec "Data Access audit logging is not enabled. Deploy gcp-foundation-data-access-audit-logs BEFORE using any data_access log category — until then such a filter matches nothing, with no error."
 fi

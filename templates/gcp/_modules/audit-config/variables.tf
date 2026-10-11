@@ -44,9 +44,20 @@ variable "services" {
     storage.googleapis.com, cloudkms.googleapis.com, iam.googleapis.com (token minting) and
     sts.googleapis.com (federation), with ADMIN_READ + DATA_WRITE. Every service named here,
     allServices included, is managed authoritatively.
+
+    This module applies ONE log_types list and ONE exempted_members list to every service it
+    names. Name only services whose existing settings you accept being replaced by those; leave
+    out (or manage from a separate root) any service that already has DATA_READ or exempted
+    members. Token minting is turned on as iam.googleapis.com: iamcredentials.googleapis.com is
+    refused, because Google records nothing for it on its own.
   EOT
   type        = list(string)
   default     = []
+
+  validation {
+    condition     = !contains(var.services, "iamcredentials.googleapis.com")
+    error_message = "iamcredentials.googleapis.com cannot be turned on by itself: Google records token minting (GenerateAccessToken, SignBlob, SignJwt) only through the IAM API. Name iam.googleapis.com instead; the events still carry serviceName iamcredentials.googleapis.com, which is what the sink routes (identity_access)."
+  }
 }
 
 variable "exempted_members" {
@@ -62,7 +73,7 @@ variable "acknowledge_data_read" {
 }
 
 variable "acknowledge_authoritative_overwrite" {
-  description = "Required for every apply. This resource is authoritative for EVERY service it names, not only allServices: applying REPLACES the log types and exempted members already set on those services (including ones a landing zone or CIS benchmark put there), and destroy REMOVES them. Read tools/gcp-guided-setup/preflight.sh output before setting this. To offboard without changing logging, run terraform state rm 'module.audit_config' instead of destroy."
+  description = "Required for every apply. This resource is authoritative for EVERY service it names, not only allServices: applying REPLACES the log types and exempted members already set on those services (including ones a landing zone or CIS benchmark put there) with this module's single log_types and exempted_members lists, and destroy REMOVES them. Read tools/gcp-guided-setup/preflight.sh output before setting this. To offboard without changing logging, run terraform state rm 'module.audit_config' instead of destroy."
   type        = bool
   default     = false
 }
