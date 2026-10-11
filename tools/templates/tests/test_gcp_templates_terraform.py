@@ -79,3 +79,48 @@ def test_the_gcs_service_agents_are_never_an_unknown_for_each():
     # data source would then be unknown at plan; keyed on the input projects it never is.
     body = blocks(MODULES / "gcs-notifications", "resource")["google_pubsub_topic_iam_member"]["gcs_publisher"]
     assert "data." not in body["for_each"], body["for_each"]
+
+
+# ── F21: every cross-root read resolves ──────────────────────────────────────
+
+def _prefix(root: Path) -> str:
+    return re.search(r'prefix\s*=\s*"([^"]+)"', (root / "backend.tf.example").read_text(encoding="utf-8")).group(1)
+
+
+READERS = sorted(p.parent for p in GCP.glob("gcp-*/remote-state.tf"))
+
+
+@pytest.mark.parametrize("root", READERS, ids=lambda p: p.name)
+def test_every_remote_state_path_exists_in_the_source_root(root):
+    # try() hides a wrong path: it falls back to "" and the plan then fails on a "required" message.
+    default_prefix = blocks(root, "variable")["remote_state_prefix"]["default"]
+    sources = [r for r in ROOTS if (r / "backend.tf.example").is_file() and _prefix(r) == default_prefix]
+    assert len(sources) == 1, (root.name, default_prefix)
+    source = sources[0]
+    outputs = blocks(source, "output")
+    text = "\n".join(f.read_text(encoding="utf-8") for f in root.glob("*.tf"))
+    paths = re.findall(r"terraform_remote_state\.\w+\[0\]\.outputs\.(\w+)(?:\.(\w+))?", text)
+    assert paths, root.name
+    for top, key in paths:
+        assert top in outputs, (root.name, top)
+        if not key:
+            continue
+        ref = re.fullmatch(r"\$\{module\.(\w+)\.(\w+)\}", outputs[top]["value"])
+        assert ref, (source.name, top)
+        module = blocks(source, "module")[ref.group(1)]["source"]
+        value = blocks((source / module).resolve(), "output")[ref.group(2)]["value"]
+        assert key in value, (root.name, f"{top}.{key}", sorted(value))
+
+
+# ── The integration named in outputs is the one the guide names ──────────────
+
+def _guide_integrations() -> set[str]:
+    return set(re.findall(r"^\s+integration: (.+)$", (REPO / "tools" / "guides" / "gcp.yml").read_text(encoding="utf-8"), re.M))
+
+
+@pytest.mark.parametrize("module", ["log-export", "workspace"])
+def test_outputs_name_the_integration_as_the_guide_does(module):
+    names = re.findall(r'\bintegration\s*=\s*"([^"]+)"', (MODULES / module / "outputs.tf").read_text(encoding="utf-8"))
+    assert names, module
+    for name in names:
+        assert name in _guide_integrations(), (module, name)
