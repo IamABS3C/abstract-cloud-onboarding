@@ -124,3 +124,28 @@ def test_outputs_name_the_integration_as_the_guide_does(module):
     assert names, module
     for name in names:
         assert name in _guide_integrations(), (module, name)
+
+
+# ── F9: the archive never creates an org-wide sink with an empty filter ──────
+
+def test_an_empty_archive_filter_fails_at_plan():
+    # A check block only warns, and an org sink with include_children and an empty filter archives every
+    # log in the organization, possibly under a retention lock. So the module's input refuses it.
+    import shutil
+    import subprocess
+    import tempfile
+    if shutil.which("terraform") is None:
+        pytest.skip("terraform is not installed")
+    with tempfile.TemporaryDirectory() as d:
+        shutil.copy(MODULES / "archive" / "variables.tf", Path(d) / "variables.tf")
+        subprocess.run(["terraform", "init", "-backend=false", "-input=false"], cwd=d, check=True, capture_output=True)
+
+        def console(value):
+            return subprocess.run(["terraform", "console", "-no-color", "-var", "log_project=p", "-var", f"filter={value}"],
+                                  cwd=d, input="var.filter\n", capture_output=True, text=True, timeout=120)
+        bad = console("  ")
+        assert "Invalid value for variable" in bad.stderr + bad.stdout
+        for name in ("remote_state_bucket", "stream_filter", "filter"):
+            assert name in bad.stderr + bad.stdout, name
+        good = console('logName:"cloudaudit.googleapis.com%2Factivity"')
+        assert "Invalid value for variable" not in good.stderr + good.stdout
