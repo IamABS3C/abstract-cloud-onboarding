@@ -855,7 +855,10 @@ PY
     bad "switch 1 is off for: $missing"
     why "This changes ONLY the audit settings at the ${SCOPE:-chosen scope} (updateMask=auditConfigs); role bindings are untouched."
     why "A copy of the current settings is saved first."
-    if ! $CHECK_ONLY && yes_no "Turn switch 1 on now?" && ack_all_services_read; then
+    # A no to the allServices + DATA_READ question ends step 6 here: switch 2 below would add an unrestricted
+    # Data Access route, which carries BigQuery's default-on Data Access logs even with switch 1 unchanged.
+    if ! $CHECK_ONLY && yes_no "Turn switch 1 on now?" \
+       && { ack_all_services_read || { say "  switch 2 not changed either: name the services, then run this step again"; return; }; }; then
       # Next to the answers file, not in the current folder: clean-up points at it, so it must be findable.
       local backup; backup="$(dirname "$STATE")/abstract-audit-config-backup-$(date +%Y%m%d%H%M%S).json"
       ( umask 077; printf '%s\n' "$cur" > "$backup" ) && say "  saved current settings to $backup"

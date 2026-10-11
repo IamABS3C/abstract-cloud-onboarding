@@ -178,6 +178,9 @@ def test_all_services_with_data_read_is_refused_without_its_own_yes(tmp_path):
     assert "every service" in screen and "cost" in screen
     assert ":setIamPolicy" not in curl, curl
     assert "✓ switch 1 on" not in screen and "switch 1 not changed" in screen
+    # A no stops step 6: an unrestricted Data Access route would carry BigQuery's default-on logs anyway.
+    assert "sinks update" not in screen and "<<TIMEOUT>>" not in screen, screen[-1200:]
+    assert "switch 2 not changed either" in screen
 
 
 def test_all_services_with_data_read_goes_ahead_on_an_explicit_yes(tmp_path):
