@@ -589,3 +589,13 @@ def test_the_old_billing_check_bites():
     for bad in ("Billing accounts sit outside the hierarchy.", "An organization sink never sees them",
                 "invisible to Org sinks", "out-of-hierarchy billing", "sit outside the organization"):
         assert OLD_BILLING.search(bad), bad
+
+
+# Round 2 n18 ── Google's name for the log is Policy Denied ───────────────────────────────────────────────
+
+
+def test_the_policy_log_is_called_by_googles_name():
+    for page in (GUIDE, DOCS / "GUIDE.md"):
+        flat = " ".join(page.read_text(encoding="utf-8").split())
+        assert "System Event and Policy audit logs" not in flat, page.name
+        assert "System Event and Policy Denied audit logs" in flat, page.name

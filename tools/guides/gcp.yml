@@ -241,7 +241,7 @@ plans:
           it the sink looks healthy and sends nothing.
         warning: >-
           Adds a log sink, abstract-org-audit-sink, to your organization. It copies the Admin
-          Activity, System Event and Policy audit logs of every project, including ones created
+          Activity, System Event and Policy Denied audit logs of every project, including ones created
           later, and changes nothing inside those projects. A sink that already sends to the same
           topic is reused, and its filter is only ever extended.
         commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4

@@ -79,7 +79,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    Script step 4: create the topic and subscription in the logging project, then the organization sink, and let the sink's writer identity (the Google-managed account the sink publishes as) publish to the topic. That last grant is the step most often missed; without it the sink looks healthy and sends nothing.
 
-   > **This changes:** Adds a log sink, abstract-org-audit-sink, to your organization. It copies the Admin Activity, System Event and Policy audit logs of every project, including ones created later, and changes nothing inside those projects. A sink that already sends to the same topic is reused, and its filter is only ever extended.
+   > **This changes:** Adds a log sink, abstract-org-audit-sink, to your organization. It copies the Admin Activity, System Event and Policy Denied audit logs of every project, including ones created later, and changes nothing inside those projects. A sink that already sends to the same topic is reused, and its filter is only ever extended.
 
    Template: [All Google Cloud audit logs to Abstract: organization sink](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-source-audit-logs-organization)
 
