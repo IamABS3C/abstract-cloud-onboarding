@@ -68,7 +68,8 @@ def _prose(text: str) -> str:
 
 def doc_line(docs: list[dict]) -> str:
     """One line of links, page titles as the text. A title can hold a comma, so they are not comma-separated."""
-    return "Google documentation: " + " · ".join(f"[{d['title']}]({d['url']})" for d in docs)
+    notes = " ".join(n for d in docs if (n := references.note(d["url"])))
+    return "Google documentation: " + " · ".join(f"[{d['title']}]({d['url']})" for d in docs) + (f". {notes}" if notes else "")
 
 
 def _step(n: int, s: dict, templates: dict[str, Template], refs: dict[str, dict]) -> list[str]:

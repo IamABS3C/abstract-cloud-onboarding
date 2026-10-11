@@ -89,7 +89,9 @@ after:
     where: Cloud Shell
     optional: true
     note: Recommended for production. Skip only for a short pilot.
-    do: Script step 8 creates three alerts and an email channel in the logging project, so you hear when the pipeline stops sending.
+    do: >-
+      Script step 8 creates three alerts and an email channel in the logging project, so you hear when
+      the pipeline stops sending. Google's backlog page recommends the regional metrics. We alert on the global oldest_unacked_message_age anyway: measured on a live subscription it reported every minute, while the regional metric wrote 8 points in 24 hours (docs/public/gcp/TROUBLESHOOTING.md, the backlog check).
     commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 8
     docs: [monitoring-alert-policies, monitoring-alert-policies-create, pubsub-monitoring]
     template: gcp-monitoring-pipeline-health-alerts

@@ -225,7 +225,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 14. **Verify (optional).** Cloud admin, in Cloud Shell.
 
-   Script step 8 creates three alerts and an email channel in the logging project, so you hear when the pipeline stops sending.
+   Script step 8 creates three alerts and an email channel in the logging project, so you hear when the pipeline stops sending. Google's backlog page recommends the regional metrics. We alert on the global oldest_unacked_message_age anyway: measured on a live subscription it reported every minute, while the regional metric wrote 8 points in 24 hours (docs/public/gcp/TROUBLESHOOTING.md, the backlog check).
 
    *Optional:* Recommended for production. Skip only for a short pilot.
 
@@ -237,7 +237,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Script step 8 shows a ✓ for 3 Abstract alert policies. In the Google Cloud console, Monitoring, then Alerting, lists three "Abstract log pipeline" policies that send to your email.
 
-   Google documentation: [Alerting overview](https://docs.cloud.google.com/monitoring/alerts) · [Create metric-threshold alerting policies](https://docs.cloud.google.com/monitoring/alerts/using-alerting-ui) · [Monitor Pub/Sub in Cloud Monitoring](https://docs.cloud.google.com/pubsub/docs/monitoring#monitoring_the_backlog)
+   Google documentation: [Alerting overview](https://docs.cloud.google.com/monitoring/alerts) · [Create metric-threshold alerting policies](https://docs.cloud.google.com/monitoring/alerts/using-alerting-ui) · [Monitor Pub/Sub in Cloud Monitoring](https://docs.cloud.google.com/pubsub/docs/monitoring#monitoring_the_backlog). We alert on the global oldest_unacked_message_age anyway: measured on a live subscription it reported every minute, while the regional metric wrote 8 points in 24 hours (docs/public/gcp/TROUBLESHOOTING.md, the backlog check).
 
 15. **Verify.** Cloud admin, in Cloud Shell.
 
@@ -455,7 +455,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 9. **Verify (optional).** Cloud admin, in Cloud Shell.
 
-   Script step 8 creates three alerts and an email channel in the logging project, so you hear when the pipeline stops sending.
+   Script step 8 creates three alerts and an email channel in the logging project, so you hear when the pipeline stops sending. Google's backlog page recommends the regional metrics. We alert on the global oldest_unacked_message_age anyway: measured on a live subscription it reported every minute, while the regional metric wrote 8 points in 24 hours (docs/public/gcp/TROUBLESHOOTING.md, the backlog check).
 
    *Optional:* Recommended for production. Skip only for a short pilot.
 
@@ -467,7 +467,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Script step 8 shows a ✓ for 3 Abstract alert policies. In the Google Cloud console, Monitoring, then Alerting, lists three "Abstract log pipeline" policies that send to your email.
 
-   Google documentation: [Alerting overview](https://docs.cloud.google.com/monitoring/alerts) · [Create metric-threshold alerting policies](https://docs.cloud.google.com/monitoring/alerts/using-alerting-ui) · [Monitor Pub/Sub in Cloud Monitoring](https://docs.cloud.google.com/pubsub/docs/monitoring#monitoring_the_backlog)
+   Google documentation: [Alerting overview](https://docs.cloud.google.com/monitoring/alerts) · [Create metric-threshold alerting policies](https://docs.cloud.google.com/monitoring/alerts/using-alerting-ui) · [Monitor Pub/Sub in Cloud Monitoring](https://docs.cloud.google.com/pubsub/docs/monitoring#monitoring_the_backlog). We alert on the global oldest_unacked_message_age anyway: measured on a live subscription it reported every minute, while the regional metric wrote 8 points in 24 hours (docs/public/gcp/TROUBLESHOOTING.md, the backlog check).
 
 10. **Verify.** Cloud admin, in Cloud Shell.
 
@@ -685,7 +685,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 9. **Verify (optional).** Cloud admin, in Cloud Shell.
 
-   Script step 8 creates three alerts and an email channel in the logging project, so you hear when the pipeline stops sending.
+   Script step 8 creates three alerts and an email channel in the logging project, so you hear when the pipeline stops sending. Google's backlog page recommends the regional metrics. We alert on the global oldest_unacked_message_age anyway: measured on a live subscription it reported every minute, while the regional metric wrote 8 points in 24 hours (docs/public/gcp/TROUBLESHOOTING.md, the backlog check).
 
    *Optional:* Recommended for production. Skip only for a short pilot.
 
@@ -697,7 +697,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Script step 8 shows a ✓ for 3 Abstract alert policies. In the Google Cloud console, Monitoring, then Alerting, lists three "Abstract log pipeline" policies that send to your email.
 
-   Google documentation: [Alerting overview](https://docs.cloud.google.com/monitoring/alerts) · [Create metric-threshold alerting policies](https://docs.cloud.google.com/monitoring/alerts/using-alerting-ui) · [Monitor Pub/Sub in Cloud Monitoring](https://docs.cloud.google.com/pubsub/docs/monitoring#monitoring_the_backlog)
+   Google documentation: [Alerting overview](https://docs.cloud.google.com/monitoring/alerts) · [Create metric-threshold alerting policies](https://docs.cloud.google.com/monitoring/alerts/using-alerting-ui) · [Monitor Pub/Sub in Cloud Monitoring](https://docs.cloud.google.com/pubsub/docs/monitoring#monitoring_the_backlog). We alert on the global oldest_unacked_message_age anyway: measured on a live subscription it reported every minute, while the regional metric wrote 8 points in 24 hours (docs/public/gcp/TROUBLESHOOTING.md, the backlog check).
 
 10. **Verify.** Cloud admin, in Cloud Shell.
 

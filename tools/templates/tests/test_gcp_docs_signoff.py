@@ -507,3 +507,27 @@ def test_each_step_links_the_page_for_its_own_action():
     assert "gcs-pubsub-notifications" in by_template["gcp-source-cloud-storage-bucket-logs"]
     assert "gcs-bucket-lock" in by_template["gcp-archive-log-bucket"]
     assert {"lb-logging-global", "cloud-ids-logging"} <= by_template["gcp-source-network-threat-logs"]
+
+
+# Round 2 m11 ── wherever Google's backlog page is linked, say why the alert keeps the global metric ───────
+
+BACKLOG_URL = "https://docs.cloud.google.com/pubsub/docs/monitoring"
+
+
+def _has_rationale(text):
+    flat = " ".join(text.split())
+    return "oldest_unacked_message_age" in flat and "8 points in 24 hours" in flat and "TROUBLESHOOTING.md" in flat
+
+
+def test_every_backlog_link_carries_the_reason_for_the_global_metric():
+    card = next(s for s in _guide()["after"] if "--step 8" in s.get("commands", ""))
+    assert "pubsub-monitoring" in card["docs"] and _has_rationale(card["do"])
+    mon = REPO / "templates" / "gcp" / "gcp-monitoring-pipeline-health-alerts"
+    texts = {"WALKTHROUGH step 8": _section(WALKTHROUGH.read_text(encoding="utf-8"), "Script step 8"),
+             "monitoring README": (mon / "README.md").read_text(encoding="utf-8"),
+             "monitoring TUTORIAL": (mon / "TUTORIAL.md").read_text(encoding="utf-8")}
+    guide = (DOCS / "GUIDE.md").read_text(encoding="utf-8")
+    texts.update({f"GUIDE.md card {i}": c for i, c in enumerate(guide.split("\n\n")) if BACKLOG_URL in c})
+    for where, text in texts.items():
+        if BACKLOG_URL in text:
+            assert _has_rationale(text), where

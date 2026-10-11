@@ -203,7 +203,8 @@ def _doc_list(t: Template) -> list[str]:
     tf = any("registry.terraform.io" in d["url"] for d in docs)
     intro = ("Google's own pages on what this template sets up" +
              (", and the Terraform provider's pages for the resources it creates:" if tf else ":"))
-    return [intro, "", *(f"- [{d['title']}]({d['url']})" for d in docs)]
+    return [intro, "", *(f"- [{d['title']}]({d['url']})" + (f". {n}" if (n := references.note(d["url"])) else "")
+                         for d in docs)]
 
 
 def expected_files(t: Template, arm: dict | None = None) -> dict[str, str]:

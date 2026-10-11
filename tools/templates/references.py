@@ -39,6 +39,20 @@ def index(entries: list[dict] | None = None) -> dict[str, dict]:
     return {e["topic_id"]: e for e in (load() if entries is None else entries)}
 
 
+# A sentence shown beside a link wherever it is listed, when what this repo does differs from the page's advice
+# on purpose. Without it a reader "fixes" the difference: here, an alert moved to the regional backlog metric
+# Google recommends, which was measured near-silent.
+NOTES = {
+    "https://docs.cloud.google.com/pubsub/docs/monitoring#monitoring_the_backlog": (
+        "We alert on the global oldest_unacked_message_age anyway: measured on a live subscription it reported every minute, while the regional metric wrote 8 points in 24 hours (docs/public/gcp/TROUBLESHOOTING.md, the backlog check)."),
+}
+
+
+def note(url: str) -> str:
+    """The sentence to show beside a link, or ""."""
+    return NOTES.get(url, "")
+
+
 def problems(entries: list[dict]) -> list[str]:
     out: list[str] = []
     for tid, n in Counter(e.get("topic_id") for e in entries).items():
