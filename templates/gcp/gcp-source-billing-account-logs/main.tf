@@ -43,4 +43,6 @@ module "log_export" {
   sink_name            = var.sink_name
   service_account_id   = var.service_account_id
   custom_filter        = var.custom_filter
+
+  depends_on = [google_project_service.required]
 }

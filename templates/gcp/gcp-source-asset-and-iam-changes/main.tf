@@ -46,4 +46,6 @@ module "asset_inventory" {
   acknowledge_all_asset_types      = var.acknowledge_all_asset_types
   retention_days                   = var.retention_days
   labels                           = var.labels
+
+  depends_on = [google_project_service.required]
 }

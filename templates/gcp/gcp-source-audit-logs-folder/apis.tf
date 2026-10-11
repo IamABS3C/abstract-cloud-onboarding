@@ -10,6 +10,8 @@ resource "google_project_service" "required" {
   for_each = toset([
     "pubsub.googleapis.com",
     "logging.googleapis.com",
+    "iam.googleapis.com",
+    "cloudresourcemanager.googleapis.com",
   ])
   project            = var.log_project
   service            = each.value

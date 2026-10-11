@@ -43,3 +43,39 @@ def test_every_pubsub_sink_carries_the_terraform_marker(kind):
     # `sinks update` that the next apply would silently revert.
     sink = blocks(MODULES / "log-export", "resource")[kind]["abstract"]
     assert sink.get("description") == MARKER, kind
+
+
+# ── F16: a fresh project gets every API before anything uses it ──────────────
+
+NEEDS_IAM = ["gcp-source-audit-logs-organization", "gcp-source-audit-logs-folder", "gcp-source-audit-logs-project",
+             "gcp-source-billing-account-logs", "gcp-source-network-threat-logs", "gcp-source-cloud-storage-bucket-logs"]
+IAM_APIS = ['"iam.googleapis.com"', '"cloudresourcemanager.googleapis.com"']
+
+
+@pytest.mark.parametrize("root", NEEDS_IAM)
+def test_roots_that_create_a_service_account_enable_the_iam_api(root):
+    # log-export and gcs-notifications create a google_service_account, which needs iam.googleapis.com.
+    text = (GCP / root / "apis.tf").read_text(encoding="utf-8")
+    for api in IAM_APIS:
+        assert api in text, (root, api)
+
+
+def test_bootstrap_enables_the_iam_api():
+    text = (MODULES / "bootstrap" / "main.tf").read_text(encoding="utf-8")
+    apis = re.search(r"required_apis = distinct\(concat\(\[(.*?)\]", text, re.S).group(1)
+    for api in IAM_APIS:
+        assert api in apis, api
+
+
+@pytest.mark.parametrize("root", [r for r in ROOTS if (r / "apis.tf").is_file()], ids=lambda p: p.name)
+def test_every_module_call_waits_for_the_apis(root):
+    # Without it the module races API enablement and the first apply on a fresh project fails partway.
+    for name, body in blocks(root, "module").items():
+        assert "${google_project_service.required}" in body.get("depends_on", []), (root.name, name)
+
+
+def test_the_gcs_service_agents_are_never_an_unknown_for_each():
+    # A module-level depends_on defers the module's data sources to apply on a first run. for_each over the
+    # data source would then be unknown at plan; keyed on the input projects it never is.
+    body = blocks(MODULES / "gcs-notifications", "resource")["google_pubsub_topic_iam_member"]["gcs_publisher"]
+    assert "data." not in body["for_each"], body["for_each"]

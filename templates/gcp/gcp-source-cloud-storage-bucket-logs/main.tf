@@ -32,4 +32,6 @@ module "gcs_notifications" {
   existing_service_account_email = var.existing_service_account_email
   acknowledge_bucket_sprawl      = var.acknowledge_bucket_sprawl
   labels                         = var.labels
+
+  depends_on = [google_project_service.required]
 }

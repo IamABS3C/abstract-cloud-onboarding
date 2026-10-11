@@ -28,4 +28,6 @@ module "monitoring" {
   unacked_age_threshold_seconds = var.unacked_age_threshold_seconds
   absence_threshold_seconds     = var.absence_threshold_seconds
   prefix                        = var.prefix
+
+  depends_on = [google_project_service.required]
 }

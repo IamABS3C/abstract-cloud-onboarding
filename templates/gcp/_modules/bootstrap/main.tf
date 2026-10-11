@@ -37,6 +37,8 @@ locals {
   required_apis = distinct(concat([
     "pubsub.googleapis.com",
     "logging.googleapis.com",
+    "iam.googleapis.com",
+    "cloudresourcemanager.googleapis.com",
     ], var.enable_workspace_api ? ["admin.googleapis.com"] : [],
     var.enable_scc_api ? ["securitycenter.googleapis.com"] : [],
   var.additional_apis))
