@@ -49,6 +49,25 @@ def _code(text: str) -> str:
     return f"`{body}`"
 
 
+def _verify_table(rows: list[dict]) -> list[str]:
+    """The Verify table. A one-line command sits in its cell; a multi-line one cannot, because a
+    table cell is one line and folding it there joins every command into one (a `PROBE=...` assignment
+    became a prefix and each later command an argument to the first). Its cell says "see below", and
+    the commands follow the table as a fenced block under the check's name, one command per line."""
+    out = ["| Check | Command | Healthy when |", "|---|---|---|"]
+    blocks: list[str] = []
+    for v in rows:
+        cmd = str(v.get("command") or "").strip()
+        lines = [line.strip() for line in cmd.splitlines() if line.strip()]
+        if len(lines) > 1:
+            cell = "see below"
+            blocks += ["", f"**{_cell(v['check'])}:**", "", "```bash", *lines, "```"]
+        else:
+            cell = _code(cmd) if cmd else ""
+        out.append(f"| {_cell(v['check'])} | {cell} | {_cell(v.get('healthy', ''))} |")
+    return out + blocks
+
+
 def _cfn_value(v: object) -> str:
     """The AWS CLI parameters-file format has only ever a string ParameterValue, even for a
     List<...>/CommaDelimitedList parameter (which CloudFormation parses by splitting on commas)
@@ -164,9 +183,7 @@ def _readme(t: Template) -> str:
         plain = [v for v in r["verify"] if isinstance(v, str)]
         out += ["", "## Verify", ""]
         if rows:
-            out += ["| Check | Command | Healthy when |", "|---|---|---|"]
-            out += [f"| {_cell(v['check'])} | {_code(v['command']) if v.get('command') else ''} "
-                    f"| {_cell(v.get('healthy', ''))} |" for v in rows]
+            out += _verify_table(rows)
         if rows and plain:
             out.append("")
         if plain:

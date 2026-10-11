@@ -77,4 +77,11 @@ SCC notifications are free; Pub/Sub throughput is small (findings, not logs).
 
 | Check | Command | Healthy when |
 |---|---|---|
-| The notification config and subscription exist | `gcloud scc notifications list --organization=<org-id> gcloud pubsub subscriptions describe abstract-audit-logs-sub-scc --project=<log-project-id>` | The config is listed and the subscription exists. |
+| The notification config and subscription exist | see below | The config is listed and the subscription exists. |
+
+**The notification config and subscription exist:**
+
+```bash
+gcloud scc notifications list --organization=<org-id>
+gcloud pubsub subscriptions describe abstract-audit-logs-sub-scc --project=<log-project-id>
+```
