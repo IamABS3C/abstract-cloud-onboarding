@@ -512,7 +512,7 @@ else
   fi
 fi
 
-# 7. Out-of-Hierarchy Billing Account Audit
+# 7. Billing account audit: a billing account is a separate resource, with its own sinks
 heading "7. Billing Account Telemetry Assessment" "━━━━━━━━━━━━━━━━━━━━"
 if rd gcloud billing accounts list --filter="open=true" --format="value(name,displayName)"; then
   BILLING_ACCOUNTS="$OUT"
@@ -524,13 +524,16 @@ if rd gcloud billing accounts list --filter="open=true" --format="value(name,dis
       if [[ -n "$OUT" ]]; then
         pass "Billing Account $BA_RAW_ID has active log sink(s): $(echo "$OUT" | head -n1)"
       else
-        warn "Billing Account $BA_RAW_ID has NO log sink. Billing changes & project linkings are invisible to Org sinks."
-        add_rec "Deploy templates/gcp/gcp-source-billing-account-logs to capture out-of-hierarchy billing IAM and project association changes."
+        warn "Billing Account $BA_RAW_ID has NO log sink. An organization sink routes the organization and the folders and projects under it; a billing account is a separate resource, so its logs are collected with a sink created on the billing account itself."
+        add_rec "Deploy templates/gcp/gcp-source-billing-account-logs to collect billing account $BA_RAW_ID's audit logs (its IAM changes and project billing links)."
       fi
     else
       cant "sinks on billing account $BA_RAW_ID"
     fi
   done <<< "$BILLING_ACCOUNTS"
+  # A listing that worked and returned nothing is not "billing is fine": nothing was looked at.
+  [[ -z "$(tr -d '[:space:]' <<<"$BILLING_ACCOUNTS")" ]] && \
+    info "No open billing account is visible to $(gcloud config get-value account 2>/dev/null || echo 'you'), so billing account logs were not assessed (needs roles/billing.viewer on the billing account)."
 else
   cant "billing accounts"
 fi

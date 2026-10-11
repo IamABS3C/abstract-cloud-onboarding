@@ -501,3 +501,17 @@ def test_a_disabled_pubsub_sink_does_not_choose_the_project(tmp_path):
     out = run(tmp_path, gcloud=stub(f"""*"logging sinks list --organization"*json*) echo '{SINKS}' ;;"""))
     assert "inspection target project: p " not in out
     assert "inspection target project: absec-log-old" in out
+
+
+def test_no_visible_billing_account_is_not_assessed_not_silence(tmp_path):
+    # Round 2 n17: evidence-round2/01 showed section 7 as an empty heading, which reads as "nothing wrong".
+    out = run(tmp_path)          # the default stub lists no billing account
+    sec = section(out, "Billing Account Telemetry", "SCC Findings")
+    assert "not assessed" in sec and "roles/billing.viewer" in sec, sec
+
+
+def test_a_billing_account_without_a_sink_uses_the_sanctioned_sentence(tmp_path):
+    out = run(tmp_path, gcloud=stub('*"billing accounts list"*) printf "billingAccounts/0X0X0X-0X0X0X-0X0X0X\\tMain\\n" ;;',
+                                    '*"logging sinks list --billing-account"*) ;;'))
+    sec = " ".join(section(out, "Billing Account Telemetry", "SCC Findings").split())
+    assert "a billing account is a separate resource" in sec and "invisible" not in sec, sec

@@ -16,7 +16,7 @@ The guided setup's steps 1 and 2 check most of what follows against your real en
 | **Organization** | ✅ by containment | `roles/logging.configWriter` **at the org** | Almost always |
 | **Folder** | ✅ within the subtree | `roles/logging.configWriter` **at the folder** | Org IAM not granted, or a real trust boundary |
 | **Project** | ❌ | `roles/logging.configWriter` on the project | Pilot only |
-| **Billing account** | n/a | `roles/logging.configWriter` on the billing account | Billing logs, which sit outside the hierarchy |
+| **Billing account** | n/a | `roles/logging.configWriter` on the billing account | Billing account logs. An organization sink routes the organization and the folders and projects under it; a billing account is a separate resource, so its logs are collected with a sink created on the billing account itself. |
 
 ### What actually differs, in practice
 

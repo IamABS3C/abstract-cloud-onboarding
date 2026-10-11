@@ -557,3 +557,35 @@ def test_walkthrough_names_the_data_access_admin_for_each_scope():
 def test_walkthrough_downloads_the_key_after_the_step_that_makes_it():
     step5 = _section(WALKTHROUGH.read_text(encoding="utf-8"), "Script step 5")
     assert step5.index("abstract-gcp-setup.sh --step 5") < step5.index("cloudshell download ~/abstract-keys/abstract-pubsub-key.json")
+
+
+# Round 2 n16, n17 ── one sanctioned billing-account sentence; the old, stronger claims are gone ───────────
+
+SANCTIONED_BILLING = ("An organization sink routes the organization and the folders and projects under it; a billing account "
+                      "is a separate resource, so its logs are collected with a sink created on the billing account itself.")
+OLD_BILLING = re.compile(r"outside the organi[sz]ation|no organi[sz]ation sink|outside the hierarchy|out-of-hierarchy|"
+                         r"never sees them|invisible to org", re.I)
+
+
+def _billing_pages():
+    pages = [GUIDE, WALKTHROUGH, *sorted(DOCS.glob("*.md")), *sorted((REPO / "tools" / "gcp-guided-setup").glob("*.sh"))]
+    for t in sorted((REPO / "templates" / "gcp").glob("gcp-*/")):
+        pages += [p for p in (t / "TUTORIAL.md", t / "README.md", t / "template.yml") if p.is_file()]
+    return pages
+
+
+def test_no_page_carries_the_old_billing_claims():
+    found = [f"{p.relative_to(REPO)}: {m.group(0)}" for p in _billing_pages()
+             for m in OLD_BILLING.finditer(p.read_text(encoding="utf-8"))]
+    assert found == []
+
+
+def test_the_billing_rows_use_the_sanctioned_sentence():
+    for page in (DOCS / "TROUBLESHOOTING.md", DOCS / "SETUP.md", REPO / "tools" / "gcp-guided-setup" / "audit-gcp-estate.sh"):
+        assert SANCTIONED_BILLING in " ".join(page.read_text(encoding="utf-8").split()), page.name
+
+
+def test_the_old_billing_check_bites():
+    for bad in ("Billing accounts sit outside the hierarchy.", "An organization sink never sees them",
+                "invisible to Org sinks", "out-of-hierarchy billing", "sit outside the organization"):
+        assert OLD_BILLING.search(bad), bad
