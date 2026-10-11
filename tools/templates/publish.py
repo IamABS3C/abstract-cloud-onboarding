@@ -76,7 +76,7 @@ DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]
 TEMPLATE_DOTFILES = {"gcp": {".terraform.lock.hcl"}}
 # Guided-setup tooling that publishes at the same path in the mirror, so a script that resolves
 # the template folders relative to itself works in both trees (part 1D Ruling 1).
-TOOL_ROOTS = {"tools/gcp-guided-setup": ["*.sh", "*.md"],
+TOOL_ROOTS = {"tools/gcp-guided-setup": ["*.sh", "*.md", "*.py"],   # sink_routes.py: read by both scripts
               "tools/aws-template-publisher": ["*.sh"]}   # discover.sh, which the AWS guide runs first, and publish.sh
 
 # Written into every mirror build_mirror creates. An existing, non-empty --out is replaced only
