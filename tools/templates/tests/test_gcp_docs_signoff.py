@@ -541,3 +541,19 @@ def test_setup_names_the_token_minting_exception_to_matching_lists():
     assert "Keep the service lists **identical**" not in flat
     assert "iam.googleapis.com" in flat and "iamcredentials.googleapis.com" in flat and "identity_access" in flat
     assert "gcp-foundation-data-access-audit-logs/TUTORIAL.md#record-identity-token-minting-and-federation" in flat
+
+
+# Round 2 n10, n11 ── the walkthrough matches what the script asks for, in the order a reader pastes ───────
+
+
+def test_walkthrough_names_the_data_access_admin_for_each_scope():
+    step2 = " ".join(_section(WALKTHROUGH.read_text(encoding="utf-8"), "Script step 2").split())
+    line = next(l for l in step2.split(" - ") if "Data Access logs" in l)
+    for role in ("Organization Admin", "Folder Admin", "Project IAM Admin", "Security Admin"):
+        assert role in line, (role, line)
+    assert "Organization Admin or Security Admin on the same scope" not in step2
+
+
+def test_walkthrough_downloads_the_key_after_the_step_that_makes_it():
+    step5 = _section(WALKTHROUGH.read_text(encoding="utf-8"), "Script step 5")
+    assert step5.index("abstract-gcp-setup.sh --step 5") < step5.index("cloudshell download ~/abstract-keys/abstract-pubsub-key.json")

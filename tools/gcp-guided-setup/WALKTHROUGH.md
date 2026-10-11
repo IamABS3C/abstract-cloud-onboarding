@@ -65,7 +65,7 @@ Google documentation: [gcloud auth login](https://docs.cloud.google.com/sdk/gclo
 **Permissions it checks:**
 
 - Logs Configuration Writer (roles/logging.configWriter) at your scope (the organization, folder or project you chose), for the log sink. At the organization, Organization Admin does not include it
-- Organization Admin or Security Admin on the same scope, for Data Access logs (script step 6)
+- For Data Access logs (script step 6), the right to change the IAM policy at your scope: Organization Admin (organization), Folder Admin (folder), or Owner or Project IAM Admin (project), or Security Admin at that scope
 - Project Creator + Billing User on the organization and billing account, for a new logging project (script step 3)
 - Owner, or Pub/Sub Admin + Service Account Admin + Service Account Key Admin + Service Usage Admin on the logging project, for script steps 3 to 5. Script step 3 checks these, once the project is chosen
 
@@ -139,14 +139,14 @@ Google documentation: [Collate and route organization- and folder-level logs to 
 - Subscriber role on the subscription only
 - A JSON key, in ~/abstract-keys, readable only by you and outside any repository
 
-_The key goes into Abstract and is then deleted everywhere. In a temporary Cloud Shell session, download it as soon as script step 5 makes it, so a session that ends early does not take it with it:_
+```bash
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 5
+```
+
+_The key goes into Abstract and is then deleted everywhere. In a temporary Cloud Shell session, download it as soon as script step 5 makes it, so a session that ends early does not take it with it. After script step 5 shows the key file:_
 
 ```bash
 cloudshell download ~/abstract-keys/abstract-pubsub-key.json
-```
-
-```bash
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 5
 ```
 
 **You should see:** A ✓ for the account, for reading the subscription, for "no project-wide roles", and for a key file in ~/abstract-keys.
