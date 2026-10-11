@@ -268,3 +268,13 @@ def test_the_preflight_docs_describe_the_permission_question_not_a_binding_scan(
     assert "That is how the blocker path" not in scripts
     permissions = " ".join((DOCS / "PERMISSIONS.md").read_text(encoding="utf-8").split())
     assert "direct grants only" in permissions
+
+
+def test_no_gcp_page_asks_for_the_usage_reports_scope():
+    # Abstract's Google Workspace integration requests only admin.reports.audit.readonly (verified in the
+    # integration's source 2026-10-11); delegating usage.readonly as well grants more than it uses.
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[3]
+    pages = [*root.glob("docs/public/gcp/*.md"), root / "tools/guides/gcp.yml", root / "tools/gcp-guided-setup/WALKTHROUGH.md"]
+    offenders = [p.name for p in pages if "admin.reports.usage.readonly" in p.read_text(encoding="utf-8")]
+    assert not offenders, offenders

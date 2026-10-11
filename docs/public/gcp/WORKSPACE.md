@@ -166,7 +166,7 @@ Domain-wide delegation → Add new**
 | Field | Value |
 |---|---|
 | Client ID | The **numeric** `unique_id` from the output — **not** the service-account email |
-| OAuth scopes | `https://www.googleapis.com/auth/admin.reports.audit.readonly,https://www.googleapis.com/auth/admin.reports.usage.readonly` |
+| OAuth scopes | `https://www.googleapis.com/auth/admin.reports.audit.readonly` |
 
 Comma-separated, **no spaces**. Both are read-only, and verified against Google's OAuth
 scope registry.
