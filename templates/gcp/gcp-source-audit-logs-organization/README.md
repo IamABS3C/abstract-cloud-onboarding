@@ -101,10 +101,10 @@ Pub/Sub throughput is usually the largest line. BigQuery Data Access reads are b
 |---|---|---|
 | The sink exists and is aggregated | `gcloud logging sinks describe abstract-org-audit-sink --organization="$ORG_ID" --format="value(name,includeChildren,destination)"` | includeChildren is True and the destination is the Abstract topic. |
 | The writer identity holds publisher on the topic | `gcloud pubsub topics get-iam-policy abstract-audit-logs --project="$LOG_PROJECT"` | The sink's writer identity has roles/pubsub.publisher. |
-| A fresh event flows end to end | see below | Your own CreateTopic and DeleteTopic arrive on the probe subscription with principalEmail, resourceName and callerIp populated. Wait five minutes after creating the sink before testing. Never pull from Abstract's own subscription: --auto-ack there deletes events before Abstract reads them. |
+| A fresh event reaches the topic from the sink | see below | Your own CreateTopic and DeleteTopic arrive on the probe subscription with principalEmail, resourceName and callerIp populated. Wait five minutes after creating the sink before testing. Never pull from Abstract's own subscription: --auto-ack there deletes events before Abstract reads them. |
 | No sink errors | `gcloud logging read 'logName:"logging.googleapis.com%2Fsink_error"' --limit=20 --project=<log-project-id>` | No sink_error entries. |
 
-**A fresh event flows end to end:**
+**A fresh event reaches the topic from the sink:**
 
 ```bash
 PROBE=abstract-probe-$(date +%s)

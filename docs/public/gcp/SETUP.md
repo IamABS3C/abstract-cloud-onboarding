@@ -43,7 +43,7 @@ Choose it because org IAM is genuinely unavailable, not because it feels safer. 
 which folder, and schedule the org conversation.
 
 **Project.** No `include_children` exists below a project, so it cannot cover future
-projects. It proves the pipeline end to end before you ask for org rights — which is
+projects. It shows the pipeline working, from the sink to Abstract, before you ask for org rights — which is
 genuinely useful, because "it works, here is the data" is a better ask than "please grant
 me org IAM." Replace it; never repeat it per project.
 

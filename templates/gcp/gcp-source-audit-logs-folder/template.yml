@@ -196,7 +196,7 @@ verify:
 - check: The plan shows what will be routed
   command: terraform plan -var folder_id=<folder-id> -var log_project=<log-project-id>
   healthy: effective_filter and volume_profile match what you intend to collect.
-- check: A fresh event flows end to end
+- check: A fresh event reaches the topic from the sink
   command: 'PROBE=abstract-probe-$(date +%s)
 
     gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs --project=<log-project-id>

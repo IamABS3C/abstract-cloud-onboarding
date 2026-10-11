@@ -309,7 +309,7 @@ def _deploy_intro(step: int) -> str:
           "at any time: it only adds what is missing."
     if step == 4:
         return ("Run script steps 3, 4 and 5 of the guided setup: the logging project, then the pipeline, then the "
-                "account Abstract reads with. Script step 9 then sends a test event end to end, and script step 10 "
+                "account Abstract reads with. Script step 9 then sends a test event and checks it reaches the topic from the sink, and script step 10 "
                 "prints the values to enter in Abstract and the commands that download the key from this temporary "
                 f"session. Delete every copy of the key once Abstract has it. {how}")
     if step in (6, 8):

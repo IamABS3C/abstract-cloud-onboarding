@@ -5,9 +5,9 @@
 <walkthrough-tutorial-duration duration="10"></walkthrough-tutorial-duration>
 
 <walkthrough-info-message>**This does not cover future projects.** A project sink has no
-`include_children`, because nothing exists below a project. This is a pilot — it proves the
-whole pipeline end to end before you ask for organization-scope IAM, which is usually the
-real blocker.</walkthrough-info-message>
+`include_children`, because nothing exists below a project. This is a pilot — it shows the
+pipeline working, from the sink to events in Abstract, before you ask for organization-scope
+IAM, which is usually the real blocker.</walkthrough-info-message>
 
 Choosing this directory *is* the acknowledgement — the module normally refuses project
 scope without one.
@@ -52,7 +52,7 @@ same project. `sink_project` has no default, so a pilot never exports an empty l
 <!-- abstract:deploy -->
 ## Deploy
 
-Run script steps 3, 4 and 5 of the guided setup: the logging project, then the pipeline, then the account Abstract reads with. Script step 9 then sends a test event end to end, and script step 10 prints the values to enter in Abstract and the commands that download the key from this temporary session. Delete every copy of the key once Abstract has it. Each step prints its commands, asks before it changes anything, and checks the result. Run it again at any time: it only adds what is missing.
+Run script steps 3, 4 and 5 of the guided setup: the logging project, then the pipeline, then the account Abstract reads with. Script step 9 then sends a test event and checks it reaches the topic from the sink, and script step 10 prints the values to enter in Abstract and the commands that download the key from this temporary session. Delete every copy of the key once Abstract has it. Each step prints its commands, asks before it changes anything, and checks the result. Run it again at any time: it only adds what is missing.
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
@@ -68,7 +68,7 @@ Your team requires infrastructure as code? Use [Terraform instead](#terraform-in
 
 ## Verify
 
-Confirm the pilot delivers end to end before you replace it.
+Before you replace the pilot, confirm it delivers: script step 9 shows a test event reaching the topic from the sink, and Abstract shows the integration's events.
 
 <walkthrough-conclusion-trophy></walkthrough-conclusion-trophy>
 

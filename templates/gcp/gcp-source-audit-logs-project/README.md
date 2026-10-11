@@ -2,7 +2,7 @@
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
-A project-scope sink that proves the whole pipeline end to end before organization-scope IAM is requested. It does not cover future or other projects; replace it with the organization sink once the pilot is proven.
+A project-scope sink that shows the pipeline working, from the sink to Abstract, before organization-scope IAM is requested. It does not cover future or other projects; replace it with the organization sink once the pilot is proven.
 
 **Cloud:** gcp · **Role:** source · **Scope:** project
 
@@ -95,10 +95,10 @@ Pub/Sub throughput for one project's audit logs.
 
 | Check | Command | Healthy when |
 |---|---|---|
-| A fresh event flows end to end | see below | Your own CreateTopic and DeleteTopic arrive on the probe subscription with principalEmail, resourceName and callerIp populated. Wait five minutes after creating the sink before testing. Never pull from Abstract's own subscription: --auto-ack there deletes events before Abstract reads them. |
+| A fresh event reaches the topic from the sink | see below | Your own CreateTopic and DeleteTopic arrive on the probe subscription with principalEmail, resourceName and callerIp populated. Wait five minutes after creating the sink before testing. Never pull from Abstract's own subscription: --auto-ack there deletes events before Abstract reads them. |
 | No sink errors | `gcloud logging read 'logName:"logging.googleapis.com%2Fsink_error"' --limit=20 --project=<log-project-id>` | No sink_error entries. |
 
-**A fresh event flows end to end:**
+**A fresh event reaches the topic from the sink:**
 
 ```bash
 PROBE=abstract-probe-$(date +%s)

@@ -421,3 +421,17 @@ def test_the_two_switches_say_bigquery_needs_only_routing():
     for where, text in (("gcp.yml", do), ("script step 6", step6)):
         assert "Either alone does nothing" not in text, where
         assert "BigQuery" in text and "only the routing switch" in " ".join(text.replace('"\n  why "', " ").split()), where
+
+
+# Round 2 m8 ── script step 9 proves the sink and the topic; Abstract's side is proven in Abstract ────────
+
+OVERCLAIM = re.compile(r"test event end to end|flows end to end|delivers end to end|pipeline end to end", re.I)
+
+
+def test_no_gcp_page_says_the_probe_tests_end_to_end():
+    pages = [GUIDE, WALKTHROUGH, *sorted(DOCS.glob("*.md")), REPO / "tools" / "templates" / "generate.py"]
+    for t in sorted((REPO / "templates" / "gcp").glob("gcp-*/")):
+        pages += [p for p in (t / "TUTORIAL.md", t / "README.md", t / "template.yml", t / "main.tf") if p.is_file()]
+    found = [f"{p.relative_to(REPO)}: {m.group(0)}" for p in pages
+             for m in OVERCLAIM.finditer(" ".join(p.read_text(encoding="utf-8").split()))]
+    assert found == []

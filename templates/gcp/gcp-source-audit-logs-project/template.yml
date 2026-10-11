@@ -3,8 +3,8 @@ title: 'One project''s audit logs to Abstract: project sink'
 cloud: gcp
 role: source
 scope: project
-summary: A project-scope sink that proves the whole pipeline end to end before organization-scope IAM
-  is requested. It does not cover future or other projects; replace it with the organization sink once
+summary: A project-scope sink that shows the pipeline working, from the sink to Abstract, before
+  organization-scope IAM is requested. It does not cover future or other projects; replace it with the organization sink once
   the pilot is proven.
 formats:
 - terraform
@@ -196,7 +196,7 @@ outputs:
 abstract:
   integration: google_cloud_pub_sub
 verify:
-- check: A fresh event flows end to end
+- check: A fresh event reaches the topic from the sink
   command: 'PROBE=abstract-probe-$(date +%s)
 
     gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs --project=<log-project-id>

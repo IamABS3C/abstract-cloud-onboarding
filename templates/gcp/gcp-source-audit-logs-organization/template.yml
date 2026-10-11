@@ -204,7 +204,7 @@ verify:
 - check: The writer identity holds publisher on the topic
   command: gcloud pubsub topics get-iam-policy abstract-audit-logs --project="$LOG_PROJECT"
   healthy: The sink's writer identity has roles/pubsub.publisher.
-- check: A fresh event flows end to end
+- check: A fresh event reaches the topic from the sink
   command: 'PROBE=abstract-probe-$(date +%s)
 
     gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs --project=<log-project-id>

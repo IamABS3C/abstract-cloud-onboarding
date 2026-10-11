@@ -1,8 +1,8 @@
 # SINGLE-PROJECT PILOT.
 #
 # THIS DOES NOT COVER FUTURE PROJECTS. A project sink has no include_children
-# because nothing exists below a project. It is the cheapest way to prove the
-# whole pipeline end to end before asking for organization-scope IAM — which is
+# because nothing exists below a project. It is the cheapest way to show the
+# pipeline working, from the sink to Abstract, before asking for organization-scope IAM — which is
 # usually the real blocker — and it should be REPLACED by gcp-source-audit-logs-organization, not
 # repeated per project.
 #
