@@ -26,8 +26,9 @@ terraform output -json abstract_onboarding
 | **Subscription ID** | the **short name** only | Not `projects/…/subscriptions/…`. Pasting the full path produces an auth-shaped error, not a validation one |
 | **Credentials** | service-account JSON key, **under 1 MB** | Must be the key for the SA that holds `roles/pubsub.subscriber` **on the subscription** |
 
+To print the short name:
+
 ```bash
-# The short name, explicitly
 gcloud pubsub subscriptions list --project="$LOG_PROJECT" \
   --format='value(name.basename())'
 ```
@@ -37,11 +38,25 @@ gcloud pubsub subscriptions list --project="$LOG_PROJECT" \
 Deliberately **not** created by Terraform — it would put a private key in state, and on the
 Cloud Shell path that state is a file in a home directory.
 
+The key goes in `~/abstract-keys`, outside the repository, where only you can read it:
+
 ```bash
 SA=$(terraform output -json abstract_onboarding | jq -r .service_account_email)
-gcloud iam service-accounts keys create abstract-key.json --iam-account="$SA"
-# upload to Abstract, then:
-rm abstract-key.json
+mkdir -p ~/abstract-keys && chmod 700 ~/abstract-keys
+(umask 077 && gcloud iam service-accounts keys create ~/abstract-keys/abstract-pubsub-key.json --iam-account="$SA")
+```
+
+In Cloud Shell, download it to the computer you use for Abstract:
+
+```bash
+cloudshell download ~/abstract-keys/abstract-pubsub-key.json
+```
+
+Upload it to Abstract. Once Abstract has saved the integration, delete every copy: the downloaded
+file, and this one:
+
+```bash
+rm -f ~/abstract-keys/abstract-pubsub-key.json
 ```
 
 > **Abstract PULLS.** It needs `roles/pubsub.subscriber` on the **subscription** — not

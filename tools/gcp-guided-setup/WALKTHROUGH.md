@@ -6,14 +6,21 @@
 
 One walkthrough that creates and checks everything Abstract needs in Google Cloud, in the order it has to happen. Nothing changes until you say yes, and every step can be re-checked later.
 
-Each page runs one part of the guided script, called script step 1 to 10. It prints what it will do, asks before it changes anything, and checks the result. You can stop at any step and come back; your answers are kept for this Cloud Shell session. The session is temporary, so script step 10 has you download them, with the service-account key. Google also opens a repository that is not its own without your credentials, so you start signed out: the script's first screen offers to sign you in, switch account, start over or update the scripts.
+Each page runs one part of the guided script, called script step 1 to 10. It prints what it will do, asks before it changes anything, and checks the result.
 
-Make the script runnable:
+Your answers are saved in an answers file, `~/.abstract-gcp-setup.env`. You can stop at any step and come back while this Cloud Shell session lasts. The session opened from this link is temporary: when it ends, the answers file, the service-account key and the backup of your audit settings go with it. A new session starts again at script step 1, or loads the answers file you downloaded with `--state ~/.abstract-gcp-setup.env` (upload it first: More, then Upload). Download the key as soon as script step 5 makes it.
+
+If your run may pause, open Cloud Shell from the Google Cloud console instead, where your home folder is kept, and get the repository with `git clone https://github.com/IamABS3C/abstract-cloud-templates && cd abstract-cloud-templates`.
+
+Cloud Shell opened from this link starts signed out, because Google does not give a repository it does not own your credentials. Sign in, which also gives the scripts the same sign-in, and make the scripts runnable:
 
 ```bash
+gcloud auth login --update-adc
 cd "$(git rev-parse --show-toplevel)"
 chmod +x tools/gcp-guided-setup/*.sh
 ```
+
+The script's first screen also offers to sign you in, switch account, start over or update the scripts.
 
 Click **Start** to begin.
 
@@ -51,7 +58,7 @@ Click **Start** to begin.
 
 **Permissions it checks:**
 
-- Logs Configuration Writer (roles/logging.configWriter) on the organization, for the log sink. Not included in Organization Admin
+- Logs Configuration Writer (roles/logging.configWriter) at your scope (the organization, folder or project you chose), for the log sink. At the organization, Organization Admin does not include it
 - Organization Admin or Security Admin on the same scope, for Data Access logs (script step 6)
 - Project Creator + Billing User on the organization and billing account, for a new logging project (script step 3)
 - Owner, or Pub/Sub Admin + Service Account Admin + Service Account Key Admin + Service Usage Admin on the logging project, for script steps 3 to 5. Script step 3 checks these, once the project is chosen
@@ -71,7 +78,9 @@ Click **Start** to begin.
 **Creates:**
 
 - A project (only if you choose to create one)
-- APIs: Pub/Sub, Cloud Logging, IAM, Resource Manager (plus Admin SDK and Monitoring if you add script steps 7 and 8)
+- APIs: Pub/Sub, Cloud Logging, IAM, Resource Manager
+
+_Script step 7 turns on the Admin SDK API itself. The Monitoring API that script step 8 needs is turned on here, by script step 3, once you have said yes to script step 8. On a first run, if script step 8 says it could not create the email channel, run script step 3 again, then script step 8._
 
 _Billing is optional on this path. Pub/Sub and Logging free tiers cover an audit feed._
 
@@ -118,7 +127,11 @@ Prefer Terraform? The same piece is `templates/gcp/gcp-source-audit-logs-organiz
 - Subscriber role on the subscription only
 - A JSON key, in ~/abstract-keys, readable only by you and outside any repository
 
-_The key leaves Cloud Shell in script step 10, goes into Abstract, and is then deleted everywhere._
+_The key goes into Abstract and is then deleted everywhere. In a temporary Cloud Shell session, download it as soon as script step 5 makes it, so a session that ends early does not take it with it:_
+
+```bash
+cloudshell download ~/abstract-keys/abstract-pubsub-key.json
+```
 
 ```bash
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 5
@@ -128,7 +141,7 @@ _The key leaves Cloud Shell in script step 10, goes into Abstract, and is then d
 
 ## Script step 6: Data Access logs (optional)
 
-**What it does.** Turns on logs of who read or changed data in BigQuery, Cloud Storage and Cloud KMS, and routes them.
+**What it does.** Turns on Data Access logs and routes them: who minted service-account tokens or impersonated a service account, who exchanged a federated identity (GitHub Actions, AWS, Azure), and who read or changed data in BigQuery, Cloud Storage and Cloud KMS. For identity it switches on iam.googleapis.com and sts.googleapis.com in the audit settings, and routes their events, which arrive as iamcredentials.googleapis.com and sts.googleapis.com. Keep both in the suggested list.
 
 **Why.** Admin Activity logs are always on. Data Access logs are off until two switches are both on.
 
@@ -143,7 +156,7 @@ _DATA_READ is high volume and off by default. Start with ADMIN_READ and DATA_WRI
 
 Answer **no** at the first question to skip it.
 
-**You should see:** A ✓ for switch 1 and switch 2, for each service you chose.
+**You should see:** A ✓ for switch 1 (Data Access is generated for each service you chose, iam.googleapis.com and sts.googleapis.com among them) and for switch 2 (the sink routes each of them, naming iamcredentials.googleapis.com and sts.googleapis.com).
 
 Prefer Terraform? The same piece is `templates/gcp/gcp-foundation-data-access-audit-logs`.
 
@@ -200,7 +213,7 @@ Prefer Terraform? The same piece is `templates/gcp/gcp-monitoring-pipeline-healt
 
 ## Script step 10: Connect Abstract
 
-**What it does.** Prints the exact values for the GCP Pub/Sub Source integration in Abstract (and the Google Workspace Audit Log Integration, if you set it up), and the commands that get the key files out of this temporary session.
+**What it does.** Prints the exact values for the GCP Pub/Sub Source integration in Abstract (and the Google Workspace Audit Log Integration, if you set it up), and, in Cloud Shell, the commands that download the key files, your answers file and the backup of your audit settings.
 
 **Why.** The project field is the one most often filled in wrong. It is the project with the subscription.
 
@@ -208,7 +221,7 @@ Prefer Terraform? The same piece is `templates/gcp/gcp-monitoring-pipeline-healt
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 10
 ```
 
-**Get the keys out of Cloud Shell.** They exist only in this session. Download them to the computer you use for Abstract. If someone else fills in the Abstract form, hand the key over through your password manager or secret-sharing tool, never by email or chat:
+**Get the keys out of Cloud Shell.** In a session opened from this link they exist only there. Download them to the computer you use for Abstract. If someone else fills in the Abstract form, hand the key over through your password manager or secret-sharing tool, never by email or chat:
 
 ```bash
 cloudshell download ~/abstract-keys/abstract-pubsub-key.json
@@ -231,30 +244,32 @@ rm -f ~/abstract-keys/abstract-pubsub-key.json ~/abstract-keys/abstract-workspac
 
 **You should see:** Events from the integration in Abstract's event search within a few minutes. The first are the test events script step 9 wrote, which waited on the subscription. Re-check the cloud side any time with: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --check
 
-Then download your answers. This Cloud Shell session is temporary, and the clean-up needs them to know what the setup made. If you ran script step 6, download its backup of your earlier audit settings too:
+Then download your answers. A Cloud Shell session opened from this link is temporary, and the clean-up needs them to know what the setup made. If script step 6 changed your audit settings, download its backup of the earlier settings too:
 
 ```bash
 cloudshell download ~/.abstract-gcp-setup.env
-ls abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download abstract-audit-config-backup-*.json
+ls ~/abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download ~/abstract-audit-config-backup-*.json
 ```
 
 ## Clean up
 
-To remove the setup later, delete the integrations in Abstract first, so they stop reading. In a new session, upload the answers file you downloaded (More, then Upload) and load it with `--state`. Then list what would be removed. Nothing is deleted without --confirm:
+To remove the setup later, delete the integrations in Abstract first, so they stop reading. The clean-up reads your answers file, `~/.abstract-gcp-setup.env`. In the session where you ran the setup it is already there. In a new session, upload the copy you downloaded (More, then Upload); if it is saved under another name, put that path after `--state`. Then list what would be removed. Nothing is deleted without --confirm:
 
 ```bash
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove
 ```
+
+Each item is marked would remove, kept or by hand. If a name is not one this setup made, stop: the answers file is the wrong one.
 
 Lost the answers file? `--remove --project <logging-project-id>` lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself.
 
 When the list is right, remove it:
 
 ```bash
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove --confirm
 ```
 
-It removes only what this setup created: the sink, topic and subscription, the service accounts, the health alerts and the key files. It never deletes the logging project. Data Access audit settings, and anything that existed before you started, are listed for you to change by hand.
+It removes only what this setup created: the sink, topic and subscription, the service accounts, the health alerts and the key files. It never deletes the logging project. Data Access audit settings, and anything that existed before you started, are listed by hand for you to change. Every item then shows as removed, kept or by hand; act on each by-hand line.
 
 ## Done
 

@@ -265,12 +265,18 @@ def test_a_folder_or_project_plan_offers_nothing_wider_than_its_scope():
     templates = {t.id: t for t in load_all(REPO / "templates") if t.cloud == "gcp"}
     # The list is the templates' own scope, so a new organization template cannot slip past it.
     assert {k for k, t in templates.items() if t.raw.get("scope") in ("organization", "billing-account")} == ORG_ONLY
+    # A template whose own `scope` parameter takes folder and project deploys at any scope, whatever
+    # its headline scope says (the Data Access template: variables.tf scope = organization|folder|project).
+    any_scope = {k for k, t in templates.items()
+                 if any(p.name == "scope" and "folder" in str(p.description) and "project" in str(p.description)
+                        for p in t.parameters)}
+    assert any_scope == {"gcp-foundation-data-access-audit-logs"}
     for plan in g["plans"]:
         used = {tid for s in guides.resolve(g, plan) for tid in guides.step_templates(s)}
         if plan["id"] == "organization":
             assert ORG_ONLY <= used
         else:
-            assert not used & ORG_ONLY, (plan["id"], used & ORG_ONLY)
+            assert not used & (ORG_ONLY - any_scope), (plan["id"], used & ORG_ONLY)
 
 
 def test_the_gcp_key_leaves_cloud_shell_and_the_console_form_is_named():

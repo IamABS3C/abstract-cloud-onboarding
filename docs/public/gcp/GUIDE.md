@@ -35,11 +35,10 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    Open the guided setup in Cloud Shell, sign in, and take stock of what you already have. The estate audit is read-only: it lists your organization, folders, projects, existing log sinks, Pub/Sub topics and audit settings. Nothing changes. Every command from here on runs from the top folder of the templates repository.
 
-   *Note:* Opened Cloud Shell from the button? You are already in the repository: skip the git clone line, and the next line moves you to its top folder (the button opens in tools/gcp-guided-setup). Anywhere else, the clone line fetches it; without it the scripts are not found ("no such file or directory"). Google opens a repository that is not its own in a temporary Cloud Shell without your credentials, so start with the two sign-in lines; the guided script also offers to sign in, or switch account, on its first screen.
+   *Note:* Opened Cloud Shell from the button? You are already in the repository: skip the git clone line, and the next line moves you to its top folder (the button opens in tools/gcp-guided-setup). Google opens a repository that is not its own in a temporary Cloud Shell that starts signed out, so start with the sign-in line; the guided script also offers to sign in, or switch account, on its first screen. When a temporary session ends, your answers, the key and the backup of your audit settings go with it. If your run may pause before script step 10, open Cloud Shell from the Google Cloud console instead, where your home folder is kept, and run every line, git clone included. Anywhere else, the clone line fetches the repository; without it the scripts are not found ("no such file or directory").
 
    ```bash
-   gcloud auth login
-   gcloud auth application-default login
+   gcloud auth login --update-adc
    git clone https://github.com/IamABS3C/abstract-cloud-templates && cd abstract-cloud-templates
    cd "$(git rev-parse --show-toplevel)"
    ./tools/gcp-guided-setup/audit-gcp-estate.sh
@@ -49,7 +48,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 2. **Check first.** Cloud admin, in Cloud Shell.
 
-   Script steps 1 and 2: confirm who you are signed in as, choose your scope, and check you hold the rights the sink needs before anything is created. The one people lack is Logs Configuration Writer (roles/logging.configWriter) on the organization or folder; Organization Admin does not include it. Your rights in the logging project, and the organization policy that can block the service-account key (iam.disableServiceAccountKeyCreation), are checked in script step 3, once that project is chosen.
+   Script steps 1 and 2: confirm who you are signed in as, choose your scope, and check you hold the rights the sink needs before anything is created. The one people lack is Logs Configuration Writer (roles/logging.configWriter) at your scope: the organization, folder or project you choose. At the organization, Organization Admin does not include it. Your rights in the logging project, and the organization policy that can block the service-account key (iam.disableServiceAccountKeyCreation), are checked in script step 3, once that project is chosen.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1
@@ -86,7 +85,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 5. **Set up.** Cloud admin, in Cloud Shell.
 
-   Script step 5: create the service account Abstract signs in as. It can read only the one subscription. Its key is written to ~/abstract-keys, outside any repository, and leaves Cloud Shell in script step 10.
+   Script step 5: create the service account Abstract signs in as. It can read only the one subscription. Its key is written to ~/abstract-keys, outside any repository. In a temporary Cloud Shell session, download the key as soon as script step 5 makes it, with cloudshell download ~/abstract-keys/abstract-pubsub-key.json, so a session that ends early does not take it with it. Script step 10 prints the same line again.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 5
@@ -98,7 +97,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    Script step 6: turn on Data Access audit logs and route them. Both switches are needed: the audit settings make Google write the logs, and the sink filter sends them. Either alone does nothing. Keep the suggested services: iam.googleapis.com and sts.googleapis.com record identity, and the script routes their events (as iamcredentials.googleapis.com and sts.googleapis.com) for you.
 
-   > **This changes:** Changes the audit settings (auditConfigs) at your organization, folder or project, so Google writes Data Access logs for the services you choose, and extends the sink's filter. Role bindings are untouched. A copy of the earlier settings is saved first, as abstract-audit-config-backup-*.json.
+   > **This changes:** Changes the audit settings (auditConfigs) at your organization, folder or project, so Google writes Data Access logs for the services you choose, and extends the sink's filter. Role bindings are untouched. A copy of the earlier settings is saved first, as abstract-audit-config-backup-….json beside your answers file (your home folder).
 
    *Optional:* Recommended for identity: this is where service account impersonation, token minting and Workload Identity Federation (GitHub Actions, AWS, Azure) are recorded. Also records who read or changed data in BigQuery, Cloud Storage and Cloud KMS. It adds volume and cost.
 
@@ -224,16 +223,17 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 16. **Verify.** Cloud admin, in Cloud Shell.
 
-   Script step 10 prints the values for the Abstract form and the commands below. The key files exist only in this Cloud Shell session, which is temporary, so download them to the computer you use for Abstract, with your answers file: the clean-up needs it to know what the setup made. If someone else fills in the Abstract form, hand the key over through your password manager or secret-sharing tool, never by email or chat.
+   Script step 10 prints the values for the Abstract form, and a cloudshell download line for each file to take with you: the key, your answers file, and the backup of your earlier audit settings if script step 6 changed them. If you ran the setup in Cloud Shell, run those lines, or the ones below, to download the files to the computer you use for Abstract: a session opened from the button is temporary, and the clean-up needs the answers file to know what the setup made. On your own computer the files are already there. If someone else fills in the Abstract form, hand the key over through your password manager or secret-sharing tool, never by email or chat.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 10
    cloudshell download ~/abstract-keys/abstract-pubsub-key.json
    ls ~/abstract-keys/abstract-workspace-key.json 2>/dev/null && cloudshell download ~/abstract-keys/abstract-workspace-key.json
    cloudshell download ~/.abstract-gcp-setup.env
+   ls ~/abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download ~/abstract-audit-config-backup-*.json
    ```
 
-   **Check:** Your browser saves abstract-pubsub-key.json, .abstract-gcp-setup.env (a hidden file on macOS and Linux), and abstract-workspace-key.json if you set up Workspace.
+   **Check:** Your browser saves abstract-pubsub-key.json and your answers file (.abstract-gcp-setup.env), plus abstract-workspace-key.json if you set up Workspace, and abstract-audit-config-backup-….json if script step 6 changed your audit settings. Keep the answers file and the backup until you have cleaned up.
 
 17. **Verify.** Abstract admin, in Abstract console.
 
@@ -245,7 +245,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    - **Subscription ID:** abstract-audit-logs-sub, the short name only, not projects/…/subscriptions/…
    - **Credentials:** Upload abstract-pubsub-key.json, the key you downloaded.
 
-   **Check:** Events from this integration appear in Abstract's event search within a few minutes. They include the test events script step 9 wrote (abstract-probe-…), which waited on the subscription with everything else sent since script step 4.
+   **Check:** Events from this integration appear in Abstract's event search within a few minutes. They include the test events script step 9 wrote (abstract-probe-…), which waited on the subscription with everything else sent since script step 4. Connect Abstract within 7 days of script step 4: the subscription keeps unread events for 7 days, and older ones are lost.
 
 18. **Verify (optional).** Abstract admin, in Abstract console.
 
@@ -263,14 +263,23 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 19. **Clean up.** Cloud admin, in Cloud Shell.
 
-   Delete the integrations in Abstract first, so they stop reading. Then run the clean-up mode with the answers file you downloaded (upload it to Cloud Shell first). Without --confirm it only lists, by name, what it would delete. It removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project &lt;logging-project-id> lists what carries the setup's names and deletes nothing. If you set up Workspace, a Workspace super admin also removes its domain-wide delegation entry.
+   Delete the integrations in Abstract first, so they stop reading. Then list what the clean-up would remove; this deletes nothing. It reads your answers file, ~/.abstract-gcp-setup.env. In the session where you ran the setup it is already there. In a new Cloud Shell session, upload the copy you downloaded (More, then Upload); if it is saved under another name, put that path after --state. The clean-up removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project &lt;logging-project-id> lists what carries the setup's names and deletes nothing.
 
    ```bash
-   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove
-   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
+   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove
    ```
 
-   **Check:** Every item shows as removed, and --remove --project &lt;logging-project-id> then finds nothing that carries the setup's names.
+   **Check:** One line per item, marked would remove, kept or by hand, in the logging project you expect. If a name is not one this setup made, stop: the answers file is the wrong one.
+
+20. **Clean up.** Cloud admin, in Cloud Shell.
+
+   When the list is right, remove it. Anything that existed before you started, such as Data Access audit settings, is listed by hand with the command to change it, never removed. If you set up Workspace, a Workspace super admin also removes its domain-wide delegation entry.
+
+   ```bash
+   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove --confirm
+   ```
+
+   **Check:** Every item shows as removed, kept or by hand; act on each by-hand line. Then --remove --project &lt;logging-project-id> finds nothing that carries the setup's names, except what you chose to keep.
 
 ## Send audit logs from one Google Cloud folder
 
@@ -286,11 +295,10 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    Open the guided setup in Cloud Shell, sign in, and take stock of what you already have. The estate audit is read-only: it lists your organization, folders, projects, existing log sinks, Pub/Sub topics and audit settings. Nothing changes. Every command from here on runs from the top folder of the templates repository.
 
-   *Note:* Opened Cloud Shell from the button? You are already in the repository: skip the git clone line, and the next line moves you to its top folder (the button opens in tools/gcp-guided-setup). Anywhere else, the clone line fetches it; without it the scripts are not found ("no such file or directory"). Google opens a repository that is not its own in a temporary Cloud Shell without your credentials, so start with the two sign-in lines; the guided script also offers to sign in, or switch account, on its first screen.
+   *Note:* Opened Cloud Shell from the button? You are already in the repository: skip the git clone line, and the next line moves you to its top folder (the button opens in tools/gcp-guided-setup). Google opens a repository that is not its own in a temporary Cloud Shell that starts signed out, so start with the sign-in line; the guided script also offers to sign in, or switch account, on its first screen. When a temporary session ends, your answers, the key and the backup of your audit settings go with it. If your run may pause before script step 10, open Cloud Shell from the Google Cloud console instead, where your home folder is kept, and run every line, git clone included. Anywhere else, the clone line fetches the repository; without it the scripts are not found ("no such file or directory").
 
    ```bash
-   gcloud auth login
-   gcloud auth application-default login
+   gcloud auth login --update-adc
    git clone https://github.com/IamABS3C/abstract-cloud-templates && cd abstract-cloud-templates
    cd "$(git rev-parse --show-toplevel)"
    ./tools/gcp-guided-setup/audit-gcp-estate.sh
@@ -300,7 +308,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 2. **Check first.** Cloud admin, in Cloud Shell.
 
-   Script steps 1 and 2: confirm who you are signed in as, choose your scope, and check you hold the rights the sink needs before anything is created. The one people lack is Logs Configuration Writer (roles/logging.configWriter) on the organization or folder; Organization Admin does not include it. Your rights in the logging project, and the organization policy that can block the service-account key (iam.disableServiceAccountKeyCreation), are checked in script step 3, once that project is chosen.
+   Script steps 1 and 2: confirm who you are signed in as, choose your scope, and check you hold the rights the sink needs before anything is created. The one people lack is Logs Configuration Writer (roles/logging.configWriter) at your scope: the organization, folder or project you choose. At the organization, Organization Admin does not include it. Your rights in the logging project, and the organization policy that can block the service-account key (iam.disableServiceAccountKeyCreation), are checked in script step 3, once that project is chosen.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1
@@ -337,7 +345,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 5. **Set up.** Cloud admin, in Cloud Shell.
 
-   Script step 5: create the service account Abstract signs in as. It can read only the one subscription. Its key is written to ~/abstract-keys, outside any repository, and leaves Cloud Shell in script step 10.
+   Script step 5: create the service account Abstract signs in as. It can read only the one subscription. Its key is written to ~/abstract-keys, outside any repository. In a temporary Cloud Shell session, download the key as soon as script step 5 makes it, with cloudshell download ~/abstract-keys/abstract-pubsub-key.json, so a session that ends early does not take it with it. Script step 10 prints the same line again.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 5
@@ -349,9 +357,11 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    Script step 6: turn on Data Access audit logs and route them. Both switches are needed: the audit settings make Google write the logs, and the sink filter sends them. Either alone does nothing. Keep the suggested services: iam.googleapis.com and sts.googleapis.com record identity, and the script routes their events (as iamcredentials.googleapis.com and sts.googleapis.com) for you.
 
-   > **This changes:** Changes the audit settings (auditConfigs) at your organization, folder or project, so Google writes Data Access logs for the services you choose, and extends the sink's filter. Role bindings are untouched. A copy of the earlier settings is saved first, as abstract-audit-config-backup-*.json.
+   > **This changes:** Changes the audit settings (auditConfigs) at your organization, folder or project, so Google writes Data Access logs for the services you choose, and extends the sink's filter. Role bindings are untouched. A copy of the earlier settings is saved first, as abstract-audit-config-backup-….json beside your answers file (your home folder).
 
    *Optional:* Recommended for identity: this is where service account impersonation, token minting and Workload Identity Federation (GitHub Actions, AWS, Azure) are recorded. Also records who read or changed data in BigQuery, Cloud Storage and Cloud KMS. It adds volume and cost.
+
+   Template: [Turn on Data Access audit logs: organization, folder or project](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-foundation-data-access-audit-logs)
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 6
@@ -413,16 +423,17 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 11. **Verify.** Cloud admin, in Cloud Shell.
 
-   Script step 10 prints the values for the Abstract form and the commands below. The key files exist only in this Cloud Shell session, which is temporary, so download them to the computer you use for Abstract, with your answers file: the clean-up needs it to know what the setup made. If someone else fills in the Abstract form, hand the key over through your password manager or secret-sharing tool, never by email or chat.
+   Script step 10 prints the values for the Abstract form, and a cloudshell download line for each file to take with you: the key, your answers file, and the backup of your earlier audit settings if script step 6 changed them. If you ran the setup in Cloud Shell, run those lines, or the ones below, to download the files to the computer you use for Abstract: a session opened from the button is temporary, and the clean-up needs the answers file to know what the setup made. On your own computer the files are already there. If someone else fills in the Abstract form, hand the key over through your password manager or secret-sharing tool, never by email or chat.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 10
    cloudshell download ~/abstract-keys/abstract-pubsub-key.json
    ls ~/abstract-keys/abstract-workspace-key.json 2>/dev/null && cloudshell download ~/abstract-keys/abstract-workspace-key.json
    cloudshell download ~/.abstract-gcp-setup.env
+   ls ~/abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download ~/abstract-audit-config-backup-*.json
    ```
 
-   **Check:** Your browser saves abstract-pubsub-key.json, .abstract-gcp-setup.env (a hidden file on macOS and Linux), and abstract-workspace-key.json if you set up Workspace.
+   **Check:** Your browser saves abstract-pubsub-key.json and your answers file (.abstract-gcp-setup.env), plus abstract-workspace-key.json if you set up Workspace, and abstract-audit-config-backup-….json if script step 6 changed your audit settings. Keep the answers file and the backup until you have cleaned up.
 
 12. **Verify.** Abstract admin, in Abstract console.
 
@@ -434,7 +445,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    - **Subscription ID:** abstract-audit-logs-sub, the short name only, not projects/…/subscriptions/…
    - **Credentials:** Upload abstract-pubsub-key.json, the key you downloaded.
 
-   **Check:** Events from this integration appear in Abstract's event search within a few minutes. They include the test events script step 9 wrote (abstract-probe-…), which waited on the subscription with everything else sent since script step 4.
+   **Check:** Events from this integration appear in Abstract's event search within a few minutes. They include the test events script step 9 wrote (abstract-probe-…), which waited on the subscription with everything else sent since script step 4. Connect Abstract within 7 days of script step 4: the subscription keeps unread events for 7 days, and older ones are lost.
 
 13. **Verify (optional).** Abstract admin, in Abstract console.
 
@@ -452,14 +463,23 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 14. **Clean up.** Cloud admin, in Cloud Shell.
 
-   Delete the integrations in Abstract first, so they stop reading. Then run the clean-up mode with the answers file you downloaded (upload it to Cloud Shell first). Without --confirm it only lists, by name, what it would delete. It removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project &lt;logging-project-id> lists what carries the setup's names and deletes nothing. If you set up Workspace, a Workspace super admin also removes its domain-wide delegation entry.
+   Delete the integrations in Abstract first, so they stop reading. Then list what the clean-up would remove; this deletes nothing. It reads your answers file, ~/.abstract-gcp-setup.env. In the session where you ran the setup it is already there. In a new Cloud Shell session, upload the copy you downloaded (More, then Upload); if it is saved under another name, put that path after --state. The clean-up removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project &lt;logging-project-id> lists what carries the setup's names and deletes nothing.
 
    ```bash
-   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove
-   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
+   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove
    ```
 
-   **Check:** Every item shows as removed, and --remove --project &lt;logging-project-id> then finds nothing that carries the setup's names.
+   **Check:** One line per item, marked would remove, kept or by hand, in the logging project you expect. If a name is not one this setup made, stop: the answers file is the wrong one.
+
+15. **Clean up.** Cloud admin, in Cloud Shell.
+
+   When the list is right, remove it. Anything that existed before you started, such as Data Access audit settings, is listed by hand with the command to change it, never removed. If you set up Workspace, a Workspace super admin also removes its domain-wide delegation entry.
+
+   ```bash
+   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove --confirm
+   ```
+
+   **Check:** Every item shows as removed, kept or by hand; act on each by-hand line. Then --remove --project &lt;logging-project-id> finds nothing that carries the setup's names, except what you chose to keep.
 
 ## Send audit logs from one Google Cloud project, as a pilot
 
@@ -475,11 +495,10 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    Open the guided setup in Cloud Shell, sign in, and take stock of what you already have. The estate audit is read-only: it lists your organization, folders, projects, existing log sinks, Pub/Sub topics and audit settings. Nothing changes. Every command from here on runs from the top folder of the templates repository.
 
-   *Note:* Opened Cloud Shell from the button? You are already in the repository: skip the git clone line, and the next line moves you to its top folder (the button opens in tools/gcp-guided-setup). Anywhere else, the clone line fetches it; without it the scripts are not found ("no such file or directory"). Google opens a repository that is not its own in a temporary Cloud Shell without your credentials, so start with the two sign-in lines; the guided script also offers to sign in, or switch account, on its first screen.
+   *Note:* Opened Cloud Shell from the button? You are already in the repository: skip the git clone line, and the next line moves you to its top folder (the button opens in tools/gcp-guided-setup). Google opens a repository that is not its own in a temporary Cloud Shell that starts signed out, so start with the sign-in line; the guided script also offers to sign in, or switch account, on its first screen. When a temporary session ends, your answers, the key and the backup of your audit settings go with it. If your run may pause before script step 10, open Cloud Shell from the Google Cloud console instead, where your home folder is kept, and run every line, git clone included. Anywhere else, the clone line fetches the repository; without it the scripts are not found ("no such file or directory").
 
    ```bash
-   gcloud auth login
-   gcloud auth application-default login
+   gcloud auth login --update-adc
    git clone https://github.com/IamABS3C/abstract-cloud-templates && cd abstract-cloud-templates
    cd "$(git rev-parse --show-toplevel)"
    ./tools/gcp-guided-setup/audit-gcp-estate.sh
@@ -489,7 +508,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 2. **Check first.** Cloud admin, in Cloud Shell.
 
-   Script steps 1 and 2: confirm who you are signed in as, choose your scope, and check you hold the rights the sink needs before anything is created. The one people lack is Logs Configuration Writer (roles/logging.configWriter) on the organization or folder; Organization Admin does not include it. Your rights in the logging project, and the organization policy that can block the service-account key (iam.disableServiceAccountKeyCreation), are checked in script step 3, once that project is chosen.
+   Script steps 1 and 2: confirm who you are signed in as, choose your scope, and check you hold the rights the sink needs before anything is created. The one people lack is Logs Configuration Writer (roles/logging.configWriter) at your scope: the organization, folder or project you choose. At the organization, Organization Admin does not include it. Your rights in the logging project, and the organization policy that can block the service-account key (iam.disableServiceAccountKeyCreation), are checked in script step 3, once that project is chosen.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1
@@ -526,7 +545,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 5. **Set up.** Cloud admin, in Cloud Shell.
 
-   Script step 5: create the service account Abstract signs in as. It can read only the one subscription. Its key is written to ~/abstract-keys, outside any repository, and leaves Cloud Shell in script step 10.
+   Script step 5: create the service account Abstract signs in as. It can read only the one subscription. Its key is written to ~/abstract-keys, outside any repository. In a temporary Cloud Shell session, download the key as soon as script step 5 makes it, with cloudshell download ~/abstract-keys/abstract-pubsub-key.json, so a session that ends early does not take it with it. Script step 10 prints the same line again.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 5
@@ -538,9 +557,11 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    Script step 6: turn on Data Access audit logs and route them. Both switches are needed: the audit settings make Google write the logs, and the sink filter sends them. Either alone does nothing. Keep the suggested services: iam.googleapis.com and sts.googleapis.com record identity, and the script routes their events (as iamcredentials.googleapis.com and sts.googleapis.com) for you.
 
-   > **This changes:** Changes the audit settings (auditConfigs) at your organization, folder or project, so Google writes Data Access logs for the services you choose, and extends the sink's filter. Role bindings are untouched. A copy of the earlier settings is saved first, as abstract-audit-config-backup-*.json.
+   > **This changes:** Changes the audit settings (auditConfigs) at your organization, folder or project, so Google writes Data Access logs for the services you choose, and extends the sink's filter. Role bindings are untouched. A copy of the earlier settings is saved first, as abstract-audit-config-backup-….json beside your answers file (your home folder).
 
    *Optional:* Recommended for identity: this is where service account impersonation, token minting and Workload Identity Federation (GitHub Actions, AWS, Azure) are recorded. Also records who read or changed data in BigQuery, Cloud Storage and Cloud KMS. It adds volume and cost.
+
+   Template: [Turn on Data Access audit logs: organization, folder or project](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-foundation-data-access-audit-logs)
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 6
@@ -602,16 +623,17 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 11. **Verify.** Cloud admin, in Cloud Shell.
 
-   Script step 10 prints the values for the Abstract form and the commands below. The key files exist only in this Cloud Shell session, which is temporary, so download them to the computer you use for Abstract, with your answers file: the clean-up needs it to know what the setup made. If someone else fills in the Abstract form, hand the key over through your password manager or secret-sharing tool, never by email or chat.
+   Script step 10 prints the values for the Abstract form, and a cloudshell download line for each file to take with you: the key, your answers file, and the backup of your earlier audit settings if script step 6 changed them. If you ran the setup in Cloud Shell, run those lines, or the ones below, to download the files to the computer you use for Abstract: a session opened from the button is temporary, and the clean-up needs the answers file to know what the setup made. On your own computer the files are already there. If someone else fills in the Abstract form, hand the key over through your password manager or secret-sharing tool, never by email or chat.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 10
    cloudshell download ~/abstract-keys/abstract-pubsub-key.json
    ls ~/abstract-keys/abstract-workspace-key.json 2>/dev/null && cloudshell download ~/abstract-keys/abstract-workspace-key.json
    cloudshell download ~/.abstract-gcp-setup.env
+   ls ~/abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download ~/abstract-audit-config-backup-*.json
    ```
 
-   **Check:** Your browser saves abstract-pubsub-key.json, .abstract-gcp-setup.env (a hidden file on macOS and Linux), and abstract-workspace-key.json if you set up Workspace.
+   **Check:** Your browser saves abstract-pubsub-key.json and your answers file (.abstract-gcp-setup.env), plus abstract-workspace-key.json if you set up Workspace, and abstract-audit-config-backup-….json if script step 6 changed your audit settings. Keep the answers file and the backup until you have cleaned up.
 
 12. **Verify.** Abstract admin, in Abstract console.
 
@@ -623,7 +645,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    - **Subscription ID:** abstract-audit-logs-sub, the short name only, not projects/…/subscriptions/…
    - **Credentials:** Upload abstract-pubsub-key.json, the key you downloaded.
 
-   **Check:** Events from this integration appear in Abstract's event search within a few minutes. They include the test events script step 9 wrote (abstract-probe-…), which waited on the subscription with everything else sent since script step 4.
+   **Check:** Events from this integration appear in Abstract's event search within a few minutes. They include the test events script step 9 wrote (abstract-probe-…), which waited on the subscription with everything else sent since script step 4. Connect Abstract within 7 days of script step 4: the subscription keeps unread events for 7 days, and older ones are lost.
 
 13. **Verify (optional).** Abstract admin, in Abstract console.
 
@@ -641,17 +663,25 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 14. **Clean up.** Cloud admin, in Cloud Shell.
 
-   Delete the integrations in Abstract first, so they stop reading. Then run the clean-up mode with the answers file you downloaded (upload it to Cloud Shell first). Without --confirm it only lists, by name, what it would delete. It removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project &lt;logging-project-id> lists what carries the setup's names and deletes nothing. If you set up Workspace, a Workspace super admin also removes its domain-wide delegation entry.
+   Delete the integrations in Abstract first, so they stop reading. Then list what the clean-up would remove; this deletes nothing. It reads your answers file, ~/.abstract-gcp-setup.env. In the session where you ran the setup it is already there. In a new Cloud Shell session, upload the copy you downloaded (More, then Upload); if it is saved under another name, put that path after --state. The clean-up removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project &lt;logging-project-id> lists what carries the setup's names and deletes nothing.
 
    ```bash
-   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove
-   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
+   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove
    ```
 
-   **Check:** Every item shows as removed, and --remove --project &lt;logging-project-id> then finds nothing that carries the setup's names.
+   **Check:** One line per item, marked would remove, kept or by hand, in the logging project you expect. If a name is not one this setup made, stop: the answers file is the wrong one.
+
+15. **Clean up.** Cloud admin, in Cloud Shell.
+
+   When the list is right, remove it. Anything that existed before you started, such as Data Access audit settings, is listed by hand with the command to change it, never removed. If you set up Workspace, a Workspace super admin also removes its domain-wide delegation entry.
+
+   ```bash
+   ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove --confirm
+   ```
+
+   **Check:** Every item shows as removed, kept or by hand; act on each by-hand line. Then --remove --project &lt;logging-project-id> finds nothing that carries the setup's names, except what you chose to keep.
 
 ## Not covered yet
 
 - The guided setup script covers the core pipeline. The optional sources run from their own Cloud Shell tutorials (Terraform).
-- The Terraform template for Data Access logs sets them at the organization only. On a folder or project plan, script step 6 sets them at your scope.
 - Security Command Center findings and network threat logs are collected but not stored until Abstract ships parsers for them.

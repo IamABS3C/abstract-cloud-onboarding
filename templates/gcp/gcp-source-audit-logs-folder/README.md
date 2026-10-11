@@ -93,5 +93,17 @@ Pub/Sub throughput for the folder's audit logs; Data Access logs, when enabled, 
 | Check | Command | Healthy when |
 |---|---|---|
 | The plan shows what will be routed | `terraform plan -var folder_id=<folder-id> -var log_project=<log-project-id>` | effective_filter and volume_profile match what you intend to collect. |
-| A fresh event flows end to end | `PROBE=abstract-probe-$(date +%s) gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs --project=<log-project-id> --expiration-period=1d gcloud pubsub topics create abstract-probe-topic --project=<log-project-id> --quiet gcloud pubsub topics delete abstract-probe-topic --project=<log-project-id> --quiet sleep 75 gcloud pubsub subscriptions pull "$PROBE" --project=<log-project-id> --limit=5 --auto-ack gcloud pubsub subscriptions delete "$PROBE" --project=<log-project-id> --quiet` | Your own CreateTopic and DeleteTopic arrive on the probe subscription with principalEmail, resourceName and callerIp populated. Wait five minutes after creating the sink before testing. Never pull from Abstract's own subscription: --auto-ack there deletes events before Abstract reads them. |
+| A fresh event flows end to end | see below | Your own CreateTopic and DeleteTopic arrive on the probe subscription with principalEmail, resourceName and callerIp populated. Wait five minutes after creating the sink before testing. Never pull from Abstract's own subscription: --auto-ack there deletes events before Abstract reads them. |
 | No sink errors | `gcloud logging read 'logName:"logging.googleapis.com%2Fsink_error"' --limit=20 --project=<log-project-id>` | No sink_error entries. |
+
+**A fresh event flows end to end:**
+
+```bash
+PROBE=abstract-probe-$(date +%s)
+gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs --project=<log-project-id> --expiration-period=1d
+gcloud pubsub topics create abstract-probe-topic --project=<log-project-id> --quiet
+gcloud pubsub topics delete abstract-probe-topic --project=<log-project-id> --quiet
+sleep 75
+gcloud pubsub subscriptions pull "$PROBE" --project=<log-project-id> --limit=5 --auto-ack
+gcloud pubsub subscriptions delete "$PROBE" --project=<log-project-id> --quiet
+```

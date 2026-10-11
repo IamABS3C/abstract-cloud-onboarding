@@ -1,0 +1,270 @@
+"""The Google Cloud customer docs say what the guided script and the templates actually do.
+
+Each test names the sign-off ledger item it holds (report-output/gcp-signoff-2026-10-11). The guide
+(tools/guides/gcp.yml, rendered to docs/public/gcp/GUIDE.md), the Cloud Shell walkthrough and the
+hand-written pages in docs/public/gcp are checked together, because a fix in one of them alone is how
+they drifted apart.
+"""
+import re
+from pathlib import Path
+
+from tools.templates import guides
+
+REPO = Path(__file__).resolve().parents[3]
+GUIDE = REPO / "tools" / "guides" / "gcp.yml"
+WALKTHROUGH = REPO / "tools" / "gcp-guided-setup" / "WALKTHROUGH.md"
+DOCS = REPO / "docs" / "public" / "gcp"
+ANSWERS = "~/.abstract-gcp-setup.env"
+BACKUP_LINE = "ls ~/abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download ~/abstract-audit-config-backup-*.json"
+_FENCE = re.compile(r"```(?:bash|sh|shell)\n(.*?)```", re.S)
+
+
+def _guide():
+    return guides.load(GUIDE)
+
+
+def _steps(g):
+    yield from g.get("before", [])
+    yield from g.get("after", [])
+    for p in g["plans"]:
+        yield from p["steps"]
+
+
+def _command_blocks():
+    """Every block a reader copies whole: the guide's commands, and the bash fences on the pages."""
+    for s in _steps(_guide()):
+        if s.get("commands"):
+            yield "tools/guides/gcp.yml", s["commands"]
+    for f in [WALKTHROUGH, *sorted(DOCS.glob("*.md"))]:
+        for m in _FENCE.finditer(f.read_text(encoding="utf-8")):
+            yield str(f.relative_to(REPO)), m.group(1)
+
+
+def _section(text: str, heading: str) -> str:
+    start = text.index(f"## {heading}")
+    end = text.find("\n## ", start + 3)
+    return text[start:end if end != -1 else None]
+
+
+def _cleanup(g):
+    return [s for s in g["after"] if s["stage"] == "cleanup"]
+
+
+# F10 ── one paste must never delete before the reader has read the list ─────────────────────────
+
+
+def _mixes_dry_run_and_confirm(block: str) -> bool:
+    lines = [l for l in block.splitlines() if "--remove" in l]
+    return any("--confirm" in l for l in lines) and any("--confirm" not in l and "--project" not in l for l in lines)
+
+
+def test_no_command_block_holds_both_the_clean_up_dry_run_and_the_confirm():
+    found = [where for where, block in _command_blocks() if _mixes_dry_run_and_confirm(block)]
+    assert found == []
+
+
+def test_the_mix_check_bites():
+    assert _mixes_dry_run_and_confirm("x --remove\nx --remove --confirm")
+    assert not _mixes_dry_run_and_confirm("x --remove --confirm")
+    assert not _mixes_dry_run_and_confirm("x --remove\nx --remove --project p")
+
+
+def test_the_gcp_clean_up_is_a_dry_run_then_a_confirm_card():
+    dry, confirm = _cleanup(_guide())
+    assert "--remove" in dry["commands"] and "--confirm" not in dry["commands"]
+    assert confirm["do"].startswith("When the list is right")
+    assert "--remove --confirm" in confirm["commands"]
+
+
+# F12 ── the clean-up check can be met, and says what to do with what it cannot remove ────────────
+
+
+def test_the_clean_up_check_names_every_outcome_and_the_by_hand_lines():
+    confirm = _cleanup(_guide())[-1]
+    assert "removed, kept or by hand" in confirm["verify"]
+    assert "act on each by-hand line" in confirm["verify"]
+
+
+# The literal <answers-file> in a pasted command is a shell redirection from a file named answers-file.
+
+
+def test_no_command_uses_the_answers_file_placeholder():
+    found = [where for where, block in _command_blocks() if "<answers-file>" in block]
+    assert found == []
+    assert all(f"--state {ANSWERS}" in s["commands"] for s in _cleanup(_guide()))
+
+
+# F15, F24, F26 ── a new session, signing in, and a run that may pause ─────────────────────────────
+
+
+def test_the_walkthrough_says_where_a_new_session_starts():
+    before = _section(WALKTHROUGH.read_text(encoding="utf-8"), "Before you start")
+    assert "starts again at script step 1" in before
+    assert f"--state {ANSWERS}" in before
+
+
+def test_the_walkthrough_signs_in_before_its_first_command():
+    text = WALKTHROUGH.read_text(encoding="utf-8")
+    before = _section(text, "Before you start")
+    assert "gcloud auth login --update-adc" in before
+    assert "starts signed out" in before
+    assert text.index("gcloud auth login --update-adc") < text.index("./tools/gcp-guided-setup/audit-gcp-estate.sh")
+    # one sign-in form in both places a reader starts from
+    assert "gcloud auth login --update-adc" in _guide()["before"][0]["commands"]
+
+
+def test_a_run_that_may_pause_is_told_to_use_a_persistent_cloud_shell():
+    note = " ".join(_guide()["before"][0]["note"].split())
+    before = " ".join(_section(WALKTHROUGH.read_text(encoding="utf-8"), "Before you start").split())
+    for text in (note, before):
+        assert "Google Cloud console" in text and "git clone" in text, text[:80]
+
+
+def test_the_key_is_downloaded_as_soon_as_script_step_5_makes_it():
+    access = next(s for s in _guide()["plans"][0]["steps"] if "--step 5" in s.get("commands", ""))
+    assert "as soon as script step 5 makes it" in " ".join(access["do"].split())
+    step5 = _section(WALKTHROUGH.read_text(encoding="utf-8"), "Script step 5")
+    assert "as soon as script step 5 makes it" in " ".join(step5.split())
+
+
+# F17 ── the audit-settings backup leaves Cloud Shell with the key and the answers ────────────────
+
+
+def test_the_step_10_card_downloads_the_audit_settings_backup():
+    card = next(s for s in _guide()["after"] if "--step 10" in s.get("commands", ""))
+    assert BACKUP_LINE in card["commands"].splitlines()
+    assert "abstract-audit-config-backup" in card["verify"]
+    assert BACKUP_LINE in WALKTHROUGH.read_text(encoding="utf-8")
+
+
+def test_the_step_10_card_says_temporary_only_for_cloud_shell():
+    card = next(s for s in _guide()["after"] if "--step 10" in s.get("commands", ""))
+    do = " ".join(card["do"].split())
+    assert "exist only in this Cloud Shell session" not in do
+    assert "If you ran the setup in Cloud Shell" in do
+
+
+def test_the_abstract_card_gives_the_window_to_connect():
+    card = next(s for s in _guide()["after"] if (s.get("abstract") or {}).get("integration") == "GCP Pub/Sub Source")
+    assert "within 7 days of script step 4" in " ".join(card["verify"].split())
+
+
+# F25 ── configWriter is needed at the scope, not always on the organization ──────────────────────
+
+
+def test_config_writer_is_asked_for_at_your_scope():
+    step2 = " ".join(_section(WALKTHROUGH.read_text(encoding="utf-8"), "Script step 2").split())
+    assert "roles/logging.configWriter) at your scope" in step2
+    assert "roles/logging.configWriter) on the organization, for the log sink" not in step2
+    card = " ".join(_guide()["before"][1]["do"].split())
+    assert "at your scope" in card
+
+
+# F27 ── the Data Access template works at a folder or a project too ─────────────────────────────
+
+
+def test_no_gap_calls_the_data_access_template_organization_only():
+    assert not [gap for gap in _guide()["gaps"] if "Data Access" in gap and "organization only" in gap]
+
+
+def test_the_folder_and_project_data_access_cards_name_the_template():
+    for plan in _guide()["plans"]:
+        card = next(s for s in plan["steps"] if "--step 6" in s.get("commands", ""))
+        assert card.get("template") == "gcp-foundation-data-access-audit-logs", plan["id"]
+
+
+# F35 ── script step 6 is where identity is recorded ──────────────────────────────────────────────
+
+
+def test_walkthrough_step_6_names_the_identity_services():
+    step6 = " ".join(_section(WALKTHROUGH.read_text(encoding="utf-8"), "Script step 6").split())
+    for name in ("iam.googleapis.com", "sts.googleapis.com", "iamcredentials.googleapis.com"):
+        assert name in step6, name
+
+
+def test_walkthrough_step_3_says_what_turns_on_monitoring():
+    step3 = " ".join(_section(WALKTHROUGH.read_text(encoding="utf-8"), "Script step 3").split())
+    assert "if you add script steps 7 and 8" not in step3
+    assert "Monitoring" in step3
+
+
+# F1 ── identity is switched on as iam and sts, and routed as iamcredentials and sts ─────────────
+
+
+def test_identity_page_matches_the_script_and_the_terraform_route():
+    text = (DOCS / "IDENTITY.md").read_text(encoding="utf-8")
+    flat = " ".join(text.split())
+    assert "do not accept its defaults" not in flat
+    hcl = re.search(r"```hcl\n(.*?)```", text, re.S).group(1)
+    assert '"iam.googleapis.com"' in hcl and '"sts.googleapis.com"' in hcl
+    assert "iamcredentials" not in hcl
+    assert "acknowledge_authoritative_overwrite = true" in hcl
+    assert "identity_access" in flat and "data_access_all" in flat
+    assert "does nothing without `data_access_all`" in flat
+
+
+def test_troubleshooting_routes_identity_through_identity_access():
+    row = next(l for l in (DOCS / "TROUBLESHOOTING.md").read_text(encoding="utf-8").splitlines()
+               if l.startswith("| Data Access events missing"))
+    assert "identity_access" in row and "data_access_all" in row
+    assert "iam.googleapis.com" in row and "sts.googleapis.com" in row
+    assert "guided step" not in row
+
+
+# F36 ── the orphaned preflight tutorial is gone, and nothing points at it ─────────────────────────
+
+
+def test_the_orphaned_guided_setup_tutorial_is_gone():
+    assert not (REPO / "tools" / "gcp-guided-setup" / "TUTORIAL.md").exists()
+
+
+# Workspace key: outside the checkout, and checking it never switches the operator's gcloud account
+
+
+def test_workspace_terraform_key_is_written_outside_the_checkout():
+    text = (DOCS / "WORKSPACE.md").read_text(encoding="utf-8")
+    assert "keys create ~/abstract-keys/abstract-workspace-key.json" in text
+    assert "keys create ws-key.json" not in text
+    assert "activate-service-account" not in text
+
+
+# Copy-paste safety: zsh without interactivecomments passes `# words` to the command as arguments.
+
+
+def _shell_comments(block: str) -> list[str]:
+    lines = block.splitlines()
+    def shebang(i):   # a script's first line: the block's own, or the first line of a heredoc
+        return lines[i].startswith("#!") and (i == 0 or "<<" in lines[i - 1])
+    return [l for i, l in enumerate(lines)
+            if (l.strip().startswith("#") and not shebang(i)) or re.search(r"\s#\s", l)]
+
+
+def test_no_copied_shell_block_carries_a_comment():
+    found = [f"{where}: {line.strip()[:60]}" for where, block in _command_blocks() for line in _shell_comments(block)]
+    assert found == []
+
+
+def test_the_comment_check_bites():
+    assert _shell_comments("ls   # list\n# note\necho a") == ["ls   # list", "# note"]
+    assert _shell_comments("#!/bin/sh\necho '#x'") == []
+    assert _shell_comments("cat > f <<'EOF'\n#!/bin/sh\nEOF") == []
+    assert _shell_comments("echo a\n#!/bin/sh") == ["#!/bin/sh"]
+
+
+def test_every_documented_key_is_created_outside_the_checkout():
+    found = [f"{where}: {line.strip()[:70]}" for where, block in _command_blocks() for line in block.splitlines()
+             if "keys create" in line and "~/abstract-keys/" not in line]
+    assert found == []
+
+
+# preflight.sh asks Google with testIamPermissions; it no longer scans role bindings (audit lane, 0d75e30).
+
+
+def test_the_preflight_docs_describe_the_permission_question_not_a_binding_scan():
+    scripts = " ".join((DOCS / "SCRIPTS.md").read_text(encoding="utf-8").split())
+    assert "bound to you" not in scripts and "reads the IAM policy" not in scripts
+    assert "testIamPermissions" in scripts and "could not check" in scripts
+    assert "Without the org-scope checks are skipped" not in scripts
+    assert "That is how the blocker path" not in scripts
+    permissions = " ".join((DOCS / "PERMISSIONS.md").read_text(encoding="utf-8").split())
+    assert "direct grants only" in permissions

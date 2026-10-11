@@ -111,7 +111,8 @@ This proves the whole path to Pub/Sub without touching Abstract's subscription.
 The subscription lives in the logging project. The test event must be written in a project the
 sink covers. For an organization sink the logging project is fine. For a project sink it must be
 the sink's own project. For a folder sink it must be a project inside that folder, and the logging
-project may not be one. Set `PROBE_PROJECT` to that project.
+project may not be one. Set `PROBE_PROJECT` to that project. The test event is a topic created and
+deleted at once; the loop then checks every 30 seconds, for up to 5 minutes.
 
 ```bash
 PROBE_PROJECT="replace-with-a-project-inside-the-sink-scope"
@@ -119,10 +120,9 @@ PROBE=abstract-probe-$(date +%s)
 TOPIC=abstract-probe-topic-$(date +%s)
 gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs \
   --project=$LOG_PROJECT --expiration-period=1d --message-retention-duration=10m
-# write a harmless admin event: create and delete a topic
 gcloud pubsub topics create "$TOPIC" --project=$PROBE_PROJECT --quiet
 gcloud pubsub topics delete "$TOPIC" --project=$PROBE_PROJECT --quiet
-for i in $(seq 1 10); do   # every 30 s, up to 5 minutes
+for i in $(seq 1 10); do
   sleep 30
   gcloud pubsub subscriptions pull "$PROBE" --project=$LOG_PROJECT --limit=50 --format=json 2>/dev/null \
     | python3 -c '
@@ -138,7 +138,7 @@ gcloud pubsub subscriptions delete "$PROBE" --project=$LOG_PROJECT --quiet
 Pub/Sub returns each message with its body base64-encoded in `message.data`, so the loop decodes
 it before matching. `FOUND` means the path works up to Pub/Sub. Nothing after ten tries means one
 of checks 1 to 3 is failing, or the sink is under three minutes old. The probe subscription expires
-in a day, so a forgotten one cleans itself up. Guided setup step 9 does the same test for you.
+in a day, so a forgotten one cleans itself up. Script step 9 of the guided setup does the same test for you.
 
 ## 6. Is Abstract reading?
 
@@ -162,7 +162,7 @@ order. [Abstract integration](ABSTRACT-INTEGRATION.md) has the details.
 |---|---|---|
 | Healthy sink, no events, ever | Writer identity lacks publisher on the topic | Check 3 |
 | New projects send nothing | Sink has no child inclusion, or it is a folder sink and the project sits outside the folder | Check 2. For a folder sink, deploy at organization scope, or one sink per folder |
-| Data Access events missing | Data Access logs are off, or the filter does not name them | Turn them on with `gcp-foundation-data-access-audit-logs` or guided step 6, then add `identity_access` (impersonation and federation) or `data_access_all` with `data_access_services` to `log_categories`. A filter that names a log that does not exist matches nothing and raises no error |
+| Data Access events missing | Data Access logs are off, or the sink filter does not route them | Turn them on with `gcp-foundation-data-access-audit-logs` or script step 6 of the guided setup. For identity, switch on `iam.googleapis.com` and `sts.googleapis.com`; the events arrive as `iamcredentials.googleapis.com` and `sts.googleapis.com`. Then route them: add `identity_access` to `log_categories` for impersonation and federation, or `data_access_all` for other services. `data_access_services` is read only when `data_access_all` is set. A filter that names a log that does not exist matches nothing and raises no error |
 | Cost jumps after enabling Data Access | `DATA_READ` on all services | Scope `data_access_services`, and exempt chatty service accounts |
 | Billing account changes missing | Billing accounts sit outside the hierarchy. An organization sink never sees them | Deploy `gcp-source-billing-account-logs` |
 | `PERMISSION_DENIED` creating the sink | You lack `roles/logging.configWriter` at that scope | Find who holds it. Project Owner is not enough. `preflight.sh` shows it |
@@ -180,7 +180,7 @@ order. [Abstract integration](ABSTRACT-INTEGRATION.md) has the details.
 | Everything stopped inside a VPC Service Controls perimeter | The perimeter blocks Abstract's pull | [VPC Service Controls](VPC-SC.md) |
 | Worked for a month, then stopped | The subscription expired | Recreate it with no expiry. The templates set it to never expire |
 | Messages piling up in a dead-letter topic | Dead-letter delivery is on and Abstract is failing to acknowledge | It is off by default, because nobody reads it. Fix the reader, then drain it |
-| Nothing alerts you when it stops | Health alerts are not deployed | `gcp-monitoring-pipeline-health-alerts` or guided step 8 |
+| Nothing alerts you when it stops | Health alerts are not deployed | `gcp-monitoring-pipeline-health-alerts` or script step 8 of the guided setup |
 
 ---
 
@@ -192,9 +192,10 @@ copy removes every binding added since, and on an organization that can lock peo
 must edit a full policy, read it with `get-iam-policy`, edit that copy, and write it back with its
 `etag` so a concurrent change is refused instead of overwritten.
 
-Data Access audit settings are the sharpest case: they are set per service, and a change that lists
-fewer services than exist removes the rest. Run `preflight.sh` first, and let the template or
-guided step 6 make the change. Step 6 saves a backup of your earlier settings.
+Data Access audit settings are the sharpest case: they are set per service, and the Terraform
+template replaces the settings of every service it names, so a log type you leave out is removed.
+Run `preflight.sh` first and list every log type already set on those services. Script step 6 of
+the guided setup only adds to your settings, and saves a backup of the earlier ones first.
 
 ---
 

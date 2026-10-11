@@ -76,5 +76,13 @@ Alert policies are free; Cloud Monitoring bills only for metrics beyond the free
 
 | Check | Command | Healthy when |
 |---|---|---|
-| Every policy is enabled and wired to a channel | `TOKEN=$(gcloud auth print-access-token) curl -s "https://monitoring.googleapis.com/v3/projects/<log-project-id>/alertPolicies" \ -H "Authorization: Bearer $TOKEN"` | Each policy shows enabled true and at least one notification channel. |
+| Every policy is enabled and wired to a channel | see below | Each policy shows enabled true and at least one notification channel. |
 | The stall alert before Abstract is connected |  | It fires, correctly, because nothing consumes the subscription yet. |
+
+**Every policy is enabled and wired to a channel:**
+
+```bash
+TOKEN=$(gcloud auth print-access-token)
+curl -s "https://monitoring.googleapis.com/v3/projects/<log-project-id>/alertPolicies" \
+-H "Authorization: Bearer $TOKEN"
+```

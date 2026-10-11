@@ -77,14 +77,13 @@ Run [`tools/gcp-guided-setup/preflight.sh`](../../tools/gcp-guided-setup/preflig
 
 ## Step 1 — Enable the APIs
 
+`LOCATION` is a standard Google Cloud region. `gcloud infra-manager locations list` does not
+exist; check the Infra Manager locations page if you need the authoritative list.
+
 ```bash
 export LOG_PROJECT=acme-security-logging
 export ORG_ID=123456789012
-export LOCATION=us-central1        # a standard GCP region
-
-# NOTE: `gcloud infra-manager locations list` does NOT exist — an earlier draft of
-# this document said to run it. Use a standard region; check the Infra Manager
-# locations page if you need the authoritative list.
+export LOCATION=us-central1
 export SA=infra-manager-abstract
 
 gcloud config set project "$LOG_PROJECT"
@@ -109,12 +108,11 @@ export SA_EMAIL="$SA@$LOG_PROJECT.iam.gserviceaccount.com"
 
 ## Step 3 — Grant it, at the project
 
+The first grant is for Infra Manager itself; the rest cover what the module creates in this project.
+
 ```bash
-# Infra Manager itself
 gcloud projects add-iam-policy-binding "$LOG_PROJECT" \
   --member="serviceAccount:$SA_EMAIL" --role="roles/config.agent"
-
-# What the module creates in this project
 gcloud projects add-iam-policy-binding "$LOG_PROJECT" \
   --member="serviceAccount:$SA_EMAIL" --role="roles/pubsub.admin"
 gcloud projects add-iam-policy-binding "$LOG_PROJECT" \

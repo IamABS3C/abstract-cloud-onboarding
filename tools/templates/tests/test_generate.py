@@ -334,3 +334,31 @@ def test_a_tutorial_that_can_create_the_logging_project_keeps_state_elsewhere():
     assert '--project="$STATE_PROJECT"' in text and "export STATE_PROJECT=<an-existing-project-id>" in text
     other = generate.expected_files(load_template(repo / "templates" / "gcp" / "gcp-source-audit-logs-project"))["TUTORIAL.md"]
     assert "STATE_PROJECT=<an-existing-project-id>" not in other
+
+
+# F28: a multi-line verify command collapsed into one table line turned `PROBE=… gcloud …` into one
+# command (the assignment became a prefix and every later command an argument to the first).
+def test_multi_line_verify_command_renders_as_its_own_block(tree):
+    folder = tree / "azure" / "azure-source-fixture-hub"
+    t = load_template(folder)
+    t.raw["verify"] = [{"check": "A fresh event flows", "command": "PROBE=p-1\n  gcloud a \"$PROBE\"\nsleep 75\n",
+                        "healthy": "It arrives."},
+                       {"check": "Hubs exist", "command": "az eventhubs eventhub list", "healthy": "Three hubs"}]
+    readme = generate.expected_files(t, arm=json.loads((folder / "azuredeploy.json").read_text()))["README.md"]
+    assert "| A fresh event flows | see below | It arrives. |" in readme
+    assert "| Hubs exist | `az eventhubs eventhub list` | Three hubs |" in readme
+    assert "**A fresh event flows:**\n\n```bash\nPROBE=p-1\ngcloud a \"$PROBE\"\nsleep 75\n```" in readme
+    assert readme.index("| Hubs exist |") < readme.index("**A fresh event flows:**")
+
+
+def test_no_real_readme_folds_a_multi_line_command_into_a_cell():
+    root = Path(__file__).resolve().parents[3] / "templates"
+    from tools.templates.model import load_all
+    multi = [(t, v) for t in load_all(root) for v in t.raw.get("verify") or []
+             if isinstance(v, dict) and "\n" in str(v.get("command", "")).strip()]
+    assert len(multi) >= 7   # 5 GCP and 2 Azure when F28 was found; a new one is checked the same way
+    for t, v in multi:
+        readme = (t.path / "README.md").read_text(encoding="utf-8")
+        first = str(v["command"]).strip().splitlines()[0].strip()
+        assert f"\n{first}\n" in readme, (t.id, v["check"])
+        assert f"| {generate._cell(v['check'])} | see below |" in readme, (t.id, v["check"])
