@@ -156,3 +156,30 @@ def test_an_answers_file_from_before_the_record_still_warns(tmp_path):
 def test_step_10_offers_the_backup_for_download(tmp_path):
     out = remove(tmp_path, STATE + "DA_CHANGED=1\nDA_BACKUP=/x/b.json\n", "--step", "10", env={"CLOUD_SHELL": "true"})
     assert "cloudshell download /x/b.json" in out
+
+
+# ── Round 2 n5: allServices with DATA_READ is the most expensive choice; it needs its own yes ───────────────
+ALL_READ = STATE.replace("DA_SERVICES=storage.googleapis.com", "DA_SERVICES=allServices").replace(
+    "DA_TYPES=ADMIN_READ", "DA_TYPES=ADMIN_READ,DATA_READ")
+
+
+def apply_all_read(tmp_path, ack):
+    curl = curl_stub('{"etag":"e1","auditConfigs":[]}', 200, '{"etag":"e2","auditConfigs":[]}', 200).replace(
+        '"$STUB_LOG.curl"', '"$STUB/curl"')
+    screen, st = tty_run(tmp_path, ["--step", "6"], [(r"Choose \[continue\]: ", ""), (r"on now\? \[y/N\] ", "y"),
+                                                      (r"cost\? \[y/N\] ", ack)],
+                         state=ALL_READ, gcloud=GCLOUD_TTY, curl=curl)
+    c = tmp_path / "stub" / "curl"
+    return screen, (c.read_text() if c.exists() else "")
+
+
+def test_all_services_with_data_read_is_refused_without_its_own_yes(tmp_path):
+    screen, curl = apply_all_read(tmp_path, "")
+    assert "every service" in screen and "cost" in screen
+    assert ":setIamPolicy" not in curl, curl
+    assert "✓ switch 1 on" not in screen and "switch 1 not changed" in screen
+
+
+def test_all_services_with_data_read_goes_ahead_on_an_explicit_yes(tmp_path):
+    screen, curl = apply_all_read(tmp_path, "y")
+    assert ":setIamPolicy" in curl and "✓ switch 1 on" in screen

@@ -790,6 +790,21 @@ if not isinstance(d, dict) or "error" in d or code != "200" or not d.get("etag")
 print(json.dumps({"etag": d["etag"], "auditConfigs": d.get("auditConfigs", [])}))' "${body##*$'\n'}" <<<"${body%$'\n'*}"
 }
 
+# allServices with DATA_READ logs every read of every service at the scope, and since step 4 routes an
+# unrestricted Data Access clause for it, all of it goes to Pub/Sub and Abstract. The Terraform module refuses
+# it without acknowledge_data_read; here it needs a yes of its own, asked just before the write, so a saved
+# answers file cannot skip it. Returns 0 when there is nothing to acknowledge or the answer was yes.
+ack_all_services_read() {
+  [[ ",$DA_SERVICES," == *,allServices,* && ",$DA_TYPES," == *,DATA_READ,* ]] || return 0
+  warn "DATA_READ on allServices records every read of every service across the $SCOPE $SCOPE_ID (BigQuery queries,"
+  why "Cloud Storage object reads, and the rest), and the sink routes all of it to Pub/Sub and Abstract. On a busy"
+  why "estate that moves total volume, and the Pub/Sub and Abstract cost, by one to two orders of magnitude."
+  why "Name the services instead (run this step again and answer the services prompt), or say yes knowingly."
+  yes_no "Log and route DATA_READ for every service across the $SCOPE, with that volume and cost?" && return 0
+  say "  switch 1 not changed: DATA_READ on allServices was not confirmed"
+  return 1
+}
+
 step6() {
   title 6 "Data Access logs (optional)"
   why "Admin Activity logs are always on. Data Access logs (who read or changed data in BigQuery,"
@@ -830,7 +845,7 @@ PY
     bad "switch 1 is off for: $missing"
     why "This changes ONLY the audit settings at the ${SCOPE:-chosen scope} (updateMask=auditConfigs); role bindings are untouched."
     why "A copy of the current settings is saved first."
-    if ! $CHECK_ONLY && yes_no "Turn switch 1 on now?"; then
+    if ! $CHECK_ONLY && yes_no "Turn switch 1 on now?" && ack_all_services_read; then
       # Next to the answers file, not in the current folder: clean-up points at it, so it must be findable.
       local backup; backup="$(dirname "$STATE")/abstract-audit-config-backup-$(date +%Y%m%d%H%M%S).json"
       ( umask 077; printf '%s\n' "$cur" > "$backup" ) && say "  saved current settings to $backup"
