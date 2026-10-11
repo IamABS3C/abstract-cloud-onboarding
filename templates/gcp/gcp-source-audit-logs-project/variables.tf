@@ -5,9 +5,13 @@ variable "org_id" {
 }
 
 variable "sink_project" {
-  description = "The ONE project whose logs are exported. Defaults to log_project."
+  description = "The ONE project whose logs are exported: the project running the workload you are piloting. It may be the same as log_project for a pilot, but a dedicated logging project runs no workload and exports almost nothing. Find it with: gcloud projects list"
   type        = string
-  default     = ""
+
+  validation {
+    condition     = length(var.sink_project) > 0
+    error_message = "sink_project is required: the project whose audit logs this pilot exports."
+  }
 }
 
 variable "log_project" {

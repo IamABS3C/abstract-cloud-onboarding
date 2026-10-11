@@ -51,9 +51,12 @@ parameters:
   find_it: gcloud organizations list --format='value(ID)'
 - name: sink_project
   type: string
-  required: false
-  description: The ONE project whose logs are exported. Defaults to log_project.
-  default: ''
+  required: true
+  description: 'The ONE project whose logs are exported: the project running the workload you are piloting.
+    It may be the same as log_project for a pilot, but a dedicated logging project runs no workload and exports
+    almost nothing. Find it with: gcloud projects list'
+  find_it: gcloud projects list --format='value(projectId)'
+  example: acme-workload-pilot
 - name: log_project
   type: string
   required: true

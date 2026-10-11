@@ -1,8 +1,10 @@
 # Organization ID. Optional for a project-scope pilot.
 # org_id = ""
 
-# The ONE project whose logs are exported. Defaults to log_project.
-# sink_project = ""
+# The ONE project whose logs are exported: the project running the workload you are piloting. It may
+# be the same as log_project for a pilot, but a dedicated logging project runs no workload and
+# exports almost nothing. Find it with: gcloud projects list
+sink_project = "acme-workload-pilot"
 
 # DEDICATED logging or security project holding the topic and subscription. Not a workload project —
 # Pub/Sub publish quota is consumed here, and a workload owner should not be able to read or break

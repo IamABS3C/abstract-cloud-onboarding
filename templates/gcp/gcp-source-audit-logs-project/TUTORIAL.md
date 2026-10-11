@@ -46,8 +46,9 @@ source ~/.abstract-gcp-setup.env
 
 ## Choose the project
 
-Set both `log_project` and `sink_project` to the project you are piloting in
-terraform.tfvars.
+In terraform.tfvars, set `sink_project` to the project whose logs you are piloting: the one running the
+workload. Set `log_project` to the project that holds the topic and subscription; for a pilot it may be the
+same project. `sink_project` has no default, so a pilot never exports an empty logging project by accident.
 
 <!-- abstract:deploy -->
 ## Deploy
