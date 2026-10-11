@@ -33,65 +33,65 @@ Reports API path for Workspace.
 
 ## Turn on what is off
 
-Admin Activity needs nothing. For impersonation and federation events, turn on Data Access for
-those two services only.
+Admin Activity needs nothing. Impersonation and federation events need two switches, and either
+alone does nothing, with no error:
 
-With the guided script, run step 6, and do not accept its defaults. The defaults are BigQuery,
-Cloud Storage and KMS with `ADMIN_READ,DATA_WRITE`, which log neither IAM Credentials nor STS:
+- **Switch 1, generate them.** Turn on Data Access in the audit settings for `iam.googleapis.com`
+  and `sts.googleapis.com`. Google turns token-minting logs on only through the IAM API, so listing
+  `iamcredentials.googleapis.com` in the audit settings does nothing. `ADMIN_READ` covers both.
+- **Switch 2, route them.** The sink filter must include Data Access entries whose service is
+  `iamcredentials.googleapis.com` (the name token-minting events carry) and `sts.googleapis.com`.
+
+### With the guided script
+
+Script step 6 does both by default. Its suggested services are BigQuery, Cloud Storage, Cloud KMS,
+`iam.googleapis.com` and `sts.googleapis.com`, with `ADMIN_READ,DATA_WRITE`. Keep the last two:
 
 ```bash
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 6
 ```
 
-Answer the two prompts like this. Keep any services and log types you already have and add to
-them:
-
-| Prompt | Enter |
-|---|---|
-| `Services (comma-separated)` | `bigquery.googleapis.com,storage.googleapis.com,cloudkms.googleapis.com,iamcredentials.googleapis.com,sts.googleapis.com` (your existing list plus the last two) |
-| `Log types (ADMIN_READ, DATA_WRITE, DATA_READ)` | `ADMIN_READ,DATA_WRITE,DATA_READ` |
-
 The script lists what is missing, saves a copy of your current audit settings, and changes only the
-audit settings. Log types apply to every service you list, so `DATA_READ` is switched on for
-BigQuery, Storage and KMS too, which is the high-volume choice. If you only want identity events,
-enter only `iamcredentials.googleapis.com,sts.googleapis.com`.
+audit settings. If you only want identity events, answer the services prompt with
+`iam.googleapis.com,sts.googleapis.com`.
 
-Then check both switches. The script reports `switch 1` (audit config) and `switch 2` (sink
-filter). If the sink already routed some Data Access logs, switch 2 can pass without the new
-services in the filter, so re-run step 4 and read the filter yourself:
+It then reports `switch 1` (the audit settings) and `switch 2` (the sink filter), naming
+`iamcredentials.googleapis.com` and `sts.googleapis.com`. To read both yourself:
 
 ```bash
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4
-gcloud logging sinks describe abstract-org-audit-sink --organization=123456789012 \
-  --format="value(filter)" | grep -o "iamcredentials.googleapis.com\|sts.googleapis.com"
+gcloud logging sinks describe abstract-org-audit-sink --organization=123456789012 --format="value(filter)" | grep -o "iamcredentials.googleapis.com\|sts.googleapis.com"
 gcloud organizations get-iam-policy 123456789012 --format="yaml(auditConfigs)"
 ```
 
-Both service names must show in the filter, and the audit config must list both with `DATA_READ`.
-Use `--folder=<id>` or `--project=<id>` for those scopes.
+Both service names must show in the filter, and the audit settings must list `iam.googleapis.com`
+and `sts.googleapis.com` with `ADMIN_READ`. Use `--folder=<id>` or `--project=<id>` for those
+scopes.
 
-With Terraform, use [gcp-foundation-data-access-audit-logs](../../templates/gcp/gcp-foundation-data-access-audit-logs/README.md):
+### With Terraform
+
+Switch 1 is [gcp-foundation-data-access-audit-logs](../../templates/gcp/gcp-foundation-data-access-audit-logs/README.md).
+Set `scope` to your organization, folder or project, with its ID:
 
 ```hcl
 scope     = "organization"
 org_id    = "123456789012"
-log_types = ["ADMIN_READ", "DATA_WRITE", "DATA_READ"]
-services  = ["iamcredentials.googleapis.com", "sts.googleapis.com", "login.googleapis.com"]
+log_types = ["ADMIN_READ", "DATA_WRITE"]
+services  = ["iam.googleapis.com", "sts.googleapis.com"]
+acknowledge_authoritative_overwrite = true
 ```
 
-Naming the services keeps volume small. Leaving the list empty means every service, which is the
-expensive choice and needs an explicit acknowledgement.
+The audit settings this template writes replace what is already there for each service it names.
+Before you set `acknowledge_authoritative_overwrite`, run `tools/gcp-guided-setup/preflight.sh` and
+add every log type already set on those services to `log_types`, or it is removed on apply.
 
-There are two switches, and you need both. Turning Data Access on at the source makes Google write
-the logs. The sink filter then has to include them. In the audit-log templates, add the
-`identity_access` category to `log_categories`. It matches Data Access entries for
-`iamcredentials`, `sts`, `login` and Identity-Aware Proxy, and nothing else. A filter that names
-Data Access before it is on matches nothing and raises no error. See [Filters](FILTERS.md).
+Switch 2 is the audit-log sink template (organization, folder or project). Add `identity_access` to
+its `log_categories` and apply it. `identity_access` routes Data Access entries for
+`iamcredentials`, `sts`, `login` and Identity-Aware Proxy, and nothing else. Adding services to
+`data_access_services` alone does nothing without `data_access_all`, because the sink reads that
+list only for the `data_access_all` category. See [Filters](FILTERS.md).
 
-Audit settings are set per service and replace what is there for that service. Run
-`tools/gcp-guided-setup/preflight.sh` first to see what is already enabled. Do not edit the
-organization policy by hand to add them. If you must, change one binding at a time and keep a copy
-of the policy you started from.
+Do not edit the organization policy by hand to add audit settings. If you must, change one service
+at a time and keep a copy of the policy you started from.
 
 Cost: `iamcredentials` and `sts` are small next to BigQuery or Cloud Storage reads. Measure for seven
 days before widening.
@@ -173,7 +173,8 @@ that does not exist matches nothing and does not warn you.
 ## Check that it works
 
 Make an impersonation call on purpose and look for it on a probe subscription. This needs Data
-Access on for `iamcredentials.googleapis.com` (see above) and a sink whose filter includes it. The
+Access on for `iam.googleapis.com` (see above) and a sink whose filter routes
+`iamcredentials.googleapis.com`. The
 test grants you `roles/iam.serviceAccountTokenCreator` on a throwaway service account. The script
 removes it on exit, even if you interrupt it. If the shell dies before it can, run the cleanup
 commands at the end by hand, because the grant stays until someone removes it.
