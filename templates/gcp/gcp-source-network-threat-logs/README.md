@@ -28,6 +28,8 @@ Or from a shell, in this folder:
 ./deploy.sh
 ```
 
+In Cloud Shell, create `backend.tf` first (TUTORIAL.md, the Terraform section, step 1): the session's files, Terraform state included, are deleted when it ends, so `./deploy.sh` stops there without it.
+
 ## Prerequisites
 
 - Logging turned on at each source: per-rule firewall logging, a DNS server policy with logging, logging on the load balancer backend services, and a Cloud IDS endpoint with Packet Mirroring

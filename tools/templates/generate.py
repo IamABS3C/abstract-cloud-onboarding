@@ -143,6 +143,9 @@ def _readme(t: Template) -> str:
         button = True
     if "script" in t.formats:
         out += [f"{'Or from' if button else 'From'} a shell, in this folder:", "", "```bash", "./deploy.sh", "```", ""]
+        if t.cloud == "gcp":
+            out += ["In Cloud Shell, create `backend.tf` first (TUTORIAL.md, the Terraform section, step 1): the session's "
+                    "files, Terraform state included, are deleted when it ends, so `./deploy.sh` stops there without it.", ""]
     if r.get("prerequisites"):
         out += ["## Prerequisites", ""] + [f"- {_cell(x)}" for x in r["prerequisites"]] + [""]
     if r.get("cost"):
