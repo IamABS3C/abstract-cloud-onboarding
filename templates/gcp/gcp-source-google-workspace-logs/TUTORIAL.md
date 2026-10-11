@@ -16,11 +16,10 @@ provider.</walkthrough-info-message>
 <!-- abstract:signin -->
 ## Sign in first
 
-Cloud Shell opened the public templates repository in a **temporary** session. Google gives a repository it does not own none of your credentials, and deletes the session's files when it ends. Sign in, then give the scripts and Terraform the same sign-in:
+Cloud Shell opened the public templates repository in a **temporary** session. Google gives a repository it does not own none of your credentials, and deletes the session's files when it ends. Sign in; `--update-adc` gives the scripts and Terraform the same sign-in:
 
 ```bash
-gcloud auth login
-gcloud auth application-default login
+gcloud auth login --update-adc
 ```
 <!-- /abstract:signin -->
 
@@ -85,8 +84,10 @@ terraform output workspace_onboarding
 **admin.google.com → Security → Access and data control → API controls →
 Domain-wide delegation → Add new**
 
-Paste the `client_id` — the **numeric** ID, not the service-account email — and the two
-scopes exactly as printed, comma-separated with no spaces.
+Paste the `client_id` — the **numeric** ID, not the service-account email — and the scope
+exactly as printed (`https://www.googleapis.com/auth/admin.reports.audit.readonly`, the only one Abstract
+requests). With `include_directory_enrichment_scopes = true` the scopes are printed comma-separated with
+no spaces; paste them as printed.
 
 ## Key, then Abstract
 
@@ -116,12 +117,18 @@ get 401, not an empty result.
 <!-- abstract:cleanup -->
 ## Clean up
 
-Delete the integration in Abstract first, so it stops reading. The clean-up needs the answers file the guided setup saved; in a new Cloud Shell session, upload the copy you downloaded at the end of the setup. Then list what the clean-up would remove, and remove it:
+Delete the integration in Abstract first, so it stops reading. The clean-up needs the answers file the guided setup saved, `~/.abstract-gcp-setup.env`; in a new Cloud Shell session, upload the copy you downloaded at the end of the setup to your home folder. First list what the clean-up would remove. This deletes nothing:
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove
+```
+
+When the list is right, remove it:
+
+```bash
+cd "$(git rev-parse --show-toplevel)"
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove --confirm
 ```
 
 It removes only what the guided setup recorded creating, and never the logging project. Lost the answers file? `--remove --project <logging-project-id>` lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself. If you deployed with Terraform instead, follow **To remove it later** at the end of [Terraform instead](#terraform-instead).

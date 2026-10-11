@@ -55,7 +55,7 @@ The data application group (Gmail and Drive) dwarfs everything else; add it only
 
 - **roles/iam.serviceAccountAdmin** on The logging project: Deployer: Create the delegated service account.
 - **Grant domain-wide delegation** on admin.google.com: Workspace super admin: No API or Terraform provider exists for it; a Google Cloud Owner cannot grant it.
-- **The two admin.reports readonly scopes, through delegation only** on Google Workspace: Workspace service account: It holds nothing in GCP IAM.
+- **The admin.reports.audit.readonly scope, through delegation only** on Google Workspace: Workspace service account: It holds nothing in GCP IAM.
 
 ## Creates
 

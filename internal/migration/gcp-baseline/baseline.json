@@ -4654,8 +4654,7 @@
     },
     "workspace_apps": "${length(var.workspace_applications) > 0 ? var.workspace_applications : local.workspace_expanded}",
     "workspace_base_scopes": [
-     "https://www.googleapis.com/auth/admin.reports.audit.readonly",
-     "https://www.googleapis.com/auth/admin.reports.usage.readonly"
+     "https://www.googleapis.com/auth/admin.reports.audit.readonly"
     ],
     "workspace_directory_scopes": [
      "https://www.googleapis.com/auth/admin.directory.user.readonly",
