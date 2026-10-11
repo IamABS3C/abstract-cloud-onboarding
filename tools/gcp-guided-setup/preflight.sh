@@ -85,80 +85,85 @@ for api in pubsub.googleapis.com logging.googleapis.com; do
 done
 
 h "Permission at $SCOPE scope"
+# Ask the scope itself, with testIamPermissions: Google answers for every route to a permission (a
+# group, a custom role, an inherited grant), which a scan of the direct bindings cannot - that scan
+# blocked people who held the right through a group, and matched bob@x.com inside jimbob@x.com.
+# Only the "permissions" list is an answer. An error names permissions too, so an error object, an
+# empty body or a non-JSON body is "could not check", and a check that could not run never blocks.
+ME="${ACCT%% (*}"
+case "$ME" in *.gserviceaccount.com) MEMBER="serviceAccount:$ME" ;; *) MEMBER="user:$ME" ;; esac
+SCOPE_ID=""; SCOPE_URL=""; SETIAM=""; GRANT_CMD=""
 case "$SCOPE" in
   organization)
     if [[ -z "$ORG_ID" ]]; then
-      w "no --org-id given; skipping the organization checks"
-    elif gcloud organizations get-iam-policy "$ORG_ID" --format=json >"$TMP" 2>/dev/null; then
-      g "can read the organization IAM policy"
-      # The policy file path is passed as argv[2]: the heredoc is quoted so the
-      # shell does NOT expand $TMP inside it, and an earlier version tried to
-      # interpolate it anyway — producing a FileNotFoundError that was swallowed,
-      # so the "you do NOT hold configWriter" branch ran unconditionally.
-      if python3 - "${ACCT%% (*}" "$TMP" <<'PY'
-import json,sys
-acct=sys.argv[1]
-p=json.load(open(sys.argv[2]))
-want={"roles/logging.configWriter","roles/logging.admin","roles/owner"}
-hit=[b["role"] for b in p.get("bindings",[]) if b["role"] in want
-     and any(acct in m for m in b.get("members",[]))]
-sys.exit(0 if hit else 1)
-PY
-      then g "you hold logging.configWriter (or equivalent) at the ORGANIZATION"
-      else
-        b "you do NOT hold roles/logging.configWriter at the ORGANIZATION.
+      b "no --org-id given, so nothing at the organization was checked. Pass --org-id <id> (gcloud organizations list), or --scope project / --folder-id for a narrower deployment."
+      rec "Run preflight again with --org-id: an organization deployment cannot be checked without it."
+    else
+      SCOPE_ID="$ORG_ID"; SCOPE_URL="https://cloudresourcemanager.googleapis.com/v3/organizations/$ORG_ID"
+      SETIAM=resourcemanager.organizations.setIamPolicy
+      GRANT_CMD="gcloud organizations add-iam-policy-binding $ORG_ID"
+    fi ;;
+  folder)
+    if [[ -z "$FOLDER_ID" ]]; then
+      b "no --folder-id given, so nothing at the folder was checked. Pass --folder-id <id>."
+      rec "Run preflight again with --folder-id: a folder deployment cannot be checked without it."
+    else
+      SCOPE_ID="$FOLDER_ID"; SCOPE_URL="https://cloudresourcemanager.googleapis.com/v3/folders/$FOLDER_ID"
+      SETIAM=resourcemanager.folders.setIamPolicy
+      GRANT_CMD="gcloud resource-manager folders add-iam-policy-binding $FOLDER_ID"
+    fi ;;
+  project)
+    SCOPE_ID="$PROJECT"; SCOPE_URL="https://cloudresourcemanager.googleapis.com/v3/projects/$PROJECT"
+    SETIAM=resourcemanager.projects.setIamPolicy
+    GRANT_CMD="gcloud projects add-iam-policy-binding $PROJECT" ;;
+  *)
+    b "unknown --scope '$SCOPE': use organization, folder or project" ;;
+esac
+if [[ -n "$SCOPE_URL" ]]; then
+  TOKEN=$(gcloud auth print-access-token 2>/dev/null) || TOKEN=""
+  [[ -z "$TOKEN" ]] && { TOKEN=$(gcloud auth application-default print-access-token 2>/dev/null) || TOKEN=""; }
+  ANSWER=""
+  if [[ -n "$TOKEN" ]]; then
+    ANSWER=$(curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+      -d "{\"permissions\":[\"logging.sinks.create\",\"$SETIAM\"]}" "$SCOPE_URL:testIamPermissions" 2>/dev/null) || ANSWER=""
+  fi
+  # Prints the permissions held, one per line; exits 1 (printing why) when the answer is not a clean list.
+  HELD=$(python3 -c '
+import json, sys
+def no(why): print(why); sys.exit(1)
+body = sys.argv[1].strip()
+if not sys.argv[2]: no("no access token (run: gcloud auth login)")
+if not body: no("no answer from Google (network or sign-in problem)")
+try: d = json.loads(body)
+except ValueError: no("the answer was not JSON")
+if not isinstance(d, dict): no("the answer was not a permissions list")
+e = d.get("error")
+if e is not None: no((e.get("message") if isinstance(e, dict) else "") or "Google returned an error")
+p = d.get("permissions", [])
+if not isinstance(p, list): no("the answer was not a permissions list")
+print("\n".join(p))
+' "$ANSWER" "${TOKEN:+y}" 2>/dev/null)
+  HELD_RC=$?
+  if [[ "$HELD_RC" -ne 0 ]]; then
+    w "could not check whether you can create sinks at the $SCOPE ($SCOPE_ID): ${HELD:-the answer could not be read}"
+    rec "Could not confirm you can create sinks at the $SCOPE. Check before deploying: gcloud logging sinks list --$SCOPE=$SCOPE_ID works for viewers too, so ask whoever manages IAM whether $ME holds logging.sinks.create (roles/logging.configWriter) there."
+  elif grep -qx 'logging.sinks.create' <<<"$HELD"; then
+    g "you can create sinks at the $SCOPE ($SCOPE_ID): Google confirms logging.sinks.create, through whichever role or group grants it"
+  else
+    b "you cannot create sinks at the $SCOPE ($SCOPE_ID): logging.sinks.create (roles/logging.configWriter) is not held.
       This is THE blocking prerequisite and it is rarely held by the project owner.
       It is the single most common reason a GCP onboarding produces a decision
       list instead of a working feed."
-        # Distinguish "you cannot get it" from "you can grant it to yourself".
-        # An Organization Admin holds setIamPolicy and can self-grant; anyone else
-        # has to go and find a human. Those are very different next steps, and
-        # telling both groups the same thing wastes the admin's time.
-        if python3 - "${ACCT%% (*}" "$TMP" <<'PY2'
-import json,sys
-acct=sys.argv[1]; p=json.load(open(sys.argv[2]))
-can={"roles/resourcemanager.organizationAdmin","roles/owner"}
-sys.exit(0 if [b for b in p.get("bindings",[]) if b["role"] in can
-               and any(acct in m for m in b.get("members",[]))] else 1)
-PY2
-        then
-          w "BUT you hold Organization Admin — you can grant it to yourself:"
-          printf "      gcloud organizations add-iam-policy-binding %s --member='user:%s' --role='roles/logging.configWriter'\n" "$ORG_ID" "${ACCT%% (*}"
-          rec "Self-grant (you are an Organization Admin): gcloud organizations add-iam-policy-binding $ORG_ID --member='user:${ACCT%% (*}' --role='roles/logging.configWriter'"
-        else
-          rec "BLOCKER: obtain roles/logging.configWriter at the ORGANIZATION from whoever holds Organization Admin. Nothing else can proceed without it."
-        fi
-      fi
+    # Someone who can change the policy can grant it to themselves; anyone else has to find a human.
+    if grep -qx "$SETIAM" <<<"$HELD"; then
+      w "BUT you can change the $SCOPE IAM policy ($SETIAM) — you can grant it to yourself:"
+      printf "      %s --member='%s' --role='roles/logging.configWriter'\n" "$GRANT_CMD" "$MEMBER"
+      rec "Self-grant (you can change the $SCOPE IAM policy): $GRANT_CMD --member='$MEMBER' --role='roles/logging.configWriter'"
     else
-      b "cannot read the organization IAM policy — you likely lack organization access entirely"
+      rec "BLOCKER: obtain roles/logging.configWriter at the $SCOPE ($SCOPE_ID) from whoever administers its IAM policy. Nothing else can proceed without it."
     fi
-    ;;
-  folder|project)
-    # Check ROLE MEMBERSHIP, not just whether the policy is readable. Reading it
-    # proves nothing about whether you can create a sink, and a green tick that
-    # means "I could read a file" is worse than no check.
-    if [[ "$SCOPE" == "folder" ]]; then
-      gcloud resource-manager folders get-iam-policy "$FOLDER_ID" --format=json >"$TMP" 2>/dev/null
-    else
-      gcloud projects get-iam-policy "$PROJECT" --format=json >"$TMP" 2>/dev/null
-    fi
-    if [[ -s "$TMP" ]]; then
-      g "can read the $SCOPE IAM policy"
-      if python3 - "${ACCT%% (*}" "$TMP" <<'PY2'
-import json,sys
-acct=sys.argv[1]; p=json.load(open(sys.argv[2]))
-want={"roles/logging.configWriter","roles/logging.admin","roles/owner","roles/editor"}
-hit=[b["role"] for b in p.get("bindings",[]) if b["role"] in want and any(acct in m for m in b.get("members",[]))]
-sys.exit(0 if hit else 1)
-PY2
-      then g "you hold logging.configWriter (or equivalent) at the $SCOPE"
-      else b "you do NOT hold roles/logging.configWriter at the $SCOPE"
-           rec "Grant roles/logging.configWriter at the $SCOPE, or find who holds it."
-      fi
-    else
-      b "cannot read the $SCOPE IAM policy"
-    fi ;;
-esac
+  fi
+fi
 
 h "Data Access audit logging"
 printf "  Admin Activity is ALWAYS ON and cannot be disabled — nothing to check.\n"
