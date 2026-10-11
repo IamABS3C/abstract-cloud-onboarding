@@ -18,6 +18,9 @@ For each entry it checks:
 registry.terraform.io renders its pages in the browser, so its <title> is always "Terraform Registry"
 and its anchors are not in the HTML: for that host only the status and the final URL are checked.
 
+A dropped connection, a timeout, HTTP 429 or a 5xx is tried again, up to three times in all, so one
+network hiccup does not stop a release; a 404, a move or a wrong title fails at once.
+
 Exit status 1 when any entry fails. Update `retrieved` by hand once you have looked at a page again.
 """
 from __future__ import annotations
@@ -26,6 +29,7 @@ import html
 import json
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -40,17 +44,35 @@ def _norm(text: str) -> str:
     return " ".join(html.unescape(text).replace("\xa0", " ").split())
 
 
+TRANSIENT_HTTP = {429, 500, 502, 503, 504}
+ATTEMPTS = 3
+
+
+def _fetch(page: str, timeout: float):
+    """(status, final URL, body), or (None, error text, "") once every attempt has failed."""
+    req = urllib.request.Request(page, headers={"User-Agent": "Mozilla/5.0 (abstract check-references)"})
+    error = ""
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.status, r.geturl(), r.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as e:
+            if e.code not in TRANSIENT_HTTP:
+                return None, f"HTTP {e.code}", ""
+            error = f"HTTP {e.code}"
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            error = f"could not fetch: {getattr(e, 'reason', e)}"
+        if attempt < ATTEMPTS:
+            time.sleep(2 * attempt)
+    return None, error, ""
+
+
 def check(entry: dict, timeout: float = 30) -> list[str]:
     url = entry["url"]
     page, anchor = urldefrag(url)
-    req = urllib.request.Request(page, headers={"User-Agent": "Mozilla/5.0 (abstract check-references)"})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as r:
-            status, final, body = r.status, r.geturl(), r.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as e:
-        return [f"HTTP {e.code}"]
-    except (urllib.error.URLError, TimeoutError) as e:
-        return [f"could not fetch: {getattr(e, 'reason', e)}"]
+    status, final, body = _fetch(page, timeout)
+    if status is None:
+        return [final]
     out = []
     if status != 200:
         out.append(f"HTTP {status}")
