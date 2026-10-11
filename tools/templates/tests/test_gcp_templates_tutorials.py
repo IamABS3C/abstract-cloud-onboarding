@@ -60,3 +60,58 @@ def test_billing_descriptions_match_what_was_measured():
         assert "cannot publish to Pub/Sub" not in text
     billing = re.search(r'variable "billing_account_id" \{.*?\n\}', texts[1], re.S).group(0)
     assert "Globally unique" not in billing   # that text belongs to project_id
+
+
+# ── Clean-up and sign-in blocks a reader copies whole ────────────────────────
+
+_FENCE = re.compile(r"```(?:bash|sh|shell)\n(.*?)```", re.S)
+TUTORIALS = sorted(GCP.glob("gcp-*/TUTORIAL.md"))
+
+
+def _blocks():
+    for t in TUTORIALS:
+        for m in _FENCE.finditer(t.read_text(encoding="utf-8")):
+            yield t.parent.name, m.group(1)
+
+
+def test_no_tutorial_block_holds_both_the_dry_run_and_the_confirm():
+    # The Copy button copies a whole block: one paste would delete before the reader read the list.
+    found = []
+    for where, block in _blocks():
+        lines = [line for line in block.splitlines() if "--remove" in line]
+        if any("--confirm" in line for line in lines) and any("--confirm" not in line for line in lines):
+            found.append(where)
+    assert found == []
+
+
+def test_the_clean_up_is_a_dry_run_then_a_confirm():
+    text = (GCP / "gcp-source-audit-logs-organization" / "TUTORIAL.md").read_text(encoding="utf-8")
+    dry = text.index("--state ~/.abstract-gcp-setup.env --remove\n")
+    right = text.index("When the list is right")
+    confirm = text.index("--state ~/.abstract-gcp-setup.env --remove --confirm")
+    assert dry < right < confirm
+
+
+def test_no_tutorial_command_uses_the_answers_file_placeholder():
+    # Pasted, <answers-file> is a shell redirection from a file named answers-file.
+    assert [w for w, block in _blocks() if "<answers-file>" in block] == []
+
+
+def test_every_tutorial_signs_in_with_one_command():
+    for t in TUTORIALS:
+        text = t.read_text(encoding="utf-8")
+        block = re.search(r"<!-- abstract:signin -->(.*?)<!-- /abstract:signin -->", text, re.S)
+        if block is None:
+            continue
+        commands = [line for b in _FENCE.findall(block.group(1)) for line in b.splitlines() if line.strip()]
+        assert commands == ["gcloud auth login --update-adc"], (t.parent.name, commands)
+
+
+# ── Workspace delegation asks only for what the integration requests ─────────
+
+def test_workspace_delegation_prints_only_the_audit_scope():
+    # Abstract's Google Workspace integration requests admin.reports.audit.readonly only.
+    for p in [*(GCP / "_modules" / "workspace").glob("*"), *(GCP / "gcp-source-google-workspace-logs").glob("*")]:
+        if p.suffix in (".tf", ".md", ".yml", ".example"):
+            assert "admin.reports.usage.readonly" not in p.read_text(encoding="utf-8"), p.name
+    assert "admin.reports.audit.readonly" in (GCP / "_modules" / "workspace" / "main.tf").read_text(encoding="utf-8")
