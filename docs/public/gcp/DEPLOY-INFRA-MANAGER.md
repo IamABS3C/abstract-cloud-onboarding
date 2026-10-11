@@ -198,13 +198,28 @@ So `log_categories`, `data_access_services`, `workspace_app_groups` and `exclusi
 
 **Commit a `terraform.tfvars` into the deployment directory instead.** Terraform
 auto-loads it from the working directory, and `--input-values` still overrides scalars on
-top. Verified working against these modules.
+top. This repo has not run the Infra Manager path end to end (it needs a project with
+billing; see [VERIFIED.md](VERIFIED.md)), so treat your first preview as the test.
 
 ```hcl
 # templates/gcp/gcp-source-audit-logs-organization/terraform.tfvars
-log_categories       = ["admin_activity", "system_event", "firewall", "dns_queries"]
+log_categories = ["admin_activity", "system_event", "policy_denied", "identity_access"]
+```
+
+That is the default three Cloud Audit Logs plus `identity_access` (service account token
+minting and Workload Identity Federation). To route BigQuery and Cloud Storage Data Access
+logs as well, add `data_access_all`: `data_access_services` is read only with it, and on its
+own routes nothing.
+
+```hcl
+log_categories       = ["admin_activity", "system_event", "policy_denied", "identity_access", "data_access_all"]
 data_access_services = ["bigquery.googleapis.com", "storage.googleapis.com"]
 ```
+
+Either way, turn the Data Access logs on at the source too, with
+`gcp-foundation-data-access-audit-logs`. Firewall and DNS logs do not belong in this root:
+Abstract's managed GCP parser keeps only Cloud Audit Log records, so they would be pulled and
+discarded. Deploy `gcp-source-network-threat-logs` for them.
 
 ```bash
 gcloud infra-manager deployments apply ... \

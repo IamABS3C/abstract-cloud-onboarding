@@ -278,3 +278,57 @@ def test_no_gcp_page_asks_for_the_usage_reports_scope():
     pages = [*root.glob("docs/public/gcp/*.md"), root / "tools/guides/gcp.yml", root / "tools/gcp-guided-setup/WALKTHROUGH.md"]
     offenders = [p.name for p in pages if "admin.reports.usage.readonly" in p.read_text(encoding="utf-8")]
     assert not offenders, offenders
+
+
+# Round 2 M3 ── data_access_services is read only with data_access_all: an example without it routes nothing ─
+
+_ANY_FENCE = re.compile(r"```[\w-]*\n(.*?)```", re.S)
+
+
+def _example_pages():
+    pages = [GUIDE, WALKTHROUGH, *sorted(DOCS.glob("*.md"))]
+    for t in sorted((REPO / "templates" / "gcp").glob("*/")):
+        pages += [p for p in (t / "TUTORIAL.md", t / "README.md", t / "template.yml") if p.is_file()]
+    return pages
+
+
+def _sets_data_access_services(block: str) -> bool:
+    """An uncommented `data_access_services = [...]` with at least one service in it. An empty list (every
+    service) and a commented line are not an example of the list being used."""
+    for line in block.splitlines():
+        code = line.split("#", 1)[0]
+        m = re.search(r"\bdata_access_services\s*=\s*\[(.*)", code)
+        if m and not m.group(1).strip().startswith("]"):
+            return True
+    return False
+
+
+def _orphaned_data_access_services_examples():
+    found = []
+    for page in _example_pages():
+        text = page.read_text(encoding="utf-8")
+        for m in _ANY_FENCE.finditer(text):
+            if _sets_data_access_services(m.group(1)) and "data_access_all" not in m.group(1):
+                found.append(f"{page.relative_to(REPO)}:{text[:m.start()].count(chr(10)) + 1}")
+    return found
+
+
+def test_no_example_sets_data_access_services_without_data_access_all():
+    assert _orphaned_data_access_services_examples() == []
+
+
+def test_the_orphan_check_bites():
+    assert _sets_data_access_services('log_categories = ["admin_activity"]\ndata_access_services = ["bigquery.googleapis.com"]')
+    assert not _sets_data_access_services('# data_access_services = ["bigquery.googleapis.com"]')
+    assert not _sets_data_access_services("data_access_services = []")
+
+
+def test_the_infra_manager_tfvars_example_matches_the_audit_root():
+    text = (DOCS / "DEPLOY-INFRA-MANAGER.md").read_text(encoding="utf-8")
+    sec = _section(text, "List variables")
+    first = re.search(r"```hcl\n(.*?)```", sec, re.S).group(1)
+    assert 'log_categories = ["admin_activity", "system_event", "policy_denied", "identity_access"]' in first, first
+    assert "firewall" not in first and "dns_queries" not in first
+    assert "gcp-source-network-threat-logs" in sec
+    # VERIFIED.md: the Infra Manager path could not be exercised (no billed project), so nothing on it is "verified".
+    assert "verified working" not in sec.lower() and "has not run the Infra Manager path" in " ".join(sec.split())
