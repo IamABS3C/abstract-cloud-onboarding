@@ -608,12 +608,12 @@ def test_gcp_guided_setup_publishes_at_the_same_path(repo, tmp_path):
     d = repo / "tools" / "gcp-guided-setup"
     d.mkdir(parents=True)
     (d / "preflight.sh").write_text("#!/usr/bin/env bash\n")
-    (d / "TUTORIAL.md").write_text("# Preflight\n")
+    (d / "WALKTHROUGH.md").write_text("# Guided setup\n")
     (d / "sink_routes.py").write_text("print(1)\n")
     (d / "notes.txt").write_text("scratch\n")
-    track(repo, d / "preflight.sh", d / "TUTORIAL.md", d / "sink_routes.py")
+    track(repo, d / "preflight.sh", d / "WALKTHROUGH.md", d / "sink_routes.py")
     files = publish.build_mirror(repo, tmp_path / "mirror")
-    assert {"tools/gcp-guided-setup/preflight.sh", "tools/gcp-guided-setup/TUTORIAL.md",
+    assert {"tools/gcp-guided-setup/preflight.sh", "tools/gcp-guided-setup/WALKTHROUGH.md",
             "tools/gcp-guided-setup/sink_routes.py"} <= set(files)   # both scripts call the helper
     track(repo, d / "notes.txt")
     with pytest.raises(publish.PublishError) as e:
