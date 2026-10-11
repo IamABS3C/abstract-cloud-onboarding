@@ -249,3 +249,22 @@ def test_the_comment_check_bites():
     assert _shell_comments("#!/bin/sh\necho '#x'") == []
     assert _shell_comments("cat > f <<'EOF'\n#!/bin/sh\nEOF") == []
     assert _shell_comments("echo a\n#!/bin/sh") == ["#!/bin/sh"]
+
+
+def test_every_documented_key_is_created_outside_the_checkout():
+    found = [f"{where}: {line.strip()[:70]}" for where, block in _command_blocks() for line in block.splitlines()
+             if "keys create" in line and "~/abstract-keys/" not in line]
+    assert found == []
+
+
+# preflight.sh asks Google with testIamPermissions; it no longer scans role bindings (audit lane, 0d75e30).
+
+
+def test_the_preflight_docs_describe_the_permission_question_not_a_binding_scan():
+    scripts = " ".join((DOCS / "SCRIPTS.md").read_text(encoding="utf-8").split())
+    assert "bound to you" not in scripts and "reads the IAM policy" not in scripts
+    assert "testIamPermissions" in scripts and "could not check" in scripts
+    assert "Without the org-scope checks are skipped" not in scripts
+    assert "That is how the blocker path" not in scripts
+    permissions = " ".join((DOCS / "PERMISSIONS.md").read_text(encoding="utf-8").split())
+    assert "direct grants only" in permissions

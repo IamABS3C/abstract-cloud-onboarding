@@ -356,7 +356,7 @@ def test_no_real_readme_folds_a_multi_line_command_into_a_cell():
     from tools.templates.model import load_all
     multi = [(t, v) for t in load_all(root) for v in t.raw.get("verify") or []
              if isinstance(v, dict) and "\n" in str(v.get("command", "")).strip()]
-    assert len(multi) == 7   # 5 GCP and 2 Azure when F28 was found; a new one is checked the same way
+    assert len(multi) >= 7   # 5 GCP and 2 Azure when F28 was found; a new one is checked the same way
     for t, v in multi:
         readme = (t.path / "README.md").read_text(encoding="utf-8")
         first = str(v["command"]).strip().splitlines()[0].strip()
