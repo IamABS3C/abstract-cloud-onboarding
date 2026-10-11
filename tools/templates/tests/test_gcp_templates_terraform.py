@@ -149,3 +149,51 @@ def test_an_empty_archive_filter_fails_at_plan():
             assert name in bad.stderr + bad.stdout, name
         good = console('logName:"cloudaudit.googleapis.com%2Factivity"')
         assert "Invalid value for variable" not in good.stderr + good.stdout
+
+
+# ── F5 / F29 / F27: the Data Access audit config ─────────────────────────────
+
+DA = GCP / "gcp-foundation-data-access-audit-logs"
+GUIDED_FIVE = ["bigquery.googleapis.com", "storage.googleapis.com", "cloudkms.googleapis.com", "iam.googleapis.com",
+               "sts.googleapis.com"]
+
+
+def _guards() -> list[dict]:
+    body = blocks(MODULES / "audit-config", "resource")["terraform_data"]["guards"]
+    return body["lifecycle"][0]["precondition"]
+
+
+def test_the_overwrite_acknowledgement_covers_every_service():
+    # google_*_iam_audit_config is authoritative PER SERVICE, so a named service that already logs DATA_READ
+    # or exempts members loses that on apply too, not only allServices. The plan shows only a create.
+    guard = [g for g in _guards() if "acknowledge_authoritative_overwrite" in g["condition"]]
+    assert len(guard) == 1
+    assert guard[0]["condition"] == "${var.acknowledge_authoritative_overwrite}"
+    msg = guard[0]["error_message"]
+    assert "join(" in msg and "local.services" in msg
+    assert "replaces" in msg.lower() and "removes" in msg.lower() and "destroy" in msg
+    assert "terraform state rm 'module.audit_config'" in msg
+    assert "tools/gcp-guided-setup/preflight.sh" in msg
+
+
+def test_the_data_access_template_explains_the_acknowledgement_and_offboarding():
+    text = (DA / "TUTORIAL.md").read_text(encoding="utf-8")
+    assert "acknowledge_authoritative_overwrite = true" in text
+    assert "terraform state rm 'module.audit_config'" in text
+    assert "safe, low volume" not in text            # allServices is authoritative, never "safe"
+    assert 'scope = "organization"` and' not in text  # the Terraform step names every scope
+    for s in GUIDED_FIVE:
+        assert s in text, s
+
+
+def test_the_data_access_tfvars_example_lists_the_guided_five():
+    text = (DA / "terraform.tfvars.example").read_text(encoding="utf-8")
+    assert "# services = " + str(GUIDED_FIVE).replace("'", '"') in text
+
+
+def test_the_data_access_permissions_follow_the_scope():
+    import yaml
+    doc = yaml.safe_load((DA / "template.yml").read_text(encoding="utf-8"))
+    where = " ".join(p["where"] + " " + p["role"] for p in doc["permissions"]).lower()
+    for scope in ("organization", "folder", "project"):
+        assert scope in where, scope

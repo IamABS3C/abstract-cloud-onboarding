@@ -17,7 +17,9 @@ organization's audit logging.</walkthrough-info-message>
 
 ## Before you start
 
-You need **Organization Admin** — `resourcemanager.organizations.setIamPolicy`.
+You need the right to change the IAM policy at the scope you choose: `resourcemanager.organizations.setIamPolicy`,
+`resourcemanager.folders.setIamPolicy` or `resourcemanager.projects.setIamPolicy`. Organization Administrator,
+Folder Admin, Project IAM Admin and Security Admin each hold it at their level.
 
 **Inheritance is one-way.** A project can add Data Access logging but cannot disable what
 the organization enabled — so scope deliberately at the org rather than blanket-enabling.
@@ -82,15 +84,36 @@ The guided setup's script step 6 does all of this by default and checks both nam
 
 This is the cost decision for the whole engagement.
 
-- `ADMIN_READ` + `DATA_WRITE` on `allServices` — safe, low volume, high signal
-- `DATA_READ` **only** on BigQuery and the buckets holding regulated data
+- `ADMIN_READ` + `DATA_WRITE` on **named services**: the guided setup's five, `bigquery.googleapis.com`,
+  `storage.googleapis.com`, `cloudkms.googleapis.com`, `iam.googleapis.com` and `sts.googleapis.com`. Low
+  volume, high signal.
+- `DATA_READ` **only** on BigQuery and the buckets holding regulated data.
 
 BigQuery `DATA_READ` on a BigQuery-heavy estate can move total volume by one to two orders
 of magnitude — and it is also where the exfiltration signal lives. **Scope it, don't refuse
 it.**
 
-Set `scope = "organization"` and `log_types` (for example `["ADMIN_READ", "DATA_WRITE"]`)
-in terraform.tfvars.
+Avoid `allServices` (an empty `services` list). The audit config is **authoritative** for every service it
+names: it replaces whatever log types and exempted members are already set on that service at this scope.
+On `allServices` that means every service's settings, including ones a platform team or a landing zone put
+there.
+
+In terraform.tfvars, set `scope` (`organization`, `folder` or `project`) and the matching ID (`org_id`,
+`folder_id` or `project_id`), then `log_types` and `services`:
+
+```hcl
+scope      = "organization"   # or "folder" / "project"
+org_id     = "<org-id>"       # or folder_id / project_id
+log_types  = ["ADMIN_READ", "DATA_WRITE"]
+services   = ["bigquery.googleapis.com", "storage.googleapis.com", "cloudkms.googleapis.com", "iam.googleapis.com", "sts.googleapis.com"]
+acknowledge_authoritative_overwrite = true
+```
+
+`acknowledge_authoritative_overwrite = true` is required on every apply. Set it only after reading what is
+enabled today (`tools/gcp-guided-setup/preflight.sh`, the "Data Access audit logging" section) and adding any
+log type you want to keep on each service to `log_types`: the apply replaces the settings on these services,
+and `terraform destroy` removes them. To stop managing them and leave logging as it is, run
+`terraform state rm 'module.audit_config'` instead of destroy.
 
 <!-- abstract:deploy -->
 ## Deploy
@@ -125,7 +148,7 @@ cd "$(git rev-parse --show-toplevel)"
 
 It removes only what the guided setup recorded creating, and never the logging project. Lost the answers file? `--remove --project <logging-project-id>` lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself. If you deployed with Terraform instead, run `terraform destroy` in this folder with the same `backend.tf`.
 
-terraform destroy turns Data Access audit logging OFF for every service this template manages, including any setting that existed before you applied it, because the audit config is authoritative for those services. Admin Activity logs are always on and are not affected.
+To stop managing these settings and leave logging as it is, run terraform state rm 'module.audit_config' with the same backend.tf. terraform destroy instead turns Data Access audit logging OFF for every service this template manages, including any setting that existed before you applied it, because the audit config is authoritative for those services. Use it only to turn that logging off on purpose. Admin Activity logs are always on and are not affected.
 <!-- /abstract:cleanup -->
 
 <!-- abstract:terraform -->
