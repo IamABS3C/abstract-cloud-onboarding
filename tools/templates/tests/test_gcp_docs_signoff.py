@@ -185,7 +185,9 @@ def test_walkthrough_step_6_names_the_identity_services():
 def test_walkthrough_step_3_says_what_turns_on_monitoring():
     step3 = " ".join(_section(WALKTHROUGH.read_text(encoding="utf-8"), "Script step 3").split())
     assert "if you add script steps 7 and 8" not in step3
-    assert "Monitoring" in step3
+    # Round 2 m10: script step 8 checks and turns on the Monitoring API itself; re-running step 3 fixes nothing.
+    assert "Script step 8 turns on the Monitoring API itself" in step3
+    assert "run script step 3 again" not in WALKTHROUGH.read_text(encoding="utf-8")
 
 
 # F1 ── identity is switched on as iam and sts, and routed as iamcredentials and sts ─────────────

@@ -88,7 +88,7 @@ Google documentation: [Cloud Logging roles and permissions](https://docs.cloud.g
 - A project (only if you choose to create one)
 - APIs: Pub/Sub, Cloud Logging, IAM, Resource Manager
 
-_Script step 7 turns on the Admin SDK API itself. The Monitoring API that script step 8 needs is turned on here, by script step 3, once you have said yes to script step 8. On a first run, if script step 8 says it could not create the email channel, run script step 3 again, then script step 8._
+_Script step 7 turns on the Admin SDK API itself. Script step 8 turns on the Monitoring API itself, before it creates anything._
 
 _Billing is optional on this path. Pub/Sub and Logging free tiers cover an audit feed._
 
