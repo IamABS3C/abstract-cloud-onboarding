@@ -19,13 +19,14 @@ case "$*" in
   *"auth print-access-token"*) echo token ;;
   *"organizations list"*) printf '123456789012\texample.com\n' ;;
   *"projects list"*) printf 'absec-log-old\tOld logging\nacme-security-logging\tSecurity logging\napp-prod\tApp\n' ;;
+  *"logging sinks list --organization"*json*) echo '[{"name":"_Required","destination":"logging.googleapis.com/organizations/123456789012/locations/global/buckets/_Required"},{"name":"_Default","destination":"logging.googleapis.com/organizations/123456789012/locations/global/buckets/_Default"},{"name":"abstract-org-audit-sink","destination":"pubsub.googleapis.com/projects/acme-security-logging/topics/abstract-audit-logs","filter":"logName:\"cloudaudit.googleapis.com%2Factivity\"","includeChildren":true}]' ;;
   *"logging sinks list --organization"*) printf '_Required\tlogging.googleapis.com/organizations/123456789012/locations/global/buckets/_Required\n_Default\tlogging.googleapis.com/organizations/123456789012/locations/global/buckets/_Default\nabstract-org-audit-sink\tpubsub.googleapis.com/projects/acme-security-logging/topics/abstract-audit-logs\n' ;;
 esac
 exit 0
 """
 
 
-def run(tmp_path, *args, state=None, gcloud=GCLOUD, curl="#!/usr/bin/env bash\necho '{}'\n"):
+def run_full(tmp_path, *args, state=None, gcloud=GCLOUD, curl="#!/usr/bin/env bash\necho '{}'\n"):
     b = tmp_path / "bin"
     b.mkdir(exist_ok=True)
     (b / "gcloud").write_text(gcloud); (b / "gcloud").chmod(0o755)
@@ -35,7 +36,12 @@ def run(tmp_path, *args, state=None, gcloud=GCLOUD, curl="#!/usr/bin/env bash\ne
         (tmp_path / ".abstract-gcp-setup.env").write_text(state)
     r = subprocess.run(["bash", str(SCRIPT), *args], env=env, capture_output=True, text=True, timeout=120,
                        stdin=subprocess.DEVNULL)
-    return re.sub(r"\x1b\[[0-9;]*m", "", r.stdout)
+    r.stdout = re.sub(r"\x1b\[[0-9;]*m", "", r.stdout)
+    return r
+
+
+def run(tmp_path, *args, **kw):
+    return run_full(tmp_path, *args, **kw).stdout
 
 
 def test_it_inspects_the_project_the_organization_sink_sends_to(tmp_path):
@@ -255,3 +261,209 @@ def test_a_service_named_in_another_alternative_is_still_dropped(tmp_path):
     out = run(tmp_path, gcloud=with_identity(AUDITED, f))
     assert "does not forward iamcredentials.googleapis.com" in out
     assert "does not forward sts.googleapis.com" in out
+
+
+# ---- signoff round 1: a failed read is "could not check", never an absence (F20) --------------------
+DENIED = 'echo "ERROR: (gcloud) PERMISSION_DENIED: the caller does not have permission" >&2; exit 1 ;;'
+
+
+def stub(*arms, base=GCLOUD):
+    """The default gcloud stub with extra case arms tried first."""
+    return base.replace('case "$*" in', 'case "$*" in\n' + "\n".join(f"  {a}" for a in arms), 1)
+
+
+def logging_stub(*arms):
+    """A stub that also records every gcloud call, one per line."""
+    return lambda log: stub(*arms).replace('case "$*" in', f'echo "$*" >> {log}\ncase "$*" in', 1)
+
+
+def section(out, title, nxt):
+    return out.split(title, 1)[1].split(nxt, 1)[0]
+
+
+def recs(out):
+    return out.split("Recommended Actions", 1)[1] if "Recommended Actions" in out else ""
+
+
+def test_an_unreadable_iam_policy_is_not_data_access_disabled(tmp_path):
+    out = run(tmp_path, gcloud=stub(f'*"organizations get-iam-policy"*) {DENIED}'))
+    sec = section(out, "Data Access Audit Logging", "Network Threat")
+    assert "Could not check Data Access audit logging" in sec and "PERMISSION_DENIED" in sec
+    assert "DISABLED" not in sec and "NOT audited" not in sec
+    assert "gcp-foundation-data-access-audit-logs" not in recs(out)
+
+
+def test_the_network_checks_name_and_scope_the_project_they_read(tmp_path):
+    log = tmp_path / "gcloud.log"
+    out = run(tmp_path, gcloud=logging_stub()(log))
+    calls = [l for l in log.read_text().splitlines()
+             if "backend-services list" in l or "dns policies list" in l or "firewall-rules list" in l]
+    assert len(calls) == 3 and all("--project=acme-security-logging" in c for c in calls), calls
+    sec = section(out, "Network Threat", "Billing Account")
+    assert "acme-security-logging" in sec
+    assert "other projects were not checked" in sec
+
+
+def test_an_unreadable_firewall_list_is_unchecked_not_unlogged(tmp_path):
+    out = run(tmp_path, gcloud=stub(f'*"compute firewall-rules list"*) {DENIED}',
+                                    f'*"dns policies list"*) {DENIED}',
+                                    f'*"compute backend-services list"*) {DENIED}'))
+    sec = section(out, "Network Threat", "Billing Account")
+    assert "Could not check firewall rule logging in acme-security-logging" in sec
+    assert "Could not check Cloud DNS query logging in acme-security-logging" in sec
+    assert "Could not check backend service logging in acme-security-logging" in sec
+    assert "Zero firewall rules" not in sec and "No Cloud DNS" not in sec
+    r = recs(out)
+    assert "firewall" not in r and "DNS Query Logging" not in r and "logConfig" not in r
+
+
+def test_no_firewall_rules_is_not_rules_without_logging(tmp_path):
+    out = run(tmp_path)   # the default stub lists no firewall rules
+    sec = section(out, "Network Threat", "Billing Account")
+    assert "No firewall rules in acme-security-logging" in sec
+    out = run(tmp_path, gcloud=stub('*"compute firewall-rules list"*) printf "allow-ssh\\t\\ndeny-all\\tFalse\\n" ;;'))
+    sec = section(out, "Network Threat", "Billing Account")
+    assert "2 firewall rule(s) in acme-security-logging, none logged" in sec
+
+
+def test_an_unreadable_scc_list_does_not_contradict_itself(tmp_path):
+    # Evidence 01: section 3 said SCC "cannot be checked in advance", section 8 then reported a confident absence.
+    out = run(tmp_path, gcloud=stub(f'*"scc notifications list"*) {DENIED}'))
+    sec = section(out, "SCC Findings", "Audit Summary")
+    assert "Could not check Security Command Center notification configs" in sec
+    assert "No Security Command Center Notification Configs" not in sec
+    assert "gcp-source-security-command-center-findings" not in recs(out)
+    perms = section(out, "Permissions & Policy Governance", "Existing Log Sinks")
+    assert "cannot be checked in advance" not in perms
+    assert "permission to create" in perms
+
+
+def test_an_unreadable_asset_feed_list_is_unchecked(tmp_path):
+    out = run(tmp_path, gcloud=stub(f'*"asset feeds list"*) {DENIED}'))
+    sec = section(out, "SCC Findings", "Audit Summary")
+    assert "Could not check Cloud Asset Inventory feeds" in sec
+    assert "No Cloud Asset Inventory" not in sec
+    assert "gcp-source-asset-and-iam-changes" not in recs(out)
+
+
+def test_an_unreadable_organization_list_is_not_no_organization(tmp_path):
+    out = run(tmp_path, gcloud=stub(f'*"organizations list"*) {DENIED}'))
+    assert "Could not list organizations" in out
+    assert "No Google Cloud Organization detected" not in out
+
+
+def test_an_unreadable_project_list_is_not_zero_projects(tmp_path):
+    out = run(tmp_path, gcloud=stub(f'*"projects list"*) {DENIED}'))
+    assert "Could not list projects" in out
+    assert "Discovered 0" not in out
+
+
+def test_unreadable_topics_and_billing_are_unchecked(tmp_path):
+    out = run(tmp_path, gcloud=stub(f'*"pubsub topics list"*) {DENIED}', f'*"pubsub subscriptions list"*) {DENIED}',
+                                    f'*"billing accounts list"*) {DENIED}'))
+    assert "Could not check Pub/Sub topics in acme-security-logging" in out
+    assert "Could not check Pub/Sub subscriptions in acme-security-logging" in out
+    assert "Could not check billing accounts" in out
+
+
+def test_an_unreadable_billing_sink_list_is_not_no_sink(tmp_path):
+    out = run(tmp_path, gcloud=stub('*"billing accounts list"*) printf "billingAccounts/0000AA-1111BB-2222CC\\tMain\\n" ;;',
+                                    f'*"logging sinks list --billing-account"*) {DENIED}'))
+    assert "Could not check sinks on billing account 0000AA-1111BB-2222CC" in out
+    assert "has NO log sink" not in out
+    assert "gcp-source-billing-account-logs" not in recs(out)
+
+
+def test_json_mode_still_exits_cleanly(tmp_path):
+    r = run_full(tmp_path, "--json")
+    assert r.returncode == 0, r.stderr[-400:]
+
+
+# ---- F18: both key-creation constraints ------------------------------------------------------------
+LEGACY = '*"org-policies describe iam.disableServiceAccountKeyCreation"*)'
+MANAGED = '*"org-policies describe iam.managed.disableServiceAccountKeyCreation"*)'
+MANAGED_ON = """echo '{"name":"projects/1/policies/iam.managed.disableServiceAccountKeyCreation","spec":{"rules":[{"enforce":true}]}}' ;;"""
+MANAGED_OFF = """echo '{"name":"projects/1/policies/iam.managed.disableServiceAccountKeyCreation","spec":{"rules":[{"enforce":false}]}}' ;;"""
+
+
+def key_section(out):
+    return section(out, "Permissions & Policy Governance", "Existing Log Sinks")
+
+
+def test_the_managed_key_constraint_enforced_is_a_blocker(tmp_path):
+    out = run(tmp_path, gcloud=stub(f"{LEGACY} echo ;;", f"{MANAGED} {MANAGED_ON}"))
+    sec = key_section(out)
+    assert "iam.managed.disableServiceAccountKeyCreation is ENFORCED" in sec
+    assert "allows Service Account key creation" not in sec
+    assert re.search(r"✗ .*iam.managed.disableServiceAccountKeyCreation is ENFORCED", sec)
+
+
+def test_the_legacy_key_constraint_enforced_is_a_blocker_even_if_the_managed_lookup_fails(tmp_path):
+    out = run(tmp_path, gcloud=stub(f"{LEGACY} echo True ;;", f"{MANAGED} {DENIED}"))
+    sec = key_section(out)
+    assert re.search(r"✗ .*iam.disableServiceAccountKeyCreation is ENFORCED", sec)
+    assert "allows Service Account key creation" not in sec
+
+
+def test_both_key_constraints_off_pass_and_name_both(tmp_path):
+    out = run(tmp_path, gcloud=stub(f"{LEGACY} echo ;;", f"{MANAGED} {MANAGED_OFF}"))
+    sec = key_section(out)
+    m = re.search(r"✓ (.*allows Service Account key creation.*)", sec)
+    assert m and "iam.disableServiceAccountKeyCreation" in m.group(1) \
+        and "iam.managed.disableServiceAccountKeyCreation" in m.group(1)
+
+
+def test_a_failed_key_constraint_lookup_is_unknown_not_allowed(tmp_path):
+    for arms in ((f"{LEGACY} echo ;;", f"{MANAGED} {DENIED}"), (f"{LEGACY} {DENIED}", f"{MANAGED} {MANAGED_OFF}")):
+        out = run(tmp_path, gcloud=stub(*arms))
+        sec = key_section(out)
+        assert "allows Service Account key creation" not in sec
+        assert "Could not check whether an org policy blocks Service Account key creation" in sec
+        assert "ENFORCED" not in sec
+
+
+# ---- F34: list each organization sink, flag the audit exporters --------------------------------------
+SINKS = ('[{"name":"_Default","destination":"logging.googleapis.com/organizations/1/locations/global/buckets/_Default"},'
+         '{"name":"siem-audit","destination":"bigquery.googleapis.com/projects/p/datasets/d",'
+         '"filter":"logName:\\"cloudaudit.googleapis.com%2Factivity\\"\\nOR logName:\\"cloudaudit.googleapis.com%2Fpolicy\\"","includeChildren":true},'
+         '{"name":"vpc-flows","destination":"storage.googleapis.com/flow-archive",'
+         '"filter":"logName:\\"compute.googleapis.com%2Fvpc_flows\\"","includeChildren":true},'
+         '{"name":"everything","destination":"pubsub.googleapis.com/projects/p/topics/all","disabled":true}]')
+
+
+def test_each_organization_sink_is_listed_and_audit_exporters_flagged(tmp_path):
+    out = run(tmp_path, gcloud=stub(f"""*"logging sinks list --organization"*json*) echo '{SINKS}' ;;"""))
+    sec = section(out, "Existing Log Sinks", "Data Access Audit Logging")
+    assert "Found 3 Organization-level log sink(s)" in sec
+    assert "_Default" not in sec
+    lines = {n: l for l in sec.splitlines() for n in ("siem-audit", "vpc-flows", "everything") if n in l}
+    assert "bigquery.googleapis.com/projects/p/datasets/d" in lines["siem-audit"]
+    assert "exports audit logs" in lines["siem-audit"]
+    assert "exports audit logs" not in lines["vpc-flows"] and "vpc_flows" in sec
+    assert "disabled" in lines["everything"] and "no filter" in sec
+    assert "\\n" not in sec    # a multi-line filter is summarised on one line
+
+
+def test_an_unreadable_sink_list_is_not_no_sinks(tmp_path):
+    out = run(tmp_path, gcloud=stub(f'*"logging sinks list --organization"*) {DENIED}'))
+    sec = section(out, "Existing Log Sinks", "Data Access Audit Logging")
+    assert "Could not check organization sinks" in sec
+    assert "No Organization-level log sinks" not in sec
+    assert "gcp-source-audit-logs-organization" not in recs(out)
+
+
+# ---- F6: logs the managed GCP parser does not store yet --------------------------------------------
+def test_network_recommendations_say_abstract_does_not_store_them_yet(tmp_path):
+    out = run(tmp_path, gcloud=stub('*"compute firewall-rules list"*) printf "deny-all\\tFalse\\n" ;;',
+                                    '*"compute backend-services list"*) printf "web\\tFalse\\n" ;;'))
+    r = recs(out)
+    for key in ("DNS Query Logging", "firewall rules", "logConfig", "gcp-source-security-command-center-findings",
+                "gcp-source-asset-and-iam-changes"):
+        line = next(l for l in r.splitlines() if key in l)
+        assert "not stored" in line, line
+
+
+def test_a_disabled_pubsub_sink_does_not_choose_the_project(tmp_path):
+    out = run(tmp_path, gcloud=stub(f"""*"logging sinks list --organization"*json*) echo '{SINKS}' ;;"""))
+    assert "inspection target project: p " not in out
+    assert "inspection target project: absec-log-old" in out
