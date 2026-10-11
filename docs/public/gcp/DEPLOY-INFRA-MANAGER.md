@@ -280,11 +280,31 @@ compatibility test.
 
 ## Teardown
 
+Delete the integration in Abstract first, so it stops reading the subscription.
+
+A plain `gcloud infra-manager deployments delete` asks Infra Manager to delete what the
+deployment made, which is a Terraform destroy. The topic, the subscription and the sink carry
+`prevent_destroy` in `_modules/log-export`, so that destroy is refused, and the sink keeps
+exporting. This is inferred, not run against Infra Manager: [VERIFIED.md](VERIFIED.md)
+measured the same refusal for a plain `terraform destroy`. The guard is deliberate: a stray
+destroy cannot drop security logs Abstract has not read yet.
+
+So delete the deployment with `--delete-policy=abandon`, which removes only Infra Manager's
+record and leaves every resource in place, then delete the resources with gcloud: the sink
+first, so nothing is written to a topic that is about to go, then the subscription, then the
+topic, then Abstract's service account. Use your own names if you changed them:
+
 ```bash
-gcloud infra-manager deployments delete \
-  "projects/$LOG_PROJECT/locations/$LOCATION/deployments/abstract-log-export"
+gcloud infra-manager deployments delete "projects/$LOG_PROJECT/locations/$LOCATION/deployments/abstract-log-export" --delete-policy=abandon
+gcloud logging sinks delete abstract-org-audit-sink --organization="$ORG_ID"
+gcloud pubsub subscriptions delete abstract-audit-logs-sub --project="$LOG_PROJECT"
+gcloud pubsub topics delete abstract-audit-logs --project="$LOG_PROJECT"
+gcloud iam service-accounts delete "abstract-pubsub-reader@$LOG_PROJECT.iam.gserviceaccount.com" --project="$LOG_PROJECT"
 ```
 
-This destroys the resources it created. It **cannot** touch `gcp-foundation-data-access-audit-logs`, which is a
-separate deployment with separate state — that separation exists precisely so that
-deleting a collector can never strip an organization's Data Access audit logging.
+If you turned on `enable_dead_letter`, delete the dead-letter topic too. The topic's
+publisher grant to the sink goes with the topic.
+
+None of this touches `gcp-foundation-data-access-audit-logs`, which is a separate deployment
+with separate state. That separation exists precisely so that deleting a collector can never
+strip an organization's Data Access audit logging.

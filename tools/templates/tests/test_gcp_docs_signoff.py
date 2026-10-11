@@ -332,3 +332,20 @@ def test_the_infra_manager_tfvars_example_matches_the_audit_root():
     assert "gcp-source-network-threat-logs" in sec
     # VERIFIED.md: the Infra Manager path could not be exercised (no billed project), so nothing on it is "verified".
     assert "verified working" not in sec.lower() and "has not run the Infra Manager path" in " ".join(sec.split())
+
+
+# Round 2 M4 ── an Infra Manager delete runs a destroy, which prevent_destroy refuses ─────────────────────
+
+
+def test_the_infra_manager_teardown_abandons_then_deletes_in_order():
+    sec = _section((DOCS / "DEPLOY-INFRA-MANAGER.md").read_text(encoding="utf-8"), "Teardown")
+    flat = " ".join(sec.split())
+    assert "destroys the resources it created" not in flat
+    assert "prevent_destroy" in flat
+    block = re.search(r"```bash\n(.*?)```", sec, re.S).group(1)
+    assert "gcloud infra-manager deployments delete" in block and "--delete-policy=abandon" in block
+    order = [block.index(c) for c in ("--delete-policy=abandon", "gcloud logging sinks delete",
+                                      "gcloud pubsub subscriptions delete", "gcloud pubsub topics delete")]
+    assert order == sorted(order), block
+    assert "--organization=" in block[block.index("gcloud logging sinks delete"):].splitlines()[0]
+    assert "gcloud iam service-accounts delete" in block
