@@ -46,6 +46,8 @@ defaults() {
   # Step 6: 1 once Google confirmed the audit-settings change, 0 when this script decided not to change them,
   # empty when unknown (an answers file written before this was recorded). DA_BACKUP is the copy taken first.
   DA_CHANGED=""; DA_BACKUP=""; DA_ADDED=""
+  # The private_key_id of the key each step made for Abstract, so step 10 never offers to delete it.
+  KEY_ID=""; WS_KEY_ID=""
   SINK_CREATED_AT=0
   # Set to 1 only when THIS script creates the piece, so --remove never deletes something it found.
   TOPIC_CREATED=0; SUB_CREATED=0; SA_CREATED=0; WS_SA_CREATED=0
@@ -74,7 +76,7 @@ save() {
   { echo "# Abstract GCP guided setup — your answers. Safe to delete; nothing secret is kept here."
     local v; for v in ORG_ID SCOPE SCOPE_ID LOG_PROJECT BILLING TOPIC SUB SINK SA RETENTION_DAYS DATA_ACCESS DA_SERVICES DA_TYPES \
       WORKSPACE WS_SA WS_ADMIN ALERTS ALERT_EMAIL SINK_CREATED_AT TOPIC_CREATED SUB_CREATED SA_CREATED WS_SA_CREATED \
-      ALERT_POLICIES ALERT_CHANNELS DA_CHANGED DA_BACKUP DA_ADDED; do printf '%s=%q\n' "$v" "${!v}"; done; } > "$STATE"
+      ALERT_POLICIES ALERT_CHANNELS DA_CHANGED DA_BACKUP DA_ADDED KEY_ID WS_KEY_ID; do printf '%s=%q\n' "$v" "${!v}"; done; } > "$STATE"
 }
 
 # gcloud must never stop to ask something itself: its questions go to stderr, which the lookups below hide,
@@ -212,6 +214,10 @@ scope_url() { case "$SCOPE" in
   project)      echo "https://cloudresourcemanager.googleapis.com/v3/projects/$SCOPE_ID" ;; esac; }
 scope_flag() { case "$SCOPE" in organization) echo "--organization=$SCOPE_ID" ;; folder) echo "--folder=$SCOPE_ID" ;; project) echo "--project=$SCOPE_ID" ;; esac; }
 has() { [[ " $1 " == *" $2 "* ]]; }
+
+# The command that runs this script again on the same answers: --state is named whenever it is not the default,
+# so a hint copied into another session reads the same file.
+again() { if [[ "$STATE" == "$HOME/.abstract-gcp-setup.env" ]]; then printf '%s %s' "$0" "$*"; else printf '%s --state %q %s' "$0" "$STATE" "$*"; fi; }
 
 # ── Launch: who you are, what is saved, and a way to change either ──────────────────
 MIRROR_URL="https://github.com/IamABS3C/abstract-cloud-templates"
@@ -611,28 +617,86 @@ step5() {
   else warn "service account $email does not exist"
        run gcloud iam service-accounts create "$SA" --project="$LOG_PROJECT" --display-name="Abstract Security log reader" && { pass "service account created"; SA_CREATED=1; save; }; fi
 
-  if gcloud pubsub subscriptions get-iam-policy "$SUB" --project="$LOG_PROJECT" --format=json 2>/dev/null | grep -q "serviceAccount:$email"; then
-    pass "it can read $SUB (roles/pubsub.subscriber on the subscription)"
+  # Least privilege: roles/pubsub.subscriber on the one subscription, and nothing else it can be checked for.
+  local pol roles
+  if ! pol=$(gcloud pubsub subscriptions get-iam-policy "$SUB" --project="$LOG_PROJECT" --format=json 2>&1) \
+     || ! roles=$(member_roles "serviceAccount:$email" <<<"$pol"); then
+    warn "could not read the access policy of $SUB ($(first_line "$pol")); whether $email can read it was not checked"
+  elif [[ "$roles" == roles/pubsub.subscriber ]]; then
+    pass "it can read $SUB (roles/pubsub.subscriber on the subscription, and no other role there)"
   else
-    bad "it cannot read $SUB yet"
-    run gcloud pubsub subscriptions add-iam-policy-binding "$SUB" --project="$LOG_PROJECT" --member="serviceAccount:$email" --role=roles/pubsub.subscriber >/dev/null && pass "subscriber granted"
+    if [[ " $roles " == *" roles/pubsub.subscriber "* ]]; then pass "it can read $SUB (roles/pubsub.subscriber on the subscription)"
+    else
+      bad "it cannot read $SUB yet"
+      run gcloud pubsub subscriptions add-iam-policy-binding "$SUB" --project="$LOG_PROJECT" --member="serviceAccount:$email" --role=roles/pubsub.subscriber >/dev/null && pass "subscriber granted"
+    fi
+    local extra; extra=$(tr ' ' '\n' <<<"$roles" | grep -vx 'roles/pubsub.subscriber' | grep . | paste -sd' ' -)
+    [[ -n "$extra" ]] && warn "$email also holds $extra on $SUB. It needs only roles/pubsub.subscriber; remove the others."
+  fi
+  # A grant on the topic (publisher above all) would let the Abstract credential write events into the feed.
+  if ! pol=$(gcloud pubsub topics get-iam-policy "$TOPIC" --project="$LOG_PROJECT" --format=json 2>&1) \
+     || ! roles=$(member_roles "serviceAccount:$email" <<<"$pol"); then
+    warn "could not read the access policy of the topic $TOPIC ($(first_line "$pol")); grants there were not checked"
+  elif [[ -n "$roles" ]]; then
+    warn "$email holds ${roles// /, } on the topic $TOPIC. It needs none there; remove it."
   fi
   # Anything broader than that one subscription is a finding, not a convenience.
-  if gcloud projects get-iam-policy "$LOG_PROJECT" --flatten='bindings[].members' --filter="bindings.members:serviceAccount:$email" --format='value(bindings.role)' 2>/dev/null | grep -q .; then
-    warn "$email also holds project-wide roles on $LOG_PROJECT. It needs none; remove them."
-  else pass "no project-wide roles (least privilege)"; fi
+  local proj
+  if ! proj=$(gcloud projects get-iam-policy "$LOG_PROJECT" --flatten='bindings[].members' --filter="bindings.members:serviceAccount:$email" --format='value(bindings.role)' 2>&1); then
+    warn "could not read the IAM policy of project $LOG_PROJECT (${proj%%$'\n'*}); project-wide roles were not checked"
+  elif grep -q . <<<"$proj"; then
+    warn "$email also holds project-wide roles on $LOG_PROJECT ($(paste -sd' ' - <<<"$proj")). It needs none; remove them."
+  else pass "no roles granted directly on project $LOG_PROJECT (roles inherited from a folder or the organization are not checked here)"; fi
 
-  local n; n=$(gcloud iam service-accounts keys list --iam-account="$email" --managed-by=user --format='value(name)' 2>/dev/null | wc -l | tr -d ' ')
-  if [[ -f "$KEY_FILE" ]]; then pass "key file ready to upload: $KEY_FILE"
-  elif [[ "${n:-0}" -gt 0 ]]; then pass "$n key(s) already exist; Abstract uses the one you uploaded. Make another only if it was lost."
-    ! $CHECK_ONLY && yes_no "Create a new key anyway?" && make_key "$email" "$KEY_FILE"
-  else warn "no key yet. Abstract needs one to sign in."; ! $CHECK_ONLY && make_key "$email" "$KEY_FILE"; fi
+  # The key. A file for another account (an earlier logging project, a start-over) would sign Abstract in as
+  # an account with no grant on this subscription, so the feed would never start.
+  if [[ -f "$KEY_FILE" ]] && key_for "$KEY_FILE" "$email"; then pass "key file ready to upload: $KEY_FILE"
+  elif [[ -f "$KEY_FILE" ]]; then
+    if $CHECK_ONLY; then bad "key file $KEY_FILE belongs to $(key_field "$KEY_FILE" client_email || echo 'an unreadable account'), not $email. Run --step 5 to replace it."
+    else
+      local aside; aside="$KEY_FILE.other-$(date +%Y%m%d%H%M%S)"
+      warn "key file $KEY_FILE belongs to $(key_field "$KEY_FILE" client_email || echo 'an unreadable account'), not $email. Moving it to $aside (delete it once you know nothing uses it) and making a key for $email."
+      mv "$KEY_FILE" "$aside" && make_key "$email" "$KEY_FILE" KEY_ID
+    fi
+  else
+    local ids n
+    if ! ids=$(gcloud iam service-accounts keys list --iam-account="$email" --managed-by=user --format='value(name.basename())' 2>&1); then
+      warn "could not list the keys of $email (${ids%%$'\n'*}). No key was made: run this step again."
+      return
+    fi
+    n=$(grep -c . <<<"$ids")
+    if (( n > 1 )); then
+      warn "$n keys exist for $email. Abstract needs one; every other key is one more credential to the subscription. Step 10 shows ${KEY_ID:+which one ($KEY_ID) was made for Abstract and }the ones you can delete."
+    elif (( n == 1 )); then pass "1 key already exists; Abstract uses the one you uploaded. Make another only if it was lost."; fi
+    if (( n > 0 )); then ! $CHECK_ONLY && yes_no "Create a new key anyway?" && make_key "$email" "$KEY_FILE" KEY_ID
+    else warn "no key yet. Abstract needs one to sign in."; ! $CHECK_ONLY && make_key "$email" "$KEY_FILE" KEY_ID; fi
+  fi
 }
 
-make_key() {
+first_line() { local l="${1%%$'\n'*}"; printf '%s' "${l:-an empty or unreadable reply}"; }
+# member_roles <member>: the roles a policy (JSON on stdin) grants that member directly; status 1 if unreadable.
+member_roles() {
+  python3 -c 'import json, sys
+d = json.loads(sys.stdin.read())
+print(" ".join(sorted({b["role"] for b in d.get("bindings", []) if sys.argv[1] in b.get("members", [])})))' "$1" 2>/dev/null
+}
+# key_field <file> <field>: one field of a key file, never the private key itself.
+key_field() { python3 -c 'import json, sys
+v = json.load(open(sys.argv[1])).get(sys.argv[2], "")
+print(v) if v else sys.exit(1)' "$1" "$2" 2>/dev/null; }
+key_for() { [[ "$(key_field "$1" client_email)" == "$2" ]]; }   # key_for <file> <service-account email>
+
+make_key() {  # make_key <service-account email> <file> <variable that records its id>
   why "The key is written to a file only you can read. Upload it to Abstract, then delete it."
   mkdir -p "$KEY_DIR" && chmod 700 "$KEY_DIR"
-  run gcloud iam service-accounts keys create "$2" --iam-account="$1" && { chmod 600 "$2"; pass "key written to $2 (not printed)"; }
+  if run gcloud iam service-accounts keys create "$2" --iam-account="$1"; then
+    chmod 600 "$2"
+    # The key id is not a secret (Google lists it); recording it is what lets step 10 tell keys apart.
+    local id; id=$(key_field "$2" private_key_id) || id=""
+    printf -v "$3" '%s' "$id"; save
+    pass "key written to $2 (not printed)${id:+; its id is $id}"
+    offer_download "$2" "the key"
+  fi
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -776,8 +840,16 @@ step7() {
     (one line, comma-separated, no spaces; both are read-only)
 
 EOF
-  [[ -f "$WS_KEY_FILE" ]] && pass "key file ready: $WS_KEY_FILE" || { ! $CHECK_ONLY && make_key "$email" "$WS_KEY_FILE"; }
-  if [[ -f "$WS_KEY_FILE" && -n "$WS_ADMIN" ]]; then
+  if [[ -f "$WS_KEY_FILE" ]] && key_for "$WS_KEY_FILE" "$email"; then pass "key file ready: $WS_KEY_FILE"
+  elif [[ -f "$WS_KEY_FILE" ]]; then
+    if $CHECK_ONLY; then bad "key file $WS_KEY_FILE belongs to $(key_field "$WS_KEY_FILE" client_email || echo 'an unreadable account'), not $email. Run --step 7 to replace it."
+    else
+      local aside; aside="$WS_KEY_FILE.other-$(date +%Y%m%d%H%M%S)"
+      warn "key file $WS_KEY_FILE belongs to $(key_field "$WS_KEY_FILE" client_email || echo 'an unreadable account'), not $email. Moving it to $aside and making a key for $email."
+      mv "$WS_KEY_FILE" "$aside" && make_key "$email" "$WS_KEY_FILE" WS_KEY_ID
+    fi
+  else ! $CHECK_ONLY && make_key "$email" "$WS_KEY_FILE" WS_KEY_ID; fi
+  if [[ -f "$WS_KEY_FILE" && -n "$WS_ADMIN" ]] && key_for "$WS_KEY_FILE" "$email"; then
     verify_workspace "$WS_KEY_FILE" "$WS_ADMIN"
   fi
 }
@@ -958,28 +1030,51 @@ EOF
     Application Name  every application is selected by default. To start small, keep
                       Login, Admin, Token, SAML, User Accounts and Groups.
 EOF
-  # The keys exist only in this Cloud Shell session, which is temporary. Whoever fills in the
-  # Abstract form needs them on their own computer: download, upload to Abstract, delete everywhere.
+  # Whoever fills in the Abstract form needs the key on their own computer: upload it, then delete every copy.
+  # In Cloud Shell that means downloading it first: a session opened from a link is deleted when it ends.
   local keys=("$KEY_FILE") f; [[ "$WORKSPACE" == yes ]] && keys+=("$WS_KEY_FILE")
   say ""
-  say "  ${B}Download the key files.${O} They exist only in this Cloud Shell session, which is temporary:"
-  local acct n
+  if [[ "${CLOUD_SHELL:-}" == true ]]; then
+    say "  ${B}Download the key files.${O} A Cloud Shell session opened from a link is temporary, and its files go with it:"
+  else say "  ${B}The key files${O} (upload them to Abstract from here):"; fi
+  local acct ids n rec step id t others
   for f in "${keys[@]}"; do
-    if [[ -f "$f" ]]; then say "    cloudshell download $f"; continue; fi
+    if [[ "$f" == "$WS_KEY_FILE" ]]; then acct="$WS_SA@$LOG_PROJECT.iam.gserviceaccount.com"; rec="$WS_KEY_ID"; step=7
+    else acct="$SA@$LOG_PROJECT.iam.gserviceaccount.com"; rec="$KEY_ID"; step=5; fi
+    if [[ -f "$f" ]]; then
+      if ! key_for "$f" "$acct"; then
+        bad "$f belongs to $(key_field "$f" client_email || echo 'an unreadable account'), not $acct: Abstract would have no access with it. Do not upload it; $(again --step $step) makes the right one."
+      elif [[ "${CLOUD_SHELL:-}" == true ]]; then say "    cloudshell download $f"
+      else say "    $f"; fi
+      continue
+    fi
     # No file is normal after the upload: the guide says to delete it. Only a missing key is a problem.
-    if [[ "$f" == "$WS_KEY_FILE" ]]; then acct="$WS_SA@$LOG_PROJECT.iam.gserviceaccount.com"; else acct="$SA@$LOG_PROJECT.iam.gserviceaccount.com"; fi
-    local step; step=$([[ "$f" == "$WS_KEY_FILE" ]] && echo 7 || echo 5)
-    local ids; ids=$(gcloud iam service-accounts keys list --iam-account="$acct" --managed-by=user --format='value(name.basename())' 2>/dev/null)
+    if ! ids=$(gcloud iam service-accounts keys list --iam-account="$acct" --managed-by=user --format='value(name.basename(),validAfterTime)' 2>&1); then
+      warn "could not list the keys of $acct (${ids%%$'\n'*}); which keys exist was not checked"; continue
+    fi
     n=$(grep -c . <<<"$ids")
-    if [[ "${n:-0}" -gt 0 ]]; then
-      say "    $(basename "$f") is no longer in Cloud Shell, and $acct has $n key(s). If Abstract already has it, nothing to do."
-      # Google keeps only the public half of a key, so a file lost before the upload cannot be
-      # downloaded again. The way on is a new key, then deleting the one nobody holds.
-      say "    Lost it before Abstract had it? Make a new one: $0 --step $step (answer y to a new key)."
-      say "    Then delete the lost one, once the new key is in Abstract:"
-      local id; for id in $ids; do say "      gcloud iam service-accounts keys delete $id --iam-account=$acct"; done
+    if (( n == 0 )); then warn "no key for $acct, here or in Google Cloud. Step $step makes one: run it again."; continue; fi
+    say "    $(basename "$f") is no longer here, and $acct has $n key(s):"
+    others=""
+    while IFS=$'\t' read -r id t; do
+      [[ -n "$id" ]] || continue
+      if [[ -n "$rec" && "$id" == "$rec" ]]; then say "      $id  created ${t:-?}   <- made by this setup for Abstract: keep it"
+      else say "      $id  created ${t:-?}"; others+=" $id"; fi
+    done <<<"$ids"
+    say "    If Abstract already has it, nothing to do."
+    # Google keeps only the public half of a key, so a file lost before the upload cannot be downloaded
+    # again. The way on is a new key, then deleting the one nobody holds.
+    say "    Lost it before Abstract had it? Make a new one: $(again --step $step) (answer y to a new key)."
+    if [[ -n "$rec" ]] && grep -q "^${rec}[[:space:]]" <<<"$ids"; then
+      if [[ -n "$others" ]]; then
+        say "    The other keys are not the one recorded for Abstract. Once you know nothing else uses them, delete them:"
+        for id in $others; do say "      gcloud iam service-accounts keys delete $id --iam-account=$acct"; done
+      fi
+    elif [[ -n "$rec" ]]; then
+      warn "the key recorded for Abstract ($rec) is no longer on $acct. Before deleting any key above, match the private_key_id in the file you uploaded to Abstract against these ids."
     else
-      warn "no key for $acct, here or in Google Cloud. Step $step makes one: run it again."
+      say "    This setup has no record of which key Abstract holds (made before keys were recorded, or by hand)."
+      say "    Before deleting any key, match the private_key_id in the file you uploaded to Abstract against these ids."
     fi
   done
   why "If someone else fills in the Abstract form, hand the key over through your password manager or"
@@ -991,14 +1086,16 @@ EOF
     [[ "${CLOUD_SHELL:-}" == true ]] && say "    cloudshell download $DA_BACKUP"
   fi
   say ""
-  say "  ${B}Download your answers too.${O} The clean-up needs them to know what this setup made:"
-  say "    cloudshell download $STATE"
+  if [[ "${CLOUD_SHELL:-}" == true ]]; then
+    say "  ${B}Download your answers too.${O} The clean-up needs them to know what this setup made:"
+    say "    cloudshell download $STATE"
+  else say "  ${B}Keep your answers file${O}, $STATE: the clean-up needs it to know what this setup made."; fi
   say ""
-  say "  ${B}Once Abstract has saved the integration, delete every copy of the keys:${O}"
+  say "  ${B}Once Abstract has saved the integration, delete every copy of the keys.${O} A key file stays on disk until you delete it:"
   say "    rm -f$(printf ' %q' "${keys[@]}")"
-  say "    and delete the downloaded copies from your computer."
+  say "    and delete any copy you downloaded or handed over."
   say ""
-  say "  Re-check everything any time:  $0 --check"
+  say "  Re-check everything any time:  $(again --check)"
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1035,12 +1132,13 @@ found() { byhand "found, not recorded: $1. Check it is Abstract's, then: $2"; }
 # failed lookup is never read as absent; that false zero once listed nothing beside a live topic.
 look() {
   local what="$1" how="$2" out; shift 2
-  if out=$("$@" 2>&1); then found "$what" "$how"
+  if out=$("$@" 2>&1); then found "$what" "$how"; return 0
   # Absent only when the error says so and nothing in it says access was refused: Google answers
   # "does not exist or you do not have access" for both, and that is not proof of absence.
   elif grep -qiE 'NOT_FOUND|Resource not found' <<<"$out" \
        && ! grep -qiE 'PERMISSION_DENIED|denied|not authori[sz]ed|do not have access|forbidden' <<<"$out"; then :
   else bad "could not check $what: ${out%%$'\n'*}"; fi
+  return 1
 }
 # mon_list <collection> <what>: sets MON_NAMES to the Monitoring objects named "Abstract log pipeline…",
 # or reports a failure. Not called through $(…): a bad() inside a subshell is never counted.
@@ -1067,7 +1165,8 @@ discover_all() {
     gcloud pubsub topics describe "$TOPIC" --project="$LOG_PROJECT"
   local a; for a in "$SA" "$WS_SA"; do
     look "service account $a" "gcloud iam service-accounts delete $a@$LOG_PROJECT.iam.gserviceaccount.com --project=$LOG_PROJECT" \
-      gcloud iam service-accounts describe "$a@$LOG_PROJECT.iam.gserviceaccount.com" --project="$LOG_PROJECT"; done
+      gcloud iam service-accounts describe "$a@$LOG_PROJECT.iam.gserviceaccount.com" --project="$LOG_PROJECT" \
+      && sa_keys "$a@$LOG_PROJECT.iam.gserviceaccount.com" ""; done
   local n probes
   if probes=$(gcloud pubsub subscriptions list --project="$LOG_PROJECT" --filter='name:abstract-probe-' --format='value(name.basename())' 2>&1); then
     for n in $probes; do found "probe subscription $n" "gcloud pubsub subscriptions delete $n --project=$LOG_PROJECT"; done
@@ -1078,6 +1177,19 @@ discover_all() {
     for n in $MON_NAMES; do found "alert channel $n" "delete it under Monitoring > Alerting > Edit notification channels"; done; fi
   byhand "the log sink lives on your organization, folder or project, not here. Find it with: gcloud logging sinks list --organization=<org-id> --filter='destination:$TOPIC' (or --folder / --project)"
   kept "logging project $LOG_PROJECT: this script never deletes it."
+}
+
+# sa_keys <service account> <recorded key id>: on an account this setup did not create, the key it recorded
+# making is removed; every other user-managed key is listed, never deleted (a key is not proof it is Abstract's).
+sa_keys() {
+  local ids id
+  if ! ids=$(gcloud iam service-accounts keys list --iam-account="$1" --managed-by=user --format='value(name.basename())' 2>&1); then
+    bad "could not list the keys of $1: ${ids%%$'\n'*}"; return
+  fi
+  for id in $ids; do
+    if [[ -n "$2" && "$id" == "$2" ]]; then gone "key $id on $1 (made by this setup)" gcloud iam service-accounts keys delete "$id" --iam-account="$1" --quiet
+    else byhand "key $id on $1 was not recorded as made here. If it is Abstract's: gcloud iam service-accounts keys delete $id --iam-account=$1"; fi
+  done
 }
 
 remove_all() {
@@ -1101,10 +1213,14 @@ remove_all() {
   if [[ "${TOPIC_CREATED:-0}" == 1 ]]; then gone "topic $TOPIC" gcloud pubsub topics delete "$TOPIC" --project="$LOG_PROJECT" --quiet
   else byhand "topic $TOPIC was not recorded as created here. If it is Abstract's: gcloud pubsub topics delete $TOPIC --project=$LOG_PROJECT"; fi
   if [[ "${SA_CREATED:-0}" == 1 ]]; then gone "service account $SA (and its keys)" gcloud iam service-accounts delete "$SA@$LOG_PROJECT.iam.gserviceaccount.com" --project="$LOG_PROJECT" --quiet
-  else byhand "service account $SA was not recorded as created here. If it is Abstract's: gcloud iam service-accounts delete $SA@$LOG_PROJECT.iam.gserviceaccount.com"; fi
+  else byhand "service account $SA was not recorded as created here. If it is Abstract's: gcloud iam service-accounts delete $SA@$LOG_PROJECT.iam.gserviceaccount.com"
+       sa_keys "$SA@$LOG_PROJECT.iam.gserviceaccount.com" "$KEY_ID"; fi
   if [[ "${WS_SA_CREATED:-0}" == 1 ]]; then
     gone "Workspace service account $WS_SA (and its keys)" gcloud iam service-accounts delete "$WS_SA@$LOG_PROJECT.iam.gserviceaccount.com" --project="$LOG_PROJECT" --quiet
     byhand "a Workspace super admin removes its entry under admin.google.com > Security > API controls > Domain-wide delegation"
+  elif [[ "$WORKSPACE" == yes ]]; then
+    byhand "Workspace service account $WS_SA was not recorded as created here. If it is Abstract's: gcloud iam service-accounts delete $WS_SA@$LOG_PROJECT.iam.gserviceaccount.com"
+    sa_keys "$WS_SA@$LOG_PROJECT.iam.gserviceaccount.com" "$WS_KEY_ID"
   fi
   local n; for n in $ALERT_POLICIES; do gone "alert policy $n" mon_delete "$n"; done
   for n in $ALERT_CHANNELS; do gone "alert email channel $n" mon_delete "$n" force=true; done

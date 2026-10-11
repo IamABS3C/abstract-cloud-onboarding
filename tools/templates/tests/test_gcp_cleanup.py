@@ -15,6 +15,7 @@ SCRIPT = REPO / "tools" / "gcp-guided-setup" / "abstract-gcp-setup.sh"
 GCLOUD = r"""#!/usr/bin/env bash
 echo "$*" >> "$STUB_LOG/gcloud"
 case "$*" in
+  *"config get-value account"*) echo admin@example.com ;;
   *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
   *" delete "*) if [ -n "${STUB_GONE:-}" ]; then echo "ERROR: NOT_FOUND" >&2; exit 1; fi ;;
   *" describe "*) exit 0 ;;
@@ -152,6 +153,7 @@ def test_a_lookup_it_is_not_allowed_to_make_is_never_reported_as_absent(stubbed,
     gcloud.write_text(r"""#!/usr/bin/env bash
 echo "$*" >> "$STUB_LOG/gcloud"
 case "$*" in
+  *"config get-value account"*) echo admin@example.com ;;
   *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
   *describe*|*" list "*) echo "ERROR: (gcloud) does not have permission to access projects instance [p]: PERMISSION_DENIED" >&2; exit 1 ;;
 esac
@@ -169,6 +171,7 @@ def test_a_resource_that_is_not_there_is_simply_not_listed(stubbed, tmp_path):
     gcloud = tmp_path / "bin" / "gcloud"
     gcloud.write_text(r"""#!/usr/bin/env bash
 case "$*" in
+  *"config get-value account"*) echo admin@example.com ;;
   *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
   *describe*) echo "ERROR: (gcloud) NOT_FOUND: Resource not found" >&2; exit 1 ;;
 esac
@@ -185,6 +188,7 @@ def test_an_error_that_could_mean_absent_or_denied_is_not_absent(stubbed, tmp_pa
     state.unlink()
     (tmp_path / "bin" / "gcloud").write_text(r"""#!/usr/bin/env bash
 case "$*" in
+  *"config get-value account"*) echo admin@example.com ;;
   *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
   *describe*) echo "ERROR: PERMISSION_DENIED: project p does not exist or you do not have access (NOT_FOUND)" >&2; exit 1 ;;
 esac
@@ -199,6 +203,7 @@ def test_a_listing_it_cannot_make_is_not_an_empty_list(stubbed, tmp_path):
     state.unlink()
     (tmp_path / "bin" / "gcloud").write_text(r"""#!/usr/bin/env bash
 case "$*" in
+  *"config get-value account"*) echo admin@example.com ;;
   *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
   *describe*) echo "ERROR: NOT_FOUND: Resource not found" >&2; exit 1 ;;
   *"subscriptions list"*) echo "ERROR: PERMISSION_DENIED" >&2; exit 1 ;;
@@ -216,17 +221,19 @@ case "$*" in *"-w"*) printf '{"error":{"code":403}}\n403' ;; *) echo '{"error":{
 
 # ── Step 10: the keys leave the temporary Cloud Shell session, then are deleted ──────────────────
 def _keys(tmp_path, *names):
+    # Fakes: the account each key belongs to and its id, never a private key.
     keys = tmp_path / "keys"
     keys.mkdir(exist_ok=True)
     for n in names:
-        (keys / n).write_text("{}")
+        sa = "abstract-workspace-reader" if "workspace" in n else "abstract-pubsub-reader"
+        (keys / n).write_text(f'{{"client_email": "{sa}@p.iam.gserviceaccount.com", "private_key_id": "k1"}}')
     return keys
 
 
 def test_connect_step_downloads_the_key_and_says_to_delete_it(stubbed, tmp_path):
     run, state = stubbed
     keys = _keys(tmp_path, "abstract-pubsub-key.json")
-    r, gcloud, _ = run("--step", "10")
+    r, gcloud, _ = run("--step", "10", CLOUD_SHELL="true")
     out = r.stdout
     assert "GCP Pub/Sub Source" in out                                   # the console's real tile name
     assert f"cloudshell download {keys}/abstract-pubsub-key.json" in out
@@ -241,7 +248,7 @@ def test_connect_step_downloads_the_workspace_key_when_workspace_is_on(stubbed, 
     run, state = stubbed
     state.write_text(STATE + "WORKSPACE=yes\nWS_ADMIN=admin@example.com\n")
     keys = _keys(tmp_path, "abstract-pubsub-key.json", "abstract-workspace-key.json")
-    r, *_ = run("--step", "10")
+    r, *_ = run("--step", "10", CLOUD_SHELL="true")
     out = r.stdout
     assert "Google Workspace Audit Log Integration" in out and "admin@example.com" in out
     assert f"cloudshell download {keys}/abstract-workspace-key.json" in out
@@ -250,7 +257,7 @@ def test_connect_step_downloads_the_workspace_key_when_workspace_is_on(stubbed, 
 
 def test_connect_step_says_when_a_key_is_missing(stubbed, tmp_path):
     run, _ = stubbed
-    r, *_ = run("--step", "10")
+    r, *_ = run("--step", "10", CLOUD_SHELL="true")
     assert "cloudshell download" in r.stdout                              # the answers file still is
     assert "no key for abstract-pubsub-reader@p.iam.gserviceaccount.com" in r.stdout and "Step 5 makes one" in r.stdout
 
@@ -261,6 +268,7 @@ def test_the_logging_project_step_checks_the_key_policy_before_the_pipeline(stub
     (tmp_path / "bin" / "gcloud").write_text(r"""#!/usr/bin/env bash
 echo "$*" >> "$STUB_LOG/gcloud"
 case "$*" in
+  *"config get-value account"*) echo admin@example.com ;;
   *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
   *"projects describe"*) echo ACTIVE ;;
   *"billing projects describe"*) echo True ;;
@@ -285,8 +293,9 @@ def test_connect_step_after_the_key_was_uploaded_and_deleted_asks_for_nothing(st
     run, _ = stubbed
     (tmp_path / "bin" / "gcloud").write_text(r"""#!/usr/bin/env bash
 case "$*" in
+  *"config get-value account"*) echo admin@example.com ;;
   *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
-  *"keys list"*) echo projects/p/serviceAccounts/x/keys/abc123 ;;
+  *"keys list"*) printf 'abc123\t2026-10-01T00:00:00Z\n' ;;
 esac
 exit 0
 """)
@@ -299,6 +308,7 @@ def test_a_key_policy_it_cannot_read_is_not_reported_as_allowed(stubbed, tmp_pat
     run, _ = stubbed
     (tmp_path / "bin" / "gcloud").write_text(r"""#!/usr/bin/env bash
 case "$*" in
+  *"config get-value account"*) echo admin@example.com ;;
   *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
   *"projects describe"*) echo ACTIVE ;;
   *"billing projects describe"*) echo True ;;
@@ -325,19 +335,52 @@ def test_a_key_lost_before_the_upload_has_a_way_on(stubbed, tmp_path):
     run, _ = stubbed
     (tmp_path / "bin" / "gcloud").write_text(r"""#!/usr/bin/env bash
 case "$*" in
+  *"config get-value account"*) echo admin@example.com ;;
   *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
-  *"keys list"*) echo abc123 ;;
+  *"keys list"*) printf 'abc123\t2026-10-01T00:00:00Z\n' ;;
 esac
 exit 0
 """)
     r, *_ = run("--step", "10")
     assert "--step 5 (answer y to a new key)" in r.stdout
-    assert "gcloud iam service-accounts keys delete abc123 --iam-account=abstract-pubsub-reader@p.iam.gserviceaccount.com" in r.stdout
+
+
+def test_with_no_recorded_key_step_10_offers_no_key_for_deletion(stubbed, tmp_path):
+    # Review F3 (evidence 03): with the file gone, step 10 printed `keys delete` for every key, the one Abstract
+    # signs in with included. Without a record of which key that is, nothing is offered for deletion.
+    run, _ = stubbed
+    (tmp_path / "bin" / "gcloud").write_text(r"""#!/usr/bin/env bash
+case "$*" in
+  *"config get-value account"*) echo admin@example.com ;;
+  *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
+  *"keys list"*) printf 'abc123\t2026-10-01T00:00:00Z\n' ;;
+esac
+exit 0
+""")
+    r, *_ = run("--step", "10")
+    assert "keys delete" not in r.stdout and "private_key_id" in r.stdout
+
+
+def test_with_two_keys_the_recorded_one_is_never_offered_for_deletion(stubbed, tmp_path):
+    run, state = stubbed
+    state.write_text(STATE + "KEY_ID=live1\n")
+    (tmp_path / "bin" / "gcloud").write_text(r"""#!/usr/bin/env bash
+case "$*" in
+  *"config get-value account"*) echo admin@example.com ;;
+  *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
+  *"keys list"*) printf 'lost0\t2026-09-01T00:00:00Z\nlive1\t2026-10-01T00:00:00Z\n' ;;
+esac
+exit 0
+""")
+    r, *_ = run("--step", "10")
+    assert "keys delete live1" not in r.stdout
+    assert "gcloud iam service-accounts keys delete lost0 --iam-account=abstract-pubsub-reader@p.iam.gserviceaccount.com" in r.stdout
 
 
 SINK_GCLOUD = r"""#!/usr/bin/env bash
 echo "$*" >> "$STUB_LOG/gcloud"
 case "$*" in
+  *"config get-value account"*) echo admin@example.com ;;
   *"auth print-access-token"*) echo ya29.LIVE-TOKEN ;;
   *"pubsub topics describe"*|*"pubsub subscriptions describe"*) exit 0 ;;
   *"logging sinks describe"*) exit 1 ;;
