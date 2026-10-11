@@ -223,8 +223,11 @@ log_categories       = [..., "data_access_all"]
 data_access_services = ["bigquery.googleapis.com", "storage.googleapis.com", "cloudkms.googleapis.com"]
 ```
 
-Keep the service lists **identical**, or you generate logs you never route, or route for
-services that generate nothing.
+Keep the two lists matched service for service, or you generate logs you never route, or route
+for services that generate nothing. One exception: token minting is turned on as
+`iam.googleapis.com` in switch 1 and routed as `iamcredentials.googleapis.com` in switch 2,
+which the `identity_access` category does for you, together with `sts.googleapis.com`. See
+[Record identity](../../templates/gcp/gcp-foundation-data-access-audit-logs/TUTORIAL.md#record-identity-token-minting-and-federation).
 
 ---
 

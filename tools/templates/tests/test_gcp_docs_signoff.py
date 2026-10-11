@@ -531,3 +531,13 @@ def test_every_backlog_link_carries_the_reason_for_the_global_metric():
     for where, text in texts.items():
         if BACKLOG_URL in text:
             assert _has_rationale(text), where
+
+
+# Round 2 n8 ── the two switches name token minting differently, so the lists are not identical ────────────
+
+
+def test_setup_names_the_token_minting_exception_to_matching_lists():
+    flat = " ".join((DOCS / "SETUP.md").read_text(encoding="utf-8").split())
+    assert "Keep the service lists **identical**" not in flat
+    assert "iam.googleapis.com" in flat and "iamcredentials.googleapis.com" in flat and "identity_access" in flat
+    assert "gcp-foundation-data-access-audit-logs/TUTORIAL.md#record-identity-token-minting-and-federation" in flat
