@@ -152,6 +152,18 @@ terraform apply abstract.tfplan
 **To remove it later**, run `terraform destroy` in this folder with the same `backend.tf`.
 <!-- /abstract:terraform -->
 
+<!-- abstract:references -->
+## Google documentation
+
+Google's own pages on what this template sets up, and the Terraform provider's pages for the resources it creates:
+
+- [Create projects](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects)
+- [Enable, disable, or change billing for a project](https://docs.cloud.google.com/billing/docs/how-to/modify-project#enable_billing_for_an_existing_project)
+- [Enable and disable services](https://docs.cloud.google.com/service-usage/docs/enable-disable#enabling)
+- [google_project_service](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/google_project_service)
+- [Overview of Terraform on Google Cloud](https://docs.cloud.google.com/docs/terraform/terraform-overview)
+<!-- /abstract:references -->
+
 ---
 
 <sub>**Abstract Security · GCP log export** — [all scenarios](../../../README.md) · [architecture](../../../docs/gcp/ARCHITECTURE.md) · [permissions](../../../docs/gcp/PERMISSIONS.md) · [filters](../../../docs/gcp/FILTERS.md)</sub>

@@ -91,3 +91,10 @@ when_to_use: 'Who signed in to Google Workspace: the identity group covers login
 when_not_to_use: Collecting Workspace logs through a Cloud Logging sink; this template is the Reports
   API path only.
 live_test: canary
+references:
+- service-accounts-create
+- workspace-domain-wide-delegation
+- workspace-reports-api-scopes
+- service-account-keys-best-practices
+- tf-google_service_account
+- tf-google_project_service

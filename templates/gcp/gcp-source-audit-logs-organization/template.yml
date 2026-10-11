@@ -226,3 +226,12 @@ when_to_use: Every GCP engagement, from a single project up to a multi-folder or
 when_not_to_use: Logs already sitting as objects in a bucket, Google Workspace sign-ins, and Security
   Command Center findings, which each have their own path.
 live_test: canary
+references:
+- audit-logs-overview
+- aggregated-sinks
+- sink-writer-identity
+- logging-query-language
+- pubsub-subscription-properties
+- tf-google_logging_organization_sink
+- tf-google_pubsub_topic_iam
+- tf-google_service_account_key

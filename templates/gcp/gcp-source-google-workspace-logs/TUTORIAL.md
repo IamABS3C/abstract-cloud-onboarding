@@ -170,6 +170,19 @@ terraform apply abstract.tfplan
 **To remove it later**, run `terraform destroy` in this folder with the same `backend.tf`.
 <!-- /abstract:terraform -->
 
+<!-- abstract:references -->
+## Google documentation
+
+Google's own pages on what this template sets up, and the Terraform provider's pages for the resources it creates:
+
+- [Create service accounts](https://docs.cloud.google.com/iam/docs/service-accounts-create#creating)
+- [Create access credentials](https://developers.google.com/workspace/guides/create-credentials#set-up-domain-wide-delegation)
+- [Choose Reports API scopes](https://developers.google.com/workspace/admin/reports/auth#scopes)
+- [Best practices for managing service account keys](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys)
+- [google_service_account](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/google_service_account)
+- [google_project_service](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/google_project_service)
+<!-- /abstract:references -->
+
 ---
 
 <sub>**Abstract Security · GCP log export** — [all scenarios](../../../README.md) · [architecture](../../../docs/gcp/ARCHITECTURE.md) · [permissions](../../../docs/gcp/PERMISSIONS.md) · [filters](../../../docs/gcp/FILTERS.md)</sub>

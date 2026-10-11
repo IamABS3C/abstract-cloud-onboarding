@@ -199,6 +199,19 @@ terraform state rm 'module.audit_config'
 Run `terraform destroy` only to turn this logging off on purpose: the audit config is authoritative, so destroy removes the Data Access settings for every service this template manages, including any that existed before you applied it.
 <!-- /abstract:terraform -->
 
+<!-- abstract:references -->
+## Google documentation
+
+Google's own pages on what this template sets up, and the Terraform provider's pages for the resources it creates:
+
+- [Cloud Audit Logs overview](https://docs.cloud.google.com/logging/docs/audit#types)
+- [Enable Data Access audit logs](https://docs.cloud.google.com/logging/docs/audit/configure-data-access#auditconfig_objects)
+- [Identity and Access Management audit logging](https://docs.cloud.google.com/iam/docs/audit-logging)
+- [Service Account Credentials audit logging](https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-iamcreds)
+- [Security Token Service audit logging](https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-sts)
+- [google_organization_iam](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/google_organization_iam)
+<!-- /abstract:references -->
+
 ---
 
 <sub>**Abstract Security · GCP log export** — [all scenarios](../../../README.md) · [architecture](../../../docs/gcp/ARCHITECTURE.md) · [permissions](../../../docs/gcp/PERMISSIONS.md) · [filters](../../../docs/gcp/FILTERS.md)</sub>

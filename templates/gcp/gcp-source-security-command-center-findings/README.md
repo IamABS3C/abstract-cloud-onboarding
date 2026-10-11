@@ -87,3 +87,11 @@ SCC notifications are free; Pub/Sub throughput is small (findings, not logs).
 gcloud scc notifications list --organization=<org-id>
 gcloud pubsub subscriptions describe abstract-audit-logs-sub-scc --project=<log-project-id>
 ```
+
+## Google documentation
+
+Google's own pages on what this template sets up:
+
+- [Enable finding notifications for Pub/Sub](https://docs.cloud.google.com/security-command-center/docs/how-to-notifications)
+- [Create pull subscriptions](https://docs.cloud.google.com/pubsub/docs/create-subscription#create_a_pull_subscription)
+- [Access control with Identity and Access Management](https://docs.cloud.google.com/pubsub/docs/access-control#roles)

@@ -249,6 +249,17 @@ gcloud pubsub topics delete abstract-billing-audit-logs --project=<log-project-i
 ```
 <!-- /abstract:terraform -->
 
+<!-- abstract:references -->
+## Google documentation
+
+Google's own pages on what this template sets up:
+
+- [gcloud logging sinks create](https://docs.cloud.google.com/sdk/gcloud/reference/logging/sinks/create#--billing-account)
+- [Cloud Billing audit logging](https://docs.cloud.google.com/billing/docs/audit-logging)
+- [Route logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/configure_export_v2#dest-auth)
+- [Subscription properties](https://docs.cloud.google.com/pubsub/docs/subscription-properties)
+<!-- /abstract:references -->
+
 ---
 
 <sub>**Abstract Security · GCP log export** — [all scenarios](../../../README.md) · [architecture](../../../docs/gcp/ARCHITECTURE.md) · [permissions](../../../docs/gcp/PERMISSIONS.md) · [filters](../../../docs/gcp/FILTERS.md)</sub>

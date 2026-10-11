@@ -13,3 +13,4 @@ parameters:
   - {name: topic_name, type: string, required: false, description: "Topic name", default: abstract-logs}
 outputs: [topic_id]
 live_test: static
+references: [pubsub-create-topic]

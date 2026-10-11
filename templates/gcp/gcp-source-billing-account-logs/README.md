@@ -93,3 +93,12 @@ Billing-account audit logs are low volume; Pub/Sub throughput is negligible.
 |---|---|---|
 | The sink exists and points at the topic | `gcloud logging sinks describe abstract-billing-audit-sink --billing-account=<billing-account-id> --format="value(name,destination,writerIdentity)"` | The destination is the abstract-billing-audit-logs topic. |
 | No sink errors | `gcloud logging read 'logName:"logging.googleapis.com%2Fsink_error"' --limit=20 --project=<log-project-id>` | No sink_error entries. |
+
+## Google documentation
+
+Google's own pages on what this template sets up:
+
+- [gcloud logging sinks create](https://docs.cloud.google.com/sdk/gcloud/reference/logging/sinks/create#--billing-account)
+- [Cloud Billing audit logging](https://docs.cloud.google.com/billing/docs/audit-logging)
+- [Route logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/configure_export_v2#dest-auth)
+- [Subscription properties](https://docs.cloud.google.com/pubsub/docs/subscription-properties)

@@ -112,3 +112,10 @@ when_to_use: Data Access signal (BigQuery reads, Cloud Storage object reads, KMS
 when_not_to_use: To change Admin Activity logs, which are always on; or before reading the current audit
   config, because this resource is authoritative per service.
 live_test: static
+references:
+- audit-logs-overview
+- data-access-config
+- iam-audit
+- iamcredentials-audit
+- sts-audit
+- tf-google_organization_iam_audit_config

@@ -77,3 +77,14 @@ BigQuery DATA_READ on a BigQuery-heavy estate can move total volume by one to tw
 | Check | Command | Healthy when |
 |---|---|---|
 | See what is already enabled | `tools/gcp-guided-setup/preflight.sh --project <project-id> --org-id <org-id>` | The audit config lists exactly the services and log types you chose. |
+
+## Google documentation
+
+Google's own pages on what this template sets up, and the Terraform provider's pages for the resources it creates:
+
+- [Cloud Audit Logs overview](https://docs.cloud.google.com/logging/docs/audit#types)
+- [Enable Data Access audit logs](https://docs.cloud.google.com/logging/docs/audit/configure-data-access#auditconfig_objects)
+- [Identity and Access Management audit logging](https://docs.cloud.google.com/iam/docs/audit-logging)
+- [Service Account Credentials audit logging](https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-iamcreds)
+- [Security Token Service audit logging](https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-sts)
+- [google_organization_iam](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/google_organization_iam)

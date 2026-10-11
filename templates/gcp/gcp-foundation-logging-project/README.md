@@ -78,3 +78,13 @@ Enabling APIs is free; a created project costs nothing until resources in it are
 | Check | Command | Healthy when |
 |---|---|---|
 | See the grants Terraform cannot verify | `terraform output preflight` | It names the remaining grants, including roles/logging.configWriter at the organization. |
+
+## Google documentation
+
+Google's own pages on what this template sets up, and the Terraform provider's pages for the resources it creates:
+
+- [Create projects](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects)
+- [Enable, disable, or change billing for a project](https://docs.cloud.google.com/billing/docs/how-to/modify-project#enable_billing_for_an_existing_project)
+- [Enable and disable services](https://docs.cloud.google.com/service-usage/docs/enable-disable#enabling)
+- [google_project_service](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/google_project_service)
+- [Overview of Terraform on Google Cloud](https://docs.cloud.google.com/docs/terraform/terraform-overview)

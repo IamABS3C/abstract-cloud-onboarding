@@ -92,3 +92,9 @@ when_to_use: Greenfield, or when the only candidate is a workload project.
 when_not_to_use: When a security or logging project already exists; point gcp-source-audit-logs-organization
   at it instead.
 live_test: static
+references:
+- create-project
+- link-billing
+- enable-apis
+- tf-google_project_service
+- terraform-on-gcp

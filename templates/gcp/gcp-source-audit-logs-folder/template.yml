@@ -217,3 +217,12 @@ when_to_use: Organization-scope logging.configWriter is not yet available.
 when_not_to_use: 'Once organization scope is available: move to gcp-source-audit-logs-organization rather
   than adding more folder sinks.'
 live_test: canary
+references:
+- audit-logs-overview
+- aggregated-sinks
+- sink-writer-identity
+- logging-query-language
+- pubsub-subscription-properties
+- tf-google_logging_folder_sink
+- tf-google_pubsub_topic_iam
+- tf-google_service_account_key

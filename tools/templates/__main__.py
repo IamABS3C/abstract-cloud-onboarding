@@ -95,6 +95,7 @@ def main(argv: list[str] | None = None) -> int:
                 first_line = detail.splitlines()[0] if detail else str(e)
                 problems.append(f"{t.cloud}/{t.id}: bicep build failed: {first_line}")
         problems += [f"{references.PATH.name}: {p}" for p in references.problems(references.load())]
+        problems += references.template_problems(templates, references.index())
         if problems:
             return _fail(problems)
         print(f"{len(templates)} template(s) valid")

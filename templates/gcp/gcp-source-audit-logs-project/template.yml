@@ -217,3 +217,11 @@ when_to_use: Proving the pipeline before asking for organization-scope IAM.
 when_not_to_use: 'As a per-project pattern: deploy gcp-source-audit-logs-organization and delete this
   sink once the pilot is proven.'
 live_test: canary
+references:
+- audit-logs-overview
+- route-to-pubsub
+- logging-query-language
+- pubsub-subscription-properties
+- tf-google_logging_project_sink
+- tf-google_pubsub_topic_iam
+- tf-google_service_account_key

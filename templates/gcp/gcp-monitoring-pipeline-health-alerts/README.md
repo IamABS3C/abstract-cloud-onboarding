@@ -88,3 +88,12 @@ TOKEN=$(gcloud auth print-access-token)
 curl -s "https://monitoring.googleapis.com/v3/projects/<log-project-id>/alertPolicies" \
 -H "Authorization: Bearer $TOKEN"
 ```
+
+## Google documentation
+
+Google's own pages on what this template sets up:
+
+- [Alerting overview](https://docs.cloud.google.com/monitoring/alerts)
+- [Create metric-threshold alerting policies](https://docs.cloud.google.com/monitoring/alerts/using-alerting-ui)
+- [Monitor Pub/Sub in Cloud Monitoring](https://docs.cloud.google.com/pubsub/docs/monitoring#monitoring_the_backlog)
+- [Google Cloud metrics: P through Z](https://docs.cloud.google.com/monitoring/api/metrics_gcp_p_z#gcp-pubsub)

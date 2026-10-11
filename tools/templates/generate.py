@@ -8,7 +8,7 @@ from pathlib import Path
 
 import yaml
 
-from . import guide_page, guides, links, sentinel
+from . import guide_page, guides, links, references, sentinel
 from .model import Template, load_all
 from .params import compile_bicep
 
@@ -191,7 +191,19 @@ def _readme(t: Template) -> str:
             out.append("")
         if plain:
             out += ["```bash"] + plain + ["```"]
+    if r.get("references"):
+        out += ["", "## Google documentation", "", *_doc_list(t)]
     return "\n".join(out) + "\n"
+
+
+def _doc_list(t: Template) -> list[str]:
+    """Google's pages on what the template builds, page titles as link text, with a line saying whose
+    pages they are: the Terraform registry pages are the provider's, not Google's."""
+    docs = references.resolve(t.raw["references"], references.index(), f"{t.cloud}/{t.id}")
+    tf = any("registry.terraform.io" in d["url"] for d in docs)
+    intro = ("Google's own pages on what this template sets up" +
+             (", and the Terraform provider's pages for the resources it creates:" if tf else ":"))
+    return [intro, "", *(f"- [{d['title']}]({d['url']})" for d in docs)]
 
 
 def expected_files(t: Template, arm: dict | None = None) -> dict[str, str]:
@@ -523,6 +535,8 @@ def _tutorial_blocks(t: Template) -> dict[str, str]:
             "```bash", "terraform init", "terraform plan -out=abstract.tfplan", "terraform apply abstract.tfplan", "```", "",
             *_removal(t, here)]),
     }
+    if t.raw.get("references"):
+        blocks["references"] = "\n".join(["## Google documentation", "", *_doc_list(t)])
     return blocks
 
 
