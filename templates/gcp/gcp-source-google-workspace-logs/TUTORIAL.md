@@ -4,8 +4,11 @@
 
 <walkthrough-tutorial-duration duration="15"></walkthrough-tutorial-duration>
 
-A **separate pipeline**. Workspace audit data comes from the Admin SDK Reports API and never
-touches Cloud Logging — no sink, topic or filter at any scope will collect it.
+A **separate pipeline**. Abstract's Workspace integration reads Workspace audit data from the
+Admin SDK Reports API and does not depend on Cloud Logging. If [Workspace data sharing with
+Google Cloud](https://docs.cloud.google.com/logging/docs/audit/configure-gsuite-audit-logs#share_audit_logs) is on, Google also writes the shared Workspace logs to Cloud Logging, and
+an organization sink with `identity_access` routes the login entries too; this repo has not
+verified that path, so rely on the Reports API.
 
 ## Before you start
 

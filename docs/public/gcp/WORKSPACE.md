@@ -5,7 +5,7 @@
 > A customer asking for **"GCP identity logs"** almost always means **Workspace sign-ins**.
 
 GCP console and `gcloud` logins **do** appear in Cloud Audit `admin_activity`. Workspace
-user authentication does **not**, and no sink filter at any scope will ever produce it.
+user authentication does **not**: Abstract collects it from the Workspace Reports API.
 
 Settle which they mean on the first call. Otherwise you deliver a working org-wide Pub/Sub
 pipeline and they still cannot answer *"who logged in?"* — and that reads as a product
@@ -22,8 +22,14 @@ failure rather than a scoping one.
 ## Why it is a separate pipeline
 
 Workspace audit data comes from the **Admin SDK Reports API**. It is a poll, not a stream,
-and it never touches Cloud Logging. Abstract's `default.google_workspace` integration is
-`PULL` with its own auth model.
+and Abstract's `default.google_workspace` integration reads it there, with its own auth model
+(`PULL`); it does not depend on Cloud Logging.
+
+Google can also share Workspace audit logs with Google Cloud: with [data sharing turned
+on](https://docs.cloud.google.com/logging/docs/audit/configure-gsuite-audit-logs#share_audit_logs), the shared Admin, Groups, Login, OAuth Token and SAML entries are written to
+Cloud Logging at the organization, and an organization sink with `identity_access` routes the
+`login.googleapis.com` entries among them. This repo has not verified that path end to end, so
+rely on the Reports API for Workspace. If both are on, the same sign-ins arrive twice.
 
 ```
 Workspace tenant ── Admin SDK Reports API ──> Abstract (polls, per-application checkpoints)

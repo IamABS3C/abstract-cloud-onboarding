@@ -797,7 +797,8 @@ step6() {
   why "are OFF until you turn them on. It takes TWO switches:"
   why "  switch 1 — generate them: the audit config at the ${SCOPE:-chosen scope}"
   why "  switch 2 — route them:    the sink filter (step 4 adds them when this is on)"
-  why "Either alone does nothing, silently. DATA_READ is high volume; it is off by default here."
+  why "For most services either alone does nothing, silently. BigQuery writes its Data Access logs by default,"
+  why "so it needs only the routing switch. DATA_READ is high volume; it is off by default here."
   if [[ "$DATA_ACCESS" != yes ]] && ! $CHECK_ONLY; then
     yes_no "Turn on Data Access logs?" || { say "  skipped — Admin Activity still flows"; return; }
     DATA_ACCESS=yes; DA_CHANGED=0
@@ -879,9 +880,9 @@ except Exception: print("<empty or unreadable reply>")' <<<"$out")). Check with 
 # ─────────────────────────────────────────────────────────────────────────────
 step7() {
   title 7 "Google Workspace logs (optional)"
-  why "Sign-ins, admin changes and token grants in Google Workspace do NOT go through Cloud"
-  why "Logging. Abstract reads them from the Workspace Reports API with a separate service"
-  why "account that a Workspace SUPER ADMIN allows through domain-wide delegation."
+  why "Abstract reads sign-ins, admin changes and token grants in Google Workspace from the"
+  why "Workspace Reports API, not Cloud Logging, with a separate service account that a"
+  why "Workspace SUPER ADMIN allows through domain-wide delegation."
   why "A Google Cloud Owner cannot do that last part; plan for the super admin."
   if [[ "$WORKSPACE" != yes ]] && ! $CHECK_ONLY; then
     yes_no "Set up Google Workspace logs?" || { say "  skipped"; return; }

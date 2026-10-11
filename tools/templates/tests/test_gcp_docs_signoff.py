@@ -391,3 +391,33 @@ def test_the_scope_count_check_bites():
                 "for the two read-only Reports scopes only"):
         assert SCOPE_COUNT.search(bad), bad
     assert not SCOPE_COUNT.search("the one read-only scope the script prints")
+
+
+# Round 2 m5 ── say what the linked Google pages say: shared Workspace logs can reach Cloud Logging, and
+# BigQuery writes its Data Access logs by default ─────────────────────────────────────────────────────────
+
+ABSOLUTE_WORKSPACE = ("never touches Cloud Logging", "never pass through Cloud Logging",
+                      "no sink filter at any scope will ever produce it", "no sink, topic or filter at any scope will collect it",
+                      "do NOT go through Cloud")
+SHARE_URL = "https://docs.cloud.google.com/logging/docs/audit/configure-gsuite-audit-logs#share_audit_logs"
+SETUP = REPO / "tools" / "gcp-guided-setup" / "abstract-gcp-setup.sh"
+WS = REPO / "templates" / "gcp" / "gcp-source-google-workspace-logs"
+
+
+def test_no_page_says_workspace_logs_can_never_reach_cloud_logging():
+    pages = [GUIDE, WALKTHROUGH, SETUP, *sorted(DOCS.glob("*.md")), WS / "TUTORIAL.md", WS / "template.yml"]
+    found = [f"{p.name}: {b}" for p in pages for b in ABSOLUTE_WORKSPACE
+             if b in " ".join(p.read_text(encoding="utf-8").replace('"\n  why "', " ").split())]
+    assert found == []
+    for page in (DOCS / "WORKSPACE.md", WS / "TUTORIAL.md"):
+        flat = " ".join(page.read_text(encoding="utf-8").split())
+        assert SHARE_URL in flat and "identity_access" in flat and "Reports API" in flat, page.name
+
+
+def test_the_two_switches_say_bigquery_needs_only_routing():
+    do = " ".join(next(s for s in _guide()["plans"][0]["steps"] if "--step 6" in s.get("commands", ""))["do"].split())
+    script = SETUP.read_text(encoding="utf-8")
+    step6 = script[script.index("step6() {"):script.index("step7() {")]
+    for where, text in (("gcp.yml", do), ("script step 6", step6)):
+        assert "Either alone does nothing" not in text, where
+        assert "BigQuery" in text and "only the routing switch" in " ".join(text.replace('"\n  why "', " ").split()), where

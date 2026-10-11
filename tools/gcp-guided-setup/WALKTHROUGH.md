@@ -178,7 +178,7 @@ Google documentation: [Cloud Audit Logs overview](https://docs.cloud.google.com/
 
 ## Script step 7: Google Workspace logs (optional)
 
-**What it does.** Sets up sign-in, admin and token logs from Google Workspace, which never pass through Cloud Logging.
+**What it does.** Sets up sign-in, admin and token logs from Google Workspace, read from the Workspace Reports API; Abstract does not depend on Cloud Logging for them.
 
 **Why.** Abstract reads them from the Workspace Reports API as a separate account a Workspace super admin allows.
 
