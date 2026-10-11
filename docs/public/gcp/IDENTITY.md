@@ -208,7 +208,7 @@ gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs \
 gcloud auth print-access-token --impersonate-service-account="$TEST_SA" >/dev/null
 for i in $(seq 1 10); do
   sleep 30
-  gcloud pubsub subscriptions pull "$PROBE" --project=$LOG_PROJECT --limit=50 --format=json 2>/dev/null \
+  gcloud pubsub subscriptions pull "$PROBE" --project=$LOG_PROJECT --limit=1000 --auto-ack --format=json 2>/dev/null \
     | python3 -c '
 import base64, json, sys
 for m in json.load(sys.stdin) or []:

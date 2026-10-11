@@ -162,8 +162,11 @@ gcloud pubsub subscriptions create "$PROBE" --topic=abstract-billing-audit-logs 
 # Billing events are rare: make one on the billing account (for example rename it in
 # the console, which writes an UpdateBillingAccountDisplayName Admin Activity entry),
 # then wait.
-sleep 120
-gcloud pubsub subscriptions pull "$PROBE" --project="$LOG_PROJECT" --limit=5 --auto-ack
+for i in $(seq 1 20); do
+  sleep 15
+  N=$(gcloud pubsub subscriptions pull "$PROBE" --project="$LOG_PROJECT" --limit=1000 --auto-ack --format="value(ackId)" 2>/dev/null | grep -c .)
+  [ "${N:-0}" -gt 0 ] && { echo "FOUND: $N message(s) reached the topic"; break; }
+done
 gcloud pubsub subscriptions delete "$PROBE" --project="$LOG_PROJECT" --quiet
 ```
 

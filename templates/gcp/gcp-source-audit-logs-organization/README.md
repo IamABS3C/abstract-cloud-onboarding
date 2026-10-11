@@ -101,7 +101,7 @@ Pub/Sub throughput is usually the largest line. BigQuery Data Access reads are b
 |---|---|---|
 | The sink exists and is aggregated | `gcloud logging sinks describe abstract-org-audit-sink --organization="$ORG_ID" --format="value(name,includeChildren,destination)"` | includeChildren is True and the destination is the Abstract topic. |
 | The writer identity holds publisher on the topic | `gcloud pubsub topics get-iam-policy abstract-audit-logs --project="$LOG_PROJECT"` | The sink's writer identity has roles/pubsub.publisher. |
-| A fresh event reaches the topic from the sink | see below | Your own CreateTopic and DeleteTopic arrive on the probe subscription with principalEmail, resourceName and callerIp populated. Wait five minutes after creating the sink before testing. Never pull from Abstract's own subscription: --auto-ack there deletes events before Abstract reads them. |
+| A fresh event reaches the topic from the sink | see below | FOUND is printed within five minutes: your own CreateTopic and DeleteTopic reached the probe subscription. Wait five minutes after creating the sink before testing. Never pull from Abstract's own subscription: --auto-ack there deletes events before Abstract reads them. |
 | No sink errors | `gcloud logging read 'logName:"logging.googleapis.com%2Fsink_error"' --limit=20 --project=<log-project-id>` | No sink_error entries. |
 
 **A fresh event reaches the topic from the sink:**
@@ -111,8 +111,12 @@ PROBE=abstract-probe-$(date +%s)
 gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs --project=<log-project-id> --expiration-period=1d
 gcloud pubsub topics create abstract-probe-topic --project=<log-project-id> --quiet
 gcloud pubsub topics delete abstract-probe-topic --project=<log-project-id> --quiet
-sleep 75
-gcloud pubsub subscriptions pull "$PROBE" --project=<log-project-id> --limit=5 --auto-ack
+for i in $(seq 1 20); do
+sleep 15
+gcloud pubsub subscriptions pull "$PROBE" --project=<log-project-id> --limit=1000 --auto-ack --format=json 2>/dev/null \
+| python3 -c 'import base64, json, sys; sys.exit(not any(sys.argv[1].encode() in base64.b64decode(m.get("message", {}).get("data", "")) for m in json.load(sys.stdin) or []))' abstract-probe-topic 2>/dev/null \
+&& { echo "FOUND: the sink routes and the topic delivers"; break; }
+done
 gcloud pubsub subscriptions delete "$PROBE" --project=<log-project-id> --quiet
 ```
 

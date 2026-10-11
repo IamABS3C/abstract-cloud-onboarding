@@ -259,8 +259,11 @@ PROBE="abstract-probe-$(date +%s)"
 gcloud pubsub subscriptions create "$PROBE" --topic=abstract-network-threats \
   --project="$LOG_PROJECT" --expiration-period=1d --message-retention-duration=10m
 # Now make a DNS query or trigger a logged firewall rule from a VM, then wait.
-sleep 60
-gcloud pubsub subscriptions pull "$PROBE" --project="$LOG_PROJECT" --limit=5 --auto-ack
+for i in $(seq 1 20); do
+  sleep 15
+  N=$(gcloud pubsub subscriptions pull "$PROBE" --project="$LOG_PROJECT" --limit=1000 --auto-ack --format="value(ackId)" 2>/dev/null | grep -c .)
+  [ "${N:-0}" -gt 0 ] && { echo "FOUND: $N message(s) reached the topic"; break; }
+done
 gcloud pubsub subscriptions delete "$PROBE" --project="$LOG_PROJECT" --quiet
 ```
 

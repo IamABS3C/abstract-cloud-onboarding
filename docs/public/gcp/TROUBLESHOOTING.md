@@ -126,7 +126,7 @@ gcloud pubsub topics create "$TOPIC" --project=$PROBE_PROJECT --quiet
 gcloud pubsub topics delete "$TOPIC" --project=$PROBE_PROJECT --quiet
 for i in $(seq 1 10); do
   sleep 30
-  gcloud pubsub subscriptions pull "$PROBE" --project=$LOG_PROJECT --limit=50 --format=json 2>/dev/null \
+  gcloud pubsub subscriptions pull "$PROBE" --project=$LOG_PROJECT --limit=1000 --auto-ack --format=json 2>/dev/null \
     | python3 -c '
 import base64, json, sys
 for m in json.load(sys.stdin) or []:

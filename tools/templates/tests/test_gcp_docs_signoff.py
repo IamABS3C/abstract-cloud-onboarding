@@ -435,3 +435,27 @@ def test_no_gcp_page_says_the_probe_tests_end_to_end():
     found = [f"{p.relative_to(REPO)}: {m.group(0)}" for p in pages
              for m in OVERCLAIM.finditer(" ".join(p.read_text(encoding="utf-8").split()))]
     assert found == []
+
+
+# Round 2 n14 ── a probe subscription sees the whole stream: one small pull can miss the probe on a busy org ─
+
+_PULL = re.compile(r"subscriptions pull\b[^\n]*")
+
+
+def test_every_documented_probe_pull_drains_like_the_script():
+    pages = [GUIDE, WALKTHROUGH, *sorted(DOCS.glob("*.md"))]
+    for t in sorted((REPO / "templates" / "gcp").glob("gcp-*/")):
+        pages += [p for p in (t / "TUTORIAL.md", t / "README.md", t / "template.yml") if p.is_file()]
+    bad = []
+    for p in pages:
+        for m in _PULL.finditer(p.read_text(encoding="utf-8")):
+            line = m.group(0)
+            if '"$SUB"' in line or "abstract-audit-logs-sub" in line:
+                continue                                   # a never-run warning, not a probe
+            limit = re.search(r"--limit=(\d+)", line)
+            if not limit or int(limit.group(1)) < 1000 or "--auto-ack" not in line:
+                bad.append(f"{p.relative_to(REPO)}: {line.strip()[:90]}")
+    assert bad == []
+    text = (REPO / "templates" / "gcp" / "gcp-source-audit-logs-organization" / "TUTORIAL.md").read_text(encoding="utf-8")
+    sec = text[text.index("### The test that actually proves it"):]
+    assert "for i in $(seq 1 20)" in sec and "sleep 75" not in sec.split("```", 2)[1]
