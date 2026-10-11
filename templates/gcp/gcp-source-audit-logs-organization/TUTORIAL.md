@@ -116,8 +116,7 @@ apply, immediately generate a test event, see nothing, and start pulling the dep
 apart. Give it **five minutes**, then generate a *fresh* event — do not keep re-checking
 for the one you fired at t+0, because it was never routed and never will be.
 
-Microsoft-style "allow 90 minutes" is the conservative published figure. In practice
-steady-state delivery here was around a minute.
+In steady state, delivery here took around a minute.
 
 ### Verify, cloud side first
 
@@ -161,7 +160,8 @@ gcloud pubsub subscriptions delete "$PROBE" --project="$LOG_PROJECT" --quiet
 Never pull from `abstract-audit-logs-sub`: Abstract reads that subscription, and `--auto-ack` there deletes events before Abstract sees them. The probe subscription above is yours and expires in a day.
 
 You should see your own `CreateTopic` and `DeleteTopic`, with `principalEmail`,
-`resourceName` and `callerIp` populated. That is the whole pipeline proven.
+`resourceName` and `callerIp` populated. That proves the sink routes and the topic delivers. It does not
+prove Abstract stores the events: check that in Abstract once the integration is connected.
 
 <walkthrough-info-message>GCP is the only major cloud with a **first-class health signal
 for its own main failure mode**. A sink whose writer identity lacks `pubsub.publisher`
