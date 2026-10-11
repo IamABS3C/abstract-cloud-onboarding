@@ -208,10 +208,17 @@ token() { gcloud auth print-access-token 2>/dev/null; }
 held() {  # held <resource-url> perm...
   local url="$1"; shift
   local body; body=$(python3 -c 'import json,sys;print(json.dumps({"permissions":sys.argv[1:]}))' "$@")
+  # Only the "permissions" list is an answer ({} = none held). An error reply, an empty or non-JSON body says
+  # nothing about what is held: print why and return 1, so callers say "could not check", never "you cannot".
   curl -s -X POST -H "Authorization: Bearer $(token)" -H "Content-Type: application/json" -d "$body" "$url:testIamPermissions" \
     | python3 -c 'import json,sys
-try: print(" ".join(json.load(sys.stdin).get("permissions",[])))
-except Exception: print("")'
+raw = sys.stdin.read().strip()
+try: d = json.loads(raw)
+except ValueError: sys.exit(print("no readable answer from Google" if not raw else "the answer was not JSON") or 1)
+if not isinstance(d, dict): sys.exit(print("the answer was not a permissions list") or 1)
+if "error" in d:
+    e = d["error"]; sys.exit(print((e.get("message") if isinstance(e, dict) else "") or "Google returned an error") or 1)
+print(" ".join(d.get("permissions", [])))'
 }
 scope_url() { case "$SCOPE" in
   organization) echo "https://cloudresourcemanager.googleapis.com/v3/organizations/$SCOPE_ID" ;;
@@ -387,7 +394,10 @@ step2() {
   title 2 "What you can change"
   why "Each later step needs a specific permission. This asks Google directly which ones you hold."
   [[ -n "$SCOPE" && -n "$SCOPE_ID" ]] || { bad "choose a scope first (step 1)"; return; }
-  local h; h=$(held "$(scope_url)" logging.sinks.create "resourcemanager.$( [[ $SCOPE == organization ]] && echo organizations || echo "${SCOPE}s" ).setIamPolicy")
+  local h
+  if ! h=$(held "$(scope_url)" logging.sinks.create "resourcemanager.$( [[ $SCOPE == organization ]] && echo organizations || echo "${SCOPE}s" ).setIamPolicy"); then
+    warn "could not check your rights at the $SCOPE: $h. Steps 4 and 6 report a missing permission when they reach it."
+  else
   has "$h" logging.sinks.create && pass "create the log sink at the $SCOPE (step 4)" \
     || { local me; me=$(gcloud config get-value account 2>/dev/null)
          # The grant goes on the scope itself, never wider than the sink needs.
@@ -402,9 +412,14 @@ step2() {
   has "$h" "resourcemanager.$( [[ $SCOPE == organization ]] && echo organizations || echo "${SCOPE}s" ).setIamPolicy" \
     && pass "turn on Data Access logs at the $SCOPE (step 6, optional)" \
     || warn "you cannot turn on Data Access logs at the $SCOPE (needs $(audit_admins)). Skip step 6 or ask them."
+  fi
   if [[ -n "$ORG_ID" ]]; then
-    local o; o=$(held "https://cloudresourcemanager.googleapis.com/v3/organizations/$ORG_ID" resourcemanager.projects.create)
-    has "$o" resourcemanager.projects.create && pass "create a new logging project (step 3)" || warn "you cannot create projects in the organization; pick an existing logging project in step 3"
+    local o
+    if ! o=$(held "https://cloudresourcemanager.googleapis.com/v3/organizations/$ORG_ID" resourcemanager.projects.create); then
+      warn "could not check whether you can create projects in the organization: $o"
+    else
+      has "$o" resourcemanager.projects.create && pass "create a new logging project (step 3)" || warn "you cannot create projects in the organization; pick an existing logging project in step 3"
+    fi
   fi
   if [[ -n "$LOG_PROJECT" ]]; then project_checks
   else
@@ -416,11 +431,15 @@ step2() {
 # and step 3 runs it again, so a blocked key shows up before step 4 creates the sink, not after.
 # Called directly, never through $(...): a subshell would lose the pass and fail counts.
 project_checks() {
-  local p; p=$(held "https://cloudresourcemanager.googleapis.com/v3/projects/$LOG_PROJECT" pubsub.topics.create pubsub.subscriptions.create iam.serviceAccounts.create iam.serviceAccountKeys.create serviceusage.services.enable pubsub.topics.setIamPolicy)
-  local miss=""; for x in pubsub.topics.create pubsub.subscriptions.create pubsub.topics.setIamPolicy iam.serviceAccounts.create iam.serviceAccountKeys.create serviceusage.services.enable; do
-    has "$p" "$x" || miss+=" $x"; done
-  [[ -z "$miss" ]] && pass "build the pipeline in $LOG_PROJECT (steps 3-5)" \
-    || bad "missing in $LOG_PROJECT:$miss — Owner, or Pub/Sub Admin + Service Account Admin + Service Account Key Admin + Service Usage Admin"
+  local p
+  if ! p=$(held "https://cloudresourcemanager.googleapis.com/v3/projects/$LOG_PROJECT" pubsub.topics.create pubsub.subscriptions.create iam.serviceAccounts.create iam.serviceAccountKeys.create serviceusage.services.enable pubsub.topics.setIamPolicy); then
+    warn "could not check your rights in $LOG_PROJECT: $p. Steps 4 and 5 report a missing permission when they reach it."
+  else
+    local miss=""; for x in pubsub.topics.create pubsub.subscriptions.create pubsub.topics.setIamPolicy iam.serviceAccounts.create iam.serviceAccountKeys.create serviceusage.services.enable; do
+      has "$p" "$x" || miss+=" $x"; done
+    [[ -z "$miss" ]] && pass "build the pipeline in $LOG_PROJECT (steps 3-5)" \
+      || bad "missing in $LOG_PROJECT:$miss — Owner, or Pub/Sub Admin + Service Account Admin + Service Account Key Admin + Service Usage Admin"
+  fi
   # The org policies that block the key in step 5: the legacy boolean constraint and its managed successor
   # (iam.managed.*, read through the Org Policy v2 API). A lookup that fails is not an answer: it is reported
   # as unknown, never as "allowed". Keys are allowed only when BOTH were read and neither is enforced.
