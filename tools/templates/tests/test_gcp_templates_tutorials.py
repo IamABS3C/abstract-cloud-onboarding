@@ -126,7 +126,7 @@ def test_every_terraform_step_1_says_the_state_project_needs_billing():
         if "**1. Keep the state outside this session.**" not in text:
             continue
         step1 = " ".join(text.split("**1. Keep the state outside this session.**", 1)[1].split("**2.", 1)[0].split())
-        assert "needs billing" in step1 and "export STATE_PROJECT=" in step1, t.parent.name
+        assert "ask for billing" in step1 and "export STATE_PROJECT=" in step1, t.parent.name
 
 
 def test_the_billing_hints_name_the_terraform_state_bucket():

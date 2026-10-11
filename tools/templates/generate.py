@@ -520,9 +520,11 @@ def _tutorial_blocks(t: Template) -> dict[str, str]:
             "Run every command in this template's folder.", "",
             "**1. Keep the state outside this session.** Cloud Shell deletes its files when the session ends, "
             "state included. Create a versioned bucket in your logging project once, and point `backend.tf` at it. "
-            "The state key in `backend.tf.example` is fixed: do not change it. Creating the bucket needs billing on its "
-            "project, the logging project by default. If that project has none (the guided setup allows it), first run "
-            "`export STATE_PROJECT=<project-id-with-billing>` to put the bucket in a project that has billing.", "",
+            "The state key in `backend.tf.example` is fixed: do not change it. The bucket goes in the logging project by "
+            "default, and Google's Cloud Storage guides ask for billing on a project before you create a bucket in it "
+            "(this repo has not tested a project without). If the logging project has no billing (the guided setup "
+            "allows that), first run `export STATE_PROJECT=<project-id-with-billing>` to put the bucket in a project "
+            "that has it.", "",
             *creates_project,
             "```bash", here,
             "source ~/.abstract-gcp-setup.env 2>/dev/null   # the guided setup's saved answers, if you ran it",

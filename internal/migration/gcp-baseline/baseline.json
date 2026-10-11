@@ -2983,7 +2983,7 @@
       "project": "${local.project_id}",
       "running_as": "${data.google_client_openid_userinfo.me.email}",
       "still_verify_by_hand": [
-       "roles/logging.configWriter at ${local.config_writer_where}, the scope the sink is created at \u2014 the blocking prerequisite, and usually held by someone other than the project owner",
+       "roles/logging.configWriter at ${local.config_writer_where} \u2014 the blocking prerequisite, and usually held by someone other than the project owner. That is where this project sits; if your sink is at another scope, check that scope instead (preflight.sh --org-id, --folder-id or --scope project)",
        "roles/pubsub.admin on the logging project",
        "Organization Admin, Folder Admin or Project IAM Admin (or Security Admin) at that scope \u2014 ONLY if you are also enabling Data Access audit logs",
        "Workspace SUPER ADMIN in admin.google.com \u2014 ONLY for Workspace domain-wide delegation. A GCP Owner cannot do this"
@@ -3048,7 +3048,7 @@
    {
     "billing_account_id": {
      "default": "",
-     "description": "Billing account to link when create_project = true. The log pipeline itself was measured delivering on a project with billing disabled (docs/public/gcp/VERIFIED.md), but an API that requires billing cannot be enabled without one, and a Terraform state bucket cannot be created in the project without it. Find it with: gcloud billing accounts list",
+     "description": "Billing account to link when create_project = true. The log pipeline itself was measured delivering on a project with billing disabled (docs/public/gcp/VERIFIED.md), but an API that requires billing cannot be enabled without one, and Google's Cloud Storage guides ask for billing before a bucket, such as a Terraform state bucket, is created in the project. Find it with: gcloud billing accounts list",
      "type": "string"
     }
    },

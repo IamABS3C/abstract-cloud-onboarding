@@ -84,7 +84,7 @@ output "preflight" {
     project    = local.project_id
     apis       = local.required_apis
     still_verify_by_hand = [
-      "roles/logging.configWriter at ${local.config_writer_where}, the scope the sink is created at — the blocking prerequisite, and usually held by someone other than the project owner",
+      "roles/logging.configWriter at ${local.config_writer_where} — the blocking prerequisite, and usually held by someone other than the project owner. That is where this project sits; if your sink is at another scope, check that scope instead (preflight.sh --org-id, --folder-id or --scope project)",
       "roles/pubsub.admin on the logging project",
       "Organization Admin, Folder Admin or Project IAM Admin (or Security Admin) at that scope — ONLY if you are also enabling Data Access audit logs",
       "Workspace SUPER ADMIN in admin.google.com — ONLY for Workspace domain-wide delegation. A GCP Owner cannot do this",
