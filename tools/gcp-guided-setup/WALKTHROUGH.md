@@ -22,6 +22,8 @@ chmod +x tools/gcp-guided-setup/*.sh
 
 The script's first screen also offers to sign you in, switch account, start over or update the scripts.
 
+Google documentation: [Open in Cloud Shell](https://docs.cloud.google.com/shell/docs/open-in-cloud-shell#required_url_parameter) · [Use Cloud Shell](https://docs.cloud.google.com/shell/docs/using-cloud-shell#choose_ephemeral_mode) · [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login) · [Manage files with Cloud Shell](https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files)
+
 Click **Start** to begin.
 
 ## Check first
@@ -33,6 +35,8 @@ Click **Start** to begin.
 ```
 
 **You should see:** Your organization, and the sinks set on it that already send logs somewhere. If one already sends audit logs to a topic, tell whoever owns it before you add a second. Sinks on a folder or a project are listed by script step 4, at your scope, before it adds one.
+
+Google documentation: [Route log entries](https://docs.cloud.google.com/logging/docs/routing/overview#destinations) · [Aggregated sinks overview](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks_overview) · [Cloud Audit Logs overview](https://docs.cloud.google.com/logging/docs/audit#types)
 
 ## Script step 1: Sign-in and organization
 
@@ -49,6 +53,8 @@ Click **Start** to begin.
 ```
 
 **You should see:** The account and organization are shown, and the scope is saved.
+
+Google documentation: [gcloud auth login](https://docs.cloud.google.com/sdk/gcloud/reference/auth/login) · [Aggregated sinks overview](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks_overview)
 
 ## Script step 2: What you can change
 
@@ -68,6 +74,8 @@ Click **Start** to begin.
 ```
 
 **You should see:** A ✓ for creating the log sink at your scope. A ✗ names the role you lack and the command an admin runs to grant it. A ! saying the logging project is not checked yet is expected the first time: script step 3 checks it.
+
+Google documentation: [Cloud Logging roles and permissions](https://docs.cloud.google.com/iam/docs/roles-permissions/logging#logging.configWriter) · [Access control with IAM](https://docs.cloud.google.com/logging/docs/access-control) · [Method: organizations.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/organizations/testIamPermissions)
 
 ## Script step 3: Logging project
 
@@ -92,6 +100,8 @@ _Billing is optional on this path. Pub/Sub and Logging free tiers cover an audit
 
 Prefer Terraform? The same piece is `templates/gcp/gcp-foundation-logging-project`.
 
+Google documentation: [Create projects](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects) · [Enable and disable services](https://docs.cloud.google.com/service-usage/docs/enable-disable#enabling) · [Enable, disable, or change billing for a project](https://docs.cloud.google.com/billing/docs/how-to/modify-project#enable_billing_for_an_existing_project) · [Restrict IAM service account usage](https://docs.cloud.google.com/organization-policy/restrict-service-accounts#boolean_constraints)
+
 ## Script step 4: Log pipeline
 
 **What it does.** Creates the topic and subscription, then the sink that copies audit logs to the topic as they are written.
@@ -114,6 +124,8 @@ _The publisher grant is the step most often missed. Without it the sink looks he
 **You should see:** A ✓ for the sink sending to the topic, its filter, and "the sink's own identity can publish". To see the grant yourself, `gcloud pubsub topics get-iam-policy abstract-audit-logs --project=<logging-project-id>` lists the writer identity under roles/pubsub.publisher.
 
 Prefer Terraform? The same piece is `templates/gcp/gcp-source-audit-logs-organization, gcp-source-audit-logs-folder or gcp-source-audit-logs-project`.
+
+Google documentation: [Collate and route organization- and folder-level logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks#aggregated-sinks) · [Route logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/configure_export_v2#dest-auth) · [Create pull subscriptions](https://docs.cloud.google.com/pubsub/docs/create-subscription#create_a_pull_subscription) · [Subscription properties](https://docs.cloud.google.com/pubsub/docs/subscription-properties)
 
 ## Script step 5: Abstract's access
 
@@ -139,6 +151,8 @@ cloudshell download ~/abstract-keys/abstract-pubsub-key.json
 
 **You should see:** A ✓ for the account, for reading the subscription, for "no project-wide roles", and for a key file in ~/abstract-keys.
 
+Google documentation: [Create service accounts](https://docs.cloud.google.com/iam/docs/service-accounts-create#creating) · [Access control with Identity and Access Management](https://docs.cloud.google.com/pubsub/docs/access-control#roles) · [Create and delete service account keys](https://docs.cloud.google.com/iam/docs/keys-create-delete#creating) · [Manage files with Cloud Shell](https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files)
+
 ## Script step 6: Data Access logs (optional)
 
 **What it does.** Turns on Data Access logs and routes them: who minted service-account tokens or impersonated a service account, who exchanged a federated identity (GitHub Actions, AWS, Azure), and who read or changed data in BigQuery, Cloud Storage and Cloud KMS. For identity it switches on iam.googleapis.com and sts.googleapis.com in the audit settings, and routes their events, which arrive as iamcredentials.googleapis.com and sts.googleapis.com. Keep both in the suggested list.
@@ -159,6 +173,8 @@ Answer **no** at the first question to skip it.
 **You should see:** A ✓ for switch 1 (Data Access is generated for each service you chose, iam.googleapis.com and sts.googleapis.com among them) and for switch 2 (the sink routes each of them, naming iamcredentials.googleapis.com and sts.googleapis.com).
 
 Prefer Terraform? The same piece is `templates/gcp/gcp-foundation-data-access-audit-logs`.
+
+Google documentation: [Cloud Audit Logs overview](https://docs.cloud.google.com/logging/docs/audit#types) · [Enable Data Access audit logs](https://docs.cloud.google.com/logging/docs/audit/configure-data-access#auditconfig_objects) · [Service Account Credentials audit logging](https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-iamcreds) · [Security Token Service audit logging](https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-sts)
 
 ## Script step 7: Google Workspace logs (optional)
 
@@ -183,6 +199,8 @@ Answer **no** at the first question to skip it.
 
 Prefer Terraform? The same piece is `templates/gcp/gcp-source-google-workspace-logs`.
 
+Google documentation: [Create service accounts](https://docs.cloud.google.com/iam/docs/service-accounts-create#creating) · [Create access credentials](https://developers.google.com/workspace/guides/create-credentials#set-up-domain-wide-delegation) · [Choose Reports API scopes](https://developers.google.com/workspace/admin/reports/auth#scopes)
+
 ## Script step 8: Health alerts (optional)
 
 **What it does.** Creates three alerts and an email channel, so you hear when the pipeline stops.
@@ -199,6 +217,8 @@ Answer **no** at the first question to skip it.
 
 Prefer Terraform? The same piece is `templates/gcp/gcp-monitoring-pipeline-health-alerts`.
 
+Google documentation: [Alerting overview](https://docs.cloud.google.com/monitoring/alerts) · [Create metric-threshold alerting policies](https://docs.cloud.google.com/monitoring/alerts/using-alerting-ui) · [Monitor Pub/Sub in Cloud Monitoring](https://docs.cloud.google.com/pubsub/docs/monitoring#monitoring_the_backlog)
+
 ## Script step 9: Test and verify
 
 **What it does.** Writes a harmless admin event inside your scope and waits for it on a probe subscription of its own, never on Abstract's.
@@ -210,6 +230,8 @@ Prefer Terraform? The same piece is `templates/gcp/gcp-monitoring-pipeline-healt
 ```
 
 **You should see:** A ✓ "the test event arrived on abstract-audit-logs", usually within 5 minutes.
+
+Google documentation: [View logs routed to Pub/Sub](https://docs.cloud.google.com/logging/docs/export/pubsub) · [Pull subscriptions](https://docs.cloud.google.com/pubsub/docs/pull)
 
 ## Script step 10: Connect Abstract
 
@@ -251,6 +273,8 @@ cloudshell download ~/.abstract-gcp-setup.env
 ls ~/abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download ~/abstract-audit-config-backup-*.json
 ```
 
+Google documentation: [Manage files with Cloud Shell](https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files) · [Best practices for managing service account keys](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys) · [View logs routed to Pub/Sub](https://docs.cloud.google.com/logging/docs/export/pubsub)
+
 ## Clean up
 
 To remove the setup later, delete the integrations in Abstract first, so they stop reading. The clean-up reads your answers file, `~/.abstract-gcp-setup.env`. In the session where you ran the setup it is already there. In a new session, upload the copy you downloaded (More, then Upload); if it is saved under another name, put that path after `--state`. Then list what would be removed. Nothing is deleted without --confirm:
@@ -270,6 +294,8 @@ When the list is right, remove it:
 ```
 
 It removes only what this setup created: the sink, topic and subscription, the service accounts, the health alerts and the key files. It never deletes the logging project. Data Access audit settings, and anything that existed before you started, are listed by hand for you to change. Every item then shows as removed, kept or by hand; act on each by-hand line.
+
+Google documentation: [Manage files with Cloud Shell](https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files) · [Enable Data Access audit logs](https://docs.cloud.google.com/logging/docs/audit/configure-data-access#auditconfig_objects) · [Create access credentials](https://developers.google.com/workspace/guides/create-credentials#set-up-domain-wide-delegation) · [Create and delete service account keys](https://docs.cloud.google.com/iam/docs/keys-create-delete#creating)
 
 ## Done
 
