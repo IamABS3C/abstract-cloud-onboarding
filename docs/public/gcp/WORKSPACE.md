@@ -177,22 +177,33 @@ scope registry.
 
 ### 4. Create the key, out of band
 
+The key goes in `~/abstract-keys`, outside the repository, where only you can read it:
+
 ```bash
-gcloud iam service-accounts keys create ws-key.json \
-  --iam-account="$(terraform output -json workspace_onboarding | jq -r .service_account_email)"
+mkdir -p ~/abstract-keys && chmod 700 ~/abstract-keys
+(umask 077 && gcloud iam service-accounts keys create ~/abstract-keys/abstract-workspace-key.json --iam-account="$(terraform output -json workspace_onboarding | jq -r .service_account_email)")
 ```
 
 Deliberately **not** created by Terraform: it would put a private key in state.
 
-Upload to Abstract with `admin_email` and the application list, then `rm ws-key.json`.
+In Cloud Shell, download it to the computer you use for Abstract:
+
+```bash
+cloudshell download ~/abstract-keys/abstract-workspace-key.json
+```
+
+Upload it to Abstract with `admin_email` and the application list. Once Abstract has saved the
+integration, delete every copy: the downloaded file, and this one:
+
+```bash
+rm -f ~/abstract-keys/abstract-workspace-key.json
+```
 
 ### 5. Verify
 
-```bash
-gcloud auth activate-service-account --key-file=ws-key.json
-```
-
-Or simply watch for events in Abstract. Delegation can take a few minutes to propagate.
+Watch for Workspace events in Abstract. Delegation can take a few minutes to propagate, and Google
+publishes some Workspace reports hours late. Do not sign `gcloud` in as the reader account to test
+it: that switches your own session to the reader.
 
 ---
 
