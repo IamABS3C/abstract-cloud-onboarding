@@ -30,6 +30,7 @@ def run(tmp_path, step, services, configs, sink_filter):
     (tmp_path / "filter").write_text(sink_filter)
     (b / "gcloud").write_text(f"""#!/usr/bin/env bash
 case "$*" in
+  *"config get-value account"*) echo admin@example.com ;;
   *"auth print-access-token"*) echo token ;;
   *"sinks describe"*"value(filter)"*) cat {tmp_path / "filter"} ;;
   *"sinks describe"*"value(destination)"*) echo {DEST} ;;
@@ -39,7 +40,7 @@ exit 0
 """)
     policy = json.dumps({"etag": "e1", "auditConfigs": [
         {"service": s, "auditLogConfigs": [{"logType": t} for t in types]} for s, types in configs]})
-    (b / "curl").write_text(f"#!/usr/bin/env bash\necho '{policy}'\n")
+    (b / "curl").write_text(f"#!/usr/bin/env bash\nprintf '%s\\n200' '{policy}'\n")
     for f in ("gcloud", "curl"):
         (b / f).chmod(0o755)
     state = tmp_path / "answers.env"

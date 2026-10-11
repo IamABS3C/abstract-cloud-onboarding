@@ -40,7 +40,7 @@ exit 0
 """
 
 
-def run(tmp_path, args, answers=(), signed_in=True, state="", timeout=30, gcloud=GCLOUD, git=None):
+def run(tmp_path, args, answers=(), signed_in=True, state="", timeout=30, gcloud=GCLOUD, git=None, curl=None, env=None, script=SCRIPT):
     """Run the script in a pseudo-terminal. answers: (regex, text) pairs, each typed once, in order, when its
     regex appears on screen after the previous answer. Returns the screen text (colour codes removed)."""
     stub = tmp_path / "stub"
@@ -50,22 +50,24 @@ def run(tmp_path, args, answers=(), signed_in=True, state="", timeout=30, gcloud
     if signed_in:
         (stub / "signed-in").touch()
     (b / "gcloud").write_text(gcloud)
-    (b / "curl").write_text("#!/usr/bin/env bash\necho '{}'\n")
+    (b / "curl").write_text(curl or "#!/usr/bin/env bash\necho '{}'\n")
     (b / "git").write_text(git or "#!/usr/bin/env bash\necho \"$*\" >> \"$STUB/git\"\n")
     for f in ("gcloud", "curl", "git"):
         (b / f).chmod(0o755)
     st = tmp_path / "answers.env"
     st.write_text(state)
+    extra_env = env
     env = {**os.environ, "PATH": f"{b}:{os.environ['PATH']}", "HOME": str(tmp_path), "STUB": str(stub),
            "ABSTRACT_GCP_STATE": str(st), "TERM": "xterm-256color", "COLUMNS": "100"}
     env.pop("CLOUD_SHELL", None)
+    env.update(extra_env or {})
     master, slave = os.openpty()
 
     def own_terminal():
         os.setsid()
         fcntl.ioctl(slave, termios.TIOCSCTTY, 0)
 
-    p = subprocess.Popen(["bash", str(SCRIPT), *args], stdin=slave, stdout=slave, stderr=slave, env=env,
+    p = subprocess.Popen(["bash", str(script), *args], stdin=slave, stdout=slave, stderr=slave, env=env,
                          preexec_fn=own_terminal, close_fds=True)
     os.close(slave)
     out, mark, todo, start = b"", 0, list(answers), time.time()
@@ -153,8 +155,10 @@ def test_a_new_project_id_is_checked_before_anything_runs(tmp_path):
     screen, _ = run(tmp_path, ["--step", "3"], [(r"Choose \[continue\]: ", ""), (r"or n: ", "n"),
                                                  (r"security-logging\): ", "Bad_ID"),
                                                  (r"not ending with a hyphen", "acme-new-logging"),
-                                                 (r"Run it\? \[y/N\] ", "n"), (r"choose again", "1")],
+                                                 (r"Run it\? \[y/N\] ", "n"), (r"choose again", "1"),
+                                                 (r"billing account now\? \[y/N\] ", "n"), (r"Run it\? \[y/N\] ", "n")],
                     state="ORG_ID=123456789012\nSCOPE=organization\nSCOPE_ID=123456789012\n")
+    assert "<<TIMEOUT>>" not in screen
     assert "A project ID is 6 to 30 characters" in screen
     assert "project acme-new-logging was not created; choose again" in screen
 
