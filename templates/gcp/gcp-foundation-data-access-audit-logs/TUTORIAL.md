@@ -102,7 +102,7 @@ In terraform.tfvars, set `scope` (`organization`, `folder` or `project`) and the
 
 ```hcl
 scope      = "organization"   # or "folder" / "project"
-org_id     = "<org-id>"       # or folder_id / project_id
+org_id     = "<org_id>"       # or folder_id / project_id
 log_types  = ["ADMIN_READ", "DATA_WRITE"]
 services   = ["bigquery.googleapis.com", "storage.googleapis.com", "cloudkms.googleapis.com", "iam.googleapis.com", "sts.googleapis.com"]
 acknowledge_authoritative_overwrite = true

@@ -238,3 +238,13 @@ def test_the_preflight_command_terraform_prints_exists():
     cmd = next(line for line in text.splitlines() if "check_command" in line)
     path = re.search(r"(tools/[\w./-]+\.sh)", cmd).group(1)
     assert (REPO / path).is_file(), path
+
+
+def test_tfvars_snippets_use_placeholders_deploy_sh_catches():
+    # deploy.sh refuses a terraform.tfvars line matching <[A-Za-z_]+>; <org-id> (a hyphen) slips past it.
+    text = (DA / "TUTORIAL.md").read_text(encoding="utf-8")
+    hcl_blocks = re.findall(r"```hcl\n(.*?)```", text, re.S)
+    assert hcl_blocks
+    for block in hcl_blocks:
+        for placeholder in re.findall(r"<[^>\s]+>", block):
+            assert re.fullmatch(r"<[A-Za-z_]+>", placeholder), placeholder
