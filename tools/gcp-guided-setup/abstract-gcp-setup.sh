@@ -91,6 +91,7 @@ interactive() { ! $CHECK_ONLY && $HAVE_TTY; }
 to_tty() { printf "$@" >/dev/tty; }
 trim() { local s="$1"; s="${s#"${s%%[![:space:]]*}"}"; s="${s%"${s##*[![:space:]]}"}"; printf '%s' "$s"; }
 lower() { tr '[:upper:]' '[:lower:]' <<<"$1"; }
+csv()   { tr -d '[:space:]' <<<"$1"; }   # "a, b" -> "a,b": a list answer is used exactly as Google needs it
 
 # ask "question" [default] [check]   check: a function that prints why an answer does not fit and returns 1.
 # A check starting with "?" (e.g. "?valid_email") also accepts an empty answer.
@@ -266,7 +267,7 @@ explain_cloud_shell() {
   say "  without your credentials, and its home folder (saved answers, and the key file step 5 makes) is"
   say "  deleted when the session ends. Either:"
   say "    - sign in here, and download the key in step 5 before you close Cloud Shell, or"
-  say "    - open your own Cloud Shell (https://shell.cloud.google.com) and run:"
+  say "    - open Cloud Shell from the Google Cloud console (the >_ button, top right) and run:"
   say "        git clone $MIRROR_URL && cd abstract-cloud-templates && ./tools/gcp-guided-setup/abstract-gcp-setup.sh"
 }
 
@@ -337,12 +338,16 @@ step1() {
   save
 }
 
-# A lookup that fails says so, instead of looking like an empty list.
+# A lookup that fails says so on the screen, instead of looking like an empty list. Callers capture stdout,
+# so the message goes to the terminal (stderr without one), never into the list being built.
 listing() {
-  local out err; err=$(mktemp)
+  local out err rc=0; err=$(mktemp)
   if out=$("$@" 2>"$err"); then printf '%s' "$out"
-  else warn "could not list: $(grep -v '^\s*$' "$err" | head -n1)"; fi
-  rm -f "$err"
+  else rc=1
+    if $HAVE_TTY; then to_tty '  %s!%s could not list: %s\n' "$Y" "$O" "$(grep -v '^[[:space:]]*$' "$err" | head -n1)"
+    else printf '  ! could not list: %s\n' "$(grep -v '^[[:space:]]*$' "$err" | head -n1)" >&2; fi
+  fi
+  rm -f "$err"; return $rc
 }
 project_list() { listing gcloud projects list --format='value(projectId,name)' --sort-by=projectId; }
 
@@ -612,8 +617,8 @@ step6() {
     DATA_ACCESS=yes
     why "iam.googleapis.com records service-account impersonation and token minting; sts.googleapis.com"
     why "records Workload Identity Federation (GitHub Actions, AWS, Azure). Keep both unless you have a reason."
-    DA_SERVICES=$(ask "Services (comma-separated)" "$DA_SERVICES" valid_services)
-    DA_TYPES=$(ask "Log types (ADMIN_READ, DATA_WRITE, DATA_READ)" "$DA_TYPES" valid_log_types)
+    DA_SERVICES=$(csv "$(ask "Services (comma-separated)" "$DA_SERVICES" valid_services)")
+    DA_TYPES=$(csv "$(ask "Log types (ADMIN_READ, DATA_WRITE, DATA_READ)" "$DA_TYPES" valid_log_types)")
     save
   fi
   [[ "$DATA_ACCESS" == yes ]] || { say "  off (your choice)"; return; }

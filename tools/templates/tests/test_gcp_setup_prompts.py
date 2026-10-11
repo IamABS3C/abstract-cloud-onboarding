@@ -157,3 +157,23 @@ def test_a_new_project_id_is_checked_before_anything_runs(tmp_path):
                     state="ORG_ID=123456789012\nSCOPE=organization\nSCOPE_ID=123456789012\n")
     assert "A project ID is 6 to 30 characters" in screen
     assert "project acme-new-logging was not created; choose again" in screen
+
+
+def test_spaces_in_a_comma_list_never_reach_google(tmp_path):
+    # PR #54 review: "ADMIN_READ, DATA_WRITE" passed the check but kept " DATA_WRITE", which Google refuses.
+    _, st = run(tmp_path, ["--step", "6"], [(r"Choose \[continue\]: ", ""), (r"Data Access logs\? \[y/N\] ", "y"),
+                                            (r"comma-separated\) \[", " storage.googleapis.com , iam.googleapis.com "),
+                                            (r"DATA_READ\) \[", "ADMIN_READ, DATA_WRITE"), (r"Run it\? \[y/N\] |on now\? \[y/N\] ", "n")],
+                state="ORG_ID=123456789012\nSCOPE=organization\nSCOPE_ID=123456789012\n")
+    saved = st.read_text()
+    assert "DA_SERVICES=storage.googleapis.com\\,iam.googleapis.com" in saved, saved
+    assert "DA_TYPES=ADMIN_READ\\,DATA_WRITE" in saved, saved
+
+
+def test_a_failed_lookup_is_said_on_screen_and_never_becomes_a_choice(tmp_path):
+    # PR #54 review: listing printed its warning on stdout, which the picker captured as an entry.
+    failing = GCLOUD.replace('  "projects list"*) printf', '  "projects list"*) echo "ERROR: PERMISSION_DENIED on projects" >&2; exit 1 ;;\n  "projects list-unused"*) printf')
+    screen, _ = run(tmp_path, ["--step", "1"], [(r"Choose \[continue\]: ", ""), (r"pilot\?", "app-prod")],
+                    state="ORG_ID=123456789012\nSCOPE=project\n", gcloud=failing)
+    assert "could not list: ERROR: PERMISSION_DENIED on projects" in screen
+    assert not re.search(r"\d\)\s+!", screen) and " 1) " not in screen.split("pilot?")[1].split("scope:")[0]
