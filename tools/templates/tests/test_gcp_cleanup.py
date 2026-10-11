@@ -25,10 +25,11 @@ exit 0
 """
 CURL = r"""#!/usr/bin/env bash
 echo "$*" >> "$STUB_LOG/curl"
+code=""; case "$*" in *"%{http_code}"*) code=$'\n200' ;; esac   # like curl -w '\n%{http_code}'
 case "$*" in
-  *"-X DELETE"*) echo 200; exit 0 ;;
-  *alertPolicies*) echo '{"alertPolicies":[{"name":"projects/p/alertPolicies/1","displayName":"Abstract log pipeline: feed dark"},{"name":"projects/p/alertPolicies/2","displayName":"Someone else"},{"name":"projects/p/alertPolicies/3","displayName":"Abstract log pipeline: from Terraform"}]}' ;;
-  *notificationChannels*) echo '{"notificationChannels":[{"name":"projects/p/notificationChannels/9","displayName":"Abstract log pipeline"}]}' ;;
+  *"-X DELETE"*) printf '{}%s' "$code"; exit 0 ;;
+  *alertPolicies*) printf '%s%s' '{"alertPolicies":[{"name":"projects/p/alertPolicies/1","displayName":"Abstract log pipeline: feed dark"},{"name":"projects/p/alertPolicies/2","displayName":"Someone else"},{"name":"projects/p/alertPolicies/3","displayName":"Abstract log pipeline: from Terraform"}]}' "$code" ;;
+  *notificationChannels*) printf '%s%s' '{"notificationChannels":[{"name":"projects/p/notificationChannels/9","displayName":"Abstract log pipeline"}]}' "$code" ;;
 esac
 """
 STATE = """LOG_PROJECT=p

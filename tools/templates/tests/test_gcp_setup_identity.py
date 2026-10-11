@@ -30,6 +30,7 @@ def run(tmp_path, step, services, configs, sink_filter):
     (tmp_path / "filter").write_text(sink_filter)
     (b / "gcloud").write_text(f"""#!/usr/bin/env bash
 case "$*" in
+  *"config get-value account"*) echo admin@example.com ;;
   *"auth print-access-token"*) echo token ;;
   *"sinks describe"*"value(filter)"*) cat {tmp_path / "filter"} ;;
   *"sinks describe"*"value(destination)"*) echo {DEST} ;;

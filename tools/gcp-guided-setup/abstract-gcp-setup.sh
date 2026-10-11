@@ -77,7 +77,12 @@ save() {
     local v; for v in ORG_ID SCOPE SCOPE_ID LOG_PROJECT BILLING TOPIC SUB SINK SA RETENTION_DAYS DATA_ACCESS DA_SERVICES DA_TYPES \
       WORKSPACE WS_SA WS_ADMIN ALERTS ALERT_EMAIL SINK_CREATED_AT TOPIC_CREATED SUB_CREATED SA_CREATED WS_SA_CREATED \
       ALERT_POLICIES ALERT_CHANNELS DA_CHANGED DA_BACKUP DA_ADDED KEY_ID WS_KEY_ID; do printf '%s=%q\n' "$v" "${!v}"; done; } > "$STATE"
+  # A temporary Cloud Shell session deletes this file with it, and clean-up needs it: say so the first time.
+  if ! $ANSWERS_OFFERED && [[ "${CLOUD_SHELL:-}" == true ]]; then
+    ANSWERS_OFFERED=true; offer_download "$STATE" "your answers file"
+  fi
 }
+ANSWERS_OFFERED=false
 
 # gcloud must never stop to ask something itself: its questions go to stderr, which the lookups below hide,
 # so a hidden "enable this API and retry? (y/N)" would freeze the script (measured 2026-10-08 in the estate
@@ -273,9 +278,10 @@ explain_cloud_shell() {
   [[ "${CLOUD_SHELL:-}" == true ]] || return 0
   say ""
   say "  ${B}Cloud Shell:${O} a repository opened from a link that is not Google's runs in a temporary session,"
-  say "  without your credentials, and its home folder (saved answers, and the key file step 5 makes) is"
-  say "  deleted when the session ends. Either:"
-  say "    - sign in here, and download the key in step 5 before you close Cloud Shell, or"
+  say "  without your credentials, and its home folder (saved answers, the key file step 5 makes, the copy of"
+  say "  the audit settings step 6 saves) is deleted when the session ends. Either:"
+  say "    - sign in here, download the key as soon as step 5 makes it, and download each file this script"
+  say "      offers before you close Cloud Shell, or"
   say "    - open Cloud Shell from the Google Cloud console (the >_ button, top right) and run:"
   say "        git clone $MIRROR_URL && cd abstract-cloud-templates && ./tools/gcp-guided-setup/abstract-gcp-setup.sh"
 }
@@ -295,10 +301,11 @@ launch() {
   else st+=("bad|not signed in to gcloud"); fi
   [[ -n "$ORG_ID$SCOPE$LOG_PROJECT" ]] && st+=("info|saved: organization ${ORG_ID:-?}, scope ${SCOPE:-?} ${SCOPE_ID}, logging project ${LOG_PROJECT:-not chosen}")
   python3 "$HERE/brand.py" header "Google Cloud setup" "$($CHECK_ONLY && echo 'check only - nothing will change' || echo 'guided setup')" ${st[@]+"${st[@]}"}
+  # Shown whenever this is Cloud Shell, signed in or not: the session may be the temporary kind either way.
+  explain_cloud_shell
   interactive || return 0
   while true; do
     if ! signed_in; then
-      explain_cloud_shell
       say ""; say "  ${B}Sign in to continue:${O}  1) sign in now   2) switch to another account gcloud knows   q) quit"
       a=$(ask "Choose" 1)
       case "$a" in 1) sign_in ;; 2) switch_account ;; q|Q) exit 0 ;; *) warn "choose 1, 2 or q" ;; esac
@@ -1121,9 +1128,14 @@ for o in json.load(sys.stdin).get(sys.argv[1], []):
 # Deletes one Monitoring object by name. Defined as a function so a dry run prints its name, never
 # the bearer token the request carries. 404 counts as done, so a retried clean-up can finish.
 mon_delete() {
-  local code; code=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE -H "Authorization: Bearer $(token)" \
-    "https://monitoring.googleapis.com/v3/$1${2:+?$2}")
-  [[ "$code" == 200 || "$code" == 404 ]]
+  local out code; out=$(curl -s -w '\n%{http_code}' -X DELETE -H "Authorization: Bearer $(token)" \
+    "https://monitoring.googleapis.com/v3/$1${2:+?$2}"); code=${out##*$'\n'}
+  [[ "$code" == 200 || "$code" == 404 ]] && return 0
+  # The reason, for gone() to print. Never the request: it carries the bearer token.
+  printf 'HTTP %s: %s\n' "${code:-?}" "$(python3 -c 'import json, sys
+try: print(json.loads(sys.argv[1])["error"]["message"])
+except Exception: print("no reason given")' "${out%$'\n'*}")"
+  return 1
 }
 alert_policy_names() { api_names "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/alertPolicies?pageSize=200" alertPolicies "Abstract log pipeline"; }
 alert_channel_names() { api_names "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/notificationChannels?pageSize=200" notificationChannels "Abstract log pipeline"; }
@@ -1206,8 +1218,10 @@ remove_all() {
     # shellcheck disable=SC2086
     gone "log sink $SINK at the $SCOPE $SCOPE_ID" gcloud logging sinks delete "$SINK" $sf --quiet
   else kept "log sink $SINK: it existed before this setup. Its filter may have been extended; review it."; fi
-  local p; for p in $(gcloud pubsub subscriptions list --project="$LOG_PROJECT" --filter='name:abstract-probe-' --format='value(name.basename())' 2>/dev/null); do
-    gone "probe subscription $p" gcloud pubsub subscriptions delete "$p" --project="$LOG_PROJECT" --quiet; done
+  local p probes
+  if probes=$(gcloud pubsub subscriptions list --project="$LOG_PROJECT" --filter='name:abstract-probe-' --format='value(name.basename())' 2>&1); then
+    for p in $probes; do gone "probe subscription $p" gcloud pubsub subscriptions delete "$p" --project="$LOG_PROJECT" --quiet; done
+  else bad "could not list probe subscriptions in $LOG_PROJECT: ${probes%%$'\n'*}"; fi
   if [[ "${SUB_CREATED:-0}" == 1 ]]; then gone "subscription $SUB" gcloud pubsub subscriptions delete "$SUB" --project="$LOG_PROJECT" --quiet
   else byhand "subscription $SUB was not recorded as created here. If it is Abstract's: gcloud pubsub subscriptions delete $SUB --project=$LOG_PROJECT"; fi
   if [[ "${TOPIC_CREATED:-0}" == 1 ]]; then gone "topic $TOPIC" gcloud pubsub topics delete "$TOPIC" --project="$LOG_PROJECT" --quiet
@@ -1224,7 +1238,10 @@ remove_all() {
   fi
   local n; for n in $ALERT_POLICIES; do gone "alert policy $n" mon_delete "$n"; done
   for n in $ALERT_CHANNELS; do gone "alert email channel $n" mon_delete "$n" force=true; done
-  for n in $(alert_policy_names) $(alert_channel_names); do
+  local others=""
+  mon_list alertPolicies "alert policies" && others+=" $MON_NAMES"
+  mon_list notificationChannels "notification channels" && others+=" $MON_NAMES"
+  for n in $others; do
     [[ " $ALERT_POLICIES $ALERT_CHANNELS " == *" $n "* ]] || kept "alert $n: not made by this setup (Terraform, or another setup)"; done
   local f; for f in "$KEY_FILE" "$WS_KEY_FILE"; do [[ -f "$f" ]] && gone "key file $f" rm -f "$f"; done
   if [[ "${DA_CHANGED:-}" == 1 ]]; then
@@ -1234,7 +1251,7 @@ remove_all() {
   fi
   kept "logging project $LOG_PROJECT: this script never deletes it. If you created it only for Abstract: gcloud projects delete $LOG_PROJECT"
   if $CONFIRM && (( FAILS == 0 )); then mv "$STATE" "$STATE.removed-$(date +%Y%m%d%H%M%S)"; say "  saved answers moved aside; running --remove again lists nothing"
-  elif ! $CONFIRM; then say ""; say "  Nothing was removed. Run again with --remove --confirm to remove the items marked 'would remove'."; fi
+  elif ! $CONFIRM; then say ""; say "  Nothing was removed. To remove the items marked 'would remove':  $(again --remove --confirm)"; fi
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1246,16 +1263,30 @@ while [[ $# -gt 0 ]]; do case "$1" in
   --remove) REMOVE=true; shift ;;
   --confirm) CONFIRM=true; shift ;;
   --step) ONLY_STEP="$2"; shift 2 ;;
-  --state) STATE="$2"; shift 2; [[ -f "$STATE" ]] && source "$STATE" ;;
+  # A file that is not there is a stop, never the default answers: those may describe a different, live pipeline.
+  --state) [[ -n "${2:-}" && -f "$2" ]] || { echo "no answers file at ${2:-(no path given)}: nothing was read, checked or removed"; exit 2; }
+           STATE="$2"; defaults; source "$STATE"; shift 2 ;;
   --project) FIND_PROJECT="$2"; shift 2 ;;
   --reset) RESET=true; shift ;;
   -h|--help) sed -n '2,/^# =====/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "unknown option $1 (try --help)"; exit 2 ;; esac; done
 
+summary() { printf '\n%s%d passed%s · %s%d to look at%s · %s%d to fix%s\n' "$G" "$PASSES" "$O" "$Y" "$WARNS" "$O" "$R" "$FAILS" "$O"; }
+# Signed out, every read fails, and a failed read must never be reported as absent or as fine.
+need_sign_in() {
+  signed_in && return 0
+  bad "not signed in to gcloud, or the sign-in has expired. Nothing was $1. Sign in (gcloud auth login --update-adc), then run this again."
+  summary; exit 1
+}
+
 need gcloud; need python3; need curl
 $RESET && start_over
-if $REMOVE; then python3 "$HERE/brand.py" header "Google Cloud setup" "clean-up"; remove_all
+if $REMOVE; then
+  signed_in || launch
+  need_sign_in "listed or removed"
+  python3 "$HERE/brand.py" header "Google Cloud setup" "clean-up" "info|answers: $STATE"; remove_all
 elif $CONFIRM; then echo "--confirm only goes with --remove"; exit 2
-else launch; if [[ -n "$ONLY_STEP" ]]; then "step$ONLY_STEP"; else for s in 1 2 3 4 5 6 7 8 9 10; do "step$s"; done; fi; fi
-printf '\n%s%d passed%s · %s%d to look at%s · %s%d to fix%s\n' "$G" "$PASSES" "$O" "$Y" "$WARNS" "$O" "$R" "$FAILS" "$O"
+else launch; need_sign_in checked
+  if [[ -n "$ONLY_STEP" ]]; then "step$ONLY_STEP"; else for s in 1 2 3 4 5 6 7 8 9 10; do "step$s"; done; fi; fi
+summary
 [[ $FAILS -eq 0 ]]
