@@ -216,3 +216,17 @@ def test_moving_a_key_aside_names_its_key_for_revocation(tmp_path):
                         state="LOG_PROJECT=acme-security-logging\nSUB=s\nTOPIC=t\n", gcloud=stub)
     flat = " ".join(screen.split())
     assert "keys delete k-old --iam-account=abstract-pubsub-reader@old.iam.gserviceaccount.com" in flat, screen
+
+
+# ── Round 2 n12: in Cloud Shell, the answers file is offered again whenever a save records something new ──
+def test_the_answers_file_is_offered_again_after_each_recorded_change(tmp_path):
+    from tools.templates.tests.test_gcp_setup_prompts import GCLOUD as BASE
+    stub = BASE.replace('case "$*" in', 'case "$*" in\n  *"topics describe"*) exit 1 ;;\n  *"subscriptions describe"*) exit 1 ;;', 1)
+    screen, st = tty_run(tmp_path, ["--step", "4"], [(r"Choose \[continue\]: ", ""), (r"Run it\? \[y/N\] ", "y"),
+                                                      (r"Run it\? \[y/N\] ", "y")],
+                         state="ORG_ID=1\nSCOPE=organization\nSCOPE_ID=1\nLOG_PROJECT=acme-security-logging\n",
+                         gcloud=stub, env={"CLOUD_SHELL": "true"})
+    saved = st.read_text()
+    assert "TOPIC_CREATED=1" in saved and "SUB_CREATED=1" in saved, screen
+    offers = " ".join(screen.split()).count(f"cloudshell download {st}")
+    assert offers == 2, screen

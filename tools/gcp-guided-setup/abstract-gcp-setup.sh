@@ -77,12 +77,15 @@ save() {
     local v; for v in ORG_ID SCOPE SCOPE_ID LOG_PROJECT BILLING TOPIC SUB SINK SA RETENTION_DAYS DATA_ACCESS DA_SERVICES DA_TYPES \
       WORKSPACE WS_SA WS_ADMIN ALERTS ALERT_EMAIL SINK_CREATED_AT TOPIC_CREATED SUB_CREATED SA_CREATED WS_SA_CREATED \
       ALERT_POLICIES ALERT_CHANNELS DA_CHANGED DA_BACKUP DA_ADDED KEY_ID WS_KEY_ID; do printf '%s=%q\n' "$v" "${!v}"; done; } > "$STATE"
-  # A temporary Cloud Shell session deletes this file with it, and clean-up needs it: say so the first time.
-  if ! $ANSWERS_OFFERED && [[ "${CLOUD_SHELL:-}" == true ]]; then
-    ANSWERS_OFFERED=true; offer_download "$STATE" "your answers file"
+  # A temporary Cloud Shell session deletes this file with it, and clean-up needs it. A copy downloaded at step 1
+  # holds none of what later steps create, so it is offered again whenever a save records something clean-up
+  # reads: what was created, the logging project, a key id, a change to the audit settings.
+  local rec; rec="$LOG_PROJECT|$SINK_CREATED_AT|$TOPIC_CREATED|$SUB_CREATED|$SA_CREATED|$WS_SA_CREATED|$KEY_ID|$WS_KEY_ID|$DA_CHANGED|$DA_BACKUP|$ALERT_POLICIES|$ALERT_CHANNELS"
+  if [[ "${CLOUD_SHELL:-}" == true && "$rec" != "$ANSWERS_OFFERED" ]]; then
+    ANSWERS_OFFERED="$rec"; offer_download "$STATE" "your answers file (again: it now records more)"
   fi
 }
-ANSWERS_OFFERED=false
+ANSWERS_OFFERED=""
 
 # gcloud must never stop to ask something itself: its questions go to stderr, which the lookups below hide,
 # so a hidden "enable this API and retry? (y/N)" would freeze the script (measured 2026-10-08 in the estate
