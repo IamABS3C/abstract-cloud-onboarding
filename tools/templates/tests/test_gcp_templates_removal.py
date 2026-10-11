@@ -88,3 +88,13 @@ def test_the_data_access_tutorial_offboards_with_state_rm():
 def test_the_derived_addresses_are_the_oracle_addresses():
     for tid, (addresses, _) in PROTECTED.items():
         assert generate.protected_addresses(load_template(GCP / tid)) == addresses, tid
+
+
+def test_a_variable_sink_scope_names_the_other_scopes_sinks():
+    # network-threat takes sink_scope as a variable: the commands are for its default, organization, and a
+    # folder or project sink needs its own address and flag, or the state rm matches nothing.
+    text = tutorial("gcp-source-network-threat-logs")
+    for address, flag in ((f"{LE}.google_logging_folder_sink.abstract[0]", "--folder=<folder-id>"),
+                          (f"{LE}.google_logging_project_sink.abstract[0]", "--project=<sink-project-id>")):
+        assert f"`'{address}'` and `{flag}`" in text, address
+    assert "default `sink_scope`" not in tutorial("gcp-source-audit-logs-organization")

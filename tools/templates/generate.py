@@ -367,6 +367,24 @@ def protected_addresses(t: Template) -> list[str]:
     return [a for a, *_ in _protected(t)]
 
 
+def _other_sinks(t: Template) -> list[tuple[str, str]]:
+    """When the template takes sink_scope as a variable, the (address, gcloud scope flag) of each sink the
+    other allowed scopes would build. The removal commands are written for the default scope."""
+    out = []
+    for name, args, folder in _modules(t):
+        ref = _REF.fullmatch(str(args.get("sink_scope", "")))
+        if not ref:
+            continue
+        chosen = _value(t, args, folder, "${var.sink_scope}")
+        rule = str(_hcl_blocks(t.path, "variable").get(ref.group(1), {}).get("validation", ""))
+        for rtype, instances in _hcl_blocks(folder, "resource").items():
+            for rname, body in instances.items():
+                m = re.search(r'var\.sink_scope == "(\w+)"', str(body.get("count", "")))
+                if m and m.group(1) != chosen and re.search(rf"\b{m.group(1)}\b", rule) and m.group(1) in _SINK_FLAG:
+                    out.append((f"module.{name}.{rtype}.{rname}[0]", _SINK_FLAG[m.group(1)]))
+    return out
+
+
 def _removal(t: Template, here: str) -> list[str]:
     """The Terraform removal procedure for this template, as tutorial lines."""
     if any(name == "audit_config" for name, *_ in _modules(t)):
@@ -389,7 +407,7 @@ def _removal(t: Template, here: str) -> list[str]:
     deletes = [f"gcloud logging sinks delete {n} {_SINK_FLAG[s]}" for _, _, n, s in sinks]
     deletes += [f"gcloud pubsub subscriptions delete {n} --project=<log-project-id>" for _, _, n, _ in subs]
     deletes += [f"gcloud pubsub topics delete {n} --project=<log-project-id>" for _, _, n, _ in topics]
-    return [f"**To remove it later**, delete the integration in Abstract first. {what[0].upper() + what[1:]} carry "
+    lines = [f"**To remove it later**, delete the integration in Abstract first. {what[0].upper() + what[1:]} carry "
             "`prevent_destroy`, so a stray `terraform destroy`, or a rename that would replace them, cannot drop security "
             "logs Abstract has not read yet; `terraform destroy` on its own is refused. Take them out of the state, "
             "destroy the rest, then delete them with gcloud"
@@ -398,6 +416,11 @@ def _removal(t: Template, here: str) -> list[str]:
             + ". Use your own names if you changed them in terraform.tfvars:", "",
             "```bash", here, "terraform state rm " + " ".join(f"'{a}'" for a, *_ in items), "terraform destroy",
             *deletes, "```"]
+    others = _other_sinks(t)
+    if others and sinks:
+        lines += ["", f"These commands are for the default `sink_scope`, `{sinks[0][3]}`. With another scope, use that "
+                  "scope's sink in both places: " + "; ".join(f"`'{a}'` and `{flag}`" for a, flag in others) + "."]
+    return lines
 
 
 def _tutorial_blocks(t: Template) -> dict[str, str]:

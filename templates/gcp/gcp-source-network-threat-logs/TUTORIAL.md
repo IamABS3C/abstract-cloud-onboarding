@@ -349,6 +349,8 @@ gcloud logging sinks delete abstract-network-threats-sink --organization=<org-id
 gcloud pubsub subscriptions delete abstract-network-threats-sub --project=<log-project-id>
 gcloud pubsub topics delete abstract-network-threats --project=<log-project-id>
 ```
+
+These commands are for the default `sink_scope`, `organization`. With another scope, use that scope's sink in both places: `'module.log_export.google_logging_folder_sink.abstract[0]'` and `--folder=<folder-id>`; `'module.log_export.google_logging_project_sink.abstract[0]'` and `--project=<sink-project-id>`.
 <!-- /abstract:terraform -->
 
 ---
