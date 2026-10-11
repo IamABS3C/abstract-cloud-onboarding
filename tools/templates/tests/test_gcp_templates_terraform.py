@@ -197,3 +197,44 @@ def test_the_data_access_permissions_follow_the_scope():
     where = " ".join(p["where"] + " " + p["role"] for p in doc["permissions"]).lower()
     for scope in ("organization", "folder", "project"):
         assert scope in where, scope
+
+
+# ── F23: no path printed to a customer points at a folder that no longer exists ──
+
+STALE = [re.compile(r"scripts/preflight\.sh"), re.compile(r"deployments/"), re.compile(r"(?<![_\w])modules/log-export")]
+NUMBERED = re.compile(r"\b\d\d-[a-z][a-z0-9-]*")
+
+
+def _state_keys() -> set[str]:
+    # Backend prefixes and remote_state_prefix defaults address existing state: they keep the old names.
+    keys = {m for p in GCP.glob("*/backend.tf.example")
+            for m in re.findall(r'prefix\s*=\s*"([^"]+)"', p.read_text(encoding="utf-8"))}
+    keys |= {m for p in GCP.glob("*/*.tf")
+             for m in re.findall(r'variable "remote_state_prefix" \{.*?default\s*=\s*"([^"]+)"',
+                                 p.read_text(encoding="utf-8"), re.S)}
+    return keys
+
+
+def test_no_stale_paths_under_templates_gcp():
+    keys = _state_keys()
+    assert "01-organization" in keys
+    hits = []
+    for p in sorted(GCP.rglob("*")):
+        if not p.is_file() or p.suffix == ".png" or p.name == "backend.tf.example" or ".terraform" in p.parts:
+            continue
+        text = p.read_text(encoding="utf-8", errors="ignore")
+        for i, line in enumerate(text.splitlines(), 1):
+            for rx in STALE:
+                if rx.search(line):
+                    hits.append(f"{p.relative_to(GCP)}:{i}: {rx.pattern}")
+            for m in NUMBERED.findall(line):
+                if m not in keys:
+                    hits.append(f"{p.relative_to(GCP)}:{i}: {m}")
+    assert not hits, "\n".join(hits)
+
+
+def test_the_preflight_command_terraform_prints_exists():
+    text = (MODULES / "bootstrap" / "main.tf").read_text(encoding="utf-8")
+    cmd = next(line for line in text.splitlines() if "check_command" in line)
+    path = re.search(r"(tools/[\w./-]+\.sh)", cmd).group(1)
+    assert (REPO / path).is_file(), path

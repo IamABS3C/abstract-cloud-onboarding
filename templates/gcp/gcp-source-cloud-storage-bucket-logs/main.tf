@@ -5,7 +5,7 @@
 #
 #   bucket → OBJECT_FINALIZE notification → Pub/Sub → Abstract fetches the object
 #
-# If the logs are Google's own, use 02-audit-logs-organization instead. An aggregated sink
+# If the logs are Google's own, use gcp-source-audit-logs-organization instead. An aggregated sink
 # is strictly better than watching buckets.
 
 terraform {

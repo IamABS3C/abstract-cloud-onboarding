@@ -1,6 +1,6 @@
 # Alerting on the pipeline itself.
 #
-# Deploy this WITH 02-audit-logs-organization, not after. Every other deployment in this
+# Deploy this WITH gcp-source-audit-logs-organization, not after. Every other deployment in this
 # repo documents a silent failure; this is the one that catches them. Docs
 # without alerting create confidence the runtime has not earned.
 
