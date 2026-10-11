@@ -23,3 +23,8 @@ app/web/.deploy.zip
 # Real deployment values: never commit (the *.tfvars.example files are the templates)
 *.tfvars
 !*.tfvars.example
+
+# Service-account keys: the setup writes them to ~/abstract-keys, outside the clone. This catches a key
+# created in the checkout by mistake. Narrower than *key*.json, which would also hide tracked names such
+# as azure-access-key-vault-secrets-reader.json.
+*key.json

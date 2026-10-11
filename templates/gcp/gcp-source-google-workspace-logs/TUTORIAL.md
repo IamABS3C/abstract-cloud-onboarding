@@ -61,11 +61,14 @@ after measuring; they dwarf everything else.
 <!-- abstract:deploy -->
 ## Deploy
 
-Run script step 7 of the guided setup. It needs the logging project from script step 3; run that first. Script step 10 then prints the commands that download its key from this temporary session. Each step prints its commands, asks before it changes anything, and checks the result. Run it again at any time: it only adds what is missing.
+Run script steps 1, 3, 7 and 10 of the guided setup: your scope, the logging project, then the Workspace account. Script step 10 then prints the values to enter in Abstract and the commands that download its key from this temporary session. Delete every copy of the key once Abstract has it. Each step prints its commands, asks before it changes anything, and checks the result. Run it again at any time: it only adds what is missing.
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 3
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 7
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 10
 ```
 
 Your team requires infrastructure as code? Use [Terraform instead](#terraform-instead) at the end of this page. Use one or the other, not both.
@@ -90,14 +93,17 @@ scopes exactly as printed, comma-separated with no spaces.
 ```bash
 SA=$(terraform output -json workspace_onboarding | jq -r .service_account_email)
 echo "$SA"
-gcloud iam service-accounts keys create ws-key.json --iam-account="$SA"
+mkdir -p ~/abstract-keys && chmod 700 ~/abstract-keys   # outside the repo clone
+(umask 077 && gcloud iam service-accounts keys create ~/abstract-keys/abstract-workspace-key.json --iam-account="$SA")
+cloudshell download ~/abstract-keys/abstract-workspace-key.json   # in Cloud Shell: save it to your computer
 ```
 
 `-json | jq` rather than `-raw`: **`-raw` only works on a string output and errors on an
 object**, which `workspace_onboarding` is.
 
-Upload it to Abstract with the admin email and application list, then **delete the local
-copy**.
+The key carries domain-wide delegation, so it is written outside the repository clone, readable only by
+you. Upload it to Abstract with the admin email and application list, then **delete every copy**:
+`rm -f ~/abstract-keys/abstract-workspace-key.json` here, and the downloaded file on your computer.
 
 ## Verify
 

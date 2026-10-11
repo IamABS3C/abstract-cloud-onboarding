@@ -266,7 +266,13 @@ def guided_step(t: Template) -> int | None:
 def _deploy_steps(step: int) -> list[int]:
     """The guided steps a tutorial runs. The pipeline (step 4) cannot stand alone: it stops without
     the logging project from step 3, and Abstract cannot read it without the account from step 5."""
-    return [3, 4, 5, 9, 10] if step == 4 else [step]
+    if step == 4:
+        return [3, 4, 5, 9, 10]
+    # Workspace: in a fresh session step 7 stops at "finish step 3 first", and step 3 needs the scope from
+    # step 1. Step 10 prints the values for Abstract and the key download.
+    if step == 7:
+        return [1, 3, 7, 10]
+    return [step]
 
 
 def _deploy_intro(step: int) -> str:
@@ -281,8 +287,9 @@ def _deploy_intro(step: int) -> str:
         return (f"Run script step {step} of the guided setup. It needs the log pipeline from script steps 3 to 5; "
                 f"run those first. {how}")
     if step == 7:
-        return (f"Run script step 7 of the guided setup. It needs the logging project from script step 3; run that "
-                f"first. Script step 10 then prints the commands that download its key from this temporary session. {how}")
+        return ("Run script steps 1, 3, 7 and 10 of the guided setup: your scope, the logging project, then the "
+                "Workspace account. Script step 10 then prints the values to enter in Abstract and the commands that "
+                f"download its key from this temporary session. Delete every copy of the key once Abstract has it. {how}")
     return f"Run script step {step} of the guided setup. {how}"
 
 
