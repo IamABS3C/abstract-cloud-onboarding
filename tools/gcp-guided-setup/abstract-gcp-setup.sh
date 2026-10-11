@@ -12,7 +12,7 @@
 #    6  Data Access logs     (optional) generate them AND route them — both switches
 #    7  Google Workspace     (optional) identity logs: service account + delegation
 #    8  Health alerts        (optional) tell you when the pipeline stops
-#    9  Test and verify                 a fresh event, end to end
+#    9  Test and verify                 a fresh event, from the sink to the topic
 #   10  Connect Abstract                the exact values to enter
 #
 #  Usage
@@ -977,14 +977,26 @@ step8() {
   (( ok )) && pass "alerts created" || bad "terraform apply failed; the alerts it did create are recorded for clean-up"
 }
 
-# Where the probe must be written: somewhere the sink can see, with an API that is on.
+# Where the probe must be written: somewhere the sink can see, with an API that is on. The logging project
+# when it sits under the scope, otherwise any active project under it, however deeply nested.
 probe_project() {
   case "$SCOPE" in
     project) echo "$SCOPE_ID" ;;
-    organization) echo "$LOG_PROJECT" ;;
-    folder) if gcloud projects get-ancestors "$LOG_PROJECT" --format='value(id)' 2>/dev/null | grep -qx "$SCOPE_ID"; then echo "$LOG_PROJECT"
-            else gcloud projects list --filter="parent.type=folder AND parent.id=$SCOPE_ID" --format='value(projectId)' --limit=1 2>/dev/null; fi ;;
+    organization|folder)
+      if gcloud projects get-ancestors "$LOG_PROJECT" --format='value(id)' 2>/dev/null | grep -qx "$SCOPE_ID"; then echo "$LOG_PROJECT"
+      else project_under "$SCOPE" "$SCOPE_ID"; fi ;;
   esac
+}
+# project_under <organization|folder> <id>: the first active project found walking down the folders,
+# breadth first, at most 30 containers looked at.
+project_under() {
+  local -a queue=("$1:$2"); local i=0 t id p f
+  while (( i < ${#queue[@]} && i < 30 )); do
+    t=${queue[$i]%%:*}; id=${queue[$i]#*:}; i=$((i + 1))
+    p=$(gcloud projects list --filter="parent.type=$t AND parent.id=$id AND lifecycleState:ACTIVE" --format='value(projectId)' --limit=1 2>/dev/null)
+    [[ -n "$p" ]] && { echo "$p"; return; }
+    for f in $(gcloud resource-manager folders list "--$t=$id" --format='value(ID)' 2>/dev/null); do queue+=("folder:$f"); done
+  done
 }
 
 step9() {
@@ -998,7 +1010,7 @@ step9() {
     return
   fi
   local pp; pp=$(probe_project)
-  [[ -n "$pp" ]] || { bad "found no project inside folder $SCOPE_ID to write the test event in"; return; }
+  [[ -n "$pp" ]] || { bad "found no active project under the $SCOPE $SCOPE_ID to write the test event in"; return; }
   yes_no "Send a test event from $pp now?" || return
   local age=$(( $(date +%s) - ${SINK_CREATED_AT:-0} ))
   if (( SINK_CREATED_AT > 0 && age < 240 )); then
@@ -1032,25 +1044,43 @@ step9() {
   fi
   send_probe || { gcloud pubsub subscriptions delete "$probe_sub" --project="$LOG_PROJECT" --quiet >/dev/null 2>&1; return; }
   say "  watching the probe subscription $probe_sub (on $TOPIC) for up to 5 minutes…"
+  # The probe subscription sees the whole stream at the scope, so each round drains it, 1,000 messages a
+  # pull, until a short batch comes back: on a busy organization a few dozen a round never reaches the probe.
+  local end=$(( $(date +%s) + 330 )) seen
   for i in $(seq 1 20); do
     sleep 15
-    # Only this script reads the probe subscription, so acknowledging there is safe.
-    got=$(gcloud pubsub subscriptions pull "$probe_sub" --project="$LOG_PROJECT" --limit=50 --auto-ack --format=json 2>/dev/null | python3 -c '
+    while :; do
+      # Only this script reads the probe subscription, so acknowledging there is safe.
+      seen=$(gcloud pubsub subscriptions pull "$probe_sub" --project="$LOG_PROJECT" --limit=1000 --auto-ack --format=json 2>/dev/null | python3 -c '
 import base64, json, sys
-for m in json.load(sys.stdin) or []:
+try: msgs = json.load(sys.stdin) or []
+except Exception: msgs = []
+for m in msgs:
     d = m.get("message", {}).get("data", "")
     try: d = base64.b64decode(d).decode("utf-8", "replace")
     except Exception: pass
-    if sys.argv[1] in d: print(sys.argv[1]); break' "$probe")
+    if sys.argv[1] in d: print("FOUND"); sys.exit()
+print(len(msgs))' "$probe")
+      [[ "$seen" == FOUND ]] && { got=1; break; }
+      (( ${seen:-0} < 1000 )) && break
+      (( $(date +%s) >= end )) && break
+    done
     [[ -n "$got" ]] && break
+    (( $(date +%s) >= end )) && break
     # One more event half way, in case the first was written before routing began.
     [[ $i -eq 10 ]] && { echo; send_probe || true; }
     printf '.'
   done; echo
   gcloud pubsub subscriptions delete "$probe_sub" --project="$LOG_PROJECT" --quiet >/dev/null 2>&1 \
     || warn "could not delete the probe subscription $probe_sub; it expires by itself after 1 day"
-  [[ -n "$got" ]] && pass "the test event arrived on $TOPIC — the pipeline works end to end" \
-    || bad "no test event after 5 minutes. Check sink errors: gcloud logging read 'logName:\"logging.googleapis.com%2Fsink_error\"' --project=$LOG_PROJECT --limit=5"
+  if [[ -n "$got" ]]; then
+    pass "the test event arrived on $TOPIC: the sink routes and the topic receives"
+    why "That proves Google's side. Abstract's side is proven in Abstract, once the integration shows events."
+  else
+    bad "no test event seen on $TOPIC in 5 minutes. Either the sink is not routing, or the topic was too busy to reach it."
+    why "Sink errors:  gcloud logging read 'logName:\"logging.googleapis.com%2Fsink_error\"' --project=$LOG_PROJECT --limit=5"
+    why "Backlog: in Monitoring, the subscription metric oldest_unacked_message_age for $SUB; a growing age means events arrive and are not read."
+  fi
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
