@@ -289,15 +289,20 @@ if [[ -n "$ORG_ID" && "$SCOPE" == "organization" ]]; then
   # organization, they write to the org's own log buckets, and they are not an
   # export anyone chose. Counting them as "someone may already be exporting
   # this" is noise that teaches people to ignore the check.
-  CUSTOM=$(gcloud logging sinks list --organization="$ORG_ID" --format="value(name)" 2>/dev/null \
-           | grep -vE '^_(Required|Default)$' | wc -l | tr -d ' ')
-  if [[ "$CUSTOM" == "0" ]]; then
-    g "no custom organization sinks (only GCP's built-in _Required/_Default)"
+  # A listing that failed is not an empty one: that read as "no sinks" and hid an export already paid for.
+  if ! SINKS=$(gcloud logging sinks list --organization="$ORG_ID" --format="value(name)" 2>"$TMP"); then
+    w "could not list the organization's sinks: $(grep -v '^[[:space:]]*$' "$TMP" | head -n1)"
+    rec "Could not list the organization's sinks, so an existing export was not ruled out. Check by hand before deploying: gcloud logging sinks list --organization=$ORG_ID"
   else
-    w "$CUSTOM custom organization sink(s) already exist"
-    rec "Review the $CUSTOM existing custom organization sink(s) — confirm you are not about to duplicate an export and pay for both."
+    CUSTOM=$(grep -vE '^_(Required|Default)$' <<<"$SINKS" | grep -c . || true)
+    if [[ "$CUSTOM" == "0" ]]; then
+      g "no custom organization sinks (only GCP's built-in _Required/_Default)"
+    else
+      w "$CUSTOM custom organization sink(s) already exist"
+      rec "Review the $CUSTOM existing custom organization sink(s) — confirm you are not about to duplicate an export and pay for both."
+    fi
+    gcloud logging sinks list --organization="$ORG_ID" --format="table(name,destination)" 2>/dev/null | sed 's/^/     /'
   fi
-  gcloud logging sinks list --organization="$ORG_ID" --format="table(name,destination)" 2>/dev/null | sed 's/^/     /'
 fi
 
 h "Recommended next steps"

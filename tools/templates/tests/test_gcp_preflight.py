@@ -216,3 +216,18 @@ def test_the_recommendation_never_says_to_copy_one_services_settings_into_the_li
         assert "leave it out of services" in flat and "separate root" in flat
         assert "include every log type already set on each service you name" not in flat
         assert "bigquery.googleapis.com" in flat        # the services that differ are named
+
+
+# ---- Round 2 n9: a sink listing that failed is not "no custom organization sinks" -----------------------
+def test_an_unreadable_sink_list_is_not_no_sinks(tmp_path):
+    stub = gcloud_stub().replace('case "$*" in', 'case "$*" in\n  *"logging sinks list"*) echo "ERROR: (gcloud.logging.sinks.list) PERMISSION_DENIED: denied" >&2; exit 1 ;;', 1)
+    out = run(tmp_path, gcloud=stub).stdout
+    sec = out.split("Existing sinks", 1)[1].split("Recommended next steps", 1)[0]
+    assert "no custom organization sinks" not in sec
+    assert "could not list the organization's sinks" in sec and "PERMISSION_DENIED" in sec
+    assert "gcloud logging sinks list --organization=123456789012" in out.split("Recommended next steps", 1)[1]
+
+
+def test_a_readable_empty_sink_list_is_still_no_sinks(tmp_path):
+    out = run(tmp_path).stdout
+    assert "no custom organization sinks" in out.split("Existing sinks", 1)[1]
