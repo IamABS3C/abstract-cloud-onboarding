@@ -167,7 +167,7 @@ cd "$(git rev-parse --show-toplevel)"
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
 ```
 
-It removes only what the guided setup recorded creating, and never the logging project. Lost the answers file? `--remove --project <logging-project-id>` lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself. If you deployed with Terraform instead, run `terraform destroy` in this folder with the same `backend.tf`.
+It removes only what the guided setup recorded creating, and never the logging project. Lost the answers file? `--remove --project <logging-project-id>` lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself. If you deployed with Terraform instead, follow **To remove it later** at the end of [Terraform instead](#terraform-instead).
 <!-- /abstract:cleanup -->
 
 <!-- abstract:terraform -->

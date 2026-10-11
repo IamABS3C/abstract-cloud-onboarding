@@ -304,12 +304,7 @@ The pipeline delivers Cloud Armor, Cloud IDS, DNS and firewall logs to the `abst
 <!-- abstract:cleanup -->
 ## Clean up
 
-Delete the integration in Abstract first, if this piece feeds one. Then, with the same `backend.tf`:
-
-```bash
-cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-source-network-threat-logs"
-terraform destroy
-```
+Delete the integration in Abstract first, if this piece feeds one. Then follow **To remove it later** at the end of [Deploy with Terraform](#deploy-with-terraform), with the same `backend.tf`.
 <!-- /abstract:cleanup -->
 
 <!-- abstract:terraform -->
@@ -345,7 +340,16 @@ terraform plan -out=abstract.tfplan
 terraform apply abstract.tfplan
 ```
 
-**To remove it later**, run `terraform destroy` in this folder with the same `backend.tf`.
+**To remove it later**, delete the integration in Abstract first. The topic, the subscription and the sink carry `prevent_destroy`, so a stray `terraform destroy`, or a rename that would replace them, cannot drop security logs Abstract has not read yet; `terraform destroy` on its own is refused. Take them out of the state, destroy the rest, then delete them with gcloud, the sink first so nothing is written to a topic that is about to go, then the subscription, then the topic. Use your own names if you changed them in terraform.tfvars:
+
+```bash
+cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-source-network-threat-logs"
+terraform state rm 'module.log_export.google_pubsub_topic.abstract' 'module.log_export.google_pubsub_subscription.abstract' 'module.log_export.google_logging_organization_sink.abstract[0]'
+terraform destroy
+gcloud logging sinks delete abstract-network-threats-sink --organization=<org-id>
+gcloud pubsub subscriptions delete abstract-network-threats-sub --project=<log-project-id>
+gcloud pubsub topics delete abstract-network-threats --project=<log-project-id>
+```
 <!-- /abstract:terraform -->
 
 ---

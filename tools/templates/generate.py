@@ -283,6 +283,113 @@ def _deploy_intro(step: int) -> str:
     return f"Run script step {step} of the guided setup. {how}"
 
 
+# ── Removing what Terraform built ────────────────────────────────────────────
+# The topic, subscription and sink carry a hard-coded prevent_destroy, so a bare `terraform destroy` is
+# refused. The removal text is derived from the modules a template calls, never written per template.
+_SINK_FLAG = {"organization": "--organization=<org-id>", "folder": "--folder=<folder-id>",
+              "project": "--project=<sink-project-id>", "billing_account": "--billing-account=<billing-account-id>"}
+_REF = re.compile(r"\$\{var\.(\w+)\}")
+
+
+def _hcl_blocks(folder: Path, kind: str) -> dict:
+    import hcl2
+    out: dict = {}
+    for f in sorted(folder.glob("*.tf")):
+        with f.open(encoding="utf-8") as fh:
+            for block in hcl2.load(fh).get(kind, []):
+                for key, body in block.items():
+                    if kind in ("resource", "data"):   # {type: {name: body}}, several blocks per type
+                        out.setdefault(key, {}).update(body)
+                    else:
+                        out[key] = body
+    return out
+
+
+def _modules(t: Template) -> list[tuple[str, dict, Path]]:
+    """(name, call arguments, module folder) for each local module the template calls."""
+    if not (t.path / "main.tf").is_file():
+        return []
+    out = []
+    for name, args in _hcl_blocks(t.path, "module").items():
+        folder = (t.path / args.get("source", "")).resolve()
+        if folder.is_dir():
+            out.append((name, args, folder))
+    return out
+
+
+def _value(t: Template, args: dict, folder: Path, expr: str) -> str | None:
+    """A module attribute that is var.X, resolved through the call to a literal or the template's default."""
+    m = _REF.fullmatch(str(expr))
+    if not m:
+        return str(expr)
+    arg = args.get(m.group(1))
+    if arg is None:
+        return _hcl_blocks(folder, "variable").get(m.group(1), {}).get("default")
+    m = _REF.fullmatch(str(arg))
+    if not m:
+        return str(arg)
+    p = next((p for p in t.parameters if p.name == m.group(1)), None)
+    return None if p is None else (p.default if p.default is not None else p.example)
+
+
+def _protected(t: Template) -> list[tuple[str, str, str | None, str | None]]:
+    """(address, resource type, resource name value, sink scope) for each prevent_destroy resource built."""
+    out = []
+    for name, args, folder in _modules(t):
+        for rtype, instances in _hcl_blocks(folder, "resource").items():
+            for rname, body in instances.items():
+                if not any(lc.get("prevent_destroy") is True for lc in body.get("lifecycle", [])):
+                    continue
+                address, scope = f"module.{name}.{rtype}.{rname}", None
+                if "count" in body:
+                    m = re.search(r'var\.sink_scope == "(\w+)"', str(body["count"]))
+                    if m:
+                        scope = m.group(1)
+                        if _value(t, args, folder, "${var.sink_scope}") != scope:
+                            continue
+                    address += "[0]"
+                out.append((address, rtype, _value(t, args, folder, body.get("name", "")), scope))
+    order = {"google_pubsub_topic": 0, "google_pubsub_subscription": 1}
+    return sorted(out, key=lambda r: order.get(r[1], 2))
+
+
+def protected_addresses(t: Template) -> list[str]:
+    return [a for a, *_ in _protected(t)]
+
+
+def _removal(t: Template, here: str) -> list[str]:
+    """The Terraform removal procedure for this template, as tutorial lines."""
+    if any(name == "audit_config" for name, *_ in _modules(t)):
+        return ["**To remove it later**, decide what should happen to the logging it turned on. To stop managing it "
+                "and leave Data Access logging exactly as it is (the usual offboarding), remove it from the state; "
+                "nothing changes in Google Cloud:", "",
+                "```bash", here, "terraform state rm 'module.audit_config'", "```", "",
+                "Run `terraform destroy` only to turn this logging off on purpose: the audit config is authoritative, "
+                "so destroy removes the Data Access settings for every service this template manages, including any "
+                "that existed before you applied it."]
+    items = _protected(t)
+    if not items:
+        return ["**To remove it later**, run `terraform destroy` in this folder with the same `backend.tf`."]
+    sinks = [i for i in items if "_sink" in i[1]]
+    subs = [i for i in items if i[1] == "google_pubsub_subscription"]
+    topics = [i for i in items if i[1] == "google_pubsub_topic"]
+    names = [x for x in ("the topic" if topics else "", "the subscription" if subs else "",
+                         "the sink" if sinks else "") if x]
+    what = ", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else names[0]
+    deletes = [f"gcloud logging sinks delete {n} {_SINK_FLAG[s]}" for _, _, n, s in sinks]
+    deletes += [f"gcloud pubsub subscriptions delete {n} --project=<log-project-id>" for _, _, n, _ in subs]
+    deletes += [f"gcloud pubsub topics delete {n} --project=<log-project-id>" for _, _, n, _ in topics]
+    return [f"**To remove it later**, delete the integration in Abstract first. {what[0].upper() + what[1:]} carry "
+            "`prevent_destroy`, so a stray `terraform destroy`, or a rename that would replace them, cannot drop security "
+            "logs Abstract has not read yet; `terraform destroy` on its own is refused. Take them out of the state, "
+            "destroy the rest, then delete them with gcloud"
+            + (", the sink first so nothing is written to a topic that is about to go, then the subscription, then "
+               "the topic" if sinks else ", the subscription first, then the topic")
+            + ". Use your own names if you changed them in terraform.tfvars:", "",
+            "```bash", here, "terraform state rm " + " ".join(f"'{a}'" for a, *_ in items), "terraform destroy",
+            *deletes, "```"]
+
+
 def _tutorial_blocks(t: Template) -> dict[str, str]:
     step = guided_step(t)
     root = 'cd "$(git rev-parse --show-toplevel)"'
@@ -335,11 +442,12 @@ def _tutorial_blocks(t: Template) -> dict[str, str]:
             "It removes only what the guided setup recorded creating, and never the logging project. Lost the "
             "answers file? `--remove --project <logging-project-id>` lists everything that carries the setup's "
             "names, with the command to remove each, and deletes nothing itself. If you deployed with Terraform "
-            "instead, run `terraform destroy` in this folder with the same `backend.tf`."]
+            "instead, follow **To remove it later** at the end of [Terraform instead](#terraform-instead)."]
             + ([ "", note] if note else [])) if step else "\n".join([
             "## Clean up", "",
-            "Delete the integration in Abstract first, if this piece feeds one. Then, with the same `backend.tf`:", "",
-            "```bash", here, "terraform destroy", "```"] + (["", note] if note else [])),
+            "Delete the integration in Abstract first, if this piece feeds one. Then follow **To remove it later** at "
+            "the end of [Deploy with Terraform](#deploy-with-terraform), with the same `backend.tf`."]
+            + (["", note] if note else [])),
         "terraform": "\n".join([
             f"## {tf_title}", "",
             "Run every command in this template's folder.", "",
@@ -359,7 +467,7 @@ def _tutorial_blocks(t: Template) -> dict[str, str]:
             "```bash", "cp terraform.tfvars.example terraform.tfvars", "cloudshell edit terraform.tfvars", "```", "",
             "**3. Preview, then apply exactly what you previewed:**", "",
             "```bash", "terraform init", "terraform plan -out=abstract.tfplan", "terraform apply abstract.tfplan", "```", "",
-            "**To remove it later**, run `terraform destroy` in this folder with the same `backend.tf`."]),
+            *_removal(t, here)]),
     }
     return blocks
 

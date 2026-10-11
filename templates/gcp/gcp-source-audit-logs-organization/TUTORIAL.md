@@ -204,7 +204,7 @@ cd "$(git rev-parse --show-toplevel)"
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
 ```
 
-It removes only what the guided setup recorded creating, and never the logging project. Lost the answers file? `--remove --project <logging-project-id>` lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself. If you deployed with Terraform instead, run `terraform destroy` in this folder with the same `backend.tf`.
+It removes only what the guided setup recorded creating, and never the logging project. Lost the answers file? `--remove --project <logging-project-id>` lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself. If you deployed with Terraform instead, follow **To remove it later** at the end of [Terraform instead](#terraform-instead).
 <!-- /abstract:cleanup -->
 
 <!-- abstract:terraform -->
@@ -240,7 +240,16 @@ terraform plan -out=abstract.tfplan
 terraform apply abstract.tfplan
 ```
 
-**To remove it later**, run `terraform destroy` in this folder with the same `backend.tf`.
+**To remove it later**, delete the integration in Abstract first. The topic, the subscription and the sink carry `prevent_destroy`, so a stray `terraform destroy`, or a rename that would replace them, cannot drop security logs Abstract has not read yet; `terraform destroy` on its own is refused. Take them out of the state, destroy the rest, then delete them with gcloud, the sink first so nothing is written to a topic that is about to go, then the subscription, then the topic. Use your own names if you changed them in terraform.tfvars:
+
+```bash
+cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-source-audit-logs-organization"
+terraform state rm 'module.log_export.google_pubsub_topic.abstract' 'module.log_export.google_pubsub_subscription.abstract' 'module.log_export.google_logging_organization_sink.abstract[0]'
+terraform destroy
+gcloud logging sinks delete abstract-org-audit-sink --organization=<org-id>
+gcloud pubsub subscriptions delete abstract-audit-logs-sub --project=<log-project-id>
+gcloud pubsub topics delete abstract-audit-logs --project=<log-project-id>
+```
 <!-- /abstract:terraform -->
 
 ---

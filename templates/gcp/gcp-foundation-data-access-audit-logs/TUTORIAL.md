@@ -146,7 +146,7 @@ cd "$(git rev-parse --show-toplevel)"
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
 ```
 
-It removes only what the guided setup recorded creating, and never the logging project. Lost the answers file? `--remove --project <logging-project-id>` lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself. If you deployed with Terraform instead, run `terraform destroy` in this folder with the same `backend.tf`.
+It removes only what the guided setup recorded creating, and never the logging project. Lost the answers file? `--remove --project <logging-project-id>` lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself. If you deployed with Terraform instead, follow **To remove it later** at the end of [Terraform instead](#terraform-instead).
 
 To stop managing these settings and leave logging as it is, run terraform state rm 'module.audit_config' with the same backend.tf. terraform destroy instead turns Data Access audit logging OFF for every service this template manages, including any setting that existed before you applied it, because the audit config is authoritative for those services. Use it only to turn that logging off on purpose. Admin Activity logs are always on and are not affected.
 <!-- /abstract:cleanup -->
@@ -184,7 +184,14 @@ terraform plan -out=abstract.tfplan
 terraform apply abstract.tfplan
 ```
 
-**To remove it later**, run `terraform destroy` in this folder with the same `backend.tf`.
+**To remove it later**, decide what should happen to the logging it turned on. To stop managing it and leave Data Access logging exactly as it is (the usual offboarding), remove it from the state; nothing changes in Google Cloud:
+
+```bash
+cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-foundation-data-access-audit-logs"
+terraform state rm 'module.audit_config'
+```
+
+Run `terraform destroy` only to turn this logging off on purpose: the audit config is authoritative, so destroy removes the Data Access settings for every service this template manages, including any that existed before you applied it.
 <!-- /abstract:terraform -->
 
 ---
