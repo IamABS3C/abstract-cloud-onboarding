@@ -226,3 +226,26 @@ def test_workspace_terraform_key_is_written_outside_the_checkout():
     assert "keys create ~/abstract-keys/abstract-workspace-key.json" in text
     assert "keys create ws-key.json" not in text
     assert "activate-service-account" not in text
+
+
+# Copy-paste safety: zsh without interactivecomments passes `# words` to the command as arguments.
+
+
+def _shell_comments(block: str) -> list[str]:
+    lines = block.splitlines()
+    def shebang(i):   # a script's first line: the block's own, or the first line of a heredoc
+        return lines[i].startswith("#!") and (i == 0 or "<<" in lines[i - 1])
+    return [l for i, l in enumerate(lines)
+            if (l.strip().startswith("#") and not shebang(i)) or re.search(r"\s#\s", l)]
+
+
+def test_no_copied_shell_block_carries_a_comment():
+    found = [f"{where}: {line.strip()[:60]}" for where, block in _command_blocks() for line in _shell_comments(block)]
+    assert found == []
+
+
+def test_the_comment_check_bites():
+    assert _shell_comments("ls   # list\n# note\necho a") == ["ls   # list", "# note"]
+    assert _shell_comments("#!/bin/sh\necho '#x'") == []
+    assert _shell_comments("cat > f <<'EOF'\n#!/bin/sh\nEOF") == []
+    assert _shell_comments("echo a\n#!/bin/sh") == ["#!/bin/sh"]

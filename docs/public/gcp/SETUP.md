@@ -26,14 +26,13 @@ granted by default even to an Organization Admin. **Verified on a live org 2026-
 account holding `roles/resourcemanager.organizationAdmin` did **not** hold
 `logging.configWriter`, and could not create the sink until it granted itself the role.
 
+Check who holds it. An Organization Admin can then grant it to themselves with the second command.
+
 ```bash
-# Are you actually able to do this?
 gcloud organizations get-iam-policy $ORG_ID \
   --flatten="bindings[].members" \
   --filter="bindings.role:roles/logging.configWriter" \
   --format="table(bindings.members)"
-
-# Organization Admin? You can grant it to yourself.
 gcloud organizations add-iam-policy-binding $ORG_ID \
   --member="user:you@example.com" --role="roles/logging.configWriter"
 ```
@@ -64,11 +63,13 @@ or broken by that workload's owner.
 
 ### Create one if there is not
 
+`project_id` must be unique across all of Google Cloud.
+
 ```bash
 cd templates/gcp/gcp-foundation-logging-project
 cat > terraform.tfvars <<EOF
 create_project     = true
-project_id         = "acme-security-logging"     # globally unique
+project_id         = "acme-security-logging"
 org_id             = "123456789012"
 billing_account_id = "XXXXXX-XXXXXX-XXXXXX"
 EOF

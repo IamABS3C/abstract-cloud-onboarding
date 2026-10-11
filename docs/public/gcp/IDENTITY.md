@@ -174,10 +174,10 @@ that does not exist matches nothing and does not warn you.
 
 Make an impersonation call on purpose and look for it on a probe subscription. This needs Data
 Access on for `iam.googleapis.com` (see above) and a sink whose filter routes
-`iamcredentials.googleapis.com`. The
-test grants you `roles/iam.serviceAccountTokenCreator` on a throwaway service account. The script
+`iamcredentials.googleapis.com`. The test grants you `roles/iam.serviceAccountTokenCreator` on a throwaway service account. The script
 removes it on exit, even if you interrupt it. If the shell dies before it can, run the cleanup
-commands at the end by hand, because the grant stays until someone removes it.
+commands at the end by hand, because the grant stays until someone removes it. It checks every 30
+seconds, for up to 5 minutes.
 
 ```bash
 export LOG_PROJECT=acme-security-logging
@@ -200,7 +200,7 @@ gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs \
   --project=$LOG_PROJECT --expiration-period=1d --message-retention-duration=10m
 
 gcloud auth print-access-token --impersonate-service-account="$TEST_SA" >/dev/null
-for i in $(seq 1 10); do   # every 30 s, up to 5 minutes
+for i in $(seq 1 10); do
   sleep 30
   gcloud pubsub subscriptions pull "$PROBE" --project=$LOG_PROJECT --limit=50 --format=json 2>/dev/null \
     | python3 -c '

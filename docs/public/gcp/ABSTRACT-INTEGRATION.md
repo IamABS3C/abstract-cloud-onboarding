@@ -26,8 +26,9 @@ terraform output -json abstract_onboarding
 | **Subscription ID** | the **short name** only | Not `projects/…/subscriptions/…`. Pasting the full path produces an auth-shaped error, not a validation one |
 | **Credentials** | service-account JSON key, **under 1 MB** | Must be the key for the SA that holds `roles/pubsub.subscriber` **on the subscription** |
 
+To print the short name:
+
 ```bash
-# The short name, explicitly
 gcloud pubsub subscriptions list --project="$LOG_PROJECT" \
   --format='value(name.basename())'
 ```
@@ -40,7 +41,11 @@ Cloud Shell path that state is a file in a home directory.
 ```bash
 SA=$(terraform output -json abstract_onboarding | jq -r .service_account_email)
 gcloud iam service-accounts keys create abstract-key.json --iam-account="$SA"
-# upload to Abstract, then:
+```
+
+Upload it to Abstract, then delete it:
+
+```bash
 rm abstract-key.json
 ```
 

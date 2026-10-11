@@ -111,7 +111,8 @@ This proves the whole path to Pub/Sub without touching Abstract's subscription.
 The subscription lives in the logging project. The test event must be written in a project the
 sink covers. For an organization sink the logging project is fine. For a project sink it must be
 the sink's own project. For a folder sink it must be a project inside that folder, and the logging
-project may not be one. Set `PROBE_PROJECT` to that project.
+project may not be one. Set `PROBE_PROJECT` to that project. The test event is a topic created and
+deleted at once; the loop then checks every 30 seconds, for up to 5 minutes.
 
 ```bash
 PROBE_PROJECT="replace-with-a-project-inside-the-sink-scope"
@@ -119,10 +120,9 @@ PROBE=abstract-probe-$(date +%s)
 TOPIC=abstract-probe-topic-$(date +%s)
 gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs \
   --project=$LOG_PROJECT --expiration-period=1d --message-retention-duration=10m
-# write a harmless admin event: create and delete a topic
 gcloud pubsub topics create "$TOPIC" --project=$PROBE_PROJECT --quiet
 gcloud pubsub topics delete "$TOPIC" --project=$PROBE_PROJECT --quiet
-for i in $(seq 1 10); do   # every 30 s, up to 5 minutes
+for i in $(seq 1 10); do
   sleep 30
   gcloud pubsub subscriptions pull "$PROBE" --project=$LOG_PROJECT --limit=50 --format=json 2>/dev/null \
     | python3 -c '
