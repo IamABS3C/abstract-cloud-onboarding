@@ -11,6 +11,7 @@ writes between BEGIN_TF_DOCS and END_TF_DOCS, with a registry link per resource.
 from the module's code and says not to edit it, so it is left out here.
 """
 import re
+import subprocess
 from pathlib import Path
 
 from tools.templates import references
@@ -19,11 +20,25 @@ REPO = Path(__file__).resolve().parents[3]
 TF_DOCS = re.compile(r"<!-- BEGIN_TF_DOCS -->.*?<!-- END_TF_DOCS -->", re.S)
 
 
+def _tracked(*patterns: str) -> list[Path]:
+    """Files git tracks, so local .terraform/ folders and state never count."""
+    out = subprocess.run(["git", "ls-files", "--", *patterns], cwd=REPO, capture_output=True, text=True, check=True).stdout
+    return [REPO / line for line in out.splitlines() if line]
+
+
 def _files() -> list[Path]:
+    # Round 2 m12: links in Terraform comments, template.yml and the scripts are read by customers too.
     return sorted({REPO / "tools" / "guides" / "gcp.yml",
                    *(REPO / "docs" / "public" / "gcp").glob("*.md"),
                    *(REPO / "tools" / "gcp-guided-setup").glob("*.md"),
-                   *(REPO / "templates" / "gcp").rglob("*.md")})
+                   *(REPO / "templates" / "gcp").rglob("*.md"),
+                   *_tracked("templates/gcp/*.tf", "templates/gcp/*template.yml", "tools/gcp-guided-setup/*.sh")})
+
+
+def test_terraform_comments_and_scripts_are_policed():
+    names = {p.name for p in _files()}
+    assert {"log_catalog.tf", "template.yml", "abstract-gcp-setup.sh", "audit-gcp-estate.sh"} <= names
+    assert not any(".terraform" in p.parts for p in _files())
 
 
 def unreviewed(text: str, known: set[str]) -> list[str]:

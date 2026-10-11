@@ -1,19 +1,21 @@
 """Official Google documentation that the Google Cloud guide, walkthrough and templates link to.
 
 tools/guides/references/google.json is the reviewed list. Every URL in it was fetched and its final URL
-and title checked; tools/guides/check-references.py checks them again (it needs the network, so CI does
-not run it). A page links a topic id from the list, never a URL typed by hand, so every link a customer
+and title checked; tools/guides/check-references.py checks them again (it needs the network: the
+check-references workflow runs it weekly and on every change to the list, and scripts/release.sh runs it
+before anything is published). A page links a topic id from the list, never a URL typed by hand, so every link a customer
 clicks is one somebody verified.
 
 The gate here is offline: https only, allowed hosts only, docs.cloud.google.com rather than the old
 cloud.google.com (an old URL can answer 200 with a "page not found" body), Terraform pages pinned to
-/latest/, unique topic ids, and a title and a summary for every entry.
+/latest/, unique topic ids, a title and a summary for every entry, and status 200 with an ISO retrieved date.
 """
 from __future__ import annotations
 
 import json
 import re
 from collections import Counter
+from datetime import date
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -76,6 +78,18 @@ def problems(entries: list[dict]) -> list[str]:
             out.append(f"{tid}: {url} is not an allowed host ({', '.join(sorted(ALLOWED_HOSTS))})")
         if parts.hostname == "registry.terraform.io" and "/latest/" not in parts.path:
             out.append(f"{tid}: {url} is not pinned to /latest/")
+        # Reviewed means fetched: HTTP 200 on the day named. An entry with another status, or no date, was
+        # never checked (round 2 m12: a 404 entry with an empty date passed every gate).
+        status = e.get("status")
+        if type(status) is not int or status != 200:
+            out.append(f"{tid}: status {status!r} is not 200; fetch the page (tools/guides/check-references.py)")
+        retrieved = str(e.get("retrieved", ""))
+        try:
+            dated = bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", retrieved)) and bool(date.fromisoformat(retrieved))
+        except ValueError:
+            dated = False
+        if not dated:
+            out.append(f"{tid}: retrieved {e.get('retrieved')!r} is not an ISO date (YYYY-MM-DD)")
     return out
 
 

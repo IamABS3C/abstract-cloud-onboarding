@@ -1,0 +1,33 @@
+name: check-references
+
+# Every Google documentation link a customer can click comes from tools/guides/references/google.json.
+# A page Google moves or deletes breaks silently, so the list is fetched again every week and whenever it or
+# the checker changes. scripts/release.sh runs the same check before anything is published.
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/guides/references/google.json
+      - tools/guides/check-references.py
+  pull_request:
+    paths:
+      - tools/guides/references/google.json
+      - tools/guides/check-references.py
+
+permissions:
+  contents: read
+
+jobs:
+  check-references:
+    name: every catalogued Google page is still the page we reviewed
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/guides/check-references.py

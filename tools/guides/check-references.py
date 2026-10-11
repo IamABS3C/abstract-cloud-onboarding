@@ -4,7 +4,8 @@
   bash scripts/venv-python.sh tools/guides/check-references.py            # every entry
   bash scripts/venv-python.sh tools/guides/check-references.py pubsub-pull # only these topic ids
 
-It needs the network, so CI does not run it: run it before a release, and whenever you add an entry.
+It needs the network. The check-references workflow runs it weekly and whenever the list or this script
+changes, and scripts/release.sh runs it before anything is published; run it yourself when you add an entry.
 For each entry it checks:
 
 - the answer is HTTP 200 after redirects;

@@ -31,6 +31,18 @@ ci=$(gh run list --branch main --commit "$(git rev-parse HEAD)" --limit 100 --js
        | scripts/ci-verdict.sh gate templates) || die "main's CI for $head is not green: $ci"
 echo "    main $head, CI success"
 
+step "Google documentation links"
+# Every Google page the guides and templates link must still answer 200 and be the page reviewed. Fetched
+# before anything public changes; only the failures are printed.
+refs=$(mktemp)
+if ! python3 tools/guides/check-references.py >"$refs" 2>&1; then
+  grep -A3 '^FAIL' "$refs" >&2 || cat "$refs" >&2
+  rm -f "$refs"
+  die "a Google documentation link is dead or moved (tools/guides/check-references.py); fix tools/guides/references/google.json"
+fi
+echo "    $(tail -n1 "$refs")"
+rm -f "$refs"
+
 step "AWS session"
 aws sts get-caller-identity --query Account --output text >/dev/null 2>&1 \
   || die "no AWS session. Run: aws sso login"

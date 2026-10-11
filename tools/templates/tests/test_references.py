@@ -34,6 +34,12 @@ def _one(**change):
     (_one(title=" "), "no title"),
     (_one(covers=""), "no covers"),
     (_one(topic_id="Bad Id"), "topic_id"),
+    # Round 2 m12: an entry nobody fetched, or that answered an error, is not a reviewed page.
+    (_one(status=404), "status 404"),
+    (_one(status="200"), "status"),
+    (_one(retrieved=""), "retrieved"),
+    (_one(retrieved="11/10/2026"), "retrieved"),
+    (_one(retrieved="2026-13-40"), "retrieved"),
 ])
 def test_the_gate_names_each_bad_entry(entry, expect):
     found = references.problems([entry])
@@ -93,3 +99,27 @@ def test_the_gate_does_not_change_its_input():
     before = copy.deepcopy(entries)
     references.problems(entries)
     assert entries == before
+
+
+# Round 2 m12: the liveness check runs somewhere: weekly and on every change to the list, and before a release.
+from pathlib import Path  # noqa: E402
+
+REPO = Path(__file__).resolve().parents[3]
+
+
+def test_a_workflow_checks_every_link_weekly_and_when_the_list_changes():
+    import yaml
+    wf = yaml.safe_load((REPO / ".github" / "workflows" / "check-references.yml").read_text())
+    on = wf.get("on", wf.get(True))
+    assert on["schedule"] and "workflow_dispatch" in on
+    for event in ("push", "pull_request"):
+        assert {"tools/guides/references/google.json", "tools/guides/check-references.py"} <= set(on[event]["paths"]), event
+    runs = " ".join(step.get("run", "") for job in wf["jobs"].values() for step in job["steps"])
+    assert "tools/guides/check-references.py" in runs
+
+
+def test_the_release_checks_every_link_before_anything_is_published():
+    text = (REPO / "scripts" / "release.sh").read_text()
+    check = text.index("tools/guides/check-references.py")
+    assert check < text.index('step "Public repo"') and check < text.index("publish-mirror.sh --push")
+    assert "die" in text[check:check + 400], "a dead link must stop the release"
