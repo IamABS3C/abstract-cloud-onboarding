@@ -1150,12 +1150,19 @@ print(len(msgs))' "$probe")
 # ─────────────────────────────────────────────────────────────────────────────
 step10() {
   title 10 "Connect Abstract"
-  cat <<EOF
+  # The Workspace tutorial runs steps 1, 3, 7 and 10 only: with no subscription, there is no Pub/Sub
+  # integration to add and no key of its own to hand over.
+  local pipeline=false
+  if [[ "${SUB_CREATED:-0}" == 1 || -n "$KEY_ID" || -f "$KEY_FILE" ]] \
+     || gcloud pubsub subscriptions describe "$SUB" --project="$LOG_PROJECT" >/dev/null 2>&1; then pipeline=true; fi
+  if $pipeline; then cat <<EOF
   In Abstract, add the ${B}GCP Pub/Sub Source${O} integration:
     Project ID        ${B}$LOG_PROJECT${O}     ← the project with the SUBSCRIPTION, not the ones sending logs
     Subscription ID   ${B}$SUB${O}      ← the short name only
     Credentials       ${B}$(basename "$KEY_FILE")${O}      ← the key file, downloaded below
 EOF
+  else say "  There is no Pub/Sub pipeline in this setup (subscription $SUB was not found in $LOG_PROJECT; script steps 4 and 5 make it), so there is no GCP Pub/Sub Source to add."
+  fi
   [[ "$WORKSPACE" == yes ]] && cat <<EOF
 
   In Abstract, add the ${B}Google Workspace Audit Log Integration${O}:
@@ -1166,13 +1173,13 @@ EOF
 EOF
   # Whoever fills in the Abstract form needs the key on their own computer: upload it, then delete every copy.
   # In Cloud Shell that means downloading it first: a session opened from a link is deleted when it ends.
-  local keys=("$KEY_FILE") f; [[ "$WORKSPACE" == yes ]] && keys+=("$WS_KEY_FILE")
+  local keys=() f; $pipeline && keys+=("$KEY_FILE"); [[ "$WORKSPACE" == yes ]] && keys+=("$WS_KEY_FILE")
   say ""
   if [[ "${CLOUD_SHELL:-}" == true ]]; then
     say "  ${B}Download the key files.${O} A Cloud Shell session opened from a link is temporary, and its files go with it:"
   else say "  ${B}The key files${O} (upload them to Abstract from here):"; fi
   local acct ids n rec step id t others
-  for f in "${keys[@]}"; do
+  for f in ${keys[@]+"${keys[@]}"}; do
     if [[ "$f" == "$WS_KEY_FILE" ]]; then acct="$WS_SA@$LOG_PROJECT.iam.gserviceaccount.com"; rec="$WS_KEY_ID"; step=7
     else acct="$SA@$LOG_PROJECT.iam.gserviceaccount.com"; rec="$KEY_ID"; step=5; fi
     if [[ -f "$f" ]]; then
@@ -1212,7 +1219,9 @@ EOF
     fi
   done
   why "If someone else fills in the Abstract form, hand the key over through your password manager or"
-  why "secret-sharing tool, never by email or chat. Anyone holding it can read the subscription."
+  why "secret-sharing tool, never by email or chat."
+  $pipeline && why "Anyone holding $(basename "$KEY_FILE") can read the subscription $SUB."
+  [[ "$WORKSPACE" == yes ]] && why "Anyone holding $(basename "$WS_KEY_FILE") can read your Workspace audit reports as ${WS_ADMIN:-the admin you named}."
   say ""
   if [[ -n "$DA_BACKUP" ]]; then
     say ""
@@ -1229,7 +1238,7 @@ EOF
   say ""
   say "  ${B}Once Abstract has saved the integration, delete every copy of the keys.${O} A key file stays on disk until you delete it:"
   local -a aside=(); while IFS= read -r f; do aside+=("$f"); done < <(aside_keys)
-  say "    rm -f$(printf ' %q' "${keys[@]}" ${aside[@]+"${aside[@]}"})"
+  say "    rm -f$(printf ' %q' ${keys[@]+"${keys[@]}"} ${aside[@]+"${aside[@]}"})"
   say "    and delete any copy you downloaded or handed over."
   say ""
   say "  Re-check everything any time:  $(again --check)"

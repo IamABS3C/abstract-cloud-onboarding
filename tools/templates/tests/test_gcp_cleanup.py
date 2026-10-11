@@ -434,3 +434,30 @@ def test_a_confirmed_clean_up_with_by_hand_items_never_says_nothing_is_left(stub
     r, *_ = run("--remove", "--confirm")
     assert "running --remove again lists nothing" not in r.stdout
     assert "still in place" in r.stdout and "--state" in r.stdout
+
+
+# Round 2 n1 ── the Workspace tutorial runs steps 1, 3, 7 and 10 only: step 10 must not invent a Pub/Sub pipeline
+
+def test_a_workspace_only_step_10_names_only_the_workspace_integration(stubbed, tmp_path):
+    run, state = stubbed
+    (tmp_path / "bin" / "gcloud").write_text(GCLOUD.replace(
+        'case "$*" in', 'case "$*" in\n  *"subscriptions describe"*) echo "ERROR: NOT_FOUND: Resource not found" >&2; exit 1 ;;', 1))
+    state.write_text("LOG_PROJECT=p\nSCOPE=organization\nSCOPE_ID=123\nWORKSPACE=yes\nWS_ADMIN=admin@example.com\n"
+                     "WS_SA_CREATED=1\nWS_KEY_ID=k1\nSUB_CREATED=0\nTOPIC_CREATED=0\nSA_CREATED=0\n")
+    keys = _keys(tmp_path, "abstract-workspace-key.json")
+    r, *_ = run("--step", "10", CLOUD_SHELL="true")
+    out = r.stdout
+    assert "Google Workspace Audit Log Integration" in out
+    assert "add the GCP Pub/Sub Source" not in out and "abstract-pubsub-key.json" not in out, out
+    assert "could not list the keys of abstract-pubsub-reader" not in out
+    assert "no Pub/Sub pipeline in this setup" in out
+    assert f"rm -f {keys}/abstract-workspace-key.json" in out
+    assert "Workspace audit reports" in out and "read the subscription" not in out
+
+
+def test_the_hand_off_line_says_what_each_key_exposes(stubbed, tmp_path):
+    run, state = stubbed
+    state.write_text(STATE + "WORKSPACE=yes\nWS_ADMIN=admin@example.com\n")
+    _keys(tmp_path, "abstract-pubsub-key.json", "abstract-workspace-key.json")
+    out = run("--step", "10")[0].stdout
+    assert "read the subscription" in out and "Workspace audit reports" in out
