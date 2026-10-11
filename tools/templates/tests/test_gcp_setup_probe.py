@@ -74,3 +74,18 @@ def test_a_folder_of_subfolders_still_finds_a_project(tmp_path):
              '\n  *"folders list --folder=456"*) echo 789 ;;')
     screen = probe(tmp_path, state, extra)
     assert "Send a test event from deep-project now?" in screen
+
+
+def test_a_short_pull_on_a_busy_topic_is_not_the_end_of_the_backlog(tmp_path):
+    # Round 2 m6: --limit is only an upper bound; Pub/Sub may return fewer messages while a backlog remains.
+    # Here every pull returns at most 50, so stopping a round at the first short batch reads 1,000 messages in
+    # 20 rounds and never reaches the probe at 1,501. The round drains until a pull returns nothing.
+    b = tmp_path / "bin"
+    b.mkdir(exist_ok=True)
+    (b / "sleep").write_text("#!/usr/bin/env bash\nexit 0\n")
+    (b / "sleep").chmod(0o755)
+    queue = (QUEUE % 1501).replace("min(off + limit, total)", "min(off + min(limit, 50), total)")
+    gcloud = BASE.replace('case "$*" in', 'case "$*" in' + UNDER_ORG + queue, 1)
+    screen, _ = tty_run(tmp_path, ["--step", "9"], [(r"Choose \[continue\]: ", ""), (r"now\? \[y/N\] ", "y")],
+                        state=ORG, gcloud=gcloud, timeout=120)
+    assert "the test event arrived on t" in screen, screen[-800:]

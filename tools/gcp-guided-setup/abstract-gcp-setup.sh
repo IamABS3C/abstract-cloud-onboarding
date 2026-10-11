@@ -1107,8 +1107,9 @@ step9() {
   fi
   send_probe || { gcloud pubsub subscriptions delete "$probe_sub" --project="$LOG_PROJECT" --quiet >/dev/null 2>&1; return; }
   say "  watching the probe subscription $probe_sub (on $TOPIC) for up to 5 minutes…"
-  # The probe subscription sees the whole stream at the scope, so each round drains it, 1,000 messages a
-  # pull, until a short batch comes back: on a busy organization a few dozen a round never reaches the probe.
+  # The probe subscription sees the whole stream at the scope, so each round drains it, up to 1,000 messages a
+  # pull, until a pull returns nothing or the deadline passes. --limit is only an upper bound: Pub/Sub may
+  # return fewer while a backlog remains, so a short batch is not the end of it.
   local end=$(( $(date +%s) + 330 )) seen
   for i in $(seq 1 20); do
     sleep 15
@@ -1125,7 +1126,7 @@ for m in msgs:
     if sys.argv[1] in d: print("FOUND"); sys.exit()
 print(len(msgs))' "$probe")
       [[ "$seen" == FOUND ]] && { got=1; break; }
-      (( ${seen:-0} < 1000 )) && break
+      (( ${seen:-0} == 0 )) && break
       (( $(date +%s) >= end )) && break
     done
     [[ -n "$got" ]] && break
