@@ -116,3 +116,13 @@ def test_the_answers_file_is_offered_for_download_once_written_in_cloud_shell(tm
                          env={"CLOUD_SHELL": "true"})
     assert f"cloudshell download {st}" in screen
     assert screen.count(f"cloudshell download {st}") == 1
+
+
+def test_step_10_explains_the_answers_file_and_how_to_load_it(tmp_path):
+    # Review customer minor (:1043): the answers file is a hidden dotfile and the docs' <answers-file> was never
+    # explained. Step 10 names the file and the exact --state that reads it in another session.
+    stub(tmp_path)
+    st = tmp_path / "pilot.env"
+    st.write_text(STATE)
+    r, out, _ = run(tmp_path, "--state", str(st), "--step", "10")
+    assert f"--state {st}" in out and "another session" in out

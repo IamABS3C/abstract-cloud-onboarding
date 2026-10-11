@@ -1188,6 +1188,8 @@ EOF
     say "  ${B}Download your answers too.${O} The clean-up needs them to know what this setup made:"
     say "    cloudshell download $STATE"
   else say "  ${B}Keep your answers file${O}, $STATE: the clean-up needs it to know what this setup made."; fi
+  # It is a hidden file, and the guide calls it <answers-file>: name it, and the exact way to load it again.
+  say "    In another session, put that file back and load it with:  $0 --state $(printf '%q' "$STATE") --check"
   say ""
   say "  ${B}Once Abstract has saved the integration, delete every copy of the keys.${O} A key file stays on disk until you delete it:"
   say "    rm -f$(printf ' %q' "${keys[@]}")"

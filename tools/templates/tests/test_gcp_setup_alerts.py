@@ -122,3 +122,14 @@ def test_delegation_asks_only_for_the_scope_abstract_requests(tmp_path):
     out = check(tmp_path, '{}', 200)("--step", "7", "--check")
     assert "https://www.googleapis.com/auth/admin.reports.audit.readonly" in out
     assert "admin.reports.usage.readonly" not in out
+
+
+def test_a_workspace_key_file_for_another_account_is_not_ready(tmp_path):
+    # Review F14: after a start-over or a new logging project, the old Workspace key passed as "ready".
+    run = check(tmp_path, '{}', 200)
+    keys = tmp_path / "abstract-keys"
+    keys.mkdir()
+    (keys / "abstract-workspace-key.json").write_text(
+        '{"client_email": "abstract-workspace-reader@old.iam.gserviceaccount.com", "private_key_id": "w1"}')
+    out = run("--step", "7", "--check")
+    assert "key file ready" not in out and "belongs to abstract-workspace-reader@old.iam.gserviceaccount.com" in out
