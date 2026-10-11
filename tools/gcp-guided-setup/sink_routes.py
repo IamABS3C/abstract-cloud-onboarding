@@ -12,6 +12,8 @@ usage:
                                         audit roots (log_categories, data_access_services), one per line, and
                                         only ever as additions: the identity services as identity_access,
                                         other services as data_access_services next to data_access_all
+  sink_routes.py --non-audit FILTER     the top-level alternatives that select no Cloud Audit Log (firewall,
+                                        DNS, ...), joined by OR; nothing when every one names cloudaudit
 
 Used by audit-gcp-estate.sh and abstract-gcp-setup.sh so both read a filter alike.
 
@@ -221,6 +223,8 @@ def tfvars(have: str, want: str) -> list[str]:
 if __name__ == "__main__":
     if len(sys.argv) == 4 and sys.argv[1] == "--missing":
         print(missing(sys.argv[2], sys.argv[3]))
+    elif len(sys.argv) == 3 and sys.argv[1] == "--non-audit":
+        print(" OR ".join(f"({a})" for a in alternatives(sys.argv[2]) if AUDIT not in a))
     elif len(sys.argv) == 4 and sys.argv[1] == "--tfvars":
         print("\n".join(tfvars(sys.argv[2], sys.argv[3])))
     elif len(sys.argv) >= 3 and not sys.argv[1].startswith("--"):

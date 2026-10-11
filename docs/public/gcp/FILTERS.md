@@ -16,8 +16,12 @@ in this repo and the easiest to get quietly wrong.
 ## You pick categories, the module writes the filter
 
 ```hcl
-log_categories = ["admin_activity", "system_event", "policy_denied", "firewall"]
+log_categories = ["admin_activity", "system_event", "policy_denied", "identity_access"]
 ```
+
+The audit-log roots route Cloud Audit Logs: Abstract's managed GCP parser keeps only those, and
+discards anything else the sink sends. Firewall, DNS and other platform logs go through
+`gcp-source-network-threat-logs`, with a parser attached to their own Abstract configuration.
 
 A name not in the catalog **fails at plan** with the valid list printed. That is
 deliberate: a hand-written Cloud Logging filter fails *silently* — a typo matches nothing,

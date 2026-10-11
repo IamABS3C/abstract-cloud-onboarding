@@ -33,6 +33,7 @@ In Cloud Shell, create `backend.tf` first (TUTORIAL.md, the Terraform section, s
 ## Prerequisites
 
 - One project to pilot on
+- Deployed from an earlier version of this template? Apply it again. The default log_categories now routes only Cloud Audit Logs: firewall and DNS logs are dropped from the filter unless your terraform.tfvars lists them, and Abstract's managed GCP parser discards them anyway (collect them with gcp-source-network-threat-logs). The apply also adds the managed-by marker to the sink's description, which tells the guided setup to advise a tfvars change instead of editing the sink.
 
 ## Cost
 

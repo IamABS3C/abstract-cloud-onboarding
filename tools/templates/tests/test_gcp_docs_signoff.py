@@ -349,3 +349,22 @@ def test_the_infra_manager_teardown_abandons_then_deletes_in_order():
     assert order == sorted(order), block
     assert "--organization=" in block[block.index("gcloud logging sinks delete"):].splitlines()[0]
     assert "gcloud iam service-accounts delete" in block
+
+
+# Round 2 m1 ── the audit roots route Cloud Audit Logs only, and existing deployments are told to re-apply ──
+
+
+def test_filters_page_does_not_teach_firewall_in_the_audit_root():
+    text = (DOCS / "FILTERS.md").read_text(encoding="utf-8")
+    first = re.search(r"```hcl\n(.*?)```", text, re.S).group(1)
+    assert "firewall" not in first and "dns_queries" not in first, first
+
+
+def test_every_audit_root_tells_existing_deployments_to_re_apply():
+    import yaml
+    for scope in ("organization", "folder", "project"):
+        doc = yaml.safe_load((REPO / "templates" / "gcp" / f"gcp-source-audit-logs-{scope}" / "template.yml").read_text())
+        note = " ".join(" ".join(doc["prerequisites"]).split())
+        assert "managed-by marker" in note and "gcp-source-network-threat-logs" in note, scope
+        readme = " ".join((REPO / "templates" / "gcp" / f"gcp-source-audit-logs-{scope}" / "README.md").read_text().split())
+        assert "managed-by marker" in readme, scope

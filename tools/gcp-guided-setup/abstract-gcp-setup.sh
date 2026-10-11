@@ -628,9 +628,16 @@ print(" ".join(e.get("name","?") for e in d.get("exclusions",[]) if not e.get("d
       why "Every log means every log: application and network logs too. Narrow it only by adding what this step lists."
     else
       # Only ever ADD what is missing, clause by clause (sink_routes.py). An existing sink may route more
-      # (firewall, DNS…); that is kept.
+      # (firewall, DNS…); that is kept, and named: Abstract's managed parser discards what is not an audit log.
+      local other_logs; other_logs=$(python3 "$HERE/sink_routes.py" --non-audit "$f" 2>/dev/null)
+      [[ -n "$other_logs" ]] && warn "sink $SINK also routes logs that are not Cloud Audit Logs: $other_logs. Abstract's managed GCP parser keeps only Cloud Audit Log records, so these are pulled and discarded. This step never removes a clause: take them out of the sink (its tfvars, if Terraform manages it) and collect them with templates/gcp/gcp-source-network-threat-logs."
       local missing_clauses; missing_clauses=$(python3 "$HERE/sink_routes.py" --missing "$f" "$want") || missing_clauses="?"
       desc=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(description)' 2>/dev/null)
+      # A sink Terraform built before the managed-by marker existed has no marker, but its filter carries the
+      # module's "\n  OR " join, or it has the template's default name and this setup did not create it.
+      local maybe_tf=false
+      [[ "$f" == *$'\n  OR '* ]] && maybe_tf=true
+      [[ "$SINK" == abstract-org-audit-sink && "${SINK_CREATED_AT:-0}" == 0 ]] && maybe_tf=true
       if [[ "$missing_clauses" == "?" ]]; then bad "could not compare the filter of sink $SINK with what these answers need"
       elif [[ -z "$missing_clauses" ]]; then pass "sink filter routes everything these answers need"
       elif [[ "$desc" == *"managed-by: abstract-cloud-templates (terraform)"* ]]; then
@@ -640,6 +647,12 @@ print(" ".join(e.get("name","?") for e in d.get("exclusions",[]) if not e.get("d
         python3 "$HERE/sink_routes.py" --tfvars "$f" "$want" | sed 's/^/     /'
       else
         warn "the sink does not yet route: $missing_clauses"
+        if $maybe_tf; then
+          say "   This sink may be managed by Terraform (the template's filter layout or default name, and this setup did not"
+          say "   create it). If it is, change its tfvars and apply instead, and answer no below: the next apply would undo"
+          say "   an update made here. One apply also adds the managed-by marker to its description, so this is not asked again:"
+          python3 "$HERE/sink_routes.py" --tfvars "$f" "$want" | sed 's/^/     /'
+        fi
         why "Its existing filter is kept; only the missing part is added. If Terraform manages this sink, add it there and answer no."
         run gcloud logging sinks update "$SINK" "$sf" --log-filter="($f) OR $missing_clauses" && pass "sink filter extended"
       fi

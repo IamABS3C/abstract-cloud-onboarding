@@ -242,3 +242,41 @@ def test_a_sink_with_no_exclusions_is_not_flagged(tmp_path):
     # literal `null` when a sink has no exclusions. Read as an error, it flagged every sink as "(unreadable)".
     out, _ = step(tmp_path, 4, WANT, exclusions="null")
     assert "has exclusions" not in out and "(unreadable)" not in out, out
+
+
+# ── Round 2 m1, n4: an adopted sink's other clauses, and a sink Terraform may manage ────────────────
+def test_non_audit_clauses_are_listed():
+    out = sink_routes("--non-audit", EVIDENCE)
+    assert "compute.googleapis.com%2Ffirewall" in out and "dns.googleapis.com%2Fdns_queries" in out
+    assert "cloudaudit" not in out
+    assert sink_routes("--non-audit", WANT) == ""
+
+
+def test_step_4_warns_about_clauses_that_are_not_audit_logs(tmp_path):
+    out, calls = step(tmp_path, 4, EVIDENCE)
+    line = next(l for l in out.splitlines() if "not Cloud Audit Logs" in l)
+    assert "compute.googleapis.com%2Ffirewall" in line and "gcp-source-network-threat-logs" in line
+    assert not any("sinks update" in c for c in calls.splitlines())        # check mode: nothing changed
+
+
+def test_step_4_says_nothing_about_an_audit_only_filter(tmp_path):
+    out, _ = step(tmp_path, 4, WANT)
+    assert "not Cloud Audit Logs" not in out
+
+
+def test_a_sink_with_the_terraform_layout_gets_the_tfvars_advice_too(tmp_path):
+    # n4, evidence-round2 03: a sink Terraform built before the managed-by marker existed. Its filter carries the
+    # module's "\n  OR " join; step 4 offered only `sinks update`, which the next apply reverts.
+    out, _ = step(tmp_path, 4, EVIDENCE)
+    assert "may be managed by Terraform" in out and 'add "identity_access"' in out
+    assert "managed-by marker" in out
+
+
+def test_a_sink_this_setup_created_is_not_called_terraform(tmp_path):
+    out, _ = step(tmp_path, 4, BASE, extra="SINK_CREATED_AT=1700000000\n")
+    assert "the sink does not yet route" in out and "may be managed by Terraform" not in out
+
+
+def test_a_sink_with_the_template_default_name_that_this_setup_did_not_create_may_be_terraform(tmp_path):
+    out, _ = step(tmp_path, 4, BASE)
+    assert "may be managed by Terraform" in out
