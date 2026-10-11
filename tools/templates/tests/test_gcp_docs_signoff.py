@@ -459,3 +459,49 @@ def test_every_documented_probe_pull_drains_like_the_script():
     text = (REPO / "templates" / "gcp" / "gcp-source-audit-logs-organization" / "TUTORIAL.md").read_text(encoding="utf-8")
     sec = text[text.index("### The test that actually proves it"):]
     assert "for i in $(seq 1 20)" in sec and "sleep 75" not in sec.split("```", 2)[1]
+
+
+# Round 2 m9 ── name both key-creation constraints, and link the page for each step's own action ──────────
+
+LEGACY, MANAGED = "iam.disableServiceAccountKeyCreation", "iam.managed.disableServiceAccountKeyCreation"
+
+
+def _plain(text):
+    return " ".join(text.replace(MANAGED, "<MANAGED>").split())
+
+
+def test_every_page_that_names_the_key_constraint_names_both():
+    import yaml
+    org = yaml.safe_load((REPO / "templates" / "gcp" / "gcp-source-audit-logs-organization" / "template.yml").read_text())
+    step3 = _section(WALKTHROUGH.read_text(encoding="utf-8"), "Script step 3")
+    texts = {"gcp.yml": GUIDE.read_text(encoding="utf-8"), "WALKTHROUGH step 3": step3,
+             "PERMISSIONS.md": (DOCS / "PERMISSIONS.md").read_text(encoding="utf-8"),
+             "org prerequisites": " ".join(org["prerequisites"])}
+    for where, text in texts.items():
+        plain = _plain(text)
+        assert LEGACY in plain, where
+        assert "<MANAGED>" in plain, where
+
+
+def _step(pred):
+    return next(s for s in [*_guide()["before"], *_guide()["after"], *_guide()["plans"][0]["steps"]] if pred(s))
+
+
+def test_each_step_links_the_page_for_its_own_action():
+    import yaml
+    s12 = _step(lambda s: "--step 2" in s.get("commands", ""))
+    assert {"test-iam-permissions-org", "test-iam-permissions-folder", "test-iam-permissions"} <= set(s12["docs"])
+    s3 = _step(lambda s: s.get("commands", "").strip().endswith("--step 3"))
+    assert "org-policy-constraints-list" in s3["docs"]
+    refs = lambda t: yaml.safe_load((REPO / "templates" / "gcp" / t / "template.yml").read_text())["references"]
+    assert "gcs-pubsub-notifications" in refs("gcp-source-cloud-storage-bucket-logs")
+    assert "gcs-bucket-lock" in refs("gcp-archive-log-bucket")
+    assert {"lb-logging-global", "cloud-ids-logging"} <= set(refs("gcp-source-network-threat-logs"))
+    steps = [s for p in _guide()["plans"] for s in p["steps"]] + _guide()["after"]
+    by_template = {}
+    for s in steps:
+        if s.get("template"):
+            by_template.setdefault(s["template"], set()).update(s.get("docs", []))
+    assert "gcs-pubsub-notifications" in by_template["gcp-source-cloud-storage-bucket-logs"]
+    assert "gcs-bucket-lock" in by_template["gcp-archive-log-bucket"]
+    assert {"lb-logging-global", "cloud-ids-logging"} <= by_template["gcp-source-network-threat-logs"]

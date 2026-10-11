@@ -53,12 +53,13 @@ before:
       the rights the sink needs before anything is created. The one people lack is Logs
       Configuration Writer (roles/logging.configWriter) at your scope: the organization, folder or
       project you choose. At the organization, Organization Admin does not include it. Your rights in the logging project, and the organization policy
-      that can block the service-account key (iam.disableServiceAccountKeyCreation), are checked in
+      that can block the service-account key (iam.disableServiceAccountKeyCreation, or its managed successor
+      iam.managed.disableServiceAccountKeyCreation), are checked in
       script step 3, once that project is chosen.
     commands: |
       ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1
       ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 2
-    docs: [logging-roles, logging-access-control, test-iam-permissions-org, aggregated-sinks-overview]
+    docs: [logging-roles, logging-access-control, test-iam-permissions-org, test-iam-permissions-folder, test-iam-permissions, aggregated-sinks-overview]
     verify: >-
       Script step 2 shows a ✓ for creating the log sink at your scope. A ✗ names the role you lack
       and the command an admin runs to grant it. A ! saying the logging project is not checked yet
@@ -72,14 +73,15 @@ before:
       reads lives here. The script then checks your rights in the project and whether an
       organization policy blocks the service-account key, before script step 4 builds anything.
     commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 3
-    docs: [create-project, enable-apis, link-billing, org-policy-disable-sa-key-creation]
+    docs: [create-project, enable-apis, link-billing, org-policy-disable-sa-key-creation, org-policy-constraints-list]
     template: gcp-foundation-logging-project
     gives: [LoggingProject]
     verify: >-
       Script step 3 shows a ✓ for the active project, the Pub/Sub, Logging, IAM and Resource Manager
       APIs, building the pipeline in the project, and "service-account keys are allowed". A ✗ on
-      iam.disableServiceAccountKeyCreation means: ask for an exception on this project before you go
-      on.
+      iam.disableServiceAccountKeyCreation or iam.managed.disableServiceAccountKeyCreation means: ask for an exception on this project, on
+      whichever of the two the script marks ✗ (an exception on one does not lift the other), before you
+      go on.
 
 after:
   - stage: verify
@@ -368,7 +370,7 @@ plans:
           that parser first, with a real file from the product.
         warning: Adds a Pub/Sub notification to each bucket you name, and lets Abstract's reader account read their objects.
         template: gcp-source-cloud-storage-bucket-logs
-        docs: [pubsub-create-topic, pubsub-access-control]
+        docs: [gcs-pubsub-notifications, pubsub-create-topic, pubsub-access-control]
         verify: >-
           gcloud storage buckets notifications list gs://<your-bucket> shows a notification on the
           topic abstract-gcs-notifications.
@@ -384,7 +386,7 @@ plans:
           them in search or detections.
         warning: Adds a second log sink, abstract-network-threats-sink, to your organization.
         template: gcp-source-network-threat-logs
-        docs: [firewall-rules-logging-enable, firewall-policy-rules-logging, cloud-dns-logging, aggregated-sinks]
+        docs: [firewall-rules-logging-enable, firewall-policy-rules-logging, cloud-dns-logging, lb-logging-global, cloud-ids-logging, aggregated-sinks]
         verify: >-
           gcloud logging sinks describe abstract-network-threats-sink --organization=<org-id> shows
           the sink and its Pub/Sub destination.
@@ -408,7 +410,7 @@ plans:
         do: Add a second sink that writes the same logs to a Cloud Storage bucket. Open the template's Cloud Shell tutorial and follow it.
         warning: Adds a second log sink, abstract-org-audit-sink-archive, to your organization, and a bucket for it.
         template: gcp-archive-log-bucket
-        docs: [aggregated-sinks, route-to-pubsub-destinations]
+        docs: [aggregated-sinks, route-to-pubsub-destinations, gcs-bucket-lock]
         verify: >-
           gcloud logging sinks describe abstract-org-audit-sink-archive --organization=<org-id>
           points at your bucket, and gcloud storage ls gs://<your-bucket> lists log files within a

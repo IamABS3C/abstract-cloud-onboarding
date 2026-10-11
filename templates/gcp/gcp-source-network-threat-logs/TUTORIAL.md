@@ -365,6 +365,10 @@ Google's own pages on what this template sets up:
 - [Manage VPC firewall rules logging](https://docs.cloud.google.com/firewall/docs/manage-vpc-firewall-rules-logging#enable-vpc-firewall-rule-logging)
 - [Firewall policy rules logging overview](https://docs.cloud.google.com/firewall/docs/firewall-policy-rules-logging-overview)
 - [Use logging and monitoring](https://docs.cloud.google.com/dns/docs/monitoring#using_logging)
+- [Global external Application Load Balancer logging and monitoring](https://docs.cloud.google.com/load-balancing/docs/https/https-logging-monitoring)
+- [Regional external Application Load Balancer logging and monitoring](https://docs.cloud.google.com/load-balancing/docs/https/https-reg-logging-monitoring)
+- [Internal Application Load Balancer logging and monitoring](https://docs.cloud.google.com/load-balancing/docs/l7-internal/monitoring)
+- [Cloud IDS logging information](https://docs.cloud.google.com/intrusion-detection-system/docs/logging)
 - [Collate and route organization- and folder-level logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks#aggregated-sinks)
 - [Logging query language](https://docs.cloud.google.com/logging/docs/view/logging-query-language)
 <!-- /abstract:references -->

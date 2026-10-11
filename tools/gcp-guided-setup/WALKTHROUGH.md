@@ -75,11 +75,11 @@ Google documentation: [gcloud auth login](https://docs.cloud.google.com/sdk/gclo
 
 **You should see:** A ✓ for creating the log sink at your scope. A ✗ names the role you lack and the command an admin runs to grant it. A ! saying the logging project is not checked yet is expected the first time: script step 3 checks it.
 
-Google documentation: [Cloud Logging roles and permissions](https://docs.cloud.google.com/iam/docs/roles-permissions/logging#logging.configWriter) · [Access control with IAM](https://docs.cloud.google.com/logging/docs/access-control) · [Method: organizations.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/organizations/testIamPermissions)
+Google documentation: [Cloud Logging roles and permissions](https://docs.cloud.google.com/iam/docs/roles-permissions/logging#logging.configWriter) · [Access control with IAM](https://docs.cloud.google.com/logging/docs/access-control) · [Method: organizations.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/organizations/testIamPermissions) · [Method: folders.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/folders/testIamPermissions) · [Method: projects.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/projects/testIamPermissions)
 
 ## Script step 3: Logging project
 
-**What it does.** Creates a dedicated logging project or uses one you have, optionally links billing, and turns on the APIs. Then it checks your rights in the project, and whether the organization policy iam.disableServiceAccountKeyCreation blocks the key script step 5 makes, before script step 4 builds anything.
+**What it does.** Creates a dedicated logging project or uses one you have, optionally links billing, and turns on the APIs. Then it checks your rights in the project, and whether either organization policy that blocks the key script step 5 makes is enforced: iam.disableServiceAccountKeyCreation or its managed successor iam.managed.disableServiceAccountKeyCreation. An exception is needed on whichever one the script marks ✗, before script step 4 builds anything.
 
 **Why.** One project holds the topic, the subscription and Abstract's account. Keep it separate from workloads.
 
@@ -100,7 +100,7 @@ _Billing is optional on this path. Pub/Sub and Logging free tiers cover an audit
 
 Prefer Terraform? The same piece is `templates/gcp/gcp-foundation-logging-project`.
 
-Google documentation: [Create projects](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects) · [Enable and disable services](https://docs.cloud.google.com/service-usage/docs/enable-disable#enabling) · [Enable, disable, or change billing for a project](https://docs.cloud.google.com/billing/docs/how-to/modify-project#enable_billing_for_an_existing_project) · [Restrict IAM service account usage](https://docs.cloud.google.com/organization-policy/restrict-service-accounts#boolean_constraints)
+Google documentation: [Create projects](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects) · [Enable and disable services](https://docs.cloud.google.com/service-usage/docs/enable-disable#enabling) · [Enable, disable, or change billing for a project](https://docs.cloud.google.com/billing/docs/how-to/modify-project#enable_billing_for_an_existing_project) · [Restrict IAM service account usage](https://docs.cloud.google.com/organization-policy/restrict-service-accounts#boolean_constraints) · [Organization policy constraints](https://docs.cloud.google.com/organization-policy/reference/org-policy-constraints)
 
 ## Script step 4: Log pipeline
 

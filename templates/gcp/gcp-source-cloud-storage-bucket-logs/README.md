@@ -92,6 +92,7 @@ Object count rather than size: each object is a notification plus at least one C
 
 Google's own pages on what this template sets up, and the Terraform provider's pages for the resources it creates:
 
+- [Pub/Sub notifications for Cloud Storage](https://docs.cloud.google.com/storage/docs/pubsub-notifications)
 - [Create a topic](https://docs.cloud.google.com/pubsub/docs/create-topic)
 - [Create pull subscriptions](https://docs.cloud.google.com/pubsub/docs/create-subscription#create_a_pull_subscription)
 - [Access control with Identity and Access Management](https://docs.cloud.google.com/pubsub/docs/access-control#roles)

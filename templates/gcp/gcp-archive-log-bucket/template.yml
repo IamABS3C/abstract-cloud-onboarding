@@ -131,4 +131,5 @@ live_test: static
 references:
 - aggregated-sinks
 - route-to-pubsub-destinations
+- gcs-bucket-lock
 - tf-google_logging_organization_sink

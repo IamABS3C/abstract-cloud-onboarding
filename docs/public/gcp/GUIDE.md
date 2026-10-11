@@ -50,7 +50,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 2. **Check first.** Cloud admin, in Cloud Shell.
 
-   Script steps 1 and 2: confirm who you are signed in as, choose your scope, and check you hold the rights the sink needs before anything is created. The one people lack is Logs Configuration Writer (roles/logging.configWriter) at your scope: the organization, folder or project you choose. At the organization, Organization Admin does not include it. Your rights in the logging project, and the organization policy that can block the service-account key (iam.disableServiceAccountKeyCreation), are checked in script step 3, once that project is chosen.
+   Script steps 1 and 2: confirm who you are signed in as, choose your scope, and check you hold the rights the sink needs before anything is created. The one people lack is Logs Configuration Writer (roles/logging.configWriter) at your scope: the organization, folder or project you choose. At the organization, Organization Admin does not include it. Your rights in the logging project, and the organization policy that can block the service-account key (iam.disableServiceAccountKeyCreation, or its managed successor iam.managed.disableServiceAccountKeyCreation), are checked in script step 3, once that project is chosen.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1
@@ -59,7 +59,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Script step 2 shows a ✓ for creating the log sink at your scope. A ✗ names the role you lack and the command an admin runs to grant it. A ! saying the logging project is not checked yet is expected the first time.
 
-   Google documentation: [Cloud Logging roles and permissions](https://docs.cloud.google.com/iam/docs/roles-permissions/logging#logging.configWriter) · [Access control with IAM](https://docs.cloud.google.com/logging/docs/access-control) · [Method: organizations.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/organizations/testIamPermissions) · [Aggregated sinks overview](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks_overview)
+   Google documentation: [Cloud Logging roles and permissions](https://docs.cloud.google.com/iam/docs/roles-permissions/logging#logging.configWriter) · [Access control with IAM](https://docs.cloud.google.com/logging/docs/access-control) · [Method: organizations.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/organizations/testIamPermissions) · [Method: folders.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/folders/testIamPermissions) · [Method: projects.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/projects/testIamPermissions) · [Aggregated sinks overview](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks_overview)
 
 3. **Foundation.** Cloud admin, in Cloud Shell.
 
@@ -71,9 +71,9 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 3
    ```
 
-   **Check:** Script step 3 shows a ✓ for the active project, the Pub/Sub, Logging, IAM and Resource Manager APIs, building the pipeline in the project, and "service-account keys are allowed". A ✗ on iam.disableServiceAccountKeyCreation means: ask for an exception on this project before you go on.
+   **Check:** Script step 3 shows a ✓ for the active project, the Pub/Sub, Logging, IAM and Resource Manager APIs, building the pipeline in the project, and "service-account keys are allowed". A ✗ on iam.disableServiceAccountKeyCreation or iam.managed.disableServiceAccountKeyCreation means: ask for an exception on this project, on whichever of the two the script marks ✗ (an exception on one does not lift the other), before you go on.
 
-   Google documentation: [Create projects](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects) · [Enable and disable services](https://docs.cloud.google.com/service-usage/docs/enable-disable#enabling) · [Enable, disable, or change billing for a project](https://docs.cloud.google.com/billing/docs/how-to/modify-project#enable_billing_for_an_existing_project) · [Restrict IAM service account usage](https://docs.cloud.google.com/organization-policy/restrict-service-accounts#boolean_constraints)
+   Google documentation: [Create projects](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects) · [Enable and disable services](https://docs.cloud.google.com/service-usage/docs/enable-disable#enabling) · [Enable, disable, or change billing for a project](https://docs.cloud.google.com/billing/docs/how-to/modify-project#enable_billing_for_an_existing_project) · [Restrict IAM service account usage](https://docs.cloud.google.com/organization-policy/restrict-service-accounts#boolean_constraints) · [Organization policy constraints](https://docs.cloud.google.com/organization-policy/reference/org-policy-constraints)
 
 4. **Set up.** Cloud admin, in Cloud Shell.
 
@@ -179,7 +179,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** gcloud storage buckets notifications list gs://&lt;your-bucket> shows a notification on the topic abstract-gcs-notifications.
 
-   Google documentation: [Create a topic](https://docs.cloud.google.com/pubsub/docs/create-topic) · [Access control with Identity and Access Management](https://docs.cloud.google.com/pubsub/docs/access-control#roles)
+   Google documentation: [Pub/Sub notifications for Cloud Storage](https://docs.cloud.google.com/storage/docs/pubsub-notifications) · [Create a topic](https://docs.cloud.google.com/pubsub/docs/create-topic) · [Access control with Identity and Access Management](https://docs.cloud.google.com/pubsub/docs/access-control#roles)
 
 11. **Set up (optional).** Cloud admin, in Cloud Shell.
 
@@ -193,7 +193,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** gcloud logging sinks describe abstract-network-threats-sink --organization=&lt;org-id> shows the sink and its Pub/Sub destination.
 
-   Google documentation: [Manage VPC firewall rules logging](https://docs.cloud.google.com/firewall/docs/manage-vpc-firewall-rules-logging#enable-vpc-firewall-rule-logging) · [Firewall policy rules logging overview](https://docs.cloud.google.com/firewall/docs/firewall-policy-rules-logging-overview) · [Use logging and monitoring](https://docs.cloud.google.com/dns/docs/monitoring#using_logging) · [Collate and route organization- and folder-level logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks#aggregated-sinks)
+   Google documentation: [Manage VPC firewall rules logging](https://docs.cloud.google.com/firewall/docs/manage-vpc-firewall-rules-logging#enable-vpc-firewall-rule-logging) · [Firewall policy rules logging overview](https://docs.cloud.google.com/firewall/docs/firewall-policy-rules-logging-overview) · [Use logging and monitoring](https://docs.cloud.google.com/dns/docs/monitoring#using_logging) · [Global external Application Load Balancer logging and monitoring](https://docs.cloud.google.com/load-balancing/docs/https/https-logging-monitoring) · [Cloud IDS logging information](https://docs.cloud.google.com/intrusion-detection-system/docs/logging) · [Collate and route organization- and folder-level logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks#aggregated-sinks)
 
 12. **Set up (optional).** Cloud admin, in Cloud Shell.
 
@@ -221,7 +221,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** gcloud logging sinks describe abstract-org-audit-sink-archive --organization=&lt;org-id> points at your bucket, and gcloud storage ls gs://&lt;your-bucket> lists log files within a few hours.
 
-   Google documentation: [Collate and route organization- and folder-level logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks#aggregated-sinks) · [Route log entries](https://docs.cloud.google.com/logging/docs/routing/overview#destinations)
+   Google documentation: [Collate and route organization- and folder-level logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks#aggregated-sinks) · [Route log entries](https://docs.cloud.google.com/logging/docs/routing/overview#destinations) · [Bucket Lock](https://docs.cloud.google.com/storage/docs/bucket-lock)
 
 14. **Verify (optional).** Cloud admin, in Cloud Shell.
 
@@ -350,7 +350,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 2. **Check first.** Cloud admin, in Cloud Shell.
 
-   Script steps 1 and 2: confirm who you are signed in as, choose your scope, and check you hold the rights the sink needs before anything is created. The one people lack is Logs Configuration Writer (roles/logging.configWriter) at your scope: the organization, folder or project you choose. At the organization, Organization Admin does not include it. Your rights in the logging project, and the organization policy that can block the service-account key (iam.disableServiceAccountKeyCreation), are checked in script step 3, once that project is chosen.
+   Script steps 1 and 2: confirm who you are signed in as, choose your scope, and check you hold the rights the sink needs before anything is created. The one people lack is Logs Configuration Writer (roles/logging.configWriter) at your scope: the organization, folder or project you choose. At the organization, Organization Admin does not include it. Your rights in the logging project, and the organization policy that can block the service-account key (iam.disableServiceAccountKeyCreation, or its managed successor iam.managed.disableServiceAccountKeyCreation), are checked in script step 3, once that project is chosen.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1
@@ -359,7 +359,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Script step 2 shows a ✓ for creating the log sink at your scope. A ✗ names the role you lack and the command an admin runs to grant it. A ! saying the logging project is not checked yet is expected the first time.
 
-   Google documentation: [Cloud Logging roles and permissions](https://docs.cloud.google.com/iam/docs/roles-permissions/logging#logging.configWriter) · [Access control with IAM](https://docs.cloud.google.com/logging/docs/access-control) · [Method: organizations.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/organizations/testIamPermissions) · [Aggregated sinks overview](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks_overview)
+   Google documentation: [Cloud Logging roles and permissions](https://docs.cloud.google.com/iam/docs/roles-permissions/logging#logging.configWriter) · [Access control with IAM](https://docs.cloud.google.com/logging/docs/access-control) · [Method: organizations.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/organizations/testIamPermissions) · [Method: folders.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/folders/testIamPermissions) · [Method: projects.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/projects/testIamPermissions) · [Aggregated sinks overview](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks_overview)
 
 3. **Foundation.** Cloud admin, in Cloud Shell.
 
@@ -371,9 +371,9 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 3
    ```
 
-   **Check:** Script step 3 shows a ✓ for the active project, the Pub/Sub, Logging, IAM and Resource Manager APIs, building the pipeline in the project, and "service-account keys are allowed". A ✗ on iam.disableServiceAccountKeyCreation means: ask for an exception on this project before you go on.
+   **Check:** Script step 3 shows a ✓ for the active project, the Pub/Sub, Logging, IAM and Resource Manager APIs, building the pipeline in the project, and "service-account keys are allowed". A ✗ on iam.disableServiceAccountKeyCreation or iam.managed.disableServiceAccountKeyCreation means: ask for an exception on this project, on whichever of the two the script marks ✗ (an exception on one does not lift the other), before you go on.
 
-   Google documentation: [Create projects](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects) · [Enable and disable services](https://docs.cloud.google.com/service-usage/docs/enable-disable#enabling) · [Enable, disable, or change billing for a project](https://docs.cloud.google.com/billing/docs/how-to/modify-project#enable_billing_for_an_existing_project) · [Restrict IAM service account usage](https://docs.cloud.google.com/organization-policy/restrict-service-accounts#boolean_constraints)
+   Google documentation: [Create projects](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects) · [Enable and disable services](https://docs.cloud.google.com/service-usage/docs/enable-disable#enabling) · [Enable, disable, or change billing for a project](https://docs.cloud.google.com/billing/docs/how-to/modify-project#enable_billing_for_an_existing_project) · [Restrict IAM service account usage](https://docs.cloud.google.com/organization-policy/restrict-service-accounts#boolean_constraints) · [Organization policy constraints](https://docs.cloud.google.com/organization-policy/reference/org-policy-constraints)
 
 4. **Set up.** Cloud admin, in Cloud Shell.
 
@@ -451,7 +451,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** gcloud storage buckets notifications list gs://&lt;your-bucket> shows a notification on the topic abstract-gcs-notifications.
 
-   Google documentation: [Create a topic](https://docs.cloud.google.com/pubsub/docs/create-topic) · [Access control with Identity and Access Management](https://docs.cloud.google.com/pubsub/docs/access-control#roles)
+   Google documentation: [Pub/Sub notifications for Cloud Storage](https://docs.cloud.google.com/storage/docs/pubsub-notifications) · [Create a topic](https://docs.cloud.google.com/pubsub/docs/create-topic) · [Access control with Identity and Access Management](https://docs.cloud.google.com/pubsub/docs/access-control#roles)
 
 9. **Verify (optional).** Cloud admin, in Cloud Shell.
 
@@ -580,7 +580,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 2. **Check first.** Cloud admin, in Cloud Shell.
 
-   Script steps 1 and 2: confirm who you are signed in as, choose your scope, and check you hold the rights the sink needs before anything is created. The one people lack is Logs Configuration Writer (roles/logging.configWriter) at your scope: the organization, folder or project you choose. At the organization, Organization Admin does not include it. Your rights in the logging project, and the organization policy that can block the service-account key (iam.disableServiceAccountKeyCreation), are checked in script step 3, once that project is chosen.
+   Script steps 1 and 2: confirm who you are signed in as, choose your scope, and check you hold the rights the sink needs before anything is created. The one people lack is Logs Configuration Writer (roles/logging.configWriter) at your scope: the organization, folder or project you choose. At the organization, Organization Admin does not include it. Your rights in the logging project, and the organization policy that can block the service-account key (iam.disableServiceAccountKeyCreation, or its managed successor iam.managed.disableServiceAccountKeyCreation), are checked in script step 3, once that project is chosen.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1
@@ -589,7 +589,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** Script step 2 shows a ✓ for creating the log sink at your scope. A ✗ names the role you lack and the command an admin runs to grant it. A ! saying the logging project is not checked yet is expected the first time.
 
-   Google documentation: [Cloud Logging roles and permissions](https://docs.cloud.google.com/iam/docs/roles-permissions/logging#logging.configWriter) · [Access control with IAM](https://docs.cloud.google.com/logging/docs/access-control) · [Method: organizations.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/organizations/testIamPermissions) · [Aggregated sinks overview](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks_overview)
+   Google documentation: [Cloud Logging roles and permissions](https://docs.cloud.google.com/iam/docs/roles-permissions/logging#logging.configWriter) · [Access control with IAM](https://docs.cloud.google.com/logging/docs/access-control) · [Method: organizations.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/organizations/testIamPermissions) · [Method: folders.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/folders/testIamPermissions) · [Method: projects.testIamPermissions](https://docs.cloud.google.com/resource-manager/reference/rest/v3/projects/testIamPermissions) · [Aggregated sinks overview](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks_overview)
 
 3. **Foundation.** Cloud admin, in Cloud Shell.
 
@@ -601,9 +601,9 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 3
    ```
 
-   **Check:** Script step 3 shows a ✓ for the active project, the Pub/Sub, Logging, IAM and Resource Manager APIs, building the pipeline in the project, and "service-account keys are allowed". A ✗ on iam.disableServiceAccountKeyCreation means: ask for an exception on this project before you go on.
+   **Check:** Script step 3 shows a ✓ for the active project, the Pub/Sub, Logging, IAM and Resource Manager APIs, building the pipeline in the project, and "service-account keys are allowed". A ✗ on iam.disableServiceAccountKeyCreation or iam.managed.disableServiceAccountKeyCreation means: ask for an exception on this project, on whichever of the two the script marks ✗ (an exception on one does not lift the other), before you go on.
 
-   Google documentation: [Create projects](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects) · [Enable and disable services](https://docs.cloud.google.com/service-usage/docs/enable-disable#enabling) · [Enable, disable, or change billing for a project](https://docs.cloud.google.com/billing/docs/how-to/modify-project#enable_billing_for_an_existing_project) · [Restrict IAM service account usage](https://docs.cloud.google.com/organization-policy/restrict-service-accounts#boolean_constraints)
+   Google documentation: [Create projects](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects) · [Enable and disable services](https://docs.cloud.google.com/service-usage/docs/enable-disable#enabling) · [Enable, disable, or change billing for a project](https://docs.cloud.google.com/billing/docs/how-to/modify-project#enable_billing_for_an_existing_project) · [Restrict IAM service account usage](https://docs.cloud.google.com/organization-policy/restrict-service-accounts#boolean_constraints) · [Organization policy constraints](https://docs.cloud.google.com/organization-policy/reference/org-policy-constraints)
 
 4. **Set up.** Cloud admin, in Cloud Shell.
 
@@ -681,7 +681,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    **Check:** gcloud storage buckets notifications list gs://&lt;your-bucket> shows a notification on the topic abstract-gcs-notifications.
 
-   Google documentation: [Create a topic](https://docs.cloud.google.com/pubsub/docs/create-topic) · [Access control with Identity and Access Management](https://docs.cloud.google.com/pubsub/docs/access-control#roles)
+   Google documentation: [Pub/Sub notifications for Cloud Storage](https://docs.cloud.google.com/storage/docs/pubsub-notifications) · [Create a topic](https://docs.cloud.google.com/pubsub/docs/create-topic) · [Access control with Identity and Access Management](https://docs.cloud.google.com/pubsub/docs/access-control#roles)
 
 9. **Verify (optional).** Cloud admin, in Cloud Shell.
 

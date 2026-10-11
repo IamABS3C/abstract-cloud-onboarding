@@ -204,5 +204,9 @@ references:
 - firewall-rules-logging-enable
 - firewall-policy-rules-logging
 - cloud-dns-logging
+- lb-logging-global
+- lb-logging-regional
+- lb-logging-internal
+- cloud-ids-logging
 - aggregated-sinks
 - logging-query-language

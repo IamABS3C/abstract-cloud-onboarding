@@ -154,7 +154,7 @@ with `pubsub.subscriptions.consume` + `pubsub.subscriptions.get`, or adding
 
 | Policy | Effect | Response |
 |---|---|---|
-| `constraints/iam.disableServiceAccountKeyCreation` | **Blocks the whole deployment** — Abstract authenticates with a service-account key | Request a scoped exception for the logging project. Longer term, Workload Identity Federation on the Abstract side is what removes the need |
+| `constraints/iam.disableServiceAccountKeyCreation`, and its managed successor `constraints/iam.managed.disableServiceAccountKeyCreation` | **Blocks the whole deployment** — Abstract authenticates with a service-account key. Either one blocks it | Request a scoped exception for the logging project, on whichever of the two is enforced (script step 3 checks both; see [Organization policy constraints](https://docs.cloud.google.com/organization-policy/reference/org-policy-constraints)). Longer term, Workload Identity Federation on the Abstract side is what removes the need |
 | `constraints/iam.serviceAccountKeyExpiryHours` | Keys expire | Build rotation into the runbook rather than discovering it |
 | `constraints/iam.disableCrossProjectServiceAccountUsage` | Blocks cross-project SA use | Keep the identity in the logging project |
 | `constraints/gcp.restrictNonCmekServices` | Requires CMEK on Pub/Sub | Set the topic's KMS key |

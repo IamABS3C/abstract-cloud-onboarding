@@ -92,4 +92,5 @@ Google's own pages on what this template sets up, and the Terraform provider's p
 
 - [Collate and route organization- and folder-level logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks#aggregated-sinks)
 - [Route log entries](https://docs.cloud.google.com/logging/docs/routing/overview#destinations)
+- [Bucket Lock](https://docs.cloud.google.com/storage/docs/bucket-lock)
 - [logging_organization_sink](https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/logging_organization_sink)

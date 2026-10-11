@@ -48,8 +48,8 @@ prerequisites:
 - The organization ID
 - Data Access audit logs are off by default; a filter referencing data_access matches nothing until they
   are enabled
-- The org policy constraints/iam.disableServiceAccountKeyCreation blocks the key Abstract authenticates
-  with
+- The org policy constraints/iam.disableServiceAccountKeyCreation, or its managed successor constraints/iam.managed.disableServiceAccountKeyCreation,
+  blocks the key Abstract authenticates with
 - 'Deployed from an earlier version of this template? Apply it again. The default log_categories now routes only
   Cloud Audit Logs: firewall and DNS logs are dropped from the filter unless your terraform.tfvars lists them, and
   Abstract''s managed GCP parser discards them anyway (collect them with gcp-source-network-threat-logs). The apply

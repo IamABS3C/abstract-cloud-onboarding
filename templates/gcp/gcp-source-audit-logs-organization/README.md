@@ -35,7 +35,7 @@ In Cloud Shell, create `backend.tf` first (TUTORIAL.md, the Terraform section, s
 - A dedicated logging or security project, not a workload project
 - The organization ID
 - Data Access audit logs are off by default; a filter referencing data_access matches nothing until they are enabled
-- The org policy constraints/iam.disableServiceAccountKeyCreation blocks the key Abstract authenticates with
+- The org policy constraints/iam.disableServiceAccountKeyCreation, or its managed successor constraints/iam.managed.disableServiceAccountKeyCreation, blocks the key Abstract authenticates with
 - Deployed from an earlier version of this template? Apply it again. The default log_categories now routes only Cloud Audit Logs: firewall and DNS logs are dropped from the filter unless your terraform.tfvars lists them, and Abstract's managed GCP parser discards them anyway (collect them with gcp-source-network-threat-logs). The apply also adds the managed-by marker to the sink's description, which tells the guided setup to advise a tfvars change instead of editing the sink.
 
 ## Cost

@@ -208,6 +208,14 @@
     "status": 200
   },
   {
+    "topic_id": "test-iam-permissions-folder",
+    "title": "Method: folders.testIamPermissions",
+    "url": "https://docs.cloud.google.com/resource-manager/reference/rest/v3/folders/testIamPermissions",
+    "covers": "REST method that returns which of a supplied list of permissions the caller holds on a folder.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
     "topic_id": "service-accounts-create",
     "title": "Create service accounts",
     "url": "https://docs.cloud.google.com/iam/docs/service-accounts-create#creating",
@@ -512,6 +520,14 @@
     "status": 200
   },
   {
+    "topic_id": "gcs-pubsub-notifications",
+    "title": "Pub/Sub notifications for Cloud Storage",
+    "url": "https://docs.cloud.google.com/storage/docs/pubsub-notifications",
+    "covers": "Cloud Storage notification configurations that publish a message to a Pub/Sub topic for object changes (for example OBJECT_FINALIZE when a new object is written), and the service agent that must be allowed to publish.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
     "topic_id": "firewall-rules-logging",
     "title": "VPC firewall rules logging overview",
     "url": "https://docs.cloud.google.com/firewall/docs/vpc-firewall-rules-logging-overview",
@@ -544,6 +560,38 @@
     "status": 200
   },
   {
+    "topic_id": "lb-logging-global",
+    "title": "Global external Application Load Balancer logging and monitoring",
+    "url": "https://docs.cloud.google.com/load-balancing/docs/https/https-logging-monitoring",
+    "covers": "Enabling request logging per backend service (--enable-logging, sample rate) on the global external Application Load Balancer, whose logs carry resource.type http_load_balancer and the Cloud Armor decision.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "lb-logging-regional",
+    "title": "Regional external Application Load Balancer logging and monitoring",
+    "url": "https://docs.cloud.google.com/load-balancing/docs/https/https-reg-logging-monitoring",
+    "covers": "Request logging for the regional external Application Load Balancer, written under resource.type http_external_regional_lb_rule.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "lb-logging-internal",
+    "title": "Internal Application Load Balancer logging and monitoring",
+    "url": "https://docs.cloud.google.com/load-balancing/docs/l7-internal/monitoring",
+    "covers": "Request logging for internal Application Load Balancers, written under resource.type internal_http_lb_rule.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "cloud-ids-logging",
+    "title": "Cloud IDS logging information",
+    "url": "https://docs.cloud.google.com/intrusion-detection-system/docs/logging",
+    "covers": "The threat logs and traffic logs Cloud IDS writes to Cloud Logging, and how to view them.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
     "topic_id": "billing-account-sinks",
     "title": "gcloud logging sinks create",
     "url": "https://docs.cloud.google.com/sdk/gcloud/reference/logging/sinks/create#--billing-account",
@@ -572,6 +620,14 @@
     "title": "Configure log buckets",
     "url": "https://docs.cloud.google.com/logging/docs/buckets#locking-logs-buckets",
     "covers": "Locking a bucket (gcloud logging buckets update --locked, not available in the console), which is irreversible and locks the retention policy so the bucket cannot be deleted until every entry has met its retention period.",
+    "retrieved": "2026-10-11",
+    "status": 200
+  },
+  {
+    "topic_id": "gcs-bucket-lock",
+    "title": "Bucket Lock",
+    "url": "https://docs.cloud.google.com/storage/docs/bucket-lock",
+    "covers": "Cloud Storage retention policies and locking them: a locked retention policy is permanent and cannot be removed or shortened. A different feature from locking a Cloud Logging log bucket.",
     "retrieved": "2026-10-11",
     "status": 200
   },
