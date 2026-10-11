@@ -222,7 +222,41 @@ def test_audited_events_the_abstract_sink_drops_are_flagged(tmp_path):
                                              only_storage))
     assert "abstract-org-audit-sink does not forward iamcredentials.googleapis.com" in out
     assert "abstract-org-audit-sink does not forward sts.googleapis.com" in out
-    assert "data_access_services" in out
+    # Round 2 M1: the identity services are routed by identity_access. data_access_services is read only
+    # with data_access_all, which these defaults do not have, so advising it routed nothing (the F1 loop).
+    r = recs(out)
+    assert 'add "identity_access"' in r, r
+    assert_data_access_services_only_with_data_access_all(r)
+
+
+def assert_data_access_services_only_with_data_access_all(text):
+    for line in text.splitlines():
+        if "data_access_services" in line:
+            assert "data_access_all" in line, line
+
+
+def test_no_abstract_sink_recommends_identity_access(tmp_path):
+    stub = with_identity(AUDITED).replace('case "$*" in', 'case "$*" in\n  *"logging sinks list --organization"*json*) echo \'[]\' ;;', 1)
+    r = recs(run(tmp_path, gcloud=stub))
+    assert "identity_access" in r, r
+    assert_data_access_services_only_with_data_access_all(r)
+
+
+def test_identity_audit_recommendations_name_both_switches(tmp_path):
+    # Round 2 n15: switch 1 alone generates the events and routes none of them.
+    r = recs(run(tmp_path, gcloud=with_identity([("bigquery.googleapis.com", ["DATA_WRITE"])])))
+    lines = [l for l in r.splitlines() if "iam.googleapis.com" in l or "sts.googleapis.com" in l]
+    assert len(lines) == 2, r
+    assert all("identity_access" in l and "log_categories" in l for l in lines), lines
+
+
+def test_the_audit_does_not_say_admin_read_alone_records_signing(tmp_path):
+    # Round 2 n3: Google lists SignBlob, SignJwt and GenerateIdToken under both ADMIN_READ and DATA_READ.
+    out = run(tmp_path, gcloud=with_identity(AUDITED, FORWARDS_BOTH))
+    sec = section(out, "Data Access Audit Logging", "Network Threat")
+    assert "SignBlob" in sec and "DATA_READ" in sec, sec
+    text = SCRIPT.read_text(encoding="utf-8")
+    assert "(GenerateAccessToken, SignBlob, SignJwt) and STS\n  # ExchangeToken as ADMIN_READ" not in text
 
 
 def test_an_unrestricted_data_access_clause_forwards_everything(tmp_path):

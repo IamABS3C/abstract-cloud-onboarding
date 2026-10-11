@@ -390,10 +390,12 @@ if $POLICY_READ; then
     add_rec "Deploy templates/gcp/gcp-foundation-data-access-audit-logs to enable Data Access logging for BigQuery, Storage, KMS, and IAM."
   fi
 
-  # Identity telemetry. Google records token minting (GenerateAccessToken, SignBlob, SignJwt) and STS
-  # ExchangeToken as ADMIN_READ Data Access logs, and enables token minting ONLY through the IAM API
+  # Identity telemetry. Google records GenerateAccessToken (impersonation) and STS ExchangeToken as
+  # ADMIN_READ Data Access logs, and lists SignBlob, SignJwt and GenerateIdToken under both ADMIN_READ and
+  # DATA_READ (docs/public/gcp/IDENTITY.md). It enables token minting ONLY through the IAM API
   # (iam.googleapis.com) or allServices: an audit config naming iamcredentials.googleapis.com alone does
   # nothing. https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-iamcreds
+  logs_data_read() { echo "$AUDIT_TYPES" | awk -v s="$1" '($1 == s || $1 == "allServices") && $2 ~ /DATA_READ/ {f=1} END {exit !f}'; }
   logs_admin_read() { echo "$AUDIT_TYPES" | awk -v s="$1" '($1 == s || $1 == "allServices") && $2 ~ /ADMIN_READ/ {f=1} END {exit !f}'; }
 
   # The Abstract audit sink's filter decides which of those events ever leave Cloud Logging.
@@ -418,23 +420,30 @@ for s in json.loads(sys.argv[1] or "[]"):
         SINK_REPORTED=true; return ;;
       none)
         $SINK_REPORTED || { warn "No Abstract audit sink was found at the organization, so identity events are not sent to Abstract."
-                            add_rec "Deploy templates/gcp/gcp-source-audit-logs-organization with data_access_all and these services in data_access_services."; }
+                            add_rec "Deploy templates/gcp/gcp-source-audit-logs-organization with identity_access in log_categories (it routes iamcredentials.googleapis.com and sts.googleapis.com), or run guided script step 4."; }
         SINK_REPORTED=true; return ;;
     esac
     # One shared reader (sink_routes.py) checks each OR alternative; an empty filter routes everything.
     [[ -z $(python3 "$HERE/sink_routes.py" "$AUDIT_SINK_FILTER" "$1") ]] && return 0
     warn "The Abstract sink $AUDIT_SINK_NAME does not forward $1 Data Access events: they stay in Cloud Logging and never reach Abstract."
-    add_rec "Add '$1' to data_access_services in templates/gcp/gcp-source-audit-logs-organization and apply, so the sink forwards those events."
+    # The same advice the guided setup prints for a Terraform-managed sink (sink_routes.py --tfvars), for
+    # exactly the clause that is missing: identity services are routed by identity_access, never by
+    # data_access_services, which the sink reads only with data_access_all.
+    local tf; tf=$(python3 "$HERE/sink_routes.py" --tfvars "$AUDIT_SINK_FILTER" \
+      "(logName:\"cloudaudit.googleapis.com%2Fdata_access\" AND protoPayload.serviceName=(\"$1\"))" | paste -sd';' - | sed 's/;/; /g')
+    add_rec "So the sink forwards $1: in templates/gcp/gcp-source-audit-logs-organization (its tfvars), ${tf:-add identity_access to log_categories}, then apply. A sink not managed by Terraform: run guided script step 4, which adds only the missing clause."
   }
 
   if logs_admin_read iam.googleapis.com; then
     pass "Service account token minting and impersonation is AUDITED (iam.googleapis.com, ADMIN_READ)"
+    logs_data_read iam.googleapis.com || \
+      dim "ADMIN_READ records GenerateAccessToken. Google lists SignBlob, SignJwt and GenerateIdToken under both ADMIN_READ and DATA_READ: add DATA_READ on iam.googleapis.com to be sure of those, and measure the volume."
     check_forwarded iamcredentials.googleapis.com
   else
     warn "Service account token minting and impersonation is NOT audited"
-    dim "GenerateAccessToken, SignBlob and SignJwt (e.g. gcloud --impersonate-service-account) produce no audit events."
+    dim "GenerateAccessToken (e.g. gcloud --impersonate-service-account), SignBlob and SignJwt produce no audit events."
     dim "Google enables them only through the IAM API or allServices; listing iamcredentials.googleapis.com alone does nothing."
-    add_rec "Add 'iam.googleapis.com' with ADMIN_READ to Data Access audit configs (templates/gcp/gcp-foundation-data-access-audit-logs) to record service account token minting and impersonation."
+    add_rec "Add 'iam.googleapis.com' with ADMIN_READ to Data Access audit configs (templates/gcp/gcp-foundation-data-access-audit-logs) to record service account token minting and impersonation, and add identity_access to log_categories in your gcp-source-audit-logs-* sink so it forwards them (or run guided script step 6, which does both)."
   fi
 
   if logs_admin_read sts.googleapis.com; then
@@ -443,7 +452,7 @@ for s in json.loads(sys.argv[1] or "[]"):
   else
     warn "Workload Identity Federation (sts.googleapis.com) token exchange is NOT audited"
     dim "External identity token exchanges (GitHub Actions OIDC, AWS/Azure federation) will not produce audit events."
-    add_rec "Add 'sts.googleapis.com' with ADMIN_READ to Data Access audit configs (templates/gcp/gcp-foundation-data-access-audit-logs) to record Workload Identity Federation exchanges."
+    add_rec "Add 'sts.googleapis.com' with ADMIN_READ to Data Access audit configs (templates/gcp/gcp-foundation-data-access-audit-logs) to record Workload Identity Federation exchanges, and add identity_access to log_categories in your gcp-source-audit-logs-* sink so it forwards them (or run guided script step 6, which does both)."
   fi
 fi
 
