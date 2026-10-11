@@ -726,8 +726,9 @@ step5() {
   elif [[ -f "$KEY_FILE" ]]; then
     if $CHECK_ONLY; then bad "key file $KEY_FILE belongs to $(key_field "$KEY_FILE" client_email || echo 'an unreadable account'), not $email. Run --step 5 to replace it."
     else
-      local aside; aside="$KEY_FILE.other-$(date +%Y%m%d%H%M%S)"
+      local aside rv; aside="$KEY_FILE.other-$(date +%Y%m%d%H%M%S)"; rv=$(revoke_hint "$KEY_FILE") || rv=""
       warn "key file $KEY_FILE belongs to $(key_field "$KEY_FILE" client_email || echo 'an unreadable account'), not $email. Moving it to $aside (delete it once you know nothing uses it) and making a key for $email."
+      [[ -n "$rv" ]] && why "Its key stays valid in Google after the file is deleted. Once you know nothing uses it: $rv"
       mv "$KEY_FILE" "$aside" && make_key "$email" "$KEY_FILE" KEY_ID
     fi
   else
@@ -759,6 +760,12 @@ print(v) if v else sys.exit(1)' "$1" "$2" 2>/dev/null; }
 # Key files steps 5 and 7 moved aside (they belonged to another account): still live private keys until deleted.
 aside_keys() { local f; for f in "$KEY_FILE".other-* "$WS_KEY_FILE".other-*; do [[ -f "$f" ]] && printf '%s\n' "$f"; done; }
 key_for() { [[ "$(key_field "$1" client_email)" == "$2" ]]; }   # key_for <file> <service-account email>
+# revoke_hint <key file>: the command that deletes, in Google, the key a file holds. Deleting the file leaves
+# the key valid, and the file is the only record of which key it was, so this is read before it goes.
+revoke_hint() {
+  local id email; id=$(key_field "$1" private_key_id) && email=$(key_field "$1" client_email) || return 1
+  printf 'gcloud iam service-accounts keys delete %s --iam-account=%s' "$id" "$email"
+}
 
 make_key() {  # make_key <service-account email> <file> <variable that records its id>
   why "The key is written to a file only you can read. Upload it to Abstract, then delete it."
@@ -934,8 +941,9 @@ EOF
   elif [[ -f "$WS_KEY_FILE" ]]; then
     if $CHECK_ONLY; then bad "key file $WS_KEY_FILE belongs to $(key_field "$WS_KEY_FILE" client_email || echo 'an unreadable account'), not $email. Run --step 7 to replace it."
     else
-      local aside; aside="$WS_KEY_FILE.other-$(date +%Y%m%d%H%M%S)"
+      local aside rv; aside="$WS_KEY_FILE.other-$(date +%Y%m%d%H%M%S)"; rv=$(revoke_hint "$WS_KEY_FILE") || rv=""
       warn "key file $WS_KEY_FILE belongs to $(key_field "$WS_KEY_FILE" client_email || echo 'an unreadable account'), not $email. Moving it to $aside and making a key for $email."
+      [[ -n "$rv" ]] && why "Its key stays valid in Google after the file is deleted. Once you know nothing uses it: $rv"
       mv "$WS_KEY_FILE" "$aside" && make_key "$email" "$WS_KEY_FILE" WS_KEY_ID
     fi
   else ! $CHECK_ONLY && make_key "$email" "$WS_KEY_FILE" WS_KEY_ID; fi
@@ -1253,6 +1261,10 @@ EOF
   say ""
   say "  ${B}Once Abstract has saved the integration, delete every copy of the keys.${O} A key file stays on disk until you delete it:"
   local -a aside=(); while IFS= read -r f; do aside+=("$f"); done < <(aside_keys)
+  local rv
+  for f in ${aside[@]+"${aside[@]}"}; do
+    rv=$(revoke_hint "$f") && say "    $f holds a key that stays valid in Google after the file is deleted. Once you know nothing uses it: $rv"
+  done
   say "    rm -f$(printf ' %q' ${keys[@]+"${keys[@]}"} ${aside[@]+"${aside[@]}"})"
   say "    and delete any copy you downloaded or handed over."
   say ""
@@ -1390,7 +1402,10 @@ remove_all() {
   mon_list notificationChannels "notification channels" && others+=" $MON_NAMES"
   for n in $others; do
     [[ " $ALERT_POLICIES $ALERT_CHANNELS " == *" $n "* ]] || kept "alert $n: not made by this setup (Terraform, or another setup)"; done
-  local f; local -a aside=(); while IFS= read -r f; do aside+=("$f"); done < <(aside_keys)
+  local f rv; local -a aside=(); while IFS= read -r f; do aside+=("$f"); done < <(aside_keys)
+  for f in ${aside[@]+"${aside[@]}"}; do
+    rv=$(revoke_hint "$f") && byhand "$f holds a key that stays valid in Google after the file is deleted. Once you know nothing uses it: $rv"
+  done
   for f in "$KEY_FILE" "$WS_KEY_FILE" ${aside[@]+"${aside[@]}"}; do [[ -f "$f" ]] && gone "key file $f" rm -f "$f"; done
   if [[ "${DA_CHANGED:-}" == 1 ]]; then
     byhand "step 6 turned on Data Access logs at the $SCOPE $SCOPE_ID (${DA_ADDED:-see the backup}). The settings before that are in ${DA_BACKUP:-the backup step 6 saved}. To undo, remove those log types with get-iam-policy, edit, then set-iam-policy (keep the etag); never set the whole backup back over changes made since."

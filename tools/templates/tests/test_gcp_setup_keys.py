@@ -191,3 +191,28 @@ def test_a_key_file_moved_aside_is_named_for_deletion(tmp_path):
     assert "abstract-pubsub-key.json.other-20261011000000" in rm
     out, _ = run(tmp_path, "--remove")
     assert "would remove key file " + str(keys / "abstract-pubsub-key.json.other-20261011000000") in out
+
+
+def test_a_key_moved_aside_is_named_for_revocation_in_google(tmp_path):
+    # Round 2 n6: deleting the file leaves the key valid in Google, and the file was the only record of which
+    # key it was. Step 10 and clean-up print the revocation command before the rm.
+    keys = tmp_path / "keys"
+    fake_key(keys / "abstract-pubsub-key.json")
+    old = "abstract-pubsub-reader@old.iam.gserviceaccount.com"
+    fake_key(keys / "abstract-pubsub-key.json.other-20261011000000", email=old, key_id="k-old-aside")
+    want = f"gcloud iam service-accounts keys delete k-old-aside --iam-account={old}"
+    for args in (("--step", "10"), ("--remove",)):
+        out, gcloud_log = run(tmp_path, *args)
+        assert want in out, (args, out[-1500:])
+        assert "keys delete" not in gcloud_log
+
+
+def test_moving_a_key_aside_names_its_key_for_revocation(tmp_path):
+    from tools.templates.tests.test_gcp_setup_prompts import GCLOUD as BASE
+    stub = BASE.replace('case "$*" in', 'case "$*" in' + KEYS_CREATE)
+    key = tmp_path / "abstract-keys" / "abstract-pubsub-key.json"
+    fake_key(key, email="abstract-pubsub-reader@old.iam.gserviceaccount.com", key_id="k-old")
+    screen, _ = tty_run(tmp_path, ["--step", "5"], [(r"Choose \[continue\]: ", ""), (r"Run it\? \[y/N\] ", "y")],
+                        state="LOG_PROJECT=acme-security-logging\nSUB=s\nTOPIC=t\n", gcloud=stub)
+    flat = " ".join(screen.split())
+    assert "keys delete k-old --iam-account=abstract-pubsub-reader@old.iam.gserviceaccount.com" in flat, screen
