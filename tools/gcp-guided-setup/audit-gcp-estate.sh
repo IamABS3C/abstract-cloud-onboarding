@@ -8,6 +8,7 @@
 #   Infrastructure Manager readiness.
 # =============================================================================
 set -uo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Read-only: gcloud must never stop to ask (for example "enable the Compute API and retry?"). A prompt
 # here once left the audit waiting for hours on a project without the Compute API.
 export CLOUDSDK_CORE_DISABLE_PROMPTS=1
@@ -295,22 +296,32 @@ for c in json.load(sys.stdin).get("auditConfigs", []):
   logs_admin_read() { echo "$AUDIT_TYPES" | awk -v s="$1" '($1 == s || $1 == "allServices") && $2 ~ /ADMIN_READ/ {f=1} END {exit !f}'; }
 
   # The Abstract audit sink's filter decides which of those events ever leave Cloud Logging.
-  AUDIT_SINK=$(gcloud logging sinks list --organization="$TARGET_ORG" --format=json 2>/dev/null | python3 -c '
+  # SINK_STATE: found (with its filter) | none (the list was read; no Abstract sink) | unread.
+  SINK_STATE=unread; AUDIT_SINK_NAME=""; AUDIT_SINK_FILTER=""
+  if SINKS_JSON=$(gcloud logging sinks list --organization="$TARGET_ORG" --format=json 2>/dev/null); then
+    AUDIT_SINK=$(python3 -c '
 import json, sys
-for s in json.load(sys.stdin):
+for s in json.loads(sys.argv[1] or "[]"):
     if s.get("name") == "abstract-org-audit-sink" or s.get("destination", "").endswith("/topics/abstract-audit-logs"):
         print(s.get("name", "")); print(s.get("filter", "")); break
-' 2>/dev/null || true)
-  AUDIT_SINK_NAME=$(echo "$AUDIT_SINK" | head -n1)
-  AUDIT_SINK_FILTER=$(echo "$AUDIT_SINK" | tail -n +2)
+' "$SINKS_JSON" 2>/dev/null) && SINK_STATE=none
+    if [[ -n "$AUDIT_SINK" ]]; then
+      SINK_STATE=found; AUDIT_SINK_NAME=$(head -n1 <<<"$AUDIT_SINK"); AUDIT_SINK_FILTER=$(tail -n +2 <<<"$AUDIT_SINK")
+    fi
+  fi
+  SINK_REPORTED=false
   check_forwarded() {  # check_forwarded <serviceName the events carry>
-    [[ -z "$AUDIT_SINK_NAME" ]] && return 0
-    python3 -c '
-import re, sys
-f, svc = sys.argv[1], sys.argv[2]
-clauses = [m.group(1) for m in re.finditer(r"logName:\"cloudaudit\.googleapis\.com%2Fdata_access\"([^)]{0,30})", f)]
-sys.exit(0 if clauses and (("\"" + svc + "\"") in f or any("serviceName" not in c for c in clauses)) else 1)
-' "$AUDIT_SINK_FILTER" "$1" && return 0
+    case "$SINK_STATE" in
+      unread)
+        $SINK_REPORTED || { ! $JSON_OUTPUT && warn "Could not read the organization's sinks, so whether identity events reach Abstract is unknown."; }
+        SINK_REPORTED=true; return ;;
+      none)
+        $SINK_REPORTED || { ! $JSON_OUTPUT && warn "No Abstract audit sink was found at the organization, so identity events are not sent to Abstract."
+                            add_rec "Deploy templates/gcp/gcp-source-audit-logs-organization with data_access_all and these services in data_access_services."; }
+        SINK_REPORTED=true; return ;;
+    esac
+    # One shared reader (sink_routes.py) checks each OR alternative; an empty filter routes everything.
+    [[ -z $(python3 "$HERE/sink_routes.py" "$AUDIT_SINK_FILTER" "$1") ]] && return 0
     ! $JSON_OUTPUT && warn "The Abstract sink $AUDIT_SINK_NAME does not forward $1 Data Access events: they stay in Cloud Logging and never reach Abstract."
     add_rec "Add '$1' to data_access_services in templates/gcp/gcp-source-audit-logs-organization and apply, so the sink forwards those events."
   }

@@ -609,14 +609,16 @@ def test_gcp_guided_setup_publishes_at_the_same_path(repo, tmp_path):
     d.mkdir(parents=True)
     (d / "preflight.sh").write_text("#!/usr/bin/env bash\n")
     (d / "TUTORIAL.md").write_text("# Preflight\n")
-    (d / "notes.py").write_text("print(1)\n")
-    track(repo, d / "preflight.sh", d / "TUTORIAL.md")
+    (d / "sink_routes.py").write_text("print(1)\n")
+    (d / "notes.txt").write_text("scratch\n")
+    track(repo, d / "preflight.sh", d / "TUTORIAL.md", d / "sink_routes.py")
     files = publish.build_mirror(repo, tmp_path / "mirror")
-    assert {"tools/gcp-guided-setup/preflight.sh", "tools/gcp-guided-setup/TUTORIAL.md"} <= set(files)
-    track(repo, d / "notes.py")
+    assert {"tools/gcp-guided-setup/preflight.sh", "tools/gcp-guided-setup/TUTORIAL.md",
+            "tools/gcp-guided-setup/sink_routes.py"} <= set(files)   # both scripts call the helper
+    track(repo, d / "notes.txt")
     with pytest.raises(publish.PublishError) as e:
         publish.build_mirror(repo, tmp_path / "mirror2")
-    assert any("notes.py" in p for p in e.value.problems)
+    assert any("notes.txt" in p for p in e.value.problems)
 
 
 # --- AWS: terraform test files publish; a nested stack never loads from GitHub raw ---------------

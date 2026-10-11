@@ -223,3 +223,35 @@ def test_an_unrestricted_data_access_clause_forwards_everything(tmp_path):
     out = run(tmp_path, gcloud=with_identity([("iam.googleapis.com", ["ADMIN_READ"]), ("sts.googleapis.com", ["ADMIN_READ"])],
                                              '(logName:"cloudaudit.googleapis.com%2Fdata_access")'))
     assert "does not forward" not in out
+
+
+AUDITED = [("iam.googleapis.com", ["ADMIN_READ"]), ("sts.googleapis.com", ["ADMIN_READ"])]
+
+
+def test_no_abstract_sink_is_reported_not_assumed_forwarded(tmp_path):
+    # PR #53 review: an empty sink name made check_forwarded pass silently.
+    stub = with_identity(AUDITED).replace('case "$*" in', 'case "$*" in\n  *"logging sinks list --organization"*json*) echo \'[]\' ;;', 1)
+    out = run(tmp_path, gcloud=stub)
+    assert "No Abstract audit sink was found" in out
+
+
+def test_an_unreadable_sink_list_is_unchecked(tmp_path):
+    stub = with_identity(AUDITED).replace('case "$*" in', 'case "$*" in\n  *"logging sinks list --organization"*json*) exit 1 ;;', 1)
+    out = run(tmp_path, gcloud=stub)
+    assert "Could not read the organization's sinks" in out
+    assert "does not forward" not in out
+
+
+def test_an_empty_sink_filter_forwards_everything(tmp_path):
+    # PR #53 review: an empty filter exports every entry, so nothing is dropped.
+    out = run(tmp_path, gcloud=with_identity(AUDITED, ""))
+    assert "does not forward" not in out
+
+
+def test_a_service_named_in_another_alternative_is_still_dropped(tmp_path):
+    # PR #53 review: the old check searched the whole filter, not the Data Access alternative.
+    f = ('(logName:"cloudaudit.googleapis.com%2Factivity" AND protoPayload.serviceName=("sts.googleapis.com" OR "iamcredentials.googleapis.com")) '
+         'OR (logName:"cloudaudit.googleapis.com%2Fdata_access" AND protoPayload.serviceName=("storage.googleapis.com"))')
+    out = run(tmp_path, gcloud=with_identity(AUDITED, f))
+    assert "does not forward iamcredentials.googleapis.com" in out
+    assert "does not forward sts.googleapis.com" in out
