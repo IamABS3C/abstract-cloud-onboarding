@@ -302,10 +302,11 @@ plans:
         do: >-
           Script step 7: create the Workspace reader account. A Workspace super admin then allows it
           in admin.google.com, under Security, Access and data control, API controls, Domain-wide
-          delegation, with the Client ID and the two read-only scopes the script prints.
+          delegation, with the Client ID and the one read-only scope the script prints
+          (admin.reports.audit.readonly).
         warning: >-
           Domain-wide delegation lets the new service account read your Workspace audit reports as
-          the admin you name, for the two read-only Reports scopes only, until a super admin
+          the admin you name, for the one read-only Reports scope (admin.reports.audit.readonly) only, until a super admin
           removes the entry.
         commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 7
         template: gcp-source-google-workspace-logs

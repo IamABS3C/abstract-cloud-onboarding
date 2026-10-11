@@ -123,9 +123,9 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 7. **Set up (optional).** Cloud admin and a Workspace super admin, in Cloud Shell, then admin.google.com.
 
-   Script step 7: create the Workspace reader account. A Workspace super admin then allows it in admin.google.com, under Security, Access and data control, API controls, Domain-wide delegation, with the Client ID and the two read-only scopes the script prints.
+   Script step 7: create the Workspace reader account. A Workspace super admin then allows it in admin.google.com, under Security, Access and data control, API controls, Domain-wide delegation, with the Client ID and the one read-only scope the script prints (admin.reports.audit.readonly).
 
-   > **This changes:** Domain-wide delegation lets the new service account read your Workspace audit reports as the admin you name, for the two read-only Reports scopes only, until a super admin removes the entry.
+   > **This changes:** Domain-wide delegation lets the new service account read your Workspace audit reports as the admin you name, for the one read-only Reports scope (admin.reports.audit.readonly) only, until a super admin removes the entry.
 
    *Optional:* Skip unless you use Google Workspace and want its sign-in, admin and token logs.
 
@@ -423,9 +423,9 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 7. **Set up (optional).** Cloud admin and a Workspace super admin, in Cloud Shell, then admin.google.com.
 
-   Script step 7: create the Workspace reader account. A Workspace super admin then allows it in admin.google.com, under Security, Access and data control, API controls, Domain-wide delegation, with the Client ID and the two read-only scopes the script prints.
+   Script step 7: create the Workspace reader account. A Workspace super admin then allows it in admin.google.com, under Security, Access and data control, API controls, Domain-wide delegation, with the Client ID and the one read-only scope the script prints (admin.reports.audit.readonly).
 
-   > **This changes:** Domain-wide delegation lets the new service account read your Workspace audit reports as the admin you name, for the two read-only Reports scopes only, until a super admin removes the entry.
+   > **This changes:** Domain-wide delegation lets the new service account read your Workspace audit reports as the admin you name, for the one read-only Reports scope (admin.reports.audit.readonly) only, until a super admin removes the entry.
 
    *Optional:* Skip unless you use Google Workspace and want its sign-in, admin and token logs.
 
@@ -653,9 +653,9 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 7. **Set up (optional).** Cloud admin and a Workspace super admin, in Cloud Shell, then admin.google.com.
 
-   Script step 7: create the Workspace reader account. A Workspace super admin then allows it in admin.google.com, under Security, Access and data control, API controls, Domain-wide delegation, with the Client ID and the two read-only scopes the script prints.
+   Script step 7: create the Workspace reader account. A Workspace super admin then allows it in admin.google.com, under Security, Access and data control, API controls, Domain-wide delegation, with the Client ID and the one read-only scope the script prints (admin.reports.audit.readonly).
 
-   > **This changes:** Domain-wide delegation lets the new service account read your Workspace audit reports as the admin you name, for the two read-only Reports scopes only, until a super admin removes the entry.
+   > **This changes:** Domain-wide delegation lets the new service account read your Workspace audit reports as the admin you name, for the one read-only Reports scope (admin.reports.audit.readonly) only, until a super admin removes the entry.
 
    *Optional:* Skip unless you use Google Workspace and want its sign-in, admin and token logs.
 

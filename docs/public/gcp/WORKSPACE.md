@@ -31,7 +31,7 @@ Workspace tenant ── Admin SDK Reports API ──> Abstract (polls, per-appli
                           │ impersonates admin_email
                    domain-wide delegation
                           ▲
-                          │ client ID + 2 scopes
+                          │ client ID + 1 scope
                    GCP service account   ← the only part Terraform can build
 ```
 
@@ -231,7 +231,7 @@ it: that switches your own session to the reader.
 | Symptom | Cause | Fix |
 |---|---|---|
 | **401 unauthorized** | Delegation not propagated, or `admin_email` is not an admin | Wait a few minutes; confirm the account holds an admin role |
-| **403 forbidden** | Scopes in the Admin console do not exactly match | Re-paste both scopes, comma-separated, no spaces |
+| **403 forbidden** | Scopes in the Admin console do not exactly match | Re-paste the one scope, `https://www.googleapis.com/auth/admin.reports.audit.readonly`, exactly as the script prints it |
 | **Empty results, no error** | Right auth, wrong applications selected | Check `application_name` |
 | **Some apps return data, others nothing** | Normal — each is polled on its own checkpoint, and a quiet app is genuinely quiet | Confirm against the Admin console reports |
 | **Volume far above estimate** | `gmail` or `drive` selected | Remove them; measure with `identity` + `admin` first |

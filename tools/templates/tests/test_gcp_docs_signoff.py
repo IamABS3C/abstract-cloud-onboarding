@@ -368,3 +368,26 @@ def test_every_audit_root_tells_existing_deployments_to_re_apply():
         assert "managed-by marker" in note and "gcp-source-network-threat-logs" in note, scope
         readme = " ".join((REPO / "templates" / "gcp" / f"gcp-source-audit-logs-{scope}" / "README.md").read_text().split())
         assert "managed-by marker" in readme, scope
+
+
+# Round 2 m4 ── step 7 prints one Workspace scope, so no page asks for two ─────────────────────────────────
+
+SCOPE_COUNT = re.compile(r"\btwo (?:read-only |Reports |OAuth )*scopes\b|\bboth (?:read-only |Reports |OAuth )*scopes\b"
+                         r"|\b2 scopes\b", re.I)
+
+
+def test_no_gcp_page_counts_two_workspace_scopes():
+    pages = [GUIDE, WALKTHROUGH, *sorted(DOCS.glob("*.md")),
+             *sorted((REPO / "templates" / "gcp" / "gcp-source-google-workspace-logs").glob("*.md")),
+             REPO / "templates" / "gcp" / "gcp-source-google-workspace-logs" / "template.yml"]
+    found = [f"{p.relative_to(REPO)}: {m.group(0)}" for p in pages for m in SCOPE_COUNT.finditer(p.read_text(encoding="utf-8"))]
+    assert found == []
+    step7 = " ".join(_section(WALKTHROUGH.read_text(encoding="utf-8"), "Script step 7").split())
+    assert "admin.reports.audit.readonly" in step7
+
+
+def test_the_scope_count_check_bites():
+    for bad in ("the two read-only scopes the script prints", "Re-paste both scopes", "client ID + 2 scopes",
+                "for the two read-only Reports scopes only"):
+        assert SCOPE_COUNT.search(bad), bad
+    assert not SCOPE_COUNT.search("the one read-only scope the script prints")

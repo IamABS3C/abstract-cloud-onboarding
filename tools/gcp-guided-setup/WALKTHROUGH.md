@@ -187,7 +187,7 @@ Google documentation: [Cloud Audit Logs overview](https://docs.cloud.google.com/
 - Admin SDK API on the logging project
 - Service account abstract-workspace-reader and its key
 
-**A person must do this part:** A Workspace super admin opens admin.google.com → Security → Access and data control → API controls → Domain-wide delegation → Add new, and enters the Client ID and the two read-only scopes the script prints. A Google Cloud Owner cannot do this step.
+**A person must do this part:** A Workspace super admin opens admin.google.com → Security → Access and data control → API controls → Domain-wide delegation → Add new, and enters the Client ID and the one read-only scope the script prints, `https://www.googleapis.com/auth/admin.reports.audit.readonly`. A Google Cloud Owner cannot do this step.
 
 ```bash
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 7
