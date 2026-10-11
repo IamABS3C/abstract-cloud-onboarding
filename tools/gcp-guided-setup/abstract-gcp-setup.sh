@@ -1243,10 +1243,11 @@ gone() {  # gone <what> <command...>
     local out; if out=$("$@" 2>&1); then pass "removed $what"
     elif grep -qiE 'NOT_FOUND|not found|does not exist' <<<"$out"; then pass "$what was already gone"
     else bad "could not remove $what: ${out%%$'\n'*}"; fi
-  else printf '  %swould remove%s %s\n%s   $' "$Y" "$O" "$what" "$D"; printf ' %q' "$@"; printf '%s\n' "$O"; fi
+  else WOULD=$((WOULD+1)); printf '  %swould remove%s %s\n%s   $' "$Y" "$O" "$what" "$D"; printf ' %q' "$@"; printf '%s\n' "$O"; fi
 }
+WOULD=0; BYHAND=0   # what a dry run would remove, and what is left for a person: the hints below depend on both
 kept()   { printf '  %skept%s    %s\n' "$G" "$O" "$*"; }
-byhand() { printf '  %sby hand%s %s\n' "$Y" "$O" "$*"; WARNS=$((WARNS+1)); }
+byhand() { printf '  %sby hand%s %s\n' "$Y" "$O" "$*"; WARNS=$((WARNS+1)); BYHAND=$((BYHAND+1)); }
 # Deletes one Monitoring object by name. Defined as a function so a dry run prints its name, never
 # the bearer token the request carries. 404 counts as done, so a retried clean-up can finish.
 mon_delete() {
@@ -1371,8 +1372,17 @@ remove_all() {
     byhand "Data Access audit settings may have been changed in step 6 (this answers file predates the record of it). If they were, a copy of the earlier settings was saved as abstract-audit-config-backup-*.json in the folder step 6 ran in. Compare it with get-iam-policy before changing anything."
   fi
   kept "logging project $LOG_PROJECT: this script never deletes it. If you created it only for Abstract: gcloud projects delete $LOG_PROJECT"
-  if $CONFIRM && (( FAILS == 0 )); then mv "$STATE" "$STATE.removed-$(date +%Y%m%d%H%M%S)"; say "  saved answers moved aside; running --remove again lists nothing"
-  elif ! $CONFIRM; then say ""; say "  Nothing was removed. To remove the items marked 'would remove':  $(again --remove --confirm)"; fi
+  if $CONFIRM && (( FAILS == 0 )); then
+    local moved; moved="$STATE.removed-$(date +%Y%m%d%H%M%S)"; mv "$STATE" "$moved"
+    if (( BYHAND > 0 )); then
+      say "  saved answers moved aside to $moved. The $BYHAND by-hand item(s) above are still in place: act on each."
+      say "  To list them again:  $0 --state $(printf '%q' "$moved") --remove"
+    else say "  saved answers moved aside to $moved; nothing this setup recorded is left"; fi
+  elif ! $CONFIRM; then
+    say ""
+    if (( WOULD > 0 )); then say "  Nothing was removed. To remove the items marked 'would remove':  $(again --remove --confirm)"
+    else say "  Nothing is marked 'would remove', so --confirm would delete nothing. Act on the by-hand lines above yourself."; fi
+  fi
 }
 
 # ─────────────────────────────────────────────────────────────────────────────

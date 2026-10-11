@@ -412,3 +412,25 @@ def test_a_sink_listing_it_cannot_make_is_not_none(stubbed, tmp_path):
     r, *_ = _scoped(stubbed, tmp_path, 'echo "ERROR: PERMISSION_DENIED" >&2; exit 1')
     assert "could not list the sinks already at the folder" in r.stdout
     assert "no other sink" not in r.stdout
+
+
+# Round 2 m3 ── the clean-up hint is offered only for something it would remove, and by-hand items are not forgotten
+
+
+def test_with_nothing_marked_would_remove_no_confirm_hint_is_printed(stubbed, tmp_path):
+    run, state = stubbed
+    (tmp_path / "bin" / "gcloud").write_text(GCLOUD.replace("echo abstract-probe-1700000000", ":"))
+    state.write_text(STATE.replace("TOPIC_CREATED=1", "TOPIC_CREATED=0").replace("SUB_CREATED=1", "SUB_CREATED=0")
+                     .replace("ALERT_POLICIES=projects/p/alertPolicies/1", "ALERT_POLICIES=")
+                     .replace("ALERT_CHANNELS=projects/p/notificationChannels/9", "ALERT_CHANNELS="))
+    r, *_ = run("--remove")
+    assert not [l for l in r.stdout.splitlines() if l.strip().startswith("would remove")], r.stdout
+    assert "--remove --confirm" not in r.stdout
+    assert "Nothing is marked 'would remove'" in r.stdout and "by hand" in r.stdout
+
+
+def test_a_confirmed_clean_up_with_by_hand_items_never_says_nothing_is_left(stubbed):
+    run, state = stubbed
+    r, *_ = run("--remove", "--confirm")
+    assert "running --remove again lists nothing" not in r.stdout
+    assert "still in place" in r.stdout and "--state" in r.stdout
