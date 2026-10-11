@@ -2,7 +2,7 @@
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
-A Cloud Logging sink on the billing account, which sits outside the organization hierarchy, so no organization sink sees it. It routes the billing account's Admin Activity audit logs (IAM changes, project link and unlink, account changes) to Pub/Sub for Abstract. It is not a cost export.
+A Cloud Logging sink created on the billing account itself. An organization sink routes the organization and the folders and projects under it; a billing account is a separate resource with its own sink. It routes the billing account's Admin Activity audit logs (IAM changes, project link and unlink, account changes) to Pub/Sub for Abstract. It is not a cost export.
 
 **Cloud:** gcp · **Role:** source · **Scope:** billing-account
 

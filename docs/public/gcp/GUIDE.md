@@ -201,7 +201,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    > **This changes:** Adds a log sink, abstract-billing-audit-sink, to the billing account.
 
-   *Optional:* Skip unless you want billing account audit logs. A billing account sits outside the organization, so it needs its own sink.
+   *Optional:* Skip unless you want billing account audit logs. An organization sink routes the organization and the folders and projects under it; a billing account is a separate resource, so its logs are collected with a sink created on the billing account itself.
 
    Template: [Billing account audit logs to Abstract: billing sink](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-source-billing-account-logs)
 

@@ -390,7 +390,7 @@ plans:
         who: Cloud admin
         where: Cloud Shell
         optional: true
-        note: Skip unless you want billing account audit logs. A billing account sits outside the organization, so it needs its own sink.
+        note: Skip unless you want billing account audit logs. An organization sink routes the organization and the folders and projects under it; a billing account is a separate resource, so its logs are collected with a sink created on the billing account itself.
         do: Add a sink on the billing account. Open the template's Cloud Shell tutorial and follow it.
         warning: Adds a log sink, abstract-billing-audit-sink, to the billing account.
         template: gcp-source-billing-account-logs

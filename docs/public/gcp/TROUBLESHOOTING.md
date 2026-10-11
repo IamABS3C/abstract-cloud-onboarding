@@ -99,6 +99,8 @@ In Cloud Monitoring, chart these for the subscription:
 | `pubsub.googleapis.com/subscription/num_undelivered_messages` | Messages waiting. Near zero means Abstract keeps up |
 | `pubsub.googleapis.com/subscription/oldest_unacked_message_age` | How far behind. It must stay well under the seven-day retention |
 
+Google's backlog page recommends the regional versions (`num_unacked_messages_by_region`, `oldest_unacked_message_age_by_region`). The alerts here use the two above because they were measured reporting every minute on a live subscription (2026-10-11), while the regional ones wrote only 8 points in 24 hours. Either works for a chart; alert on the ones that report.
+
 A backlog that only grows means the sink works and Abstract is not reading. Go to check 6. A flat
 zero with no traffic means nothing is arriving. Go back to checks 1 to 3.
 
