@@ -111,14 +111,17 @@ Walks through every piece in order and checks each one. Nothing changes without 
 command is printed before it runs, and your answers are kept in `~/.abstract-gcp-setup.env`, so
 you can stop and resume.
 
-```bash
-./tools/gcp-guided-setup/abstract-gcp-setup.sh              # every step, asking before each change
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4     # one step
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --check      # check everything, change nothing
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove     # list what clean-up would delete
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --state <answers-file> --remove --confirm
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove --project <logging-project-id>  # no answers file: list by name
-```
+| Command | What it does |
+|---|---|
+| `./tools/gcp-guided-setup/abstract-gcp-setup.sh` | Every step, asking before each change |
+| `./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4` | One step |
+| `./tools/gcp-guided-setup/abstract-gcp-setup.sh --check` | Checks everything and changes nothing |
+| `./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove` | Lists what the clean-up would delete, and deletes nothing |
+| `./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove --confirm` | Deletes that list. Run it only after you have read the list |
+| `./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove --project <logging-project-id>` | With no answers file: lists by name what carries the setup's names, and deletes nothing |
+
+`--state` names the answers file. In a new Cloud Shell session, upload the copy you downloaded
+(More, then Upload), and if it is saved under another name, put that path after `--state`.
 
 A Cloud Shell session opened from the templates button is temporary, so download the answers
 file (`cloudshell download ~/.abstract-gcp-setup.env`) when the setup finishes. The clean-up
@@ -185,5 +188,5 @@ Always first:        audit-gcp-estate.sh, then abstract-gcp-setup.sh --step 1 an
 Deploy:              abstract-gcp-setup.sh (or the Terraform appendix, if you keep IaC)
 Detail on a project: preflight.sh
 Later, any time:     abstract-gcp-setup.sh --check
-To remove it:        abstract-gcp-setup.sh --state <answers-file> --remove, then add --confirm
+To remove it:        abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove, read the list, then add --confirm
 ```
