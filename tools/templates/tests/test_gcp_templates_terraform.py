@@ -328,3 +328,35 @@ def test_tfvars_snippets_use_placeholders_deploy_sh_catches():
     for block in hcl_blocks:
         for placeholder in re.findall(r"<[^>\s]+>", block):
             assert re.fullmatch(r"<[A-Za-z_]+>", placeholder), placeholder
+
+
+# ── Round 2 n2: the preflight command Terraform prints runs, at the scope it was given ──
+
+def _preflight_locals():
+    text = (MODULES / "bootstrap" / "main.tf").read_text(encoding="utf-8")
+    m = re.search(r"# BEGIN preflight scope\n(.*?)# END preflight scope", text, re.S)
+    assert m, "bootstrap/main.tf: the preflight scope locals block is missing"
+    return m.group(1)
+
+
+@pytest.mark.parametrize("org, folder, want, where", [
+    ("123456789012", "", "--org-id 123456789012", "ORGANIZATION"),
+    ("123456789012", "4455", "--folder-id 4455", "FOLDER"),
+    ("", "", "--scope project", "PROJECT"),
+])
+def test_the_printed_preflight_flags_follow_the_scope(org, folder, want, where):
+    import shutil
+    import subprocess
+    import tempfile
+    if shutil.which("terraform") is None:
+        pytest.skip("terraform is not installed")
+    with tempfile.TemporaryDirectory() as d:
+        shutil.copy(MODULES / "bootstrap" / "variables.tf", Path(d) / "variables.tf")
+        (Path(d) / "locals.tf").write_text(_preflight_locals())
+        def console(expr):
+            r = subprocess.run(["terraform", "console", "-no-color", "-var", f"org_id={org}", "-var", f"folder_id={folder}"],
+                               cwd=d, input=expr + "\n", capture_output=True, text=True, timeout=120)
+            return r.stdout + r.stderr
+        out = console("local.preflight_scope_flags") + console("local.config_writer_where")
+        assert want in out and where in out, out
+        assert "--org-id  " not in out and "--org-id --" not in out
