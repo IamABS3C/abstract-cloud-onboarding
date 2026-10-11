@@ -68,12 +68,20 @@ and they are Data Access logs: off until you turn them on. Two names matter, and
 
 - Google turns token-minting logs on **only** through `iam.googleapis.com` (or allServices). Listing
   `iamcredentials.googleapis.com` in this template does nothing.
-- Both are `ADMIN_READ`, so the default log types already cover them. No `DATA_READ` is needed.
+- `ADMIN_READ`, in the default log types, records `GenerateAccessToken` (impersonation) and the STS
+  `ExchangeToken` (federation). Google lists `SignBlob`, `SignJwt` and `GenerateIdToken` under both `ADMIN_READ`
+  and `DATA_READ`: to be sure of those, add `DATA_READ` on `iam.googleapis.com`, and measure the volume. This
+  template applies `log_types` to every service it names, so do that from a separate root that names only
+  `iam.googleapis.com`, or with script step 6.
 - The sink must route them too. In the sink you deployed (gcp-source-audit-logs-organization, -folder or
   -project), add `identity_access` to `log_categories` and apply that first. `identity_access` routes the
   `iamcredentials`, `sts`, `login` and `iap` entries; it is low volume and needs no acknowledgement.
 - Adding the services to the sink's `data_access_services` alone does nothing: that list is read only when
   `data_access_all` is also in `log_categories`. The plan shows no change, and the events are never routed.
+- BigQuery, Cloud Storage and KMS are not identity services: `identity_access` routes none of them. For those,
+  also add `data_access_all` to the sink's `log_categories`; it routes the services in `data_access_services`,
+  whose default already lists `bigquery.googleapis.com`, `storage.googleapis.com` and `cloudkms.googleapis.com`.
+  If you changed that list, add the ones it lacks and keep the rest.
 - `iam.googleapis.com` also records routine IAM reads. Those stay in Cloud Logging; the sink forwards only
   the token events.
 

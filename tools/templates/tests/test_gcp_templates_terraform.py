@@ -243,6 +243,29 @@ def test_next_steps_name_the_services_that_turn_identity_on():
     assert "not iamcredentials" in step, step
 
 
+def _identity_section():
+    text = (DA / "TUTORIAL.md").read_text(encoding="utf-8")
+    start = text.index("## Record identity")
+    return " ".join(text[start:text.index("\n## ", start + 3)].split())
+
+
+def test_the_tutorial_does_not_say_admin_read_alone_records_signing():
+    # Round 2 n3: IDENTITY.md records that Google lists SignBlob, SignJwt and GenerateIdToken under both
+    # ADMIN_READ and DATA_READ.
+    sec = _identity_section()
+    assert "No `DATA_READ` is needed" not in sec
+    for word in ("GenerateAccessToken", "ExchangeToken", "SignBlob", "SignJwt", "GenerateIdToken", "DATA_READ"):
+        assert word in sec, word
+
+
+def test_the_tutorial_routes_bigquery_storage_and_kms_too():
+    # Round 2 m2: switch 1 turns these on; identity_access routes none of them.
+    sec = _identity_section()
+    bullet = next(b for b in sec.split(" - ") if "data_access_all" in b and "bigquery" in b.lower())
+    for name in ("BigQuery", "Cloud Storage", "KMS", "data_access_services"):
+        assert name in bullet, (name, bullet)
+
+
 def test_the_data_access_tfvars_example_lists_the_guided_five():
     text = (DA / "terraform.tfvars.example").read_text(encoding="utf-8")
     assert "# services = " + str(GUIDED_FIVE).replace("'", '"') in text
