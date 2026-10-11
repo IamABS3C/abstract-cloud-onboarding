@@ -115,3 +115,22 @@ def test_workspace_delegation_prints_only_the_audit_scope():
         if p.suffix in (".tf", ".md", ".yml", ".example"):
             assert "admin.reports.usage.readonly" not in p.read_text(encoding="utf-8"), p.name
     assert "admin.reports.audit.readonly" in (GCP / "_modules" / "workspace" / "main.tf").read_text(encoding="utf-8")
+
+
+# Round 2 m7: the state bucket defaults to the logging project, which the guided setup lets have no billing.
+def test_every_terraform_step_1_says_the_state_project_needs_billing():
+    tutorials = sorted(p for p in GCP.glob("*/TUTORIAL.md"))
+    assert len(tutorials) >= 13
+    for t in tutorials:
+        text = t.read_text(encoding="utf-8")
+        if "**1. Keep the state outside this session.**" not in text:
+            continue
+        step1 = " ".join(text.split("**1. Keep the state outside this session.**", 1)[1].split("**2.", 1)[0].split())
+        assert "needs billing" in step1 and "export STATE_PROJECT=" in step1, t.parent.name
+
+
+def test_the_billing_hints_name_the_terraform_state_bucket():
+    script = (REPO / "tools" / "gcp-guided-setup" / "abstract-gcp-setup.sh").read_text(encoding="utf-8")
+    assert "or a Terraform state bucket" in script
+    boot = (GCP / "_modules" / "bootstrap" / "variables.tf").read_text(encoding="utf-8")
+    assert "Terraform state bucket" in boot

@@ -115,7 +115,7 @@ terraform destroy never deletes the logging project: a project it created has de
 
 Run every command in this template's folder.
 
-**1. Keep the state outside this session.** Cloud Shell deletes its files when the session ends, state included. Create a versioned bucket in your logging project once, and point `backend.tf` at it. The state key in `backend.tf.example` is fixed: do not change it.
+**1. Keep the state outside this session.** Cloud Shell deletes its files when the session ends, state included. Create a versioned bucket in your logging project once, and point `backend.tf` at it. The state key in `backend.tf.example` is fixed: do not change it. Creating the bucket needs billing on its project, the logging project by default. If that project has none (the guided setup allows it), first run `export STATE_PROJECT=<project-id-with-billing>` to put the bucket in a project that has billing.
 
 Creating the logging project with Terraform (`create_project = true`)? It does not exist yet, so keep the state in a project that does. Set it first, with your own project ID:
 

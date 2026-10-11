@@ -27,7 +27,7 @@ variable "folder_id" {
 }
 
 variable "billing_account_id" {
-  description = "Billing account to link when create_project = true. The log pipeline itself was measured delivering on a project with billing disabled (docs/public/gcp/VERIFIED.md), but an API that requires billing cannot be enabled without one. Find it with: gcloud billing accounts list"
+  description = "Billing account to link when create_project = true. The log pipeline itself was measured delivering on a project with billing disabled (docs/public/gcp/VERIFIED.md), but an API that requires billing cannot be enabled without one, and a Terraform state bucket cannot be created in the project without it. Find it with: gcloud billing accounts list"
   type        = string
   default     = ""
 }

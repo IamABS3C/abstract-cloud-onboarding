@@ -496,7 +496,7 @@ step3() {
   if [[ "$be" == True ]]; then pass "billing is linked"
   else
     warn "no billing linked. That is fine for this path: Pub/Sub and Logging free tiers cover an audit feed."
-    why "Link billing only if you will use Infrastructure Manager or high-volume logs."
+    why "Link billing only if you will use Infrastructure Manager, high-volume logs, or a Terraform state bucket in this project."
     if ! $CHECK_ONLY && yes_no "Link a billing account now?"; then
       local accounts; accounts=$(listing gcloud billing accounts list --filter=open=true --format='value(name.basename(),displayName)')
       if [[ -z "$accounts" ]]; then warn "no open billing account is visible to you; ask your billing admin to link one to $LOG_PROJECT"
