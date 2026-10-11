@@ -463,8 +463,13 @@ routed_services() {  # the serviceName values the events carry, for the sink fil
 filter() {
   local f='logName:"cloudaudit.googleapis.com%2Factivity" OR logName:"cloudaudit.googleapis.com%2Fsystem_event" OR logName:"cloudaudit.googleapis.com%2Fpolicy"'
   if [[ "$DATA_ACCESS" == yes ]]; then
-    local c=""; IFS=',' read -ra S <<<"$(routed_services "$DA_SERVICES")"; for s in "${S[@]}"; do c+="${c:+ OR }\"$s\""; done
-    f+=" OR (logName:\"cloudaudit.googleapis.com%2Fdata_access\" AND protoPayload.serviceName=($c))"
+    # allServices is the audit-config wildcard: no entry carries it as a serviceName, so it is routed by a
+    # Data Access clause that names no service at all.
+    if [[ ",$DA_SERVICES," == *,allServices,* ]]; then f+=' OR logName:"cloudaudit.googleapis.com%2Fdata_access"'
+    else
+      local c=""; IFS=',' read -ra S <<<"$(routed_services "$DA_SERVICES")"; for s in "${S[@]}"; do c+="${c:+ OR }\"$s\""; done
+      f+=" OR (logName:\"cloudaudit.googleapis.com%2Fdata_access\" AND protoPayload.serviceName=($c))"
+    fi
   fi
   printf '%s' "$f"
 }
@@ -510,8 +515,10 @@ step4() {
   else
     warn "subscription $SUB does not exist"
     why "--expiration-period=never matters: by default an idle subscription is deleted after 31 days."
+    why "The retry delays match the Terraform template, so a refused message is redelivered the same way on both paths."
     run gcloud pubsub subscriptions create "$SUB" --topic="$TOPIC" --project="$LOG_PROJECT" \
-      --ack-deadline=60 --message-retention-duration="${RETENTION_DAYS}d" --expiration-period=never && { pass "subscription created"; SUB_CREATED=1; save; }
+      --ack-deadline=60 --message-retention-duration="${RETENTION_DAYS}d" --expiration-period=never \
+      --min-retry-delay=10s --max-retry-delay=600s && { pass "subscription created"; SUB_CREATED=1; save; }
   fi
 
   local sf; sf=$(scope_flag); local want; want=$(filter)
@@ -523,26 +530,47 @@ step4() {
     [[ -n "$other" ]] && { say "  found sink $other already sending to $TOPIC; using it"; SINK="$other"; SINK_CREATED_AT=0; save; }
   fi
   if gcloud logging sinks describe "$SINK" "$sf" >/dev/null 2>&1; then
-    local d f ic; d=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(destination)'); f=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(filter)')
+    local d f ic desc ex; d=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(destination)')
     ic=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(includeChildren)')
     [[ "$d" == "$dest" ]] && pass "sink $SINK sends to $TOPIC" || bad "sink $SINK sends to $d, not $dest"
     if [[ "$SCOPE" != project ]]; then
       [[ "$ic" == True ]] && pass "sink covers every project under the $SCOPE (includeChildren)" \
         || bad "sink $SINK does not include child projects: logs from projects under the $SCOPE never reach Abstract. Recreate it with --include-children (or set include_children in Terraform)."
     fi
-    # Only ever ADD what is missing. An existing sink may route more (firewall, DNS…); that is kept.
-    local missing_clauses; missing_clauses=$(python3 - "$f" "$want" <<'PY'
-import re, sys
-have, want = sys.argv[1], sys.argv[2]
-parts = [p.strip() for p in re.split(r"\s+OR\s+(?![^()]*\))", want) if p.strip()]
-norm = lambda x: re.sub(r"\s+", " ", x)
-print(" OR ".join(p for p in parts if norm(p) not in norm(have)))
-PY
-)
-    if [[ -z "$missing_clauses" ]]; then pass "sink filter routes everything these answers need"
-    else warn "the sink does not yet route: $missing_clauses"
-         why "Its existing filter is kept; only the missing part is added. If Terraform manages this sink, add it there and answer no."
-         run gcloud logging sinks update "$SINK" "$sf" --log-filter="($f) OR $missing_clauses" && pass "sink filter extended"; fi
+    # An exclusion drops matching entries even when the filter routes them.
+    if ex=$(gcloud logging sinks describe "$SINK" "$sf" --format='json(exclusions)' 2>/dev/null); then
+      ex=$(python3 -c 'import json,sys
+d=json.loads(sys.stdin.read() or "{}")
+print(" ".join(e.get("name","?") for e in d.get("exclusions",[]) if not e.get("disabled")))' <<<"$ex" 2>/dev/null) \
+        || ex="(unreadable)"
+      [[ -n "$ex" ]] && warn "sink $SINK has exclusions that drop entries before they reach Abstract: $ex. Check none of them matches audit logs: gcloud logging sinks describe $SINK $sf"
+    else warn "could not read the exclusions on sink $SINK; check them: gcloud logging sinks describe $SINK $sf"; fi
+    # A filter that could not be read is not an empty filter: empty would mean "routes everything".
+    local ferr; ferr=$(mktemp)
+    if ! f=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(filter)' 2>"$ferr"); then
+      bad "could not read the filter of sink $SINK ($(grep -v '^[[:space:]]*$' "$ferr" | head -n1)); nothing was compared or changed"
+    elif [[ -z "$f" ]]; then
+      pass "sink $SINK has no filter: it routes every log entry, everything these answers need included"
+      why "Every log means every log: application and network logs too. Narrow it only by adding what this step lists."
+    else
+      # Only ever ADD what is missing, clause by clause (sink_routes.py). An existing sink may route more
+      # (firewall, DNS…); that is kept.
+      local missing_clauses; missing_clauses=$(python3 "$HERE/sink_routes.py" --missing "$f" "$want") || missing_clauses="?"
+      desc=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(description)' 2>/dev/null)
+      if [[ "$missing_clauses" == "?" ]]; then bad "could not compare the filter of sink $SINK with what these answers need"
+      elif [[ -z "$missing_clauses" ]]; then pass "sink filter routes everything these answers need"
+      elif [[ "$desc" == *"managed-by: abstract-cloud-templates (terraform)"* ]]; then
+        # The next terraform apply would undo a change made here, silently.
+        warn "the sink does not yet route: $missing_clauses"
+        say "   This sink is managed by Terraform (its description says so): change its tfvars and apply, not the sink:"
+        python3 "$HERE/sink_routes.py" --tfvars "$f" "$want" | sed 's/^/     /'
+      else
+        warn "the sink does not yet route: $missing_clauses"
+        why "Its existing filter is kept; only the missing part is added. If Terraform manages this sink, add it there and answer no."
+        run gcloud logging sinks update "$SINK" "$sf" --log-filter="($f) OR $missing_clauses" && pass "sink filter extended"
+      fi
+    fi
+    rm -f "$ferr"
   else
     warn "sink $SINK does not exist at the $SCOPE"
     existing_audit_sinks "$sf" "$dest"
