@@ -8,6 +8,8 @@ export interface Step {
   template?: string; choose_template?: string[]; set?: Record<string, unknown>;
   needs?: string[]; gives?: string[]; verify?: string; note?: string; optional?: boolean;
   warning?: string; abstract?: { integration: string; fields: { field: string; value: string }[] };
+  /** Google's documentation for the step, resolved from its topic ids by the catalog build. */
+  docs?: { title: string; url: string }[];
 }
 export interface Option { label: string; help?: string; next: string }
 export interface Question { id: string; ask: string; help?: string; options: Option[] }

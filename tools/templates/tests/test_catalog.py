@@ -1,11 +1,14 @@
 import hashlib
 import json
 import zipfile
+from pathlib import Path
 
 import pytest
 
 from tools.templates import catalog, links
 from tools.templates.tests.conftest import track
+
+REPO = Path(__file__).resolve().parents[3]
 
 NAMES = "zqxsyntheticcorp"
 
@@ -188,6 +191,37 @@ def test_guides_json_carries_each_cloud_guide(repo, built):
     _, site, _, _ = built()
     out = json.loads((site / "guides.json").read_text())
     assert out["version"] == 1 and out["guides"]["aws"]["plans"][0]["id"] == "bucket"
+
+
+def test_guides_json_resolves_each_step_s_documentation_to_titles_and_links(repo, built):
+    import copy
+
+    import yaml
+
+    from tools.templates import references
+    from tools.templates.tests.test_guide_page import GUIDE
+    g = copy.deepcopy(GUIDE)
+    g["before"][0]["docs"] = ["pubsub-pull", "link-billing"]
+    (repo / "tools" / "guides").mkdir(parents=True, exist_ok=True)
+    (repo / "tools" / "guides" / "aws.yml").write_text(yaml.safe_dump(g))
+    _, site, _, _ = built()
+    out = json.loads((site / "guides.json").read_text())["guides"]["aws"]
+    idx = references.index()
+    assert out["before"][0]["docs"] == [{"title": idx[i]["title"], "url": idx[i]["url"]}
+                                        for i in ("pubsub-pull", "link-billing")]
+    assert "docs" not in out["after"][0]
+
+
+def test_guides_json_resolves_a_step_shared_by_alias_once_per_place(repo, built):
+    """The GCP guide repeats steps by YAML alias, so one dict sits in several plans. Resolving it in
+    place twice would turn its ids into objects and then fail on them."""
+    (repo / "tools" / "guides").mkdir(parents=True, exist_ok=True)
+    real = (REPO / "tools" / "guides" / "gcp.yml").read_text()
+    (repo / "tools" / "guides" / "gcp.yml").write_text(real)
+    _, site, _, _ = built()
+    g = json.loads((site / "guides.json").read_text())["guides"]["gcp"]
+    steps = [*g["before"], *(s for p in g["plans"] for s in p["steps"]), *g["after"]]
+    assert steps and all(s["docs"] and all(set(d) == {"title", "url"} for d in s["docs"]) for s in steps)
 
 
 def test_guides_json_is_empty_without_guides(built):

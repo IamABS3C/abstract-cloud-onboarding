@@ -19,7 +19,8 @@ function TemplateCard({ t }: { t: Template }) {
   );
 }
 
-function StepCard({ n, s, byId }: { n: number; s: Step; byId: Map<string, Template> }) {
+/** One step of a plan. Exported for its test. */
+export function StepCard({ n, s, byId }: { n: number; s: Step; byId: Map<string, Template> }) {
   const ids = stepTemplates(s);
   return (
     <li className="card card--pad" style={{ display: 'flex', flexDirection: 'column', gap: 10, listStyle: 'none' }}>
@@ -42,6 +43,8 @@ function StepCard({ n, s, byId }: { n: number; s: Step; byId: Map<string, Templa
           <tbody>{s.abstract.fields.map((f) => <tr key={f.field} style={{ cursor: 'default' }}><td style={{ fontWeight: 600 }}>{f.field}</td><td className="muted">{f.value}</td></tr>)}</tbody></table>
       </div>}
       {s.verify && <p className="small" style={{ margin: 0 }}><b>Check:</b> {s.verify}</p>}
+      {s.docs?.length ? <p className="small" style={{ margin: 0 }}><span className="muted">Google documentation: </span>
+        {s.docs.map((d, i) => <span key={d.url}>{i ? ' · ' : ''}<a href={d.url} target="_blank" rel="noopener noreferrer">{d.title}</a></span>)}</p> : null}
     </li>
   );
 }

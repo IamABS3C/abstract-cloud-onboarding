@@ -68,6 +68,18 @@ def doc_problems(guide: dict, idx: dict[str, dict]) -> list[str]:
     return out
 
 
+def with_doc_links(guide: dict, idx: dict[str, dict] | None = None) -> dict:
+    """The guide as the app reads it: each step's docs ids replaced by [{title, url}]. A JSON round trip
+    first, because a step repeated by YAML alias is one shared dict, and resolving it in place twice
+    would try to resolve the links it already holds."""
+    idx = references.index() if idx is None else idx
+    out = json.loads(json.dumps(guide))
+    for where, s in located_steps(out):
+        if s.get("docs"):
+            s["docs"] = references.resolve(s["docs"], idx, f"{out['cloud']} guide, {where}")
+    return out
+
+
 def _reach(guide: dict) -> tuple[set[str], set[str]]:
     """The questions and plans a reader can arrive at from the first question."""
     questions = {q["id"]: q for q in guide["questions"]}
