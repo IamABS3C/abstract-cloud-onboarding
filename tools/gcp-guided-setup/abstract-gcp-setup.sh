@@ -373,6 +373,15 @@ listing() {
 }
 project_list() { listing gcloud projects list --format='value(projectId,name)' --sort-by=projectId; }
 
+# Who can change the audit settings at the scope. A function: bash 3.2 cannot parse a case inside $(...).
+audit_admins() {
+  case "$SCOPE" in
+    organization) echo "Organization Admin or Security Admin" ;;
+    folder) echo "Folder Admin or Security Admin on the folder" ;;
+    *) echo "Owner, Project IAM Admin or Security Admin on the project" ;;
+  esac
+}
+
 # ─────────────────────────────────────────────────────────────────────────────
 step2() {
   title 2 "What you can change"
@@ -380,11 +389,19 @@ step2() {
   [[ -n "$SCOPE" && -n "$SCOPE_ID" ]] || { bad "choose a scope first (step 1)"; return; }
   local h; h=$(held "$(scope_url)" logging.sinks.create "resourcemanager.$( [[ $SCOPE == organization ]] && echo organizations || echo "${SCOPE}s" ).setIamPolicy")
   has "$h" logging.sinks.create && pass "create the log sink at the $SCOPE (step 4)" \
-    || { bad "you cannot create a sink at the $SCOPE. You need roles/logging.configWriter there — not included in Organization Admin."
-         why "An Organization Admin can grant it:  gcloud organizations add-iam-policy-binding $ORG_ID --member=user:$(gcloud config get-value account 2>/dev/null) --role=roles/logging.configWriter"; }
+    || { local me; me=$(gcloud config get-value account 2>/dev/null)
+         # The grant goes on the scope itself, never wider than the sink needs.
+         case "$SCOPE" in
+           organization) bad "you cannot create a sink at the organization. You need roles/logging.configWriter there — not included in Organization Admin."
+                         why "An Organization Admin can grant it:  gcloud organizations add-iam-policy-binding $SCOPE_ID --member=user:$me --role=roles/logging.configWriter" ;;
+           folder) bad "you cannot create a sink at the folder. You need roles/logging.configWriter on folder $SCOPE_ID."
+                   why "A Folder Admin (or anyone who can set the folder's IAM policy) can grant it:  gcloud resource-manager folders add-iam-policy-binding $SCOPE_ID --member=user:$me --role=roles/logging.configWriter" ;;
+           project) bad "you cannot create a sink in the project. You need roles/logging.configWriter on project $SCOPE_ID."
+                    why "A project Owner or Project IAM Admin can grant it:  gcloud projects add-iam-policy-binding $SCOPE_ID --member=user:$me --role=roles/logging.configWriter" ;;
+         esac; }
   has "$h" "resourcemanager.$( [[ $SCOPE == organization ]] && echo organizations || echo "${SCOPE}s" ).setIamPolicy" \
     && pass "turn on Data Access logs at the $SCOPE (step 6, optional)" \
-    || warn "you cannot turn on Data Access logs at the $SCOPE (needs Organization Admin or Security Admin). Skip step 6 or ask them."
+    || warn "you cannot turn on Data Access logs at the $SCOPE (needs $(audit_admins)). Skip step 6 or ask them."
   if [[ -n "$ORG_ID" ]]; then
     local o; o=$(held "https://cloudresourcemanager.googleapis.com/v3/organizations/$ORG_ID" resourcemanager.projects.create)
     has "$o" resourcemanager.projects.create && pass "create a new logging project (step 3)" || warn "you cannot create projects in the organization; pick an existing logging project in step 3"
@@ -404,16 +421,28 @@ project_checks() {
     has "$p" "$x" || miss+=" $x"; done
   [[ -z "$miss" ]] && pass "build the pipeline in $LOG_PROJECT (steps 3-5)" \
     || bad "missing in $LOG_PROJECT:$miss — Owner, or Pub/Sub Admin + Service Account Admin + Service Account Key Admin + Service Usage Admin"
-  # The org policy that most often blocks the key in step 5.
-  # A lookup that fails is not an answer: it is reported as unknown, never as "allowed".
-  local kp
-  if ! kp=$(gcloud resource-manager org-policies describe iam.disableServiceAccountKeyCreation --project="$LOG_PROJECT" --effective --format='value(booleanPolicy.enforced)' 2>/dev/null); then
-    warn "could not read the org policy iam.disableServiceAccountKeyCreation on $LOG_PROJECT (it needs Organization Policy Viewer). If it is enforced, step 5 cannot create a key; ask your organization admin before step 4."
-  elif [[ "$kp" == "True" ]]; then
-    bad "org policy iam.disableServiceAccountKeyCreation is enforced on $LOG_PROJECT: step 5 cannot create a key. Ask for an exception on this project before step 4."
-  else
-    pass "service-account keys are allowed on $LOG_PROJECT (org policy iam.disableServiceAccountKeyCreation is not enforced)"
+  # The org policies that block the key in step 5: the legacy boolean constraint and its managed successor
+  # (iam.managed.*, read through the Org Policy v2 API). A lookup that fails is not an answer: it is reported
+  # as unknown, never as "allowed". Keys are allowed only when BOTH were read and neither is enforced.
+  local kp km legacy=unknown managed=unknown
+  if kp=$(gcloud resource-manager org-policies describe iam.disableServiceAccountKeyCreation --project="$LOG_PROJECT" --effective --format='value(booleanPolicy.enforced)' 2>/dev/null); then
+    [[ "$kp" == True ]] && legacy=on || legacy=off
   fi
+  if km=$(gcloud org-policies describe iam.managed.disableServiceAccountKeyCreation --project="$LOG_PROJECT" --effective --format=json 2>/dev/null); then
+    managed=$(python3 -c 'import json, sys
+d = json.loads(sys.stdin.read())
+print("on" if any(r.get("enforce") is True for r in (d.get("spec") or {}).get("rules", [])) else "off")' <<<"$km" 2>/dev/null) || managed=unknown
+  fi
+  local c
+  for c in legacy managed; do
+    local name=iam.disableServiceAccountKeyCreation; [[ $c == managed ]] && name=iam.managed.disableServiceAccountKeyCreation
+    case "${!c}" in
+      on) bad "org policy $name is enforced on $LOG_PROJECT: step 5 cannot create a key. Ask for an exception on this project before step 4." ;;
+      unknown) warn "could not read the org policy $name on $LOG_PROJECT (it needs Organization Policy Viewer). If it is enforced, step 5 cannot create a key; ask your organization admin before step 4." ;;
+    esac
+  done
+  [[ $legacy == off && $managed == off ]] && \
+    pass "service-account keys are allowed on $LOG_PROJECT (org policies iam.disableServiceAccountKeyCreation and iam.managed.disableServiceAccountKeyCreation are not enforced)"
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -423,15 +452,19 @@ step3() {
   why "Not a workload project: whoever owns that project could read or break the pipeline."
   while [[ -z "$LOG_PROJECT" ]] && interactive; do
     # Suggest the project an existing Abstract sink already sends to, as the estate audit does.
-    local sent; sent=$(gcloud logging sinks list "$(scope_flag)" --format='value(destination)' 2>/dev/null \
+    local sent=""; [[ -n "$SCOPE" && -n "$SCOPE_ID" ]] && sent=$(gcloud logging sinks list "$(scope_flag)" --format='value(destination)' 2>/dev/null \
       | sed -n "s|^pubsub.googleapis.com/projects/\([^/]*\)/topics/$TOPIC\$|\1|p" | head -n1)
     [[ -n "$sent" ]] && say "  The existing sink already sends to $sent: choosing it keeps one pipeline."
     local pick; pick=$(choose_existing project "gcloud projects describe {}" "Which project holds the pipeline?" "$(project_list)" "create a new project for Abstract (recommended when none exists)" "$sent" '^[a-z][a-z0-9-]{4,28}[a-z0-9]$')
     if [[ "$pick" == +new ]]; then
+      # Where a new project goes comes from step 1. Without it, choosing an existing project still works.
+      [[ -n "$SCOPE" && -n "$SCOPE_ID" ]] || { warn "creating a project needs step 1 first (or --state <answers file>), to know where it goes; or choose an existing project"; continue; }
       local new; new=$(ask "New project ID (globally unique, e.g. <company>-security-logging)" "" valid_project_id)
-      local parent="--organization=$ORG_ID"; [[ "$SCOPE" == folder ]] && parent="--folder=$SCOPE_ID"
+      local -a parent=()
+      if [[ "$SCOPE" == folder ]]; then parent=("--folder=$SCOPE_ID")
+      elif [[ -n "$ORG_ID" ]]; then parent=("--organization=$ORG_ID"); fi
       # Saved only once it exists: an ID Google refused (taken, quota, no right) must not be kept.
-      if run gcloud projects create "$new" "$parent" --name="Abstract security logging"; then LOG_PROJECT="$new"
+      if run gcloud projects create "$new" ${parent[@]+"${parent[@]}"} --name="Abstract security logging"; then LOG_PROJECT="$new"
       else warn "project $new was not created; choose again"; fi
     else LOG_PROJECT="$pick"; fi
   done

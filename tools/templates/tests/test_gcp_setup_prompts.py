@@ -155,8 +155,10 @@ def test_a_new_project_id_is_checked_before_anything_runs(tmp_path):
     screen, _ = run(tmp_path, ["--step", "3"], [(r"Choose \[continue\]: ", ""), (r"or n: ", "n"),
                                                  (r"security-logging\): ", "Bad_ID"),
                                                  (r"not ending with a hyphen", "acme-new-logging"),
-                                                 (r"Run it\? \[y/N\] ", "n"), (r"choose again", "1")],
+                                                 (r"Run it\? \[y/N\] ", "n"), (r"choose again", "1"),
+                                                 (r"billing account now\? \[y/N\] ", "n"), (r"Run it\? \[y/N\] ", "n")],
                     state="ORG_ID=123456789012\nSCOPE=organization\nSCOPE_ID=123456789012\n")
+    assert "<<TIMEOUT>>" not in screen
     assert "A project ID is 6 to 30 characters" in screen
     assert "project acme-new-logging was not created; choose again" in screen
 
