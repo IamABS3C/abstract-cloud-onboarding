@@ -11,7 +11,7 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[3]
 TUTORIALS = sorted((REPO / "templates" / "gcp").glob("gcp-*/TUTORIAL.md"))
-ORDER = ["signin", "check", "deploy", "cleanup", "terraform"]
+ORDER = ["signin", "check", "deploy", "cleanup", "terraform", "references"]
 
 
 @pytest.mark.parametrize("path", TUTORIALS, ids=lambda p: p.parent.name)

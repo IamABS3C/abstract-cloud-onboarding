@@ -141,7 +141,8 @@ def build(repo_root: Path, site_out: Path, data_out: Path, launch_out: Path, mir
     (data_out / "staff.json").write_text(json.dumps(_staff(repo_root, templates), indent=1) + "\n", encoding="utf-8")
     # The app's /setup pages read the same guide data as docs/<cloud>/GUIDE.md.
     folder = repo_root / "tools" / "guides"
-    found = guides.load_all(folder) if folder.is_dir() else {}
+    # Each step's documentation ids become {title, url}, so the app needs no copy of the reviewed list.
+    found = {c: guides.with_doc_links(g) for c, g in (guides.load_all(folder) if folder.is_dir() else {}).items()}
     (site_out / "guides.json").write_text(json.dumps({"version": 1, "guides": found}, indent=1, sort_keys=True) + "\n",
                                           encoding="utf-8")
     return public

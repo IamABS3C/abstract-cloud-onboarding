@@ -30,6 +30,7 @@ def run(tmp_path, step, services, configs, sink_filter):
     (tmp_path / "filter").write_text(sink_filter)
     (b / "gcloud").write_text(f"""#!/usr/bin/env bash
 case "$*" in
+  *"config get-value account"*) echo admin@example.com ;;
   *"auth print-access-token"*) echo token ;;
   *"sinks describe"*"value(filter)"*) cat {tmp_path / "filter"} ;;
   *"sinks describe"*"value(destination)"*) echo {DEST} ;;
@@ -39,7 +40,7 @@ exit 0
 """)
     policy = json.dumps({"etag": "e1", "auditConfigs": [
         {"service": s, "auditLogConfigs": [{"logType": t} for t in types]} for s, types in configs]})
-    (b / "curl").write_text(f"#!/usr/bin/env bash\necho '{policy}'\n")
+    (b / "curl").write_text(f"#!/usr/bin/env bash\nprintf '%s\\n200' '{policy}'\n")
     for f in ("gcloud", "curl"):
         (b / f).chmod(0o755)
     state = tmp_path / "answers.env"
@@ -90,8 +91,12 @@ def test_the_sink_filter_step_4_builds_routes_token_minting(tmp_path):
 
 
 def test_the_default_answer_includes_identity_services():
-    m = re.search(r'^\s*DA_SERVICES="([^"]+)"', SCRIPT.read_text(), re.M)
+    # Since round 3 (n5) the default lives in DA_DEFAULT_SERVICES, which defaults() and a declined
+    # allServices + DATA_READ answer both fall back to.
+    text = SCRIPT.read_text()
+    m = re.search(r'^\s*DA_DEFAULT_SERVICES="([^"]+)"', text, re.M)
     assert m and {"iam.googleapis.com", "sts.googleapis.com"} <= set(m.group(1).split(","))
+    assert re.search(r'^\s*DA_SERVICES="\$DA_DEFAULT_SERVICES"', text, re.M)
 
 
 ROUTES = REPO / "tools" / "gcp-guided-setup" / "sink_routes.py"

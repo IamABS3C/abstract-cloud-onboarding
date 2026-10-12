@@ -16,8 +16,10 @@ GOOD = {
     "title": "Set up the fixture",
     "intro": "What you will end up with.",
     "start": "where",
-    "before": [{"stage": "assess", "who": "Cloud admin", "where": "Cloud Shell", "do": "Check what you have."}],
-    "after": [{"stage": "cleanup", "who": "Cloud admin", "where": "Cloud Shell", "do": "Remove it."}],
+    "before": [{"stage": "assess", "who": "Cloud admin", "where": "Cloud Shell", "do": "Check what you have.",
+                "docs": ["cloud-shell-open-in"]}],
+    "after": [{"stage": "cleanup", "who": "Cloud admin", "where": "Cloud Shell", "do": "Remove it.",
+               "docs": ["cloud-shell-download"]}],
     "questions": [
         {"id": "where", "ask": "Where are the logs?", "options": [
             {"label": "In a topic", "next": "plan:topic"},
@@ -29,11 +31,12 @@ GOOD = {
         "ruled_out": ["Two topics: you have one."],
         "steps": [
             {"stage": "source", "who": "Abstract admin", "where": "Abstract console", "do": "Start the integration.",
-             "gives": ["ProjectId"]},
+             "gives": ["ProjectId"], "docs": ["create-project"]},
             {"stage": "source", "who": "Cloud admin", "where": "Cloud Shell", "do": "Deploy it.",
-             "template": "gcp-source-fixture-topic", "needs": ["ProjectId"], "gives": ["SubscriptionId"]},
+             "template": "gcp-source-fixture-topic", "needs": ["ProjectId"], "gives": ["SubscriptionId"],
+             "docs": ["route-to-pubsub", "pubsub-create-subscription"]},
             {"stage": "verify", "who": "Abstract admin", "where": "Abstract console", "do": "Paste and check.",
-             "needs": ["SubscriptionId"]},
+             "needs": ["SubscriptionId"], "docs": ["route-to-pubsub-view"]},
         ]}],
     "advanced": [],
     "gaps": [],
@@ -76,6 +79,36 @@ def test_each_broken_guide_is_named(mutate, expect):
     mutate(g)
     problems = guides.problems(guides.validate(g), _gcp_only(_templates()))
     assert any(expect in p for p in problems), problems
+
+
+@pytest.mark.parametrize("mutate,expect", [
+    (lambda g: g["before"][0].pop("docs"), "before step 1 has no Google documentation (docs)"),
+    (lambda g: g["after"][0].pop("docs"), "after step 1 has no Google documentation (docs)"),
+    (lambda g: g["plans"][0]["steps"][1].pop("docs"), "plan topic own step 2 has no Google documentation (docs)"),
+    (lambda g: g["plans"][0]["steps"][1].update(docs=["no-such-page"]), "unknown documentation id no-such-page"),
+    (lambda g: g["plans"][0]["steps"][1].update(docs=["route-to-pubsub", "sink-writer-identity"]), "the same title"),
+])
+def test_every_gcp_step_links_known_google_documentation(mutate, expect):
+    g = copy.deepcopy(GOOD)
+    mutate(g)
+    problems = guides.problems(guides.validate(g), _gcp_only(_templates()))
+    assert any(expect in p for p in problems), problems
+
+
+def test_aws_and_azure_steps_may_have_no_docs_yet_but_any_id_they_give_must_exist():
+    g = copy.deepcopy(GOOD) | {"cloud": "aws"}
+    for s in [*g["before"], *g["after"], *g["plans"][0]["steps"]]:
+        s.pop("docs")
+    assert not any("documentation" in p for p in guides.problems(guides.validate(g), _gcp_only(_templates())))
+    g["before"][0]["docs"] = ["no-such-page"]
+    assert any("unknown documentation id no-such-page" in p for p in guides.problems(g, _gcp_only(_templates())))
+
+
+def test_schema_rejects_an_empty_docs_list():
+    g = copy.deepcopy(GOOD)
+    g["before"][0]["docs"] = []
+    with pytest.raises(guides.GuideError):
+        guides.validate(g)
 
 
 def test_a_plan_no_answer_reaches_is_named():
@@ -265,12 +298,18 @@ def test_a_folder_or_project_plan_offers_nothing_wider_than_its_scope():
     templates = {t.id: t for t in load_all(REPO / "templates") if t.cloud == "gcp"}
     # The list is the templates' own scope, so a new organization template cannot slip past it.
     assert {k for k, t in templates.items() if t.raw.get("scope") in ("organization", "billing-account")} == ORG_ONLY
+    # A template whose own `scope` parameter takes folder and project deploys at any scope, whatever
+    # its headline scope says (the Data Access template: variables.tf scope = organization|folder|project).
+    any_scope = {k for k, t in templates.items()
+                 if any(p.name == "scope" and "folder" in str(p.description) and "project" in str(p.description)
+                        for p in t.parameters)}
+    assert any_scope == {"gcp-foundation-data-access-audit-logs"}
     for plan in g["plans"]:
         used = {tid for s in guides.resolve(g, plan) for tid in guides.step_templates(s)}
         if plan["id"] == "organization":
             assert ORG_ONLY <= used
         else:
-            assert not used & ORG_ONLY, (plan["id"], used & ORG_ONLY)
+            assert not used & (ORG_ONLY - any_scope), (plan["id"], used & ORG_ONLY)
 
 
 def test_the_gcp_key_leaves_cloud_shell_and_the_console_form_is_named():

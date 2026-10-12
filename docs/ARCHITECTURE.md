@@ -72,6 +72,7 @@ accepts a secret. Details: [app/README.md](../app/README.md).
 | `templates` | In the pinned dev container, with every linter: pytest, `validate`, `generate --check`, `lint`, `publish`, link check |
 | `gate` | Corpus validation (legacy), the gate self-test (planted secrets and names must each be refused for their own reason), and the app: catalog, typecheck, test, build, single-page site (legacy) |
 | `devcontainer` | Builds the dev container and checks it against `.devcontainer/tools.lock` |
+| `check-references` | Weekly, and on any change to `tools/guides/references/google.json` or its checker: re-fetches every catalogued Google page (`tools/guides/check-references.py`). `pnpm release` runs the same check first |
 
 `pnpm release` refuses unless both `gate` and `templates` are green for the exact commit being released.
 

@@ -139,3 +139,30 @@ def test_a_placeholder_in_step_prose_survives_markdown(tree):
     page = guide_page.render(guides.validate(g), {t.id: t})
     assert "--organization=&lt;org-id> shows it." in page
     assert "<org-id>" not in page
+
+
+def test_a_step_lists_its_google_documentation_by_title(tree):
+    from tools.templates import references
+    idx = references.index()
+    t = load_template(tree / "aws" / "aws-source-fixture-bucket")
+    g = {**GUIDE, "plans": [{**GUIDE["plans"][0], "steps": [{**GUIDE["plans"][0]["steps"][0],
+        "docs": ["pubsub-pull", "link-billing"]}]}]}
+    page = guide_page.render(guides.validate(g), {t.id: t})
+    step = page.split("\n2. ", 1)[1].split("\n3. ", 1)[0]
+    pull, billing = idx["pubsub-pull"], idx["link-billing"]
+    # A title can hold a comma ("Enable, disable, or change billing ..."), so links are not comma-separated.
+    assert (f"   Google documentation: [{pull['title']}]({pull['url']}) · [{billing['title']}]({billing['url']})"
+            in step)
+    assert "Google documentation" not in page.split("\n2. ", 1)[0].split("\n1. ", 1)[1], "a step without docs gets no line"
+
+
+def test_every_gcp_guide_step_shows_its_documentation():
+    templates = {t.id: t for t in load_all(REPO / "templates")}
+    g = guides.load(REPO / "tools" / "guides" / "gcp.yml")
+    page = guide_page.render(g, templates)
+    for p in g["plans"]:
+        plan = page.split(f"## {p['title']}", 1)[1].split("\n## ", 1)[0]
+        steps = plan.split("\n**Fits when:**", 1)[1]
+        numbered = [chunk for chunk in __import__("re").split(r"\n\d+\. \*\*", steps)[1:]]
+        assert len(numbered) == len(guides.resolve(g, p)), p["id"]
+        assert all("Google documentation: [" in chunk for chunk in numbered), p["id"]
