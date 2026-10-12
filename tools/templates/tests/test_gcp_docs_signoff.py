@@ -599,3 +599,37 @@ def test_the_policy_log_is_called_by_googles_name():
         flat = " ".join(page.read_text(encoding="utf-8").split())
         assert "System Event and Policy audit logs" not in flat, page.name
         assert "System Event and Policy Denied audit logs" in flat, page.name
+
+
+# Round 3 NM9 ── what Google's iamcredentials audit page lists, stated as it is, everywhere the claim appears.
+# Read 2026-10-12 (https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-iamcreds). The page
+# disagrees with itself: its "Methods by permission type" table lists GenerateAccessToken and SignJwt under
+# ADMIN_READ and GenerateIdToken, SignBlob and SignJwt under DATA_READ; its per-method entries give SignBlob,
+# SignJwt and GenerateIdToken one DATA_READ permission (iam.serviceAccounts.getAccessToken) and one ADMIN_READ
+# permission each, and GenerateAccessToken only ADMIN_READ. Round 2 copied the per-method view alone as
+# "under both", which the table contradicts; the table alone would overclaim the other way.
+IAMCREDS_TABLE = ("Google's table of methods by permission type lists GenerateAccessToken and SignJwt under ADMIN_READ, "
+                  "and GenerateIdToken, SignBlob and SignJwt under DATA_READ")
+IAMCREDS_ENTRIES = "its per-method entries give SignBlob, SignJwt and GenerateIdToken one ADMIN_READ and one DATA_READ permission each"
+IAMCREDS_ADVICE = "add DATA_READ on iam.googleapis.com to be sure of SignBlob and GenerateIdToken"
+UNDER_BOTH = re.compile(r"SignBlob[^.]*\bunder both\b|\bunder both\b[^.]*SignBlob")
+IAMCREDS_PAGES = [DOCS / "IDENTITY.md",
+                  REPO / "templates" / "gcp" / "gcp-foundation-data-access-audit-logs" / "TUTORIAL.md",
+                  SETUP.parent / "audit-gcp-estate.sh"]
+
+
+def _flat(path):
+    return " ".join(path.read_text(encoding="utf-8").replace("`", "").replace('\\\n', " ").split())
+
+
+def test_the_iamcredentials_permission_types_are_stated_as_google_lists_them():
+    for p in IAMCREDS_PAGES:
+        text = _flat(p)
+        assert not UNDER_BOTH.search(text), f"{p.name}: says SignBlob is listed under both log types"
+        for need in (IAMCREDS_TABLE, IAMCREDS_ENTRIES, IAMCREDS_ADVICE):
+            assert need in text, f"{p.name}: {need}"
+
+
+def test_the_under_both_check_bites():
+    assert UNDER_BOTH.search("Google lists SignBlob, SignJwt and GenerateIdToken under both ADMIN_READ and DATA_READ")
+    assert not UNDER_BOTH.search(IAMCREDS_TABLE + ". " + IAMCREDS_ENTRIES)

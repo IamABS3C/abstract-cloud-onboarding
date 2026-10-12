@@ -35,8 +35,8 @@
     "topic_id": "iamcredentials-audit",
     "title": "Service Account Credentials audit logging",
     "url": "https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-iamcreds",
-    "covers": "Audit log methods for iamcredentials.googleapis.com (GenerateAccessToken, GenerateIdToken, SignBlob, SignJwt) and the note that its Data Access logs cannot be enabled on their own: they are turned on through the IAM API (iam.googleapis.com) or all services.",
-    "retrieved": "2026-10-11",
+    "covers": "Audit log methods for iamcredentials.googleapis.com (GenerateAccessToken, GenerateIdToken, SignBlob, SignJwt) and the note that its Data Access logs cannot be enabled on their own: they are turned on through the IAM API (iam.googleapis.com) or all services. Its table of methods by permission type lists GenerateAccessToken and SignJwt under ADMIN_READ and GenerateIdToken, SignBlob and SignJwt under DATA_READ; its per-method entries give SignBlob, SignJwt and GenerateIdToken one ADMIN_READ and one DATA_READ permission each.",
+    "retrieved": "2026-10-12",
     "status": 200
   },
   {

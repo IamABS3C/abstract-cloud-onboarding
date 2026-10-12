@@ -250,10 +250,11 @@ def _identity_section():
 
 
 def test_the_tutorial_does_not_say_admin_read_alone_records_signing():
-    # Round 2 n3: IDENTITY.md records that Google lists SignBlob, SignJwt and GenerateIdToken under both
-    # ADMIN_READ and DATA_READ.
+    # Round 2 n3, corrected in round 3 NM9: Google's table lists only GenerateAccessToken and SignJwt under
+    # ADMIN_READ, so DATA_READ is what makes SignBlob and GenerateIdToken certain (test_gcp_docs_signoff pins
+    # the exact sentence on every page).
     sec = _identity_section()
-    assert "No `DATA_READ` is needed" not in sec
+    assert "No `DATA_READ` is needed" not in sec and "under both" not in sec
     for word in ("GenerateAccessToken", "ExchangeToken", "SignBlob", "SignJwt", "GenerateIdToken", "DATA_READ"):
         assert word in sec, word
 

@@ -251,12 +251,23 @@ def test_identity_audit_recommendations_name_both_switches(tmp_path):
 
 
 def test_the_audit_does_not_say_admin_read_alone_records_signing(tmp_path):
-    # Round 2 n3: Google lists SignBlob, SignJwt and GenerateIdToken under both ADMIN_READ and DATA_READ.
+    # Round 3 NM9: Google's table lists only GenerateAccessToken and SignJwt under ADMIN_READ; SignBlob and
+    # GenerateIdToken are certain only with DATA_READ. The pass says exactly what ADMIN_READ alone audits.
     out = run(tmp_path, gcloud=with_identity(AUDITED, FORWARDS_BOTH))
-    sec = section(out, "Data Access Audit Logging", "Network Threat")
-    assert "SignBlob" in sec and "DATA_READ" in sec, sec
+    sec = " ".join(section(out, "Data Access Audit Logging", "Network Threat").split())
+    assert "token minting and impersonation is AUDITED for GenerateAccessToken and SignJwt only (iam.googleapis.com, ADMIN_READ)" in sec, sec
+    assert "lists GenerateAccessToken and SignJwt under ADMIN_READ, and GenerateIdToken, SignBlob and SignJwt under DATA_READ" in sec
+    assert "to be sure of SignBlob and GenerateIdToken" in sec
     text = SCRIPT.read_text(encoding="utf-8")
     assert "(GenerateAccessToken, SignBlob, SignJwt) and STS\n  # ExchangeToken as ADMIN_READ" not in text
+
+
+def test_with_data_read_too_the_audit_passes_token_minting_whole(tmp_path):
+    out = run(tmp_path, gcloud=with_identity([("iam.googleapis.com", ["ADMIN_READ", "DATA_READ"]),
+                                              ("sts.googleapis.com", ["ADMIN_READ"])], FORWARDS_BOTH))
+    sec = " ".join(section(out, "Data Access Audit Logging", "Network Threat").split())
+    assert "token minting and impersonation is AUDITED (iam.googleapis.com, ADMIN_READ and DATA_READ)" in sec, sec
+    assert "for GenerateAccessToken and SignJwt only" not in sec
 
 
 def test_an_unrestricted_data_access_clause_forwards_everything(tmp_path):

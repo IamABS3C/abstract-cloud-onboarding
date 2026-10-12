@@ -69,8 +69,11 @@ and they are Data Access logs: off until you turn them on. Two names matter, and
 - Google turns token-minting logs on **only** through `iam.googleapis.com` (or allServices). Listing
   `iamcredentials.googleapis.com` in this template does nothing.
 - `ADMIN_READ`, in the default log types, records `GenerateAccessToken` (impersonation) and the STS
-  `ExchangeToken` (federation). Google lists `SignBlob`, `SignJwt` and `GenerateIdToken` under both `ADMIN_READ`
-  and `DATA_READ`: to be sure of those, add `DATA_READ` on `iam.googleapis.com`, and measure the volume. This
+  `ExchangeToken` (federation). For the other token methods Google's page disagrees with itself: Google's table
+  of methods by permission type lists `GenerateAccessToken` and `SignJwt` under `ADMIN_READ`, and
+  `GenerateIdToken`, `SignBlob` and `SignJwt` under `DATA_READ`, while its per-method entries give `SignBlob`,
+  `SignJwt` and `GenerateIdToken` one `ADMIN_READ` and one `DATA_READ` permission each. So add `DATA_READ` on
+  `iam.googleapis.com` to be sure of `SignBlob` and `GenerateIdToken`, and measure the volume. This
   template applies `log_types` to every service it names, so do that from a separate root that names only
   `iam.googleapis.com`, or with script step 6.
 - The sink must route them too. In the sink you deployed (gcp-source-audit-logs-organization, -folder or

@@ -39,9 +39,12 @@ alone does nothing, with no error:
 - **Switch 1, generate them.** Turn on Data Access in the audit settings for `iam.googleapis.com`
   and `sts.googleapis.com`. Google turns token-minting logs on only through the IAM API, so listing
   `iamcredentials.googleapis.com` in the audit settings does nothing. `ADMIN_READ` records
-  `GenerateAccessToken` (impersonation) and the STS `ExchangeToken` (federation). Google lists
-  `SignBlob`, `SignJwt` and `GenerateIdToken` under both `ADMIN_READ` and `DATA_READ`; add
-  `DATA_READ` if you need to be sure of those, and measure the volume.
+  `GenerateAccessToken` (impersonation) and the STS `ExchangeToken` (federation). For the other
+  token methods Google's page disagrees with itself: Google's table of methods by permission type
+  lists `GenerateAccessToken` and `SignJwt` under `ADMIN_READ`, and `GenerateIdToken`, `SignBlob`
+  and `SignJwt` under `DATA_READ`, while its per-method entries give `SignBlob`, `SignJwt` and
+  `GenerateIdToken` one `ADMIN_READ` and one `DATA_READ` permission each. So add `DATA_READ` on
+  `iam.googleapis.com` to be sure of `SignBlob` and `GenerateIdToken`, and measure the volume.
 - **Switch 2, route them.** The sink filter must include Data Access entries whose service is
   `iamcredentials.googleapis.com` (the name token-minting events carry) and `sts.googleapis.com`.
 

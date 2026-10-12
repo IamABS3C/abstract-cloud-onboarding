@@ -405,8 +405,12 @@ if $POLICY_READ; then
   fi
 
   # Identity telemetry. Google records GenerateAccessToken (impersonation) and STS ExchangeToken as
-  # ADMIN_READ Data Access logs, and lists SignBlob, SignJwt and GenerateIdToken under both ADMIN_READ and
-  # DATA_READ (docs/public/gcp/IDENTITY.md). It enables token minting ONLY through the IAM API
+  # ADMIN_READ Data Access logs. For the other token methods Google's page disagrees with itself (read
+  # 2026-10-12): Google's table of methods by permission type lists GenerateAccessToken and SignJwt under
+  # ADMIN_READ, and GenerateIdToken, SignBlob and SignJwt under DATA_READ, while its per-method entries give
+  # SignBlob, SignJwt and GenerateIdToken one ADMIN_READ and one DATA_READ permission each. So add DATA_READ
+  # on iam.googleapis.com to be sure of SignBlob and GenerateIdToken (docs/public/gcp/IDENTITY.md), and the
+  # pass below says exactly what ADMIN_READ alone covers. It enables token minting ONLY through the IAM API
   # (iam.googleapis.com) or allServices: an audit config naming iamcredentials.googleapis.com alone does
   # nothing. https://docs.cloud.google.com/iam/docs/audit-logging/audit-logging-iamcreds
   logs_data_read() { echo "$AUDIT_TYPES" | awk -v s="$1" '($1 == s || $1 == "allServices") && $2 ~ /DATA_READ/ {f=1} END {exit !f}'; }
@@ -448,16 +452,18 @@ for s in json.loads(sys.argv[1] or "[]"):
     add_rec "So the sink forwards $1: in templates/gcp/gcp-source-audit-logs-organization (its tfvars), ${tf:-add identity_access to log_categories}, then apply. A sink not managed by Terraform: run guided script step 4, which adds only the missing clause."
   }
 
-  if logs_admin_read iam.googleapis.com; then
-    pass "Service account token minting and impersonation is AUDITED (iam.googleapis.com, ADMIN_READ)"
-    logs_data_read iam.googleapis.com || \
-      dim "ADMIN_READ records GenerateAccessToken. Google lists SignBlob, SignJwt and GenerateIdToken under both ADMIN_READ and DATA_READ: add DATA_READ on iam.googleapis.com to be sure of those, and measure the volume."
+  if logs_admin_read iam.googleapis.com && logs_data_read iam.googleapis.com; then
+    pass "Service account token minting and impersonation is AUDITED (iam.googleapis.com, ADMIN_READ and DATA_READ)"
+    check_forwarded iamcredentials.googleapis.com
+  elif logs_admin_read iam.googleapis.com; then
+    pass "Service account token minting and impersonation is AUDITED for GenerateAccessToken and SignJwt only (iam.googleapis.com, ADMIN_READ)"
+    dim "Google's table of methods by permission type lists GenerateAccessToken and SignJwt under ADMIN_READ, and GenerateIdToken, SignBlob and SignJwt under DATA_READ; its per-method entries give SignBlob, SignJwt and GenerateIdToken one ADMIN_READ and one DATA_READ permission each. So add DATA_READ on iam.googleapis.com to be sure of SignBlob and GenerateIdToken, and measure the volume."
     check_forwarded iamcredentials.googleapis.com
   else
     warn "Service account token minting and impersonation is NOT audited"
     dim "GenerateAccessToken (e.g. gcloud --impersonate-service-account), SignBlob and SignJwt produce no audit events."
     dim "Google enables them only through the IAM API or allServices; listing iamcredentials.googleapis.com alone does nothing."
-    add_rec "Add 'iam.googleapis.com' with ADMIN_READ to Data Access audit configs (templates/gcp/gcp-foundation-data-access-audit-logs) to record service account token minting and impersonation, and add identity_access to log_categories in your gcp-source-audit-logs-* sink so it forwards them (or run guided script step 6, which does both)."
+    add_rec "Add 'iam.googleapis.com' with ADMIN_READ to Data Access audit configs (templates/gcp/gcp-foundation-data-access-audit-logs) to record service account impersonation (GenerateAccessToken) and SignJwt, with DATA_READ too to be sure of SignBlob and GenerateIdToken, and add identity_access to log_categories in your gcp-source-audit-logs-* sink so it forwards them (or run guided script step 6, which does both)."
   fi
 
   if logs_admin_read sts.googleapis.com; then
