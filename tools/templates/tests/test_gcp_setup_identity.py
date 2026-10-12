@@ -91,8 +91,12 @@ def test_the_sink_filter_step_4_builds_routes_token_minting(tmp_path):
 
 
 def test_the_default_answer_includes_identity_services():
-    m = re.search(r'^\s*DA_SERVICES="([^"]+)"', SCRIPT.read_text(), re.M)
+    # Since round 3 (n5) the default lives in DA_DEFAULT_SERVICES, which defaults() and a declined
+    # allServices + DATA_READ answer both fall back to.
+    text = SCRIPT.read_text()
+    m = re.search(r'^\s*DA_DEFAULT_SERVICES="([^"]+)"', text, re.M)
     assert m and {"iam.googleapis.com", "sts.googleapis.com"} <= set(m.group(1).split(","))
+    assert re.search(r'^\s*DA_SERVICES="\$DA_DEFAULT_SERVICES"', text, re.M)
 
 
 ROUTES = REPO / "tools" / "gcp-guided-setup" / "sink_routes.py"
