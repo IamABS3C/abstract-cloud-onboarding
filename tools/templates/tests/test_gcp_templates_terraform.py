@@ -191,7 +191,8 @@ def test_the_data_access_template_explains_the_acknowledgement_and_offboarding()
 # on for every named service, and copying an exemption hides that principal's token minting too.
 ONE_LIST = "ONE log_types list and ONE exempted_members list to every service it names"
 COPY_ADVICE = ("add every log type already set on those services", "List every log type you intend to keep on each service",
-               "adding any log type you want to keep on each service", "a narrower set removes log types you did not list")
+               "adding any log type you want to keep on each service", "a narrower set removes log types you did not list",
+               "list every log type already set on those services")   # round 3: TROUBLESHOOTING.md
 
 
 def _flat(text):
@@ -206,7 +207,8 @@ def test_every_data_access_text_says_one_list_applies_to_every_named_service():
              "README.md": (DA / "README.md").read_text(encoding="utf-8"),
              "root variables.tf": (DA / "variables.tf").read_text(encoding="utf-8"),
              "module variables.tf": (MODULES / "audit-config" / "variables.tf").read_text(encoding="utf-8"),
-             "IDENTITY.md": (REPO / "docs" / "public" / "gcp" / "IDENTITY.md").read_text(encoding="utf-8")}
+             "IDENTITY.md": (REPO / "docs" / "public" / "gcp" / "IDENTITY.md").read_text(encoding="utf-8"),
+             "TROUBLESHOOTING.md": (REPO / "docs" / "public" / "gcp" / "TROUBLESHOOTING.md").read_text(encoding="utf-8")}
     for where, text in texts.items():
         flat = _flat(text)
         assert ONE_LIST in flat, where
@@ -374,7 +376,8 @@ def _separate_root_texts():
     yield "module guard", next(g for g in _guards() if "acknowledge_authoritative_overwrite" in g["condition"])["error_message"]
     for p in [DA / "TUTORIAL.md", DA / "template.yml", DA / "README.md", DA / "variables.tf",
               DA / "terraform.tfvars.example", MODULES / "audit-config" / "variables.tf", MODULES / "audit-config" / "README.md",
-              REPO / "docs" / "public" / "gcp" / "IDENTITY.md", REPO / "tools" / "gcp-guided-setup" / "preflight.sh"]:
+              REPO / "docs" / "public" / "gcp" / "IDENTITY.md", REPO / "docs" / "public" / "gcp" / "TROUBLESHOOTING.md",
+              REPO / "tools" / "gcp-guided-setup" / "preflight.sh"]:
         yield p.name if p.parent.name != "audit-config" else f"module {p.name}", p.read_text(encoding="utf-8")
 
 

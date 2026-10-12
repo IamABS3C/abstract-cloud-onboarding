@@ -196,9 +196,14 @@ must edit a full policy, read it with `get-iam-policy`, edit that copy, and writ
 `etag` so a concurrent change is refused instead of overwritten.
 
 Data Access audit settings are the sharpest case: they are set per service, and the Terraform
-template replaces the settings of every service it names, so a log type you leave out is removed.
-Run `preflight.sh` first and list every log type already set on those services. Script step 6 of
-the guided setup only adds to your settings, and saves a backup of the earlier ones first.
+template replaces the settings of every service it names. It applies ONE log_types list and ONE
+exempted_members list to every service it names, so copying one service's `DATA_READ` into
+`log_types` turns it on for every named service. Run `preflight.sh` first: it marks each service
+whose settings differ from what the template sets. Name only services whose settings you accept
+being replaced, and leave out any service that already has DATA_READ or exempted members, or manage
+it only from a separate root with its own backend prefix, after removing it from this root's
+services. Script step 6 of the guided setup only adds to your settings, and saves a backup of the
+earlier ones first.
 
 ---
 
