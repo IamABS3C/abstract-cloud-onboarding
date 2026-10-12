@@ -21,8 +21,9 @@ variable "sink_scope" {
       project         ONE project. Does NOT cover future projects, and there is no
                       include_children below a project. Pilot only -- requires
                       acknowledge_pilot_scope = true so nobody ships it by accident.
-      billing_account Billing account logs, which live OUTSIDE the resource hierarchy
-                      and are NOT captured by an organization sink.
+      billing_account Billing account logs. A billing account is a separate resource,
+                      so its logs are collected with a sink created on the billing
+                      account itself.
   EOT
   type        = string
   default     = "organization"

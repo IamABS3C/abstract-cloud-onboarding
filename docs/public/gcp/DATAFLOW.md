@@ -111,7 +111,7 @@ Workspace sign-ins do not travel the log sink path. See [Google Workspace](WORKS
 
 | Not carried | Why | Where to look |
 |---|---|---|
-| Billing account logs through an organization sink | Billing accounts sit outside the resource hierarchy | `templates/gcp/gcp-source-billing-account-logs` |
+| Billing account logs through an organization sink | An organization sink routes the organization and the folders and projects under it; a billing account is a separate resource, so its logs are collected with a sink created on the billing account itself | `templates/gcp/gcp-source-billing-account-logs` |
 | Data Access logs, until enabled | Off by default. A filter that names them matches nothing and raises no error | [Filters](FILTERS.md) |
 | Logs from another organization | A sink cannot route across organizations | One deployment per organization |
 | Anything inside a VPC Service Controls perimeter, if Abstract reads from outside it | The perimeter blocks the pull | [VPC Service Controls](VPC-SC.md) |

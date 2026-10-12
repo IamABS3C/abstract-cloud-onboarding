@@ -1,8 +1,8 @@
 # Billing account audit log export to Abstract Security.
 #
-# Billing accounts sit outside the GCP resource hierarchy (organization, folders,
-# projects do NOT capture them). An organization-wide aggregated sink will miss
-# billing account events like IAM policy changes and project billing link changes.
+# An organization sink routes the organization and the folders and projects under
+# it; a billing account is a separate resource, so its logs are collected with a
+# sink created on the billing account itself.
 #
 # Cloud Billing writes Admin Activity and Data Access audit logs, and no System
 # Event logs: https://docs.cloud.google.com/billing/docs/audit-logging

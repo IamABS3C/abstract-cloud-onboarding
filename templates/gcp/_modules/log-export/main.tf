@@ -208,9 +208,9 @@ resource "google_logging_project_sink" "abstract" {
   }
 }
 
-# Billing account logs live OUTSIDE the resource hierarchy entirely -- an org
-# sink does not capture them, which surprises people who assume org scope means
-# everything. Separate resource, separate writer identity.
+# An organization sink routes the organization and the folders and projects under
+# it; a billing account is a separate resource, so its logs are collected with a
+# sink created on the billing account itself. Separate resource, separate writer identity.
 resource "google_logging_billing_account_sink" "abstract" {
   lifecycle { prevent_destroy = true }
 

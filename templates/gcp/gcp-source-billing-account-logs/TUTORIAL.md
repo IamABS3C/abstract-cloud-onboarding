@@ -6,7 +6,7 @@
 
 This sets up a **dedicated Cloud Logging sink on your GCP Cloud Billing Account**.
 
-**GCP Billing Account audit logs sit outside the resource hierarchy entirely.** Organization, folder, and project sinks do **NOT** capture them. If you only deploy an organization sink, you will completely miss billing IAM changes and project billing associations.
+**An organization sink routes the organization and the folders and projects under it; a billing account is a separate resource, so its logs are collected with a sink created on the billing account itself.**
 
 **What gets created:**
 

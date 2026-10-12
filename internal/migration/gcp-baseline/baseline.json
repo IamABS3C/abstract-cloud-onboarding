@@ -4151,7 +4151,7 @@
    {
     "sink_scope": {
      "default": "organization",
-     "description": "    Where the sink binds. THIS IS THE MOST CONSEQUENTIAL CHOICE IN THE MODULE.\n\n      organization    Everything, current and future, by containment. The right answer\n                      for almost everyone.\n      folder          Same guarantee, narrower containment. Use when org scope is not\n                      granted yet.\n      project         ONE project. Does NOT cover future projects, and there is no\n                      include_children below a project. Pilot only -- requires\n                      acknowledge_pilot_scope = true so nobody ships it by accident.\n      billing_account Billing account logs, which live OUTSIDE the resource hierarchy\n                      and are NOT captured by an organization sink.",
+     "description": "    Where the sink binds. THIS IS THE MOST CONSEQUENTIAL CHOICE IN THE MODULE.\n\n      organization    Everything, current and future, by containment. The right answer\n                      for almost everyone.\n      folder          Same guarantee, narrower containment. Use when org scope is not\n                      granted yet.\n      project         ONE project. Does NOT cover future projects, and there is no\n                      include_children below a project. Pilot only -- requires\n                      acknowledge_pilot_scope = true so nobody ships it by accident.\n      billing_account Billing account logs. A billing account is a separate resource,\n                      so its logs are collected with a sink created on the billing\n                      account itself.",
      "type": "string",
      "validation": [
       {

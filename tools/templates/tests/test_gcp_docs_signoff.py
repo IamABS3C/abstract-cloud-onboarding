@@ -571,20 +571,31 @@ def test_walkthrough_downloads_the_key_after_the_step_that_makes_it():
 
 SANCTIONED_BILLING = ("An organization sink routes the organization and the folders and projects under it; a billing account "
                       "is a separate resource, so its logs are collected with a sink created on the billing account itself.")
-OLD_BILLING = re.compile(r"outside the organi[sz]ation|no organi[sz]ation sink|outside the hierarchy|out-of-hierarchy|"
-                         r"never sees them|invisible to org", re.I)
+OLD_BILLING = re.compile(r"outside the organi[sz]ation|no organi[sz]ation sink|outside the (?:GCP )?(?:resource )?hierarchy|"
+                         r"out-of-hierarchy|organi[sz]ation sinks? never sees? them|invisible to org|completely miss", re.I)
 
 
 def _billing_pages():
+    # Round 3 n16: the module and the Terraform comments and descriptions (terraform-docs renders variables.tf into
+    # the module README) and the diagram labels carry the claim too, so every one of them is read.
     pages = [GUIDE, WALKTHROUGH, *sorted(DOCS.glob("*.md")), *sorted((REPO / "tools" / "gcp-guided-setup").glob("*.sh"))]
-    for t in sorted((REPO / "templates" / "gcp").glob("gcp-*/")):
-        pages += [p for p in (t / "TUTORIAL.md", t / "README.md", t / "template.yml") if p.is_file()]
+    gcp = REPO / "templates" / "gcp"
+    for t in [*sorted(gcp.glob("gcp-*/")), *sorted((gcp / "_modules").glob("*/"))]:
+        pages += [p for p in (t / "TUTORIAL.md", t / "README.md", t / "template.yml", t / "diagram.spec.json")
+                  if p.is_file()]
+        pages += sorted(t.glob("*.tf"))
     return pages
 
 
+def _billing_text(p):
+    # Newlines inside a JSON label or a HCL heredoc are written as \n; a comment's "#" splits a sentence in two.
+    return " ".join(p.read_text(encoding="utf-8").replace("\\n", " ").replace("#", " ").split())
+
+
 def test_no_page_carries_the_old_billing_claims():
-    found = [f"{p.relative_to(REPO)}: {m.group(0)}" for p in _billing_pages()
-             for m in OLD_BILLING.finditer(p.read_text(encoding="utf-8"))]
+    pages = _billing_pages()
+    assert len(pages) > 60 and any("_modules" in str(p) for p in pages)
+    found = [f"{p.relative_to(REPO)}: {m.group(0)}" for p in pages for m in OLD_BILLING.finditer(_billing_text(p))]
     assert found == []
 
 
@@ -595,7 +606,10 @@ def test_the_billing_rows_use_the_sanctioned_sentence():
 
 def test_the_old_billing_check_bites():
     for bad in ("Billing accounts sit outside the hierarchy.", "An organization sink never sees them",
-                "invisible to Org sinks", "out-of-hierarchy billing", "sit outside the organization"):
+                "invisible to Org sinks", "out-of-hierarchy billing", "sit outside the organization",
+                "Billing Account audit logs sit outside the resource hierarchy entirely",            # round 3
+                "Billing accounts sit outside the GCP resource hierarchy",
+                "you will completely miss billing IAM changes"):
         assert OLD_BILLING.search(bad), bad
 
 
