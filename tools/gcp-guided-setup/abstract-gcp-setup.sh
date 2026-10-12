@@ -238,30 +238,24 @@ again() { if [[ "$STATE" == "$HOME/.abstract-gcp-setup.env" ]]; then printf '%s 
 MIRROR_URL="https://github.com/IamABS3C/abstract-cloud-templates"
 
 # A listed account is not a working sign-in: gcloud keeps showing an account as active after its sign-in
-# has expired (measured 2026-10-09). Only a token proves it.
-# The account a token acts as, asked of Google itself (tokeninfo). Empty when Google cannot be asked.
-# A configured account is not proof of who the token is: measured 2026-10-11, gcloud listed one account as
-# active while its stored sign-in belonged to another account that could see nothing, and every check then
-# reported that other account's empty view as missing organizations and permissions.
-token_email() {
-  local t; t=$(gcloud auth print-access-token 2>/dev/null) || return 0
-  curl -s "https://oauth2.googleapis.com/tokeninfo?access_token=$t" 2>/dev/null | python3 -c '
-import json, sys
-try: print(json.load(sys.stdin).get("email", ""))
-except Exception: print("")' 2>/dev/null
-}
-# Signed in = the configured account can mint a token AND the token is that account (when Google says).
+# has expired (measured 2026-10-09). Only a token proves it, and only Google (tokeninfo) says whose it is.
+# gcloud-identity.sh decides that alike for all three scripts, impersonation and token files included.
+# shellcheck source=gcloud-identity.sh
+source "$HERE/gcloud-identity.sh"
+token_email() { gid_token_email "$(gcloud auth print-access-token 2>/dev/null)"; }
+# Signed in = the configured account can mint a token AND the token acts as that account, or as the service
+# account gcloud is set to impersonate (when Google says). GID_LINE then says who acts, for the person.
 signed_in() {
-  local acct who; acct=$(gcloud config get-value account 2>/dev/null)
+  local acct; acct=$(gcloud config get-value account 2>/dev/null)
   [[ -n "$acct" ]] && gcloud auth print-access-token >/dev/null 2>&1 || return 1
-  who=$(token_email); [[ -z "$who" || "$who" == "$acct" ]]
+  gid_check "$acct" "$(token_email)"
 }
 # Why signed_in failed, for the person: a wrong account is told apart from no sign-in at all.
 signed_in_problem() {
-  local acct who; acct=$(gcloud config get-value account 2>/dev/null)
+  local acct; acct=$(gcloud config get-value account 2>/dev/null)
   if [[ -z "$acct" ]]; then echo "not signed in to gcloud. Sign in: gcloud auth login --update-adc"
   elif ! gcloud auth print-access-token >/dev/null 2>&1; then echo "$acct must sign in again: gcloud auth login $acct --update-adc"
-  else who=$(token_email); echo "gcloud is set to $acct, but its stored sign-in acts as $who. Sign in again as $acct: gcloud auth login $acct"; fi
+  else gid_check "$acct" "$(token_email)"; echo "$GID_LINE"; fi
 }
 
 sign_in() {
@@ -269,7 +263,7 @@ sign_in() {
   why "--update-adc also refreshes the credentials Terraform uses, for the template path."
   # The one command allowed to ask questions: it may need a code pasted back.
   CLOUDSDK_CORE_DISABLE_PROMPTS=0 gcloud auth login --update-adc </dev/tty >/dev/tty 2>&1 \
-    && signed_in && pass "signed in as $(gcloud config get-value account 2>/dev/null)" || bad "sign-in did not finish"
+    && signed_in && pass "$GID_LINE" || bad "sign-in did not finish"
 }
 
 switch_account() {
@@ -329,7 +323,7 @@ launch() {
   local acct st=() ok=false a
   acct=$(gcloud config get-value account 2>/dev/null)
   signed_in && ok=true
-  if $ok; then st+=("ok|signed in as $acct")
+  if $ok; then st+=("ok|$GID_LINE")
   else st+=("bad|$(signed_in_problem)"); fi
   [[ -n "$ORG_ID$SCOPE$LOG_PROJECT" ]] && st+=("info|saved: organization ${ORG_ID:-?}, scope ${SCOPE:-?} ${SCOPE_ID}, logging project ${LOG_PROJECT:-not chosen}")
   python3 "$HERE/brand.py" header "Google Cloud setup" "$($CHECK_ONLY && echo 'check only - nothing will change' || echo 'guided setup')" ${st[@]+"${st[@]}"}
@@ -360,7 +354,7 @@ step1() {
   title 1 "Sign-in and organization"
   why "Everything below is checked for the account you are signed in as."
   local acct; acct=$(gcloud config get-value account 2>/dev/null)
-  signed_in && pass "signed in as $acct" || { bad "$(signed_in_problem) (or start the script again and choose to sign in)"; return; }
+  signed_in && pass "$GID_LINE" || { bad "$(signed_in_problem) (or start the script again and choose to sign in)"; return; }
 
   local orgs; orgs=$(listing gcloud organizations list --format='value(ID,displayName)')
   if [[ -z "$orgs" ]]; then bad "no organization visible to $acct. An organization is needed for org or folder scope; a project pilot still works."

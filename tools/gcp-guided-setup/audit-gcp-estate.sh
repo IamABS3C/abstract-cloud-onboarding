@@ -81,21 +81,24 @@ fi
 
 # A configured account is not a working sign-in: when gcloud needs to sign in again, every later call
 # fails quietly and the audit used to report "no organization, 0 projects" as if the estate were empty.
-if ! TOKEN=$(gcloud auth print-access-token 2>&1) || [[ -z "$TOKEN" || "$TOKEN" == *ERROR* ]]; then
+# stderr stays out of TOKEN: gcloud writes WARNING lines there (impersonation prints one on every call), and a
+# token with a warning in it reads as nobody to tokeninfo, which skipped the identity check below unseen.
+if ! TOKEN=$(gcloud auth print-access-token 2>/dev/null) || [[ -z "$TOKEN" ]]; then
   fail "gcloud is signed in as $ACTIVE_ACCOUNT but cannot get a token: run 'gcloud auth login' (and 'gcloud auth application-default login'), then run this audit again. Nothing was checked."
   exit 2
 fi
 
-TOKEN_EMAIL=$(curl -s "https://oauth2.googleapis.com/tokeninfo?access_token=$TOKEN" 2>/dev/null | python3 -c '
-import json, sys
-try: print(json.load(sys.stdin).get("email", ""))
-except Exception: print("")' 2>/dev/null)
-# The token, not the configured account, decides what this audit can see (see token_email in abstract-gcp-setup.sh).
-if [[ -n "$TOKEN_EMAIL" && "$TOKEN_EMAIL" != "$ACTIVE_ACCOUNT" ]]; then
-  fail "gcloud is set to $ACTIVE_ACCOUNT, but its stored sign-in acts as $TOKEN_EMAIL, so every result would be $TOKEN_EMAIL's view. Sign in again as $ACTIVE_ACCOUNT: gcloud auth login $ACTIVE_ACCOUNT. Nothing was checked."
+# The token, not the configured account, decides what this audit can see (gcloud-identity.sh, shared with
+# abstract-gcp-setup.sh and preflight.sh).
+# shellcheck source=gcloud-identity.sh
+source "$HERE/gcloud-identity.sh"
+TOKEN_EMAIL=$(gid_token_email "$TOKEN")
+if ! gid_check "$ACTIVE_ACCOUNT" "$TOKEN_EMAIL"; then
+  fail "$GID_LINE. Every result would be $TOKEN_EMAIL's view, so nothing was checked."
   exit 2
 fi
-pass "Authenticated as: ${B}$ACTIVE_ACCOUNT${O}"
+if [[ "$GID_LINE" == "signed in as "* ]]; then pass "Authenticated as: ${B}$ACTIVE_ACCOUNT${O}"
+else pass "Authenticated: ${B}$GID_LINE${O}"; fi
 
 # 2. Resource Hierarchy Discovery
 heading "2. Resource Hierarchy Discovery" "━━━━━━━━━━━━━━━━━━━━━━━"

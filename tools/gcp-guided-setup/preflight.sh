@@ -67,19 +67,23 @@ if [[ -z "$ACCT" ]]; then
     [[ -n "$ACCT" ]] && ACCT="$ACCT (application-default credentials)"
   fi
 fi
-# The token, not the configured account, decides what every check below can see (see token_email in
-# abstract-gcp-setup.sh): stop when they differ instead of reporting another account's view.
+# The token, not the configured account, decides what every check below can see (gcloud-identity.sh, shared
+# with abstract-gcp-setup.sh and audit-gcp-estate.sh): stop when it is someone else's, instead of reporting
+# another account's view. Impersonating a service account on purpose is accepted, and named.
+# shellcheck source=gcloud-identity.sh
+source "$HERE/gcloud-identity.sh"
+WHO_LINE=""
 if [[ -n "$ACCT" && "$ACCT" != *"(application-default credentials)" ]]; then
-  _who=$(curl -s "https://oauth2.googleapis.com/tokeninfo?access_token=$(gcloud auth print-access-token 2>/dev/null)" 2>/dev/null \
-         | python3 -c 'import json,sys
-try: print(json.load(sys.stdin).get("email",""))
-except Exception: print("")' 2>/dev/null)
-  if [[ -n "$_who" && "$_who" != "$ACCT" ]]; then
-    b "gcloud is set to $ACCT, but its stored sign-in acts as $_who, so every check would be $_who's view. Sign in again as $ACCT: gcloud auth login $ACCT"
+  _who=$(gid_token_email "$(gcloud auth print-access-token 2>/dev/null)")
+  if ! gid_check "$ACCT" "$_who"; then
+    b "$GID_LINE. Every check would be $_who's view, so nothing was checked."
     exit 1
   fi
+  [[ "$GID_LINE" == "signed in as "* ]] || WHO_LINE="$GID_LINE"
 fi
-if [[ -n "$ACCT" ]]; then
+if [[ -n "$WHO_LINE" ]]; then
+  g "$WHO_LINE"
+elif [[ -n "$ACCT" ]]; then
   g "authenticated as $ACCT"
 else
   b "not authenticated — run: gcloud auth login, or gcloud auth application-default login"
