@@ -75,11 +75,14 @@ and they are Data Access logs: off until you turn them on. Two names matter, and
   `SignJwt` and `GenerateIdToken` one `ADMIN_READ` and one `DATA_READ` permission each. So add `DATA_READ` on
   `iam.googleapis.com` to be sure of `SignBlob` and `GenerateIdToken`, and measure the volume. This
   template applies `log_types` to every service it names, so manage `iam.googleapis.com` only from a separate
-  root with its own backend prefix, after removing it from this root's services: take `iam.googleapis.com` out
-  of `services` here and apply that first, then copy this folder, set `services = ["iam.googleapis.com"]` and
-  `log_types = ["ADMIN_READ", "DATA_WRITE", "DATA_READ"]` there, and give its `backend.tf` its own prefix (for
-  example `audit-config-iam-read`), never this root's `05-audit-config`. Sharing this root's state would plan the
-  destroy of every other service's audit config, and two roots naming the same service revert each other.
+  root with its own backend prefix, after removing it from this root's services. Let this root go of it without
+  destroying its settings: remove `iam.googleapis.com` from `services`, run `terraform state rm` on its audit
+  config (`terraform state list | grep iam.googleapis.com` prints the address), and check that the next plan here
+  shows no destroy, because a destroy turns its Data Access logging off until the second root applies. Then copy
+  this folder, set `services = ["iam.googleapis.com"]` and `log_types = ["ADMIN_READ", "DATA_WRITE", "DATA_READ"]`
+  there, and give its `backend.tf` its own prefix (for example `audit-config-iam-read`), never this root's
+  `05-audit-config`. Sharing this root's state would plan the destroy of every other service's audit config, and
+  two roots naming the same service revert each other.
 - The sink must route them too. In the sink you deployed (gcp-source-audit-logs-organization, -folder or
   -project), add `identity_access` to `log_categories` and apply that first. `identity_access` routes the
   `iamcredentials`, `sts`, `login` and `iap` entries; it is low volume and needs no acknowledgement.

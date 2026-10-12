@@ -397,3 +397,6 @@ def test_the_tutorial_names_a_prefix_for_the_second_root_and_drops_the_step_6_al
     bullet = next(b for b in sec.split(" - ") if "separate root" in b)
     assert "its own prefix (for example `audit-config-iam-read`), never this root's `05-audit-config`" in bullet, bullet
     assert "script step 6" not in bullet, bullet
+    # Removing a service from this root's for_each DESTROYS its audit config (no prevent_destroy), which turns
+    # that logging off until the second root applies. Letting go of it must be a state rm, never an apply.
+    assert "terraform state rm" in bullet and "apply that first" not in bullet, bullet
