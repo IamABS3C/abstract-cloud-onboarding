@@ -336,6 +336,17 @@ def test_the_infra_manager_tfvars_example_matches_the_audit_root():
     assert "verified working" not in sec.lower() and "has not run the Infra Manager path" in " ".join(sec.split())
 
 
+def test_the_infra_manager_data_access_example_keeps_the_default_services():
+    # Round 3 NM5: the example set data_access_services = [bigquery, storage], dropping cloudkms, while the
+    # foundation it points to turns KMS Data Access on: those logs would be billed and never routed.
+    sec = _section((DOCS / "DEPLOY-INFRA-MANAGER.md").read_text(encoding="utf-8"), "List variables")
+    blocks = re.findall(r"```hcl\n(.*?)```", sec, re.S)
+    assert any("data_access_all" in b for b in blocks)
+    assert not any("data_access_services" in b for b in blocks), blocks
+    flat = " ".join(sec.split())
+    assert "cloudkms.googleapis.com" in flat and "gcp-foundation-data-access-audit-logs" in flat
+
+
 # Round 2 M4 ── an Infra Manager delete runs a destroy, which prevent_destroy refuses ─────────────────────
 
 

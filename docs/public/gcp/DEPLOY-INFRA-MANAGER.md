@@ -207,14 +207,18 @@ log_categories = ["admin_activity", "system_event", "policy_denied", "identity_a
 ```
 
 That is the default three Cloud Audit Logs plus `identity_access` (service account token
-minting and Workload Identity Federation). To route BigQuery and Cloud Storage Data Access
-logs as well, add `data_access_all`: `data_access_services` is read only with it, and on its
-own routes nothing.
+minting and Workload Identity Federation). To route BigQuery, Cloud Storage and Cloud KMS Data
+Access logs as well, add `data_access_all`:
 
 ```hcl
-log_categories       = ["admin_activity", "system_event", "policy_denied", "identity_access", "data_access_all"]
-data_access_services = ["bigquery.googleapis.com", "storage.googleapis.com"]
+log_categories = ["admin_activity", "system_event", "policy_denied", "identity_access", "data_access_all"]
 ```
+
+Leave `data_access_services` out: its default already names `bigquery.googleapis.com`,
+`storage.googleapis.com` and `cloudkms.googleapis.com` (with the identity services), the same
+services `gcp-foundation-data-access-audit-logs` turns on. If you set it, keep it matched to the
+foundation's `services`, or Google writes and bills Data Access logs this sink never routes. It is
+read only with `data_access_all`, and on its own routes nothing.
 
 Either way, turn the Data Access logs on at the source too, with
 `gcp-foundation-data-access-audit-logs`. Firewall and DNS logs do not belong in this root:
