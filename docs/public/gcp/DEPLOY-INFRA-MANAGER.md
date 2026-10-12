@@ -216,7 +216,7 @@ log_categories = ["admin_activity", "system_event", "policy_denied", "identity_a
 
 Leave `data_access_services` out: its default already names `bigquery.googleapis.com`,
 `storage.googleapis.com` and `cloudkms.googleapis.com` (with the identity services), the same
-services `gcp-foundation-data-access-audit-logs` turns on. If you set it, keep it matched to the
+services `gcp-foundation-data-access-audit-logs` recommends turning on. If you set it, keep it matched to the
 foundation's `services`, or Google writes and bills Data Access logs this sink never routes. It is
 read only with `data_access_all`, and on its own routes nothing.
 
