@@ -275,6 +275,18 @@ def test_an_audit_clause_that_is_only_narrowed_is_not_listed():
         assert sink_routes("--non-audit", f) == "", f
 
 
+def test_an_adopted_sink_with_no_filter_is_a_warning_not_a_pass(tmp_path):
+    # Round 3 NM7: no filter routes the whole scope's logs to Abstract's subscription, where the managed parser
+    # discards everything that is not an audit log. That was a green tick; the non-audit warning never ran.
+    out, calls = step(tmp_path, 4, "")
+    assert "✓ sink abstract-org-audit-sink has no filter" not in out
+    line = next(l for l in out.splitlines() if "has no filter" in l)
+    assert line.lstrip().startswith("!"), line
+    assert "Abstract's managed GCP parser keeps only Cloud Audit Log records" in out
+    assert 'replace its filter with: logName:"cloudaudit.googleapis.com%2Factivity"' in out   # what to replace it with
+    assert not any("sinks update" in c for c in calls.splitlines())        # check mode: nothing changed
+
+
 def test_step_4_warns_about_clauses_that_are_not_audit_logs(tmp_path):
     out, calls = step(tmp_path, 4, EVIDENCE)
     line = next(l for l in out.splitlines() if "not Cloud Audit Logs" in l)

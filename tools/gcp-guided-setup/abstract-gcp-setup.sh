@@ -643,8 +643,11 @@ print(" ".join(e.get("name","?") for e in d.get("exclusions",[]) if not e.get("d
     if ! f=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(filter)' 2>"$ferr"); then
       bad "could not read the filter of sink $SINK ($(grep -v '^[[:space:]]*$' "$ferr" | head -n1)); nothing was compared or changed"
     elif [[ -z "$f" ]]; then
-      pass "sink $SINK has no filter: it routes every log entry, everything these answers need included"
-      why "Every log means every log: application and network logs too. Narrow it only by adding what this step lists."
+      # Everything these answers need is routed, but so is every other log at the scope: a warning, not a pass.
+      warn "sink $SINK has no filter: it routes every log entry at the $SCOPE, application and network logs too, not only the audit logs these answers need. Abstract's managed GCP parser keeps only Cloud Audit Log records, so the rest is pulled and discarded."
+      why "Narrow it by replacing its filter with this step's, not by adding to it. This step never removes what a"
+      why "sink routes, so it does not make that change; if Terraform manages this sink, set its log_categories instead."
+      say "   replace its filter with: $want"
     else
       # Only ever ADD what is missing, clause by clause (sink_routes.py). An existing sink may route more
       # (firewall, DNS…); that is kept, and named: Abstract's managed parser discards what is not an audit log.
