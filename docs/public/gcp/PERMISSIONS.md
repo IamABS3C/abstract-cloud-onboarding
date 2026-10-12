@@ -132,7 +132,7 @@ sink gets one; each needs its own grant.
 **What is already narrow:**
 
 - `roles/pubsub.subscriber` on **one subscription**, never project-wide
-- Workspace scopes are the two `admin.reports.*.readonly` and nothing else
+- The Workspace scope is the one read-only `admin.reports.audit.readonly` and nothing else
 - Every binding is `_iam_member` (additive), never `_iam_policy` (authoritative), so nothing
   here can clobber a grant somebody else made
 - `create_service_account_key` defaults **false** — a key in Terraform state is a key in

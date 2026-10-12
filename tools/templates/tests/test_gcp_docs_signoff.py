@@ -375,13 +375,13 @@ def test_every_audit_root_tells_existing_deployments_to_re_apply():
 # Round 2 m4 ── step 7 prints one Workspace scope, so no page asks for two ─────────────────────────────────
 
 SCOPE_COUNT = re.compile(r"\btwo (?:read-only |Reports |OAuth )*scopes\b|\bboth (?:read-only |Reports |OAuth )*scopes\b"
-                         r"|\b2 scopes\b", re.I)
+                         r"|\b2 scopes\b|\bscopes (?:are|is) (?:the )?(?:two|both|2)\b|admin\.reports\.\*", re.I)
 
 
 def test_no_gcp_page_counts_two_workspace_scopes():
     pages = [GUIDE, WALKTHROUGH, *sorted(DOCS.glob("*.md")),
              *sorted((REPO / "templates" / "gcp" / "gcp-source-google-workspace-logs").glob("*.md")),
-             REPO / "templates" / "gcp" / "gcp-source-google-workspace-logs" / "template.yml"]
+             REPO / "templates" / "gcp" / "gcp-source-google-workspace-logs" / "template.yml", REPO / "SECURITY.md"]
     found = [f"{p.relative_to(REPO)}: {m.group(0)}" for p in pages for m in SCOPE_COUNT.finditer(p.read_text(encoding="utf-8"))]
     assert found == []
     step7 = " ".join(_section(WALKTHROUGH.read_text(encoding="utf-8"), "Script step 7").split())
@@ -390,7 +390,9 @@ def test_no_gcp_page_counts_two_workspace_scopes():
 
 def test_the_scope_count_check_bites():
     for bad in ("the two read-only scopes the script prints", "Re-paste both scopes", "client ID + 2 scopes",
-                "for the two read-only Reports scopes only"):
+                "for the two read-only Reports scopes only",
+                "Workspace scopes are the two `admin.reports.*.readonly` and nothing else",   # round 3: PERMISSIONS.md
+                "the scopes are both read-only"):
         assert SCOPE_COUNT.search(bad), bad
     assert not SCOPE_COUNT.search("the one read-only scope the script prints")
 
@@ -427,7 +429,13 @@ def test_the_two_switches_say_bigquery_needs_only_routing():
 
 # Round 2 m8 ── script step 9 proves the sink and the topic; Abstract's side is proven in Abstract ────────
 
-OVERCLAIM = re.compile(r"test event end to end|flows end to end|delivers end to end|pipeline end to end", re.I)
+OVERCLAIM = re.compile(r"test event\W+end to end|flows\W+end to end|delivers\W+end to end|pipeline\W+end to end", re.I)
+
+
+def test_the_end_to_end_check_bites_through_punctuation():
+    # Round 3 m8: "A fresh test event, end to end, on a probe subscription" got past the literal phrase.
+    assert OVERCLAIM.search("| 9 | A fresh test event, end to end, on a probe subscription of its own |")
+    assert not OVERCLAIM.search("A fresh test event from the sink to the topic, on a probe subscription of its own")
 
 
 def test_no_gcp_page_says_the_probe_tests_end_to_end():

@@ -148,7 +148,7 @@ needs it to know what the setup made.
 | 6 | Data Access audit logs (optional): both switches |
 | 7 | Google Workspace reader (optional) |
 | 8 | Health alerts (optional) |
-| 9 | A fresh test event, end to end, on a probe subscription of its own |
+| 9 | A fresh test event from the sink to the topic, on a probe subscription of its own |
 | 10 | The exact values to enter in Abstract |
 
 **Clean-up removes only what the setup created.** It records each thing it creates, so
