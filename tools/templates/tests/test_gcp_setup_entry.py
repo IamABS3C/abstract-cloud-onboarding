@@ -17,14 +17,14 @@ STATE = ("LOG_PROJECT=live-logging\nSCOPE=organization\nSCOPE_ID=123\nTOPIC_CREA
          "ALERT_POLICIES=projects/live-logging/alertPolicies/1\n")
 
 
-def stub(tmp_path, signed_in=True, curl=None, extra=""):
+def stub(tmp_path, signed_in=True, curl=None, extra="", account="admin@example.com"):
     b = tmp_path / "bin"
     b.mkdir(exist_ok=True)
     tok = "echo token" if signed_in else "echo 'ERROR: Reauthentication required' >&2; exit 1"
     (b / "gcloud").write_text(f"""#!/usr/bin/env bash
 echo "$*" >> {tmp_path / 'gcloud.log'}
 case "$*" in{extra}
-  *"config get-value account"*) echo admin@example.com ;;
+  *"config get-value account"*) echo {account} ;;
   *"auth print-access-token"*) {tok} ;;
 esac
 exit 0
@@ -64,20 +64,33 @@ def test_the_clean_up_names_the_answers_file_it_read(tmp_path):
 
 
 # ── F12: nothing is checked or removed signed out ───────────────────────────────────────────────
+# The stub keeps an account configured whose token cannot be minted (an expired sign-in), so these exercise the
+# "must sign in again" branch of signed_in_problem(); the no-account branch is the last test of this block.
 def test_check_signed_out_checks_nothing(tmp_path):
     stub(tmp_path, signed_in=False)
     (tmp_path / ".abstract-gcp-setup.env").write_text(STATE)
-    r, out, _ = run(tmp_path, "--check")
-    assert r.returncode == 1 and "not signed in" in out and "Nothing was checked" in out
+    r, out, gcloud = run(tmp_path, "--check")
+    assert r.returncode == 1 and "Nothing was checked" in out
+    assert "admin@example.com must sign in again: gcloud auth login admin@example.com --update-adc" in out
     assert "What you can change" not in out and "least privilege" not in out
+    assert "organizations list" not in gcloud and "logging sinks" not in gcloud
 
 
 def test_remove_signed_out_lists_nothing(tmp_path):
     stub(tmp_path, signed_in=False)
     (tmp_path / ".abstract-gcp-setup.env").write_text(STATE)
     r, out, gcloud = run(tmp_path, "--remove")
-    assert r.returncode == 1 and "not signed in" in out
+    assert r.returncode == 1 and "Nothing was listed or removed" in out
+    assert "admin@example.com must sign in again: gcloud auth login admin@example.com --update-adc" in out
     assert "would remove" not in out and "subscriptions list" not in gcloud
+
+
+def test_no_account_at_all_says_not_signed_in(tmp_path):
+    stub(tmp_path, signed_in=False, account="")
+    (tmp_path / ".abstract-gcp-setup.env").write_text(STATE)
+    r, out, gcloud = run(tmp_path, "--check")
+    assert r.returncode == 1 and "not signed in to gcloud. Sign in: gcloud auth login --update-adc" in out
+    assert "Nothing was checked" in out and "organizations list" not in gcloud
 
 
 def test_remove_says_when_it_cannot_list_probes_or_alerts(tmp_path):
