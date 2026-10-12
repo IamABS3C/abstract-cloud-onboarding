@@ -183,11 +183,15 @@ gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs \
   --project=P --expiration-period=1d
 gcloud pubsub topics create abstract-probe-topic --project=P --quiet
 gcloud pubsub topics delete abstract-probe-topic --project=P --quiet
+END=$(( $(date +%s) + 330 )); FOUND=
 for i in $(seq 1 20); do
   sleep 15
-  gcloud pubsub subscriptions pull "$PROBE" --project=P --limit=1000 --auto-ack --format=json 2>/dev/null \
-    | python3 -c 'import base64, json, sys; sys.exit(not any(sys.argv[1].encode() in base64.b64decode(m.get("message", {}).get("data", "")) for m in json.load(sys.stdin) or []))' abstract-probe-topic 2>/dev/null \
-    && { echo "FOUND: the sink routes and the topic delivers"; break; }
+  while [ -z "$FOUND" ] && [ "$(date +%s)" -lt "$END" ]; do
+    N=$(gcloud pubsub subscriptions pull "$PROBE" --project=P --limit=1000 --auto-ack --format=json 2>/dev/null \
+      | python3 -c 'import base64, json, sys; m = json.load(sys.stdin) or []; print("FOUND" if any(sys.argv[1].encode() in base64.b64decode(x.get("message", {}).get("data", "")) for x in m) else len(m))' abstract-probe-topic 2>/dev/null)
+    case "$N" in FOUND) FOUND=1 ;; ""|0) break ;; esac
+  done
+  [ -n "$FOUND" ] && { echo "FOUND: the sink routes and the topic delivers"; break; }
 done
 gcloud pubsub subscriptions delete "$PROBE" --project=P --quiet
 ```

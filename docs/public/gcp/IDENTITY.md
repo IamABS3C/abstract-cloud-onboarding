@@ -211,15 +211,21 @@ gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs \
   --project=$LOG_PROJECT --expiration-period=1d --message-retention-duration=10m
 
 gcloud auth print-access-token --impersonate-service-account="$TEST_SA" >/dev/null
+END=$(( $(date +%s) + 330 )); FOUND=
 for i in $(seq 1 10); do
   sleep 30
-  gcloud pubsub subscriptions pull "$PROBE" --project=$LOG_PROJECT --limit=1000 --auto-ack --format=json 2>/dev/null \
-    | python3 -c '
+  while [ -z "$FOUND" ] && [ "$(date +%s)" -lt "$END" ]; do
+    N=$(gcloud pubsub subscriptions pull "$PROBE" --project=$LOG_PROJECT --limit=1000 --auto-ack --format=json 2>/dev/null \
+      | python3 -c '
 import base64, json, sys
-for m in json.load(sys.stdin) or []:
-    d = base64.b64decode(m.get("message", {}).get("data", "")).decode("utf-8", "replace")
+m = json.load(sys.stdin) or []
+for x in m:
+    d = base64.b64decode(x.get("message", {}).get("data", "")).decode("utf-8", "replace")
     if "GenerateAccessToken" in d and sys.argv[1] in d: print("FOUND"); sys.exit(0)
-sys.exit(1)' "$TEST_SA" && break
+print(len(m))' "$TEST_SA" 2>/dev/null)
+    case "$N" in FOUND) FOUND=1 ;; ""|0) break ;; esac
+  done
+  [ -n "$FOUND" ] && { echo "FOUND"; break; }
 done
 ```
 

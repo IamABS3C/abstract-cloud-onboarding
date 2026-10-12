@@ -151,11 +151,15 @@ gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs \
   --project="$LOG_PROJECT" --expiration-period=1d
 gcloud pubsub topics create abstract-probe-topic --project="$LOG_PROJECT" --quiet
 gcloud pubsub topics delete abstract-probe-topic --project="$LOG_PROJECT" --quiet
+END=$(( $(date +%s) + 330 )); FOUND=
 for i in $(seq 1 20); do
   sleep 15
-  gcloud pubsub subscriptions pull "$PROBE" --project="$LOG_PROJECT" --limit=1000 --auto-ack --format=json 2>/dev/null \
-    | python3 -c 'import base64, json, sys; sys.exit(not any(sys.argv[1].encode() in base64.b64decode(m.get("message", {}).get("data", "")) for m in json.load(sys.stdin) or []))' abstract-probe-topic 2>/dev/null \
-    && { echo "FOUND: the sink routes and the topic delivers"; break; }
+  while [ -z "$FOUND" ] && [ "$(date +%s)" -lt "$END" ]; do
+    N=$(gcloud pubsub subscriptions pull "$PROBE" --project="$LOG_PROJECT" --limit=1000 --auto-ack --format=json 2>/dev/null \
+      | python3 -c 'import base64, json, sys; m = json.load(sys.stdin) or []; print("FOUND" if any(sys.argv[1].encode() in base64.b64decode(x.get("message", {}).get("data", "")) for x in m) else len(m))' abstract-probe-topic 2>/dev/null)
+    case "$N" in FOUND) FOUND=1 ;; ""|0) break ;; esac
+  done
+  [ -n "$FOUND" ] && { echo "FOUND: the sink routes and the topic delivers"; break; }
 done
 gcloud pubsub subscriptions delete "$PROBE" --project="$LOG_PROJECT" --quiet
 ```
@@ -163,8 +167,9 @@ gcloud pubsub subscriptions delete "$PROBE" --project="$LOG_PROJECT" --quiet
 Never pull from `abstract-audit-logs-sub`: Abstract reads that subscription, and `--auto-ack` there deletes events before Abstract sees them. The probe subscription above is yours and expires in a day.
 
 `FOUND` within five minutes means your own `CreateTopic` and `DeleteTopic` reached the probe
-subscription. The loop reads up to 1,000 messages a pull, because the probe subscription sees the
-whole audit stream and a small pull on a busy organization never reaches the probe. That proves the sink routes and the topic delivers. It does not
+subscription. The loop reads up to 1,000 messages a pull, and keeps pulling within each round until
+a pull comes back empty, as script step 9 does, because the probe subscription sees the whole audit
+stream and Pub/Sub may return short batches while a backlog remains. That proves the sink routes and the topic delivers. It does not
 prove Abstract stores the events: check that in Abstract once the integration is connected.
 
 <walkthrough-info-message>GCP is the only major cloud with a **first-class health signal

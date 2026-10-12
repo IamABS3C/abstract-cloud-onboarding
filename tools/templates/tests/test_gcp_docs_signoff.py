@@ -503,12 +503,16 @@ def test_no_gcp_page_says_the_probe_tests_end_to_end():
 _PULL = re.compile(r"subscriptions pull\b[^\n]*")
 
 
-def test_every_documented_probe_pull_drains_like_the_script():
+def _probe_pages():
     pages = [GUIDE, WALKTHROUGH, *sorted(DOCS.glob("*.md"))]
     for t in sorted((REPO / "templates" / "gcp").glob("gcp-*/")):
         pages += [p for p in (t / "TUTORIAL.md", t / "README.md", t / "template.yml") if p.is_file()]
+    return pages
+
+
+def test_every_documented_probe_pull_drains_like_the_script():
     bad = []
-    for p in pages:
+    for p in _probe_pages():
         for m in _PULL.finditer(p.read_text(encoding="utf-8")):
             line = m.group(0)
             if '"$SUB"' in line or "abstract-audit-logs-sub" in line:
@@ -520,6 +524,86 @@ def test_every_documented_probe_pull_drains_like_the_script():
     text = (REPO / "templates" / "gcp" / "gcp-source-audit-logs-organization" / "TUTORIAL.md").read_text(encoding="utf-8")
     sec = text[text.index("### The test that actually proves it"):]
     assert "for i in $(seq 1 20)" in sec and "sleep 75" not in sec.split("```", 2)[1]
+
+
+# Round 3 n14 ── the drain itself: each round keeps pulling until a pull returns nothing, as the script does ───
+# The check above held only the flags. Each documented loop did ONE pull a round, so when Pub/Sub returns short
+# batches while a backlog remains (test_gcp_setup_probe.py), the probe's own event is never reached on a busy
+# organization. Every needle loop is now RUN, extracted from its page, against a stub that returns at most 50
+# messages a pull with the probe event at position 1,501: twenty single pulls read 1,000 and miss it.
+_STUB_PULL = r"""#!/usr/bin/env bash
+case "$*" in
+  *"subscriptions pull"*)
+    n=$(cat "$STUB/n" 2>/dev/null || echo 0); echo $((n + 1)) > "$STUB/n"
+    python3 - "$n" <<'PY'
+import base64, json, sys
+first = int(sys.argv[1]) * 50
+out = []
+for i in range(first, min(first + 50, 2000)):
+    body = "entry %d" % i
+    if i == 1500:
+        body = "abstract-probe-topic GenerateAccessToken sa@p.iam.gserviceaccount.com abstract-probe-topic-1"
+    out.append({"ackId": str(i), "message": {"data": base64.b64encode(body.encode()).decode()}})
+print(json.dumps(out))
+PY
+    ;;
+esac
+exit 0
+"""
+
+
+def _loop_blocks(text):
+    """Every `for i in $(seq ...)` loop that pulls a probe subscription, whole: from its line to the done that
+    closes it (do/done counted, since generated READMEs drop the indentation), dedented by the for line's."""
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        if not re.match(r"\s*for i in \$\(seq ", line):
+            continue
+        depth, j = 0, i
+        while j < len(lines):
+            w = lines[j].strip()
+            if re.match(r"(for|while)\b.*\bdo$", w):
+                depth += 1
+            elif w == "done":
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        block = lines[i:j + 1]
+        if i and lines[i - 1].lstrip().startswith("END="):
+            block = [lines[i - 1]] + block              # the deadline the drain stops at
+        if any("subscriptions pull" in b for b in block):
+            pad = len(line) - len(line.lstrip())
+            yield "\n".join(b[pad:] if b[:pad].strip() == "" else b for b in block)
+
+
+def test_every_documented_needle_probe_drains_and_finds_an_event_behind_a_backlog(tmp_path):
+    import os
+    import subprocess
+    b = tmp_path / "bin"
+    b.mkdir()
+    (b / "gcloud").write_text(_STUB_PULL)
+    (b / "gcloud").chmod(0o755)
+    ran, any_message = [], []
+    for p in _probe_pages():
+        for k, block in enumerate(_loop_blocks(p.read_text(encoding="utf-8"))):
+            where = f"{p.relative_to(REPO)}#{k}"
+            if "grep -c ." in block:
+                # Any message at all is the event these probes wait for (billing, network threats): the first
+                # non-empty pull ends them, so there is nothing to drain past.
+                assert '-gt 0 ] && { echo "FOUND' in block, where
+                any_message.append(where)
+                continue
+            stub = tmp_path / where.replace("/", "_")
+            stub.mkdir()
+            script = "sleep() { :; }\n" + block.replace("<log-project-id>", "p")
+            env = {**os.environ, "PATH": f"{b}:{os.environ['PATH']}", "STUB": str(stub), "PROBE": "probe",
+                   "LOG_PROJECT": "p", "TEST_SA": "sa@p.iam.gserviceaccount.com", "TOPIC": "abstract-probe-topic-1"}
+            r = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True, timeout=120)
+            assert "FOUND" in r.stdout, f"{where}: the loop never reached the probe event behind 1,500 messages\n{block}"
+            ran.append(where)
+    # Every needle probe the docs carry, counted, so an empty scan cannot pass.
+    assert len(ran) >= 11 and len(any_message) == 2, (ran, any_message)
 
 
 # Round 2 m9 ── name both key-creation constraints, and link the page for each step's own action ──────────

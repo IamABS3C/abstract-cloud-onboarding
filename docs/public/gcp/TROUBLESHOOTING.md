@@ -124,21 +124,28 @@ gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs \
   --project=$LOG_PROJECT --expiration-period=1d --message-retention-duration=10m
 gcloud pubsub topics create "$TOPIC" --project=$PROBE_PROJECT --quiet
 gcloud pubsub topics delete "$TOPIC" --project=$PROBE_PROJECT --quiet
+END=$(( $(date +%s) + 330 )); FOUND=
 for i in $(seq 1 10); do
   sleep 30
-  gcloud pubsub subscriptions pull "$PROBE" --project=$LOG_PROJECT --limit=1000 --auto-ack --format=json 2>/dev/null \
-    | python3 -c '
+  while [ -z "$FOUND" ] && [ "$(date +%s)" -lt "$END" ]; do
+    N=$(gcloud pubsub subscriptions pull "$PROBE" --project=$LOG_PROJECT --limit=1000 --auto-ack --format=json 2>/dev/null \
+      | python3 -c '
 import base64, json, sys
-for m in json.load(sys.stdin) or []:
-    d = base64.b64decode(m.get("message", {}).get("data", "")).decode("utf-8", "replace")
-    if sys.argv[1] in d: print("FOUND", sys.argv[1]); sys.exit(0)
-sys.exit(1)' "$TOPIC" && break
+m = json.load(sys.stdin) or []
+for x in m:
+    d = base64.b64decode(x.get("message", {}).get("data", "")).decode("utf-8", "replace")
+    if sys.argv[1] in d: print("FOUND"); sys.exit(0)
+print(len(m))' "$TOPIC" 2>/dev/null)
+    case "$N" in FOUND) FOUND=1 ;; ""|0) break ;; esac
+  done
+  [ -n "$FOUND" ] && { echo "FOUND $TOPIC"; break; }
 done
 gcloud pubsub subscriptions delete "$PROBE" --project=$LOG_PROJECT --quiet
 ```
 
 Pub/Sub returns each message with its body base64-encoded in `message.data`, so the loop decodes
-it before matching. `FOUND` means the path works up to Pub/Sub. Nothing after ten tries means one
+it before matching. Each round keeps pulling until a pull comes back empty, because Pub/Sub may
+return short batches while a backlog remains and the probe event can sit behind it. `FOUND` means the path works up to Pub/Sub. Nothing after ten tries means one
 of checks 1 to 3 is failing, or the sink is under three minutes old. The probe subscription expires
 in a day, so a forgotten one cleans itself up. Script step 9 of the guided setup does the same test for you.
 
