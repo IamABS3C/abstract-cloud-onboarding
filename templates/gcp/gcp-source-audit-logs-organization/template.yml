@@ -46,8 +46,8 @@ never_touches:
 prerequisites:
 - A dedicated logging or security project, not a workload project
 - The organization ID
-- Data Access audit logs are off by default; a filter referencing data_access matches nothing until they
-  are enabled
+- Data Access audit logs are off by default for every service except BigQuery, which writes its Data Access
+  logs by default; for the others a filter referencing data_access matches nothing until they are enabled
 - The org policy constraints/iam.disableServiceAccountKeyCreation, or its managed successor constraints/iam.managed.disableServiceAccountKeyCreation,
   blocks the key Abstract authenticates with
 - 'Deployed from an earlier version of this template? Apply it again. The default log_categories now routes only

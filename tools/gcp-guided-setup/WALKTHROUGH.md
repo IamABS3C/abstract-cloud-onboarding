@@ -157,10 +157,10 @@ Google documentation: [Create service accounts](https://docs.cloud.google.com/ia
 
 **What it does.** Turns on Data Access logs and routes them: who minted service-account tokens or impersonated a service account, who exchanged a federated identity (GitHub Actions, AWS, Azure), and who read or changed data in BigQuery, Cloud Storage and Cloud KMS. For identity it switches on iam.googleapis.com and sts.googleapis.com in the audit settings, and routes their events, which arrive as iamcredentials.googleapis.com and sts.googleapis.com. Keep both in the suggested list.
 
-**Why.** Admin Activity logs are always on. Data Access logs are off until two switches are both on.
+**Why.** Admin Activity logs are always on. Data Access logs are off until two switches are both on, except BigQuery's: Google writes BigQuery's Data Access logs by default, so BigQuery needs only switch 2.
 
 - Switch 1, generate them: the audit settings at your scope. Only the audit settings change; a copy is saved first.
-- Switch 2, route them: the sink filter from script step 4. Either switch alone does nothing, silently.
+- Switch 2, route them: the sink filter from script step 4. For most services either switch alone does nothing, silently; BigQuery needs only this one.
 
 _DATA_READ is high volume and off by default. Start with ADMIN_READ and DATA_WRITE._
 

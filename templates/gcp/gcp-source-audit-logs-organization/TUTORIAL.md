@@ -193,9 +193,10 @@ gcloud pubsub subscriptions list --project="$LOG_PROJECT" --format='value(name.b
 Your whole organization now exports audit logs to Abstract, and **any project created
 from now on is covered the moment it exists**.
 
-**One thing this did not do:** Data Access audit logs are off by default and must be
-enabled separately in **IAM & Admin → Audit Logs** at the organization. Until then, a
-filter referencing `data_access` matches nothing — which looks exactly like a broken sink.
+**One thing this did not do:** Data Access audit logs are off by default for every service except
+BigQuery, which writes its Data Access logs by default; the others must be enabled separately in
+**IAM & Admin → Audit Logs** at the organization. Until then, a filter referencing `data_access`
+matches nothing for them — which looks exactly like a broken sink.
 
 <!-- abstract:cleanup -->
 ## Clean up

@@ -14,8 +14,9 @@
 #      of intermittent.
 #
 # Admin Activity is ALWAYS ON and cannot be disabled — there is nothing to
-# enable and nothing here can turn it off. Only Data Access is off by default,
-# which is why this module exists at all.
+# enable and nothing here can turn it off. Data Access is off by default for every
+# service except BigQuery (which writes its Data Access logs by default), which is
+# why this module exists at all.
 #
 # Inheritance is ONE-WAY: a project can ADD Data Access logging but cannot
 # disable what an organization enabled. Scope deliberately.

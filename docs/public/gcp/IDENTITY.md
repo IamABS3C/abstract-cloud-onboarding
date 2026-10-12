@@ -33,8 +33,9 @@ Reports API path for Workspace.
 
 ## Turn on what is off
 
-Admin Activity needs nothing. Impersonation and federation events need two switches, and either
-alone does nothing, with no error:
+Admin Activity needs nothing. Impersonation and federation events need two switches (unlike
+BigQuery, these services write no Data Access logs by default), and either alone does nothing,
+with no error:
 
 - **Switch 1, generate them.** Turn on Data Access in the audit settings for `iam.googleapis.com`
   and `sts.googleapis.com`. Google turns token-minting logs on only through the IAM API, so listing

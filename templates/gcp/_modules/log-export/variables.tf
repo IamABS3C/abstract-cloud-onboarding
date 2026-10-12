@@ -71,7 +71,8 @@ variable "audit_streams" {
                     and every resource create/delete/modify. Carries most control-plane detections.
       system_event  Always on, low volume.
       policy        Policy Denied. Always on, and charged.
-      data_access   OFF BY DEFAULT and dominated by DATA_READ. BigQuery query bytes and GCS
+      data_access   OFF BY DEFAULT except BigQuery's, which Google writes by default.
+                    Dominated by DATA_READ. BigQuery query bytes and GCS
                     object-level access — the exfiltration signal — exist nowhere else. On a
                     BigQuery-heavy estate this moves volume by 1-2 ORDERS OF MAGNITUDE.
 

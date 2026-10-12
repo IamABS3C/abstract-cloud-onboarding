@@ -39,7 +39,7 @@ output "abstract_onboarding" {
     next_steps = [
       "1. Verify the sink publishes: check logging.googleapis.com/exports/error_count and look for sink_error entries.",
       "2. Confirm topic/send_request_count is rising. Zero here is the sink or the publisher binding, NOT Abstract.",
-      "3. If identity_access or data_access_all is in log_categories, turn on Data Access audit logs at the source (gcp-foundation-data-access-audit-logs): for identity_access name iam.googleapis.com (token minting; not iamcredentials.googleapis.com, which Google does not record on its own) and sts.googleapis.com (federation); for data_access_all, the services in data_access_services. The filter matches NOTHING until you do, and that reads exactly like a broken sink.",
+      "3. If identity_access or data_access_all is in log_categories, turn on Data Access audit logs at the source (gcp-foundation-data-access-audit-logs): for identity_access name iam.googleapis.com (token minting; not iamcredentials.googleapis.com, which Google does not record on its own) and sts.googleapis.com (federation); for data_access_all, the services in data_access_services. Except for BigQuery, whose Data Access logs Google writes by default, the filter matches NOTHING until you do, and that reads exactly like a broken sink.",
       "4. Configure the Abstract integration with project_id + subscription_id + the key file.",
       "5. Spot-check that user_name, related.user and cloud.project_id are populated. That proves value, not just plumbing."
     ]

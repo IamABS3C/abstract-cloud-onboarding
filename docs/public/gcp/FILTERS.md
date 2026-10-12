@@ -80,7 +80,7 @@ raises nothing, and is indistinguishable from a broken sink.
 
 ## Data Access — the cost decision for the whole engagement
 
-**Admin Activity is always on and cannot be disabled. Only Data Access is off by default.**
+**Admin Activity is always on and cannot be disabled. Data Access is off by default for every service except BigQuery, which writes its Data Access logs by default.**
 
 ```hcl
 log_categories       = [..., "data_access_all"]

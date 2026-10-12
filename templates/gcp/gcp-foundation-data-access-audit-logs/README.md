@@ -2,7 +2,7 @@
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
-Admin Activity audit logs are always on; Data Access logs are off by default, and until they are on a sink filter referencing data_access matches nothing. This deployment enables the chosen Data Access log types in separate state from the log-export pipeline.
+Admin Activity audit logs are always on; Data Access logs are off by default for every service except BigQuery, and until they are on a sink filter referencing data_access matches nothing for the others. This deployment enables the chosen Data Access log types in separate state from the log-export pipeline.
 
 **Cloud:** gcp · **Role:** foundation · **Scope:** organization
 

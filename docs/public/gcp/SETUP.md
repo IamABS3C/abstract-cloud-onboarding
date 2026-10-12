@@ -203,6 +203,9 @@ You only need per-project visibility to **size** the deployment and predict cost
 
 ## 6. Two switches, both required
 
+Google writes BigQuery's Data Access logs by default, so BigQuery needs only switch 2: route it, and its
+volume, `DATA_READ` included, arrives at once. Every other service needs both.
+
 **Verified live:** enabling Data Access audit logging routes **nothing** on its own.
 
 ```
@@ -210,8 +213,8 @@ Switch 1  IAM audit config     — is the log GENERATED?      templates/gcp/gcp-
 Switch 2  the sink filter      — is the log ROUTED?         log_categories
 ```
 
-Flip only switch 1 and you pay to generate logs nobody receives. Flip only switch 2 and the
-filter matches **nothing, with no error** — indistinguishable from a broken sink.
+Flip only switch 1 and you pay to generate logs nobody receives. Flip only switch 2 and, for every
+service but BigQuery, the filter matches **nothing, with no error** — indistinguishable from a broken sink.
 
 ```hcl
 # Switch 1 — gcp-foundation-data-access-audit-logs

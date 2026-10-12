@@ -183,7 +183,7 @@ fi
 
 h "Data Access audit logging"
 printf "  Admin Activity is ALWAYS ON and cannot be disabled — nothing to check.\n"
-printf "  Only Data Access is off by default. Current state:\n\n"
+printf "  Data Access is off by default for every service except BigQuery, which writes its Data Access logs by default. Current state:\n\n"
 AUDIT=""
 case "$SCOPE" in
   organization) [[ -n "$ORG_ID" ]] && AUDIT=$(gcloud organizations get-iam-policy "$ORG_ID" --format="json(auditConfigs)" 2>/dev/null) ;;
@@ -261,7 +261,7 @@ print(", ".join(out))
 ' "$TEMPLATE_TYPES" 2>/dev/null)
   rec "Data Access audit logging is already configured at this $SCOPE. gcp-foundation-data-access-audit-logs is authoritative per named service, and applies ONE log_types list and ONE exempted_members list to every service it names (allServices when services is empty): apply REPLACES each named service's audit config with those two lists, and terraform destroy removes it. So name only services whose settings today you accept being replaced by those lists. A service that already has DATA_READ or exempted members: leave it out of services (its settings stay as they are), or manage it only from a separate root with its own backend prefix, after removing it from this root's services. Copying its DATA_READ into log_types, or its exemptions into exempted_members, applies them to every named service. ${DIFFER:+Differ from the template defaults today: $DIFFER. }Today: ${TODAY:-see the list above}."
 else
-  rec "Data Access audit logging is not enabled. Deploy gcp-foundation-data-access-audit-logs BEFORE using any data_access log category — until then such a filter matches nothing, with no error."
+  rec "Data Access audit logging is not enabled. Deploy gcp-foundation-data-access-audit-logs BEFORE using any data_access log category — until then such a filter matches nothing for any service but BigQuery (whose Data Access logs Google writes by default), with no error."
 fi
 
 h "Project coverage — can you actually see the estate?"

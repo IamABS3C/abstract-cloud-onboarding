@@ -427,6 +427,46 @@ def test_the_two_switches_say_bigquery_needs_only_routing():
         assert "BigQuery" in text and "only the routing switch" in " ".join(text.replace('"\n  why "', " ").split()), where
 
 
+# Round 3 m5 ── the BigQuery exception wherever Data Access is said to be off, or to need both switches ─────
+# Google's audit overview: Data Access audit logs, except BigQuery's, are off by default. Round 2 fixed gcp.yml and
+# the script only; the walkthrough, SETUP, FILTERS, DATAFLOW, the templates and the Terraform comments kept the
+# absolute claim. Every such statement must name BigQuery within the same passage.
+ABSOLUTE_OFF = re.compile(r"\bOnly Data Access is off by default|either (?:switch )?alone does nothing"
+                          r"|Data Access (?:audit )?logs are off (?:by default|until)|matches \W*nothing\W* until"
+                          r"|until (?:then|it is on|they are on),? (?:such |a sink )?(?:a )?filter[^.]{0,40}matches \W*nothing"
+                          r"|names them matches nothing"
+                          r"|both required|one alone does nothing|data[_ ]access\s+off by default"
+                          r"|routes \W*nothing\W* on its own", re.I)
+
+
+def _off_pages():
+    gcp = REPO / "templates" / "gcp"
+    pages = [GUIDE, WALKTHROUGH, *sorted(DOCS.glob("*.md")), *sorted((REPO / "tools" / "gcp-guided-setup").glob("*.sh"))]
+    for t in [*sorted(gcp.glob("gcp-*/")), *sorted((gcp / "_modules").glob("*/"))]:
+        pages += [p for p in (t / "TUTORIAL.md", t / "README.md", t / "template.yml", t / "diagram.spec.json") if p.is_file()]
+        pages += sorted(t.glob("*.tf"))
+    return pages
+
+
+def test_every_data_access_off_claim_names_the_bigquery_exception():
+    found, seen = [], 0
+    for p in _off_pages():
+        text = " ".join(p.read_text(encoding="utf-8").replace("\\n", " ").replace("#", " ").replace('"\n  why "', " ").split())
+        for m in ABSOLUTE_OFF.finditer(text):
+            seen += 1
+            if "BigQuery" not in text[max(0, m.start() - 250):m.end() + 250]:
+                found.append(f"{p.relative_to(REPO)}: ...{text[max(0, m.start() - 60):m.end() + 40]}...")
+    assert seen >= 10, seen                                  # an empty scan proves nothing
+    assert found == [], "\n".join(found)
+
+
+def test_the_absolute_off_check_bites():
+    for bad in ("Data Access logs are off until two switches are both on.", "Either switch alone does nothing, silently.",
+                "Only Data Access is off by default.", "a filter referencing data_access matches nothing until they are enabled",
+                "## 6. Two switches, both required", "data_access   OFF BY DEFAULT and dominated by DATA_READ"):
+        assert ABSOLUTE_OFF.search(bad), bad
+
+
 # Round 2 m8 ── script step 9 proves the sink and the topic; Abstract's side is proven in Abstract ────────
 
 OVERCLAIM = re.compile(r"test event\W+end to end|flows\W+end to end|delivers\W+end to end|pipeline\W+end to end", re.I)

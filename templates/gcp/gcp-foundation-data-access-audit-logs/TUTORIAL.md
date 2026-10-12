@@ -7,9 +7,9 @@
 **Admin Activity is always on and cannot be disabled.** There is nothing to enable and
 nothing here can turn it off.
 
-**Only Data Access is off by default** — and until it is on, a sink filter referencing
-`data_access` matches **nothing**, with no error, which is indistinguishable from a broken
-sink.
+**Data Access is off by default for every service except BigQuery**, which writes its Data Access
+logs by default. For the others, until it is on, a sink filter referencing `data_access` matches
+**nothing**, with no error, which is indistinguishable from a broken sink.
 
 <walkthrough-info-message>This is deliberately **separate state** from the log-export
 pipeline. A `terraform destroy` of a collector must never be able to strip an
