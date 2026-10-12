@@ -34,12 +34,18 @@ STATE="${ABSTRACT_GCP_STATE:-$HOME/.abstract-gcp-setup.env}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"   # the repository root: this script lives in tools/gcp-guided-setup
 
+# The step 6 answers offered first, and offered again when allServices + DATA_READ is declined.
+# iam and sts record service-account token minting and Workload Identity Federation token exchange.
+DA_DEFAULT_SERVICES="bigquery.googleapis.com,storage.googleapis.com,cloudkms.googleapis.com,iam.googleapis.com,sts.googleapis.com"
+DA_DEFAULT_TYPES="ADMIN_READ,DATA_WRITE"
 # Defaults; anything in the state file wins. A function, so "start over" can put every answer back.
 defaults() {
   TOPIC="abstract-audit-logs"; SUB="abstract-audit-logs-sub"; SINK="abstract-org-audit-sink"  # the Terraform and deploy-script default
   SA="abstract-pubsub-reader"; WS_SA="abstract-workspace-reader"; RETENTION_DAYS=7
-  # iam and sts record service-account token minting and Workload Identity Federation token exchange.
-  DA_SERVICES="bigquery.googleapis.com,storage.googleapis.com,cloudkms.googleapis.com,iam.googleapis.com,sts.googleapis.com"; DA_TYPES="ADMIN_READ,DATA_WRITE"
+  DA_SERVICES="$DA_DEFAULT_SERVICES"; DA_TYPES="$DA_DEFAULT_TYPES"
+  # 1 once a person said yes to DATA_READ on allServices (step 6). Until then step 4 routes no Data Access
+  # clause for it, so a saved answer alone can never send every service's reads to Abstract.
+  DA_ALL_READ_ACK=0
   DATA_ACCESS=no; WORKSPACE=no; ALERTS=no
   ORG_ID=""; SCOPE=""; SCOPE_ID=""; LOG_PROJECT=""; BILLING=""; WS_ADMIN=""; ALERT_EMAIL=""
   ALERT_POLICIES=""; ALERT_CHANNELS=""   # the alerts step 8 made, recorded by name
@@ -76,7 +82,7 @@ save() {
   { echo "# Abstract GCP guided setup — your answers. Safe to delete; nothing secret is kept here."
     local v; for v in ORG_ID SCOPE SCOPE_ID LOG_PROJECT BILLING TOPIC SUB SINK SA RETENTION_DAYS DATA_ACCESS DA_SERVICES DA_TYPES \
       WORKSPACE WS_SA WS_ADMIN ALERTS ALERT_EMAIL SINK_CREATED_AT TOPIC_CREATED SUB_CREATED SA_CREATED WS_SA_CREATED \
-      ALERT_POLICIES ALERT_CHANNELS DA_CHANGED DA_BACKUP DA_ADDED KEY_ID WS_KEY_ID; do printf '%s=%q\n' "$v" "${!v}"; done; } > "$STATE"
+      ALERT_POLICIES ALERT_CHANNELS DA_CHANGED DA_BACKUP DA_ADDED DA_ALL_READ_ACK KEY_ID WS_KEY_ID; do printf '%s=%q\n' "$v" "${!v}"; done; } > "$STATE"
   # A temporary Cloud Shell session deletes this file with it, and clean-up needs it. A copy downloaded at step 1
   # holds none of what later steps create, so it is offered again whenever a save records something clean-up
   # reads: what was created, the logging project, a key id, a change to the audit settings.
@@ -553,9 +559,16 @@ routed_services() {  # the serviceName values the events carry, for the sink fil
   tr ',' '\n' <<<"$1" | sed 's/^iam\.googleapis\.com$/iamcredentials.googleapis.com/' | awk 'NF && !seen[$0]++' | paste -sd, -
 }
 
+# DATA_READ on allServices: every read of every service. One predicate for step 4, step 6 and the question.
+all_services_read() { [[ ",$DA_SERVICES," == *,allServices,* && ",$DA_TYPES," == *,DATA_READ,* ]]; }
+# ...and not yet confirmed by a person, so nothing may route it (step 4) or turn it on (step 6).
+all_services_read_unconfirmed() { all_services_read && [[ "${DA_ALL_READ_ACK:-0}" != 1 ]]; }
+
 filter() {
   local f='logName:"cloudaudit.googleapis.com%2Factivity" OR logName:"cloudaudit.googleapis.com%2Fsystem_event" OR logName:"cloudaudit.googleapis.com%2Fpolicy"'
-  if [[ "$DATA_ACCESS" == yes ]]; then
+  # Unconfirmed allServices + DATA_READ gets no Data Access clause at all: the unrestricted one would carry
+  # every service's reads, BigQuery's default-on logs among them, even with switch 1 unchanged. Step 4 says so.
+  if [[ "$DATA_ACCESS" == yes ]] && ! all_services_read_unconfirmed; then
     # allServices is the audit-config wildcard: no entry carries it as a serviceName, so it is routed by a
     # Data Access clause that names no service at all.
     if [[ ",$DA_SERVICES," == *,allServices,* ]]; then f+=' OR logName:"cloudaudit.googleapis.com%2Fdata_access"'
@@ -615,6 +628,8 @@ step4() {
   fi
 
   local sf; sf=$(scope_flag); local want; want=$(filter)
+  [[ "$DATA_ACCESS" == yes ]] && all_services_read_unconfirmed && \
+    warn "these answers ask for DATA_READ on allServices, which was never confirmed, so this filter routes no Data Access logs for it. Step 6 asks: $(again --step 6)"
   local dest="pubsub.googleapis.com/projects/$LOG_PROJECT/topics/$TOPIC"
   # A sink already sending to this topic under another name is adopted, never duplicated:
   # two sinks to one topic deliver every event twice.
@@ -819,19 +834,35 @@ if not isinstance(d, dict) or "error" in d or code != "200" or not d.get("etag")
 print(json.dumps({"etag": d["etag"], "auditConfigs": d.get("auditConfigs", [])}))' "${body##*$'\n'}" <<<"${body%$'\n'*}"
 }
 
-# allServices with DATA_READ logs every read of every service at the scope, and since step 4 routes an
-# unrestricted Data Access clause for it, all of it goes to Pub/Sub and Abstract. The Terraform module refuses
-# it without acknowledge_data_read; here it needs a yes of its own, asked just before the write, so a saved
-# answers file cannot skip it. Returns 0 when there is nothing to acknowledge or the answer was yes.
+# allServices with DATA_READ logs every read of every service at the scope, and step 4 routes an unrestricted
+# Data Access clause for it, so all of it goes to Pub/Sub and Abstract. The Terraform module refuses it without
+# acknowledge_data_read; here it needs a yes of its own, recorded as DA_ALL_READ_ACK=1, before step 4 routes it
+# or step 6 turns it on. Returns 0 when there is nothing to confirm, or it was confirmed (now or before).
 ack_all_services_read() {
-  [[ ",$DA_SERVICES," == *,allServices,* && ",$DA_TYPES," == *,DATA_READ,* ]] || return 0
+  all_services_read_unconfirmed || return 0
   warn "DATA_READ on allServices records every read of every service across the $SCOPE $SCOPE_ID (BigQuery queries,"
   why "Cloud Storage object reads, and the rest), and the sink routes all of it to Pub/Sub and Abstract. On a busy"
   why "estate that moves total volume, and the Pub/Sub and Abstract cost, by one to two orders of magnitude."
-  why "Name the services instead (run this step again and answer the services prompt), or say yes knowingly."
-  yes_no "Log and route DATA_READ for every service across the $SCOPE, with that volume and cost?" && return 0
-  say "  switch 1 not changed: DATA_READ on allServices was not confirmed"
+  why "Name the services instead, or say yes knowingly."
+  if yes_no "Log and route DATA_READ for every service across the $SCOPE, with that volume and cost?"; then
+    DA_ALL_READ_ACK=1; return 0
+  fi
+  say "  switch 1 not changed, and switch 2 not changed either: DATA_READ on allServices was not confirmed"
   return 1
+}
+
+# The services and log types step 6 turns on. A no to allServices + DATA_READ asks again at once, offering the
+# default services, so a declined answer is never saved and the next run never meets it again.
+ask_data_access_services() {
+  DA_ALL_READ_ACK=0
+  while :; do
+    DA_SERVICES=$(csv "$(ask "Services (comma-separated)" "$DA_SERVICES" valid_services)")
+    DA_TYPES=$(csv "$(ask "Log types (ADMIN_READ, DATA_WRITE, DATA_READ)" "$DA_TYPES" valid_log_types)")
+    ack_all_services_read && break
+    say "  Name the services instead (the default services are offered):"
+    DA_SERVICES="$DA_DEFAULT_SERVICES"; DA_TYPES="$DA_DEFAULT_TYPES"
+  done
+  save
 }
 
 step6() {
@@ -848,12 +879,24 @@ step6() {
     DATA_ACCESS=yes; DA_CHANGED=0
     why "iam.googleapis.com records service-account impersonation and token minting; sts.googleapis.com"
     why "records Workload Identity Federation (GitHub Actions, AWS, Azure). Keep both unless you have a reason."
-    DA_SERVICES=$(csv "$(ask "Services (comma-separated)" "$DA_SERVICES" valid_services)")
-    DA_TYPES=$(csv "$(ask "Log types (ADMIN_READ, DATA_WRITE, DATA_READ)" "$DA_TYPES" valid_log_types)")
-    save
+    ask_data_access_services
   fi
   [[ "$DATA_ACCESS" == yes ]] || { say "  off (your choice)"; return; }
   [[ -n "$SCOPE" && -n "$SCOPE_ID" ]] || { bad "choose a scope first (step 1)"; return; }
+  # Saved answers (an older file, or a run left at the services prompt) are confirmed here, before switch 1 or
+  # switch 2 is looked at, whether switch 1 is already on or not. A no asks for the services at once.
+  if all_services_read_unconfirmed; then
+    if ! interactive; then
+      warn "these answers ask for DATA_READ on allServices, which was never confirmed: step 4 routes no Data Access logs for it, and this step changes nothing. Confirm it, or name the services: $(again --step 6)"
+      return
+    fi
+    if ack_all_services_read; then save
+    else
+      say "  Name the services instead (the default services are offered):"
+      DA_SERVICES="$DA_DEFAULT_SERVICES"; DA_TYPES="$DA_DEFAULT_TYPES"
+      ask_data_access_services
+    fi
+  fi
 
   local cur missing switched; switched=$(audit_services "$DA_SERVICES")
   if ! cur=$(audit_config_json); then
@@ -874,10 +917,8 @@ PY
     bad "switch 1 is off for: $missing"
     why "This changes ONLY the audit settings at the ${SCOPE:-chosen scope} (updateMask=auditConfigs); role bindings are untouched."
     why "A copy of the current settings is saved first."
-    # A no to the allServices + DATA_READ question ends step 6 here: switch 2 below would add an unrestricted
-    # Data Access route, which carries BigQuery's default-on Data Access logs even with switch 1 unchanged.
-    if ! $CHECK_ONLY && yes_no "Turn switch 1 on now?" \
-       && { ack_all_services_read || { say "  switch 2 not changed either: name the services, then run this step again"; return; }; }; then
+    # allServices + DATA_READ was confirmed above, before anything here could act on it.
+    if ! $CHECK_ONLY && yes_no "Turn switch 1 on now?"; then
       # Next to the answers file, not in the current folder: clean-up points at it, so it must be findable.
       local backup; backup="$(dirname "$STATE")/abstract-audit-config-backup-$(date +%Y%m%d%H%M%S).json"
       ( umask 077; printf '%s\n' "$cur" > "$backup" ) && say "  saved current settings to $backup"
