@@ -1200,9 +1200,15 @@ step10() {
   title 10 "Connect Abstract"
   # The Workspace tutorial runs steps 1, 3, 7 and 10 only: with no subscription, there is no Pub/Sub
   # integration to add and no key of its own to hand over.
-  local pipeline=false
-  if [[ "${SUB_CREATED:-0}" == 1 || -n "$KEY_ID" || -f "$KEY_FILE" ]] \
-     || gcloud pubsub subscriptions describe "$SUB" --project="$LOG_PROJECT" >/dev/null 2>&1; then pipeline=true; fi
+  # Only Google's NOT_FOUND means there is no subscription. Any other failure (no pubsub.subscriptions.get, a
+  # network error) says nothing about it: warn, and still name the Pub/Sub Source, never report it absent.
+  local pipeline=false sub_err=""
+  if [[ "${SUB_CREATED:-0}" == 1 || -n "$KEY_ID" || -f "$KEY_FILE" ]]; then pipeline=true
+  elif sub_err=$(gcloud pubsub subscriptions describe "$SUB" --project="$LOG_PROJECT" 2>&1 >/dev/null); then pipeline=true
+  elif ! grep -q 'NOT_FOUND' <<<"$sub_err"; then
+    pipeline=true
+    warn "could not check whether subscription $SUB exists in $LOG_PROJECT ($(grep -v '^[[:space:]]*$' <<<"$sub_err" | head -n1)). If steps 4 and 5 (or the Terraform templates) made it, add the Pub/Sub Source below."
+  fi
   if $pipeline; then cat <<EOF
   In Abstract, add the ${B}GCP Pub/Sub Source${O} integration:
     Project ID        ${B}$LOG_PROJECT${O}     ← the project with the SUBSCRIPTION, not the ones sending logs
@@ -1223,7 +1229,8 @@ EOF
   # In Cloud Shell that means downloading it first: a session opened from a link is deleted when it ends.
   local keys=() f; $pipeline && keys+=("$KEY_FILE"); [[ "$WORKSPACE" == yes ]] && keys+=("$WS_KEY_FILE")
   say ""
-  if [[ "${CLOUD_SHELL:-}" == true ]]; then
+  if (( ${#keys[@]} == 0 )); then :     # nothing to upload: no heading over an empty list
+  elif [[ "${CLOUD_SHELL:-}" == true ]]; then
     say "  ${B}Download the key files.${O} A Cloud Shell session opened from a link is temporary, and its files go with it:"
   else say "  ${B}The key files${O} (upload them to Abstract from here):"; fi
   local acct ids n rec step id t others
@@ -1284,15 +1291,18 @@ EOF
   # It is a hidden file, and the guide calls it <answers-file>: name it, and the exact way to load it again.
   say "    In another session, put that file back and load it with:  $0 --state $(printf '%q' "$STATE") --check"
   say ""
-  say "  ${B}Once Abstract has saved the integration, delete every copy of the keys.${O} A key file stays on disk until you delete it:"
   local -a aside=(); while IFS= read -r f; do aside+=("$f"); done < <(aside_keys)
-  local rv
-  for f in ${aside[@]+"${aside[@]}"}; do
-    rv=$(revoke_hint "$f") && say "    $f holds a key that stays valid in Google after the file is deleted. Once you know nothing uses it: $rv"
-  done
-  say "    rm -f$(printf ' %q' ${keys[@]+"${keys[@]}"} ${aside[@]+"${aside[@]}"})"
-  say "    and delete any copy you downloaded or handed over."
-  say ""
+  # No key to hand over and none set aside: no clean-up heading, and never an "rm -f ''".
+  if (( ${#keys[@]} + ${#aside[@]} > 0 )); then
+    say "  ${B}Once Abstract has saved the integration, delete every copy of the keys.${O} A key file stays on disk until you delete it:"
+    local rv
+    for f in ${aside[@]+"${aside[@]}"}; do
+      rv=$(revoke_hint "$f") && say "    $f holds a key that stays valid in Google after the file is deleted. Once you know nothing uses it: $rv"
+    done
+    say "    rm -f$(printf ' %q' ${keys[@]+"${keys[@]}"} ${aside[@]+"${aside[@]}"})"
+    say "    and delete any copy you downloaded or handed over."
+    say ""
+  fi
   say "  Re-check everything any time:  $(again --check)"
 }
 

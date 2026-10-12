@@ -461,3 +461,35 @@ def test_the_hand_off_line_says_what_each_key_exposes(stubbed, tmp_path):
     _keys(tmp_path, "abstract-pubsub-key.json", "abstract-workspace-key.json")
     out = run("--step", "10")[0].stdout
     assert "read the subscription" in out and "Workspace audit reports" in out
+
+
+# Round 3 NM3 ── a subscription step 10 could not read is not a subscription that does not exist
+NO_RECORD = ("LOG_PROJECT=p\nSCOPE=organization\nSCOPE_ID=123\nSUB=abstract-audit-logs-sub\nSA=abstract-pubsub-reader\n"
+             "SUB_CREATED=0\nTOPIC_CREATED=0\nSA_CREATED=0\nWS_SA_CREATED=0\n")   # a Terraform-built pipeline, key uploaded
+
+
+def _describe(tmp_path, error):
+    (tmp_path / "bin" / "gcloud").write_text(GCLOUD.replace(
+        'case "$*" in', f'case "$*" in\n  *"subscriptions describe"*) echo "{error}" >&2; exit 1 ;;', 1))
+
+
+def test_step_10_says_when_it_could_not_check_the_subscription_and_still_names_the_source(stubbed, tmp_path):
+    run, state = stubbed
+    _describe(tmp_path, "ERROR: (gcloud.pubsub.subscriptions.describe) PERMISSION_DENIED: User not authorized")
+    state.write_text(NO_RECORD)
+    out = run("--step", "10")[0].stdout
+    assert "no Pub/Sub pipeline in this setup" not in out, out
+    line = next(l for l in out.splitlines() if "could not check whether subscription abstract-audit-logs-sub" in l)
+    assert line.lstrip().startswith("!") and "PERMISSION_DENIED" in line, line
+    assert "add the GCP Pub/Sub Source" in out
+
+
+def test_step_10_with_no_pipeline_and_no_workspace_prints_no_empty_key_lines(stubbed, tmp_path):
+    run, state = stubbed
+    _describe(tmp_path, "ERROR: NOT_FOUND: Resource not found (resource=abstract-audit-logs-sub).")
+    state.write_text(NO_RECORD)
+    out = run("--step", "10")[0].stdout
+    assert "no Pub/Sub pipeline in this setup" in out
+    assert "The key files" not in out and "Download the key files" not in out
+    assert not re.search(r"rm -f\s*(''|$)", out, re.M), out
+    assert "could not check whether" not in out
