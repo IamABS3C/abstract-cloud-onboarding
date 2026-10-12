@@ -62,8 +62,33 @@ defaults; FIND_PROJECT=""
 # Keys go outside any checkout, in a folder only you can read, so they cannot be committed by accident.
 KEY_DIR="${ABSTRACT_KEY_DIR:-$HOME/abstract-keys}"
 KEY_FILE="$KEY_DIR/abstract-pubsub-key.json"; WS_KEY_FILE="$KEY_DIR/abstract-workspace-key.json"
-# shellcheck disable=SC1090
-[[ -f "$STATE" ]] && source "$STATE"
+# The answers this script saves, in this order. Nothing else may appear in an answers file.
+ANSWER_KEYS="ORG_ID SCOPE SCOPE_ID LOG_PROJECT BILLING TOPIC SUB SINK SA RETENTION_DAYS DATA_ACCESS DA_SERVICES DA_TYPES
+  WORKSPACE WS_SA WS_ADMIN ALERTS ALERT_EMAIL SINK_CREATED_AT TOPIC_CREATED SUB_CREATED SA_CREATED WS_SA_CREATED
+  ALERT_POLICIES ALERT_CHANNELS DA_CHANGED DA_BACKUP DA_ADDED DA_ALL_READ_ACK KEY_ID WS_KEY_ID"
+
+# Load an answers file only if every line is one this script could have written: a comment, a blank line, or
+# KEY=value for a key above, with the value as printf %q writes it (plain characters, or one character escaped
+# with a backslash, or ''). Such a line only assigns text. Anything else - a command, $(...), backticks, an
+# unknown key - and the file is refused, never run: the docs tell people to upload an answers file and pass
+# --state, so the file may not be the one this script wrote (PR #55 review).
+load_answers() {
+  local f="$1" line n=0 key val
+  local value_re="^(''|([A-Za-z0-9_.:@/+=%,-]|\\\\.)*)$"
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    n=$((n + 1))
+    [[ -z "${line//[[:space:]]/}" || "$line" == \#* ]] && continue
+    key="${line%%=*}"; val="${line#*=}"
+    if [[ "$line" != *=* || " $(echo $ANSWER_KEYS) " != *" $key "* || ! "$val" =~ $value_re ]]; then
+      printf 'The answers file %s has a line this script did not write (line %d), so it was not loaded and nothing in it was run.\n' "$f" "$n" >&2
+      printf 'Look at that line, or start over without it:  %s --reset\n' "$0" >&2
+      exit 2
+    fi
+  done <"$f"
+  # shellcheck disable=SC1090  # every line was checked above: only KEY=escaped-text assignments remain
+  source "$f"
+}
+[[ -f "$STATE" ]] && load_answers "$STATE"
 
 B=$'\033[1m'; P=$'\033[38;5;198m'; G=$'\033[0;32m'; Y=$'\033[0;33m'; R=$'\033[0;31m'; D=$'\033[2m'; O=$'\033[0m'
 title() { printf '\n%s━━ %s %s━━%s\n' "$P" "$1" "$2" "$O"; }
@@ -80,9 +105,7 @@ save() {
   umask 077
   # %q escapes every value, so an answer containing shell syntax is stored as text, never run.
   { echo "# Abstract GCP guided setup — your answers. Safe to delete; nothing secret is kept here."
-    local v; for v in ORG_ID SCOPE SCOPE_ID LOG_PROJECT BILLING TOPIC SUB SINK SA RETENTION_DAYS DATA_ACCESS DA_SERVICES DA_TYPES \
-      WORKSPACE WS_SA WS_ADMIN ALERTS ALERT_EMAIL SINK_CREATED_AT TOPIC_CREATED SUB_CREATED SA_CREATED WS_SA_CREATED \
-      ALERT_POLICIES ALERT_CHANNELS DA_CHANGED DA_BACKUP DA_ADDED DA_ALL_READ_ACK KEY_ID WS_KEY_ID; do printf '%s=%q\n' "$v" "${!v}"; done; } > "$STATE"
+    local v; for v in $ANSWER_KEYS; do printf '%s=%q\n' "$v" "${!v}"; done; } > "$STATE"
   # A temporary Cloud Shell session deletes this file with it, and clean-up needs it. A copy downloaded at step 1
   # holds none of what later steps create, so it is offered again whenever a save records something clean-up
   # reads: what was created, the logging project, a key id, a change to the audit settings.
@@ -901,6 +924,10 @@ step6() {
   local cur missing switched; switched=$(audit_services "$DA_SERVICES")
   if ! cur=$(audit_config_json); then
     bad "could not read the audit settings at the $SCOPE ($cur). Switch 1 was not checked, and nothing was changed."
+    # Switch 2 decides what leaves Google; with switch 1 unknown, adding a route could start exporting logs
+    # nobody checked (BigQuery's are on by default). Report and stop (PR #55 review).
+    warn "routing was not changed either. Run step 6 again once the audit settings can be read."
+    return
   elif ! missing=$(python3 - "$cur" "$switched" "$DA_TYPES" <<'PY'
 import json, sys
 cur = json.loads(sys.argv[1]); svcs = sys.argv[2].split(","); types = sys.argv[3].split(",")
@@ -1199,15 +1226,25 @@ step9() {
   # The probe subscription sees the whole stream at the scope, so each round drains it, up to 1,000 messages a
   # pull, until a pull returns nothing or the deadline passes. --limit is only an upper bound: Pub/Sub may
   # return fewer while a backlog remains, so a short batch is not the end of it.
-  local end=$(( $(date +%s) + 330 )) seen
+  local end=$(( $(date +%s) + 330 )) seen raw pull_err="" errfile; errfile=$(mktemp)
   for i in $(seq 1 20); do
     sleep 15
     while :; do
-      # Only this script reads the probe subscription, so acknowledging there is safe.
-      seen=$(gcloud pubsub subscriptions pull "$probe_sub" --project="$LOG_PROJECT" --limit=1000 --auto-ack --format=json 2>/dev/null | python3 -c '
+      # Only this script reads the probe subscription, so acknowledging there is safe. A pull that fails, or
+      # whose answer cannot be read, is not "nothing yet": it is remembered and reported (PR #55 review).
+      if ! raw=$(gcloud pubsub subscriptions pull "$probe_sub" --project="$LOG_PROJECT" --limit=1000 --auto-ack --format=json 2>"$errfile"); then
+        [[ "$pull_err" == *"could not be read"* ]] || { pull_err=$(grep -v '^[[:space:]]*$' "$errfile" | head -n1); pull_err="${pull_err:-the pull failed with no message}"; }
+        break
+      fi
+      # A failed pull acknowledges nothing, so a later pull that works clears it. An unreadable answer is kept:
+      # with --auto-ack it may have taken the test event with it.
+      [[ "$pull_err" == *"could not be read"* ]] || pull_err=""
+      seen=$(printf '%s' "$raw" | python3 -c '
 import base64, json, sys
-try: msgs = json.load(sys.stdin) or []
-except Exception: msgs = []
+raw = sys.stdin.read().strip()
+try: msgs = json.loads(raw) if raw else []
+except Exception: print("UNREADABLE"); sys.exit()
+if not isinstance(msgs, list): print("UNREADABLE"); sys.exit()
 for m in msgs:
     d = m.get("message", {}).get("data", "")
     try: d = base64.b64decode(d).decode("utf-8", "replace")
@@ -1215,6 +1252,7 @@ for m in msgs:
     if sys.argv[1] in d: print("FOUND"); sys.exit()
 print(len(msgs))' "$probe")
       [[ "$seen" == FOUND ]] && { got=1; break; }
+      [[ "$seen" == UNREADABLE ]] && { pull_err="a pull returned an answer that could not be read"; break; }
       (( ${seen:-0} == 0 )) && break
       (( $(date +%s) >= end )) && break
     done
@@ -1226,7 +1264,11 @@ print(len(msgs))' "$probe")
   done; echo
   gcloud pubsub subscriptions delete "$probe_sub" --project="$LOG_PROJECT" --quiet >/dev/null 2>&1 \
     || warn "could not delete the probe subscription $probe_sub; it expires by itself after 1 day"
-  if [[ -n "$got" ]]; then
+  rm -f "$errfile"
+  if [[ -z "$got" && -n "$pull_err" ]]; then
+    bad "could not read the probe subscription $probe_sub ($pull_err), so this test says nothing either way about routing."
+    why "Check you can pull in $LOG_PROJECT (roles/pubsub.subscriber there), then run step 9 again."
+  elif [[ -n "$got" ]]; then
     pass "the test event arrived on $TOPIC: the sink routes and the topic receives"
     why "That proves Google's side. Abstract's side is proven in Abstract, once the integration shows events."
   else
@@ -1513,7 +1555,7 @@ while [[ $# -gt 0 ]]; do case "$1" in
   --step) ONLY_STEP="$2"; shift 2 ;;
   # A file that is not there is a stop, never the default answers: those may describe a different, live pipeline.
   --state) [[ -n "${2:-}" && -f "$2" ]] || { echo "no answers file at ${2:-(no path given)}: nothing was read, checked or removed"; exit 2; }
-           STATE="$2"; defaults; source "$STATE"; shift 2 ;;
+           STATE="$2"; defaults; load_answers "$STATE"; shift 2 ;;
   --project) FIND_PROJECT="$2"; shift 2 ;;
   --reset) RESET=true; shift ;;
   -h|--help) sed -n '2,/^# =====/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 0 ;;
