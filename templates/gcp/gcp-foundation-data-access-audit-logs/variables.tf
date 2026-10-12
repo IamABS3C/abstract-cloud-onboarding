@@ -24,7 +24,7 @@ variable "log_types" {
 }
 
 variable "services" {
-  description = "Services to turn Data Access logs on for, e.g. the guided setup's five: bigquery, storage, cloudkms, iam and sts (.googleapis.com). Empty means allServices: authoritative for every service, and with DATA_READ the expensive option that needs acknowledge_data_read. The template applies ONE log_types list and ONE exempted_members list to every service it names: name only services whose existing settings you accept being replaced by those, and leave out (or manage from a separate root) any service that already has DATA_READ or exempted members."
+  description = "Services to turn Data Access logs on for, e.g. the guided setup's five: bigquery, storage, cloudkms, iam and sts (.googleapis.com). Empty means allServices: authoritative for every service, and with DATA_READ the expensive option that needs acknowledge_data_read. The template applies ONE log_types list and ONE exempted_members list to every service it names: name only services whose existing settings you accept being replaced by those, and leave out any service that already has DATA_READ or exempted members, or manage it only from a separate root with its own backend prefix, after removing it from this root's services."
   type        = list(string)
   default     = []
 }

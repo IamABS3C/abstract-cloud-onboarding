@@ -74,8 +74,12 @@ and they are Data Access logs: off until you turn them on. Two names matter, and
   `GenerateIdToken`, `SignBlob` and `SignJwt` under `DATA_READ`, while its per-method entries give `SignBlob`,
   `SignJwt` and `GenerateIdToken` one `ADMIN_READ` and one `DATA_READ` permission each. So add `DATA_READ` on
   `iam.googleapis.com` to be sure of `SignBlob` and `GenerateIdToken`, and measure the volume. This
-  template applies `log_types` to every service it names, so do that from a separate root that names only
-  `iam.googleapis.com`, or with script step 6.
+  template applies `log_types` to every service it names, so manage `iam.googleapis.com` only from a separate
+  root with its own backend prefix, after removing it from this root's services: take `iam.googleapis.com` out
+  of `services` here and apply that first, then copy this folder, set `services = ["iam.googleapis.com"]` and
+  `log_types = ["ADMIN_READ", "DATA_WRITE", "DATA_READ"]` there, and give its `backend.tf` its own prefix (for
+  example `audit-config-iam-read`), never this root's `05-audit-config`. Sharing this root's state would plan the
+  destroy of every other service's audit config, and two roots naming the same service revert each other.
 - The sink must route them too. In the sink you deployed (gcp-source-audit-logs-organization, -folder or
   -project), add `identity_access` to `log_categories` and apply that first. `identity_access` routes the
   `iamcredentials`, `sts`, `login` and `iap` entries; it is low volume and needs no acknowledgement.
@@ -123,7 +127,7 @@ acknowledge_authoritative_overwrite = true
 service has today with those two lists; `terraform destroy` removes them. So read what is enabled today first
 (`tools/gcp-guided-setup/preflight.sh`, the "Data Access audit logging" section, which marks each service that
 differs from what the template sets), and name only services whose existing settings you accept being
-replaced. Leave out of `services`, or manage from a separate root, any service that already has DATA_READ or exempted members. Copying one service's `DATA_READ` into `log_types`, or its exemptions into
+replaced. Leave out of `services` any service that already has DATA_READ or exempted members, or manage it only from a separate root with its own backend prefix, after removing it from this root's services. Copying one service's `DATA_READ` into `log_types`, or its exemptions into
 `exempted_members`, applies them to every named service: `DATA_READ` everywhere is the cost driver, and an
 exempted principal on `iam.googleapis.com` stops its token minting being recorded. To stop managing these
 settings and leave logging as it is, run `terraform state rm 'module.audit_config'` instead of destroy.

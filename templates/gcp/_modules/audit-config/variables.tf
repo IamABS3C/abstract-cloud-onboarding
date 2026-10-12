@@ -47,8 +47,8 @@ variable "services" {
 
     This module applies ONE log_types list and ONE exempted_members list to every service it
     names. Name only services whose existing settings you accept being replaced by those; leave
-    out (or manage from a separate root) any service that already has DATA_READ or exempted
-    members. Token minting is turned on as iam.googleapis.com: iamcredentials.googleapis.com is
+    out any service that already has DATA_READ or exempted members, or manage it only from a
+    separate root with its own backend prefix, after removing it from this root's services. Token minting is turned on as iam.googleapis.com: iamcredentials.googleapis.com is
     refused, because Google records nothing for it on its own.
   EOT
   type        = list(string)

@@ -361,3 +361,36 @@ def test_the_printed_preflight_flags_follow_the_scope(org, folder, want, where):
         out = console("local.preflight_scope_flags") + console("local.config_writer_where")
         assert want in out and where in out, out
         assert "--org-id  " not in out and "--org-id --" not in out
+
+
+# Round 3 NM4: "manage it from a separate root" gave no state prefix and no step to drop the service from this
+# root. A copy of this folder set up as its TUTORIAL says shares 05-audit-config's state (its plan destroys this
+# root's other audit configs, which turns that logging OFF); with its own state but the service still named here,
+# two authoritative roots revert each other on every apply. Every mention must carry both halves.
+SEPARATE_ROOT = "a separate root with its own backend prefix, after removing it from this root's services"
+
+
+def _separate_root_texts():
+    yield "module guard", next(g for g in _guards() if "acknowledge_authoritative_overwrite" in g["condition"])["error_message"]
+    for p in [DA / "TUTORIAL.md", DA / "template.yml", DA / "README.md", DA / "variables.tf",
+              DA / "terraform.tfvars.example", MODULES / "audit-config" / "variables.tf", MODULES / "audit-config" / "README.md",
+              REPO / "docs" / "public" / "gcp" / "IDENTITY.md", REPO / "tools" / "gcp-guided-setup" / "preflight.sh"]:
+        yield p.name if p.parent.name != "audit-config" else f"module {p.name}", p.read_text(encoding="utf-8")
+
+
+def test_every_separate_root_says_its_own_prefix_and_removing_the_service_here_first():
+    seen = 0
+    for where, text in _separate_root_texts():
+        flat = " ".join(text.replace("\\n", " ").replace("<br/>", " ").replace("# ", " ").replace("`", "")
+                        .replace("''", "'").split())
+        n = flat.count("separate root")
+        seen += n
+        assert n == flat.count(SEPARATE_ROOT), (where, n, flat.count(SEPARATE_ROOT))
+    assert seen >= 10, seen                                  # an empty scan proves nothing
+
+
+def test_the_tutorial_names_a_prefix_for_the_second_root_and_drops_the_step_6_alternative():
+    sec = _identity_section()
+    bullet = next(b for b in sec.split(" - ") if "separate root" in b)
+    assert "its own prefix (for example `audit-config-iam-read`), never this root's `05-audit-config`" in bullet, bullet
+    assert "script step 6" not in bullet, bullet

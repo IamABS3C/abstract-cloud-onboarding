@@ -90,8 +90,9 @@ The audit settings this template writes replace what is already there for each s
 it applies ONE log_types list and ONE exempted_members list to every service it names. Before you set
 `acknowledge_authoritative_overwrite`, run `tools/gcp-guided-setup/preflight.sh`: it marks each service
 whose settings today differ from what the template sets. If `iam.googleapis.com` or `sts.googleapis.com`
-already has DATA_READ or exempted members, leave it out of `services` (or manage it from a separate root)
-rather than copying those settings into the lists, which would apply them to every named service.
+already has DATA_READ or exempted members, leave it out of `services` (or manage it only from a separate
+root with its own backend prefix, after removing it from this root's services) rather than copying those
+settings into the lists, which would apply them to every named service.
 
 Switch 2 is the audit-log sink template (organization, folder or project). Add `identity_access` to
 its `log_categories` and apply it. `identity_access` routes Data Access entries for
