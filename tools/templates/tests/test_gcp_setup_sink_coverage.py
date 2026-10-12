@@ -252,6 +252,29 @@ def test_non_audit_clauses_are_listed():
     assert sink_routes("--non-audit", WANT) == ""
 
 
+# Round 3 NM6: "names cloudaudit" is not "selects only audit logs". A negated audit clause routes every OTHER log
+# (a common "everything except Data Access" filter), and a substring test passed it as audit.
+NEGATED = ['NOT logName:"cloudaudit.googleapis.com%2Fdata_access"',
+           BASE + ' OR -logName:"cloudaudit.googleapis.com"',
+           BASE + ' OR (NOT logName:"cloudaudit.googleapis.com%2Fdata_access" AND severity>=ERROR)',
+           BASE + ' OR (logName:"cloudaudit.googleapis.com%2Factivity" OR NOT logName:"cloudaudit.googleapis.com%2Fpolicy")']
+NARROWED_AUDIT = [BASE + ' OR (logName:"cloudaudit.googleapis.com%2Factivity" AND resource.type="gce_instance")',
+                  'logName="organizations/123/logs/cloudaudit.googleapis.com%2Factivity"',
+                  'log_id("cloudaudit.googleapis.com/data_access") AND severity>=WARNING',
+                  '(logName:"cloudaudit.googleapis.com%2Factivity" OR logName:"cloudaudit.googleapis.com%2Fpolicy") AND NOT resource.type="k8s_container"']
+
+
+def test_a_negated_audit_clause_is_listed_as_not_audit():
+    for f in NEGATED:
+        out = sink_routes("--non-audit", f)
+        assert out and ("NOT logName" in out or "-logName" in out), (f, out)
+
+
+def test_an_audit_clause_that_is_only_narrowed_is_not_listed():
+    for f in NARROWED_AUDIT:
+        assert sink_routes("--non-audit", f) == "", f
+
+
 def test_step_4_warns_about_clauses_that_are_not_audit_logs(tmp_path):
     out, calls = step(tmp_path, 4, EVIDENCE)
     line = next(l for l in out.splitlines() if "not Cloud Audit Logs" in l)

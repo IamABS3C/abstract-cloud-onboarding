@@ -12,8 +12,10 @@ usage:
                                         audit roots (log_categories, data_access_services), one per line, and
                                         only ever as additions: the identity services as identity_access,
                                         other services as data_access_services next to data_access_all
-  sink_routes.py --non-audit FILTER     the top-level alternatives that select no Cloud Audit Log (firewall,
-                                        DNS, ...), joined by OR; nothing when every one names cloudaudit
+  sink_routes.py --non-audit FILTER     the top-level alternatives that select logs other than Cloud Audit Logs
+                                        (firewall, DNS, ..., or a negated audit clause such as
+                                        NOT logName:"cloudaudit...", which selects everything else), joined
+                                        by OR; nothing when every one selects audit logs only
 
 Used by audit-gcp-estate.sh and abstract-gcp-setup.sh so both read a filter alike.
 
@@ -114,6 +116,32 @@ def classify(alt: str):
             continue
         return None             # NOT, a second logName, resource.type, an implicit AND, ...: narrows it
     return (log, services) if log else None
+
+
+# A positive test for a Cloud Audit log, in any spelling: "=" with the full path narrows it but still selects
+# only audit logs, which is all the --non-audit question asks.
+AUDIT_LOG_ANY = re.compile(r'logName\s*[:=]\s*"[^"]*cloudaudit\.googleapis\.com[^"]*"'
+                           r'|log_id\(\s*"cloudaudit\.googleapis\.com/[a-z_]+"\s*\)')
+
+
+def selects_only_audit(expr: str) -> bool:
+    """Does EXPR select Cloud Audit Logs only? An OR does when every branch does; an AND when any one of its
+    conditions does (the others only narrow it); a single condition when it holds a cloudaudit logName test
+    that is not negated by NOT or "-". Naming cloudaudit is not enough: NOT logName:"cloudaudit..." selects
+    every OTHER log, which Abstract's managed parser then discards."""
+    e = unwrap(expr.strip())
+    ors = split_or(e)
+    if len(ors) > 1:
+        return all(selects_only_audit(o) for o in ors)
+    ands = _split(e, "AND")
+    if len(ands) > 1:
+        return any(selects_only_audit(a) for a in ands)
+    for m in AUDIT_LOG_ANY.finditer(e):
+        before = e[:m.start()]
+        if before.endswith("-") or re.search(r"\bNOT\s*$", before):
+            continue
+        return True
+    return False
 
 
 def routes(f: str, service: str) -> bool:
@@ -224,7 +252,7 @@ if __name__ == "__main__":
     if len(sys.argv) == 4 and sys.argv[1] == "--missing":
         print(missing(sys.argv[2], sys.argv[3]))
     elif len(sys.argv) == 3 and sys.argv[1] == "--non-audit":
-        print(" OR ".join(f"({a})" for a in alternatives(sys.argv[2]) if AUDIT not in a))
+        print(" OR ".join(f"({a})" for a in alternatives(sys.argv[2]) if not selects_only_audit(a)))
     elif len(sys.argv) == 4 and sys.argv[1] == "--tfvars":
         print("\n".join(tfvars(sys.argv[2], sys.argv[3])))
     elif len(sys.argv) >= 3 and not sys.argv[1].startswith("--"):
