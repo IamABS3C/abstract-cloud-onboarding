@@ -63,3 +63,42 @@ def test_a_page_that_is_gone_fails_at_once(monkeypatch):
 def test_a_failure_that_lasts_is_reported_after_three_tries(monkeypatch):
     calls = scripted(monkeypatch, *[urllib.error.URLError("down")] * 3)
     assert cr.check(ENTRY)[0].startswith("could not fetch") and len(calls) == 3
+
+
+# Round 3 NM2: the retry covered urlopen() only. A connection dropped while the BODY is read raises from read():
+# http.client.IncompleteRead (an HTTPException) or ssl.SSLEOFError (an OSError, not a ConnectionError). It escaped
+# the retry, and main() had no guard, so one truncated reply crashed the whole release gate with a traceback.
+class Truncated(Page):
+    def __init__(self, error):
+        super().__init__()
+        self.error = error
+
+    def read(self, *a):
+        raise self.error
+
+
+def test_a_body_cut_off_mid_read_is_retried_and_then_passes(monkeypatch):
+    import http.client
+    import ssl
+    calls = scripted(monkeypatch, Truncated(http.client.IncompleteRead(b"partial", 1000)),
+                     Truncated(ssl.SSLEOFError("EOF occurred in violation of protocol")), Page())
+    assert cr.check(ENTRY) == [] and len(calls) == 3
+
+
+def test_one_entry_that_crashes_is_a_fail_line_and_the_rest_are_still_checked(monkeypatch, tmp_path, capsys):
+    cat = tmp_path / "google.json"
+    cat.write_text('[{"topic_id": "a", "title": "A", "url": "https://example.com/a"},'
+                   ' {"topic_id": "b", "title": "B", "url": "https://example.com/b"}]')
+    monkeypatch.setattr(cr, "CATALOGUE", cat)
+    seen = []
+
+    def check(entry, timeout=30):
+        seen.append(entry["topic_id"])
+        if entry["topic_id"] == "a":
+            raise ValueError("something nobody expected")
+        return []
+    monkeypatch.setattr(cr, "check", check)
+    assert cr.main([]) == 1
+    out = capsys.readouterr().out
+    assert seen == ["a", "b"]
+    assert "FAIL a:" in out and "something nobody expected" in out and "ok   b:" in out and "2 checked, 1 failed" in out

@@ -19,13 +19,16 @@ registry.terraform.io renders its pages in the browser, so its <title> is always
 and its anchors are not in the HTML: for that host only the status and the final URL are checked.
 
 A dropped connection, a timeout, HTTP 429 or a 5xx is tried again, up to three times in all, so one
-network hiccup does not stop a release; a 404, a move or a wrong title fails at once.
+network hiccup does not stop a release; a 404, a move or a wrong title fails at once. A connection that
+drops while the page body is being read (a truncated reply, an SSL EOF) counts as a hiccup too, and an
+entry that fails in a way nobody foresaw is a FAIL line for that entry, never a crash of the whole run.
 
 Exit status 1 when any entry fails. Update `retrieved` by hand once you have looked at a page again.
 """
 from __future__ import annotations
 
 import html
+import http.client
 import json
 import re
 import sys
@@ -60,8 +63,10 @@ def _fetch(page: str, timeout: float):
             if e.code not in TRANSIENT_HTTP:
                 return None, f"HTTP {e.code}", ""
             error = f"HTTP {e.code}"
-        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-            error = f"could not fetch: {getattr(e, 'reason', e)}"
+        # The body is read inside the try, so a drop mid-body is retried like a drop before it:
+        # http.client.IncompleteRead is an HTTPException, and ssl.SSLError is an OSError, not a ConnectionError.
+        except (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException, OSError) as e:
+            error = f"could not fetch: {getattr(e, 'reason', None) or e!r}"
         if attempt < ATTEMPTS:
             time.sleep(2 * attempt)
     return None, error, ""
@@ -100,7 +105,10 @@ def main(argv: list[str]) -> int:
             return 1
     failed = 0
     for e in entries:
-        problems = check(e)
+        try:
+            problems = check(e)
+        except Exception as exc:  # noqa: BLE001 - one entry must never stop the others or crash the gate
+            problems = [f"the check itself failed: {exc!r}"]
         failed += bool(problems)
         print(f"{'FAIL' if problems else 'ok  '} {e['topic_id']}: {e['url']}" + "".join(f"\n     {p}" for p in problems))
     print(f"{len(entries)} checked, {failed} failed")
