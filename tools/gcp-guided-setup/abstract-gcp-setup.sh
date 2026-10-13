@@ -57,6 +57,9 @@ defaults() {
   SINK_CREATED_AT=0
   # Set to 1 only when THIS script creates the piece, so --remove never deletes something it found.
   TOPIC_CREATED=0; SUB_CREATED=0; SA_CREATED=0; WS_SA_CREATED=0
+  # The role bindings --grant added, as kind:id:role:member joined by ";", so --teardown --include-grants removes
+  # exactly those and never a grant that existed before.
+  GRANTS=""
 }
 defaults; FIND_PROJECT=""
 # Keys go outside any checkout, in a folder only you can read, so they cannot be committed by accident.
@@ -65,7 +68,7 @@ KEY_FILE="$KEY_DIR/abstract-pubsub-key.json"; WS_KEY_FILE="$KEY_DIR/abstract-wor
 # The answers this script saves, in this order. Nothing else may appear in an answers file.
 ANSWER_KEYS="ORG_ID SCOPE SCOPE_ID LOG_PROJECT BILLING TOPIC SUB SINK SA RETENTION_DAYS DATA_ACCESS DA_SERVICES DA_TYPES
   WORKSPACE WS_SA WS_ADMIN ALERTS ALERT_EMAIL SINK_CREATED_AT TOPIC_CREATED SUB_CREATED SA_CREATED WS_SA_CREATED
-  ALERT_POLICIES ALERT_CHANNELS DA_CHANGED DA_BACKUP DA_ADDED DA_ALL_READ_ACK KEY_ID WS_KEY_ID"
+  ALERT_POLICIES ALERT_CHANNELS DA_CHANGED DA_BACKUP DA_ADDED DA_ALL_READ_ACK KEY_ID WS_KEY_ID GRANTS"
 
 # Load an answers file only if every line is one this script could have written: a comment, a blank line, or
 # KEY=value for a key above, with the value as printf %q writes it (plain characters, or one character escaped
@@ -109,7 +112,7 @@ save() {
   # A temporary Cloud Shell session deletes this file with it, and clean-up needs it. A copy downloaded at step 1
   # holds none of what later steps create, so it is offered again whenever a save records something clean-up
   # reads: what was created, the logging project, a key id, a change to the audit settings.
-  local rec; rec="$LOG_PROJECT|$SINK_CREATED_AT|$TOPIC_CREATED|$SUB_CREATED|$SA_CREATED|$WS_SA_CREATED|$KEY_ID|$WS_KEY_ID|$DA_CHANGED|$DA_BACKUP|$ALERT_POLICIES|$ALERT_CHANNELS"
+  local rec; rec="$LOG_PROJECT|$SINK_CREATED_AT|$TOPIC_CREATED|$SUB_CREATED|$SA_CREATED|$WS_SA_CREATED|$KEY_ID|$WS_KEY_ID|$DA_CHANGED|$DA_BACKUP|$ALERT_POLICIES|$ALERT_CHANNELS|$GRANTS"
   if [[ "${CLOUD_SHELL:-}" == true && "$rec" != "$ANSWERS_OFFERED" ]]; then
     ANSWERS_OFFERED="$rec"; offer_download "$STATE" "your answers file (again: it now records more)"
   fi
@@ -473,6 +476,10 @@ step2() {
   else
     warn "not checked yet: your rights in the logging project, and whether an org policy blocks the key step 5 makes. Step 3 checks both as soon as the project is chosen, before step 4 builds anything."
   fi
+  local me; me=$(gcloud config get-value account 2>/dev/null)
+  why "Who needs what: every role these steps need, what each is for and where it goes, is listed (and checked,"
+  why "changing nothing) by:  $(again --grant "${me:-you@example.com}" --check)"
+  why "Someone who can set IAM policy at the $SCOPE grants them one at a time with:  $(again --grant "${me:-you@example.com}")"
 }
 
 # What steps 4 and 5 need in the logging project. Step 2 runs it when the project is already known,
@@ -1633,6 +1640,200 @@ remove_all() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
+# --grant <principal>: the roles this setup needs, granted by someone who can set IAM policy, one binding per role
+# (add-iam-policy-binding; never set-iam-policy, which replaces the whole policy). Each binding this run adds is
+# recorded in GRANTS, and only those: a role the principal already held directly is not recorded, so
+# --teardown --include-grants never takes away a grant that existed before.
+GRANT=""
+
+# A principal as IAM writes it; a bare email is a user. Prints it, or returns 1. ":" and ";" are refused in the
+# address, because GRANTS separates its fields with them.
+grant_member() {
+  local p="$1"; [[ "$p" == *:* ]] || p="user:$p"
+  [[ "$p" =~ ^(user|group|serviceAccount):[^@[:space:]:\;]+@[^@[:space:]:\;]+\.[^@[:space:]:\;]+$ ]] || return 1
+  printf '%s' "$p"
+}
+
+# binding_cmd <organization|folder|project|billing> <id> <role> <member> <add|remove>: sets BCMD to the gcloud
+# command for one binding. Billing accounts take no --condition (gcloud billing accounts add-iam-policy-binding
+# --help, SDK 588.0.0); the others get --condition=None, so a policy holding conditional bindings never makes
+# gcloud stop to ask which one is meant.
+binding_cmd() {
+  local v="$5-iam-policy-binding"
+  case "$1" in
+    organization) BCMD=(gcloud organizations "$v" "$2") ;;
+    folder)       BCMD=(gcloud resource-manager folders "$v" "$2") ;;
+    project)      BCMD=(gcloud projects "$v" "$2") ;;
+    billing)      BCMD=(gcloud billing accounts "$v" "$2") ;;
+  esac
+  BCMD+=("--member=$4" "--role=$3")
+  [[ "$1" == billing ]] || BCMD+=(--condition=None)
+}
+
+# policy_of <organization|folder|project|billing> <id>: that resource's IAM policy as JSON (status 1 and the
+# error when it cannot be read). Read-only.
+policy_of() {
+  case "$1" in
+    organization) gcloud organizations get-iam-policy "$2" --format=json 2>&1 ;;
+    folder)       gcloud resource-manager folders get-iam-policy "$2" --format=json 2>&1 ;;
+    project)      gcloud projects get-iam-policy "$2" --format=json 2>&1 ;;
+    billing)      gcloud billing accounts get-iam-policy "$2" --format=json 2>&1 ;;
+  esac
+}
+
+# The roles, in the order the steps need them: GR_KIND (scope|billing|project), GR_ROLE, GR_NEED, GR_WHY.
+# Every role here was checked with `gcloud iam roles describe` (2026-10-12, all GA), and is checked again at run time.
+# At the organization the viewer role is roles/browser: roles/resourcemanager.organizationViewer holds only
+# resourcemanager.organizations.get, so it cannot list the folders and projects steps 1 and 3 show.
+gr() { GR_KIND+=("$1"); GR_ROLE+=("$2"); GR_NEED+=("$3"); GR_WHY+=("$4"); }
+grant_plan() {
+  GR_KIND=(); GR_ROLE=(); GR_NEED=(); GR_WHY=()
+  case "$SCOPE" in
+    organization) gr scope roles/browser required "see the organization, its folders and projects (steps 1 and 3)" ;;
+    folder)       gr scope roles/resourcemanager.folderViewer required "see the folder and its projects (steps 1 and 3)" ;;
+    project)      gr scope roles/browser required "see the project (steps 1 and 3)" ;;
+  esac
+  gr scope roles/logging.configWriter required "create the log sink (step 4)"
+  gr scope roles/orgpolicy.policyViewer required "read the organization policies that can block the key (step 3)"
+  gr scope roles/iam.securityReviewer required "read IAM policies and the audit settings (steps 2, 5 and 6)"
+  [[ "$SCOPE" != project ]] && gr scope roles/resourcemanager.projectCreator optional "create a new logging project (step 3)"
+  gr scope roles/iam.securityAdmin optional "turn on Data Access logs (step 6). Powerful: it can change IAM anywhere at the $SCOPE"
+  gr billing roles/billing.user optional "link a billing account to the logging project (step 3)"
+  if [[ -n "$LOG_PROJECT" ]]; then
+    gr project roles/pubsub.admin required "create the topic and subscription, and grant on them (steps 4 and 5)"
+    gr project roles/iam.serviceAccountAdmin required "create Abstract's service accounts (steps 5 and 7)"
+    gr project roles/iam.serviceAccountKeyAdmin required "create the key Abstract signs in with (steps 5 and 7)"
+    gr project roles/serviceusage.serviceUsageAdmin required "turn on the APIs (steps 3, 7 and 8)"
+    gr project roles/monitoring.editor optional "create the health alerts (step 8)"
+  fi
+  return 0
+}
+gr_kind() { case "$1" in scope) echo "$SCOPE" ;; project) echo project ;; billing) echo billing ;; esac; }
+gr_id()   { case "$1" in scope) echo "$SCOPE_ID" ;; project) echo "$LOG_PROJECT" ;; billing) echo "$BILLING" ;; esac; }
+gr_where() { case "$1" in scope) echo "the $SCOPE $SCOPE_ID" ;; project) echo "the logging project $LOG_PROJECT" ;;
+  billing) echo "the billing account${BILLING:+ $BILLING}" ;; esac; }
+# Who can grant there, for the hand-over line.
+gr_admin() { case "$1" in
+  scope) case "$SCOPE" in organization) echo "an Organization Admin" ;; folder) echo "a Folder Admin" ;; *) echo "a project Owner or Project IAM Admin" ;; esac ;;
+  project) echo "a project Owner or Project IAM Admin" ;; billing) echo "a Billing Account Administrator" ;; esac; }
+gr_url() { case "$1" in
+  scope) scope_url ;; project) echo "https://cloudresourcemanager.googleapis.com/v3/projects/$LOG_PROJECT" ;;
+  billing) echo "https://cloudbilling.googleapis.com/v1/billingAccounts/$BILLING" ;; esac; }
+gr_perm() { case "$1" in
+  scope) echo "resourcemanager.$( [[ $SCOPE == organization ]] && echo organizations || echo "${SCOPE}s" ).setIamPolicy" ;;
+  project) echo resourcemanager.projects.setIamPolicy ;; billing) echo billing.accounts.setIamPolicy ;; esac; }
+
+grant_roles() {
+  local member="$GRANT" i k last="" out
+  title "+" "Grant the roles the setup needs"
+  why "Run by someone who can set IAM policy where each role goes. Each role is one binding, added on its own;"
+  why "nothing else in a policy changes. The bindings this run adds are recorded, so --teardown --include-grants removes them."
+  if [[ -z "$SCOPE" || -z "$SCOPE_ID" ]]; then
+    interactive || { bad "no scope saved: choose one with $(again --step 1), or load an answers file with --state"; return; }
+    step1
+    [[ -n "$SCOPE" && -n "$SCOPE_ID" ]] || return
+  fi
+  if [[ -z "$LOG_PROJECT" ]] && interactive; then
+    local pick; pick=$(choose_existing project "gcloud projects describe {}" "Which project holds (or will hold) the pipeline?" "$(project_list)" \
+      "not chosen yet: skip the logging-project roles" "" '^[a-z][a-z0-9-]{4,28}[a-z0-9]$')
+    [[ -n "$pick" && "$pick" != +new ]] && { LOG_PROJECT="$pick"; save; }
+  fi
+  [[ -n "$LOG_PROJECT" ]] || why "No logging project yet, so its roles are left out. A project you create in step 3 makes you its Owner."
+  grant_plan
+  say ""; say "  ${B}Roles for $member${O}"
+  for ((i = 0; i < ${#GR_ROLE[@]}; i++)); do
+    k=${GR_KIND[$i]}
+    [[ "$k" != "$last" ]] && { say "   on $(gr_where "$k"):"; last="$k"; }
+    printf '    %2d) %-42s %-8s  %s\n' $((i + 1)) "${GR_ROLE[$i]}" "${GR_NEED[$i]}" "${GR_WHY[$i]}"
+  done
+  # Only roles Google knows are offered. A failed lookup that is not NOT_FOUND says nothing either way.
+  GR_OK=()
+  for ((i = 0; i < ${#GR_ROLE[@]}; i++)); do
+    GR_OK[$i]=1
+    if ! out=$(gcloud iam roles describe "${GR_ROLE[$i]}" --format='value(name)' 2>&1); then
+      if grep -qiE 'NOT_FOUND|INVALID_ARGUMENT' <<<"$out"; then bad "${GR_ROLE[$i]} was not found in Google Cloud's roles; it is left out"; GR_OK[$i]=0
+      else warn "could not confirm ${GR_ROLE[$i]} exists ($(first_line "$out"))"; fi
+    fi
+  done
+  why "Roles held through a group, or inherited from a folder or the organization, do not show in a resource's own IAM"
+  why "policy: a role not held directly may still be held that way."
+  if $CHECK_ONLY; then grant_check "$member"; else grant_apply "$member"; fi
+}
+
+# held_directly <policy JSON> <member> <role>
+held_directly() { [[ " $(member_roles "$2" <<<"$1") " == *" $3 "* ]]; }
+
+grant_check() {
+  local member="$1" i k pol="" polk="" ok=true
+  for ((i = 0; i < ${#GR_ROLE[@]}; i++)); do
+    (( GR_OK[i] )) || continue
+    k=${GR_KIND[$i]}
+    if [[ "$k" != "$polk" ]]; then
+      polk="$k"; ok=true
+      if [[ "$k" == billing && -z "$BILLING" ]]; then ok=false; say "  - no billing account saved, so roles/billing.user was not checked"
+      elif ! pol=$(policy_of "$(gr_kind "$k")" "$(gr_id "$k")") || ! member_roles "$member" <<<"$pol" >/dev/null; then
+        ok=false; warn "could not read the IAM policy of $(gr_where "$k") ($(first_line "$pol")); its roles were not checked"
+      fi
+    fi
+    $ok || continue
+    if held_directly "$pol" "$member" "${GR_ROLE[$i]}"; then pass "$member holds ${GR_ROLE[$i]} directly on $(gr_where "$k")"
+    elif [[ "${GR_NEED[$i]}" == required ]]; then warn "$member does not hold ${GR_ROLE[$i]} directly on $(gr_where "$k")"
+    else say "  - $member does not hold ${GR_ROLE[$i]} directly on $(gr_where "$k") (optional)"; fi
+  done
+  say ""; say "  Nothing was changed. To grant what is missing:  $(again --grant "$member")"
+}
+
+grant_apply() {
+  local member="$1" i k polk="" pol="" can=false h out def kind id rec accounts
+  local -a handover=()
+  interactive || warn "no terminal, so nothing can be asked and nothing is granted. Run this in a terminal, or see what is held with --check."
+  for ((i = 0; i < ${#GR_ROLE[@]}; i++)); do
+    (( GR_OK[i] )) || continue
+    k=${GR_KIND[$i]}
+    if [[ "$k" == billing ]]; then
+      interactive && yes_no "Grant ${GR_ROLE[$i]} (link billing to the logging project; optional) on a billing account?" n || continue
+      if [[ -z "$BILLING" ]]; then
+        accounts=$(listing gcloud billing accounts list --filter=open=true --format='value(name.basename(),displayName)')
+        [[ -n "$accounts" ]] || { warn "no open billing account is visible to you; roles/billing.user was not granted"; continue; }
+        BILLING=$(choose "Which billing account?" "$accounts" "" "" '^[0-9A-F]{6}-[0-9A-F]{6}-[0-9A-F]{6}$'); save
+      fi
+      polk=""   # the billing account's own checks follow
+    fi
+    if [[ "$k" != "$polk" ]]; then
+      polk="$k"; can=false
+      if ! h=$(held "$(gr_url "$k")" "$(gr_perm "$k")"); then warn "could not check whether you can set the IAM policy of $(gr_where "$k"): $h"
+      elif has "$h" "$(gr_perm "$k")"; then can=true
+      else warn "you cannot set the IAM policy of $(gr_where "$k") (needs $(gr_perm "$k"), e.g. as $(gr_admin "$k"))"; fi
+      $can || { say "  You cannot set the IAM policy of $(gr_where "$k"). Hand these commands to $(gr_admin "$k"):"; handover+=("$k"); }
+      pol=$(policy_of "$(gr_kind "$k")" "$(gr_id "$k")") && member_roles "$member" <<<"$pol" >/dev/null || pol=""
+    fi
+    kind=$(gr_kind "$k"); id=$(gr_id "$k")
+    binding_cmd "$kind" "$id" "${GR_ROLE[$i]}" "$member" add
+    if ! $can; then
+      [[ "${GR_NEED[$i]}" == optional ]] && say "    optional, ${GR_WHY[$i]}:"
+      say "      $(printf '%q ' "${BCMD[@]}")"; continue
+    fi
+    if [[ -n "$pol" ]] && held_directly "$pol" "$member" "${GR_ROLE[$i]}"; then
+      pass "$member already holds ${GR_ROLE[$i]} on $(gr_where "$k"); nothing to do"; continue
+    fi
+    [[ "${GR_NEED[$i]}" == required ]] && def=y || def=n
+    interactive || continue
+    # Billing was asked already, before the account was chosen.
+    [[ "$k" == billing ]] || yes_no "Grant ${GR_ROLE[$i]} on $(gr_where "$k") (${GR_NEED[$i]}: ${GR_WHY[$i]})?" "$def" || { say "  not granted"; continue; }
+    BCMD+=(--format=none)
+    printf '%s   $' "$D"; printf ' %q' "${BCMD[@]}"; printf '%s\n' "$O"
+    if out=$("${BCMD[@]}" 2>&1); then
+      pass "granted ${GR_ROLE[$i]} to $member on $(gr_where "$k")"
+      rec="$kind:$id:${GR_ROLE[$i]}:$member"
+      [[ ";$GRANTS;" == *";$rec;"* ]] || GRANTS="${GRANTS:+$GRANTS;}$rec"
+      save
+    else bad "could not grant ${GR_ROLE[$i]} on $(gr_where "$k"): $(first_line "$out")"; fi
+  done
+  (( ${#handover[@]} )) && why "Copy those lines as they are; each adds one binding and changes nothing else."
+  return 0
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
 ARGS=("$@")
 RESET=false
 # shellcheck disable=SC1090  # the state file is chosen at run time
@@ -1646,6 +1847,9 @@ while [[ $# -gt 0 ]]; do case "$1" in
            STATE="$2"; defaults; load_answers "$STATE"; shift 2 ;;
   --project) FIND_PROJECT="$2"; shift 2 ;;
   --reset) RESET=true; shift ;;
+  --grant) [[ -n "${2:-}" && "$2" != --* ]] || { echo "--grant needs a principal: --grant name@example.com (a user), or group:, serviceAccount: before the email"; exit 2; }
+           GRANT=$(grant_member "$2") || { echo "\"$2\" is not a principal: use an email address (a user), or user:, group: or serviceAccount: and the email"; exit 2; }
+           shift 2 ;;
   -h|--help) sed -n '2,/^# =====/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 0 ;;
   *) echo "unknown option $1 (try --help)"; exit 2 ;; esac; done
 
@@ -1663,6 +1867,11 @@ if $REMOVE; then
   signed_in || launch
   need_sign_in "listed or removed"
   python3 "$HERE/brand.py" header "Google Cloud setup" "clean-up" "info|answers: $STATE"; remove_all
+elif [[ -n "$GRANT" ]]; then
+  signed_in || launch
+  need_sign_in "checked or granted"
+  python3 "$HERE/brand.py" header "Google Cloud setup" "$($CHECK_ONLY && echo 'grant roles - check only, nothing will change' || echo 'grant roles')" "info|answers: $STATE"
+  grant_roles
 elif $CONFIRM; then echo "--confirm only goes with --remove"; exit 2
 else launch; need_sign_in checked
   if [[ -n "$ONLY_STEP" ]]; then "step$ONLY_STEP"; else for s in 1 2 3 4 5 6 7 8 9 10; do "step$s"; done; fi; fi
