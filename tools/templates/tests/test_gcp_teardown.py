@@ -1,0 +1,291 @@
+"""abstract-gcp-setup.sh --teardown: a full reset to start from scratch. A dry run unless --teardown --confirm.
+
+It finds, across the organization, what this setup and the templates make (sinks, topics and every subscription
+on them, the reader service accounts, the "Abstract log pipeline" alerts), deletes it in the order that stops
+routing first, and lists by hand what it never deletes (projects, Terraform state). Data Access audit settings and
+the --grant bindings change only with their own flags. The script runs from a copy in a temporary tree, so the
+Terraform state it reads is the test's own, never this checkout's. gcloud and curl are stubbed and share one call
+log, so the order of deletes can be read; nothing touches Google Cloud.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+from tools.templates.tests.test_gcp_setup_prompts import run as tty_run
+
+REPO = Path(__file__).resolve().parents[3]
+SRC = REPO / "tools" / "gcp-guided-setup"
+ORG = "123456789012"
+FOLDER = "456789012345"
+
+GCLOUD = r"""#!/usr/bin/env bash
+echo "gcloud $*" >> "$STUB/calls"
+case "$*" in
+  "config get-value account") echo admin@example.com ;;
+  "auth print-access-token") echo ya29.LIVE-TOKEN ;;
+  "organizations list"*) cat "$STUB/orgs" ;;
+  "logging sinks list --organization=ORG"*) printf 'abstract-org-audit-sink\tpubsub.googleapis.com/projects/acme-logging/topics/abstract-audit-logs\nsiem-export\tstorage.googleapis.com/siem-bucket\n_Default\tlogging.googleapis.com/projects/x/locations/global/buckets/_Default\n' ;;
+  "logging sinks list --folder=FOLDER"*) printf 'team-audit-export\tpubsub.googleapis.com/projects/acme-logging/topics/abstract-audit-logs\n' ;;
+  "logging sinks list --project="*) : ;;
+  "resource-manager folders list --organization=ORG"*) [[ -f "$STUB/folders-denied" ]] && { echo "ERROR: (gcloud.resource-manager.folders.list) PERMISSION_DENIED: denied" >&2; exit 1; }; echo FOLDER ;;
+  "resource-manager folders list"*) : ;;
+  "projects list --filter=parent.type=organization AND parent.id=ORG"*) echo acme-logging ;;
+  "projects list --filter=parent.type=folder AND parent.id=FOLDER"*) echo acme-app ;;
+  "pubsub topics list --project=acme-logging"*) printf 'abstract-audit-logs\nabstract-asset-changes\nother-topic\n' ;;
+  "pubsub topics list --project=acme-app"*) echo "ERROR: (gcloud.pubsub.topics.list) PERMISSION_DENIED: Cloud Pub/Sub API has not been used in project acme-app before or it is disabled. reason: SERVICE_DISABLED" >&2; exit 1 ;;
+  "pubsub topics list-subscriptions abstract-audit-logs"*) echo '["projects/acme-logging/subscriptions/abstract-audit-logs-sub", "projects/acme-logging/subscriptions/abstract-probe-sub-1700000000"]' ;;
+  "pubsub topics list-subscriptions abstract-asset-changes"*) echo '["projects/acme-other/subscriptions/abstract-asset-changes-sub"]' ;;
+  "iam service-accounts describe abstract-pubsub-reader@"*) echo found ;;
+  "iam service-accounts describe"*) echo "ERROR: (gcloud.iam.service-accounts.describe) NOT_FOUND: Unknown service account" >&2; exit 1 ;;
+esac
+exit 0
+""".replace("ORG", ORG).replace("FOLDER", FOLDER)
+
+POLICY = {"etag": "BwXetag", "auditConfigs": [
+    {"service": "storage.googleapis.com", "auditLogConfigs": [{"logType": "ADMIN_READ"}, {"logType": "DATA_WRITE"},
+                                                             {"logType": "DATA_READ", "exemptedMembers": ["user:x@example.com"]}]},
+    {"service": "bigquery.googleapis.com", "auditLogConfigs": [{"logType": "DATA_WRITE"}]},
+    {"service": "secretmanager.googleapis.com", "auditLogConfigs": [{"logType": "ADMIN_READ"}]}]}
+
+CURL = r"""#!/usr/bin/env bash
+echo "curl $*" >> "$STUB/calls"
+code=""; case "$*" in *"%{http_code}"*) code=$'\n200' ;; esac
+case "$*" in
+  *":getIamPolicy"*) printf '%s%s' "$(cat "$STUB/policy")" "$code" ;;
+  *":setIamPolicy"*) for a in "$@"; do case "$a" in \{*) printf '%s' "$a" > "$STUB/set-body" ;; esac; done
+                     printf '{"etag":"new"}%s' "$code" ;;
+  *"-X DELETE"*) printf '{}%s' "$code" ;;
+  *alertPolicies*) printf '%s%s' '{"alertPolicies":[{"name":"projects/acme-logging/alertPolicies/7","displayName":"Abstract log pipeline: no messages"},{"name":"projects/acme-logging/alertPolicies/8","displayName":"Someone else"}]}' "$code" ;;
+  *notificationChannels*) printf '%s%s' '{"notificationChannels":[{"name":"projects/acme-logging/notificationChannels/9","displayName":"Abstract log pipeline"}]}' "$code" ;;
+esac
+"""
+
+TFSTATE = {"version": 4, "resources": [
+    {"module": "module.log_export", "mode": "managed", "type": "google_pubsub_topic", "name": "abstract", "instances": [{}]},
+    {"module": "module.log_export", "mode": "managed", "type": "google_logging_organization_sink", "name": "abstract",
+     "instances": [{"index_key": 0}]},
+    {"module": "module.log_export", "mode": "data", "type": "google_project", "name": "log", "instances": [{}]}]}
+
+
+def tree(tmp_path):
+    """A copy of the scripts in a temporary repository, with Terraform state of the test's own."""
+    root = tmp_path / "repo"
+    dst = root / "tools" / "gcp-guided-setup"
+    dst.mkdir(parents=True, exist_ok=True)
+    for f in ("abstract-gcp-setup.sh", "gcloud-identity.sh", "brand.py", "sink_routes.py"):
+        shutil.copy(SRC / f, dst / f)
+    org = root / "templates" / "gcp" / "gcp-source-audit-logs-organization"
+    org.mkdir(parents=True, exist_ok=True)
+    (org / "terraform.tfstate").write_text(json.dumps(TFSTATE))
+    remote = root / "templates" / "gcp" / "gcp-foundation-data-access-audit-logs"
+    (remote / ".terraform").mkdir(parents=True, exist_ok=True)
+    (remote / "backend.tf").write_text('terraform {\n  backend "gcs" {}\n}\n')
+    (root / "templates" / "gcp" / "gcp-archive-log-bucket").mkdir(parents=True, exist_ok=True)   # never applied
+    return dst / "abstract-gcp-setup.sh"
+
+
+def _stub(tmp_path, orgs=f"{ORG}\n", folders_denied=False):
+    stub = tmp_path / "stub"
+    stub.mkdir(exist_ok=True)
+    (stub / "orgs").write_text(orgs)
+    (stub / "policy").write_text(json.dumps(POLICY))
+    if folders_denied:
+        (stub / "folders-denied").touch()
+    return stub
+
+
+STATE = f"ORG_ID={ORG}\nSCOPE=organization\nSCOPE_ID={ORG}\nLOG_PROJECT=acme-logging\n"
+
+
+def plain(tmp_path, *args, state=STATE, **kw):
+    script = tree(tmp_path)
+    stub = _stub(tmp_path, **kw)
+    b = tmp_path / "bin"
+    b.mkdir(exist_ok=True)
+    (b / "gcloud").write_text(GCLOUD)
+    (b / "curl").write_text(CURL)
+    for f in ("gcloud", "curl"):
+        (b / f).chmod(0o755)
+    st = tmp_path / "answers.env"
+    if state is not None:
+        st.write_text(state)
+    env = {**os.environ, "PATH": f"{b}:{os.environ['PATH']}", "HOME": str(tmp_path), "STUB": str(stub),
+           "ABSTRACT_GCP_STATE": str(st), "ABSTRACT_KEY_DIR": str(tmp_path / "keys")}
+    env.pop("CLOUD_SHELL", None)
+    r = subprocess.run(["bash", str(script), *args], env=env, capture_output=True, text=True, timeout=120,
+                       stdin=subprocess.DEVNULL, start_new_session=True)
+    calls = (stub / "calls").read_text() if (stub / "calls").exists() else ""
+    return r.returncode, re.sub(r"\x1b\[[0-9;]*m", "", r.stdout + r.stderr), calls, st, stub
+
+
+def deletes(calls):
+    return [l for l in calls.splitlines() if " delete " in l or "-X DELETE" in l or ":setIamPolicy" in l
+            or "remove-iam-policy-binding" in l]
+
+
+def test_the_dry_run_lists_everything_grouped_and_deletes_nothing(tmp_path):
+    rc, out, calls, st, _ = plain(tmp_path, "--teardown")
+    assert deletes(calls) == [], deletes(calls)
+    for line in ("would remove sink abstract-org-audit-sink at the organization",
+                 "would remove sink team-audit-export at the folder",
+                 "would remove subscription projects/acme-logging/subscriptions/abstract-audit-logs-sub",
+                 "would remove subscription projects/acme-logging/subscriptions/abstract-probe-sub-1700000000",
+                 "would remove subscription projects/acme-other/subscriptions/abstract-asset-changes-sub",
+                 "would remove topic abstract-audit-logs in acme-logging",
+                 "would remove topic abstract-asset-changes in acme-logging",
+                 "would remove service account abstract-pubsub-reader@acme-logging.iam.gserviceaccount.com",
+                 "would remove alert policy projects/acme-logging/alertPolicies/7",
+                 "would remove alert channel projects/acme-logging/notificationChannels/9"):
+        assert line in out, (line, out)
+    assert "siem-export" not in out and "_Default" not in out and "other-topic" not in out
+    assert "alertPolicies/8" not in out                                # someone else's alert
+    assert "deletes its keys" in out
+    for heading in ("Log sinks", "Subscriptions", "Topics", "Service accounts", "Alerts", "Data Access audit settings",
+                    "Terraform state", "Projects"):
+        assert heading in out, heading
+    assert "Nothing was deleted" in out and "--teardown --confirm" in out
+    assert st.exists()
+
+
+def test_projects_and_terraform_state_are_listed_by_hand_and_never_deleted(tmp_path):
+    rc, out, calls, _, _ = plain(tmp_path, "--teardown", "--confirm", "--yes-i-mean-it")
+    assert "gcloud projects delete acme-logging" in out and "30 days" in out
+    assert "projects delete" not in calls
+    assert "terraform state rm 'module.log_export.google_pubsub_topic.abstract' " \
+           "'module.log_export.google_logging_organization_sink.abstract[0]'" in out
+    assert "google_project" not in out.split("Terraform state", 1)[1].split("Projects", 1)[0]   # data sources are not state rm'd
+    assert "prevent_destroy" in out
+    assert "gcp-foundation-data-access-audit-logs" in out and "terraform state list" in out      # remote state
+    assert "gcp-archive-log-bucket" not in out
+    assert (tmp_path / "repo" / "templates" / "gcp" / "gcp-source-audit-logs-organization" / "terraform.tfstate").exists()
+
+
+def test_confirm_deletes_in_the_order_that_stops_routing_first(tmp_path):
+    rc, out, calls, st, _ = plain(tmp_path, "--teardown", "--confirm", "--yes-i-mean-it")
+    d = deletes(calls)
+    first = lambda s: next(i for i, l in enumerate(d) if s in l)
+    assert first("logging sinks delete abstract-org-audit-sink --organization=" + ORG) < \
+        first("pubsub subscriptions delete projects/acme-logging/subscriptions/abstract-audit-logs-sub") < \
+        first("pubsub topics delete abstract-audit-logs --project=acme-logging") < \
+        first("iam service-accounts delete abstract-pubsub-reader@acme-logging.iam.gserviceaccount.com") < \
+        first("alertPolicies/7"), d
+    assert "pubsub subscriptions delete projects/acme-other/subscriptions/abstract-asset-changes-sub --quiet" in calls
+    assert not any("alertPolicies/8" in l for l in d)
+    assert ":setIamPolicy" not in calls and "remove-iam-policy-binding" not in calls   # not without their flags
+    assert "subscriptions pull" not in calls and "seek" not in calls                    # Abstract's feed is never read
+    assert rc == 0 and not st.exists() and list(tmp_path.glob("answers.env.teardown-*")), out
+
+
+def test_confirm_without_a_terminal_needs_the_explicit_flag(tmp_path):
+    rc, out, calls, st, _ = plain(tmp_path, "--teardown", "--confirm")
+    assert rc == 2 and "--yes-i-mean-it" in out
+    assert deletes(calls) == [] and "sinks list" not in calls
+    assert st.exists()
+
+
+def test_more_than_one_organization_is_a_stop_not_a_guess(tmp_path):
+    rc, out, calls, _, _ = plain(tmp_path, "--teardown", state="", orgs=f"{ORG}\n999999999999\n")
+    assert rc != 0 and "--org" in out and "2 organizations" in out
+    assert "sinks list" not in calls
+    rc, out, calls, _, _ = plain(tmp_path, "--teardown", "--org", ORG, state="", orgs=f"{ORG}\n999999999999\n")
+    assert "would remove sink abstract-org-audit-sink" in out
+
+
+def test_a_listing_that_fails_is_reported_not_read_as_none(tmp_path):
+    rc, out, calls, _, _ = plain(tmp_path, "--teardown", folders_denied=True)
+    assert "could not list the folders under organization" in out and rc != 0
+    assert "could not" not in out.split("acme-app", 1)[-1].split("\n", 1)[0]          # SERVICE_DISABLED: no topics, not an error
+    assert not re.search(r"could not .*acme-app", out), out
+
+
+def test_audit_settings_are_listed_and_kept_without_their_flag(tmp_path):
+    rc, out, calls, _, _ = plain(tmp_path, "--teardown", "--confirm", "--yes-i-mean-it")
+    assert "storage.googleapis.com (ADMIN_READ, DATA_WRITE, DATA_READ)" in out
+    assert "--include-audit-settings" in out
+    assert ":setIamPolicy" not in calls
+
+
+def test_audit_settings_remove_only_what_this_setup_turns_on_with_etag_and_mask(tmp_path):
+    rc, out, calls, st, stub = plain(tmp_path, "--teardown", "--include-audit-settings")
+    assert "would remove Data Access settings at the organization " + ORG in out and ":setIamPolicy" not in calls
+    rc, out, calls, st, stub = plain(tmp_path, "--teardown", "--include-audit-settings", "--confirm", "--yes-i-mean-it")
+    body = json.loads((stub / "set-body").read_text())
+    assert body["updateMask"] == "auditConfigs" and body["policy"]["etag"] == "BwXetag"
+    cfgs = {c["service"]: c for c in body["policy"]["auditConfigs"]}
+    assert "bigquery.googleapis.com" not in cfgs                          # only DATA_WRITE, which the setup turns on
+    assert cfgs["storage.googleapis.com"]["auditLogConfigs"] == [{"logType": "DATA_READ", "exemptedMembers": ["user:x@example.com"]}]
+    assert cfgs["secretmanager.googleapis.com"] == POLICY["auditConfigs"][2]   # not this setup's: untouched
+    backups = list(tmp_path.glob("abstract-audit-config-backup-teardown-*.json"))
+    assert backups and json.loads(backups[0].read_text())["etag"] == "BwXetag"
+    assert "set-iam-policy" not in calls
+
+
+GRANTS = (f"GRANTS=organization:{ORG}:roles/logging.configWriter:user:a@example.com\\;"
+          "project:acme-logging:roles/pubsub.admin:user:a@example.com\\;"
+          "billing:0123AB-4567CD-89EF01:roles/billing.user:user:a@example.com\n")
+
+
+def test_grants_are_kept_unless_asked_and_then_removed_one_binding_each(tmp_path):
+    rc, out, calls, _, _ = plain(tmp_path, "--teardown", "--confirm", "--yes-i-mean-it", state=STATE + GRANTS)
+    assert "remove-iam-policy-binding" not in calls and "--include-grants" in out
+    rc, out, calls, _, _ = plain(tmp_path, "--teardown", "--include-grants", "--confirm", "--yes-i-mean-it", state=STATE + GRANTS)
+    assert (f"gcloud organizations remove-iam-policy-binding {ORG} --member=user:a@example.com "
+            "--role=roles/logging.configWriter --condition=None") in calls
+    assert ("gcloud projects remove-iam-policy-binding acme-logging --member=user:a@example.com "
+            "--role=roles/pubsub.admin --condition=None") in calls
+    line = next(l for l in calls.splitlines() if "billing accounts remove-iam-policy-binding" in l)
+    assert "--condition" not in line
+    assert "set-iam-policy" not in calls
+
+
+def test_the_dry_run_never_prints_the_access_token(tmp_path):
+    rc, out, *_ = plain(tmp_path, "--teardown")
+    assert "ya29" not in out and "Bearer" not in out
+
+
+def test_teardown_and_remove_do_not_mix(tmp_path):
+    rc, out, calls, *_ = plain(tmp_path, "--teardown", "--remove")
+    assert rc == 2 and deletes(calls) == []
+    rc, out, calls, *_ = plain(tmp_path, "--confirm")
+    assert rc == 2 and "--confirm only goes with --remove" in out
+
+
+def test_signed_out_nothing_is_listed(tmp_path):
+    script = tree(tmp_path)
+    _stub(tmp_path)
+    b = tmp_path / "bin"
+    b.mkdir()
+    (b / "gcloud").write_text(GCLOUD.replace("echo ya29.LIVE-TOKEN", "exit 1"))
+    (b / "curl").write_text(CURL)
+    for f in ("gcloud", "curl"):
+        (b / f).chmod(0o755)
+    env = {**os.environ, "PATH": f"{b}:{os.environ['PATH']}", "HOME": str(tmp_path), "STUB": str(tmp_path / "stub"),
+           "ABSTRACT_GCP_STATE": str(tmp_path / "none.env")}
+    r = subprocess.run(["bash", str(script), "--teardown"], env=env, capture_output=True, text=True, timeout=60,
+                       stdin=subprocess.DEVNULL, start_new_session=True)
+    assert r.returncode == 1 and "Nothing was listed or removed" in r.stdout
+    assert "sinks list" not in (tmp_path / "stub" / "calls").read_text()
+
+
+def _tty(tmp_path, typed):
+    script = tree(tmp_path)
+    _stub(tmp_path)
+    screen, st = tty_run(tmp_path, ["--teardown", "--confirm"], [(r"Type the organization ID", typed)],
+                         state=STATE, gcloud=GCLOUD, curl=CURL, script=script, timeout=120)
+    return screen, st, (tmp_path / "stub" / "calls").read_text()
+
+
+def test_a_wrong_organization_id_deletes_nothing(tmp_path):
+    screen, st, calls = _tty(tmp_path, "999")
+    assert "Nothing was deleted" in screen and deletes(calls) == [], screen[-1500:]
+    assert st.exists()
+
+
+def test_typing_the_organization_id_deletes(tmp_path):
+    screen, st, calls = _tty(tmp_path, ORG)
+    assert "logging sinks delete abstract-org-audit-sink" in calls, screen[-2000:]
+    assert "removed topic abstract-audit-logs in acme-logging" in screen
+    assert "<<TIMEOUT>>" not in screen

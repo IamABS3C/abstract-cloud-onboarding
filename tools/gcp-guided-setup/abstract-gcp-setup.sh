@@ -936,10 +936,11 @@ make_key() {  # make_key <service-account email> <file> <variable that records i
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-audit_config_json() {  # the current auditConfigs at the scope, as JSON; on failure, why, and status 1
-  [[ -n "$SCOPE" && -n "$SCOPE_ID" ]] || { printf 'no scope chosen'; return 1; }
+audit_config_json() {  # [resource url, default the scope's]: its auditConfigs as JSON; on failure, why, and status 1
+  local url="${1:-}"
+  if [[ -z "$url" ]]; then [[ -n "$SCOPE" && -n "$SCOPE_ID" ]] || { printf 'no scope chosen'; return 1; }; url=$(scope_url); fi
   local body; body=$(curl -s -w '\n%{http_code}' -X POST -H "Authorization: Bearer $(token)" -H "Content-Type: application/json" \
-    -d '{}' "$(scope_url):getIamPolicy") || { printf 'the request did not complete'; return 1; }
+    -d '{}' "$url:getIamPolicy") || { printf 'the request did not complete'; return 1; }
   # An error, an empty body or a policy with no etag is never read as "no audit settings": a write built on
   # it would replace every audit config at the scope, unguarded by an etag.
   python3 -c 'import json, sys
@@ -1527,10 +1528,10 @@ look() {
 # mon_list <collection> <what>: sets MON_NAMES to the Monitoring objects named "Abstract log pipeline…",
 # or reports a failure. Not called through $(…): a bad() inside a subshell is never counted.
 MON_NAMES=""
-mon_list() {
-  local body code; body=$(curl -s -w '\n%{http_code}' -H "Authorization: Bearer $(token)" \
-    "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/$1?pageSize=200"); code=${body##*$'\n'}
-  if [[ "$code" != 200 ]]; then bad "could not list $2 in $LOG_PROJECT (HTTP $code)"; MON_NAMES=""; return 1; fi
+mon_list() {  # mon_list <collection> <what> [project, default the logging project]
+  local p="${3:-$LOG_PROJECT}" body code; body=$(curl -s -w '\n%{http_code}' -H "Authorization: Bearer $(token)" \
+    "https://monitoring.googleapis.com/v3/projects/$p/$1?pageSize=200"); code=${body##*$'\n'}
+  if [[ "$code" != 200 ]]; then bad "could not list $2 in $p (HTTP $code)"; MON_NAMES=""; return 1; fi
   MON_NAMES=$(python3 -c '
 import json, sys
 for o in json.loads(sys.argv[1]).get(sys.argv[2], []):
@@ -1834,6 +1835,304 @@ grant_apply() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
+# --teardown: a FULL reset, to start from scratch. Unlike --remove (only what the answers file recorded creating),
+# it looks across the organization for what this setup and the templates make, by their names and by where sinks
+# send. A dry run unless --confirm. Projects and Terraform state are never deleted: their commands are printed.
+# Data Access audit settings change only with --include-audit-settings, and --grant's bindings only with
+# --include-grants. Deletes run in the order that stops routing first: sinks, subscriptions, topics, service
+# accounts, alerts, then the flagged settings and grants.
+TEARDOWN=false; TD_ORG=""; TD_AUDIT=false; TD_GRANTS=false; YES_I_MEAN_IT=false; FIND_PROJECTS=""
+TD_MAX_CONTAINERS=50; TD_MAX_PROJECTS=200
+TD_GROUPS=("Log sinks" "Subscriptions" "Topics" "Service accounts and key files" "Alerts and notification channels"
+  "Data Access audit settings" "Role grants made by --grant" "Terraform state" "Projects")
+TD_G=(); TD_K=(); TD_WHAT=(); TD_CMD=(); TD_SHOW=()
+# td_add <group 1-9> <remove|byhand|kept> <what> [command...]: one line of the list. A command is kept %q-quoted,
+# so it is run as the same words it was printed as; a function (mon_delete, td_audit_remove) prints its name and
+# arguments, never the token its request carries.
+td_add() {
+  local g="$1" k="$2" w="$3"; shift 3
+  TD_G+=("$g"); TD_K+=("$k"); TD_WHAT+=("$w")
+  if (( $# )); then TD_CMD+=("$(printf '%q ' "$@")"); else TD_CMD+=(""); fi
+  TD_SHOW+=("")
+}
+td_show() { TD_SHOW[$(( ${#TD_SHOW[@]} - 1 ))]="$1"; }   # what the list prints in place of the last item's command
+add_word() { [[ " ${!1} " == *" $2 "* ]] || printf -v "$1" '%s' "${!1:+${!1} }$2"; }
+
+# The services and log types this setup turns on (step 6), as Google names them in the audit settings.
+td_audit_services() { audit_services "${DA_SERVICES:-$DA_DEFAULT_SERVICES}"; }
+# td_audit_plan <policy JSON> <services> <types>: the auditConfigs left once the setup's log types are taken off
+# those services. An entry is dropped only when nothing is left in it; other services, other log types and their
+# exemptedMembers stay as they are.
+td_audit_plan() {
+  python3 - "$1" "$2" "$3" <<'PY'
+import json, sys
+cur = json.loads(sys.argv[1]); svcs = set(sys.argv[2].split(",")); types = set(sys.argv[3].split(","))
+out = []
+for c in cur.get("auditConfigs", []):
+    if c.get("service") in svcs:
+        keep = [l for l in c.get("auditLogConfigs", []) if l.get("logType") not in types]
+        if keep: out.append({**c, "auditLogConfigs": keep})
+    else:
+        out.append(c)
+print(json.dumps(out))
+PY
+}
+# td_audit_remove <resource url> <label>: re-read the settings (a fresh etag), save a copy next to the answers file,
+# then setIamPolicy with that etag and updateMask=auditConfigs, so role bindings are never touched.
+td_audit_remove() {
+  local cur left backup body out code
+  cur=$(audit_config_json "$1") || { printf 'could not read the audit settings: %s\n' "$cur"; return 1; }
+  left=$(td_audit_plan "$cur" "$(td_audit_services)" "${DA_TYPES:-$DA_DEFAULT_TYPES}") || { echo "could not compute the change"; return 1; }
+  backup="$(dirname "$STATE")/abstract-audit-config-backup-teardown-$(date +%Y%m%d%H%M%S)-$(tr -c 'a-z0-9' '-' <<<"$2" | tr -s '-' | sed 's/-$//').json"
+  ( umask 077; printf '%s\n' "$cur" > "$backup" ) || { echo "could not save a copy of the settings first; nothing was sent"; return 1; }
+  body=$(python3 -c 'import json, sys
+cur = json.loads(sys.argv[1])
+print(json.dumps({"policy": {"etag": cur["etag"], "auditConfigs": json.loads(sys.argv[2])}, "updateMask": "auditConfigs"}))' "$cur" "$left") \
+    || { echo "the settings had no etag; nothing was sent"; return 1; }
+  out=$(curl -s -w '\n%{http_code}' -X POST -H "Authorization: Bearer $(token)" -H "Content-Type: application/json" \
+    -d "$body" "$1:setIamPolicy"); code=${out##*$'\n'}; out=${out%$'\n'*}
+  # Google answers with the stored policy; with no audit config left it carries none, so the etag is the proof.
+  if [[ "$code" == 200 ]] && python3 -c 'import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get("etag") and "error" not in d else 1)' <<<"$out" 2>/dev/null; then
+    printf 'the copy taken first is %s\n' "$backup"; return 0
+  fi
+  printf 'HTTP %s; the copy taken first is %s\n' "${code:-?}" "$backup"; return 1
+}
+
+# td_tree <org>: every folder (breadth first) and project under the organization, bounded and said so.
+# Sets TD_FOLDERS and TD_PROJECTS (words). A listing that fails is a failure, never an empty list.
+td_tree() {
+  local -a queue=("organization:$1"); local i=0 t id out f n
+  TD_FOLDERS=""; TD_PROJECTS=""
+  while (( i < ${#queue[@]} )); do
+    if (( i >= TD_MAX_CONTAINERS )); then
+      warn "looked under $TD_MAX_CONTAINERS of ${#queue[@]} organization and folders found; the rest were not checked"; break
+    fi
+    t=${queue[$i]%%:*}; id=${queue[$i]#*:}; i=$((i + 1))
+    if out=$(gcloud resource-manager folders list "--$t=$id" --format='value(ID)' 2>&1); then
+      for f in $out; do queue+=("folder:$f"); add_word TD_FOLDERS "$f"; done
+    else bad "could not list the folders under $t $id: $(first_line "$out")"; fi
+    if out=$(gcloud projects list --filter="parent.type=$t AND parent.id=$id AND lifecycleState:ACTIVE" --format='value(projectId)' 2>&1); then
+      for f in $out; do add_word TD_PROJECTS "$f"; done
+    else bad "could not list the projects under $t $id: $(first_line "$out")"; fi
+  done
+  n=$(wc -w <<<"$TD_PROJECTS" | tr -d ' ')
+  if (( n > TD_MAX_PROJECTS )); then
+    warn "found $n projects; only the first $TD_MAX_PROJECTS are checked for sinks and topics"
+    TD_PROJECTS=$(tr ' ' '\n' <<<"$TD_PROJECTS" | head -n "$TD_MAX_PROJECTS" | paste -sd' ' -)
+  fi
+  say "  looked at the organization, $(wc -w <<<"$TD_FOLDERS" | tr -d ' ') folder(s) and $(wc -w <<<"$TD_PROJECTS" | tr -d ' ') project(s)"
+}
+
+# td_sinks <scope flag> <label>: this setup's sinks there: named abstract-*, or sending to a topic named $TOPIC.
+td_sinks() {
+  local out name dest
+  if ! out=$(gcloud logging sinks list "$1" --format='value(name,destination)' 2>&1); then
+    bad "could not list the sinks at $2: $(first_line "$out")"; return
+  fi
+  while IFS=$'\t' read -r name dest; do
+    [[ -z "$name" || "$name" == _Required || "$name" == _Default ]] && continue
+    [[ "$name" == abstract-* || "$dest" == */topics/"$TOPIC" ]] || continue
+    td_add 1 remove "sink $name at $2 (sends to $dest)" gcloud logging sinks delete "$name" "$1" --quiet
+    [[ "$dest" =~ ^pubsub\.googleapis\.com/projects/([^/]+)/topics/ ]] && add_word TD_LOGPROJ "${BASH_REMATCH[1]}"
+  done <<<"$out"
+}
+
+# td_topics <project>: the project's topics, or status 1 (reported) when they cannot be listed. A project with the
+# Pub/Sub API off has no topics; that is not an error.
+td_topics() {
+  local out
+  if out=$(gcloud pubsub topics list --project="$1" --format='value(name.basename())' 2>&1); then printf '%s' "$out"; return 0; fi
+  grep -qiE 'SERVICE_DISABLED|has not been used in project|it is disabled' <<<"$out" && return 0
+  bad "could not list the topics in $1: $(first_line "$out")"; return 1
+}
+
+# td_project <project>: what the setup makes in a logging project.
+td_project() {
+  local p="$1" topics t subs s a email out n
+  topics=$(td_topics "$p") || return
+  for t in $topics; do
+    [[ "$t" == abstract-* ]] || continue
+    if subs=$(gcloud pubsub topics list-subscriptions "$t" --project="$p" --format=json 2>&1) \
+       && subs=$(python3 -c 'import json, sys
+for s in json.loads(sys.stdin.read() or "[]"):
+    print(s if isinstance(s, str) else s.get("name", ""))' <<<"$subs" 2>/dev/null); then
+      for s in $subs; do
+        local note=""; [[ "$s" == "projects/$p/subscriptions/$SUB" ]] && note=" - Abstract reads this one: delete the integration in Abstract first"
+        td_add 2 remove "subscription $s (on topic $t)$note" gcloud pubsub subscriptions delete "$s" --quiet
+      done
+    else bad "could not list the subscriptions on topic $t in $p: $(first_line "$subs")"; fi
+    td_add 3 remove "topic $t in $p" gcloud pubsub topics delete "$t" --project="$p" --quiet
+  done
+  local accts="abstract-pubsub-reader abstract-workspace-reader"; add_word accts "$SA"; add_word accts "$WS_SA"
+  for a in $accts; do
+    email="$a@$p.iam.gserviceaccount.com"
+    if out=$(gcloud iam service-accounts describe "$email" --project="$p" 2>&1); then
+      td_add 4 remove "service account $email (deleting it deletes its keys, so whatever signs in with them stops)" \
+        gcloud iam service-accounts delete "$email" --project="$p" --quiet
+    elif ! grep -qiE 'NOT_FOUND|Unknown service account' <<<"$out" || grep -qiE 'PERMISSION_DENIED|denied' <<<"$out"; then
+      bad "could not check service account $email: $(first_line "$out")"
+    fi
+  done
+  if mon_list alertPolicies "alert policies" "$p"; then
+    for n in $MON_NAMES; do td_add 5 remove "alert policy $n" mon_delete "$n"; td_show "DELETE https://monitoring.googleapis.com/v3/$n"; done; fi
+  if mon_list notificationChannels "notification channels" "$p"; then
+    for n in $MON_NAMES; do td_add 5 remove "alert channel $n" mon_delete "$n" force=true; td_show "DELETE https://monitoring.googleapis.com/v3/$n?force=true"; done; fi
+  td_add 9 byhand "logging project $p: never deleted here. If it holds nothing else: gcloud projects delete $p (Google keeps a deleted project for 30 days, and gcloud projects undelete $p restores it until then)"
+}
+
+# td_audit <resource url> <label>: the Data Access settings there.
+td_audit() {
+  local cur listed mine
+  if ! cur=$(audit_config_json "$1"); then bad "could not read the audit settings at $2: $cur"; return; fi
+  listed=$(python3 -c 'import json, sys
+for c in json.loads(sys.argv[1]).get("auditConfigs", []):
+    print(c["service"] + " (" + ", ".join(l["logType"] for l in c.get("auditLogConfigs", [])) + ")")' "$cur")
+  [[ -n "$listed" ]] || { td_add 6 kept "no Data Access settings at $2"; return; }
+  local line; while IFS= read -r line; do td_add 6 kept "configured at $2: $line"; done <<<"$listed"
+  # What would change: the setup's log types on the setup's services.
+  mine=$(python3 -c 'import json, sys
+cur = json.loads(sys.argv[1]); left = json.loads(sys.argv[2])
+print("" if cur.get("auditConfigs", []) == left else "yes")' "$cur" "$(td_audit_plan "$cur" "$(td_audit_services)" "${DA_TYPES:-$DA_DEFAULT_TYPES}")")
+  [[ -n "$mine" ]] || return 0
+  local what; what="Data Access settings at $2: take ${DA_TYPES:-$DA_DEFAULT_TYPES} off $(td_audit_services) (other services, log types and exemptions stay; a copy is saved first)"
+  if $TD_AUDIT; then td_add 6 remove "$what" td_audit_remove "$1" "$2"
+    td_show "POST $1:getIamPolicy, save a copy, then POST $1:setIamPolicy with its etag and updateMask=auditConfigs"
+  else td_add 6 kept "$what - only with --include-audit-settings"; fi
+}
+
+# td_state: Terraform state in this repository's template folders. Never deleted; the commands that make Terraform
+# forget what was deleted above are printed.
+td_state() {
+  local d name addrs n=0
+  for d in "$ROOT"/templates/gcp/*/; do
+    d=${d%/}; name=$(basename "$d")
+    if [[ -f "$d/terraform.tfstate" ]]; then
+      addrs=$(python3 -c 'import json, sys
+d = json.load(open(sys.argv[1]))
+for r in d.get("resources", []):
+    if r.get("mode") != "managed": continue
+    a = (r["module"] + "." if r.get("module") else "") + r["type"] + "." + r["name"]
+    for i in r.get("instances", [{}]):
+        k = i.get("index_key")
+        print(a if k is None else a + ("[%d]" % k if isinstance(k, int) else "[\"%s\"]" % k))' "$d/terraform.tfstate" 2>/dev/null) || addrs="?"
+      if [[ "$addrs" == "?" ]]; then byhand_td "$name: terraform.tfstate could not be read; look at it with terraform state list in $d"; n=$((n + 1)); continue; fi
+      [[ -n "$addrs" ]] || continue
+      local rm="terraform state rm"; local a; while IFS= read -r a; do rm+=" '$a'"; done <<<"$addrs"
+      td_add 8 byhand "$name holds $(grep -c . <<<"$addrs") resource(s) in its local state. Run in $d (state rm forgets them; it deletes nothing):"$'\n'"      cd $(printf '%q' "$d")"$'\n'"      $rm"
+      n=$((n + 1))
+    elif [[ -f "$d/backend.tf" || -d "$d/.terraform" ]]; then
+      td_add 8 byhand "$name has been initialised and keeps its state elsewhere (backend.tf). In $d, list what it believes exists with terraform state list, then terraform state rm each address"
+      n=$((n + 1))
+    fi
+  done
+  (( n )) && td_add 8 byhand "the templates' topic, subscription and sink carry prevent_destroy, so terraform destroy refuses them: state rm is how Terraform forgets what was deleted here, so the next apply creates it again"
+  (( n )) || td_add 8 kept "no Terraform state in $ROOT/templates/gcp"
+}
+byhand_td() { td_add 8 byhand "$1"; }
+
+td_print() {  # td_print <dry|confirm>
+  local g i any label
+  for ((g = 1; g <= ${#TD_GROUPS[@]}; g++)); do
+    any=false
+    for ((i = 0; i < ${#TD_WHAT[@]}; i++)); do
+      [[ "${TD_G[$i]}" == "$g" ]] || continue
+      $any || { say ""; say "  ${B}${TD_GROUPS[$((g - 1))]}${O}"; any=true; }
+      case "${TD_K[$i]}" in
+        remove) [[ "$1" == dry ]] && label="would remove" || label="will remove"
+                WOULD=$((WOULD + 1)); printf '  %s%s%s %s\n' "$Y" "$label" "$O" "${TD_WHAT[$i]}"
+                printf '%s   $ %s%s\n' "$D" "${TD_SHOW[$i]:-${TD_CMD[$i]% }}" "$O" ;;
+        byhand) byhand "${TD_WHAT[$i]}" ;;
+        kept)   kept "${TD_WHAT[$i]}" ;;
+      esac
+    done
+  done
+}
+
+teardown() {
+  local org="${TD_ORG:-$ORG_ID}" orgs n f p
+  title "x" "Full reset"
+  why "Lists what this setup and the templates made across the organization, so you can start from scratch."
+  why "Projects and Terraform state are never deleted; their commands are printed. Nothing is deleted without --confirm."
+  why "Delete the integrations in Abstract first, so they stop reading."
+  if [[ -z "$org" ]]; then
+    orgs=$(listing gcloud organizations list --format='value(ID)') || { bad "could not list your organizations; name one with --org <id>"; return; }
+    n=$(grep -c . <<<"$orgs")
+    if (( n == 1 )); then org=$(trim "$orgs")
+    elif (( n == 0 )); then bad "no organization is visible to you; name one with --org <id>"; return
+    else bad "$n organizations are visible ($(paste -sd' ' - <<<"$orgs")): name the one to reset with --org <id>"; return; fi
+  fi
+  say "  organization $org"
+  TD_LOGPROJ=""
+  td_tree "$org"
+  td_sinks "--organization=$org" "the organization $org"
+  for f in $TD_FOLDERS; do td_sinks "--folder=$f" "the folder $f"; done
+  local t
+  for p in $TD_PROJECTS; do
+    td_sinks "--project=$p" "the project $p"
+    t=$(td_topics "$p") || continue
+    grep -qx "$TOPIC" <<<"$t" && add_word TD_LOGPROJ "$p"
+  done
+  [[ -n "$LOG_PROJECT" ]] && add_word TD_LOGPROJ "$LOG_PROJECT"
+  for p in $FIND_PROJECTS; do add_word TD_LOGPROJ "$p"; done
+  for p in $TD_LOGPROJ; do td_project "$p"; done
+  for f in "$KEY_FILE" "$WS_KEY_FILE" $(aside_keys); do [[ -f "$f" ]] && td_add 4 remove "key file $f" rm -f "$f"; done
+  td_audit "https://cloudresourcemanager.googleapis.com/v3/organizations/$org" "the organization $org"
+  [[ "$SCOPE" == folder || ( "$SCOPE" == project && -n "$SCOPE_ID" ) ]] && td_audit "$(scope_url)" "the $SCOPE $SCOPE_ID"
+  local g kind rest id role member
+  if [[ -n "$GRANTS" ]]; then
+    local -a gl; IFS=';' read -ra gl <<<"$GRANTS"
+    for g in "${gl[@]}"; do
+      kind=${g%%:*}; rest=${g#*:}; id=${rest%%:*}; rest=${rest#*:}; role=${rest%%:*}; member=${rest#*:}
+      [[ -n "$kind" && -n "$id" && -n "$role" && -n "$member" ]] || continue
+      if $TD_GRANTS; then binding_cmd "$kind" "$id" "$role" "$member" remove
+        td_add 7 remove "$role for $member on the ${kind/billing/billing account} $id" "${BCMD[@]}" --format=none
+      else td_add 7 kept "$role for $member on the ${kind/billing/billing account} $id (added by --grant) - only with --include-grants"; fi
+    done
+  else td_add 7 kept "no role grants recorded by --grant in $STATE"; fi
+  td_state
+  (( ${#TD_LOGPROJ} )) || td_add 9 kept "no logging project found (no topic named $TOPIC, and none named with --project)"
+
+  td_print "$($CONFIRM && echo confirm || echo dry)"
+  say ""
+  if ! $CONFIRM; then
+    local flags="--teardown"; [[ -n "$TD_ORG" ]] && flags+=" --org $TD_ORG"; $TD_AUDIT && flags+=" --include-audit-settings"
+    $TD_GRANTS && flags+=" --include-grants"; for p in $FIND_PROJECTS; do flags+=" --project $p"; done
+    # shellcheck disable=SC2086  # the flags are words
+    if (( WOULD > 0 )); then say "  Nothing was deleted. To delete the items marked 'would remove':  $(again $flags --confirm)"
+    else say "  Nothing is marked 'would remove'. Act on the by-hand lines yourself."; fi
+    return
+  fi
+  (( WOULD > 0 )) || { say "  Nothing to delete. Act on the by-hand lines yourself."; return; }
+  if $HAVE_TTY; then
+    local typed
+    to_tty '  %sType the organization ID (%s) to delete the %d item(s) marked "will remove", or press Enter to stop:%s ' "$B" "$org" "$WOULD" "$O"
+    IFS= read -r typed </dev/tty || typed=""
+    [[ "$(trim "$typed")" == "$org" ]] || { say "  That is not $org. Nothing was deleted."; return; }
+  fi
+  local i
+  for ((g = 1; g <= 7; g++)); do
+    for ((i = 0; i < ${#TD_WHAT[@]}; i++)); do
+      [[ "${TD_G[$i]}" == "$g" && "${TD_K[$i]}" == remove ]] || continue
+      td_run "${TD_WHAT[$i]}" "${TD_CMD[$i]}"
+    done
+  done
+  say ""
+  if (( FAILS == 0 )); then
+    if [[ -f "$STATE" ]]; then local moved; moved="$STATE.teardown-$(date +%Y%m%d%H%M%S)"; mv "$STATE" "$moved" && say "  saved answers moved aside to $moved"; fi
+    say "  Done. Act on the by-hand lines above (projects, Terraform state), then start again with:  $0"
+  else say "  Some items could not be removed; your answers file stays, so this can be run again:  $(again --teardown)"; fi
+}
+
+# td_run <what> <%q-quoted command>: one delete, and its result. Already gone counts as removed.
+td_run() {
+  local out
+  # shellcheck disable=SC2086  # the command was stored %q-quoted by td_add; eval reads back exactly those words
+  if out=$(eval "$2" 2>&1); then pass "removed ${1%% (*}"
+  elif grep -qiE 'NOT_FOUND|not found|does not exist' <<<"$out"; then pass "${1%% (*} was already gone"
+  else bad "could not remove ${1%% (*}: $(first_line "$out")"; fi
+}
+
+# ─────────────────────────────────────────────────────────────────────────────
 ARGS=("$@")
 RESET=false
 # shellcheck disable=SC1090  # the state file is chosen at run time
@@ -1845,7 +2144,14 @@ while [[ $# -gt 0 ]]; do case "$1" in
   # A file that is not there is a stop, never the default answers: those may describe a different, live pipeline.
   --state) [[ -n "${2:-}" && -f "$2" ]] || { echo "no answers file at ${2:-(no path given)}: nothing was read, checked or removed"; exit 2; }
            STATE="$2"; defaults; load_answers "$STATE"; shift 2 ;;
-  --project) FIND_PROJECT="$2"; shift 2 ;;
+  --project) [[ -n "${2:-}" ]] || { echo "--project needs a project ID"; exit 2; }
+             [[ -n "$FIND_PROJECT" ]] || FIND_PROJECT="$2"; FIND_PROJECTS="${FIND_PROJECTS:+$FIND_PROJECTS }$2"; shift 2 ;;
+  --teardown) TEARDOWN=true; shift ;;
+  --org) [[ "${2:-}" =~ ^[0-9]{6,}$ ]] || { echo "--org needs an organization ID (digits): --org 123456789012"; exit 2; }
+         TD_ORG="$2"; shift 2 ;;
+  --include-audit-settings) TD_AUDIT=true; shift ;;
+  --include-grants) TD_GRANTS=true; shift ;;
+  --yes-i-mean-it) YES_I_MEAN_IT=true; shift ;;
   --reset) RESET=true; shift ;;
   --grant) [[ -n "${2:-}" && "$2" != --* ]] || { echo "--grant needs a principal: --grant name@example.com (a user), or group:, serviceAccount: before the email"; exit 2; }
            GRANT=$(grant_member "$2") || { echo "\"$2\" is not a principal: use an email address (a user), or user:, group: or serviceAccount: and the email"; exit 2; }
@@ -1862,8 +2168,17 @@ need_sign_in() {
 }
 
 need gcloud; need python3; need curl
+if $TEARDOWN && $REMOVE; then echo "--teardown and --remove do not go together: --remove takes away what the answers file recorded, --teardown everything the setup makes"; exit 2; fi
+if $TEARDOWN && $CONFIRM && ! $HAVE_TTY && ! $YES_I_MEAN_IT; then
+  echo "--teardown --confirm deletes across the organization. With no terminal to type the organization ID into, it also needs --yes-i-mean-it. Nothing was listed or deleted."; exit 2
+fi
 $RESET && start_over
-if $REMOVE; then
+if $TEARDOWN; then
+  signed_in || launch
+  need_sign_in "listed or removed"
+  python3 "$HERE/brand.py" header "Google Cloud setup" "full reset$($CONFIRM || echo ' - dry run, nothing will be deleted')" "info|answers: $STATE"
+  teardown
+elif $REMOVE; then
   signed_in || launch
   need_sign_in "listed or removed"
   python3 "$HERE/brand.py" header "Google Cloud setup" "clean-up" "info|answers: $STATE"; remove_all
