@@ -1755,7 +1755,9 @@ each_grant() {
 # grant_undo <kind> <id> <role> <member>: prints the one command that takes that binding back. Never run here.
 grant_undo() { binding_cmd "$1" "$2" "$3" "$4" remove; printf '%s' "${BCMD[*]}"; }
 # The roles --grant added outlive the setup unless someone takes them back, so clean-up and step 10 name each one.
-grant_byhand() { byhand "$3 for $4 on the ${1/billing/billing account} $2 was added by --grant. Once the pipeline works and nobody needs it: $(grant_undo "$@")"; }
+# kind_words <kind>: a recorded grant's resource kind as words (billing account, service account).
+kind_words() { case "$1" in billing) echo "billing account" ;; service_account) echo "service account" ;; *) echo "$1" ;; esac; }
+grant_byhand() { byhand "$3 for $4 on the $(kind_words "$1") $2 was added by --grant. Once the pipeline works and nobody needs it: $(grant_undo "$@")"; }
 grant_say()    { say "    $(grant_undo "$@")"; }
 
 # policy_of <organization|folder|project|billing> <id>: that resource's IAM policy as JSON (status 1 and the
@@ -2377,8 +2379,8 @@ td_main() {
       kind=${g%%:*}; rest=${g#*:}; id=${rest%%:*}; rest=${rest#*:}; role=${rest%%:*}; member=${rest#*:}
       [[ -n "$kind" && -n "$id" && -n "$role" && -n "$member" ]] || continue
       if $TD_GRANTS; then binding_cmd "$kind" "$id" "$role" "$member" remove
-        td_add 7 remove "$role for $member on the ${kind/billing/billing account} $id" "${BCMD[@]}" --format=none
-      else td_add 7 kept "$role for $member on the ${kind/billing/billing account} $id (added by --grant) - only with --include-grants, or take it back yourself: $(grant_undo "$kind" "$id" "$role" "$member")"; fi
+        td_add 7 remove "$role for $member on the $(kind_words "$kind") $id" "${BCMD[@]}" --format=none
+      else td_add 7 kept "$role for $member on the $(kind_words "$kind") $id (added by --grant) - only with --include-grants, or take it back yourself: $(grant_undo "$kind" "$id" "$role" "$member")"; fi
     done
   else td_add 7 kept "no role grants recorded by --grant in $STATE"; fi
   td_state

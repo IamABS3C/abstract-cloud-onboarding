@@ -122,7 +122,7 @@ this by hand, it is what they miss.
 
 | Principal | Role | Scope |
 |---|---|---|
-| deployer | **Organization Admin** (`resourcemanager.organizations.setIamPolicy`) | organization |
+| deployer | **`roles/iam.securityAdmin`** (or Organization Admin; either holds `resourcemanager.organizations.setIamPolicy`) | organization |
 
 Not Logging Admin. Not Owner on a project. This modifies the **organization IAM policy**,
 and it is usually a different person again from the `logging.configWriter` holder.

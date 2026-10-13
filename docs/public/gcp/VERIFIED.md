@@ -284,7 +284,7 @@ label in them was read from the live Google Cloud console's own accessibility tr
 organization, by opening each form and filling it in without ever pressing the final Create, Save or Enable. The
 screenshots in the app were taken the same way. Before each capture the page's text was rewritten in the browser so
 the organization, its domain, project IDs, account emails and numeric IDs read as example values; every image was
-then checked by eye. Nothing was created or changed.
+then checked by eye. No form was submitted; afterwards the organization's sinks were listed (only the existing one) and the project ID typed into the new-project form was looked up (it does not exist).
 
 Where the live console differed from Google's documentation, the guide follows the console:
 

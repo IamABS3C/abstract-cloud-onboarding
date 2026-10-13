@@ -128,3 +128,20 @@ def test_the_grant_commands_the_app_shows_are_the_ones_the_script_prints(tmp_pat
     for k, v in {**fill, "ROLE": "roles/iam.serviceAccountUser"}.items():
         cmd = cmd.replace(k, v)
     assert cmd in out, (cmd, out)
+
+
+def test_every_page_that_lists_the_roles_agrees_with_the_matrix():
+    # Four pages tell someone which roles they need; each must name every role the matrix has for its audience.
+    docs = REPO / "docs" / "public" / "gcp"
+    perms = (docs / "PERMISSIONS.md").read_text()
+    table = perms[perms.index("## Grant exactly these roles"):perms.index("### What `--teardown` needs")]
+    setup = {r["role"] for r in MATRIX["roles"] if r["set"] == "setup"}
+    named = set(re.findall(r"`(roles/[A-Za-z.]+)`", table)) - {"roles/resourcemanager.organizationViewer"}   # named as NOT enough
+    assert setup == named, setup ^ named
+    im_page = (docs / "SETUP.md").read_text()
+    im = im_page[im_page.index("### Infrastructure Manager, additionally"):]
+    for r in MATRIX["roles"]:
+        if r["set"].startswith("infra-manager") and r["need"] == "required":
+            assert r["role"] in im, r["role"]
+    walk = (REPO / "tools" / "gcp-guided-setup" / "WALKTHROUGH.md").read_text()
+    assert "roles/logging.configWriter" in walk and "Security Admin" in walk
