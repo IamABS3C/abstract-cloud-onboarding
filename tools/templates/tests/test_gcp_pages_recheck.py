@@ -163,7 +163,7 @@ def test_new_key_is_refused_with_check_and_outside_step_7(tmp_path):
     for args in (["--new-key", "--check"], ["--new-key", "--step", "4"], ["--new-key"]):
         r = subprocess.run(["bash", str(script), *args], capture_output=True, text=True, timeout=30,
                            env={"PATH": "/usr/bin:/bin", "HOME": str(tmp_path)})
-        assert r.returncode == 2 and "--new-key" in r.stdout + r.stderr, (args, r.stdout, r.stderr)
+        assert r.returncode == 2 and "--new-key goes only with --step 7" in r.stdout + r.stderr, (args, r.stdout, r.stderr)
 
 
 def test_step_5_names_the_recorded_key_when_it_still_exists(tmp_path):
