@@ -64,30 +64,34 @@ source ~/.abstract-gcp-setup.env
 
 ## You need a notification channel
 
+List the notification channels in the logging project (read-only; LOG_PROJECT comes from the answers file loaded above):
+
 ```bash
 gcloud beta monitoring channels list --project="$LOG_PROJECT" --format='table(name,type,displayName)'
 ```
 
-None? Create one:
+None? Create an email channel in the logging project. Replace SOC_EMAIL with the address that should be told. It
+adds one channel and changes nothing else; to undo it, delete the channel under Monitoring, Alerting, Edit
+notification channels:
 
 ```bash
-gcloud beta monitoring channels create \
-  --project="$LOG_PROJECT" --type=email \
-  --display-name="Security on-call" \
-  --channel-labels=email_address=soc@yourcompany.com
+gcloud beta monitoring channels create --project="$LOG_PROJECT" --type=email --display-name="Security on-call" --channel-labels=email_address=SOC_EMAIL
 ```
 
 <walkthrough-info-message>**If `gcloud beta` is not installed** it will prompt to install
 it, and in a non-interactive shell that fails outright. The Monitoring API needs no beta
 component:</walkthrough-info-message>
 
+Keep a short-lived access token in TOKEN for the request (it is not printed):
+
 ```bash
 TOKEN=$(gcloud auth print-access-token)
-curl -s -X POST \
-  "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/notificationChannels" \
-  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  -d '{"type":"email","displayName":"Security on-call",
-       "labels":{"email_address":"soc@yourcompany.com"},"enabled":true}'
+```
+
+Create the same email channel through the API. Replace SOC_EMAIL; undo it as above:
+
+```bash
+curl -s -X POST "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/notificationChannels" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"type":"email","displayName":"Security on-call","labels":{"email_address":"SOC_EMAIL"},"enabled":true}'
 ```
 
 The response `name` is what goes in `notification_channels`. Set it in terraform.tfvars as
@@ -133,30 +137,26 @@ Deployment is not proof. Check the policy is enabled, wired to a channel, and th
 own filter matches live data** — a policy whose filter matches nothing is enabled, green,
 and useless.
 
+Keep a short-lived access token in TOKEN (it is not printed):
+
 ```bash
 TOKEN=$(gcloud auth print-access-token)
-P="$LOG_PROJECT"
+```
 
-# every policy, with its channel count
-curl -s "https://monitoring.googleapis.com/v3/projects/$P/alertPolicies" \
-  -H "Authorization: Bearer $TOKEN" \
-  | python3 -c '
-import json,sys
-for p in json.load(sys.stdin).get("alertPolicies",[]):
-    print(p["displayName"], "| enabled:", p.get("enabled"),
-          "| channels:", len(p.get("notificationChannels",[])))'
+List every alert policy in the logging project with its channel count (read-only). You should see the
+"Abstract log pipeline" policies, each enabled, each with at least one channel:
+
+```bash
+curl -s "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/alertPolicies" -H "Authorization: Bearer $TOKEN" | python3 -c 'import json, sys; [print(p["displayName"], "| enabled:", p.get("enabled"), "| channels:", len(p.get("notificationChannels", []))) for p in json.load(sys.stdin).get("alertPolicies", [])]'
 ```
 
 **Then confirm the metric actually exists.** Pub/Sub metrics only appear once a
 subscription has traffic — on a brand-new pipeline they are legitimately absent, and an
-alert on an absent metric cannot fire:
+alert on an absent metric cannot fire. Read the last 30 minutes of the backlog metric (read-only; `date -d` is
+the Linux form Cloud Shell uses). Data points in the answer mean the metric exists; `{}` means none yet:
 
 ```bash
-curl -s -G "https://monitoring.googleapis.com/v3/projects/$P/timeSeries" \
-  -H "Authorization: Bearer $TOKEN" \
-  --data-urlencode 'filter=metric.type="pubsub.googleapis.com/subscription/oldest_unacked_message_age"' \
-  --data-urlencode "interval.startTime=$(date -u -v-30M +%Y-%m-%dT%H:%M:%SZ)" \
-  --data-urlencode "interval.endTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+curl -s -G "https://monitoring.googleapis.com/v3/projects/$LOG_PROJECT/timeSeries" -H "Authorization: Bearer $TOKEN" --data-urlencode 'filter=metric.type="pubsub.googleapis.com/subscription/oldest_unacked_message_age"' --data-urlencode "interval.startTime=$(date -u -d '30 minutes ago' +%Y-%m-%dT%H:%M:%SZ)" --data-urlencode "interval.endTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 ```
 
 ## Expect the stall alert to fire before Abstract is connected

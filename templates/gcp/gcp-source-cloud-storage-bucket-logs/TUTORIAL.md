@@ -7,7 +7,7 @@
 For vendor exports, third-party appliances, or an existing pipeline that already writes
 objects into Cloud Storage.
 
-```
+```text
 bucket → OBJECT_FINALIZE notification → Pub/Sub → Abstract fetches the object
 ```
 
@@ -65,15 +65,30 @@ source ~/.abstract-gcp-setup.env
 
 ## Get a real sample object first
 
+Replace YOUR_BUCKET with the bucket's name. List a few of its objects, with sizes (read-only):
+
 ```bash
 gsutil ls -l gs://YOUR_BUCKET/** | head
-gsutil cp gs://YOUR_BUCKET/some/object.gz /tmp/ && file /tmp/object.gz
+```
+
+Copy one of them here; replace some/object.gz with a path the list showed:
+
+```bash
+gsutil cp gs://YOUR_BUCKET/some/object.gz /tmp/
+```
+
+Ask what kind of file it is (compressed, JSON, CSV…):
+
+```bash
+file /tmp/object.gz
 ```
 
 Do this **first**. Every failure on this path traces back to a format assumption —
 compression and wrapper shapes have broken it before. *"It's JSON"* is not a sample.
 
 ## List existing notification configs
+
+List the notifications the bucket already has (read-only):
 
 ```bash
 gsutil notification list gs://YOUR_BUCKET
@@ -108,6 +123,8 @@ This piece is not part of the guided setup script. Deploy it with Terraform: fol
 
 ### The two permissions people miss
 
+In this template's folder, print the Cloud Storage service agent of each project that owns a bucket:
+
 ```bash
 terraform output gcs_service_agents
 ```
@@ -121,6 +138,9 @@ notifications with no content — which reads like a parser bug and is not one. 
 granted here.
 
 ### Test end to end
+
+Write one real file from the producer into the watched prefix. This adds one object to YOUR_BUCKET (delete it
+with `gsutil rm` afterwards if it should not stay); replace /tmp/real-sample.gz with that file:
 
 ```bash
 gsutil cp /tmp/real-sample.gz gs://YOUR_BUCKET/logs/

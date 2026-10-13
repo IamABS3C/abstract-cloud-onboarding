@@ -103,6 +103,8 @@ Your team requires infrastructure as code? Use [Terraform instead](#terraform-in
 
 ## Verify
 
+In this template's folder, after the apply, print what Terraform could not check for you:
+
 ```bash
 terraform output preflight
 ```

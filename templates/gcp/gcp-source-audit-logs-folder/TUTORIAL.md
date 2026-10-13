@@ -64,6 +64,9 @@ source ~/.abstract-gcp-setup.env
 
 ## Find the folder
 
+List the folders at the top of your organization, with their IDs. Replace YOUR_ORG_ID with your organization's
+ID (script step 1 prints it, and `gcloud organizations list` lists the ones you can see):
+
 ```bash
 gcloud resource-manager folders list --organization=YOUR_ORG_ID
 ```

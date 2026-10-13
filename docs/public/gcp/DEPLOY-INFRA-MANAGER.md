@@ -91,7 +91,8 @@ gcloud services enable \
   config.googleapis.com \
   cloudbuild.googleapis.com \
   pubsub.googleapis.com \
-  logging.googleapis.com
+  logging.googleapis.com \
+  --project="$LOG_PROJECT"
 ```
 
 `config.googleapis.com` **is** the Infrastructure Manager API — the naming is not obvious,
@@ -101,7 +102,8 @@ and it is why the agent role is called `roles/config.agent`.
 
 ```bash
 gcloud iam service-accounts create "$SA" \
-  --display-name="Infra Manager — Abstract log export"
+  --display-name="Infra Manager — Abstract log export" \
+  --project="$LOG_PROJECT"
 
 export SA_EMAIL="$SA@$LOG_PROJECT.iam.gserviceaccount.com"
 ```
@@ -137,7 +139,8 @@ Add `roles/resourcemanager.organizationAdmin` **only** if you are also deploying
 ```bash
 gcloud iam service-accounts add-iam-policy-binding "$SA_EMAIL" \
   --member="user:$(gcloud config get-value account)" \
-  --role="roles/iam.serviceAccountUser"
+  --role="roles/iam.serviceAccountUser" \
+  --project="$LOG_PROJECT"
 ```
 
 ### If the service account lives in a different project from the resources

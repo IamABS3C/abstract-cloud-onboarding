@@ -4,6 +4,9 @@
 
 <walkthrough-tutorial-duration duration="10"></walkthrough-tutorial-duration>
 
+> [!WARNING]
+> **Abstract does not keep these logs today. Deploying this template costs money in Google Cloud and adds nothing in Abstract until Abstract's Google Cloud integration supports these records.** Abstract's Google Cloud integration keeps only Cloud Audit Logs, which asset and IAM-policy change records are not.
+
 <walkthrough-info-message>**The third thing a log sink cannot carry.** Cloud Asset
 Inventory publishes to Pub/Sub through its own feed. Not a sink, not a filter — no
 widening of `log_categories` reaches it.</walkthrough-info-message>
@@ -83,10 +86,11 @@ remote_state_bucket = "acme-abstract-tfstate"
 remote_state_prefix = "01-organization"  # its state key keeps the original folder name
 ```
 
-No shared backend? Paste it instead — and know you now own keeping it in sync:
+No shared backend? Paste it instead — and know you now own keeping it in sync. Print it from that template's
+Terraform outputs (read-only):
 
 ```bash
-cd ../gcp-source-audit-logs-organization && terraform output -json abstract_onboarding | jq -r .service_account_email
+terraform -chdir="$(git rev-parse --show-toplevel)/templates/gcp/gcp-source-audit-logs-organization" output -json abstract_onboarding | jq -r .service_account_email
 ```
 
 ## Choose the content type
@@ -118,7 +122,7 @@ This piece is not part of the guided setup script. Deploy it with Terraform: fol
 
 ## Verify
 
-If nothing arrives:
+If nothing arrives, print the Cloud Asset service agent from this template's Terraform outputs:
 
 ```bash
 terraform output cai_service_agent
@@ -131,8 +135,8 @@ output is where to look if it ever gets removed.
 
 <walkthrough-conclusion-trophy></walkthrough-conclusion-trophy>
 
-Asset changes arrive on their **own** topic and subscription. Configure them as a separate
-source in Abstract — the shape is nothing like an audit log.
+Asset changes arrive on their **own** topic and subscription. Abstract does not keep them today: its Google Cloud
+integration keeps only Cloud Audit Logs. Remove the template (below) if you deployed it only for Abstract.
 
 <!-- abstract:cleanup -->
 ## Clean up

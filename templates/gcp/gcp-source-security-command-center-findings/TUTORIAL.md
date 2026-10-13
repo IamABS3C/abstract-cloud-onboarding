@@ -4,6 +4,9 @@
 
 <walkthrough-tutorial-duration duration="10"></walkthrough-tutorial-duration>
 
+> [!WARNING]
+> **Abstract does not keep these logs today. Deploying this template costs money in Google Cloud and adds nothing in Abstract until Abstract's Google Cloud integration supports these records.** Abstract's Google Cloud integration keeps only Cloud Audit Logs, which Security Command Center findings are not.
+
 <walkthrough-info-message>**SCC does not flow through the Log Router.** It publishes to
 Pub/Sub through its own NotificationConfig. No sink filter, at any scope, will ever collect
 it — which is why this is a separate deployment rather than a checkbox on the log
@@ -67,10 +70,10 @@ source ~/.abstract-gcp-setup.env
 If you already deployed `gcp-source-audit-logs-organization`, take the service-account email from its output
 rather than making a second identity to rotate:
 
+Print it from that template's Terraform outputs (read-only):
+
 ```bash
-cd ../gcp-source-audit-logs-organization
-terraform output -json abstract_onboarding | jq -r .service_account_email
-cd ../gcp-source-security-command-center-findings
+terraform -chdir="$(git rev-parse --show-toplevel)/templates/gcp/gcp-source-audit-logs-organization" output -json abstract_onboarding | jq -r .service_account_email
 ```
 
 `-json | jq`, not `-raw`: **`-raw` errors on an object output.**
@@ -90,7 +93,7 @@ remote_state_prefix = "01-organization"  # its state key keeps the original fold
 
 The default is **active, unmuted** findings:
 
-```
+```text
 state="ACTIVE" AND NOT mute="MUTED"
 ```
 
@@ -105,16 +108,23 @@ This piece is not part of the guided setup script. Deploy it with Terraform: fol
 
 ## Verify
 
+These read, and change nothing; ORG_ID and LOG_PROJECT come from the answers file loaded above. You should see
+abstract-findings among the organization's notification configs:
+
 ```bash
 gcloud scc notifications list --organization="$ORG_ID"
+```
+
+and the subscription in the logging project:
+
+```bash
 gcloud pubsub subscriptions describe abstract-audit-logs-sub-scc --project="$LOG_PROJECT"
 ```
 
 <walkthrough-conclusion-trophy></walkthrough-conclusion-trophy>
 
-Findings arrive on their **own** topic and subscription. They are a different shape from
-audit logs, so configure them as a separate source in Abstract rather than expecting the
-audit-log parser to handle them.
+Findings arrive on their **own** topic and subscription. Abstract does not keep them today: its Google Cloud
+integration keeps only Cloud Audit Logs. Remove the template (below) if you deployed it only for Abstract.
 
 <!-- abstract:cleanup -->
 ## Clean up

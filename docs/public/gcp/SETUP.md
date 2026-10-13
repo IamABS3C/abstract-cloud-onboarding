@@ -113,8 +113,8 @@ control-plane feed.
 **Infra Manager does not work without billing.** It runs Terraform on Cloud Build, and
 Cloud Build cannot be enabled on an unfunded project:
 
-```
-gcloud services enable config.googleapis.com cloudbuild.googleapis.com
+```text
+gcloud services enable config.googleapis.com cloudbuild.googleapis.com --project=LOG_PROJECT
 → reason: UREQ_PROJECT_BILLING_NOT_OPEN
 ```
 

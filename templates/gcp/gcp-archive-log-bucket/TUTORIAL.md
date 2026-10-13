@@ -61,9 +61,11 @@ source ~/.abstract-gcp-setup.env
 
 ## Take the filter from the streaming deployment
 
+Print the filter the organization sink uses, from that template's Terraform outputs (it reads its state, and
+changes nothing):
+
 ```bash
-cd ../gcp-source-audit-logs-organization && terraform output -raw effective_filter
-cd ../gcp-archive-log-bucket
+terraform -chdir="$(git rev-parse --show-toplevel)/templates/gcp/gcp-source-audit-logs-organization" output -raw effective_filter
 ```
 
 Use that **exact string**. An archive that quietly captures less than the stream is worse

@@ -79,28 +79,35 @@ source ~/.abstract-gcp-setup.env
 
 ## Choose the billing account
 
-Pick the billing account explicitly: an organization often has several, and taking the first one listed can export the wrong account.
+Pick the billing account explicitly: an organization often has several, and taking the first one listed can export the wrong account. List the open ones you can see (read-only):
 
 ```bash
 gcloud billing accounts list --filter=open=true --format='table(name.basename():label=ID,displayName)'
 ```
 
-Set the ID you chose (the format is `XXXXXX-XXXXXX-XXXXXX`). The commands below use it:
+Keep the ID you chose in BILLING_ACCOUNT_ID for the commands below. Replace XXXXXX-XXXXXX-XXXXXX with it (that is
+its format):
 
 ```bash
 BILLING_ACCOUNT_ID=XXXXXX-XXXXXX-XXXXXX
 ```
 
-Check the permissions on it. The check that matters is **`roles/logging.configWriter` on the BILLING ACCOUNT**. If you lack this role, a Billing Account Administrator must grant it:
+Check the permissions on it (read-only). The check that matters is **`roles/logging.configWriter` on the BILLING
+ACCOUNT**: look for your account under that role:
 
 ```bash
 gcloud billing accounts get-iam-policy "$BILLING_ACCOUNT_ID"
-gcloud billing accounts add-iam-policy-binding "$BILLING_ACCOUNT_ID" \
-  --member="user:$(gcloud config get-value account)" \
-  --role="roles/logging.configWriter"
 ```
 
-Ensure the required APIs are enabled in your logging project:
+If you lack it, a Billing Account Administrator grants it to you. This adds one role binding on the billing account
+and changes nothing else; `remove-iam-policy-binding` with the same flags undoes it:
+
+```bash
+gcloud billing accounts add-iam-policy-binding "$BILLING_ACCOUNT_ID" --member="user:$(gcloud config get-value account)" --role="roles/logging.configWriter"
+```
+
+Turn on the Pub/Sub and Cloud Logging APIs in your logging project (script step 3 does the same; an API already on
+stays on, and nothing else changes):
 
 ```bash
 gcloud services enable pubsub.googleapis.com logging.googleapis.com --project="$LOG_PROJECT"
@@ -108,7 +115,7 @@ gcloud services enable pubsub.googleapis.com logging.googleapis.com --project="$
 
 ## Inspect the configuration and filter
 
-Cloud Billing writes Admin Activity audit logs (IAM policy changes, project billing links and unlinks, account create, close, reopen, rename and move) and Data Access audit logs, and no System Event logs ([Cloud Billing audit logging](https://docs.cloud.google.com/billing/docs/audit-logging)). This deployment routes Admin Activity (`admin_activity`).
+Cloud Billing writes Admin Activity audit logs (IAM policy changes, project billing links and unlinks, account create, close, reopen, rename and move) and Data Access audit logs, and no System Event logs ([Cloud Billing audit logging](https://docs.cloud.google.com/billing/docs/audit-logging)). This template's default `log_categories` routes the billing account's Admin Activity logs (`cloudaudit.googleapis.com%2Factivity`) only.
 
 Read the filter before applying: routing is evaluated at write time and there is no backfill.
 
@@ -142,48 +149,70 @@ Measured against a live GCP environment:
 
 Check the cloud before you check Abstract. Each step isolates one layer, so a failure localizes instead of becoming a debate.
 
-Inspect output identities:
+These read, and change nothing. In this template's folder, print the sink's writer identity:
 
 ```bash
 terraform output -raw sink_writer_identity
+```
+
+and the topic it publishes to:
+
+```bash
 terraform output -raw topic_id
 ```
 
+The billing sink exists and points to Pub/Sub. You should see abstract-billing-audit-sink, the topic and the same
+writer identity:
+
 ```bash
-# 1. The billing sink exists and points to Pub/Sub
-gcloud logging sinks describe abstract-billing-audit-sink \
-  --billing-account="$BILLING_ACCOUNT_ID" \
-  --format="value(name,destination,writerIdentity)"
+gcloud logging sinks describe abstract-billing-audit-sink --billing-account="$BILLING_ACCOUNT_ID" --format="value(name,destination,writerIdentity)"
+```
 
-# 2. The writer identity actually holds publisher on the topic. THE most-skipped
-#    step, and the sink reports healthy without it.
+The writer identity holds roles/pubsub.publisher on the topic. It is the most-skipped step, and the sink reports
+healthy without it. You should see the writer identity under roles/pubsub.publisher:
+
+```bash
 gcloud pubsub topics get-iam-policy abstract-billing-audit-logs --project="$LOG_PROJECT"
+```
 
-# 3. GCP tells you about this failure directly — check for sink errors
-gcloud logging read 'logName:"logging.googleapis.com%2Fsink_error"' \
-  --limit=20 --project="$LOG_PROJECT"
+Google records a sink's delivery failures as log entries. Nothing printed means no failure was recorded:
+
+```bash
+gcloud logging read 'logName:"logging.googleapis.com%2Fsink_error"' --limit=20 --project="$LOG_PROJECT"
 ```
 
 ### Pull test messages
 
-Check delivery on a probe subscription, never on Abstract's:
+Check delivery on a probe subscription of your own, never on Abstract's: pulling from
+abstract-billing-audit-logs-sub with `--auto-ack` deletes events before Abstract reads them, and without it hides
+them from Abstract for the ack deadline. A new subscription only receives messages published after it exists, so
+create it before the test event.
+
+Name the probe subscription:
 
 ```bash
-# Never pull from abstract-billing-audit-logs-sub: with --auto-ack that deletes events before Abstract
-# reads them, and without it hides them from Abstract for the ack deadline.
-# Pull from a throwaway subscription on the same topic instead. Create it BEFORE the
-# test event: a new subscription only receives messages published after it exists.
 PROBE="abstract-probe-$(date +%s)"
-gcloud pubsub subscriptions create "$PROBE" --topic=abstract-billing-audit-logs \
-  --project="$LOG_PROJECT" --expiration-period=1d --message-retention-duration=10m
-# Billing events are rare: make one on the billing account (for example rename it in
-# the console, which writes an UpdateBillingAccountDisplayName Admin Activity entry),
-# then wait.
-for i in $(seq 1 20); do
-  sleep 15
-  N=$(gcloud pubsub subscriptions pull "$PROBE" --project="$LOG_PROJECT" --limit=1000 --auto-ack --format="value(ackId)" 2>/dev/null | grep -c .)
-  [ "${N:-0}" -gt 0 ] && { echo "FOUND: $N message(s) reached the topic"; break; }
-done
+```
+
+Create it on the billing topic, in the logging project. It keeps messages for 10 minutes and deletes itself after
+a day; the last command below deletes it sooner:
+
+```bash
+gcloud pubsub subscriptions create "$PROBE" --topic=abstract-billing-audit-logs --project="$LOG_PROJECT" --expiration-period=1d --message-retention-duration=10m
+```
+
+Billing events are rare: make one on the billing account. For example, rename it in the console (Billing, Account
+management), which writes an UpdateBillingAccountDisplayName Admin Activity entry. Then pull from the probe every
+minute or so, for up to five minutes. A line with an ackId means a message reached the topic; nothing yet means
+wait and pull again:
+
+```bash
+gcloud pubsub subscriptions pull "$PROBE" --project="$LOG_PROJECT" --limit=1000 --auto-ack --format="value(ackId)"
+```
+
+Delete the probe subscription:
+
+```bash
 gcloud pubsub subscriptions delete "$PROBE" --project="$LOG_PROJECT" --quiet
 ```
 
@@ -191,7 +220,7 @@ gcloud pubsub subscriptions delete "$PROBE" --project="$LOG_PROJECT" --quiet
 
 ## Connect Abstract
 
-Retrieve the onboarding output:
+In this template's folder, print the values for Abstract:
 
 ```bash
 terraform output abstract_onboarding
@@ -201,15 +230,25 @@ You need two values, plus a key:
 
 * **Project ID** — the project holding the **subscription** (`$LOG_PROJECT`), not the billing account.
 * **Subscription ID** — `abstract-billing-audit-logs-sub`.
-* **Service-account key** — create it, upload it to Abstract, then delete the local copy:
+* **Service-account key** — create it, upload it to Abstract, then delete the local copy.
+
+Keep the reader account's email in SA_EMAIL:
 
 ```bash
 export SA_EMAIL=$(terraform output -raw service_account_email)
-mkdir -p ~/abstract-keys && chmod 700 ~/abstract-keys   # outside the repo clone
-gcloud iam service-accounts keys create ~/abstract-keys/abstract-billing-key.json \
-  --iam-account="$SA_EMAIL" \
-  --project="$LOG_PROJECT"
-chmod 600 ~/abstract-keys/abstract-billing-key.json
+```
+
+Make a folder for the key outside the repository clone, readable only by you:
+
+```bash
+mkdir -m 700 -p ~/abstract-keys
+```
+
+Create the key as a file only you can read. It is a new credential for the reader account; delete every copy once
+Abstract has it:
+
+```bash
+(umask 077 && gcloud iam service-accounts keys create ~/abstract-keys/abstract-billing-key.json --iam-account="$SA_EMAIL" --project="$LOG_PROJECT")
 ```
 
 ## Done

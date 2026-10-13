@@ -166,54 +166,45 @@ In steady state, delivery here took around a minute.
 Check the cloud before you check Abstract. Each step isolates one layer, so a failure
 localises instead of becoming a debate.
 
+These read, and change nothing. They use ORG_ID and LOG_PROJECT from the answers file loaded above.
+
+The sink exists and is aggregated: the second value printed must be True. Without includeChildren it is a plain
+organization sink that carries only the organization's own logs, not the projects', which looks almost identical
+until you notice what is missing:
+
 ```bash
-# 1. The sink exists and is AGGREGATED. includeChildren MUST be True — without it
-#    you have a plain org sink that carries only the org's own logs, not the
-#    projects', which looks almost identical until you notice what is missing.
-gcloud logging sinks describe abstract-org-audit-sink --organization="$ORG_ID" \
-  --format="value(name,includeChildren,destination)"
+gcloud logging sinks describe abstract-org-audit-sink --organization="$ORG_ID" --format="value(name,includeChildren,destination)"
+```
 
-# 2. The writer identity actually holds publisher on the topic. THE most-skipped
-#    step, and the sink reports healthy without it.
+The sink's writer identity holds roles/pubsub.publisher on the topic. It is the most-skipped step, and the sink
+reports healthy without it. You should see the sink's identity (serviceAccount:…@gcp-sa-logging.iam.gserviceaccount.com)
+under roles/pubsub.publisher:
+
+```bash
 gcloud pubsub topics get-iam-policy abstract-audit-logs --project="$LOG_PROJECT"
+```
 
-# 3. GCP tells you about this failure directly — most people never look.
-gcloud logging read 'logName:"logging.googleapis.com%2Fsink_error"' \
-  --limit=20 --project="$LOG_PROJECT"
+Google records a sink's delivery failures as log entries. Nothing printed means no failure was recorded:
+
+```bash
+gcloud logging read 'logName:"logging.googleapis.com%2Fsink_error"' --limit=20 --project="$LOG_PROJECT"
 ```
 
 ### The test that actually proves it
 
-Everything above can pass while nothing flows. This is the only check that does not.
+Everything above can pass while nothing flows. Script step 9 of the guided setup is the check that does not: it
+subscribes a throwaway probe subscription to the topic (never Abstract's), writes a fresh Admin Activity event
+inside your scope, and waits up to five minutes for it. It reads your scope and logging project from the answers
+file; if you deployed with Terraform and never ran the guided setup, run script steps 1 and 3 first, which record
+and check what exists. From the top folder of the repository:
 
 ```bash
-# Subscribe a throwaway probe to the same topic first, so Abstract's own
-# subscription is never touched. Then fire a fresh event: creating and deleting a
-# topic is guaranteed Admin Activity and leaves nothing behind.
-PROBE=abstract-probe-$(date +%s)
-gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs \
-  --project="$LOG_PROJECT" --expiration-period=1d
-gcloud pubsub topics create abstract-probe-topic --project="$LOG_PROJECT" --quiet
-gcloud pubsub topics delete abstract-probe-topic --project="$LOG_PROJECT" --quiet
-END=$(( $(date +%s) + 330 )); FOUND=
-for i in $(seq 1 20); do
-  sleep 15
-  while [ -z "$FOUND" ] && [ "$(date +%s)" -lt "$END" ]; do
-    N=$(gcloud pubsub subscriptions pull "$PROBE" --project="$LOG_PROJECT" --limit=1000 --auto-ack --format=json 2>/dev/null \
-      | python3 -c 'import base64, json, sys; m = json.load(sys.stdin) or []; print("FOUND" if any(sys.argv[1].encode() in base64.b64decode(x.get("message", {}).get("data", "")) for x in m) else len(m))' abstract-probe-topic 2>/dev/null)
-    case "$N" in FOUND) FOUND=1 ;; ""|0) break ;; esac
-  done
-  [ -n "$FOUND" ] && { echo "FOUND: the sink routes and the topic delivers"; break; }
-done
-gcloud pubsub subscriptions delete "$PROBE" --project="$LOG_PROJECT" --quiet
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 9
 ```
 
-Never pull from `abstract-audit-logs-sub`: Abstract reads that subscription, and `--auto-ack` there deletes events before Abstract sees them. The probe subscription above is yours and expires in a day.
+Never pull from `abstract-audit-logs-sub` yourself: Abstract reads that subscription, and `--auto-ack` there deletes events before Abstract sees them. The probe subscription step 9 makes is its own, and is deleted when the test ends.
 
-`FOUND` within five minutes means your own `CreateTopic` and `DeleteTopic` reached the probe
-subscription. The loop reads up to 1,000 messages a pull, and keeps pulling within each round until
-a pull comes back empty, as script step 9 does, because the probe subscription sees the whole audit
-stream and Pub/Sub may return short batches while a backlog remains. That proves the sink routes and the topic delivers. It does not
+A ✓ "the test event arrived" within five minutes proves the sink routes and the topic delivers. It does not
 prove Abstract stores the events: check that in Abstract once the integration is connected.
 
 <walkthrough-info-message>GCP is the only major cloud with a **first-class health signal
@@ -223,7 +214,7 @@ REQUIRED]` email**.</walkthrough-info-message>
 
 ## Connect Abstract
 
-You need two values, plus a key:
+You need two values, plus a key. List the subscriptions in the logging project; Abstract's is abstract-audit-logs-sub:
 
 ```bash
 gcloud pubsub subscriptions list --project="$LOG_PROJECT" --format='value(name.basename())'

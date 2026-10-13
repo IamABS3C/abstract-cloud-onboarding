@@ -117,6 +117,8 @@ Your team requires infrastructure as code? Use [Terraform instead](#terraform-in
 
 ## Read the values you need
 
+In this template's folder, after the apply, print the service account, its numeric client ID and the scope:
+
 ```bash
 terraform output workspace_onboarding
 ```
@@ -133,12 +135,35 @@ no spaces; paste them as printed.
 
 ## Key, then Abstract
 
+In this template's folder, keep the service account's email in SA for the next commands:
+
 ```bash
 SA=$(terraform output -json workspace_onboarding | jq -r .service_account_email)
+```
+
+Check it is the Workspace reader account, abstract-workspace-reader@ and your logging project:
+
+```bash
 echo "$SA"
-mkdir -p ~/abstract-keys && chmod 700 ~/abstract-keys   # outside the repo clone
+```
+
+Make a folder for the key outside the repository clone, readable only by you:
+
+```bash
+mkdir -m 700 -p ~/abstract-keys
+```
+
+Create the key, as a file only you can read. It is a new credential for that account; delete it once Abstract
+has it:
+
+```bash
 (umask 077 && gcloud iam service-accounts keys create ~/abstract-keys/abstract-workspace-key.json --iam-account="$SA")
-cloudshell download ~/abstract-keys/abstract-workspace-key.json   # in Cloud Shell: save it to your computer
+```
+
+In Cloud Shell, save it to your computer:
+
+```bash
+cloudshell download ~/abstract-keys/abstract-workspace-key.json
 ```
 
 `-json | jq` rather than `-raw`: **`-raw` only works on a string output and errors on an

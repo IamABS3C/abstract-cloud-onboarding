@@ -134,7 +134,9 @@ def test_the_step_10_card_downloads_the_audit_settings_backup():
     card = next(s for s in _guide()["after"] if "--step 10" in s.get("commands", ""))
     assert BACKUP_LINE in card["commands"].splitlines()
     assert "abstract-audit-config-backup" in card["verify"]
-    assert BACKUP_LINE in WALKTHROUGH.read_text(encoding="utf-8")
+    # The walkthrough holds one command per block (the tutorial pane joins a block's lines with "; "), so it
+    # downloads the backup on its own, after a sentence saying it exists only when script step 6 changed the settings.
+    assert "```bash\ncloudshell download ~/abstract-audit-config-backup-*.json\n```" in WALKTHROUGH.read_text(encoding="utf-8")
 
 
 def test_the_step_10_card_says_temporary_only_for_cloud_shell():
@@ -521,9 +523,11 @@ def test_every_documented_probe_pull_drains_like_the_script():
             if not limit or int(limit.group(1)) < 1000 or "--auto-ack" not in line:
                 bad.append(f"{p.relative_to(REPO)}: {line.strip()[:90]}")
     assert bad == []
+    # The organization tutorial runs script step 9 instead of a pasted loop: the tutorial pane joins a block's
+    # lines with "; " (measured 2026-10-12), so a multi-line loop cannot be copied from it.
     text = (REPO / "templates" / "gcp" / "gcp-source-audit-logs-organization" / "TUTORIAL.md").read_text(encoding="utf-8")
-    sec = text[text.index("### The test that actually proves it"):]
-    assert "for i in $(seq 1 20)" in sec and "sleep 75" not in sec.split("```", 2)[1]
+    sec = text[text.index("### The test that actually proves it"):].split("\n## ", 1)[0]
+    assert "./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 9" in sec and "for i in" not in sec
 
 
 # Round 3 n14 ── the drain itself: each round keeps pulling until a pull returns nothing, as the script does ───
@@ -602,8 +606,10 @@ def test_every_documented_needle_probe_drains_and_finds_an_event_behind_a_backlo
             r = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True, timeout=120)
             assert "FOUND" in r.stdout, f"{where}: the loop never reached the probe event behind 1,500 messages\n{block}"
             ran.append(where)
-    # Every needle probe the docs carry, counted, so an empty scan cannot pass.
-    assert len(ran) >= 11 and len(any_message) == 2, (ran, any_message)
+    # Every needle probe the docs carry, counted, so an empty scan cannot pass. The tutorials carry none since
+    # 2026-10-12: each block is one command, so the organization tutorial runs script step 9, and the billing and
+    # network pages pull once per paste (test_gcp_copy_safe_commands.py). The loops left are in docs/public/gcp.
+    assert len(ran) >= 10 and len(any_message) == 0, (ran, any_message)
 
 
 # Round 2 m9 ── name both key-creation constraints, and link the page for each step's own action ──────────
