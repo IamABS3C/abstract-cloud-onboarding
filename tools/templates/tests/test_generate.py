@@ -331,9 +331,9 @@ def test_a_tutorial_that_can_create_the_logging_project_keeps_state_elsewhere():
     # Terraform cannot keep its state in a project it has not created yet.
     repo = Path(__file__).resolve().parents[3]
     text = generate.expected_files(load_template(repo / "templates" / "gcp" / "gcp-foundation-logging-project"))["TUTORIAL.md"]
-    assert '--project="$STATE_PROJECT"' in text and "export STATE_PROJECT=<an-existing-project-id>" in text
+    assert '--project="$STATE_PROJECT"' in text and "export STATE_PROJECT=EXISTING_PROJECT_ID" in text
     other = generate.expected_files(load_template(repo / "templates" / "gcp" / "gcp-source-audit-logs-project"))["TUTORIAL.md"]
-    assert "STATE_PROJECT=<an-existing-project-id>" not in other
+    assert "STATE_PROJECT=EXISTING_PROJECT_ID" not in other
 
 
 # F28: a multi-line verify command collapsed into one table line turned `PROBE=… gcloud …` into one

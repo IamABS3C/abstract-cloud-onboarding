@@ -31,14 +31,31 @@ gcloud auth login --update-adc
 
 Read-only: nothing changes. The estate audit lists your organization, folders, projects, and the log sinks and topics you already have. Script steps 1 and 2 of the guided setup record your scope and check the rights the sink needs; script step 3 checks the logging project, and the organization policy that can block the service-account key.
 
+Go to the top folder of the templates repository; the guided-setup commands run from there:
+
 ```bash
 cd "$(git rev-parse --show-toplevel)"
+```
+
+List what you already have (read-only):
+
+```bash
 ./tools/gcp-guided-setup/audit-gcp-estate.sh
+```
+
+Script step 1: your organization and scope.
+
+```bash
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1
+```
+
+Script step 2: the rights each step needs, asked of Google.
+
+```bash
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 2
 ```
 
-If a permission row shows ✗, find the person who holds that role before you go on.
+If a permission row shows ✗, find the person who holds that role before you go on. Someone who can set IAM policy at your scope can grant exactly the roles the setup needs with `./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant` and your email address.
 
 The guided setup saves your answers (organization, scope, logging project, topic, subscription). Load them for the commands on this page:
 
@@ -69,8 +86,15 @@ pipeline.
 
 Run script step 3 of the guided setup. Each step prints its commands, asks before it changes anything, and checks the result. Run it again at any time: it only adds what is missing.
 
+Go to the top folder of the templates repository; the guided-setup commands run from there:
+
 ```bash
 cd "$(git rev-parse --show-toplevel)"
+```
+
+Script step 3: the logging project, its billing and APIs.
+
+```bash
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 3
 ```
 
@@ -91,21 +115,27 @@ That names the grants Terraform cannot verify for you — including
 <!-- abstract:cleanup -->
 ## Clean up
 
-Delete the integration in Abstract first, so it stops reading. The clean-up needs the answers file the guided setup saved, `~/.abstract-gcp-setup.env`; in a new Cloud Shell session, upload the copy you downloaded at the end of the setup to your home folder. First list what the clean-up would remove. This deletes nothing:
+Delete the integration in Abstract first, so it stops reading. The clean-up needs the answers file the guided setup saved, `~/.abstract-gcp-setup.env`; in a new Cloud Shell session, upload the copy you downloaded at the end of the setup to your home folder.
+
+Go to the top folder of the templates repository; the guided-setup commands run from there:
 
 ```bash
 cd "$(git rev-parse --show-toplevel)"
+```
+
+List what the clean-up would remove. This deletes nothing:
+
+```bash
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove
 ```
 
 When the list is right, remove it:
 
 ```bash
-cd "$(git rev-parse --show-toplevel)"
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove --confirm
 ```
 
-It removes only what the guided setup recorded creating, and never the logging project. Lost the answers file? `--remove --project <logging-project-id>` lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself. If you deployed with Terraform instead, follow **To remove it later** at the end of [Terraform instead](#terraform-instead).
+It removes only what the guided setup recorded creating, and never the logging project. Lost the answers file? `--remove --project LOGGING_PROJECT_ID` lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself. To start again from scratch, `--teardown` lists everything the setup and the templates make across the organization, and deletes it only with `--teardown --confirm`. If you deployed with Terraform instead, follow **To remove it later** at the end of [Terraform instead](#terraform-instead).
 
 terraform destroy never deletes the logging project: a project it created has deletion_policy PREVENT, and the APIs stay on (disable_on_destroy = false). Delete the project yourself in the console only when nothing else uses it; Google keeps it recoverable for 30 days.
 <!-- /abstract:cleanup -->
@@ -115,37 +145,87 @@ terraform destroy never deletes the logging project: a project it created has de
 
 Run every command in this template's folder.
 
-**1. Keep the state outside this session.** Cloud Shell deletes its files when the session ends, state included. Create a versioned bucket in your logging project once, and point `backend.tf` at it. The state key in `backend.tf.example` is fixed: do not change it. The bucket goes in the logging project by default, and Google's Cloud Storage guides ask for billing on a project before you create a bucket in it (this repo has not tested a project without). If the logging project has no billing (the guided setup allows that), first run `export STATE_PROJECT=<project-id-with-billing>` to put the bucket in a project that has it.
+**1. Keep the state outside this session.** Cloud Shell deletes its files when the session ends, state included. Create a versioned bucket in your logging project once, and point `backend.tf` at it. The state key in `backend.tf.example` is fixed: do not change it. The bucket goes in the logging project by default, and Google's Cloud Storage guides ask for billing on a project before you create a bucket in it (this repo has not tested a project without). If the logging project has no billing (the guided setup allows that), first run `export STATE_PROJECT=PROJECT_ID_WITH_BILLING`, with your own project ID, to put the bucket in a project that has it.
 
-Creating the logging project with Terraform (`create_project = true`)? It does not exist yet, so keep the state in a project that does. Set it first, with your own project ID:
+Creating the logging project with Terraform (`create_project = true`)? It does not exist yet, so keep the state in a project that does. Replace EXISTING_PROJECT_ID with its ID:
 
 ```bash
-export STATE_PROJECT=<an-existing-project-id>
+export STATE_PROJECT=EXISTING_PROJECT_ID
 ```
+
+Go to this template's folder:
 
 ```bash
 cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-foundation-logging-project"
-source ~/.abstract-gcp-setup.env 2>/dev/null   # the guided setup's saved answers, if you ran it
-echo "Logging project: ${LOG_PROJECT:?not set: run export LOG_PROJECT=<your-logging-project-id> first}"
+```
+
+Load the guided setup's answers, if you ran it (it sets LOG_PROJECT):
+
+```bash
+source ~/.abstract-gcp-setup.env
+```
+
+Check the logging project is set. If it says not set, run `export LOG_PROJECT=` and your logging project ID first:
+
+```bash
+echo "Logging project: ${LOG_PROJECT:?not set}"
+```
+
+Name the state bucket, in the logging project unless STATE_PROJECT is set:
+
+```bash
 export STATE_PROJECT="${STATE_PROJECT:-$LOG_PROJECT}" STATE_BUCKET="$LOG_PROJECT-abstract-tfstate"
-gcloud storage buckets describe "gs://$STATE_BUCKET" >/dev/null 2>&1 || \
-  gcloud storage buckets create "gs://$STATE_BUCKET" --project="$STATE_PROJECT" --location=US --uniform-bucket-level-access
+```
+
+Create the bucket. If you made it before, Google answers that it already exists; go on:
+
+```bash
+gcloud storage buckets create "gs://$STATE_BUCKET" --project="$STATE_PROJECT" --location=US --uniform-bucket-level-access
+```
+
+Keep every version of the state:
+
+```bash
 gcloud storage buckets update "gs://$STATE_BUCKET" --versioning
+```
+
+Point `backend.tf` at the bucket:
+
+```bash
 sed "s/acme-abstract-tfstate/$STATE_BUCKET/" backend.tf.example > backend.tf
 ```
 
-**2. Fill in your values.** Every value is explained in the file and in this template's README:
+**2. Fill in your values.** Every value is explained in the file and in this template's README.
+
+Copy the example:
 
 ```bash
 cp terraform.tfvars.example terraform.tfvars
+```
+
+Edit it in Cloud Shell's editor:
+
+```bash
 cloudshell edit terraform.tfvars
 ```
 
-**3. Preview, then apply exactly what you previewed:**
+**3. Preview, then apply exactly what you previewed.**
+
+Download the providers and connect to the state bucket:
 
 ```bash
 terraform init
+```
+
+Preview, and save the plan:
+
+```bash
 terraform plan -out=abstract.tfplan
+```
+
+Apply exactly that plan:
+
+```bash
 terraform apply abstract.tfplan
 ```
 
