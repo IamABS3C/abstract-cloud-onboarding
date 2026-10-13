@@ -16,7 +16,7 @@ export interface Role {
 }
 export interface WalkStep {
   id: string; title: string; script_step?: number; lede: string; when?: When; optional?: boolean;
-  console?: Item[]; cli?: Item[]; infra?: Item[]; template?: string; check?: string;
+  console?: Item[]; cli?: Item[]; infra?: Item[]; template?: string | Record<string, string>; check?: string;
   trouble?: { if: string; then: string }[]; docs: { title: string; url: string }[]; roles: Role[];
 }
 export interface StepGuide {
@@ -94,6 +94,15 @@ export function roleWhere(r: Role, a: Answers): string {
 
 /** A value is valid when it is empty (not typed yet) or matches its pattern. */
 export const valid = (v: Value, text: string) => !text.trim() || new RegExp(v.pattern).test(text.trim());
+
+/** Only the values that match their pattern go into a command: anything else stays a marked placeholder, so a typo
+ *  or pasted shell syntax never reaches a command someone copies. */
+export const usable = (vs: Value[], typed: Record<string, string>): Record<string, string> =>
+  Object.fromEntries(vs.filter((v) => typed[v.key]?.trim() && valid(v, typed[v.key] ?? '')).map((v) => [v.key, typed[v.key]!.trim()]));
+
+/** The Terraform template for the chosen scope. */
+export const templateFor = (s: WalkStep, a: Answers): string | undefined =>
+  typeof s.template === 'string' ? s.template : s.template?.[a.scope];
 
 export const stepsLink = (cloud: Cloud, a?: Answers) =>
   `/setup/${cloud}/steps${a ? `?${new URLSearchParams(a).toString()}` : ''}`;

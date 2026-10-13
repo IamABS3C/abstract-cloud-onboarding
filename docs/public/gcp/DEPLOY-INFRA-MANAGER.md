@@ -224,7 +224,8 @@ references outside that path are not supported (`gcloud infra-manager deployment
 git source fetches the whole repository, so the modules resolve.
 
 Pin `--git-source-ref` to a release tag, never a branch: with a branch, the next apply deploys whatever was merged
-since, unreviewed. Every publish of the public repository is tagged `release-<commit>`. List the tags, newest last,
+since, unreviewed. Every publish of the public repository is tagged `release-<UTC time>-<commit>`, so the tags
+sort in publish order. List them, newest last,
 and use the last one wherever RELEASE_TAG appears below:
 
 ```bash

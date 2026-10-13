@@ -285,7 +285,32 @@
             "$ref": "#/$defs/items"
           },
           "template": {
-            "type": "string"
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "organization",
+                  "folder",
+                  "project"
+                ],
+                "properties": {
+                  "organization": {
+                    "type": "string"
+                  },
+                  "folder": {
+                    "type": "string"
+                  },
+                  "project": {
+                    "type": "string"
+                  }
+                }
+              }
+            ],
+            "description": "The Terraform template that does the same, or one per scope."
           },
           "check": {
             "type": "string"

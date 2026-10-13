@@ -76,7 +76,7 @@ values:
   - key: YOUR_EMAIL
     label: Your Google account
     example: admin@example.com
-    pattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+    pattern: '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'
   - key: ORG_ID
     label: Organization ID (digits)
     help: The Manage resources page of the Google Cloud console, or `gcloud organizations list`.
@@ -110,7 +110,7 @@ values:
     label: The sink's writer identity
     help: Shown when the sink is created. It starts with serviceAccount:.
     example: serviceAccount:service-org-123456789012@gcp-sa-logging.iam.gserviceaccount.com
-    pattern: '^serviceAccount:[^@\s]+@[a-z0-9.-]+\.iam\.gserviceaccount\.com$'
+    pattern: '^serviceAccount:[a-z0-9-]+@[a-z0-9.-]+\.iam\.gserviceaccount\.com$'
   - key: INFRA_MANAGER_REGION
     label: Infrastructure Manager region
     help: A region on Google's Infrastructure Manager locations page that your organization allows.
@@ -120,13 +120,19 @@ values:
   - key: RELEASE_TAG
     label: Release tag of the templates repository
     help: The newest release tag of the templates repository. The Infrastructure Manager deploy step lists them.
-    example: release-814a551
-    pattern: '^release-[0-9a-f]{7,}$'
+    example: release-20261013T204400Z-814a551
+    pattern: '^release-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{7,}$'
+    when: {path: infra}
+  - key: CHANNEL_ID
+    label: Notification channel ID (digits)
+    help: The last part of the channel name the alerts step lists.
+    example: "1234567890123456789"
+    pattern: '^[0-9]+$'
     when: {path: infra}
   - key: ALERT_EMAIL
     label: Email for pipeline alerts (optional)
     example: soc@example.com
-    pattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
+    pattern: '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'
 
 steps:
   - id: sign-in
@@ -230,30 +236,6 @@ steps:
       The check prints a ✓ for every required role. Optional roles are needed only for what they name (a new
       project, billing, Data Access logs, alerts). A grant takes a minute or two to apply everywhere.
     docs: [test-iam-permissions-org, policy-troubleshooter, iam-grant-single-role, logging-roles]
-
-  - id: im-roles
-    title: Check and grant the Infrastructure Manager roles
-    script_step: 2
-    when: {path: infra}
-    lede: >-
-      Infrastructure Manager runs Terraform as a service account of its own. You need enough to create that
-      account, act as it and start the deployment; the account needs what the templates create. The Logs
-      Configuration Writer grant at the organization, folder or project of the sink is the one that gets missed:
-      it fails at apply, after the topic and subscription already exist.
-    permissions: {sets: [infra-manager, infra-manager-sa]}
-    infra:
-      - say: 'Check your own roles for Infrastructure Manager, changing nothing. Run it from the top folder of the templates repository:'
-      - run: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant YOUR_EMAIL --for infra-manager --check
-      - say: 'Grant what is missing. A project Owner of the logging project runs it, or is handed the commands:'
-      - run: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant YOUR_EMAIL --for infra-manager
-      - say: 'Create the service account Infrastructure Manager runs as:'
-      - run: gcloud iam service-accounts create infra-manager-abstract --display-name="Infra Manager - Abstract" --project=LOGGING_PROJECT_ID
-      - say: >-
-          Grant it its roles. The Logs Configuration Writer grant goes on the organization, folder or project of the
-          sink, so whoever can set IAM policy there runs it:
-      - run: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant serviceAccount:infra-manager-abstract@LOGGING_PROJECT_ID.iam.gserviceaccount.com --for infra-manager-sa
-    check: Both checks print a ✓ for every required role.
-    docs: [im-access-control, im-configure-service-account, iam-grant-single-role, sa-manage-access]
 
   - id: logging-project
     title: The logging project
@@ -373,6 +355,31 @@ steps:
       cloudbuild.googleapis.com).
     docs: [enable-apis, enable-apis-gcloud]
 
+  - id: im-roles
+    title: Check and grant the Infrastructure Manager roles
+    script_step: 2
+    when: {path: infra}
+    lede: >-
+      Infrastructure Manager runs Terraform as a service account of its own, in the logging project the steps before
+      made. You need enough to create that
+      account, act as it and start the deployment; the account needs what the templates create. The Logs
+      Configuration Writer grant at the organization, folder or project of the sink is the one that gets missed:
+      it fails at apply, after the topic and subscription already exist.
+    permissions: {sets: [infra-manager, infra-manager-sa]}
+    infra:
+      - say: 'Check your own roles for Infrastructure Manager, changing nothing. Run it from the top folder of the templates repository:'
+      - run: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant YOUR_EMAIL --for infra-manager --check
+      - say: 'Grant what is missing. A project Owner of the logging project runs it, or is handed the commands:'
+      - run: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant YOUR_EMAIL --for infra-manager
+      - say: 'Create the service account Infrastructure Manager runs as:'
+      - run: gcloud iam service-accounts create infra-manager-abstract --display-name="Infra Manager - Abstract" --project=LOGGING_PROJECT_ID
+      - say: >-
+          Grant it its roles. The Logs Configuration Writer grant goes on the organization, folder or project of the
+          sink, so whoever can set IAM policy there runs it:
+      - run: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant serviceAccount:infra-manager-abstract@LOGGING_PROJECT_ID.iam.gserviceaccount.com --for infra-manager-sa
+    check: Both checks print a ✓ for every required role.
+    docs: [im-access-control, im-configure-service-account, iam-grant-single-role, sa-manage-access]
+
   - id: topic
     title: The topic and the subscription Abstract reads
     script_step: 4
@@ -407,7 +414,7 @@ steps:
       - run: gcloud pubsub subscriptions create abstract-audit-logs-sub --topic=abstract-audit-logs --ack-deadline=60 --message-retention-duration=7d --expiration-period=never --min-retry-delay=10s --max-retry-delay=600s --project=LOGGING_PROJECT_ID
       - say: Check the settings. No expirationPolicy ttl means it never expires.
       - run: gcloud pubsub subscriptions describe abstract-audit-logs-sub --project=LOGGING_PROJECT_ID --format="yaml(topic,ackDeadlineSeconds,messageRetentionDuration,expirationPolicy)"
-    template: gcp-source-audit-logs-organization
+    template: {organization: gcp-source-audit-logs-organization, folder: gcp-source-audit-logs-folder, project: gcp-source-audit-logs-project}
     check: >-
       The subscription reads projects/LOGGING_PROJECT_ID/topics/abstract-audit-logs, keeps 7 days (604800s) and
       never expires.
@@ -504,7 +511,7 @@ steps:
         when: {scope: folder}
       - run: gcloud logging sinks describe abstract-org-audit-sink --project=SOURCE_PROJECT_ID --format="value(writerIdentity)"
         when: {scope: project}
-    template: gcp-source-audit-logs-organization
+    template: {organization: gcp-source-audit-logs-organization, folder: gcp-source-audit-logs-folder, project: gcp-source-audit-logs-project}
     check: >-
       The sink is listed with destination pubsub.googleapis.com/projects/LOGGING_PROJECT_ID/topics/abstract-audit-logs
       and, at the organization or a folder, includeChildren True. It sends nothing until the next step.
@@ -568,9 +575,24 @@ steps:
         when: {scope: project}
       - say: >-
           Edit abstract.tfvars in the Cloud Shell editor or any editor: set the organization, folder or project ID and
-          log_project = "LOGGING_PROJECT_ID". For the recommended level, log_categories = ["admin_activity",
-          "system_event", "policy_denied", "identity_access", "data_access_all"]; for admin activity only, drop the
-          last two. The repository's .gitignore keeps *.tfvars out of git.
+          log_project = "LOGGING_PROJECT_ID", then the log categories for the audit level you chose (below). The
+          repository's .gitignore keeps *.tfvars out of git.
+      - say: 'Admin activity only:'
+        when: {audit: admin}
+      - paste: log_categories = ["admin_activity", "system_event", "policy_denied"]
+        when: {audit: admin}
+      - say: 'Recommended: the identity services and the template''s default Data Access services (BigQuery, Cloud Storage, Cloud KMS):'
+        when: {audit: recommended}
+      - paste: log_categories = ["admin_activity", "system_event", "policy_denied", "identity_access", "data_access_all"]
+        when: {audit: recommended}
+      - say: 'Everything: every service''s Data Access logs, so the service list is emptied and the volume acknowledged. All three lines:'
+        when: {audit: everything}
+      - paste: log_categories = ["admin_activity", "system_event", "policy_denied", "identity_access", "data_access_all"]
+        when: {audit: everything}
+      - paste: data_access_services = []
+        when: {audit: everything}
+      - paste: acknowledge_high_volume = true
+        when: {audit: everything}
       - say: 'Deploy a release tag, never a branch: a branch deploys whatever was merged since. List the tags; the last one is the newest, your RELEASE_TAG:'
       - run: git ls-remote --tags --sort=v:refname https://github.com/IamABS3C/abstract-cloud-templates
       - say: 'Preview it. This is terraform plan, run by Infrastructure Manager:'
@@ -592,7 +614,7 @@ steps:
         when: {scope: project}
       - say: Read the result. ACTIVE is done; FAILED says why in stateDetail, errorCode and tfErrors.
       - run: gcloud infra-manager deployments describe projects/LOGGING_PROJECT_ID/locations/INFRA_MANAGER_REGION/deployments/abstract-log-export --format="yaml(state,stateDetail,errorCode,tfErrors,latestRevision)"
-    template: gcp-source-audit-logs-organization
+    template: {organization: gcp-source-audit-logs-organization, folder: gcp-source-audit-logs-folder, project: gcp-source-audit-logs-project}
     check: >-
       The deployment is ACTIVE, and the subscription, sink and grants are in place: the checks of the command line
       path read them back.
@@ -712,6 +734,18 @@ steps:
           audit configuration authoritatively for the services it names, so its tfvars must say so with
           acknowledge_authoritative_overwrite = true. Copy its example and edit it:
       - run: cp templates/gcp/gcp-foundation-data-access-audit-logs/terraform.tfvars.example data-access.tfvars
+      - say: 'Edit data-access.tfvars: set scope and the organization, folder or project ID, and acknowledge_authoritative_overwrite = true. Then the services. An empty list means every service (allServices), so for the recommended level name them:'
+        when: {audit: recommended}
+      - paste: services = ["bigquery.googleapis.com", "storage.googleapis.com", "cloudkms.googleapis.com", "iam.googleapis.com", "sts.googleapis.com"]
+        when: {audit: recommended}
+      - paste: log_types = ["ADMIN_READ", "DATA_WRITE"]
+        when: {audit: recommended}
+      - say: 'Edit data-access.tfvars: set scope and the organization, folder or project ID, and acknowledge_authoritative_overwrite = true. For every service, leave services empty and acknowledge Data Read:'
+        when: {audit: everything}
+      - paste: log_types = ["ADMIN_READ", "DATA_WRITE", "DATA_READ"]
+        when: {audit: everything}
+      - paste: acknowledge_data_read = true
+        when: {audit: everything}
       - run: gcloud infra-manager deployments apply projects/LOGGING_PROJECT_ID/locations/INFRA_MANAGER_REGION/deployments/abstract-data-access --service-account=projects/LOGGING_PROJECT_ID/serviceAccounts/infra-manager-abstract@LOGGING_PROJECT_ID.iam.gserviceaccount.com --git-source-repo=https://github.com/IamABS3C/abstract-cloud-templates --git-source-directory=templates/gcp/gcp-foundation-data-access-audit-logs --git-source-ref=RELEASE_TAG --inputs-file=data-access.tfvars
       - note: The Infrastructure Manager service account needs Security Admin at the scope for this one deployment (the optional row of the Infrastructure Manager roles step). Take it back afterwards.
     template: gcp-foundation-data-access-audit-logs
@@ -751,7 +785,10 @@ steps:
       - say: 'The guided script''s step 8 creates the alerts and an email channel, asking first:'
       - run: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 8
     infra:
+      - say: 'The alerts need a notification channel that already exists. The guided script''s step 8 makes the email channel and the alerts together, and is the simpler way. To keep the alerts in Terraform, list your channels, copy the name of the one for ALERT_EMAIL, and put it in notification_channels in alerts.tfvars:'
+      - run: gcloud beta monitoring channels list --project=LOGGING_PROJECT_ID --format="value(name,displayName)"
       - run: cp templates/gcp/gcp-monitoring-pipeline-health-alerts/terraform.tfvars.example alerts.tfvars
+      - paste: notification_channels = ["projects/LOGGING_PROJECT_ID/notificationChannels/CHANNEL_ID"]
       - run: gcloud infra-manager deployments apply projects/LOGGING_PROJECT_ID/locations/INFRA_MANAGER_REGION/deployments/abstract-alerts --service-account=projects/LOGGING_PROJECT_ID/serviceAccounts/infra-manager-abstract@LOGGING_PROJECT_ID.iam.gserviceaccount.com --git-source-repo=https://github.com/IamABS3C/abstract-cloud-templates --git-source-directory=templates/gcp/gcp-monitoring-pipeline-health-alerts --git-source-ref=RELEASE_TAG --inputs-file=alerts.tfvars
     template: gcp-monitoring-pipeline-health-alerts
     check: Both policies are listed under Monitoring, Alerting, with your email as the notification channel.

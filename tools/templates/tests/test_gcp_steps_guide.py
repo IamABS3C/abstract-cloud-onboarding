@@ -146,3 +146,59 @@ def test_every_screenshot_is_used_and_every_one_used_exists():
     have = {p.name for p in folder.iterdir()}
     assert used == have, (used ^ have)
     assert all(n.endswith(".webp") for n in have)
+
+
+# ── PR #60 review (Devin) ────────────────────────────────────────────────────────────────────────────────────
+
+
+def test_infrastructure_manager_roles_come_after_the_logging_project_exists():
+    order = [s["id"] for s in DOC["steps"]]
+    assert order.index("logging-project") < order.index("apis") < order.index("im-roles") < order.index("im-deploy")
+
+
+def test_the_template_named_is_the_one_for_the_chosen_scope():
+    for sid in ("topic", "sink", "im-deploy"):
+        t = step(sid)["template"]
+        assert t == {"organization": "gcp-source-audit-logs-organization", "folder": "gcp-source-audit-logs-folder",
+                     "project": "gcp-source-audit-logs-project"}, sid
+
+
+def _infra(sid, audit):
+    return [it for it in step(sid)["infra"] if it.get("when", {}).get("audit") in (None, audit)]
+
+
+def test_everything_through_infrastructure_manager_routes_every_service():
+    pastes = [it["paste"] for it in _infra("im-deploy", "everything") if "paste" in it]
+    assert "data_access_services = []" in pastes and "acknowledge_high_volume = true" in pastes
+    assert not any("data_access_services" in it.get("paste", "") for it in _infra("im-deploy", "recommended"))
+
+
+def test_the_audit_settings_deployment_never_defaults_to_every_service():
+    rec = " ".join(it.get("paste", "") for it in _infra("data-access", "recommended"))
+    assert 'services = ["bigquery.googleapis.com", "storage.googleapis.com", "cloudkms.googleapis.com", "iam.googleapis.com", "sts.googleapis.com"]' in rec
+    every = " ".join(it.get("paste", "") for it in _infra("data-access", "everything"))
+    assert "acknowledge_data_read = true" in every and "DATA_READ" in every
+
+
+def test_the_alerts_deployment_is_given_a_channel():
+    assert any("notification_channels" in it.get("paste", "") for it in step("alerts")["infra"])
+
+
+def test_release_tags_sort_in_publish_order():
+    tag = next(v for v in DOC["values"] if v["key"] == "RELEASE_TAG")
+    assert re.fullmatch(tag["pattern"], "release-20261013T204400Z-814a551")
+    assert sorted(["release-20261014T010000Z-0aaaaaa", "release-20261013T235959Z-fffffff"])[-1].startswith("release-20261014")
+    pm = (REPO / "scripts" / "publish-mirror.sh").read_text()
+    assert 'tag="release-$(date -u +%Y%m%dT%H%M%SZ)-$head"' in pm
+
+
+def test_no_value_can_carry_shell_syntax_into_a_command():
+    for v in DOC["values"]:
+        for bad in ("$(id)", "`id`", "a;b", "a|b", "a&b", "a b", "a'b", 'a"b', "a>b"):
+            assert not re.fullmatch(v["pattern"], v["example"] + bad), (v["key"], bad)
+            assert not re.fullmatch(v["pattern"], bad), (v["key"], bad)
+
+
+def test_an_exported_preview_is_kept_out_of_git():
+    from tools.templates.publish import PUBLIC_GITIGNORE
+    assert "abstract-preview*" in PUBLIC_GITIGNORE.splitlines()

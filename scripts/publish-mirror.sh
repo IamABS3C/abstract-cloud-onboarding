@@ -41,9 +41,10 @@ fi
 git -C "$work/clone" diff --cached --stat | tail -1
 git -C "$work/clone" commit -q -m "Publish from abstract-cloud-onboarding $head"
 # Each publish is tagged, so an Infrastructure Manager deployment can pin --git-source-ref to a tag that never moves
-# (a branch deploys whatever was merged since). A tag already there for this head is left as it is.
-tag="release-$head"
-git -C "$work/clone" rev-parse -q --verify "refs/tags/$tag" >/dev/null || git -C "$work/clone" tag "$tag"
+# (a branch deploys whatever was merged since). The UTC time comes first, so the tags sort in publish order (a bare
+# commit hash sorts by its letters, and the last tag listed would not be the newest).
+tag="release-$(date -u +%Y%m%dT%H%M%SZ)-$head"
+git -C "$work/clone" tag "$tag"
 
 if [ "${1:-}" = "--push" ]; then
   git -C "$work/clone" push -q origin main "refs/tags/$tag"

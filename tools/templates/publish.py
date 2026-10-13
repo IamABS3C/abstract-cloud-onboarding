@@ -88,6 +88,8 @@ PUBLIC_GITIGNORE = """# Your deployment values and Terraform's working files. Th
 *.tfstate.*
 .terraform/
 *.tfplan
+# An exported Infrastructure Manager preview holds the deployment's inputs.
+abstract-preview*
 """
 
 # Written into every mirror build_mirror creates. An existing, non-empty --out is replaced only

@@ -101,6 +101,10 @@ def problems(doc: dict, refs: dict[str, dict] | None = None) -> list[str]:
         out.append(f"the first choice must be path, with options {', '.join(PATHS)}")
     keys = {v["key"] for v in doc["values"]}
     for v in doc["values"]:
+        # A value goes into a command a person pastes into a shell, so its pattern may only admit plain characters.
+        if "[^" in v["pattern"] or re.search(r"(?<!\\)\.(?![^\[]*\])", v["pattern"]):
+            out.append(f"value {v['key']}: its pattern must list the characters it allows (no [^...] or bare .), "
+                       "so nothing a shell would act on can pass it")
         if not re.fullmatch(v["pattern"], v["example"]):
             out.append(f"value {v['key']}: its example {v['example']!r} does not match its own pattern")
         out += _when_problems(f"value {v['key']}", v.get("when"), choices)
@@ -112,6 +116,11 @@ def problems(doc: dict, refs: dict[str, dict] | None = None) -> list[str]:
         seen.add(s["id"])
         out += _when_problems(where, s.get("when"), choices)
         out += [f"{where}: unknown Google documentation id {d!r}" for d in s["docs"] if d not in refs]
+        tpl = s.get("template")
+        for name in ([tpl] if isinstance(tpl, str) else list((tpl or {}).values())):
+            if not (ROOT / "templates" / doc["cloud"] / name / "template.yml").is_file():
+                out.append(f"{where}: no template {name}")
+
         shown = s.get("when", {}).get("path", list(PATHS))
         for p in [shown] if isinstance(shown, str) else shown:
             if not items(s, p):
@@ -234,9 +243,12 @@ def render(doc: dict, refs: dict[str, dict] | None = None) -> str:
                 out += [f"### {PATH_LABEL[p]}", ""]
                 for it in its:
                     out += _item_md(it, doc)
-        if s.get("template"):
-            out += [f"The Terraform template that does the same: "
-                    f"[`{s['template']}`](../../templates/gcp/{s['template']}/README.md).", ""]
+        tpl = s.get("template")
+        if isinstance(tpl, str):
+            out += [f"The Terraform template that does the same: [`{tpl}`](../../templates/gcp/{tpl}/README.md).", ""]
+        elif tpl:
+            out += ["The Terraform template that does the same: " + ", ".join(
+                f"[`{tpl[k]}`](../../templates/gcp/{tpl[k]}/README.md) ({k})" for k in ("organization", "folder", "project")) + ".", ""]
         if s.get("check"):
             out += ["### How you know it worked", "", _ui(s["check"].strip()), ""]
         if s.get("trouble"):

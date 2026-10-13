@@ -4,7 +4,7 @@ import { CLOUDS, type Cloud } from '../catalog';
 import { setupLink } from '../guides';
 import {
   type Answers, type Item, type PathId, type Role, type StepGuide, type WalkStep, answersFrom, fill, grantCommand,
-  loadSteps, matches, parts, roleWhere, valid, visibleRoles, visibleSteps,
+  loadSteps, matches, parts, roleWhere, templateFor, usable, valid, visibleRoles, visibleSteps,
 } from '../steps';
 import { Back, Failure, Loading, useAsync } from '../ui';
 
@@ -115,7 +115,7 @@ export function StepView({ g, n, s, items, a, values }: { g: StepGuide; n: numbe
         <span className="section-label">{PATH_LABEL[a.path as PathId]}</span>
         {items.map((it, i) => <ItemView key={i} it={it} values={values} cloud={g.cloud} />)}
       </div>
-      {s.template && <p className="small" style={{ margin: 0 }}>Terraform template that does the same: <Link to={`/templates/${s.template}`}>{s.template}</Link></p>}
+      {templateFor(s, a) && <p className="small" style={{ margin: 0 }}>Terraform template that does the same: <Link to={`/templates/${templateFor(s, a)}`}>{templateFor(s, a)}</Link></p>}
       {s.check && <div className="callout callout--ok"><strong className="small">How you know it worked</strong><span className="small"><Rich text={s.check} values={values} /></span></div>}
       {s.trouble?.length ? <details className="small"><summary style={{ cursor: 'pointer', fontWeight: 600 }}>If it does not work</summary>
         <table className="tbl small" style={{ marginTop: 8 }}><tbody>{s.trouble.map((t) => <tr key={t.if}><td style={{ fontWeight: 600, verticalAlign: 'top' }}>{t.if}</td><td><Rich text={t.then} values={values} /></td></tr>)}</tbody></table>
@@ -163,6 +163,7 @@ function Walk({ g }: { g: StepGuide }) {
   const [values, setValues] = useState(() => loadValues(g.cloud));
   useEffect(() => saveValues(g.cloud, values), [g.cloud, values]);
   const shown = useMemo(() => visibleSteps(g, a), [g, JSON.stringify(a)]);
+  const safe = useMemo(() => usable(g.values, values), [g, values]);
   const setA = (k: string, v: string) => setSp({ ...a, [k]: v } as Record<string, string>, { replace: true });
   const setValue = (k: string, v: string) => setValues((x) => ({ ...x, [k]: v }));
   return (
@@ -176,7 +177,7 @@ function Walk({ g }: { g: StepGuide }) {
             <ol>{shown.map(({ step }, i) => <li key={step.id}><a href={`#s-${step.id}`}>{i + 1}. {step.title}</a></li>)}</ol>
           </nav>
           <ol style={{ display: 'flex', flexDirection: 'column', gap: 12, margin: 0, padding: 0 }}>
-            {shown.map(({ step, items }, i) => <StepView key={step.id} g={g} n={i + 1} s={step} items={items} a={a} values={values} />)}
+            {shown.map(({ step, items }, i) => <StepView key={step.id} g={g} n={i + 1} s={step} items={items} a={a} values={safe} />)}
           </ol>
         </div>
       </div>
