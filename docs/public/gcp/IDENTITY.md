@@ -71,7 +71,7 @@ gcloud organizations get-iam-policy 123456789012 --format="yaml(auditConfigs)"
 ```
 
 Both service names must show in the filter, and the audit settings must list `iam.googleapis.com`
-and `sts.googleapis.com` with `ADMIN_READ`. Use `--folder=<id>` or `--project=<id>` for those
+and `sts.googleapis.com` with `ADMIN_READ`. Use `--folder=FOLDER_ID` or `--project=PROJECT_ID` for those
 scopes.
 
 ### With Terraform
@@ -229,11 +229,11 @@ print(len(m))' "$TEST_SA" 2>/dev/null)
 done
 ```
 
-If the shell stops before the trap runs, remove the grant and the leftovers by hand:
+If the shell stops before the trap runs, remove the grant and the leftovers by hand, with YOUR_ACCOUNT_EMAIL the account you ran it as:
 
 ```bash
 gcloud iam service-accounts remove-iam-policy-binding probe-identity@acme-security-logging.iam.gserviceaccount.com \
-  --project=acme-security-logging --member="user:<your-account>" --role="roles/iam.serviceAccountTokenCreator"
+  --project=acme-security-logging --member="user:YOUR_ACCOUNT_EMAIL" --role="roles/iam.serviceAccountTokenCreator"
 gcloud iam service-accounts delete probe-identity@acme-security-logging.iam.gserviceaccount.com \
   --project=acme-security-logging --quiet
 gcloud pubsub subscriptions list --project=acme-security-logging --filter="name:abstract-probe"

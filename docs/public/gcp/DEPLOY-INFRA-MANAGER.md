@@ -243,7 +243,7 @@ either commit it intentionally (`git add -f`) or keep the defaults.
 ## Deploying from git instead of local
 
 `--local-source` uploads whatever is on your laptop, which is a one-shot. Point at the
-repo to make it a controlled pipeline:
+repo to make it a controlled pipeline. Replace RELEASE_TAG with the release tag to deploy:
 
 ```bash
 gcloud infra-manager deployments apply \
@@ -251,7 +251,7 @@ gcloud infra-manager deployments apply \
   --service-account="projects/$LOG_PROJECT/serviceAccounts/$SA_EMAIL" \
   --git-source-repo="https://github.com/IamABS3C/abstract-cloud-templates" \
   --git-source-directory="templates/gcp/gcp-source-audit-logs-organization" \
-  --git-source-ref="<tag>" \
+  --git-source-ref="RELEASE_TAG" \
   --input-values="org_id=$ORG_ID,log_project=$LOG_PROJECT"
 ```
 
