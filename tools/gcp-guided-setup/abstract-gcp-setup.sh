@@ -330,7 +330,7 @@ switch_account() {
 
 start_over() {
   local old; old="$STATE.old-$(date +%Y%m%d%H%M%S)"
-  # Moved, never deleted: it records what this script created, which --remove --state <that file> still cleans up.
+  # Moved, never deleted: it records what this script created, which --remove --state with its path still cleans up.
   [[ -f "$STATE" ]] && mv "$STATE" "$old" && say "  saved answers moved to $old (clean-up of what they created: --remove --state $old)"
   defaults
 }
@@ -547,7 +547,7 @@ step3() {
     local pick; pick=$(choose_existing project "gcloud projects describe {}" "Which project holds the pipeline?" "$(project_list)" "create a new project for Abstract (recommended when none exists)" "$sent" '^[a-z][a-z0-9-]{4,28}[a-z0-9]$')
     if [[ "$pick" == +new ]]; then
       # Where a new project goes comes from step 1. Without it, choosing an existing project still works.
-      [[ -n "$SCOPE" && -n "$SCOPE_ID" ]] || { warn "creating a project needs step 1 first (or --state <answers file>), to know where it goes; or choose an existing project"; continue; }
+      [[ -n "$SCOPE" && -n "$SCOPE_ID" ]] || { warn "creating a project needs step 1 first (or --state ANSWERS_FILE, the path of an answers file step 1 saved), to know where it goes; or choose an existing project"; continue; }
       local new; new=$(ask "New project ID (globally unique, e.g. COMPANY-security-logging)" "" valid_project_id)
       local -a parent=()
       if [[ "$SCOPE" == folder ]]; then parent=("--folder=$SCOPE_ID")
@@ -673,7 +673,7 @@ sink_elsewhere() {  # sink_elsewhere <current destination> <wanted destination> 
   say "   1) Keep the existing pipeline: use $proj as the logging project. Start over and choose $proj at script step 3:"
   say "        $(again --reset)"
   [[ "$top" != "$TOPIC" ]] && say "      Its topic is $top, not $TOPIC: once step 1 has saved new answers, set TOPIC=$top in $STATE before step 4."
-  say "      Your answers so far are kept aside, so what this run made in $LOG_PROJECT can still be cleaned up (--remove --state <that file>)."
+  say "      Your answers so far are kept aside, so what this run made in $LOG_PROJECT can still be cleaned up: start over prints where it keeps them, and --remove --state takes that path."
   say "   2) Move the sink to this project: it then sends to $TOPIC in $LOG_PROJECT. The topic in $proj gets nothing"
   say "      new, so whatever reads it (an Abstract integration on $proj) stops receiving events: point that at $LOG_PROJECT."
   desc=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(description)' 2>/dev/null)

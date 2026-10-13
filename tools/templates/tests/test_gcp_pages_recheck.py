@@ -325,3 +325,12 @@ def test_g13_every_key_made_here_has_its_revoke_step(name):
         if "keys create" in b:
             assert '--project="$LOG_PROJECT"' in b, (name, b)
     assert any("keys delete KEY_ID" in b and at > made[-1] for at, b in bl), name
+
+
+# ── Customer minor: the script printed `<answers file>` and `<that file>`, which a shell reads as a redirect ──
+def test_the_setup_script_prints_no_angle_bracket_placeholder_even_with_spaces():
+    s = (REPO / "tools" / "gcp-guided-setup" / "abstract-gcp-setup.sh").read_text(encoding="utf-8")
+    printed = [l for l in s.splitlines() if not l.lstrip().startswith("#")
+               and re.search(r"\b(say|why|warn|bad|pass|byhand|found|echo|printf)\b", l)
+               and re.search(r"<[A-Za-z][A-Za-z _-]*>", l.split("#  ")[0])]
+    assert printed == [], printed
