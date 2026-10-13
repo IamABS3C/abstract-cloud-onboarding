@@ -2,7 +2,11 @@ import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { CLOUDS, type Cloud, type Template, loadPublic } from '../catalog';
 import { type Guide, type Plan, STAGES, type Step, loadGuides, parseAnswers, pathToPlan, planSteps, setupLink, stepTemplates, walk } from '../guides';
+import { stepsLink } from '../steps';
 import { Back, Failure, Loading, useAsync } from '../ui';
+
+// The clouds with a step-by-step guide (tools/guides/steps/<cloud>.yml).
+const stepsFor: Cloud[] = ['gcp'];
 
 function Copy({ text }: { text: string }) {
   const [done, setDone] = useState(false);
@@ -119,7 +123,10 @@ function Guided({ g, templates, repo }: { g: Guide; templates: Template[]; repo:
     <main className="page" style={{ gap: 18 }}>
       <nav aria-label="Breadcrumb" className="crumbs"><Link to="/" aria-label="Home"><Back /></Link><Link to="/">Home</Link><span>/</span><span aria-current="page">{g.title}</span></nav>
       <div className="hero__text"><span className="eyebrow">Guided setup</span><h1 className="h1 h1--sm">{g.title}</h1><p className="lede">{g.intro}</p></div>
-      {walkthrough && <a className="btn btn--primary" href={walkthrough} target="_blank" rel="noopener noreferrer" style={{ alignSelf: 'flex-start' }}>Open the guided setup in Cloud Shell</a>}
+      <div className="row row--wrap" style={{ gap: 10 }}>
+        {walkthrough && <a className="btn btn--primary" href={walkthrough} target="_blank" rel="noopener noreferrer">Open the guided setup in Cloud Shell</a>}
+        {stepsFor.includes(g.cloud) && <Link className="btn btn--secondary" to={stepsLink(g.cloud)}>Step by step: console, command line or Infrastructure Manager</Link>}
+      </div>
       {r.answered.length > 0 && <ol className="list" aria-label="Your answers" style={{ margin: 0 }}>{r.answered.map((a, i) => (
         <li key={a.question.id} className="li" style={{ alignItems: 'baseline' }}><span className="muted">{a.question.ask}</span><b>{a.option.label}</b>
           <Link to={setupLink(g.cloud, kept.slice(0, i))} className="small">Change</Link></li>))}</ol>}

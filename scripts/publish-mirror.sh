@@ -40,10 +40,15 @@ if git -C "$work/clone" diff --cached --quiet; then
 fi
 git -C "$work/clone" diff --cached --stat | tail -1
 git -C "$work/clone" commit -q -m "Publish from abstract-cloud-onboarding $head"
+# Each publish is tagged, so an Infrastructure Manager deployment can pin --git-source-ref to a tag that never moves
+# (a branch deploys whatever was merged since). The UTC time comes first, so the tags sort in publish order (a bare
+# commit hash sorts by its letters, and the last tag listed would not be the newest).
+tag="release-$(date -u +%Y%m%dT%H%M%SZ)-$head"
+git -C "$work/clone" tag "$tag"
 
 if [ "${1:-}" = "--push" ]; then
-  git -C "$work/clone" push -q origin main
-  echo "PUBLISHED main $head to $MIRROR_URL"
+  git -C "$work/clone" push -q origin main "refs/tags/$tag"
+  echo "PUBLISHED main $head to $MIRROR_URL, tagged $tag"
 else
   echo "Dry run: nothing pushed. Run again with --push to publish main $head."
 fi

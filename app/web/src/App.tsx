@@ -7,6 +7,7 @@ import { Assurance } from './pages/Assurance';
 import { Home } from './pages/Home';
 import { Notes } from './pages/Notes';
 import { Setup } from './pages/Setup';
+import { Steps } from './pages/Steps';
 import { SignIn } from './pages/SignIn';
 import { TemplateDetail } from './pages/TemplateDetail';
 import { Templates } from './pages/Templates';
@@ -30,6 +31,7 @@ function Shell({ me, canSignIn }: { me: Me | null; canSignIn: boolean }) {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/setup/:cloud" element={<Setup />} />
+        <Route path="/setup/:cloud/steps" element={<Steps />} />
         <Route path="/templates" element={<Templates />} />
         <Route path="/templates/:id" element={<TemplateDetail me={me} />} />
         <Route path="/use-cases" element={<UseCases />} />

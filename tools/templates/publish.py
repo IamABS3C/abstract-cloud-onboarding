@@ -76,8 +76,21 @@ DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]
 TEMPLATE_DOTFILES = {"gcp": {".terraform.lock.hcl"}}
 # Guided-setup tooling that publishes at the same path in the mirror, so a script that resolves
 # the template folders relative to itself works in both trees (part 1D Ruling 1).
-TOOL_ROOTS = {"tools/gcp-guided-setup": ["*.sh", "*.md", "*.py"],   # sink_routes.py: read by both scripts
+TOOL_ROOTS = {"tools/gcp-guided-setup": ["*.sh", "*.md", "*.py", "*.json"],   # sink_routes.py, permissions.py + .json
               "tools/aws-template-publisher": ["*.sh"]}   # discover.sh, which the AWS guide runs first, and publish.sh
+
+# The public repository's .gitignore: a customer who clones it and fills in a template must not commit their values,
+# Terraform's state (which can hold a key) or an exported Infrastructure Manager preview by accident.
+PUBLIC_GITIGNORE = """# Your deployment values and Terraform's working files. The *.tfvars.example files are the templates.
+*.tfvars
+!*.tfvars.example
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfplan
+# An exported Infrastructure Manager preview holds the deployment's inputs.
+abstract-preview*
+"""
 
 # Written into every mirror build_mirror creates. An existing, non-empty --out is replaced only
 # when it carries this marker, so a mistyped --out can never delete someone's folder. The marker
@@ -202,6 +215,9 @@ def _root_readme(templates, repo_root: Path) -> str:
         if (repo_root / "docs" / "public" / cloud / "GUIDE.md").is_file():
             out += [f"**Start here: [the setup guide](docs/{cloud}/GUIDE.md).** A few questions lead to one plan, "
                     "in order, from checking what you have to cleaning it up.", ""]
+        if (repo_root / "docs" / "public" / cloud / "STEP-BY-STEP.md").is_file():
+            out += [f"Every step, written for the console, the command line and Infrastructure Manager, with the roles each "
+                    f"needs and how to grant them: [step by step](docs/{cloud}/STEP-BY-STEP.md).", ""]
         out += ["| Template | Role | Summary |", "|---|---|---|"]
         out += [f"| [{t.title}]({links.repo_path(t)}/README.md) | {t.role} | {t.raw['summary']} |" for t in group]
         out.append("")
@@ -261,6 +277,8 @@ def build_mirror(repo_root: Path, out: Path) -> list[str]:
         files.append(dst)
     (out / "README.md").write_text(_root_readme(templates, repo_root), encoding="utf-8")
     files.append("README.md")
+    (out / ".gitignore").write_text(PUBLIC_GITIGNORE, encoding="utf-8")
+    files.append(".gitignore")
     return sorted(files)
 
 

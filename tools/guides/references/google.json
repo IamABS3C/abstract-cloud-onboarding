@@ -782,5 +782,117 @@
     "covers": "Creating an email notification channel for Cloud Monitoring alerts, and editing and deleting channels; a channel an alert still uses cannot be deleted in the console.",
     "retrieved": "2026-10-13",
     "status": 200
+  },
+  {
+    "topic_id": "policy-troubleshooter",
+    "title": "Troubleshoot IAM permissions",
+    "url": "https://docs.cloud.google.com/policy-intelligence/docs/troubleshoot-access",
+    "covers": "Policy Troubleshooter: whether a principal has a permission on a resource and through which binding, in the console (Manual, principal, resource, permission, Check access) and with gcloud; the roles and the API it needs.",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "im-access-control",
+    "title": "Access control with IAM",
+    "url": "https://docs.cloud.google.com/infrastructure-manager/docs/access-control",
+    "covers": "The Infrastructure Manager roles: Cloud Infrastructure Manager Admin (roles/config.admin) for people who create previews and deployments, Cloud Infrastructure Manager Agent (roles/config.agent) for the service account that runs them.",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "im-configure-service-account",
+    "title": "Configure the service account",
+    "url": "https://docs.cloud.google.com/infrastructure-manager/docs/configure-service-account",
+    "covers": "The service account Infrastructure Manager runs Terraform as, the roles it needs, and acting as it.",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "sa-manage-access",
+    "title": "Manage access to service accounts",
+    "url": "https://docs.cloud.google.com/iam/docs/manage-access-service-accounts",
+    "covers": "Granting a role on one service account, such as Service Account User (iam.serviceAccounts.actAs) to whoever starts a deployment that runs as it.",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "org-policy-create",
+    "title": "Create organization policies",
+    "url": "https://docs.cloud.google.com/organization-policy/create-organization-policies",
+    "covers": "Setting or overriding an organization policy constraint on one project, in the console and with gcloud.",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "im-deploy",
+    "title": "Deploy infrastructure using Infrastructure Manager",
+    "url": "https://docs.cloud.google.com/infrastructure-manager/docs/deploy-resources",
+    "covers": "Creating a deployment from a Git repository, a Cloud Storage bucket or a local folder, in the console (Create, Deployment details, Terraform details) and with gcloud infra-manager deployments apply.",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "im-preview",
+    "title": "Preview a deployment",
+    "url": "https://docs.cloud.google.com/infrastructure-manager/docs/preview-deployment",
+    "covers": "Infrastructure Manager previews: the Terraform plan of a deployment before it is applied.",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "im-export-preview",
+    "title": "Export and view preview results",
+    "url": "https://docs.cloud.google.com/infrastructure-manager/docs/export-view-preview-results",
+    "covers": "Exporting a preview's plan as a binary plan file and as JSON, once the preview state is SUCCEEDED.",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "im-troubleshoot",
+    "title": "Troubleshoot deployment errors",
+    "url": "https://docs.cloud.google.com/infrastructure-manager/docs/troubleshoot-deployments",
+    "covers": "Why a deployment failed: state, stateDetail, errorCode, tfErrors, the revision and its Cloud Build log, and common errors such as a 403 from a missing role.",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "im-locations",
+    "title": "Infrastructure Manager locations",
+    "url": "https://docs.cloud.google.com/infrastructure-manager/docs/locations",
+    "covers": "The regions Infrastructure Manager deployments and previews can be created in.",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "im-apply-gcloud",
+    "title": "gcloud infra-manager deployments apply",
+    "url": "https://docs.cloud.google.com/sdk/gcloud/reference/infra-manager/deployments/apply",
+    "covers": "Every flag of the deployment command, including --git-source-repo, --git-source-directory, --git-source-ref and --inputs-file (a .tfvars file).",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "sink-troubleshoot",
+    "title": "Troubleshoot routing and storing logs",
+    "url": "https://docs.cloud.google.com/logging/docs/export/troubleshoot",
+    "covers": "Why a sink delivers nothing: sink errors, the writer identity's missing permission, and the logging.googleapis.com/exports/error_count metric.",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "deployment-manager-deprecation",
+    "title": "Deployment Manager deprecation",
+    "url": "https://docs.cloud.google.com/deployment-manager/docs/deprecations",
+    "covers": "Deployment Manager's end of support and shutdown, and Infrastructure Manager as its successor.",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "policy-troubleshooter-gcloud",
+    "title": "gcloud policy-intelligence troubleshoot-policy iam",
+    "url": "https://docs.cloud.google.com/sdk/gcloud/reference/policy-intelligence/troubleshoot-policy/iam",
+    "covers": "Checking one principal's permission on one resource from the command line, with the resource's full name.",
+    "retrieved": "2026-10-13",
+    "status": 200
   }
 ]

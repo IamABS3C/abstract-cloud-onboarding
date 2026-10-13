@@ -287,6 +287,17 @@ def test_grants_are_kept_unless_asked_and_then_removed_one_binding_each(tmp_path
     assert "set-iam-policy" not in calls
 
 
+def test_a_grant_on_the_infrastructure_manager_service_account_loads_and_is_taken_back(tmp_path):
+    # --grant --for infra-manager records a binding on one service account (kind service_account).
+    sa = "infra-manager-abstract@acme-logging.iam.gserviceaccount.com"
+    g = f"GRANTS=service_account:{sa}:roles/iam.serviceAccountUser:user:a@example.com\n"
+    rc, out, calls, _, _ = plain(tmp_path, "--teardown", state=STATE + g)
+    assert "did not write" not in out and f"on the service account {sa}" in out, out
+    rc, out, calls, _, _ = plain(tmp_path, "--teardown", "--include-grants", "--confirm", "--yes-i-mean-it", state=STATE + g)
+    assert (f"gcloud iam service-accounts remove-iam-policy-binding {sa} --project=acme-logging "
+            "--member=user:a@example.com --role=roles/iam.serviceAccountUser --condition=None") in calls, calls
+
+
 def test_the_dry_run_never_prints_the_access_token(tmp_path):
     rc, out, *_ = plain(tmp_path, "--teardown")
     assert "ya29" not in out and "Bearer" not in out

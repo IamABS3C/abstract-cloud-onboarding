@@ -1,0 +1,893 @@
+cloud: gcp
+title: Google Cloud audit logs to Abstract, step by step
+intro: >-
+  Every step of sending your Google Cloud audit logs to Abstract, written three ways: clicking through the Google
+  Cloud console, typing gcloud commands, or deploying the same pipeline with Infrastructure Manager. Each step says
+  who needs which role, how to check you hold it, and how to grant it if you do not. You end up with one log sink
+  that copies audit logs to a Pub/Sub topic in a logging project, a subscription Abstract reads, and a service
+  account that can read only that subscription. Nothing here touches your workloads. Prefer to be asked
+  questions? The guided setup script in Cloud Shell does the same steps and checks each one; its step numbers are
+  given on every step below. Deployment Manager is not offered: Google ended its support on 31 March 2026, new
+  users have been unable to start with it since 30 June 2026, and Infrastructure Manager is its successor.
+  The console click paths use the labels the Google Cloud console showed on 13 October 2026; the screenshots come from a
+  test organization, with its names and IDs replaced by example values.
+
+choices:
+  - id: path
+    ask: How do you want to work?
+    options:
+      - id: console
+        label: Google Cloud console
+        help: Click through the console. Nothing to install; every page is linked.
+      - id: cli
+        label: Command line
+        help: >-
+          gcloud commands, one per box, ready to paste into Cloud Shell or any terminal with gcloud. The guided
+          script runs the same steps for you if you would rather answer questions.
+      - id: infra
+        label: Infrastructure Manager
+        help: >-
+          Google's managed Terraform. It deploys the pipeline from the public templates repository and keeps the
+          Terraform state for you. Needs a logging project with billing enabled, because it runs on Cloud Build.
+  - id: scope
+    ask: What should send logs?
+    options:
+      - id: organization
+        label: The whole organization
+        help: Every project, including ones created later. Pick it unless you cannot get organization-level access.
+      - id: folder
+        label: One folder
+        help: >-
+          Every project in the folder and its sub-folders. Projects outside it, including new ones created at the
+          organization root, are missed.
+      - id: project
+        label: One project
+        help: A pilot that proves the pipeline before you ask for organization access. Replace it later; do not repeat it per project.
+  - id: project
+    ask: The logging project
+    options:
+      - id: new
+        label: Create a new one
+        help: A project that holds only this pipeline. The cleanest choice.
+      - id: existing
+        label: Use one you have
+        help: Fine if it is not a workload project. Anyone who owns it can read or break the pipeline.
+  - id: audit
+    ask: How much audit logging?
+    options:
+      - id: admin
+        label: Admin activity only
+        help: >-
+          Admin Activity, System Event and Policy Denied logs. Always on in Google Cloud, so there is nothing to
+          turn on. The lowest volume.
+      - id: recommended
+        label: Admin activity, identity and data changes (recommended)
+        help: >-
+          Adds Data Access logs (Admin Read and Data Write) for BigQuery, Cloud Storage, Cloud KMS, IAM
+          (service-account token minting) and the Security Token Service. Who read a configuration, who changed
+          data, who minted a token. Moderate volume.
+      - id: everything
+        label: Everything
+        help: >-
+          Data Access logs, Data Read included, for every service. Every object read and every query is logged:
+          the complete record, and where the bill comes from.
+
+values:
+  - key: YOUR_EMAIL
+    label: Your Google account
+    example: admin@example.com
+    pattern: '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'
+  - key: ORG_ID
+    label: Organization ID (digits)
+    help: The Manage resources page of the Google Cloud console, or `gcloud organizations list`.
+    example: "123456789012"
+    pattern: '^[0-9]{6,}$'
+  - key: FOLDER_ID
+    label: Folder ID (digits)
+    example: "987654321098"
+    pattern: '^[0-9]{6,}$'
+    when: {scope: folder}
+  - key: SOURCE_PROJECT_ID
+    label: The project the logs come from
+    example: app-prod-123
+    pattern: '^[a-z][a-z0-9-]{4,28}[a-z0-9]$'
+    when: {scope: project}
+  - key: LOGGING_PROJECT_ID
+    label: Logging project ID
+    help: 6 to 30 lowercase letters, digits and hyphens, starting with a letter. It cannot be changed later.
+    example: security-logging-123
+    pattern: '^[a-z][a-z0-9-]{4,28}[a-z0-9]$'
+  - key: TEST_PROJECT_ID
+    label: A project inside your scope, for the test event
+    help: Inside the organization, folder or project that sends logs. The test creates and deletes one Pub/Sub topic there.
+    example: app-prod-123
+    pattern: '^[a-z][a-z0-9-]{4,28}[a-z0-9]$'
+  - key: BILLING_ACCOUNT_ID
+    label: Billing account ID (optional, needed for Infrastructure Manager)
+    example: 0123AB-4567CD-89EF01
+    pattern: '^[0-9A-F]{6}-[0-9A-F]{6}-[0-9A-F]{6}$'
+  - key: WRITER_IDENTITY
+    label: The sink's writer identity
+    help: Shown when the sink is created. It starts with serviceAccount:.
+    example: serviceAccount:service-org-123456789012@gcp-sa-logging.iam.gserviceaccount.com
+    pattern: '^serviceAccount:[a-z0-9-]+@[a-z0-9.-]+\.iam\.gserviceaccount\.com$'
+  - key: INFRA_MANAGER_REGION
+    label: Infrastructure Manager region
+    help: A region on Google's Infrastructure Manager locations page that your organization allows.
+    example: us-central1
+    pattern: '^[a-z]+-[a-z]+[0-9]+$'
+    when: {path: infra}
+  - key: RELEASE_TAG
+    label: Release tag of the templates repository
+    help: The newest release tag of the templates repository. The Infrastructure Manager deploy step lists them.
+    example: release-20261013T204400Z-814a551
+    pattern: '^release-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{7,}$'
+    when: {path: infra}
+  - key: CHANNEL_ID
+    label: Notification channel ID (digits)
+    help: The last part of the channel name the alerts step lists.
+    example: "1234567890123456789"
+    pattern: '^[0-9]+$'
+    when: {path: infra}
+  - key: ALERT_EMAIL
+    label: Email for pipeline alerts (optional)
+    example: soc@example.com
+    pattern: '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'
+
+steps:
+  - id: sign-in
+    title: Sign in and find your IDs
+    script_step: 1
+    lede: >-
+      Every later step names the organization, folder or project it acts on. Find the IDs once; the page fills
+      them into every command and click path.
+    console:
+      - {say: 'Sign in to the Google Cloud console as YOUR_EMAIL. [[Manage resources]] lists your organization, its folders
+          and projects with their IDs.'}
+      - {open: 'https://console.cloud.google.com/cloud-resource-manager', label: Manage resources}
+      - say: Copy the organization's ID (digits) into Your values.
+        when:
+          scope: [organization, folder]
+      - say: Copy the folder's ID (digits) and the organization's ID into Your values.
+        when: {scope: folder}
+      - say: Copy the ID of the project the logs come from, and the organization's ID, into Your values.
+        when: {scope: project}
+    cli:
+      - say: >-
+          Open Cloud Shell from the console's top bar, or any terminal with gcloud. Sign in. It waits for you to
+          open a link and paste back a code, so run it on its own:
+      - run: gcloud auth login --update-adc
+      - say: 'Check the account gcloud uses is yours. It prints one account, marked with a star:'
+      - run: gcloud auth list --filter=status:ACTIVE --format="value(account)"
+      - say: Your organization's ID is the number in the ID column.
+      - run: gcloud organizations list
+      - say: Your folder's ID is the number in the ID column.
+        when: {scope: folder}
+      - run: gcloud resource-manager folders list --organization=ORG_ID
+        when: {scope: folder}
+      - say: Check the project the logs come from, and which organization or folder it sits under.
+        when: {scope: project}
+      - run: gcloud projects describe SOURCE_PROJECT_ID --format="value(projectId,lifecycleState,parent.type,parent.id)"
+        when: {scope: project}
+    check: >-
+      gcloud lists your organization, and the ID you typed into this page matches it. An empty list means the
+      account cannot see the organization: it needs Browser (roles/browser) there, which the next step checks.
+    docs: [gcloud-auth-login, test-iam-permissions-org]
+
+  - id: permissions
+    title: Check your permissions, and grant what is missing
+    script_step: 2
+    lede: >-
+      Each step needs specific roles. Check them all now, before anything is built: a missing role found halfway
+      leaves a half-built pipeline. The one that stops almost everyone is Logs Configuration Writer at the
+      organization, folder or project of the sink. Organization Administrator does not include it.
+    permissions: {sets: [setup]}
+    console:
+      - {say: 'Check what you hold with Policy Troubleshooter. It counts every route: a direct grant, a group, or a role inherited
+          from a folder or the organization.'}
+      - {open: 'https://console.cloud.google.com/iam-admin/troubleshooter', label: Policy Troubleshooter}
+      - {say: 'Leave [[Manual]] selected. In [[Principal]] enter YOUR_EMAIL. Under [[Resource permission pairs]], enter the
+          resource''s full name in [[Resource 1]] and a permission from the table above in [[Permission 1]]; [[Add another pair]]
+          adds up to five pairs a query. Click [[Check access]].'}
+      - paste: //cloudresourcemanager.googleapis.com/organizations/ORG_ID
+        when: {scope: organization}
+      - paste: //cloudresourcemanager.googleapis.com/folders/FOLDER_ID
+        when: {scope: folder}
+      - paste: //cloudresourcemanager.googleapis.com/projects/SOURCE_PROJECT_ID
+        when: {scope: project}
+      - {shot: policy-troubleshooter.webp, alt: 'Policy Troubleshooter with a principal, the organization''s full resource name
+          and logging.sinks.create filled in, ready for Check access'}
+      - {say: 'Check the permissions on the logging project the same way, with //cloudresourcemanager.googleapis.com/projects/LOGGING_PROJECT_ID.'}
+      - {note: 'Policy Troubleshooter cannot read permissions set on a Pub/Sub topic or subscription itself. For those, check
+          the logging project instead, then look at the topic''s or subscription''s own permissions panel.'}
+      - {say: 'To grant a missing role: open the [[IAM]] page and select the organization, folder or project the table names.
+          Click [[Grant access]]. In [[New principals]] enter the person''s email, in [[Role]] search for the role''s title
+          and pick it, and click [[Save]]. One role per row; [[Add another role]] adds more in the same go.'}
+      - {open: 'https://console.cloud.google.com/iam-admin/iam', label: IAM}
+      - {shot: iam-grant-access.webp, alt: 'The Grant access panel at the organization, with one principal and the Logs Configuration
+          Writer role chosen'}
+      - {note: 'The IAM page lists inherited roles too, but you cannot change them there: change a role at the resource where
+          it was granted.'}
+    cli:
+      - say: >-
+          The guided script asks Google which of these permissions you hold, by any route: a direct grant, a group,
+          or a role inherited from a folder or the organization. It changes nothing. Run it from the top folder of
+          the templates repository. In Cloud Shell, fetch the repository first:
+      - run: git clone https://github.com/IamABS3C/abstract-cloud-templates
+      - run: cd abstract-cloud-templates
+      - run: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant YOUR_EMAIL --check
+      - say: >-
+          Every role you lack is listed with the one command that grants it. Someone who can set IAM policy where
+          each role goes (an Organization Administrator for the organization, a project Owner for the logging
+          project) grants them all, asking before each one, one binding per role, and recording them so clean-up can
+          take back exactly those:
+      - run: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant YOUR_EMAIL
+      - say: >-
+          Or grant a single role by hand with the command in the table above. Each adds one binding and changes
+          nothing else in the policy. To check one permission for someone else, ask Policy Troubleshooter (it needs
+          Security Reviewer and the Policy Troubleshooter API):
+      - run: gcloud policy-intelligence troubleshoot-policy iam //cloudresourcemanager.googleapis.com/organizations/ORG_ID --principal-email=YOUR_EMAIL --permission=logging.sinks.create
+        when: {scope: organization}
+      - run: gcloud policy-intelligence troubleshoot-policy iam //cloudresourcemanager.googleapis.com/folders/FOLDER_ID --principal-email=YOUR_EMAIL --permission=logging.sinks.create
+        when: {scope: folder}
+      - run: gcloud policy-intelligence troubleshoot-policy iam //cloudresourcemanager.googleapis.com/projects/SOURCE_PROJECT_ID --principal-email=YOUR_EMAIL --permission=logging.sinks.create
+        when: {scope: project}
+    check: >-
+      The check prints a ✓ for every required role. Optional roles are needed only for what they name (a new
+      project, billing, Data Access logs, alerts). A grant takes a minute or two to apply everywhere.
+    docs: [test-iam-permissions-org, policy-troubleshooter, iam-grant-single-role, logging-roles]
+
+  - id: logging-project
+    title: The logging project
+    script_step: 3
+    lede: >-
+      One project holds the topic, the subscription and Abstract's service account. Keep it apart from anything
+      that runs workloads: Pub/Sub quota is used here, and whoever owns the project can read or break the pipeline.
+    permissions: {sets: [setup], steps: [3]}
+    console:
+      - open: https://console.cloud.google.com/projectcreate
+        label: New Project
+        when: {project: new}
+      - say: 'In [[Project name]] enter LOGGING_PROJECT_ID. Check [[Project ID]] reads LOGGING_PROJECT_ID too and correct it
+          if not: it can never change afterwards. In [[Organization]] pick your organization.'
+        when: {project: new}
+      - say: '[[Parent resource]] is the organization; leave it, and click [[Create]].'
+        when:
+          project: new
+          scope: [organization, project]
+      - say: In [[Parent resource]] click [[Browse]] and pick your folder (FOLDER_ID), then click [[Create]].
+        when: {project: new, scope: folder}
+      - shot: create-project.webp
+        alt: The New Project form with the project name and ID filled in and the organization as parent resource
+        when: {project: new}
+      - say: 'Using a project you have: open the [[IAM]] page for LOGGING_PROJECT_ID and check your roles against the table
+          above, and check the Pub/Sub topics list has no abstract-audit-logs topic yet. If it has, someone set this up before;
+          find them first.'
+        when: {project: existing}
+      - open: https://console.cloud.google.com/cloudpubsub/topic/list?project=LOGGING_PROJECT_ID
+        label: Pub/Sub topics
+        when: {project: existing}
+      - {say: 'Billing, optional for this pipeline and needed for Infrastructure Manager and the alerts: on [[Manage billing
+          accounts]], select the [[My projects]] tab, open the [[Actions]] menu on the LOGGING_PROJECT_ID row, select [[Change
+          billing]], choose the account (BILLING_ACCOUNT_ID), and click [[Set account]].'}
+      - {open: 'https://console.cloud.google.com/billing', label: Manage billing accounts}
+      - {say: 'Keys: an organization policy can forbid the key Abstract signs in with. On [[Organization policies]] for LOGGING_PROJECT_ID,
+          type disableServiceAccountKeyCreation into the [[Filter]]. Two constraints are listed; their [[Enforcement state]]
+          must read Inactive for the key step to work.'}
+      - {open: 'https://console.cloud.google.com/iam-admin/orgpolicies?project=LOGGING_PROJECT_ID', label: Organization policies}
+      - {shot: org-policies-key-creation.webp, alt: 'Organization policies filtered to the two key-creation constraints, both
+          Inactive on the logging project'}
+      - {note: 'Google enforces iam.disableServiceAccountKeyCreation by default for organizations created on or after 3 May
+          2024, so a newer organization usually needs the exception described in the key step.'}
+    cli:
+      - say: Create it under your organization. The ID is permanent and unique across Google Cloud.
+        when: {project: new, scope: [organization, project]}
+      - run: gcloud projects create LOGGING_PROJECT_ID --organization=ORG_ID
+        when: {project: new, scope: [organization, project]}
+      - say: Create it under your folder. The ID is permanent and unique across Google Cloud.
+        when: {project: new, scope: folder}
+      - run: gcloud projects create LOGGING_PROJECT_ID --folder=FOLDER_ID
+        when: {project: new, scope: folder}
+      - say: Check the project you are reusing exists, is active, and has no Abstract topic yet.
+        when: {project: existing}
+      - run: gcloud projects describe LOGGING_PROJECT_ID --format="value(projectId,lifecycleState)"
+        when: {project: existing}
+      - run: gcloud pubsub topics list --project=LOGGING_PROJECT_ID --format="value(name)"
+        when: {project: existing}
+      - say: >-
+          Billing is optional for this pipeline: Pub/Sub and Cloud Logging have free tiers that cover an audit feed.
+          Link it now if you will deploy with Infrastructure Manager or create the health alerts.
+      - run: gcloud billing projects link LOGGING_PROJECT_ID --billing-account=BILLING_ACCOUNT_ID
+      - say: >-
+          An organization policy can forbid service-account keys, which Abstract needs. Check both constraints now;
+          "enforced: true" on either means the key will be refused until an exception is made for this project.
+      - run: gcloud resource-manager org-policies describe iam.disableServiceAccountKeyCreation --project=LOGGING_PROJECT_ID --effective
+      - run: gcloud org-policies describe iam.managed.disableServiceAccountKeyCreation --project=LOGGING_PROJECT_ID --effective
+    infra:
+      - say: 'Infrastructure Manager needs the logging project to exist, with an open billing account. Create it as on the command line path:'
+      - run: gcloud projects create LOGGING_PROJECT_ID --organization=ORG_ID
+        when: {project: new, scope: [organization, project]}
+      - run: gcloud projects create LOGGING_PROJECT_ID --folder=FOLDER_ID
+        when: {project: new, scope: folder}
+      - run: gcloud billing projects link LOGGING_PROJECT_ID --billing-account=BILLING_ACCOUNT_ID
+      - say: Confirm billing is on. It must print True; Cloud Build, which Infrastructure Manager runs on, refuses a project without it.
+      - run: gcloud billing projects describe LOGGING_PROJECT_ID --format="value(billingEnabled)"
+      - run: gcloud org-policies describe iam.managed.disableServiceAccountKeyCreation --project=LOGGING_PROJECT_ID --effective
+    template: gcp-foundation-logging-project
+    check: The project is ACTIVE, and neither key constraint is enforced on it (or an exception is in place).
+    trouble:
+      - if: The project ID is taken
+        then: IDs are unique across all of Google Cloud. Add a suffix and try again.
+      - if: A key constraint is enforced
+        then: An Organization Policy Administrator overrides it for this project only (the key step shows how), or Abstract cannot sign in.
+    docs: [create-project, link-billing, org-policy-disable-sa-key-creation-managed, org-policy-create]
+
+  - id: apis
+    title: Turn on the APIs
+    script_step: 3
+    lede: >-
+      A new project has the Pub/Sub, Cloud Logging, IAM and Resource Manager APIs off. Turning them on takes a
+      minute and costs nothing.
+    permissions: {sets: [setup], steps: [3]}
+    console:
+      - {open: 'https://console.cloud.google.com/apis/library?project=LOGGING_PROJECT_ID', label: API Library}
+      - {say: 'Check the project picker shows LOGGING_PROJECT_ID. In [[Search for APIs & Services]], find Cloud Pub/Sub API,
+          open it and click [[Enable]]. Do the same for Cloud Logging API, Identity and Access Management (IAM) API, and Cloud
+          Resource Manager API. An API already on shows [[Manage]] instead of [[Enable]].'}
+      - {shot: enable-infra-manager-api.webp, alt: An API's page in the API Library with its Enable button (here the Infrastructure
+          Manager API)}
+    cli:
+      - run: gcloud services enable pubsub.googleapis.com logging.googleapis.com iam.googleapis.com cloudresourcemanager.googleapis.com --project=LOGGING_PROJECT_ID
+      - say: Check all four are on. An organization policy that restricts services can make the command succeed and enable nothing.
+      - run: gcloud services list --enabled --project=LOGGING_PROJECT_ID --format="value(config.name)"
+    infra:
+      - say: >-
+          Infrastructure Manager needs its own API and Cloud Build's; each template turns on the APIs it uses
+          itself. Without open billing this reports success and enables nothing, so check afterwards.
+      - run: gcloud services enable config.googleapis.com cloudbuild.googleapis.com --project=LOGGING_PROJECT_ID
+      - say: 'In the console, each API''s page in the API Library has an [[Enable]] button:'
+      - shot: enable-infra-manager-api.webp
+        alt: The Infrastructure Manager API in the API Library, with its Enable button
+      - run: gcloud services list --enabled --project=LOGGING_PROJECT_ID --format="value(config.name)"
+    check: >-
+      The list includes pubsub.googleapis.com, logging.googleapis.com, iam.googleapis.com and
+      cloudresourcemanager.googleapis.com (and, for Infrastructure Manager, config.googleapis.com and
+      cloudbuild.googleapis.com).
+    docs: [enable-apis, enable-apis-gcloud]
+
+  - id: im-roles
+    title: Check and grant the Infrastructure Manager roles
+    script_step: 2
+    when: {path: infra}
+    lede: >-
+      Infrastructure Manager runs Terraform as a service account of its own, in the logging project the steps before
+      made. You need enough to create that
+      account, act as it and start the deployment; the account needs what the templates create. The Logs
+      Configuration Writer grant at the organization, folder or project of the sink is the one that gets missed:
+      it fails at apply, after the topic and subscription already exist.
+    permissions: {sets: [infra-manager, infra-manager-sa]}
+    infra:
+      - say: 'Check your own roles for Infrastructure Manager, changing nothing. Run it from the top folder of the templates repository:'
+      - run: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant YOUR_EMAIL --for infra-manager --check
+      - say: 'Grant what is missing. A project Owner of the logging project runs it, or is handed the commands:'
+      - run: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant YOUR_EMAIL --for infra-manager
+      - say: 'Create the service account Infrastructure Manager runs as:'
+      - run: gcloud iam service-accounts create infra-manager-abstract --display-name="Infra Manager - Abstract" --project=LOGGING_PROJECT_ID
+      - say: >-
+          Grant it its roles. The Logs Configuration Writer grant goes on the organization, folder or project of the
+          sink, so whoever can set IAM policy there runs it:
+      - run: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant serviceAccount:infra-manager-abstract@LOGGING_PROJECT_ID.iam.gserviceaccount.com --for infra-manager-sa
+    check: Both checks print a ✓ for every required role.
+    docs: [im-access-control, im-configure-service-account, iam-grant-single-role, sa-manage-access]
+
+  - id: topic
+    title: The topic and the subscription Abstract reads
+    script_step: 4
+    when: {path: [console, cli]}
+    lede: >-
+      The topic receives logs from the sink; Abstract pulls them from the subscription. Two subscription settings
+      matter and neither is the default: it must never expire (an idle subscription is deleted after 31 days by
+      default), and it keeps 7 days of messages, the buffer if Abstract is disconnected for a while.
+    permissions: {sets: [setup], steps: [4]}
+    console:
+      - {open: 'https://console.cloud.google.com/cloudpubsub/topic/create?project=LOGGING_PROJECT_ID', label: Create topic}
+      - {say: 'In [[Topic ID]], enter abstract-audit-logs. Clear [[Add a default subscription]]: it is ticked by default, and
+          the subscription it makes expires after 31 days without activity, so you make the subscription yourself. Leave the
+          rest, and click [[Create]] at the foot of the form.'}
+      - {shot: pubsub-create-topic.webp, alt: Create topic with the topic ID abstract-audit-logs and Add a default subscription
+          cleared}
+      - {open: 'https://console.cloud.google.com/cloudpubsub/subscription/create?project=LOGGING_PROJECT_ID', label: Create
+          subscription}
+      - {say: 'In [[Subscription ID]], enter abstract-audit-logs-sub. In [[Select a Cloud Pub/Sub topic]], pick projects/LOGGING_PROJECT_ID/topics/abstract-audit-logs.
+          Leave [[Delivery type]] at [[Pull]].'}
+      - {shot: pubsub-create-subscription.webp, alt: 'Create subscription with the subscription ID, the topic picked and Pull
+          delivery'}
+      - {say: 'Under [[Retry policy]] select [[Retry after exponential backoff delay]]; it fills in 10 and 600 seconds, the
+          same as the command line and Terraform. Set [[Acknowledgement deadline]] to 60.'}
+      - {shot: pubsub-subscription-retry.webp, alt: 'Retry after exponential backoff delay with 10 and 600 seconds, and an acknowledgement
+          deadline of 60 seconds'}
+      - {say: 'Under [[Lifetime options]], leave [[Message retention duration]] at 7 days and select [[Never expire]] under
+          [[Expiration period]]. Click [[Create]].'}
+      - {shot: pubsub-subscription-lifetime.webp, alt: Lifetime options with 7 days of retention and Never expire selected}
+    cli:
+      - run: gcloud pubsub topics create abstract-audit-logs --project=LOGGING_PROJECT_ID
+      - run: gcloud pubsub subscriptions create abstract-audit-logs-sub --topic=abstract-audit-logs --ack-deadline=60 --message-retention-duration=7d --expiration-period=never --min-retry-delay=10s --max-retry-delay=600s --project=LOGGING_PROJECT_ID
+      - say: Check the settings. No expirationPolicy ttl means it never expires.
+      - run: gcloud pubsub subscriptions describe abstract-audit-logs-sub --project=LOGGING_PROJECT_ID --format="yaml(topic,ackDeadlineSeconds,messageRetentionDuration,expirationPolicy)"
+    template: {organization: gcp-source-audit-logs-organization, folder: gcp-source-audit-logs-folder, project: gcp-source-audit-logs-project}
+    check: >-
+      The subscription reads projects/LOGGING_PROJECT_ID/topics/abstract-audit-logs, keeps 7 days (604800s) and
+      never expires.
+    trouble:
+      - if: It worked for a month, then stopped
+        then: The subscription expired. Set it to never expire, or recreate it with the command above.
+    docs: [pubsub-create-topic, pubsub-create-subscription, pubsub-subscription-properties]
+
+  - id: sink
+    title: The log sink
+    script_step: 4
+    when: {path: [console, cli]}
+    lede: >-
+      One sink copies matching audit logs, as they are written, to the topic. At the organization or a folder it
+      includes child resources, so it covers every project underneath, now and later. There is no backfill: what
+      the filter misses while it is not in place is gone.
+    permissions: {sets: [setup], steps: [4]}
+    console:
+      - {open: 'https://console.cloud.google.com/logs/router', label: Log Router}
+      - say: In the resource picker at the top, select your organization, then click [[Create sink]].
+        when: {scope: organization}
+      - say: In the resource picker at the top, select your folder (FOLDER_ID), then click [[Create sink]].
+        when: {scope: folder}
+      - say: In the resource picker at the top, select SOURCE_PROJECT_ID, then click [[Create sink]].
+        when: {scope: project}
+      - {say: '[[Sink details]]: in [[Sink name]] enter abstract-org-audit-sink (it cannot be renamed later), and click [[Next]].'}
+      - {say: '[[Sink destination]]: in [[Select sink service]] choose [[Cloud Pub/Sub topic]]. The topic is in another project,
+          so in [[Select Cloud Pub/Sub topic]] choose [[Use a Cloud Pub/Sub topic in a project]]. The service switches to [[Other
+          resource]], and [[Sink destination]] shows a template path; replace all of it with the topic''s path, and click [[Next]]:'}
+      - {paste: pubsub.googleapis.com/projects/LOGGING_PROJECT_ID/topics/abstract-audit-logs}
+      - {shot: sink-destination.webp, alt: Sink destination with Other resource and the topic's full path}
+      - say: '[[Choose logs to include in sink]]: the default, [[Include only logs ingested by this organization]], misses every
+          project. Select [[Include logs ingested by this organization and all child resources]].'
+        when: {scope: organization}
+      - say: '[[Choose logs to include in sink]]: the default includes only the folder''s own logs, which misses every project.
+          Select the option that includes the folder and all child resources.'
+        when: {scope: folder}
+      - {say: 'In [[Build inclusion filter]], paste the filter, then click [[Next]]:'}
+      - paste: logName:"cloudaudit.googleapis.com%2Factivity" OR logName:"cloudaudit.googleapis.com%2Fsystem_event" OR logName:"cloudaudit.googleapis.com%2Fpolicy"
+        when: {audit: admin}
+      - paste: logName:"cloudaudit.googleapis.com%2Factivity" OR logName:"cloudaudit.googleapis.com%2Fsystem_event" OR logName:"cloudaudit.googleapis.com%2Fpolicy"
+          OR (logName:"cloudaudit.googleapis.com%2Fdata_access" AND protoPayload.serviceName=("bigquery.googleapis.com" OR "storage.googleapis.com"
+          OR "cloudkms.googleapis.com" OR "iamcredentials.googleapis.com" OR "sts.googleapis.com"))
+        when: {audit: recommended}
+      - paste: logName:"cloudaudit.googleapis.com%2Factivity" OR logName:"cloudaudit.googleapis.com%2Fsystem_event" OR logName:"cloudaudit.googleapis.com%2Fpolicy"
+          OR logName:"cloudaudit.googleapis.com%2Fdata_access"
+        when: {audit: everything}
+      - shot: sink-include-children.webp
+        alt: Include logs ingested by this organization and all child resources selected, with the recommended filter pasted
+        when:
+          scope: [organization, folder]
+      - {say: 'Leave [[Choose logs to filter out of sink (optional)]] empty, and click [[Create sink]].'}
+      - {say: 'Then copy the sink''s writer identity: on [[Log Router]], with the same resource selected, open the menu at the
+          end of the abstract-org-audit-sink row and select [[View sink details]]. [[Writer identity]] has a copy button; paste
+          it into ''The sink''s writer identity'' on this page.'}
+      - {shot: log-router-sink-menu.webp, alt: 'The sink''s menu on Log Router: View sink details, Edit sink, Disable sink,
+          Delete sink, Troubleshoot sink'}
+      - {shot: sink-details-writer-identity.webp, alt: 'Sink details with Includes child resources Yes, the destination topic
+          and the writer identity'}
+    cli:
+      - say: The filter routes Admin Activity, System Event and Policy Denied logs.
+        when: {audit: admin}
+      - say: >-
+          The filter routes Admin Activity, System Event and Policy Denied logs, and the Data Access logs the
+          'Turn on Data Access logs' step turns on: BigQuery, Cloud Storage, Cloud KMS, service-account token minting (its events carry
+          iamcredentials.googleapis.com) and the Security Token Service.
+        when: {audit: recommended}
+      - say: The filter routes Admin Activity, System Event and Policy Denied logs, and every Data Access log.
+        when: {audit: everything}
+      - run: gcloud logging sinks create abstract-org-audit-sink pubsub.googleapis.com/projects/LOGGING_PROJECT_ID/topics/abstract-audit-logs --organization=ORG_ID --include-children --log-filter='logName:"cloudaudit.googleapis.com%2Factivity" OR logName:"cloudaudit.googleapis.com%2Fsystem_event" OR logName:"cloudaudit.googleapis.com%2Fpolicy"'
+        when: {scope: organization, audit: admin}
+      - run: gcloud logging sinks create abstract-org-audit-sink pubsub.googleapis.com/projects/LOGGING_PROJECT_ID/topics/abstract-audit-logs --organization=ORG_ID --include-children --log-filter='logName:"cloudaudit.googleapis.com%2Factivity" OR logName:"cloudaudit.googleapis.com%2Fsystem_event" OR logName:"cloudaudit.googleapis.com%2Fpolicy" OR (logName:"cloudaudit.googleapis.com%2Fdata_access" AND protoPayload.serviceName=("bigquery.googleapis.com" OR "storage.googleapis.com" OR "cloudkms.googleapis.com" OR "iamcredentials.googleapis.com" OR "sts.googleapis.com"))'
+        when: {scope: organization, audit: recommended}
+      - run: gcloud logging sinks create abstract-org-audit-sink pubsub.googleapis.com/projects/LOGGING_PROJECT_ID/topics/abstract-audit-logs --organization=ORG_ID --include-children --log-filter='logName:"cloudaudit.googleapis.com%2Factivity" OR logName:"cloudaudit.googleapis.com%2Fsystem_event" OR logName:"cloudaudit.googleapis.com%2Fpolicy" OR logName:"cloudaudit.googleapis.com%2Fdata_access"'
+        when: {scope: organization, audit: everything}
+      - run: gcloud logging sinks create abstract-org-audit-sink pubsub.googleapis.com/projects/LOGGING_PROJECT_ID/topics/abstract-audit-logs --folder=FOLDER_ID --include-children --log-filter='logName:"cloudaudit.googleapis.com%2Factivity" OR logName:"cloudaudit.googleapis.com%2Fsystem_event" OR logName:"cloudaudit.googleapis.com%2Fpolicy"'
+        when: {scope: folder, audit: admin}
+      - run: gcloud logging sinks create abstract-org-audit-sink pubsub.googleapis.com/projects/LOGGING_PROJECT_ID/topics/abstract-audit-logs --folder=FOLDER_ID --include-children --log-filter='logName:"cloudaudit.googleapis.com%2Factivity" OR logName:"cloudaudit.googleapis.com%2Fsystem_event" OR logName:"cloudaudit.googleapis.com%2Fpolicy" OR (logName:"cloudaudit.googleapis.com%2Fdata_access" AND protoPayload.serviceName=("bigquery.googleapis.com" OR "storage.googleapis.com" OR "cloudkms.googleapis.com" OR "iamcredentials.googleapis.com" OR "sts.googleapis.com"))'
+        when: {scope: folder, audit: recommended}
+      - run: gcloud logging sinks create abstract-org-audit-sink pubsub.googleapis.com/projects/LOGGING_PROJECT_ID/topics/abstract-audit-logs --folder=FOLDER_ID --include-children --log-filter='logName:"cloudaudit.googleapis.com%2Factivity" OR logName:"cloudaudit.googleapis.com%2Fsystem_event" OR logName:"cloudaudit.googleapis.com%2Fpolicy" OR logName:"cloudaudit.googleapis.com%2Fdata_access"'
+        when: {scope: folder, audit: everything}
+      - run: gcloud logging sinks create abstract-org-audit-sink pubsub.googleapis.com/projects/LOGGING_PROJECT_ID/topics/abstract-audit-logs --project=SOURCE_PROJECT_ID --log-filter='logName:"cloudaudit.googleapis.com%2Factivity" OR logName:"cloudaudit.googleapis.com%2Fsystem_event" OR logName:"cloudaudit.googleapis.com%2Fpolicy"'
+        when: {scope: project, audit: admin}
+      - run: gcloud logging sinks create abstract-org-audit-sink pubsub.googleapis.com/projects/LOGGING_PROJECT_ID/topics/abstract-audit-logs --project=SOURCE_PROJECT_ID --log-filter='logName:"cloudaudit.googleapis.com%2Factivity" OR logName:"cloudaudit.googleapis.com%2Fsystem_event" OR logName:"cloudaudit.googleapis.com%2Fpolicy" OR (logName:"cloudaudit.googleapis.com%2Fdata_access" AND protoPayload.serviceName=("bigquery.googleapis.com" OR "storage.googleapis.com" OR "cloudkms.googleapis.com" OR "iamcredentials.googleapis.com" OR "sts.googleapis.com"))'
+        when: {scope: project, audit: recommended}
+      - run: gcloud logging sinks create abstract-org-audit-sink pubsub.googleapis.com/projects/LOGGING_PROJECT_ID/topics/abstract-audit-logs --project=SOURCE_PROJECT_ID --log-filter='logName:"cloudaudit.googleapis.com%2Factivity" OR logName:"cloudaudit.googleapis.com%2Fsystem_event" OR logName:"cloudaudit.googleapis.com%2Fpolicy" OR logName:"cloudaudit.googleapis.com%2Fdata_access"'
+        when: {scope: project, audit: everything}
+      - say: >-
+          gcloud prints the sink's writer identity, the account the sink publishes as. Copy it, serviceAccount:
+          included, into "The sink's writer identity" on this page. To see it again:
+      - run: gcloud logging sinks describe abstract-org-audit-sink --organization=ORG_ID --format="value(writerIdentity)"
+        when: {scope: organization}
+      - run: gcloud logging sinks describe abstract-org-audit-sink --folder=FOLDER_ID --format="value(writerIdentity)"
+        when: {scope: folder}
+      - run: gcloud logging sinks describe abstract-org-audit-sink --project=SOURCE_PROJECT_ID --format="value(writerIdentity)"
+        when: {scope: project}
+    template: {organization: gcp-source-audit-logs-organization, folder: gcp-source-audit-logs-folder, project: gcp-source-audit-logs-project}
+    check: >-
+      The sink is listed with destination pubsub.googleapis.com/projects/LOGGING_PROJECT_ID/topics/abstract-audit-logs
+      and, at the organization or a folder, includeChildren True. It sends nothing until the next step.
+    trouble:
+      - if: PERMISSION_DENIED creating the sink
+        then: Logs Configuration Writer is missing at the organization, folder or project of the sink. The permissions step checks and grants it.
+      - if: A sink already sends audit logs to another topic
+        then: Tell whoever owns it before you add a second; two pipelines double the volume. The guided script's step 4 finds and reports it.
+    docs: [aggregated-sinks, route-to-pubsub-destinations, logging-query-language, sink-create-gcloud]
+
+  - id: publish
+    title: Let the sink publish to the topic
+    script_step: 4
+    when: {path: [console, cli]}
+    lede: >-
+      The sink's writer identity holds no permissions until you grant it Pub/Sub Publisher on the topic. The
+      console does not do it for you when the topic is in another project, and a sink without it looks healthy
+      and sends nothing. This is the step most often missed.
+    permissions: {sets: [setup], steps: [4]}
+    console:
+      - {open: 'https://console.cloud.google.com/cloudpubsub/topic/list?project=LOGGING_PROJECT_ID', label: Pub/Sub topics}
+      - {say: 'Tick the abstract-audit-logs checkbox. If the info panel is hidden, click [[Show info panel]]. On its [[Permissions]]
+          tab click [[Add principal]]. In [[New principals]] enter the writer identity without serviceAccount: in front (WRITER_IDENTITY,
+          from service- onwards). In [[Role]] pick Pub/Sub Publisher, and click [[Save]].'}
+      - {shot: topic-grant-publisher.webp, alt: Grant access to abstract-audit-logs with the sink's writer identity and the
+          Pub/Sub Publisher role}
+      - {note: 'Google''s console grants this for you only when the sink and the topic are in the same project. Here they are
+          not, so this grant is yours to make.'}
+    cli:
+      - run: gcloud pubsub topics add-iam-policy-binding abstract-audit-logs --member=WRITER_IDENTITY --role=roles/pubsub.publisher --project=LOGGING_PROJECT_ID
+      - say: 'Check the topic''s policy lists the writer identity as a publisher:'
+      - run: gcloud pubsub topics get-iam-policy abstract-audit-logs --project=LOGGING_PROJECT_ID
+    check: >-
+      The topic's policy lists the writer identity under roles/pubsub.publisher. Within a few minutes, any admin
+      action inside your scope lands on the topic.
+    trouble:
+      - if: The sink shows errors, or Google emails about a failed export
+        then: The publisher grant is missing, or went to another topic. Grant it on abstract-audit-logs in LOGGING_PROJECT_ID.
+    docs: [sink-writer-identity, sink-writer-identity-aggregated, pubsub-access-control]
+
+  - id: im-deploy
+    title: Deploy the pipeline with Infrastructure Manager
+    script_step: 4
+    when: {path: infra}
+    lede: >-
+      One deployment creates the topic, the subscription, the sink, the sink's publisher grant, and Abstract's
+      service account with Subscriber on the subscription: everything the other paths build by hand except
+      the key, which stays out of Terraform state. It deploys from the public templates repository at a release
+      tag, so a later merge never changes what you deployed. Not yet run end to end against a live organization:
+      treat your first preview as the test, and read it before you apply.
+    permissions: {sets: [infra-manager], steps: [4]}
+    infra:
+      - say: >-
+          Lists such as log_categories cannot go in --input-values, so your values go in a .tfvars file that gcloud
+          reads. Copy the example of the template for your scope, from the top folder of the templates repository:
+      - run: cp templates/gcp/gcp-source-audit-logs-organization/terraform.tfvars.example abstract.tfvars
+        when: {scope: organization}
+      - run: cp templates/gcp/gcp-source-audit-logs-folder/terraform.tfvars.example abstract.tfvars
+        when: {scope: folder}
+      - run: cp templates/gcp/gcp-source-audit-logs-project/terraform.tfvars.example abstract.tfvars
+        when: {scope: project}
+      - say: >-
+          Edit abstract.tfvars in the Cloud Shell editor or any editor: set the organization, folder or project ID and
+          log_project = "LOGGING_PROJECT_ID", then the log categories for the audit level you chose (below). The
+          repository's .gitignore keeps *.tfvars out of git.
+      - say: 'Admin activity only:'
+        when: {audit: admin}
+      - paste: log_categories = ["admin_activity", "system_event", "policy_denied"]
+        when: {audit: admin}
+      - say: 'Recommended: the identity services and the template''s default Data Access services (BigQuery, Cloud Storage, Cloud KMS):'
+        when: {audit: recommended}
+      - paste: log_categories = ["admin_activity", "system_event", "policy_denied", "identity_access", "data_access_all"]
+        when: {audit: recommended}
+      - say: 'Everything: every service''s Data Access logs, so the service list is emptied and the volume acknowledged. All three lines:'
+        when: {audit: everything}
+      - paste: log_categories = ["admin_activity", "system_event", "policy_denied", "identity_access", "data_access_all"]
+        when: {audit: everything}
+      - paste: data_access_services = []
+        when: {audit: everything}
+      - paste: acknowledge_high_volume = true
+        when: {audit: everything}
+      - say: 'Deploy a release tag, never a branch: a branch deploys whatever was merged since. List the tags; the last one is the newest, your RELEASE_TAG:'
+      - run: git ls-remote --tags --sort=v:refname https://github.com/IamABS3C/abstract-cloud-templates
+      - say: 'Preview it. This is terraform plan, run by Infrastructure Manager:'
+      - run: gcloud infra-manager previews create projects/LOGGING_PROJECT_ID/locations/INFRA_MANAGER_REGION/previews/abstract-preview --service-account=projects/LOGGING_PROJECT_ID/serviceAccounts/infra-manager-abstract@LOGGING_PROJECT_ID.iam.gserviceaccount.com --git-source-repo=https://github.com/IamABS3C/abstract-cloud-templates --git-source-directory=templates/gcp/gcp-source-audit-logs-organization --git-source-ref=RELEASE_TAG --inputs-file=abstract.tfvars
+        when: {scope: organization}
+      - run: gcloud infra-manager previews create projects/LOGGING_PROJECT_ID/locations/INFRA_MANAGER_REGION/previews/abstract-preview --service-account=projects/LOGGING_PROJECT_ID/serviceAccounts/infra-manager-abstract@LOGGING_PROJECT_ID.iam.gserviceaccount.com --git-source-repo=https://github.com/IamABS3C/abstract-cloud-templates --git-source-directory=templates/gcp/gcp-source-audit-logs-folder --git-source-ref=RELEASE_TAG --inputs-file=abstract.tfvars
+        when: {scope: folder}
+      - run: gcloud infra-manager previews create projects/LOGGING_PROJECT_ID/locations/INFRA_MANAGER_REGION/previews/abstract-preview --service-account=projects/LOGGING_PROJECT_ID/serviceAccounts/infra-manager-abstract@LOGGING_PROJECT_ID.iam.gserviceaccount.com --git-source-repo=https://github.com/IamABS3C/abstract-cloud-templates --git-source-directory=templates/gcp/gcp-source-audit-logs-project --git-source-ref=RELEASE_TAG --inputs-file=abstract.tfvars
+        when: {scope: project}
+      - say: Wait for SUCCEEDED, then download the plan; the JSON copy reads in any editor.
+      - run: gcloud infra-manager previews describe projects/LOGGING_PROJECT_ID/locations/INFRA_MANAGER_REGION/previews/abstract-preview --format="value(state,errorCode)"
+      - run: gcloud infra-manager previews export projects/LOGGING_PROJECT_ID/locations/INFRA_MANAGER_REGION/previews/abstract-preview --file=abstract-preview
+      - say: Read it, then apply. The same command updates the deployment later.
+      - run: gcloud infra-manager deployments apply projects/LOGGING_PROJECT_ID/locations/INFRA_MANAGER_REGION/deployments/abstract-log-export --service-account=projects/LOGGING_PROJECT_ID/serviceAccounts/infra-manager-abstract@LOGGING_PROJECT_ID.iam.gserviceaccount.com --git-source-repo=https://github.com/IamABS3C/abstract-cloud-templates --git-source-directory=templates/gcp/gcp-source-audit-logs-organization --git-source-ref=RELEASE_TAG --inputs-file=abstract.tfvars
+        when: {scope: organization}
+      - run: gcloud infra-manager deployments apply projects/LOGGING_PROJECT_ID/locations/INFRA_MANAGER_REGION/deployments/abstract-log-export --service-account=projects/LOGGING_PROJECT_ID/serviceAccounts/infra-manager-abstract@LOGGING_PROJECT_ID.iam.gserviceaccount.com --git-source-repo=https://github.com/IamABS3C/abstract-cloud-templates --git-source-directory=templates/gcp/gcp-source-audit-logs-folder --git-source-ref=RELEASE_TAG --inputs-file=abstract.tfvars
+        when: {scope: folder}
+      - run: gcloud infra-manager deployments apply projects/LOGGING_PROJECT_ID/locations/INFRA_MANAGER_REGION/deployments/abstract-log-export --service-account=projects/LOGGING_PROJECT_ID/serviceAccounts/infra-manager-abstract@LOGGING_PROJECT_ID.iam.gserviceaccount.com --git-source-repo=https://github.com/IamABS3C/abstract-cloud-templates --git-source-directory=templates/gcp/gcp-source-audit-logs-project --git-source-ref=RELEASE_TAG --inputs-file=abstract.tfvars
+        when: {scope: project}
+      - say: Read the result. ACTIVE is done; FAILED says why in stateDetail, errorCode and tfErrors.
+      - run: gcloud infra-manager deployments describe projects/LOGGING_PROJECT_ID/locations/INFRA_MANAGER_REGION/deployments/abstract-log-export --format="yaml(state,stateDetail,errorCode,tfErrors,latestRevision)"
+    template: {organization: gcp-source-audit-logs-organization, folder: gcp-source-audit-logs-folder, project: gcp-source-audit-logs-project}
+    check: >-
+      The deployment is ACTIVE, and the subscription, sink and grants are in place: the checks of the command line
+      path read them back.
+    trouble:
+      - if: FAILED with a 403 in tfErrors
+        then: The Infrastructure Manager service account lacks a role. Check it with the --for infra-manager-sa --check command in the Infrastructure Manager roles step.
+      - if: UREQ_PROJECT_BILLING_NOT_OPEN, or the APIs never turn on
+        then: The logging project has no open billing account. Link one; Cloud Build cannot run without it.
+      - if: blueprint fetch failed, invalid path
+        then: The --git-source-directory or --git-source-ref is wrong. List the tags again and check the folder name.
+    docs: [im-deploy, im-preview, im-export-preview, im-troubleshoot, im-locations, im-apply-gcloud]
+
+  - id: reader
+    title: Abstract's service account and key
+    script_step: 5
+    lede: >-
+      A service account with exactly one permission, read the one subscription, and a JSON key for it. The key is
+      the only secret in this setup: Abstract's Pub/Sub source signs in with it today.
+    permissions: {sets: [setup], steps: [5]}
+    console:
+      - {open: 'https://console.cloud.google.com/iam-admin/serviceaccounts/create?project=LOGGING_PROJECT_ID', label: Create
+          service account}
+      - {say: 'Enter abstract-pubsub-reader as the name; the console makes the ID abstract-pubsub-reader from it. Click [[Done]]
+          without granting any project role: its one permission goes on the subscription.'}
+      - {open: 'https://console.cloud.google.com/cloudpubsub/subscription/list?project=LOGGING_PROJECT_ID', label: Subscriptions}
+      - {say: 'Tick abstract-audit-logs-sub. On the info panel''s [[Permissions]] tab click [[Add principal]]. In [[New principals]]
+          enter abstract-pubsub-reader@LOGGING_PROJECT_ID.iam.gserviceaccount.com, in [[Role]] pick Pub/Sub Subscriber (not
+          Publisher, not Editor), and click [[Save]].'}
+      - {open: 'https://console.cloud.google.com/iam-admin/serviceaccounts?project=LOGGING_PROJECT_ID', label: Service accounts}
+      - {say: 'Click abstract-pubsub-reader@LOGGING_PROJECT_ID.iam.gserviceaccount.com, then the [[Keys]] tab. Click [[Add key]],
+          select [[Create new key]], select [[JSON]], and click [[Create]]. The browser downloads the key; it cannot be downloaded
+          again.'}
+      - {shot: service-account-add-key.webp, alt: The service account's Keys tab with the Add key menu open on Create new key}
+      - {warn: 'The key is the only secret in this setup. Keep it out of email and chat, and delete it once Abstract has it.'}
+      - {say: 'Key refused by an organization policy? An Organization Policy Administrator opens [[Organization policies]] for
+          LOGGING_PROJECT_ID, clicks the constraint the error names, clicks [[Manage policy]], selects [[Override parent''s
+          policy]], clicks [[Add a rule]], sets [[Enforcement]] to off, and clicks [[Set policy]]. It can take up to 15 minutes
+          to apply; then create the key again.'}
+    cli:
+      - run: gcloud iam service-accounts create abstract-pubsub-reader --display-name="Abstract Pub/Sub reader" --project=LOGGING_PROJECT_ID
+      - say: Subscriber on the subscription only. Not Publisher, not on the project.
+      - run: gcloud pubsub subscriptions add-iam-policy-binding abstract-audit-logs-sub --member=serviceAccount:abstract-pubsub-reader@LOGGING_PROJECT_ID.iam.gserviceaccount.com --role=roles/pubsub.subscriber --project=LOGGING_PROJECT_ID
+      - say: 'The key, in ~/abstract-keys, outside any repository and readable only by you. In Cloud Shell, download it to your computer straight away: a temporary session takes it with it when it ends.'
+      - run: mkdir -p -m 700 ~/abstract-keys
+      - run: (umask 077 && gcloud iam service-accounts keys create ~/abstract-keys/abstract-pubsub-key.json --iam-account=abstract-pubsub-reader@LOGGING_PROJECT_ID.iam.gserviceaccount.com)
+      - run: cloudshell download ~/abstract-keys/abstract-pubsub-key.json
+    infra:
+      - say: >-
+          The deployment made the service account and its Subscriber grant. The key is made here, outside
+          Terraform, so it never sits in Terraform state. Written readable only by you:
+      - run: mkdir -p -m 700 ~/abstract-keys
+      - run: (umask 077 && gcloud iam service-accounts keys create ~/abstract-keys/abstract-pubsub-key.json --iam-account=abstract-pubsub-reader@LOGGING_PROJECT_ID.iam.gserviceaccount.com)
+      - run: cloudshell download ~/abstract-keys/abstract-pubsub-key.json
+    check: >-
+      The service account has no project roles, it is listed under Pub/Sub Subscriber on abstract-audit-logs-sub,
+      and you have one JSON file.
+    trouble:
+      - if: Key creation is refused, naming constraints/iam.disableServiceAccountKeyCreation or constraints/iam.managed.disableServiceAccountKeyCreation
+        then: An organization policy forbids keys. An Organization Policy Administrator overrides that constraint for LOGGING_PROJECT_ID only, then you create the key again.
+    docs: [service-accounts-create, service-account-keys-create, service-account-keys-best-practices, org-policy-disable-sa-key-creation-managed, org-policy-create, cloud-shell-download]
+
+  - id: data-access
+    title: Turn on Data Access logs
+    script_step: 6
+    when: {audit: [recommended, everything]}
+    lede: >-
+      Admin Activity, System Event and Policy Denied logs are always on. Data Access logs are off for every service
+      except BigQuery until you turn them on, and it takes two switches: this one makes Google write them, and the
+      sink's filter routes them. One without the other silently delivers nothing. Changing them edits
+      the IAM policy of the organization, folder or project, so it needs Security Admin (or Organization
+      Administrator) there.
+    permissions: {sets: [setup], steps: [6]}
+    console:
+      - {open: 'https://console.cloud.google.com/iam-admin/audit', label: Audit logs}
+      - say: Select your organization in the resource picker.
+        when: {scope: organization}
+      - say: Select your folder (FOLDER_ID) in the resource picker.
+        when: {scope: folder}
+      - say: Select SOURCE_PROJECT_ID in the resource picker.
+        when: {scope: project}
+      - say: 'In the [[Data access audit logs configuration]] table, use the [[Filter]] to find each service: BigQuery, Cloud
+          Storage, Cloud Key Management Service (KMS), Identity and Access Management (IAM) and Security Token Service. Tick
+          its row; in the info panel''s [[Permission types]] tab tick [[Admin read]] and [[Data write]], and click [[Save]].'
+        when: {audit: recommended}
+      - shot: audit-logs-service.webp
+        alt: Audit logs with the IAM API row ticked and Admin read and Data write selected in the Permission types tab
+        when: {audit: recommended}
+      - say: Click [[Set default configuration]]. Tick [[Admin read]], [[Data read]] and [[Data write]], and click [[Save]].
+          This applies to every service.
+        when: {audit: everything}
+      - say: 'Exempt the service accounts that read data as their job (a loader, a backup agent; never a person): on the [[Exempted
+          principals]] tab, add each, and click [[Save]].'
+        when: {audit: everything}
+      - {note: 'The table shows the effective setting, the one set here combined with any set above it: a type turned on at
+          a parent shows as on, and cannot be turned off here.'}
+      - note: The sink you created routes these same services, so nothing else needs changing. If you tick other services here,
+          add them to the sink's filter too, or Google writes and bills logs the sink never sends.
+        when: {audit: recommended}
+    cli:
+      - say: >-
+          gcloud has no command that changes only the audit settings: uploading a policy file replaces the whole policy, every
+          role binding included. The guided script's step 6 changes the audit settings alone, keeps a copy of what was
+          there first, and records what it added so clean-up can take back exactly that:
+      - run: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 6
+      - note: >-
+          Service-account token minting is logged through the IAM API (iam.googleapis.com), though its events carry
+          iamcredentials.googleapis.com. Google's pages describe those entries both as Admin Read and as Data Read;
+          add Data Read for iam.googleapis.com if you need every SignBlob and GenerateIdToken call.
+        when: {audit: recommended}
+      - warn: >-
+          Data Read on every service can multiply log volume by ten or more on a BigQuery- or Storage-heavy estate.
+          Exempt the service accounts that read data as their job (a loader, a backup agent), never a person.
+        when: {audit: everything}
+    infra:
+      - say: >-
+          A separate template, so deleting the collector can never take the audit settings with it. It writes the
+          audit configuration authoritatively for the services it names, so its tfvars must say so with
+          acknowledge_authoritative_overwrite = true. Copy its example and edit it:
+      - run: cp templates/gcp/gcp-foundation-data-access-audit-logs/terraform.tfvars.example data-access.tfvars
+      - say: 'Edit data-access.tfvars: set scope and the organization, folder or project ID, and acknowledge_authoritative_overwrite = true. Then the services. An empty list means every service (allServices), so for the recommended level name them:'
+        when: {audit: recommended}
+      - paste: services = ["bigquery.googleapis.com", "storage.googleapis.com", "cloudkms.googleapis.com", "iam.googleapis.com", "sts.googleapis.com"]
+        when: {audit: recommended}
+      - paste: log_types = ["ADMIN_READ", "DATA_WRITE"]
+        when: {audit: recommended}
+      - say: 'Edit data-access.tfvars: set scope and the organization, folder or project ID, and acknowledge_authoritative_overwrite = true. For every service, leave services empty and acknowledge Data Read:'
+        when: {audit: everything}
+      - paste: log_types = ["ADMIN_READ", "DATA_WRITE", "DATA_READ"]
+        when: {audit: everything}
+      - paste: acknowledge_data_read = true
+        when: {audit: everything}
+      - run: gcloud infra-manager deployments apply projects/LOGGING_PROJECT_ID/locations/INFRA_MANAGER_REGION/deployments/abstract-data-access --service-account=projects/LOGGING_PROJECT_ID/serviceAccounts/infra-manager-abstract@LOGGING_PROJECT_ID.iam.gserviceaccount.com --git-source-repo=https://github.com/IamABS3C/abstract-cloud-templates --git-source-directory=templates/gcp/gcp-foundation-data-access-audit-logs --git-source-ref=RELEASE_TAG --inputs-file=data-access.tfvars
+      - note: The Infrastructure Manager service account needs Security Admin at the scope for this one deployment (the optional row of the Infrastructure Manager roles step). Take it back afterwards.
+    template: gcp-foundation-data-access-audit-logs
+    check: >-
+      The audit settings at the organization, folder or project show the log types for the services you chose, and
+      the sink's filter routes the same services. The guided script checks both switches with --step 6 --check.
+    trouble:
+      - if: Admin events arrive, Data Access events do not
+        then: Only one switch is on. This step makes Google write them; the sink filter routes them. Check both.
+      - if: Volume is far higher than expected
+        then: Data Read is on for a BigQuery- or Storage-heavy project. Exempt the loader accounts, or name services instead of all of them.
+    docs: [data-access-config, data-access-config-scope, iamcredentials-audit, sts-audit, tf-google_organization_iam_audit_config]
+
+  - id: alerts
+    title: Alerts for a stalled pipeline
+    script_step: 8
+    optional: true
+    lede: >-
+      A stopped pipeline is silent. If the sink cannot publish, Cloud Logging drops the entry: no retry, no
+      backfill. Three alerts catch it: nothing published to the topic for a while (the one that catches a sink at
+      the organization or a folder that cannot publish, because Google does not report its sink-error metric for
+      those), the subscription's oldest unacknowledged message older than an hour (Abstract stopped reading), and
+      sink export errors (reported for a sink in a project).
+    permissions: {sets: [setup], steps: [8]}
+    console:
+      - {say: 'The guided script''s step 8 and the Terraform template create three alerts at once. In the console, the most
+          important one, Abstract has stopped reading:'}
+      - {open: 'https://console.cloud.google.com/monitoring/alerting?project=LOGGING_PROJECT_ID', label: Alerting}
+      - {say: 'Click [[Create policy]], then [[Select a metric]]. Pick the Pub/Sub subscription resource and its oldest unacknowledged
+          message age metric (pubsub.googleapis.com/subscription/oldest_unacked_message_age), click [[Apply]], and add a filter
+          for subscription_id abstract-audit-logs-sub. Click [[Next]].'}
+      - {say: 'Leave [[Condition type]] at [[Threshold]]. Set [[Threshold position]] to [[Above threshold]] and [[Threshold
+          value]] to 3600 (seconds). Click [[Next]].'}
+      - {say: 'Under [[Notifications and name]], choose a notification channel for ALERT_EMAIL, give the policy a name under
+          [[Alert name]], and click [[Create policy]].'}
+    cli:
+      - say: 'The guided script''s step 8 creates the alerts and an email channel, asking first:'
+      - run: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 8
+    infra:
+      - say: 'The alerts need a notification channel that already exists. The guided script''s step 8 makes the email channel and the alerts together, and is the simpler way. To keep the alerts in Terraform, list your channels, copy the name of the one for ALERT_EMAIL, and put it in notification_channels in alerts.tfvars:'
+      - run: gcloud beta monitoring channels list --project=LOGGING_PROJECT_ID --format="value(name,displayName)"
+      - run: cp templates/gcp/gcp-monitoring-pipeline-health-alerts/terraform.tfvars.example alerts.tfvars
+      - paste: notification_channels = ["projects/LOGGING_PROJECT_ID/notificationChannels/CHANNEL_ID"]
+      - run: gcloud infra-manager deployments apply projects/LOGGING_PROJECT_ID/locations/INFRA_MANAGER_REGION/deployments/abstract-alerts --service-account=projects/LOGGING_PROJECT_ID/serviceAccounts/infra-manager-abstract@LOGGING_PROJECT_ID.iam.gserviceaccount.com --git-source-repo=https://github.com/IamABS3C/abstract-cloud-templates --git-source-directory=templates/gcp/gcp-monitoring-pipeline-health-alerts --git-source-ref=RELEASE_TAG --inputs-file=alerts.tfvars
+    template: gcp-monitoring-pipeline-health-alerts
+    check: Both policies are listed under Monitoring, Alerting, with your email as the notification channel.
+    docs: [monitoring-alert-policies-create, pubsub-monitoring, sink-troubleshoot, monitoring-notification-channels]
+
+  - id: prove
+    title: Prove logs arrive
+    script_step: 9
+    lede: >-
+      Before you involve Abstract, prove Google's side: make a harmless admin change inside your scope and watch
+      for it on a probe subscription of your own. Never pull from Abstract's subscription: acknowledging a message
+      there deletes it before Abstract reads it. A new sink takes about 3 to 5 minutes to start routing.
+    permissions: {sets: [setup], steps: [4]}
+    console:
+      - {open: 'https://console.cloud.google.com/cloudpubsub/subscription?project=LOGGING_PROJECT_ID', label: Subscriptions}
+      - {say: 'Make a probe subscription of your own, so nothing is taken from Abstract''s: [[Create subscription]], [[Subscription
+          ID]] abstract-probe, topic projects/LOGGING_PROJECT_ID/topics/abstract-audit-logs, [[Delivery type]] [[Pull]], and
+          under [[Expiration period]] select [[Expire after this many days of inactivity]] with 1 day. Click [[Create]].'}
+      - {say: 'Make a harmless admin change inside your scope: in TEST_PROJECT_ID, create a Pub/Sub topic named abstract-probe-topic,
+          then delete it.'}
+      - {open: 'https://console.cloud.google.com/cloudpubsub/topic/create?project=TEST_PROJECT_ID', label: Create topic in the
+          test project}
+      - {say: 'Wait two minutes. Open abstract-probe from the subscriptions list, go to its [[Messages]] tab and click [[Pull]].
+          One pull often returns nothing at low volume: click [[Pull]] several times. Look for abstract-probe-topic in a message:
+          protoPayload.methodName says what was done, protoPayload.authenticationInfo.principalEmail who did it.'}
+      - {say: Delete the abstract-probe subscription when you are done.}
+    cli:
+      - say: 'The guided script''s step 9 does all of this and reports either way. By hand, first the probe subscription, created before the test event:'
+      - run: gcloud pubsub subscriptions create abstract-probe --topic=abstract-audit-logs --expiration-period=1d --message-retention-duration=10m --project=LOGGING_PROJECT_ID
+      - say: 'A harmless admin change inside your scope:'
+      - run: gcloud pubsub topics create abstract-probe-topic --project=TEST_PROJECT_ID
+      - run: gcloud pubsub topics delete abstract-probe-topic --project=TEST_PROJECT_ID
+      - say: >-
+          Wait two minutes, then count the test events on the probe subscription. Message data arrives base64-encoded,
+          so the command decodes it first. A busy organization sends many other events: run it again, a minute apart,
+          until the number is above 0.
+      - run: gcloud pubsub subscriptions pull abstract-probe --limit=1000 --auto-ack --format="value(message.data.decode(base64))" --project=LOGGING_PROJECT_ID | grep -c abstract-probe-topic
+      - say: Then remove the probe subscription.
+      - run: gcloud pubsub subscriptions delete abstract-probe --project=LOGGING_PROJECT_ID
+    check: A count above 0. The cloud side is done.
+    trouble:
+      - if: Nothing after 10 minutes
+        then: >-
+          Read the sink's errors (Logging, Log Router, the sink's menu, or the Troubleshoot routing page). A
+          permission or publish error means the publisher grant is missing or went on another topic.
+      - if: The test project is outside the scope
+        then: The sink only sees projects under the organization, folder or project it is at. Use a project inside it.
+      - if: The sink is at the organization or a folder
+        then: Check includeChildren is True; without it only the organization's or folder's own logs route.
+    docs: [route-to-pubsub-view, pubsub-pull, sink-troubleshoot]
+
+  - id: connect
+    title: Connect Abstract
+    script_step: 10
+    lede: >-
+      Three fields. Two are filled in wrong more often than you would expect: the project is the logging project
+      that holds the subscription, never a project the logs come from, and the subscription is its short name.
+    console:
+      - say: In Abstract, open Integrations and add GCP Pub/Sub Source. Fill in Project ID with LOGGING_PROJECT_ID, Subscription ID with abstract-audit-logs-sub, and Credentials with the JSON key file. Save; Abstract checks the credentials against the subscription.
+      - warn: Then delete the key file from your computer and from Cloud Shell. If someone else fills in the form, hand the file over through a password manager or a secret-sharing tool, never email or chat.
+    cli:
+      - say: In Abstract, open Integrations and add GCP Pub/Sub Source. Fill in Project ID with LOGGING_PROJECT_ID, Subscription ID with abstract-audit-logs-sub, and Credentials with the JSON key file. Save; Abstract checks the credentials against the subscription.
+      - say: 'Then delete the key file, here and on your computer:'
+      - run: rm -f ~/abstract-keys/abstract-pubsub-key.json
+    check: >-
+      Events appear in Abstract within a few minutes. If the integration saves and nothing appears after 15
+      minutes, run the probe in the step before again: events on the probe and none in Abstract is a field or
+      credential problem here; nothing on the probe is the cloud side.
+    trouble:
+      - if: Abstract shows a permission error on save
+        then: The key is for another account, Publisher was granted instead of Subscriber, or the full projects/…/subscriptions/… path was pasted instead of the short name.
+    docs: [pubsub-pull, service-account-keys-best-practices]
+
+  - id: healthy
+    title: Keep it healthy
+    lede: >-
+      Three habits keep the pipeline from decaying: rotate the key, watch the volume in the first week, and know
+      where to look first when something stops.
+    console:
+      - {say: 'Rotate the key every 90 days, or when someone who handled it leaves: on [[Service accounts]], open abstract-pubsub-reader,
+          [[Keys]] tab, create a new JSON key as before, update the credentials in Abstract, then delete the old key on the
+          same tab.'}
+      - {open: 'https://console.cloud.google.com/iam-admin/serviceaccounts?project=LOGGING_PROJECT_ID', label: Service accounts}
+      - {say: 'Watch the volume in the first week: in [[Logs Explorer]] at your organization, query logName:"data_access". If
+          one service account dominates, exempt it in the audit settings; if one service does and you do not need its reads,
+          name services instead of all of them.'}
+      - {say: 'Sink problems show on [[Log Router]] as a Cloud Logging sink configuration error, and in a daily email titled
+          [ACTION REQUIRED] Cloud Logging sink configuration error. The sink''s [[More actions]] menu has [[Troubleshoot sink]].'}
+    cli:
+      - say: >-
+          Rotate the key every 90 days, or when someone who handled it leaves: make a new key as in the key step, update the
+          credentials in Abstract, then delete the old key. List the keys to find the old one's ID:
+      - run: gcloud iam service-accounts keys list --iam-account=abstract-pubsub-reader@LOGGING_PROJECT_ID.iam.gserviceaccount.com --managed-by=user
+      - say: 'To remove everything this setup made and start again, list it first; nothing is deleted without --confirm:'
+      - run: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --teardown
+    check: One user-managed key on the reader account, younger than 90 days.
+    trouble:
+      - if: Events stopped after a month
+        then: The subscription expired. Set it to never expire.
+      - if: Events arrive in Abstract with empty fields
+        then: Check the integration's version in Abstract before anything else.
+    docs: [service-account-keys-best-practices, service-account-keys-create, monitoring-alert-policies]

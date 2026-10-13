@@ -8,7 +8,7 @@ from pathlib import Path
 
 import yaml
 
-from . import guide_page, guides, links, references, sentinel
+from . import guide_page, guides, links, references, sentinel, steps
 from .model import Template, load_all
 from .params import compile_bicep
 
@@ -254,7 +254,7 @@ def _guide_pages(root: Path) -> dict[Path, str]:
 def run(root: Path, check: bool) -> list[str]:
     changed: list[str] = []
     # Guide pages first: a template README links to its cloud's guide only once the page exists.
-    for target, content in _guide_pages(root).items():
+    for target, content in {**_guide_pages(root), **steps.pages(root.parent)}.items():
         if target.is_file() and target.read_text(encoding="utf-8") == content:
             continue
         changed.append(str(target.relative_to(root.parent)))
