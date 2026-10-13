@@ -128,7 +128,7 @@ def test_mgdefault_updates_existing_settings_instead_of_replacing_them(tmp_path)
     assert r.returncode == 0, out
     assert "hierarchy-settings update --name tenant-1" in log
     assert "hierarchy-settings create" not in log
-    assert _state(tmp_path) == ["mgdefault|/providers/Microsoft.Management/managementGroups/tenant-1"]
+    assert _state(tmp_path) == ["mgdefault|/providers/Microsoft.Management/managementGroups/tenant-1|update|/providers/Microsoft.Management/managementGroups/mg-abstract"]
 
 
 def test_mgdefault_creates_settings_when_there_are_none(tmp_path):
@@ -302,3 +302,52 @@ def test_revoke_with_nothing_recorded_here_shows_what_is_still_granted(tmp_path)
     assert "role assignment list --assignee ada@contoso.test --scope /" in log
     assert "role assignment list --assignee ada@contoso.test --scope /providers/Microsoft.Management/managementGroups/mg-abstract" in log
     assert " delete" not in log
+
+
+def test_mgdefault_undo_deletes_the_settings_object_this_setup_created(tmp_path):
+    # With no hierarchy settings before, MgDefault creates the object; undo removes it rather than
+    # leaving one behind that pins the default to the root group.
+    _run(tmp_path, "-a", "MgDefault", "-m", "mg-abstract", "--yes")
+    assert _state(tmp_path) == ["mgdefault||create|/providers/Microsoft.Management/managementGroups/mg-abstract"]
+    (tmp_path / "az.log").write_text("")
+    r, out, log = _run(tmp_path, "-a", "Revoke", "--yes")
+    assert r.returncode == 0, out
+    assert "hierarchy-settings delete --name tenant-1 --yes" in log
+    assert "hierarchy-settings update" not in log
+    hier = '[{"defaultManagementGroup": "/providers/Microsoft.Management/managementGroups/tenant-1"}]'
+    _run(tmp_path, "-a", "MgDefault", "-m", "mg-abstract", "--yes", HIER_JSON=hier)
+    assert _state(tmp_path) == ["mgdefault|/providers/Microsoft.Management/managementGroups/tenant-1|update|/providers/Microsoft.Management/managementGroups/mg-abstract"]
+    (tmp_path / "az.log").write_text("")
+    _run(tmp_path, "-a", "Revoke", "--yes", HIER_JSON='[{"defaultManagementGroup": "/providers/Microsoft.Management/managementGroups/mg-abstract"}]')
+    assert "hierarchy-settings update --name tenant-1 --default-management-group /providers/Microsoft.Management/managementGroups/tenant-1" in (tmp_path / "az.log").read_text()
+
+
+def test_a_refused_mgdefault_names_the_root_group_role_not_elevation(tmp_path):
+    # Measured live 2026-10-13: User Access Administrator at "/" is refused settings/write on the
+    # root group, so telling the operator to elevate would send them in a circle.
+    err = ("ERROR: (AuthorizationFailed) The client does not have authorization to perform action "
+           "'Microsoft.Management/managementGroups/settings/write'")
+    r, out, _ = _run(tmp_path, "-a", "MgDefault", "-m", "mg-abstract", "--yes", HIER_WRITE_ERR=err)
+    assert r.returncode == 0, out
+    assert "Hierarchy Settings Administrator or Owner on the root management group tenant-1" in out
+    assert "run -a Elevate first" not in out
+    assert _state(tmp_path) == []
+
+
+def test_revoke_leaves_a_default_another_setup_changed_since(tmp_path):
+    # Hierarchy settings are one tenant-wide object. If the default no longer points at the group this
+    # setup chose, someone else owns the current value and this record is not ours to undo.
+    _run(tmp_path, "-a", "MgDefault", "-m", "mg-abstract", "--yes")
+    (tmp_path / "az.log").write_text("")
+    other = '[{"defaultManagementGroup": "/providers/Microsoft.Management/managementGroups/mg-other"}]'
+    r, out, log = _run(tmp_path, "-a", "Revoke", "--yes", HIER_JSON=other)
+    assert r.returncode == 0, out
+    assert "hierarchy-settings delete" not in log and "hierarchy-settings update" not in log
+    assert "someone changed it since" in out
+    assert _state(tmp_path) == ["mgdefault||create|/providers/Microsoft.Management/managementGroups/mg-abstract"]
+    # once the default is ours again (the other setup undid its change), the delete goes ahead
+    ours = '[{"defaultManagementGroup": "/providers/Microsoft.Management/managementGroups/mg-abstract"}]'
+    (tmp_path / "az.log").write_text("")
+    r, out, log = _run(tmp_path, "-a", "Revoke", "--yes", HIER_JSON=ours)
+    assert "hierarchy-settings delete --name tenant-1 --yes" in log
+    assert _state(tmp_path) == []

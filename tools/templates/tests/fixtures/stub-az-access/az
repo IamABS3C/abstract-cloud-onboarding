@@ -25,7 +25,7 @@ case "$args" in
   "rest --method post --url /providers/Microsoft.Authorization/elevateAccess"*) : ;;
   "rest --method get"*) : ;;
   "account management-group hierarchy-settings list"*) echo "${HIER_JSON:-[]}" ;;
-  "account management-group hierarchy-settings "*) : ;;
+  "account management-group hierarchy-settings "*) [ -n "${HIER_WRITE_ERR:-}" ] && { echo "$HIER_WRITE_ERR" >&2; exit 1; } || : ;;
   "account management-group show"*"--expand"*) echo "${CHILDREN:-0}" ;;
   "account management-group show"*) [ "${MG_EXISTS:-0}" = 1 ] || exit 1 ;;
   "account management-group create"*|"account management-group delete"*) : ;;
