@@ -320,7 +320,25 @@ In this template's folder:
 cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-archive-log-bucket"
 ```
 
+Keep the bucket's name in ARCHIVE_BUCKET while Terraform still has it (read-only):
+
+```bash
+export ARCHIVE_BUCKET="$(terraform output -raw archive_bucket)"
+```
+
 Destroy what this template built (Terraform lists it and asks first):
+
+```bash
+terraform destroy
+```
+
+Only once you no longer need the archive: delete every object in it, every older version included. This **permanently deletes the archived logs**; nothing brings them back. Google refuses to delete an object still under its retention period, so run it after the retention has passed; with no retention policy (the default), it deletes everything at once:
+
+```bash
+gcloud storage rm --recursive --all-versions "gs://$ARCHIVE_BUCKET/**"
+```
+
+Then remove the empty bucket:
 
 ```bash
 terraform destroy

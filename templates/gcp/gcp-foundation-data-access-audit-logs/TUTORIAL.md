@@ -185,8 +185,6 @@ When the list is right, remove it:
 ```
 
 It removes only what the guided setup recorded creating, and never the logging project. Roles that `--grant` added are listed by hand, each with the `remove-iam-policy-binding` command that takes it back. Lost the answers file? `--remove --project LOGGING_PROJECT_ID` lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself. To start again from scratch, `--teardown` lists everything the setup and the templates make across the organization, and deletes it only with `--teardown --confirm`. If you deployed with Terraform instead, follow **To remove it later** at the end of [Terraform instead](#terraform-instead).
-
-To stop managing these settings and leave logging as it is, run terraform state rm 'module.audit_config' with the same backend.tf. terraform destroy instead turns Data Access audit logging OFF for every service this template manages, including any setting that existed before you applied it, because the audit config is authoritative for those services. Use it only to turn that logging off on purpose. Admin Activity logs are always on and are not affected.
 <!-- /abstract:cleanup -->
 
 <!-- abstract:terraform -->

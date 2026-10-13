@@ -230,3 +230,58 @@ def test_g3_no_file_says_creating_the_project_needs_billing(name):
     t = " ".join((GCP / "gcp-foundation-logging-project" / name).read_text(encoding="utf-8").replace("#", " ").split())
     assert "needs billing_account_id" not in t, name
     assert "billing_account_id is optional" in t or "billing_account_id (optional)" in t, name
+
+
+# ── G2 residue: the archive bucket's objects have a delete command, with the warning before it ────────────────
+def test_g2_archive_removal_says_how_to_empty_the_bucket_and_warns_first():
+    t = TUT["gcp-archive-log-bucket"].read_text(encoding="utf-8")
+    rm_ = t[t.index("<!-- abstract:tfremove -->"):t.index("<!-- /abstract:tfremove -->")]
+    cmds = [(m.start(), m.group(2).strip()) for m in FENCE.finditer(rm_)]
+    pos = {c: at for at, c in cmds}
+    keep = 'export ARCHIVE_BUCKET="$(terraform output -raw archive_bucket)"'
+    wipe = 'gcloud storage rm --recursive --all-versions "gs://$ARCHIVE_BUCKET/**"'
+    assert keep in pos and wipe in pos, cmds
+    destroys = [at for at, c in cmds if c == "terraform destroy"]
+    assert len(destroys) == 2 and pos[keep] < destroys[0] < pos[wipe] < destroys[1], cmds
+    before = " ".join(rm_[destroys[0]:pos[wipe]].split())
+    assert "permanently" in before and "retention" in before, before
+
+
+# ── Writer minor: the archive is evidence kept in Cloud Storage, not a backfill path into Abstract ────────────
+@pytest.mark.parametrize("path", ["templates/gcp/gcp-archive-log-bucket/template.yml",
+                                  "templates/gcp/gcp-archive-log-bucket/README.md",
+                                  "templates/gcp/gcp-archive-log-bucket/main.tf",
+                                  "templates/gcp/gcp-archive-log-bucket/diagram.spec.json",
+                                  "tools/guides/gcp.yml", "docs/public/gcp/GUIDE.md"])
+def test_archive_is_never_offered_for_backfill(path):
+    t = " ".join((REPO / path).read_text(encoding="utf-8").split())
+    assert not re.search(r"(evidence|archive),? (and|or) backfill", t, re.I), path
+
+
+# ── G6 residue: no Terraform-only instruction in a guided page's own flow ─────────────────────────────────────
+STEP = {"gcp-foundation-data-access-audit-logs", "gcp-foundation-logging-project", "gcp-monitoring-pipeline-health-alerts",
+        "gcp-source-audit-logs-folder", "gcp-source-audit-logs-organization", "gcp-source-audit-logs-project",
+        "gcp-source-google-workspace-logs"}
+
+
+def _block(t, name):
+    return t[t.index(f"<!-- abstract:{name} -->"):t.index(f"<!-- /abstract:{name} -->")]
+
+
+@pytest.mark.parametrize("tid", sorted(STEP))
+def test_g6_guided_clean_up_has_no_terraform_command(tid):
+    clean = _block(TUT[tid].read_text(encoding="utf-8"), "cleanup")
+    assert not re.search(r"terraform (state rm|destroy)", clean), tid
+
+
+def test_g6_the_alert_threshold_variable_is_named_only_on_the_terraform_path():
+    t = TUT["gcp-monitoring-pipeline-health-alerts"].read_text(encoding="utf-8")
+    tf = t[t.index("<!-- abstract:terraform -->"):t.index("<!-- /abstract:tfremove -->")]
+    assert "unacked_age_threshold_seconds" not in t.replace(tf, "")
+    assert "unacked_age_threshold_seconds" in tf
+
+
+@pytest.mark.parametrize("tid", ["gcp-foundation-data-access-audit-logs", "gcp-foundation-logging-project"])
+def test_g6_the_terraform_removal_still_says_what_destroy_leaves(tid):
+    rm_ = _block(TUT[tid].read_text(encoding="utf-8"), "tfremove")
+    assert "terraform state rm 'module.audit_config'" in rm_ if "data-access" in tid else "deletion_policy" in rm_

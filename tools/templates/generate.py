@@ -521,7 +521,17 @@ def _removal(t: Template, here: str) -> list[str]:
                     "storage bill, stays until every object has passed its retention and been deleted; then run "
                     "`terraform destroy` again to remove it.", "",
                     *_cmd("In this template's folder:", here),
-                    *_cmd("Destroy what this template built (Terraform lists it and asks first):", "terraform destroy")][:-1]
+                    *(_cmd("Keep the bucket's name in ARCHIVE_BUCKET while Terraform still has it (read-only):",
+                           'export ARCHIVE_BUCKET="$(terraform output -raw archive_bucket)"')
+                      if "archive_bucket" in t.outputs else []),
+                    *_cmd("Destroy what this template built (Terraform lists it and asks first):", "terraform destroy"),
+                    *((_cmd("Only once you no longer need the archive: delete every object in it, every older version "
+                            "included. This **permanently deletes the archived logs**; nothing brings them back. Google "
+                            "refuses to delete an object still under its retention period, so run it after the retention "
+                            "has passed; with no retention policy (the default), it deletes everything at once:",
+                            'gcloud storage rm --recursive --all-versions "gs://$ARCHIVE_BUCKET/**"')
+                       + _cmd("Then remove the empty bucket:", "terraform destroy"))
+                      if "archive_bucket" in t.outputs else [])][:-1]
         return ["**To remove it later**, run `terraform destroy` in this folder with the same `backend.tf`."]
     sinks = [i for i in items if "_sink" in i[1]]
     subs = [i for i in items if i[1] == "google_pubsub_subscription"]
@@ -780,8 +790,7 @@ def _tutorial_blocks(t: Template) -> dict[str, str]:
             "setup's names, with the command to remove each, and deletes nothing itself. To start again from "
             "scratch, `--teardown` lists everything the setup and the templates make across the organization, and "
             "deletes it only with `--teardown --confirm`. If you deployed with Terraform instead, follow **To remove "
-            "it later** at the end of [Terraform instead](#terraform-instead)."]
-            + (["", note] if note else [])) if step else "\n".join([
+            "it later** at the end of [Terraform instead](#terraform-instead)."]) if step else "\n".join([
             "## Clean up", "",
             "Delete the integration in Abstract first, if this piece feeds one. Then follow **To remove it later** at "
             "the end of [Deploy with Terraform](#deploy-with-terraform), with the same `backend.tf`."]
@@ -846,7 +855,9 @@ def _tutorial_blocks(t: Template) -> dict[str, str]:
                    "decides your coverage and your bill:", "terraform output -raw effective_filter")
               if filter_out else []),
             *_connect(t, 4)]).rstrip(),
-        "tfremove": "\n".join(_removal(t, here)),
+        # On a guided page the note is about Terraform, so it sits with the Terraform removal, not the guided clean-up
+        # (re-check G6); the audit-config removal already says what its note says.
+        "tfremove": "\n".join(_removal(t, here) + (["", note] if note and step and not _audit_config(t) else [])),
         "needs": "\n".join([
             f"**{terraform_why(t)}**", "",
             "Needs: Terraform (Cloud Shell has it), a Cloud Storage bucket for its state (the Terraform section "

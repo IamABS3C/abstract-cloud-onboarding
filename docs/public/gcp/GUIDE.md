@@ -194,7 +194,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
    > **This changes:** Adds a second log sink, abstract-org-audit-sink-archive, to your organization, and a bucket for it.
 
-   *Optional:* Skip unless you need to keep logs for evidence or backfill. It is not the detection path; files land minutes to hours later.
+   *Optional:* Skip unless you need to keep logs as evidence in Cloud Storage; Abstract does not read the archive today. It is not the detection path; files land minutes to hours later.
 
    Template: [Archive Google Cloud logs to Cloud Storage: second sink](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-archive-log-bucket)
 

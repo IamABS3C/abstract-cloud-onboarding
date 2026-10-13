@@ -3,7 +3,7 @@ title: 'Archive Google Cloud logs to Cloud Storage: second sink'
 cloud: gcp
 role: archive
 scope: organization
-summary: 'A second organization sink writing to a Cloud Storage bucket for evidence and backfill, because
+summary: 'A second organization sink writing to a Cloud Storage bucket, for evidence you keep and search there (Abstract does not read it today), because
   a sink has exactly one destination. It is not the detection path: storage batches, so latency is minutes
   to hours.'
 formats:
@@ -131,7 +131,7 @@ verify:
   healthy: The bucket fills; if it stays empty, check the archive writer identity's binding.
 cost: Cloud Storage at Standard, then Nearline after archive_nearline_after_days; no retention lock and
   no deletion by default, so storage grows until a lifecycle or retention policy is chosen.
-when_to_use: Evidence retention and backfill alongside the Pub/Sub stream.
+when_to_use: 'Evidence you keep in Cloud Storage alongside the Pub/Sub stream; Abstract does not read the archive today.'
 when_not_to_use: Anything you alert on; keep Pub/Sub for detection.
 live_test: static
 references:

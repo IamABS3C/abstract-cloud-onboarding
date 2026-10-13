@@ -403,7 +403,7 @@ plans:
         who: Cloud admin
         where: Cloud Shell
         optional: true
-        note: Skip unless you need to keep logs for evidence or backfill. It is not the detection path; files land minutes to hours later.
+        note: Skip unless you need to keep logs as evidence in Cloud Storage; Abstract does not read the archive today. It is not the detection path; files land minutes to hours later.
         do: >-
           This step uses Terraform, because the guided script builds only the streaming pipeline, and
           the archive is a second sink with a bucket (and an optional retention lock) of its own, which

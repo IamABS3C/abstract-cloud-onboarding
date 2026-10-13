@@ -143,10 +143,7 @@ threshold and the alert fires correctly. Measured on a live deployment: **9,391 
 unacked** within a few hours of standing the pipeline up.</walkthrough-info-message>
 
 Deploy the pipeline and connect Abstract **in the same working session** if you can. If
-there will be a gap, either expect the alert or raise
-`unacked_age_threshold_seconds` temporarily — and put it back, because a threshold above
-the retention window tells you about data you have already lost. The module refuses that
-outright.
+there will be a gap, expect the alert: it clears once Abstract reads the subscription.
 
 <walkthrough-conclusion-trophy></walkthrough-conclusion-trophy>
 
@@ -286,6 +283,10 @@ replace CHANNEL_NAME with that whole `name` (`force=true` also detaches it from 
 ```bash
 curl -s -X DELETE "https://monitoring.googleapis.com/v3/CHANNEL_NAME?force=true" -H "Authorization: Bearer $TOKEN"
 ```
+
+Connecting Abstract some time after the apply? The stall alert fires until Abstract reads the subscription. You can
+raise `unacked_age_threshold_seconds` in terraform.tfvars for that gap; put it back afterwards, because a threshold
+above the retention window tells you about data you have already lost. The module refuses one that high.
 
 <!-- abstract:tfapply -->
 **3. Preview, then apply exactly what you previewed.**
