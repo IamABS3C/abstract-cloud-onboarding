@@ -277,6 +277,19 @@ with no compute.
 
 ---
 
+## The role list and the checks, run against a live organization (2026-10-13)
+
+- `python3 tools/gcp-guided-setup/permissions.py verify`: 16 of 16 roles exist with the title written in
+  `permissions.json` and include every permission listed for them. Its first run caught two wrong rows: Google titles
+  the Infrastructure Manager roles "Cloud Infrastructure Manager Admin" and "... Agent", and the agent role holds the
+  deployment-state permissions (`config.deployments.getState`, `updateState`, `getLock`), not `config.deployments.get`.
+- `--grant <own email> --check` at the organization: every role answered by Google's testIamPermissions, 11 passed.
+  `--step 2 --check`: the full role check ran inside step 2, 16 passed.
+- `--grant <own email> --for infra-manager --check`: 4 passed. On a service account that does not exist, Google
+  answers 404 "Unknown service account", which the script reports as could not check, never as held.
+- The proof step's pull, `--format="value(message.data.decode(base64))" | grep -c`, counted the test event on the
+  first pull. The same event pulled with `--format=json` and grepped undecoded counted 0: message data is base64.
+
 ## The console click paths, read from the live console (2026-10-13)
 
 The step-by-step guide ([STEP-BY-STEP.md](STEP-BY-STEP.md)) and the app give a console click path for every step. Each
