@@ -179,3 +179,46 @@ def test_ws_tutorial_verifies_before_the_key_is_deleted():
     rm = flow.index("rm -f ~/abstract-keys/abstract-workspace-key.json")
     assert "abstract-gcp-setup.sh --step 7 --check" in flow[:rm]
     assert not re.search(r"abstract-gcp-setup\.sh --step 7(?! --check)", flow[rm:]), flow[rm:]
+
+
+# ── G21 residue: the pages promised a deploy.sh guard their own flow never runs ────────────────────────────────
+TUT = {p.parent.name: p for p in sorted(GCP.glob("gcp-*/TUTORIAL.md"))}
+FENCE = re.compile(r"^```(\w*)[^\n]*\n(.*?)^```", re.M | re.S)
+PLACEHOLDER = re.compile(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b")
+REAL_VALUES = {"ADMIN_READ", "DATA_WRITE", "DATA_READ"}       # log types the data-access page sets, not placeholders
+
+
+def _placeholder_check(tid):
+    """The read-only grep block step 3 runs before terraform init, and its position."""
+    t = TUT[tid].read_text(encoding="utf-8")
+    for m in FENCE.finditer(t):
+        if m.group(2).startswith("grep ") and "terraform.tfvars" in m.group(2):
+            return m.start(), m.group(2).strip(), t
+    return None, None, t
+
+
+@pytest.mark.parametrize("tid", sorted(TUT))
+def test_g21_no_page_promises_a_deploy_sh_guard_it_never_runs(tid):
+    assert "refuses to run while one is left" not in TUT[tid].read_text(encoding="utf-8"), tid
+
+
+@pytest.mark.parametrize("tid", sorted(TUT))
+def test_g21_step_3_checks_for_every_placeholder_before_the_plan(tid, tmp_path):
+    import subprocess
+    at, cmd, t = _placeholder_check(tid)
+    assert cmd, f"{tid}: no placeholder check before terraform init"
+    assert at < t.index("```bash\nterraform init"), tid
+    example = (GCP / tid / "terraform.tfvars.example").read_text(encoding="utf-8")
+    hcl = "\n".join(b for lang, b in FENCE.findall(t) if lang == "hcl")
+    tokens = (set(PLACEHOLDER.findall("\n".join(l for l in example.splitlines() if not l.startswith("#"))))
+              | set(PLACEHOLDER.findall(hcl))) - REAL_VALUES
+    # Unedited: the example plus the page's HCL, as a reader who pasted it and changed nothing has it.
+    (tmp_path / "terraform.tfvars").write_text(example + "\n" + hcl + "\n")
+    r = subprocess.run(["bash", "-c", cmd], cwd=tmp_path, capture_output=True, text=True)
+    for tok in tokens:
+        assert tok in r.stdout, (tid, tok, r.stdout)
+    # Filled in: every placeholder replaced by a real-looking value prints nothing.
+    filled = PLACEHOLDER.sub(lambda m: m.group(0) if m.group(0) in REAL_VALUES else "value-1", example + "\n" + hcl)
+    (tmp_path / "terraform.tfvars").write_text(filled + "\n")
+    r = subprocess.run(["bash", "-c", cmd], cwd=tmp_path, capture_output=True, text=True)
+    assert r.stdout == "", (tid, r.stdout)

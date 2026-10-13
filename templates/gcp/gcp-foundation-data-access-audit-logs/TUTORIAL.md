@@ -252,7 +252,7 @@ Copy the example:
 cp terraform.tfvars.example terraform.tfvars
 ```
 
-Each value is described in the file. The required ones are not commented out, and hold an UPPERCASE placeholder until you replace it; `./deploy.sh` refuses to run while one is left.
+Each value is described in the file. The required ones are not commented out, and hold an UPPERCASE placeholder until you replace it. `terraform plan` does not notice one left behind, so step 3 checks for them first.
 
 Edit it in Cloud Shell's editor:
 
@@ -309,6 +309,12 @@ Save a copy of the audit settings at your scope before anything changes (read-on
 
 ```bash
 gcloud organizations get-iam-policy "${ORG_ID:?not set: export ORG_ID=YOUR_ORG_ID}" --format=json > ~/abstract-audit-config-before.json
+```
+
+Check no placeholder is left (read-only). You should see nothing; a line it prints still holds a placeholder, so replace it in terraform.tfvars and run this again:
+
+```bash
+grep -nE '^[^#]*\b(ORG_ID)\b' terraform.tfvars
 ```
 
 Download the providers and connect to the state bucket:

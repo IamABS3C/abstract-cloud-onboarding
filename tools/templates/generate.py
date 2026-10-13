@@ -625,10 +625,41 @@ _WHERE = {"log_project": "your logging project ID (LOG_PROJECT; `echo \"$LOG_PRO
 def _values(t: Template) -> list[str]:
     req = [p for p in t.parameters if p.required]
     out = ["Each value is described in the file. The required ones are not commented out, and hold an UPPERCASE "
-           "placeholder until you replace it; `./deploy.sh` refuses to run while one is left."]
+           "placeholder until you replace it. `terraform plan` does not notice one left behind, so step 3 checks for "
+           "them first."]
     if req:
         out += ["", "Replace:", "", *(f"- `{p.name}`: {_WHERE.get(p.name) or _cell(p.description)}" for p in req)]
     return out + [""]
+
+
+# ── The placeholder check before the plan (re-check G21) ─────────────────────
+# A placeholder is a value in UPPERCASE words joined by "_": the required values in terraform.tfvars.example, and
+# the ones in the page's own HCL snippets (YOUR_BUCKET, OBJECT_PREFIX, the archive's STREAMING_FILTER heredoc).
+# The data-access log types are real values with the same shape.
+_PLACEHOLDER = re.compile(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b")
+_REAL_VALUES = {"ADMIN_READ", "DATA_WRITE", "DATA_READ"}
+_HCL = re.compile(r"^```hcl[^\n]*\n(.*?)^```", re.M | re.S)
+
+
+def _placeholders(t: Template) -> list[str]:
+    found = set()
+    for p in t.parameters:
+        if p.required and not (p.secret or p.type == "securestring"):
+            found |= set(_PLACEHOLDER.findall(str(p.example if p.example is not None else p.name.upper())))
+    page = t.path / "TUTORIAL.md"
+    if page.is_file():
+        for b in _HCL.findall(page.read_text(encoding="utf-8")):
+            found |= set(_PLACEHOLDER.findall(b))
+    return sorted(found - _REAL_VALUES)
+
+
+def _placeholder_check(t: Template) -> list[str]:
+    names = _placeholders(t)
+    if not names:
+        return []
+    return _cmd("Check no placeholder is left (read-only). You should see nothing; a line it prints still holds a "
+                "placeholder, so replace it in terraform.tfvars and run this again:",
+                f"grep -nE '^[^#]*\\b({'|'.join(names)})\\b' terraform.tfvars")
 
 
 # ── Connecting Abstract on the Terraform path ────────────────────────────────
@@ -798,6 +829,7 @@ def _tutorial_blocks(t: Template) -> dict[str, str]:
                    'gcloud organizations get-iam-policy "${ORG_ID:?not set: export ORG_ID=YOUR_ORG_ID}" --format=json '
                    '> ~/abstract-audit-config-before.json')
               if _audit_config(t) else []),
+            *_placeholder_check(t),
             *_cmd("Download the providers and connect to the state bucket:", "terraform init"),
             *_cmd("Preview, and save the plan" + (". It ends with the outputs, `effective_filter` among them: the "
                                                   "filter the sink will use, which decides your coverage and your bill"

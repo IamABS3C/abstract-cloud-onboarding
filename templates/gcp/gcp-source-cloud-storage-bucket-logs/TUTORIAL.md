@@ -306,7 +306,7 @@ Copy the example:
 cp terraform.tfvars.example terraform.tfvars
 ```
 
-Each value is described in the file. The required ones are not commented out, and hold an UPPERCASE placeholder until you replace it; `./deploy.sh` refuses to run while one is left.
+Each value is described in the file. The required ones are not commented out, and hold an UPPERCASE placeholder until you replace it. `terraform plan` does not notice one left behind, so step 3 checks for them first.
 
 Replace:
 
@@ -333,6 +333,12 @@ describes it). If the bucket is CMEK-encrypted, set `cmek_crypto_key_id` to its 
 
 <!-- abstract:tfapply -->
 **3. Preview, then apply exactly what you previewed.**
+
+Check no placeholder is left (read-only). You should see nothing; a line it prints still holds a placeholder, so replace it in terraform.tfvars and run this again:
+
+```bash
+grep -nE '^[^#]*\b(BUCKET_PROJECT_ID|LOGGING_PROJECT_ID|OBJECT_PREFIX|YOUR_BUCKET)\b' terraform.tfvars
+```
 
 Download the providers and connect to the state bucket:
 
