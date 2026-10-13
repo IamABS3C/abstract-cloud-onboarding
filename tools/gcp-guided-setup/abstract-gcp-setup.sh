@@ -1655,7 +1655,7 @@ remove_all() {
 
 # ─────────────────────────────────────────────────────────────────────────────
 # --grant <principal>: the roles this setup needs, granted by someone who can set IAM policy, one binding per role
-# (add-iam-policy-binding; never set-iam-policy, which replaces the whole policy). Each binding this run adds is
+# (add-iam-policy-binding; never a write of the whole policy, which would replace every other binding). Each binding this run adds is
 # recorded in GRANTS, and only those: a role the principal already held directly is not recorded, so
 # --teardown --include-grants never takes away a grant that existed before.
 GRANT=""
