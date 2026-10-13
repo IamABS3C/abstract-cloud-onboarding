@@ -337,7 +337,7 @@ It removes only what this setup created: the sink, topic and subscription, the s
 
 Your Data Access audit settings, and the roles `--grant` added, are listed and kept; each grant is listed with the `remove-iam-policy-binding` command that takes it back. Add `--include-audit-settings` to take off exactly the log types script step 6 recorded adding, at the scope where it added them (a copy of the settings is saved first, and everything else stays, including a log type that was on before). Without that record (no answers file, or step 6 never changed the settings) it changes nothing, and prints where step 6's copy is and how to take a log type off by hand. Add `--include-grants` to remove the bindings `--grant` recorded. With more than one organization visible, name it with `--org` and its ID.
 
-When the list is right, delete it. It asks you to type the organization ID before anything is deleted, then deletes the sinks, notification configs and asset feeds first, so nothing is sent to a topic that is about to go, then subscriptions, topics, service accounts and alerts. A listing it cannot read is reported as a failure, never as nothing found, and your answers file then stays where it is:
+When the list is right, delete it. It asks you to type the organization ID before anything is deleted, then deletes the sinks, notification configs and asset feeds first, so nothing is sent to a topic that is about to go, then subscriptions, topics, service accounts and alerts. A listing it cannot read is reported as a failure, never as nothing found, and your answers file then stays where it is (a project with the Pub/Sub or IAM API off holds none of these, and is not a failure):
 
 ```bash
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --teardown --confirm

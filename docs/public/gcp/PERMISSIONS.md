@@ -87,7 +87,9 @@ that made it: `roles/logging.configWriter` where the sinks are; `roles/pubsub.ad
 organization `roles/securitycenter.notificationConfigEditor` for Security Command Center notification configs
 and `roles/cloudasset.owner` for Cloud Asset feeds. A listing it is refused is reported as a failure, not as
 nothing found, and the answers file stays; that includes an organization without Security Command Center,
-where the notification-config listing may be refused. `--include-audit-settings` also needs
+where the notification-config listing may be refused. The two organization-level listings have no project of
+their own, so gcloud bills them to `billing/quota_project`, or else your current project: the Security Command
+Center and Cloud Asset APIs must be on there (`gcloud config set billing/quota_project PROJECT_ID` names one). `--include-audit-settings` also needs
 `roles/iam.securityAdmin` at the scope script step 6 changed, as step 6 did.
 
 ---

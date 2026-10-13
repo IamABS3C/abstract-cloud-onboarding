@@ -170,7 +170,8 @@ at the organization, the Security Command Center notification configs and Cloud 
 those topics. Cloud Storage bucket notifications cannot be found without reading every bucket, so for each
 topic it prints how to find and delete them by hand. With `--confirm` it deletes the sinks, notification
 configs and feeds first, so nothing is sent to a topic about to go, then subscriptions, topics, service
-accounts and alerts. A listing it cannot read is a failure, never "none found", and the answers file stays.
+accounts and alerts. A listing it cannot read is a failure, never "none found", and the answers file stays;
+the one exception is a project with the Pub/Sub or IAM API off, which holds none of these.
 It lists and keeps your Data Access audit settings unless you add `--include-audit-settings`: then it takes
 off exactly the log types script step 6 recorded adding (only what Google confirmed), at the scope where it
 added them, after saving a copy, with the policy's etag and `updateMask=auditConfigs`. A log type that was on

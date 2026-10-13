@@ -1984,10 +1984,11 @@ print(json.dumps({"policy": {"etag": cur["etag"], "auditConfigs": json.loads(sys
 }
 
 # td_tree <org>: every folder (breadth first) and project under the organization, bounded and said so.
-# Sets TD_FOLDERS and TD_PROJECTS (words). A listing that fails is a failure, never an empty list.
+# Sets TD_FOLDERS and TD_PROJECTS (words), and TD_PNUMS (number:id words, so a topic named by project number is
+# recognised). A listing that fails is a failure, never an empty list.
 td_tree() {
-  local -a queue=("organization:$1"); local i=0 t id out f n
-  TD_FOLDERS=""; TD_PROJECTS=""
+  local -a queue=("organization:$1"); local i=0 t id out f n num
+  TD_FOLDERS=""; TD_PROJECTS=""; TD_PNUMS=""
   while (( i < ${#queue[@]} )); do
     if (( i >= TD_MAX_CONTAINERS )); then
       warn "looked under $TD_MAX_CONTAINERS of ${#queue[@]} organization and folders found; the rest were not checked"; break
@@ -1996,8 +1997,11 @@ td_tree() {
     if out=$(gcloud resource-manager folders list "--$t=$id" --format='value(ID)' 2>&1); then
       for f in $out; do queue+=("folder:$f"); add_word TD_FOLDERS "$f"; done
     else bad "could not list the folders under $t $id: $(first_line "$out")"; fi
-    if out=$(gcloud projects list --filter="parent.type=$t AND parent.id=$id AND lifecycleState:ACTIVE" --format='value(projectId)' 2>&1); then
-      for f in $out; do add_word TD_PROJECTS "$f"; done
+    if out=$(gcloud projects list --filter="parent.type=$t AND parent.id=$id AND lifecycleState:ACTIVE" --format='value(projectId,projectNumber)' 2>&1); then
+      while IFS=$'\t' read -r f num; do
+        [[ -n "$f" ]] || continue
+        add_word TD_PROJECTS "$f"; [[ -n "$num" ]] && add_word TD_PNUMS "$num:$f"
+      done <<<"$out"
     else bad "could not list the projects under $t $id: $(first_line "$out")"; fi
   done
   n=$(wc -w <<<"$TD_PROJECTS" | tr -d ' ')
@@ -2060,12 +2064,12 @@ td_senders() {
     return
   fi
   if ! out=$(gcloud scc notifications list --organization="$1" --location=global --format=json 2>&1); then
-    bad "could not list the Security Command Center notification configs at the organization $1: $(first_line "$out")"
+    bad "could not list the Security Command Center notification configs at the organization $1: $(first_line "$out")$(td_quota_hint "Security Command Center")"
   elif ! rows=$(td_rows "$out" notificationConfigs pubsubTopic); then
     bad "could not read the Security Command Center notification configs at the organization $1"
   else
     while IFS=$'\t' read -r name topic; do
-      [[ -n "$name" ]] && has "$TD_TOPICS" "$topic" || continue
+      topic=$(td_topic_id "$topic"); [[ -n "$name" ]] && has "$TD_TOPICS" "$topic" || continue
       loc=global; [[ "$name" =~ /locations/([^/]+)/ ]] && loc=${BASH_REMATCH[1]}
       td_add 1 remove "Security Command Center notification config ${name##*/} at the organization $1 (sends to $topic)" \
         gcloud scc notifications delete "${name##*/}" --organization="$1" --location="$loc" --quiet
@@ -2073,17 +2077,28 @@ td_senders() {
   fi
   # gcloud asset feeds list prints the whole ListFeedsResponse ({"feeds": [...]}), not one row per feed.
   if ! out=$(gcloud asset feeds list --organization="$1" --format=json 2>&1); then
-    bad "could not list the Cloud Asset feeds at the organization $1: $(first_line "$out")"
+    bad "could not list the Cloud Asset feeds at the organization $1: $(first_line "$out")$(td_quota_hint "Cloud Asset")"
   elif ! rows=$(td_rows "$out" feeds feedOutputConfig.pubsubDestination.topic); then
     bad "could not read the Cloud Asset feeds at the organization $1"
   else
     while IFS=$'\t' read -r name topic; do
-      [[ -n "$name" ]] && has "$TD_TOPICS" "$topic" || continue
+      topic=$(td_topic_id "$topic"); [[ -n "$name" ]] && has "$TD_TOPICS" "$topic" || continue
       td_add 1 remove "Cloud Asset feed ${name##*/} at the organization $1 (sends to $topic)" \
         gcloud asset feeds delete "${name##*/}" --organization="$1" --quiet
     done <<<"$rows"
   fi
 }
+# td_topic_id <topic>: projects/NUMBER/topics/T written as projects/ID/topics/T when the walk saw that project.
+td_topic_id() {
+  local w
+  if [[ "$1" =~ ^projects/([0-9]+)/topics/(.+)$ ]]; then
+    for w in $TD_PNUMS; do [[ "${w%%:*}" == "${BASH_REMATCH[1]}" ]] && { printf 'projects/%s/topics/%s' "${w#*:}" "${BASH_REMATCH[2]}"; return; }; done
+  fi
+  printf '%s' "$1"
+}
+# td_quota_hint <api>: what to do when an organization-level listing is refused. Such a call has no project of its
+# own, so gcloud bills it to billing/quota_project, or else the current project (gcloud config set --help).
+td_quota_hint() { printf ' - if the %s API is off in the project gcloud bills this call to, turn it on there or name one where it is on (gcloud config set billing/quota_project PROJECT_ID), then run this again' "$1"; }
 # td_rows <json> <list key> <dotted topic field>: name<TAB>topic per item, from a JSON list or {"<key>": [...]}.
 td_rows() {
   python3 -c 'import json, sys

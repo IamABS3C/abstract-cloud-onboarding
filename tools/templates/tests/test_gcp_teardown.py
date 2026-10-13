@@ -35,7 +35,7 @@ case "$*" in
   "resource-manager folders list --organization=ORG"*) [[ -f "$STUB/folders-denied" ]] && { echo "ERROR: (gcloud.resource-manager.folders.list) PERMISSION_DENIED: denied" >&2; exit 1; }; echo FOLDER ;;
   "resource-manager folders list"*) : ;;
   "projects list --filter=parent.type=organization AND parent.id=ORG"*) echo acme-logging ;;
-  "projects list --filter=parent.type=folder AND parent.id=FOLDER"*) printf 'acme-app\nacme-sec\n' ;;
+  "projects list --filter=parent.type=folder AND parent.id=FOLDER"*) printf 'acme-app\t333333333333\nacme-sec\t222222222222\n' ;;
   "pubsub topics list --project=acme-logging"*) [[ -f "$STUB/topics-denied" ]] && { echo "ERROR: (gcloud.pubsub.topics.list) PERMISSION_DENIED: User not authorized to perform this action." >&2; exit 1; }
                                                printf 'abstract-audit-logs\nabstract-asset-changes\nother-topic\n' ;;
   "pubsub topics list --project=acme-sec"*) printf 'abstract-audit-logs-scc\nabstract-gcs-notifications\nunrelated\n' ;;
@@ -49,7 +49,7 @@ case "$*" in
                                                  printf 'abstract-gcs-reader@acme-sec.iam.gserviceaccount.com\nabstract-builder@acme-sec.iam.gserviceaccount.com\n' ;;
   "iam service-accounts list --project=acme-app"*) echo "ERROR: (gcloud.iam.service-accounts.list) PERMISSION_DENIED: Identity and Access Management (IAM) API has not been used in project 42 before or it is disabled. reason: SERVICE_DISABLED" >&2; exit 1 ;;
   "scc notifications list --organization=ORG --location=global"*) [[ -f "$STUB/scc-denied" ]] && { echo "ERROR: (gcloud.scc.notifications.list) PERMISSION_DENIED: The caller does not have permission" >&2; exit 1; }
-    echo '[{"name": "organizations/ORG/locations/global/notificationConfigs/abstract-findings", "pubsubTopic": "projects/acme-sec/topics/abstract-audit-logs-scc"}, {"name": "organizations/ORG/locations/global/notificationConfigs/team-config", "pubsubTopic": "projects/acme-other/topics/team"}]' ;;
+    echo '[{"name": "organizations/ORG/locations/global/notificationConfigs/abstract-findings", "pubsubTopic": "projects/222222222222/topics/abstract-audit-logs-scc"}, {"name": "organizations/ORG/locations/global/notificationConfigs/team-config", "pubsubTopic": "projects/acme-other/topics/team"}]' ;;
   "asset feeds list --organization=ORG"*) [[ -f "$STUB/feeds-denied" ]] && { echo "ERROR: (gcloud.asset.feeds.list) PERMISSION_DENIED: The caller does not have permission" >&2; exit 1; }
     echo '{"feeds": [{"name": "organizations/ORG/feeds/abstract-asset-feed", "feedOutputConfig": {"pubsubDestination": {"topic": "projects/acme-logging/topics/abstract-asset-changes"}}}, {"name": "organizations/ORG/feeds/team-feed", "feedOutputConfig": {"pubsubDestination": {"topic": "projects/acme-other/topics/team"}}}]}' ;;
 esac
@@ -426,5 +426,6 @@ def test_a_failed_discovery_listing_is_a_failure_and_keeps_the_answers_file(tmp_
                                       ("sa-denied", "could not list the service accounts in acme-sec"))):
         rc, out, calls, st, _ = plain(tmp_path / f"d{n}", "--teardown", "--confirm", "--yes-i-mean-it", deny=(deny,))
         assert said in out and rc != 0, (deny, out[-1500:])
+        assert deny == "sa-denied" or "billing/quota_project" in out
         assert st.exists(), deny
     assert "could not list the service accounts in acme-app" not in out        # IAM API off there: none, not a failure
