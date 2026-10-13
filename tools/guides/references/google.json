@@ -694,5 +694,53 @@
     "covers": "Configuring a Pub/Sub topic with a customer-managed Cloud KMS key (gcloud pubsub topics create --topic-encryption-key), required roles, key rotation and disabling keys.",
     "retrieved": "2026-10-11",
     "status": 200
+  },
+  {
+    "topic_id": "vpc-flow-logs",
+    "title": "VPC Flow Logs",
+    "url": "https://docs.cloud.google.com/vpc/docs/flow-logs",
+    "covers": "Where VPC Flow Logs can be turned on (organization and project levels), what an organization-level configuration covers, and that each project is billed separately.",
+    "retrieved": "2026-10-12",
+    "status": 200
+  },
+  {
+    "topic_id": "firewall-policy-rule-components",
+    "title": "Firewall policy rule components",
+    "url": "https://docs.cloud.google.com/firewall/docs/firewall-policies-rule-details",
+    "covers": "The parts of a hierarchical or network firewall policy rule, including the action (goto_next among them) and per-rule logging.",
+    "retrieved": "2026-10-12",
+    "status": 200
+  },
+  {
+    "topic_id": "cloud-ids-overview",
+    "title": "Cloud IDS overview",
+    "url": "https://docs.cloud.google.com/intrusion-detection-system/docs/overview",
+    "covers": "What Cloud IDS is: an IDS endpoint is a zonal resource that inspects mirrored traffic from any zone in its region.",
+    "retrieved": "2026-10-12",
+    "status": 200
+  },
+  {
+    "topic_id": "iam-roles-pubsub",
+    "title": "Pub/Sub roles and permissions",
+    "url": "https://docs.cloud.google.com/iam/docs/roles-permissions/pubsub",
+    "covers": "Every predefined Pub/Sub role, roles/pubsub.admin among them, and the permissions each holds.",
+    "retrieved": "2026-10-12",
+    "status": 200
+  },
+  {
+    "topic_id": "iam-roles-iam",
+    "title": "Identity and Access Management roles and permissions",
+    "url": "https://docs.cloud.google.com/iam/docs/roles-permissions/iam",
+    "covers": "Every predefined IAM role (Security Admin, Security Reviewer, Service Account Admin, Service Account Key Admin) and its permissions.",
+    "retrieved": "2026-10-12",
+    "status": 200
+  },
+  {
+    "topic_id": "iam-grant-single-role",
+    "title": "Manage access to projects, folders, and organizations",
+    "url": "https://docs.cloud.google.com/iam/docs/granting-changing-revoking-access#grant-single-role",
+    "covers": "Granting or revoking one role for one principal with add-iam-policy-binding and remove-iam-policy-binding, without editing the whole allow policy.",
+    "retrieved": "2026-10-12",
+    "status": 200
   }
 ]
