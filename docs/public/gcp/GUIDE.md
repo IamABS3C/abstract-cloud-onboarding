@@ -87,7 +87,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4
    ```
 
-   **Check:** Script step 4 shows a ✓ for the sink sending to the topic, covering child projects (not shown for a project sink), and "the sink's own identity can publish". To see the grant yourself, gcloud pubsub topics get-iam-policy abstract-audit-logs --project=&lt;logging-project-id> lists the sink's writer identity under roles/pubsub.publisher.
+   **Check:** Script step 4 shows a ✓ for the sink sending to the topic, covering child projects (not shown for a project sink), and "the sink's own identity can publish". To see the grant yourself, gcloud pubsub topics get-iam-policy abstract-audit-logs --project=LOGGING_PROJECT_ID (your logging project's ID) lists the sink's writer identity under roles/pubsub.publisher.
 
    Google documentation: [Collate and route organization- and folder-level logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks#aggregated-sinks) · [Route logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/configure_export_v2#dest-auth) · [Create pull subscriptions](https://docs.cloud.google.com/pubsub/docs/create-subscription#create_a_pull_subscription) · [Subscription properties](https://docs.cloud.google.com/pubsub/docs/subscription-properties)
 
@@ -281,7 +281,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 16. **Clean up.** Cloud admin, in Cloud Shell.
 
-   Delete the integrations in Abstract first, so they stop reading. Then list what the clean-up would remove; this deletes nothing. It reads your answers file, ~/.abstract-gcp-setup.env. In the session where you ran the setup it is already there. In a new Cloud Shell session, upload the copy you downloaded (More, then Upload); if it is saved under another name, put that path after --state. The clean-up removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project &lt;logging-project-id> lists what carries the setup's names and deletes nothing.
+   Delete the integrations in Abstract first, so they stop reading. Then list what the clean-up would remove; this deletes nothing. It reads your answers file, ~/.abstract-gcp-setup.env. In the session where you ran the setup it is already there. In a new Cloud Shell session, upload the copy you downloaded (More, then Upload); if it is saved under another name, put that path after --state. The clean-up removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project LOGGING_PROJECT_ID lists what carries the setup's names and deletes nothing.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove
@@ -299,7 +299,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove --confirm
    ```
 
-   **Check:** Every item shows as removed, kept or by hand; act on each by-hand line. Then --remove --project &lt;logging-project-id> finds nothing that carries the setup's names, except what you chose to keep.
+   **Check:** Every item shows as removed, kept or by hand; act on each by-hand line. Then --remove --project LOGGING_PROJECT_ID (your logging project's ID) finds nothing that carries the setup's names, except what you chose to keep.
 
    Google documentation: [Enable Data Access audit logs](https://docs.cloud.google.com/logging/docs/audit/configure-data-access#auditconfig_objects) · [Create access credentials](https://developers.google.com/workspace/guides/create-credentials#set-up-domain-wide-delegation) · [Create and delete service account keys](https://docs.cloud.google.com/iam/docs/keys-create-delete#creating)
 
@@ -369,7 +369,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4
    ```
 
-   **Check:** Script step 4 shows a ✓ for the sink sending to the topic, covering child projects (not shown for a project sink), and "the sink's own identity can publish". To see the grant yourself, gcloud pubsub topics get-iam-policy abstract-audit-logs --project=&lt;logging-project-id> lists the sink's writer identity under roles/pubsub.publisher.
+   **Check:** Script step 4 shows a ✓ for the sink sending to the topic, covering child projects (not shown for a project sink), and "the sink's own identity can publish". To see the grant yourself, gcloud pubsub topics get-iam-policy abstract-audit-logs --project=LOGGING_PROJECT_ID (your logging project's ID) lists the sink's writer identity under roles/pubsub.publisher.
 
    Google documentation: [Collate and route organization- and folder-level logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks#aggregated-sinks) · [Route logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/configure_export_v2#dest-auth) · [Create pull subscriptions](https://docs.cloud.google.com/pubsub/docs/create-subscription#create_a_pull_subscription) · [Subscription properties](https://docs.cloud.google.com/pubsub/docs/subscription-properties)
 
@@ -519,7 +519,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 14. **Clean up.** Cloud admin, in Cloud Shell.
 
-   Delete the integrations in Abstract first, so they stop reading. Then list what the clean-up would remove; this deletes nothing. It reads your answers file, ~/.abstract-gcp-setup.env. In the session where you ran the setup it is already there. In a new Cloud Shell session, upload the copy you downloaded (More, then Upload); if it is saved under another name, put that path after --state. The clean-up removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project &lt;logging-project-id> lists what carries the setup's names and deletes nothing.
+   Delete the integrations in Abstract first, so they stop reading. Then list what the clean-up would remove; this deletes nothing. It reads your answers file, ~/.abstract-gcp-setup.env. In the session where you ran the setup it is already there. In a new Cloud Shell session, upload the copy you downloaded (More, then Upload); if it is saved under another name, put that path after --state. The clean-up removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project LOGGING_PROJECT_ID lists what carries the setup's names and deletes nothing.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove
@@ -537,7 +537,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove --confirm
    ```
 
-   **Check:** Every item shows as removed, kept or by hand; act on each by-hand line. Then --remove --project &lt;logging-project-id> finds nothing that carries the setup's names, except what you chose to keep.
+   **Check:** Every item shows as removed, kept or by hand; act on each by-hand line. Then --remove --project LOGGING_PROJECT_ID (your logging project's ID) finds nothing that carries the setup's names, except what you chose to keep.
 
    Google documentation: [Enable Data Access audit logs](https://docs.cloud.google.com/logging/docs/audit/configure-data-access#auditconfig_objects) · [Create access credentials](https://developers.google.com/workspace/guides/create-credentials#set-up-domain-wide-delegation) · [Create and delete service account keys](https://docs.cloud.google.com/iam/docs/keys-create-delete#creating)
 
@@ -607,7 +607,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4
    ```
 
-   **Check:** Script step 4 shows a ✓ for the sink sending to the topic, covering child projects (not shown for a project sink), and "the sink's own identity can publish". To see the grant yourself, gcloud pubsub topics get-iam-policy abstract-audit-logs --project=&lt;logging-project-id> lists the sink's writer identity under roles/pubsub.publisher.
+   **Check:** Script step 4 shows a ✓ for the sink sending to the topic, covering child projects (not shown for a project sink), and "the sink's own identity can publish". To see the grant yourself, gcloud pubsub topics get-iam-policy abstract-audit-logs --project=LOGGING_PROJECT_ID (your logging project's ID) lists the sink's writer identity under roles/pubsub.publisher.
 
    Google documentation: [Route logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/configure_export_v2#creating_sink) · [Create a topic](https://docs.cloud.google.com/pubsub/docs/create-topic) · [Create pull subscriptions](https://docs.cloud.google.com/pubsub/docs/create-subscription#create_a_pull_subscription) · [Subscription properties](https://docs.cloud.google.com/pubsub/docs/subscription-properties)
 
@@ -757,7 +757,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
 
 14. **Clean up.** Cloud admin, in Cloud Shell.
 
-   Delete the integrations in Abstract first, so they stop reading. Then list what the clean-up would remove; this deletes nothing. It reads your answers file, ~/.abstract-gcp-setup.env. In the session where you ran the setup it is already there. In a new Cloud Shell session, upload the copy you downloaded (More, then Upload); if it is saved under another name, put that path after --state. The clean-up removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project &lt;logging-project-id> lists what carries the setup's names and deletes nothing.
+   Delete the integrations in Abstract first, so they stop reading. Then list what the clean-up would remove; this deletes nothing. It reads your answers file, ~/.abstract-gcp-setup.env. In the session where you ran the setup it is already there. In a new Cloud Shell session, upload the copy you downloaded (More, then Upload); if it is saved under another name, put that path after --state. The clean-up removes only what the guided setup recorded creating, and never the logging project. Lost the file? --remove --project LOGGING_PROJECT_ID lists what carries the setup's names and deletes nothing.
 
    ```bash
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove
@@ -775,7 +775,7 @@ The sink's scope decides what is covered. Projects created later inside the scop
    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove --confirm
    ```
 
-   **Check:** Every item shows as removed, kept or by hand; act on each by-hand line. Then --remove --project &lt;logging-project-id> finds nothing that carries the setup's names, except what you chose to keep.
+   **Check:** Every item shows as removed, kept or by hand; act on each by-hand line. Then --remove --project LOGGING_PROJECT_ID (your logging project's ID) finds nothing that carries the setup's names, except what you chose to keep.
 
    Google documentation: [Enable Data Access audit logs](https://docs.cloud.google.com/logging/docs/audit/configure-data-access#auditconfig_objects) · [Create access credentials](https://developers.google.com/workspace/guides/create-credentials#set-up-domain-wide-delegation) · [Create and delete service account keys](https://docs.cloud.google.com/iam/docs/keys-create-delete#creating)
 

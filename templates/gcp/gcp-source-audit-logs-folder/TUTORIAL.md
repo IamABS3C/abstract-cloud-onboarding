@@ -77,7 +77,7 @@ Set `folder_id` to the folder you want in terraform.tfvars. Read `effective_filt
 <!-- abstract:deploy -->
 ## Deploy
 
-Run script steps 3, 4 and 5 of the guided setup: the logging project, then the pipeline, then the account Abstract reads with. Script step 9 then sends a test event and checks it reaches the topic from the sink, and script step 10 prints the values to enter in Abstract and the commands that download the key from this temporary session. Delete every copy of the key once Abstract has it. Each step prints its commands, asks before it changes anything, and checks the result. Run it again at any time: it only adds what is missing.
+Run script steps 3, 4 and 5 of the guided setup: the logging project, then the pipeline, then the account Abstract reads with. Script step 9 then sends a test event and checks it reaches the topic from the sink, and script step 10 prints the values to enter in Abstract and the commands that download the key from this temporary session. Delete every copy of the key once Abstract has it. Each step prints its commands, asks before it changes anything, and checks the result. Run it again at any time: it only adds what is missing. [Clean up](#clean-up), below, undoes what it made.
 
 Go to the top folder of the templates repository; the guided-setup commands run from there:
 
@@ -185,7 +185,7 @@ Name the state bucket, in the logging project unless STATE_PROJECT is set:
 export STATE_PROJECT="${STATE_PROJECT:-$LOG_PROJECT}" STATE_BUCKET="$LOG_PROJECT-abstract-tfstate"
 ```
 
-Create the bucket. If you made it before, Google answers that it already exists; go on:
+Create the bucket, in STATE_PROJECT (to undo it once nothing uses the state, delete the bucket). If you made it before, Google answers that it already exists; go on:
 
 ```bash
 gcloud storage buckets create "gs://$STATE_BUCKET" --project="$STATE_PROJECT" --location=US --uniform-bucket-level-access
@@ -231,7 +231,7 @@ Preview, and save the plan:
 terraform plan -out=abstract.tfplan
 ```
 
-Apply exactly that plan:
+Apply exactly that plan. It creates what the plan listed; **To remove it later**, below, undoes it:
 
 ```bash
 terraform apply abstract.tfplan

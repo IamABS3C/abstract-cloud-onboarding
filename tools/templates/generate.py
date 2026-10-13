@@ -310,7 +310,7 @@ def _deploy_steps(step: int) -> list[int]:
 
 def _deploy_intro(step: int) -> str:
     how = "Each step prints its commands, asks before it changes anything, and checks the result. Run it again " \
-          "at any time: it only adds what is missing."
+          "at any time: it only adds what is missing. [Clean up](#clean-up), below, undoes what it made."
     if step == 4:
         return ("Run script steps 3, 4 and 5 of the guided setup: the logging project, then the pipeline, then the "
                 "account Abstract reads with. Script step 9 then sends a test event and checks it reaches the topic from the sink, and script step 10 "
@@ -579,7 +579,8 @@ def _tutorial_blocks(t: Template) -> dict[str, str]:
                   "project ID first:", 'echo "Logging project: ${LOG_PROJECT:?not set}"'),
             *_cmd("Name the state bucket, in the logging project unless STATE_PROJECT is set:",
                   'export STATE_PROJECT="${STATE_PROJECT:-$LOG_PROJECT}" STATE_BUCKET="$LOG_PROJECT-abstract-tfstate"'),
-            *_cmd("Create the bucket. If you made it before, Google answers that it already exists; go on:",
+            *_cmd("Create the bucket, in STATE_PROJECT (to undo it once nothing uses the state, delete the bucket). "
+                  "If you made it before, Google answers that it already exists; go on:",
                   'gcloud storage buckets create "gs://$STATE_BUCKET" --project="$STATE_PROJECT" --location=US --uniform-bucket-level-access'),
             *_cmd("Keep every version of the state:", 'gcloud storage buckets update "gs://$STATE_BUCKET" --versioning'),
             *_cmd("Point `backend.tf` at the bucket:", 'sed "s/acme-abstract-tfstate/$STATE_BUCKET/" backend.tf.example > backend.tf'),
@@ -589,7 +590,8 @@ def _tutorial_blocks(t: Template) -> dict[str, str]:
             "**3. Preview, then apply exactly what you previewed.**", "",
             *_cmd("Download the providers and connect to the state bucket:", "terraform init"),
             *_cmd("Preview, and save the plan:", "terraform plan -out=abstract.tfplan"),
-            *_cmd("Apply exactly that plan:", "terraform apply abstract.tfplan"),
+            *_cmd("Apply exactly that plan. It creates what the plan listed; **To remove it later**, below, undoes it:",
+                  "terraform apply abstract.tfplan"),
             *_removal(t, here)]),
     }
     if t.raw.get("references"):

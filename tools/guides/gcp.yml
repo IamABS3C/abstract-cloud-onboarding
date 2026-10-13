@@ -191,7 +191,7 @@ after:
       session where you ran the setup it is already there. In a new Cloud Shell session, upload the
       copy you downloaded (More, then Upload); if it is saved under another name, put that path after
       --state. The clean-up removes only what the guided setup recorded creating, and never the
-      logging project. Lost the file? --remove --project <logging-project-id> lists what carries the
+      logging project. Lost the file? --remove --project LOGGING_PROJECT_ID lists what carries the
       setup's names and deletes nothing.
     commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove
     docs: [cloud-shell-download]
@@ -213,7 +213,7 @@ after:
     docs: [data-access-config, workspace-domain-wide-delegation, service-account-keys-create]
     verify: >-
       Every item shows as removed, kept or by hand; act on each by-hand line. Then --remove --project
-      <logging-project-id> finds nothing that carries the setup's names, except what you chose to keep.
+      LOGGING_PROJECT_ID (your logging project's ID) finds nothing that carries the setup's names, except what you chose to keep.
 
 questions:
   - id: scope
@@ -260,7 +260,7 @@ plans:
           Script step 4 shows a ✓ for the sink sending to the topic, covering child projects (not
           shown for a project sink), and "the sink's own identity can publish". To see the grant
           yourself, gcloud pubsub topics get-iam-policy abstract-audit-logs
-          --project=<logging-project-id> lists the sink's writer identity under roles/pubsub.publisher.
+          --project=LOGGING_PROJECT_ID (your logging project's ID) lists the sink's writer identity under roles/pubsub.publisher.
       - &access
         stage: source
         who: Cloud admin
