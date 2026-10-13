@@ -201,28 +201,18 @@ cannot be recovered. Wait five minutes, then fire a **fresh** event.
 **A pull that does not acknowledge makes the next pull look empty.**
 The first pull delivers the message but does not acknowledge it, so it stays inside the
 60-second ack deadline and a second pull returns nothing. That reads as "it stopped
-working". Use `--auto-ack` only on your own probe subscription, never on Abstract's.
+working".
+
+Script step 9 handles both. It waits until the sink is old enough to route, writes a harmless admin event
+inside your scope (it creates and deletes a log-based metric), and waits for that event on a throwaway
+subscription on the same topic, acknowledging only there, then deletes the throwaway subscription. From the top
+folder of the repository:
 
 ```bash
-PROBE=abstract-probe-$(date +%s)
-gcloud pubsub subscriptions create "$PROBE" --topic=abstract-audit-logs \
-  --project=P --expiration-period=1d
-gcloud pubsub topics create abstract-probe-topic --project=P --quiet
-gcloud pubsub topics delete abstract-probe-topic --project=P --quiet
-END=$(( $(date +%s) + 330 )); FOUND=
-for i in $(seq 1 20); do
-  sleep 15
-  while [ -z "$FOUND" ] && [ "$(date +%s)" -lt "$END" ]; do
-    N=$(gcloud pubsub subscriptions pull "$PROBE" --project=P --limit=1000 --auto-ack --format=json 2>/dev/null \
-      | python3 -c 'import base64, json, sys; m = json.load(sys.stdin) or []; print("FOUND" if any(sys.argv[1].encode() in base64.b64decode(x.get("message", {}).get("data", "")) for x in m) else len(m))' abstract-probe-topic 2>/dev/null)
-    case "$N" in FOUND) FOUND=1 ;; ""|0) break ;; esac
-  done
-  [ -n "$FOUND" ] && { echo "FOUND: the sink routes and the topic delivers"; break; }
-done
-gcloud pubsub subscriptions delete "$PROBE" --project=P --quiet
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 9
 ```
 
-Never pull from `abstract-audit-logs-sub`: Abstract reads that subscription, and `--auto-ack` there deletes events before Abstract sees them. The probe subscription above is yours and expires in a day.
+Never pull from `abstract-audit-logs-sub` yourself: Abstract reads that subscription, and an acknowledged pull there deletes events before Abstract sees them.
 
 ---
 

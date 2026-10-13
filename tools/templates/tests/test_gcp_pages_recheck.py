@@ -285,3 +285,43 @@ def test_g6_the_alert_threshold_variable_is_named_only_on_the_terraform_path():
 def test_g6_the_terraform_removal_still_says_what_destroy_leaves(tid):
     rm_ = _block(TUT[tid].read_text(encoding="utf-8"), "tfremove")
     assert "terraform state rm 'module.audit_config'" in rm_ if "data-access" in tid else "deletion_policy" in rm_
+
+
+# ── G13 residue: the customer reference docs in docs/public/gcp ───────────────────────────────────────────────
+DOCS = REPO / "docs" / "public" / "gcp"
+
+
+def _bash(name):
+    t = (DOCS / name).read_text(encoding="utf-8")
+    return t, [(m.start(), m.group(2)) for m in FENCE.finditer(t) if m.group(1) == "bash"]
+
+
+@pytest.mark.parametrize("name", ["ABSTRACT-INTEGRATION.md", "SCRIPTS.md"])
+def test_g13_the_probe_loop_is_script_step_9(name):
+    t, bl = _bash(name)
+    assert "abstract-probe-topic" not in t and "for i in $(seq" not in t, name
+    assert any(b.strip() == "./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 9" for _, b in bl), name
+
+
+@pytest.mark.parametrize("name", ["ABSTRACT-INTEGRATION.md", "WORKSPACE.md"])
+def test_g13_one_command_per_block_and_terraform_blocks_say_so(name):
+    t, bl = _bash(name)
+    for at, b in bl:
+        lines = [l for l in b.splitlines() if l.strip()]
+        assert len(lines) == 1 and not lines[0].endswith("\\"), (name, b)
+        assert "&&" not in lines[0].replace("(umask 077 && ", "("), (name, b)
+        if "terraform" in b:
+            since = t[max(t.rfind("\n#", 0, at), 0):at]
+            assert "Terraform path only" in since, (name, b)
+    assert "acme" not in t.lower(), name
+
+
+@pytest.mark.parametrize("name", ["ABSTRACT-INTEGRATION.md", "WORKSPACE.md"])
+def test_g13_every_key_made_here_has_its_revoke_step(name):
+    t, bl = _bash(name)
+    made = [at for at, b in bl if "keys create" in b]
+    assert made, name
+    for at, b in bl:
+        if "keys create" in b:
+            assert '--project="$LOG_PROJECT"' in b, (name, b)
+    assert any("keys delete KEY_ID" in b and at > made[-1] for at, b in bl), name

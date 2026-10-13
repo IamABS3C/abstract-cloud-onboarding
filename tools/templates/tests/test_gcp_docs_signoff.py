@@ -610,11 +610,11 @@ def test_every_documented_needle_probe_drains_and_finds_an_event_behind_a_backlo
             r = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True, timeout=120)
             assert "FOUND" in r.stdout, f"{where}: the loop never reached the probe event behind 1,500 messages\n{block}"
             ran.append(where)
-    # Every needle probe the docs carry, counted, so an empty scan cannot pass. The tutorials carry none since
-    # 2026-10-12: each block is one command, so the organization tutorial runs script step 9, and the billing and
-    # network pages pull once per paste (test_gcp_copy_safe_commands.py). The loops left are in docs/public/gcp: the
-    # template READMEs run script step 9 since the 2026-10-12 page review (G13), so four remain.
-    assert len(ran) >= 4 and len(any_message) == 0, (ran, any_message)
+    # Every needle probe the docs carry, counted, so an empty scan cannot pass. Since the 2026-10-12 re-check (G13
+    # residue) the tutorials, the template READMEs, ABSTRACT-INTEGRATION.md and SCRIPTS.md run script step 9 instead.
+    # Two remain, in the identity and troubleshooting references, and each must still drain past a backlog.
+    assert sorted(ran) == ["docs/public/gcp/IDENTITY.md#0", "docs/public/gcp/TROUBLESHOOTING.md#0"], ran
+    assert any_message == [], any_message
 
 
 # Round 2 m9 ── name both key-creation constraints, and link the page for each step's own action ──────────
