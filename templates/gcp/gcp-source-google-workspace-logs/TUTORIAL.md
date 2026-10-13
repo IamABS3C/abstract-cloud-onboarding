@@ -123,27 +123,37 @@ and pastes the Client ID — the **numeric** ID, not the service-account email �
 (`https://www.googleapis.com/auth/admin.reports.audit.readonly`, the only one Abstract requests). This lets the new
 account read your Workspace audit reports as the admin you named, read-only, until a super admin removes the entry.
 
-## Connect Abstract
+## Verify delegation
 
-In Abstract, add the **Google Workspace Audit Log Integration** with the values script step 10 printed: the admin
-email, and `abstract-workspace-key.json`, the key script step 7 made. Script step 10 also printed the
-`cloudshell download` line that saves the key to your computer. The key carries domain-wide delegation: once Abstract
-has saved the integration, **delete every copy**, `rm -f ~/abstract-keys/abstract-workspace-key.json` here and the
-downloaded file on your computer.
-
-## Verify
-
-Run script step 7 again from the top folder of the repository: it changes nothing that is already in place, and
-shows a ✓ "delegation works: the Reports API answered as" your admin once the super admin's entry has taken effect,
-which can take a few minutes.
+Do this before you upload or delete the key: the check signs in with the key file. Run script step 7 again in check
+mode from the top folder of the repository. It changes nothing, and shows a ✓ "delegation works: the Reports API
+answered as" your admin once the super admin's entry has taken effect, which can take a few minutes:
 
 ```bash
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 7
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 7 --check
 ```
 
 If the Reports API returns **401**, the delegation has not propagated or the admin email is
 not actually an admin. Delegation impersonates a real user — without a valid subject you
 get 401, not an empty result.
+
+## Connect Abstract
+
+In Abstract, add the **Google Workspace Audit Log Integration** with the values script step 10 printed: the admin
+email, and `abstract-workspace-key.json`, the key script step 7 made. Script step 10 also printed the
+`cloudshell download` line that saves the key to your computer. Google Workspace login events appear in Abstract's
+event search; Google publishes some Workspace reports hours late, so allow a few hours before deciding it failed.
+
+The key carries domain-wide delegation. Once Abstract has saved the integration, **delete every copy**: this one
+here, and the downloaded file on your computer.
+
+```bash
+rm -f ~/abstract-keys/abstract-workspace-key.json
+```
+
+With the file gone, script step 7 says the key made for Abstract still exists in Google and makes no other. It
+makes a second key only when you ask for one with `--step 7 --new-key` (a lost key, or a rotation), and then names
+the old key to revoke.
 
 <walkthrough-conclusion-trophy></walkthrough-conclusion-trophy>
 

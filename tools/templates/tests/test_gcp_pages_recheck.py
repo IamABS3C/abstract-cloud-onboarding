@@ -97,3 +97,85 @@ def test_g20_the_role_test_reads_the_resources_the_ledger_named():
     # And the scope filter keeps one sink per log-export template.
     sinks = [t for t in _required(GCP / "gcp-source-audit-logs-folder", raw("gcp-source-audit-logs-folder")) if "_sink" in t]
     assert sinks == ["google_logging_folder_sink"]
+
+
+# ── Workspace Verify (re-check major 2): a recorded key that still exists is never replaced unasked ───────────
+# Measured in the re-check: Connect had the reader delete the key file, then Verify re-ran --step 7, which found
+# no file and offered "Run it?" on a SECOND domain-wide-delegation key. Key files here are fakes; gcloud is stubbed.
+WS_SA = "abstract-workspace-reader@acme-security-logging.iam.gserviceaccount.com"
+WS_STATE = ("LOG_PROJECT=acme-security-logging\nORG_ID=1\nSCOPE=organization\nSCOPE_ID=1\nWORKSPACE=yes\n"
+            "WS_ADMIN=admin@example.com\n")
+
+
+def _ws_stub(keys="echo k-ws"):
+    from tools.templates.tests.test_gcp_setup_prompts import GCLOUD as BASE
+    return BASE.replace('case "$*" in', 'case "$*" in' + f"""
+  *"services list"*) echo admin.googleapis.com ;;
+  *"service-accounts describe"*) echo 101 ;;
+  *"keys list"*) {keys} ;;
+  *"keys create"*) printf '{{"client_email":"%s","private_key_id":"k-new"}}' "${{6#--iam-account=}}" > "$5" ;;""", 1)
+
+
+def _ws_run(tmp_path, args, answers=(), state=WS_STATE, keys="echo k-ws"):
+    from tools.templates.tests.test_gcp_setup_prompts import run as tty_run
+    screen, st = tty_run(tmp_path, ["--step", "7", *args], [(r"Choose \[continue\]: ", ""), *answers], state=state,
+                         gcloud=_ws_stub(keys))
+    calls = (tmp_path / "stub" / "calls").read_text()
+    return screen, st, calls
+
+
+def test_ws_step_7_keeps_the_recorded_key_once_its_file_is_gone(tmp_path):
+    screen, st, calls = _ws_run(tmp_path, [], state=WS_STATE + "WS_KEY_ID=k-ws\n")
+    assert "<<TIMEOUT>>" not in screen, screen
+    assert "keys create" not in calls and "Run it?" not in screen, screen
+    flat = " ".join(screen.split())
+    assert "k-ws" in flat and "abstract-workspace-key.json" in flat and "--step 7 --new-key" in flat, flat
+    assert "WS_KEY_ID=k-ws" in st.read_text()
+
+
+def test_ws_step_7_makes_a_new_key_only_when_asked_and_names_the_old_one_to_revoke(tmp_path):
+    screen, st, calls = _ws_run(tmp_path, ["--new-key"], [(r"Run it\? \[y/N\] ", "y")], state=WS_STATE + "WS_KEY_ID=k-ws\n")
+    assert "keys create" in calls, screen
+    assert "WS_KEY_ID=k-new" in st.read_text()
+    assert f"keys delete k-ws --iam-account={WS_SA}" in " ".join(screen.split()), screen
+
+
+def test_ws_step_7_does_not_offer_a_key_when_unrecorded_keys_exist(tmp_path):
+    screen, _, calls = _ws_run(tmp_path, [], keys="echo k-other")
+    assert "<<TIMEOUT>>" not in screen and "keys create" not in calls and "Run it?" not in screen, screen
+    assert "--step 7 --new-key" in " ".join(screen.split())
+
+
+def test_ws_step_7_still_offers_the_first_key(tmp_path):
+    screen, st, calls = _ws_run(tmp_path, [], [(r"Run it\? \[y/N\] ", "y")], keys=":")
+    assert "keys create" in calls, screen
+    assert "WS_KEY_ID=k-new" in st.read_text()
+
+
+def test_ws_step_7_makes_no_key_when_it_cannot_list_them(tmp_path):
+    screen, _, calls = _ws_run(tmp_path, [], keys="echo 'ERROR: PERMISSION_DENIED' >&2; exit 1")
+    assert "keys create" not in calls and "could not list the keys" in screen, screen
+
+
+def test_new_key_is_refused_with_check_and_outside_step_7(tmp_path):
+    import subprocess
+    script = REPO / "tools" / "gcp-guided-setup" / "abstract-gcp-setup.sh"
+    for args in (["--new-key", "--check"], ["--new-key", "--step", "4"], ["--new-key"]):
+        r = subprocess.run(["bash", str(script), *args], capture_output=True, text=True, timeout=30,
+                           env={"PATH": "/usr/bin:/bin", "HOME": str(tmp_path)})
+        assert r.returncode == 2 and "--new-key" in r.stdout + r.stderr, (args, r.stdout, r.stderr)
+
+
+def test_step_5_names_the_recorded_key_when_it_still_exists(tmp_path):
+    from tools.templates.tests.test_gcp_setup_keys import run as plain_run, STATE, gcloud
+    out, _ = plain_run(tmp_path, "--step", "5", "--check", state=STATE + "KEY_ID=k-live\n",
+                       stub=gcloud(keys="echo k-live"))
+    assert re.search(r"✓ .*k-live", out), out
+
+
+def test_ws_tutorial_verifies_before_the_key_is_deleted():
+    t = (GCP / "gcp-source-google-workspace-logs" / "TUTORIAL.md").read_text(encoding="utf-8")
+    flow = t[:t.index("<!-- abstract:terraform -->")]
+    rm = flow.index("rm -f ~/abstract-keys/abstract-workspace-key.json")
+    assert "abstract-gcp-setup.sh --step 7 --check" in flow[:rm]
+    assert not re.search(r"abstract-gcp-setup\.sh --step 7(?! --check)", flow[rm:]), flow[rm:]

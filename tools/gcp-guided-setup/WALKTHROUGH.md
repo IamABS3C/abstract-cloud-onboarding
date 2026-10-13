@@ -219,7 +219,7 @@ Google documentation: [Cloud Audit Logs overview](https://docs.cloud.google.com/
 
 Answer **no** at the first question to skip it.
 
-**You should see:** A ✓ "delegation works: the Reports API answered as" your admin. Delegation can take a few minutes after the super admin saves it; run this step again until it does.
+**You should see:** A ✓ "delegation works: the Reports API answered as" your admin. Delegation can take a few minutes after the super admin saves it; check again with `--step 7 --check` until it does. Check before you upload or delete the key: the check signs in with the key file.
 
 Prefer Terraform? The same piece is `templates/gcp/gcp-source-google-workspace-logs`.
 

@@ -18,6 +18,8 @@
 #  Usage
 #    ./tools/gcp-guided-setup/abstract-gcp-setup.sh              guided: every step, asks before each change
 #    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 6     one step
+#    ... --step 7 --new-key      make another Workspace key even though the one made for Abstract still exists
+#                                 (a lost or rotated key); step 7 never offers one unasked while it does
 #    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --check      verify everything, change nothing
 #    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --reset      forget the saved answers and start over
 #    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove     list what clean-up would delete; --remove --confirm deletes it
@@ -114,7 +116,7 @@ pass()  { printf '  %s✓%s %s\n' "$G" "$O" "$*"; PASSES=$((PASSES+1)); }
 warn()  { printf '  %s!%s %s\n' "$Y" "$O" "$*"; WARNS=$((WARNS+1)); }
 bad()   { printf '  %s✗%s %s\n' "$R" "$O" "$*"; FAILS=$((FAILS+1)); }
 PASSES=0; WARNS=0; FAILS=0
-CHECK_ONLY=false; ONLY_STEP=""; REMOVE=false; CONFIRM=false
+CHECK_ONLY=false; ONLY_STEP=""; REMOVE=false; CONFIRM=false; NEW_KEY=false
 
 save() {
   $CHECK_ONLY && return 0
@@ -908,6 +910,8 @@ step5() {
     n=$(grep -c . <<<"$ids")
     if (( n > 1 )); then
       warn "$n keys exist for $email. Abstract needs one; every other key is one more credential to the subscription. Step 10 shows ${KEY_ID:+which one ($KEY_ID) was made for Abstract and }the ones you can delete."
+    elif [[ -n "$KEY_ID" ]] && grep -qx "$KEY_ID" <<<"$ids"; then
+      pass "the key made for Abstract ($KEY_ID) still exists; Abstract uses the one you uploaded. Make another only if it was lost."
     elif (( n == 1 )); then pass "1 key already exists; Abstract uses the one you uploaded. Make another only if it was lost."; fi
     if (( n > 0 )); then ! $CHECK_ONLY && yes_no "Create a new key anyway?" && make_key "$email" "$KEY_FILE" KEY_ID
     else warn "no key yet. Abstract needs one to sign in."; ! $CHECK_ONLY && make_key "$email" "$KEY_FILE" KEY_ID; fi
@@ -1148,9 +1152,36 @@ EOF
       [[ -n "$rv" ]] && why "Its key stays valid in Google after the file is deleted. Once you know nothing uses it: $rv"
       mv "$WS_KEY_FILE" "$aside" && make_key "$email" "$WS_KEY_FILE" WS_KEY_ID
     fi
-  else ! $CHECK_ONLY && make_key "$email" "$WS_KEY_FILE" WS_KEY_ID; fi
+  else ws_key_gone "$email"; fi
   if [[ -f "$WS_KEY_FILE" && -n "$WS_ADMIN" ]] && key_for "$WS_KEY_FILE" "$email"; then
     verify_workspace "$WS_KEY_FILE" "$WS_ADMIN"
+  fi
+}
+
+# ws_key_gone <email>: no key file. That is normal once the key is uploaded to Abstract and deleted, so the keys
+# in Google decide. A key that exists is never replaced unasked: every Workspace key reads the audit reports as
+# the admin, through domain-wide delegation. Only the first key is offered; another needs --step 7 --new-key.
+ws_key_gone() {
+  local email="$1" ids n old="$WS_KEY_ID" live=false
+  if ! ids=$(gcloud iam service-accounts keys list --iam-account="$email" --managed-by=user --format='value(name.basename())' 2>&1); then
+    warn "could not list the keys of $email (${ids%%$'\n'*}). No key was made: run this step again."; return
+  fi
+  n=$(grep -c . <<<"$ids")
+  if (( n == 0 )); then
+    warn "no key yet. Abstract needs one to sign in."; ! $CHECK_ONLY && make_key "$email" "$WS_KEY_FILE" WS_KEY_ID; return
+  fi
+  if [[ -n "$old" ]] && grep -qx "$old" <<<"$ids"; then live=true
+    pass "the key made for Abstract ($old) still exists in Google. Step 7 wrote it to $WS_KEY_FILE; it is gone from here, as it should be once you downloaded it and uploaded it to Abstract."
+    why "Delegation is checked with that file, so it cannot be checked again here: Workspace events in Abstract are the check now."
+  else
+    warn "$email has $n key(s), and none is the one this setup recorded making for Abstract${old:+ ($old)}. Each one reads your Workspace audit reports as $WS_ADMIN; step 10 lists them."
+  fi
+  if ! $NEW_KEY; then
+    why "Lost the key, or rotating it? Make another only then:  $(again --step 7 --new-key)"; return
+  fi
+  make_key "$email" "$WS_KEY_FILE" WS_KEY_ID
+  if $live && [[ "$WS_KEY_ID" != "$old" ]]; then
+    why "Once Abstract has the new key, revoke the old one:  gcloud iam service-accounts keys delete $old --iam-account=$email"
   fi
 }
 
@@ -2192,6 +2223,7 @@ while [[ $# -gt 0 ]]; do case "$1" in
   --remove) REMOVE=true; shift ;;
   --confirm) CONFIRM=true; shift ;;
   --step) ONLY_STEP="$2"; shift 2 ;;
+  --new-key) NEW_KEY=true; shift ;;
   # A file that is not there is a stop, never the default answers: those may describe a different, live pipeline.
   --state) [[ -n "${2:-}" && -f "$2" ]] || { echo "no answers file at ${2:-(no path given)}: nothing was read, checked or removed"; exit 2; }
            STATE="$2"; defaults; load_answers "$STATE"; shift 2 ;;
@@ -2218,6 +2250,9 @@ need_sign_in() {
   summary; exit 1
 }
 
+if $NEW_KEY && { $CHECK_ONLY || [[ "$ONLY_STEP" != 7 ]]; }; then
+  echo "--new-key goes only with --step 7, and not with --check: it makes another Workspace key. Nothing was checked or changed."; exit 2
+fi
 need gcloud; need python3; need curl
 if $TEARDOWN && $REMOVE; then echo "--teardown and --remove do not go together: --remove takes away what the answers file recorded, --teardown everything the setup makes"; exit 2; fi
 if $TEARDOWN && $CONFIRM && ! $HAVE_TTY && ! $YES_I_MEAN_IT; then

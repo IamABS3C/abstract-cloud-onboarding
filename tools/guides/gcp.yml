@@ -351,7 +351,8 @@ plans:
         verify: >-
           Script step 7 shows a ✓ "delegation works: the Reports API answered as" your admin. The
           delegation can take a few minutes after the super admin saves it; run script step 7 again
-          until it does.
+          with --check at the end until it does. Check before you upload or delete the key: the check
+          signs in with the key file.
       - &bucket-logs
         stage: source
         who: Cloud admin
