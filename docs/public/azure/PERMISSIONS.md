@@ -29,7 +29,9 @@ cd ~/abstract-cloud-templates/templates/azure
 ```
 
 If it is missing, a Global Administrator grants it, deploys (or lets USER deploy), then removes it.
-Each write is printed and asked first, and recorded in `~/.abstract-azure-access.env`:
+Each write is printed and asked first, and recorded in a file per template in your home directory
+(`~/.abstract-azure-access.<template-id>.record`), so one template's `Revoke` never removes what another
+template granted:
 
 ```bash
 ./azure-source-entra-id-logs-tenant/deploy.sh access Elevate
@@ -69,7 +71,9 @@ cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-g
   Whoever creates a group is given **Owner** on it, which is every right the Policy templates need.
 - **Moving a subscription** in needs write rights on the subscription and on both the group it leaves and
   the group it joins; the root group is exempt on either side. The subscription then inherits the new
-  group's Policies and roles, and loses the old group's. `MgAddSub` records where it was.
+  group's Policies and roles, and loses the old group's. `MgAddSub` records where it was, and refuses to
+  move a subscription whose current group it cannot read unless you pass `--from MG_ID`, because a move
+  with no known origin could never be undone.
 - **The default group for new subscriptions** is the root group until changed. Changing it needs
   Hierarchy Settings Administrator (or Owner) on the root group. `MgDefault` changes only the default and
   keeps the tenant's other setting.
@@ -77,7 +81,9 @@ cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-g
   to show everywhere.
 
 `access Revoke` (without `--keep-groups`) undoes these too: the default goes back, each subscription moves
-back, and a group `MgCreate` made is deleted only once it is empty.
+back, and a group `MgCreate` made is deleted only once it is empty. If those moves needed elevation the first
+time, run `access Elevate` again before the final `Revoke`; it removes the elevation again at the end, by the
+assignment id it created, never by role.
 
 ---
 

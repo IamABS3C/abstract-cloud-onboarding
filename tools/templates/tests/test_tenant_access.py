@@ -26,8 +26,8 @@ def _run(tmp_path, *args, script=SCRIPT, **extra):
     return r, r.stdout + r.stderr, azlog.read_text()
 
 
-def _state(tmp_path):
-    f = tmp_path / ".abstract-azure-access.env"
+def _state(tmp_path, setup=None):
+    f = tmp_path / (f".abstract-azure-access.{setup}.record" if setup else ".abstract-azure-access.record")
     return f.read_text().splitlines() if f.exists() else []
 
 
@@ -154,7 +154,7 @@ def test_revoke_undoes_newest_first_and_elevation_last(tmp_path):
     _run(tmp_path, "-a", "Elevate", "--yes")
     _run(tmp_path, "-a", "Grant", "--for", "entra", "--assignee", "ada@contoso.test", "--yes")
     _run(tmp_path, "-a", "MgCreate", "-m", "mg-abstract", "--yes")
-    assert _state(tmp_path)[0] == "elevated|me-1"
+    assert _state(tmp_path)[0] == "elevated|me-1|"  # no id readable yet, so Revoke falls back to the role
     (tmp_path / "az.log").write_text("")
     r, out, log = _run(tmp_path, "-a", "Revoke", "--yes")
     assert r.returncode == 0, out
@@ -192,7 +192,64 @@ def test_every_wrapper_passes_access_through(tmp_path):
                              script=AZURE / folder / "deploy.sh")
         assert r.returncode == 0, f"{folder}: {out}"
         assert "account management-group create --name mg-x" in azlog, folder
-        (tmp_path / ".abstract-azure-access.env").unlink()
+        # each template keeps its own record, so one template's Revoke cannot touch another's grants
+        assert _state(tmp_path) == [] and _state(tmp_path, folder) == ["mg|mg-x"], folder
+
+
+def test_one_template_s_revoke_leaves_another_template_s_grants_alone(tmp_path):
+    policy = AZURE / "azure-source-all-logs-management-group-policy" / "deploy.sh"
+    entra = AZURE / "azure-source-entra-id-logs-tenant" / "deploy.sh"
+    _run(tmp_path, "access", "Grant", "--for", "log-policy", "--assignee", "ada@contoso.test", "-m", "mg-abstract",
+         "--yes", script=policy)
+    _run(tmp_path, "access", "Grant", "--for", "entra", "--assignee", "ada@contoso.test", "--no-entra-role", "--yes",
+         script=entra)
+    (tmp_path / "az.log").write_text("")
+    r, out, log = _run(tmp_path, "access", "Revoke", "--yes", script=entra)
+    assert r.returncode == 0, out
+    assert log.count("role assignment delete") == 1 and "--ids ra-3" in log, log
+    assert _state(tmp_path, "azure-source-all-logs-management-group-policy") == [
+        "rbac|ra-1|Resource Policy Contributor|/providers/Microsoft.Management/managementGroups/mg-abstract|ada@contoso.test",
+        "rbac|ra-2|Role Based Access Control Administrator|/providers/Microsoft.Management/managementGroups/mg-abstract|ada@contoso.test"]
+    assert _state(tmp_path, "azure-source-entra-id-logs-tenant") == []
+
+
+def test_mgaddsub_refuses_a_move_whose_origin_azure_will_not_say(tmp_path):
+    # A move with no known origin could never be undone, so it is not made.
+    r, out, log = _run(tmp_path, "-a", "MgAddSub", "-m", "mg-abstract", "-s", "sub-1", "--yes")
+    assert r.returncode != 0
+    assert "--from" in out and "subscription add" not in log
+    assert _state(tmp_path) == []
+
+
+def test_mgaddsub_takes_the_origin_from_the_operator_or_resource_graph(tmp_path):
+    r, out, log = _run(tmp_path, "-a", "MgAddSub", "-m", "mg-abstract", "-s", "sub-1", "--from", "mg-old", "--yes")
+    assert r.returncode == 0, out
+    assert _state(tmp_path) == ["mgsub|mg-abstract|sub-1|mg-old"]
+    r, out, _ = _run(tmp_path, "-a", "MgAddSub", "-m", "mg-other", "-s", "sub-2", "--from", "mg-wrong", "--yes",
+                     SUB_PARENT="mg-real")
+    assert r.returncode != 0 and "not in --from mg-wrong" in out
+    r, out, _ = _run(tmp_path, "-a", "MgAddSub", "-m", "mg-other", "-s", "sub-3", "--yes", SUB_PARENT_GRAPH="mg-graph")
+    assert r.returncode == 0, out
+    assert _state(tmp_path)[-1] == "mgsub|mg-other|sub-3|mg-graph"
+
+
+def test_revoke_keeps_a_move_whose_record_names_no_origin(tmp_path):
+    (tmp_path / ".abstract-azure-access.record").write_text("mgsub|mg-abstract|sub-1|\n")
+    r, out, log = _run(tmp_path, "-a", "Revoke", "--yes")
+    assert r.returncode == 0, out
+    assert "subscription add" not in log and "move it back by hand" in out
+    assert _state(tmp_path) == ["mgsub|mg-abstract|sub-1|"]
+
+
+def test_elevation_is_revoked_by_the_assignment_id_it_created(tmp_path):
+    r, out, log = _run(tmp_path, "-a", "Elevate", "--yes", ELEVATED_ID="uaa-42")
+    assert r.returncode == 0, out
+    assert _state(tmp_path) == ["elevated|me-1|uaa-42"]
+    (tmp_path / "az.log").write_text("")
+    r, out, log = _run(tmp_path, "-a", "Revoke", "--yes", ELEVATED_ID="uaa-42")
+    assert "role assignment delete --ids uaa-42" in log
+    assert "--role User Access Administrator" not in log  # never by role, which could remove another grant
+    assert _state(tmp_path) == []
 
 
 def test_revoke_keep_groups_removes_access_and_leaves_the_group_setup(tmp_path):

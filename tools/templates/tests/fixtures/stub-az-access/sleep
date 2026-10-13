@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Stub sleep: the driver waits between retries; the tests do not.
+echo "sleep $*" >> "$AZLOG"

@@ -10,7 +10,10 @@ case "$args" in
   "ad group show"*|"ad sp show"*) exit 1 ;;
   "role assignment list"*)
      scope=$(sed -n 's/.*--scope \([^ ]*\).*/\1/p' <<<"$args")
-     if [ -n "${HELD:-}" ] && [[ "$args" == *"--role $HELD "* ]]; then printf 'held-1\t%s\n' "${HELD_SCOPE:-$scope}"; fi ;;
+     if [ -n "${HELD:-}" ] && [[ "$args" == *"--role $HELD "* ]]; then printf 'held-1\t%s\n' "${HELD_SCOPE:-$scope}"; fi
+     # After elevateAccess, the new root assignment becomes readable (ELEVATED_ID), as on Azure.
+     if [ -n "${ELEVATED_ID:-}" ] && [[ "$args" == *"--role User Access Administrator --scope / "* ]] && grep -q elevateAccess "$AZLOG"; then
+       printf '%s\t/\n' "$ELEVATED_ID"; fi ;;
   "role assignment create"*)
      [ -n "${ROLE_ASSIGN_ERR:-}" ] && { echo "$ROLE_ASSIGN_ERR" >&2; exit 1; }
      n=$(cat "$STATE_DIR/ra" 2>/dev/null || echo 0); n=$((n+1)); echo $n > "$STATE_DIR/ra"; echo "ra-$n" ;;
@@ -28,7 +31,10 @@ case "$args" in
   "account management-group create"*|"account management-group delete"*) : ;;
   "account management-group subscription add"*) : ;;
   "account management-group list"*) : ;;
-  "extension show"*) [ -n "${SUB_PARENT:-}" ] || exit 1 ;;
-  "graph query"*) echo "${SUB_PARENT:-}" ;;
+  # The subscription's current group: entities list (core) answers with SUB_PARENT; the Resource
+  # Graph fallback only when SUB_PARENT_GRAPH is set.
+  "account management-group entities list"*) [ -n "${SUB_PARENT:-}" ] && echo "/providers/Microsoft.Management/managementGroups/${SUB_PARENT}" ;;
+  "extension show"*) [ -n "${SUB_PARENT_GRAPH:-}" ] || exit 1 ;;
+  "graph query"*) echo "${SUB_PARENT_GRAPH:-}" ;;
   *) echo "UNSTUBBED: $args" >&2; exit 99 ;;
 esac

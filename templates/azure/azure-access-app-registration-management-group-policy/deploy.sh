@@ -19,7 +19,7 @@ case "${1:-}" in
   remediate) shift; exec ../_modules/deploy-appreg.sh -a Remediate "$@" ;;
   onboard)   shift; exec ../_modules/deploy-appreg.sh -a Onboard "$@" ;;
   verify)    shift; exec ../_modules/deploy-appreg.sh -a Verify "$@" ;;
-  access)    shift; exec ../_modules/tenant-access.sh -a "${1:?action}" "${@:2}" ;;
+  access)    shift; exec ../_modules/tenant-access.sh --setup azure-access-app-registration-management-group-policy -a "${1:?action}" "${@:2}" ;;
 esac
 MODE=what-if; ARGS=()
 for a in "$@"; do [ "$a" = "--yes" ] && MODE=create || ARGS+=("$a"); done

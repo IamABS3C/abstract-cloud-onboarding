@@ -132,9 +132,10 @@ plans:
           nothing wider: Resource Policy Contributor, for the policy definition and assignments, and Role
           Based Access Control Administrator, for the role assignments of the Policy identities. A Global
           Administrator without rights on <mg-id> elevates first. Each grant is asked first and recorded in
-          ~/.abstract-azure-access.env, so the step after remediation removes exactly these. Remediation can
-          take hours: Cloud Shell keeps that file between sessions only when it has storage attached, so in
-          an ephemeral session download it (Manage files, Download) before you close it.
+          this template's record file, ~/.abstract-azure-access.azure-source-all-logs-management-group-policy.record,
+          so the step after remediation removes exactly these and nothing another template granted.
+          Remediation can take hours: Cloud Shell keeps that file between sessions only when it has storage
+          attached, so in an ephemeral session download it (Manage files, Download) before you close it.
         warning: >-
           Until they are removed, <user> can change Policy and grant roles on everything under <mg-id>, and
           an elevated Global Administrator can grant roles anywhere in the tenant.
@@ -296,8 +297,8 @@ plans:
         do: >-
           The Policy is deployed and remediated, so remove the temporary rights: the roles access Grant gave,
           then elevation. --keep-groups leaves the management group, the moves and the default in place,
-          because the Policy depends on them. Revoke reads its record in ~/.abstract-azure-access.env, so run
-          it as the same person, in the same Cloud Shell, and it asks before each change.
+          because the Policy depends on them. Revoke reads this template's record file in your home
+          directory, so run it as the same person, in the same Cloud Shell, and it asks before each change.
         commands: |
           cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
           ./deploy.sh access Revoke --keep-groups
@@ -427,10 +428,13 @@ plans:
           Last, undo the management-group changes this setup recorded, newest first: the default management
           group goes back to what it was, each subscription moves back to the group it came from, and a group
           access MgCreate made is deleted only once it is empty. Anything still granted or elevated is removed
-          too. It asks before each change.
+          too. It asks before each change. If moving a subscription back or restoring the default needed
+          elevation the first time, that elevation is already gone: a Global Administrator runs access Elevate
+          again first, and this Revoke removes it again at the end.
         warning: Moving a subscription back changes the Policies and roles it inherits again.
         commands: |
           cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
+          ./deploy.sh access Elevate
           ./deploy.sh access Revoke
         verify: Revoke ends with "everything recorded is undone".
   - id: one-subscription
@@ -833,10 +837,15 @@ plans:
       - stage: cleanup
         who: Cloud admin and Entra admin
         where: Cloud Shell, then Entra admin center
-        do: Delete the Policy assignment first, then the app registrations it created, if Abstract no longer uses them, then the managed identity or its Graph permissions.
+        do: >-
+          Delete the Policy assignment first, then the app registrations it created, if Abstract no longer
+          uses them, then the managed identity or its Graph permissions. Last, undo the management-group
+          changes this setup recorded; if a move needed elevation the first time, a Global Administrator
+          runs access Elevate again first, and Revoke removes it again at the end.
         commands: |
           az policy assignment delete --name <assignment-name> --scope /providers/Microsoft.Management/managementGroups/<mg-id>
           cd ~/abstract-cloud-templates/templates/azure/azure-access-app-registration-management-group-policy
+          ./deploy.sh access Elevate
           ./deploy.sh access Revoke
         verify: The assignment is gone, no Abstract app registration remains, and Revoke ends with "everything recorded is undone".
 

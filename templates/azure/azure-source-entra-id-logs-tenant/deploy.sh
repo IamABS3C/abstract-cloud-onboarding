@@ -9,7 +9,7 @@
 #   ./deploy.sh access Revoke                        remove what Elevate and Grant recorded
 set -euo pipefail
 cd "$(dirname "$0")"
-if [ "${1:-}" = access ]; then shift; exec ../_modules/tenant-access.sh -a "${1:?action}" "${@:2}"; fi
+if [ "${1:-}" = access ]; then shift; exec ../_modules/tenant-access.sh --setup azure-source-entra-id-logs-tenant -a "${1:?action}" "${@:2}"; fi
 MODE=what-if; ARGS=()
 for a in "$@"; do [ "$a" = "--yes" ] && MODE=create || ARGS+=("$a"); done
 az deployment tenant "$MODE" --location "${ARGS[0]:?location}" \

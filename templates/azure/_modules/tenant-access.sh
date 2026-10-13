@@ -25,26 +25,32 @@
 #                                      on an Event Hubs namespace (log-policy Grant)
 #    MgCreate   create a management group, or confirm one that exists. Whoever
 #               creates it is its Owner, which covers every Policy template here
-#    MgAddSub   move a subscription into a management group, recording where it was
+#    MgAddSub   move a subscription into a management group, recording where it
+#               was; refuses when it cannot read the current group unless --from
+#               names it, because a move without a known origin cannot be undone
 #    MgDefault  make a management group the default for new subscriptions
-#    Revoke     undo what this driver recorded, newest first: grants, moves, the
+#    Revoke     undo what THIS SETUP recorded, newest first: grants, moves, the
 #               default, the management groups it created (only if empty), and
 #               elevation last. --keep-groups undoes only grants and elevation, for
-#               when the deploy is done and the management group stays
+#               when the deploy is done and the management group stays. Elevation
+#               is removed by the assignment id Elevate recorded, never by role
 #
 #  Usage, from a template folder whose ./deploy.sh wraps it as "access"
 #  (./deploy.sh access <Action> passes every further argument through), or directly:
 #    ../_modules/tenant-access.sh -a Check     [--assignee <upn|object-id>] [-m <mg-id>]
 #    ../_modules/tenant-access.sh -a MgCreate  -m <mg-id> [--display-name <name>] [--parent <mg-id>]
-#    ../_modules/tenant-access.sh -a MgAddSub  -m <mg-id> -s <subscription-id>
+#    ../_modules/tenant-access.sh -a MgAddSub  -m <mg-id> -s <subscription-id> [--from <mg-id>]
 #    ../_modules/tenant-access.sh -a MgDefault -m <mg-id>
 #    ../_modules/tenant-access.sh -a Elevate
 #    ../_modules/tenant-access.sh -a Grant     --for entra --assignee <upn|object-id>
 #    ../_modules/tenant-access.sh -a Grant     --for log-policy --assignee <upn|object-id> -m <mg-id>
 #    ../_modules/tenant-access.sh -a Revoke    [--keep-groups] [--assignee <upn>] [-m <mg-id>]
-#  Options: --state <file> (default ~/.abstract-azure-access.env), --role <name> (entra only,
-#  default Contributor), --no-entra-role (skip the directory role, e.g. where PIM manages it),
-#  -y/--yes (no questions).
+#  Options: --setup <id>: the record this run writes and Revoke reads, one per setup
+#  (~/.abstract-azure-access.<id>.record; every ./deploy.sh access passes its template id, so one
+#  template's Revoke never removes another's grants); --state <file> names a record file
+#  outright; --from <mg-id> (MgAddSub: the subscription's current group when Azure will not say);
+#  --role <name> (entra only, default Contributor); --no-entra-role (skip the directory role,
+#  e.g. where PIM manages it); -y/--yes (no questions).
 #
 #  Every write is one az call for one role or one object, printed before it runs. Without a
 #  terminal and without --yes it is printed and not run, so it can be handed to someone who
@@ -52,8 +58,8 @@
 # =============================================================================
 set -euo pipefail
 
-STATE="${HOME}/.abstract-azure-access.env"
-ACTION=""; MG_ID=""; DISPLAY_NAME=""; PARENT=""; SUB_ID=""; ASSIGNEE=""; FOR=""; NAMESPACE_ID=""
+STATE=""; SETUP=""
+ACTION=""; MG_ID=""; DISPLAY_NAME=""; PARENT=""; FROM_MG=""; SUB_ID=""; ASSIGNEE=""; FOR=""; NAMESPACE_ID=""
 ROOT_ROLE="Contributor"; ENTRA_ROLE=true; ASSUME_YES=false; KEEP_GROUPS=false
 
 GRAPH="https://graph.microsoft.com/v1.0"
@@ -66,7 +72,7 @@ ok()   { printf '\033[0;32m  + %s\033[0m\n' "$*"; }
 warn() { printf '\033[1;33m  ! %s\033[0m\n' "$*"; }
 die()  { printf '\033[0;31m  X %s\033[0m\n' "$*" >&2; exit 1; }
 
-usage() { sed -n '3,51p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '3,57p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -78,6 +84,8 @@ while [[ $# -gt 0 ]]; do
     -n|--namespace)        NAMESPACE_ID="$2"; shift 2 ;;
     --display-name)        DISPLAY_NAME="$2"; shift 2 ;;
     --parent)              PARENT="$2"; shift 2 ;;
+    --from)                FROM_MG="$2"; shift 2 ;;
+    --setup)               SETUP="$2"; shift 2 ;;
     --role)                ROOT_ROLE="$2"; shift 2 ;;
     --no-entra-role)       ENTRA_ROLE=false; shift ;;
     --keep-groups)         KEEP_GROUPS=true; shift ;;
@@ -89,6 +97,10 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -z "$ACTION" ]] && usage
+if [[ -z "$STATE" ]]; then
+  [[ -z "$SETUP" || "$SETUP" =~ ^[A-Za-z0-9._-]+$ ]] || die "not a valid --setup id: $SETUP"
+  STATE="${HOME}/.abstract-azure-access${SETUP:+.$SETUP}.record"
+fi
 command -v az >/dev/null || die "az CLI not found."
 az account show >/dev/null 2>&1 || die "not logged in. Run 'az login'."
 TENANT=$(az account show --query tenantId -o tsv)
@@ -258,8 +270,17 @@ do_elevate() {
   fi
   if write "Elevate your own access (User Access Administrator at \"/\")" \
       az rest --method post --url "/providers/Microsoft.Authorization/elevateAccess?api-version=2016-07-01"; then
-    record "elevated|${me}"
+    # Record the new assignment's own id, so Revoke removes exactly this one and never a User
+    # Access Administrator someone was given at "/" by other means. It can take a moment to appear.
+    local id="" i
+    for i in 1 2 3 4 5 6; do
+      id=$(held_at "$me" "User Access Administrator" / | head -1)
+      [[ -n "$id" ]] && break
+      sleep 5
+    done
+    record "elevated|${me}|${id}"
     ok "elevated"
+    [[ -n "$id" ]] || warn "the new assignment is not readable yet; Revoke will fall back to removing your User Access Administrator at \"/\" by role"
     warn "Azure can take a few minutes to apply it. If the next step says AuthorizationFailed, run az login again and retry."
   fi
 }
@@ -303,21 +324,32 @@ do_mg_create() {
   fi
 }
 
-# The subscription's parent, from Resource Graph. Empty when the extension is missing or the
-# subscription is out of sight; Revoke then cannot move it back and says so.
+# The subscription's current management group: the entities list (core CLI) first, Resource Graph
+# as a fallback. Empty when neither can see it.
 sub_parent() {
-  az extension show --name resource-graph --output none 2>/dev/null || return 0
-  az graph query -q "resourcecontainers | where type =~ 'microsoft.resources/subscriptions' and subscriptionId =~ '$1' | project mg=tostring(properties.managementGroupAncestorsChain[0].name)" \
-    --query "data[0].mg" -o tsv 2>/dev/null || true
+  local id
+  id=$(az account management-group entities list \
+    --query "[?type=='/subscriptions' && name=='$1'].parent.id | [0]" -o tsv 2>/dev/null || true)
+  if [[ -z "$id" ]] && az extension show --name resource-graph --output none 2>/dev/null; then
+    id=$(az graph query -q "resourcecontainers | where type =~ 'microsoft.resources/subscriptions' and subscriptionId =~ '$1' | project mg=tostring(properties.managementGroupAncestorsChain[0].name)" \
+      --query "data[0].mg" -o tsv 2>/dev/null || true)
+  fi
+  [[ -z "$id" ]] || basename "$id"
 }
 
 do_mg_add_sub() {
   need_mg
   [[ -n "$SUB_ID" ]] || die "-s <subscription-id> is required for MgAddSub."
   local prev; prev=$(sub_parent "$SUB_ID")
+  if [[ -n "$FROM_MG" ]]; then
+    [[ -z "$prev" || "$prev" == "$FROM_MG" ]] || die "$SUB_ID is in $prev now, not in --from $FROM_MG"
+    prev="$FROM_MG"
+  fi
   if [[ "$prev" == "$MG_ID" ]]; then ok "$SUB_ID is already in $MG_ID"; return 0; fi
-  warn "the subscription will inherit every Policy and role on $MG_ID, and lose those of ${prev:-its current group}"
-  if write "Move subscription $SUB_ID into $MG_ID (from ${prev:-an unknown group})" \
+  # A move whose origin is unknown could never be undone, so it is not made.
+  [[ -n "$prev" ]] || die "cannot read which group $SUB_ID is in now. Look it up (Azure portal, Management groups) and pass --from <mg-id>, so Revoke can move it back."
+  warn "the subscription will inherit every Policy and role on $MG_ID, and lose those of $prev"
+  if write "Move subscription $SUB_ID into $MG_ID (from $prev)" \
       az account management-group subscription add --name "$MG_ID" --subscription "$SUB_ID" --output none; then
     record "mgsub|${MG_ID}|${SUB_ID}|${prev}"
     ok "moved"
@@ -350,7 +382,7 @@ undo() {
     entra)
       write "Remove the Entra role $b" az rest --method delete --url "${GRAPH}/roleManagement/directory/roleAssignments/${a}" ;;
     mgsub)
-      if [[ -z "$c" ]]; then warn "$b was moved into $a from an unknown group: move it back by hand"; return 0; fi
+      if [[ -z "$c" ]]; then warn "$b was moved into $a from a group this record does not name: move it back by hand, then delete its line from $STATE"; return 1; fi
       write "Move subscription $b back to $c" az account management-group subscription add --name "$c" --subscription "$b" --output none ;;
     mgdefault)
       write "Restore the default management group to ${a:-the root group}" \
@@ -365,8 +397,13 @@ undo() {
       fi
       write "Delete the empty management group $a" az account management-group delete --name "$a" --output none ;;
     elevated)
-      write "Remove your elevated access (User Access Administrator at \"/\")" \
-        az role assignment delete --assignee "$a" --role "User Access Administrator" --scope / --output none ;;
+      if [[ -n "$b" ]]; then
+        write "Remove the elevated access this setup created (User Access Administrator at \"/\", $b)" \
+          az role assignment delete --ids "$b" --output none
+      else
+        write "Remove your elevated access (User Access Administrator at \"/\")" \
+          az role assignment delete --assignee "$a" --role "User Access Administrator" --scope / --output none
+      fi ;;
     *) warn "unknown line in $STATE: $1"; return 1 ;;
   esac
 }
@@ -375,6 +412,9 @@ undo() {
 # record may be in another Cloud Shell, or lost with an expired session.
 show_remaining() {
   warn "nothing recorded in $STATE, on this machine. If access ran elsewhere, run Revoke there, or remove by hand what is listed below"
+  local f others=()
+  for f in "${HOME}"/.abstract-azure-access*.record; do [[ -s "$f" && "$f" != "$STATE" ]] && others+=("$f"); done
+  [[ ${#others[@]} -eq 0 ]] || warn "other setups have records here: ${others[*]}; each is revoked from its own template folder, or with --state <file>"
   local me; me=$(me_id 2>/dev/null || true)
   if [[ -n "$me" && -n "$(held_at "$me" "User Access Administrator" /)" ]]; then
     warn "you are still elevated: az role assignment delete --assignee $me --role \"User Access Administrator\" --scope /"

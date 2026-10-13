@@ -17,7 +17,7 @@
 #   ./deploy.sh access Revoke                         undo what access recorded
 set -euo pipefail
 cd "$(dirname "$0")"
-if [ "${1:-}" = access ]; then shift; exec ../_modules/tenant-access.sh -a "${1:?action}" "${@:2}"; fi
+if [ "${1:-}" = access ]; then shift; exec ../_modules/tenant-access.sh --setup azure-source-all-logs-management-group-policy -a "${1:?action}" "${@:2}"; fi
 MODE=what-if; ARGS=(); PARAMS=@examples/default.parameters.json
 for a in "$@"; do
   case "$a" in

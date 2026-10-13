@@ -88,7 +88,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 3. **Foundation (optional).** A Global Administrator, or anyone with Owner on <mg-id>, for a deployer who holds neither, in Azure Cloud Shell (Bash).
 
-   Give the person who deploys the Policy the two roles it needs on the management group, and nothing wider: Resource Policy Contributor, for the policy definition and assignments, and Role Based Access Control Administrator, for the role assignments of the Policy identities. A Global Administrator without rights on &lt;mg-id> elevates first. Each grant is asked first and recorded in ~/.abstract-azure-access.env, so the step after remediation removes exactly these. Remediation can take hours: Cloud Shell keeps that file between sessions only when it has storage attached, so in an ephemeral session download it (Manage files, Download) before you close it.
+   Give the person who deploys the Policy the two roles it needs on the management group, and nothing wider: Resource Policy Contributor, for the policy definition and assignments, and Role Based Access Control Administrator, for the role assignments of the Policy identities. A Global Administrator without rights on &lt;mg-id> elevates first. Each grant is asked first and recorded in this template's record file, ~/.abstract-azure-access.azure-source-all-logs-management-group-policy.record, so the step after remediation removes exactly these and nothing another template granted. Remediation can take hours: Cloud Shell keeps that file between sessions only when it has storage attached, so in an ephemeral session download it (Manage files, Download) before you close it.
 
    > **This changes:** Until they are removed, &lt;user> can change Policy and grant roles on everything under &lt;mg-id>, and an elevated Global Administrator can grant roles anywhere in the tenant.
 
@@ -208,7 +208,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 10. **Set up (optional).** The person who ran access Elevate or access Grant, in the same Cloud Shell, in Azure Cloud Shell (Bash).
 
-   The Policy is deployed and remediated, so remove the temporary rights: the roles access Grant gave, then elevation. --keep-groups leaves the management group, the moves and the default in place, because the Policy depends on them. Revoke reads its record in ~/.abstract-azure-access.env, so run it as the same person, in the same Cloud Shell, and it asks before each change.
+   The Policy is deployed and remediated, so remove the temporary rights: the roles access Grant gave, then elevation. --keep-groups leaves the management group, the moves and the default in place, because the Policy depends on them. Revoke reads this template's record file in your home directory, so run it as the same person, in the same Cloud Shell, and it asks before each change.
 
    *Optional:* Skip if no one ran access Elevate or access Grant in this setup.
 
@@ -297,7 +297,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 16. **Clean up (optional).** The person who ran the access commands, in the same Cloud Shell, in Azure Cloud Shell (Bash).
 
-   Last, undo the management-group changes this setup recorded, newest first: the default management group goes back to what it was, each subscription moves back to the group it came from, and a group access MgCreate made is deleted only once it is empty. Anything still granted or elevated is removed too. It asks before each change.
+   Last, undo the management-group changes this setup recorded, newest first: the default management group goes back to what it was, each subscription moves back to the group it came from, and a group access MgCreate made is deleted only once it is empty. Anything still granted or elevated is removed too. It asks before each change. If moving a subscription back or restoring the default needed elevation the first time, that elevation is already gone: a Global Administrator runs access Elevate again first, and this Revoke removes it again at the end.
 
    > **This changes:** Moving a subscription back changes the Policies and roles it inherits again.
 
@@ -305,6 +305,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
    ```bash
    cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
+   ./deploy.sh access Elevate
    ./deploy.sh access Revoke
    ```
 
@@ -931,11 +932,12 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 5. **Clean up.** Cloud admin and Entra admin, in Cloud Shell, then Entra admin center.
 
-   Delete the Policy assignment first, then the app registrations it created, if Abstract no longer uses them, then the managed identity or its Graph permissions.
+   Delete the Policy assignment first, then the app registrations it created, if Abstract no longer uses them, then the managed identity or its Graph permissions. Last, undo the management-group changes this setup recorded; if a move needed elevation the first time, a Global Administrator runs access Elevate again first, and Revoke removes it again at the end.
 
    ```bash
    az policy assignment delete --name <assignment-name> --scope /providers/Microsoft.Management/managementGroups/<mg-id>
    cd ~/abstract-cloud-templates/templates/azure/azure-access-app-registration-management-group-policy
+   ./deploy.sh access Elevate
    ./deploy.sh access Revoke
    ```
 
