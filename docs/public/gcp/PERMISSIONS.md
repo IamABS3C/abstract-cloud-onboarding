@@ -85,11 +85,14 @@ that made it: `roles/logging.configWriter` where the sinks are; `roles/pubsub.ad
 `roles/iam.serviceAccountAdmin` in each project holding an `abstract-…` topic or reader account;
 `roles/monitoring.editor` there for the alerts; and, once it has found an `abstract-…` topic, at the
 organization `roles/securitycenter.notificationConfigEditor` for Security Command Center notification configs
-and `roles/cloudasset.owner` for Cloud Asset feeds. A listing it is refused is reported as a failure, not as
-nothing found, and the answers file stays; that includes an organization without Security Command Center,
-where the notification-config listing may be refused. The two organization-level listings have no project of
-their own, so gcloud bills them to `billing/quota_project`, or else your current project: the Security Command
-Center and Cloud Asset APIs must be on there (`gcloud config set billing/quota_project PROJECT_ID` names one). `--include-audit-settings` also needs
+and `roles/cloudasset.owner` for Cloud Asset feeds. A refused listing of the topics, subscriptions or reader
+accounts in a project is a failure, and the answers file stays. A refused listing of Security Command Center
+notification configs or Cloud Asset feeds is not: a config left behind only points at a topic that is gone, so it
+becomes a by-hand line with the command to check, and the teardown still finishes. These two organization-level
+listings have no project of their own, so gcloud bills them to `billing/quota_project`, or else your current
+project; when the API is off there, Google answers SERVICE_DISABLED (measured on a real organization). Turn the
+API on there, or name a project where it is on (`gcloud config set billing/quota_project PROJECT_ID`), to have
+them checked. `--include-audit-settings` also needs
 `roles/iam.securityAdmin` at the scope script step 6 changed, as step 6 did.
 
 ---

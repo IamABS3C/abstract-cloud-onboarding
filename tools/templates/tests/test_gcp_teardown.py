@@ -421,11 +421,21 @@ def test_standalone_pipelines_are_found_without_answers_and_their_senders_go_fir
 
 
 def test_a_failed_discovery_listing_is_a_failure_and_keeps_the_answers_file(tmp_path):
-    for n, (deny, said) in enumerate((("scc-denied", "could not list the Security Command Center notification configs"),
-                                      ("feeds-denied", "could not list the Cloud Asset feeds"),
-                                      ("sa-denied", "could not list the service accounts in acme-sec"))):
-        rc, out, calls, st, _ = plain(tmp_path / f"d{n}", "--teardown", "--confirm", "--yes-i-mean-it", deny=(deny,))
-        assert said in out and rc != 0, (deny, out[-1500:])
-        assert deny == "sa-denied" or "billing/quota_project" in out
-        assert st.exists(), deny
+    # A project whose service accounts cannot be listed may still hold Abstract's reader: a real failure.
+    rc, out, calls, st, _ = plain(tmp_path / "sa", "--teardown", "--confirm", "--yes-i-mean-it", deny=("sa-denied",))
+    assert "could not list the service accounts in acme-sec" in out and rc != 0, out[-1500:]
+    assert st.exists()
     assert "could not list the service accounts in acme-app" not in out        # IAM API off there: none, not a failure
+
+
+def test_a_refused_scc_or_feed_listing_is_by_hand_and_does_not_block_the_teardown(tmp_path):
+    # Measured 2026-10-13 on a real org: `gcloud scc notifications list --organization` answered SERVICE_DISABLED,
+    # because the Security Command Center API was off in the project gcloud bills the call to. That says nothing
+    # about whether a config exists, and a config left behind only points at a topic that is gone, so it must not
+    # stop the pipeline teardown from finishing: it becomes a by-hand line saying how to check.
+    for n, (deny, api, cmd) in enumerate((("scc-denied", "Security Command Center", "gcloud scc notifications list --organization="),
+                                          ("feeds-denied", "Cloud Asset", "gcloud asset feeds list --organization="))):
+        rc, out, calls, st, _ = plain(tmp_path / f"d{n}", "--teardown", "--confirm", "--yes-i-mean-it", deny=(deny,))
+        assert rc == 0, (deny, out[-1500:])
+        assert "by hand" in out and api in out and cmd in out and "billing/quota_project" in out, (deny, out[-1500:])
+        assert not st.exists(), deny                                            # finished: answers moved aside

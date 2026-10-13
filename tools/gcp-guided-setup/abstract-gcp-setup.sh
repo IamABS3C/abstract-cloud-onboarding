@@ -2055,8 +2055,10 @@ td_scan() {
 
 # td_senders <org>: what publishes to those topics from the organization without a Logging sink: Security Command
 # Center notification configs and Cloud Asset feeds. Only those sending to one of TD_TOPICS are listed, and they go
-# in the first group, so they are deleted before their topics. A listing that fails is a failure, never "none":
-# an API that is off there names the project gcloud bills the call to, not this organization.
+# in the first group, so they are deleted before their topics. A listing that is refused is never "none" - an API
+# that is off names the project gcloud bills the call to, not this organization (measured 2026-10-13: SCC answered
+# SERVICE_DISABLED) - but it does not block the teardown either: a config left behind only points at a topic that is
+# gone. It becomes a by-hand line that says how to check.
 td_senders() {
   local out rows name topic loc
   if [[ -z "$TD_TOPICS" ]]; then
@@ -2064,7 +2066,7 @@ td_senders() {
     return
   fi
   if ! out=$(gcloud scc notifications list --organization="$1" --location=global --format=json 2>&1); then
-    bad "could not list the Security Command Center notification configs at the organization $1: $(first_line "$out")$(td_quota_hint "Security Command Center")"
+    td_add 1 byhand "could not list the Security Command Center notification configs at the organization $1 ($(first_line "$out")). If you deployed the SCC template, check with: gcloud scc notifications list --organization=$1 --location=global$(td_quota_hint "Security Command Center")"
   elif ! rows=$(td_rows "$out" notificationConfigs pubsubTopic); then
     bad "could not read the Security Command Center notification configs at the organization $1"
   else
@@ -2077,7 +2079,7 @@ td_senders() {
   fi
   # gcloud asset feeds list prints the whole ListFeedsResponse ({"feeds": [...]}), not one row per feed.
   if ! out=$(gcloud asset feeds list --organization="$1" --format=json 2>&1); then
-    bad "could not list the Cloud Asset feeds at the organization $1: $(first_line "$out")$(td_quota_hint "Cloud Asset")"
+    td_add 1 byhand "could not list the Cloud Asset feeds at the organization $1 ($(first_line "$out")). If you deployed the asset template, check with: gcloud asset feeds list --organization=$1$(td_quota_hint "Cloud Asset")"
   elif ! rows=$(td_rows "$out" feeds feedOutputConfig.pubsubDestination.topic); then
     bad "could not read the Cloud Asset feeds at the organization $1"
   else
