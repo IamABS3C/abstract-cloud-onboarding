@@ -163,8 +163,13 @@ Ask what kind of file it is. You should see a type such as `gzip compressed data
 file /tmp/abstract-sample
 ```
 
-Keep the file until you have sent it to Abstract (`cloudshell download /tmp/abstract-sample` saves it to your
-computer), then delete it here; it holds the producer's real logs:
+It is the file to send Abstract. In Cloud Shell, save it to your computer (this asks your browser to save one file):
+
+```bash
+cloudshell download /tmp/abstract-sample
+```
+
+Once Abstract has it, delete it here; it holds the producer's real logs:
 
 ```bash
 rm -f /tmp/abstract-sample
@@ -331,7 +336,12 @@ object_name_prefix = "OBJECT_PREFIX"
 ```
 
 If the buckets span several projects, use `bucket_map` instead (each bucket mapped to its project; the file
-describes it). If the bucket is CMEK-encrypted, set `cmek_crypto_key_id` to its key.
+describes it). If the bucket is CMEK-encrypted, set `cmek_crypto_key_id` to its key. That adds one grant outside
+the pipeline: `roles/cloudkms.cryptoKeyDecrypter` for Abstract's reader account on that key, so the account can
+decrypt anything the key protects that it can also read (other buckets on the same key included, where it has
+read access). The key's owner decides; granting it needs a role with `cloudkms.cryptoKeys.setIamPolicy` on the key,
+such as `roles/cloudkms.admin`. `terraform destroy` removes the grant, and so does removing `cmek_crypto_key_id`
+and applying again.
 
 <!-- abstract:tfapply -->
 **3. Preview, then apply exactly what you previewed.**

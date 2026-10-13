@@ -360,3 +360,29 @@ def test_taking_roles_back_says_removal_needs_them_again(tmp_path):
     out, _ = plain_run(tmp_path, "--step", "10", state=STATE + "GRANTS=project:p:roles/pubsub.admin:user:a@example.com\n")
     flat = " ".join(out.split())
     assert "Take back the roles --grant added" in flat and "needs them again" in flat, flat[-1500:]
+
+
+# ── Writer minor: SCC and asset pages do not claim Abstract reads a subscription it does not read ─────────────
+@pytest.mark.parametrize("tid", ["gcp-source-security-command-center-findings", "gcp-source-asset-and-iam-changes"])
+def test_reuse_identity_does_not_claim_abstract_reads_the_subscription(tid):
+    t = " ".join(TUT[tid].read_text(encoding="utf-8").split())
+    assert "Abstract reads this subscription" not in t, tid
+    assert "Today Abstract does not read it" in t, tid
+
+
+# ── Writer minor: the bucket sample is saved by its own block before the block that deletes it ────────────────
+def test_the_bucket_sample_is_downloaded_before_it_is_deleted():
+    t = TUT["gcp-source-cloud-storage-bucket-logs"].read_text(encoding="utf-8")
+    bl = [(m.start(), m.group(2).strip()) for m in FENCE.finditer(t) if m.group(1) == "bash"]
+    dl = [at for at, b in bl if b == "cloudshell download /tmp/abstract-sample"]
+    rm_ = [at for at, b in bl if b == "rm -f /tmp/abstract-sample"]
+    assert dl and rm_ and dl[0] < rm_[0], (dl, rm_)
+
+
+# ── Security minor: the CMEK option says what it grants on the customer's key, who decides, and the undo ──────
+def test_the_cmek_option_discloses_the_decrypter_grant_and_its_undo():
+    t = " ".join(TUT["gcp-source-cloud-storage-bucket-logs"].read_text(encoding="utf-8").split())
+    i = t.index("CMEK-encrypted, set `cmek_crypto_key_id`")
+    near = t[i:i + 900]
+    for words in ("roles/cloudkms.cryptoKeyDecrypter", "the key's owner decides", "terraform destroy", "roles/cloudkms.admin"):
+        assert words.lower() in near.lower(), (words, near)

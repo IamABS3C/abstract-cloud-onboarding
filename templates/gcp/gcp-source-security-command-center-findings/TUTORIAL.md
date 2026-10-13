@@ -125,8 +125,9 @@ Removing this template later (**To remove it later**, at the end of the page) ne
 
 ## Reuse Abstract's existing identity
 
-Abstract reads this subscription with the same service account as the audit-log pipeline, rather than a second
-identity to rotate. Deployed that pipeline with the guided setup? Its account is
+The template grants the audit-log pipeline's reader account read access to this subscription, so no second
+identity is needed once Abstract supports these records. Today Abstract does not read it, and that grant is one
+more subscription the existing key can read; **To remove it later** takes it away. Deployed that pipeline with the guided setup? Its account is
 `abstract-pubsub-reader@LOGGING_PROJECT_ID.iam.gserviceaccount.com`, with LOGGING_PROJECT_ID your logging project's
 ID. Deployed it with Terraform? Its email is read from that template's state, or printed from its outputs, in Deploy
 with Terraform, step 2.
