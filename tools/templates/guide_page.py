@@ -134,6 +134,11 @@ def render(guide: dict, templates: dict[str, Template], refs: dict[str, dict] | 
     if guide.get("advanced"):
         out += ["## Other templates", "", "No plan above needs these on their own.", ""]
         out += [f"- {_template_link(templates[a['template']])}: {a['why']}" for a in guide["advanced"]] + [""]
+    if guide.get("not_collected"):
+        out += ["## Not collected by Abstract yet", "",
+                "Abstract does not keep these records today, so deploying one of these templates costs money in the "
+                "cloud and adds nothing in Abstract.", ""]
+        out += [f"- {_template_link(templates[a['template']])}: {a['why']}" for a in guide["not_collected"]] + [""]
     if guide.get("gaps"):
         out += ["## Not covered yet", ""] + [f"- {g}" for g in guide["gaps"]] + [""]
     return "\n".join(out).rstrip() + "\n"

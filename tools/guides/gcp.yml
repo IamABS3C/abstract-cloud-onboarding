@@ -55,7 +55,10 @@ before:
       project you choose. At the organization, Organization Admin does not include it. Your rights in the logging project, and the organization policy
       that can block the service-account key (iam.disableServiceAccountKeyCreation, or its managed successor
       iam.managed.disableServiceAccountKeyCreation), are checked in
-      script step 3, once that project is chosen.
+      script step 3, once that project is chosen. Missing a role? The guided script lists every role it
+      needs, what each is for and whether it is required, with --grant and the email of the person who
+      runs the setup (add --check to see which they hold, changing nothing); run without --check by
+      someone who can set IAM policy at your scope, it grants them one binding at a time.
     commands: |
       ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1
       ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 2
@@ -201,7 +204,11 @@ after:
     do: >-
       When the list is right, remove it. Anything that existed before you started, such as Data
       Access audit settings, is listed by hand with the command to change it, never removed. If you
-      set up Workspace, a Workspace super admin also removes its domain-wide delegation entry.
+      set up Workspace, a Workspace super admin also removes its domain-wide delegation entry. To
+      start again from scratch instead, --teardown lists everything the setup and the templates make
+      across your organization, whatever the answers file recorded, and deletes it only with
+      --teardown --confirm, after you type the organization ID; projects and Terraform state are
+      listed with their commands, never deleted.
     commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove --confirm
     docs: [data-access-config, workspace-domain-wide-delegation, service-account-keys-create]
     verify: >-
@@ -321,43 +328,6 @@ plans:
           Script step 7 shows a ✓ "delegation works: the Reports API answered as" your admin. The
           delegation can take a few minutes after the super admin saves it; run script step 7 again
           until it does.
-      - stage: source
-        who: Cloud admin
-        where: Cloud Shell
-        optional: true
-        note: Skip unless you have Security Command Center (Premium or Enterprise).
-        do: >-
-          Send Security Command Center findings to their own topic and subscription. Open the
-          template's Cloud Shell tutorial and follow it. Abstract collects these findings but does
-          not store them yet: the GCP Pub/Sub Source parser keeps only Cloud Audit Log records, and
-          a findings parser is pending. Ask Abstract before you count on findings in search or
-          detections.
-        warning: Adds a Security Command Center notification config, abstract-findings, to your organization.
-        template: gcp-source-security-command-center-findings
-        docs: [scc-notifications, pubsub-create-subscription]
-        verify: >-
-          gcloud scc notifications list --organization=<org-id> shows abstract-findings, and gcloud
-          pubsub subscriptions describe abstract-audit-logs-sub-scc --project=<logging-project-id>
-          finds the subscription.
-      - stage: source
-        who: Cloud admin
-        where: Cloud Shell
-        optional: true
-        note: Skip unless you want a record of every IAM policy and resource change across the organization.
-        do: >-
-          Send asset and IAM policy changes from an organization asset feed to their own topic.
-          Open the template's Cloud Shell tutorial and follow it. Abstract stores them only through
-          their own GCP Pub/Sub Source integration, on abstract-asset-changes-sub, with the
-          template's parsers/cloud-asset-inventory.yml attached; the managed parser keeps only Cloud
-          Audit Log records. Never attach that parser to the audit-log integration: it would
-          replace the managed one there.
-        warning: Adds a Cloud Asset Inventory feed, abstract-asset-feed, to your organization.
-        template: gcp-source-asset-and-iam-changes
-        docs: [asset-feeds, pubsub-create-subscription]
-        verify: >-
-          gcloud asset feeds list --organization=<org-id> shows abstract-asset-feed, and gcloud
-          pubsub subscriptions describe abstract-asset-changes-sub --project=<logging-project-id>
-          finds the subscription.
       - &bucket-logs
         stage: source
         who: Cloud admin
@@ -365,58 +335,79 @@ plans:
         optional: true
         note: Skip unless another product already writes logs to a Cloud Storage bucket and you want them in Abstract.
         do: >-
-          Notify a topic for each new object in that bucket, so Abstract fetches it. Open the
-          template's Cloud Shell tutorial and follow it. Abstract stores the objects' content only
-          once a parser for their format is attached to this subscription's own integration; the
-          managed GCP Pub/Sub Source parser keeps only Cloud Audit Log records. Ask Abstract for
-          that parser first, with a real file from the product.
+          This step uses Terraform, because the guided script builds only the audit-log pipeline, and
+          watching a bucket needs a notification on each bucket and a grant in each project that owns
+          one, which the template sets from your list. Run it in Cloud Shell, in the template's folder,
+          with the commands below: the first ./deploy.sh writes terraform.tfvars and stops, you fill it
+          in, the next shows the plan, and --yes applies it. In Cloud Shell, create backend.tf first
+          (the template's tutorial, Terraform section, "Keep the state outside this session"), or the state is lost with the session.
+          It notifies a topic for each new object, so Abstract fetches it. Abstract stores the objects'
+          content only once a parser for their format is attached to this subscription's own
+          integration; the managed GCP Pub/Sub Source parser keeps only Cloud Audit Log records. Ask
+          Abstract for that parser first, with a real file from the product.
+        commands: |
+          cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-source-cloud-storage-bucket-logs"
+          ./deploy.sh
+          cloudshell edit terraform.tfvars
+          ./deploy.sh
+          ./deploy.sh --yes
         warning: Adds a Pub/Sub notification to each bucket you name, and lets Abstract's reader account read their objects.
         template: gcp-source-cloud-storage-bucket-logs
         docs: [gcs-pubsub-notifications, pubsub-create-topic, pubsub-access-control]
         verify: >-
-          gcloud storage buckets notifications list gs://<your-bucket> shows a notification on the
-          topic abstract-gcs-notifications.
-      - stage: source
-        who: Cloud admin
-        where: Cloud Shell
-        optional: true
-        note: Skip unless you want firewall, Cloud DNS, load balancer and Cloud IDS logs. Each one must also be switched on at its source.
-        do: >-
-          Add a filtered sink for network threat logs. Open the template's Cloud Shell tutorial and
-          follow it. Abstract does not store these logs yet: the managed parser keeps only Cloud
-          Audit Log records, and a parser for them is being built. Ask Abstract before you count on
-          them in search or detections.
-        warning: Adds a second log sink, abstract-network-threats-sink, to your organization.
-        template: gcp-source-network-threat-logs
-        docs: [firewall-rules-logging-enable, firewall-policy-rules-logging, cloud-dns-logging, lb-logging-global, cloud-ids-logging, aggregated-sinks]
-        verify: >-
-          gcloud logging sinks describe abstract-network-threats-sink --organization=<org-id> shows
-          the sink and its Pub/Sub destination.
+          gcloud storage buckets notifications list gs://YOUR_BUCKET, with your bucket's name, shows a
+          notification on the topic abstract-gcs-notifications.
       - stage: source
         who: Cloud admin
         where: Cloud Shell
         optional: true
         note: Skip unless you want billing account audit logs. An organization sink routes the organization and the folders and projects under it; a billing account is a separate resource, so its logs are collected with a sink created on the billing account itself.
-        do: Add a sink on the billing account. Open the template's Cloud Shell tutorial and follow it.
+        do: >-
+          This step uses Terraform, because a billing account is not inside your organization, so the
+          guided script's sink cannot reach it: the template puts a sink on the billing account itself.
+          Run it in Cloud Shell, in the template's folder, with the commands below: the first
+          ./deploy.sh writes terraform.tfvars and stops, you fill it in, the next shows the plan, and
+          --yes applies it. In Cloud Shell, create backend.tf first (the template's tutorial, Terraform
+          section, "Keep the state outside this session"), or the state is lost with the session.
+        commands: |
+          cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-source-billing-account-logs"
+          ./deploy.sh
+          cloudshell edit terraform.tfvars
+          ./deploy.sh
+          ./deploy.sh --yes
         warning: Adds a log sink, abstract-billing-audit-sink, to the billing account.
         template: gcp-source-billing-account-logs
         docs: [billing-account-sinks, billing-audit-logs]
         verify: >-
           gcloud logging sinks describe abstract-billing-audit-sink
-          --billing-account=<billing-account-id> shows the sink and its Pub/Sub destination.
+          --billing-account=BILLING_ACCOUNT_ID, with your billing account's ID, shows the sink and its
+          Pub/Sub destination.
       - stage: source
         who: Cloud admin
         where: Cloud Shell
         optional: true
         note: Skip unless you need to keep logs for evidence or backfill. It is not the detection path; files land minutes to hours later.
-        do: Add a second sink that writes the same logs to a Cloud Storage bucket. Open the template's Cloud Shell tutorial and follow it.
+        do: >-
+          This step uses Terraform, because the guided script builds only the streaming pipeline, and
+          the archive is a second sink with a bucket (and an optional retention lock) of its own, which
+          the template creates. Run it in Cloud Shell, in the template's folder, with the commands below:
+          the first ./deploy.sh writes terraform.tfvars and stops, you fill it in (the template's tutorial
+          shows how to copy the streaming sink's filter), the next shows the plan, and --yes applies it.
+          In Cloud Shell, create backend.tf first (the template's tutorial, Terraform section, "Keep the state outside this session"), or
+          the state is lost with the session.
+        commands: |
+          cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-archive-log-bucket"
+          ./deploy.sh
+          cloudshell edit terraform.tfvars
+          ./deploy.sh
+          ./deploy.sh --yes
         warning: Adds a second log sink, abstract-org-audit-sink-archive, to your organization, and a bucket for it.
         template: gcp-archive-log-bucket
         docs: [aggregated-sinks, route-to-pubsub-destinations, gcs-bucket-lock]
         verify: >-
-          gcloud logging sinks describe abstract-org-audit-sink-archive --organization=<org-id>
-          points at your bucket, and gcloud storage ls gs://<your-bucket> lists log files within a
-          few hours.
+          gcloud logging sinks describe abstract-org-audit-sink-archive --organization=ORG_ID, with
+          your organization's ID, points at your bucket, and gcloud storage ls gs://YOUR_BUCKET lists
+          log files within a few hours.
   - id: folder
     title: Send audit logs from one Google Cloud folder
     fits: Abstract should see one business unit or environment, held in one folder.
@@ -483,6 +474,21 @@ plans:
       - *bucket-logs
 
 advanced: []
+not_collected:
+  - template: gcp-source-network-threat-logs
+    why: >-
+      A second sink for firewall, Cloud DNS, load balancer (Cloud Armor) and Cloud IDS logs. Abstract's
+      Google Cloud integration keeps only Cloud Audit Logs, and these are not, so it discards them. Each of
+      these sources is also switched on at its own source, by the team that owns it; whether that is per
+      project, per network or for the whole organization is in docs/gcp/FILTERS.md, Where each source is
+      turned on.
+  - template: gcp-source-security-command-center-findings
+    why: >-
+      Security Command Center findings, through a notification config to their own topic. Abstract's Google
+      Cloud integration keeps only Cloud Audit Logs, which SCC findings are not.
+  - template: gcp-source-asset-and-iam-changes
+    why: >-
+      Resource and IAM-policy changes, from an organization asset feed to their own topic. Abstract's Google
+      Cloud integration keeps only Cloud Audit Logs, which these change records are not.
 gaps:
-  - The guided setup script covers the core pipeline. The optional sources run from their own Cloud Shell tutorials (Terraform).
-  - Security Command Center findings and network threat logs are collected but not stored until Abstract ships parsers for them.
+  - The guided setup script covers the core pipeline. The optional sources that use Terraform say so, and why, in their first sentence.

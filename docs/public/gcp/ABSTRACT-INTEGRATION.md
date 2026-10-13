@@ -123,6 +123,10 @@ Add `gmail`/`drive` only after measuring; they dwarf everything else combined.
 
 ## Security Command Center — findings
 
+**Not collected by Abstract yet.** Abstract's Google Cloud integration keeps only Cloud Audit Logs, which
+Security Command Center findings are not, so deploying this template costs money in Google Cloud and adds
+nothing in Abstract today.
+
 **Its own topic and subscription**, because findings are a different shape from audit logs.
 
 ```bash
@@ -136,6 +140,10 @@ Cloud Audit Log, after counting it as collected. Findings are collected and neve
 ---
 
 ## Asset inventory — resource and IAM-policy changes
+
+**Not collected by Abstract yet.** Abstract's Google Cloud integration keeps only Cloud Audit Logs, which
+asset and IAM-policy change records are not, so deploying this template costs money in Google Cloud and adds
+nothing in Abstract today. The guided setup no longer offers it.
 
 ```bash
 cd templates/gcp/gcp-source-asset-and-iam-changes && terraform output -json abstract_onboarding

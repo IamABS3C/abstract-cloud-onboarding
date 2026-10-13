@@ -226,7 +226,8 @@ read only with `data_access_all`, and on its own routes nothing.
 Either way, turn the Data Access logs on at the source too, with
 `gcp-foundation-data-access-audit-logs`. Firewall and DNS logs do not belong in this root:
 Abstract's managed GCP parser keeps only Cloud Audit Log records, so they would be pulled and
-discarded. Deploy `gcp-source-network-threat-logs` for them.
+discarded. `gcp-source-network-threat-logs` routes them to a topic of their own, but Abstract does not keep
+them there either today: deploying it costs money in Google Cloud and adds nothing in Abstract.
 
 ```bash
 gcloud infra-manager deployments apply ... \

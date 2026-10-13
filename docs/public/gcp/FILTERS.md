@@ -20,8 +20,9 @@ log_categories = ["admin_activity", "system_event", "policy_denied", "identity_a
 ```
 
 The audit-log roots route Cloud Audit Logs: Abstract's managed GCP parser keeps only those, and
-discards anything else the sink sends. Firewall, DNS and other platform logs go through
-`gcp-source-network-threat-logs`, with a parser attached to their own Abstract configuration.
+discards anything else the sink sends. Firewall, DNS and other platform logs can be routed by
+`gcp-source-network-threat-logs`, but Abstract does not keep them today, so deploying it costs money in
+Google Cloud and adds nothing in Abstract ([Where each source is turned on](#where-each-source-is-turned-on)).
 
 A name not in the catalog **fails at plan** with the valid list printed. That is
 deliberate: a hand-written Cloud Logging filter fails *silently* — a typo matches nothing,

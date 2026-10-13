@@ -655,7 +655,8 @@ def test_each_step_links_the_page_for_its_own_action():
             by_template.setdefault(s["template"], set()).update(s.get("docs", []))
     assert "gcs-pubsub-notifications" in by_template["gcp-source-cloud-storage-bucket-logs"]
     assert "gcs-bucket-lock" in by_template["gcp-archive-log-bucket"]
-    assert {"lb-logging-global", "cloud-ids-logging"} <= by_template["gcp-source-network-threat-logs"]
+    # The network-threat template is no longer a step (Abstract does not keep its logs); its own pages still link them.
+    assert "gcp-source-network-threat-logs" not in by_template
 
 
 # Round 2 m11 ── wherever Google's backlog page is linked, say why the alert keeps the global metric ───────

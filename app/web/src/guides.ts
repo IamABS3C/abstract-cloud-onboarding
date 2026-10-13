@@ -18,6 +18,8 @@ export interface Guide {
   cloud: Cloud; title: string; intro: string; start: string; walkthrough?: string;
   before?: Step[]; after?: Step[]; questions: Question[]; plans: Plan[];
   advanced?: { template: string; why: string }[]; gaps?: string[];
+  /** Templates whose records Abstract does not keep today: listed, never a plan step. */
+  not_collected?: { template: string; why: string }[];
 }
 export interface GuidesFile { version: 1; guides: Partial<Record<Cloud, Guide>> }
 
