@@ -114,7 +114,9 @@ say()   { printf '%s\n' "$*"; }
 why()   { printf '%s   %s%s\n' "$D" "$*" "$O"; }
 pass()  { printf '  %s✓%s %s\n' "$G" "$O" "$*"; PASSES=$((PASSES+1)); }
 warn()  { printf '  %s!%s %s\n' "$Y" "$O" "$*"; WARNS=$((WARNS+1)); }
-bad()   { printf '  %s✗%s %s\n' "$R" "$O" "$*"; FAILS=$((FAILS+1)); }
+# A failure also leaves a line in FAIL_LOG when one is set (--teardown sets it), so a bad() inside $(...) - whose
+# FAILS+1 dies with the subshell - is still counted: td_count_fails reads the file back.
+bad()   { printf '  %s✗%s %s\n' "$R" "$O" "$*"; FAILS=$((FAILS+1)); if [[ -n "${FAIL_LOG:-}" ]]; then echo x >>"$FAIL_LOG"; fi; }
 PASSES=0; WARNS=0; FAILS=0
 CHECK_ONLY=false; ONLY_STEP=""; REMOVE=false; CONFIRM=false; NEW_KEY=false
 
@@ -2007,11 +2009,12 @@ td_sinks() {
   done <<<"$out"
 }
 
-# td_topics <project>: the project's topics, or status 1 (reported) when they cannot be listed. A project with the
-# Pub/Sub API off has no topics; that is not an error.
+# td_topics <project>: sets TD_TOPIC_LIST to the project's topics, one per line, or reports why they cannot be listed
+# and returns 1. A project with the Pub/Sub API off has no topics; that is not an error. Never called through $(...):
+# a bad() in a subshell is lost, and its message would be captured into the list instead of shown.
 td_topics() {
-  local out
-  if out=$(gcloud pubsub topics list --project="$1" --format='value(name.basename())' 2>&1); then printf '%s' "$out"; return 0; fi
+  local out; TD_TOPIC_LIST=""
+  if out=$(gcloud pubsub topics list --project="$1" --format='value(name.basename())' 2>&1); then TD_TOPIC_LIST=$out; return 0; fi
   grep -qiE 'SERVICE_DISABLED|has not been used in project|it is disabled' <<<"$out" && return 0
   bad "could not list the topics in $1: $(first_line "$out")"; return 1
 }
@@ -2019,7 +2022,7 @@ td_topics() {
 # td_project <project>: what the setup makes in a logging project.
 td_project() {
   local p="$1" topics t subs s a email out n
-  topics=$(td_topics "$p") || return
+  td_topics "$p" || return; topics=$TD_TOPIC_LIST
   for t in $topics; do
     [[ "$t" == abstract-* ]] || continue
     if subs=$(gcloud pubsub topics list-subscriptions "$t" --project="$p" --format=json 2>&1) \
@@ -2074,10 +2077,14 @@ for c in json.loads(sys.argv[1]).get("auditConfigs", []):
     print(c["service"] + " (" + ", ".join(l["logType"] for l in c.get("auditLogConfigs", [])) + ")")' "$cur")
   [[ -n "$listed" ]] || { td_add 6 kept "no Data Access settings at $2"; return; }
   local line; while IFS= read -r line; do td_add 6 kept "configured at $2: $line"; done <<<"$listed"
-  # What would change: the setup's log types on the setup's services.
+  # What would change: the setup's log types on the setup's services. A plan that cannot be worked out is a
+  # failure, never "nothing to change".
+  local left; left=$(td_audit_plan "$cur" "$(td_audit_services)" "${DA_TYPES:-$DA_DEFAULT_TYPES}") \
+    || { bad "could not work out what to take off the audit settings at $2"; return; }
   mine=$(python3 -c 'import json, sys
 cur = json.loads(sys.argv[1]); left = json.loads(sys.argv[2])
-print("" if cur.get("auditConfigs", []) == left else "yes")' "$cur" "$(td_audit_plan "$cur" "$(td_audit_services)" "${DA_TYPES:-$DA_DEFAULT_TYPES}")")
+print("" if cur.get("auditConfigs", []) == left else "yes")' "$cur" "$left") \
+    || { bad "could not compare the audit settings at $2 with what would be left"; return; }
   [[ -n "$mine" ]] || return 0
   local what; what="Data Access settings at $2: take ${DA_TYPES:-$DA_DEFAULT_TYPES} off $(td_audit_services) (other services, log types and exemptions stay; a copy is saved first)"
   if $TD_AUDIT; then td_add 6 remove "$what" td_audit_remove "$1" "$2"
@@ -2133,7 +2140,17 @@ td_print() {  # td_print <dry|confirm>
   done
 }
 
+# teardown: the full reset. Every failure is counted, wherever it happened (FAIL_LOG): one that went uncounted
+# once reported success and moved the answers file aside while resources remained.
 teardown() {
+  FAIL_LOG=$(mktemp) || { FAIL_LOG=""; bad "could not make a temporary file to count failures in; nothing was listed or deleted"; return; }
+  TD_FAILS0=$FAILS
+  td_main
+  td_count_fails; rm -f "$FAIL_LOG"; FAIL_LOG=""
+}
+td_count_fails() { FAILS=$(( TD_FAILS0 + $(wc -l <"$FAIL_LOG") )); }
+
+td_main() {
   local org="${TD_ORG:-$ORG_ID}" orgs n f p
   title "x" "Full reset"
   why "Lists what this setup and the templates made across the organization, so you can start from scratch."
@@ -2154,8 +2171,8 @@ teardown() {
   local t
   for p in $TD_PROJECTS; do
     td_sinks "--project=$p" "the project $p"
-    t=$(td_topics "$p") || continue
-    grep -qx "$TOPIC" <<<"$t" && add_word TD_LOGPROJ "$p"
+    td_topics "$p" || continue
+    grep -qx "$TOPIC" <<<"$TD_TOPIC_LIST" && add_word TD_LOGPROJ "$p"
   done
   [[ -n "$LOG_PROJECT" ]] && add_word TD_LOGPROJ "$LOG_PROJECT"
   for p in $FIND_PROJECTS; do add_word TD_LOGPROJ "$p"; done
@@ -2202,6 +2219,7 @@ teardown() {
     done
   done
   say ""
+  td_count_fails
   if (( FAILS == 0 )); then
     if [[ -f "$STATE" ]]; then local moved; moved="$STATE.teardown-$(date +%Y%m%d%H%M%S)"; mv "$STATE" "$moved" && say "  saved answers moved aside to $moved"; fi
     say "  Done. Act on the by-hand lines above (projects, Terraform state), then start again with:  $0"

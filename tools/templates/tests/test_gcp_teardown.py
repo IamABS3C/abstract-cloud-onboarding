@@ -36,7 +36,8 @@ case "$*" in
   "resource-manager folders list"*) : ;;
   "projects list --filter=parent.type=organization AND parent.id=ORG"*) echo acme-logging ;;
   "projects list --filter=parent.type=folder AND parent.id=FOLDER"*) echo acme-app ;;
-  "pubsub topics list --project=acme-logging"*) printf 'abstract-audit-logs\nabstract-asset-changes\nother-topic\n' ;;
+  "pubsub topics list --project=acme-logging"*) [[ -f "$STUB/topics-denied" ]] && { echo "ERROR: (gcloud.pubsub.topics.list) PERMISSION_DENIED: User not authorized to perform this action." >&2; exit 1; }
+                                               printf 'abstract-audit-logs\nabstract-asset-changes\nother-topic\n' ;;
   "pubsub topics list --project=acme-app"*) echo "ERROR: (gcloud.pubsub.topics.list) PERMISSION_DENIED: Cloud Pub/Sub API has not been used in project acme-app before or it is disabled. reason: SERVICE_DISABLED" >&2; exit 1 ;;
   "pubsub topics list-subscriptions abstract-audit-logs"*) echo '["projects/acme-logging/subscriptions/abstract-audit-logs-sub", "projects/acme-logging/subscriptions/abstract-probe-sub-1700000000"]' ;;
   "pubsub topics list-subscriptions abstract-asset-changes"*) echo '["projects/acme-other/subscriptions/abstract-asset-changes-sub"]' ;;
@@ -89,13 +90,14 @@ def tree(tmp_path):
     return dst / "abstract-gcp-setup.sh"
 
 
-def _stub(tmp_path, orgs=f"{ORG}\n", folders_denied=False):
+def _stub(tmp_path, orgs=f"{ORG}\n", folders_denied=False, policy=POLICY, deny=()):
+    """deny: names of listings the stub refuses (each a file the stubs look for), e.g. "topics-denied"."""
     stub = tmp_path / "stub"
     stub.mkdir(exist_ok=True)
     (stub / "orgs").write_text(orgs)
-    (stub / "policy").write_text(json.dumps(POLICY))
-    if folders_denied:
-        (stub / "folders-denied").touch()
+    (stub / "policy").write_text(json.dumps(policy))
+    for f in (*deny, *(("folders-denied",) if folders_denied else ())):
+        (stub / f).touch()
     return stub
 
 
@@ -328,3 +330,14 @@ def test_the_script_never_reads_text_back_as_shell():
     # safety rested on quoting and parsing staying in step; an argv array has nothing to keep in step.
     code = [l for l in (SRC / "abstract-gcp-setup.sh").read_text().splitlines() if not l.lstrip().startswith("#")]
     assert not [l for l in code if re.search(r"(^|[^A-Za-z_])eval\b", l.split(" #", 1)[0])], "eval is back"
+
+
+def test_a_topic_listing_that_fails_is_a_failure_and_the_answers_file_stays(tmp_path):
+    # td_topics ran inside $(...): its failure was counted in a subshell, and its message was captured into the
+    # list instead of being shown. The teardown then reported success and moved the answers file aside.
+    rc, out, calls, st, _ = plain(tmp_path, "--teardown", "--confirm", "--yes-i-mean-it", deny=("topics-denied",))
+    assert "could not list the topics in acme-logging" in out, out[-2000:]
+    assert rc != 0 and st.exists() and not list(tmp_path.glob("answers.env.teardown-*")), out[-1500:]
+    assert "Some items could not be removed" in out
+    rc, out, calls, st, _ = plain(tmp_path, "--teardown", deny=("topics-denied",))
+    assert "could not list the topics in acme-logging" in out and rc != 0
