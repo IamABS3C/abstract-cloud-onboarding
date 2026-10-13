@@ -546,7 +546,7 @@ step3() {
     if [[ "$pick" == +new ]]; then
       # Where a new project goes comes from step 1. Without it, choosing an existing project still works.
       [[ -n "$SCOPE" && -n "$SCOPE_ID" ]] || { warn "creating a project needs step 1 first (or --state <answers file>), to know where it goes; or choose an existing project"; continue; }
-      local new; new=$(ask "New project ID (globally unique, e.g. <company>-security-logging)" "" valid_project_id)
+      local new; new=$(ask "New project ID (globally unique, e.g. COMPANY-security-logging)" "" valid_project_id)
       local -a parent=()
       if [[ "$SCOPE" == folder ]]; then parent=("--folder=$SCOPE_ID")
       elif [[ -n "$ORG_ID" ]]; then parent=("--organization=$ORG_ID"); fi
@@ -1495,6 +1495,11 @@ EOF
     say "    and delete any copy you downloaded or handed over."
     say ""
   fi
+  if [[ -n "$GRANTS" ]]; then
+    say "  ${B}Take back the roles --grant added${O} once Abstract shows events: the setup no longer needs them."
+    each_grant grant_say
+    say ""
+  fi
   say "  Re-check everything any time:  $(again --check)"
 }
 
@@ -1573,7 +1578,7 @@ discover_all() {
     for n in $MON_NAMES; do found "alert policy $n" "delete it under Monitoring > Alerting in the console"; done; fi
   if mon_list notificationChannels "notification channels"; then
     for n in $MON_NAMES; do found "alert channel $n" "delete it under Monitoring > Alerting > Edit notification channels"; done; fi
-  byhand "the log sink lives on your organization, folder or project, not here. Find it with: gcloud logging sinks list --organization=<org-id> --filter='destination:$TOPIC' (or --folder / --project)"
+  byhand "the log sink lives on your organization, folder or project, not here. Find it with: gcloud logging sinks list --organization=ORG_ID --filter='destination:$TOPIC', with ORG_ID your organization's ID (or --folder=FOLDER_ID / --project=PROJECT_ID)"
   kept "logging project $LOG_PROJECT: this script never deletes it."
 }
 
@@ -1596,7 +1601,7 @@ remove_all() {
   why "Delete the integration in Abstract first, so it stops reading the subscription."
   if [[ -z "$LOG_PROJECT" ]]; then
     [[ -n "$FIND_PROJECT" ]] && { discover_all; return; }
-    bad "No saved answers in $STATE, so this session cannot tell what the setup made. Cloud Shell sessions opened from the templates button are temporary. Load the answers file you downloaded with --state <file>, or run again with --project <logging-project-id> to list what carries the setup's names."
+    bad "No saved answers in $STATE, so this session cannot tell what the setup made. Cloud Shell sessions opened from the templates button are temporary. Load the answers file you downloaded with --state ANSWERS_FILE (its path), or run again with --project LOGGING_PROJECT_ID (your logging project's ID) to list what carries the setup's names."
     return
   fi
   local sf; sf=$(scope_flag)
@@ -1639,6 +1644,7 @@ remove_all() {
   elif [[ "$DATA_ACCESS" == yes && -z "${DA_CHANGED:-}" ]]; then
     byhand "Data Access audit settings may have been changed in step 6 (this answers file predates the record of it). If they were, a copy of the earlier settings was saved as abstract-audit-config-backup-*.json in the folder step 6 ran in. Compare it with get-iam-policy before changing anything."
   fi
+  each_grant grant_byhand
   kept "logging project $LOG_PROJECT: this script never deletes it. If you created it only for Abstract: gcloud projects delete $LOG_PROJECT"
   if $CONFIRM && (( FAILS == 0 )); then
     local moved; moved="$STATE.removed-$(date +%Y%m%d%H%M%S)"; mv "$STATE" "$moved"
@@ -1683,6 +1689,23 @@ binding_cmd() {
   BCMD+=("--member=$4" "--role=$3")
   [[ "$1" == billing ]] || BCMD+=(--condition=None)
 }
+
+# each_grant <function>: calls <function> <kind> <id> <role> <member> for each binding --grant recorded in GRANTS.
+each_grant() {
+  [[ -n "$GRANTS" ]] || return 0
+  local -a gl; local g kind rest id role member
+  IFS=';' read -ra gl <<<"$GRANTS"
+  for g in "${gl[@]}"; do
+    kind=${g%%:*}; rest=${g#*:}; id=${rest%%:*}; rest=${rest#*:}; role=${rest%%:*}; member=${rest#*:}
+    [[ -n "$kind" && -n "$id" && -n "$role" && -n "$member" ]] || continue
+    "$1" "$kind" "$id" "$role" "$member"
+  done
+}
+# grant_undo <kind> <id> <role> <member>: prints the one command that takes that binding back. Never run here.
+grant_undo() { binding_cmd "$1" "$2" "$3" "$4" remove; printf '%s' "${BCMD[*]}"; }
+# The roles --grant added outlive the setup unless someone takes them back, so clean-up and step 10 name each one.
+grant_byhand() { byhand "$3 for $4 on the ${1/billing/billing account} $2 was added by --grant. Once the pipeline works and nobody needs it: $(grant_undo "$@")"; }
+grant_say()    { say "    $(grant_undo "$@")"; }
 
 # policy_of <organization|folder|project|billing> <id>: that resource's IAM policy as JSON (status 1 and the
 # error when it cannot be read). Read-only.
@@ -2083,11 +2106,11 @@ teardown() {
   why "Projects and Terraform state are never deleted; their commands are printed. Nothing is deleted without --confirm."
   why "Delete the integrations in Abstract first, so they stop reading."
   if [[ -z "$org" ]]; then
-    orgs=$(listing gcloud organizations list --format='value(ID)') || { bad "could not list your organizations; name one with --org <id>"; return; }
+    orgs=$(listing gcloud organizations list --format='value(ID)') || { bad "could not list your organizations; name one with --org ORG_ID"; return; }
     n=$(grep -c . <<<"$orgs")
     if (( n == 1 )); then org=$(trim "$orgs")
-    elif (( n == 0 )); then bad "no organization is visible to you; name one with --org <id>"; return
-    else bad "$n organizations are visible ($(paste -sd' ' - <<<"$orgs")): name the one to reset with --org <id>"; return; fi
+    elif (( n == 0 )); then bad "no organization is visible to you; name one with --org ORG_ID"; return
+    else bad "$n organizations are visible ($(paste -sd' ' - <<<"$orgs")): name the one to reset with --org ORG_ID"; return; fi
   fi
   say "  organization $org"
   TD_LOGPROJ=""
@@ -2114,7 +2137,7 @@ teardown() {
       [[ -n "$kind" && -n "$id" && -n "$role" && -n "$member" ]] || continue
       if $TD_GRANTS; then binding_cmd "$kind" "$id" "$role" "$member" remove
         td_add 7 remove "$role for $member on the ${kind/billing/billing account} $id" "${BCMD[@]}" --format=none
-      else td_add 7 kept "$role for $member on the ${kind/billing/billing account} $id (added by --grant) - only with --include-grants"; fi
+      else td_add 7 kept "$role for $member on the ${kind/billing/billing account} $id (added by --grant) - only with --include-grants, or take it back yourself: $(grant_undo "$kind" "$id" "$role" "$member")"; fi
     done
   else td_add 7 kept "no role grants recorded by --grant in $STATE"; fi
   td_state

@@ -145,9 +145,9 @@ _The publisher grant is the step most often missed. Without it the sink looks he
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 4
 ```
 
-**You should see:** A ✓ for the sink sending to the topic, its filter, and "the sink's own identity can publish". To see the grant yourself, `gcloud pubsub topics get-iam-policy abstract-audit-logs --project=<logging-project-id>` lists the writer identity under roles/pubsub.publisher.
+**You should see:** A ✓ for the sink sending to the topic, its filter, and "the sink's own identity can publish". To see the grant yourself, `gcloud pubsub topics get-iam-policy abstract-audit-logs --project=LOGGING_PROJECT_ID`, with LOGGING_PROJECT_ID your logging project's ID, lists the writer identity under roles/pubsub.publisher.
 
-Prefer Terraform? The same piece is `templates/gcp/gcp-source-audit-logs-organization, gcp-source-audit-logs-folder or gcp-source-audit-logs-project`.
+Prefer Terraform? The same piece is `templates/gcp/gcp-source-audit-logs-organization`, `templates/gcp/gcp-source-audit-logs-folder` or `templates/gcp/gcp-source-audit-logs-project`, for your scope.
 
 Google documentation: [Collate and route organization- and folder-level logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/aggregated_sinks#aggregated-sinks) · [Route logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/configure_export_v2#dest-auth) · [Create pull subscriptions](https://docs.cloud.google.com/pubsub/docs/create-subscription#create_a_pull_subscription) · [Subscription properties](https://docs.cloud.google.com/pubsub/docs/subscription-properties)
 
@@ -319,7 +319,7 @@ To remove the setup later, delete the integrations in Abstract first, so they st
 
 Each item is marked would remove, kept or by hand. If a name is not one this setup made, stop: the answers file is the wrong one.
 
-Lost the answers file? `--remove --project <logging-project-id>` lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself.
+Lost the answers file? `--remove --project LOGGING_PROJECT_ID`, with your logging project's ID, lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself.
 
 When the list is right, remove it:
 
@@ -327,7 +327,7 @@ When the list is right, remove it:
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove --confirm
 ```
 
-It removes only what this setup created: the sink, topic and subscription, the service accounts, the health alerts and the key files. It never deletes the logging project. Data Access audit settings, and anything that existed before you started, are listed by hand for you to change. Every item then shows as removed, kept or by hand; act on each by-hand line.
+It removes only what this setup created: the sink, topic and subscription, the service accounts, the health alerts and the key files. It never deletes the logging project. Data Access audit settings, the roles `--grant` added, and anything that existed before you started, are listed by hand, each with the command that changes it. Every item then shows as removed, kept or by hand; act on each by-hand line.
 
 **Start again from scratch.** `--teardown` is the full reset. It does not need the answers file: it looks across your organization for what this setup and the templates make (sinks named abstract-… or sending to a topic named abstract-audit-logs, at the organization and in its folders and projects; the abstract-… topics in each logging project and every subscription on them; the reader service accounts, whose keys go with them; the "Abstract log pipeline" alerts). It never deletes a project or Terraform state: it prints the commands for those. List what it would delete; this deletes nothing:
 
@@ -335,7 +335,7 @@ It removes only what this setup created: the sink, topic and subscription, the s
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --teardown
 ```
 
-Your Data Access audit settings, and the roles `--grant` added, are listed and kept. Add `--include-audit-settings` to take off the log types script step 6 turns on (a copy of the settings is saved first, and other services and log types stay), and `--include-grants` to remove the bindings `--grant` recorded. With more than one organization visible, name it with `--org` and its ID.
+Your Data Access audit settings, and the roles `--grant` added, are listed and kept; each grant is listed with the `remove-iam-policy-binding` command that takes it back. Add `--include-audit-settings` to take off the log types script step 6 turns on (a copy of the settings is saved first, and other services and log types stay), and `--include-grants` to remove the bindings `--grant` recorded. With more than one organization visible, name it with `--org` and its ID.
 
 When the list is right, delete it. It asks you to type the organization ID before anything is deleted, then deletes the sinks first, so nothing is routed to a topic that is about to go, then subscriptions, topics, service accounts and alerts:
 
@@ -358,3 +358,5 @@ Check everything again at any time. It changes nothing:
 ```
 
 Delete every copy of the key files once they are uploaded to Abstract: in Cloud Shell and on your computer.
+
+If `--grant` gave someone roles for this setup, take them back once the pipeline works: they include Logs Configuration Writer at your scope, the right to make service-account keys, and Pub/Sub Admin, and the setup no longer needs them. Script step 10 lists each role `--grant` recorded, with its `remove-iam-policy-binding` command, and so does `--remove`.

@@ -28,10 +28,10 @@ customer call.
 
 | Flag | Meaning |
 |---|---|
-| `--project <id>` | **Required.** The logging project holding the topic and subscription |
-| `--org-id <id>` | Organization ID. Required at organization scope, the default: without it nothing at the organization is checked, and that is a blocker |
-| `--folder-id <id>` | Folder ID. Implies `--scope folder`, and is required there |
-| `--scope <organization\|folder\|project>` | Which scope to check. Default `organization` |
+| `--project PROJECT_ID` | **Required.** The logging project holding the topic and subscription |
+| `--org-id ORG_ID` | Organization ID. Required at organization scope, the default: without it nothing at the organization is checked, and that is a blocker |
+| `--folder-id FOLDER_ID` | Folder ID. Implies `--scope folder`, and is required there |
+| `--scope organization`, `folder` or `project` | Which scope to check. Default `organization` |
 
 Exit code is **1** if there is a blocker, **0** otherwise — so it works as a CI gate.
 
@@ -129,7 +129,7 @@ you can stop and resume.
 | `./tools/gcp-guided-setup/abstract-gcp-setup.sh --check` | Checks everything and changes nothing |
 | `./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove` | Lists what the clean-up would delete, and deletes nothing |
 | `./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove --confirm` | Deletes that list. Run it only after you have read the list |
-| `./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove --project <logging-project-id>` | With no answers file: lists by name what carries the setup's names, and deletes nothing |
+| `./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove --project LOGGING_PROJECT_ID` | With no answers file, LOGGING_PROJECT_ID being your logging project's ID: lists by name what carries the setup's names, and deletes nothing |
 | `./tools/gcp-guided-setup/abstract-gcp-setup.sh --teardown` | Full reset, to start from scratch: lists everything the setup and the templates make across the organization, and deletes nothing |
 | `./tools/gcp-guided-setup/abstract-gcp-setup.sh --teardown --confirm` | Deletes that list, after you type the organization ID. Run it only after you have read the list |
 | `./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant EMAIL --check` | The roles the setup needs, what each is for, and which of them EMAIL holds directly. Changes nothing |
@@ -178,7 +178,9 @@ topic, subscription and sink carry `prevent_destroy`, so `terraform destroy` ref
 **`--grant` adds the setup's roles one at a time.** Each is `add-iam-policy-binding` for one role (never a
 write of the whole policy, which would replace every other binding), with `--condition=None` except on a billing account. A role
 the person already holds directly is skipped and not recorded; each one added is recorded in the answers file,
-so `--teardown --include-grants` removes exactly those. The roles are listed in
+so `--teardown --include-grants` removes exactly those. Script step 10, `--remove` and a plain `--teardown`
+list each recorded binding with the `remove-iam-policy-binding` command that takes it back: run those once the
+pipeline works, because the roles are not needed after the setup. The roles are listed in
 [PERMISSIONS.md](PERMISSIONS.md#grant-exactly-these-roles-with---grant).
 
 ## When to use Terraform instead

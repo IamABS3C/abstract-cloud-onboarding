@@ -73,7 +73,9 @@ Google again before it offers one.
 A project you create in script step 3 makes you its Owner, so the logging-project roles matter only for a
 project that already exists. `--check` reads each resource's own IAM policy, so a role held through a group,
 or inherited from a folder or the organization, shows as not held directly; script step 2 asks Google, which
-counts every route. `--teardown --include-grants` removes the bindings `--grant` recorded, and only those.
+counts every route. The roles outlive the setup, so take them back once the pipeline works: script step 10,
+`--remove` and `--teardown` each list every binding `--grant` recorded with the `remove-iam-policy-binding`
+command that takes it back, and `--teardown --include-grants` removes those bindings, and only those.
 
 ---
 
@@ -132,7 +134,7 @@ Not collected by Abstract yet: its Google Cloud integration keeps only Cloud Aud
 |---|---|---|---|
 | deployer | `roles/cloudasset.owner` | **organization** | Create the organization feed. **Not included in Organization Admin**: without it the topic and subscription are created and the feed is refused with 403 |
 | deployer | `roles/pubsub.admin` | logging project | Topic, subscription, IAM bindings |
-| **Cloud Asset service agent of the logging project** (`service-<project number>@gcp-sa-cloudasset`) | `roles/pubsub.publisher` | the topic | The feed publishes as the agent of its billing project. There is no organization-level Cloud Asset agent |
+| **Cloud Asset service agent of the logging project** (`service-PROJECT_NUMBER@gcp-sa-cloudasset`, PROJECT_NUMBER being the project's number) | `roles/pubsub.publisher` | the topic | The feed publishes as the agent of its billing project. There is no organization-level Cloud Asset agent |
 | abstract | `roles/pubsub.subscriber` | the asset subscription | Read the changes |
 
 ### `gcp-archive-log-bucket`
