@@ -625,6 +625,85 @@ existing_audit_sinks() {  # existing_audit_sinks <scope flag> <our destination>
   (( found )) || pass "no other sink at the $SCOPE exports audit logs"
 }
 
+# Is the sink at the scope Terraform's? "yes" when its description carries the module's marker, "maybe" when its
+# filter has the module's "\n  OR " join or it has the template's default name and this setup did not create it.
+sink_tf() {  # sink_tf <description> <filter>
+  if [[ "$1" == *"managed-by: abstract-cloud-templates (terraform)"* ]]; then echo yes
+  elif [[ "$2" == *$'\n  OR '* || ( "$SINK" == abstract-org-audit-sink && "${SINK_CREATED_AT:-0}" == 0 ) ]]; then echo maybe
+  else echo no; fi
+}
+
+# The sink of this name already sends somewhere else (measured 2026-10-12: a new logging project was chosen while
+# the organization's Terraform sink sent to another, and step 4 said only "sends to A, not B"). Name both ways on;
+# move the sink only when nothing else owns it. Returns 0 once it sends to $2, 1 when it does not: step 4 then
+# stops, because nothing in it may change a sink that feeds another pipeline.
+sink_elsewhere() {  # sink_elsewhere <current destination> <wanted destination> <scope flag>
+  local d="$1" dest="$2" sf="$3" proj="" top="" desc f tf
+  bad "sink $SINK sends to $d, not $dest"
+  if [[ "$d" =~ ^pubsub\.googleapis\.com/projects/([^/]+)/topics/([^/]+)$ ]]; then proj="${BASH_REMATCH[1]}"; top="${BASH_REMATCH[2]}"
+  else
+    say "   That is not a Pub/Sub topic, so it is not a pipeline Abstract reads, and moving the sink would cut off"
+    say "   whatever it feeds. Give Abstract a sink of its own: put a new name in your answers file, $STATE,"
+    say "   as SINK=abstract-audit-sink (any name not used at the $SCOPE), then run:  $(again --step 4)"
+    return 1
+  fi
+  say "   Two ways on:"
+  say "   1) Keep the existing pipeline: use $proj as the logging project. Start over and choose $proj at script step 3:"
+  say "        $(again --reset)"
+  [[ "$top" != "$TOPIC" ]] && say "      Its topic is $top, not $TOPIC: once step 1 has saved new answers, set TOPIC=$top in $STATE before step 4."
+  say "      Your answers so far are kept aside, so what this run made in $LOG_PROJECT can still be cleaned up (--remove --state <that file>)."
+  say "   2) Move the sink to this project: it then sends to $TOPIC in $LOG_PROJECT. The topic in $proj gets nothing"
+  say "      new, so whatever reads it (an Abstract integration on $proj) stops receiving events: point that at $LOG_PROJECT."
+  desc=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(description)' 2>/dev/null)
+  f=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(filter)' 2>/dev/null)
+  tf=$(sink_tf "$desc" "$f")
+  if [[ "$tf" != no ]]; then
+    # A gcloud update here would be put back by the next terraform apply, so it is never offered.
+    local dir="$ROOT/templates/gcp/gcp-source-audit-logs-$SCOPE" here
+    here=$(printf '%q' "$dir")
+    if [[ "$tf" == yes ]]; then say "   This sink is managed by Terraform (its description says so). Move it there, not here:"
+    else say "   This sink may be managed by Terraform (the template's filter layout or default name, and this setup did not"
+         say "   create it). If it is, move it there, not here:"; fi
+    say "   a gcloud update would be reverted by the next terraform apply, so this step does not make one."
+    say "     In $dir/terraform.tfvars set:  log_project = \"$LOG_PROJECT\""
+    [[ "$SCOPE" == project ]] && say "     and keep the sink where it is:  sink_project = \"$SCOPE_ID\""
+    say "     The module's topic and subscription carry prevent_destroy, so terraform plan refuses to replace them. Take them,"
+    say "     and Abstract's service account, out of the state first. They stay in $proj, with any events not yet read, and"
+    say "     the integration reading them keeps working until you delete them:"
+    say "       cd $here"
+    say "       terraform state rm 'module.log_export.google_pubsub_topic.abstract' 'module.log_export.google_pubsub_subscription.abstract' 'module.log_export.google_service_account.abstract'"
+    local email="$SA@$LOG_PROJECT.iam.gserviceaccount.com" imports=()
+    gcloud pubsub topics describe "$TOPIC" --project="$LOG_PROJECT" >/dev/null 2>&1 \
+      && imports+=("terraform import 'module.log_export.google_pubsub_topic.abstract' projects/$LOG_PROJECT/topics/$TOPIC")
+    gcloud pubsub subscriptions describe "$SUB" --project="$LOG_PROJECT" >/dev/null 2>&1 \
+      && imports+=("terraform import 'module.log_export.google_pubsub_subscription.abstract' projects/$LOG_PROJECT/subscriptions/$SUB")
+    gcloud iam service-accounts describe "$email" --project="$LOG_PROJECT" >/dev/null 2>&1 \
+      && imports+=("terraform import 'module.log_export.google_service_account.abstract' projects/$LOG_PROJECT/serviceAccounts/$email")
+    if (( ${#imports[@]} )); then
+      say "     This setup already made these in $LOG_PROJECT; import them, or terraform apply stops at \"already exists\":"
+      local i; for i in "${imports[@]}"; do say "       $i"; done
+    fi
+    say "     Then preview, read the plan (it moves the sink and the grants to $LOG_PROJECT), and apply it:"
+    say "       terraform plan -out=abstract.tfplan"
+    say "       terraform apply abstract.tfplan"
+    return 1
+  fi
+  if ! gcloud pubsub topics describe "$TOPIC" --project="$LOG_PROJECT" >/dev/null 2>&1; then
+    say "   The topic $TOPIC does not exist in $LOG_PROJECT yet, so the sink cannot be moved there; this step creates it first."
+    bad "topic $TOPIC does not exist in $LOG_PROJECT: run $(again --step 4) and say yes to the topic, then to the move"
+    return 1
+  fi
+  why "The update changes only where the sink sends; its filter and exclusions stay as they are."
+  run gcloud logging sinks update "$SINK" "$dest" "$sf" || return 1
+  local now; now=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(destination)' 2>/dev/null)
+  if [[ "$now" == "$dest" ]]; then
+    pass "sink $SINK now sends to $TOPIC in $LOG_PROJECT (read back from the sink)"
+    warn "the topic in $proj gets nothing new from now on: whatever reads it there stops receiving events"
+    return 0
+  fi
+  bad "the update ran, but sink $SINK still reads as sending to ${now:-an unreadable destination}"; return 1
+}
+
 step4() {
   title 4 "Log pipeline"
   why "A sink at the ${SCOPE:-chosen scope} copies matching audit logs, as they are written, to a Pub/Sub topic."
@@ -663,7 +742,11 @@ step4() {
   if gcloud logging sinks describe "$SINK" "$sf" >/dev/null 2>&1; then
     local d f ic desc ex; d=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(destination)')
     ic=$(gcloud logging sinks describe "$SINK" "$sf" --format='value(includeChildren)')
-    [[ "$d" == "$dest" ]] && pass "sink $SINK sends to $TOPIC" || bad "sink $SINK sends to $d, not $dest"
+    if [[ "$d" == "$dest" ]]; then pass "sink $SINK sends to $TOPIC"
+    else
+      # Until it is moved, the sink feeds another pipeline: nothing below may change its filter or grant it here.
+      sink_elsewhere "$d" "$dest" "$sf" || return
+    fi
     if [[ "$SCOPE" != project ]]; then
       [[ "$ic" == True ]] && pass "sink covers every project under the $SCOPE (includeChildren)" \
         || bad "sink $SINK does not include child projects: logs from projects under the $SCOPE never reach Abstract. Recreate it with --include-children (or set include_children in Terraform)."
@@ -733,7 +816,12 @@ print(" ".join(e.get("name","?") for e in d.get("exclusions",[]) if not e.get("d
       pass "the sink's own identity can publish to $TOPIC"
     else
       bad "the sink's identity cannot publish yet — the #1 missed step. The sink looks healthy and sends nothing."
-      run gcloud pubsub topics add-iam-policy-binding "$TOPIC" --project="$LOG_PROJECT" --member="$w" --role=roles/pubsub.publisher >/dev/null && pass "publisher granted to the sink identity"
+      if run gcloud pubsub topics add-iam-policy-binding "$TOPIC" --project="$LOG_PROJECT" --member="$w" --role=roles/pubsub.publisher --format=none; then
+        # Read back, not assumed: the grant is what makes the sink deliver.
+        if gcloud pubsub topics get-iam-policy "$TOPIC" --project="$LOG_PROJECT" --format=json 2>/dev/null | grep -q "\"$w\""; then
+          pass "publisher granted to the sink identity (read back from the topic's policy)"
+        else bad "the grant ran, but the topic's policy does not list $w yet. Check again in a minute: $(again --step 4 --check)"; fi
+      fi
     fi
   fi
 }
