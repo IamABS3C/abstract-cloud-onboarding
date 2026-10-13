@@ -795,7 +795,7 @@
     "topic_id": "im-access-control",
     "title": "Access control with IAM",
     "url": "https://docs.cloud.google.com/infrastructure-manager/docs/access-control",
-    "covers": "The Infrastructure Manager roles: Infra Manager Admin (roles/config.admin) for people who create previews and deployments, Infra Manager Agent (roles/config.agent) for the service account that runs them.",
+    "covers": "The Infrastructure Manager roles: Cloud Infrastructure Manager Admin (roles/config.admin) for people who create previews and deployments, Cloud Infrastructure Manager Agent (roles/config.agent) for the service account that runs them.",
     "retrieved": "2026-10-13",
     "status": 200
   },

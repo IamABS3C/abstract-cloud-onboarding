@@ -325,9 +325,9 @@ Infrastructure Manager runs Terraform as a service account of its own. You need 
 |---|---|---|---|---|
 | You, to deploy with Infrastructure Manager | `roles/serviceusage.serviceUsageAdmin` Service Usage Admin | the logging project | required | turn on the Infrastructure Manager and Cloud Build APIs |
 | You, to deploy with Infrastructure Manager | `roles/iam.serviceAccountAdmin` Service Account Admin | the logging project | required | create the service account Infrastructure Manager runs as |
-| You, to deploy with Infrastructure Manager | `roles/config.admin` Infra Manager Admin | the logging project | required | create previews and deployments |
+| You, to deploy with Infrastructure Manager | `roles/config.admin` Cloud Infrastructure Manager Admin | the logging project | required | create previews and deployments |
 | You, to deploy with Infrastructure Manager | `roles/iam.serviceAccountUser` Service Account User | the Infrastructure Manager service account | required | start a deployment that runs as the Infrastructure Manager service account |
-| The Infrastructure Manager service account | `roles/config.agent` Infra Manager Agent | the logging project | required | run deployments for Infrastructure Manager |
+| The Infrastructure Manager service account | `roles/config.agent` Cloud Infrastructure Manager Agent | the logging project | required | run deployments for Infrastructure Manager: it reads and writes the deployment's Terraform state |
 | The Infrastructure Manager service account | `roles/logging.configWriter` Logs Configuration Writer | the organization, folder or project of the sink | required | create the log sink at the scope |
 | The Infrastructure Manager service account | `roles/pubsub.admin` Pub/Sub Admin | the logging project | required | create the topic and subscription, and grant on them |
 | The Infrastructure Manager service account | `roles/iam.serviceAccountAdmin` Service Account Admin | the logging project | required | create Abstract's service account |
@@ -852,7 +852,7 @@ One deployment creates the topic, the subscription, the sink, the sink's publish
 
 | Who | Role | Where | Needed | For |
 |---|---|---|---|---|
-| You, to deploy with Infrastructure Manager | `roles/config.admin` Infra Manager Admin | the logging project | required | create previews and deployments |
+| You, to deploy with Infrastructure Manager | `roles/config.admin` Cloud Infrastructure Manager Admin | the logging project | required | create previews and deployments |
 | You, to deploy with Infrastructure Manager | `roles/iam.serviceAccountUser` Service Account User | the Infrastructure Manager service account | required | start a deployment that runs as the Infrastructure Manager service account |
 
 ### Infrastructure Manager
