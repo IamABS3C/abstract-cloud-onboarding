@@ -2,6 +2,9 @@
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
+> [!WARNING]
+> Abstract does not keep these logs today. Deploying this template costs money in Google Cloud and adds nothing in Abstract until Abstract's Google Cloud integration supports these records. Abstract's Google Cloud integration keeps only Cloud Audit Logs, which Security Command Center findings are not.
+
 Security Command Center does not flow through the Log Router; it publishes to Pub/Sub through its own notification config, so no sink will ever collect it. This deployment creates that config and a dedicated topic and subscription, reusing Abstract's existing service account.
 
 **Cloud:** gcp · **Role:** source · **Scope:** organization

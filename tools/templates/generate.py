@@ -132,7 +132,10 @@ def _tfvars(t: Template) -> str:
 
 def _readme(t: Template) -> str:
     r = t.raw
-    out = [f"# {t.title}", "", BANNER, "", r["summary"], "",
+    out = [f"# {t.title}", "", BANNER, ""]
+    if r.get("not_kept_by_abstract"):
+        out += ["> [!WARNING]", f"> {_cell(r['not_kept_by_abstract'])}", ""]
+    out += [r["summary"], "",
            f"**Cloud:** {t.cloud} · **Role:** {t.role} · **Scope:** {r['scope']}", ""]
     if (t.path / "diagram.png").is_file():
         # Rendered by tools/diagrams/render.py; diagram.drawio beside it opens in diagrams.net.

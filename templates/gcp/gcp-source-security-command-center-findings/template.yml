@@ -3,6 +3,7 @@ title: 'Security Command Center findings to Abstract: notification feed'
 cloud: gcp
 role: source
 scope: organization
+not_kept_by_abstract: 'Abstract does not keep these logs today. Deploying this template costs money in Google Cloud and adds nothing in Abstract until Abstract''s Google Cloud integration supports these records. Abstract''s Google Cloud integration keeps only Cloud Audit Logs, which Security Command Center findings are not.'
 summary: Security Command Center does not flow through the Log Router; it publishes to Pub/Sub through
   its own notification config, so no sink will ever collect it. This deployment creates that config and
   a dedicated topic and subscription, reusing Abstract's existing service account.

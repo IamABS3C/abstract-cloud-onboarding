@@ -59,6 +59,8 @@
                       "healthy": {"type": "string", "minLength": 3}}}]}},
     "live_test": {"enum": ["canary", "static"]},
     "cleanup_note": {"type": "string", "minLength": 10},
+    "not_kept_by_abstract": {"type": "string", "minLength": 10,
+                             "description": "Set when Abstract does not keep what this template sends: the README and the tutorial open with it as a warning."},
     "references": {"type": "array", "minItems": 1,
                    "description": "Google documentation for what the template builds: topic ids from tools/guides/references/google.json. Required for every Google Cloud template (references.template_problems).",
                    "items": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"}},
