@@ -101,6 +101,52 @@ plans:
     steps:
       - stage: foundation
         who: Cloud admin
+        where: Azure Cloud Shell (Bash), or the Azure portal (Management groups)
+        do: >-
+          Pick the management group the Policy will be assigned at. It covers every subscription in it,
+          and every one added later. Check lists the groups you can see, whether this tenant lets anyone
+          create one, and the roles you hold on <mg-id>. To use a new group, create it, then move in each
+          subscription to cover. Whoever creates a group becomes its Owner, which is every right the Policy
+          steps need. If the tenant requires permission to create groups, that is Management Group
+          Contributor on the root group. Every change here is recorded, so the clean-up can undo it.
+        warning: >-
+          A subscription moved into <mg-id> gains the Policies and roles of <mg-id> and loses those of the
+          group it leaves.
+        commands: |
+          [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates ~/abstract-cloud-templates
+          cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
+          ./deploy.sh access Check -m <mg-id>
+          ./deploy.sh access MgCreate -m <mg-id> --display-name "<display-name>"
+          ./deploy.sh access MgAddSub -m <mg-id> -s <subscription-id>
+        gives: [ManagementGroup]
+        verify: >-
+          az account management-group show --name <mg-id> --expand --query "children[].{name:displayName, type:type}" -o table
+          lists every subscription to cover.
+      - stage: foundation
+        who: A Global Administrator, or anyone with Owner on <mg-id>, for a deployer who holds neither
+        where: Azure Cloud Shell (Bash)
+        optional: true
+        note: Skip if the person who deploys the Policy created <mg-id>, or already holds Owner on it.
+        do: >-
+          Give the person who deploys the Policy the two roles it needs on the management group, and
+          nothing wider: Resource Policy Contributor, for the policy definition and assignments, and Role
+          Based Access Control Administrator, for the role assignments of the Policy identities. A Global
+          Administrator without rights on <mg-id> elevates first. Each grant is asked first and recorded,
+          so the step after remediation removes exactly these.
+        warning: >-
+          Until they are removed, <user> can change Policy and grant roles on everything under <mg-id>, and
+          an elevated Global Administrator can grant roles anywhere in the tenant.
+        commands: |
+          cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
+          ./deploy.sh access Elevate
+          ./deploy.sh access Grant --for log-policy --assignee <user> -m <mg-id>
+          ./deploy.sh access Check --assignee <user> -m <mg-id>
+        needs: [ManagementGroup]
+        verify: >-
+          Check lists Resource Policy Contributor and Role Based Access Control Administrator for <user> on
+          <mg-id>.
+      - stage: foundation
+        who: Cloud admin
         where: Azure Cloud Shell (Bash)
         do: >-
           Azure only accepts a resource's logs into an Event Hub in the same region as the resource, so
@@ -154,7 +200,7 @@ plans:
           ./scripts/deploy-log-streams.sh -a Deploy -m <mg-id> -p abstract-policy.parameters.json
           ./scripts/deploy-log-streams.sh -a Status -m <mg-id>
         template: azure-source-all-logs-management-group-policy
-        needs: [EventHub]
+        needs: [EventHub, ManagementGroup]
         verify: >-
           Status lists abs-activitylog and one abs-r-… assignment per region, each with enforcement
           DoNotEnforce and an identity. After about 30 minutes its compliance summary shows
@@ -223,7 +269,7 @@ plans:
           diagnostic-settings list --resource <resource-id> shows abstract-logstream pointing at
           abs-prod-resource.
       - stage: source
-        who: Cloud admin with rights on the root management group
+        who: Cloud admin with Hierarchy Settings Administrator or Owner on the root management group
         where: Azure Cloud Shell (Bash)
         optional: true
         note: >-
@@ -231,30 +277,64 @@ plans:
           subscription in the root management group by default, where this Policy does not reach it.
         do: >-
           Make <mg-id> the default management group for new subscriptions, so each one is covered as soon
-          as it is created. The first command shows the current setting.
+          as it is created. The first command shows the current setting. MgDefault changes only the
+          default, keeping the tenant's other management-group setting, and records the old default so the
+          clean-up can restore it.
         warning: Changes where every new subscription in the tenant is placed, which also changes the Policies and roles they inherit.
         commands: |
           az account management-group hierarchy-settings list --name <tenant-id>
-          az account management-group hierarchy-settings create --name <tenant-id> --default-management-group /providers/Microsoft.Management/managementGroups/<mg-id>
+          cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
+          ./deploy.sh access MgDefault -m <mg-id>
         verify: hierarchy-settings list shows defaultManagementGroup ending in /<mg-id>.
+      - stage: source
+        who: The person who ran access Elevate or access Grant, in the same Cloud Shell
+        where: Azure Cloud Shell (Bash)
+        optional: true
+        note: Skip if no one ran access Elevate or access Grant in this setup.
+        do: >-
+          The Policy is deployed and remediated, so remove the temporary rights: the roles access Grant gave,
+          then elevation. --keep-groups leaves the management group, the moves and the default in place,
+          because the Policy depends on them. Revoke reads its record in ~/.abstract-azure-access.env, so run
+          it as the same person, in the same Cloud Shell, and it asks before each change.
+        commands: |
+          cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
+          ./deploy.sh access Revoke --keep-groups
+          ./deploy.sh access Check --assignee <user> -m <mg-id>
+        verify: >-
+          Revoke prints a removal for every grant and none FAILED, and Check shows no Resource Policy
+          Contributor or Role Based Access Control Administrator for <user> on <mg-id>, and elevation "no".
       - &entra
         stage: source
-        who: Cloud admin who is an Entra Security Administrator and can deploy at tenant scope
+        who: Cloud admin who is an Entra Security Administrator, with a Global Administrator if root rights are missing
         where: Azure Cloud Shell (Bash)
         optional: true
         note: Recommended. Sign-in and audit logs carry most identity detections. Skip only if they already stream to another Event Hub you will use.
         do: >-
           Entra ID logs belong to the tenant, not a subscription, so no Policy reaches them. One CLI deploy
           creates the tenant's diagnostic setting, pointing at the abs-prod-entra hub. Run it without --yes
-          first to preview, then with --yes. A tenant-scope deploy needs, besides the Entra role, the right
-          to run deployments at the root scope "/" (for example Owner there, which a Global Administrator
-          grants after elevating access). Expect 24 hours to 3 days before the first records arrive.
+          first to preview, then with --yes. A tenant-scope deploy needs, besides the Entra role,
+          Microsoft.Resources/deployments/* at the root scope "/", and no Entra role gives that, Global
+          Administrator included: without it the preview stops with AuthorizationFailed on
+          Microsoft.Resources/deployments/validate/action. Check shows what <user> holds. If Contributor or
+          Owner at "/" is missing, a Global Administrator elevates their own access and grants it, with
+          Security Administrator if that is missing too; after the deploy the same Global Administrator runs
+          Revoke in the same Cloud Shell, which removes both. A
+          tenant that will not grant rights at "/" can create the same setting in the Entra admin center
+          (Entra ID, Monitoring & health, Diagnostic settings) with Security Administrator alone. Expect 24
+          hours to 3 days before the first records arrive.
+        warning: >-
+          Until Revoke removes them, the elevated Global Administrator can grant roles anywhere in the tenant,
+          and <user> holds Contributor over every subscription in it.
         commands: |
           [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates ~/abstract-cloud-templates
           cd ~/abstract-cloud-templates/templates/azure
+          ./azure-source-entra-id-logs-tenant/deploy.sh access Check --assignee <user>
+          ./azure-source-entra-id-logs-tenant/deploy.sh access Elevate
+          ./azure-source-entra-id-logs-tenant/deploy.sh access Grant --for entra --assignee <user>
           az eventhubs namespace authorization-rule show -g <resource-group> --namespace-name <namespace> -n abstract-diagnostics-send --query id -o tsv
           ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id>
           ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id> --yes
+          ./azure-source-entra-id-logs-tenant/deploy.sh access Revoke --keep-groups
         template: azure-source-entra-id-logs-tenant
         needs: [EventHub]
         verify: >-
@@ -334,6 +414,21 @@ plans:
           az rest --method delete --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings/abstract-entra-logstream?api-version=2017-04-01"
           az group delete --name <event-hub-resource-group>
         verify: Every namespace is gone and no diagnostic setting points at one.
+      - stage: cleanup
+        who: The person who ran the access commands, in the same Cloud Shell
+        where: Azure Cloud Shell (Bash)
+        optional: true
+        note: Skip if you used an existing management group and access recorded nothing; Revoke then says so.
+        do: >-
+          Last, undo the management-group changes this setup recorded, newest first: the default management
+          group goes back to what it was, each subscription moves back to the group it came from, and a group
+          access MgCreate made is deleted only once it is empty. Anything still granted or elevated is removed
+          too. It asks before each change.
+        warning: Moving a subscription back changes the Policies and roles it inherits again.
+        commands: |
+          cd ~/abstract-cloud-templates/templates/azure/azure-source-all-logs-management-group-policy
+          ./deploy.sh access Revoke
+        verify: Revoke ends with "everything recorded is undone".
   - id: one-subscription
     title: Send the Activity Log from one Azure subscription, as a pilot
     fits: One subscription, a pilot, or no management-group rights yet.
@@ -390,20 +485,34 @@ plans:
     steps:
       - *foundation
       - stage: source
-        who: Cloud admin who is an Entra Security Administrator and can deploy at tenant scope
+        who: Cloud admin who is an Entra Security Administrator, with a Global Administrator if root rights are missing
         where: Azure Cloud Shell (Bash)
         do: >-
-          Entra ID logs belong to the tenant, so this is one CLI deploy at tenant scope, pointing at the
-          abs-prod-entra hub. It cannot be done by Policy. Run it without --yes first to preview, then with
-          --yes. A tenant-scope deploy needs, besides the Entra role, the right to run deployments at the
-          root scope "/" (for example Owner there, which a Global Administrator grants after elevating
-          access). Expect 24 hours to 3 days before the first records arrive.
+          Entra ID logs belong to the tenant, not a subscription, so no Policy reaches them. One CLI deploy
+          creates the tenant's diagnostic setting, pointing at the abs-prod-entra hub. Run it without --yes
+          first to preview, then with --yes. A tenant-scope deploy needs, besides the Entra role,
+          Microsoft.Resources/deployments/* at the root scope "/", and no Entra role gives that, Global
+          Administrator included: without it the preview stops with AuthorizationFailed on
+          Microsoft.Resources/deployments/validate/action. Check shows what <user> holds. If Contributor or
+          Owner at "/" is missing, a Global Administrator elevates their own access and grants it, with
+          Security Administrator if that is missing too; after the deploy the same Global Administrator runs
+          Revoke in the same Cloud Shell, which removes both. A
+          tenant that will not grant rights at "/" can create the same setting in the Entra admin center
+          (Entra ID, Monitoring & health, Diagnostic settings) with Security Administrator alone. Expect 24
+          hours to 3 days before the first records arrive.
+        warning: >-
+          Until Revoke removes them, the elevated Global Administrator can grant roles anywhere in the tenant,
+          and <user> holds Contributor over every subscription in it.
         commands: |
           [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates ~/abstract-cloud-templates
           cd ~/abstract-cloud-templates/templates/azure
+          ./azure-source-entra-id-logs-tenant/deploy.sh access Check --assignee <user>
+          ./azure-source-entra-id-logs-tenant/deploy.sh access Elevate
+          ./azure-source-entra-id-logs-tenant/deploy.sh access Grant --for entra --assignee <user>
           az eventhubs namespace authorization-rule show -g <resource-group> --namespace-name <namespace> -n abstract-diagnostics-send --query id -o tsv
           ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id>
           ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id> --yes
+          ./azure-source-entra-id-logs-tenant/deploy.sh access Revoke --keep-groups
         template: azure-source-entra-id-logs-tenant
         needs: [EventHub]
         verify: >-
@@ -652,6 +761,29 @@ plans:
     ruled_out:
       - "The Logic App: preferred, but not delivered through Policy."
     steps:
+      - stage: foundation
+        who: Cloud admin
+        where: Azure Cloud Shell (Bash), or the Azure portal (Management groups)
+        do: >-
+          Pick the management group the Policy will be assigned at, or create one and move in each target
+          subscription. Whoever creates a group becomes its Owner, which covers the Policy deploy. A
+          deployer without Owner on <mg-id> gets Resource Policy Contributor and Role Based Access Control
+          Administrator there from access Grant, run by someone with Owner on it. Every change is recorded,
+          and access Revoke undoes it.
+        warning: >-
+          A subscription moved into <mg-id> gains the Policies and roles of <mg-id> and loses those of the
+          group it leaves.
+        commands: |
+          [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates ~/abstract-cloud-templates
+          cd ~/abstract-cloud-templates/templates/azure/azure-access-app-registration-management-group-policy
+          ./deploy.sh access Check -m <mg-id>
+          ./deploy.sh access MgCreate -m <mg-id> --display-name "<display-name>"
+          ./deploy.sh access MgAddSub -m <mg-id> -s <subscription-id>
+          ./deploy.sh access Grant --for appreg-policy --assignee <user> -m <mg-id>
+        gives: [ManagementGroup]
+        verify: >-
+          az account management-group show --name <mg-id> --expand --query "children[].{name:displayName, type:type}" -o table
+          lists every target subscription.
       - stage: source
         who: Cloud admin with rights on the management group, and a Global Administrator for the one-time consent
         where: Azure Cloud Shell (Bash), then the Azure portal (Deploy to Azure)
@@ -683,7 +815,9 @@ plans:
           az role assignment create --assignee-object-id "$pid" --assignee-principal-type ServicePrincipal --role "Key Vault Secrets Officer" --scope "$(az keyvault show -n <key-vault-name> --query id -o tsv)"
           ./deploy.sh remediate -m <mg-id>
           az policy remediation list --management-group <mg-id> --query "[].{name:name, state:provisioningState, ok:deploymentStatus.successfulDeployments, failed:deploymentStatus.failedDeployments}" -o table
+          ./deploy.sh access Revoke --keep-groups
         template: azure-access-app-registration-management-group-policy
+        needs: [ManagementGroup]
         verify: >-
           az role assignment list --assignee "$pid" --all --query "[].{role:roleDefinitionName, scope:scope}" -o table
           shows Owner on every target subscription and Key Vault Secrets Officer on the vault, the
@@ -694,8 +828,11 @@ plans:
         who: Cloud admin and Entra admin
         where: Cloud Shell, then Entra admin center
         do: Delete the Policy assignment first, then the app registrations it created, if Abstract no longer uses them, then the managed identity or its Graph permissions.
-        commands: az policy assignment delete --name <assignment-name> --scope /providers/Microsoft.Management/managementGroups/<mg-id>
-        verify: The assignment is gone and no Abstract app registration remains.
+        commands: |
+          az policy assignment delete --name <assignment-name> --scope /providers/Microsoft.Management/managementGroups/<mg-id>
+          cd ~/abstract-cloud-templates/templates/azure/azure-access-app-registration-management-group-policy
+          ./deploy.sh access Revoke
+        verify: The assignment is gone, no Abstract app registration remains, and Revoke ends with "everything recorded is undone".
 
 advanced:
   - template: azure-access-key-vault-secrets-reader
@@ -703,6 +840,7 @@ advanced:
 
 gaps:
   - "Entra ID logs cannot be set by Policy, and a portal deploy at tenant scope is not proven yet, so that step is CLI only."
+  - "The access commands (deploy.sh access, from _modules/tenant-access.sh) are tested against a stub Azure CLI only; they have not yet run against a live tenant."
   - "Removing the Policy plan's resource-level diagnostic settings is by hand: Azure keeps them after the assignment is deleted."
   - "Nothing onboards a new subscription to the Logic App automatically yet. enableEventTrigger only creates the Event Grid system topic; no event subscription is wired, and the workflow's plain HTTP trigger does not answer Event Grid's validation handshake, so onboard each subscription with ./deploy.sh onboard."
   - "The Abstract field labels come from the Azure EventHub integration 0.7.2. An older version may still ask for the storage fields on Standard tier."
