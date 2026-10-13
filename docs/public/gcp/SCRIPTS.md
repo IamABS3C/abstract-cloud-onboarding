@@ -130,6 +130,10 @@ you can stop and resume.
 | `./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove` | Lists what the clean-up would delete, and deletes nothing |
 | `./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove --confirm` | Deletes that list. Run it only after you have read the list |
 | `./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove --project <logging-project-id>` | With no answers file: lists by name what carries the setup's names, and deletes nothing |
+| `./tools/gcp-guided-setup/abstract-gcp-setup.sh --teardown` | Full reset, to start from scratch: lists everything the setup and the templates make across the organization, and deletes nothing |
+| `./tools/gcp-guided-setup/abstract-gcp-setup.sh --teardown --confirm` | Deletes that list, after you type the organization ID. Run it only after you have read the list |
+| `./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant EMAIL --check` | The roles the setup needs, what each is for, and which of them EMAIL holds directly. Changes nothing |
+| `./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant EMAIL` | Run by someone who can set IAM policy: grants those roles to EMAIL, one binding per role, asking first |
 
 `--state` names the answers file. In a new Cloud Shell session, upload the copy you downloaded
 (More, then Upload), and if it is saved under another name, put that path after `--state`.
@@ -156,6 +160,26 @@ needs it to know what the setup made.
 made, and lists anything that existed before for you to decide on. Without the answers file it
 lists what carries the setup's names and deletes nothing. It never deletes the logging
 project. Without `--confirm` it only prints the list.
+
+**The full reset finds what the setup makes, whatever was recorded.** `--teardown` looks across the
+organization (bounded, and it says when it stopped looking): sinks named `abstract-…` or sending to a topic
+named `abstract-audit-logs`, at the organization and in its folders and projects; in each project holding that
+topic, its `abstract-…` topics and every subscription on them, the two reader service accounts (deleting one
+deletes its keys) and the "Abstract log pipeline" alerts and channels. With `--confirm` it deletes the sinks
+first, so nothing is routed to a topic about to go, then subscriptions, topics, service accounts and alerts.
+It lists and keeps your Data Access audit settings unless you add `--include-audit-settings` (then it takes
+off only the log types script step 6 turns on, on the services it turns them on for, after saving a copy, with
+the policy's etag and `updateMask=auditConfigs`), and the bindings `--grant` recorded unless you add
+`--include-grants`. It never deletes a project or Terraform state: it prints `gcloud projects delete` for each
+logging project, and the `terraform state rm` lines for each template folder that still has state (the
+topic, subscription and sink carry `prevent_destroy`, so `terraform destroy` refuses them). Without a terminal,
+`--confirm` also needs `--yes-i-mean-it`.
+
+**`--grant` adds the setup's roles one at a time.** Each is `add-iam-policy-binding` for one role (never
+`set-iam-policy`, which replaces the whole policy), with `--condition=None` except on a billing account. A role
+the person already holds directly is skipped and not recorded; each one added is recorded in the answers file,
+so `--teardown --include-grants` removes exactly those. The roles are listed in
+[PERMISSIONS.md](PERMISSIONS.md#grant-exactly-these-roles-with---grant).
 
 ## When to use Terraform instead
 
@@ -208,4 +232,6 @@ Deploy:              abstract-gcp-setup.sh (or the Terraform appendix, if you ke
 Detail on a project: preflight.sh
 Later, any time:     abstract-gcp-setup.sh --check
 To remove it:        abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove, read the list, then add --confirm
+From scratch:        abstract-gcp-setup.sh --teardown, read the list, then add --confirm
+Missing roles:       abstract-gcp-setup.sh --grant EMAIL --check, then an admin runs it without --check
 ```

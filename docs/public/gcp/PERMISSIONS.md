@@ -35,6 +35,48 @@ directly, which counts every route.
 
 ---
 
+## Grant exactly these roles, with `--grant`
+
+The guided setup lists, checks and grants the roles it needs. Replace EMAIL with the address of the person who
+runs the setup (a bare address is a user; put `group:` or `serviceAccount:` before it for those). See which of
+them that person holds directly; this changes nothing:
+
+```bash
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant EMAIL --check
+```
+
+Someone who can set IAM policy at the scope then grants them, one binding per role, asked one at a time
+(optional roles default to no). Without that right it prints the commands to hand to someone who has it:
+
+```bash
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant EMAIL
+```
+
+Every role below was checked to exist with `gcloud iam roles describe` on 2026-10-12, and the script asks
+Google again before it offers one.
+
+| Role | Where | Required | For |
+|---|---|---|---|
+| `roles/browser` (organization or project scope) or `roles/resourcemanager.folderViewer` (folder scope) | the scope | required | See the scope, its folders and projects (script steps 1 and 3). Not `roles/resourcemanager.organizationViewer`: it holds only `resourcemanager.organizations.get`, so it cannot list projects |
+| `roles/logging.configWriter` | the scope | required | Create the sink (script step 4) |
+| `roles/orgpolicy.policyViewer` | the scope | required | Read the organization policies that can block the key (script step 3) |
+| `roles/iam.securityReviewer` | the scope | required | Read IAM policies and the audit settings (script steps 2, 5 and 6) |
+| `roles/resourcemanager.projectCreator` | the organization or folder | optional | Create a new logging project (script step 3) |
+| `roles/iam.securityAdmin` | the scope | optional | Turn on Data Access logs (script step 6). **Powerful:** it can change IAM anywhere at the scope |
+| `roles/billing.user` | a billing account | optional | Link billing to the logging project (script step 3) |
+| `roles/pubsub.admin` | the logging project | required | Topic, subscription and their grants (script steps 4 and 5) |
+| `roles/iam.serviceAccountAdmin` | the logging project | required | Abstract's service accounts (script steps 5 and 7) |
+| `roles/iam.serviceAccountKeyAdmin` | the logging project | required | The key Abstract signs in with (script steps 5 and 7) |
+| `roles/serviceusage.serviceUsageAdmin` | the logging project | required | Turn on the APIs (script steps 3, 7 and 8) |
+| `roles/monitoring.editor` | the logging project | optional | The health alerts (script step 8) |
+
+A project you create in script step 3 makes you its Owner, so the logging-project roles matter only for a
+project that already exists. `--check` reads each resource's own IAM policy, so a role held through a group,
+or inherited from a folder or the organization, shows as not held directly; script step 2 asks Google, which
+counts every route. `--teardown --include-grants` removes the bindings `--grant` recorded, and only those.
+
+---
+
 ## By deployment
 
 ### `gcp-source-audit-logs-organization` / `gcp-source-audit-logs-folder` / `gcp-source-audit-logs-project`

@@ -22,6 +22,19 @@
 #    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --reset      forget the saved answers and start over
 #    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --remove     list what clean-up would delete; --remove --confirm deletes it
 #    ... --remove --project <id>                                 no saved answers: list what carries the setup's names
+#    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --teardown   FULL RESET, to start from scratch: list everything the
+#                                 setup and the templates make across the organization; deletes only with
+#                                 --teardown --confirm (asks you to type the organization ID; with no terminal it
+#                                 also needs --yes-i-mean-it). Never deletes a project or Terraform state: prints
+#                                 their commands. Options: --org <id>, --project <id> (repeatable),
+#                                 --include-audit-settings (take off the log types step 6 turns on; a copy is
+#                                 saved first), --include-grants (remove the bindings --grant recorded)
+#    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant <email>
+#                                 the roles the setup needs, for that person (user:, group: or serviceAccount:
+#                                 before the email; a bare email is a user): what each is for, required or
+#                                 optional; asks before each, adds one binding per role, records it. Run by
+#                                 someone who can set IAM policy at the scope; otherwise it prints the commands
+#    ... --grant <email> --check  which of those roles they hold directly; changes nothing
 #
 #  Nothing changes without a "y". Every command is printed before it runs. Answers are
 #  kept in ~/.abstract-gcp-setup.env so you can stop and resume. No secret is printed;
