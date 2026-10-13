@@ -239,7 +239,7 @@ do_check() {
   ok "new subscriptions land in: ${def:-the root group $TENANT}"
 
   say "Management groups you can see"
-  az account management-group list --query "[].{id:name, displayName:displayName}" -o table 2>/dev/null \
+  az account management-group list --query "[].{name:name, displayName:displayName}" -o table 2>/dev/null \
     || warn "none visible: you need a role on a management group, or elevation, to see them"
 
   local who="${ASSIGNEE:-$me}"
@@ -367,7 +367,8 @@ do_mg_default() {
   grep -qE '"(requireAuthorizationForGroupCreation|defaultManagementGroup)"' <<<"$raw" && verb=update
   if write "Make $MG_ID the default management group for every new subscription" \
       az account management-group hierarchy-settings "$verb" --name "$TENANT" --default-management-group "$target" --output none; then
-    record "mgdefault|${prev}"
+    # When this run created the settings object, undo deletes it rather than leaving one behind.
+    record "mgdefault|${prev}|${verb}"
     ok "new subscriptions now land in $MG_ID"
   fi
 }
@@ -385,9 +386,14 @@ undo() {
       if [[ -z "$c" ]]; then warn "$b was moved into $a from a group this record does not name: move it back by hand, then delete its line from $STATE"; return 1; fi
       write "Move subscription $b back to $c" az account management-group subscription add --name "$c" --subscription "$b" --output none ;;
     mgdefault)
-      write "Restore the default management group to ${a:-the root group}" \
-        az account management-group hierarchy-settings update --name "$TENANT" \
-          --default-management-group "${a:-${MG_SCOPE}/${TENANT}}" --output none ;;
+      if [[ "$b" == create ]]; then
+        write "Remove the hierarchy settings this setup created (new subscriptions land in the root group again)" \
+          az account management-group hierarchy-settings delete --name "$TENANT" --yes --output none
+      else
+        write "Restore the default management group to ${a:-the root group}" \
+          az account management-group hierarchy-settings update --name "$TENANT" \
+            --default-management-group "${a:-${MG_SCOPE}/${TENANT}}" --output none
+      fi ;;
     mg)
       local children
       children=$(az account management-group show --name "$a" --expand --query "length(children || \`[]\`)" -o tsv 2>/dev/null || echo "?")

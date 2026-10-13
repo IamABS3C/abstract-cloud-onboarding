@@ -128,7 +128,7 @@ def test_mgdefault_updates_existing_settings_instead_of_replacing_them(tmp_path)
     assert r.returncode == 0, out
     assert "hierarchy-settings update --name tenant-1" in log
     assert "hierarchy-settings create" not in log
-    assert _state(tmp_path) == ["mgdefault|/providers/Microsoft.Management/managementGroups/tenant-1"]
+    assert _state(tmp_path) == ["mgdefault|/providers/Microsoft.Management/managementGroups/tenant-1|update"]
 
 
 def test_mgdefault_creates_settings_when_there_are_none(tmp_path):
@@ -302,3 +302,21 @@ def test_revoke_with_nothing_recorded_here_shows_what_is_still_granted(tmp_path)
     assert "role assignment list --assignee ada@contoso.test --scope /" in log
     assert "role assignment list --assignee ada@contoso.test --scope /providers/Microsoft.Management/managementGroups/mg-abstract" in log
     assert " delete" not in log
+
+
+def test_mgdefault_undo_deletes_the_settings_object_this_setup_created(tmp_path):
+    # With no hierarchy settings before, MgDefault creates the object; undo removes it rather than
+    # leaving one behind that pins the default to the root group.
+    _run(tmp_path, "-a", "MgDefault", "-m", "mg-abstract", "--yes")
+    assert _state(tmp_path) == ["mgdefault||create"]
+    (tmp_path / "az.log").write_text("")
+    r, out, log = _run(tmp_path, "-a", "Revoke", "--yes")
+    assert r.returncode == 0, out
+    assert "hierarchy-settings delete --name tenant-1 --yes" in log
+    assert "hierarchy-settings update" not in log
+    hier = '[{"defaultManagementGroup": "/providers/Microsoft.Management/managementGroups/tenant-1"}]'
+    _run(tmp_path, "-a", "MgDefault", "-m", "mg-abstract", "--yes", HIER_JSON=hier)
+    assert _state(tmp_path) == ["mgdefault|/providers/Microsoft.Management/managementGroups/tenant-1|update"]
+    (tmp_path / "az.log").write_text("")
+    _run(tmp_path, "-a", "Revoke", "--yes")
+    assert "hierarchy-settings update --name tenant-1 --default-management-group /providers/Microsoft.Management/managementGroups/tenant-1" in (tmp_path / "az.log").read_text()
