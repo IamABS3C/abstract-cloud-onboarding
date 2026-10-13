@@ -1527,7 +1527,8 @@ EOF
     say ""
   fi
   if [[ -n "$GRANTS" ]]; then
-    say "  ${B}Take back the roles --grant added${O} once Abstract shows events: the setup no longer needs them."
+    say "  ${B}Take back the roles --grant added${O} once Abstract shows events: running the pipeline no longer needs them."
+    say "  Removing the setup later (--remove, --teardown) needs them again: grant them back first:  $(again --grant EMAIL), with that person's email."
     each_grant grant_say
     say ""
   fi

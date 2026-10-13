@@ -346,3 +346,17 @@ def test_the_expected_filter_names_audit_logs_only_where_the_template_routes_the
     assert says_audit != no_audit, tid
     if no_audit:
         assert "no audit logs" in t and "audit_streams" in t, tid
+
+
+# ── Security minor: taking the roles back must say that removing the setup later needs them again ─────────────
+def test_taking_roles_back_says_removal_needs_them_again(tmp_path):
+    w = " ".join((REPO / "tools" / "gcp-guided-setup" / "WALKTHROUGH.md").read_text(encoding="utf-8").split())
+    assert re.search(r"take them back once the pipeline works.*?--remove.*?needs? them again", w), w[:0]
+    for tid in TUT:
+        t = " ".join(TUT[tid].read_text(encoding="utf-8").split())
+        if "To take it back once the deploy is done" in t:
+            assert "needs these roles again" in t, tid
+    from tools.templates.tests.test_gcp_setup_keys import run as plain_run, STATE
+    out, _ = plain_run(tmp_path, "--step", "10", state=STATE + "GRANTS=project:p:roles/pubsub.admin:user:a@example.com\n")
+    flat = " ".join(out.split())
+    assert "Take back the roles --grant added" in flat and "needs them again" in flat, flat[-1500:]

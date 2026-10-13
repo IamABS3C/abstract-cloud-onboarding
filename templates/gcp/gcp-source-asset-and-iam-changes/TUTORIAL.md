@@ -130,6 +130,8 @@ To take it back once the deploy is done (this removes only that binding):
 ```bash
 gcloud projects remove-iam-policy-binding "$LOG_PROJECT" --member="PRINCIPAL" --role="roles/serviceusage.serviceUsageAdmin" --condition=None
 ```
+
+Removing this template later (**To remove it later**, at the end of the page) needs these roles again: add them back with the same commands first.
 <!-- /abstract:check -->
 
 ## Reuse Abstract's identity

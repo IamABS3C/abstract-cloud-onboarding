@@ -359,4 +359,4 @@ Check everything again at any time. It changes nothing:
 
 Delete every copy of the key files once they are uploaded to Abstract: in Cloud Shell and on your computer.
 
-If `--grant` gave someone roles for this setup, take them back once the pipeline works: they include Logs Configuration Writer at your scope, the right to make service-account keys, and Pub/Sub Admin, and the setup no longer needs them. Script step 10 lists each role `--grant` recorded, with its `remove-iam-policy-binding` command, and so does `--remove`.
+If `--grant` gave someone roles for this setup, take them back once the pipeline works: they include Logs Configuration Writer at your scope, the right to make service-account keys, and Pub/Sub Admin, and running the pipeline no longer needs them. Script step 10 lists each role `--grant` recorded, with its `remove-iam-policy-binding` command, and so does `--remove`. Removing the setup later with `--remove` or `--teardown` needs them again: grant them back first with `--grant`, or a sink delete is refused while later deletions still run, which can leave a sink sending to a deleted topic.

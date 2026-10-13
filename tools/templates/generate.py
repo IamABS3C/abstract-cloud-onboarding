@@ -623,6 +623,9 @@ def _roles_section(t: Template) -> list[str]:
             out += ["For a folder or project sink, grant it there instead: `gcloud resource-manager folders "
                     "add-iam-policy-binding FOLDER_ID` or `gcloud projects add-iam-policy-binding PROJECT_ID`, with the "
                     "same `--member` and `--role`.", ""]
+    # Taking a role back is safe only until the removal: **To remove it later** deletes what these roles create.
+    out += ["Removing this template later (**To remove it later**, at the end of the page) needs these roles again: "
+            "add them back with the same commands first.", ""]
     return out
 
 
