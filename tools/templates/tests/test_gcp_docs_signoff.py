@@ -333,19 +333,19 @@ def test_the_orphan_check_bites():
 
 def test_the_infra_manager_tfvars_example_matches_the_audit_root():
     text = (DOCS / "DEPLOY-INFRA-MANAGER.md").read_text(encoding="utf-8")
-    sec = _section(text, "List variables")
+    sec = _section(text, "Step 7 — Write your values")
     first = re.search(r"```hcl\n(.*?)```", sec, re.S).group(1)
     assert 'log_categories = ["admin_activity", "system_event", "policy_denied", "identity_access"]' in first, first
     assert "firewall" not in first and "dns_queries" not in first
-    assert "gcp-source-network-threat-logs" in sec
+    assert "gcp-source-network-threat-logs" in sec and "--inputs-file" in sec
     # VERIFIED.md: the Infra Manager path could not be exercised (no billed project), so nothing on it is "verified".
-    assert "verified working" not in sec.lower() and "has not run the Infra Manager path" in " ".join(sec.split())
+    assert "verified working" not in sec.lower() and "Not yet run end to end" in text
 
 
 def test_the_infra_manager_data_access_example_keeps_the_default_services():
     # Round 3 NM5: the example set data_access_services = [bigquery, storage], dropping cloudkms, while the
     # foundation it points to turns KMS Data Access on: those logs would be billed and never routed.
-    sec = _section((DOCS / "DEPLOY-INFRA-MANAGER.md").read_text(encoding="utf-8"), "List variables")
+    sec = _section((DOCS / "DEPLOY-INFRA-MANAGER.md").read_text(encoding="utf-8"), "Step 7 — Write your values")
     blocks = re.findall(r"```hcl\n(.*?)```", sec, re.S)
     assert any("data_access_all" in b for b in blocks)
     assert not any("data_access_services" in b for b in blocks), blocks
@@ -361,7 +361,7 @@ def test_the_infra_manager_teardown_abandons_then_deletes_in_order():
     flat = " ".join(sec.split())
     assert "destroys the resources it created" not in flat
     assert "prevent_destroy" in flat
-    block = re.search(r"```bash\n(.*?)```", sec, re.S).group(1)
+    block = "".join(re.findall(r"```bash\n(.*?)```", sec, re.S))      # one command per block, in order
     assert "gcloud infra-manager deployments delete" in block and "--delete-policy=abandon" in block
     order = [block.index(c) for c in ("--delete-policy=abandon", "gcloud logging sinks delete",
                                       "gcloud pubsub subscriptions delete", "gcloud pubsub topics delete")]

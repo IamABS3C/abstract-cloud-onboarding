@@ -76,8 +76,19 @@ DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]
 TEMPLATE_DOTFILES = {"gcp": {".terraform.lock.hcl"}}
 # Guided-setup tooling that publishes at the same path in the mirror, so a script that resolves
 # the template folders relative to itself works in both trees (part 1D Ruling 1).
-TOOL_ROOTS = {"tools/gcp-guided-setup": ["*.sh", "*.md", "*.py"],   # sink_routes.py: read by both scripts
+TOOL_ROOTS = {"tools/gcp-guided-setup": ["*.sh", "*.md", "*.py", "*.json"],   # sink_routes.py, permissions.py + .json
               "tools/aws-template-publisher": ["*.sh"]}   # discover.sh, which the AWS guide runs first, and publish.sh
+
+# The public repository's .gitignore: a customer who clones it and fills in a template must not commit their values,
+# Terraform's state (which can hold a key) or an exported Infrastructure Manager preview by accident.
+PUBLIC_GITIGNORE = """# Your deployment values and Terraform's working files. The *.tfvars.example files are the templates.
+*.tfvars
+!*.tfvars.example
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfplan
+"""
 
 # Written into every mirror build_mirror creates. An existing, non-empty --out is replaced only
 # when it carries this marker, so a mistyped --out can never delete someone's folder. The marker
@@ -261,6 +272,8 @@ def build_mirror(repo_root: Path, out: Path) -> list[str]:
         files.append(dst)
     (out / "README.md").write_text(_root_readme(templates, repo_root), encoding="utf-8")
     files.append("README.md")
+    (out / ".gitignore").write_text(PUBLIC_GITIGNORE, encoding="utf-8")
+    files.append(".gitignore")
     return sorted(files)
 
 
