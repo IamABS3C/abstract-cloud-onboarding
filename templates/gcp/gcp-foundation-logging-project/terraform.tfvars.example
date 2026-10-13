@@ -1,5 +1,5 @@
 # FALSE (default) only enables APIs on an existing project. TRUE also creates it, which needs
-# billing_account_id and project-creator rights.
+# project-creator rights; billing_account_id is optional (see its description).
 # create_project = false
 
 # Project ID to use, or to create when create_project = true (globally unique, 6-30 characters,

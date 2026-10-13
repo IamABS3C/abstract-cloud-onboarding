@@ -222,3 +222,11 @@ def test_g21_step_3_checks_for_every_placeholder_before_the_plan(tid, tmp_path):
     (tmp_path / "terraform.tfvars").write_text(filled + "\n")
     r = subprocess.run(["bash", "-c", cmd], cwd=tmp_path, capture_output=True, text=True)
     assert r.stdout == "", (tid, r.stdout)
+
+
+# ── G3 residue: billing is optional, in every file that describes create_project ──────────────────────────────
+@pytest.mark.parametrize("name", ["variables.tf", "template.yml", "README.md", "terraform.tfvars.example"])
+def test_g3_no_file_says_creating_the_project_needs_billing(name):
+    t = " ".join((GCP / "gcp-foundation-logging-project" / name).read_text(encoding="utf-8").replace("#", " ").split())
+    assert "needs billing_account_id" not in t, name
+    assert "billing_account_id is optional" in t or "billing_account_id (optional)" in t, name
