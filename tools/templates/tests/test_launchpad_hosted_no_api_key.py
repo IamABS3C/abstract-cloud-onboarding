@@ -40,6 +40,11 @@ def server(lp, monkeypatch):
 
     monkeypatch.setattr(lp, "ABS_ACTIONS", {"verify": sentinel})
     monkeypatch.setattr(lp, "ACCESS_CODE", "")
+    # /api/bootstrap runs preflight(), which asks every local AWS profile who it is, one after another.
+    # On a machine with five profiles that took 12.8 s (measured 2026-10-12) and the 10 s request below
+    # timed out. These tests are about the API key, not AWS: answer as if no AWS CLI were installed.
+    real_which = lp.shutil.which
+    monkeypatch.setattr(lp.shutil, "which", lambda name, *a, **k: None if name == "aws" else real_which(name, *a, **k))
     # The test server itself always listens on loopback; BIND_HOST is what the gate
     # reads, so it is patched independently of the real socket.
     srv = ThreadingHTTPServer(("127.0.0.1", 0), lp.Handler)
