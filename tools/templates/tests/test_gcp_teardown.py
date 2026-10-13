@@ -212,19 +212,51 @@ def test_audit_settings_are_listed_and_kept_without_their_flag(tmp_path):
     assert ":setIamPolicy" not in calls
 
 
-def test_audit_settings_remove_only_what_this_setup_turns_on_with_etag_and_mask(tmp_path):
-    rc, out, calls, st, stub = plain(tmp_path, "--teardown", "--include-audit-settings")
+# What step 6 recorded adding: only the pairs Google confirmed, as "service:logType" words.
+ADDED = "DA_CHANGED=1\nDA_BACKUP=/home/a/abstract-audit-config-backup-20260101000000.json\n" \
+        "DA_ADDED=storage.googleapis.com:ADMIN_READ\\ storage.googleapis.com:DATA_WRITE\n"
+
+
+def test_audit_settings_remove_only_what_step_6_recorded_adding_with_etag_and_mask(tmp_path):
+    rc, out, calls, st, stub = plain(tmp_path, "--teardown", "--include-audit-settings", state=STATE + ADDED)
     assert "would remove Data Access settings at the organization " + ORG in out and ":setIamPolicy" not in calls
-    rc, out, calls, st, stub = plain(tmp_path, "--teardown", "--include-audit-settings", "--confirm", "--yes-i-mean-it")
+    rc, out, calls, st, stub = plain(tmp_path, "--teardown", "--include-audit-settings", "--confirm", "--yes-i-mean-it",
+                                     state=STATE + ADDED)
     body = json.loads((stub / "set-body").read_text())
     assert body["updateMask"] == "auditConfigs" and body["policy"]["etag"] == "BwXetag"
     cfgs = {c["service"]: c for c in body["policy"]["auditConfigs"]}
-    assert "bigquery.googleapis.com" not in cfgs                          # only DATA_WRITE, which the setup turns on
+    # Recorded: taken off. DATA_READ and its exemption were never recorded: they stay.
     assert cfgs["storage.googleapis.com"]["auditLogConfigs"] == [{"logType": "DATA_READ", "exemptedMembers": ["user:x@example.com"]}]
-    assert cfgs["secretmanager.googleapis.com"] == POLICY["auditConfigs"][2]   # not this setup's: untouched
+    # bigquery DATA_WRITE is one of the setup's default log types on one of its default services, but step 6 did
+    # not record adding it (it was on before): it stays.
+    assert cfgs["bigquery.googleapis.com"] == POLICY["auditConfigs"][1]
+    assert cfgs["secretmanager.googleapis.com"] == POLICY["auditConfigs"][2]
+    assert len(body["policy"]["auditConfigs"]) == 3
     backups = list(tmp_path.glob("abstract-audit-config-backup-teardown-*.json"))
     assert backups and json.loads(backups[0].read_text())["etag"] == "BwXetag"
-    assert "set-iam-policy" not in calls
+    assert "set-iam-policy" not in calls and calls.count(":setIamPolicy") == 1
+
+
+def test_with_no_record_of_what_step_6_added_the_audit_settings_are_never_written(tmp_path):
+    for n, state in enumerate((STATE, None, STATE + "DA_CHANGED=1\nDA_BACKUP=/home/a/abstract-audit-config-backup-x.json\n")):
+        rc, out, calls, st, stub = plain(tmp_path / f"s{n}", "--teardown", "--include-audit-settings", "--confirm",
+                                         "--yes-i-mean-it", state=state)
+        assert ":setIamPolicy" not in calls, out[-1500:]
+        assert "storage.googleapis.com (ADMIN_READ, DATA_WRITE, DATA_READ)" in out          # what is on now, listed
+        assert "no record of the log types script step 6 added" in out and "get-iam-policy" in out, out[-2000:]
+        assert "would remove Data Access" not in out and "will remove Data Access" not in out
+    assert "/home/a/abstract-audit-config-backup-x.json" in out                        # the copy step 6 took, named
+
+
+def test_a_record_for_another_organization_or_scope_changes_nothing_there(tmp_path):
+    rc, out, calls, *_ = plain(tmp_path / "a", "--teardown", "--org", "999999999999", "--include-audit-settings",
+                               "--confirm", "--yes-i-mean-it", state=STATE + ADDED, orgs=f"{ORG}\n999999999999\n")
+    assert ":setIamPolicy" not in calls and "not 999999999999" in out, out[-1500:]
+    folder = f"ORG_ID={ORG}\nSCOPE=folder\nSCOPE_ID={FOLDER}\nLOG_PROJECT=acme-logging\n" + ADDED
+    rc, out, calls, *_ = plain(tmp_path / "b", "--teardown", "--include-audit-settings", "--confirm", "--yes-i-mean-it",
+                               state=folder)
+    sets = [l for l in calls.splitlines() if ":setIamPolicy" in l]
+    assert len(sets) == 1 and f"/folders/{FOLDER}:setIamPolicy" in sets[0], sets       # where step 6 changed it, only
 
 
 GRANTS = (f"GRANTS=organization:{ORG}:roles/logging.configWriter:user:a@example.com\\;"

@@ -1930,31 +1930,43 @@ td_add() {
 td_show() { TD_SHOW[$(( ${#TD_SHOW[@]} - 1 ))]="$1"; }   # what the list prints in place of the last item's command
 add_word() { [[ " ${!1} " == *" $2 "* ]] || printf -v "$1" '%s' "${!1:+${!1} }$2"; }
 
-# The services and log types this setup turns on (step 6), as Google names them in the audit settings.
-td_audit_services() { audit_services "${DA_SERVICES:-$DA_DEFAULT_SERVICES}"; }
-# td_audit_plan <policy JSON> <services> <types>: the auditConfigs left once the setup's log types are taken off
-# those services. An entry is dropped only when nothing is left in it; other services, other log types and their
-# exemptedMembers stay as they are.
+# td_audit_plan <policy JSON> <pairs>: the auditConfigs left once exactly those service:logType pairs are taken off
+# (DA_ADDED: what step 6 recorded adding, and Google confirmed). Nothing else changes: a log type that was on before
+# step 6, on any service, stays, and so do other services and every exemption not on a removed log type. An entry is
+# dropped only when nothing is left in it.
 td_audit_plan() {
-  python3 - "$1" "$2" "$3" <<'PY'
+  python3 - "$1" "$2" <<'PY'
 import json, sys
-cur = json.loads(sys.argv[1]); svcs = set(sys.argv[2].split(",")); types = set(sys.argv[3].split(","))
+cur = json.loads(sys.argv[1]); drop = {}
+for p in sys.argv[2].split():
+    svc, _, t = p.rpartition(":")
+    if svc and t: drop.setdefault(svc, set()).add(t)
 out = []
 for c in cur.get("auditConfigs", []):
-    if c.get("service") in svcs:
-        keep = [l for l in c.get("auditLogConfigs", []) if l.get("logType") not in types]
+    off = drop.get(c.get("service"))
+    if off:
+        keep = [l for l in c.get("auditLogConfigs", []) if l.get("logType") not in off]
         if keep: out.append({**c, "auditLogConfigs": keep})
     else:
         out.append(c)
 print(json.dumps(out))
 PY
 }
+# td_audit_record <org>: status 0 when the answers file holds a record of what step 6 added that applies to this
+# organization; otherwise prints why not (for the by-hand line) and returns 1.
+td_audit_record() {
+  if [[ "${DA_CHANGED:-}" != 1 || -z "${DA_ADDED// /}" ]]; then printf 'no record of the log types script step 6 added'; return 1; fi
+  if [[ -z "$SCOPE" || -z "$SCOPE_ID" ]]; then printf 'no record of where script step 6 changed them'; return 1; fi
+  if [[ "$ORG_ID" != "$1" ]]; then printf 'the answers file records step 6 in organization %s, not %s' "${ORG_ID:-(none)}" "$1"; return 1; fi
+  return 0
+}
+td_policy_kind() { case "$1" in organization) echo organizations ;; folder) echo "resource-manager folders" ;; project) echo projects ;; esac; }
 # td_audit_remove <resource url> <label>: re-read the settings (a fresh etag), save a copy next to the answers file,
 # then setIamPolicy with that etag and updateMask=auditConfigs, so role bindings are never touched.
 td_audit_remove() {
   local cur left backup body out code
   cur=$(audit_config_json "$1") || { printf 'could not read the audit settings: %s\n' "$cur"; return 1; }
-  left=$(td_audit_plan "$cur" "$(td_audit_services)" "${DA_TYPES:-$DA_DEFAULT_TYPES}") || { echo "could not compute the change"; return 1; }
+  left=$(td_audit_plan "$cur" "$DA_ADDED") || { echo "could not compute the change"; return 1; }
   backup="$(dirname "$STATE")/abstract-audit-config-backup-teardown-$(date +%Y%m%d%H%M%S)-$(tr -c 'a-z0-9' '-' <<<"$2" | tr -s '-' | sed 's/-$//').json"
   ( umask 077; printf '%s\n' "$cur" > "$backup" ) || { echo "could not save a copy of the settings first; nothing was sent"; return 1; }
   body=$(python3 -c 'import json, sys
@@ -2068,27 +2080,41 @@ td_mon() {
   mon_list "$@"
 }
 
-# td_audit <resource url> <label>: the Data Access settings there.
+# td_audit <resource url> <label>: the Data Access settings there, listed. Never changed here: see td_audit_change.
 td_audit() {
-  local cur listed mine
+  local cur listed
   if ! cur=$(audit_config_json "$1"); then bad "could not read the audit settings at $2: $cur"; return; fi
   listed=$(python3 -c 'import json, sys
 for c in json.loads(sys.argv[1]).get("auditConfigs", []):
-    print(c["service"] + " (" + ", ".join(l["logType"] for l in c.get("auditLogConfigs", [])) + ")")' "$cur")
+    print(c["service"] + " (" + ", ".join(l["logType"] for l in c.get("auditLogConfigs", [])) + ")")' "$cur") \
+    || { bad "could not read the audit settings at $2"; return; }
   [[ -n "$listed" ]] || { td_add 6 kept "no Data Access settings at $2"; return; }
   local line; while IFS= read -r line; do td_add 6 kept "configured at $2: $line"; done <<<"$listed"
-  # What would change: the setup's log types on the setup's services. A plan that cannot be worked out is a
-  # failure, never "nothing to change".
-  local left; left=$(td_audit_plan "$cur" "$(td_audit_services)" "${DA_TYPES:-$DA_DEFAULT_TYPES}") \
-    || { bad "could not work out what to take off the audit settings at $2"; return; }
-  mine=$(python3 -c 'import json, sys
-cur = json.loads(sys.argv[1]); left = json.loads(sys.argv[2])
-print("" if cur.get("auditConfigs", []) == left else "yes")' "$cur" "$left") \
-    || { bad "could not compare the audit settings at $2 with what would be left"; return; }
-  [[ -n "$mine" ]] || return 0
-  local what; what="Data Access settings at $2: take ${DA_TYPES:-$DA_DEFAULT_TYPES} off $(td_audit_services) (other services, log types and exemptions stay; a copy is saved first)"
-  if $TD_AUDIT; then td_add 6 remove "$what" td_audit_remove "$1" "$2"
-    td_show "POST $1:getIamPolicy, save a copy, then POST $1:setIamPolicy with its etag and updateMask=auditConfigs"
+}
+
+# td_audit_change <org>: what --include-audit-settings changes: ONLY the service:logType pairs step 6 recorded adding
+# (DA_ADDED), at the scope where it added them. With no record that applies, nothing is changed: the settings are
+# listed above, and the by-hand line says how to take log types off and where step 6's copy is.
+td_audit_change() {
+  local why kind id
+  if ! why=$(td_audit_record "$1"); then
+    kind="${SCOPE:-organization}"; id="${SCOPE_ID:-$1}"; [[ "$ORG_ID" == "$1" ]] || { kind=organization; id="$1"; }
+    local hint; hint="${DA_BACKUP:+ The copy of the settings step 6 saved before its change is $DA_BACKUP; never set it back over changes made since.}"
+    if $TD_AUDIT; then
+      td_add 6 byhand "Data Access settings: $why, so --include-audit-settings changes nothing (what is on now is listed above).$hint To take off a log type you turned on: gcloud $(td_policy_kind "$kind") get-iam-policy $id --format=json > policy.json, remove only that entry under auditConfigs, then gcloud $(td_policy_kind "$kind") set-iam-policy $id policy.json (the file keeps the etag, so a change made since is refused, not overwritten)"
+    else td_add 6 kept "Data Access settings stay: $why, so --include-audit-settings would change nothing either.$hint"; fi
+    return
+  fi
+  local url label cur left same; url=$(scope_url); label="the $SCOPE $SCOPE_ID"
+  if ! cur=$(audit_config_json "$url"); then bad "could not read the audit settings at $label: $cur"; return; fi
+  left=$(td_audit_plan "$cur" "$DA_ADDED") || { bad "could not work out what to take off the audit settings at $label"; return; }
+  same=$(python3 -c 'import json, sys
+print("yes" if json.loads(sys.argv[1]).get("auditConfigs", []) == json.loads(sys.argv[2]) else "")' "$cur" "$left") \
+    || { bad "could not compare the audit settings at $label with what would be left"; return; }
+  if [[ -n "$same" ]]; then td_add 6 kept "Data Access settings at $label: none of what script step 6 added (${DA_ADDED// /, }) is on now"; return; fi
+  local what; what="Data Access settings at $label: take off only what script step 6 added (${DA_ADDED// /, }); everything else stays, and a copy is saved first"
+  if $TD_AUDIT; then td_add 6 remove "$what" td_audit_remove "$url" "$label"
+    td_show "POST $url:getIamPolicy, save a copy, then POST $url:setIamPolicy with its etag and updateMask=auditConfigs"
   else td_add 6 kept "$what - only with --include-audit-settings"; fi
 }
 
@@ -2180,6 +2206,7 @@ td_main() {
   for f in "$KEY_FILE" "$WS_KEY_FILE" $(aside_keys); do [[ -f "$f" ]] && td_add 4 remove "key file $f" rm -f "$f"; done
   td_audit "https://cloudresourcemanager.googleapis.com/v3/organizations/$org" "the organization $org"
   [[ "$SCOPE" == folder || ( "$SCOPE" == project && -n "$SCOPE_ID" ) ]] && td_audit "$(scope_url)" "the $SCOPE $SCOPE_ID"
+  td_audit_change "$org"
   local g kind rest id role member
   if [[ -n "$GRANTS" ]]; then
     local -a gl; IFS=';' read -ra gl <<<"$GRANTS"
