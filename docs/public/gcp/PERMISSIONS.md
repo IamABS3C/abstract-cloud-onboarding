@@ -115,6 +115,8 @@ and it is usually a different person again from the `logging.configWriter` holde
 
 ### `gcp-source-security-command-center-findings`
 
+Not collected by Abstract yet: its Google Cloud integration keeps only Cloud Audit Logs, which SCC findings are not.
+
 | Principal | Role | Scope |
 |---|---|---|
 | deployer | `roles/securitycenter.notificationConfigEditor` | organization |
@@ -123,6 +125,8 @@ and it is usually a different person again from the `logging.configWriter` holde
 Requires **SCC Premium or Enterprise**.
 
 ### `gcp-source-asset-and-iam-changes`
+
+Not collected by Abstract yet: its Google Cloud integration keeps only Cloud Audit Logs, which asset-change records are not.
 
 | Principal | Role | Scope | Why |
 |---|---|---|---|
