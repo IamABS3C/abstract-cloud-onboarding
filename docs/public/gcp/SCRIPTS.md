@@ -175,8 +175,8 @@ logging project, and the `terraform state rm` lines for each template folder tha
 topic, subscription and sink carry `prevent_destroy`, so `terraform destroy` refuses them). Without a terminal,
 `--confirm` also needs `--yes-i-mean-it`.
 
-**`--grant` adds the setup's roles one at a time.** Each is `add-iam-policy-binding` for one role (never
-`set-iam-policy`, which replaces the whole policy), with `--condition=None` except on a billing account. A role
+**`--grant` adds the setup's roles one at a time.** Each is `add-iam-policy-binding` for one role (never a
+write of the whole policy, which would replace every other binding), with `--condition=None` except on a billing account. A role
 the person already holds directly is skipped and not recorded; each one added is recorded in the answers file,
 so `--teardown --include-grants` removes exactly those. The roles are listed in
 [PERMISSIONS.md](PERMISSIONS.md#grant-exactly-these-roles-with---grant).
