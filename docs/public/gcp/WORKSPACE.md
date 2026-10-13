@@ -143,7 +143,7 @@ compliance rather than detection.
 ## Setup, end to end
 
 With the guided setup, script step 7 does steps 1, 2 and 4 for you and checks the delegation; the template's
-[tutorial](../../../templates/gcp/gcp-source-google-workspace-logs/TUTORIAL.md) walks through it. The steps below
+[tutorial](../../templates/gcp/gcp-source-google-workspace-logs/TUTORIAL.md) walks through it. The steps below
 are the Terraform path only.
 
 ### 1. Terraform creates the identity
