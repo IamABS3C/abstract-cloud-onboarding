@@ -307,6 +307,10 @@ do_grant() {
     say "Rights to grant on the Event Hubs namespace"
     grant_rbac "${POLICY_ROLES[1]}" "$NAMESPACE_ID"
   fi
+  # Measured 2026-10-13 on a grant at "/": the session's existing token was refused with "If access
+  # was recently granted, please refresh your credentials" for 12 minutes; a token minted after the
+  # grant passed at 6 minutes. Propagation, not a broken grant.
+  warn "A grant at this scope takes minutes to apply (measured: 12 with the existing sign-in, 6 after az logout && az login). AuthorizationFailed in that window is not a failed grant: wait, or sign in again, then retry."
   warn "Remove these when the setup is done: -a Revoke"
 }
 
