@@ -131,7 +131,11 @@ def test_the_key_is_downloaded_as_soon_as_script_step_5_makes_it():
 
 
 def test_the_step_10_card_downloads_the_audit_settings_backup():
-    card = next(s for s in _guide()["after"] if "--step 10" in s.get("commands", ""))
+    # Script step 10 asks a question first, so since the 2026-10-12 page review (G14) the downloads are the next card,
+    # never pasted behind it.
+    after = _guide()["after"]
+    i = next(i for i, s in enumerate(after) if "--step 10" in s.get("commands", ""))
+    card = after[i + 1]
     assert BACKUP_LINE in card["commands"].splitlines()
     assert "abstract-audit-config-backup" in card["verify"]
     # The walkthrough holds one command per block (the tutorial pane joins a block's lines with "; "), so it
@@ -158,7 +162,7 @@ def test_config_writer_is_asked_for_at_your_scope():
     step2 = " ".join(_section(WALKTHROUGH.read_text(encoding="utf-8"), "Script step 2").split())
     assert "roles/logging.configWriter) at your scope" in step2
     assert "roles/logging.configWriter) on the organization, for the log sink" not in step2
-    card = " ".join(_guide()["before"][1]["do"].split())
+    card = " ".join(next(s for s in _guide()["before"] if "--step 2" in s.get("commands", ""))["do"].split())
     assert "at your scope" in card
 
 
@@ -608,8 +612,9 @@ def test_every_documented_needle_probe_drains_and_finds_an_event_behind_a_backlo
             ran.append(where)
     # Every needle probe the docs carry, counted, so an empty scan cannot pass. The tutorials carry none since
     # 2026-10-12: each block is one command, so the organization tutorial runs script step 9, and the billing and
-    # network pages pull once per paste (test_gcp_copy_safe_commands.py). The loops left are in docs/public/gcp.
-    assert len(ran) >= 10 and len(any_message) == 0, (ran, any_message)
+    # network pages pull once per paste (test_gcp_copy_safe_commands.py). The loops left are in docs/public/gcp: the
+    # template READMEs run script step 9 since the 2026-10-12 page review (G13), so four remain.
+    assert len(ran) >= 4 and len(any_message) == 0, (ran, any_message)
 
 
 # Round 2 m9 ── name both key-creation constraints, and link the page for each step's own action ──────────

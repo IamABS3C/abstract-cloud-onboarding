@@ -333,7 +333,9 @@ def test_the_gcp_key_leaves_cloud_shell_and_the_console_form_is_named():
 def test_the_first_gcp_step_moves_to_the_repository_root_before_any_script():
     # PR #49 review: the Cloud Shell button opens in tools/gcp-guided-setup; skipping the clone line left
     # the reader there, and ./tools/... was not found.
+    # The first card ends at the sign-in since the 2026-10-12 page review (G14: a command that waits ends its block),
+    # so its cd carries into the next card's scripts.
     g = guides.load(REPO / "tools" / "guides" / "gcp.yml")
-    lines = g["before"][0]["commands"].splitlines()
+    lines = [*g["before"][0]["commands"].splitlines(), *g["before"][1]["commands"].splitlines()]
     first_script = next(i for i, l in enumerate(lines) if l.startswith("./tools/"))
     assert 'cd "$(git rev-parse --show-toplevel)"' in lines[:first_script]
