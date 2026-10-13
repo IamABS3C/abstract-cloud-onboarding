@@ -379,8 +379,10 @@ do_mg_default() {
   NEED_HINT="Hierarchy Settings Administrator or Owner on the root management group $TENANT (elevation alone is not enough)"
   if write "Make $MG_ID the default management group for every new subscription" \
       az account management-group hierarchy-settings "$verb" --name "$TENANT" --default-management-group "$target" --output none; then
-    # When this run created the settings object, undo deletes it rather than leaving one behind.
-    record "mgdefault|${prev}|${verb}"
+    # When this run created the settings object, undo deletes it rather than leaving one behind. The
+    # target is recorded too: hierarchy settings are shared by every setup, so undo must first check
+    # that the default is still the one this setup chose.
+    record "mgdefault|${prev}|${verb}|${target}"
     ok "new subscriptions now land in $MG_ID"
   fi
 }
@@ -398,6 +400,13 @@ undo() {
       if [[ -z "$c" ]]; then warn "$b was moved into $a from a group this record does not name: move it back by hand, then delete its line from $STATE"; return 1; fi
       write "Move subscription $b back to $c" az account management-group subscription add --name "$c" --subscription "$b" --output none ;;
     mgdefault)
+      # Another setup may have changed the default since (the settings object is tenant-wide); then
+      # this record is not ours to undo, and it stays until that setup has undone its own change.
+      local now; now=$(hierarchy_raw | json_field defaultManagementGroup)
+      if [[ -n "$now" && -n "$c" && "$now" != "$c" ]]; then
+        warn "the default management group is now $now, not the $c this setup chose: someone changed it since, so it is left alone (line kept)"
+        return 1
+      fi
       if [[ "$b" == create ]]; then
         write "Remove the hierarchy settings this setup created (new subscriptions land in the root group again)" \
           az account management-group hierarchy-settings delete --name "$TENANT" --yes --output none
