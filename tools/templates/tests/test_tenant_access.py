@@ -320,3 +320,15 @@ def test_mgdefault_undo_deletes_the_settings_object_this_setup_created(tmp_path)
     (tmp_path / "az.log").write_text("")
     _run(tmp_path, "-a", "Revoke", "--yes")
     assert "hierarchy-settings update --name tenant-1 --default-management-group /providers/Microsoft.Management/managementGroups/tenant-1" in (tmp_path / "az.log").read_text()
+
+
+def test_a_refused_mgdefault_names_the_root_group_role_not_elevation(tmp_path):
+    # Measured live 2026-10-13: User Access Administrator at "/" is refused settings/write on the
+    # root group, so telling the operator to elevate would send them in a circle.
+    err = ("ERROR: (AuthorizationFailed) The client does not have authorization to perform action "
+           "'Microsoft.Management/managementGroups/settings/write'")
+    r, out, _ = _run(tmp_path, "-a", "MgDefault", "-m", "mg-abstract", "--yes", HIER_WRITE_ERR=err)
+    assert r.returncode == 0, out
+    assert "Hierarchy Settings Administrator or Owner on the root management group tenant-1" in out
+    assert "run -a Elevate first" not in out
+    assert _state(tmp_path) == []

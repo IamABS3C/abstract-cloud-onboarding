@@ -126,7 +126,7 @@ write() {
   fi
   if grep -qiE 'AuthorizationFailed|Authorization_RequestDenied|does not have authorization|Insufficient privileges|Forbidden' <<<"$err"; then
     warn "FAILED, you do not hold the right for this: $err"
-    warn "Hand the command above to someone who does, or have a Global Administrator run -a Elevate first."
+    warn "Hand the command above to someone who does${NEED_HINT:+. It needs $NEED_HINT}."
   else
     warn "FAILED: $err"
   fi
@@ -134,6 +134,10 @@ write() {
 }
 
 record() { ( umask 077; printf '%s\n' "$*" >> "$STATE" ); }
+
+# What a refused write needs, named per action. Elevation (User Access Administrator at "/") lets
+# a Global Administrator grant roles; it does not include hierarchy-settings or deployment rights.
+NEED_HINT="a role that can assign roles at that scope: Owner, User Access Administrator or Role Based Access Control Administrator; a Global Administrator gets User Access Administrator at \"/\" from -a Elevate"
 
 need_mg() {
   [[ -n "$MG_ID" ]] || die "-m <management-group-id> is required for $ACTION."
@@ -317,6 +321,7 @@ do_mg_create() {
   if [[ "$(hierarchy_raw | json_field requireAuthorizationForGroupCreation)" == "true" ]]; then
     warn "this tenant requires Management Group Contributor (or Owner) on the root group to create one"
   fi
+  NEED_HINT="Management Group Contributor or Owner on the root management group $TENANT"
   if write "Create management group $MG_ID" "${cmd[@]}" --output none; then
     record "mg|${MG_ID}"
     ok "created $MG_ID under ${PARENT:-the default parent}; you are its Owner"
@@ -349,6 +354,7 @@ do_mg_add_sub() {
   # A move whose origin is unknown could never be undone, so it is not made.
   [[ -n "$prev" ]] || die "cannot read which group $SUB_ID is in now. Look it up (Azure portal, Management groups) and pass --from <mg-id>, so Revoke can move it back."
   warn "the subscription will inherit every Policy and role on $MG_ID, and lose those of $prev"
+  NEED_HINT="managementGroups/write on $MG_ID and on $prev (the root group is exempt), and roleAssignments/write on the subscription"
   if write "Move subscription $SUB_ID into $MG_ID (from $prev)" \
       az account management-group subscription add --name "$MG_ID" --subscription "$SUB_ID" --output none; then
     record "mgsub|${MG_ID}|${SUB_ID}|${prev}"
@@ -365,6 +371,8 @@ do_mg_default() {
   # update changes only the default; create replaces the whole settings object, so use it only
   # when there is none to keep.
   grep -qE '"(requireAuthorizationForGroupCreation|defaultManagementGroup)"' <<<"$raw" && verb=update
+  # Measured 2026-10-13: User Access Administrator at "/" is refused settings/write on the root group.
+  NEED_HINT="Hierarchy Settings Administrator or Owner on the root management group $TENANT (elevation alone is not enough)"
   if write "Make $MG_ID the default management group for every new subscription" \
       az account management-group hierarchy-settings "$verb" --name "$TENANT" --default-management-group "$target" --output none; then
     # When this run created the settings object, undo deletes it rather than leaving one behind.
