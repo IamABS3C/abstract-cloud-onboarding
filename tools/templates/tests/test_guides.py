@@ -201,7 +201,35 @@ def test_azure_policy_plan_grants_and_remediates_after_enforcing():
     script = (REPO / "templates" / "azure" / "azure-source-all-logs-management-group-policy" / "scripts"
               / "deploy-log-streams.sh").read_text()
     assert "Grant|grant)" in script and "Remediate|remediate)" in script
-    assert 'hubSources=["activity","entra","resource"]' in cmds[0]
+    foundation = next(s for s in plan["steps"] if s.get("template") == "azure-foundation-event-hub")
+    assert 'hubSources=["activity","entra","resource"]' in foundation["commands"]
+
+
+def test_azure_policy_plans_pick_or_create_the_management_group_first():
+    # Every Policy template is assigned at a management group, so the plan has to name one (or make
+    # one) before the Policy step needs it, and undo what it recorded only at the very end.
+    g = guides.load(REPO / "tools" / "guides" / "azure.yml")
+    for plan_id, folder in (("all-subscriptions", "azure-source-all-logs-management-group-policy"),
+                            ("access-policy", "azure-access-app-registration-management-group-policy")):
+        steps = next(p for p in g["plans"] if p["id"] == plan_id)["steps"]
+        mg = next(i for i, s in enumerate(steps) if "ManagementGroup" in s.get("gives", []))
+        policy = next(i for i, s in enumerate(steps) if s.get("template") == folder)
+        assert mg < policy and "ManagementGroup" in steps[policy]["needs"], plan_id
+        assert f"templates/azure/{folder}" in steps[mg]["commands"]
+        assert "access MgCreate" in steps[mg]["commands"] and "access MgAddSub" in steps[mg]["commands"]
+        assert "access Revoke" in steps[-1]["commands"] and "--keep-groups" not in steps[-1]["commands"], plan_id
+
+
+def test_azure_entra_steps_grant_root_rights_only_for_the_deploy():
+    # A tenant-scope deploy fails validation without deployments/* at "/"; the guide grants it just
+    # before the deploy and removes it straight after, leaving any management-group setup alone.
+    g = guides.load(REPO / "tools" / "guides" / "azure.yml")
+    entra = [s for s in guides.located_steps(g) if s[1].get("template") == "azure-source-entra-id-logs-tenant"]
+    assert entra
+    for where, s in entra:
+        c = s["commands"]
+        assert c.index("access Grant --for entra") < c.index("--yes") < c.index("access Revoke --keep-groups"), where
+        assert "deployments/validate/action" in s["do"] and "Entra admin center" in s["do"], where
 
 
 def test_every_azure_step_says_how_to_check_it():
