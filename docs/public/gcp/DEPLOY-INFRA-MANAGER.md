@@ -77,13 +77,14 @@ Run [`tools/gcp-guided-setup/preflight.sh`](../../tools/gcp-guided-setup/preflig
 
 ## Step 1 — Enable the APIs
 
-`LOCATION` is a standard Google Cloud region. `gcloud infra-manager locations list` does not
-exist; check the Infra Manager locations page if you need the authoritative list.
+Replace LOGGING_PROJECT_ID with your logging project's ID, YOUR_ORG_ID with your organization's ID, and
+INFRA_MANAGER_REGION with a Google Cloud region your organization allows. `gcloud infra-manager locations list`
+does not exist; check the Infra Manager locations page if you need the authoritative list.
 
 ```bash
-export LOG_PROJECT=acme-security-logging
-export ORG_ID=123456789012
-export LOCATION=us-central1
+export LOG_PROJECT=LOGGING_PROJECT_ID
+export ORG_ID=YOUR_ORG_ID
+export LOCATION=INFRA_MANAGER_REGION
 export SA=infra-manager-abstract
 
 gcloud config set project "$LOG_PROJECT"

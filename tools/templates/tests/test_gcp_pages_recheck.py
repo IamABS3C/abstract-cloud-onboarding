@@ -386,3 +386,19 @@ def test_the_cmek_option_discloses_the_decrypter_grant_and_its_undo():
     near = t[i:i + 900]
     for words in ("roles/cloudkms.cryptoKeyDecrypter", "the key's owner decides", "terraform destroy", "roles/cloudkms.admin"):
         assert words.lower() in near.lower(), (words, near)
+
+
+# ── Writer minor (pre-existing): the reference docs hand out no example company, organization or region ──────
+REGION = re.compile(r"\b(?:us|europe|asia|northamerica|southamerica|australia|me|africa)-[a-z]+\d+(?:-[a-z])?\b")
+
+
+@pytest.mark.parametrize("name", sorted(p.name for p in DOCS.glob("*.md") if p.name != "FILTERS.md"))
+def test_reference_doc_commands_name_no_example_project_org_or_region(name):
+    t = (DOCS / name).read_text(encoding="utf-8")
+    for m in FENCE.finditer(t):
+        if m.group(1) not in ("", "bash", "sh", "shell"):
+            continue
+        b = m.group(2)
+        if not re.search(r"^\s*(gcloud|export|terraform|cd|curl|\(umask)\b", b, re.M):
+            continue                                   # printed output and diagrams, not commands
+        assert "acme" not in b.lower() and "123456789012" not in b and not REGION.search(b), (name, b[:200])

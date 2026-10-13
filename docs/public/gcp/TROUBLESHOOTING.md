@@ -3,13 +3,13 @@
 Use this when the feed is quiet, short or stopped. Work the checks in order. Each one rules out a
 hop in [the data flow](DATAFLOW.md), so the first one that fails is where the fault is.
 
-Examples use `acme-security-logging` for the logging project and `123456789012` for the
-organization. Replace them with yours. Run `./tools/gcp-guided-setup/abstract-gcp-setup.sh --check`
+The checks use LOG_PROJECT and ORG_ID. Load them from the guided setup's answers with
+`source ~/.abstract-gcp-setup.env`, or set them below, replacing LOGGING_PROJECT_ID and YOUR_ORG_ID with yours. Run `./tools/gcp-guided-setup/abstract-gcp-setup.sh --check`
 first: it runs most of these checks for you and changes nothing.
 
 ```bash
-export LOG_PROJECT=acme-security-logging
-export ORG_ID=123456789012
+export LOG_PROJECT=LOGGING_PROJECT_ID
+export ORG_ID=YOUR_ORG_ID
 ```
 
 ---
