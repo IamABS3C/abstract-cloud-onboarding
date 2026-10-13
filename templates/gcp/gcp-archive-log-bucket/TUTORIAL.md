@@ -255,7 +255,7 @@ Copy the example:
 cp terraform.tfvars.example terraform.tfvars
 ```
 
-Each value is described in the file. The required ones are not commented out, and hold an UPPERCASE placeholder until you replace it. `terraform plan` does not notice one left behind, so step 3 checks for them first.
+Each value is described in the file. The required ones are not commented out, and hold an UPPERCASE placeholder until you replace it. Terraform does not notice one left behind, so **3. Preview** below checks for them before the plan.
 
 Replace:
 

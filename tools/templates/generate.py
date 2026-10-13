@@ -643,8 +643,8 @@ _WHERE = {"log_project": "your logging project ID (LOG_PROJECT; `echo \"$LOG_PRO
 def _values(t: Template) -> list[str]:
     req = [p for p in t.parameters if p.required]
     out = ["Each value is described in the file. The required ones are not commented out, and hold an UPPERCASE "
-           "placeholder until you replace it. `terraform plan` does not notice one left behind, so step 3 checks for "
-           "them first."]
+           "placeholder until you replace it. Terraform does not notice one left behind, so **3. Preview** below "
+           "checks for them before the plan."]
     if req:
         out += ["", "Replace:", "", *(f"- `{p.name}`: {_WHERE.get(p.name) or _cell(p.description)}" for p in req)]
     return out + [""]
