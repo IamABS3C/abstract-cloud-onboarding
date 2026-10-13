@@ -131,8 +131,10 @@ plans:
           Give the person who deploys the Policy the two roles it needs on the management group, and
           nothing wider: Resource Policy Contributor, for the policy definition and assignments, and Role
           Based Access Control Administrator, for the role assignments of the Policy identities. A Global
-          Administrator without rights on <mg-id> elevates first. Each grant is asked first and recorded,
-          so the step after remediation removes exactly these.
+          Administrator without rights on <mg-id> elevates first. Each grant is asked first and recorded in
+          ~/.abstract-azure-access.env, so the step after remediation removes exactly these. Remediation can
+          take hours: Cloud Shell keeps that file between sessions only when it has storage attached, so in
+          an ephemeral session download it (Manage files, Download) before you close it.
         warning: >-
           Until they are removed, <user> can change Policy and grant roles on everything under <mg-id>, and
           an elevated Global Administrator can grant roles anywhere in the tenant.
@@ -335,11 +337,13 @@ plans:
           ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id>
           ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id> --yes
           ./azure-source-entra-id-logs-tenant/deploy.sh access Revoke --keep-groups
+          ./azure-source-entra-id-logs-tenant/deploy.sh access Check --assignee <user>
         template: azure-source-entra-id-logs-tenant
         needs: [EventHub]
         verify: >-
           az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01"
-          lists abstract-entra-logstream with eventHubName abs-prod-entra.
+          lists abstract-entra-logstream with eventHubName abs-prod-entra, and the last Check shows no
+          Contributor or Owner for <user> at "/" and elevation "no".
       - &connect
         stage: verify
         who: Abstract admin, with a Cloud admin to copy the key
@@ -513,11 +517,13 @@ plans:
           ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id>
           ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id> --yes
           ./azure-source-entra-id-logs-tenant/deploy.sh access Revoke --keep-groups
+          ./azure-source-entra-id-logs-tenant/deploy.sh access Check --assignee <user>
         template: azure-source-entra-id-logs-tenant
         needs: [EventHub]
         verify: >-
           az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01"
-          lists abstract-entra-logstream with eventHubName abs-prod-entra.
+          lists abstract-entra-logstream with eventHubName abs-prod-entra, and the last Check shows no
+          Contributor or Owner for <user> at "/" and elevation "no".
       - *connect
       - *alerts
       - *verify-sources

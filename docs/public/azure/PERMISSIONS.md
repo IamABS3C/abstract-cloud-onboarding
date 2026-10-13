@@ -39,6 +39,9 @@ Each write is printed and asked first, and recorded in `~/.abstract-azure-access
 
 `Elevate` is the same switch as Entra ID, Properties, **Access management for Azure resources**: it gives
 the Global Administrator User Access Administrator at `/`, which is what lets them grant anything there.
+**Elevation alone does not fix the error.** User Access Administrator, like Role Based Access Control
+Administrator, can grant roles but holds no `Microsoft.Resources/deployments/*`, so the person who
+deploys still needs Contributor (or Owner) at `/`, which is what `Grant --for entra` adds.
 `Revoke` removes what `Grant` added, then the elevation, and only what this setup recorded. Run it as the
 same person in the same Cloud Shell, because the record lives in that home directory.
 
@@ -91,7 +94,7 @@ back, and a group `MgCreate` made is deleted only once it is empty.
 | App registrations by Policy | Global Administrator or Privileged Role Administrator | The Entra tenant | Once, for the managed identity's Graph consent (`./deploy.sh bootstrap`) |
 | Any Policy template | Management Group Contributor | The root management group | Only to create a group when the tenant protects the hierarchy |
 | Activity Log, one subscription | Monitoring Contributor, which includes `Microsoft.Resources/deployments/*` | The subscription, not a resource group | Deployer |
-| Resource-group templates | Contributor, or the role each README names (Owner or User Access Administrator where the template assigns roles) | The resource group | Deployer |
+| Resource-group templates | Contributor, plus User Access Administrator (or Owner instead of both) where the template creates role assignments | The resource group | Deployer. Each README names its own |
 
 Each template's README lists its own permissions in full, including the ones its managed identities need.
 
@@ -100,7 +103,8 @@ Based Access Control Administrator or Owner. A Global Administrator gets User Ac
 from `access Elevate`. Granting an Entra role needs Privileged Role Administrator or Global Administrator.
 
 > The `access` commands are tested against a stub Azure CLI only; they have not yet run against a live
-> tenant. Every role, scope and command above is from Microsoft Learn: *Tenant deployments with Bicep*
+> tenant. If `Revoke` finds nothing recorded, it lists what the caller and `--assignee` still hold rather
+> than reporting success, because the record may sit in another Cloud Shell. Every role, scope and command above is from Microsoft Learn: *Tenant deployments with Bicep*
 > (Required access), *Elevate access to manage all Azure subscriptions and management groups*, *Manage your
 > Azure subscriptions at scale with management groups*, *Protect your resource hierarchy*, and *Azure
 > built-in roles*.

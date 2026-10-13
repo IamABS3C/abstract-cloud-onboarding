@@ -41,7 +41,7 @@
 #    ../_modules/tenant-access.sh -a Elevate
 #    ../_modules/tenant-access.sh -a Grant     --for entra --assignee <upn|object-id>
 #    ../_modules/tenant-access.sh -a Grant     --for log-policy --assignee <upn|object-id> -m <mg-id>
-#    ../_modules/tenant-access.sh -a Revoke    [--keep-groups]
+#    ../_modules/tenant-access.sh -a Revoke    [--keep-groups] [--assignee <upn>] [-m <mg-id>]
 #  Options: --state <file> (default ~/.abstract-azure-access.env), --role <name> (entra only,
 #  default Contributor), --no-entra-role (skip the directory role, e.g. where PIM manages it),
 #  -y/--yes (no questions).
@@ -108,6 +108,10 @@ write() {
   fi
   if OUT=$("$@" 2>"$ERRF"); then return 0; fi
   local err; err=$(tr -d '\n' <"$ERRF" | head -c 400)
+  if grep -qiE 'RoleAssignmentExists|already exists' <<<"$err"; then
+    ok "already present; not recorded, so Revoke will leave it alone"
+    return 1
+  fi
   if grep -qiE 'AuthorizationFailed|Authorization_RequestDenied|does not have authorization|Insufficient privileges|Forbidden' <<<"$err"; then
     warn "FAILED, you do not hold the right for this: $err"
     warn "Hand the command above to someone who does, or have a Global Administrator run -a Elevate first."
@@ -145,11 +149,13 @@ resolve_assignee() {
   ok "$ASSIGNEE is $PRINCIPAL_TYPE $PRINCIPAL_ID"
 }
 
-# Assignment ids held directly AT the scope (not inherited), for one principal and role.
+# Assignment ids held directly AT the scope (not inherited), for one principal and role. Azure
+# returns resource ids in its own casing, so the scope is compared without case.
 held_at() {
   local principal="$1" role="$2" scope="$3"
-  az role assignment list --assignee "$principal" --role "$role" --scope "$scope" \
-    --query "[?scope=='${scope}'].id" -o tsv 2>/dev/null || true
+  { az role assignment list --assignee "$principal" --role "$role" --scope "$scope" \
+      --query "[].[id, scope]" -o tsv 2>/dev/null || true; } |
+    awk -F'\t' -v s="$scope" 'tolower($2) == tolower(s) { print $1 }'
 }
 
 hierarchy_raw() { az account management-group hierarchy-settings list --name "$TENANT" -o json 2>/dev/null || true; }
@@ -365,8 +371,30 @@ undo() {
   esac
 }
 
+# With nothing recorded here, show what is still granted instead of implying it is all gone: the
+# record may be in another Cloud Shell, or lost with an expired session.
+show_remaining() {
+  warn "nothing recorded in $STATE, on this machine. If access ran elsewhere, run Revoke there, or remove by hand what is listed below"
+  local me; me=$(me_id 2>/dev/null || true)
+  if [[ -n "$me" && -n "$(held_at "$me" "User Access Administrator" /)" ]]; then
+    warn "you are still elevated: az role assignment delete --assignee $me --role \"User Access Administrator\" --scope /"
+  else
+    ok "you are not elevated"
+  fi
+  [[ -n "$ASSIGNEE" ]] || { ok "add --assignee <upn> to list what that person still holds at \"/\" and on -m"; return 0; }
+  say "Roles $ASSIGNEE holds directly at \"/\""
+  az role assignment list --assignee "$ASSIGNEE" --scope / --query "[?scope=='/'].{role:roleDefinitionName, id:id}" -o table 2>/dev/null \
+    || warn "cannot list them: reading \"/\" needs a role there or elevation"
+  if [[ -n "$MG_ID" ]]; then
+    need_mg
+    say "Roles $ASSIGNEE holds on $MG_ID"
+    az role assignment list --assignee "$ASSIGNEE" --scope "${MG_SCOPE}/${MG_ID}" \
+      --query "[].{role:roleDefinitionName, scope:scope, id:id}" -o table 2>/dev/null || warn "cannot list them"
+  fi
+}
+
 do_revoke() {
-  [[ -s "$STATE" ]] || { ok "nothing recorded in $STATE"; return 0; }
+  [[ -s "$STATE" ]] || { show_remaining; return 0; }
   local lines=() keep=() line i
   while IFS= read -r line; do [[ -n "$line" ]] && lines+=("$line"); done <"$STATE"
   say "Undoing ${#lines[@]} recorded change(s), newest first; elevation last"

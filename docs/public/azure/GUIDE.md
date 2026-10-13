@@ -88,7 +88,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 3. **Foundation (optional).** A Global Administrator, or anyone with Owner on <mg-id>, for a deployer who holds neither, in Azure Cloud Shell (Bash).
 
-   Give the person who deploys the Policy the two roles it needs on the management group, and nothing wider: Resource Policy Contributor, for the policy definition and assignments, and Role Based Access Control Administrator, for the role assignments of the Policy identities. A Global Administrator without rights on &lt;mg-id> elevates first. Each grant is asked first and recorded, so the step after remediation removes exactly these.
+   Give the person who deploys the Policy the two roles it needs on the management group, and nothing wider: Resource Policy Contributor, for the policy definition and assignments, and Role Based Access Control Administrator, for the role assignments of the Policy identities. A Global Administrator without rights on &lt;mg-id> elevates first. Each grant is asked first and recorded in ~/.abstract-azure-access.env, so the step after remediation removes exactly these. Remediation can take hours: Cloud Shell keeps that file between sessions only when it has storage attached, so in an ephemeral session download it (Manage files, Download) before you close it.
 
    > **This changes:** Until they are removed, &lt;user> can change Policy and grant roles on everything under &lt;mg-id>, and an elevated Global Administrator can grant roles anywhere in the tenant.
 
@@ -240,9 +240,10 @@ Abstract writes processed events to a system of yours. This does not bring any A
    ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id>
    ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id> --yes
    ./azure-source-entra-id-logs-tenant/deploy.sh access Revoke --keep-groups
+   ./azure-source-entra-id-logs-tenant/deploy.sh access Check --assignee <user>
    ```
 
-   **Check:** az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01" lists abstract-entra-logstream with eventHubName abs-prod-entra.
+   **Check:** az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01" lists abstract-entra-logstream with eventHubName abs-prod-entra, and the last Check shows no Contributor or Owner for &lt;user> at "/" and elevation "no".
 
 12. **Verify.** Abstract admin, with a Cloud admin to copy the key, in Abstract console, then the Azure portal.
 
@@ -372,9 +373,10 @@ Abstract writes processed events to a system of yours. This does not bring any A
    ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id>
    ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id> --yes
    ./azure-source-entra-id-logs-tenant/deploy.sh access Revoke --keep-groups
+   ./azure-source-entra-id-logs-tenant/deploy.sh access Check --assignee <user>
    ```
 
-   **Check:** az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01" lists abstract-entra-logstream with eventHubName abs-prod-entra.
+   **Check:** az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01" lists abstract-entra-logstream with eventHubName abs-prod-entra, and the last Check shows no Contributor or Owner for &lt;user> at "/" and elevation "no".
 
 5. **Verify.** Abstract admin, with a Cloud admin to copy the key, in Abstract console, then the Azure portal.
 
@@ -475,9 +477,10 @@ Abstract writes processed events to a system of yours. This does not bring any A
    ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id>
    ./azure-source-entra-id-logs-tenant/deploy.sh <region> --parameters eventHubAuthorizationRuleId=<rule-id> --yes
    ./azure-source-entra-id-logs-tenant/deploy.sh access Revoke --keep-groups
+   ./azure-source-entra-id-logs-tenant/deploy.sh access Check --assignee <user>
    ```
 
-   **Check:** az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01" lists abstract-entra-logstream with eventHubName abs-prod-entra.
+   **Check:** az rest --method get --url "https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings?api-version=2017-04-01" lists abstract-entra-logstream with eventHubName abs-prod-entra, and the last Check shows no Contributor or Owner for &lt;user> at "/" and elevation "no".
 
 4. **Verify.** Abstract admin, with a Cloud admin to copy the key, in Abstract console, then the Azure portal.
 

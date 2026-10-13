@@ -9,7 +9,8 @@ case "$args" in
   "ad user show"*) [ -n "${USER_OID:-}" ] && echo "$USER_OID" || exit 1 ;;
   "ad group show"*|"ad sp show"*) exit 1 ;;
   "role assignment list"*)
-     if [ -n "${HELD:-}" ] && [[ "$args" == *"--role $HELD "* ]]; then echo held-1; fi ;;
+     scope=$(sed -n 's/.*--scope \([^ ]*\).*/\1/p' <<<"$args")
+     if [ -n "${HELD:-}" ] && [[ "$args" == *"--role $HELD "* ]]; then printf 'held-1\t%s\n' "${HELD_SCOPE:-$scope}"; fi ;;
   "role assignment create"*)
      [ -n "${ROLE_ASSIGN_ERR:-}" ] && { echo "$ROLE_ASSIGN_ERR" >&2; exit 1; }
      n=$(cat "$STATE_DIR/ra" 2>/dev/null || echo 0); n=$((n+1)); echo $n > "$STATE_DIR/ra"; echo "ra-$n" ;;

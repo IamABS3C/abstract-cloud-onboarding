@@ -214,3 +214,34 @@ def test_usage_prints_the_whole_header_and_nothing_after_it(tmp_path):
     assert "Abstract Security - Azure tenant access" in out
     assert "holds the right. Reads no secrets and writes none." in out
     assert "set -euo" not in out and "=====" not in out
+
+
+def test_a_held_role_matches_whatever_casing_azure_returns_the_scope_in(tmp_path):
+    ns = "/subscriptions/s/resourceGroups/rg/providers/Microsoft.EventHub/namespaces/ns"
+    r, out, log = _run(tmp_path, "-a", "Grant", "--for", "log-policy", "--assignee", "ada@contoso.test",
+                       "-m", "mg-abstract", "--namespace", ns, "--yes",
+                       HELD="Role Based Access Control Administrator", HELD_SCOPE=ns.lower())
+    assert r.returncode == 0, out
+    creates = [line for line in log.splitlines() if line.startswith("az role assignment create")]
+    assert not [line for line in creates if f"--scope {ns} " in line], creates
+    assert len(creates) == 2  # the two management-group roles, which were not held
+    assert "already held directly" in out
+
+
+def test_an_assignment_azure_says_exists_is_present_and_not_recorded(tmp_path):
+    r, out, _ = _run(tmp_path, "-a", "Grant", "--for", "entra", "--assignee", "ada@contoso.test",
+                     "--no-entra-role", "--yes",
+                     ROLE_ASSIGN_ERR="ERROR: (RoleAssignmentExists) The role assignment already exists.")
+    assert "already present" in out and "FAILED" not in out, out
+    assert _state(tmp_path) == []
+
+
+def test_revoke_with_nothing_recorded_here_shows_what_is_still_granted(tmp_path):
+    r, out, log = _run(tmp_path, "-a", "Revoke", "--assignee", "ada@contoso.test", "-m", "mg-abstract",
+                       HELD="User Access Administrator")
+    assert r.returncode == 0, out
+    assert "on this machine" in out and "everything recorded is undone" not in out
+    assert "you are still elevated" in out
+    assert "role assignment list --assignee ada@contoso.test --scope /" in log
+    assert "role assignment list --assignee ada@contoso.test --scope /providers/Microsoft.Management/managementGroups/mg-abstract" in log
+    assert " delete" not in log
