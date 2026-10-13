@@ -1986,11 +1986,26 @@ for s in json.loads(sys.stdin.read() or "[]"):
       bad "could not check service account $email: $(first_line "$out")"
     fi
   done
-  if mon_list alertPolicies "alert policies" "$p"; then
-    for n in $MON_NAMES; do td_add 5 remove "alert policy $n" mon_delete "$n"; td_show "DELETE https://monitoring.googleapis.com/v3/$n"; done; fi
-  if mon_list notificationChannels "notification channels" "$p"; then
-    for n in $MON_NAMES; do td_add 5 remove "alert channel $n" mon_delete "$n" force=true; td_show "DELETE https://monitoring.googleapis.com/v3/$n?force=true"; done; fi
+  if td_mon alertPolicies "alert policies" "$p"; then
+    for n in $MON_NAMES; do td_add 5 remove "alert policy $n" mon_delete "$n"; td_show "DELETE https://monitoring.googleapis.com/v3/$n"; done
+    td_mon notificationChannels "notification channels" "$p" && for n in $MON_NAMES; do
+      td_add 5 remove "alert channel $n" mon_delete "$n" force=true; td_show "DELETE https://monitoring.googleapis.com/v3/$n?force=true"; done
+  fi
   td_add 9 byhand "logging project $p: never deleted here. If it holds nothing else: gcloud projects delete $p (Google keeps a deleted project for 30 days, and gcloud projects undelete $p restores it until then)"
+}
+
+# td_mon <collection> <what> <project>: like mon_list, except that a project with the Monitoring API off has no
+# alerts (script step 8 is optional, and only it turns the API on): said, and not a failure. Status 1 then, and for
+# any other failure, which mon_list reports.
+td_mon() {
+  local body code
+  body=$(curl -s -w '\n%{http_code}' -H "Authorization: Bearer $(token)" "https://monitoring.googleapis.com/v3/projects/$3/$1?pageSize=200")
+  code=${body##*$'\n'}
+  if [[ "$code" == 403 ]] && grep -qiE 'SERVICE_DISABLED|has not been used in project|it is disabled' <<<"${body%$'\n'*}"; then
+    [[ "$1" == alertPolicies ]] && td_add 5 kept "no alerts in $3: the Monitoring API is off there (script step 8 never ran)"
+    MON_NAMES=""; return 1
+  fi
+  mon_list "$@"
 }
 
 # td_audit <resource url> <label>: the Data Access settings there.

@@ -100,13 +100,13 @@ def _stub(tmp_path, orgs=f"{ORG}\n", folders_denied=False):
 STATE = f"ORG_ID={ORG}\nSCOPE=organization\nSCOPE_ID={ORG}\nLOG_PROJECT=acme-logging\n"
 
 
-def plain(tmp_path, *args, state=STATE, **kw):
+def plain(tmp_path, *args, state=STATE, curl=CURL, **kw):
     script = tree(tmp_path)
     stub = _stub(tmp_path, **kw)
     b = tmp_path / "bin"
     b.mkdir(exist_ok=True)
     (b / "gcloud").write_text(GCLOUD)
-    (b / "curl").write_text(CURL)
+    (b / "curl").write_text(curl)
     for f in ("gcloud", "curl"):
         (b / f).chmod(0o755)
     st = tmp_path / "answers.env"
@@ -289,3 +289,15 @@ def test_typing_the_organization_id_deletes(tmp_path):
     assert "logging sinks delete abstract-org-audit-sink" in calls, screen[-2000:]
     assert "removed topic abstract-audit-logs in acme-logging" in screen
     assert "<<TIMEOUT>>" not in screen
+
+
+MONITORING_OFF = CURL.replace('  *alertPolicies*)', """  *alertPolicies*|*notificationChannels*) printf '%s%s' '{"error":{"code":403,"message":"Cloud Monitoring API has not been used in project acme-logging before or it is disabled.","status":"PERMISSION_DENIED","details":[{"reason":"SERVICE_DISABLED"}]}' "${code/200/403}" ;;
+  *alertPoliciesX*)""")
+
+
+def test_a_logging_project_without_the_monitoring_api_has_no_alerts_and_is_not_a_failure(tmp_path):
+    # Script step 8 is optional and the only step that turns the Monitoring API on. Without it, listing alerts
+    # answers 403 SERVICE_DISABLED (the body Google gives for an API that is off; stubbed here, not measured).
+    rc, out, calls, st, stub = plain(tmp_path, "--teardown", "--confirm", "--yes-i-mean-it", curl=MONITORING_OFF)
+    assert "could not list alert policies" not in out and "the Monitoring API is off there" in out, out[-1500:]
+    assert rc == 0 and not st.exists(), out[-800:]
