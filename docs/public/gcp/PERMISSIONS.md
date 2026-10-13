@@ -77,6 +77,19 @@ counts every route. The roles outlive the setup, so take them back once the pipe
 `--remove` and `--teardown` each list every binding `--grant` recorded with the `remove-iam-policy-binding`
 command that takes it back, and `--teardown --include-grants` removes those bindings, and only those.
 
+### What `--teardown` needs
+
+`--teardown` reads across the organization before it deletes anything, so the person running it needs to see
+the folders and projects (`roles/browser` at the organization) and, for each kind of piece it finds, the role
+that made it: `roles/logging.configWriter` where the sinks are; `roles/pubsub.admin` and
+`roles/iam.serviceAccountAdmin` in each project holding an `abstract-…` topic or reader account;
+`roles/monitoring.editor` there for the alerts; and, once it has found an `abstract-…` topic, at the
+organization `roles/securitycenter.notificationConfigEditor` for Security Command Center notification configs
+and `roles/cloudasset.owner` for Cloud Asset feeds. A listing it is refused is reported as a failure, not as
+nothing found, and the answers file stays; that includes an organization without Security Command Center,
+where the notification-config listing may be refused. `--include-audit-settings` also needs
+`roles/iam.securityAdmin` at the scope script step 6 changed, as step 6 did.
+
 ---
 
 ## By deployment

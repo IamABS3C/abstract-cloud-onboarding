@@ -28,9 +28,10 @@
 #                                 setup and the templates make across the organization; deletes only with
 #                                 --teardown --confirm (asks you to type the organization ID; with no terminal it
 #                                 also needs --yes-i-mean-it). Never deletes a project or Terraform state: prints
-#                                 their commands. Options: --org <id>, --project <id> (repeatable),
-#                                 --include-audit-settings (take off the log types step 6 turns on; a copy is
-#                                 saved first), --include-grants (remove the bindings --grant recorded)
+#                                 their commands, and bucket notifications by hand. Options: --org <id>,
+#                                 --project <id> (repeatable), --include-audit-settings (take off only the log
+#                                 types step 6 recorded adding, a copy saved first; with no record, nothing),
+#                                 --include-grants (remove the bindings --grant recorded)
 #    ./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant <email>
 #                                 the roles the setup needs, for that person (user:, group: or serviceAccount:
 #                                 before the email; a bare email is a user): what each is for, required or

@@ -163,14 +163,19 @@ project. Without `--confirm` it only prints the list.
 
 **The full reset finds what the setup makes, whatever was recorded.** `--teardown` looks across the
 organization (bounded, and it says when it stopped looking): sinks named `abstract-…` or sending to a topic
-named `abstract-audit-logs`, at the organization and in its folders and projects; in each project holding that
-topic, its `abstract-…` topics and every subscription on them, the two reader service accounts (deleting one
-deletes its keys) and the "Abstract log pipeline" alerts and channels. With `--confirm` it deletes the sinks
-first, so nothing is routed to a topic about to go, then subscriptions, topics, service accounts and alerts.
-It lists and keeps your Data Access audit settings unless you add `--include-audit-settings` (then it takes
-off only the log types script step 6 turns on, on the services it turns them on for, after saving a copy, with
-the policy's etag and `updateMask=auditConfigs`), and the bindings `--grant` recorded unless you add
-`--include-grants`. It never deletes a project or Terraform state: it prints `gcloud projects delete` for each
+named `abstract-audit-logs`, at the organization and in its folders and projects; in every project, its
+`abstract-…` topics and every subscription on them, the reader service accounts named `abstract-…-reader`
+(deleting one deletes its keys) and, where it found a topic, the "Abstract log pipeline" alerts and channels;
+at the organization, the Security Command Center notification configs and Cloud Asset feeds that send to one of
+those topics. Cloud Storage bucket notifications cannot be found without reading every bucket, so for each
+topic it prints how to find and delete them by hand. With `--confirm` it deletes the sinks, notification
+configs and feeds first, so nothing is sent to a topic about to go, then subscriptions, topics, service
+accounts and alerts. A listing it cannot read is a failure, never "none found", and the answers file stays.
+It lists and keeps your Data Access audit settings unless you add `--include-audit-settings`: then it takes
+off exactly the log types script step 6 recorded adding (only what Google confirmed), at the scope where it
+added them, after saving a copy, with the policy's etag and `updateMask=auditConfigs`. A log type that was on
+before stays. With no such record it changes nothing and prints how to do it by hand. The bindings `--grant`
+recorded stay unless you add `--include-grants`. It never deletes a project or Terraform state: it prints `gcloud projects delete` for each
 logging project, and the `terraform state rm` lines for each template folder that still has state (the
 topic, subscription and sink carry `prevent_destroy`, so `terraform destroy` refuses them). Without a terminal,
 `--confirm` also needs `--yes-i-mean-it`.
