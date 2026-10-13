@@ -1913,14 +1913,16 @@ TEARDOWN=false; TD_ORG=""; TD_AUDIT=false; TD_GRANTS=false; YES_I_MEAN_IT=false;
 TD_MAX_CONTAINERS=50; TD_MAX_PROJECTS=200
 TD_GROUPS=("Log sinks" "Subscriptions" "Topics" "Service accounts and key files" "Alerts and notification channels"
   "Data Access audit settings" "Role grants made by --grant" "Terraform state" "Projects")
-TD_G=(); TD_K=(); TD_WHAT=(); TD_CMD=(); TD_SHOW=()
-# td_add <group 1-9> <remove|byhand|kept> <what> [command...]: one line of the list. A command is kept %q-quoted,
-# so it is run as the same words it was printed as; a function (mon_delete, td_audit_remove) prints its name and
-# arguments, never the token its request carries.
+TD_G=(); TD_K=(); TD_WHAT=(); TD_CMD=(); TD_SHOW=(); TD_ARGV=(); TD_OFF=(); TD_LEN=()
+# td_add <group 1-9> <remove|byhand|kept> <what> [command...]: one line of the list. The command's words are kept
+# as words (TD_ARGV, from TD_OFF for TD_LEN), and td_run runs exactly those words: a name a listing returned is
+# never read back as shell. TD_CMD is the same words %q-quoted, only to print. A function (mon_delete,
+# td_audit_remove) prints its name and arguments, never the token its request carries.
 td_add() {
   local g="$1" k="$2" w="$3"; shift 3
   TD_G+=("$g"); TD_K+=("$k"); TD_WHAT+=("$w")
-  if (( $# )); then TD_CMD+=("$(printf '%q ' "$@")"); else TD_CMD+=(""); fi
+  TD_OFF+=("${#TD_ARGV[@]}"); TD_LEN+=("$#")
+  if (( $# )); then TD_CMD+=("$(printf '%q ' "$@")"); TD_ARGV+=("$@"); else TD_CMD+=(""); fi
   TD_SHOW+=("")
 }
 td_show() { TD_SHOW[$(( ${#TD_SHOW[@]} - 1 ))]="$1"; }   # what the list prints in place of the last item's command
@@ -2196,7 +2198,7 @@ teardown() {
   for ((g = 1; g <= 7; g++)); do
     for ((i = 0; i < ${#TD_WHAT[@]}; i++)); do
       [[ "${TD_G[$i]}" == "$g" && "${TD_K[$i]}" == remove ]] || continue
-      td_run "${TD_WHAT[$i]}" "${TD_CMD[$i]}"
+      td_run "$i"
     done
   done
   say ""
@@ -2206,13 +2208,14 @@ teardown() {
   else say "  Some items could not be removed; your answers file stays, so this can be run again:  $(again --teardown)"; fi
 }
 
-# td_run <what> <%q-quoted command>: one delete, and its result. Already gone counts as removed.
+# td_run <item>: one delete, and its result. Already gone counts as removed. It runs the words td_add kept, as an
+# argument list: nothing is parsed again, so no name can become a command.
 td_run() {
-  local out
-  # shellcheck disable=SC2086  # the command was stored %q-quoted by td_add; eval reads back exactly those words
-  if out=$(eval "$2" 2>&1); then pass "removed ${1%% (*}"
-  elif grep -qiE 'NOT_FOUND|not found|does not exist' <<<"$out"; then pass "${1%% (*} was already gone"
-  else bad "could not remove ${1%% (*}: $(first_line "$out")"; fi
+  local i="$1" out what; what="${TD_WHAT[$1]%% (*}"
+  (( TD_LEN[i] > 0 )) || { bad "could not remove $what: no command was recorded for it"; return; }
+  if out=$("${TD_ARGV[@]:TD_OFF[i]:TD_LEN[i]}" 2>&1); then pass "removed $what"
+  elif grep -qiE 'NOT_FOUND|not found|does not exist' <<<"$out"; then pass "$what was already gone"
+  else bad "could not remove $what: $(first_line "$out")"; fi
 }
 
 # ─────────────────────────────────────────────────────────────────────────────

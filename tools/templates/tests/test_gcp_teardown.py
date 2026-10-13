@@ -23,11 +23,13 @@ FOLDER = "456789012345"
 
 GCLOUD = r"""#!/usr/bin/env bash
 echo "gcloud $*" >> "$STUB/calls"
+printf '%s\0' "$@" > "$STUB/argv-$(wc -l < "$STUB/calls" | tr -d ' ')"     # the words as received, one call each
 case "$*" in
   "config get-value account") echo admin@example.com ;;
   "auth print-access-token") echo ya29.LIVE-TOKEN ;;
   "organizations list"*) cat "$STUB/orgs" ;;
-  "logging sinks list --organization=ORG"*) printf 'abstract-org-audit-sink\tpubsub.googleapis.com/projects/acme-logging/topics/abstract-audit-logs\nsiem-export\tstorage.googleapis.com/siem-bucket\n_Default\tlogging.googleapis.com/projects/x/locations/global/buckets/_Default\n' ;;
+  "logging sinks list --organization=ORG"*) [[ -f "$STUB/evil-sink" ]] && printf '%s\tpubsub.googleapis.com/projects/acme-logging/topics/abstract-audit-logs\n' "$(cat "$STUB/evil-sink")"
+                                          printf 'abstract-org-audit-sink\tpubsub.googleapis.com/projects/acme-logging/topics/abstract-audit-logs\nsiem-export\tstorage.googleapis.com/siem-bucket\n_Default\tlogging.googleapis.com/projects/x/locations/global/buckets/_Default\n' ;;
   "logging sinks list --folder=FOLDER"*) printf 'team-audit-export\tpubsub.googleapis.com/projects/acme-logging/topics/abstract-audit-logs\n' ;;
   "logging sinks list --project="*) : ;;
   "resource-manager folders list --organization=ORG"*) [[ -f "$STUB/folders-denied" ]] && { echo "ERROR: (gcloud.resource-manager.folders.list) PERMISSION_DENIED: denied" >&2; exit 1; }; echo FOLDER ;;
@@ -301,3 +303,28 @@ def test_a_logging_project_without_the_monitoring_api_has_no_alerts_and_is_not_a
     rc, out, calls, st, stub = plain(tmp_path, "--teardown", "--confirm", "--yes-i-mean-it", curl=MONITORING_OFF)
     assert "could not list alert policies" not in out and "the Monitoring API is off there" in out, out[-1500:]
     assert rc == 0 and not st.exists(), out[-800:]
+
+
+def argvs(stub):
+    """Every gcloud call's words, exactly as the stub received them."""
+    return [f.read_bytes().split(b"\0")[:-1] for f in sorted(stub.glob("argv-*"), key=lambda f: int(f.name[5:]))]
+
+
+def test_a_resource_name_is_never_run_as_shell_and_reaches_the_delete_as_one_word(tmp_path):
+    # A name holding shell syntax, as a listing could return it. Markers are absolute, under tmp_path.
+    m = tmp_path / "markers"
+    m.mkdir()
+    name = f"abstract-x $(touch {m}/M1); touch {m}/M2 `touch {m}/M3` \"$HOME\" '*' | touch {m}/M4"
+    stub = _stub(tmp_path)
+    (stub / "evil-sink").write_text(name)
+    rc, out, calls, st, stub = plain(tmp_path, "--teardown", "--confirm", "--yes-i-mean-it")
+    assert list(m.iterdir()) == [], out[-1500:]
+    sink_deletes = [a for a in argvs(stub) if a[:3] == [b"logging", b"sinks", b"delete"]]
+    assert [name.encode(), f"--organization={ORG}".encode(), b"--quiet"] in [a[3:] for a in sink_deletes], sink_deletes
+
+
+def test_the_script_never_reads_text_back_as_shell():
+    # td_run once ran each queued delete through eval. %q quoting made that safe in every case measured, but the
+    # safety rested on quoting and parsing staying in step; an argv array has nothing to keep in step.
+    code = [l for l in (SRC / "abstract-gcp-setup.sh").read_text().splitlines() if not l.lstrip().startswith("#")]
+    assert not [l for l in code if re.search(r"(^|[^A-Za-z_])eval\b", l.split(" #", 1)[0])], "eval is back"
