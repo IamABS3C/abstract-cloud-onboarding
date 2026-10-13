@@ -141,7 +141,8 @@ Pick the billing account explicitly: an organization often has several, and taki
 gcloud billing accounts list --filter=open=true --format='table(name.basename():label=ID,displayName)'
 ```
 
-Keep the ID you chose in BILLING_ACCOUNT_ID for the commands below. Replace XXXXXX-XXXXXX-XXXXXX with it (that is
+Keep the ID you chose in BILLING_ACCOUNT_ID for the commands below: it is the same ID the role commands under Check
+first name as BILLING_ACCOUNT_ID. Replace XXXXXX-XXXXXX-XXXXXX with it (that is
 its format):
 
 ```bash

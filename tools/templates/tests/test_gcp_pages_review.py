@@ -363,7 +363,7 @@ def test_g19_step_10_and_the_walkthrough_say_to_take_the_grants_back():
     assert "GRANTS" in body
     w = (REPO / "tools" / "gcp-guided-setup" / "WALKTHROUGH.md").read_text(encoding="utf-8")
     done = w[w.index("## Done"):]
-    assert "--grant" in done and "remove-iam-policy-binding" in " ".join(done.split()) or "--remove" in done
+    assert "--grant" in done and ("remove-iam-policy-binding" in " ".join(done.split()) or "--remove" in done)
 
 
 # ── G20: --grant only where it helps ─────────────────────────────────────────
