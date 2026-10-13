@@ -74,7 +74,7 @@ it('a step renders its roles, the grant for the path, and console labels in bold
   const html = renderToStaticMarkup(<StepView g={g} n={1} s={step} items={items} a={a} values={{ ORG_ID: '42' }} />);
   expect(html).toContain('Logs Configuration Writer');
   expect(html).toContain('<b class="ui-label"><span>Create sink</span></b>');
-  expect(html).toContain('Grant Access');                    // the console route, not a command
+  expect(html).toContain('Grant access');                    // the console route, not a command
   const cli = renderToStaticMarkup(<StepView g={g} n={1} s={step} items={visibleSteps(g, { ...a, path: 'cli' })[0]!.items} a={{ ...a, path: 'cli' }} values={{ ORG_ID: '42' }} />);
   expect(cli.replace(/<[^>]+>/g, '')).toContain('--organization=42');
   expect(cli).toContain('<mark class="ph"');                 // YOUR_EMAIL is not typed yet

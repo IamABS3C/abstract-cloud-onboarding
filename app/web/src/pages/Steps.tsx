@@ -55,11 +55,11 @@ function ItemView({ it, values, cloud }: { it: Item; values: Record<string, stri
   return <p style={{ margin: 0 }}><Rich text={it.say ?? ''} values={values} /></p>;
 }
 
-/** How to grant a role in the console, from Google's "Grant a single role" page. A grant on a billing account or on
+/** How to grant a role in the console, as the live console labels it (read 2026-10-13). A grant on a billing account or on
  *  one service account has no click path here, so those show the command instead. */
 function consoleGrant(r: Role, a: Answers): string | null {
   if (r.kind === 'billing' || r.kind === 'service_account') return null;
-  return `On the [[IAM]] page, select ${roleWhere(r, a)}. Click [[Grant Access]] and enter the principal (or, if they are listed already, [[Edit principal]] on their row, then [[Add another role]]). Click [[Select a role]], choose ${r.title}, and click [[Save]].`;
+  return `On the [[IAM]] page, select ${roleWhere(r, a)} and click [[Grant access]]. In [[New principals]] enter the principal, in [[Role]] search for ${r.title} and pick it, and click [[Save]].`;
 }
 
 function Roles({ g, s, a, values }: { g: StepGuide; s: WalkStep; a: Answers; values: Record<string, string> }) {

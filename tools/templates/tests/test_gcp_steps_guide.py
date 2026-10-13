@@ -138,3 +138,11 @@ def test_the_roles_shown_are_the_ones_the_script_grants():
 def test_the_page_is_generated_from_the_guide():
     page = (REPO / "docs" / "public" / "gcp" / "STEP-BY-STEP.md").read_text(encoding="utf-8")
     assert page == steps.render(DOC)
+
+
+def test_every_screenshot_is_used_and_every_one_used_exists():
+    folder = REPO / "app" / "web" / "public" / "guide" / "gcp"
+    used = {it["shot"] for _, it in steps.lines(DOC) if "shot" in it}
+    have = {p.name for p in folder.iterdir()}
+    assert used == have, (used ^ have)
+    assert all(n.endswith(".webp") for n in have)
