@@ -96,6 +96,8 @@ def main(argv: list[str] | None = None) -> int:
                 problems.append(f"{t.cloud}/{t.id}: bicep build failed: {first_line}")
         problems += [f"{references.PATH.name}: {p}" for p in references.problems(references.load())]
         problems += references.template_problems(templates, references.index())
+        from . import steps
+        problems += [f"tools/guides/steps/{c}.yml: {p}" for c, d in steps.load_all().items() for p in steps.problems(d)]
         if problems:
             return _fail(problems)
         print(f"{len(templates)} template(s) valid")

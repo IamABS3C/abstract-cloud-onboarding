@@ -213,6 +213,9 @@ def _root_readme(templates, repo_root: Path) -> str:
         if (repo_root / "docs" / "public" / cloud / "GUIDE.md").is_file():
             out += [f"**Start here: [the setup guide](docs/{cloud}/GUIDE.md).** A few questions lead to one plan, "
                     "in order, from checking what you have to cleaning it up.", ""]
+        if (repo_root / "docs" / "public" / cloud / "STEP-BY-STEP.md").is_file():
+            out += [f"Every step, written for the console, the command line and Infrastructure Manager, with the roles each "
+                    f"needs and how to grant them: [step by step](docs/{cloud}/STEP-BY-STEP.md).", ""]
         out += ["| Template | Role | Summary |", "|---|---|---|"]
         out += [f"| [{t.title}]({links.repo_path(t)}/README.md) | {t.role} | {t.raw['summary']} |" for t in group]
         out.append("")

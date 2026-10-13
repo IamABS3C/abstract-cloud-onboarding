@@ -1,0 +1,323 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Step-by-step setup guide",
+  "description": "tools/guides/steps/<cloud>.yml: every step of the setup, each written for every way of doing it (the cloud console, the command line, Infrastructure Manager). The app's step-by-step page and docs/public/<cloud>/STEP-BY-STEP.md render it; the roles each step needs come from tools/gcp-guided-setup/permissions.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cloud",
+    "title",
+    "intro",
+    "choices",
+    "values",
+    "steps"
+  ],
+  "$defs": {
+    "when": {
+      "type": "object",
+      "description": "Shown only for these answers: choice id -> one option id or a list of them. Every choice named must match.",
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          }
+        ]
+      }
+    },
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "One line of a path: exactly one of say (a sentence; [[Label]] marks a console label), run (one command, copy-safe), paste (text for a console field), note or warn (a callout), shot (a screenshot in app/web/public/guide/<cloud>/), open (a console URL to open).",
+      "properties": {
+        "say": {
+          "type": "string"
+        },
+        "run": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "warn": {
+          "type": "string"
+        },
+        "shot": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+\\.(png|webp)$"
+        },
+        "alt": {
+          "type": "string"
+        },
+        "open": {
+          "type": "string",
+          "pattern": "^https://console\\.cloud\\.google\\.com/"
+        },
+        "label": {
+          "type": "string"
+        },
+        "when": {
+          "$ref": "#/$defs/when"
+        },
+        "paste": {
+          "type": "string",
+          "description": "Text to paste into a console field (a filter, a path): shown with a Copy button, not run."
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "say"
+          ]
+        },
+        {
+          "required": [
+            "run"
+          ]
+        },
+        {
+          "required": [
+            "paste"
+          ]
+        },
+        {
+          "required": [
+            "note"
+          ]
+        },
+        {
+          "required": [
+            "warn"
+          ]
+        },
+        {
+          "required": [
+            "shot",
+            "alt"
+          ]
+        },
+        {
+          "required": [
+            "open",
+            "label"
+          ]
+        }
+      ]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/item"
+      },
+      "minItems": 1
+    }
+  },
+  "properties": {
+    "cloud": {
+      "enum": [
+        "gcp"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "intro": {
+      "type": "string"
+    },
+    "choices": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "ask",
+          "options"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z]+$"
+          },
+          "ask": {
+            "type": "string"
+          },
+          "options": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "label",
+                "help"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z-]+$"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "help": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "values": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "label",
+          "example",
+          "pattern"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9_]+$"
+          },
+          "label": {
+            "type": "string"
+          },
+          "help": {
+            "type": "string"
+          },
+          "example": {
+            "type": "string"
+          },
+          "pattern": {
+            "type": "string"
+          },
+          "when": {
+            "$ref": "#/$defs/when"
+          }
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "title",
+          "lede",
+          "docs"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "script_step": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "lede": {
+            "type": "string"
+          },
+          "when": {
+            "$ref": "#/$defs/when"
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "permissions": {
+            "description": "Which roles from permissions.json to show: the sets, and the script steps they are filtered to (all of the set when steps is left out).",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "sets"
+            ],
+            "properties": {
+              "sets": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "setup",
+                    "infra-manager",
+                    "infra-manager-sa"
+                  ]
+                },
+                "minItems": 1
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10
+                }
+              }
+            }
+          },
+          "console": {
+            "$ref": "#/$defs/items"
+          },
+          "cli": {
+            "$ref": "#/$defs/items"
+          },
+          "infra": {
+            "$ref": "#/$defs/items"
+          },
+          "template": {
+            "type": "string"
+          },
+          "check": {
+            "type": "string"
+          },
+          "trouble": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "if",
+                "then"
+              ],
+              "properties": {
+                "if": {
+                  "type": "string"
+                },
+                "then": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "docs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          }
+        }
+      }
+    }
+  }
+}

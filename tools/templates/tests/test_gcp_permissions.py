@@ -111,3 +111,20 @@ def test_the_infra_manager_page_names_every_role_the_service_account_needs():
         if r["set"].startswith("infra-manager") and r["need"] == "required":
             assert r["role"] in doc, r["role"]
     assert "--for infra-manager-sa" in doc and "--for infra-manager" in doc
+
+
+def test_the_grant_commands_the_app_shows_are_the_ones_the_script_prints(tmp_path):
+    # The app builds each grant from permissions.json "bind"; the script from binding_cmd. They must agree.
+    bind = MATRIX["bind"]
+    rc, out, _, _ = plain(tmp_path, ["--grant", "b@example.com"], curl=curl_as("admin@example.com", []))
+    fill = {"ORG_ID": ORG, "LOGGING_PROJECT_ID": "acme-security-logging", "MEMBER": "user:b@example.com"}
+    for kind, role in [("organization", "roles/logging.configWriter"), ("project", "roles/pubsub.admin")]:
+        cmd = bind[kind]
+        for k, v in {**fill, "ROLE": role}.items():
+            cmd = cmd.replace(k, v)
+        assert cmd in out, (cmd, out)
+    rc, out, _, _ = plain(tmp_path, ["--grant", "b@example.com", "--for", "infra-manager"], curl=curl_as("admin@example.com", []))
+    cmd = bind["service_account"]
+    for k, v in {**fill, "ROLE": "roles/iam.serviceAccountUser"}.items():
+        cmd = cmd.replace(k, v)
+    assert cmd in out, (cmd, out)

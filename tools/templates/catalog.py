@@ -20,7 +20,7 @@ import zipfile
 from pathlib import Path
 from urllib.parse import unquote
 
-from . import guides, links, publish
+from . import guides, links, publish, steps
 from .model import load_all
 
 PUBLIC_FIELDS = ("id", "title", "cloud", "role", "scope", "summary", "when_to_use", "when_not_to_use", "cost",
@@ -145,6 +145,11 @@ def build(repo_root: Path, site_out: Path, data_out: Path, launch_out: Path, mir
     found = {c: guides.with_doc_links(g) for c, g in (guides.load_all(folder) if folder.is_dir() else {}).items()}
     (site_out / "guides.json").write_text(json.dumps({"version": 1, "guides": found}, indent=1, sort_keys=True) + "\n",
                                           encoding="utf-8")
+    # The step-by-step page reads tools/guides/steps/<cloud>.yml, with the roles from permissions.json attached.
+    sfolder = folder / "steps"
+    walked = {c: steps.with_links(d) for c, d in (steps.load_all(sfolder) if sfolder.is_dir() else {}).items()}
+    (site_out / "steps.json").write_text(json.dumps({"version": 1, "guides": walked}, indent=1, sort_keys=True) + "\n",
+                                         encoding="utf-8")
     return public
 
 
