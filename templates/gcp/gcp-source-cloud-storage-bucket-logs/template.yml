@@ -20,6 +20,12 @@ permissions:
 - role: roles/storage.admin
   where: Each bucket
   why: 'Deployer: Add the notification and the reader grant to the bucket.'
+- role: roles/serviceusage.serviceUsageAdmin
+  where: The logging project
+  why: 'Deployer: Turn on the APIs this template uses. Terraform reads which are on and turns on only those still off.'
+- role: roles/cloudkms.admin
+  where: The KMS key, CMEK buckets only
+  why: 'Deployer: Only with cmek_crypto_key_id: grant Abstract''s reader Decrypter on that key. Any role holding cloudkms.cryptoKeys.setIamPolicy on the key does; the key''s owner decides.'
 - role: roles/pubsub.publisher
   where: The topic
   why: 'GCS service agent (one per owning project): The notification publishes as the service agent; without

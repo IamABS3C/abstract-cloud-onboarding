@@ -14,6 +14,12 @@ permissions:
 - role: roles/storage.admin
   where: The logging project
   why: 'Deployer: Create the bucket.'
+- role: roles/logging.configWriter
+  where: The organization
+  why: 'Deployer: Create the organization archive sink.'
+- role: roles/serviceusage.serviceUsageAdmin
+  where: The logging project
+  why: 'Deployer: Turn on the APIs this template uses. Terraform reads which are on and turns on only those still off.'
 - role: roles/storage.objectCreator
   where: The bucket
   why: 'Archive sink writer identity: Distinct from the streaming sink''s identity; each sink needs its

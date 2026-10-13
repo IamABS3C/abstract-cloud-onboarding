@@ -60,6 +60,8 @@ Object count rather than size: each object is a notification plus at least one C
 - **roles/pubsub.admin** on The logging project: Deployer: Create the topic, subscription and IAM bindings.
 - **roles/iam.serviceAccountAdmin** on The logging project: Deployer: Create Abstract's service account, unless an existing one is passed.
 - **roles/storage.admin** on Each bucket: Deployer: Add the notification and the reader grant to the bucket.
+- **roles/serviceusage.serviceUsageAdmin** on The logging project: Deployer: Turn on the APIs this template uses. Terraform reads which are on and turns on only those still off.
+- **roles/cloudkms.admin** on The KMS key, CMEK buckets only: Deployer: Only with cmek_crypto_key_id: grant Abstract's reader Decrypter on that key. Any role holding cloudkms.cryptoKeys.setIamPolicy on the key does; the key's owner decides.
 - **roles/pubsub.publisher** on The topic: GCS service agent (one per owning project): The notification publishes as the service agent; without it the config delivers nothing.
 - **roles/pubsub.subscriber** on The subscription: Abstract service account: Read the pointer.
 - **roles/storage.objectViewer** on The bucket, conditioned on the prefix when set: Abstract service account: Fetch the object the pointer points at.

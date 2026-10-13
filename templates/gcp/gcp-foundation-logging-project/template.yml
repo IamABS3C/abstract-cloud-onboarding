@@ -17,6 +17,9 @@ permissions:
 - role: roles/billing.user
   where: The billing account
   why: 'Deployer: Only with create_project=true.'
+- role: roles/serviceusage.serviceUsageAdmin
+  where: The logging project
+  why: 'Deployer: Turn on the APIs the pipeline uses in the logging project. Terraform reads which are on and turns on only those still off.'
 creates:
 - The required APIs enabled on the logging project
 - Optionally, a new logging project with deletion_policy PREVENT (create_project=true)

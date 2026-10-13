@@ -15,6 +15,12 @@ permissions:
 - role: roles/securitycenter.notificationConfigEditor
   where: The organization
   why: 'Deployer: Create the notification config.'
+- role: roles/pubsub.admin
+  where: The logging project
+  why: 'Deployer: Create the topic, the subscription and their IAM bindings.'
+- role: roles/serviceusage.serviceUsageAdmin
+  where: The logging project
+  why: 'Deployer: Turn on the APIs this template uses. Terraform reads which are on and turns on only those still off.'
 - role: roles/pubsub.subscriber
   where: The findings subscription
   why: 'Abstract service account: Pull the findings.'

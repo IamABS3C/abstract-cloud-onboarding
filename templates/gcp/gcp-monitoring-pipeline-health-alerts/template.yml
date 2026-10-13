@@ -14,6 +14,9 @@ permissions:
 - role: roles/monitoring.editor
   where: The logging project
   why: 'Deployer: Create the alert policies.'
+- role: roles/serviceusage.serviceUsageAdmin
+  where: The logging project
+  why: 'Deployer: Turn on the APIs this template uses. Terraform reads which are on and turns on only those still off.'
 creates:
 - An alert policy for the sink failing to export (critical)
 - An alert policy for Abstract not consuming, firing at one hour against the retention window (critical)

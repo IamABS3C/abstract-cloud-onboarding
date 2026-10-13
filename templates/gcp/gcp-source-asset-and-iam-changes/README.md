@@ -62,6 +62,8 @@ Asset feeds are free; Pub/Sub throughput follows the rate of IAM and resource ch
 ## Permissions
 
 - **roles/cloudasset.owner** on The organization: Deployer: Create the organization feed.
+- **roles/pubsub.admin** on The logging project: Deployer: Create the topic, the subscription and their IAM bindings.
+- **roles/serviceusage.serviceUsageAdmin** on The logging project: Deployer: Turn on the APIs this template uses, and create the Cloud Asset Inventory service agent. Terraform turns on only the APIs still off.
 - **roles/pubsub.publisher** on The topic: Cloud Asset Inventory service agent: The feed publishes as its own agent; without the grant it delivers nothing.
 - **roles/pubsub.subscriber** on The asset subscription: Abstract service account: Pull the changes.
 

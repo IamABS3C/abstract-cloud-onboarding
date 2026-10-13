@@ -82,6 +82,8 @@ The guided setup's own grant option covers only the roles its script steps need,
 - `roles/pubsub.admin` on the logging project: Create the topic, subscription and IAM bindings.
 - `roles/iam.serviceAccountAdmin` on the logging project: Create Abstract's service account, unless an existing one is passed.
 - `roles/storage.admin` on each bucket: Add the notification and the reader grant to the bucket.
+- `roles/serviceusage.serviceUsageAdmin` on the logging project: Turn on the APIs this template uses. Terraform reads which are on and turns on only those still off.
+- `roles/cloudkms.admin` on the KMS key, CMEK buckets only: Only with cmek_crypto_key_id: grant Abstract's reader Decrypter on that key. Any role holding cloudkms.cryptoKeys.setIamPolicy on the key does; the key's owner decides.
 
 Someone who can set IAM policy there adds each as one binding; nothing else in the policy changes. Replace PRINCIPAL with the person who deploys: `user:` and their email, `group:` and a group's email, or `serviceAccount:` and a service account's email.
 
@@ -119,6 +121,18 @@ To take it back once the deploy is done (this removes only that binding):
 
 ```bash
 gcloud storage buckets remove-iam-policy-binding gs://YOUR_BUCKET --member="PRINCIPAL" --role="roles/storage.admin"
+```
+
+Add `roles/serviceusage.serviceUsageAdmin` for PRINCIPAL on your logging project (LOG_PROJECT):
+
+```bash
+gcloud projects add-iam-policy-binding "$LOG_PROJECT" --member="PRINCIPAL" --role="roles/serviceusage.serviceUsageAdmin" --condition=None
+```
+
+To take it back once the deploy is done (this removes only that binding):
+
+```bash
+gcloud projects remove-iam-policy-binding "$LOG_PROJECT" --member="PRINCIPAL" --role="roles/serviceusage.serviceUsageAdmin" --condition=None
 ```
 <!-- /abstract:check -->
 

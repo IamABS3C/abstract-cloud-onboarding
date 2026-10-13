@@ -20,6 +20,9 @@ permissions:
 - role: roles/iam.serviceAccountAdmin
   where: The logging project
   why: 'Deployer: Create Abstract''s service account.'
+- role: roles/serviceusage.serviceUsageAdmin
+  where: The logging project
+  why: 'Deployer: Turn on the APIs this template uses. Terraform reads which are on and turns on only those still off.'
 - role: roles/pubsub.publisher
   where: The topic
   why: 'Sink writer identity: granted by this template.'

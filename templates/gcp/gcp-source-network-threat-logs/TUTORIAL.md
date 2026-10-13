@@ -94,6 +94,7 @@ The guided setup's own grant option covers only the roles its script steps need,
 - `roles/logging.configWriter` on the organization (or the folder or project for those scopes): Create the sink.
 - `roles/pubsub.admin` on the logging project: Create the topic, subscription and IAM bindings.
 - `roles/iam.serviceAccountAdmin` on the logging project: Create Abstract's service account.
+- `roles/serviceusage.serviceUsageAdmin` on the logging project: Turn on the APIs this template uses. Terraform reads which are on and turns on only those still off.
 
 Someone who can set IAM policy there adds each as one binding; nothing else in the policy changes. Replace PRINCIPAL with the person who deploys: `user:` and their email, `group:` and a group's email, or `serviceAccount:` and a service account's email.
 
@@ -133,6 +134,18 @@ To take it back once the deploy is done (this removes only that binding):
 
 ```bash
 gcloud projects remove-iam-policy-binding "$LOG_PROJECT" --member="PRINCIPAL" --role="roles/iam.serviceAccountAdmin" --condition=None
+```
+
+Add `roles/serviceusage.serviceUsageAdmin` for PRINCIPAL on your logging project (LOG_PROJECT):
+
+```bash
+gcloud projects add-iam-policy-binding "$LOG_PROJECT" --member="PRINCIPAL" --role="roles/serviceusage.serviceUsageAdmin" --condition=None
+```
+
+To take it back once the deploy is done (this removes only that binding):
+
+```bash
+gcloud projects remove-iam-policy-binding "$LOG_PROJECT" --member="PRINCIPAL" --role="roles/serviceusage.serviceUsageAdmin" --condition=None
 ```
 <!-- /abstract:check -->
 

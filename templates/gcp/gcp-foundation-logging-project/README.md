@@ -56,6 +56,7 @@ Enabling APIs is free; a created project costs nothing until resources in it are
 
 - **roles/resourcemanager.projectCreator** on The organization or folder: Deployer: Only with create_project=true.
 - **roles/billing.user** on The billing account: Deployer: Only with create_project=true.
+- **roles/serviceusage.serviceUsageAdmin** on The logging project: Deployer: Turn on the APIs the pipeline uses in the logging project. Terraform reads which are on and turns on only those still off.
 
 ## Creates
 

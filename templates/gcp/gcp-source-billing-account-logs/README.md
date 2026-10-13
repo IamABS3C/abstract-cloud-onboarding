@@ -61,6 +61,7 @@ Billing-account audit logs are low volume; Pub/Sub throughput is negligible.
 - **roles/logging.configWriter** on The billing account: Deployer: Create the billing-account sink.
 - **roles/pubsub.admin** on The logging project: Deployer: Create the topic, subscription and IAM bindings.
 - **roles/iam.serviceAccountAdmin** on The logging project: Deployer: Create Abstract's service account.
+- **roles/serviceusage.serviceUsageAdmin** on The logging project: Deployer: Turn on the APIs this template uses. Terraform reads which are on and turns on only those still off.
 - **roles/pubsub.publisher** on The topic: Sink writer identity: granted by this template.
 - **roles/pubsub.subscriber** on The subscription only: Abstract service account: Abstract pulls; not publisher, not project-wide.
 

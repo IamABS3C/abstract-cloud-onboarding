@@ -60,6 +60,8 @@ SCC notifications are free; Pub/Sub throughput is small (findings, not logs).
 ## Permissions
 
 - **roles/securitycenter.notificationConfigEditor** on The organization: Deployer: Create the notification config.
+- **roles/pubsub.admin** on The logging project: Deployer: Create the topic, the subscription and their IAM bindings.
+- **roles/serviceusage.serviceUsageAdmin** on The logging project: Deployer: Turn on the APIs this template uses. Terraform reads which are on and turns on only those still off.
 - **roles/pubsub.subscriber** on The findings subscription: Abstract service account: Pull the findings.
 
 ## Creates

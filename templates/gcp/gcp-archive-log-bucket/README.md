@@ -62,6 +62,8 @@ Cloud Storage at Standard, then Nearline after archive_nearline_after_days; no r
 ## Permissions
 
 - **roles/storage.admin** on The logging project: Deployer: Create the bucket.
+- **roles/logging.configWriter** on The organization: Deployer: Create the organization archive sink.
+- **roles/serviceusage.serviceUsageAdmin** on The logging project: Deployer: Turn on the APIs this template uses. Terraform reads which are on and turns on only those still off.
 - **roles/storage.objectCreator** on The bucket: Archive sink writer identity: Distinct from the streaming sink's identity; each sink needs its own grant.
 
 ## Creates

@@ -15,6 +15,12 @@ permissions:
 - role: roles/cloudasset.owner
   where: The organization
   why: 'Deployer: Create the organization feed.'
+- role: roles/pubsub.admin
+  where: The logging project
+  why: 'Deployer: Create the topic, the subscription and their IAM bindings.'
+- role: roles/serviceusage.serviceUsageAdmin
+  where: The logging project
+  why: 'Deployer: Turn on the APIs this template uses, and create the Cloud Asset Inventory service agent. Terraform turns on only the APIs still off.'
 - role: roles/pubsub.publisher
   where: The topic
   why: 'Cloud Asset Inventory service agent: The feed publishes as its own agent; without the grant it

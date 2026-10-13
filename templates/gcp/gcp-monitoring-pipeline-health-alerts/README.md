@@ -57,6 +57,7 @@ Alert policies are free; Cloud Monitoring bills only for metrics beyond the free
 ## Permissions
 
 - **roles/monitoring.editor** on The logging project: Deployer: Create the alert policies.
+- **roles/serviceusage.serviceUsageAdmin** on The logging project: Deployer: Turn on the APIs this template uses. Terraform reads which are on and turns on only those still off.
 
 ## Creates
 
