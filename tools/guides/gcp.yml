@@ -21,48 +21,60 @@ before:
     who: Cloud admin
     where: Cloud Shell, or any terminal with gcloud
     do: >-
-      Open the guided setup in Cloud Shell, sign in, and take stock of what you already have. The
-      estate audit is read-only: it lists your organization, folders, projects, existing log sinks,
-      Pub/Sub topics and audit settings. Nothing changes. Every command from here on runs from the
-      top folder of the templates repository.
+      Open the guided setup in Cloud Shell and sign in. The sign-in is the last line on purpose: it waits for you
+      to open a link and paste back a code, so nothing may follow it in the same paste. Every command from here on
+      runs from the top folder of the templates repository.
     note: >-
       Opened Cloud Shell from the button? You are already in the repository: skip the git clone line, and
       the next line moves you to its top folder (the button opens in tools/gcp-guided-setup). Google opens
-      a repository that is not its own in a temporary Cloud Shell that starts signed out, so start with
-      the sign-in line; the guided script also offers to sign in, or switch account, on its first screen.
+      a repository that is not its own in a temporary Cloud Shell that starts signed out, so sign in before
+      anything else runs; the guided script also offers to sign in, or switch account, on its first screen.
       When a temporary session ends, your answers, the key and the backup of your audit settings go with
       it. If your run may pause before script step 10, open Cloud Shell from the Google Cloud console
       instead, where your home folder is kept, and run every line, git clone included. Anywhere else, the
       clone line fetches the repository; without it the scripts are not found ("no such file or
       directory").
     commands: |
-      gcloud auth login --update-adc
       git clone https://github.com/IamABS3C/abstract-cloud-templates && cd abstract-cloud-templates
       cd "$(git rev-parse --show-toplevel)"
-      ./tools/gcp-guided-setup/audit-gcp-estate.sh
-    docs: [cloud-shell-open-in, cloud-shell-ephemeral, gcloud-auth-login, route-to-pubsub-destinations]
+      gcloud auth login --update-adc
+    docs: [cloud-shell-open-in, cloud-shell-ephemeral, gcloud-auth-login]
     verify: >-
-      The audit prints your organization and lists the log sinks set on it. If one already sends
-      audit logs to a topic, tell whoever owns it before you add a second. Sinks on a folder or a
-      project are listed by script step 4, at your scope, before it adds one.
+      gcloud prints "You are now logged in as" and your account. If it shows another account, run the
+      sign-in line again and choose the right one in the browser.
   - stage: assess
     who: Cloud admin
     where: Cloud Shell
     do: >-
-      Script steps 1 and 2: confirm who you are signed in as, choose your scope, and check you hold
-      the rights the sink needs before anything is created. The one people lack is Logs
-      Configuration Writer (roles/logging.configWriter) at your scope: the organization, folder or
-      project you choose. At the organization, Organization Admin does not include it. Your rights in the logging project, and the organization policy
-      that can block the service-account key (iam.disableServiceAccountKeyCreation, or its managed successor
-      iam.managed.disableServiceAccountKeyCreation), are checked in
-      script step 3, once that project is chosen. Missing a role? The guided script lists every role it
-      needs, what each is for and whether it is required, with --grant and the email of the person who
-      runs the setup (add --check to see which they hold, changing nothing); run without --check by
-      someone who can set IAM policy at your scope, it grants them one binding at a time.
+      Take stock of what you already have, then script step 1: confirm who you are signed in as and choose
+      your scope (the organization, a folder or a project). The estate audit is read-only: it lists your
+      organization, folders, projects, existing log sinks, Pub/Sub topics and audit settings. Nothing changes.
+      Script step 1 asks its questions, so it is the last line of this block.
     commands: |
+      ./tools/gcp-guided-setup/audit-gcp-estate.sh
       ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1
-      ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 2
-    docs: [logging-roles, logging-access-control, test-iam-permissions-org, test-iam-permissions-folder, test-iam-permissions, aggregated-sinks-overview]
+    docs: [route-to-pubsub-destinations, aggregated-sinks-overview]
+    verify: >-
+      The audit prints your organization and lists the log sinks set on it. If one already sends
+      audit logs to a topic, tell whoever owns it before you add a second. Sinks on a folder or a
+      project are listed by script step 4, at your scope, before it adds one. Script step 1 shows a ✓ for
+      your account, your organization and the scope you chose.
+  - stage: assess
+    who: Cloud admin
+    where: Cloud Shell
+    do: >-
+      Script step 2: check you hold the rights the sink needs before anything is created. The one people
+      lack is Logs Configuration Writer (roles/logging.configWriter) at your scope: the organization, folder
+      or project you chose. At the organization, Organization Admin does not include it. Your rights in the
+      logging project, and the organization policy that can block the service-account key
+      (iam.disableServiceAccountKeyCreation, or its managed successor
+      iam.managed.disableServiceAccountKeyCreation), are checked in script step 3, once that project is
+      chosen. Missing a role? The guided script lists every role it needs, what each is for and whether it is
+      required, with --grant and the email of the person who runs the setup (add --check to see which they
+      hold, changing nothing); run without --check by someone who can set IAM policy at your scope, it grants
+      them one binding at a time and records each, so the clean-up can list the command that takes it back.
+    commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 2
+    docs: [logging-roles, logging-access-control, test-iam-permissions-org, test-iam-permissions-folder, test-iam-permissions, iam-grant-single-role]
     verify: >-
       Script step 2 shows a ✓ for creating the log sink at your scope. A ✗ names the role you lack
       and the command an admin runs to grant it. A ! saying the logging project is not checked yet
@@ -124,13 +136,25 @@ after:
       button is temporary, and the clean-up needs the answers file to know what the setup made. On your
       own computer the files are already there. If someone else fills in the Abstract form, hand the
       key over through your password manager or secret-sharing tool, never by email or chat.
+    commands: ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 10
+    needs: [LoggingProject, SubscriptionId, ServiceAccountKey]
+    docs: [cloud-shell-download, service-account-keys-best-practices]
+    verify: >-
+      Script step 10 prints the Project ID, the Subscription ID and the key file for the Abstract form, a
+      cloudshell download line for each file, and, if --grant added roles for this setup, the command that
+      takes each one back once Abstract shows events.
+  - stage: verify
+    who: Cloud admin
+    where: Cloud Shell
+    do: >-
+      Download the files script step 10 listed to the computer you use for Abstract, if you ran the setup in
+      Cloud Shell. Each line asks your browser to save one file and changes nothing in Google Cloud; a line
+      whose file does not exist does nothing.
     commands: |
-      ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 10
       cloudshell download ~/abstract-keys/abstract-pubsub-key.json
       ls ~/abstract-keys/abstract-workspace-key.json 2>/dev/null && cloudshell download ~/abstract-keys/abstract-workspace-key.json
       cloudshell download ~/.abstract-gcp-setup.env
       ls ~/abstract-audit-config-backup-*.json 2>/dev/null && cloudshell download ~/abstract-audit-config-backup-*.json
-    needs: [LoggingProject, SubscriptionId, ServiceAccountKey]
     docs: [cloud-shell-download, service-account-keys-best-practices]
     verify: >-
       Your browser saves abstract-pubsub-key.json and your answers file (.abstract-gcp-setup.env), plus
@@ -337,23 +361,19 @@ plans:
         do: >-
           This step uses Terraform, because the guided script builds only the audit-log pipeline, and
           watching a bucket needs a notification on each bucket and a grant in each project that owns
-          one, which the template sets from your list. Run it in Cloud Shell, in the template's folder,
-          with the commands below: the first ./deploy.sh writes terraform.tfvars and stops, you fill it
-          in, the next shows the plan, and --yes applies it. In Cloud Shell, create backend.tf first
-          (the template's tutorial, Terraform section, "Keep the state outside this session"), or the state is lost with the session.
-          It notifies a topic for each new object, so Abstract fetches it. Abstract stores the objects'
+          one, which the template sets from your list. The commands below open the template's tutorial in
+          Cloud Shell's tutorial pane, one command per block: it keeps the Terraform state in a bucket so it
+          outlives the session, has you fill in terraform.tfvars, and applies only the plan you previewed. It
+          notifies a topic for each new object, so Abstract fetches it. Abstract stores the objects'
           content only once a parser for their format is attached to this subscription's own
           integration; the managed GCP Pub/Sub Source parser keeps only Cloud Audit Log records. Ask
           Abstract for that parser first, with a real file from the product.
         commands: |
           cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-source-cloud-storage-bucket-logs"
-          ./deploy.sh
-          cloudshell edit terraform.tfvars
-          ./deploy.sh
-          ./deploy.sh --yes
+          cloudshell launch-tutorial TUTORIAL.md
         warning: Adds a Pub/Sub notification to each bucket you name, and lets Abstract's reader account read their objects.
         template: gcp-source-cloud-storage-bucket-logs
-        docs: [gcs-pubsub-notifications, pubsub-create-topic, pubsub-access-control]
+        docs: [gcs-pubsub-notifications, pubsub-create-topic, pubsub-access-control, cloud-shell-launch-tutorial]
         verify: >-
           gcloud storage buckets notifications list gs://YOUR_BUCKET, with your bucket's name, shows a
           notification on the topic abstract-gcs-notifications.
@@ -365,19 +385,15 @@ plans:
         do: >-
           This step uses Terraform, because a billing account is not inside your organization, so the
           guided script's sink cannot reach it: the template puts a sink on the billing account itself.
-          Run it in Cloud Shell, in the template's folder, with the commands below: the first
-          ./deploy.sh writes terraform.tfvars and stops, you fill it in, the next shows the plan, and
-          --yes applies it. In Cloud Shell, create backend.tf first (the template's tutorial, Terraform
-          section, "Keep the state outside this session"), or the state is lost with the session.
+          The commands below open the template's tutorial in Cloud Shell's tutorial pane, one command per
+          block: it keeps the Terraform state in a bucket so it outlives the session, has you fill in
+          terraform.tfvars, and applies only the plan you previewed.
         commands: |
           cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-source-billing-account-logs"
-          ./deploy.sh
-          cloudshell edit terraform.tfvars
-          ./deploy.sh
-          ./deploy.sh --yes
+          cloudshell launch-tutorial TUTORIAL.md
         warning: Adds a log sink, abstract-billing-audit-sink, to the billing account.
         template: gcp-source-billing-account-logs
-        docs: [billing-account-sinks, billing-audit-logs]
+        docs: [billing-account-sinks, billing-audit-logs, cloud-shell-launch-tutorial]
         verify: >-
           gcloud logging sinks describe abstract-billing-audit-sink
           --billing-account=BILLING_ACCOUNT_ID, with your billing account's ID, shows the sink and its
@@ -390,20 +406,16 @@ plans:
         do: >-
           This step uses Terraform, because the guided script builds only the streaming pipeline, and
           the archive is a second sink with a bucket (and an optional retention lock) of its own, which
-          the template creates. Run it in Cloud Shell, in the template's folder, with the commands below:
-          the first ./deploy.sh writes terraform.tfvars and stops, you fill it in (the template's tutorial
-          shows how to copy the streaming sink's filter), the next shows the plan, and --yes applies it.
-          In Cloud Shell, create backend.tf first (the template's tutorial, Terraform section, "Keep the state outside this session"), or
-          the state is lost with the session.
+          the template creates. The commands below open the template's tutorial in Cloud Shell's tutorial
+          pane, one command per block: it copies the streaming sink's filter, keeps the Terraform state in a
+          bucket so it outlives the session, has you fill in terraform.tfvars, and applies only the plan you
+          previewed. Abstract does not read the archive today.
         commands: |
           cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-archive-log-bucket"
-          ./deploy.sh
-          cloudshell edit terraform.tfvars
-          ./deploy.sh
-          ./deploy.sh --yes
+          cloudshell launch-tutorial TUTORIAL.md
         warning: Adds a second log sink, abstract-org-audit-sink-archive, to your organization, and a bucket for it.
         template: gcp-archive-log-bucket
-        docs: [aggregated-sinks, route-to-pubsub-destinations, gcs-bucket-lock]
+        docs: [aggregated-sinks, route-to-pubsub-destinations, gcs-bucket-lock, cloud-shell-launch-tutorial]
         verify: >-
           gcloud logging sinks describe abstract-org-audit-sink-archive --organization=ORG_ID, with
           your organization's ID, points at your bucket, and gcloud storage ls gs://YOUR_BUCKET lists

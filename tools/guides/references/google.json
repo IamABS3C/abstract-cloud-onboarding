@@ -742,5 +742,45 @@
     "covers": "Granting or revoking one role for one principal with add-iam-policy-binding and remove-iam-policy-binding, without editing the whole allow policy.",
     "retrieved": "2026-10-12",
     "status": 200
+  },
+  {
+    "topic_id": "cloud-shell-launch-tutorial",
+    "title": "Write tutorials in Cloud Shell",
+    "url": "https://docs.cloud.google.com/shell/docs/cloud-shell-tutorials/tutorials",
+    "covers": "Writing Markdown tutorials for the Cloud Shell tutorial pane, and opening one from the terminal with cloudshell launch-tutorial and the tutorial's file name.",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "gcs-bucket-locations",
+    "title": "Bucket locations",
+    "url": "https://docs.cloud.google.com/storage/docs/locations",
+    "covers": "The regions, dual-regions and multi-regions a Cloud Storage bucket can be created in; the location is chosen when the bucket is created.",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "billing-access-control",
+    "title": "Cloud Billing access control and permissions",
+    "url": "https://docs.cloud.google.com/billing/docs/how-to/billing-access",
+    "covers": "The roles on a Cloud Billing account, including Billing Account Administrator, who can manage other users' roles on the account.",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "billing-account-rename",
+    "title": "Modify your Cloud Billing account",
+    "url": "https://docs.cloud.google.com/billing/docs/how-to/modify-billing-account#rename_account",
+    "covers": "Renaming a Cloud Billing account, which needs billing.accounts.update (Billing Account Administrator).",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "monitoring-notification-channels",
+    "title": "Create and manage notification channels",
+    "url": "https://docs.cloud.google.com/monitoring/support/notification-options",
+    "covers": "Creating an email notification channel for Cloud Monitoring alerts, and editing and deleting channels; a channel an alert still uses cannot be deleted in the console.",
+    "retrieved": "2026-10-13",
+    "status": 200
   }
 ]
