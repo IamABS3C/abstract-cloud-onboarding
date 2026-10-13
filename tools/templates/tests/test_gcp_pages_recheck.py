@@ -334,3 +334,15 @@ def test_the_setup_script_prints_no_angle_bracket_placeholder_even_with_spaces()
                and re.search(r"\b(say|why|warn|bad|pass|byhand|found|echo|printf)\b", l)
                and re.search(r"<[A-Za-z][A-Za-z _-]*>", l.split("#  ")[0])]
     assert printed == [], printed
+
+
+# ── Security/writer minor: the "you should see" filter text matches what each template routes ─────────────────
+@pytest.mark.parametrize("tid", sorted(t for t in TUT if "terraform output -raw effective_filter" in TUT[t].read_text(encoding="utf-8")))
+def test_the_expected_filter_names_audit_logs_only_where_the_template_routes_them(tid):
+    raw = yaml.safe_load((GCP / tid / "template.yml").read_text(encoding="utf-8"))
+    no_audit = any(p["name"] == "audit_streams" and p.get("default") == [] for p in raw["parameters"])
+    t = " ".join(TUT[tid].read_text(encoding="utf-8").split())
+    says_audit = "naming the audit logs (`cloudaudit.googleapis.com`)" in t
+    assert says_audit != no_audit, tid
+    if no_audit:
+        assert "no audit logs" in t and "audit_streams" in t, tid

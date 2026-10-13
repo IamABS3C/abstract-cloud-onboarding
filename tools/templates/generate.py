@@ -451,6 +451,11 @@ def _kept_buckets(t: Template) -> bool:
                for body in _hcl_blocks(folder, "resource").get("google_storage_bucket", {}).values())
 
 
+def _no_audit_streams(t: Template) -> bool:
+    """Whether the template routes no audit logs by default (network threats: the audit-log pipeline has them)."""
+    return any(p.name == "audit_streams" and p.default == [] for p in t.parameters)
+
+
 def _audit_config(t: Template) -> bool:
     return any(name == "audit_config" for name, *_ in _modules(t))
 
@@ -850,9 +855,12 @@ def _tutorial_blocks(t: Template) -> dict[str, str]:
                   "`terraform destroy` cannot remove:" if _kept_buckets(t) else
                   "Apply exactly that plan. It creates what the plan listed; **To remove it later**, below, says how "
                   "to take it away:", "terraform apply abstract.tfplan"),
-            *(_cmd("Print the filter the sink uses (read-only). You should see one Cloud Logging filter, naming the "
-                   "audit logs (`cloudaudit.googleapis.com`) and any other sources you chose; it is the filter that "
-                   "decides your coverage and your bill:", "terraform output -raw effective_filter")
+            *(_cmd("Print the filter the sink uses (read-only). You should see one Cloud Logging filter, " + (
+                   "naming the sources you chose in `log_categories` and `platform_log_filters`, and no audit logs "
+                   "(`cloudaudit.googleapis.com`): `audit_streams` is empty here because the audit-log templates route "
+                   "those, and adding them would send a second copy, billed again" if _no_audit_streams(t) else
+                   "naming the audit logs (`cloudaudit.googleapis.com`) and any other sources you chose")
+                   + "; it is the filter that decides your coverage and your bill:", "terraform output -raw effective_filter")
               if filter_out else []),
             *_connect(t, 4)]).rstrip(),
         # On a guided page the note is about Terraform, so it sits with the Terraform removal, not the guided clean-up

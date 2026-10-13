@@ -444,7 +444,7 @@ Apply exactly that plan. It creates what the plan listed; **To remove it later**
 terraform apply abstract.tfplan
 ```
 
-Print the filter the sink uses (read-only). You should see one Cloud Logging filter, naming the audit logs (`cloudaudit.googleapis.com`) and any other sources you chose; it is the filter that decides your coverage and your bill:
+Print the filter the sink uses (read-only). You should see one Cloud Logging filter, naming the sources you chose in `log_categories` and `platform_log_filters`, and no audit logs (`cloudaudit.googleapis.com`): `audit_streams` is empty here because the audit-log templates route those, and adding them would send a second copy, billed again; it is the filter that decides your coverage and your bill:
 
 ```bash
 terraform output -raw effective_filter
