@@ -283,6 +283,27 @@
         }
       }
     },
+    "not_collected": {
+      "description": "Templates kept in the catalogue whose records Abstract does not keep today: listed under their own heading, never in a plan.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "template",
+          "why"
+        ],
+        "properties": {
+          "template": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string",
+            "minLength": 3
+          }
+        }
+      }
+    },
     "gaps": {
       "type": "array",
       "items": {

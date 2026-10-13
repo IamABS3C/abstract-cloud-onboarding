@@ -98,6 +98,7 @@ function PlanView({ g, plan, byId }: { g: Guide; plan: Plan; byId: Map<string, T
           <ol style={{ display: 'flex', flexDirection: 'column', gap: 10, margin: 0, padding: 0 }}>{here.map(({ s, n }) => <StepCard key={n} n={n} s={s} byId={byId} />)}</ol>
         </section> : null;
       })}
+      {g.not_collected?.length ? <section className="card card--pad card--well"><h3 className="section-label" style={{ marginBottom: 8 }}>Not collected by Abstract yet</h3><p className="li" style={{ margin: '0 0 8px' }}>Abstract does not keep these records today, so deploying one of these templates costs money in the cloud and adds nothing in Abstract.</p><ul className="list">{g.not_collected.map((x) => <li key={x.template} className="li"><code>{x.template}</code>: {x.why}</li>)}</ul></section> : null}
       {g.gaps?.length ? <section className="card card--pad card--well"><h3 className="section-label" style={{ marginBottom: 8 }}>Not covered yet</h3><ul className="list">{g.gaps.map((x) => <li key={x} className="li">{x}</li>)}</ul></section> : null}
     </section>
   );

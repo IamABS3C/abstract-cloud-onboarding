@@ -11,14 +11,16 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[3]
 TUTORIALS = sorted((REPO / "templates" / "gcp").glob("gcp-*/TUTORIAL.md"))
-ORDER = ["signin", "check", "deploy", "cleanup", "terraform", "references"]
+# The Terraform path is three blocks since the 2026-10-12 page review (G4/G6), so each page says what goes in
+# terraform.tfvars once the file exists; a page the guided script does not deploy opens with "needs" (G6).
+ORDER = ["signin", "check", "deploy", "cleanup", "terraform", "tfapply", "tfremove", "references"]
 
 
 @pytest.mark.parametrize("path", TUTORIALS, ids=lambda p: p.parent.name)
 def test_tutorial_shape(path):
     text = path.read_text()
     found = re.findall(r"<!-- abstract:(\w+) -->", text)
-    assert found == ORDER, f"sections {found}, want {ORDER}"
+    assert found in (ORDER, ["needs", *ORDER]), f"sections {found}, want {ORDER}"
     assert "## Verify" in text or "## Check it works" in text, "no hand-written verify section"
     assert not re.search(r"<<\s*'?EOF", text), "a heredoc is back"
     assert "deploy-abstract-gcp.sh" not in text, "deploy-abstract-gcp.sh is no longer offered to customers"

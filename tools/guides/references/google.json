@@ -694,5 +694,93 @@
     "covers": "Configuring a Pub/Sub topic with a customer-managed Cloud KMS key (gcloud pubsub topics create --topic-encryption-key), required roles, key rotation and disabling keys.",
     "retrieved": "2026-10-11",
     "status": 200
+  },
+  {
+    "topic_id": "vpc-flow-logs",
+    "title": "VPC Flow Logs",
+    "url": "https://docs.cloud.google.com/vpc/docs/flow-logs",
+    "covers": "Where VPC Flow Logs can be turned on (organization and project levels), what an organization-level configuration covers, and that each project is billed separately.",
+    "retrieved": "2026-10-12",
+    "status": 200
+  },
+  {
+    "topic_id": "firewall-policy-rule-components",
+    "title": "Firewall policy rule components",
+    "url": "https://docs.cloud.google.com/firewall/docs/firewall-policies-rule-details",
+    "covers": "The parts of a hierarchical or network firewall policy rule, including the action (goto_next among them) and per-rule logging.",
+    "retrieved": "2026-10-12",
+    "status": 200
+  },
+  {
+    "topic_id": "cloud-ids-overview",
+    "title": "Cloud IDS overview",
+    "url": "https://docs.cloud.google.com/intrusion-detection-system/docs/overview",
+    "covers": "What Cloud IDS is: an IDS endpoint is a zonal resource that inspects mirrored traffic from any zone in its region.",
+    "retrieved": "2026-10-12",
+    "status": 200
+  },
+  {
+    "topic_id": "iam-roles-pubsub",
+    "title": "Pub/Sub roles and permissions",
+    "url": "https://docs.cloud.google.com/iam/docs/roles-permissions/pubsub",
+    "covers": "Every predefined Pub/Sub role, roles/pubsub.admin among them, and the permissions each holds.",
+    "retrieved": "2026-10-12",
+    "status": 200
+  },
+  {
+    "topic_id": "iam-roles-iam",
+    "title": "Identity and Access Management roles and permissions",
+    "url": "https://docs.cloud.google.com/iam/docs/roles-permissions/iam",
+    "covers": "Every predefined IAM role (Security Admin, Security Reviewer, Service Account Admin, Service Account Key Admin) and its permissions.",
+    "retrieved": "2026-10-12",
+    "status": 200
+  },
+  {
+    "topic_id": "iam-grant-single-role",
+    "title": "Manage access to projects, folders, and organizations",
+    "url": "https://docs.cloud.google.com/iam/docs/granting-changing-revoking-access#grant-single-role",
+    "covers": "Granting or revoking one role for one principal with add-iam-policy-binding and remove-iam-policy-binding, without editing the whole allow policy.",
+    "retrieved": "2026-10-12",
+    "status": 200
+  },
+  {
+    "topic_id": "cloud-shell-launch-tutorial",
+    "title": "Write tutorials in Cloud Shell",
+    "url": "https://docs.cloud.google.com/shell/docs/cloud-shell-tutorials/tutorials",
+    "covers": "Writing Markdown tutorials for the Cloud Shell tutorial pane, and opening one from the terminal with cloudshell launch-tutorial and the tutorial's file name.",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "gcs-bucket-locations",
+    "title": "Bucket locations",
+    "url": "https://docs.cloud.google.com/storage/docs/locations",
+    "covers": "The regions, dual-regions and multi-regions a Cloud Storage bucket can be created in; the location is chosen when the bucket is created.",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "billing-access-control",
+    "title": "Cloud Billing access control and permissions",
+    "url": "https://docs.cloud.google.com/billing/docs/how-to/billing-access",
+    "covers": "The roles on a Cloud Billing account, including Billing Account Administrator, who can manage other users' roles on the account.",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "billing-account-rename",
+    "title": "Modify your Cloud Billing account",
+    "url": "https://docs.cloud.google.com/billing/docs/how-to/modify-billing-account#rename_account",
+    "covers": "Renaming a Cloud Billing account, which needs billing.accounts.update (Billing Account Administrator).",
+    "retrieved": "2026-10-13",
+    "status": 200
+  },
+  {
+    "topic_id": "monitoring-notification-channels",
+    "title": "Create and manage notification channels",
+    "url": "https://docs.cloud.google.com/monitoring/support/notification-options",
+    "covers": "Creating an email notification channel for Cloud Monitoring alerts, and editing and deleting channels; a channel an alert still uses cannot be deleted in the console.",
+    "retrieved": "2026-10-13",
+    "status": 200
   }
 ]

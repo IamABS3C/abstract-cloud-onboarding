@@ -55,7 +55,8 @@ def test_billing_descriptions_match_what_was_measured():
     # docs/public/gcp/VERIFIED.md: the whole path deployed and delivered on a project with billing disabled.
     texts = [(GCP / "_modules" / "bootstrap" / "variables.tf").read_text(encoding="utf-8"),
              (GCP / "gcp-foundation-logging-project" / "variables.tf").read_text(encoding="utf-8"),
-             (GCP / "gcp-foundation-logging-project" / "template.yml").read_text(encoding="utf-8")]
+             (GCP / "gcp-foundation-logging-project" / "template.yml").read_text(encoding="utf-8"),
+             (GCP / "gcp-foundation-logging-project" / "TUTORIAL.md").read_text(encoding="utf-8")]   # review G3
     for text in texts:
         assert "cannot publish to Pub/Sub" not in text
     billing = re.search(r'variable "billing_account_id" \{.*?\n\}', texts[1], re.S).group(0)

@@ -131,10 +131,16 @@ def test_the_key_is_downloaded_as_soon_as_script_step_5_makes_it():
 
 
 def test_the_step_10_card_downloads_the_audit_settings_backup():
-    card = next(s for s in _guide()["after"] if "--step 10" in s.get("commands", ""))
+    # Script step 10 asks a question first, so since the 2026-10-12 page review (G14) the downloads are the next card,
+    # never pasted behind it.
+    after = _guide()["after"]
+    i = next(i for i, s in enumerate(after) if "--step 10" in s.get("commands", ""))
+    card = after[i + 1]
     assert BACKUP_LINE in card["commands"].splitlines()
     assert "abstract-audit-config-backup" in card["verify"]
-    assert BACKUP_LINE in WALKTHROUGH.read_text(encoding="utf-8")
+    # The walkthrough holds one command per block (the tutorial pane joins a block's lines with "; "), so it
+    # downloads the backup on its own, after a sentence saying it exists only when script step 6 changed the settings.
+    assert "```bash\ncloudshell download ~/abstract-audit-config-backup-*.json\n```" in WALKTHROUGH.read_text(encoding="utf-8")
 
 
 def test_the_step_10_card_says_temporary_only_for_cloud_shell():
@@ -156,7 +162,7 @@ def test_config_writer_is_asked_for_at_your_scope():
     step2 = " ".join(_section(WALKTHROUGH.read_text(encoding="utf-8"), "Script step 2").split())
     assert "roles/logging.configWriter) at your scope" in step2
     assert "roles/logging.configWriter) on the organization, for the log sink" not in step2
-    card = " ".join(_guide()["before"][1]["do"].split())
+    card = " ".join(next(s for s in _guide()["before"] if "--step 2" in s.get("commands", ""))["do"].split())
     assert "at your scope" in card
 
 
@@ -521,9 +527,11 @@ def test_every_documented_probe_pull_drains_like_the_script():
             if not limit or int(limit.group(1)) < 1000 or "--auto-ack" not in line:
                 bad.append(f"{p.relative_to(REPO)}: {line.strip()[:90]}")
     assert bad == []
+    # The organization tutorial runs script step 9 instead of a pasted loop: the tutorial pane joins a block's
+    # lines with "; " (measured 2026-10-12), so a multi-line loop cannot be copied from it.
     text = (REPO / "templates" / "gcp" / "gcp-source-audit-logs-organization" / "TUTORIAL.md").read_text(encoding="utf-8")
-    sec = text[text.index("### The test that actually proves it"):]
-    assert "for i in $(seq 1 20)" in sec and "sleep 75" not in sec.split("```", 2)[1]
+    sec = text[text.index("### The test that actually proves it"):].split("\n## ", 1)[0]
+    assert "./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 9" in sec and "for i in" not in sec
 
 
 # Round 3 n14 ── the drain itself: each round keeps pulling until a pull returns nothing, as the script does ───
@@ -602,8 +610,11 @@ def test_every_documented_needle_probe_drains_and_finds_an_event_behind_a_backlo
             r = subprocess.run(["bash", "-c", script], env=env, capture_output=True, text=True, timeout=120)
             assert "FOUND" in r.stdout, f"{where}: the loop never reached the probe event behind 1,500 messages\n{block}"
             ran.append(where)
-    # Every needle probe the docs carry, counted, so an empty scan cannot pass.
-    assert len(ran) >= 11 and len(any_message) == 2, (ran, any_message)
+    # Every needle probe the docs carry, counted, so an empty scan cannot pass. Since the 2026-10-12 re-check (G13
+    # residue) the tutorials, the template READMEs, ABSTRACT-INTEGRATION.md and SCRIPTS.md run script step 9 instead.
+    # Two remain, in the identity and troubleshooting references, and each must still drain past a backlog.
+    assert sorted(ran) == ["docs/public/gcp/IDENTITY.md#0", "docs/public/gcp/TROUBLESHOOTING.md#0"], ran
+    assert any_message == [], any_message
 
 
 # Round 2 m9 ── name both key-creation constraints, and link the page for each step's own action ──────────
@@ -649,7 +660,8 @@ def test_each_step_links_the_page_for_its_own_action():
             by_template.setdefault(s["template"], set()).update(s.get("docs", []))
     assert "gcs-pubsub-notifications" in by_template["gcp-source-cloud-storage-bucket-logs"]
     assert "gcs-bucket-lock" in by_template["gcp-archive-log-bucket"]
-    assert {"lb-logging-global", "cloud-ids-logging"} <= by_template["gcp-source-network-threat-logs"]
+    # The network-threat template is no longer a step (Abstract does not keep its logs); its own pages still link them.
+    assert "gcp-source-network-threat-logs" not in by_template
 
 
 # Round 2 m11 ── wherever Google's backlog page is linked, say why the alert keeps the global metric ───────

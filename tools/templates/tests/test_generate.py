@@ -138,7 +138,9 @@ def test_gcp_secret_parameter_is_never_written(tree):
     t.parameters.append(Parameter(name="api_key", type="string", secret=True, required=True,
                                   description="Key", example="sk-live-123"))
     files = generate.expected_files(t)
-    assert 'api_key = "<api_key>"' in files["terraform.tfvars.example"]
+    # An UPPERCASE placeholder since the 2026-10-12 page review (G21): deploy.sh refuses it, and a shell never reads
+    # it as a redirection the way it reads <api_key>.
+    assert 'api_key = "API_KEY"' in files["terraform.tfvars.example"]
     assert "sk-live-123" not in files["terraform.tfvars.example"]
 
 
@@ -280,6 +282,10 @@ Hand-written checks.
 <!-- abstract:cleanup --><!-- /abstract:cleanup -->
 
 <!-- abstract:terraform --><!-- /abstract:terraform -->
+
+<!-- abstract:tfapply --><!-- /abstract:tfapply -->
+
+<!-- abstract:tfremove --><!-- /abstract:tfremove -->
 """
 
 
@@ -331,9 +337,9 @@ def test_a_tutorial_that_can_create_the_logging_project_keeps_state_elsewhere():
     # Terraform cannot keep its state in a project it has not created yet.
     repo = Path(__file__).resolve().parents[3]
     text = generate.expected_files(load_template(repo / "templates" / "gcp" / "gcp-foundation-logging-project"))["TUTORIAL.md"]
-    assert '--project="$STATE_PROJECT"' in text and "export STATE_PROJECT=<an-existing-project-id>" in text
+    assert '--project="$STATE_PROJECT"' in text and "export STATE_PROJECT=EXISTING_PROJECT_ID" in text
     other = generate.expected_files(load_template(repo / "templates" / "gcp" / "gcp-source-audit-logs-project"))["TUTORIAL.md"]
-    assert "STATE_PROJECT=<an-existing-project-id>" not in other
+    assert "STATE_PROJECT=EXISTING_PROJECT_ID" not in other
 
 
 # F28: a multi-line verify command collapsed into one table line turned `PROBE=… gcloud …` into one
@@ -356,7 +362,9 @@ def test_no_real_readme_folds_a_multi_line_command_into_a_cell():
     from tools.templates.model import load_all
     multi = [(t, v) for t in load_all(root) for v in t.raw.get("verify") or []
              if isinstance(v, dict) and "\n" in str(v.get("command", "")).strip()]
-    assert len(multi) >= 7   # 5 GCP and 2 Azure when F28 was found; a new one is checked the same way
+    # 5 GCP and 2 Azure when F28 was found. The GCP ones are one command each since the 2026-10-12 page review (G13:
+    # the probe loop is script step 9 now), so the Azure two remain; a new one is checked the same way.
+    assert len(multi) >= 2
     for t, v in multi:
         readme = (t.path / "README.md").read_text(encoding="utf-8")
         first = str(v["command"]).strip().splitlines()[0].strip()

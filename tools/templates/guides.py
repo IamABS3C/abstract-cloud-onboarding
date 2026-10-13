@@ -142,9 +142,15 @@ def problems(guide: dict, templates: dict, refs: dict[str, dict] | None = None) 
                     elif params[name].get("allowed") and value not in params[name]["allowed"]:
                         out.append(f"{where} sets {name} to {value!r}, which {tid} does not allow "
                                    f"(allowed: {params[name]['allowed']})")
-    for a in guide.get("advanced", []):
-        if a["template"] not in templates:
-            out.append(f"advanced: unknown template {a['template']}")
+    for key in ("advanced", "not_collected"):
+        for a in guide.get(key, []):
+            if a["template"] not in templates:
+                out.append(f"{key}: unknown template {a['template']}")
+    planned = {tid for plan in guide.get("plans", []) for s in resolve(guide, plan) for tid in step_templates(s)}
+    planned |= {tid for s in [*guide.get("before", []), *guide.get("after", [])] for tid in step_templates(s)}
+    for a in guide.get("not_collected", []):
+        if a["template"] in planned:
+            out.append(f"not_collected: {a['template']} is also a step in a plan; Abstract does not keep its records")
     return out
 
 
@@ -156,4 +162,5 @@ def unreached(guides_by_cloud: dict[str, dict], templates: dict) -> list[str]:
             for s in resolve(g, plan):
                 used |= set(step_templates(s))
         used |= {a["template"] for a in g.get("advanced", [])}
+        used |= {a["template"] for a in g.get("not_collected", [])}
     return sorted(set(templates) - used)

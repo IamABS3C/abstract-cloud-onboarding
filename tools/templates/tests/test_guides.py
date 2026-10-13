@@ -316,6 +316,8 @@ def test_every_gcp_step_says_how_to_check_it():
     assert missing == []
 
 
+NOT_COLLECTED = {"gcp-source-security-command-center-findings", "gcp-source-asset-and-iam-changes",
+                 "gcp-source-network-threat-logs"}
 ORG_ONLY = {"gcp-source-security-command-center-findings", "gcp-source-asset-and-iam-changes",
             "gcp-source-network-threat-logs", "gcp-source-billing-account-logs", "gcp-archive-log-bucket",
             "gcp-foundation-data-access-audit-logs", "gcp-source-audit-logs-organization"}
@@ -332,10 +334,15 @@ def test_a_folder_or_project_plan_offers_nothing_wider_than_its_scope():
                  if any(p.name == "scope" and "folder" in str(p.description) and "project" in str(p.description)
                         for p in t.parameters)}
     assert any_scope == {"gcp-foundation-data-access-audit-logs"}
+    # Abstract keeps none of what these send (its Google Cloud integration keeps only Cloud Audit Logs): they are
+    # listed under "Not collected by Abstract yet", never a step in a plan.
+    not_collected = {a["template"] for a in g["not_collected"]}
+    assert not_collected == NOT_COLLECTED
     for plan in g["plans"]:
         used = {tid for s in guides.resolve(g, plan) for tid in guides.step_templates(s)}
+        assert not used & NOT_COLLECTED, (plan["id"], used & NOT_COLLECTED)
         if plan["id"] == "organization":
-            assert ORG_ONLY <= used
+            assert ORG_ONLY - NOT_COLLECTED <= used
         else:
             assert not used & (ORG_ONLY - any_scope), (plan["id"], used & ORG_ONLY)
 
@@ -354,7 +361,9 @@ def test_the_gcp_key_leaves_cloud_shell_and_the_console_form_is_named():
 def test_the_first_gcp_step_moves_to_the_repository_root_before_any_script():
     # PR #49 review: the Cloud Shell button opens in tools/gcp-guided-setup; skipping the clone line left
     # the reader there, and ./tools/... was not found.
+    # The first card ends at the sign-in since the 2026-10-12 page review (G14: a command that waits ends its block),
+    # so its cd carries into the next card's scripts.
     g = guides.load(REPO / "tools" / "guides" / "gcp.yml")
-    lines = g["before"][0]["commands"].splitlines()
+    lines = [*g["before"][0]["commands"].splitlines(), *g["before"][1]["commands"].splitlines()]
     first_script = next(i for i, l in enumerate(lines) if l.startswith("./tools/"))
     assert 'cd "$(git rev-parse --show-toplevel)"' in lines[:first_script]
