@@ -4,6 +4,12 @@
 
 <walkthrough-tutorial-duration duration="15"></walkthrough-tutorial-duration>
 
+<!-- abstract:needs -->
+**This page uses Terraform, because a billing account is not inside your organization, so the guided script's sink cannot reach it: the template puts a sink on the billing account itself.**
+
+Needs: Terraform (Cloud Shell has it), a Cloud Storage bucket for its state (the Terraform section creates it), and the roles under [Check first](#check-first). [Deploy with Terraform](#deploy-with-terraform), at the end of this page, deploys it.
+<!-- /abstract:needs -->
+
 This sets up a **dedicated Cloud Logging sink on your GCP Cloud Billing Account**.
 
 **An organization sink routes the organization and the folders and projects under it; a billing account is a separate resource, so its logs are collected with a sink created on the billing account itself.**
@@ -42,7 +48,7 @@ gcloud auth login --update-adc
 <!-- abstract:check -->
 ## Check first
 
-Read-only: nothing changes. The estate audit lists your organization, folders, projects, and the log sinks and topics you already have. Script steps 1 and 2 of the guided setup record your scope and check the rights the sink needs; script step 3 checks the logging project, and the organization policy that can block the service-account key.
+Read-only, except the role grants at the end, which say what they add. The estate audit lists your organization, folders, projects, and the log sinks and topics you already have. Script step 1 of the guided setup records your organization and scope (ORG_ID, SCOPE_ID) in its answers file, `~/.abstract-gcp-setup.env`.
 
 Go to the top folder of the templates repository; the guided-setup commands run from there:
 
@@ -62,18 +68,68 @@ Script step 1: your organization and scope.
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1
 ```
 
-Script step 2: the rights each step needs, asked of Google.
-
-```bash
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 2
-```
-
-If a permission row shows ✗, find the person who holds that role before you go on. Someone who can set IAM policy at your scope can grant exactly the roles the setup needs with `./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant` and your email address.
-
-The guided setup saves your answers (organization, scope, logging project, topic, subscription). Load them for the commands on this page:
+Load the answers into this terminal. It sets ORG_ID, and LOG_PROJECT if you ran the guided setup's script step 3 before:
 
 ```bash
 source ~/.abstract-gcp-setup.env
+```
+
+This page also needs your logging project, the project that holds the topic and subscription. Check both are set. You should see your organization's number and your logging project's ID; "not set" names what to do:
+
+```bash
+echo "Organization: ${ORG_ID:?not set: run script step 1} Logging project: ${LOG_PROJECT:?not set: export LOG_PROJECT=LOGGING_PROJECT_ID}"
+```
+
+Only if it said the logging project is not set (you have not run script step 3): set it yourself, replacing LOGGING_PROJECT_ID with its ID, then run the check above again:
+
+```bash
+export LOG_PROJECT=LOGGING_PROJECT_ID
+```
+
+### The roles this page needs
+
+The guided setup's own grant option covers only the roles its script steps need, not these. The person who deploys this template needs:
+
+- `roles/logging.configWriter` on the billing account: Create the billing-account sink.
+- `roles/pubsub.admin` on the logging project: Create the topic, subscription and IAM bindings.
+- `roles/iam.serviceAccountAdmin` on the logging project: Create Abstract's service account.
+
+Someone who can set IAM policy there adds each as one binding; nothing else in the policy changes. Replace PRINCIPAL with the person who deploys: `user:` and their email, `group:` and a group's email, or `serviceAccount:` and a service account's email.
+
+Add `roles/logging.configWriter` for PRINCIPAL on the billing account (replace BILLING_ACCOUNT_ID with its ID, from `gcloud billing accounts list`):
+
+```bash
+gcloud billing accounts add-iam-policy-binding BILLING_ACCOUNT_ID --member="PRINCIPAL" --role="roles/logging.configWriter"
+```
+
+To take it back once the deploy is done (this removes only that binding):
+
+```bash
+gcloud billing accounts remove-iam-policy-binding BILLING_ACCOUNT_ID --member="PRINCIPAL" --role="roles/logging.configWriter"
+```
+
+Add `roles/pubsub.admin` for PRINCIPAL on your logging project (LOG_PROJECT):
+
+```bash
+gcloud projects add-iam-policy-binding "$LOG_PROJECT" --member="PRINCIPAL" --role="roles/pubsub.admin" --condition=None
+```
+
+To take it back once the deploy is done (this removes only that binding):
+
+```bash
+gcloud projects remove-iam-policy-binding "$LOG_PROJECT" --member="PRINCIPAL" --role="roles/pubsub.admin" --condition=None
+```
+
+Add `roles/iam.serviceAccountAdmin` for PRINCIPAL on your logging project (LOG_PROJECT):
+
+```bash
+gcloud projects add-iam-policy-binding "$LOG_PROJECT" --member="PRINCIPAL" --role="roles/iam.serviceAccountAdmin" --condition=None
+```
+
+To take it back once the deploy is done (this removes only that binding):
+
+```bash
+gcloud projects remove-iam-policy-binding "$LOG_PROJECT" --member="PRINCIPAL" --role="roles/iam.serviceAccountAdmin" --condition=None
 ```
 <!-- /abstract:check -->
 
@@ -99,15 +155,12 @@ ACCOUNT**: look for your account under that role:
 gcloud billing accounts get-iam-policy "$BILLING_ACCOUNT_ID"
 ```
 
-If you lack it, a Billing Account Administrator grants it to you. This adds one role binding on the billing account
-and changes nothing else; `remove-iam-policy-binding` with the same flags undoes it:
+If you lack it, a Billing Account Administrator adds it for you: [The roles this page needs](#the-roles-this-page-needs),
+under Check first, gives the command that adds it for the person who deploys, and the one that takes it back.
 
-```bash
-gcloud billing accounts add-iam-policy-binding "$BILLING_ACCOUNT_ID" --member="user:$(gcloud config get-value account)" --role="roles/logging.configWriter"
-```
-
-Turn on the Pub/Sub and Cloud Logging APIs in your logging project (script step 3 does the same; an API already on
-stays on, and nothing else changes):
+Turn on the Pub/Sub and Cloud Logging APIs in your logging project. Script step 3 does the same. An API already on
+stays on, and nothing else changes; to undo it, `gcloud services disable` with the same API names and `--project`,
+only if nothing else in the project uses them:
 
 ```bash
 gcloud services enable pubsub.googleapis.com logging.googleapis.com --project="$LOG_PROJECT"
@@ -201,10 +254,14 @@ a day; the last command below deletes it sooner:
 gcloud pubsub subscriptions create "$PROBE" --topic=abstract-billing-audit-logs --project="$LOG_PROJECT" --expiration-period=1d --message-retention-duration=10m
 ```
 
-Billing events are rare: make one on the billing account. For example, rename it in the console (Billing, Account
-management), which writes an UpdateBillingAccountDisplayName Admin Activity entry. Then pull from the probe every
-minute or so, for up to five minutes. A line with an ackId means a message reached the topic; nothing yet means
-wait and pull again:
+Billing events are rare, and the three checks above already prove the sink, its destination and the grant without
+one. A live event is optional. The only harmless one is the billing account's owner renaming it and then renaming it
+back: it is the Billing Account Administrator's decision, not yours, because everyone who uses the account sees the
+name ([Modify your Cloud Billing account](https://docs.cloud.google.com/billing/docs/how-to/modify-billing-account#rename_account)).
+Each rename writes an UpdateBillingAccountDisplayName Admin Activity entry. If they agree, they rename it in the
+console (Billing, Account management), then rename it back to exactly the old name, and you pull from the probe every
+minute or so, for up to five minutes. A line with an ackId means a message reached the topic; nothing yet means wait
+and pull again:
 
 ```bash
 gcloud pubsub subscriptions pull "$PROBE" --project="$LOG_PROJECT" --limit=1000 --auto-ack --format="value(ackId)"
@@ -220,36 +277,12 @@ gcloud pubsub subscriptions delete "$PROBE" --project="$LOG_PROJECT" --quiet
 
 ## Connect Abstract
 
-In this template's folder, print the values for Abstract:
+[Deploy with Terraform](#deploy-with-terraform), step 4, prints the values and makes the key. In Abstract's GCP
+Pub/Sub Source:
 
-```bash
-terraform output abstract_onboarding
-```
-
-You need two values, plus a key:
-
-* **Project ID** — the project holding the **subscription** (`$LOG_PROJECT`), not the billing account.
+* **Project ID** — the project holding the **subscription** (your logging project), not the billing account.
 * **Subscription ID** — `abstract-billing-audit-logs-sub`.
-* **Service-account key** — create it, upload it to Abstract, then delete the local copy.
-
-Keep the reader account's email in SA_EMAIL:
-
-```bash
-export SA_EMAIL=$(terraform output -raw service_account_email)
-```
-
-Make a folder for the key outside the repository clone, readable only by you:
-
-```bash
-mkdir -m 700 -p ~/abstract-keys
-```
-
-Create the key as a file only you can read. It is a new credential for the reader account; delete every copy once
-Abstract has it:
-
-```bash
-(umask 077 && gcloud iam service-accounts keys create ~/abstract-keys/abstract-billing-key.json --iam-account="$SA_EMAIL" --project="$LOG_PROJECT")
-```
+* **Credentials** — `abstract-billing-key.json`, the key step 4 makes. Delete every copy once Abstract has it.
 
 ## Done
 
@@ -276,7 +309,7 @@ Go to this template's folder:
 cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-source-billing-account-logs"
 ```
 
-Load the guided setup's answers, if you ran it (it sets LOG_PROJECT):
+Load the guided setup's answers, if you ran it (it sets LOG_PROJECT and ORG_ID):
 
 ```bash
 source ~/.abstract-gcp-setup.env
@@ -294,10 +327,16 @@ Name the state bucket, in the logging project unless STATE_PROJECT is set:
 export STATE_PROJECT="${STATE_PROJECT:-$LOG_PROJECT}" STATE_BUCKET="$LOG_PROJECT-abstract-tfstate"
 ```
 
-Create the bucket, in STATE_PROJECT (to undo it once nothing uses the state, delete the bucket). If you made it before, Google answers that it already exists; go on:
+Choose where the state bucket lives. Replace LOCATION with a Cloud Storage location your organization allows ([Bucket locations](https://docs.cloud.google.com/storage/docs/locations) lists them): the multi-region or region your data-residency rules name. An organization policy on resource locations refuses any other. A state bucket you created before stays where it is; this does not move it:
 
 ```bash
-gcloud storage buckets create "gs://$STATE_BUCKET" --project="$STATE_PROJECT" --location=US --uniform-bucket-level-access
+export STATE_LOCATION=LOCATION
+```
+
+Create the bucket, in STATE_PROJECT at STATE_LOCATION (to undo it once nothing uses the state, delete the bucket). If you made it before, Google answers that it already exists; go on:
+
+```bash
+gcloud storage buckets create "gs://$STATE_BUCKET" --project="$STATE_PROJECT" --location="$STATE_LOCATION" --uniform-bucket-level-access
 ```
 
 Keep every version of the state:
@@ -312,7 +351,7 @@ Point `backend.tf` at the bucket:
 sed "s/acme-abstract-tfstate/$STATE_BUCKET/" backend.tf.example > backend.tf
 ```
 
-**2. Fill in your values.** Every value is explained in the file and in this template's README.
+**2. Fill in your values.**
 
 Copy the example:
 
@@ -320,12 +359,21 @@ Copy the example:
 cp terraform.tfvars.example terraform.tfvars
 ```
 
+Each value is described in the file. The required ones are not commented out, and hold an UPPERCASE placeholder until you replace it; `./deploy.sh` refuses to run while one is left.
+
+Replace:
+
+- `billing_account_id`: the billing account's ID, from `gcloud billing accounts list`
+- `log_project`: your logging project ID (LOG_PROJECT; `echo "$LOG_PROJECT"` prints it)
+
 Edit it in Cloud Shell's editor:
 
 ```bash
 cloudshell edit terraform.tfvars
 ```
+<!-- /abstract:terraform -->
 
+<!-- abstract:tfapply -->
 **3. Preview, then apply exactly what you previewed.**
 
 Download the providers and connect to the state bucket:
@@ -334,18 +382,84 @@ Download the providers and connect to the state bucket:
 terraform init
 ```
 
-Preview, and save the plan:
+Preview, and save the plan. It ends with the outputs, `effective_filter` among them: the filter the sink will use, which decides your coverage and your bill:
 
 ```bash
 terraform plan -out=abstract.tfplan
 ```
 
-Apply exactly that plan. It creates what the plan listed; **To remove it later**, below, undoes it:
+Apply exactly that plan. It creates what the plan listed; **To remove it later**, below, says how to take it away:
 
 ```bash
 terraform apply abstract.tfplan
 ```
 
+Print the filter the sink uses (read-only). You should see one Cloud Logging filter, naming the audit logs (`cloudaudit.googleapis.com`) and any other sources you chose; it is the filter that decides your coverage and your bill:
+
+```bash
+terraform output -raw effective_filter
+```
+
+**4. Connect Abstract.** Terraform makes no key for Abstract, so no key sits in the state; make it with gcloud, once.
+
+Print the values for Abstract (read-only):
+
+```bash
+terraform output abstract_onboarding
+```
+
+You should see `project_id`, your logging project: enter it as **Project ID** in Abstract's GCP Pub/Sub Source. `subscription_id` is the **Subscription ID**, the short name. `service_account_email` is the account the key below belongs to.
+
+Keep the reader account's email in SA_EMAIL:
+
+```bash
+export SA_EMAIL="$(terraform output -json abstract_onboarding | jq -r .service_account_email)"
+```
+
+Check it. You should see an address ending in @ and your logging project's ID, then .iam.gserviceaccount.com:
+
+```bash
+echo "Reader account: ${SA_EMAIL:?not set: run the apply first}"
+```
+
+Make a folder for the key outside the repository clone, readable only by you:
+
+```bash
+mkdir -m 700 -p ~/abstract-keys
+```
+
+Create the key, as a file only you can read. This adds one key to the reader account in your logging project; anyone holding the file can read the subscription. The last command in this step revokes it:
+
+```bash
+(umask 077 && gcloud iam service-accounts keys create ~/abstract-keys/abstract-billing-key.json --iam-account="$SA_EMAIL" --project="$LOG_PROJECT")
+```
+
+In Cloud Shell, save it to your computer:
+
+```bash
+cloudshell download ~/abstract-keys/abstract-billing-key.json
+```
+
+Upload it to Abstract with the two values above. Once Abstract has saved the integration, delete the copy here, and the downloaded file on your computer:
+
+```bash
+rm -f ~/abstract-keys/abstract-billing-key.json
+```
+
+To revoke the key later (a rotation, or removing the integration), list the reader account's keys (read-only). The one Abstract holds has the ID in the `private_key_id` of the file you uploaded:
+
+```bash
+gcloud iam service-accounts keys list --iam-account="$SA_EMAIL" --project="$LOG_PROJECT" --managed-by=user
+```
+
+Then delete it, replacing KEY_ID with that ID. Abstract can no longer read from that moment; nothing else changes:
+
+```bash
+gcloud iam service-accounts keys delete KEY_ID --iam-account="$SA_EMAIL" --project="$LOG_PROJECT"
+```
+<!-- /abstract:tfapply -->
+
+<!-- abstract:tfremove -->
 **To remove it later**, delete the integration in Abstract first. The topic, the subscription and the sink carry `prevent_destroy`, so a stray `terraform destroy`, or a rename that would replace them, cannot drop security logs Abstract has not read yet; `terraform destroy` on its own is refused. Take them out of the state, destroy the rest, then delete them with gcloud, the sink first so nothing is written to a topic that is about to go, then the subscription, then the topic. Use your own names if you changed them in terraform.tfvars. Replace BILLING_ACCOUNT_ID with the billing account the sink is on.
 
 The commands below use the guided setup's answers (LOG_PROJECT, ORG_ID, SCOPE_ID), saved in `~/.abstract-gcp-setup.env`. Load them in this terminal; without the guided setup, `export` each one instead:
@@ -389,7 +503,7 @@ Delete the topic abstract-billing-audit-logs:
 ```bash
 gcloud pubsub topics delete abstract-billing-audit-logs --project="$LOG_PROJECT" --quiet
 ```
-<!-- /abstract:terraform -->
+<!-- /abstract:tfremove -->
 
 <!-- abstract:references -->
 ## Google documentation
@@ -400,6 +514,8 @@ Google's own pages on what this template sets up:
 - [Cloud Billing audit logging](https://docs.cloud.google.com/billing/docs/audit-logging)
 - [Route logs to supported destinations](https://docs.cloud.google.com/logging/docs/export/configure_export_v2#dest-auth)
 - [Subscription properties](https://docs.cloud.google.com/pubsub/docs/subscription-properties)
+- [Cloud Billing access control and permissions](https://docs.cloud.google.com/billing/docs/how-to/billing-access)
+- [Modify your Cloud Billing account](https://docs.cloud.google.com/billing/docs/how-to/modify-billing-account#rename_account)
 <!-- /abstract:references -->
 
 ---

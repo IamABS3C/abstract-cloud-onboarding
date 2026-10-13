@@ -109,9 +109,9 @@ def _params_example(t: Template, arm: dict | None) -> tuple[str, str] | None:
 
 
 def _tfvars(t: Template) -> str:
-    """Each variable's description as `#` lines above it; a required one set to its example (or a
-    <placeholder>), an optional one commented out at its example or default, so copying the file to
-    terraform.tfvars changes nothing the customer did not choose."""
+    """Each variable's description as `#` lines above it; a required one set to its example, or else to its name in
+    UPPERCASE (a placeholder deploy.sh refuses, and a shell never reads as a redirection), an optional one commented out
+    at its example or default, so copying the file to terraform.tfvars changes nothing the customer did not choose."""
     blocks = []
     for p in t.parameters:
         words, lines, line = " ".join(str(p.description).split()).split(" "), [], "#"
@@ -121,8 +121,10 @@ def _tfvars(t: Template) -> str:
                 line = "#"
             line += " " + w
         lines.append(line)
-        if p.required or p.secret or p.type == "securestring":
-            lines.append(f"{p.name} = {_tfvalue(_example(p))}")
+        if p.secret or p.type == "securestring":
+            lines.append(f"{p.name} = {_tfvalue(p.name.upper())}")           # a secret is never written down
+        elif p.required:
+            lines.append(f"{p.name} = {_tfvalue(p.example if p.example is not None else p.name.upper())}")
         else:
             shown = p.example if p.example is not None else p.default
             lines.append(f"# {p.name} = {'null' if shown is None else _tfvalue(shown)}")
@@ -188,6 +190,13 @@ def _readme(t: Template) -> str:
         rows = [v for v in r["verify"] if isinstance(v, dict)]
         plain = [v for v in r["verify"] if isinstance(v, str)]
         out += ["", "## Verify", ""]
+        used = sorted({v for r in rows for v in re.findall(r'\$([A-Z][A-Z_]*)\b', str(r.get("command", "")))})
+        if t.cloud == "gcp" and used:
+            # A shell reads <log-project-id> as a redirection, so the commands use the guided setup's answers.
+            names = ", ".join(used[:-1]) + " and " + used[-1] if len(used) > 1 else used[0]
+            out += [f"These read, and change nothing. They use {names} from the guided setup's answers: run "
+                    "`source ~/.abstract-gcp-setup.env` first, or `export` each one. An UPPERCASE word such as "
+                    "YOUR_BUCKET or BILLING_ACCOUNT_ID is yours to replace.", ""]
         if rows:
             out += _verify_table(rows)
         if rows and plain:
@@ -279,21 +288,52 @@ def run(root: Path, check: bool) -> list[str]:
 # and the copies drifted: three ways to deploy offered as equals, and a Terraform path that
 # wrote a partial terraform.tfvars through a heredoc, stopped at `terraform plan`, and kept
 # its state in a session Google deletes. One generator means one way, complete, everywhere.
+#
+# The Terraform path is three generated blocks, so a page can say in its own words what goes in
+# terraform.tfvars (between `terraform` and `tfapply`, once the file exists) and what to do after the apply
+# (between `tfapply` and `tfremove`). Nothing about Terraform appears before the Terraform heading on a page
+# whose default path is the guided script (review of 2026-10-12, G4).
 _BLOCK = re.compile(r"<!-- abstract:(\w+) -->.*?<!-- /abstract:\1 -->", re.S)
 _GUIDE = Path(__file__).resolve().parents[1] / "guides" / "gcp.yml"
 
 
+def _guide_steps() -> list[dict]:
+    if not _GUIDE.is_file():
+        return []
+    g = yaml.safe_load(_GUIDE.read_text(encoding="utf-8"))
+    return [*g.get("before", []), *g.get("after", []), *(s for p in g.get("plans", []) for s in p["steps"])]
+
+
 def guided_step(t: Template) -> int | None:
     """The guided setup step that deploys this template, from tools/guides/gcp.yml, or None."""
-    if not _GUIDE.is_file():
-        return None
-    g = yaml.safe_load(_GUIDE.read_text(encoding="utf-8"))
-    steps = [*g.get("before", []), *g.get("after", []), *(s for p in g.get("plans", []) for s in p["steps"])]
-    for s in steps:
+    for s in _guide_steps():
         m = re.search(r"--step (\d+)", s.get("commands", ""))
         if s.get("template") == t.id and m:
             return int(m.group(1))
     return None
+
+
+# Pages the guided script does not deploy, whose guide card gives no "This step uses Terraform, because" reason:
+# the sources Abstract does not keep yet are listed in the guide, never planned.
+_TF_WHY = {
+    "gcp-source-network-threat-logs": "the guided setup script builds only the audit-log sink, and this is a second "
+                                      "sink with its own filter and topic",
+    "gcp-source-security-command-center-findings": "Security Command Center publishes through a notification config "
+                                                   "of its own, not a log sink, and the guided setup script builds only "
+                                                   "the sink",
+    "gcp-source-asset-and-iam-changes": "Cloud Asset Inventory publishes through an organization feed of its own, not "
+                                        "a log sink, and the guided setup script builds only the sink",
+}
+
+
+def terraform_why(t: Template) -> str | None:
+    """Why a page the guided script does not deploy uses Terraform: the guide card's own sentence, else _TF_WHY."""
+    for s in _guide_steps():
+        do = " ".join(str(s.get("do", "")).split())
+        if s.get("template") == t.id and do.startswith("This step uses Terraform, because "):
+            return "This page" + do[len("This step"):].split(". ", 1)[0].rstrip(".") + "."
+    why = _TF_WHY.get(t.id)
+    return f"This page uses Terraform, because {why}." if why else None
 
 
 def _deploy_steps(step: int) -> list[int]:
@@ -313,7 +353,8 @@ def _deploy_intro(step: int) -> str:
           "at any time: it only adds what is missing. [Clean up](#clean-up), below, undoes what it made."
     if step == 4:
         return ("Run script steps 3, 4 and 5 of the guided setup: the logging project, then the pipeline, then the "
-                "account Abstract reads with. Script step 9 then sends a test event and checks it reaches the topic from the sink, and script step 10 "
+                "account Abstract reads with. Script step 4 prints the sink's filter before it asks to create the sink. "
+                "Script step 9 then sends a test event and checks it reaches the topic from the sink, and script step 10 "
                 "prints the values to enter in Abstract and the commands that download the key from this temporary "
                 f"session. Delete every copy of the key once Abstract has it. {how}")
     if step in (6, 8):
@@ -321,8 +362,9 @@ def _deploy_intro(step: int) -> str:
                 f"run those first. {how}")
     if step == 7:
         return ("Run script steps 1, 3, 7 and 10 of the guided setup: your scope, the logging project, then the "
-                "Workspace account. Script step 10 then prints the values to enter in Abstract and the commands that "
-                f"download its key from this temporary session. Delete every copy of the key once Abstract has it. {how}")
+                "Workspace account. Script step 7 prints the Client ID and the scope a Workspace super admin enters, "
+                "and script step 10 prints the values to enter in Abstract and the commands that download its key from "
+                f"this temporary session. Delete every copy of the key once Abstract has it. {how}")
     return f"Run script step {step} of the guided setup. {how}"
 
 
@@ -402,6 +444,17 @@ def protected_addresses(t: Template) -> list[str]:
     return [a for a, *_ in _protected(t)]
 
 
+def _kept_buckets(t: Template) -> bool:
+    """Whether the template builds a Cloud Storage bucket Terraform cannot delete while it holds objects."""
+    return any(body.get("force_destroy") is False
+               for _, _, folder in _modules(t)
+               for body in _hcl_blocks(folder, "resource").get("google_storage_bucket", {}).values())
+
+
+def _audit_config(t: Template) -> bool:
+    return any(name == "audit_config" for name, *_ in _modules(t))
+
+
 def _other_sinks(t: Template) -> list[tuple[str, str]]:
     """When the template takes sink_scope as a variable, the (address, gcloud scope flag) of each sink the
     other allowed scopes would build. The removal commands are written for the default scope."""
@@ -438,11 +491,12 @@ _TOP = ("Go to the top folder of the templates repository; the guided-setup comm
         'cd "$(git rev-parse --show-toplevel)"')
 _ANSWERS = ("The commands below use the guided setup's answers (LOG_PROJECT, ORG_ID, SCOPE_ID), saved in "
             "`~/.abstract-gcp-setup.env`. Load them in this terminal; without the guided setup, `export` each one instead:")
+_LOG_GUARD = 'echo "Logging project: ${LOG_PROJECT:?not set: run script step 3, or export LOG_PROJECT=LOGGING_PROJECT_ID}"'
 
 
 def _removal(t: Template, here: str) -> list[str]:
     """The Terraform removal procedure for this template, as tutorial lines."""
-    if any(name == "audit_config" for name, *_ in _modules(t)):
+    if _audit_config(t):
         return ["**To remove it later**, decide what should happen to the logging it turned on. To stop managing it "
                 "and leave Data Access logging exactly as it is (the usual offboarding), remove it from the state; "
                 "nothing changes in Google Cloud.", "",
@@ -451,9 +505,23 @@ def _removal(t: Template, here: str) -> list[str]:
                       "terraform state rm 'module.audit_config'"),
                 "Run `terraform destroy` only to turn this logging off on purpose: the audit config is authoritative, "
                 "so destroy removes the Data Access settings for every service this template manages, including any "
-                "that existed before you applied it."]
+                "that existed before you applied it. Neither command puts back what was there before you applied: "
+                "only the copy you saved before the plan records it."]
     items = _protected(t)
     if not items:
+        if _kept_buckets(t):
+            names = {p.name for p in t.parameters}
+            retention = (" and a retention policy (`archive_retention_days`) keeps each object until its own retention "
+                         "ends; a locked policy (`archive_retention_locked = true`) can never be shortened or removed, by "
+                         "anyone, for the life of the bucket" if {"archive_retention_days", "archive_retention_locked"} <= names
+                         else "")
+            return ["**To remove it later**, run `terraform destroy` in this folder with the same `backend.tf`. It removes "
+                    "what writes to the bucket, so nothing more arrives, but it cannot remove the bucket while the bucket "
+                    "holds objects: `force_destroy` is false, so Google refuses" + retention + ". The bucket, and its "
+                    "storage bill, stays until every object has passed its retention and been deleted; then run "
+                    "`terraform destroy` again to remove it.", "",
+                    *_cmd("In this template's folder:", here),
+                    *_cmd("Destroy what this template built (Terraform lists it and asks first):", "terraform destroy")][:-1]
         return ["**To remove it later**, run `terraform destroy` in this folder with the same `backend.tf`."]
     sinks = [i for i in items if "_sink" in i[1]]
     subs = [i for i in items if i[1] == "google_pubsub_subscription"]
@@ -497,10 +565,111 @@ def _steps_blocks(step: int) -> list[str]:
     return out
 
 
+# ── The roles a Terraform-only page needs ────────────────────────────────────
+# `--grant` covers the guided setup's own roles, not a page the script never deploys (review G20). Each deployer
+# role in template.yml becomes one binding, added and taken back the same way, at the scope its `where` names.
+_PRINCIPAL = ("Replace PRINCIPAL with the person who deploys: `user:` and their email, `group:` and a group's email, or "
+              "`serviceAccount:` and a service account's email.")
+
+
+def _binding(where: str) -> tuple[str, str, str] | None:
+    """(gcloud command start without the verb, what it is called in prose, extra flags) for a permission's `where`."""
+    w = where.lower()
+    if w.startswith("the organization"):
+        return 'gcloud organizations {v}-iam-policy-binding "$ORG_ID"', "your organization (ORG_ID)", " --condition=None"
+    if w.startswith("the logging project"):
+        return 'gcloud projects {v}-iam-policy-binding "$LOG_PROJECT"', "your logging project (LOG_PROJECT)", " --condition=None"
+    if w.startswith("the billing account"):
+        return ("gcloud billing accounts {v}-iam-policy-binding BILLING_ACCOUNT_ID",
+                "the billing account (replace BILLING_ACCOUNT_ID with its ID, from `gcloud billing accounts list`)", "")
+    if w.startswith("each bucket"):
+        return ("gcloud storage buckets {v}-iam-policy-binding gs://YOUR_BUCKET",
+                "each bucket (replace YOUR_BUCKET with its name, and run it once per bucket)", "")
+    return None
+
+
+def _roles_section(t: Template) -> list[str]:
+    deployer = [p for p in t.raw.get("permissions", []) if str(p["why"]).startswith("Deployer")]
+    out = ["### The roles this page needs", "",
+           "The guided setup's own grant option covers only the roles its script steps need, not these. The person "
+           "who deploys this template needs:", "",
+           *(f"- `{p['role']}` on {p['where'][0].lower() + p['where'][1:]}: {_cell(p['why'].split(':', 1)[1].strip())}"
+             for p in deployer), ""]
+    mapped = [(p, b) for p in deployer if (b := _binding(p["where"])) is not None]
+    if not mapped:
+        return out
+    out += [f"Someone who can set IAM policy there adds each as one binding; nothing else in the policy changes. "
+            f"{_PRINCIPAL}", ""]
+    for p, (start, where, extra) in mapped:
+        add, remove = (start.format(v=v) + f' --member="PRINCIPAL" --role="{p["role"]}"{extra}' for v in ("add", "remove"))
+        out += _cmd(f"Add `{p['role']}` for PRINCIPAL on {where}:", add)
+        out += _cmd(f"To take it back once the deploy is done (this removes only that binding):", remove)
+        if "(or" in p["where"]:
+            out += ["For a folder or project sink, grant it there instead: `gcloud resource-manager folders "
+                    "add-iam-policy-binding FOLDER_ID` or `gcloud projects add-iam-policy-binding PROJECT_ID`, with the "
+                    "same `--member` and `--role`.", ""]
+    return out
+
+
+# ── The values a template needs ──────────────────────────────────────────────
+_WHERE = {"log_project": "your logging project ID (LOG_PROJECT; `echo \"$LOG_PROJECT\"` prints it)",
+          "org_id": "your organization ID (ORG_ID; `echo \"$ORG_ID\"` prints it)",
+          "folder_id": "the folder's ID (SCOPE_ID, when script step 1 chose a folder)",
+          "billing_account_id": "the billing account's ID, from `gcloud billing accounts list`",
+          "workspace_admin_email": "the email of a Workspace admin Abstract acts as",
+          "project_id": "the logging project's ID: an existing one, or the one to create",
+          "sink_project": "the ID of the workload project whose logs the pilot exports",
+          "archive_bucket_name": "a new bucket name, unique across all of Cloud Storage (start it with your organization's name)"}
+
+
+def _values(t: Template) -> list[str]:
+    req = [p for p in t.parameters if p.required]
+    out = ["Each value is described in the file. The required ones are not commented out, and hold an UPPERCASE "
+           "placeholder until you replace it; `./deploy.sh` refuses to run while one is left."]
+    if req:
+        out += ["", "Replace:", "", *(f"- `{p.name}`: {_WHERE.get(p.name) or _cell(p.description)}" for p in req)]
+    return out + [""]
+
+
+# ── Connecting Abstract on the Terraform path ────────────────────────────────
+_KEY_FILE = {"gcp-source-billing-account-logs": "abstract-billing-key.json",
+             "gcp-source-cloud-storage-bucket-logs": "abstract-gcs-key.json"}
+
+
+def _connect(t: Template, n: int) -> list[str]:
+    """Values, key, download, delete and revoke, for a template whose records Abstract keeps (review G10, G18)."""
+    if "abstract_onboarding" not in t.outputs or t.raw.get("not_kept_by_abstract"):
+        return []
+    key = f"~/abstract-keys/{_KEY_FILE.get(t.id, 'abstract-pubsub-key.json')}"
+    return [f"**{n}. Connect Abstract.** Terraform makes no key for Abstract, so no key sits in the state; make it "
+            "with gcloud, once.", "",
+            *_cmd("Print the values for Abstract (read-only):", "terraform output abstract_onboarding"),
+            "You should see `project_id`, your logging project: enter it as **Project ID** in Abstract's GCP Pub/Sub "
+            "Source. `subscription_id` is the **Subscription ID**, the short name. `service_account_email` is the "
+            "account the key below belongs to.", "",
+            *_cmd("Keep the reader account's email in SA_EMAIL:",
+                  'export SA_EMAIL="$(terraform output -json abstract_onboarding | jq -r .service_account_email)"'),
+            *_cmd("Check it. You should see an address ending in @ and your logging project's ID, then "
+                  ".iam.gserviceaccount.com:", 'echo "Reader account: ${SA_EMAIL:?not set: run the apply first}"'),
+            *_cmd("Make a folder for the key outside the repository clone, readable only by you:", "mkdir -m 700 -p ~/abstract-keys"),
+            *_cmd("Create the key, as a file only you can read. This adds one key to the reader account in your logging "
+                  "project; anyone holding the file can read the subscription. The last command in this step revokes it:",
+                  f'(umask 077 && gcloud iam service-accounts keys create {key} --iam-account="$SA_EMAIL" --project="$LOG_PROJECT")'),
+            *_cmd("In Cloud Shell, save it to your computer:", f"cloudshell download {key}"),
+            *_cmd("Upload it to Abstract with the two values above. Once Abstract has saved the integration, delete the "
+                  "copy here, and the downloaded file on your computer:", f"rm -f {key}"),
+            *_cmd("To revoke the key later (a rotation, or removing the integration), list the reader account's keys "
+                  "(read-only). The one Abstract holds has the ID in the `private_key_id` of the file you uploaded:",
+                  f'gcloud iam service-accounts keys list --iam-account="$SA_EMAIL" --project="$LOG_PROJECT" --managed-by=user'),
+            *_cmd("Then delete it, replacing KEY_ID with that ID. Abstract can no longer read from that moment; nothing "
+                  "else changes:", 'gcloud iam service-accounts keys delete KEY_ID --iam-account="$SA_EMAIL" --project="$LOG_PROJECT"')]
+
+
 def _tutorial_blocks(t: Template) -> dict[str, str]:
     step = guided_step(t)
     here = f'cd "$(git rev-parse --show-toplevel)/templates/gcp/{t.id}"'
     tf_title = "Terraform instead" if step else "Deploy with Terraform"
+    tf_anchor = "#terraform-instead" if step else "#deploy-with-terraform"
     note = t.raw.get("cleanup_note")
     # Terraform cannot keep its state in a project it is about to create, so a template that can
     # create the logging project keeps its state bucket in a project that already exists.
@@ -508,7 +677,7 @@ def _tutorial_blocks(t: Template) -> dict[str, str]:
                             "so keep the state in a project that does. Replace EXISTING_PROJECT_ID with its ID:",
                             "export STATE_PROJECT=EXISTING_PROJECT_ID")
                        if any(p.name == "create_project" for p in t.parameters) else [])
-    deploy_cards = [*_steps_blocks(step)] if step else []
+    filter_out = "effective_filter" in t.outputs
     blocks = {
         "signin": "\n".join([
             "## Sign in first", "",
@@ -519,23 +688,46 @@ def _tutorial_blocks(t: Template) -> dict[str, str]:
         "check": "\n".join([
             "## Check first", "",
             "Read-only: nothing changes. The estate audit lists your organization, folders, projects, and the log "
-            "sinks and topics you already have. Script steps 1 and 2 of the guided setup record your scope and check "
-            "the rights the sink needs; script step 3 checks the logging project, and the organization policy that "
-            "can block the service-account key.", "",
+            "sinks and topics you already have. Script steps 1 and 2 of the guided setup record your scope in the "
+            "answers file, `~/.abstract-gcp-setup.env`, and check the rights the sink needs; script step 3, in "
+            "[Deploy](#deploy), checks the logging project and the organization policy that can block the "
+            "service-account key.", "",
             *_cmd(*_TOP),
             *_cmd("List what you already have (read-only):", "./tools/gcp-guided-setup/audit-gcp-estate.sh"),
             *_cmd("Script step 1: your organization and scope.", "./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1"),
             *_cmd("Script step 2: the rights each step needs, asked of Google.", "./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 2"),
             "If a permission row shows ✗, find the person who holds that role before you go on. Someone who can set "
             "IAM policy at your scope can grant exactly the roles the setup needs with "
-            "`./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant` and your email address.", "",
-            "The guided setup saves your answers (organization, scope, logging project, topic, subscription). Load them "
-            "for the commands on this page:", "",
-            "```bash", "source ~/.abstract-gcp-setup.env", "```"]),
+            "`./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant` and your email address. It records each role it "
+            "adds; once the pipeline works, the clean-up lists the command that takes each one back."])
+        if step else "\n".join([
+            "## Check first", "",
+            "Read-only, except the role grants at the end, which say what they add. The estate audit lists your "
+            "organization, folders, projects, and the log sinks and topics you already have. Script step 1 of the "
+            "guided setup records your organization and scope (ORG_ID, SCOPE_ID) in its answers file, "
+            "`~/.abstract-gcp-setup.env`.", "",
+            *_cmd(*_TOP),
+            *_cmd("List what you already have (read-only):", "./tools/gcp-guided-setup/audit-gcp-estate.sh"),
+            *_cmd("Script step 1: your organization and scope.", "./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1"),
+            *_cmd("Load the answers into this terminal. It sets ORG_ID, and LOG_PROJECT if you ran the guided setup's "
+                  "script step 3 before:", "source ~/.abstract-gcp-setup.env"),
+            *_cmd("This page also needs your logging project, the project that holds the topic and subscription. Check "
+                  "both are set. You should see your organization's number and your logging project's ID; \"not set\" "
+                  "names what to do:",
+                  'echo "Organization: ${ORG_ID:?not set: run script step 1} Logging project: '
+                  '${LOG_PROJECT:?not set: export LOG_PROJECT=LOGGING_PROJECT_ID}"'),
+            *_cmd("Only if it said the logging project is not set (you have not run script step 3): set it yourself, "
+                  "replacing LOGGING_PROJECT_ID with its ID, then run the check above again:",
+                  "export LOG_PROJECT=LOGGING_PROJECT_ID"),
+            *_roles_section(t)]).rstrip(),
         "deploy": "\n".join([
             "## Deploy", "",
             _deploy_intro(step), "",
-            *deploy_cards,
+            *_steps_blocks(step),
+            *_cmd("Load the answers the script saved into this terminal; the checks below use them (LOG_PROJECT, "
+                  "ORG_ID, SCOPE_ID):", "source ~/.abstract-gcp-setup.env"),
+            *_cmd("Check the logging project is set. You should see its ID; \"not set\" means script step 3 has not "
+                  "run yet:", _LOG_GUARD),
             "Your team requires infrastructure as code? Use [Terraform instead](#terraform-instead) at the end of "
             "this page. Use one or the other, not both."]) if step else "\n".join([
             "## Deploy", "",
@@ -551,12 +743,13 @@ def _tutorial_blocks(t: Template) -> dict[str, str]:
                   "./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove"),
             *_cmd("When the list is right, remove it:",
                   "./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove --confirm"),
-            "It removes only what the guided setup recorded creating, and never the logging project. Lost the "
-            "answers file? `--remove --project LOGGING_PROJECT_ID` lists everything that carries the setup's "
-            "names, with the command to remove each, and deletes nothing itself. To start again from scratch, "
-            "`--teardown` lists everything the setup and the templates make across the organization, and deletes "
-            "it only with `--teardown --confirm`. If you deployed with Terraform "
-            "instead, follow **To remove it later** at the end of [Terraform instead](#terraform-instead)."]
+            "It removes only what the guided setup recorded creating, and never the logging project. Roles that "
+            "`--grant` added are listed by hand, each with the `remove-iam-policy-binding` command that takes it "
+            "back. Lost the answers file? `--remove --project LOGGING_PROJECT_ID` lists everything that carries the "
+            "setup's names, with the command to remove each, and deletes nothing itself. To start again from "
+            "scratch, `--teardown` lists everything the setup and the templates make across the organization, and "
+            "deletes it only with `--teardown --confirm`. If you deployed with Terraform instead, follow **To remove "
+            "it later** at the end of [Terraform instead](#terraform-instead)."]
             + (["", note] if note else [])) if step else "\n".join([
             "## Clean up", "",
             "Delete the integration in Abstract first, if this piece feeds one. Then follow **To remove it later** at "
@@ -564,7 +757,8 @@ def _tutorial_blocks(t: Template) -> dict[str, str]:
             + (["", note] if note else [])),
         "terraform": "\n".join([
             f"## {tf_title}", "",
-            "Run every command in this template's folder.", "",
+            ("Use this instead of the guided script, not as well. " if step else "") + "Run every command in this "
+            "template's folder.", "",
             "**1. Keep the state outside this session.** Cloud Shell deletes its files when the session ends, "
             "state included. Create a versioned bucket in your logging project once, and point `backend.tf` at it. "
             "The state key in `backend.tf.example` is fixed: do not change it. The bucket goes in the logging project by "
@@ -574,26 +768,60 @@ def _tutorial_blocks(t: Template) -> dict[str, str]:
             "the bucket in a project that has it.", "",
             *creates_project,
             *_cmd("Go to this template's folder:", here),
-            *_cmd("Load the guided setup's answers, if you ran it (it sets LOG_PROJECT):", "source ~/.abstract-gcp-setup.env"),
+            *_cmd("Load the guided setup's answers, if you ran it (it sets LOG_PROJECT and ORG_ID):", "source ~/.abstract-gcp-setup.env"),
             *_cmd("Check the logging project is set. If it says not set, run `export LOG_PROJECT=` and your logging "
                   "project ID first:", 'echo "Logging project: ${LOG_PROJECT:?not set}"'),
             *_cmd("Name the state bucket, in the logging project unless STATE_PROJECT is set:",
                   'export STATE_PROJECT="${STATE_PROJECT:-$LOG_PROJECT}" STATE_BUCKET="$LOG_PROJECT-abstract-tfstate"'),
-            *_cmd("Create the bucket, in STATE_PROJECT (to undo it once nothing uses the state, delete the bucket). "
-                  "If you made it before, Google answers that it already exists; go on:",
-                  'gcloud storage buckets create "gs://$STATE_BUCKET" --project="$STATE_PROJECT" --location=US --uniform-bucket-level-access'),
+            *_cmd("Choose where the state bucket lives. Replace LOCATION with a Cloud Storage location your organization "
+                  "allows ([Bucket locations](https://docs.cloud.google.com/storage/docs/locations) lists them): the "
+                  "multi-region or region your data-residency rules name. An organization policy on resource locations "
+                  "refuses any other. A state bucket you created before stays where it is; this does not move it:",
+                  "export STATE_LOCATION=LOCATION"),
+            *_cmd("Create the bucket, in STATE_PROJECT at STATE_LOCATION (to undo it once nothing uses the state, "
+                  "delete the bucket). If you made it before, Google answers that it already exists; go on:",
+                  'gcloud storage buckets create "gs://$STATE_BUCKET" --project="$STATE_PROJECT" '
+                  '--location="$STATE_LOCATION" --uniform-bucket-level-access'),
             *_cmd("Keep every version of the state:", 'gcloud storage buckets update "gs://$STATE_BUCKET" --versioning'),
             *_cmd("Point `backend.tf` at the bucket:", 'sed "s/acme-abstract-tfstate/$STATE_BUCKET/" backend.tf.example > backend.tf'),
-            "**2. Fill in your values.** Every value is explained in the file and in this template's README.", "",
+            "**2. Fill in your values.**", "",
             *_cmd("Copy the example:", "cp terraform.tfvars.example terraform.tfvars"),
-            *_cmd("Edit it in Cloud Shell's editor:", "cloudshell edit terraform.tfvars"),
+            *_values(t),
+            *_cmd("Edit it in Cloud Shell's editor:", "cloudshell edit terraform.tfvars")]).rstrip(),
+        "tfapply": "\n".join([
             "**3. Preview, then apply exactly what you previewed.**", "",
+            *(_cmd("Save a copy of the audit settings at your scope before anything changes (read-only in Google Cloud; "
+                   "it writes one file in your home folder). This is for the organization, with ORG_ID from the answers "
+                   "file (if it says not set, `export ORG_ID=` and your organization's ID first); for a folder use "
+                   "`gcloud resource-manager folders get-iam-policy FOLDER_ID --format=json`, and for a project `gcloud projects get-iam-policy PROJECT_ID --format=json`, with the same "
+                   "`> ~/abstract-audit-config-before.json`:",
+                   'gcloud organizations get-iam-policy "${ORG_ID:?not set: export ORG_ID=YOUR_ORG_ID}" --format=json '
+                   '> ~/abstract-audit-config-before.json')
+              if _audit_config(t) else []),
             *_cmd("Download the providers and connect to the state bucket:", "terraform init"),
-            *_cmd("Preview, and save the plan:", "terraform plan -out=abstract.tfplan"),
-            *_cmd("Apply exactly that plan. It creates what the plan listed; **To remove it later**, below, undoes it:",
-                  "terraform apply abstract.tfplan"),
-            *_removal(t, here)]),
+            *_cmd("Preview, and save the plan" + (". It ends with the outputs, `effective_filter` among them: the "
+                                                  "filter the sink will use, which decides your coverage and your bill"
+                                                  if filter_out else "") + ":", "terraform plan -out=abstract.tfplan"),
+            *_cmd("Apply exactly that plan. It replaces the Data Access settings of every service you named with your "
+                  "log_types and exempted_members. No command restores what was there before; the copy you saved "
+                  "above is the record of it:" if _audit_config(t) else
+                  "Apply exactly that plan. It creates what the plan listed; **To remove it later**, below, says what "
+                  "`terraform destroy` cannot remove:" if _kept_buckets(t) else
+                  "Apply exactly that plan. It creates what the plan listed; **To remove it later**, below, says how "
+                  "to take it away:", "terraform apply abstract.tfplan"),
+            *(_cmd("Print the filter the sink uses (read-only). You should see one Cloud Logging filter, naming the "
+                   "audit logs (`cloudaudit.googleapis.com`) and any other sources you chose; it is the filter that "
+                   "decides your coverage and your bill:", "terraform output -raw effective_filter")
+              if filter_out else []),
+            *_connect(t, 4)]).rstrip(),
+        "tfremove": "\n".join(_removal(t, here)),
+        "needs": "\n".join([
+            f"**{terraform_why(t)}**", "",
+            "Needs: Terraform (Cloud Shell has it), a Cloud Storage bucket for its state (the Terraform section "
+            "creates it), and the roles under [Check first](#check-first). "
+            f"[{tf_title}]({tf_anchor}), at the end of this page, deploys it."]) if not step and terraform_why(t) else None,
     }
+    blocks = {k: v for k, v in blocks.items() if v is not None}
     if t.raw.get("references"):
         blocks["references"] = "\n".join(["## Google documentation", "", *_doc_list(t)])
     return blocks

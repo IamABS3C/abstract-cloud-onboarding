@@ -66,7 +66,7 @@ parameters:
   required: false
   description: Folder ID. Required when sink_scope = folder.
   default: ''
-  find_it: gcloud resource-manager folders list --organization=<org-id>
+  find_it: gcloud resource-manager folders list --organization=ORG_ID
 - name: sink_project
   type: string
   required: false
@@ -78,7 +78,7 @@ parameters:
   description: 'DEDICATED logging or security project holding the topic and subscription. Find it with:
     gcloud projects list.'
   find_it: gcloud projects list --format='value(projectId)'
-  example: acme-security-logging
+  example: LOGGING_PROJECT_ID
 - name: acknowledge_pilot_scope
   type: bool
   required: false
@@ -189,9 +189,9 @@ abstract:
   integration: google_cloud_pub_sub
 verify:
 - check: The sink exists with the intended filter
-  command: gcloud logging sinks describe abstract-network-threats-sink --organization=<org-id> --format="value(filter,destination)"
+  command: gcloud logging sinks describe abstract-network-threats-sink --organization="$ORG_ID" --format="value(filter,destination)"
   healthy: The filter names the chosen categories and ids.googleapis.com%2Fthreat; the destination is
-    the abstract-network-threats topic.
+    the abstract-network-threats topic. For a folder sink use --folder=FOLDER_ID instead.
 cost: DNS query and load balancer logs are high volume and are billed as Cloud Logging ingestion and Pub/Sub
   throughput. Cloud IDS is billed per endpoint-hour and per GB inspected, and needs Packet Mirroring.
   Measure a 7-day baseline before acknowledging high volume.

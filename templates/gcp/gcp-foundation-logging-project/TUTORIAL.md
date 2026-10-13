@@ -13,8 +13,9 @@ pipeline inside a workload project can be read or broken by that workload's owne
 
 ## Before you start
 
-To create the project too, you need project-creator rights and a billing account — a
-project with no billing account cannot publish to Pub/Sub.
+To create the project too, you need project-creator rights. Billing is optional for the log pipeline: it was
+measured delivering on a project with billing disabled ([VERIFIED.md](../../../docs/gcp/VERIFIED.md)), but an API that
+requires billing cannot be enabled on a project without it. Script step 3 asks whether to link a billing account.
 
 <!-- abstract:signin -->
 ## Sign in first
@@ -29,7 +30,7 @@ gcloud auth login --update-adc
 <!-- abstract:check -->
 ## Check first
 
-Read-only: nothing changes. The estate audit lists your organization, folders, projects, and the log sinks and topics you already have. Script steps 1 and 2 of the guided setup record your scope and check the rights the sink needs; script step 3 checks the logging project, and the organization policy that can block the service-account key.
+Read-only: nothing changes. The estate audit lists your organization, folders, projects, and the log sinks and topics you already have. Script steps 1 and 2 of the guided setup record your scope in the answers file, `~/.abstract-gcp-setup.env`, and check the rights the sink needs; script step 3, in [Deploy](#deploy), checks the logging project and the organization policy that can block the service-account key.
 
 Go to the top folder of the templates repository; the guided-setup commands run from there:
 
@@ -55,31 +56,13 @@ Script step 2: the rights each step needs, asked of Google.
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 2
 ```
 
-If a permission row shows ✗, find the person who holds that role before you go on. Someone who can set IAM policy at your scope can grant exactly the roles the setup needs with `./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant` and your email address.
-
-The guided setup saves your answers (organization, scope, logging project, topic, subscription). Load them for the commands on this page:
-
-```bash
-source ~/.abstract-gcp-setup.env
-```
+If a permission row shows ✗, find the person who holds that role before you go on. Someone who can set IAM policy at your scope can grant exactly the roles the setup needs with `./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant` and your email address. It records each role it adds; once the pipeline works, the clean-up lists the command that takes each one back.
 <!-- /abstract:check -->
 
 ## Existing project or new project
 
-To enable APIs on an existing project, set `project_id` to that project in
-terraform.tfvars.
-
-To create the project too, set these in terraform.tfvars:
-
-```hcl
-create_project     = true
-project_id         = "acme-security-logging"
-org_id             = "YOUR_ORG_ID"
-billing_account_id = "XXXXXX-XXXXXX-XXXXXX"
-```
-
-`deletion_policy` defaults to **PREVENT**, which is right for a project holding an audit
-pipeline.
+Script step 3 asks whether to use a project you already have or create one, then turns on its APIs. It asks before
+each change, and checks your rights in the project and whether an organization policy blocks the service-account key.
 
 <!-- abstract:deploy -->
 ## Deploy
@@ -98,19 +81,31 @@ Script step 3: the logging project, its billing and APIs.
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 3
 ```
 
+Load the answers the script saved into this terminal; the checks below use them (LOG_PROJECT, ORG_ID, SCOPE_ID):
+
+```bash
+source ~/.abstract-gcp-setup.env
+```
+
+Check the logging project is set. You should see its ID; "not set" means script step 3 has not run yet:
+
+```bash
+echo "Logging project: ${LOG_PROJECT:?not set: run script step 3, or export LOG_PROJECT=LOGGING_PROJECT_ID}"
+```
+
 Your team requires infrastructure as code? Use [Terraform instead](#terraform-instead) at the end of this page. Use one or the other, not both.
 <!-- /abstract:deploy -->
 
 ## Verify
 
-In this template's folder, after the apply, print what Terraform could not check for you:
+Script step 3 shows a ✓ for the active project, the Pub/Sub, Logging, IAM and Resource Manager APIs, building the
+pipeline in the project, and "service-account keys are allowed". A ✗ on the key policy means: ask for an exception on
+this project before you go on. To check again at any time, changing nothing, run this from the top folder of the
+repository:
 
 ```bash
-terraform output preflight
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --check
 ```
-
-That names the grants Terraform cannot verify for you — including
-`roles/logging.configWriter` at the organization, the one that actually blocks people.
 
 <walkthrough-conclusion-trophy></walkthrough-conclusion-trophy>
 
@@ -137,7 +132,7 @@ When the list is right, remove it:
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --state ~/.abstract-gcp-setup.env --remove --confirm
 ```
 
-It removes only what the guided setup recorded creating, and never the logging project. Lost the answers file? `--remove --project LOGGING_PROJECT_ID` lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself. To start again from scratch, `--teardown` lists everything the setup and the templates make across the organization, and deletes it only with `--teardown --confirm`. If you deployed with Terraform instead, follow **To remove it later** at the end of [Terraform instead](#terraform-instead).
+It removes only what the guided setup recorded creating, and never the logging project. Roles that `--grant` added are listed by hand, each with the `remove-iam-policy-binding` command that takes it back. Lost the answers file? `--remove --project LOGGING_PROJECT_ID` lists everything that carries the setup's names, with the command to remove each, and deletes nothing itself. To start again from scratch, `--teardown` lists everything the setup and the templates make across the organization, and deletes it only with `--teardown --confirm`. If you deployed with Terraform instead, follow **To remove it later** at the end of [Terraform instead](#terraform-instead).
 
 terraform destroy never deletes the logging project: a project it created has deletion_policy PREVENT, and the APIs stay on (disable_on_destroy = false). Delete the project yourself in the console only when nothing else uses it; Google keeps it recoverable for 30 days.
 <!-- /abstract:cleanup -->
@@ -145,7 +140,7 @@ terraform destroy never deletes the logging project: a project it created has de
 <!-- abstract:terraform -->
 ## Terraform instead
 
-Run every command in this template's folder.
+Use this instead of the guided script, not as well. Run every command in this template's folder.
 
 **1. Keep the state outside this session.** Cloud Shell deletes its files when the session ends, state included. Create a versioned bucket in your logging project once, and point `backend.tf` at it. The state key in `backend.tf.example` is fixed: do not change it. The bucket goes in the logging project by default, and Google's Cloud Storage guides ask for billing on a project before you create a bucket in it (this repo has not tested a project without). If the logging project has no billing (the guided setup allows that), first run `export STATE_PROJECT=PROJECT_ID_WITH_BILLING`, with your own project ID, to put the bucket in a project that has it.
 
@@ -161,7 +156,7 @@ Go to this template's folder:
 cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-foundation-logging-project"
 ```
 
-Load the guided setup's answers, if you ran it (it sets LOG_PROJECT):
+Load the guided setup's answers, if you ran it (it sets LOG_PROJECT and ORG_ID):
 
 ```bash
 source ~/.abstract-gcp-setup.env
@@ -179,10 +174,16 @@ Name the state bucket, in the logging project unless STATE_PROJECT is set:
 export STATE_PROJECT="${STATE_PROJECT:-$LOG_PROJECT}" STATE_BUCKET="$LOG_PROJECT-abstract-tfstate"
 ```
 
-Create the bucket, in STATE_PROJECT (to undo it once nothing uses the state, delete the bucket). If you made it before, Google answers that it already exists; go on:
+Choose where the state bucket lives. Replace LOCATION with a Cloud Storage location your organization allows ([Bucket locations](https://docs.cloud.google.com/storage/docs/locations) lists them): the multi-region or region your data-residency rules name. An organization policy on resource locations refuses any other. A state bucket you created before stays where it is; this does not move it:
 
 ```bash
-gcloud storage buckets create "gs://$STATE_BUCKET" --project="$STATE_PROJECT" --location=US --uniform-bucket-level-access
+export STATE_LOCATION=LOCATION
+```
+
+Create the bucket, in STATE_PROJECT at STATE_LOCATION (to undo it once nothing uses the state, delete the bucket). If you made it before, Google answers that it already exists; go on:
+
+```bash
+gcloud storage buckets create "gs://$STATE_BUCKET" --project="$STATE_PROJECT" --location="$STATE_LOCATION" --uniform-bucket-level-access
 ```
 
 Keep every version of the state:
@@ -197,7 +198,7 @@ Point `backend.tf` at the bucket:
 sed "s/acme-abstract-tfstate/$STATE_BUCKET/" backend.tf.example > backend.tf
 ```
 
-**2. Fill in your values.** Every value is explained in the file and in this template's README.
+**2. Fill in your values.**
 
 Copy the example:
 
@@ -205,12 +206,34 @@ Copy the example:
 cp terraform.tfvars.example terraform.tfvars
 ```
 
+Each value is described in the file. The required ones are not commented out, and hold an UPPERCASE placeholder until you replace it; `./deploy.sh` refuses to run while one is left.
+
+Replace:
+
+- `project_id`: the logging project's ID: an existing one, or the one to create
+
 Edit it in Cloud Shell's editor:
 
 ```bash
 cloudshell edit terraform.tfvars
 ```
+<!-- /abstract:terraform -->
 
+To use a project you already have, set `project_id` to its ID and leave `create_project` out. To create the project
+too, set:
+
+```hcl
+create_project = true
+project_id     = "LOGGING_PROJECT_ID"
+org_id         = "ORG_ID"
+```
+
+with LOGGING_PROJECT_ID the new project's ID (6 to 30 characters, lowercase, unique across Google Cloud) and ORG_ID
+your organization's. Add `billing_account_id = "BILLING_ACCOUNT_ID"` only if the project should be billed: the
+pipeline delivers without billing, but an API that requires billing cannot be enabled without it.
+`deletion_policy` defaults to **PREVENT**, which is right for a project holding an audit pipeline.
+
+<!-- abstract:tfapply -->
 **3. Preview, then apply exactly what you previewed.**
 
 Download the providers and connect to the state bucket:
@@ -225,14 +248,23 @@ Preview, and save the plan:
 terraform plan -out=abstract.tfplan
 ```
 
-Apply exactly that plan. It creates what the plan listed; **To remove it later**, below, undoes it:
+Apply exactly that plan. It creates what the plan listed; **To remove it later**, below, says how to take it away:
 
 ```bash
 terraform apply abstract.tfplan
 ```
+<!-- /abstract:tfapply -->
 
+Print what Terraform could not check for you (read-only). You should see the grants it cannot verify, including
+`roles/logging.configWriter` at the organization, the one that actually blocks people:
+
+```bash
+terraform output preflight
+```
+
+<!-- abstract:tfremove -->
 **To remove it later**, run `terraform destroy` in this folder with the same `backend.tf`.
-<!-- /abstract:terraform -->
+<!-- /abstract:tfremove -->
 
 <!-- abstract:references -->
 ## Google documentation

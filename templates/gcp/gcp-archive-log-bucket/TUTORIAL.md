@@ -1,15 +1,25 @@
 <img src="../../../docs/brand/abstract-logo-white.svg" alt="Abstract Security" width="150">
 
-# Cold archive and replay
+# Cold archive in Cloud Storage
 
 <walkthrough-tutorial-duration duration="10"></walkthrough-tutorial-duration>
+
+<!-- abstract:needs -->
+**This page uses Terraform, because the guided script builds only the streaming pipeline, and the archive is a second sink with a bucket (and an optional retention lock) of its own, which the template creates.**
+
+Needs: Terraform (Cloud Shell has it), a Cloud Storage bucket for its state (the Terraform section creates it), and the roles under [Check first](#check-first). [Deploy with Terraform](#deploy-with-terraform), at the end of this page, deploys it.
+<!-- /abstract:needs -->
 
 A **second** sink writing to Cloud Storage. A sink has exactly one destination, so this
 cannot be an extra destination on the streaming sink.
 
 <walkthrough-info-message>**Not the detection path.** GCS batches, so latency becomes
-minutes to hours. Keep Pub/Sub for anything you alert on, and use this for evidence and
-backfill.</walkthrough-info-message>
+minutes to hours. Keep Pub/Sub for anything you alert on, and use this for evidence you keep in your own
+bucket.</walkthrough-info-message>
+
+**Abstract does not read the archive today.** Nothing in this bucket reaches Abstract: it is a copy you search and
+hand over from Cloud Storage. Sending archived logs to Abstract later (a backfill, or replay) is not something this
+template or Abstract's Google Cloud integration does today.
 
 <!-- abstract:signin -->
 ## Sign in first
@@ -24,7 +34,7 @@ gcloud auth login --update-adc
 <!-- abstract:check -->
 ## Check first
 
-Read-only: nothing changes. The estate audit lists your organization, folders, projects, and the log sinks and topics you already have. Script steps 1 and 2 of the guided setup record your scope and check the rights the sink needs; script step 3 checks the logging project, and the organization policy that can block the service-account key.
+Read-only, except the role grants at the end, which say what they add. The estate audit lists your organization, folders, projects, and the log sinks and topics you already have. Script step 1 of the guided setup records your organization and scope (ORG_ID, SCOPE_ID) in its answers file, `~/.abstract-gcp-setup.env`.
 
 Go to the top folder of the templates repository; the guided-setup commands run from there:
 
@@ -44,45 +54,75 @@ Script step 1: your organization and scope.
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1
 ```
 
-Script step 2: the rights each step needs, asked of Google.
-
-```bash
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 2
-```
-
-If a permission row shows ✗, find the person who holds that role before you go on. Someone who can set IAM policy at your scope can grant exactly the roles the setup needs with `./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant` and your email address.
-
-The guided setup saves your answers (organization, scope, logging project, topic, subscription). Load them for the commands on this page:
+Load the answers into this terminal. It sets ORG_ID, and LOG_PROJECT if you ran the guided setup's script step 3 before:
 
 ```bash
 source ~/.abstract-gcp-setup.env
+```
+
+This page also needs your logging project, the project that holds the topic and subscription. Check both are set. You should see your organization's number and your logging project's ID; "not set" names what to do:
+
+```bash
+echo "Organization: ${ORG_ID:?not set: run script step 1} Logging project: ${LOG_PROJECT:?not set: export LOG_PROJECT=LOGGING_PROJECT_ID}"
+```
+
+Only if it said the logging project is not set (you have not run script step 3): set it yourself, replacing LOGGING_PROJECT_ID with its ID, then run the check above again:
+
+```bash
+export LOG_PROJECT=LOGGING_PROJECT_ID
+```
+
+### The roles this page needs
+
+The guided setup's own grant option covers only the roles its script steps need, not these. The person who deploys this template needs:
+
+- `roles/storage.admin` on the logging project: Create the bucket.
+
+Someone who can set IAM policy there adds each as one binding; nothing else in the policy changes. Replace PRINCIPAL with the person who deploys: `user:` and their email, `group:` and a group's email, or `serviceAccount:` and a service account's email.
+
+Add `roles/storage.admin` for PRINCIPAL on your logging project (LOG_PROJECT):
+
+```bash
+gcloud projects add-iam-policy-binding "$LOG_PROJECT" --member="PRINCIPAL" --role="roles/storage.admin" --condition=None
+```
+
+To take it back once the deploy is done (this removes only that binding):
+
+```bash
+gcloud projects remove-iam-policy-binding "$LOG_PROJECT" --member="PRINCIPAL" --role="roles/storage.admin" --condition=None
 ```
 <!-- /abstract:check -->
 
 ## Take the filter from the streaming deployment
 
-Print the filter the organization sink uses, from that template's Terraform outputs (it reads its state, and
-changes nothing):
+The archive should capture exactly what the streaming sink sends. Print the streaming sink's filter (read-only; ORG_ID
+comes from the answers file loaded in Check first). It reads the sink itself, so it works whether you deployed the
+pipeline with the guided setup or with Terraform:
 
 ```bash
-terraform -chdir="$(git rev-parse --show-toplevel)/templates/gcp/gcp-source-audit-logs-organization" output -raw effective_filter
+gcloud logging sinks describe abstract-org-audit-sink --organization="$ORG_ID" --format='value(filter)'
 ```
 
-Use that **exact string**. An archive that quietly captures less than the stream is worse
-than no archive, because you will trust it during an investigation.
+You should see `logName:` clauses for `cloudaudit.googleapis.com`. Use that **exact string** as the archive's filter
+(Deploy with Terraform, step 2, says where). An archive that quietly captures less than the stream is worse than no
+archive, because you will trust it during an investigation.
 
-Set it as `filter` in terraform.tfvars, along with `archive_bucket_name` (for example
-`acme-abstract-log-archive`).
+## Decide retention, location and cost, carefully
 
-## Decide retention, carefully
+The bucket's owner decides these, before the apply:
 
-```hcl
-archive_retention_days = 365
-```
-
-A retention **lock** is what makes this evidentiary rather than a copy. It also means
-objects **cannot be deleted before it expires — including by you, including by mistake,
-including if you put the wrong logs in.** Set it deliberately or leave it at 0.
+- **Retention** (`archive_retention_days`, default 0, meaning none). A retention policy keeps each object for that
+  many days: nobody can delete it sooner. On its own, anyone with `storage.buckets.update` can shorten or remove it.
+- **Lock** (`archive_retention_locked`, default false). A locked retention policy is what makes this evidentiary
+  rather than a copy. It is **permanent**: the period can never be shortened or removed for the life of the bucket,
+  by anyone, including you, including by mistake, including if you put the wrong logs in. Set it deliberately or
+  leave it off.
+- **Location** (`archive_bucket_location`, default `US`). Where the logs are stored; check your data-residency
+  obligations before you accept the default. An organization policy on resource locations refuses any location it
+  does not allow.
+- **Cost.** Cloud Storage bills every byte routed here for as long as it is kept: Standard storage first, then
+  Nearline after `archive_nearline_after_days` (default 30). With no retention and no deletion, storage grows until
+  you choose a lifecycle or retention policy. The volume is the streaming filter's volume.
 
 <!-- abstract:deploy -->
 ## Deploy
@@ -92,8 +132,29 @@ This piece is not part of the guided setup script. Deploy it with Terraform: fol
 
 ## Verify
 
-The archive sink has its **own** writer identity, distinct from the streaming sink's, and
-it gets its own grant. If the bucket stays empty, that binding is where to look.
+These read, and change nothing. ORG_ID comes from the answers file loaded in Check first; replace ARCHIVE_BUCKET with
+the `archive_bucket_name` you chose.
+
+The archive sink exists and writes to your bucket. You should see abstract-org-audit-sink-archive, the bucket, and the
+same filter as the streaming sink:
+
+```bash
+gcloud logging sinks describe abstract-org-audit-sink-archive --organization="$ORG_ID" --format="value(name,destination,filter)"
+```
+
+The archive sink has its **own** writer identity, distinct from the streaming sink's, and it gets its own grant. You
+should see its identity (serviceAccount:…@gcp-sa-logging.iam.gserviceaccount.com) under roles/storage.objectCreator:
+
+```bash
+gcloud storage buckets get-iam-policy gs://ARCHIVE_BUCKET
+```
+
+Files arrive in batches, minutes to hours after the logs are written. Within a few hours, you should see folders named
+after the log names (cloudaudit.googleapis.com…); an empty answer after that means the grant above is where to look:
+
+```bash
+gcloud storage ls gs://ARCHIVE_BUCKET
+```
 
 <walkthrough-conclusion-trophy></walkthrough-conclusion-trophy>
 
@@ -116,7 +177,7 @@ Go to this template's folder:
 cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-archive-log-bucket"
 ```
 
-Load the guided setup's answers, if you ran it (it sets LOG_PROJECT):
+Load the guided setup's answers, if you ran it (it sets LOG_PROJECT and ORG_ID):
 
 ```bash
 source ~/.abstract-gcp-setup.env
@@ -134,10 +195,16 @@ Name the state bucket, in the logging project unless STATE_PROJECT is set:
 export STATE_PROJECT="${STATE_PROJECT:-$LOG_PROJECT}" STATE_BUCKET="$LOG_PROJECT-abstract-tfstate"
 ```
 
-Create the bucket, in STATE_PROJECT (to undo it once nothing uses the state, delete the bucket). If you made it before, Google answers that it already exists; go on:
+Choose where the state bucket lives. Replace LOCATION with a Cloud Storage location your organization allows ([Bucket locations](https://docs.cloud.google.com/storage/docs/locations) lists them): the multi-region or region your data-residency rules name. An organization policy on resource locations refuses any other. A state bucket you created before stays where it is; this does not move it:
 
 ```bash
-gcloud storage buckets create "gs://$STATE_BUCKET" --project="$STATE_PROJECT" --location=US --uniform-bucket-level-access
+export STATE_LOCATION=LOCATION
+```
+
+Create the bucket, in STATE_PROJECT at STATE_LOCATION (to undo it once nothing uses the state, delete the bucket). If you made it before, Google answers that it already exists; go on:
+
+```bash
+gcloud storage buckets create "gs://$STATE_BUCKET" --project="$STATE_PROJECT" --location="$STATE_LOCATION" --uniform-bucket-level-access
 ```
 
 Keep every version of the state:
@@ -152,7 +219,7 @@ Point `backend.tf` at the bucket:
 sed "s/acme-abstract-tfstate/$STATE_BUCKET/" backend.tf.example > backend.tf
 ```
 
-**2. Fill in your values.** Every value is explained in the file and in this template's README.
+**2. Fill in your values.**
 
 Copy the example:
 
@@ -160,12 +227,37 @@ Copy the example:
 cp terraform.tfvars.example terraform.tfvars
 ```
 
+Each value is described in the file. The required ones are not commented out, and hold an UPPERCASE placeholder until you replace it; `./deploy.sh` refuses to run while one is left.
+
+Replace:
+
+- `org_id`: your organization ID (ORG_ID; `echo "$ORG_ID"` prints it)
+- `log_project`: your logging project ID (LOG_PROJECT; `echo "$LOG_PROJECT"` prints it)
+- `archive_bucket_name`: a new bucket name, unique across all of Cloud Storage (start it with your organization's name)
+
 Edit it in Cloud Shell's editor:
 
 ```bash
 cloudshell edit terraform.tfvars
 ```
+<!-- /abstract:terraform -->
 
+Set `filter` to the exact string the streaming sink's filter printed (Take the filter from the streaming deployment,
+above). It holds double quotes, so write it as a heredoc, which keeps them as they are; replace STREAMING_FILTER with
+the printed filter:
+
+```hcl
+filter = <<-EOT
+STREAMING_FILTER
+EOT
+```
+
+If the organization pipeline was deployed with Terraform and its state is in a bucket, set `remote_state_bucket` to
+that bucket instead (`LOGGING_PROJECT_ID-abstract-tfstate` when you followed its tutorial), and the filter is read from
+its state. Set `archive_retention_days`, `archive_retention_locked` and `archive_bucket_location` as decided above;
+each is commented out at its default until you set it.
+
+<!-- abstract:tfapply -->
 **3. Preview, then apply exactly what you previewed.**
 
 Download the providers and connect to the state bucket:
@@ -180,14 +272,28 @@ Preview, and save the plan:
 terraform plan -out=abstract.tfplan
 ```
 
-Apply exactly that plan. It creates what the plan listed; **To remove it later**, below, undoes it:
+Apply exactly that plan. It creates what the plan listed; **To remove it later**, below, says what `terraform destroy` cannot remove:
 
 ```bash
 terraform apply abstract.tfplan
 ```
+<!-- /abstract:tfapply -->
 
-**To remove it later**, run `terraform destroy` in this folder with the same `backend.tf`.
-<!-- /abstract:terraform -->
+<!-- abstract:tfremove -->
+**To remove it later**, run `terraform destroy` in this folder with the same `backend.tf`. It removes what writes to the bucket, so nothing more arrives, but it cannot remove the bucket while the bucket holds objects: `force_destroy` is false, so Google refuses and a retention policy (`archive_retention_days`) keeps each object until its own retention ends; a locked policy (`archive_retention_locked = true`) can never be shortened or removed, by anyone, for the life of the bucket. The bucket, and its storage bill, stays until every object has passed its retention and been deleted; then run `terraform destroy` again to remove it.
+
+In this template's folder:
+
+```bash
+cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-archive-log-bucket"
+```
+
+Destroy what this template built (Terraform lists it and asks first):
+
+```bash
+terraform destroy
+```
+<!-- /abstract:tfremove -->
 
 <!-- abstract:references -->
 ## Google documentation

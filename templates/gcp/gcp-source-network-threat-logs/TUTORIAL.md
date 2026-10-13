@@ -7,6 +7,12 @@
 > [!WARNING]
 > **Abstract does not keep these logs today. Deploying this template costs money in Google Cloud and adds nothing in Abstract until Abstract's Google Cloud integration supports these records.** Abstract's Google Cloud Pub/Sub integration keeps only Cloud Audit Log records, and firewall, Cloud DNS, load balancer (Cloud Armor) and Cloud IDS logs are not audit logs.
 
+<!-- abstract:needs -->
+**This page uses Terraform, because the guided setup script builds only the audit-log sink, and this is a second sink with its own filter and topic.**
+
+Needs: Terraform (Cloud Shell has it), a Cloud Storage bucket for its state (the Terraform section creates it), and the roles under [Check first](#check-first). [Deploy with Terraform](#deploy-with-terraform), at the end of this page, deploys it.
+<!-- /abstract:needs -->
+
 This template adds a second, filtered sink that routes four kinds of network log to their own Pub/Sub topic,
 abstract-network-threats, in your logging project:
 
@@ -43,7 +49,7 @@ gcloud auth login --update-adc
 <!-- abstract:check -->
 ## Check first
 
-Read-only: nothing changes. The estate audit lists your organization, folders, projects, and the log sinks and topics you already have. Script steps 1 and 2 of the guided setup record your scope and check the rights the sink needs; script step 3 checks the logging project, and the organization policy that can block the service-account key.
+Read-only, except the role grants at the end, which say what they add. The estate audit lists your organization, folders, projects, and the log sinks and topics you already have. Script step 1 of the guided setup records your organization and scope (ORG_ID, SCOPE_ID) in its answers file, `~/.abstract-gcp-setup.env`.
 
 Go to the top folder of the templates repository; the guided-setup commands run from there:
 
@@ -63,18 +69,70 @@ Script step 1: your organization and scope.
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1
 ```
 
-Script step 2: the rights each step needs, asked of Google.
-
-```bash
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 2
-```
-
-If a permission row shows ✗, find the person who holds that role before you go on. Someone who can set IAM policy at your scope can grant exactly the roles the setup needs with `./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant` and your email address.
-
-The guided setup saves your answers (organization, scope, logging project, topic, subscription). Load them for the commands on this page:
+Load the answers into this terminal. It sets ORG_ID, and LOG_PROJECT if you ran the guided setup's script step 3 before:
 
 ```bash
 source ~/.abstract-gcp-setup.env
+```
+
+This page also needs your logging project, the project that holds the topic and subscription. Check both are set. You should see your organization's number and your logging project's ID; "not set" names what to do:
+
+```bash
+echo "Organization: ${ORG_ID:?not set: run script step 1} Logging project: ${LOG_PROJECT:?not set: export LOG_PROJECT=LOGGING_PROJECT_ID}"
+```
+
+Only if it said the logging project is not set (you have not run script step 3): set it yourself, replacing LOGGING_PROJECT_ID with its ID, then run the check above again:
+
+```bash
+export LOG_PROJECT=LOGGING_PROJECT_ID
+```
+
+### The roles this page needs
+
+The guided setup's own grant option covers only the roles its script steps need, not these. The person who deploys this template needs:
+
+- `roles/logging.configWriter` on the organization (or the folder or project for those scopes): Create the sink.
+- `roles/pubsub.admin` on the logging project: Create the topic, subscription and IAM bindings.
+- `roles/iam.serviceAccountAdmin` on the logging project: Create Abstract's service account.
+
+Someone who can set IAM policy there adds each as one binding; nothing else in the policy changes. Replace PRINCIPAL with the person who deploys: `user:` and their email, `group:` and a group's email, or `serviceAccount:` and a service account's email.
+
+Add `roles/logging.configWriter` for PRINCIPAL on your organization (ORG_ID):
+
+```bash
+gcloud organizations add-iam-policy-binding "$ORG_ID" --member="PRINCIPAL" --role="roles/logging.configWriter" --condition=None
+```
+
+To take it back once the deploy is done (this removes only that binding):
+
+```bash
+gcloud organizations remove-iam-policy-binding "$ORG_ID" --member="PRINCIPAL" --role="roles/logging.configWriter" --condition=None
+```
+
+For a folder or project sink, grant it there instead: `gcloud resource-manager folders add-iam-policy-binding FOLDER_ID` or `gcloud projects add-iam-policy-binding PROJECT_ID`, with the same `--member` and `--role`.
+
+Add `roles/pubsub.admin` for PRINCIPAL on your logging project (LOG_PROJECT):
+
+```bash
+gcloud projects add-iam-policy-binding "$LOG_PROJECT" --member="PRINCIPAL" --role="roles/pubsub.admin" --condition=None
+```
+
+To take it back once the deploy is done (this removes only that binding):
+
+```bash
+gcloud projects remove-iam-policy-binding "$LOG_PROJECT" --member="PRINCIPAL" --role="roles/pubsub.admin" --condition=None
+```
+
+Add `roles/iam.serviceAccountAdmin` for PRINCIPAL on your logging project (LOG_PROJECT):
+
+```bash
+gcloud projects add-iam-policy-binding "$LOG_PROJECT" --member="PRINCIPAL" --role="roles/iam.serviceAccountAdmin" --condition=None
+```
+
+To take it back once the deploy is done (this removes only that binding):
+
+```bash
+gcloud projects remove-iam-policy-binding "$LOG_PROJECT" --member="PRINCIPAL" --role="roles/iam.serviceAccountAdmin" --condition=None
 ```
 <!-- /abstract:check -->
 
@@ -82,6 +140,10 @@ source ~/.abstract-gcp-setup.env
 
 The checks below run against one workload project at a time: a project that runs load balancers, VMs or
 containers. Replace WORKLOAD_PROJECT_ID in each command with its ID.
+
+If gcloud offers to enable an API ("API [...] not enabled on project [...]. Would you like to enable and retry?"),
+answer **N**: the API being off means the source is not set up there, which is the answer you came for. Answering y would turn the API on in a project that is not yours to change, and for Compute Engine
+it would also create that project's default network, with firewall rules that allow SSH and RDP from anywhere.
 
 List the projects you can see, with their IDs (read-only):
 
@@ -118,7 +180,8 @@ Cloud IDS inspects mirrored traffic for malware, spyware and exploits. It needs 
 monitor and a packet-mirroring policy that copies traffic to it; both are billed, and both change the network, so
 they are the network owner's decision. These templates create neither.
 
-List the IDS endpoints in the project (read-only). An endpoint in state READY is inspecting traffic; an empty list means Cloud IDS is not set up there:
+If gcloud offers to enable the Cloud IDS API, answer **N**: off means Cloud IDS is not set up there. List the IDS
+endpoints in the project (read-only). An endpoint in state READY is inspecting traffic; an empty list means Cloud IDS is not set up there:
 
 ```bash
 gcloud ids endpoints list --project=WORKLOAD_PROJECT_ID
@@ -134,7 +197,8 @@ DNS query logs show the lookups VMs and containers make, the trail of command-an
 tunnelling. Google writes them only for a VPC network with a DNS server policy that has logging on (or for a public
 zone with query logging on), and they add log volume billed by Cloud Logging.
 
-List the DNS server policies in the project and whether each logs queries (read-only). True under ENABLELOGGING, for a policy attached to a network, means that network's queries are logged; no policy, or False, means they are not:
+If gcloud offers to enable the Cloud DNS API, answer **N**: off means no DNS policy is set up there. List the DNS
+server policies in the project and whether each logs queries (read-only). True under ENABLELOGGING, for a policy attached to a network, means that network's queries are logged; no policy, or False, means they are not:
 
 ```bash
 gcloud dns policies list --project=WORKLOAD_PROJECT_ID --format="table(name,enableLogging,networks[].networkUrl.basename())"
@@ -173,15 +237,23 @@ Once it is on, this template's `firewall` category routes those logs.
 
 ## Choose the log categories
 
-If you still deploy it, knowing Abstract keeps none of it today, set these in terraform.tfvars:
+If you still deploy it, knowing Abstract keeps none of it today, choose which of the four streams the sink routes:
+`firewall`, `dns_queries`, `load_balancer` and `load_balancer_regional_internal` (Cloud Armor, global and regional),
+and the Cloud IDS threat logs. Deploy with Terraform, step 2, says where each goes.
 
-```hcl
-sink_scope           = "organization"
-log_categories       = ["firewall", "dns_queries", "load_balancer", "load_balancer_regional_internal"]
-platform_log_filters = ["ids.googleapis.com%2Fthreat"]
+<walkthrough-info-message>`dns_queries`, `load_balancer` and `load_balancer_regional_internal` (Cloud Armor) are high-volume streams, so the first deploy stops on purpose until you acknowledge the volume. Measure a baseline first.</walkthrough-info-message>
+
+Measure a baseline: count one hour of one stream in one workload project (read-only; it stops at 10,000 entries, so
+10000 means at least that many an hour). Replace WORKLOAD_PROJECT_ID, and LOG_FILTER with the stream's filter:
+`logName:"compute.googleapis.com%2Ffirewall"` for firewall, `logName:"dns.googleapis.com%2Fdns_queries"` for DNS,
+`resource.type="http_load_balancer"` for the global load balancer, `logName:"ids.googleapis.com%2Fthreat"` for Cloud IDS:
+
+```bash
+gcloud logging read 'LOG_FILTER' --project=WORKLOAD_PROJECT_ID --freshness=1h --limit=10000 --format='value(timestamp)' | wc -l
 ```
 
-<walkthrough-info-message>`dns_queries`, `load_balancer` and `load_balancer_regional_internal` (Cloud Armor) are high-volume streams, so the first deploy stops on purpose. Measure a baseline first; then add `acknowledge_high_volume = true` to `terraform.tfvars`.</walkthrough-info-message>
+Multiply by 24 for a day and by the number of projects that log the stream. Cloud Logging bills the volume a sink
+routes on top of what each project already stores, so this is the number the network owner signs off.
 
 Read the `effective_filter` before you apply: it is the one filter the new sink uses for all four streams.
 
@@ -203,7 +275,9 @@ In this template's folder, print the sink's writer identity:
 terraform output -raw sink_writer_identity
 ```
 
-The sink exists and is aggregated: you should see abstract-network-threats-sink, True, and the topic:
+The sink exists and is aggregated: you should see abstract-network-threats-sink, True, and the topic. This is the
+organization sink; with `sink_scope = "folder"` use `--folder=FOLDER_ID` instead of `--organization`, and with
+`"project"` use `--project=PROJECT_ID`:
 
 ```bash
 gcloud logging sinks describe abstract-network-threats-sink --organization="$ORG_ID" --format="value(name,includeChildren,destination)"
@@ -254,7 +328,7 @@ Go to this template's folder:
 cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-source-network-threat-logs"
 ```
 
-Load the guided setup's answers, if you ran it (it sets LOG_PROJECT):
+Load the guided setup's answers, if you ran it (it sets LOG_PROJECT and ORG_ID):
 
 ```bash
 source ~/.abstract-gcp-setup.env
@@ -272,10 +346,16 @@ Name the state bucket, in the logging project unless STATE_PROJECT is set:
 export STATE_PROJECT="${STATE_PROJECT:-$LOG_PROJECT}" STATE_BUCKET="$LOG_PROJECT-abstract-tfstate"
 ```
 
-Create the bucket, in STATE_PROJECT (to undo it once nothing uses the state, delete the bucket). If you made it before, Google answers that it already exists; go on:
+Choose where the state bucket lives. Replace LOCATION with a Cloud Storage location your organization allows ([Bucket locations](https://docs.cloud.google.com/storage/docs/locations) lists them): the multi-region or region your data-residency rules name. An organization policy on resource locations refuses any other. A state bucket you created before stays where it is; this does not move it:
 
 ```bash
-gcloud storage buckets create "gs://$STATE_BUCKET" --project="$STATE_PROJECT" --location=US --uniform-bucket-level-access
+export STATE_LOCATION=LOCATION
+```
+
+Create the bucket, in STATE_PROJECT at STATE_LOCATION (to undo it once nothing uses the state, delete the bucket). If you made it before, Google answers that it already exists; go on:
+
+```bash
+gcloud storage buckets create "gs://$STATE_BUCKET" --project="$STATE_PROJECT" --location="$STATE_LOCATION" --uniform-bucket-level-access
 ```
 
 Keep every version of the state:
@@ -290,7 +370,7 @@ Point `backend.tf` at the bucket:
 sed "s/acme-abstract-tfstate/$STATE_BUCKET/" backend.tf.example > backend.tf
 ```
 
-**2. Fill in your values.** Every value is explained in the file and in this template's README.
+**2. Fill in your values.**
 
 Copy the example:
 
@@ -298,12 +378,33 @@ Copy the example:
 cp terraform.tfvars.example terraform.tfvars
 ```
 
+Each value is described in the file. The required ones are not commented out, and hold an UPPERCASE placeholder until you replace it; `./deploy.sh` refuses to run while one is left.
+
+Replace:
+
+- `log_project`: your logging project ID (LOG_PROJECT; `echo "$LOG_PROJECT"` prints it)
+
 Edit it in Cloud Shell's editor:
 
 ```bash
 cloudshell edit terraform.tfvars
 ```
+<!-- /abstract:terraform -->
 
+Set the scope and the streams, with ORG_ID your organization's ID. Keep only the streams whose source is turned on:
+
+```hcl
+sink_scope           = "organization"
+org_id               = "ORG_ID"
+log_categories       = ["firewall", "dns_queries", "load_balancer", "load_balancer_regional_internal"]
+platform_log_filters = ["ids.googleapis.com%2Fthreat"]
+```
+
+For a folder sink set `sink_scope = "folder"` and `folder_id` instead of `org_id`. With `dns_queries`,
+`load_balancer` or `load_balancer_regional_internal`, the first plan stops on purpose: once the baseline is measured
+and signed off, add `acknowledge_high_volume = true`.
+
+<!-- abstract:tfapply -->
 **3. Preview, then apply exactly what you previewed.**
 
 Download the providers and connect to the state bucket:
@@ -312,18 +413,26 @@ Download the providers and connect to the state bucket:
 terraform init
 ```
 
-Preview, and save the plan:
+Preview, and save the plan. It ends with the outputs, `effective_filter` among them: the filter the sink will use, which decides your coverage and your bill:
 
 ```bash
 terraform plan -out=abstract.tfplan
 ```
 
-Apply exactly that plan. It creates what the plan listed; **To remove it later**, below, undoes it:
+Apply exactly that plan. It creates what the plan listed; **To remove it later**, below, says how to take it away:
 
 ```bash
 terraform apply abstract.tfplan
 ```
 
+Print the filter the sink uses (read-only). You should see one Cloud Logging filter, naming the audit logs (`cloudaudit.googleapis.com`) and any other sources you chose; it is the filter that decides your coverage and your bill:
+
+```bash
+terraform output -raw effective_filter
+```
+<!-- /abstract:tfapply -->
+
+<!-- abstract:tfremove -->
 **To remove it later**, delete the integration in Abstract first. The topic, the subscription and the sink carry `prevent_destroy`, so a stray `terraform destroy`, or a rename that would replace them, cannot drop security logs Abstract has not read yet; `terraform destroy` on its own is refused. Take them out of the state, destroy the rest, then delete them with gcloud, the sink first so nothing is written to a topic that is about to go, then the subscription, then the topic. Use your own names if you changed them in terraform.tfvars.
 
 The commands below use the guided setup's answers (LOG_PROJECT, ORG_ID, SCOPE_ID), saved in `~/.abstract-gcp-setup.env`. Load them in this terminal; without the guided setup, `export` each one instead:
@@ -369,7 +478,7 @@ gcloud pubsub topics delete abstract-network-threats --project="$LOG_PROJECT" --
 ```
 
 These commands are for the default `sink_scope`, `organization`. With another scope, use that scope's sink in both places: `'module.log_export.google_logging_folder_sink.abstract[0]'` and `--folder="$SCOPE_ID"`; `'module.log_export.google_logging_project_sink.abstract[0]'` and `--project="$SCOPE_ID"`.
-<!-- /abstract:terraform -->
+<!-- /abstract:tfremove -->
 
 <!-- abstract:references -->
 ## Google documentation

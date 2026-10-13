@@ -251,6 +251,13 @@ def _identity_section():
     return " ".join(text[start:text.index("\n## ", start + 3)].split())
 
 
+def _terraform_values():
+    """What the tutorial says goes in terraform.tfvars. Since the 2026-10-12 page review (G4) it sits in the
+    Terraform section, after the file exists, never in the guided main flow."""
+    text = (DA / "TUTORIAL.md").read_text(encoding="utf-8")
+    return " ".join(text[text.index("<!-- /abstract:terraform -->"):text.index("<!-- abstract:tfapply -->")].split())
+
+
 def test_the_tutorial_does_not_say_admin_read_alone_records_signing():
     # Round 2 n3, corrected in round 3 NM9: Google's table lists only GenerateAccessToken and SignJwt under
     # ADMIN_READ, so DATA_READ is what makes SignBlob and GenerateIdToken certain (test_gcp_docs_signoff pins
@@ -263,7 +270,7 @@ def test_the_tutorial_does_not_say_admin_read_alone_records_signing():
 
 def test_the_tutorial_routes_bigquery_storage_and_kms_too():
     # Round 2 m2: switch 1 turns these on; identity_access routes none of them.
-    sec = _identity_section()
+    sec = _terraform_values()
     bullet = next(b for b in sec.split(" - ") if "data_access_all" in b and "bigquery" in b.lower())
     for name in ("BigQuery", "Cloud Storage", "KMS", "data_access_services"):
         assert name in bullet, (name, bullet)
@@ -393,8 +400,8 @@ def test_every_separate_root_says_its_own_prefix_and_removing_the_service_here_f
 
 
 def test_the_tutorial_names_a_prefix_for_the_second_root_and_drops_the_step_6_alternative():
-    sec = _identity_section()
-    bullet = next(b for b in sec.split(" - ") if "separate root" in b)
+    sec = _terraform_values()
+    bullet = next(b for b in sec.split(" - ") if "separate root" in b and "copy this folder" in b)
     assert "its own prefix (for example `audit-config-iam-read`), never this root's `05-audit-config`" in bullet, bullet
     assert "script step 6" not in bullet, bullet
     # Removing a service from this root's for_each DESTROYS its audit config (no prevent_destroy), which turns

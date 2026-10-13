@@ -7,6 +7,12 @@
 > [!WARNING]
 > **Abstract does not keep these logs today. Deploying this template costs money in Google Cloud and adds nothing in Abstract until Abstract's Google Cloud integration supports these records.** Abstract's Google Cloud integration keeps only Cloud Audit Logs, which Security Command Center findings are not.
 
+<!-- abstract:needs -->
+**This page uses Terraform, because Security Command Center publishes through a notification config of its own, not a log sink, and the guided setup script builds only the sink.**
+
+Needs: Terraform (Cloud Shell has it), a Cloud Storage bucket for its state (the Terraform section creates it), and the roles under [Check first](#check-first). [Deploy with Terraform](#deploy-with-terraform), at the end of this page, deploys it.
+<!-- /abstract:needs -->
+
 <walkthrough-info-message>**SCC does not flow through the Log Router.** It publishes to
 Pub/Sub through its own NotificationConfig. No sink filter, at any scope, will ever collect
 it — which is why this is a separate deployment rather than a checkbox on the log
@@ -30,7 +36,7 @@ gcloud auth login --update-adc
 <!-- abstract:check -->
 ## Check first
 
-Read-only: nothing changes. The estate audit lists your organization, folders, projects, and the log sinks and topics you already have. Script steps 1 and 2 of the guided setup record your scope and check the rights the sink needs; script step 3 checks the logging project, and the organization policy that can block the service-account key.
+Read-only, except the role grants at the end, which say what they add. The estate audit lists your organization, folders, projects, and the log sinks and topics you already have. Script step 1 of the guided setup records your organization and scope (ORG_ID, SCOPE_ID) in its answers file, `~/.abstract-gcp-setup.env`.
 
 Go to the top folder of the templates repository; the guided-setup commands run from there:
 
@@ -50,44 +56,52 @@ Script step 1: your organization and scope.
 ./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 1
 ```
 
-Script step 2: the rights each step needs, asked of Google.
-
-```bash
-./tools/gcp-guided-setup/abstract-gcp-setup.sh --step 2
-```
-
-If a permission row shows ✗, find the person who holds that role before you go on. Someone who can set IAM policy at your scope can grant exactly the roles the setup needs with `./tools/gcp-guided-setup/abstract-gcp-setup.sh --grant` and your email address.
-
-The guided setup saves your answers (organization, scope, logging project, topic, subscription). Load them for the commands on this page:
+Load the answers into this terminal. It sets ORG_ID, and LOG_PROJECT if you ran the guided setup's script step 3 before:
 
 ```bash
 source ~/.abstract-gcp-setup.env
+```
+
+This page also needs your logging project, the project that holds the topic and subscription. Check both are set. You should see your organization's number and your logging project's ID; "not set" names what to do:
+
+```bash
+echo "Organization: ${ORG_ID:?not set: run script step 1} Logging project: ${LOG_PROJECT:?not set: export LOG_PROJECT=LOGGING_PROJECT_ID}"
+```
+
+Only if it said the logging project is not set (you have not run script step 3): set it yourself, replacing LOGGING_PROJECT_ID with its ID, then run the check above again:
+
+```bash
+export LOG_PROJECT=LOGGING_PROJECT_ID
+```
+
+### The roles this page needs
+
+The guided setup's own grant option covers only the roles its script steps need, not these. The person who deploys this template needs:
+
+- `roles/securitycenter.notificationConfigEditor` on the organization: Create the notification config.
+
+Someone who can set IAM policy there adds each as one binding; nothing else in the policy changes. Replace PRINCIPAL with the person who deploys: `user:` and their email, `group:` and a group's email, or `serviceAccount:` and a service account's email.
+
+Add `roles/securitycenter.notificationConfigEditor` for PRINCIPAL on your organization (ORG_ID):
+
+```bash
+gcloud organizations add-iam-policy-binding "$ORG_ID" --member="PRINCIPAL" --role="roles/securitycenter.notificationConfigEditor" --condition=None
+```
+
+To take it back once the deploy is done (this removes only that binding):
+
+```bash
+gcloud organizations remove-iam-policy-binding "$ORG_ID" --member="PRINCIPAL" --role="roles/securitycenter.notificationConfigEditor" --condition=None
 ```
 <!-- /abstract:check -->
 
 ## Reuse Abstract's existing identity
 
-If you already deployed `gcp-source-audit-logs-organization`, take the service-account email from its output
-rather than making a second identity to rotate:
-
-Print it from that template's Terraform outputs (read-only):
-
-```bash
-terraform -chdir="$(git rev-parse --show-toplevel)/templates/gcp/gcp-source-audit-logs-organization" output -json abstract_onboarding | jq -r .service_account_email
-```
-
-`-json | jq`, not `-raw`: **`-raw` errors on an object output.**
-
-Set it as `subscriber_service_account_email` in terraform.tfvars, for example
-`abstract-pubsub-reader@YOUR_LOG_PROJECT.iam.gserviceaccount.com`.
-
-Better still, skip the copy entirely — set `remote_state_bucket` and it is read from
-`gcp-source-audit-logs-organization`'s state:
-
-```hcl
-remote_state_bucket = "acme-abstract-tfstate"
-remote_state_prefix = "01-organization"  # its state key keeps the original folder name
-```
+Abstract reads this subscription with the same service account as the audit-log pipeline, rather than a second
+identity to rotate. Deployed that pipeline with the guided setup? Its account is
+`abstract-pubsub-reader@LOGGING_PROJECT_ID.iam.gserviceaccount.com`, with LOGGING_PROJECT_ID your logging project's
+ID. Deployed it with Terraform? Its email is read from that template's state, or printed from its outputs, in Deploy
+with Terraform, step 2.
 
 ## Decide the filter
 
@@ -145,7 +159,7 @@ Go to this template's folder:
 cd "$(git rev-parse --show-toplevel)/templates/gcp/gcp-source-security-command-center-findings"
 ```
 
-Load the guided setup's answers, if you ran it (it sets LOG_PROJECT):
+Load the guided setup's answers, if you ran it (it sets LOG_PROJECT and ORG_ID):
 
 ```bash
 source ~/.abstract-gcp-setup.env
@@ -163,10 +177,16 @@ Name the state bucket, in the logging project unless STATE_PROJECT is set:
 export STATE_PROJECT="${STATE_PROJECT:-$LOG_PROJECT}" STATE_BUCKET="$LOG_PROJECT-abstract-tfstate"
 ```
 
-Create the bucket, in STATE_PROJECT (to undo it once nothing uses the state, delete the bucket). If you made it before, Google answers that it already exists; go on:
+Choose where the state bucket lives. Replace LOCATION with a Cloud Storage location your organization allows ([Bucket locations](https://docs.cloud.google.com/storage/docs/locations) lists them): the multi-region or region your data-residency rules name. An organization policy on resource locations refuses any other. A state bucket you created before stays where it is; this does not move it:
 
 ```bash
-gcloud storage buckets create "gs://$STATE_BUCKET" --project="$STATE_PROJECT" --location=US --uniform-bucket-level-access
+export STATE_LOCATION=LOCATION
+```
+
+Create the bucket, in STATE_PROJECT at STATE_LOCATION (to undo it once nothing uses the state, delete the bucket). If you made it before, Google answers that it already exists; go on:
+
+```bash
+gcloud storage buckets create "gs://$STATE_BUCKET" --project="$STATE_PROJECT" --location="$STATE_LOCATION" --uniform-bucket-level-access
 ```
 
 Keep every version of the state:
@@ -181,7 +201,7 @@ Point `backend.tf` at the bucket:
 sed "s/acme-abstract-tfstate/$STATE_BUCKET/" backend.tf.example > backend.tf
 ```
 
-**2. Fill in your values.** Every value is explained in the file and in this template's README.
+**2. Fill in your values.**
 
 Copy the example:
 
@@ -189,12 +209,41 @@ Copy the example:
 cp terraform.tfvars.example terraform.tfvars
 ```
 
+Each value is described in the file. The required ones are not commented out, and hold an UPPERCASE placeholder until you replace it; `./deploy.sh` refuses to run while one is left.
+
+Replace:
+
+- `org_id`: your organization ID (ORG_ID; `echo "$ORG_ID"` prints it)
+- `log_project`: your logging project ID (LOG_PROJECT; `echo "$LOG_PROJECT"` prints it)
+
 Edit it in Cloud Shell's editor:
 
 ```bash
 cloudshell edit terraform.tfvars
 ```
+<!-- /abstract:terraform -->
 
+Name the account Abstract already reads with. Deployed the audit-log pipeline with the guided setup? Set
+`subscriber_service_account_email` to `abstract-pubsub-reader@LOGGING_PROJECT_ID.iam.gserviceaccount.com`, with
+LOGGING_PROJECT_ID your logging project's ID. Deployed `gcp-source-audit-logs-organization` with Terraform, its state
+in the bucket its tutorial created? Read it from that state instead of retyping it:
+
+```hcl
+remote_state_bucket = "LOGGING_PROJECT_ID-abstract-tfstate"
+remote_state_prefix = "01-organization"
+```
+
+`01-organization` is that template's state key: it keeps the original folder name, so existing state is found. With
+Terraform state kept somewhere else, print the email from that template's outputs (read-only) and set it as
+`subscriber_service_account_email`; you then own keeping it in sync:
+
+```bash
+terraform -chdir="$(git rev-parse --show-toplevel)/templates/gcp/gcp-source-audit-logs-organization" output -json abstract_onboarding | jq -r .service_account_email
+```
+
+`-json | jq`, not `-raw`: **`-raw` errors on an object output.**
+
+<!-- abstract:tfapply -->
 **3. Preview, then apply exactly what you previewed.**
 
 Download the providers and connect to the state bucket:
@@ -209,14 +258,16 @@ Preview, and save the plan:
 terraform plan -out=abstract.tfplan
 ```
 
-Apply exactly that plan. It creates what the plan listed; **To remove it later**, below, undoes it:
+Apply exactly that plan. It creates what the plan listed; **To remove it later**, below, says how to take it away:
 
 ```bash
 terraform apply abstract.tfplan
 ```
+<!-- /abstract:tfapply -->
 
+<!-- abstract:tfremove -->
 **To remove it later**, run `terraform destroy` in this folder with the same `backend.tf`.
-<!-- /abstract:terraform -->
+<!-- /abstract:tfremove -->
 
 <!-- abstract:references -->
 ## Google documentation

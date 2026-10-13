@@ -37,7 +37,7 @@ parameters:
   description: 'Project that owns the connector service account. Can be the same one used for the Pub/Sub
     pipeline. Find it with: gcloud projects list'
   find_it: gcloud projects list --format='value(projectId)'
-  example: acme-security-logging
+  example: LOGGING_PROJECT_ID
 - name: workspace_admin_email
   type: string
   required: true

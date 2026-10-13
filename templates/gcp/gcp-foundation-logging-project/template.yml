@@ -55,7 +55,7 @@ parameters:
   required: false
   description: Create the project under this folder instead of directly under the organization.
   default: ''
-  find_it: gcloud resource-manager folders list --organization=<org-id>
+  find_it: gcloud resource-manager folders list --organization=ORG_ID
 - name: billing_account_id
   type: string
   required: false

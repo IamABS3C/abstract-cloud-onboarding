@@ -37,7 +37,7 @@ In Cloud Shell, create `backend.tf` first (TUTORIAL.md, the Terraform section, s
 
 - Abstract's service account from gcp-source-audit-logs-organization, read from its state or pasted as subscriber_service_account_email
 - An empty asset_types feeds every asset type and is refused without acknowledge_all_asset_types
-- roles/cloudasset.owner at the organization, and the Cloud Asset API on the billing project, whose service agent (service-&lt;project-number&gt;@gcp-sa-cloudasset.iam.gserviceaccount.com) publishes
+- roles/cloudasset.owner at the organization, and the Cloud Asset API on the billing project, whose service agent (service-PROJECT_NUMBER@gcp-sa-cloudasset.iam.gserviceaccount.com, with PROJECT_NUMBER that project's number) publishes
 - A separate Abstract configuration for this subscription with parsers/cloud-asset-inventory.yml attached to it, never to the audit-log configuration: a configuration-level parser replaces the managed one
 
 ## Cost

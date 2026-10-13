@@ -80,16 +80,12 @@ SCC notifications are free; Pub/Sub throughput is small (findings, not logs).
 
 ## Verify
 
+These read, and change nothing. They use LOG_PROJECT and ORG_ID from the guided setup's answers: run `source ~/.abstract-gcp-setup.env` first, or `export` each one. An UPPERCASE word such as YOUR_BUCKET or BILLING_ACCOUNT_ID is yours to replace.
+
 | Check | Command | Healthy when |
 |---|---|---|
-| The notification config and subscription exist | see below | The config is listed and the subscription exists. |
-
-**The notification config and subscription exist:**
-
-```bash
-gcloud scc notifications list --organization=<org-id>
-gcloud pubsub subscriptions describe abstract-audit-logs-sub-scc --project=<log-project-id>
-```
+| The notification config exists | `gcloud scc notifications list --organization="$ORG_ID"` | abstract-findings is listed. |
+| The subscription exists | `gcloud pubsub subscriptions describe abstract-audit-logs-sub-scc --project="$LOG_PROJECT"` | The subscription is described, on the findings topic. |
 
 ## Google documentation
 
