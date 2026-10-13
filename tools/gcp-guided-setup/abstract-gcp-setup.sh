@@ -1913,7 +1913,7 @@ grant_apply() {
 # accounts, alerts, then the flagged settings and grants.
 TEARDOWN=false; TD_ORG=""; TD_AUDIT=false; TD_GRANTS=false; YES_I_MEAN_IT=false; FIND_PROJECTS=""
 TD_MAX_CONTAINERS=50; TD_MAX_PROJECTS=200
-TD_GROUPS=("Log sinks" "Subscriptions" "Topics" "Service accounts and key files" "Alerts and notification channels"
+TD_GROUPS=("Log sinks and what else sends to the topics" "Subscriptions" "Topics" "Service accounts and key files" "Alerts and notification channels"
   "Data Access audit settings" "Role grants made by --grant" "Terraform state" "Projects")
 TD_G=(); TD_K=(); TD_WHAT=(); TD_CMD=(); TD_SHOW=(); TD_ARGV=(); TD_OFF=(); TD_LEN=()
 # td_add <group 1-9> <remove|byhand|kept> <what> [command...]: one line of the list. The command's words are kept
@@ -2031,32 +2031,88 @@ td_topics() {
   bad "could not list the topics in $1: $(first_line "$out")"; return 1
 }
 
-# td_project <project>: what the setup makes in a logging project.
+# td_scan <project>: list the project's topics once. Each named abstract-* (or the answers' topic name) is kept in
+# TD_TOPICS as projects/P/topics/T, and the project joins TD_LOGPROJ: a standalone pipeline (SCC findings, asset
+# changes, bucket notifications) has its own topic and no Logging sink, so a topic is the only trace it leaves here.
+TD_TOPICS=""; TD_SCANNED=""; TD_SCAN_FAILED=""
+td_scan() {
+  local p="$1" t mine=false
+  has "$TD_SCANNED" "$p" && return 0
+  add_word TD_SCANNED "$p"
+  td_topics "$p" || { add_word TD_SCAN_FAILED "$p"; return 1; }
+  while IFS= read -r t; do
+    [[ -n "$t" && ( "$t" == abstract-* || "$t" == "$TOPIC" ) ]] || continue
+    add_word TD_TOPICS "projects/$p/topics/$t"; mine=true
+  done <<<"$TD_TOPIC_LIST"
+  $mine && add_word TD_LOGPROJ "$p"
+  return 0
+}
+
+# td_senders <org>: what publishes to those topics from the organization without a Logging sink: Security Command
+# Center notification configs and Cloud Asset feeds. Only those sending to one of TD_TOPICS are listed, and they go
+# in the first group, so they are deleted before their topics. A listing that fails is a failure, never "none":
+# an API that is off there names the project gcloud bills the call to, not this organization.
+td_senders() {
+  local out rows name topic loc
+  if [[ -z "$TD_TOPICS" ]]; then
+    td_add 1 kept "no abstract-* topic found, so no Security Command Center notification or Cloud Asset feed can send to one; neither was listed"
+    return
+  fi
+  if ! out=$(gcloud scc notifications list --organization="$1" --location=global --format=json 2>&1); then
+    bad "could not list the Security Command Center notification configs at the organization $1: $(first_line "$out")"
+  elif ! rows=$(td_rows "$out" notificationConfigs pubsubTopic); then
+    bad "could not read the Security Command Center notification configs at the organization $1"
+  else
+    while IFS=$'\t' read -r name topic; do
+      [[ -n "$name" ]] && has "$TD_TOPICS" "$topic" || continue
+      loc=global; [[ "$name" =~ /locations/([^/]+)/ ]] && loc=${BASH_REMATCH[1]}
+      td_add 1 remove "Security Command Center notification config ${name##*/} at the organization $1 (sends to $topic)" \
+        gcloud scc notifications delete "${name##*/}" --organization="$1" --location="$loc" --quiet
+    done <<<"$rows"
+  fi
+  # gcloud asset feeds list prints the whole ListFeedsResponse ({"feeds": [...]}), not one row per feed.
+  if ! out=$(gcloud asset feeds list --organization="$1" --format=json 2>&1); then
+    bad "could not list the Cloud Asset feeds at the organization $1: $(first_line "$out")"
+  elif ! rows=$(td_rows "$out" feeds feedOutputConfig.pubsubDestination.topic); then
+    bad "could not read the Cloud Asset feeds at the organization $1"
+  else
+    while IFS=$'\t' read -r name topic; do
+      [[ -n "$name" ]] && has "$TD_TOPICS" "$topic" || continue
+      td_add 1 remove "Cloud Asset feed ${name##*/} at the organization $1 (sends to $topic)" \
+        gcloud asset feeds delete "${name##*/}" --organization="$1" --quiet
+    done <<<"$rows"
+  fi
+}
+# td_rows <json> <list key> <dotted topic field>: name<TAB>topic per item, from a JSON list or {"<key>": [...]}.
+td_rows() {
+  python3 -c 'import json, sys
+d = json.loads(sys.argv[1] or "[]")
+items = d.get(sys.argv[2], []) if isinstance(d, dict) else d
+for i in items:
+    t = i
+    for k in sys.argv[3].split("."): t = t.get(k, {}) if isinstance(t, dict) else {}
+    print(i.get("name", "") + "\t" + (t if isinstance(t, str) else ""))' "$@"
+}
+
+# td_project <project>: what the setup makes in a logging project: subscriptions and topics (from td_scan), alerts.
 td_project() {
-  local p="$1" topics t subs s a email out n
-  td_topics "$p" || return; topics=$TD_TOPIC_LIST
-  for t in $topics; do
-    [[ "$t" == abstract-* ]] || continue
+  local p="$1" path t subs s n
+  has "$TD_SCAN_FAILED" "$p" && return     # its topics could not be listed: reported once, by td_scan
+  for path in $TD_TOPICS; do
+    [[ "$path" == "projects/$p/topics/"* ]] || continue
+    t=${path##*/}
     if subs=$(gcloud pubsub topics list-subscriptions "$t" --project="$p" --format=json 2>&1) \
        && subs=$(python3 -c 'import json, sys
-for s in json.loads(sys.stdin.read() or "[]"):
+for s in json.loads(sys.stdin.read().strip() or "[]"):
     print(s if isinstance(s, str) else s.get("name", ""))' <<<"$subs" 2>/dev/null); then
-      for s in $subs; do
+      while IFS= read -r s; do
+        [[ -n "$s" ]] || continue
         local note=""; [[ "$s" == "projects/$p/subscriptions/$SUB" ]] && note=" - Abstract reads this one: delete the integration in Abstract first"
         td_add 2 remove "subscription $s (on topic $t)$note" gcloud pubsub subscriptions delete "$s" --quiet
-      done
+      done <<<"$subs"
     else bad "could not list the subscriptions on topic $t in $p: $(first_line "$subs")"; fi
     td_add 3 remove "topic $t in $p" gcloud pubsub topics delete "$t" --project="$p" --quiet
-  done
-  local accts="abstract-pubsub-reader abstract-workspace-reader"; add_word accts "$SA"; add_word accts "$WS_SA"
-  for a in $accts; do
-    email="$a@$p.iam.gserviceaccount.com"
-    if out=$(gcloud iam service-accounts describe "$email" --project="$p" 2>&1); then
-      td_add 4 remove "service account $email (deleting it deletes its keys, so whatever signs in with them stops)" \
-        gcloud iam service-accounts delete "$email" --project="$p" --quiet
-    elif ! grep -qiE 'NOT_FOUND|Unknown service account' <<<"$out" || grep -qiE 'PERMISSION_DENIED|denied' <<<"$out"; then
-      bad "could not check service account $email: $(first_line "$out")"
-    fi
+    td_add 1 byhand "Cloud Storage notifications sending to $path are not listed here: finding them means reading every bucket. The projects whose buckets can send to it are the gs-project-accounts publishers in: gcloud pubsub topics get-iam-policy $t --project=$p. In each such bucket: gcloud storage buckets notifications list gs://BUCKET, then gcloud storage buckets notifications delete with the name of each one whose topic is this one (deleting the topic stops them publishing, but they stay on the bucket)"
   done
   if td_mon alertPolicies "alert policies" "$p"; then
     for n in $MON_NAMES; do td_add 5 remove "alert policy $n" mon_delete "$n"; td_show "DELETE https://monitoring.googleapis.com/v3/$n"; done
@@ -2064,6 +2120,23 @@ for s in json.loads(sys.stdin.read() or "[]"):
       td_add 5 remove "alert channel $n" mon_delete "$n" force=true; td_show "DELETE https://monitoring.googleapis.com/v3/$n?force=true"; done
   fi
   td_add 9 byhand "logging project $p: never deleted here. If it holds nothing else: gcloud projects delete $p (Google keeps a deleted project for 30 days, and gcloud projects undelete $p restores it until then)"
+}
+
+# td_sas <project>: the setup's and the templates' reader accounts there (abstract-*-reader, or the answers' names).
+# A project with the IAM API off has none of them: the setup and the templates create accounts through that API.
+td_sas() {
+  local p="$1" out email a
+  if ! out=$(gcloud iam service-accounts list --project="$p" --format='value(email)' 2>&1); then
+    grep -qiE 'SERVICE_DISABLED|has not been used in project|it is disabled' <<<"$out" && return
+    bad "could not list the service accounts in $p: $(first_line "$out")"; return
+  fi
+  while IFS= read -r email; do
+    [[ "$email" == *@"$p".iam.gserviceaccount.com ]] || continue
+    a=${email%%@*}
+    [[ "$a" == abstract-*-reader || "$a" == "$SA" || "$a" == "$WS_SA" ]] || continue
+    td_add 4 remove "service account $email (deleting it deletes its keys, so whatever signs in with them stops)" \
+      gcloud iam service-accounts delete "$email" --project="$p" --quiet
+  done <<<"$out"
 }
 
 # td_mon <collection> <what> <project>: like mon_list, except that a project with the Monitoring API off has no
@@ -2190,19 +2263,18 @@ td_main() {
     else bad "$n organizations are visible ($(paste -sd' ' - <<<"$orgs")): name the one to reset with --org ORG_ID"; return; fi
   fi
   say "  organization $org"
-  TD_LOGPROJ=""
+  TD_LOGPROJ=""; TD_TOPICS=""; TD_SCANNED=""; TD_SCAN_FAILED=""
   td_tree "$org"
   td_sinks "--organization=$org" "the organization $org"
   for f in $TD_FOLDERS; do td_sinks "--folder=$f" "the folder $f"; done
-  local t
-  for p in $TD_PROJECTS; do
-    td_sinks "--project=$p" "the project $p"
-    td_topics "$p" || continue
-    grep -qx "$TOPIC" <<<"$TD_TOPIC_LIST" && add_word TD_LOGPROJ "$p"
-  done
+  for p in $TD_PROJECTS; do td_sinks "--project=$p" "the project $p"; td_scan "$p"; done
   [[ -n "$LOG_PROJECT" ]] && add_word TD_LOGPROJ "$LOG_PROJECT"
   for p in $FIND_PROJECTS; do add_word TD_LOGPROJ "$p"; done
+  for p in $TD_LOGPROJ; do td_scan "$p"; done     # outside the walk: a sink's destination, --project, the answers
+  td_senders "$org"
   for p in $TD_LOGPROJ; do td_project "$p"; done
+  local all="$TD_PROJECTS"; for p in $TD_LOGPROJ; do add_word all "$p"; done
+  for p in $all; do td_sas "$p"; done
   for f in "$KEY_FILE" "$WS_KEY_FILE" $(aside_keys); do [[ -f "$f" ]] && td_add 4 remove "key file $f" rm -f "$f"; done
   td_audit "https://cloudresourcemanager.googleapis.com/v3/organizations/$org" "the organization $org"
   [[ "$SCOPE" == folder || ( "$SCOPE" == project && -n "$SCOPE_ID" ) ]] && td_audit "$(scope_url)" "the $SCOPE $SCOPE_ID"
@@ -2219,7 +2291,7 @@ td_main() {
     done
   else td_add 7 kept "no role grants recorded by --grant in $STATE"; fi
   td_state
-  (( ${#TD_LOGPROJ} )) || td_add 9 kept "no logging project found (no topic named $TOPIC, and none named with --project)"
+  (( ${#TD_LOGPROJ} )) || td_add 9 kept "no logging project found (no topic named abstract-* or $TOPIC, and none named with --project)"
 
   td_print "$($CONFIRM && echo confirm || echo dry)"
   say ""

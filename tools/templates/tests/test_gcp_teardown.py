@@ -35,14 +35,23 @@ case "$*" in
   "resource-manager folders list --organization=ORG"*) [[ -f "$STUB/folders-denied" ]] && { echo "ERROR: (gcloud.resource-manager.folders.list) PERMISSION_DENIED: denied" >&2; exit 1; }; echo FOLDER ;;
   "resource-manager folders list"*) : ;;
   "projects list --filter=parent.type=organization AND parent.id=ORG"*) echo acme-logging ;;
-  "projects list --filter=parent.type=folder AND parent.id=FOLDER"*) echo acme-app ;;
+  "projects list --filter=parent.type=folder AND parent.id=FOLDER"*) printf 'acme-app\nacme-sec\n' ;;
   "pubsub topics list --project=acme-logging"*) [[ -f "$STUB/topics-denied" ]] && { echo "ERROR: (gcloud.pubsub.topics.list) PERMISSION_DENIED: User not authorized to perform this action." >&2; exit 1; }
                                                printf 'abstract-audit-logs\nabstract-asset-changes\nother-topic\n' ;;
+  "pubsub topics list --project=acme-sec"*) printf 'abstract-audit-logs-scc\nabstract-gcs-notifications\nunrelated\n' ;;
   "pubsub topics list --project=acme-app"*) echo "ERROR: (gcloud.pubsub.topics.list) PERMISSION_DENIED: Cloud Pub/Sub API has not been used in project acme-app before or it is disabled. reason: SERVICE_DISABLED" >&2; exit 1 ;;
+  "pubsub topics list-subscriptions abstract-audit-logs-scc"*) echo '["projects/acme-sec/subscriptions/abstract-audit-logs-sub-scc"]' ;;
   "pubsub topics list-subscriptions abstract-audit-logs"*) echo '["projects/acme-logging/subscriptions/abstract-audit-logs-sub", "projects/acme-logging/subscriptions/abstract-probe-sub-1700000000"]' ;;
   "pubsub topics list-subscriptions abstract-asset-changes"*) echo '["projects/acme-other/subscriptions/abstract-asset-changes-sub"]' ;;
-  "iam service-accounts describe abstract-pubsub-reader@"*) echo found ;;
-  "iam service-accounts describe"*) echo "ERROR: (gcloud.iam.service-accounts.describe) NOT_FOUND: Unknown service account" >&2; exit 1 ;;
+  "pubsub topics list-subscriptions"*) echo '[]' ;;
+  "iam service-accounts list --project=acme-logging"*) printf 'abstract-pubsub-reader@acme-logging.iam.gserviceaccount.com\n123456-compute@developer.gserviceaccount.com\n' ;;
+  "iam service-accounts list --project=acme-sec"*) [[ -f "$STUB/sa-denied" ]] && { echo "ERROR: (gcloud.iam.service-accounts.list) PERMISSION_DENIED: Permission 'iam.serviceAccounts.list' denied" >&2; exit 1; }
+                                                 printf 'abstract-gcs-reader@acme-sec.iam.gserviceaccount.com\nabstract-builder@acme-sec.iam.gserviceaccount.com\n' ;;
+  "iam service-accounts list --project=acme-app"*) echo "ERROR: (gcloud.iam.service-accounts.list) PERMISSION_DENIED: Identity and Access Management (IAM) API has not been used in project 42 before or it is disabled. reason: SERVICE_DISABLED" >&2; exit 1 ;;
+  "scc notifications list --organization=ORG --location=global"*) [[ -f "$STUB/scc-denied" ]] && { echo "ERROR: (gcloud.scc.notifications.list) PERMISSION_DENIED: The caller does not have permission" >&2; exit 1; }
+    echo '[{"name": "organizations/ORG/locations/global/notificationConfigs/abstract-findings", "pubsubTopic": "projects/acme-sec/topics/abstract-audit-logs-scc"}, {"name": "organizations/ORG/locations/global/notificationConfigs/team-config", "pubsubTopic": "projects/acme-other/topics/team"}]' ;;
+  "asset feeds list --organization=ORG"*) [[ -f "$STUB/feeds-denied" ]] && { echo "ERROR: (gcloud.asset.feeds.list) PERMISSION_DENIED: The caller does not have permission" >&2; exit 1; }
+    echo '{"feeds": [{"name": "organizations/ORG/feeds/abstract-asset-feed", "feedOutputConfig": {"pubsubDestination": {"topic": "projects/acme-logging/topics/abstract-asset-changes"}}}, {"name": "organizations/ORG/feeds/team-feed", "feedOutputConfig": {"pubsubDestination": {"topic": "projects/acme-other/topics/team"}}}]}' ;;
 esac
 exit 0
 """.replace("ORG", ORG).replace("FOLDER", FOLDER)
@@ -61,6 +70,7 @@ case "$*" in
   *":setIamPolicy"*) for a in "$@"; do case "$a" in \{*) printf '%s' "$a" > "$STUB/set-body" ;; esac; done
                      printf '{"etag":"new"}%s' "$code" ;;
   *"-X DELETE"*) printf '{}%s' "$code" ;;
+  *projects/acme-sec/alertPolicies*|*projects/acme-sec/notificationChannels*) printf '{}%s' "$code" ;;
   *alertPolicies*) printf '%s%s' '{"alertPolicies":[{"name":"projects/acme-logging/alertPolicies/7","displayName":"Abstract log pipeline: no messages"},{"name":"projects/acme-logging/alertPolicies/8","displayName":"Someone else"}]}' "$code" ;;
   *notificationChannels*) printf '%s%s' '{"notificationChannels":[{"name":"projects/acme-logging/notificationChannels/9","displayName":"Abstract log pipeline"}]}' "$code" ;;
 esac
@@ -373,3 +383,48 @@ def test_a_topic_listing_that_fails_is_a_failure_and_the_answers_file_stays(tmp_
     assert "Some items could not be removed" in out
     rc, out, calls, st, _ = plain(tmp_path, "--teardown", deny=("topics-denied",))
     assert "could not list the topics in acme-logging" in out and rc != 0
+
+
+def test_standalone_pipelines_are_found_without_answers_and_their_senders_go_first(tmp_path):
+    # SCC findings, asset changes and bucket notifications each have their own abstract-* topic, subscription and
+    # reader, and no Logging sink: with no answers file, only a topic named abstract-audit-logs was looked for.
+    rc, out, calls, st, stub = plain(tmp_path, "--teardown", state=None)
+    assert deletes(calls) == []
+    for line in ("would remove Security Command Center notification config abstract-findings at the organization",
+                 "would remove Cloud Asset feed abstract-asset-feed at the organization",
+                 "would remove topic abstract-audit-logs-scc in acme-sec",
+                 "would remove topic abstract-gcs-notifications in acme-sec",
+                 "would remove subscription projects/acme-sec/subscriptions/abstract-audit-logs-sub-scc",
+                 "would remove service account abstract-gcs-reader@acme-sec.iam.gserviceaccount.com",
+                 "would remove service account abstract-pubsub-reader@acme-logging.iam.gserviceaccount.com"):
+        assert line in out, (line, out[-3000:])
+    for absent in ("team-config", "team-feed", "abstract-builder", "compute@", "unrelated"):
+        assert absent not in out, absent
+    # Bucket notifications cannot be listed across buckets cheaply: one by-hand line per topic, in the dry run too.
+    gcs = [l for l in out.splitlines() if "gcloud storage buckets notifications list gs://" in l]
+    assert any("projects/acme-sec/topics/abstract-gcs-notifications" in l for l in gcs), out[-3000:]
+    assert len(gcs) == len(re.findall(r"would remove topic ", out)), gcs
+    assert rc == 0, out[-1500:]
+
+    rc, out, calls, st, stub = plain(tmp_path, "--teardown", "--confirm", "--yes-i-mean-it", state=None)
+    words = [[w.decode() for w in a] for a in argvs(stub)]
+    at = lambda pre: next(i for i, a in enumerate(words) if a[:len(pre)] == pre)
+    assert words[at(["scc", "notifications", "delete"])] == ["scc", "notifications", "delete", "abstract-findings",
+                                                           f"--organization={ORG}", "--location=global", "--quiet"]
+    assert words[at(["asset", "feeds", "delete"])] == ["asset", "feeds", "delete", "abstract-asset-feed",
+                                                     f"--organization={ORG}", "--quiet"]
+    assert at(["scc", "notifications", "delete"]) < at(["pubsub", "topics", "delete", "abstract-audit-logs-scc"])
+    assert at(["asset", "feeds", "delete"]) < at(["pubsub", "topics", "delete", "abstract-asset-changes"])
+    assert at(["iam", "service-accounts", "delete", "abstract-gcs-reader@acme-sec.iam.gserviceaccount.com"])
+    assert not any(x in " ".join(a) for a in words if "delete" in a for x in ("team-config", "team-feed", "abstract-builder"))
+    assert rc == 0, out[-1500:]
+
+
+def test_a_failed_discovery_listing_is_a_failure_and_keeps_the_answers_file(tmp_path):
+    for n, (deny, said) in enumerate((("scc-denied", "could not list the Security Command Center notification configs"),
+                                      ("feeds-denied", "could not list the Cloud Asset feeds"),
+                                      ("sa-denied", "could not list the service accounts in acme-sec"))):
+        rc, out, calls, st, _ = plain(tmp_path / f"d{n}", "--teardown", "--confirm", "--yes-i-mean-it", deny=(deny,))
+        assert said in out and rc != 0, (deny, out[-1500:])
+        assert st.exists(), deny
+    assert "could not list the service accounts in acme-app" not in out        # IAM API off there: none, not a failure
