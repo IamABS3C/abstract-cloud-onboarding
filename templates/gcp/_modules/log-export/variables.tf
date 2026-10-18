@@ -243,29 +243,6 @@ variable "acknowledge_high_volume" {
 
 
 
-# --- Delivery mode -----------------------------------------------------------
-
-variable "push_endpoint" {
-  description = <<-EOT
-    Optional Pub/Sub PUSH endpoint (HTTPS).
-
-    LEAVE THIS EMPTY for Abstract. The Abstract GCP integration is a PULL consumer -- it
-    authenticates with a service-account key and pulls from the subscription. Setting a
-    push endpoint creates a subscription Abstract cannot read from, and the symptom is
-    zero events with a perfectly healthy sink.
-
-    Set it only when the destination is an HTTP collector that expects to be pushed to.
-  EOT
-  type        = string
-  default     = ""
-}
-
-variable "push_service_account_email" {
-  description = "Service account whose OIDC token signs push requests. Required when push_endpoint is set -- an unauthenticated push endpoint accepts anything that can reach it."
-  type        = string
-  default     = ""
-}
-
 # --- Google Workspace / Cloud Identity ---------------------------------------
 
 

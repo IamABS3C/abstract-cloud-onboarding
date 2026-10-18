@@ -9,8 +9,8 @@
 #    3  Logging project                 create or pick it, billing, APIs
 #    4  Log pipeline                    topic, subscription, sink, publisher grant
 #    5  Abstract's access               service account, subscriber grant, key
-#    6  Data Access logs     (optional) generate them AND route them — both switches
-#    7  Google Workspace     (optional) identity logs: service account + delegation
+#    6  IAM and Data Access logs        IAM and identity on by default; data services optional
+#    7  Google Workspace                identity logs: service account + delegation (default yes)
 #    8  Health alerts        (optional) tell you when the pipeline stops
 #    9  Test and verify                 a fresh event, from the sink to the topic
 #   10  Connect Abstract                the exact values to enter
@@ -61,6 +61,10 @@ ROOT="$(cd "$HERE/../.." && pwd)"   # the repository root: this script lives in 
 # iam and sts record service-account token minting and Workload Identity Federation token exchange.
 DA_DEFAULT_SERVICES="bigquery.googleapis.com,storage.googleapis.com,cloudkms.googleapis.com,iam.googleapis.com,sts.googleapis.com"
 DA_DEFAULT_TYPES="ADMIN_READ,DATA_WRITE"
+# Step 6 turns these on unless someone says no: service-account impersonation and token minting (iam) and
+# Workload Identity Federation (sts). Their Data Access entries are all ADMIN_READ, so the volume is low.
+DA_IDENTITY_SERVICES="iam.googleapis.com,sts.googleapis.com"
+DA_IDENTITY_TYPES="ADMIN_READ"
 # Defaults; anything in the state file wins. A function, so "start over" can put every answer back.
 defaults() {
   TOPIC="abstract-audit-logs"; SUB="abstract-audit-logs-sub"; SINK="abstract-org-audit-sink"  # the Terraform and deploy-script default
@@ -1019,8 +1023,8 @@ ask_data_access_services() {
 }
 
 step6() {
-  title 6 "Data Access logs (optional)"
-  why "Admin Activity logs are always on. Data Access logs (who read or changed data in BigQuery,"
+  title 6 "IAM and Data Access logs"
+  why "Admin Activity logs are always on, IAM policy changes included. Data Access logs (who read or changed data in BigQuery,"
   why "Cloud Storage, KMS…, and who minted service-account tokens or exchanged federated identities)"
   why "are OFF until you turn them on. It takes TWO switches:"
   why "  switch 1 — generate them: the audit config at the ${SCOPE:-chosen scope}"
@@ -1028,11 +1032,21 @@ step6() {
   why "For most services either alone does nothing, silently. BigQuery writes its Data Access logs by default,"
   why "so it needs only the routing switch. DATA_READ is high volume; it is off by default here."
   if [[ "$DATA_ACCESS" != yes ]] && ! $CHECK_ONLY; then
-    yes_no "Turn on Data Access logs?" || { say "  skipped — Admin Activity still flows"; return; }
-    DATA_ACCESS=yes; DA_CHANGED=0
     why "iam.googleapis.com records service-account impersonation and token minting; sts.googleapis.com"
-    why "records Workload Identity Federation (GitHub Actions, AWS, Azure). Keep both unless you have a reason."
-    ask_data_access_services
+    why "records Workload Identity Federation (GitHub Actions, AWS, Azure). Both are ADMIN_READ: low volume."
+    if yes_no "Record IAM and identity logs (impersonation, token minting, Workload Identity Federation)?" y; then
+      DATA_ACCESS=yes; DA_CHANGED=0; DA_ALL_READ_ACK=0
+      DA_SERVICES="$DA_IDENTITY_SERVICES"; DA_TYPES="$DA_IDENTITY_TYPES"
+      if yes_no "Also record Data Access logs for BigQuery, Cloud Storage and Cloud KMS?"; then
+        DA_SERVICES="$DA_DEFAULT_SERVICES"; DA_TYPES="$DA_DEFAULT_TYPES"
+        why "Offered: ${DA_SERVICES//,/, } ($DA_TYPES). DATA_READ is left out: it is high volume."
+        if yes_no "Change the services or log types?"; then ask_data_access_services; fi
+      fi
+      save
+    elif yes_no "Turn on Data Access logs for other services instead?"; then
+      DATA_ACCESS=yes; DA_CHANGED=0
+      ask_data_access_services
+    else say "  skipped — Admin Activity still flows"; return; fi
   fi
   [[ "$DATA_ACCESS" == yes ]] || { say "  off (your choice)"; return; }
   [[ -n "$SCOPE" && -n "$SCOPE_ID" ]] || { bad "choose a scope first (step 1)"; return; }
@@ -1124,13 +1138,13 @@ except Exception: print("<empty or unreadable reply>")' <<<"$out")). Check with 
 
 # ─────────────────────────────────────────────────────────────────────────────
 step7() {
-  title 7 "Google Workspace logs (optional)"
+  title 7 "Google Workspace logs"
   why "Abstract reads sign-ins, admin changes and token grants in Google Workspace from the"
   why "Workspace Reports API, not Cloud Logging, with a separate service account that a"
   why "Workspace SUPER ADMIN allows through domain-wide delegation."
   why "A Google Cloud Owner cannot do that last part; plan for the super admin."
   if [[ "$WORKSPACE" != yes ]] && ! $CHECK_ONLY; then
-    yes_no "Set up Google Workspace logs?" || { say "  skipped"; return; }
+    yes_no "Set up Google Workspace logs?" y || { say "  skipped"; return; }
     WORKSPACE=yes; WS_ADMIN=$(ask "Workspace admin email Abstract should act as" "$WS_ADMIN" valid_email); save
   fi
   [[ "$WORKSPACE" == yes ]] || { say "  off (your choice)"; return; }

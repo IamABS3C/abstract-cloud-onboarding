@@ -165,7 +165,7 @@ def test_a_new_project_id_is_checked_before_anything_runs(tmp_path):
 
 def test_spaces_in_a_comma_list_never_reach_google(tmp_path):
     # PR #54 review: "ADMIN_READ, DATA_WRITE" passed the check but kept " DATA_WRITE", which Google refuses.
-    _, st = run(tmp_path, ["--step", "6"], [(r"Choose \[continue\]: ", ""), (r"Data Access logs\? \[y/N\] ", "y"),
+    _, st = run(tmp_path, ["--step", "6"], [(r"Choose \[continue\]: ", ""), (r"identity logs .*\? \[Y/n\] ", "n"), (r"for other services instead\? \[y/N\] ", "y"),
                                             (r"comma-separated\) \[", " storage.googleapis.com , iam.googleapis.com "),
                                             (r"DATA_READ\) \[", "ADMIN_READ, DATA_WRITE"), (r"Run it\? \[y/N\] |on now\? \[y/N\] ", "n")],
                 state="ORG_ID=123456789012\nSCOPE=organization\nSCOPE_ID=123456789012\n")

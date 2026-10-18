@@ -217,7 +217,10 @@ def test_declining_then_running_step_6_again_shows_the_services_prompt_not_the_s
 
 def test_choosing_all_services_with_data_read_fresh_asks_before_saving_and_a_no_asks_again(tmp_path):
     fresh = STATE.replace("DATA_ACCESS=yes\n", "")
-    answers = [(r"Turn on Data Access logs\? \[y/N\] ", "y"),
+    # 2026-10-18: the custom list is now reached through the identity default, the data-services yes and "change".
+    answers = [(r"Record IAM and identity logs .*\? \[Y/n\] ", ""),
+               (r"Cloud Storage and Cloud KMS\? \[y/N\] ", "y"),
+               (r"Change the services or log types\? \[y/N\] ", "y"),
                (r"Services \(comma-separated\) \[[^]]*\]: ", "allServices"),
                (r"Log types \(ADMIN_READ, DATA_WRITE, DATA_READ\) \[[^]]*\]: ", "ADMIN_READ,DATA_READ"),
                (r"cost\? \[y/N\] ", "n"), *NAME_STORAGE]

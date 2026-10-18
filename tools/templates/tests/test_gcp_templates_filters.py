@@ -88,7 +88,10 @@ def test_the_root_passes_its_filter_inputs_straight_to_the_module(root):
 def test_services_alone_route_no_identity_events(render, root):
     # The trap the Data Access tutorial used to send people into: data_access_services is read only when
     # data_access_all is in log_categories, so adding the identity services there changes nothing.
-    f = root_filter(render, root, data_access_services=defaults(root)["data_access_services"] + IDENTITY)
+    # identity_access is a default since 2026-10-18, so it is taken out here to test the services list alone.
+    cats = [c for c in defaults(root)["log_categories"] if c != "identity_access"]
+    f = root_filter(render, root, log_categories=cats,
+                    data_access_services=defaults(root)["data_access_services"] + IDENTITY)
     assert dropped(f, *IDENTITY) == IDENTITY, f
 
 
@@ -121,10 +124,12 @@ def _log_names(f: str) -> set[str]:
 def test_the_default_filter_holds_only_what_abstract_stores(render, root):
     # Abstract's managed GCP Pub/Sub parser drops every record that is not a Cloud Audit Log, so a default
     # that routes firewall or DNS logs pays to pull and ack records that are then discarded. The default
-    # routes the same three audit logs the guided setup's filter() does.
+    # routes the same three audit logs the guided setup's filter() does, plus identity_access: Data Access audit
+    # entries for token minting and federation, the IAM and identity logs step 6 turns on by default.
     f = root_filter(render, root)
     script = re.search(r"filter\(\) \{\n  local f='([^']+)'", SETUP.read_text(encoding="utf-8")).group(1)
-    assert _log_names(f) == _log_names(script), f
+    assert _log_names(f) == _log_names(script) | {"cloudaudit.googleapis.com%2Fdata_access"}, f
+    assert dropped(f, *IDENTITY) == [], f
     assert "resource.type" not in f and all(n.startswith("cloudaudit.googleapis.com") for n in _log_names(f))
 
 

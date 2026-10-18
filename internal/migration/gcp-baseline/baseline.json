@@ -267,9 +267,10 @@
      "default": [
       "admin_activity",
       "system_event",
-      "policy_denied"
+      "policy_denied",
+      "identity_access"
      ],
-     "description": "Named sources to route, from templates/gcp/_modules/log-export/log_catalog.tf. The default is the three Cloud Audit Logs Abstract's managed GCP Pub/Sub parser stores; it drops every record that is not a Cloud Audit Log, so use gcp-source-network-threat-logs for firewall, DNS and load-balancer logs. Add identity_access to route service account token minting (iamcredentials) and Workload Identity Federation (sts).",
+     "description": "Named sources to route, from templates/gcp/_modules/log-export/log_catalog.tf. The default is the Cloud Audit Logs Abstract's managed GCP Pub/Sub parser stores, plus identity_access (service account token minting and Workload Identity Federation); the parser drops every record that is not a Cloud Audit Log, so use gcp-source-network-threat-logs for firewall, DNS and load-balancer logs.",
      "type": "${list(string)}"
     }
    },
@@ -479,9 +480,10 @@
      "default": [
       "admin_activity",
       "system_event",
-      "policy_denied"
+      "policy_denied",
+      "identity_access"
      ],
-     "description": "Named sources to route, from templates/gcp/_modules/log-export/log_catalog.tf. The default is the three Cloud Audit Logs Abstract's managed GCP Pub/Sub parser stores; it drops every record that is not a Cloud Audit Log, so use gcp-source-network-threat-logs for firewall, DNS and load-balancer logs. Add identity_access to route service account token minting (iamcredentials) and Workload Identity Federation (sts).",
+     "description": "Named sources to route, from templates/gcp/_modules/log-export/log_catalog.tf. The default is the Cloud Audit Logs Abstract's managed GCP Pub/Sub parser stores, plus identity_access (service account token minting and Workload Identity Federation); the parser drops every record that is not a Cloud Audit Log, so use gcp-source-network-threat-logs for firewall, DNS and load-balancer logs.",
      "type": "${list(string)}"
     }
    },
@@ -692,9 +694,10 @@
      "default": [
       "admin_activity",
       "system_event",
-      "policy_denied"
+      "policy_denied",
+      "identity_access"
      ],
-     "description": "Named sources to route, from templates/gcp/_modules/log-export/log_catalog.tf. The default is the three Cloud Audit Logs Abstract's managed GCP Pub/Sub parser stores; it drops every record that is not a Cloud Audit Log, so use gcp-source-network-threat-logs for firewall, DNS and load-balancer logs. Add identity_access to route service account token minting (iamcredentials) and Workload Identity Federation (sts).",
+     "description": "Named sources to route, from templates/gcp/_modules/log-export/log_catalog.tf. The default is the Cloud Audit Logs Abstract's managed GCP Pub/Sub parser stores, plus identity_access (service account token minting and Workload Identity Federation); the parser drops every record that is not a Cloud Audit Log, so use gcp-source-network-threat-logs for firewall, DNS and load-balancer logs.",
      "type": "${list(string)}"
     }
    },
@@ -3760,21 +3763,6 @@
       "ack_deadline_seconds": "${var.ack_deadline_seconds}",
       "dynamic": [
        {
-        "push_config": {
-         "content": [
-          {
-           "oidc_token": [
-            {
-             "service_account_email": "${var.push_service_account_email}"
-            }
-           ],
-           "push_endpoint": "${var.push_endpoint}"
-          }
-         ],
-         "for_each": "${var.push_endpoint != \"\" ? [1] : []}"
-        }
-       },
-       {
         "dead_letter_policy": {
          "content": [
           {
@@ -3901,10 +3889,6 @@
       "lifecycle": [
        {
         "precondition": [
-         {
-          "condition": "${var.push_endpoint == \"\" || var.push_service_account_email != \"\"}",
-          "error_message": "push_endpoint requires push_service_account_email for OIDC. An unauthenticated push endpoint accepts anything that can reach it.\nNote: Abstract PULLS -- leave push_endpoint empty unless the destination is an HTTP collector."
-         },
          {
           "condition": "${var.sink_scope != \"project\" || var.acknowledge_pilot_scope}",
           "error_message": "sink_scope = project covers ONE project and does not include future projects.\nThat defeats the point of an aggregated sink. For a deliberate pilot set acknowledge_pilot_scope = true, and schedule the org conversation."
@@ -4100,20 +4084,6 @@
      "default": [],
      "description": "    Extra Cloud Logging filter clauses OR-ed onto the audit filter. These are the high-value\n    platform logs \u2014 all of them arrive through this same sink, because in GCP almost everything\n    is a Cloud Logging entry.\n\n      compute.googleapis.com%2Ffirewall     firewall rule hits \u2014 enabled PER RULE\n      dns.googleapis.com%2Fdns_queries      best C2 and exfil signal in GCP \u2014 off by default\n      compute.googleapis.com%2Fvpc_flows    VERY high volume; use the native sampling rate\n      compute.googleapis.com%2Fnat_flows    egress attribution\n\n    Deliberately EXCLUDES GKE container stdout/stderr, which is enormous and almost entirely\n    not security signal.",
      "type": "${list(string)}"
-    }
-   },
-   {
-    "push_endpoint": {
-     "default": "",
-     "description": "    Optional Pub/Sub PUSH endpoint (HTTPS).\n\n    LEAVE THIS EMPTY for Abstract. The Abstract GCP integration is a PULL consumer -- it\n    authenticates with a service-account key and pulls from the subscription. Setting a\n    push endpoint creates a subscription Abstract cannot read from, and the symptom is\n    zero events with a perfectly healthy sink.\n\n    Set it only when the destination is an HTTP collector that expects to be pushed to.",
-     "type": "string"
-    }
-   },
-   {
-    "push_service_account_email": {
-     "default": "",
-     "description": "Service account whose OIDC token signs push requests. Required when push_endpoint is set -- an unauthenticated push endpoint accepts anything that can reach it.",
-     "type": "string"
     }
    },
    {
