@@ -56,6 +56,7 @@ Asset feeds are free; Pub/Sub throughput follows the rate of IAM and resource ch
 | `content_type` | string | no | IAM_POLICY (default, highest security value) \| RESOURCE \| ORG_POLICY \| ACCESS_POLICY \| OS_INVENTORY \| RELATIONSHIP |  |
 | `asset_types` | array | no | Asset types to watch. Empty means everything and requires acknowledge_all_asset_types. |  |
 | `acknowledge_all_asset_types` | bool | no | Required when asset_types is empty, which feeds every asset type in the organization. |  |
+| `feed_id` | string | no | Name of the organization feed. Feed names are unique per organization, so a second deployment in the same organization (another logging project, a lab) needs its own; an existing name fails with 409 Requested entity already exists. |  |
 | `retention_days` | int | no | Pub/Sub message retention in days. This is the entire recovery window: unacked messages older than this are deleted. |  |
 | `labels` | object | no | Labels applied to every resource this template creates. |  |
 

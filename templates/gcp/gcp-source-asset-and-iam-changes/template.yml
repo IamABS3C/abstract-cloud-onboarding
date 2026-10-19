@@ -99,6 +99,13 @@ parameters:
   required: false
   description: Required when asset_types is empty, which feeds every asset type in the organization.
   default: false
+- name: feed_id
+  type: string
+  required: false
+  description: Name of the organization feed. Feed names are unique per organization, so a second deployment in the
+    same organization (another logging project, a lab) needs its own; an existing name fails with 409 Requested
+    entity already exists.
+  default: abstract-asset-feed
 - name: retention_days
   type: int
   required: false

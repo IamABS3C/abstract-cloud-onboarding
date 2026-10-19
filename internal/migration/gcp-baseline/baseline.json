@@ -1307,6 +1307,7 @@
      "depends_on": [
       "${google_project_service.required}"
      ],
+     "feed_id": "${var.feed_id}",
      "labels": "${var.labels}",
      "log_project": "${var.log_project}",
      "org_id": "${var.org_id}",
@@ -1366,6 +1367,10 @@
       "google-beta": {
        "source": "hashicorp/google-beta",
        "version": "~> 6.0"
+      },
+      "time": {
+       "source": "hashicorp/time",
+       "version": "~> 0.12"
       }
      }
     ],
@@ -1397,6 +1402,13 @@
     "content_type": {
      "default": "IAM_POLICY",
      "description": "IAM_POLICY (default, highest security value) | RESOURCE | ORG_POLICY | ACCESS_POLICY | OS_INVENTORY | RELATIONSHIP",
+     "type": "string"
+    }
+   },
+   {
+    "feed_id": {
+     "default": "abstract-asset-feed",
+     "description": "Name of the organization feed. Feed names are unique per organization, so a second deployment in the same organization (another logging project, a lab) needs its own; an existing name fails with 409 Requested entity already exists.",
      "type": "string"
     }
    },
@@ -2601,7 +2613,7 @@
    {
     "google_pubsub_topic_iam_member": {
      "cai_publisher": {
-      "member": "serviceAccount:${google_project_service_identity.cai.email}",
+      "member": "serviceAccount:${time_sleep.cai_agent_propagation.triggers.agent}",
       "project": "${var.log_project}",
       "role": "roles/pubsub.publisher",
       "topic": "${google_pubsub_topic.assets.id}"
@@ -2635,6 +2647,16 @@
       ]
      }
     }
+   },
+   {
+    "time_sleep": {
+     "cai_agent_propagation": {
+      "create_duration": "60s",
+      "triggers": {
+       "agent": "${google_project_service_identity.cai.email}"
+      }
+     }
+    }
    }
   ],
   "terraform": [
@@ -2648,6 +2670,10 @@
       "google-beta": {
        "source": "hashicorp/google-beta",
        "version": "~> 6.0"
+      },
+      "time": {
+       "source": "hashicorp/time",
+       "version": "~> 0.12"
       }
      }
     ],
