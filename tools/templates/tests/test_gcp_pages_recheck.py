@@ -46,7 +46,7 @@ NEEDS = {
     "google_monitoring_alert_policy": [("roles/monitoring.editor", _LOG)],
     "google_kms_crypto_key_iam_member": [("roles/cloudkms.admin", "the kms key")],
 }
-NOT_GOOGLE = {"terraform_data"}
+NOT_GOOGLE = {"terraform_data", "time_sleep"}   # time_sleep: hashicorp/time, waits for a new service agent
 # Resources a template never creates, whatever the page says, with the reason.
 NEVER = {"create_service_account_key": "no template exposes it, and its default is false: the key is made with gcloud"}
 
