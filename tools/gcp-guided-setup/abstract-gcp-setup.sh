@@ -611,6 +611,23 @@ choose_folders() {
   if (( $# > 1 )); then SINK_MODE=per-target; TARGETS=$(for f in $kept; do printf 'folder:%s ' "$f"; done); TARGETS=${TARGETS% }; fi
 }
 
+# grant_retrying "what" command...: run() it, and when Google says the account "does not exist" (a service account
+# is not usable for a short while after it is created), try again, up to 6 times, 10 seconds apart. Any other
+# failure, or one that outlasts the retries, is a ✗ (measured: the grant right after the create failed, silently).
+grant_retrying() {
+  local what="$1" out i; shift
+  printf '%s   $' "$D"; printf ' %q' "$@"; printf '%s\n' "$O"
+  $CHECK_ONLY && return 3
+  yes_no "Run it?" || { say "  skipped"; return 3; }
+  for i in 1 2 3 4 5 6; do
+    if out=$("$@" 2>&1 >/dev/null); then return 0; fi
+    grep -q "does not exist" <<<"$out" || break
+    (( i < 6 )) && { say "  the new account is not visible to IAM yet; trying again in ${ABSTRACT_RETRY_SLEEP:-10}s ($i of 5)"; sleep "${ABSTRACT_RETRY_SLEEP:-10}"; }
+  done
+  bad "$what failed: $(first_line "$out")"
+  return 1
+}
+
 # pick_existing VAR "what" "names": VAR's piece does not exist yet. Offer the ones already there, or the new name.
 # Choosing one keeps it (and this setup never deletes it: it did not make it).
 pick_existing() {
@@ -837,19 +854,24 @@ filter() {
 # A listing that fails is said to have failed, never read as "none".
 existing_audit_sinks() {  # existing_audit_sinks <scope flag> <our destination>
   local out
-  if ! out=$(gcloud logging sinks list "$1" --format='value(name,destination,filter)' 2>&1); then
+  # JSON, not value(): a filter can span lines (the Terraform module joins clauses with "\n  OR "), and a line-based
+  # listing turned each of those lines into a "sink" of its own (measured on the lab organization, 2026-10-18).
+  if ! out=$(gcloud logging sinks list "$1" --format=json 2>&1); then
     warn "could not list the sinks already at the $SCOPE (${out%%$'\n'*}). Check them before you add one: gcloud logging sinks list $1"
     return
   fi
-  local name dest filter found=0
-  while IFS=$'\t' read -r name dest filter; do
+  local name dest found=0
+  while IFS=$'\t' read -r name dest; do
     [[ -z "$name" || "$dest" == "$2" ]] && continue
-    # An empty filter routes every log, audit logs included. _Required and _Default are Google's own.
-    [[ "$name" == _Required || "$name" == _Default ]] && continue
-    if [[ -z "$filter" || "$filter" == *cloudaudit* ]]; then
-      warn "sink $name at the $SCOPE already exports audit logs, to $dest"; found=1
-    fi
-  done <<<"$out"
+    warn "sink $name at the $SCOPE already exports audit logs, to $dest"; found=1
+  done < <(python3 -c 'import json, sys
+try: sinks = json.loads(sys.stdin.read() or "[]")
+except ValueError: sinks = []
+for k in sinks:
+    # An empty filter routes every log, audit logs included. _Required and _Default are Google'"'"'s own.
+    if k.get("name") in ("_Required", "_Default"): continue
+    f = k.get("filter") or ""
+    if not f or "cloudaudit" in f: print(k.get("name", "?") + "\t" + k.get("destination", ""))' <<<"$out")
   (( found )) && why "A new sink adds a second copy for Abstract; it changes nothing for those. If one of them is meant to feed Abstract, stop and ask its owner first."
   (( found )) || pass "no other sink at the $SCOPE exports audit logs"
 }
@@ -1114,7 +1136,8 @@ step5() {
     if [[ " $roles " == *" roles/pubsub.subscriber "* ]]; then pass "it can read $SUB (roles/pubsub.subscriber on the subscription)"
     else
       bad "it cannot read $SUB yet"
-      run gcloud pubsub subscriptions add-iam-policy-binding "$SUB" --project="$LOG_PROJECT" --member="serviceAccount:$email" --role=roles/pubsub.subscriber >/dev/null && pass "subscriber granted"
+      grant_retrying "the subscriber grant on $SUB" gcloud pubsub subscriptions add-iam-policy-binding "$SUB" --project="$LOG_PROJECT" --member="serviceAccount:$email" --role=roles/pubsub.subscriber \
+        && pass "subscriber granted"
     fi
     local extra; extra=$(tr ' ' '\n' <<<"$roles" | grep -vx 'roles/pubsub.subscriber' | grep . | paste -sd' ' -)
     [[ -n "$extra" ]] && warn "$email also holds $extra on $SUB. It needs only roles/pubsub.subscriber; remove the others."
