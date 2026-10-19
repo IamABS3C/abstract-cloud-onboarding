@@ -80,3 +80,18 @@ def test_a_grant_that_keeps_failing_is_reported(tmp_path):
     calls = (tmp_path / "calls").read_text()
     assert calls.count("subscriptions add-iam-policy-binding") == 1, calls     # not a propagation error: no retry
     assert "✗ the subscriber grant on abstract-audit-logs-sub failed" in screen, screen[-1500:]
+
+
+def test_enter_at_the_existing_topic_question_creates_the_new_one(tmp_path):
+    # Measured live 2026-10-18: the question had no default, so Enter only said "Choose one to continue."
+    from tools.templates.tests.test_gcp_setup_prompts import run as tty_run
+    stub = "#!/usr/bin/env bash\n" + f'echo "$*" >> {tmp_path / "calls"}\ncase "$*" in\n' + \
+        '  "config get-value account") echo admin@example.com ;;\n  "auth print-access-token") echo token ;;\n' + \
+        '  *"topics describe"*) exit 1 ;;\n  *"topics list"*) echo other-topic ;;\n  *"subscriptions describe"*) exit 1 ;;\n' + \
+        '  *"sinks describe"*) exit 1 ;;\nesac\nexit 0\n'
+    screen, st = tty_run(tmp_path, ["--step", "4"], [(r"Choose \[continue\]: ", ""), (r"or n \[n\]: ", ""),
+                                                     (r"Run it\? \[y/N\] ", "n")],
+                         state=STATE, gcloud=stub, timeout=30)
+    assert "Choose one to continue" not in screen, screen[-1500:]
+    assert "TOPIC=abstract-audit-logs" in st.read_text()
+    assert "topics create abstract-audit-logs" in screen

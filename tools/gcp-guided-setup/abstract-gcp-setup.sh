@@ -229,7 +229,8 @@ choose() {
     [[ -n "$new" ]] && to_tty '    %s n)%s %s\n' "$P" "$O" "$new"
     if (( ${#ids[@]} <= 9 )) && [[ -z "$filter" ]]; then to_tty '  Choose 1-%d%s' "$n" "${new:+ or n}"
     else to_tty '  Choose a number%s, an ID, or type part of a name to search' "${new:+, n for new}"; fi
-    to_tty '%s: ' "${def:+ [$def]}"
+    # A default of "+new" (the extra option) shows as [n], so Enter picks it.
+    to_tty '%s: ' "${def:+ [$([[ $def == +new ]] && echo n || echo "$def")]}"
     IFS= read -r a </dev/tty || { to_tty '\n'; printf '%s' "$def"; return; }
     a=$(trim "$a")
     if [[ -z "$a" ]]; then
@@ -633,7 +634,7 @@ grant_retrying() {
 pick_existing() {
   local var="$1" what="$2" names="$3" pick
   [[ -n "$names" ]] || return 0
-  pick=$(choose "${!var} does not exist yet. Use an existing $what, or create ${!var}?" "$(sed 's/$/	/' <<<"$names")" "create ${!var} (new)")
+  pick=$(choose "${!var} does not exist yet. Use an existing $what, or create ${!var}?" "$(sed 's/$/	/' <<<"$names")" "create ${!var} (new)" "+new")
   [[ -n "$pick" && "$pick" != +new ]] && { printf -v "$var" '%s' "$pick"; save; pass "using the existing $what $pick"; }
   return 0
 }
