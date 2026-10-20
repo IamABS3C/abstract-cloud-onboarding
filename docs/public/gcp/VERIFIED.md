@@ -41,7 +41,9 @@ In this run the asset sub-parser of the day stored asset changes as `gcp.asset_c
 by this repository's policy-diffing parser,
 [`parsers/cloud-asset-inventory.yml`](../../templates/gcp/gcp-source-asset-and-iam-changes/parsers/cloud-asset-inventory.yml),
 which stores them as `gcp.asset_inventory` with `action` `iam_policy_grant`, `iam_policy_revoke` or
-`iam_policy_change`. The extended parser with that sub-parser has not been measured on the tenant yet.
+`iam_policy_change`. Measured on the tenant on 20 October: one role granted and then removed arrived as two
+events, `iam_policy_grant` and `iam_policy_revoke`, each with the role in `user.target.roles` and the member in
+`related.user`.
 
 ### Found live, and fixed
 
