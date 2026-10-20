@@ -140,18 +140,21 @@ and it is usually a different person again from the `logging.configWriter` holde
 
 ### `gcp-source-security-command-center-findings`
 
-Not collected by Abstract yet: its Google Cloud integration keeps only Cloud Audit Logs, which SCC findings are not.
+Kept by Abstract on a GCP Pub/Sub Source configuration of its own that runs the extended GCP Pub/Sub parser
+([ABSTRACT-INTEGRATION.md](ABSTRACT-INTEGRATION.md#network-logs-asset-changes-and-security-command-center-findings)).
 
 | Principal | Role | Scope |
 |---|---|---|
-| deployer | `roles/securitycenter.notificationConfigEditor` | organization |
+| deployer | `roles/securitycenter.notificationConfigEditor` | organization. Without it, creating the notification config is refused with 403 |
 | abstract | `roles/pubsub.subscriber` | the findings subscription |
 
-Requires **SCC Premium or Enterprise**.
+Requires **Security Command Center Standard or Premium active at the organization** (tested with Premium). An
+organization still on legacy Security Command Center gets 400 "Security Command Center Legacy has been permanently
+disabled".
 
 ### `gcp-source-asset-and-iam-changes`
 
-Not collected by Abstract yet: its Google Cloud integration keeps only Cloud Audit Logs, which asset-change records are not.
+Kept by Abstract on a GCP Pub/Sub Source configuration of its own that runs the extended GCP Pub/Sub parser.
 
 | Principal | Role | Scope | Why |
 |---|---|---|---|
@@ -272,11 +275,13 @@ the setup and take it back afterwards.
 
 ## More security and infrastructure sources
 
-Abstract's Google Cloud Pub/Sub integration keeps **Cloud Audit Logs only**. Every other record that reaches
-its subscription is pulled and then discarded. The rows marked **No, today** still list the roles to turn them
-on and route them, but routing them costs Pub/Sub throughput in Google Cloud and adds nothing in Abstract until
-the integration supports them. Rows marked *not measured* have the Cloud Audit Log format and should be kept,
-but nobody has checked one arrive in Abstract.
+Abstract's managed GCP Pub/Sub parser, as shipped, keeps **Cloud Audit Logs only**: every other record that
+reaches its subscription is pulled and then discarded. Rows marked **Extended parser** are kept on a configuration
+of their own that runs the extended GCP Pub/Sub parser, which is not in the managed integration yet; until it is,
+Abstract applies it to the configuration's parsers. The rows marked **No, today** still list the roles to turn
+them on and route them, but routing them costs Pub/Sub throughput in Google Cloud and adds nothing in Abstract.
+Rows marked *not measured* have the Cloud Audit Log format and should be kept, but nobody has checked one arrive
+in Abstract.
 
 Turning a source on happens **where the resource lives**, not at the sink's scope. With Shared VPC that is the
 host project: subnets, firewall rules, Cloud NAT routers and Cloud DNS server policies all belong to the
@@ -294,22 +299,22 @@ network's project. For many projects, grant the role on a folder rather than the
 | Google Workspace audit logs, through the Reports API | Yes, through the separate Google Workspace integration | A Workspace super admin grants domain-wide delegation | not a sink: see [Google Workspace: two routes](#google-workspace-two-routes) |
 | Billing-account logs | Yes, not measured | Always on | `roles/logging.configWriter` on the billing account (`gcp-source-billing-account-logs`) |
 | Objects in Cloud Storage buckets | Through the separate Cloud Storage notifications integration | `roles/storage.admin` on each bucket | `gcp-source-cloud-storage-bucket-logs` (see [By deployment](#by-deployment)) |
-| VPC Flow Logs | No, today | `roles/compute.networkAdmin` on the subnet's project, or `roles/networkmanagement.admin` for VPC Flow Logs configurations | the `vpc_flows` category (high volume; needs `acknowledge_high_volume`) |
-| Firewall rule logs | No, today | `roles/compute.securityAdmin` on the network's project; for hierarchical firewall policies, `roles/compute.orgFirewallPolicyAdmin` on the organization or folder | the `firewall` category |
+| VPC Flow Logs | Extended parser | `roles/compute.networkAdmin` on the subnet's project, or `roles/networkmanagement.admin` for VPC Flow Logs configurations | the `vpc_flows` category (high volume; needs `acknowledge_high_volume`) |
+| Firewall rule logs | Extended parser | `roles/compute.securityAdmin` on the network's project; for hierarchical firewall policies, `roles/compute.orgFirewallPolicyAdmin` on the organization or folder | the `firewall` category |
 | Cloud Armor (WAF) and load-balancer request logs | No, today | `roles/compute.loadBalancerAdmin` to turn on logging on each backend service, and `roles/compute.securityAdmin` for the Cloud Armor policy | the `load_balancer` categories. Cloud Armor's decisions are recorded in the load balancer's request log |
-| Cloud NAT logs | No, today | `roles/compute.networkAdmin` on the router's project | the `nat_flows` category |
-| Cloud DNS query logs | No, today | `roles/dns.admin` on the network's project (a server policy with logging on) | the `dns_queries` category |
+| Cloud NAT logs | Extended parser | `roles/compute.networkAdmin` on the router's project | the `nat_flows` category |
+| Cloud DNS query logs | Extended parser | `roles/dns.admin` on the network's project (a server policy with logging on) | the `dns_queries` category |
 | Cloud IDS threat logs | No, today | `roles/ids.admin` for the endpoint and `roles/compute.packetMirroringUser` for the Packet Mirroring policy that feeds it, on the network's project | `gcp-source-network-threat-logs` |
 | Cloud NGFW Enterprise threat logs | No, today | `roles/networksecurity.admin` | not in a template: `platform_log_filters` with its log name |
 | VM serial-port output | No, today | Serial-port logging is a project or instance setting (`roles/compute.instanceAdmin.v1`) | the `vm_guest` category |
 | VM guest logs: syslog, Windows Event Log (Ops Agent) | No, today | `roles/osconfig.osPolicyAssignmentAdmin` on each project, to roll the Ops Agent out with an OS policy; each VM's service account needs `roles/logging.logWriter` | not in a template: `platform_log_filters` with the agent's log names |
 | Cloud SQL database logs | No, today | Database flags (`roles/cloudsql.editor`) | the `cloudsql` category |
-| Security Command Center findings | No, today | `roles/securitycenter.notificationConfigEditor` on the organization | `gcp-source-security-command-center-findings` |
-| Asset and IAM-policy changes (Cloud Asset Inventory) | No, today | `roles/cloudasset.owner` at the scope | `gcp-source-asset-and-iam-changes` |
+| Security Command Center findings | Extended parser | `roles/securitycenter.notificationConfigEditor` on the organization | `gcp-source-security-command-center-findings` |
+| Asset and IAM-policy changes (Cloud Asset Inventory) | Extended parser | `roles/cloudasset.owner` at the scope | `gcp-source-asset-and-iam-changes` |
 
 IAM policy changes themselves (`SetIamPolicy` on any resource) are Admin Activity audit logs, so they reach
-Abstract with the default filter. The asset feed adds the before-and-after policy, which Abstract does not keep
-today.
+Abstract with the default filter. The asset feed adds the before-and-after policy, which the extended parser keeps
+as `gcp.asset_inventory`.
 
 ---
 

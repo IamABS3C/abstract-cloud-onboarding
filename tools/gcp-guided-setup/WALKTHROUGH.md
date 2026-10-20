@@ -122,6 +122,14 @@ _Billing is optional on this path. Pub/Sub and Logging free tiers cover an audit
 
 **You should see:** A ✓ for the active project, every API, building the pipeline in the project, and "service-account keys are allowed". A ✗ on the key policy means: ask for an exception on this project before you go on.
 
+In an organization with security policies, review the ones that can block or change this setup before script step 4 builds anything. It reads the effective policy at the organization, the logging project and every folder or project you chose, and changes nothing (menu p does the same):
+
+```bash
+./tools/gcp-guided-setup/abstract-gcp-setup.sh --policies
+```
+
+**You should see:** Every BLOCKS line with a ✓. A ✗ there names the constraint and where it is enforced: ask its owner for an exception on the logging project. CHECK lines say what to confirm; RECOMMEND lines are optional hardening.
+
 Prefer Terraform? The same piece is `templates/gcp/gcp-foundation-logging-project`.
 
 Google documentation: [Create projects](https://docs.cloud.google.com/resource-manager/docs/creating-managing-projects) · [Enable and disable services](https://docs.cloud.google.com/service-usage/docs/enable-disable#enabling) · [Enable, disable, or change billing for a project](https://docs.cloud.google.com/billing/docs/how-to/modify-project#enable_billing_for_an_existing_project) · [Restrict IAM service account usage](https://docs.cloud.google.com/organization-policy/restrict-service-accounts#boolean_constraints) · [Organization policy constraints](https://docs.cloud.google.com/organization-policy/reference/org-policy-constraints)
@@ -308,6 +316,18 @@ cloudshell download ~/abstract-audit-config-backup-*.json
 ```
 
 Google documentation: [Manage files with Cloud Shell](https://docs.cloud.google.com/shell/docs/uploading-and-downloading-files) · [Best practices for managing service account keys](https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys) · [View logs routed to Pub/Sub](https://docs.cloud.google.com/logging/docs/export/pubsub)
+
+## More sources
+
+Each of these is a pipeline of its own, deployed with Terraform from its template's tutorial, which ends with the values for Abstract:
+
+- Network logs (firewall rules, Cloud DNS queries, VPC Flow, Cloud NAT): `templates/gcp/gcp-source-network-threat-logs`, a second sink with its own topic. Each log is turned on where the resource lives, in the project that owns the network.
+- IAM policy changes, with the policy before and after: `templates/gcp/gcp-source-asset-and-iam-changes`, an organization asset feed.
+- Security Command Center findings: `templates/gcp/gcp-source-security-command-center-findings`, organization only, with Security Command Center Standard or Premium active there.
+
+Abstract keeps these only on a GCP Pub/Sub Source configuration of their own, one per subscription, that runs the extended GCP Pub/Sub parser. The managed parser as shipped keeps Cloud Audit Logs only. The extended parser is not in the managed integration yet; until it is, Abstract applies it to the configuration's parsers. docs/gcp/ABSTRACT-INTEGRATION.md has the details.
+
+Google documentation: [VPC firewall rules logging overview](https://docs.cloud.google.com/firewall/docs/vpc-firewall-rules-logging-overview) · [VPC Flow Logs](https://docs.cloud.google.com/vpc/docs/flow-logs) · [Monitor asset changes with Pub/Sub](https://docs.cloud.google.com/asset-inventory/docs/monitor-asset-changes#create_feeds) · [Enable finding notifications for Pub/Sub](https://docs.cloud.google.com/security-command-center/docs/how-to-notifications)
 
 ## Clean up
 

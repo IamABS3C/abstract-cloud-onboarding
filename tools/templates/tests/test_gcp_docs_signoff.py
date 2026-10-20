@@ -46,8 +46,15 @@ def _section(text: str, heading: str) -> str:
     return text[start:end if end != -1 else None]
 
 
+def _closing(g):
+    """The guided script's closing cards (script steps 8 to 10, the Abstract forms, the clean-up). Since the guide
+    offers Terraform and Infrastructure Manager plans too (2026-10-20) they are no longer shared `after` steps for
+    every plan, but cards each script plan repeats by alias; the organization plan holds them."""
+    return next(p for p in g["plans"] if p["id"] == "organization")["steps"]
+
+
 def _cleanup(g):
-    return [s for s in g["after"] if s["stage"] == "cleanup"]
+    return [s for s in _closing(g) if s["stage"] == "cleanup"]
 
 
 # F10 ── one paste must never delete before the reader has read the list ─────────────────────────
@@ -133,7 +140,7 @@ def test_the_key_is_downloaded_as_soon_as_script_step_5_makes_it():
 def test_the_step_10_card_downloads_the_audit_settings_backup():
     # Script step 10 asks a question first, so since the 2026-10-12 page review (G14) the downloads are the next card,
     # never pasted behind it.
-    after = _guide()["after"]
+    after = _closing(_guide())
     i = next(i for i, s in enumerate(after) if "--step 10" in s.get("commands", ""))
     card = after[i + 1]
     assert BACKUP_LINE in card["commands"].splitlines()
@@ -144,14 +151,14 @@ def test_the_step_10_card_downloads_the_audit_settings_backup():
 
 
 def test_the_step_10_card_says_temporary_only_for_cloud_shell():
-    card = next(s for s in _guide()["after"] if "--step 10" in s.get("commands", ""))
+    card = next(s for s in _closing(_guide()) if "--step 10" in s.get("commands", ""))
     do = " ".join(card["do"].split())
     assert "exist only in this Cloud Shell session" not in do
     assert "If you ran the setup in Cloud Shell" in do
 
 
 def test_the_abstract_card_gives_the_window_to_connect():
-    card = next(s for s in _guide()["after"] if (s.get("abstract") or {}).get("integration") == "GCP Pub/Sub Source")
+    card = next(s for s in _closing(_guide()) if (s.get("abstract") or {}).get("integration") == "GCP Pub/Sub Source")
     assert "within 7 days of script step 4" in " ".join(card["verify"].split())
 
 
@@ -174,7 +181,11 @@ def test_no_gap_calls_the_data_access_template_organization_only():
 
 
 def test_the_folder_and_project_data_access_cards_name_the_template():
-    for plan in _guide()["plans"]:
+    # Every guided-script plan (one with script step 4); the Terraform and Infrastructure Manager plans deploy the
+    # template from its tutorial instead.
+    scripted = [p for p in _guide()["plans"] if any("--step 4" in s.get("commands", "") for s in p["steps"])]
+    assert {p["id"] for p in scripted} == {"organization", "folder", "projects-filtered", "project"}
+    for plan in scripted:
         card = next(s for s in plan["steps"] if "--step 6" in s.get("commands", ""))
         assert card.get("template") == "gcp-foundation-data-access-audit-logs", plan["id"]
 
@@ -338,8 +349,13 @@ def test_the_infra_manager_tfvars_example_matches_the_audit_root():
     assert 'log_categories = ["admin_activity", "system_event", "policy_denied", "identity_access"]' in first, first
     assert "firewall" not in first and "dns_queries" not in first
     assert "gcp-source-network-threat-logs" in sec and "--inputs-file" in sec
-    # VERIFIED.md: the Infra Manager path could not be exercised (no billed project), so nothing on it is "verified".
-    assert "verified working" not in sec.lower() and "Not yet run end to end" in text
+    # Re-pinned 2026-10-20: the path ran once, on one folder (VERIFIED.md), so the page says what was tested and in
+    # which order, and still never calls a section "verified working".
+    assert "verified working" not in sec.lower() and "Not yet run end to end" not in text
+    head = " ".join(text[:text.index("## Prerequisites")].split())
+    assert "Tested on 19 October 2026" in head and "11 resources to create, none to destroy" in head
+    order = ["--for infra-manager-sa", "Preview", "Export the preview", "Apply"]
+    assert [head.index(w) for w in order] == sorted(head.index(w) for w in order), head
 
 
 def test_the_infra_manager_data_access_example_keeps_the_default_services():
@@ -640,7 +656,7 @@ def test_every_page_that_names_the_key_constraint_names_both():
 
 
 def _step(pred):
-    return next(s for s in [*_guide()["before"], *_guide()["after"], *_guide()["plans"][0]["steps"]] if pred(s))
+    return next(s for s in [*_guide()["before"], *_guide()["plans"][0]["steps"]] if pred(s))
 
 
 def test_each_step_links_the_page_for_its_own_action():
@@ -653,15 +669,18 @@ def test_each_step_links_the_page_for_its_own_action():
     assert "gcs-pubsub-notifications" in refs("gcp-source-cloud-storage-bucket-logs")
     assert "gcs-bucket-lock" in refs("gcp-archive-log-bucket")
     assert {"lb-logging-global", "cloud-ids-logging"} <= set(refs("gcp-source-network-threat-logs"))
-    steps = [s for p in _guide()["plans"] for s in p["steps"]] + _guide()["after"]
+    steps = [s for p in _guide()["plans"] for s in p["steps"]] + _guide().get("after", [])
     by_template = {}
     for s in steps:
         if s.get("template"):
             by_template.setdefault(s["template"], set()).update(s.get("docs", []))
     assert "gcs-pubsub-notifications" in by_template["gcp-source-cloud-storage-bucket-logs"]
     assert "gcs-bucket-lock" in by_template["gcp-archive-log-bucket"]
-    # The network-threat template is no longer a step (Abstract does not keep its logs); its own pages still link them.
-    assert "gcp-source-network-threat-logs" not in by_template
+    # The network template is a step again (the extended GCP Pub/Sub parser keeps its logs, 2026-10-19): its card links
+    # the pages for turning each log on, and the asset and Security Command Center cards their own.
+    assert {"firewall-rules-logging", "cloud-dns-logging", "vpc-flow-logs"} <= by_template["gcp-source-network-threat-logs"]
+    assert "asset-feeds" in by_template["gcp-source-asset-and-iam-changes"]
+    assert "scc-notifications" in by_template["gcp-source-security-command-center-findings"]
 
 
 # Round 2 m11 ── wherever Google's backlog page is linked, say why the alert keeps the global metric ───────
@@ -675,7 +694,7 @@ def _has_rationale(text):
 
 
 def test_every_backlog_link_carries_the_reason_for_the_global_metric():
-    card = next(s for s in _guide()["after"] if "--step 8" in s.get("commands", ""))
+    card = next(s for s in _closing(_guide()) if "--step 8" in s.get("commands", ""))
     assert "pubsub-monitoring" in card["docs"] and _has_rationale(card["do"])
     mon = REPO / "templates" / "gcp" / "gcp-monitoring-pipeline-health-alerts"
     texts = {"WALKTHROUGH step 8": _section(WALKTHROUGH.read_text(encoding="utf-8"), "Script step 8"),

@@ -1038,7 +1038,7 @@ print(" ".join(e.get("name","?") for e in d.get("exclusions",[]) if not e.get("d
       # Only ever ADD what is missing, clause by clause (sink_routes.py). An existing sink may route more
       # (firewall, DNS…); that is kept, and named: Abstract's managed parser discards what is not an audit log.
       local other_logs; other_logs=$(python3 "$HERE/sink_routes.py" --non-audit "$f" 2>/dev/null)
-      [[ -n "$other_logs" ]] && warn "sink $SINK also routes logs that are not Cloud Audit Logs: $other_logs. Abstract's managed GCP parser keeps only Cloud Audit Log records, so these are pulled and discarded. This step never removes a clause: take them out of the sink (its tfvars, if Terraform manages it) and collect them with templates/gcp/gcp-source-network-threat-logs."
+      [[ -n "$other_logs" ]] && warn "sink $SINK also routes logs that are not Cloud Audit Logs: $other_logs. Abstract's managed GCP parser keeps only Cloud Audit Log records, so these are pulled and discarded. This step never removes a clause: take them out of the sink (its tfvars, if Terraform manages it) and collect them with templates/gcp/gcp-source-network-threat-logs, on a configuration of their own that runs the extended GCP Pub/Sub parser."
       local missing_clauses; missing_clauses=$(python3 "$HERE/sink_routes.py" --missing "$f" "$want") || missing_clauses="?"
       local have_projects; have_projects=$(python3 "$HERE/sink_routes.py" --projects "$f" 2>/dev/null)
       local want_projects; want_projects=$(tr ' ' '\n' <<<"$PROJECT_FILTER" | grep . | sort -u | paste -sd' ' -)
@@ -2744,18 +2744,22 @@ support_matrix() {
   Piece                                Organization  Folder  Project  Note
   Sink                                 yes           yes     yes      also on a billing account (billing-account logs)
   Audit settings (IAM, Data Access)    yes           yes     yes      lower levels can add, never take away
-  Asset feed (Cloud Asset Inventory)   yes           yes     yes      Abstract does not keep these records today
-  Security Command Center findings     yes           -       -        Abstract does not keep these records today
+  Asset feed (Cloud Asset Inventory)   yes           yes     yes      the template is organization only; kept with the extended parser
+  Security Command Center findings     yes           -       -        Standard or Premium active; kept with the extended parser
   Google Workspace                     -             -       -        the whole Workspace account, set up by a super admin
   Topic, subscription, service         -             -       yes      always the logging project, whatever the scope
     account, key, health alerts
   Network and VM logs (flow, firewall, -             -       yes      turned on in the project that owns the network or VM
-    NAT, DNS, load balancer, VM)                                       (the host project with Shared VPC); Abstract does not keep them today
+    NAT, DNS, load balancer, VM)                                       (the host project with Shared VPC); flow, firewall,
+                                                                       NAT and DNS kept with the extended parser
 EOF
   say ""
   why "Organization: one sink, and projects created later are covered. Folders: one sink per folder, covering"
   why "projects created later inside it. Projects: one organization sink filtered to them, or one sink in each;"
   why "projects created later are not covered until you tick them in step 1."
+  why "Kept with the extended parser: Abstract keeps these on a GCP Pub/Sub Source configuration of their own (one per"
+  why "subscription) that runs the extended GCP Pub/Sub parser. The managed parser as shipped keeps Cloud Audit Logs only;"
+  why "until the extended parser is in the managed integration, Abstract applies it to the configuration's parsers."
 }
 
 # Every name, ID and account this setup uses or made, on one screen.
