@@ -180,8 +180,13 @@ Configuration Writer at the organization), or option B, one sink in each project
 Projects created later are not covered until you tick them. Option A sets the audit settings of step 6 in each
 ticked project, and step 9 writes its test event in one of them.
 
-**Existing resources are offered first.** Steps 3 to 5 list the topics, subscriptions and service accounts you
-already have before creating new ones; Enter creates the new one.
+**Existing topics are offered first.** Step 4 lists the topics you already have before creating a new one; Enter
+creates the new one. Abstract always gets a subscription and a service account of its own: an existing subscription
+would take messages from whoever else reads it, and an existing service account would give Abstract's key whatever
+else that account can do.
+
+**The scope can be changed later.** Run step 1 again and answer yes to "Change what sends logs?", for example to tick
+a project created since. Sinks this setup already made stay recorded, so `--remove` still finds them.
 
 **The policy review changes nothing.** `--policies` (menu `p`) reads the effective organization policies at the
 organization, the logging project and every chosen folder or project, and sorts them: BLOCKS (the

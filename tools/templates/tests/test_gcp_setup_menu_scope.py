@@ -22,6 +22,7 @@ case "$*" in
   "projects list --filter=parent.type=folder AND parent.id=333333333333"*) printf 'app-prod-eu\tApp EU\n' ;;
   "projects list --filter="*) ;;
   "projects list"*) printf 'acme-security-logging\tSecurity logging\napp-prod\tApp\napp-prod-eu\tApp EU\nbilling-tools\tBilling\n' ;;
+  "projects get-ancestors"*) printf 'x\n123456789012\n' ;;
   "projects describe"*) echo ACTIVE ;;
 esac
 exit 0

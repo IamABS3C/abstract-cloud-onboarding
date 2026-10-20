@@ -437,6 +437,15 @@ step1() {
     gcloud organizations describe "$ORG_ID" >/dev/null 2>&1 && pass "organization $ORG_ID ($(gcloud organizations describe "$ORG_ID" --format='value(displayName)'))" || bad "cannot read organization ${ORG_ID:-(none chosen)}"
   fi
 
+  # A saved scope can be changed (to add a project created later, say). Sinks this setup already made stay recorded,
+  # so clean-up still finds them; a sink no longer wanted is removed with --remove, never silently.
+  if [[ -n "$SCOPE" && -n "$SCOPE_ID" ]] && interactive; then
+    say "  Sending logs: $(scope_summary)"
+    if yes_no "Change what sends logs?"; then
+      (( ${SINK_CREATED_AT:-0} > 0 )) && [[ -n "$SCOPE_ID" ]] && record_created "$SCOPE:$SCOPE_ID" "$SINK_CREATED_AT"
+      SCOPE=""; SCOPE_ID=""
+    fi
+  fi
   if [[ -z "$SCOPE" ]] && interactive; then
     local kind; kind=$(choose "Which part of Google Cloud should send logs?" "$(printf '%s\t%s\n' \
       organization "the whole organization - every project, including ones created later (recommended)" \
@@ -581,7 +590,15 @@ choose_projects() {
   picked=$(pick_many "Which projects should send logs?" "$(project_list)" projects) || return
   set -- $picked; n=$#
   if (( n == 1 )); then SCOPE=project; SCOPE_ID=$1; return; fi
-  if [[ -z "$ORG_ID" ]]; then mode=per-target
+  # An organization sink sees only its own organization's projects: one outside it rules option A out.
+  local p outside=""
+  if [[ -n "$ORG_ID" ]]; then
+    for p in $picked; do
+      gcloud projects get-ancestors "$p" --format='value(id)' 2>/dev/null | grep -qx "$ORG_ID" || outside+="${outside:+ }$p"
+    done
+    [[ -n "$outside" ]] && warn "not in organization $ORG_ID: $outside. An organization sink cannot see them, so each project gets its own sink."
+  fi
+  if [[ -z "$ORG_ID" || -n "$outside" ]]; then mode=per-target
   else
     mode=$(choose "How should these $n projects send logs?" "$(printf '%s\t%s\n' \
       filtered "one organization sink filtered to these projects (recommended: one sink and one grant to look after; needs Logs Configuration Writer at the organization)" \
@@ -599,11 +616,18 @@ choose_folders() {
   tree=$(folder_tree)
   picked=$(pick_many "Which folders should send logs?" "$tree") || return
   # A folder inside another ticked folder is already covered by that folder's sink: two sinks would deliver twice.
+  # Decided by folder IDs, walking each one's parents: display names need not be unique.
+  local anc parent
   for f in $picked; do
     path=$(awk -F'\t' -v id="$f" '$1==id{print $2}' <<<"$tree")
+    anc=""; parent=$(gcloud resource-manager folders describe "$f" --format='value(parent)' 2>/dev/null)
+    while [[ "$parent" == folders/* ]]; do
+      anc+=" ${parent#folders/}"
+      parent=$(gcloud resource-manager folders describe "${parent#folders/}" --format='value(parent)' 2>/dev/null)
+    done
     for g in $picked; do
       [[ "$g" == "$f" ]] && continue
-      [[ "$path" == "$(awk -F'\t' -v id="$g" '$1==id{print $2}' <<<"$tree") / "* ]] && { warn "folder $f ($path) is inside another ticked folder, whose sink already covers it: left out"; continue 2; }
+      [[ " $anc " == *" $g "* ]] && { warn "folder $f ($path) is inside ticked folder $g, whose sink already covers it: left out"; continue 2; }
     done
     kept+="${kept:+ }$f"
   done
@@ -630,6 +654,7 @@ grant_retrying() {
 }
 
 # pick_existing VAR "what" "names": VAR's piece does not exist yet. Offer the ones already there, or the new name.
+# Used for topics only (PR #61 review): a new subscription on an existing topic reads its own copy of every message.
 # Choosing one keeps it (and this setup never deletes it: it did not make it).
 pick_existing() {
   local var="$1" what="$2" names="$3" pick
@@ -970,10 +995,8 @@ step4() {
   if gcloud pubsub topics describe "$TOPIC" --project="$LOG_PROJECT" >/dev/null 2>&1; then pass "topic $TOPIC"
   else warn "topic $TOPIC does not exist"; run gcloud pubsub topics create "$TOPIC" --project="$LOG_PROJECT" && { pass "topic created"; TOPIC_CREATED=1; save; }; fi
 
-  if ! gcloud pubsub subscriptions describe "$SUB" --project="$LOG_PROJECT" >/dev/null 2>&1 && interactive; then
-    pick_existing SUB "subscription on $TOPIC" "$(gcloud pubsub subscriptions list --project="$LOG_PROJECT" \
-      --filter="topic=projects/$LOG_PROJECT/topics/$TOPIC" --format='value(name.basename())' 2>/dev/null | grep -v '^abstract-probe-')"
-  fi
+  # Existing subscriptions are never offered: one another consumer reads would hand Abstract its stream and take
+  # messages from it. A new subscription on the chosen topic gets its own copy of every message.
   if gcloud pubsub subscriptions describe "$SUB" --project="$LOG_PROJECT" >/dev/null 2>&1; then
     local ttl on; ttl=$(gcloud pubsub subscriptions describe "$SUB" --project="$LOG_PROJECT" --format='value(expirationPolicy.ttl)')
     on=$(gcloud pubsub subscriptions describe "$SUB" --project="$LOG_PROJECT" --format='value(topic)')
@@ -1117,10 +1140,7 @@ step5() {
   why "Abstract signs in as its own service account and may only read the one subscription."
   why "Subscriber, never publisher, never project-wide."
   [[ -n "$LOG_PROJECT" ]] || { bad "finish step 3 first"; return; }
-  if ! gcloud iam service-accounts describe "$SA@$LOG_PROJECT.iam.gserviceaccount.com" --project="$LOG_PROJECT" >/dev/null 2>&1 && interactive; then
-    pick_existing SA "service account for Abstract" "$(gcloud iam service-accounts list --project="$LOG_PROJECT" \
-      --format='value(email)' 2>/dev/null | sed -n "s/@$LOG_PROJECT\.iam\.gserviceaccount\.com\$//p")"
-  fi
+  # Existing service accounts are never offered: Abstract's key would then act as whatever else that account does.
   local email="$SA@$LOG_PROJECT.iam.gserviceaccount.com"
   if gcloud iam service-accounts describe "$email" --project="$LOG_PROJECT" >/dev/null 2>&1; then pass "service account $email"
   else warn "service account $email does not exist"
@@ -1319,8 +1339,10 @@ except Exception: print("<empty or unreadable reply>")' <<<"$out")). Check with 
 }
 
 # "kind:id=service:TYPE,..." for each place switch 1 was turned on, with what was added there.
-da_record() { local e out=""; for e in $DA_SCOPES; do [[ "${e%%=*}" == "$1" ]] || out+="${out:+ }$e"; done
-  DA_SCOPES="${out:+$out }$1=$(tr ' ' ',' <<<"$2")"; }
+# A later run at the same place adds to its record, so teardown still takes off what an earlier run added.
+da_record() { local e out="" prev=""; for e in $DA_SCOPES; do
+    if [[ "${e%%=*}" == "$1" ]]; then prev="${e#*=}"; else out+="${out:+ }$e"; fi; done
+  DA_SCOPES="${out:+$out }$1=$(printf '%s\n' ${prev//,/ } $2 | awk 'NF && !seen[$0]++' | paste -sd, -)"; }
 
 # The services and log types step 6 turns on. A no to allServices + DATA_READ asks again at once, offering the
 # default services, so a declined answer is never saved and the next run never meets it again.
@@ -2819,9 +2841,9 @@ policy_places() {
 policy_review() {
   title "p" "Organization policy review"
   why "Reads the effective policy (inherited ones included); changes nothing."
-  local places; places=$(policy_places | awk '!seen[$0]++' | head -n 12)
+  local places; places=$(policy_places | awk '!seen[$0]++')
   [[ -n "$places" ]] || { bad "choose the organization and a logging project first (steps 1 and 3)"; return; }
-  (( $(policy_places | awk '!seen[$0]++' | wc -l) > 12 )) && warn "only the first 12 places are read"
+  why "Reading $(grep -c . <<<"$places") places, one request per policy each."
   local quota="${LOG_PROJECT:-$(gcloud config get-value project 2>/dev/null)}" line name kind meaning place out state ok=0
   while IFS='|' read -r name kind meaning; do
     [[ -n "$name" ]] || continue
