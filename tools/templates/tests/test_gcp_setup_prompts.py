@@ -95,22 +95,24 @@ def run(tmp_path, args, answers=(), signed_in=True, state="", timeout=30, gcloud
 
 
 def test_every_question_is_on_screen_and_the_typed_answer_is_used(tmp_path):
+    # 2026-10-18: projects are ticked from a checkbox list (one ticked = the one-project scope, as before).
     screen, st = run(tmp_path, ["--step", "1"], [(r"Choose \[continue\]: ", ""),
                                                   (r"Choose 1-3 \[organization\]: ", "3"),
-                                                  (r"Choose 1-3 \[app-prod\]: ", "1")])
+                                                  (r"Enter = done: ", "1"), (r"Enter = done: ", "")])
     assert "Choose 1-3 [organization]: " in screen            # the prompt itself was invisible before
     assert "SCOPE=project" in st.read_text() and "SCOPE_ID=acme-security-logging" in st.read_text()
     assert "<<TIMEOUT>>" not in screen
 
 
-def test_text_narrows_a_list_and_an_unknown_id_is_asked_again(tmp_path):
+def test_text_narrows_the_project_list_and_text_that_matches_nothing_says_so(tmp_path):
+    pick = r"Enter = done: "
     screen, st = run(tmp_path, ["--step", "1"], [(r"Choose \[continue\]: ", ""),
                                                   (r"\[organization\]: ", "3"),
-                                                  (r"\[app-prod\]: ", "no-such-project"),
-                                                  (r"Choose again", "billing"),
-                                                  (r"search \[app-prod\]: ", "1")])
-    assert "project no-such-project was not found" in screen
-    assert "SCOPE_ID=billing-tools" in st.read_text()
+                                                  (pick, "no-such-project"),
+                                                  (r'nothing matches "no-such-project"', ""),
+                                                  (pick, "billing"), (pick, "1"), (pick, ""), (pick, "")])
+    assert 'nothing matches "no-such-project"' in screen
+    assert "SCOPE_ID=billing-tools" in st.read_text(), screen[-1500:]
 
 
 def test_an_answer_that_does_not_fit_is_asked_again(tmp_path):
@@ -165,7 +167,7 @@ def test_a_new_project_id_is_checked_before_anything_runs(tmp_path):
 
 def test_spaces_in_a_comma_list_never_reach_google(tmp_path):
     # PR #54 review: "ADMIN_READ, DATA_WRITE" passed the check but kept " DATA_WRITE", which Google refuses.
-    _, st = run(tmp_path, ["--step", "6"], [(r"Choose \[continue\]: ", ""), (r"Data Access logs\? \[y/N\] ", "y"),
+    _, st = run(tmp_path, ["--step", "6"], [(r"Choose \[continue\]: ", ""), (r"identity logs .*\? \[Y/n\] ", "n"), (r"for other services instead\? \[y/N\] ", "y"),
                                             (r"comma-separated\) \[", " storage.googleapis.com , iam.googleapis.com "),
                                             (r"DATA_READ\) \[", "ADMIN_READ, DATA_WRITE"), (r"Run it\? \[y/N\] |on now\? \[y/N\] ", "n")],
                 state="ORG_ID=123456789012\nSCOPE=organization\nSCOPE_ID=123456789012\n")

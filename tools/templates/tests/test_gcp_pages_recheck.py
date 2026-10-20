@@ -46,7 +46,7 @@ NEEDS = {
     "google_monitoring_alert_policy": [("roles/monitoring.editor", _LOG)],
     "google_kms_crypto_key_iam_member": [("roles/cloudkms.admin", "the kms key")],
 }
-NOT_GOOGLE = {"terraform_data"}
+NOT_GOOGLE = {"terraform_data", "time_sleep"}   # time_sleep: hashicorp/time, waits for a new service agent
 # Resources a template never creates, whatever the page says, with the reason.
 NEVER = {"create_service_account_key": "no template exposes it, and its default is false: the key is made with gcloud"}
 
@@ -362,12 +362,15 @@ def test_taking_roles_back_says_removal_needs_them_again(tmp_path):
     assert "Take back the roles --grant added" in flat and "needs them again" in flat, flat[-1500:]
 
 
-# ── Writer minor: SCC and asset pages do not claim Abstract reads a subscription it does not read ─────────────
+# ── Writer minor: SCC and asset pages say how Abstract reads the subscription, and no more ─────────────────────
+# Re-pinned 2026-10-20: Abstract reads these subscriptions through a configuration of their own running the extended
+# GCP Pub/Sub parser (measured on an Abstract test tenant), so "Today Abstract does not read it" is no longer true.
 @pytest.mark.parametrize("tid", ["gcp-source-security-command-center-findings", "gcp-source-asset-and-iam-changes"])
-def test_reuse_identity_does_not_claim_abstract_reads_the_subscription(tid):
+def test_reuse_identity_says_abstract_reads_it_through_a_configuration_of_its_own(tid):
     t = " ".join(TUT[tid].read_text(encoding="utf-8").split())
-    assert "Abstract reads this subscription" not in t, tid
-    assert "Today Abstract does not read it" in t, tid
+    assert "Abstract reads this subscription with that account, through a GCP Pub/Sub Source configuration of its own" in t, tid
+    assert "Today Abstract does not read it" not in t, tid
+    assert "extended GCP Pub/Sub parser" in t, tid
 
 
 # ── Writer minor: the bucket sample is saved by its own block before the block that deletes it ────────────────

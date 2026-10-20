@@ -2,6 +2,7 @@
 
 gcloud and curl are stubbed: they log every call and answer the few reads the clean-up makes.
 """
+import json
 import os
 import re
 import subprocess
@@ -399,8 +400,13 @@ def _scoped(stubbed, tmp_path, listing):
 
 
 def test_a_folder_sink_that_already_exports_audit_logs_is_named_before_another_is_added(stubbed, tmp_path):
-    listing = (r"""printf 'siem-feed\tpubsub.googleapis.com/projects/x/topics/siem\tlogName:"cloudaudit.googleapis.com%%2Factivity"\n"""
-               r"""dns-only\tstorage.googleapis.com/b\tlogName:"dns_queries"\n_Default\tlogging.googleapis.com/x\t\n'""")
+    # JSON since 2026-10-18: a value() listing split multi-line filters into fake sinks (test_gcp_setup_live_fixes).
+    sinks = [{"name": "siem-feed", "destination": "pubsub.googleapis.com/projects/x/topics/siem",
+              "filter": 'logName:"cloudaudit.googleapis.com%2Factivity"'},
+             {"name": "dns-only", "destination": "storage.googleapis.com/b", "filter": 'logName:"dns_queries"'},
+             {"name": "_Default", "destination": "logging.googleapis.com/x", "filter": ""}]
+    (tmp_path / "sinks.json").write_text(json.dumps(sinks))
+    listing = f"cat {tmp_path / 'sinks.json'}"
     r, gcloud, _ = _scoped(stubbed, tmp_path, listing)
     assert "logging sinks list --folder=456" in gcloud
     assert "sink siem-feed at the folder already exports audit logs" in r.stdout

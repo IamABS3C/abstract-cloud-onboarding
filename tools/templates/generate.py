@@ -137,6 +137,8 @@ def _readme(t: Template) -> str:
     out = [f"# {t.title}", "", BANNER, ""]
     if r.get("not_kept_by_abstract"):
         out += ["> [!WARNING]", f"> {_cell(r['not_kept_by_abstract'])}", ""]
+    if r.get("abstract_requires"):
+        out += ["> [!NOTE]", f"> {_cell(r['abstract_requires'])}", ""]
     out += [r["summary"], "",
            f"**Cloud:** {t.cloud} · **Role:** {t.role} · **Scope:** {r['scope']}", ""]
     if (t.path / "diagram.png").is_file():
@@ -313,8 +315,8 @@ def guided_step(t: Template) -> int | None:
     return None
 
 
-# Pages the guided script does not deploy, whose guide card gives no "This step uses Terraform, because" reason:
-# the sources Abstract does not keep yet are listed in the guide, never planned.
+# Why a page the guided script does not deploy uses Terraform, when no guide card gives a "This step uses Terraform,
+# because" reason of its own (a template listed in the guide but not planned). The guide's card wins when it has one.
 _TF_WHY = {
     "gcp-source-network-threat-logs": "the guided setup script builds only the audit-log sink, and this is a second "
                                       "sink with its own filter and topic",
@@ -682,13 +684,32 @@ def _placeholder_check(t: Template) -> list[str]:
 
 # ── Connecting Abstract on the Terraform path ────────────────────────────────
 _KEY_FILE = {"gcp-source-billing-account-logs": "abstract-billing-key.json",
-             "gcp-source-cloud-storage-bucket-logs": "abstract-gcs-key.json"}
+             "gcp-source-cloud-storage-bucket-logs": "abstract-gcs-key.json",
+             # Its own reader account: a key file of its own, so it never overwrites the audit-log key.
+             "gcp-source-network-threat-logs": "abstract-network-key.json"}
+
+
+def _connect_reused(t: Template, n: int) -> list[str]:
+    """For a template whose subscription is read by the audit-log template's account: values only, no second key."""
+    return [f"**{n}. Connect Abstract.** This subscription is read by the account the audit-log template made, so "
+            "there is no new account and no new key.", "",
+            *_cmd("Print the values for Abstract (read-only):", "terraform output abstract_onboarding"),
+            "You should see `project_id`, your logging project, and `subscription_id`, this template's subscription. "
+            "In Abstract, add a GCP Pub/Sub Source configuration of its own for them: one configuration per "
+            "subscription, never this subscription on the audit-log configuration. For **Credentials**, upload a key "
+            "of the audit-log reader account: the one you made for the audit-log configuration, or, if you deleted "
+            "every copy after uploading it (as its page asks), a new key on that account, made the way that page's "
+            "Connect Abstract step makes it.", ""]
 
 
 def _connect(t: Template, n: int) -> list[str]:
     """Values, key, download, delete and revoke, for a template whose records Abstract keeps (review G10, G18)."""
     if "abstract_onboarding" not in t.outputs or t.raw.get("not_kept_by_abstract"):
         return []
+    needs = ([f"Then, before you rely on it: {_cell(t.raw['abstract_requires'])}", ""]
+             if t.raw.get("abstract_requires") else [])
+    if any(p.name == "subscriber_service_account_email" for p in t.parameters):
+        return _connect_reused(t, n) + needs
     key = f"~/abstract-keys/{_KEY_FILE.get(t.id, 'abstract-pubsub-key.json')}"
     return [f"**{n}. Connect Abstract.** Terraform makes no key for Abstract, so no key sits in the state; make it "
             "with gcloud, once.", "",
@@ -711,7 +732,8 @@ def _connect(t: Template, n: int) -> list[str]:
                   "(read-only). The one Abstract holds has the ID in the `private_key_id` of the file you uploaded:",
                   f'gcloud iam service-accounts keys list --iam-account="$SA_EMAIL" --project="$LOG_PROJECT" --managed-by=user'),
             *_cmd("Then delete it, replacing KEY_ID with that ID. Abstract can no longer read from that moment; nothing "
-                  "else changes:", 'gcloud iam service-accounts keys delete KEY_ID --iam-account="$SA_EMAIL" --project="$LOG_PROJECT"')]
+                  "else changes:", 'gcloud iam service-accounts keys delete KEY_ID --iam-account="$SA_EMAIL" --project="$LOG_PROJECT"'),
+            *needs]
 
 
 def _tutorial_blocks(t: Template) -> dict[str, str]:

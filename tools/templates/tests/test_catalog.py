@@ -220,7 +220,7 @@ def test_guides_json_resolves_a_step_shared_by_alias_once_per_place(repo, built)
     (repo / "tools" / "guides" / "gcp.yml").write_text(real)
     _, site, _, _ = built()
     g = json.loads((site / "guides.json").read_text())["guides"]["gcp"]
-    steps = [*g["before"], *(s for p in g["plans"] for s in p["steps"]), *g["after"]]
+    steps = [*g["before"], *(s for p in g["plans"] for s in p["steps"]), *g.get("after", [])]
     assert steps and all(s["docs"] and all(set(d) == {"title", "url"} for d in s["docs"]) for s in steps)
 
 

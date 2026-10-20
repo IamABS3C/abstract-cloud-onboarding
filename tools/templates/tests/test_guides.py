@@ -304,7 +304,7 @@ def test_the_gcp_guide_never_writes_a_bare_step_number():
 
 def test_the_bare_step_check_bites():
     g = copy.deepcopy(guides.load(REPO / "tools" / "guides" / "gcp.yml"))
-    g["after"][0]["do"] = "Step 8 creates three alerts."
+    g["before"][0]["do"] = "Step 8 creates three alerts."
     g["plans"][1]["steps"][0]["verify"] = "Done in steps 3 to 5."
     assert len(_bare_step_numbers(g)) == 2
 
@@ -316,11 +316,16 @@ def test_every_gcp_step_says_how_to_check_it():
     assert missing == []
 
 
-NOT_COLLECTED = {"gcp-source-security-command-center-findings", "gcp-source-asset-and-iam-changes",
-                 "gcp-source-network-threat-logs"}
+# Kept by Abstract once their configuration runs the extended GCP Pub/Sub parser (lab 2026-10-19): planned, each
+# with its note, no longer listed under "Not collected by Abstract yet".
+EXTENDED_PARSER = {"gcp-source-security-command-center-findings", "gcp-source-asset-and-iam-changes",
+                   "gcp-source-network-threat-logs"}
 ORG_ONLY = {"gcp-source-security-command-center-findings", "gcp-source-asset-and-iam-changes",
             "gcp-source-network-threat-logs", "gcp-source-billing-account-logs", "gcp-archive-log-bucket",
             "gcp-foundation-data-access-audit-logs", "gcp-source-audit-logs-organization"}
+# Plans where the reader chooses the scope inside the plan (a template per scope); their organization-only cards
+# say so in their note.
+CHOOSE_SCOPE = {"terraform", "infra-manager"}
 
 
 def test_a_folder_or_project_plan_offers_nothing_wider_than_its_scope():
@@ -328,31 +333,43 @@ def test_a_folder_or_project_plan_offers_nothing_wider_than_its_scope():
     templates = {t.id: t for t in load_all(REPO / "templates") if t.cloud == "gcp"}
     # The list is the templates' own scope, so a new organization template cannot slip past it.
     assert {k for k, t in templates.items() if t.raw.get("scope") in ("organization", "billing-account")} == ORG_ONLY
-    # A template whose own `scope` parameter takes folder and project deploys at any scope, whatever
-    # its headline scope says (the Data Access template: variables.tf scope = organization|folder|project).
+    # A template whose own scope parameter (scope, or the network template's sink_scope) takes folder and project
+    # deploys at any scope, whatever its headline scope says.
     any_scope = {k for k, t in templates.items()
-                 if any(p.name == "scope" and "folder" in str(p.description) and "project" in str(p.description)
+                 if any(p.name in ("scope", "sink_scope") and "folder" in str(p.description) and "project" in str(p.description)
                         for p in t.parameters)}
-    assert any_scope == {"gcp-foundation-data-access-audit-logs"}
-    # Abstract keeps none of what these send (its Google Cloud integration keeps only Cloud Audit Logs): they are
-    # listed under "Not collected by Abstract yet", never a step in a plan.
-    not_collected = {a["template"] for a in g["not_collected"]}
-    assert not_collected == NOT_COLLECTED
+    assert any_scope == {"gcp-foundation-data-access-audit-logs", "gcp-source-network-threat-logs"}
+    # Nothing is listed as not collected any more, and the three sources the extended parser keeps are planned.
+    assert not g.get("not_collected")
+    used_by = {p["id"]: {tid for s in guides.resolve(g, p) for tid in guides.step_templates(s)} for p in g["plans"]}
+    assert EXTENDED_PARSER <= used_by["organization"]
     for plan in g["plans"]:
-        used = {tid for s in guides.resolve(g, plan) for tid in guides.step_templates(s)}
-        assert not used & NOT_COLLECTED, (plan["id"], used & NOT_COLLECTED)
+        used = used_by[plan["id"]]
         if plan["id"] == "organization":
-            assert ORG_ONLY - NOT_COLLECTED <= used
+            assert ORG_ONLY <= used
+        elif plan["id"] in CHOOSE_SCOPE:
+            # The reader may have chosen a folder or a project, so every organization-only card says so first. The
+            # audit-log choice itself, the any-scope templates and the billing-account sink are not organization sinks.
+            for s in guides.resolve(g, plan):
+                if s.get("template") in ORG_ONLY - any_scope - {"gcp-source-billing-account-logs"}:
+                    assert s["note"].startswith("Organization only"), (plan["id"], s["template"])
         else:
-            assert not used & (ORG_ONLY - any_scope), (plan["id"], used & ORG_ONLY)
+            # One organization sink filtered to the ticked projects is the one organization template allowed there.
+            allowed = {"gcp-source-audit-logs-organization"} if plan["id"] == "projects-filtered" else set()
+            assert not used & (ORG_ONLY - any_scope - allowed), (plan["id"], used & ORG_ONLY)
+            # The network template, any-scope, is set to the plan's own scope.
+            for s in guides.resolve(g, plan):
+                if s.get("template") == "gcp-source-network-threat-logs":
+                    assert s["set"]["sink_scope"] == ("folder" if plan["id"] == "folder" else "project"), plan["id"]
 
 
 def test_the_gcp_key_leaves_cloud_shell_and_the_console_form_is_named():
     g = guides.load(REPO / "tools" / "guides" / "gcp.yml")
-    commands = "\n".join(s.get("commands", "") for s in g["after"])
+    org = guides.resolve(g, next(p for p in g["plans"] if p["id"] == "organization"))
+    commands = "\n".join(s.get("commands", "") for s in org)
     assert "cloudshell download ~/abstract-keys/abstract-pubsub-key.json" in commands
     assert "&& cloudshell download ~/abstract-keys/abstract-workspace-key.json" in commands   # copied whole, so it must not fail without Workspace
-    forms = {s["abstract"]["integration"]: [f["field"] for f in s["abstract"]["fields"]] for s in g["after"] if "abstract" in s}
+    forms = {s["abstract"]["integration"]: [f["field"] for f in s["abstract"]["fields"]] for s in org if "abstract" in s}
     # The names and labels are the console's own (GET /v1/integrations/{id} on QA1, 2026-10-07).
     assert forms == {"GCP Pub/Sub Source": ["Project ID", "Subscription ID", "Credentials"],
                      "Google Workspace Audit Log Integration": ["Admin Email", "Credentials", "Application Name"]}
