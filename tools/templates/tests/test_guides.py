@@ -348,8 +348,10 @@ def test_a_folder_or_project_plan_offers_nothing_wider_than_its_scope():
         if plan["id"] == "organization":
             assert ORG_ONLY <= used
         elif plan["id"] in CHOOSE_SCOPE:
+            # The reader may have chosen a folder or a project, so every organization-only card says so first. The
+            # audit-log choice itself, the any-scope templates and the billing-account sink are not organization sinks.
             for s in guides.resolve(g, plan):
-                if s.get("template") in {"gcp-source-security-command-center-findings", "gcp-source-asset-and-iam-changes"}:
+                if s.get("template") in ORG_ONLY - any_scope - {"gcp-source-billing-account-logs"}:
                     assert s["note"].startswith("Organization only"), (plan["id"], s["template"])
         else:
             # One organization sink filtered to the ticked projects is the one organization template allowed there.

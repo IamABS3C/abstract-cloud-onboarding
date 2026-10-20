@@ -12,7 +12,7 @@ The button opens the guided setup in Cloud Shell, with every step below in a sid
 
 ## How do you want to deploy?
 
-All three were deployed against a test organization on 18 and 19 October 2026, and Abstract stored the audit logs each one sent. They build the same topic, subscription, sink and service account, with the same names.
+All three were deployed against a test organization in October 2026, and Abstract stored the audit logs each one sent. They build the same topic, subscription, sink and service account, with the same names.
 
 - **The guided script in Cloud Shell (recommended)** → [How much of Google Cloud should send logs to Abstract?](#how-much-of-google-cloud-should-send-logs-to-abstract)
   A menu that asks before each change, prints every command and checks each result. The only method that takes several folders, or several projects, in one run.
@@ -287,7 +287,7 @@ With one project ticked, script step 1 makes a sink in that project and does not
 
    > **This changes:** Adds a second log sink, abstract-org-audit-sink-archive, to your organization, and a bucket for it.
 
-   *Optional:* Skip unless you need to keep logs as evidence in Cloud Storage; Abstract does not read the archive today. It is not the detection path; files land minutes to hours later.
+   *Optional:* Organization only, a second sink at the organization. Skip unless you need to keep logs as evidence in Cloud Storage; Abstract does not read the archive today. It is not the detection path; files land minutes to hours later.
 
    Template: [Archive Google Cloud logs to Cloud Storage: second sink](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-archive-log-bucket)
 
@@ -1597,7 +1597,7 @@ With one project ticked, script step 1 makes a sink in that project and does not
 
    > **This changes:** Adds a second log sink, abstract-org-audit-sink-archive, to your organization, and a bucket for it.
 
-   *Optional:* Skip unless you need to keep logs as evidence in Cloud Storage; Abstract does not read the archive today. It is not the detection path; files land minutes to hours later.
+   *Optional:* Organization only, a second sink at the organization. Skip unless you need to keep logs as evidence in Cloud Storage; Abstract does not read the archive today. It is not the detection path; files land minutes to hours later.
 
    Template: [Archive Google Cloud logs to Cloud Storage: second sink](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/gcp/gcp-archive-log-bucket)
 

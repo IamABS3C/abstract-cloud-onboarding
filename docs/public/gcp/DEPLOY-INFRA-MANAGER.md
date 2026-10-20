@@ -7,7 +7,7 @@ Google-managed bucket.
 Use it when you want the deployment auditable and repeatable without standing up your own
 Terraform backend and CI.
 
-**Tested on 19 October 2026**, on one folder of a test organization: `gcp-source-audit-logs-folder` from the
+**Tested in October 2026**, on one folder of a test organization: `gcp-source-audit-logs-folder` from the
 public templates repository at a release tag. The order below is the one that ran:
 
 1. Grant the roles, yours with `--grant YOUR_EMAIL --for infra-manager` and the service account's with

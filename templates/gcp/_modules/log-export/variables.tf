@@ -216,8 +216,10 @@ variable "log_categories" {
 
     Default is the three Cloud Audit Logs that Abstract's managed GCP Pub/Sub parser
     stores: Admin Activity, System Event and Policy Denied. That parser drops every
-    record that is not a Cloud Audit Log, so the networking, compute and database
-    categories are routed, pulled and then discarded until a parser for them ships.
+    record that is not a Cloud Audit Log, so on it the networking, compute and database
+    categories are routed, pulled and then discarded. firewall, dns_queries, vpc_flows
+    and nat_flows are kept on a configuration of their own that runs the extended GCP
+    Pub/Sub parser: route them with gcp-source-network-threat-logs.
     identity_access is a Cloud Audit Log too, and the way to route token minting
     and federation events.
   EOT

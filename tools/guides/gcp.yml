@@ -133,7 +133,7 @@ questions:
   - id: method
     ask: How do you want to deploy?
     help: >-
-      All three were deployed against a test organization on 18 and 19 October 2026, and Abstract stored the
+      All three were deployed against a test organization in October 2026, and Abstract stored the
       audit logs each one sent. They build the same topic, subscription, sink and service account, with the same
       names.
     options:
@@ -424,7 +424,7 @@ plans:
         who: Cloud admin
         where: Cloud Shell
         optional: true
-        note: Skip unless you need to keep logs as evidence in Cloud Storage; Abstract does not read the archive today. It is not the detection path; files land minutes to hours later.
+        note: Organization only, a second sink at the organization. Skip unless you need to keep logs as evidence in Cloud Storage; Abstract does not read the archive today. It is not the detection path; files land minutes to hours later.
         do: >-
           This step uses Terraform, because the guided script builds only the streaming pipeline, and
           the archive is a second sink with a bucket (and an optional retention lock) of its own, which

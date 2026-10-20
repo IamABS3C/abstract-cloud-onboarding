@@ -852,7 +852,7 @@ Google documentation: [Route logs to supported destinations](https://docs.cloud.
 
 *Step 9 · guided script step 4 · only with Infrastructure Manager*
 
-One deployment creates the topic, the subscription, the sink, the sink's publisher grant, and Abstract's service account with Subscriber on the subscription: everything the other paths build by hand except the key, which stays out of Terraform state. It deploys from the public templates repository at a release tag, so a later merge never changes what you deployed. The order is the one tested on a folder of a test organization on 19 October 2026: grant the roles (the step before), preview (11 resources to create, none to destroy), export and read the plan, then apply. The deployment reached ACTIVE, and Abstract stored the audit logs it sent.
+One deployment creates the topic, the subscription, the sink, the sink's publisher grant, and Abstract's service account with Subscriber on the subscription: everything the other paths build by hand except the key, which stays out of Terraform state. It deploys from the public templates repository at a release tag, so a later merge never changes what you deployed. The order is the one tested on a folder of a test organization in October 2026: grant the roles (the step before), preview (11 resources to create, none to destroy), export and read the plan, then apply. The deployment reached ACTIVE, and Abstract stored the audit logs it sent.
 
 ### Who needs what
 

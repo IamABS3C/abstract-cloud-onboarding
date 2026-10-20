@@ -270,7 +270,7 @@
       "policy_denied",
       "identity_access"
      ],
-     "description": "Named sources to route, from templates/gcp/_modules/log-export/log_catalog.tf. The default is the Cloud Audit Logs Abstract's managed GCP Pub/Sub parser stores, plus identity_access (service account token minting and Workload Identity Federation); the parser drops every record that is not a Cloud Audit Log, so use gcp-source-network-threat-logs for firewall, DNS and load-balancer logs.",
+     "description": "Named sources to route, from templates/gcp/_modules/log-export/log_catalog.tf. The default is the Cloud Audit Logs Abstract's managed GCP Pub/Sub parser stores, plus identity_access (service account token minting and Workload Identity Federation); the parser drops every record that is not a Cloud Audit Log, so send firewall, DNS, VPC Flow and NAT logs through gcp-source-network-threat-logs, to a configuration of their own that runs the extended GCP Pub/Sub parser.",
      "type": "${list(string)}"
     }
    },
@@ -483,7 +483,7 @@
       "policy_denied",
       "identity_access"
      ],
-     "description": "Named sources to route, from templates/gcp/_modules/log-export/log_catalog.tf. The default is the Cloud Audit Logs Abstract's managed GCP Pub/Sub parser stores, plus identity_access (service account token minting and Workload Identity Federation); the parser drops every record that is not a Cloud Audit Log, so use gcp-source-network-threat-logs for firewall, DNS and load-balancer logs.",
+     "description": "Named sources to route, from templates/gcp/_modules/log-export/log_catalog.tf. The default is the Cloud Audit Logs Abstract's managed GCP Pub/Sub parser stores, plus identity_access (service account token minting and Workload Identity Federation); the parser drops every record that is not a Cloud Audit Log, so send firewall, DNS, VPC Flow and NAT logs through gcp-source-network-threat-logs, to a configuration of their own that runs the extended GCP Pub/Sub parser.",
      "type": "${list(string)}"
     }
    },
@@ -697,7 +697,7 @@
       "policy_denied",
       "identity_access"
      ],
-     "description": "Named sources to route, from templates/gcp/_modules/log-export/log_catalog.tf. The default is the Cloud Audit Logs Abstract's managed GCP Pub/Sub parser stores, plus identity_access (service account token minting and Workload Identity Federation); the parser drops every record that is not a Cloud Audit Log, so use gcp-source-network-threat-logs for firewall, DNS and load-balancer logs.",
+     "description": "Named sources to route, from templates/gcp/_modules/log-export/log_catalog.tf. The default is the Cloud Audit Logs Abstract's managed GCP Pub/Sub parser stores, plus identity_access (service account token minting and Workload Identity Federation); the parser drops every record that is not a Cloud Audit Log, so send firewall, DNS, VPC Flow and NAT logs through gcp-source-network-threat-logs, to a configuration of their own that runs the extended GCP Pub/Sub parser.",
      "type": "${list(string)}"
     }
    },
@@ -4091,7 +4091,7 @@
       "system_event",
       "policy_denied"
      ],
-     "description": "    Named log sources to route, from the catalog in log_catalog.tf. Pick by intent;\n    the module composes the filter. An unknown name FAILS AT PLAN rather than\n    silently collecting nothing.\n\n    Audit and identity : admin_activity, system_event, policy_denied, identity_access\n    Kubernetes         : gke_control_plane, gke_container_logs\n    Networking         : firewall, dns_queries, vpc_flows, nat_flows, load_balancer,\n                         load_balancer_regional_internal\n    Compute            : cloud_run, vm_guest\n    Databases          : cloudsql\n    Data plane         : data_access_all (prefer data_access_services to scope it)\n\n    Default is the three Cloud Audit Logs that Abstract's managed GCP Pub/Sub parser\n    stores: Admin Activity, System Event and Policy Denied. That parser drops every\n    record that is not a Cloud Audit Log, so the networking, compute and database\n    categories are routed, pulled and then discarded until a parser for them ships.\n    identity_access is a Cloud Audit Log too, and the way to route token minting\n    and federation events.",
+     "description": "    Named log sources to route, from the catalog in log_catalog.tf. Pick by intent;\n    the module composes the filter. An unknown name FAILS AT PLAN rather than\n    silently collecting nothing.\n\n    Audit and identity : admin_activity, system_event, policy_denied, identity_access\n    Kubernetes         : gke_control_plane, gke_container_logs\n    Networking         : firewall, dns_queries, vpc_flows, nat_flows, load_balancer,\n                         load_balancer_regional_internal\n    Compute            : cloud_run, vm_guest\n    Databases          : cloudsql\n    Data plane         : data_access_all (prefer data_access_services to scope it)\n\n    Default is the three Cloud Audit Logs that Abstract's managed GCP Pub/Sub parser\n    stores: Admin Activity, System Event and Policy Denied. That parser drops every\n    record that is not a Cloud Audit Log, so on it the networking, compute and database\n    categories are routed, pulled and then discarded. firewall, dns_queries, vpc_flows\n    and nat_flows are kept on a configuration of their own that runs the extended GCP\n    Pub/Sub parser: route them with gcp-source-network-threat-logs.\n    identity_access is a Cloud Audit Log too, and the way to route token minting\n    and federation events.",
      "type": "${list(string)}"
     }
    },

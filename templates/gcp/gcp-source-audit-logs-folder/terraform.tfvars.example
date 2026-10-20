@@ -20,7 +20,8 @@ log_project = "LOGGING_PROJECT_ID"
 # Google writes by default), matches nothing until gcp-foundation-data-access-audit-logs turns on
 # iam.googleapis.com and sts.googleapis.com. That parser drops every record that is not a Cloud
 # Audit Log, so firewall, DNS, NAT, load-balancer and Cloud SQL logs routed here are pulled and
-# discarded; use gcp-source-network-threat-logs for those.
+# discarded. Firewall, DNS, VPC Flow and NAT logs go through gcp-source-network-threat-logs instead,
+# to a configuration of their own that runs the extended GCP Pub/Sub parser.
 # log_categories = ["admin_activity", "system_event", "policy_denied", "identity_access"]
 
 # Read only when data_access_all is in log_categories; on its own this list routes nothing, identity

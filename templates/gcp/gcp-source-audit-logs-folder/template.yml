@@ -78,7 +78,8 @@ parameters:
     minting (iamcredentials.googleapis.com) and Workload Identity Federation (sts.googleapis.com). identity_access
     is low volume and, unlike BigQuery (whose Data Access logs Google writes by default), matches nothing until
     gcp-foundation-data-access-audit-logs turns on iam.googleapis.com and sts.googleapis.com. That parser drops every record that is not a Cloud Audit Log, so firewall, DNS, NAT,
-    load-balancer and Cloud SQL logs routed here are pulled and discarded; use gcp-source-network-threat-logs for those.
+    load-balancer and Cloud SQL logs routed here are pulled and discarded. Firewall, DNS, VPC Flow and NAT logs go through
+    gcp-source-network-threat-logs instead, to a configuration of their own that runs the extended GCP Pub/Sub parser.
   default:
   - admin_activity
   - system_event

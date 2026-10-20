@@ -353,7 +353,7 @@ def test_the_infra_manager_tfvars_example_matches_the_audit_root():
     # which order, and still never calls a section "verified working".
     assert "verified working" not in sec.lower() and "Not yet run end to end" not in text
     head = " ".join(text[:text.index("## Prerequisites")].split())
-    assert "Tested on 19 October 2026" in head and "11 resources to create, none to destroy" in head
+    assert "Tested in October 2026" in head and "11 resources to create, none to destroy" in head
     order = ["--for infra-manager-sa", "Preview", "Export the preview", "Apply"]
     assert [head.index(w) for w in order] == sorted(head.index(w) for w in order), head
 
