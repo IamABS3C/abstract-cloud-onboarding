@@ -45,7 +45,7 @@ const AZURE = 'azure-source-activity-log-subscription';
 const shots: [string, string, string][] = [
   ['01-home', '/', 'Send your cloud logs to Abstract'],
   ['02-setup-aws', '/setup/aws', 'Set up AWS'],
-  ['03-setup-gcp', '/setup/gcp?a=0', 'Set up Google Cloud'],
+  ['03-setup-gcp', '/setup/gcp?a=0.0', 'Set up Google Cloud'],
   ['04-templates', '/templates', 'Every template, what it builds and what it needs'],
   ['05-template-aws', '/templates/aws-source-cloudtrail-s3-sqs', 'Launch Stack'],
   ['05-template-azure', `/templates/${AZURE}`, 'Deploy to Azure'],
