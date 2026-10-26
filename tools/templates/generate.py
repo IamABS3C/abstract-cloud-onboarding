@@ -132,6 +132,11 @@ def _tfvars(t: Template) -> str:
     return "\n\n".join(blocks) + "\n"
 
 
+# What each Azure deploy.sh takes before its own flags, by deployment scope.
+AZURE_SCOPE_ARGS = {"resource-group": "RESOURCE_GROUP", "subscription": "LOCATION",
+                    "management-group": "MANAGEMENT_GROUP_ID LOCATION", "tenant": "LOCATION"}
+
+
 def _readme(t: Template) -> str:
     r = t.raw
     out = [f"# {t.title}", "", BANNER, ""]
@@ -167,7 +172,16 @@ def _readme(t: Template) -> str:
     if "cloud-shell" in t.formats:
         out += [f"[![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)]({links.cloud_shell(t)})", ""]
         button = True
-    if "script" in t.formats:
+    if "script" in t.formats and t.cloud == "azure" and r["scope"] in AZURE_SCOPE_ARGS:
+        # The live test (2026-10-25) found `./deploy.sh` alone fails on the missing scope argument, and nothing said
+        # that it only previews, or that a resource group must exist first.
+        args = AZURE_SCOPE_ARGS[r["scope"]]
+        cmds = (["az group create -n RESOURCE_GROUP -l LOCATION   # skip if it exists"] if r["scope"] == "resource-group" else [])
+        out += [f"{'Or from' if button else 'From'} a shell, in this folder:", "", "```bash", *cmds, f"./deploy.sh {args}",
+                f"./deploy.sh {args} --yes", "```", "",
+                f"`./deploy.sh {args}` previews the change with what-if and changes nothing; adding `--yes` deploys. "
+                "Add `--parameters NAME=VALUE` after the scope to override a parameter.", ""]
+    elif "script" in t.formats:
         out += [f"{'Or from' if button else 'From'} a shell, in this folder:", "", "```bash", "./deploy.sh", "```", ""]
         if t.cloud == "gcp":
             out += ["In Cloud Shell, create `backend.tf` first (TUTORIAL.md, the Terraform section, step 1): the session's "
