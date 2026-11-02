@@ -24,6 +24,13 @@ PASS  file present: rule_table_map.csv
 PASS  file present: analytic_rule_health.csv
 PASS  file present: read_errors.csv
 PASS  file present: summary.json
+PASS  file present: workspace_functions.csv
+PASS  file present: content_table_map.csv
+PASS  file present: sentinel_settings.csv
+PASS  file present: data_exports.csv
+PASS  file present: watchlists.csv
+PASS  file present: automation_rules.csv
+PASS  file present: table_profile.csv
 PASS  only az account show / version / rest were invoked
 PASS  rest methods are only get/post
 PASS  every GET goes to management.azure.com
@@ -46,6 +53,24 @@ PASS  rule map: OfficeActivity = table-position
 PASS  rule map: Operation = text-only
 PASS  rule map: table name inside a string literal not matched
 PASS  rule map: table inside join ( ... ) = table-position
+PASS  functions: ASIM source-specific parser classified (schema, role, source)
+PASS  functions: workspace unifying parser classified
+PASS  functions: custom non-ASIM parser has no ASIM schema
+PASS  functions: hunting query recognised by category
+PASS  content map: rule -> workspace unifying parser
+PASS  content map: unifying parser -> source parser
+PASS  content map: unifying parser -> built-in parser
+PASS  content map: source parser -> Syslog (so the chain reaches the table)
+PASS  content map: hunting query -> custom parser
+PASS  content map: watchlist alias captured from inside a string literal
+PASS  content map: v1 rule references still present
+PASS  settings: UEBA data sources listed
+PASS  data exports: table and Event Hub destination listed
+PASS  privacy: no creator e-mail written for watchlists or automation rules
+PASS  automation rules listed
+PASS  profile: Analytics table broken down
+PASS  profile: Basic-plan and unknown-plan tables never profiled
+PASS  profile: no query was sent for a Basic or unknown-plan table
 PASS  connectors: preview-only GenericUI kind captured
 PASS  connectors: preview-only ThreatIntelligenceTaxii kind captured and labelled preview
 PASS  connectors: GA page 2 (nextLink with encoded + and =) read and unioned with preview
@@ -91,6 +116,13 @@ PASS  file present: rule_table_map.csv
 PASS  file present: analytic_rule_health.csv
 PASS  file present: read_errors.csv
 PASS  file present: summary.json
+PASS  file present: workspace_functions.csv
+PASS  file present: content_table_map.csv
+PASS  file present: sentinel_settings.csv
+PASS  file present: data_exports.csv
+PASS  file present: watchlists.csv
+PASS  file present: automation_rules.csv
+PASS  file present: table_profile.csv
 PASS  only az account show / version / rest were invoked
 PASS  rest methods are only get/post
 PASS  every GET goes to management.azure.com
@@ -114,6 +146,24 @@ PASS  rule map: OfficeActivity = table-position
 PASS  rule map: Operation = text-only
 PASS  rule map: table name inside a string literal not matched
 PASS  rule map: table inside join ( ... ) = table-position
+PASS  functions: ASIM source-specific parser classified (schema, role, source)
+PASS  functions: workspace unifying parser classified
+PASS  functions: custom non-ASIM parser has no ASIM schema
+PASS  functions: hunting query recognised by category
+PASS  content map: rule -> workspace unifying parser
+PASS  content map: unifying parser -> source parser
+PASS  content map: unifying parser -> built-in parser
+PASS  content map: source parser -> Syslog (so the chain reaches the table)
+PASS  content map: hunting query -> custom parser
+PASS  content map: watchlist alias captured from inside a string literal
+PASS  content map: v1 rule references still present
+PASS  settings: UEBA data sources listed
+PASS  data exports: table and Event Hub destination listed
+PASS  privacy: no creator e-mail written for watchlists or automation rules
+PASS  automation rules listed
+PASS  profile: Analytics table broken down
+PASS  profile: Basic-plan and unknown-plan tables never profiled
+PASS  profile: no query was sent for a Basic or unknown-plan table
 PASS  connectors: preview-only GenericUI kind captured
 PASS  connectors: preview-only ThreatIntelligenceTaxii kind captured and labelled preview
 PASS  connectors: GA page 2 (nextLink with encoded + and =) read and unioned with preview
@@ -159,6 +209,13 @@ PASS  file present: rule_table_map.csv
 PASS  file present: analytic_rule_health.csv
 PASS  file present: read_errors.csv
 PASS  file present: summary.json
+PASS  file present: workspace_functions.csv
+PASS  file present: content_table_map.csv
+PASS  file present: sentinel_settings.csv
+PASS  file present: data_exports.csv
+PASS  file present: watchlists.csv
+PASS  file present: automation_rules.csv
+PASS  file present: table_profile.csv
 PASS  only az account show / version / rest were invoked
 PASS  rest methods are only get/post
 PASS  every GET goes to management.azure.com
@@ -181,6 +238,24 @@ PASS  rule map: OfficeActivity = table-position
 PASS  rule map: Operation = text-only
 PASS  rule map: table name inside a string literal not matched
 PASS  rule map: table inside join ( ... ) = table-position
+PASS  functions: ASIM source-specific parser classified (schema, role, source)
+PASS  functions: workspace unifying parser classified
+PASS  functions: custom non-ASIM parser has no ASIM schema
+PASS  functions: hunting query recognised by category
+PASS  content map: rule -> workspace unifying parser
+PASS  content map: unifying parser -> source parser
+PASS  content map: unifying parser -> built-in parser
+PASS  content map: source parser -> Syslog (so the chain reaches the table)
+PASS  content map: hunting query -> custom parser
+PASS  content map: watchlist alias captured from inside a string literal
+PASS  content map: v1 rule references still present
+PASS  denied: settings 403 recorded with the Sentinel Reader role
+PASS  data exports: table and Event Hub destination listed
+PASS  privacy: no creator e-mail written for watchlists or automation rules
+PASS  automation rules listed
+PASS  profile: Analytics table broken down
+PASS  profile: Basic-plan and unknown-plan tables never profiled
+PASS  profile: no query was sent for a Basic or unknown-plan table
 PASS  connectors: preview-only GenericUI kind captured
 PASS  connectors: preview-only ThreatIntelligenceTaxii kind captured and labelled preview
 PASS  connectors: GA page 2 (nextLink with encoded + and =) read and unioned with preview
@@ -206,4 +281,4 @@ PASS  denied: superseded error for the first table spelling removed
 PASS  denied: console lists what could not be read
 PASS  denied: workspace area still reported
 
-passed=204 failed=0
+passed=279 failed=0

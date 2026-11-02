@@ -32,6 +32,14 @@
     Default: every subscription this identity can list.
 .PARAMETER SkipRuleQueryText
     Leave the KQL text of analytics rules out of analytic_rules.csv (the table mapping is still produced).
+.PARAMETER SkipContentQueryText
+    Leave the KQL text of workspace functions, hunting queries and saved searches out of workspace_functions.csv
+    (content_table_map.csv is still produced).
+.PARAMETER ProfileTopTables
+    How many of the largest Analytics-plan tables to break down by two columns each in table_profile.csv
+    (default 15, 0 turns it off). Basic, Auxiliary and unknown-plan tables are never profiled.
+.PARAMETER ProfileDays
+    Window, in whole days, for table_profile.csv (default 1).
 
 .EXAMPLE
     ./Get-SentinelInventory.ps1 -SubscriptionId 00000000-0000-0000-0000-000000000000 -ResourceGroup rg-sentinel -WorkspaceName law-sentinel
@@ -45,14 +53,17 @@ param(
     [ValidateRange(1, 7)][int]$DeviceDays = 1,
     [string]$OutDir,
     [string[]]$GraphSubscriptionId,
-    [switch]$SkipRuleQueryText
+    [switch]$SkipRuleQueryText,
+    [switch]$SkipContentQueryText,
+    [ValidateRange(0, 50)][int]$ProfileTopTables = 15,
+    [ValidateRange(1, 7)][int]$ProfileDays = 1
 )
 
 Set-StrictMode -Version 1.0
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
-$KitVersion = '1.0.0 (2026-10-25)'
+$KitVersion = '1.1.0 (2026-11-02)'
 
 # ---------------------------------------------------------------------------------------------
 # Pinned API versions. Each one was checked on Microsoft Learn on 2026-10-25 (see SOURCES.md).
@@ -80,6 +91,8 @@ $RoleHint = @{
 $script:Errors   = [System.Collections.Generic.List[object]]::new()
 $script:Areas    = [ordered]@{}
 $script:Calls    = 0
+$script:tableRows = @()
+$script:ruleItems = @()
 $script:TempDir  = Join-Path ([System.IO.Path]::GetTempPath()) ('sentinv-' + [guid]::NewGuid().ToString('N'))
 $script:UseUrlParamFile = [bool]$IsWindows -or ($env:SENTINV_FORCE_URLPARAMS -eq '1')
 $script:HasDateKind = (Get-Command ConvertFrom-Json).Parameters.ContainsKey('DateKind')
@@ -685,6 +698,7 @@ Invoke-Area 'tables' {
     }
     $cols = 'TableName', 'HasDataInWindow', 'BillableGB', 'FreeGB', 'BillableGBPerDay', 'LastUsageRecordUtc', 'Solutions', 'Plan', 'TableType', 'TableSubType', 'IngestionPath', 'RetentionInDays', 'TotalRetentionInDays', 'ArchiveRetentionInDays', 'RetentionInDaysAsDefault', 'LastPlanModifiedDate', 'Source'
     $sorted = $rows | Sort-Object @{ Expression = { [double]($_.BillableGB) }; Descending = $true }, TableName
+    $script:tableRows = @($sorted)
     $n = Write-InventoryCsv 'tables.csv' $cols $sorted
     $st = @($l.Status, $u.Status, $ls.Status)
     $agg = $(if ($st -contains 'failed' -or $st -contains 'skipped') { 'partial' } elseif ($st -contains 'partial') { 'partial' } else { 'ok' })
@@ -1047,6 +1061,7 @@ function Get-RuleReferences([string]$Query, [System.Collections.Generic.HashSet[
 
 Invoke-Area 'analytic_rules' {
     $u = Get-UnionList 'alertRules' 'analytic_rules'
+    $script:ruleItems = @($u.Entries | ForEach-Object { $_.Item })
     $tableSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     foreach ($t in $script:tableNames) { if ($t) { [void]$tableSet.Add($t) } }
     $mapRows = [System.Collections.Generic.List[object]]::new()
@@ -1090,6 +1105,222 @@ Invoke-Area 'analytic_rule_health' {
 }
 
 # ---------------------------------------------------------------------------------------------
+# 10b. What else reads the tables: workspace functions (ASIM and custom parsers), hunting queries,
+#      watchlists, automation rules, Sentinel settings (UEBA), data export rules
+# ---------------------------------------------------------------------------------------------
+# ASIM naming (learn.microsoft.com/azure/sentinel/normalization-parsers-overview): built-in unifying parsers are
+# _Im_<Schema> / _ASim_<Schema>; workspace-deployed ones are im<Schema> / ASim<Schema> (unifying) and
+# vim<Schema><Source> / ASim<Schema><Source> (source-specific). The schema list below is matched by prefix.
+$AsimSchemas = 'AlertEvent', 'AuditEvent', 'Authentication', 'DhcpEvent', 'Dns', 'FileEvent', 'NetworkSession', 'ProcessCreate', 'ProcessEvent', 'ProcessTerminate', 'RegistryEvent', 'UserManagement', 'WebSession', 'Dhcp'
+function Get-AsimInfo([string]$Alias) {
+    if (-not $Alias) { return $null }
+    foreach ($s in $AsimSchemas) {
+        if ($Alias -cmatch "^(_Im_|_ASim_|im|ASim|vim|vimx|_vim)($s)(.*)$") {
+            $prefix = $Matches[1]; $rest = $Matches[3]
+            $role = $(if ($prefix -in @('_Im_', '_ASim_')) { 'built-in' } elseif (-not $rest) { 'unifying' } else { 'source-specific' })
+            return [pscustomobject]@{ Schema = $s; Role = $role; Source = $rest.TrimStart('_') }
+        }
+    }
+    return $null
+}
+
+function Get-ContentReferences([string]$Query, [System.Collections.Generic.HashSet[string]]$TableSet, [System.Collections.Generic.HashSet[string]]$FuncSet) {
+    # Like Get-RuleReferences, but also resolves calls to workspace functions by name and lists watchlist aliases.
+    $watch = @([regex]::Matches($Query, '_GetWatchlist\(\s*[''"]([^''"]+)[''"]') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
+    $code = [regex]::Replace($Query, '(?m)//.*$', '')
+    $code = [regex]::Replace($code, '"(?:[^"\\]|\\.)*"|''(?:[^''\\]|\\.)*''', '""')
+    $hits = [ordered]@{}
+    foreach ($m in [regex]::Matches($code, '(?<![\w$])[A-Za-z_]\w*(?!\w)')) {
+        $tok = $m.Value
+        $isTableName = $TableSet.Contains($tok)
+        $isFunc = $FuncSet.Contains($tok) -or ($tok -cmatch '^(_Im_|_ASim_)\w+$')
+        if (-not $isTableName -and -not $isFunc) { continue }
+        $refType = $(if ($isFunc) { 'function' } else { 'table' })
+        $prefix = $code.Substring(0, $m.Index).TrimEnd()
+        $segment = $prefix.Substring($prefix.LastIndexOf('|') + 1)
+        $isPos = ($prefix.Length -eq 0) -or ([string]$prefix[-1] -in @(';', '(', '=', '.')) -or
+                 ($prefix -match '(?i)\b(union|join|lookup)(\s+kind\s*=\s*\w+)?(\s+withsource\s*=\s*\w+)?(\s+isfuzzy\s*=\s*\w+)?$') -or
+                 ([string]$prefix[-1] -eq ',' -and $segment -match '(?i)^\s*union\b')
+        # A function call is unambiguous when it is followed by "(": count it whatever the position.
+        if ($isFunc -and $code.Length -gt ($m.Index + $tok.Length) -and $code.Substring($m.Index + $tok.Length).TrimStart().StartsWith('(')) { $isPos = $true }
+        $type = $(if ($isPos) { 'table-position' } else { 'text-only' })
+        $key = "$refType|$tok"
+        if (-not $hits.Contains($key) -or $type -eq 'table-position') { $hits[$key] = $type }
+    }
+    return [pscustomobject]@{ Hits = $hits; Watchlists = $watch }
+}
+
+$script:functionItems = @()
+Invoke-Area 'workspace_functions' {
+    $l = Get-ArmList -Url "$Arm$WsPath/savedSearches?api-version=$($Api.OperationalInsights)" -Area 'workspace_functions' -Role $RoleHint.Workspace
+    $script:functionItems = @($l.Items)
+    $rows = foreach ($x in $l.Items) {
+        $alias = [string](Get-Prop $x 'properties.functionAlias')
+        $cat = [string](Get-Prop $x 'properties.category')
+        $kind = $(if ($alias) { 'Function' } elseif ($cat.Trim() -match '(?i)^hunting quer') { 'HuntingQuery' } else { 'SavedSearch' })
+        $asim = Get-AsimInfo $alias
+        $tags = @(foreach ($t in @(Get-Prop $x 'properties.tags')) { if ($t) { '{0}={1}' -f (Get-Prop $t 'name'), (Get-Prop $t 'value') } })
+        [pscustomobject][ordered]@{
+            Kind = $kind; DisplayName = Get-Prop $x 'properties.displayName'; FunctionAlias = $alias; FunctionParameters = Get-Prop $x 'properties.functionParameters'
+            Category = $cat; AsimSchema = Get-Prop $asim 'Schema'; AsimRole = Get-Prop $asim 'Role'; AsimSource = Get-Prop $asim 'Source'
+            Version = Get-Prop $x 'properties.version'; Tags = ($tags -join ';')
+            Query = $(if ($SkipContentQueryText) { '' } else { [string](Get-Prop $x 'properties.query') })
+            Name = Get-Prop $x 'name'; Id = Get-Prop $x 'id'
+        }
+    }
+    $cols = 'Kind', 'DisplayName', 'FunctionAlias', 'FunctionParameters', 'Category', 'AsimSchema', 'AsimRole', 'AsimSource', 'Version', 'Tags', 'Query', 'Name', 'Id'
+    $n = Write-InventoryCsv 'workspace_functions.csv' $cols ($rows | Sort-Object Kind, FunctionAlias, DisplayName)
+    Set-Area 'workspace_functions' $l.Status $n 'workspace_functions.csv' 'Saved searches: workspace functions (including ASIM and custom parsers), hunting queries and saved queries. Built-in ASIM parsers (_Im_*, _ASim_*) are not saved searches and are not listed here.'
+}
+
+Invoke-Area 'content_table_map' {
+    $tableSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    foreach ($t in $script:tableNames) { if ($t) { [void]$tableSet.Add($t) } }
+    $funcSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    foreach ($f in $script:functionItems) { $a = [string](Get-Prop $f 'properties.functionAlias'); if ($a) { [void]$funcSet.Add($a) } }
+    $map = [System.Collections.Generic.List[object]]::new()
+    $add = {
+        param($ctype, $cname, $enabled, $query, $cid)
+        if (-not $query) { return }
+        $refs = Get-ContentReferences $query $tableSet $funcSet
+        foreach ($k in $refs.Hits.Keys) {
+            $parts = $k.Split('|', 2)
+            $map.Add([pscustomobject][ordered]@{ ContentType = $ctype; ContentName = $cname; Enabled = $enabled; ReferenceType = $parts[0]; Reference = $parts[1]; MatchType = $refs.Hits[$k]; ContentId = $cid })
+        }
+        foreach ($w in $refs.Watchlists) { $map.Add([pscustomobject][ordered]@{ ContentType = $ctype; ContentName = $cname; Enabled = $enabled; ReferenceType = 'watchlist'; Reference = $w; MatchType = 'watchlist-alias'; ContentId = $cid }) }
+    }
+    foreach ($x in $script:ruleItems) { & $add 'AnalyticsRule' (Get-Prop $x 'properties.displayName') (Get-Prop $x 'properties.enabled') ([string](Get-Prop $x 'properties.query')) (Get-Prop $x 'name') }
+    foreach ($x in $script:functionItems) {
+        $alias = [string](Get-Prop $x 'properties.functionAlias')
+        $cat = [string](Get-Prop $x 'properties.category')
+        $ctype = $(if ($alias) { 'Function' } elseif ($cat.Trim() -match '(?i)^hunting quer') { 'HuntingQuery' } else { 'SavedSearch' })
+        $cname = $(if ($alias) { $alias } else { Get-Prop $x 'properties.displayName' })
+        & $add $ctype $cname '' ([string](Get-Prop $x 'properties.query')) (Get-Prop $x 'name')
+    }
+    $n = Write-InventoryCsv 'content_table_map.csv' @('ContentType', 'ContentName', 'Enabled', 'ReferenceType', 'Reference', 'MatchType', 'ContentId') $map
+    $st = $(if ($script:Areas['analytic_rules'].status -eq 'ok' -and $script:Areas['workspace_functions'].status -eq 'ok') { 'ok' } else { 'partial' })
+    Set-Area 'content_table_map' $st $n 'content_table_map.csv' 'Tables, workspace functions and watchlists named by analytics rules, functions and hunting queries. Follow ReferenceType=function rows through the function''s own rows to reach its tables. Heuristic, not a KQL parse.'
+}
+
+Invoke-Area 'sentinel_settings' {
+    $l = Get-ArmList -Url "$SiPath/settings?api-version=$($Api.SecurityInsights)" -Area 'sentinel_settings' -Role $RoleHint.Sentinel
+    $rows = foreach ($x in $l.Items) {
+        [pscustomobject][ordered]@{
+            Name = Get-Prop $x 'name'; Kind = Get-Prop $x 'kind'; IsEnabled = Get-Prop $x 'properties.isEnabled'
+            DataSources = Format-Cell (Get-Prop $x 'properties.dataSources'); EntityProviders = Format-Cell (Get-Prop $x 'properties.entityProviders')
+            Id = Get-Prop $x 'id'
+        }
+    }
+    $n = Write-InventoryCsv 'sentinel_settings.csv' @('Name', 'Kind', 'IsEnabled', 'DataSources', 'EntityProviders', 'Id') $rows
+    Set-Area 'sentinel_settings' $l.Status $n 'sentinel_settings.csv' 'Ueba DataSources are the tables UEBA reads; those tables must stay in the workspace while UEBA is on.'
+}
+
+Invoke-Area 'data_exports' {
+    $l = Get-ArmList -Url "$Arm$WsPath/dataExports?api-version=$($Api.OperationalInsights)" -Area 'data_exports' -Role $RoleHint.Workspace
+    $rows = foreach ($x in $l.Items) {
+        [pscustomobject][ordered]@{
+            Name = Get-Prop $x 'name'; Enabled = Get-Prop $x 'properties.enable'; TableNames = Format-Cell (Get-Prop $x 'properties.tableNames')
+            DestinationType = Get-Prop $x 'properties.destination.type'; DestinationResourceId = Get-Prop $x 'properties.destination.resourceId'
+            EventHubName = Get-Prop $x 'properties.destination.metaData.eventHubName'
+            CreatedDate = Get-Prop $x 'properties.createdDate'; LastModifiedDate = Get-Prop $x 'properties.lastModifiedDate'; Id = Get-Prop $x 'id'
+        }
+    }
+    $n = Write-InventoryCsv 'data_exports.csv' @('Name', 'Enabled', 'TableNames', 'DestinationType', 'DestinationResourceId', 'EventHubName', 'CreatedDate', 'LastModifiedDate', 'Id') $rows
+    Set-Area 'data_exports' $l.Status $n 'data_exports.csv' 'Workspace data export rules: tables already copied to an Event Hub or storage account.'
+}
+
+Invoke-Area 'watchlists' {
+    $l = Get-ArmList -Url "$SiPath/watchlists?api-version=$($Api.SecurityInsights)" -Area 'watchlists' -Role $RoleHint.Sentinel
+    $rows = foreach ($x in $l.Items) {
+        [pscustomobject][ordered]@{
+            Alias = Get-Prop $x 'properties.watchlistAlias'; DisplayName = Get-Prop $x 'properties.displayName'; Provider = Get-Prop $x 'properties.provider'
+            SourceType = Get-Prop $x 'properties.sourceType'; ItemsSearchKey = Get-Prop $x 'properties.itemsSearchKey'; WatchlistType = Get-Prop $x 'properties.watchlistType'
+            Created = Get-Prop $x 'properties.created'; Updated = Get-Prop $x 'properties.updated'; Id = Get-Prop $x 'id'
+        }
+    }
+    $n = Write-InventoryCsv 'watchlists.csv' @('Alias', 'DisplayName', 'Provider', 'SourceType', 'ItemsSearchKey', 'WatchlistType', 'Created', 'Updated', 'Id') $rows
+    Set-Area 'watchlists' $l.Status $n 'watchlists.csv' 'Watchlist definitions only. Items and the people who created them are not read.'
+}
+
+Invoke-Area 'automation_rules' {
+    $l = Get-ArmList -Url "$SiPath/automationRules?api-version=$($Api.SecurityInsights)" -Area 'automation_rules' -Role $RoleHint.Sentinel
+    $rows = foreach ($x in $l.Items) {
+        $acts = @(Get-Prop $x 'properties.actions')
+        $playbooks = @(foreach ($a in $acts) { $id = Get-Prop $a 'actionConfiguration.logicAppResourceId'; if ($id) { $id } })
+        [pscustomobject][ordered]@{
+            DisplayName = Get-Prop $x 'properties.displayName'; Order = Get-Prop $x 'properties.order'; Enabled = Get-Prop $x 'properties.triggeringLogic.isEnabled'
+            TriggersOn = Get-Prop $x 'properties.triggeringLogic.triggersOn'; TriggersWhen = Get-Prop $x 'properties.triggeringLogic.triggersWhen'
+            ConditionCount = @(Get-Prop $x 'properties.triggeringLogic.conditions').Count
+            ActionTypes = (@($acts | ForEach-Object { Get-Prop $_ 'actionType' } | Where-Object { $_ }) -join ';'); PlaybookIds = ($playbooks -join ';')
+            LastModifiedTimeUtc = Get-Prop $x 'properties.lastModifiedTimeUtc'; Id = Get-Prop $x 'id'
+        }
+    }
+    $n = Write-InventoryCsv 'automation_rules.csv' @('DisplayName', 'Order', 'Enabled', 'TriggersOn', 'TriggersWhen', 'ConditionCount', 'ActionTypes', 'PlaybookIds', 'LastModifiedTimeUtc', 'Id') $rows
+    Set-Area 'automation_rules' $l.Status $n 'automation_rules.csv' 'Automation rules and the playbooks they run.'
+}
+
+# ---------------------------------------------------------------------------------------------
+# 10c. What is inside the biggest tables (Analytics plan only: those queries are not charged by data scanned)
+# ---------------------------------------------------------------------------------------------
+# Two grouping columns per table, each checked against the table's Learn reference page (SOURCES.md).
+$ProfileDims = [ordered]@{
+    SecurityEvent                    = @('EventID', 'Activity')
+    AzureDiagnostics                 = @('ResourceProvider', 'Category')
+    AzureActivity                    = @('CategoryValue', 'OperationNameValue')
+    SigninLogs                       = @('AppDisplayName', 'ResultType')
+    AADNonInteractiveUserSignInLogs  = @('AppDisplayName', 'ResourceDisplayName')
+    AADServicePrincipalSignInLogs    = @('ServicePrincipalName', 'ResourceDisplayName')
+    AuditLogs                        = @('Category', 'OperationName')
+    OfficeActivity                   = @('OfficeWorkload', 'Operation')
+    AWSCloudTrail                    = @('EventSource', 'EventName')
+    Event                            = @('Source', 'EventID')
+    W3CIISLog                        = @('sSiteName', 'csMethod')
+    StorageBlobLogs                  = @('AccountName', 'OperationName')
+    DeviceEvents                     = @('ActionType', 'InitiatingProcessFileName')
+    DeviceNetworkEvents              = @('ActionType', 'InitiatingProcessFileName')
+    DeviceProcessEvents              = @('ActionType', 'FileName')
+    DeviceFileEvents                 = @('ActionType', 'InitiatingProcessFileName')
+    DeviceRegistryEvents             = @('ActionType', 'InitiatingProcessFileName')
+    Perf                             = @('ObjectName', 'CounterName')
+}
+Invoke-Area 'table_profile' {
+    $cols = 'TableName', 'Dimension1', 'Value1', 'Dimension2', 'Value2', 'Events', 'BillableGB', 'TotalGB', 'SharePct', 'WindowDays'
+    if ($ProfileTopTables -le 0) {
+        [void](Write-InventoryCsv 'table_profile.csv' $cols @())
+        Set-Area 'table_profile' 'skipped' 0 'table_profile.csv' 'Turned off with -ProfileTopTables 0.'
+        return
+    }
+    # Unknown plan = unknown cost: never profile a table whose plan did not come back from the Tables API.
+    $cands = @($script:tableRows | Where-Object { $_.Plan -eq 'Analytics' -and [double]$_.BillableGB -gt 0 -and $ProfileDims.Contains([string]$_.TableName) } |
+               Sort-Object @{ Expression = { [double]$_.BillableGB }; Descending = $true } | Select-Object -First $ProfileTopTables)
+    $all = [System.Collections.Generic.List[object]]::new()
+    $states = @()
+    foreach ($t in $cands) {
+        $name = [string]$t.TableName
+        $d = $ProfileDims[$name]
+        $kql = @"
+let base = $name
+| where TimeGenerated between (startofday(ago($ProfileDays`d)) .. startofday(now()))
+| summarize Events = count(), BillableGB = sumif(_BilledSize, tostring(_IsBillable) =~ "true") / 1e9, TotalGB = sum(_BilledSize) / 1e9
+            by Value1 = tostring($($d[0])), Value2 = tostring($($d[1]));
+let total = toscalar(base | summarize sum(TotalGB));
+base
+| top 50 by TotalGB desc
+| extend SharePct = round(100.0 * TotalGB / total, 2)
+"@
+        $q = Invoke-LaQuery -Area "table_profile:$name" -Kql $kql -TimespanDays ($ProfileDays + 1)
+        $states += $q.Status
+        foreach ($r in $q.Rows) {
+            $all.Add([pscustomobject][ordered]@{ TableName = $name; Dimension1 = $d[0]; Value1 = $r.Value1; Dimension2 = $d[1]; Value2 = $r.Value2; Events = $r.Events
+                BillableGB = $r.BillableGB; TotalGB = $r.TotalGB; SharePct = $r.SharePct; WindowDays = $ProfileDays })
+        }
+    }
+    $n = Write-InventoryCsv 'table_profile.csv' $cols $all
+    $st = $(if ($cands.Count -eq 0) { 'ok' } elseif ($states -notcontains 'ok' -and $states -notcontains 'partial') { 'failed' } elseif ($states | Where-Object { $_ -ne 'ok' }) { 'partial' } else { 'ok' })
+    Set-Area 'table_profile' $st $n 'table_profile.csv' ("Profiled {0} Analytics-plan table(s) over {1} day(s): {2}. Basic, Auxiliary and unknown-plan tables are never profiled (those queries are charged)." -f $cands.Count, $ProfileDays, (($cands | ForEach-Object { $_.TableName }) -join ', '))
+}
+
+# ---------------------------------------------------------------------------------------------
 # 11. workspace.csv (one row), read_errors.csv, summary.json, zip
 # ---------------------------------------------------------------------------------------------
 Invoke-Area 'workspace_settings' {
@@ -1121,7 +1352,7 @@ $errCols = 'Area', 'Method', 'Url', 'FailureClass', 'Meaning', 'SuggestedRole', 
 $summary = [ordered]@{
     kit = 'Sentinel inventory kit'; kitVersion = $KitVersion; readOnly = $true
     generatedUtc = $started.ToString('yyyy-MM-ddTHH:mm:ssZ'); finishedUtc = [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
-    parameters = [ordered]@{ subscriptionId = $SubscriptionId; resourceGroup = $ResourceGroup; workspaceName = $WorkspaceName; days = $Days; deviceDays = $DeviceDays; graphSubscriptionCount = $graphSubs.Count; skipRuleQueryText = [bool]$SkipRuleQueryText }
+    parameters = [ordered]@{ subscriptionId = $SubscriptionId; resourceGroup = $ResourceGroup; workspaceName = $WorkspaceName; days = $Days; deviceDays = $DeviceDays; graphSubscriptionCount = $graphSubs.Count; skipRuleQueryText = [bool]$SkipRuleQueryText; skipContentQueryText = [bool]$SkipContentQueryText; profileTopTables = $ProfileTopTables; profileDays = $ProfileDays }
     runner = [ordered]@{ tenantId = Get-Prop $acct 'tenantId'; identityType = Get-Prop $acct 'user.type'; azureCliVersion = $azVersion; powershell = $PSVersionTable.PSVersion.ToString(); os = [System.Runtime.InteropServices.RuntimeInformation]::OSDescription }
     apiVersions = $Api; logAnalyticsQueryHost = $LaHost; azCalls = $script:Calls
     totals = $script:usageTotals

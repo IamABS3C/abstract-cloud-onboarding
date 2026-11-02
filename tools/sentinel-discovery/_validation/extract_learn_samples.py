@@ -1,5 +1,5 @@
 """Pull the first 200 sample response of each Learn REST page verbatim into fixtures/learn/<name>.json.
-Run: python3 -I extract_learn_samples.py   (needs network to learn.microsoft.com)"""
+Run: python3 -I extract_learn_samples.py [name ...]   (names limit the pull; needs network to learn.microsoft.com)"""
 import json, re, html, urllib.request, sys, os
 PAGES = {
  'workspace_get': 'https://learn.microsoft.com/en-us/rest/api/loganalytics/workspaces/get?view=rest-loganalytics-2025-07-01',
@@ -20,11 +20,19 @@ PAGES = {
  'dcra_list_by_rule': 'https://learn.microsoft.com/en-us/rest/api/monitor/data-collection-rule-associations/list-by-rule?view=rest-monitor-2024-03-11',
  'arg_resources': 'https://learn.microsoft.com/en-us/rest/api/azureresourcegraph/resourcegraph/resources/resources?view=rest-azureresourcegraph-resourcegraph-2024-04-01',
  'la_query_response': 'https://learn.microsoft.com/en-us/azure/azure-monitor/logs/api/response-format',
+ 'saved_searches_list': 'https://learn.microsoft.com/en-us/rest/api/loganalytics/saved-searches/list-by-workspace?view=rest-loganalytics-2025-07-01',
+ 'data_exports_list': 'https://learn.microsoft.com/en-us/rest/api/loganalytics/data-exports/list-by-workspace?view=rest-loganalytics-2025-07-01',
+ 'sentinel_settings_list': 'https://learn.microsoft.com/en-us/rest/api/securityinsights/product-settings/list?view=rest-securityinsights-2025-09-01',
+ 'watchlists_list': 'https://learn.microsoft.com/en-us/rest/api/securityinsights/watchlists/list?view=rest-securityinsights-2025-09-01',
+ 'automation_rules_list': 'https://learn.microsoft.com/en-us/rest/api/securityinsights/automation-rules/list?view=rest-securityinsights-2025-09-01',
 }
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'learn')
 os.makedirs(out, exist_ok=True)
 dec = json.JSONDecoder()
+only = set(sys.argv[1:])
 for name, url in PAGES.items():
+    if only and name not in only:
+        continue
     t = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'}), timeout=60).read().decode()
     t = re.sub(r'<script.*?</script>|<style.*?</style>', '', t, flags=re.S)
     s = html.unescape(re.sub(r'<[^>]+>', ' ', t))

@@ -23,7 +23,8 @@ function Header($dir, $name) { (Get-Content -Path (Join-Path $dir $name) -TotalC
 $expectedFiles = 'workspace.csv', 'subscriptions_in_scope.csv', 'workspaces_visible.csv', 'linked_services.csv', 'tables.csv', 'usage_daily.csv',
     'data_connectors.csv', 'data_connector_definitions.csv', 'data_connector_templates.csv', 'connector_health.csv', 'content_hub_solutions.csv',
     'dcr_dataflows.csv', 'dcr_datasources.csv', 'dces.csv', 'dcr_associations.csv', 'agents.csv', 'cef_senders.csv', 'syslog_senders.csv',
-    'analytic_rules.csv', 'rule_table_map.csv', 'analytic_rule_health.csv', 'read_errors.csv', 'summary.json'
+    'analytic_rules.csv', 'rule_table_map.csv', 'analytic_rule_health.csv', 'read_errors.csv', 'summary.json',
+    'workspace_functions.csv', 'content_table_map.csv', 'sentinel_settings.csv', 'data_exports.csv', 'watchlists.csv', 'automation_rules.csv', 'table_profile.csv'
 
 foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     $lines.Add("== scenario: $scenario")
@@ -81,6 +82,36 @@ foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     Check ([bool]($map | Where-Object { $_.RuleName -eq 'Office file download burst' -and $_.Reference -eq 'Operation' -and $_.MatchType -eq 'text-only' })) 'rule map: Operation = text-only'
     Check (-not ($map | Where-Object { $_.RuleName -eq 'Office file download burst' -and $_.Reference -eq 'Event' })) 'rule map: table name inside a string literal not matched'
     Check ([bool]($map | Where-Object { $_.RuleName -eq 'ASIM DNS rare domain' -and $_.Reference -eq 'Heartbeat' -and $_.MatchType -eq 'table-position' })) 'rule map: table inside join ( ... ) = table-position'
+
+    # 1.1.0 areas
+    $fn = Csv $out 'workspace_functions.csv'
+    $vim = $fn | Where-Object FunctionAlias -eq 'vimDnsInfobloxNIOS'
+    Check ($vim.Kind -eq 'Function' -and $vim.AsimSchema -eq 'Dns' -and $vim.AsimRole -eq 'source-specific' -and $vim.AsimSource -eq 'InfobloxNIOS') 'functions: ASIM source-specific parser classified (schema, role, source)'
+    Check (($fn | Where-Object FunctionAlias -eq 'imDns').AsimRole -eq 'unifying') 'functions: workspace unifying parser classified'
+    Check (($fn | Where-Object FunctionAlias -eq 'FortinetFW').AsimSchema -eq '') 'functions: custom non-ASIM parser has no ASIM schema'
+    Check (($fn | Where-Object DisplayName -eq 'Fortinet traffic to high value assets').Kind -eq 'HuntingQuery') 'functions: hunting query recognised by category'
+    $cm = Csv $out 'content_table_map.csv'
+    $has = { param($ct, $cn, $rt, $ref) [bool]($cm | Where-Object { $_.ContentType -eq $ct -and $_.ContentName -eq $cn -and $_.ReferenceType -eq $rt -and $_.Reference -eq $ref }) }
+    Check (& $has 'AnalyticsRule' 'NXDOMAIN burst (workspace ASIM)' 'function' 'imDns') 'content map: rule -> workspace unifying parser'
+    Check (& $has 'Function' 'imDns' 'function' 'vimDnsInfobloxNIOS') 'content map: unifying parser -> source parser'
+    Check (& $has 'Function' 'imDns' 'function' '_Im_Dns') 'content map: unifying parser -> built-in parser'
+    Check (& $has 'Function' 'vimDnsInfobloxNIOS' 'table' 'Syslog') 'content map: source parser -> Syslog (so the chain reaches the table)'
+    Check (& $has 'HuntingQuery' 'Fortinet traffic to high value assets' 'function' 'FortinetFW') 'content map: hunting query -> custom parser'
+    Check (& $has 'HuntingQuery' 'Fortinet traffic to high value assets' 'watchlist' 'highValueAsset') 'content map: watchlist alias captured from inside a string literal'
+    Check (& $has 'AnalyticsRule' 'Office file download burst' 'table' 'OfficeActivity') 'content map: v1 rule references still present'
+    $set = Csv $out 'sentinel_settings.csv'
+    if ($scenario -eq 'denied') {
+        Check ((Csv $out 'read_errors.csv' | Where-Object { $_.Area -like 'sentinel_settings*' -and $_.SuggestedRole -like '*Sentinel Reader*' }).Count -ge 1) 'denied: settings 403 recorded with the Sentinel Reader role'
+    } else {
+        Check ((($set | Where-Object Kind -eq 'Ueba').DataSources) -match 'SigninLogs') 'settings: UEBA data sources listed'
+    }
+    Check ((Csv $out 'data_exports.csv' | Where-Object { $_.TableNames -eq 'Heartbeat' -and $_.DestinationType -eq 'EventHub' }).Count -eq 1) 'data exports: table and Event Hub destination listed'
+    Check (-not (Select-String -Path (Join-Path $out 'watchlists.csv'), (Join-Path $out 'automation_rules.csv') -Pattern '@contoso\.com' -Quiet)) 'privacy: no creator e-mail written for watchlists or automation rules'
+    Check ((Csv $out 'automation_rules.csv').Count -eq 1) 'automation rules listed'
+    $prof = Csv $out 'table_profile.csv'
+    Check ([bool]($prof | Where-Object { $_.TableName -eq 'AzureDiagnostics' -and $_.Value2 -eq 'AzureFirewallNetworkRule' })) 'profile: Analytics table broken down'
+    Check (-not ($prof | Where-Object { $_.TableName -in @('Event', 'SecurityEvent') })) 'profile: Basic-plan and unknown-plan tables never profiled'
+    Check (-not ($rest | Where-Object { $_.query -match '^let base = (Event|SecurityEvent)\b' })) 'profile: no query was sent for a Basic or unknown-plan table'
 
     $dc = Csv $out 'data_connectors.csv'
     Check ([bool]($dc | Where-Object Kind -eq 'GenericUI')) 'connectors: preview-only GenericUI kind captured'
