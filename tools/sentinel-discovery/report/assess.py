@@ -213,7 +213,7 @@ UEBA_MAY_READ = {'AADServicePrincipalSignInLogs', 'AADManagedIdentitySignInLogs'
                  'CommonSecurityLog', 'WindowsEvent', 'AWSGuardDuty'}
 
 
-def suggest(name, per_day, billable, free, deps, ueba, writable, complete, days, aux_ok=True):
+def suggest(name, per_day, billable, free, deps, ueba, writable, complete, days, aux_ok=True, plan=''):
     """(route, why). deps: dict from Dependencies.per_table() for this table, or {}."""
     reads = len(deps.get('rules_direct', ())) + len(deps.get('rules_parser', ()))
     if billable + free <= 0:
@@ -222,6 +222,8 @@ def suggest(name, per_day, billable, free, deps, ueba, writable, complete, days,
         return 'Keep native', 'Already sent by Abstract.'
     if billable == 0 and free > 0:
         return 'Keep native', 'Free to ingest in Sentinel.'
+    if (plan or '').lower() == 'auxiliary' and not ueba and not (deps.get('rules_direct') or deps.get('rules_parser')):
+        return 'Route through Abstract, lake only', 'Already on the lake-only (Auxiliary) plan; keep it there.'
     if writable == 'no':
         if ueba:
             return 'Keep native', 'UEBA reads or may read it, and only Microsoft\'s connector can write it.'

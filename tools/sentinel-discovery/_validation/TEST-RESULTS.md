@@ -15,6 +15,23 @@ workspace B has the Abstract content pack installed (functions, hunting queries,
 | Full script, workspace B | `Get-SentinelInventory.ps1 ...` | 36 of 36 areas ok, 0 read errors, 38 Azure calls |
 | Discovery workbook from both live zips, recalculated in LibreOffice | `report/build_discovery_report.py <zip> --customer ...` | built; no formula errors |
 
+## Real and seeded data (kit-test lab workspace, 2026-11-02)
+
+The kit-test workspace has a real Azure Monitor Agent collector (CEF from Fortinet FortiGate and FortiSASE, F5 BIG-IP ASM,
+Cisco ASA; Syslog from Meraki, a DNS server and the collector itself) plus Heartbeat and SentinelHealth. `seed/` added
+77,000 synthetic events and Sentinel content that uses every dependency path.
+
+| Check | Result |
+|---|---|
+| Kit run before seeding (real data only) | 36/36 areas ok, 0 read errors; 6 CEF device rows, 4 Syslog hosts, 1 agent, 2 connector health rows |
+| Seeded rows sent versus landed, 7 tables (`seed/verify_seed.py`) | 77,000 / 77,000, 0 DCRLogErrors |
+| Seeded content created (`seed/seed_content.py`) | 12 / 12 |
+| Kit run after seeding | 36/36 areas ok, 0 read errors; 10 rules, 44 functions, 56 content-map rows, watchlist, automation rule, summary rule, data export |
+| Dependency resolution (`report/assess.py`) on that run | direct, workspace-parser, built-in ASIM, watchlist, hunting and summary-rule paths all resolved to their tables |
+
+Pending a run after 00:00 UTC on 2026-11-03: seeded table volume, cost, routes and table breakdowns (Usage counts
+complete UTC days), and rule health for the seeded rules.
+
 ## Defects the live runs found, all fixed and covered by a test
 
 1. `Microsoft.SecurityInsights/settings` is documented at GA 2025-09-01 but Azure rejects it (NoRegisteredProviderFound): read with the preview pin. `queries.kql` C8 carried the same wrong version until `run_live.py` failed on it.

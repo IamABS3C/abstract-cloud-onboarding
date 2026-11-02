@@ -162,6 +162,10 @@ def test_lake_only_needs_volume_completeness_and_aux_support():
     assert S(aux_ok=False) == 'Route through Abstract'
 
 
+def test_auxiliary_tables_stay_in_the_lake():
+    assert S(per_day=0.5, plan='Auxiliary') == 'Route through Abstract, lake only'
+
+
 def test_no_data_free_and_abstract_tables():
     assert S(billable=0, free=0) == 'No data'
     assert S(billable=0, free=5) == 'Keep native'

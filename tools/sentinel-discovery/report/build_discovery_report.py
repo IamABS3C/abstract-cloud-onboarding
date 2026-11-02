@@ -392,7 +392,7 @@ def build(kit, customer, tracker, out, today, banners, prices=None):
         if not has_data:
             route, why = 'No data', f'Custom table with no data in the last {kit.days} days.'
         else:
-            route, why = assess.suggest(name, per_day, bill, free, dd, name in deps_all.ueba | deps_all.ueba_maybe, wclass, deps_all.complete, kit.days, can_write.aux_ok(name))
+            route, why = assess.suggest(name, per_day, bill, free, dd, name in deps_all.ueba | deps_all.ueba_maybe, wclass, deps_all.complete, kit.days, can_write.aux_ok(name), t.get('Plan') or '')
         rate = assess.plan_rate(prices, t.get('Plan') or 'Analytics', cap)
         monthly = round(per_day * assess.DAYS_PER_MONTH * rate, 2)
         lake_monthly = round(per_day * assess.DAYS_PER_MONTH * lake_rate, 2) if wclass != 'no' and can_write.aux_ok(name) else None
