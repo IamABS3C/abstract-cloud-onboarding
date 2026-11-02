@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""Stub Azure CLI for offline tests of Get-SentinelInventory.ps1. It never contacts Azure.
+
+Fixtures: fixtures/learn/*.json are Learn REST sample responses copied verbatim (extract_learn_samples.py).
+Everything marked SYNTHETIC below is made up to exercise paging, preview-only kinds, errors and joins.
+Scenario via SENTINV_SCENARIO: happy | denied. Every call is appended to SENTINV_CALLLOG as JSON lines.
+"""
+import copy, json, os, re, sys, urllib.parse
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+FX = os.path.join(HERE, '..', 'fixtures', 'learn')
+SCEN = os.environ.get('SENTINV_SCENARIO', 'happy')
+LOG = os.environ.get('SENTINV_CALLLOG')
+WS_GUID = '5b02755b-5bf4-430c-9487-45502a2a7e62'   # customerId in Learn's Workspaces - Get sample
+SUB = '00000000-0000-0000-0000-000000000000'
+WS_ID = f'/subscriptions/{SUB}/resourceGroups/rg-sentinel/providers/Microsoft.OperationalInsights/workspaces/law-sentinel'
+
+
+def learn(name):
+    with open(os.path.join(FX, name + '.json')) as f:
+        return json.load(f)
+
+
+def log(entry):
+    if LOG:
+        with open(LOG, 'a') as f:
+            f.write(json.dumps(entry) + '\n')
+
+
+def fail(reason, code, message, rc=1):
+    sys.stderr.write('ERROR: %s(%s)\n' % (reason, json.dumps({'error': {'code': code, 'message': message}})))
+    sys.exit(rc)
+
+
+def la(columns, rows):
+    # Shape per Learn "Response format for the Log Analytics Query API"
+    return {'tables': [{'name': 'PrimaryResult', 'columns': [{'name': c, 'type': t} for c, t in columns], 'rows': rows}]}
+
+
+def arg_rows(rows, skip=None):
+    d = {'totalRecords': len(rows), 'count': len(rows), 'data': rows, 'facets': [], 'resultTruncated': 'false'}
+    if skip:
+        d['$skipToken'] = skip
+    return d
+
+
+def to_arg_row(resource, sub, rg):
+    r = {k: resource.get(k) for k in ('id', 'name', 'location', 'kind', 'properties')}
+    r['subscriptionId'] = sub
+    r['resourceGroup'] = rg
+    return r
+
+
+def route_get(url):
+    u = urllib.parse.urlsplit(url)
+    q = dict(urllib.parse.parse_qsl(u.query, keep_blank_values=True))
+    path = u.path
+    api = q.get('api-version')
+    skip = q.get('$skipToken')
+    if path.endswith('/workspaces/law-sentinel') and api == '2025-07-01':
+        return learn('workspace_get')
+    if path == '/subscriptions' and api == '2022-12-01':
+        d = learn('subscriptions_list')
+        d.pop('nextLink', None)  # Learn's sample carries the placeholder "http://nextlink" (the kit correctly refuses to follow it)
+        return d
+    if path.endswith('/linkedServices') and api == '2025-07-01':
+        return learn('linked_services_list')
+    if path.endswith('/tables') and api == '2025-07-01':
+        if not skip:
+            d = learn('tables_list')
+            d['nextLink'] = 'https://management.azure.com' + path + '?api-version=2025-07-01&$skipToken=dGFibGVz%3D%3D'  # SYNTHETIC page 2
+            return d
+        if skip != 'dGFibGVz==':
+            fail('Bad Request', 'BadSkipToken', 'stub: skip token was not decoded correctly: %r' % skip)
+        # SYNTHETIC page 2: tables a Sentinel workspace would have
+        mk = lambda n, plan, sub, t='Microsoft': {'name': n, 'id': WS_ID + '/tables/' + n, 'properties': {'plan': plan, 'retentionInDays': 90, 'totalRetentionInDays': 365, 'archiveRetentionInDays': 275, 'retentionInDaysAsDefault': False, 'schema': {'name': n, 'tableType': t, 'tableSubType': sub}}}
+        return {'value': [mk('CommonSecurityLog', 'Analytics', 'DataCollectionRuleBased'), mk('Syslog', 'Analytics', 'DataCollectionRuleBased'),
+                          mk('Heartbeat', 'Analytics', 'Any'), mk('meraki_CL', 'Analytics', 'Classic', 'CustomLog'), mk('Event', 'Basic', 'DataCollectionRuleBased'),
+                          mk('OfficeActivity', 'Analytics', 'Any'), mk('Operation', 'Analytics', 'Any')]}
+    if '/providers/Microsoft.SecurityInsights/' in path:
+        if SCEN == 'denied' and path.endswith('/onboardingStates'):
+            fail('Forbidden', 'AuthorizationFailed', "The client 'x' with object id 'y' does not have authorization to perform action 'Microsoft.SecurityInsights/onboardingStates/read' over scope '%s'" % path)
+        if path.endswith('/onboardingStates') and api == '2025-09-01':
+            return learn('onboarding_states_list')
+        if path.endswith('/dataConnectors'):
+            if api == '2025-09-01':
+                d = learn('data_connectors_list_ga')
+                if not skip:
+                    return {'value': d['value'][:4], 'nextLink': 'https://management.azure.com' + path + '?api-version=2025-09-01&$skipToken=YWJj%2BZGVm%3D%3D'}
+                if skip != 'YWJj+ZGVm==':
+                    fail('Bad Request', 'BadSkipToken', 'stub: skip token was not decoded correctly: %r' % skip)
+                return {'value': d['value'][4:]}
+            if api == '2025-07-01-preview':
+                return learn('data_connectors_list_preview')
+        if path.endswith('/dataConnectorDefinitions') and api in ('2025-09-01', '2025-07-01-preview'):
+            return learn('data_connector_definitions_list')
+        if path.endswith('/contentPackages') and api == '2025-09-01':
+            return learn('content_packages_list')
+        if path.endswith('/contentProductPackages') and api == '2025-09-01':
+            d = learn('product_packages_list')
+            d['value'][0]['properties']['version'] = '2.1.0'  # SYNTHETIC: newer catalog version so UpdateAvailable must be true
+            return d
+        if path.endswith('/contentTemplates') and api == '2025-09-01':
+            d = learn('content_templates_list')
+            t = copy.deepcopy(d['value'][0])  # SYNTHETIC: one DataConnector-kind template
+            t['name'] = 'cef-ama-template'; t['id'] = t['id'].rsplit('/', 1)[0] + '/cef-ama-template'
+            t['properties']['contentKind'] = 'DataConnector'; t['properties']['displayName'] = 'Common Event Format (CEF) via AMA'
+            d['value'].append(t)
+            return d
+        if path.endswith('/alertRules'):
+            if api == '2025-09-01':
+                return learn('alert_rules_list_ga')
+            if api == '2025-07-01-preview':
+                d = learn('alert_rules_list_preview')
+                base = d['value'][0]['id'].rsplit('/', 1)[0]
+                # SYNTHETIC: preview-only NRT rule, and a scheduled rule using an ASIM parser
+                d['value'].append({'id': base + '/nrt-fortinet', 'name': 'nrt-fortinet', 'kind': 'NRT', 'properties': {
+                    'displayName': 'NRT Fortinet deny burst', 'enabled': True, 'severity': 'Medium',
+                    'query': 'CommonSecurityLog\n| where DeviceVendor == "Fortinet" // not Syslog\n| summarize count() by SourceIP'}})
+                d['value'].append({'id': base + '/asim-dns', 'name': 'asim-dns', 'kind': 'Scheduled', 'properties': {
+                    'displayName': 'ASIM DNS rare domain', 'enabled': False, 'severity': 'Low', 'queryFrequency': 'PT1H', 'queryPeriod': 'P1D',
+                    'query': '_Im_Dns(starttime=ago(1h))\n| join kind=inner (Heartbeat | distinct Computer) on $left.Dvc == $right.Computer'}})
+                # SYNTHETIC: column name that is also a table name (Operation), and a string literal naming a table (Event)
+                d['value'].append({'id': base + '/o365-download', 'name': 'o365-download', 'kind': 'Scheduled', 'properties': {
+                    'displayName': 'Office file download burst', 'enabled': True, 'severity': 'Low', 'queryFrequency': 'PT1H', 'queryPeriod': 'PT1H',
+                    'query': 'OfficeActivity\n| where Operation == "FileDownloaded" and RecordType != "Event"\n| summarize count() by UserId'}})
+                return d
+    fail('Not Found', 'StubNoRoute', 'stub has no fixture for GET ' + url)
+
+
+def route_arg(body):
+    q = body.get('query', '')
+    opts = body.get('options', {})
+    skip = opts.get('$skipToken')
+    if opts.get('resultFormat') != 'objectArray':
+        fail('Bad Request', 'StubAssert', 'kit must request objectArray')
+    if 'microsoft.operationsmanagement/solutions' in q:
+        return arg_rows([{'id': f'/subscriptions/{SUB}/resourceGroups/rg-sentinel/providers/Microsoft.OperationsManagement/solutions/SecurityInsights(law-sentinel)',
+                          'name': 'SecurityInsights(law-sentinel)', 'subscriptionId': SUB, 'resourceGroup': 'rg-sentinel', 'location': 'eastus',
+                          'workspaceResourceId': WS_ID.lower(), 'solutionSkuName': 'Unified', 'solutionCapacityReservationLevel': '', 'planProduct': 'OMSGallery/SecurityInsights'}])
+    if 'microsoft.operationalinsights/workspaces' in q:
+        return arg_rows([
+            {'id': WS_ID, 'name': 'law-sentinel', 'subscriptionId': SUB, 'resourceGroup': 'rg-sentinel', 'location': 'eastus', 'customerId': WS_GUID, 'skuName': 'PerGB2018', 'capacityReservationLevel': '', 'retentionInDays': '90', 'dailyQuotaGb': '-1'},
+            {'id': f'/subscriptions/{SUB}/resourceGroups/rg-ops/providers/Microsoft.OperationalInsights/workspaces/law-ops', 'name': 'law-ops', 'subscriptionId': SUB, 'resourceGroup': 'rg-ops', 'location': 'eastus', 'customerId': '11111111-1111-1111-1111-111111111111', 'skuName': 'PerGB2018', 'capacityReservationLevel': '', 'retentionInDays': '30', 'dailyQuotaGb': '5'}])
+    if 'microsoft.insights/datacollectionrules' in q:
+        d = learn('dcr_list')
+        if not skip:
+            return arg_rows([to_arg_row(d['value'][0], '703362b3-f278-4e4b-9179-c76eaf41ffc2', 'myResourceGroup')], skip='ZGNyLXBhZ2UtMg==')
+        if skip != 'ZGNyLXBhZ2UtMg==':
+            fail('Bad Request', 'BadSkipToken', 'stub: wrong skip token')
+        cef = {  # SYNTHETIC: CEF via AMA DCR sending to the target workspace, with a transform
+            'id': f'/subscriptions/{SUB}/resourceGroups/rg-collect/providers/Microsoft.Insights/dataCollectionRules/dcr-cef', 'name': 'dcr-cef', 'location': 'eastus', 'kind': 'Linux',
+            'properties': {'immutableId': 'dcr-00000000000000000000000000000001',
+                           'dataSources': {'syslog': [{'name': 'cefsrc', 'streams': ['Microsoft-CommonSecurityLog'], 'facilityNames': ['local4'], 'logLevels': ['Info']}]},
+                           'destinations': {'logAnalytics': [{'name': 'la1', 'workspaceResourceId': WS_ID, 'workspaceId': WS_GUID}]},
+                           'dataFlows': [{'streams': ['Microsoft-CommonSecurityLog'], 'destinations': ['la1'], 'transformKql': "source | where DeviceVendor != 'Noise'", 'outputStream': 'Microsoft-CommonSecurityLog'}]}}
+        # Learn sample "Workspace transformation DCR" (data-collection-rule-samples), verbatim properties
+        wt = {'id': f'/subscriptions/{SUB}/resourceGroups/rg-sentinel/providers/Microsoft.Insights/dataCollectionRules/ws-transforms', 'name': 'ws-transforms', 'location': 'eastus', 'kind': 'WorkspaceTransforms',
+              'properties': {'dataSources': {}, 'destinations': {'logAnalytics': [{'workspaceResourceId': WS_ID, 'name': 'clv2ws1'}]},
+                             'dataFlows': [{'streams': ['Microsoft-Table-LAQueryLogs'], 'destinations': ['clv2ws1'], 'transformKql': "source | where QueryText !contains 'LAQueryLogs' | extend Context = parse_json(RequestContext) | extend Workspace_CF = tostring(Context['workspaces'][0]) | project-away RequestContext, Context"},
+                                           {'streams': ['Microsoft-Table-Event'], 'destinations': ['clv2ws1'], 'transformKql': "source | where EventLevelName in ('Error', 'Critical', 'Warning') | project-away ParameterXml"}]}}
+        return arg_rows([to_arg_row(d['value'][1], '703362b3-f278-4e4b-9179-c76eaf41ffc2', 'herResourceGroup'), to_arg_row(cef, SUB, 'rg-collect'), to_arg_row(wt, SUB, 'rg-sentinel')])
+    if 'microsoft.insights/datacollectionendpoints' in q:
+        d = learn('dce_list')
+        rows = []
+        for e in d['value']:
+            p = e.get('properties', {})
+            rows.append({'id': e['id'], 'name': e['name'], 'subscriptionId': '703362b3-f278-4e4b-9179-c76eaf41ffc2', 'resourceGroup': 'myResourceGroup', 'location': e.get('location'), 'kind': e.get('kind'),
+                         'logsIngestionEndpoint': (p.get('logsIngestion') or {}).get('endpoint'), 'configurationAccessEndpoint': (p.get('configurationAccess') or {}).get('endpoint'),
+                         'publicNetworkAccess': (p.get('networkAcls') or {}).get('publicNetworkAccess'), 'immutableId': p.get('immutableId')})
+        return arg_rows(rows)
+    if 'microsoft.insights/datacollectionruleassociations' in q:
+        if SCEN == 'denied' and q.lstrip().startswith('insightsresources'):
+            fail('Bad Request', 'BadRequest', "Please provide below info when asking for support: ... Table 'insightsresources' could not be found")
+        d = learn('dcra_list_by_rule')
+        a = d['value'][0]
+        rows = [{'id': a['id'], 'name': a['name'], 'dataCollectionRuleId': a['properties'].get('dataCollectionRuleId'), 'dataCollectionEndpointId': a['properties'].get('dataCollectionEndpointId'), 'description': a['properties'].get('description')},
+                {'id': f'/subscriptions/{SUB}/resourceGroups/rg-onprem/providers/Microsoft.HybridCompute/machines/cef-collector-01/providers/Microsoft.Insights/dataCollectionRuleAssociations/cef-assoc',  # SYNTHETIC Arc machine
+                 'name': 'cef-assoc', 'dataCollectionRuleId': f'/subscriptions/{SUB}/resourceGroups/rg-collect/providers/Microsoft.Insights/dataCollectionRules/dcr-cef', 'dataCollectionEndpointId': '', 'description': ''}]
+        return arg_rows(rows)
+    fail('Bad Request', 'StubNoRoute', 'stub has no ARG fixture for query: ' + q[:120])
+
+
+def route_la(body):
+    q = body.get('query', '')
+    if not re.fullmatch(r'P\d+D', body.get('timespan', '')):
+        fail('Bad Request', 'StubAssert', 'timespan must be ISO 8601 days')
+    if 'BillableGB = sumif' in q:
+        return la([('DataType', 'string'), ('BillableGB', 'real'), ('FreeGB', 'real'), ('FirstRecordUtc', 'datetime'), ('LastCompleteDayRecordUtc', 'datetime'), ('Solutions', 'dynamic')],
+                  [['CommonSecurityLog', 6912.5, 0.0, '2026-09-24T00:00:00Z', '2026-10-24T23:00:00Z', ['SecurityInsights']],
+                   ['Syslog', 120.25, 0.0, '2026-09-24T00:00:00Z', '2026-10-24T23:00:00Z', ['SecurityInsights', 'LogManagement']],
+                   ['Heartbeat', 0.0, 1.5, '2026-09-24T00:00:00Z', '2026-10-24T23:00:00Z', ['LogManagement']],
+                   ['SecurityEvent', 280.0, 0.0, '2026-09-24T00:00:00Z', '2026-10-24T23:00:00Z', ['Security']]])
+    if 'LastUsageRecordUtc = max(EndTime)' in q:
+        return la([('DataType', 'string'), ('LastUsageRecordUtc', 'datetime')],
+                  [['CommonSecurityLog', '2026-10-25T01:00:00Z'], ['Syslog', '2026-10-25T01:00:00Z'], ['Heartbeat', '2026-10-25T01:00:00Z'], ['SecurityEvent', '2026-10-25T00:00:00Z'], ['GitHubAuditLogPolling_CL', '2026-10-20T00:00:00Z']])
+    if 'GB = sum(Quantity)' in q:
+        return la([('Day', 'datetime'), ('DataType', 'string'), ('IsBillable', 'bool'), ('GB', 'real')],
+                  [['2026-10-23T00:00:00Z', 'CommonSecurityLog', True, 230.1], ['2026-10-24T00:00:00Z', 'CommonSecurityLog', True, 231.7]])
+    if 'SentinelHealth' in q:
+        if SCEN == 'denied':
+            fail('Bad Request', 'BadArgumentError', "'where' operator: Failed to resolve table or column expression named 'SentinelHealth'")
+        if '"Data connector"' in q:
+            return la([('ConnectorName', 'string'), ('ConnectorKind', 'string'), ('LastStatus', 'string'), ('LastOperation', 'string'), ('LastReason', 'string'), ('LastDescription', 'string'), ('LastEventUtc', 'datetime'), ('Failures', 'long'), ('Successes', 'long'), ('Events', 'long'), ('SentinelResourceId', 'string')],
+                      [['Office 365', 'Office365', 'Success', 'Data fetch status change', '', 'Data fetch succeeded', '2026-10-24T10:00:00Z', 0, 30, 30, '/x/office365']])
+        return la([('RuleName', 'string'), ('RuleKind', 'string'), ('SentinelResourceId', 'string'), ('Runs', 'long'), ('Failures', 'long'), ('LastRunUtc', 'datetime')],
+                  [['NRT Fortinet deny burst', 'NRT', '/x/nrt', 43200, 2, '2026-10-25T01:59:00Z']])
+    if q.startswith('Heartbeat'):
+        cols = [('Computer', 'string'), ('AgentType', 'string'), ('Category', 'string'), ('OSType', 'string'), ('OSName', 'string'), ('OSMajorVersion', 'string'), ('OSMinorVersion', 'string'), ('AgentVersion', 'string'), ('ComputerEnvironment', 'string'), ('ResourceId', 'string'), ('ResourceType', 'string'), ('ComputerIP', 'string'), ('SourceSystem', 'string'), ('Solutions', 'string'), ('LastHeartbeatUtc', 'datetime')]
+        rows = [['cef-collector-01', 'AMA', 'Azure Monitor Agent', 'Linux', 'Ubuntu', '22', '04', '1.33.1', 'Non-Azure', '', 'machines', '10.0.0.4', 'Linux', '', '2026-10-25T01:59:00Z'],
+                ['dc01', 'Direct Agent (legacy Log Analytics agent, MMA/OMS)', 'Direct Agent', 'Windows', 'Windows Server 2019', '10', '0', '10.20.18069.0', 'Non-Azure', '', '', '10.0.1.10', 'OpsManager', 'security', '2026-10-25T01:58:00Z']]
+        d = la(cols, rows)
+        if SCEN == 'denied':
+            d['error'] = {'code': 'PartialError', 'message': 'There were some errors when processing your query.', 'details': [{'code': 'EngineError', 'message': 'Something went wrong processing your query on the server.'}]}
+        return d
+    if q.startswith('CommonSecurityLog'):
+        return la([('DeviceVendor', 'string'), ('DeviceProduct', 'string'), ('DeviceVersion', 'string'), ('Computer', 'string'), ('CollectorHostName', 'string'), ('IsBillable', 'string'), ('Events', 'long'), ('BilledGB', 'real'), ('FirstSeenUtc', 'datetime'), ('LastSeenUtc', 'datetime')],
+                  [['Fortinet', 'Fortigate', '7.2', 'cef-collector-01', 'cef-collector-01', 'True', 150000000, 180.123456789, '2026-10-24T00:00:00Z', '2026-10-24T23:59:59Z'],
+                   ['', '', '', 'cef-collector-01', 'cef-collector-01', 'True', 1000, 0.0000123, '2026-10-24T00:00:00Z', '2026-10-24T23:59:59Z']])
+    if q.startswith('Syslog'):
+        return la([('Computer', 'string'), ('HostName', 'string'), ('CollectorHostName', 'string'), ('Facility', 'string'), ('IsBillable', 'string'), ('Events', 'long'), ('BilledGB', 'real'), ('FirstSeenUtc', 'datetime'), ('LastSeenUtc', 'datetime'), ('ProcessNames', 'dynamic')],
+                  [['cef-collector-01', 'meraki-mx', 'cef-collector-01', 'local0', 'True', 4000000, 3.9, '2026-10-24T00:00:00Z', '2026-10-24T23:59:59Z', ['urls', 'flows']]])
+    fail('Bad Request', 'StubNoRoute', 'stub has no LA fixture for query: ' + q[:120])
+
+
+def main():
+    a = sys.argv[1:]
+    log({'argv': a})
+    if a[:2] == ['account', 'show']:
+        print(json.dumps({'tenantId': '22222222-2222-2222-2222-222222222222', 'id': SUB, 'user': {'name': 'tester@example.com', 'type': 'user'}}))
+        return
+    if a[:1] == ['version']:
+        print(json.dumps({'azure-cli': '0.0.0-stub', 'extensions': {}}))
+        return
+    if a[:1] != ['rest']:
+        log({'UNEXPECTED': a})
+        sys.stderr.write('stub: unexpected az command\n')
+        sys.exit(99)
+    opts = {}
+    i = 1
+    while i < len(a):
+        k = a[i]
+        if k == '--only-show-errors':
+            opts[k] = True; i += 1; continue
+        opts[k] = a[i + 1]; i += 2
+    def load(v):
+        if v is None:
+            return None
+        if v.startswith('@'):
+            with open(v[1:], encoding='utf-8') as f:
+                return json.load(f)
+        return json.loads(v)
+    method = opts.get('--method')
+    url = opts.get('--url')
+    params = load(opts.get('--url-parameters'))
+    if params:
+        url = url + ('&' if '?' in url else '?') + urllib.parse.urlencode(params, quote_via=urllib.parse.quote)
+    body = load(opts.get('--body'))
+    headers = load(opts.get('--headers'))
+    log({'method': method, 'url': url, 'resource': opts.get('--resource'), 'headers': headers, 'usedUrlParams': params is not None, 'query': (body or {}).get('query')})
+    if method not in ('get', 'post'):
+        log({'UNEXPECTED_METHOD': method}); sys.exit(98)
+    if method == 'get':
+        payload = route_get(url)
+    elif url.startswith('https://management.azure.com/providers/Microsoft.ResourceGraph/resources?api-version=2024-04-01'):
+        payload = route_arg(body)
+    elif re.fullmatch(r'https://api\.loganalytics\.io/v1/workspaces/[0-9a-f-]{36}/query', url):
+        if opts.get('--resource') != 'https://api.loganalytics.io':
+            fail('Unauthorized', 'StubAssert', 'LA call without --resource https://api.loganalytics.io', 1)
+        if (headers or {}).get('Prefer') != 'wait=600':
+            fail('Bad Request', 'StubAssert', 'LA call without Prefer: wait=600')
+        payload = route_la(body)
+    else:
+        log({'UNEXPECTED_POST': url}); sys.exit(97)
+    with open(opts['--output-file'], 'w', encoding='utf-8') as f:
+        json.dump(payload, f)
+
+
+main()

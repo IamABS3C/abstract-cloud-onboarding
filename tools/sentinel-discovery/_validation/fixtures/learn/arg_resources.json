@@ -1,0 +1,16 @@
+{
+ "count": 2,
+ "data": [
+  {
+   "count": 7,
+   "properties_storageProfile_osDisk_osType": "Linux"
+  },
+  {
+   "count": 23,
+   "properties_storageProfile_osDisk_osType": "Windows"
+  }
+ ],
+ "facets": [],
+ "resultTruncated": "false",
+ "totalRecords": 2
+}

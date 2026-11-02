@@ -1,0 +1,5 @@
+_validation/run/
+_validation/live-run*/
+sentinel-inventory-*/
+sentinel-inventory-*.zip
+__pycache__/

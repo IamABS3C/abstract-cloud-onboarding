@@ -1,0 +1,134 @@
+#Requires -Version 7.0
+# Offline test of Get-SentinelInventory.ps1 against the stub az in ./bin. Never contacts Azure:
+# the stub is first on PATH and AZURE_CONFIG_DIR points at an empty folder, so a real az would be signed out.
+$ErrorActionPreference = 'Stop'
+$here = $PSScriptRoot
+$kit = Split-Path $here -Parent
+$script = Join-Path $kit 'Get-SentinelInventory.ps1'
+$work = Join-Path $here 'run'
+if (Test-Path $work) { Remove-Item -Recurse -Force $work }
+New-Item -ItemType Directory -Path $work | Out-Null
+& chmod +x (Join-Path $here 'bin/az')
+$env:PATH = (Join-Path $here 'bin') + [IO.Path]::PathSeparator + $env:PATH
+$env:AZURE_CONFIG_DIR = (New-Item -ItemType Directory -Path (Join-Path $work 'empty-azure-config')).FullName
+$script:failed = 0
+$script:passed = 0
+$lines = [System.Collections.Generic.List[string]]::new()
+function Check([bool]$Cond, [string]$Msg) {
+    if ($Cond) { $script:passed++; $lines.Add("PASS  $Msg") } else { $script:failed++; $lines.Add("FAIL  $Msg") }
+}
+function Csv($dir, $name) { Import-Csv -Path (Join-Path $dir $name) }
+function Header($dir, $name) { (Get-Content -Path (Join-Path $dir $name) -TotalCount 1) }
+
+$expectedFiles = 'workspace.csv', 'subscriptions_in_scope.csv', 'workspaces_visible.csv', 'linked_services.csv', 'tables.csv', 'usage_daily.csv',
+    'data_connectors.csv', 'data_connector_definitions.csv', 'data_connector_templates.csv', 'connector_health.csv', 'content_hub_solutions.csv',
+    'dcr_dataflows.csv', 'dcr_datasources.csv', 'dces.csv', 'dcr_associations.csv', 'agents.csv', 'cef_senders.csv', 'syslog_senders.csv',
+    'analytic_rules.csv', 'rule_table_map.csv', 'analytic_rule_health.csv', 'read_errors.csv', 'summary.json'
+
+foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
+    $lines.Add("== scenario: $scenario")
+    $out = Join-Path $work $scenario
+    $log = Join-Path $work "$scenario-calls.jsonl"
+    $env:SENTINV_SCENARIO = $(if ($scenario -eq 'denied') { 'denied' } else { 'happy' })
+    $env:SENTINV_CALLLOG = $log
+    $env:SENTINV_FORCE_URLPARAMS = $(if ($scenario -eq 'happy-urlparams') { '1' } else { '0' })
+    $console = & pwsh -NoProfile -File $script -SubscriptionId 00000000-0000-0000-0000-000000000000 -ResourceGroup rg-sentinel -WorkspaceName law-sentinel -OutDir $out 2>&1
+    $code = $LASTEXITCODE
+    $console | Set-Content -Path (Join-Path $work "$scenario-console.txt")
+    Check ($code -eq 0) "script exits 0 (got $code)"
+    Check (Test-Path "$out.zip") 'zip written'
+    foreach ($f in $expectedFiles) { Check (Test-Path (Join-Path $out $f)) "file present: $f" }
+
+    # Safety: every az call is account show, version, or rest GET/POST to the allowlisted hosts.
+    $calls = Get-Content $log | ForEach-Object { $_ | ConvertFrom-Json }
+    $argvs = $calls | Where-Object { $_.PSObject.Properties['argv'] } | ForEach-Object { ($_.argv -join ' ') }
+    $bad = $argvs | Where-Object { $_ -notmatch '^(account show|version|rest) ' -and $_ -ne 'version --output json' }
+    Check (-not $bad) 'only az account show / version / rest were invoked'
+    $rest = $calls | Where-Object { $_.PSObject.Properties['method'] }
+    Check (-not ($rest | Where-Object { $_.method -notin @('get', 'post') })) 'rest methods are only get/post'
+    Check (-not ($rest | Where-Object { $_.method -eq 'get' -and $_.url -notmatch '^https://management\.azure\.com/' })) 'every GET goes to management.azure.com'
+    Check (-not ($rest | Where-Object { $_.method -eq 'post' -and $_.url -notmatch '^https://management\.azure\.com/providers/Microsoft\.ResourceGraph/resources\?api-version=2024-04-01$' -and $_.url -notmatch '^https://api\.loganalytics\.io/v1/workspaces/[0-9a-f-]{36}/query$' })) 'every POST is a Resource Graph or Log Analytics query'
+    Check (-not ($calls | Where-Object { $_.PSObject.Properties['UNEXPECTED'] -or $_.PSObject.Properties['UNEXPECTED_METHOD'] -or $_.PSObject.Properties['UNEXPECTED_POST'] })) 'stub saw no unexpected command'
+    if ($scenario -eq 'happy-urlparams') {
+        Check ([bool]($rest | Where-Object { $_.usedUrlParams -and $_.url -match 'skipToken' })) 'Windows path: nextLink query string passed via --url-parameters and decoded'
+    }
+
+    $sum = Get-Content (Join-Path $out 'summary.json') -Raw | ConvertFrom-Json -Depth 50
+    Check ($sum.readOnly -eq $true) 'summary.json readOnly=true'
+    Check ($null -ne $sum.areas.tables) 'summary.json has nested area objects (no depth truncation)'
+
+    # Header-only CSV still has its header
+    Check ((Header $out 'linked_services.csv') -eq '"Name","Id","ResourceId","WriteAccessResourceId","ProvisioningState"') 'linked_services.csv header is fixed'
+
+    $tables = Csv $out 'tables.csv'
+    Check ([bool]($tables | Where-Object TableName -eq 'CommonSecurityLog')) 'tables: page 2 of Tables API read (nextLink followed, skip token decoded)'
+    Check (($tables | Where-Object TableName -eq 'meraki_CL').IngestionPath -like 'Classic*') 'tables: Classic subtype labelled'
+    Check (($tables | Where-Object TableName -eq 'SecurityEvent').Source -eq 'Usage only') 'tables: Usage-only table kept'
+    Check (($tables | Where-Object TableName -eq 'Heartbeat').FreeGB -eq '1.5') 'tables: free volume kept'
+    Check (($tables | Where-Object TableName -eq 'CommonSecurityLog').BillableGBPerDay -eq '230.4167') 'tables: GB/day = billable / 30'
+
+    $rules = Csv $out 'analytic_rules.csv'
+    Check ([bool]($rules | Where-Object { $_.Kind -eq 'NRT' -and $_.ApiVersions -eq '2025-07-01-preview' })) 'rules: preview-only NRT rule captured and labelled preview'
+    $nrt = $rules | Where-Object Kind -eq 'NRT'
+    Check ($nrt.TablesReferenced -eq 'CommonSecurityLog') 'rules: NRT maps to CommonSecurityLog only (comment mention of Syslog ignored)'
+    $asim = $rules | Where-Object DisplayName -eq 'ASIM DNS rare domain'
+    Check ($asim.FunctionsReferenced -eq '_Im_Dns' -and $asim.TablesReferenced -eq 'Heartbeat') 'rules: ASIM function and table both recorded'
+    Check ([bool]($rules | Where-Object { $_.Kind -eq 'Fusion' -and $_.ApiVersions -eq '2025-09-01;2025-07-01-preview' })) 'rules: GA+preview union keeps one row per id'
+    $o365 = $rules | Where-Object DisplayName -eq 'Office file download burst'
+    Check ($o365.TablesReferenced -eq 'OfficeActivity' -and $o365.TableNamesInTextOnly -eq 'Operation') 'rules: column named like a table (Operation) is tagged text-only, not a table; string literal "Event" ignored'
+    $map = Csv $out 'rule_table_map.csv'
+    Check ([bool]($map | Where-Object { $_.RuleName -eq 'Office file download burst' -and $_.Reference -eq 'OfficeActivity' -and $_.MatchType -eq 'table-position' })) 'rule map: OfficeActivity = table-position'
+    Check ([bool]($map | Where-Object { $_.RuleName -eq 'Office file download burst' -and $_.Reference -eq 'Operation' -and $_.MatchType -eq 'text-only' })) 'rule map: Operation = text-only'
+    Check (-not ($map | Where-Object { $_.RuleName -eq 'Office file download burst' -and $_.Reference -eq 'Event' })) 'rule map: table name inside a string literal not matched'
+    Check ([bool]($map | Where-Object { $_.RuleName -eq 'ASIM DNS rare domain' -and $_.Reference -eq 'Heartbeat' -and $_.MatchType -eq 'table-position' })) 'rule map: table inside join ( ... ) = table-position'
+
+    $dc = Csv $out 'data_connectors.csv'
+    Check ([bool]($dc | Where-Object Kind -eq 'GenericUI')) 'connectors: preview-only GenericUI kind captured'
+    # Learn's preview sample gives APIPolling the same resource name as GenericUI, so only one of the two can survive the union.
+    Check ([bool]($dc | Where-Object { $_.Kind -eq 'ThreatIntelligenceTaxii' -and $_.ApiVersions -eq '2025-07-01-preview' })) 'connectors: preview-only ThreatIntelligenceTaxii kind captured and labelled preview'
+    Check ([bool]($dc | Where-Object { $_.Kind -eq 'MicrosoftCloudAppSecurity' -and $_.ApiVersions -eq '2025-09-01;2025-07-01-preview' })) 'connectors: GA page 2 (nextLink with encoded + and =) read and unioned with preview'
+    $raw = Get-Content (Join-Path $out 'data_connectors.csv') -Raw
+    Check ($raw -notmatch '"password"|clientSecret|"apiKey"') 'connectors: no auth/secret fields exported'
+
+    $hub = Csv $out 'content_hub_solutions.csv'
+    Check (($hub | Select-Object -First 1).UpdateAvailable -eq 'true') 'content hub: installed 2.0.0 < catalog 2.1.0 -> UpdateAvailable=true'
+    Check ([bool]((Csv $out 'data_connector_templates.csv') | Where-Object DisplayName -like 'Common Event Format*')) 'connector templates: DataConnector-kind template listed'
+
+    $flows = Csv $out 'dcr_dataflows.csv'
+    Check ([bool]($flows | Where-Object { $_.DcrName -eq 'dcr-cef' -and $_.SendsToThisWorkspace -eq 'true' -and $_.OutputTable -eq 'CommonSecurityLog' -and $_.TransformKql -like 'source*' })) 'DCR: CEF flow, transform and target workspace resolved'
+    Check ([bool]($flows | Where-Object { $_.DcrName -eq 'myCollectionRule' -and $_.InputStream -eq 'Microsoft-Syslog' -and $_.OutputTable -eq 'Syslog' -and $_.DataSourceTypes -eq 'syslog' })) 'DCR: Learn sample flow mapped (page 1 of Resource Graph)'
+    Check ([bool]($flows | Where-Object DcrName -eq 'dcr-cef')) 'DCR: Resource Graph $skipToken page 2 read'
+    Check ([bool]($flows | Where-Object { $_.DcrKind -eq 'WorkspaceTransforms' -and $_.InputStream -eq 'Microsoft-Table-LAQueryLogs' -and $_.OutputTable -eq 'LAQueryLogs' -and $_.SendsToThisWorkspace -eq 'true' })) 'DCR: workspace transformation stream Microsoft-Table-X maps to table X'
+    $src = Csv $out 'dcr_datasources.csv'
+    Check ([bool]($src | Where-Object { $_.SourceType -eq 'windowsEventLogs' -and $_.XPathQueries -like 'Security!*' })) 'DCR: data sources flattened (xPath)'
+    $assoc = Csv $out 'dcr_associations.csv'
+    Check ([bool]($assoc | Where-Object { $_.TargetResourceType -eq 'Microsoft.HybridCompute/machines' -and $_.DcrName -eq 'dcr-cef' -and $_.DcrVisible -eq 'true' })) 'DCRA: Arc machine association joined to its DCR'
+    Check ([bool]($assoc | Where-Object TargetResourceType -eq 'Microsoft.Compute/virtualMachines')) 'DCRA: VM association listed'
+
+    $ws = Csv $out 'workspace.csv'
+    Check ($ws.SentinelSolutionSku -eq 'Unified' -and $ws.LogAnalyticsSku) 'workspace: LA sku and Sentinel solution sku both captured'
+    $cef = Csv $out 'cef_senders.csv'
+    Check (($cef | Where-Object DeviceVendor -eq 'Fortinet').BilledGB -eq '180.123456789') 'CEF: numbers written with invariant culture'
+    Check ((Csv $out 'syslog_senders.csv').ProcessNames -eq 'urls;flows') 'Syslog: dynamic arrays flattened with ;'
+    Check (((Csv $out 'agents.csv') | Where-Object AgentType -eq 'AMA').Computer -eq 'cef-collector-01') 'agents: AMA identified'
+
+    $errs = Csv $out 'read_errors.csv'
+    if ($scenario -eq 'denied') {
+        Check ([bool]($errs | Where-Object { $_.Area -eq 'sentinel_onboarding' -and $_.FailureClass -eq '403' -and $_.SuggestedRole -like 'Microsoft Sentinel Reader*' })) 'denied: 403 recorded with the role to grant'
+        Check ($sum.areas.connector_health.status -eq 'table-absent') 'denied: missing SentinelHealth = table-absent, not failure'
+        Check ($sum.areas.agents.status -eq 'partial') 'denied: 200 with error property = partial'
+        Check ($sum.areas.dcr_associations.status -eq 'ok' -and $sum.areas.dcr_associations.note -like '*insightresources*') 'denied: Resource Graph table-name fallback used'
+        Check (-not ($errs | Where-Object Area -eq 'dcr_associations')) 'denied: superseded error for the first table spelling removed'
+        Check ([bool](@($console | Where-Object { "$_" -match 'were not read' }).Count)) 'denied: console lists what could not be read'
+        Check ($sum.areas.workspace.note -ne $null) 'denied: workspace area still reported'
+    } else {
+        Check ($errs.Count -eq 0) "no read errors in $scenario (got $($errs.Count))"
+        Check ($sum.areas.connector_health.status -eq 'ok') 'connector health read'
+    }
+}
+
+$lines.Add('')
+$lines.Add("passed=$($script:passed) failed=$($script:failed)")
+$lines | Set-Content -Path (Join-Path $here 'test-results.txt')
+$lines | ForEach-Object { Write-Host $_ }
+if ($script:failed -gt 0) { exit 1 }
