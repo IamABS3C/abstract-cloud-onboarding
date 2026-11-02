@@ -36,9 +36,18 @@ PASS  file present: soc_recommendations.csv
 PASS  file present: summary_rules.csv
 PASS  file present: workbooks.csv
 PASS  file present: playbooks.csv
+PASS  file present: licenses.csv
+PASS  file present: tenant_settings.csv
+PASS  file present: caller_permissions.csv
+PASS  file present: locks.csv
+PASS  file present: defender_plans.csv
+PASS  file present: private_link_scopes.csv
+PASS  file present: policy_assignments.csv
+PASS  file present: key_vaults.csv
 PASS  only az account show / version / rest were invoked
 PASS  rest methods are only get/post
-PASS  every GET goes to management.azure.com
+PASS  every GET goes to management.azure.com, or is one of the two allowed Graph reads
+PASS  Graph is only ever read
 PASS  every POST is a Resource Graph or Log Analytics query
 PASS  stub saw no unexpected command
 PASS  summary.json readOnly=true
@@ -87,6 +96,14 @@ PASS  workbooks: tables they read are in the content map
 PASS  workbooks: query text not written
 PASS  data lake: onboarding resource reported in workspace.csv
 PASS  playbooks: Sentinel-triggered Logic App listed
+PASS  licenses: E5 and E7 marked eligible for the Sentinel data grant, others not
+PASS  tenant settings: users cannot register apps
+PASS  Defender plans: Servers P2 found in each searched subscription, Free plans left out
+PASS  caller permissions: wildcard actions and notActions both honoured
+PASS  locks listed once each
+PASS  network: private-only ingestion scope that holds this workspace detected
+PASS  policy: only assignments that reach the workspace RG; parameterised Deny effect resolved
+PASS  key vaults listed
 PASS  profile: Analytics table broken down
 PASS  profile: Basic-plan and unknown-plan tables never profiled
 PASS  profile: a table with no named columns is broken down by _ResourceId
@@ -149,9 +166,18 @@ PASS  file present: soc_recommendations.csv
 PASS  file present: summary_rules.csv
 PASS  file present: workbooks.csv
 PASS  file present: playbooks.csv
+PASS  file present: licenses.csv
+PASS  file present: tenant_settings.csv
+PASS  file present: caller_permissions.csv
+PASS  file present: locks.csv
+PASS  file present: defender_plans.csv
+PASS  file present: private_link_scopes.csv
+PASS  file present: policy_assignments.csv
+PASS  file present: key_vaults.csv
 PASS  only az account show / version / rest were invoked
 PASS  rest methods are only get/post
-PASS  every GET goes to management.azure.com
+PASS  every GET goes to management.azure.com, or is one of the two allowed Graph reads
+PASS  Graph is only ever read
 PASS  every POST is a Resource Graph or Log Analytics query
 PASS  stub saw no unexpected command
 PASS  Windows path: nextLink query string passed via --url-parameters and decoded
@@ -201,6 +227,14 @@ PASS  workbooks: tables they read are in the content map
 PASS  workbooks: query text not written
 PASS  data lake: onboarding resource reported in workspace.csv
 PASS  playbooks: Sentinel-triggered Logic App listed
+PASS  licenses: E5 and E7 marked eligible for the Sentinel data grant, others not
+PASS  tenant settings: users cannot register apps
+PASS  Defender plans: Servers P2 found in each searched subscription, Free plans left out
+PASS  caller permissions: wildcard actions and notActions both honoured
+PASS  locks listed once each
+PASS  network: private-only ingestion scope that holds this workspace detected
+PASS  policy: only assignments that reach the workspace RG; parameterised Deny effect resolved
+PASS  key vaults listed
 PASS  profile: Analytics table broken down
 PASS  profile: Basic-plan and unknown-plan tables never profiled
 PASS  profile: a table with no named columns is broken down by _ResourceId
@@ -263,9 +297,18 @@ PASS  file present: soc_recommendations.csv
 PASS  file present: summary_rules.csv
 PASS  file present: workbooks.csv
 PASS  file present: playbooks.csv
+PASS  file present: licenses.csv
+PASS  file present: tenant_settings.csv
+PASS  file present: caller_permissions.csv
+PASS  file present: locks.csv
+PASS  file present: defender_plans.csv
+PASS  file present: private_link_scopes.csv
+PASS  file present: policy_assignments.csv
+PASS  file present: key_vaults.csv
 PASS  only az account show / version / rest were invoked
 PASS  rest methods are only get/post
-PASS  every GET goes to management.azure.com
+PASS  every GET goes to management.azure.com, or is one of the two allowed Graph reads
+PASS  Graph is only ever read
 PASS  every POST is a Resource Graph or Log Analytics query
 PASS  stub saw no unexpected command
 PASS  summary.json readOnly=true
@@ -313,6 +356,12 @@ PASS  workbooks: Syslog named in two queries gives one row
 PASS  workbooks: tables they read are in the content map
 PASS  workbooks: query text not written
 PASS  playbooks: Sentinel-triggered Logic App listed
+PASS  denied: Graph 403 recorded with the Entra role to grant
+PASS  caller permissions: wildcard actions and notActions both honoured
+PASS  locks listed once each
+PASS  network: private-only ingestion scope that holds this workspace detected
+PASS  policy: only assignments that reach the workspace RG; parameterised Deny effect resolved
+PASS  key vaults listed
 PASS  profile: Analytics table broken down
 PASS  profile: Basic-plan and unknown-plan tables never profiled
 PASS  profile: a table with no named columns is broken down by _ResourceId
@@ -343,4 +392,4 @@ PASS  denied: superseded error for the first table spelling removed
 PASS  denied: console lists what could not be read
 PASS  denied: workspace area still reported
 
-passed=341 failed=0
+passed=390 failed=0

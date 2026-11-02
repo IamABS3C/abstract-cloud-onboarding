@@ -51,7 +51,22 @@ def to_arg_row(resource, sub, rg):
     return r
 
 
+def route_graph(url, path, q):
+    if SCEN == 'denied':
+        fail('Forbidden', 'Authorization_RequestDenied', 'Insufficient privileges to complete the operation.')
+    if path == '/v1.0/subscribedSkus':  # SYNTHETIC, shape per Graph subscribedSkus
+        return {'value': [{'skuId': '06ebc4ee-1bb5-47dd-8120-11324bc54e06', 'skuPartNumber': 'SPE_E5', 'appliesTo': 'User', 'consumedUnits': 1200, 'prepaidUnits': {'enabled': 1500}},
+                          {'skuId': '11111111-2222-3333-4444-555555555555', 'skuPartNumber': 'Microsoft_365_E7', 'appliesTo': 'User', 'consumedUnits': 300, 'prepaidUnits': {'enabled': 300}},
+                          {'skuId': 'f30db892-07e9-47e9-837c-80727f46fd3d', 'skuPartNumber': 'FLOW_FREE', 'appliesTo': 'User', 'consumedUnits': 2, 'prepaidUnits': {'enabled': 10000}}]}
+    if path == '/v1.0/policies/authorizationPolicy':
+        return {'defaultUserRolePermissions': {'allowedToCreateApps': False}}
+    fail('Not Found', 'StubNoRoute', 'stub has no Graph route for ' + url)
+
+
 def route_get(url):
+    if url.startswith('https://graph.microsoft.com/'):
+        u = urllib.parse.urlsplit(url)
+        return route_graph(url, u.path, dict(urllib.parse.parse_qsl(u.query)))
     u = urllib.parse.urlsplit(url)
     q = dict(urllib.parse.parse_qsl(u.query, keep_blank_values=True))
     path = u.path
@@ -106,6 +121,19 @@ def route_get(url):
         mk = lambda n, src: {'id': f'/subscriptions/{SUB}/resourceGroups/rg-sentinel/providers/microsoft.insights/workbooks/{n}', 'name': n, 'kind': 'shared',
                              'properties': {'displayName': 'Workbook ' + n, 'category': 'sentinel', 'sourceId': src, 'serializedData': wbq, 'version': '1.0', 'timeModified': '2026-10-01T00:00:00Z'}}
         return {'value': [mk('wb-mine', WS_ID.lower()), mk('wb-other', WS_ID.lower().replace('law-sentinel', 'law-ops'))]}
+    if path.endswith('/providers/Microsoft.Authorization/permissions') and api == '2022-04-01':
+        return {'value': [{'actions': ['*/read', 'Microsoft.Resources/deployments/*', 'Microsoft.Insights/*'], 'notActions': ['Microsoft.Authorization/*/Write']}]}  # SYNTHETIC: Contributor-like
+    if path.endswith('/providers/Microsoft.Authorization/locks') and api == '2020-05-01':
+        return {'value': [{'id': WS_ID.rsplit('/providers/', 1)[0] + '/providers/Microsoft.Authorization/locks/no-delete', 'name': 'no-delete', 'properties': {'level': 'CanNotDelete', 'notes': 'SYNTHETIC'}}] if '/resourceGroups/' in path else []}
+    if path.endswith('/providers/Microsoft.Security/pricings') and api == '2024-01-01':
+        if SCEN == 'denied':
+            fail('Forbidden', 'AuthorizationFailed', "does not have authorization to perform action 'Microsoft.Security/pricings/read'")
+        return {'value': [{'name': 'VirtualMachines', 'properties': {'pricingTier': 'Standard', 'subPlan': 'P2', 'extensions': [{'name': 'MdeDesignatedSubscription', 'isEnabled': 'False'}, {'name': 'AgentlessVmScanning', 'isEnabled': 'True'}]}},
+                          {'name': 'KeyVaults', 'properties': {'pricingTier': 'Free'}}]}
+    if path.endswith('/scopedResources') and api == '2021-07-01-preview':
+        return {'value': [{'name': 'ws', 'properties': {'linkedResourceId': WS_ID}}]}
+    if '/providers/Microsoft.Authorization/policyDefinitions/' in path and api == '2023-04-01':
+        return {'name': 'e56962a6', 'properties': {'displayName': 'Allowed locations', 'parameters': {'effect': {'defaultValue': 'Deny'}}, 'policyRule': {'then': {'effect': "[parameters('effect')]"}}}}  # SYNTHETIC
     if path.endswith('/dataExports') and api == '2025-07-01':
         return learn('data_exports_list')
     if '/providers/Microsoft.SecurityInsights/' in path:
@@ -186,6 +214,18 @@ def route_arg(body):
     skip = opts.get('$skipToken')
     if opts.get('resultFormat') != 'objectArray':
         fail('Bad Request', 'StubAssert', 'kit must request objectArray')
+    if 'microsoft.insights/privatelinkscopes' in q:
+        return arg_rows([{'id': f'/subscriptions/{SUB}/resourceGroups/rg-net/providers/microsoft.insights/privatelinkscopes/ampls-1', 'name': 'ampls-1', 'subscriptionId': SUB, 'resourceGroup': 'rg-net',
+                          'ingestionAccessMode': 'PrivateOnly', 'queryAccessMode': 'Open'}])  # SYNTHETIC
+    if 'microsoft.authorization/policyassignments' in q:
+        return arg_rows([{'id': f'/subscriptions/{SUB}/providers/Microsoft.Authorization/policyAssignments/allowed-locations', 'name': 'allowed-locations', 'displayName': 'Allowed locations (corp)',
+                          'scope': f'/subscriptions/{SUB}', 'definitionId': '/providers/Microsoft.Authorization/policyDefinitions/e56962a6-4747-49cd-b67b-bf8b01975c4c', 'enforcementMode': 'Default',
+                          'parameters': '{"listOfAllowedLocations":{"value":["eastus","westus2"]}}'},
+                         {'id': f'/subscriptions/{SUB}/resourceGroups/other-rg/providers/Microsoft.Authorization/policyAssignments/elsewhere', 'name': 'elsewhere', 'displayName': 'Other RG only',
+                          'scope': f'/subscriptions/{SUB}/resourceGroups/other-rg', 'definitionId': '/providers/Microsoft.Authorization/policyDefinitions/x', 'enforcementMode': 'Default', 'parameters': '{}'}])  # SYNTHETIC
+    if 'microsoft.keyvault/vaults' in q:
+        return arg_rows([{'id': f'/subscriptions/{SUB}/resourceGroups/rg-sentinel/providers/Microsoft.KeyVault/vaults/kv-sec', 'name': 'kv-sec', 'subscriptionId': SUB, 'resourceGroup': 'rg-sentinel',
+                          'location': 'eastus', 'rbacAuthorization': 'true', 'publicNetworkAccess': 'Enabled', 'softDelete': 'true', 'purgeProtection': 'true'}])  # SYNTHETIC
     if 'microsoft.logic/workflows' in q:
         return arg_rows([{'id': f'/subscriptions/{SUB}/resourceGroups/rg-soar/providers/Microsoft.Logic/workflows/pb-enrich', 'name': 'pb-enrich', 'state': 'Enabled', 'subscriptionId': SUB, 'resourceGroup': 'rg-soar', 'location': 'eastus'}])  # SYNTHETIC
     if 'microsoft.sentinelplatformservices/sentinelplatformservices' in q:

@@ -98,11 +98,12 @@ for qid, (engine, kql) in sorted(blocks.items()):
 # ---------- 4. Resource Graph queries ----------
 ARG_TYPES = {'microsoft.insights/datacollectionrules', 'microsoft.insights/datacollectionendpoints', 'microsoft.insights/datacollectionruleassociations',
              'microsoft.operationalinsights/workspaces', 'microsoft.operationsmanagement/solutions',
-             'microsoft.sentinelplatformservices/sentinelplatformservices', 'microsoft.insights/workbooks', 'microsoft.logic/workflows'}  # last one: named by the Sentinel data lake onboarding page, not the ARG list
+             'microsoft.sentinelplatformservices/sentinelplatformservices', 'microsoft.insights/workbooks', 'microsoft.logic/workflows',
+             'microsoft.insights/privatelinkscopes', 'microsoft.keyvault/vaults', 'microsoft.authorization/policyassignments'}  # last one: named by the Sentinel data lake onboarding page, not the ARG list
 arg_queries = [(qid, kql) for qid, (engine, kql) in blocks.items() if engine == 'arg']
 arg_queries += [('ps1-' + str(i), q) for i, q in enumerate(re.findall(r"\$q = @'\n(.*?)\n'@", ps1, re.S))]
 for qid, kql in arg_queries:
-    tabs = set(re.findall(r'^\s*(resources|insightsresources)\b', kql, re.M)) | set(re.findall(r'\(\s*(resources|insightsresources)\b', kql))
+    tabs = set(re.findall(r'^\s*(resources|insightsresources|policyresources)\b', kql, re.M)) | set(re.findall(r'\(\s*(resources|insightsresources|policyresources)\b', kql))
     check(bool(tabs), '%s: Resource Graph table is resources/insightsresources' % qid)
     types = set(t.lower() for t in re.findall(r"type =~ '([^']+)'", kql))
     check(types and types <= ARG_TYPES, '%s: resource types are Learn-listed (%s)' % (qid, ', '.join(sorted(types))))

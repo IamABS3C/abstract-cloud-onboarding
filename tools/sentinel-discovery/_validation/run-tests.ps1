@@ -24,7 +24,7 @@ $expectedFiles = 'workspace.csv', 'subscriptions_in_scope.csv', 'workspaces_visi
     'data_connectors.csv', 'data_connector_definitions.csv', 'data_connector_templates.csv', 'connector_health.csv', 'content_hub_solutions.csv',
     'dcr_dataflows.csv', 'dcr_datasources.csv', 'dces.csv', 'dcr_associations.csv', 'agents.csv', 'cef_senders.csv', 'syslog_senders.csv',
     'analytic_rules.csv', 'rule_table_map.csv', 'analytic_rule_health.csv', 'read_errors.csv', 'summary.json',
-    'workspace_functions.csv', 'content_table_map.csv', 'sentinel_settings.csv', 'data_exports.csv', 'watchlists.csv', 'automation_rules.csv', 'table_profile.csv', 'benefits_used.csv', 'soc_recommendations.csv', 'summary_rules.csv', 'workbooks.csv', 'playbooks.csv'
+    'workspace_functions.csv', 'content_table_map.csv', 'sentinel_settings.csv', 'data_exports.csv', 'watchlists.csv', 'automation_rules.csv', 'table_profile.csv', 'benefits_used.csv', 'soc_recommendations.csv', 'summary_rules.csv', 'workbooks.csv', 'playbooks.csv', 'licenses.csv', 'tenant_settings.csv', 'caller_permissions.csv', 'locks.csv', 'defender_plans.csv', 'private_link_scopes.csv', 'policy_assignments.csv', 'key_vaults.csv'
 
 foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     $lines.Add("== scenario: $scenario")
@@ -47,7 +47,8 @@ foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     Check (-not $bad) 'only az account show / version / rest were invoked'
     $rest = $calls | Where-Object { $_.PSObject.Properties['method'] }
     Check (-not ($rest | Where-Object { $_.method -notin @('get', 'post') })) 'rest methods are only get/post'
-    Check (-not ($rest | Where-Object { $_.method -eq 'get' -and $_.url -notmatch '^https://management\.azure\.com/' })) 'every GET goes to management.azure.com'
+    Check (-not ($rest | Where-Object { $_.method -eq 'get' -and $_.url -notmatch '^https://management\.azure\.com/' -and $_.url -notmatch '^https://graph\.microsoft\.com/v1\.0/(subscribedSkus|policies/authorizationPolicy)\?(\$|%24)select=' })) 'every GET goes to management.azure.com, or is one of the two allowed Graph reads'
+    Check (-not ($rest | Where-Object { $_.url -match 'graph\.microsoft\.com' -and $_.method -ne 'get' })) 'Graph is only ever read'
     Check (-not ($rest | Where-Object { $_.method -eq 'post' -and $_.url -notmatch '^https://management\.azure\.com/providers/Microsoft\.ResourceGraph/resources\?api-version=2024-04-01$' -and $_.url -notmatch '^https://api\.loganalytics\.io/v1/workspaces/[0-9a-f-]{36}/query$' })) 'every POST is a Resource Graph or Log Analytics query'
     Check (-not ($calls | Where-Object { $_.PSObject.Properties['UNEXPECTED'] -or $_.PSObject.Properties['UNEXPECTED_METHOD'] -or $_.PSObject.Properties['UNEXPECTED_POST'] })) 'stub saw no unexpected command'
     if ($scenario -eq 'happy-urlparams') {
@@ -123,6 +124,24 @@ foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     Check (-not (Select-String -Path (Join-Path $out 'workbooks.csv') -Pattern 'summarize count' -Quiet)) 'workbooks: query text not written'
     if ($scenario -ne 'denied') { Check ((Csv $out 'workspace.csv').SentinelDataLakeResourceIds -like '*sentinelplatformservices/lake1') 'data lake: onboarding resource reported in workspace.csv' }
     Check ((Csv $out 'playbooks.csv').Name -eq 'pb-enrich') 'playbooks: Sentinel-triggered Logic App listed'
+    # 1.2.0 areas
+    if ($scenario -eq 'denied') {
+        Check ((Csv $out 'read_errors.csv' | Where-Object { $_.Area -eq 'licenses' -and $_.SuggestedRole -like '*Global Reader*' }).Count -ge 1) 'denied: Graph 403 recorded with the Entra role to grant'
+    } else {
+        $lic = Csv $out 'licenses.csv'
+        Check ((($lic | Where-Object SentinelGrantEligible -eq 'true').SkuPartNumber -join ',') -eq 'Microsoft_365_E7,SPE_E5') 'licenses: E5 and E7 marked eligible for the Sentinel data grant, others not'
+        Check ((Csv $out 'tenant_settings.csv').Value -eq 'false') 'tenant settings: users cannot register apps'
+        $dp = @(Csv $out 'defender_plans.csv')
+        Check ($dp.Count -ge 1 -and -not ($dp | Where-Object { $_.Plan -ne 'VirtualMachines' -or $_.SubPlan -ne 'P2' })) 'Defender plans: Servers P2 found in each searched subscription, Free plans left out'
+    }
+    $perm = Csv $out 'caller_permissions.csv'
+    Check (($perm | Where-Object Check -eq 'CanDeployTemplates').Value -eq 'true' -and ($perm | Where-Object Check -eq 'CanAssignRoles').Value -eq 'false') 'caller permissions: wildcard actions and notActions both honoured'
+    Check ((Csv $out 'locks.csv').Level -eq 'CanNotDelete') 'locks listed once each'
+    $pls = Csv $out 'private_link_scopes.csv'
+    Check ($pls.IngestionAccessMode -eq 'PrivateOnly' -and $pls.IncludesThisWorkspace -eq 'true') 'network: private-only ingestion scope that holds this workspace detected'
+    $pa = Csv $out 'policy_assignments.csv'
+    Check ($pa.Count -eq 1 -and $pa.Effect -eq 'Deny' -and $pa.MayBlockDeploy -eq 'true') 'policy: only assignments that reach the workspace RG; parameterised Deny effect resolved'
+    Check ((Csv $out 'key_vaults.csv').Name -eq 'kv-sec') 'key vaults listed'
     $prof = Csv $out 'table_profile.csv'
     Check ([bool]($prof | Where-Object { $_.TableName -eq 'AzureDiagnostics' -and $_.Value2 -eq 'AzureFirewallNetworkRule' })) 'profile: Analytics table broken down'
     Check (-not ($prof | Where-Object { $_.TableName -in @('Event', 'SecurityEvent') })) 'profile: Basic-plan and unknown-plan tables never profiled'

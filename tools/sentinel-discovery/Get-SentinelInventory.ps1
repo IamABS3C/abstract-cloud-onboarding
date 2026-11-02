@@ -38,6 +38,9 @@
 .PARAMETER ProfileTopTables
     How many of the largest Analytics-plan tables to break down by two columns each in table_profile.csv
     (default 15, 0 turns it off). Basic, Auxiliary and unknown-plan tables are never profiled.
+.PARAMETER SkipEntra
+    Do not read the two Microsoft Entra settings (licence counts for the Microsoft Sentinel data grant, and whether
+    users can register apps). They need the Global Reader role in Entra ID.
 .PARAMETER ProfileDays
     Window, in whole days, for table_profile.csv (default 1).
 
@@ -56,14 +59,15 @@ param(
     [switch]$SkipRuleQueryText,
     [switch]$SkipContentQueryText,
     [ValidateRange(0, 50)][int]$ProfileTopTables = 15,
-    [ValidateRange(1, 7)][int]$ProfileDays = 1
+    [ValidateRange(1, 7)][int]$ProfileDays = 1,
+    [switch]$SkipEntra
 )
 
 Set-StrictMode -Version 1.0
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
-$KitVersion = '1.1.0 (2026-11-02)'
+$KitVersion = '1.2.0 (2026-11-02)'
 
 # ---------------------------------------------------------------------------------------------
 # Pinned API versions. Each one was checked on Microsoft Learn on 2026-10-25 (see SOURCES.md).
@@ -73,6 +77,11 @@ $Api = [ordered]@{
     SecurityInsights        = '2025-09-01'          # Sentinel GA
     SecurityInsightsPreview = '2025-07-01-preview'  # Sentinel preview: adds NRT/ML/TI rule kinds and GenericUI/APIPolling/... connector kinds
     ResourceGraph           = '2024-04-01'
+    Authorization           = '2022-04-01'          # Microsoft.Authorization/permissions (the caller's own rights)
+    Locks                   = '2020-05-01'          # Microsoft.Authorization/locks
+    Policy                  = '2023-04-01'          # Microsoft.Authorization/policyDefinitions
+    Security                = '2024-01-01'          # Microsoft.Security/pricings (Defender for Cloud plans)
+    PrivateLinkScopes       = '2021-07-01-preview'  # Microsoft.Insights/privateLinkScopes/scopedResources
     Workbooks               = '2023-06-01'          # Microsoft.Insights/workbooks (canFetchContent)
     Subscriptions           = '2022-12-01'
 }
@@ -84,6 +93,7 @@ $RoleHint = @{
     Logs      = 'Log Analytics Reader or Microsoft Sentinel Reader on the workspace resource group'
     Graph     = 'Reader (or Monitoring Reader) on every subscription that holds data collection rules, endpoints and the machines that send data'
     Subs      = 'Reader on the subscriptions to search, or pass -GraphSubscriptionId'
+    Entra     = 'Global Reader in Microsoft Entra ID (or pass -SkipEntra)'
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -205,7 +215,11 @@ function Add-ReadError {
 }
 
 function Test-AllowedRequest([string]$Method, [string]$Url) {
-    if ($Method -ceq 'GET') { return ($Url -match '^https://management\.azure\.com/') }
+    if ($Method -ceq 'GET') {
+        if ($Url -match '^https://management\.azure\.com/') { return $true }
+        # Microsoft Graph: exactly two tenant reads (licence counts, the app-registration setting). Nothing else.
+        return ($Url -match '^https://graph\.microsoft\.com/v1\.0/(subscribedSkus|policies/authorizationPolicy)\?\$select=[A-Za-z,]+$')
+    }
     if ($Method -ceq 'POST') {
         if ($Url -match '^https://management\.azure\.com/providers/Microsoft\.ResourceGraph/resources\?api-version=[0-9A-Za-z-]+$') { return $true }
         if ($Url -match '^https://api\.loganalytics\.io/v1/workspaces/[0-9a-fA-F-]{36}/query$') { return $true }
@@ -1220,6 +1234,164 @@ resources
     Set-Area 'playbooks' $g.Status $n 'playbooks.csv' "Logic Apps (Consumption) triggered by Microsoft Sentinel in the searched subscriptions. Standard Logic Apps are not listed. $($g.Note)"
 }
 
+# ---------------------------------------------------------------------------------------------
+# 10d. Deployment readiness: what decides how the Abstract templates and integration are set up
+#      (licences and the data grant, who can register the app, network reachability, policy,
+#      locks, the runner's own rights, key vaults, Defender for Cloud plans)
+# ---------------------------------------------------------------------------------------------
+# Microsoft 365 / security SKUs whose holders get the Microsoft Sentinel data grant (5 MB per user per day on the
+# listed Entra and Defender XDR tables). Matched by skuPartNumber prefix; see SOURCES.md for the offer page.
+$GrantSkuPattern = '^(SPE_E5|SPE_E7|M365_E7|Microsoft_365_E7|SPE_E5_USGOV|M365EDU_A5|SPE_F5|M365_F5|M365_G5|IDENTITY_THREAT_PROTECTION|M365_SECURITY_COMPLIANCE|SPE_E5_NOPSTNCONF|Microsoft_365_E5)'
+
+Invoke-Area 'licenses' {
+    $cols = 'SkuPartNumber', 'SkuId', 'AppliesTo', 'EnabledUnits', 'ConsumedUnits', 'SentinelGrantEligible'
+    if ($SkipEntra) { [void](Write-InventoryCsv 'licenses.csv' $cols @()); Set-Area 'licenses' 'skipped' 0 'licenses.csv' 'Turned off with -SkipEntra.'; return }
+    $r = Invoke-AzRead -Method GET -Url 'https://graph.microsoft.com/v1.0/subscribedSkus?$select=skuId,skuPartNumber,appliesTo,consumedUnits,prepaidUnits' -Resource 'https://graph.microsoft.com' -Area 'licenses' -Role $RoleHint.Entra
+    $rows = foreach ($s in @(Get-Prop $r.Data 'value')) {
+        $pn = [string](Get-Prop $s 'skuPartNumber')
+        [pscustomobject][ordered]@{
+            SkuPartNumber = $pn; SkuId = Get-Prop $s 'skuId'; AppliesTo = Get-Prop $s 'appliesTo'
+            EnabledUnits = Get-Prop $s 'prepaidUnits.enabled'; ConsumedUnits = Get-Prop $s 'consumedUnits'
+            SentinelGrantEligible = [bool]($pn -match $GrantSkuPattern)
+        }
+    }
+    $n = Write-InventoryCsv 'licenses.csv' $cols ($rows | Sort-Object SkuPartNumber)
+    Set-Area 'licenses' $(if ($r.Ok) { 'ok' } else { 'failed' }) $n 'licenses.csv' 'Tenant licence counts (Microsoft Graph subscribedSkus). SentinelGrantEligible marks SKUs whose users get the Microsoft Sentinel data grant; see SOURCES.md. Counts only, no user names.'
+}
+
+Invoke-Area 'tenant_settings' {
+    $cols = 'Setting', 'Value', 'Meaning'
+    if ($SkipEntra) { [void](Write-InventoryCsv 'tenant_settings.csv' $cols @()); Set-Area 'tenant_settings' 'skipped' 0 'tenant_settings.csv' 'Turned off with -SkipEntra.'; return }
+    $r = Invoke-AzRead -Method GET -Url 'https://graph.microsoft.com/v1.0/policies/authorizationPolicy?$select=defaultUserRolePermissions' -Resource 'https://graph.microsoft.com' -Area 'tenant_settings' -Role $RoleHint.Entra
+    $rows = @()
+    if ($r.Ok) {
+        $v = Get-Prop $r.Data 'defaultUserRolePermissions.allowedToCreateApps'
+        $rows += [pscustomobject][ordered]@{ Setting = 'UsersCanRegisterApps'; Value = $v
+            Meaning = $(if ($v -eq $true) { 'Any member user can create the Abstract app registration.' } else { 'Only Application Administrator, Cloud Application Administrator or Global Administrator can create the Abstract app registration.' }) }
+    }
+    $n = Write-InventoryCsv 'tenant_settings.csv' $cols $rows
+    Set-Area 'tenant_settings' $(if ($r.Ok) { 'ok' } else { 'failed' }) $n 'tenant_settings.csv' 'Entra settings that decide who can create the Abstract app registration.'
+}
+
+Invoke-Area 'caller_permissions' {
+    $l = Get-ArmList -Url "$Arm/subscriptions/$SubscriptionId/resourceGroups/$ResourceGroup/providers/Microsoft.Authorization/permissions?api-version=$($Api.Authorization)" -Area 'caller_permissions' -Role $RoleHint.Workspace
+    $acts = @($l.Items | ForEach-Object { @(Get-Prop $_ 'actions') }) | Where-Object { $_ }
+    $nots = @($l.Items | ForEach-Object { @(Get-Prop $_ 'notActions') }) | Where-Object { $_ }
+    $can = {
+        param($op)
+        $hit = @($acts | Where-Object { $op -like ($_ -replace '\*', '*') -or $_ -eq '*' }).Count -gt 0
+        $blocked = @($nots | Where-Object { $op -like ($_ -replace '\*', '*') }).Count -gt 0
+        $hit -and -not $blocked
+    }
+    $rows = @(
+        [pscustomobject][ordered]@{ Check = 'CanDeployTemplates'; Value = (& $can 'Microsoft.Resources/deployments/write'); Scope = $ResourceGroup; Meaning = 'This identity can deploy template 1 into the workspace resource group.' }
+        [pscustomobject][ordered]@{ Check = 'CanAssignRoles'; Value = (& $can 'Microsoft.Authorization/roleAssignments/write'); Scope = $ResourceGroup; Meaning = 'This identity can grant the Abstract app Monitoring Metrics Publisher on the DCR (template 1 does this).' }
+        [pscustomobject][ordered]@{ Check = 'CanWriteDcr'; Value = (& $can 'Microsoft.Insights/dataCollectionRules/write'); Scope = $ResourceGroup; Meaning = 'This identity can create or change data collection rules.' }
+    )
+    $n = Write-InventoryCsv 'caller_permissions.csv' @('Check', 'Value', 'Scope', 'Meaning') $rows
+    Set-Area 'caller_permissions' $l.Status $n 'caller_permissions.csv' 'What the identity that ran the kit could do on the workspace resource group (it changed nothing). Tells who can run template 1 later.'
+}
+
+Invoke-Area 'locks' {
+    $rows = [System.Collections.Generic.List[object]]::new(); $st = @()
+    foreach ($scope in @("/subscriptions/$SubscriptionId", "/subscriptions/$SubscriptionId/resourceGroups/$ResourceGroup")) {
+        $l = Get-ArmList -Url "$Arm$scope/providers/Microsoft.Authorization/locks?api-version=$($Api.Locks)" -Area 'locks' -Role $RoleHint.Workspace
+        $st += $l.Status
+        foreach ($x in $l.Items) { $rows.Add([pscustomobject][ordered]@{ Name = Get-Prop $x 'name'; Level = Get-Prop $x 'properties.level'; Notes = Get-Prop $x 'properties.notes'; Id = Get-Prop $x 'id' }) }
+    }
+    $seen = @{}; $uniq = @($rows | Where-Object { $k = [string]$_.Id; if ($seen.ContainsKey($k)) { $false } else { $seen[$k] = $true; $true } })
+    $n = Write-InventoryCsv 'locks.csv' @('Name', 'Level', 'Notes', 'Id') $uniq
+    Set-Area 'locks' $(if ($st -contains 'failed') { 'partial' } else { 'ok' }) $n 'locks.csv' 'Resource locks on the workspace subscription and resource group. A ReadOnly lock blocks template 1; CanNotDelete does not.'
+}
+
+Invoke-Area 'defender_plans' {
+    $rows = [System.Collections.Generic.List[object]]::new(); $st = @()
+    foreach ($sub in @($graphSubs | Select-Object -First 50)) {
+        $l = Get-ArmList -Url "$Arm/subscriptions/$sub/providers/Microsoft.Security/pricings?api-version=$($Api.Security)" -Area 'defender_plans' -Role $RoleHint.Subs
+        $st += $l.Status
+        foreach ($x in $l.Items) {
+            if ((Get-Prop $x 'properties.pricingTier') -ne 'Standard') { continue }
+            $rows.Add([pscustomobject][ordered]@{ SubscriptionId = $sub; Plan = Get-Prop $x 'name'; PricingTier = Get-Prop $x 'properties.pricingTier'; SubPlan = Get-Prop $x 'properties.subPlan'
+                Extensions = (@(Get-Prop $x 'properties.extensions') | Where-Object { (Get-Prop $_ 'isEnabled') -eq 'True' } | ForEach-Object { Get-Prop $_ 'name' }) -join ';' })
+        }
+    }
+    $n = Write-InventoryCsv 'defender_plans.csv' @('SubscriptionId', 'Plan', 'PricingTier', 'SubPlan', 'Extensions') $rows
+    Set-Area 'defender_plans' $(if ($st -notcontains 'ok' -and $st) { 'failed' } elseif ($st -contains 'failed') { 'partial' } else { 'ok' }) $n 'defender_plans.csv' 'Microsoft Defender for Cloud plans switched on, per searched subscription (first 50). VirtualMachines with SubPlan P2 brings the 500 MB per server per day data allowance.'
+}
+
+Invoke-Area 'network' {
+    $q = @'
+resources
+| where type =~ 'microsoft.insights/privatelinkscopes'
+| project id, name, subscriptionId, resourceGroup,
+          ingestionAccessMode = tostring(properties.accessModeSettings.ingestionAccessMode),
+          queryAccessMode = tostring(properties.accessModeSettings.queryAccessMode)
+'@
+    $g = Invoke-Graph -Area 'network' -Query $q -Subscriptions $graphSubs
+    $rows = [System.Collections.Generic.List[object]]::new()
+    foreach ($s in $g.Rows) {
+        $sc = Get-ArmList -Url "$Arm$(Get-Prop $s 'id')/scopedResources?api-version=$($Api.PrivateLinkScopes)" -Area 'network' -Role $RoleHint.Graph
+        $linked = @($sc.Items | ForEach-Object { Get-Prop $_ 'properties.linkedResourceId' } | Where-Object { $_ })
+        $rows.Add([pscustomobject][ordered]@{ Name = Get-Prop $s 'name'; IngestionAccessMode = Get-Prop $s 'ingestionAccessMode'; QueryAccessMode = Get-Prop $s 'queryAccessMode'
+            IncludesThisWorkspace = [bool](@($linked | Where-Object { $_ -ieq $WsId }).Count); ScopedResources = ($linked -join ';'); Id = Get-Prop $s 'id' })
+    }
+    $n = Write-InventoryCsv 'private_link_scopes.csv' @('Name', 'IngestionAccessMode', 'QueryAccessMode', 'IncludesThisWorkspace', 'ScopedResources', 'Id') $rows
+    Set-Area 'network' $g.Status $n 'private_link_scopes.csv' 'Azure Monitor Private Link Scopes. If one that holds this workspace or its endpoint has ingestion access PrivateOnly, Abstract cannot reach the endpoint over the internet; plan the DCE network access first.'
+}
+
+Invoke-Area 'policy_assignments' {
+    $q = @'
+policyresources
+| where type =~ 'microsoft.authorization/policyassignments'
+| project id, name, displayName = tostring(properties.displayName), scope = tostring(properties.scope),
+          definitionId = tostring(properties.policyDefinitionId), enforcementMode = tostring(properties.enforcementMode),
+          parameters = tostring(properties.parameters)
+'@
+    $g = Invoke-Graph -Area 'policy_assignments' -Query $q -Subscriptions $graphSubs
+    $mine = @($g.Rows | Where-Object { $sc = [string](Get-Prop $_ 'scope'); $sc -eq '' -or "/subscriptions/$SubscriptionId/resourceGroups/$ResourceGroup".ToLowerInvariant().StartsWith($sc.ToLowerInvariant()) -or $sc -like '/providers/Microsoft.Management/managementGroups/*' })
+    $defCache = @{}
+    $blockerWords = '(?i)allowed locations|not allowed resource types|allowed resource types|require a tag|requires? .*tag|inherit a tag|public network access|private link|deny'
+    $rows = foreach ($a in $mine) {
+        $defId = [string](Get-Prop $a 'definitionId')
+        $kind = $(if ($defId -match '/policySetDefinitions/') { 'Initiative' } else { 'Policy' })
+        $defName = ''; $effect = ''
+        if ($kind -eq 'Policy' -and $defId) {
+            if (-not $defCache.ContainsKey($defId)) { $defCache[$defId] = (Get-ArmObject -Url "$Arm$($defId)?api-version=$($Api.Policy)" -Area 'policy_assignments' -Role $RoleHint.Subs).Item }
+            $d = $defCache[$defId]
+            $defName = Get-Prop $d 'properties.displayName'
+            $effect = [string](Get-Prop $d 'properties.policyRule.then.effect')
+            if ($effect -match '\[parameters\(''(\w+)''\)\]') {
+                $pname = $Matches[1]
+                $assigned = ConvertFrom-JsonSafe ([string](Get-Prop $a 'parameters'))
+                $effect = [string]$(if (Get-Prop $assigned "$pname.value") { Get-Prop $assigned "$pname.value" } else { Get-Prop $d "properties.parameters.$pname.defaultValue" })
+            }
+        }
+        $label = "$(Get-Prop $a 'displayName') $defName"
+        [pscustomobject][ordered]@{
+            DisplayName = Get-Prop $a 'displayName'; Kind = $kind; DefinitionName = $defName; Effect = $effect; EnforcementMode = Get-Prop $a 'enforcementMode'
+            Scope = Get-Prop $a 'scope'; MayBlockDeploy = [bool]((Get-Prop $a 'enforcementMode') -ne 'DoNotEnforce' -and ($effect -match '(?i)^deny$' -or ($kind -eq 'Initiative' -and $label -match $blockerWords) -or ($effect -eq '' -and $label -match $blockerWords)))
+            Parameters = Get-Prop $a 'parameters'; Id = Get-Prop $a 'id'
+        }
+    }
+    $n = Write-InventoryCsv 'policy_assignments.csv' @('DisplayName', 'Kind', 'DefinitionName', 'Effect', 'EnforcementMode', 'Scope', 'MayBlockDeploy', 'Parameters', 'Id') $rows
+    Set-Area 'policy_assignments' $g.Status $n 'policy_assignments.csv' 'Azure Policy assignments that apply to the workspace resource group. MayBlockDeploy flags Deny effects and initiatives whose names suggest location, tag, resource-type or network restrictions; check those before deploying template 1.'
+}
+
+Invoke-Area 'key_vaults' {
+    $q = @'
+resources
+| where type =~ 'microsoft.keyvault/vaults'
+| project id, name, subscriptionId, resourceGroup, location,
+          rbacAuthorization = tostring(properties.enableRbacAuthorization), publicNetworkAccess = tostring(properties.publicNetworkAccess),
+          softDelete = tostring(properties.enableSoftDelete), purgeProtection = tostring(properties.enablePurgeProtection)
+'@
+    $g = Invoke-Graph -Area 'key_vaults' -Query $q -Subscriptions $graphSubs
+    $rows = foreach ($x in $g.Rows) { [pscustomobject][ordered]@{ Name = Get-Prop $x 'name'; ResourceGroup = Get-Prop $x 'resourceGroup'; SubscriptionId = Get-Prop $x 'subscriptionId'; Location = Get-Prop $x 'location'
+        RbacAuthorization = Get-Prop $x 'rbacAuthorization'; PublicNetworkAccess = Get-Prop $x 'publicNetworkAccess'; PurgeProtection = Get-Prop $x 'purgeProtection'; Id = Get-Prop $x 'id' } }
+    $n = Write-InventoryCsv 'key_vaults.csv' @('Name', 'ResourceGroup', 'SubscriptionId', 'Location', 'RbacAuthorization', 'PublicNetworkAccess', 'PurgeProtection', 'Id') $rows
+    Set-Area 'key_vaults' $g.Status $n 'key_vaults.csv' 'Key vaults the Abstract app secret could be stored in (names and settings only; no secrets are read).'
+}
+
 Invoke-Area 'benefits_used' {
     $q = Invoke-LaQuery -Area 'benefits_used' -Kql (Expand-Kql $Kql.BenefitsUsed) -TimespanDays ($Days + 1)
     $n = Write-InventoryCsv 'benefits_used.csv' @('BenefitType', 'BenefitGB', 'DaysWithBenefit', 'LastUtc') $q.Rows
@@ -1478,7 +1650,7 @@ $errCols = 'Area', 'Method', 'Url', 'FailureClass', 'Meaning', 'SuggestedRole', 
 $summary = [ordered]@{
     kit = 'Sentinel inventory kit'; kitVersion = $KitVersion; readOnly = $true
     generatedUtc = $started.ToString('yyyy-MM-ddTHH:mm:ssZ'); finishedUtc = [datetime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
-    parameters = [ordered]@{ subscriptionId = $SubscriptionId; resourceGroup = $ResourceGroup; workspaceName = $WorkspaceName; days = $Days; deviceDays = $DeviceDays; graphSubscriptionCount = $graphSubs.Count; skipRuleQueryText = [bool]$SkipRuleQueryText; skipContentQueryText = [bool]$SkipContentQueryText; profileTopTables = $ProfileTopTables; profileDays = $ProfileDays }
+    parameters = [ordered]@{ subscriptionId = $SubscriptionId; resourceGroup = $ResourceGroup; workspaceName = $WorkspaceName; days = $Days; deviceDays = $DeviceDays; graphSubscriptionCount = $graphSubs.Count; skipRuleQueryText = [bool]$SkipRuleQueryText; skipContentQueryText = [bool]$SkipContentQueryText; profileTopTables = $ProfileTopTables; profileDays = $ProfileDays; skipEntra = [bool]$SkipEntra }
     runner = [ordered]@{ tenantId = Get-Prop $acct 'tenantId'; identityType = Get-Prop $acct 'user.type'; azureCliVersion = $azVersion; powershell = $PSVersionTable.PSVersion.ToString(); os = [System.Runtime.InteropServices.RuntimeInformation]::OSDescription }
     apiVersions = $Api; logAnalyticsQueryHost = $LaHost; azCalls = $script:Calls
     totals = $script:usageTotals
