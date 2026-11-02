@@ -178,6 +178,26 @@ parameters:
     that reads only the Abstract table, such as the Abstract content pack before it reads the ASim tables too, no
     longer sees those events. Events no ASIM dataflow takes still land in the Abstract table.
   default: false
+- name: lakeTableName
+  type: string
+  required: false
+  description: Name of a second custom table on the Auxiliary (lake-only) plan, for events nothing in Sentinel reads,
+    for example AbstractLake_CL. Empty (default) turns the lake route off. Lake rows cost data lake ingestion and
+    processing (about 0.15 USD per GB at eastus list price against 4.30 in the analytics tier) and are searchable with
+    KQL in the data lake, but analytics rules, ASIM parsers and custom detections do not run on them.
+  default: ''
+- name: lakeCategories
+  type: array
+  required: false
+  description: ACS event categories to send to the lake table instead of the Abstract table, for example
+    ['network', 'dns']. An event matches when its event.category contains one of them. Events an ASIM dataflow takes
+    never go to the lake. Empty (default) turns the lake route off.
+  default: []
+- name: lakeRetentionDays
+  type: int
+  required: false
+  description: Total retention of the lake table in days (30 to 4383).
+  default: 365
 - name: customTableRetentionDays
   type: int
   required: false

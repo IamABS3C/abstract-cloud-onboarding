@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "14746342744657362723"
+      "templateHash": "16168110555530820303"
     }
   },
   "parameters": {
@@ -144,6 +144,29 @@
       "defaultValue": false,
       "metadata": {
         "description": "With enableAsim on, keep each event that an ASIM dataflow takes out of the Abstract table, so it is stored once (in its ASim table) instead of twice. Off by default to keep existing deployments unchanged: content that reads only the Abstract table, such as the Abstract content pack before it reads the ASim tables too, no longer sees those events. Events no ASIM dataflow takes, and everything when enableAsim is off, still land in the Abstract table."
+      }
+    },
+    "lakeTableName": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Name of a second custom table on the Auxiliary (lake-only) plan, for events nothing in Sentinel reads, for example AbstractLake_CL. Empty (default) turns the lake route off. Lake rows cost data lake ingestion and processing (about 0.15 USD per GB at eastus list price against 4.30 in the analytics tier) and are searchable with KQL in the data lake, but analytics rules, ASIM parsers and custom detections do not run on them."
+      }
+    },
+    "lakeCategories": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "ACS event categories to send to the lake table instead of the Abstract table, for example ['network', 'dns']. An event matches when its event.category contains one of them. Events an ASIM dataflow takes never go to the lake. Empty (default) turns the lake route off."
+      }
+    },
+    "lakeRetentionDays": {
+      "type": "int",
+      "defaultValue": 365,
+      "minValue": 30,
+      "maxValue": 4383,
+      "metadata": {
+        "description": "Total retention of the lake table in days (30 to 4383)."
       }
     },
     "customTableRetentionDays": {
@@ -988,8 +1011,18 @@
     "effectiveTransformKql": "[if(variables('useGeneratedSchema'), variables('generatedSchema').transformKql, parameters('transformKql'))]",
     "asimRouteCatalog": "[variables('$fxv#1').routes]",
     "enabledAsimRoutes": "[if(and(and(parameters('enableAsim'), or(parameters('enableSentinel'), not(parameters('createWorkspace')))), variables('useGeneratedSchema')), filter(variables('asimRouteCatalog'), lambda('route', or(contains(parameters('asimSchemas'), '*'), contains(parameters('asimSchemas'), lambdaVariables('route').name)))), createArray())]",
-    "asimExclusionKql": "[if(and(parameters('excludeAsimFromAbstractTable'), not(empty(variables('enabledAsimRoutes')))), join(concat(map(variables('enabledAsimRoutes'), lambda('route', lambdaVariables('route').selectionKql)), createArray(format('| where not({0})', join(map(variables('enabledAsimRoutes'), lambda('route', lambdaVariables('route').selectedFlag)), ' or ')), format('| project-away {0}', join(flatten(map(variables('enabledAsimRoutes'), lambda('route', concat(createArray(lambdaVariables('route').selectedFlag), lambdaVariables('route').tempColumns)))), ', ')))), '\n'), '')]",
-    "catchAllTransformKql": "[if(empty(variables('asimExclusionKql')), variables('effectiveTransformKql'), format('source\n{0}\n{1}', variables('asimExclusionKql'), substring(variables('effectiveTransformKql'), length('source\n'))))]",
+    "lakeEnabled": "[and(and(not(empty(parameters('lakeTableName'))), not(empty(parameters('lakeCategories')))), variables('useGeneratedSchema'))]",
+    "asimAny": "[if(empty(variables('enabledAsimRoutes')), 'false', format('({0})', join(map(variables('enabledAsimRoutes'), lambda('route', lambdaVariables('route').selectedFlag)), ' or ')))]",
+    "excludeAsim": "[and(parameters('excludeAsimFromAbstractTable'), not(empty(variables('enabledAsimRoutes'))))]",
+    "needsSelection": "[or(variables('excludeAsim'), variables('lakeEnabled'))]",
+    "selectionParts": "[concat(if(empty(variables('enabledAsimRoutes')), createArray(), map(variables('enabledAsimRoutes'), lambda('route', lambdaVariables('route').selectionKql))), if(variables('lakeEnabled'), createArray('| extend _lake_category = tolower(tostring(event.category))', format('| extend _lake = ({0}) and not({1})', join(map(parameters('lakeCategories'), lambda('c', format('_lake_category has ''{0}''', toLower(lambdaVariables('c'))))), ' or '), variables('asimAny'))), createArray()))]",
+    "selectionColumns": "[concat(if(empty(variables('enabledAsimRoutes')), createArray(), flatten(map(variables('enabledAsimRoutes'), lambda('route', concat(createArray(lambdaVariables('route').selectedFlag), lambdaVariables('route').tempColumns))))), if(variables('lakeEnabled'), createArray('_lake', '_lake_category'), createArray()))]",
+    "transformBody": "[substring(variables('effectiveTransformKql'), length('source\n'))]",
+    "catchAllDrop": "[if(variables('excludeAsim'), if(variables('lakeEnabled'), format('{0} or _lake', variables('asimAny')), variables('asimAny')), '_lake')]",
+    "catchAllTransformKql": "[if(variables('needsSelection'), format('source\n{0}\n| where not({1})\n| project-away {2}\n{3}', join(variables('selectionParts'), '\n'), variables('catchAllDrop'), join(variables('selectionColumns'), ', '), variables('transformBody')), variables('effectiveTransformKql'))]",
+    "lakeTransformKql": "[format('source\n{0}\n| where _lake\n| project-away {1}\n{2}', join(variables('selectionParts'), '\n'), join(variables('selectionColumns'), ', '), variables('transformBody'))]",
+    "lakeStreamName": "[format('Custom-{0}', parameters('lakeTableName'))]",
+    "lakeFlows": "[if(variables('lakeEnabled'), createArray(createObject('streams', createArray(variables('streamName')), 'destinations', createArray(variables('logAnalyticsDestinationName')), 'transformKql', variables('lakeTransformKql'), 'outputStream', variables('lakeStreamName'))), createArray())]",
     "streamName": "[format('Custom-{0}', parameters('customTableName'))]",
     "logAnalyticsDestinationName": "abstractSentinelWorkspace",
     "monitoringMetricsPublisherRoleId": "3913510d-42f4-4e42-8a64-420c390055eb",
@@ -1029,6 +1062,23 @@
       "apiVersion": "2026-03-01",
       "name": "[format('{0}/{1}', variables('effectiveWorkspaceName'), parameters('customTableName'))]",
       "properties": "[union(createObject('schema', createObject('name', parameters('customTableName'), 'columns', variables('customTableArmColumns'))), variables('customTablePlanProperty'), variables('customTableRetentionProperty'))]",
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces', variables('effectiveWorkspaceName'))]"
+      ]
+    },
+    {
+      "condition": "[variables('lakeEnabled')]",
+      "type": "Microsoft.OperationalInsights/workspaces/tables",
+      "apiVersion": "2026-03-01",
+      "name": "[format('{0}/{1}', variables('effectiveWorkspaceName'), if(empty(parameters('lakeTableName')), 'unused_CL', parameters('lakeTableName')))]",
+      "properties": {
+        "plan": "Auxiliary",
+        "totalRetentionInDays": "[parameters('lakeRetentionDays')]",
+        "schema": {
+          "name": "[parameters('lakeTableName')]",
+          "columns": "[variables('customTableArmColumns')]"
+        }
+      },
       "dependsOn": [
         "[resourceId('Microsoft.OperationalInsights/workspaces', variables('effectiveWorkspaceName'))]"
       ]
@@ -1075,11 +1125,12 @@
             }
           ]
         },
-        "dataFlows": "[concat(createArray(createObject('streams', createArray(variables('streamName')), 'destinations', createArray(variables('logAnalyticsDestinationName')), 'transformKql', variables('catchAllTransformKql'), 'outputStream', variables('streamName'))), variables('asimFlows'))]"
+        "dataFlows": "[concat(createArray(createObject('streams', createArray(variables('streamName')), 'destinations', createArray(variables('logAnalyticsDestinationName')), 'transformKql', variables('catchAllTransformKql'), 'outputStream', variables('streamName'))), variables('asimFlows'), variables('lakeFlows'))]"
       },
       "dependsOn": [
         "[resourceId('Microsoft.OperationalInsights/workspaces/tables', split(format('{0}/{1}', variables('effectiveWorkspaceName'), parameters('customTableName')), '/')[0], split(format('{0}/{1}', variables('effectiveWorkspaceName'), parameters('customTableName')), '/')[1])]",
         "[resourceId('Microsoft.Insights/dataCollectionEndpoints', parameters('dataCollectionEndpointName'))]",
+        "[resourceId('Microsoft.OperationalInsights/workspaces/tables', split(format('{0}/{1}', variables('effectiveWorkspaceName'), if(empty(parameters('lakeTableName')), 'unused_CL', parameters('lakeTableName'))), '/')[0], split(format('{0}/{1}', variables('effectiveWorkspaceName'), if(empty(parameters('lakeTableName')), 'unused_CL', parameters('lakeTableName'))), '/')[1])]",
         "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', variables('effectiveWorkspaceName')), 'Microsoft.SecurityInsights/onboardingStates', 'default')]"
       ]
     },

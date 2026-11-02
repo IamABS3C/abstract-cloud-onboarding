@@ -107,6 +107,17 @@ param asimSchemas array = [
 @description('With enableAsim on, keep each event that an ASIM dataflow takes out of the Abstract table, so it is stored once (in its ASim table) instead of twice. Off by default to keep existing deployments unchanged: content that reads only the Abstract table, such as the Abstract content pack before it reads the ASim tables too, no longer sees those events. Events no ASIM dataflow takes, and everything when enableAsim is off, still land in the Abstract table.')
 param excludeAsimFromAbstractTable bool = false
 
+@description('Name of a second custom table on the Auxiliary (lake-only) plan, for events nothing in Sentinel reads, for example AbstractLake_CL. Empty (default) turns the lake route off. Lake rows cost data lake ingestion and processing (about 0.15 USD per GB at eastus list price against 4.30 in the analytics tier) and are searchable with KQL in the data lake, but analytics rules, ASIM parsers and custom detections do not run on them.')
+param lakeTableName string = ''
+
+@description('ACS event categories to send to the lake table instead of the Abstract table, for example [\'network\', \'dns\']. An event matches when its event.category contains one of them. Events an ASIM dataflow takes never go to the lake. Empty (default) turns the lake route off.')
+param lakeCategories array = []
+
+@description('Total retention of the lake table in days (30 to 4383).')
+@minValue(30)
+@maxValue(4383)
+param lakeRetentionDays int = 365
+
 @description('Retention of the Abstract table in days. 0 (default) sends no retention, so an existing table keeps its retention and a new table uses the workspace default. A value shortens or lengthens the table\'s total retention; shortening deletes data older than the new value.')
 @minValue(0)
 @maxValue(4383)
@@ -175,13 +186,38 @@ var asimFlows = [for route in enabledAsimRoutes: {
   outputStream: route.outputStream
 }]
 
-// The catch-all exclusion: each route's own filter as a flag (generated: selectionKql / selectedFlag / tempColumns),
-// so the Abstract table drops exactly the events an enabled ASIM dataflow takes. Spliced in after `source`.
-var asimExclusionKql = excludeAsimFromAbstractTable && !empty(enabledAsimRoutes) ? join(concat(map(enabledAsimRoutes, route => route.selectionKql), [
-  '| where not(${join(map(enabledAsimRoutes, route => route.selectedFlag), ' or ')})'
-  '| project-away ${join(flatten(map(enabledAsimRoutes, route => concat([route.selectedFlag], route.tempColumns))), ', ')}'
-]), '\n') : ''
-var catchAllTransformKql = empty(asimExclusionKql) ? effectiveTransformKql : 'source\n${asimExclusionKql}\n${substring(effectiveTransformKql, length('source\n'))}'
+// One home per event. Each enabled ASIM route's own filter becomes a flag (generated: selectionKql / selectedFlag /
+// tempColumns); the lake flag takes the chosen categories that no ASIM route takes. The Abstract table then drops what
+// the ASIM routes take (when excludeAsimFromAbstractTable is on) and what the lake takes. Spliced in after `source`.
+var lakeEnabled = !empty(lakeTableName) && !empty(lakeCategories) && useGeneratedSchema
+var asimAny = empty(enabledAsimRoutes) ? 'false' : '(${join(map(enabledAsimRoutes, route => route.selectedFlag), ' or ')})'
+var excludeAsim = excludeAsimFromAbstractTable && !empty(enabledAsimRoutes)
+var needsSelection = excludeAsim || lakeEnabled
+var selectionParts = concat(empty(enabledAsimRoutes) ? [] : map(enabledAsimRoutes, route => route.selectionKql), lakeEnabled ? [
+  '| extend _lake_category = tolower(tostring(event.category))'
+  '| extend _lake = (${join(map(lakeCategories, c => '_lake_category has \'${toLower(c)}\''), ' or ')}) and not(${asimAny})'
+] : [])
+var selectionColumns = concat(empty(enabledAsimRoutes) ? [] : flatten(map(enabledAsimRoutes, route => concat([route.selectedFlag], route.tempColumns))), lakeEnabled ? [
+  '_lake'
+  '_lake_category'
+] : [])
+var transformBody = substring(effectiveTransformKql, length('source\n'))
+var catchAllDrop = excludeAsim ? (lakeEnabled ? '${asimAny} or _lake' : asimAny) : '_lake'
+var catchAllTransformKql = needsSelection ? 'source\n${join(selectionParts, '\n')}\n| where not(${catchAllDrop})\n| project-away ${join(selectionColumns, ', ')}\n${transformBody}' : effectiveTransformKql
+var lakeTransformKql = 'source\n${join(selectionParts, '\n')}\n| where _lake\n| project-away ${join(selectionColumns, ', ')}\n${transformBody}'
+var lakeStreamName = 'Custom-${lakeTableName}'
+var lakeFlows = lakeEnabled ? [
+  {
+    streams: [
+      streamName
+    ]
+    destinations: [
+      logAnalyticsDestinationName
+    ]
+    transformKql: lakeTransformKql
+    outputStream: lakeStreamName
+  }
+] : []
 
 // Stream name for a DCR-based custom table is always Custom-<table>.
 var streamName = 'Custom-${customTableName}'
@@ -227,6 +263,22 @@ resource customTable 'Microsoft.OperationalInsights/workspaces/tables@2026-03-01
       columns: customTableArmColumns
     }
   }, customTablePlanProperty, customTableRetentionProperty)
+  dependsOn: createWorkspace ? [
+    workspace
+  ] : []
+}
+
+// Lake-only table (Auxiliary plan): same columns as the Abstract table, so the same transformation fills it.
+resource lakeTable 'Microsoft.OperationalInsights/workspaces/tables@2026-03-01' = if (lakeEnabled) {
+  name: '${effectiveWorkspaceName}/${empty(lakeTableName) ? 'unused_CL' : lakeTableName}'
+  properties: {
+    plan: 'Auxiliary'
+    totalRetentionInDays: lakeRetentionDays
+    schema: {
+      name: lakeTableName
+      columns: customTableArmColumns
+    }
+  }
   dependsOn: createWorkspace ? [
     workspace
   ] : []
@@ -284,10 +336,11 @@ resource dcr 'Microsoft.Insights/dataCollectionRules@2024-03-11' = {
         transformKql: catchAllTransformKql
         outputStream: streamName
       }
-    ], asimFlows)
+    ], asimFlows, lakeFlows)
   }
   dependsOn: [
     customTable
+    lakeTable
     sentinelOnboarding
   ]
 }

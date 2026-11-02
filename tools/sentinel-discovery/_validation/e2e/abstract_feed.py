@@ -1,6 +1,6 @@
 """Lab only. Sends synthetic events in the Abstract Common Schema (flat dotted keys, which the collector's parser turns into
 an ACS event) to a QA1 HTTP collector, so the whole path runs: Abstract -> Sentinel destination -> DCR -> ASIM tables.
-Each event carries vendor "Abstract Kit Feed" and product = the ASIM schema it should land in ("CatchAll" = none), so the
+Each event carries vendor "Abstract Kit Feed" and product = the ASIM schema it should land in ("CatchAll" = the Abstract table only, "Lake" = event.category flow, for a lake route), so the
 verifier can compare sent counts per schema with rows in each ASim*Logs table and in AbstractEventLogs_CL.
 
     python3 -I abstract_feed.py <collector.secret.json> <ledger.jsonl> [--per-schema 20]
@@ -17,6 +17,8 @@ per = int(sys.argv[sys.argv.index('--per-schema') + 1]) if '--per-schema' in sys
 cfg = json.load(open(secret_path))
 rnd = random.Random()
 now = dt.datetime.now(dt.timezone.utc)
+BATCH = 'b' + now.strftime('%m%d%H%M%S')
+VENDOR = 'Abstract Kit Feed ' + BATCH   # one vendor per batch, so a verifier counts exactly this batch (EventVendor in ASim)
 USERS = ['kitfeed-alice', 'kitfeed-bob', 'kitfeed-carol', 'kitfeed-svc-deploy']
 INT = [f'10.30.{a}.{b}' for a in range(1, 4) for b in range(10, 40)]
 EXT = [f'203.0.113.{i}' for i in range(50, 90)]   # documentation range: synthetic by construction
@@ -24,7 +26,7 @@ EXT = [f'203.0.113.{i}' for i in range(50, 90)]   # documentation range: synthet
 
 def base(schema, category):
     return {'id': str(uuid.uuid4()), '@timestamp': (now - dt.timedelta(seconds=rnd.randrange(0, 240))).strftime('%Y-%m-%dT%H:%M:%S.%fZ'),
-            'type': 'event', 'vendor': 'Abstract Kit Feed', 'product': schema, 'event.category': category,
+            'type': 'event', 'vendor': VENDOR, 'product': schema, 'event.category': category,
             'host.name': f'kitfeed-host{rnd.randrange(1, 6):02d}', 'event.outcome': rnd.choice(['success', 'success', 'failure'])}
 
 
@@ -89,8 +91,14 @@ def catchall():
     return e
 
 
+def lake():
+    e = base('Lake', 'flow')
+    e.update({'action': 'flow_record', 'message': 'kitfeed bulk flow record', 'network.bytes': rnd.randrange(100, 900000)})
+    return e
+
+
 GENS = {'Authentication': auth, 'NetworkSession': network, 'Dns': dns, 'ProcessEvent': process, 'FileEvent': file,
-        'RegistryEvent': registry, 'WebSession': web, 'AuditEvent': audit, 'CatchAll': catchall}
+        'RegistryEvent': registry, 'WebSession': web, 'AuditEvent': audit, 'CatchAll': catchall, 'Lake': lake}
 events = [g() for g in GENS.values() for _ in range(per)]
 rnd.shuffle(events)
 # The collector's /v2/logs takes a JSON array (measured 2026-11-02: /v1/logs answers 400 for an array, 415 for NDJSON).
@@ -99,7 +107,7 @@ for i in range(0, len(events), 100):
     req = urllib.request.Request(url, data=json.dumps(events[i:i + 100]).encode(), method='POST', headers={'Content-Type': 'application/json'})
     with urllib.request.urlopen(req, timeout=60) as r:
         status = r.status
-ledger = {'sentUtc': now.isoformat(), 'perSchema': per, 'status': status, 'counts': {k: per for k in GENS}, 'total': len(events)}
+ledger = {'sentUtc': now.isoformat(), 'vendor': VENDOR, 'perSchema': per, 'status': status, 'counts': {k: per for k in GENS}, 'total': len(events)}
 with open(ledger_path, 'a') as f:
     f.write(json.dumps(ledger) + '\n')
 print(json.dumps(ledger))

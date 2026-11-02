@@ -20,3 +20,19 @@ measured and how. Teardown ids: `live-run-v1.1/e2e-v2/qa1-e2e-v2-manifest.json` 
 - **Content Hub install of Microsoft solutions: PASSED.** Network Session Essentials 3.0.13 and Amazon Web Services 3.2.2
   installed into the v2 workspace from the Content Hub catalog package (`contentProductPackages/{id}` packagedContent,
   deployed as an ARM deployment, the same template the portal's Install runs).
+- Abstract content pack 3.6.0 deployed by template into the same workspace after granting Microsoft Sentinel
+  Automation Contributor to Azure Security Insights on the resource group (role granted 10:40, deploy 10:58 UTC):
+  Succeeded. Installed solutions read back: Abstract Security 3.6.0, Amazon Web Services 3.2.2, Network Session
+  Essentials 3.0.13.
+- UEBA and entity analytics (Azure AD provider) switched on in the v2 lab workspace; the kit reads the UEBA data sources
+  (AuditLogs, AzureActivity, SecurityEvent, SigninLogs) live. Kit run on the v2 workspace: 36/36 areas, 0 read errors.
+- **Catch-all exclusion (new parameter excludeAsimFromAbstractTable):** the generated 10,877-character catch-all
+  transformation was accepted by Azure (DCR deploy Succeeded). First batch, sent 4 minutes after the DCR change: every
+  ASim table and `_Im_*` parser 10/10, nothing lost, but 48 of 80 schema events still also in the catch-all. Read as
+  propagation (a DCR change reaches ingestion nodes over minutes) plus a verifier flaw: batches overlapped in time, so
+  feed batches now carry their own vendor tag and are counted alone. Clean re-test pending.
+- **Phase 12 (native AWSCloudTrail) is blocked on fields, not on the DCR.** QA1's managed CloudTrail parser ends with
+  `remove: cloudtrail`, so UserIdentityArn, ErrorCode, ReadOnly, UserIdentityType and EventTypeName never reach a
+  destination. Microsoft's AWS rules rely on them. A full-fidelity native route needs either parsers that keep those
+  fields or the Sentinel destination carrying event.original for the DCR to map from. (QA1's CloudTrail source is a
+  performance feed, 81 million events / 80 GB, and was deliberately not routed to Sentinel.)
