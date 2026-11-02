@@ -67,7 +67,7 @@ Set-StrictMode -Version 1.0
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
-$KitVersion = '1.2.0 (2026-11-02)'
+$KitVersion = '1.2.1 (2026-11-02)'
 
 # ---------------------------------------------------------------------------------------------
 # Pinned API versions. Each one was checked on Microsoft Learn on 2026-10-25 (see SOURCES.md).
@@ -343,7 +343,7 @@ function Get-ArmObject {
 
 # Resource Graph query with explicit $skipToken paging.
 function Invoke-Graph {
-    param([string]$Area, [string]$Query, [string[]]$Subscriptions)
+    param([string]$Area, [string]$Query, [string[]]$Subscriptions, [string]$ScopeFilter)
     $url = "https://management.azure.com/providers/Microsoft.ResourceGraph/resources?api-version=$($Api.ResourceGraph)"
     $rows = [System.Collections.Generic.List[object]]::new()
     $status = 'ok'; $class = 'ok'; $note = ''
@@ -358,6 +358,7 @@ function Invoke-Graph {
             $page++
             $opts = [ordered]@{ '$top' = 1000; resultFormat = 'objectArray' }
             if ($skip) { $opts['$skipToken'] = $skip }
+            if ($ScopeFilter) { $opts['authorizationScopeFilter'] = $ScopeFilter }
             $body = [ordered]@{ query = $Query; options = $opts }
             if ($chunk.Count -gt 0) { $body['subscriptions'] = $chunk }
             $r = Invoke-AzRead -Method POST -Url $url -Body $body -Area $Area -Role $RoleHint.Graph
@@ -1347,7 +1348,8 @@ policyresources
           definitionId = tostring(properties.policyDefinitionId), enforcementMode = tostring(properties.enforcementMode),
           parameters = tostring(properties.parameters)
 '@
-    $g = Invoke-Graph -Area 'policy_assignments' -Query $q -Subscriptions $graphSubs
+    # The default scope (AtScopeAndBelow) misses assignments made at a management group or the tenant root.
+    $g = Invoke-Graph -Area 'policy_assignments' -Query $q -Subscriptions $graphSubs -ScopeFilter 'AtScopeAboveAndBelow'
     $mine = @($g.Rows | Where-Object { $sc = [string](Get-Prop $_ 'scope'); $sc -eq '' -or "/subscriptions/$SubscriptionId/resourceGroups/$ResourceGroup".ToLowerInvariant().StartsWith($sc.ToLowerInvariant()) -or $sc -like '/providers/Microsoft.Management/managementGroups/*' })
     $defCache = @{}
     $blockerWords = '(?i)allowed locations|not allowed resource types|allowed resource types|require a tag|requires? .*tag|inherit a tag|public network access|private link|deny'
@@ -1369,12 +1371,12 @@ policyresources
         $label = "$(Get-Prop $a 'displayName') $defName"
         [pscustomobject][ordered]@{
             DisplayName = Get-Prop $a 'displayName'; Kind = $kind; DefinitionName = $defName; Effect = $effect; EnforcementMode = Get-Prop $a 'enforcementMode'
-            Scope = Get-Prop $a 'scope'; MayBlockDeploy = [bool]((Get-Prop $a 'enforcementMode') -ne 'DoNotEnforce' -and ($effect -match '(?i)^deny$' -or ($kind -eq 'Initiative' -and $label -match $blockerWords) -or ($effect -eq '' -and $label -match $blockerWords)))
+            Scope = Get-Prop $a 'scope'; MayBlockDeploy = [bool]((Get-Prop $a 'enforcementMode') -ne 'DoNotEnforce' -and ($effect -match '(?i)^deny$' -or ($effect -match '(?i)^(modify|deployifnotexists)$' -and $label -match '(?i)public network access|private link') -or ($kind -eq 'Initiative' -and $label -match $blockerWords) -or ($effect -eq '' -and $label -match $blockerWords)))
             Parameters = Get-Prop $a 'parameters'; Id = Get-Prop $a 'id'
         }
     }
     $n = Write-InventoryCsv 'policy_assignments.csv' @('DisplayName', 'Kind', 'DefinitionName', 'Effect', 'EnforcementMode', 'Scope', 'MayBlockDeploy', 'Parameters', 'Id') $rows
-    Set-Area 'policy_assignments' $g.Status $n 'policy_assignments.csv' 'Azure Policy assignments that apply to the workspace resource group. MayBlockDeploy flags Deny effects and initiatives whose names suggest location, tag, resource-type or network restrictions; check those before deploying template 1.'
+    Set-Area 'policy_assignments' $g.Status $n 'policy_assignments.csv' 'Azure Policy assignments that apply to the workspace resource group. MayBlockDeploy flags Deny effects, Modify policies that turn off public network access (they can break ingestion after onboarding), and initiatives whose names suggest location, tag, resource-type or network restrictions; check those before deploying template 1.'
 }
 
 Invoke-Area 'key_vaults' {

@@ -132,6 +132,8 @@ def route_get(url):
                           {'name': 'KeyVaults', 'properties': {'pricingTier': 'Free'}}]}
     if path.endswith('/scopedResources') and api == '2021-07-01-preview':
         return {'value': [{'name': 'ws', 'properties': {'linkedResourceId': WS_ID}}]}
+    if path.endswith('/policyDefinitions/d3ba9c42-9dd5-441a-957c-274031c750c0') and api == '2023-04-01':
+        return {'name': 'd3ba9c42', 'properties': {'displayName': 'Configure Log Analytics workspaces to disable public network access', 'parameters': {'effect': {'defaultValue': 'Modify'}}, 'policyRule': {'then': {'effect': "[parameters('effect')]"}}}}  # SYNTHETIC
     if '/providers/Microsoft.Authorization/policyDefinitions/' in path and api == '2023-04-01':
         return {'name': 'e56962a6', 'properties': {'displayName': 'Allowed locations', 'parameters': {'effect': {'defaultValue': 'Deny'}}, 'policyRule': {'then': {'effect': "[parameters('effect')]"}}}}  # SYNTHETIC
     if path.endswith('/dataExports') and api == '2025-07-01':
@@ -222,7 +224,12 @@ def route_arg(body):
                           'scope': f'/subscriptions/{SUB}', 'definitionId': '/providers/Microsoft.Authorization/policyDefinitions/e56962a6-4747-49cd-b67b-bf8b01975c4c', 'enforcementMode': 'Default',
                           'parameters': '{"listOfAllowedLocations":{"value":["eastus","westus2"]}}'},
                          {'id': f'/subscriptions/{SUB}/resourceGroups/other-rg/providers/Microsoft.Authorization/policyAssignments/elsewhere', 'name': 'elsewhere', 'displayName': 'Other RG only',
-                          'scope': f'/subscriptions/{SUB}/resourceGroups/other-rg', 'definitionId': '/providers/Microsoft.Authorization/policyDefinitions/x', 'enforcementMode': 'Default', 'parameters': '{}'}])  # SYNTHETIC
+                          'scope': f'/subscriptions/{SUB}/resourceGroups/other-rg', 'definitionId': '/providers/Microsoft.Authorization/policyDefinitions/x', 'enforcementMode': 'Default', 'parameters': '{}'}]
+                        # An assignment at a management group is returned only when the kit asks for scopes above the subscription.
+                        + ([{'id': '/providers/Microsoft.Management/managementGroups/corp/providers/Microsoft.Authorization/policyAssignments/la-private', 'name': 'la-private',
+                             'displayName': 'Log Analytics private only', 'scope': '/providers/Microsoft.Management/managementGroups/corp',
+                             'definitionId': '/providers/Microsoft.Authorization/policyDefinitions/d3ba9c42-9dd5-441a-957c-274031c750c0', 'enforcementMode': 'Default', 'parameters': '{}'}]
+                           if opts.get('authorizationScopeFilter') == 'AtScopeAboveAndBelow' else []))  # SYNTHETIC
     if 'microsoft.keyvault/vaults' in q:
         return arg_rows([{'id': f'/subscriptions/{SUB}/resourceGroups/rg-sentinel/providers/Microsoft.KeyVault/vaults/kv-sec', 'name': 'kv-sec', 'subscriptionId': SUB, 'resourceGroup': 'rg-sentinel',
                           'location': 'eastus', 'rbacAuthorization': 'true', 'publicNetworkAccess': 'Enabled', 'softDelete': 'true', 'purgeProtection': 'true'}])  # SYNTHETIC

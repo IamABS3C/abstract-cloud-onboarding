@@ -103,6 +103,7 @@ PASS  caller permissions: wildcard actions and notActions both honoured
 PASS  locks listed once each
 PASS  network: private-only ingestion scope that holds this workspace detected
 PASS  policy: only assignments that reach the workspace RG; parameterised Deny effect resolved
+PASS  policy: management-group assignment read (scope above the subscription); Modify that turns off public access flagged
 PASS  key vaults listed
 PASS  profile: Analytics table broken down
 PASS  profile: Basic-plan and unknown-plan tables never profiled
@@ -234,6 +235,7 @@ PASS  caller permissions: wildcard actions and notActions both honoured
 PASS  locks listed once each
 PASS  network: private-only ingestion scope that holds this workspace detected
 PASS  policy: only assignments that reach the workspace RG; parameterised Deny effect resolved
+PASS  policy: management-group assignment read (scope above the subscription); Modify that turns off public access flagged
 PASS  key vaults listed
 PASS  profile: Analytics table broken down
 PASS  profile: Basic-plan and unknown-plan tables never profiled
@@ -361,6 +363,7 @@ PASS  caller permissions: wildcard actions and notActions both honoured
 PASS  locks listed once each
 PASS  network: private-only ingestion scope that holds this workspace detected
 PASS  policy: only assignments that reach the workspace RG; parameterised Deny effect resolved
+PASS  policy: management-group assignment read (scope above the subscription); Modify that turns off public access flagged
 PASS  key vaults listed
 PASS  profile: Analytics table broken down
 PASS  profile: Basic-plan and unknown-plan tables never profiled
@@ -392,4 +395,4 @@ PASS  denied: superseded error for the first table spelling removed
 PASS  denied: console lists what could not be read
 PASS  denied: workspace area still reported
 
-passed=390 failed=0
+passed=393 failed=0

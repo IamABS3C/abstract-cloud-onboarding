@@ -124,7 +124,7 @@ foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     Check (-not (Select-String -Path (Join-Path $out 'workbooks.csv') -Pattern 'summarize count' -Quiet)) 'workbooks: query text not written'
     if ($scenario -ne 'denied') { Check ((Csv $out 'workspace.csv').SentinelDataLakeResourceIds -like '*sentinelplatformservices/lake1') 'data lake: onboarding resource reported in workspace.csv' }
     Check ((Csv $out 'playbooks.csv').Name -eq 'pb-enrich') 'playbooks: Sentinel-triggered Logic App listed'
-    # 1.2.0 areas
+    # 1.2.1 areas
     if ($scenario -eq 'denied') {
         Check ((Csv $out 'read_errors.csv' | Where-Object { $_.Area -eq 'licenses' -and $_.SuggestedRole -like '*Global Reader*' }).Count -ge 1) 'denied: Graph 403 recorded with the Entra role to grant'
     } else {
@@ -140,7 +140,9 @@ foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     $pls = Csv $out 'private_link_scopes.csv'
     Check ($pls.IngestionAccessMode -eq 'PrivateOnly' -and $pls.IncludesThisWorkspace -eq 'true') 'network: private-only ingestion scope that holds this workspace detected'
     $pa = Csv $out 'policy_assignments.csv'
-    Check ($pa.Count -eq 1 -and $pa.Effect -eq 'Deny' -and $pa.MayBlockDeploy -eq 'true') 'policy: only assignments that reach the workspace RG; parameterised Deny effect resolved'
+    $deny = @($pa | Where-Object Effect -eq 'Deny'); $mod = @($pa | Where-Object Effect -eq 'Modify')
+    Check ($pa.Count -eq 2 -and $deny.Count -eq 1 -and $deny[0].MayBlockDeploy -eq 'true') 'policy: only assignments that reach the workspace RG; parameterised Deny effect resolved'
+    Check ($mod.Count -eq 1 -and $mod[0].Scope -like '/providers/Microsoft.Management/managementGroups/*' -and $mod[0].MayBlockDeploy -eq 'true') 'policy: management-group assignment read (scope above the subscription); Modify that turns off public access flagged'
     Check ((Csv $out 'key_vaults.csv').Name -eq 'kv-sec') 'key vaults listed'
     $prof = Csv $out 'table_profile.csv'
     Check ([bool]($prof | Where-Object { $_.TableName -eq 'AzureDiagnostics' -and $_.Value2 -eq 'AzureFirewallNetworkRule' })) 'profile: Analytics table broken down'
