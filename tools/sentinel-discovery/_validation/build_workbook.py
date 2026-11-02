@@ -69,7 +69,7 @@ items.append({'type': 9, 'content': {'version': 'KqlParameterItem/1.0', 'crossCo
     'timeContext': {'durationMs': DAY_MS}, 'queryType': 1, 'resourceType': 'microsoft.resourcegraph/resources'}],
     'style': 'above', 'queryType': 1, 'resourceType': 'microsoft.resourcegraph/resources'}, 'name': 'parameters'})
 tabs = [('tables', 'Tables & volume'), ('connectors', 'Connectors & health'), ('dcrs', 'DCRs'), ('agents', 'Agents'),
-        ('senders', 'CEF/Syslog senders'), ('rules', 'Analytic rules')]
+        ('senders', 'CEF/Syslog senders'), ('rules', 'Analytic rules'), ('cost', 'Cost & benefits'), ('content', 'Workbooks, playbooks & lake')]
 items.append({'type': 11, 'content': {'version': 'LinkItem/1.0', 'style': 'tabs', 'links': [
     {'cellValue': 'selectedTab', 'linkTarget': 'parameter', 'linkLabel': label, 'subTarget': key, 'style': 'link'} for key, label in tabs]},
     'name': 'tabs'})
@@ -96,6 +96,17 @@ items.append(la('A8', 'Syslog by computer, host, collector and facility (yesterd
 
 items.append(text('Rule runs and failures from SentinelHealth (needs health monitoring on). The complete rule list, with the tables each rule query names, comes from the script.', 'rules'))
 items.append(la('A5', 'Analytics rule runs and failures (SentinelHealth)', 'rules', 31))
+
+items.append(text('List price per table, before benefits and discounts. Change **PricePerGB** in the query (Edit) to your region or commitment tier. '
+                  'Benefits already applied (Microsoft 365 E5 data grant, Defender for Servers) come from the Operation table: the Usage table does not show them.', 'cost'))
+items.append(la('A10', 'Billable GB per day and list USD per month, per table', 'cost', 32))
+items.append(la('A9', 'Data ingestion benefits applied (Operation table)', 'cost', 31))
+
+items.append(text('Sentinel workbooks and playbooks in the selected subscriptions, and whether the Sentinel data lake onboarding resource exists. '
+                  'The queries inside workbooks, workspace functions and ASIM parsers, hunting queries, UEBA settings and Microsoft\'s SOC optimization list need Azure Resource Manager calls: the script reads them.', 'content'))
+items.append(arg('B6', 'Sentinel workbooks and the workspace each reads', 'content'))
+items.append(arg('B7', 'Playbooks triggered by Microsoft Sentinel', 'content'))
+items.append(arg('B5', 'Sentinel data lake onboarding resource', 'content'))
 
 wb = {'version': 'Notebook/1.0', 'items': items, 'styleSettings': {},
       '$schema': 'https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json'}

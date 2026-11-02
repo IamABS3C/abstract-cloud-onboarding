@@ -1206,6 +1206,20 @@ resources
     Set-Area 'sentinel_data_lake' $g.Status $script:dataLake.Count '' ("Data lake onboarding resources found in the searched subscriptions: {0}. None found does not mean the lake is off: since September 2026 it can be switched on from Table management, and it may sit in a subscription this identity cannot read. $($g.Note)" -f $script:dataLake.Count)
 }
 
+Invoke-Area 'playbooks' {
+    $q = @'
+resources
+| where type =~ 'microsoft.logic/workflows'
+| extend triggers = tostring(properties.definition.triggers)
+| where triggers has 'Microsoft_Sentinel' or triggers has 'azuresentinel'
+| project id, name, state = tostring(properties.state), subscriptionId, resourceGroup, location
+'@
+    $g = Invoke-Graph -Area 'playbooks' -Query $q -Subscriptions $graphSubs
+    $rows = foreach ($x in $g.Rows) { [pscustomobject][ordered]@{ Name = Get-Prop $x 'name'; State = Get-Prop $x 'state'; SubscriptionId = Get-Prop $x 'subscriptionId'; ResourceGroup = Get-Prop $x 'resourceGroup'; Location = Get-Prop $x 'location'; Id = Get-Prop $x 'id' } }
+    $n = Write-InventoryCsv 'playbooks.csv' @('Name', 'State', 'SubscriptionId', 'ResourceGroup', 'Location', 'Id') $rows
+    Set-Area 'playbooks' $g.Status $n 'playbooks.csv' "Logic Apps (Consumption) triggered by Microsoft Sentinel in the searched subscriptions. Standard Logic Apps are not listed. $($g.Note)"
+}
+
 Invoke-Area 'benefits_used' {
     $q = Invoke-LaQuery -Area 'benefits_used' -Kql (Expand-Kql $Kql.BenefitsUsed) -TimespanDays ($Days + 1)
     $n = Write-InventoryCsv 'benefits_used.csv' @('BenefitType', 'BenefitGB', 'DaysWithBenefit', 'LastUtc') $q.Rows

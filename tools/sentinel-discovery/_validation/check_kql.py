@@ -77,7 +77,7 @@ for it in wb['items']:
 doc = json.load(open(os.path.join(HERE, 'fixtures', 'documented-columns.json')))['tables']
 KQL_WORDS = set('''where ago startofday now and or summarize sumif by min max make_set sum order asc desc sort project extend join kind
 leftouter on let countif count arg_max case startswith between true false not isempty take tostring tolower split mv-expand mv
-expand project-away render columnchart in has contains parse with todouble dcount'''.split())
+expand project-away render columnchart in has contains parse with todouble dcount round'''.split())
 for qid, (engine, kql) in sorted(blocks.items()):
     if engine != 'la':
         continue
@@ -98,7 +98,7 @@ for qid, (engine, kql) in sorted(blocks.items()):
 # ---------- 4. Resource Graph queries ----------
 ARG_TYPES = {'microsoft.insights/datacollectionrules', 'microsoft.insights/datacollectionendpoints', 'microsoft.insights/datacollectionruleassociations',
              'microsoft.operationalinsights/workspaces', 'microsoft.operationsmanagement/solutions',
-             'microsoft.sentinelplatformservices/sentinelplatformservices'}  # last one: named by the Sentinel data lake onboarding page, not the ARG list
+             'microsoft.sentinelplatformservices/sentinelplatformservices', 'microsoft.insights/workbooks', 'microsoft.logic/workflows'}  # last one: named by the Sentinel data lake onboarding page, not the ARG list
 arg_queries = [(qid, kql) for qid, (engine, kql) in blocks.items() if engine == 'arg']
 arg_queries += [('ps1-' + str(i), q) for i, q in enumerate(re.findall(r"\$q = @'\n(.*?)\n'@", ps1, re.S))]
 for qid, kql in arg_queries:

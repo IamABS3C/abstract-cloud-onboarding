@@ -24,7 +24,7 @@ $expectedFiles = 'workspace.csv', 'subscriptions_in_scope.csv', 'workspaces_visi
     'data_connectors.csv', 'data_connector_definitions.csv', 'data_connector_templates.csv', 'connector_health.csv', 'content_hub_solutions.csv',
     'dcr_dataflows.csv', 'dcr_datasources.csv', 'dces.csv', 'dcr_associations.csv', 'agents.csv', 'cef_senders.csv', 'syslog_senders.csv',
     'analytic_rules.csv', 'rule_table_map.csv', 'analytic_rule_health.csv', 'read_errors.csv', 'summary.json',
-    'workspace_functions.csv', 'content_table_map.csv', 'sentinel_settings.csv', 'data_exports.csv', 'watchlists.csv', 'automation_rules.csv', 'table_profile.csv', 'benefits_used.csv', 'soc_recommendations.csv', 'summary_rules.csv', 'workbooks.csv'
+    'workspace_functions.csv', 'content_table_map.csv', 'sentinel_settings.csv', 'data_exports.csv', 'watchlists.csv', 'automation_rules.csv', 'table_profile.csv', 'benefits_used.csv', 'soc_recommendations.csv', 'summary_rules.csv', 'workbooks.csv', 'playbooks.csv'
 
 foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     $lines.Add("== scenario: $scenario")
@@ -122,6 +122,7 @@ foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     Check (& $has 'Workbook' 'Workbook wb-mine' 'table' 'CommonSecurityLog') 'workbooks: tables they read are in the content map'
     Check (-not (Select-String -Path (Join-Path $out 'workbooks.csv') -Pattern 'summarize count' -Quiet)) 'workbooks: query text not written'
     if ($scenario -ne 'denied') { Check ((Csv $out 'workspace.csv').SentinelDataLakeResourceIds -like '*sentinelplatformservices/lake1') 'data lake: onboarding resource reported in workspace.csv' }
+    Check ((Csv $out 'playbooks.csv').Name -eq 'pb-enrich') 'playbooks: Sentinel-triggered Logic App listed'
     $prof = Csv $out 'table_profile.csv'
     Check ([bool]($prof | Where-Object { $_.TableName -eq 'AzureDiagnostics' -and $_.Value2 -eq 'AzureFirewallNetworkRule' })) 'profile: Analytics table broken down'
     Check (-not ($prof | Where-Object { $_.TableName -in @('Event', 'SecurityEvent') })) 'profile: Basic-plan and unknown-plan tables never profiled'

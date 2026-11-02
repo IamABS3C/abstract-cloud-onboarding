@@ -134,6 +134,20 @@ Operation
 | summarize BenefitGB = sum(todouble(BenefitUsedGB)), DaysWithBenefit = dcount(startofday(TimeGenerated)), LastUtc = max(TimeGenerated) by BenefitType
 // @end
 
+// @query A10 list-cost-by-table engine=la
+// Billable GB per day and list cost per month for each table. 4.30 USD is the eastus pay-as-you-go list price
+// (Sentinel simplified pricing, Analytics plan, Azure Retail Prices API, 2026-11-02). Change PricePerGB for your
+// region or commitment tier. Basic and Auxiliary tables cost less than this; benefits are not subtracted (see A9).
+let PricePerGB = 4.30;
+Usage
+| where TimeGenerated > ago(31d)
+| where StartTime >= startofday(ago(30d)) and EndTime < startofday(now())
+| where IsBillable == true
+| summarize BillableGBPerDay = sum(Quantity) / 1000. / 30 by DataType
+| extend ListUSDPerMonth = round(BillableGBPerDay * 30.4 * PricePerGB, 2)
+| order by ListUSDPerMonth desc
+// @end
+
 // For more than one day of A7 or A8, run them again with the window moved back one day at a time:
 // startofday(ago(2d)) .. startofday(ago(1d)), then startofday(ago(3d)) .. startofday(ago(2d)), and so on.
 // Do not run them over 30 days in one go: on a large workspace that scans terabytes and times out.
@@ -200,6 +214,32 @@ resources
 | project-away workspaceResourceId1
 // @end
 
+// @query B5 sentinel-data-lake engine=arg
+// Onboarding the Sentinel data lake creates this resource. None found does not prove the lake is off: since
+// September 2026 it can be switched on from Table management.
+resources
+| where type =~ 'microsoft.sentinelplatformservices/sentinelplatformservices'
+| project id, name, subscriptionId, resourceGroup, location
+// @end
+
+// @query B6 sentinel-workbooks engine=arg
+// Saved workbooks and the workspace each one reads (sourceId). Their queries are not in Resource Graph; the script reads them.
+resources
+| where type =~ 'microsoft.insights/workbooks'
+| extend category = tostring(properties.category), sourceId = tostring(properties.sourceId)
+| where category =~ 'sentinel'
+| project id, displayName = tostring(properties.displayName), sourceId, timeModified = tostring(properties.timeModified), subscriptionId, resourceGroup
+// @end
+
+// @query B7 sentinel-playbooks engine=arg
+// Logic Apps (Consumption) triggered by Microsoft Sentinel. Standard Logic Apps are microsoft.web/sites and are not listed.
+resources
+| where type =~ 'microsoft.logic/workflows'
+| extend triggers = tostring(properties.definition.triggers)
+| where triggers has 'Microsoft_Sentinel' or triggers has 'azuresentinel'
+| project id, name, state = tostring(properties.state), subscriptionId, resourceGroup, location
+// @end
+
 
 // -------------------------------------------------------------------------------------
 // C. ARM reads with the Azure CLI (Cloud Shell). All are GET. Replace <sub>, <rg>, <ws>.
@@ -221,8 +261,8 @@ resources
 //   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/providers/Microsoft.SecurityInsights/alertRules?api-version=2025-07-01-preview"
 // C7 workspace functions, ASIM and custom parsers, hunting queries and saved queries:
 //   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/savedSearches?api-version=2025-07-01"
-// C8 Sentinel settings (UEBA data sources, entity analytics, anomalies, Eyes On):
-//   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/providers/Microsoft.SecurityInsights/settings?api-version=2025-09-01"
+// C8 Sentinel settings (UEBA data sources, entity analytics, anomalies, Eyes On). Preview api-version only: Azure rejects 2025-09-01 here.
+//   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/providers/Microsoft.SecurityInsights/settings?api-version=2025-07-01-preview"
 // C9 data export rules:
 //   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/dataExports?api-version=2025-07-01"
 // C11 SOC optimization recommendations (preview API; GET only):

@@ -186,6 +186,8 @@ def route_arg(body):
     skip = opts.get('$skipToken')
     if opts.get('resultFormat') != 'objectArray':
         fail('Bad Request', 'StubAssert', 'kit must request objectArray')
+    if 'microsoft.logic/workflows' in q:
+        return arg_rows([{'id': f'/subscriptions/{SUB}/resourceGroups/rg-soar/providers/Microsoft.Logic/workflows/pb-enrich', 'name': 'pb-enrich', 'state': 'Enabled', 'subscriptionId': SUB, 'resourceGroup': 'rg-soar', 'location': 'eastus'}])  # SYNTHETIC
     if 'microsoft.sentinelplatformservices/sentinelplatformservices' in q:
         return arg_rows([] if SCEN == 'denied' else [{'id': f'/subscriptions/{SUB}/resourceGroups/rg-sentinel/providers/Microsoft.SentinelPlatformServices/sentinelplatformservices/lake1', 'name': 'lake1', 'subscriptionId': SUB, 'resourceGroup': 'rg-sentinel', 'location': 'eastus'}])
     if 'microsoft.operationsmanagement/solutions' in q:

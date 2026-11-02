@@ -95,6 +95,20 @@
             "linkLabel": "Analytic rules",
             "subTarget": "rules",
             "style": "link"
+          },
+          {
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Cost & benefits",
+            "subTarget": "cost",
+            "style": "link"
+          },
+          {
+            "cellValue": "selectedTab",
+            "linkTarget": "parameter",
+            "linkLabel": "Workbooks, playbooks & lake",
+            "subTarget": "content",
+            "style": "link"
           }
         ]
       },
@@ -459,6 +473,155 @@
         "value": "rules"
       },
       "name": "A5 analytics-rule-health"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "List price per table, before benefits and discounts. Change **PricePerGB** in the query (Edit) to your region or commitment tier. Benefits already applied (Microsoft 365 E5 data grant, Defender for Servers) come from the Operation table: the Usage table does not show them."
+      },
+      "name": "text - 20",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "cost"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let PricePerGB = 4.30;\nUsage\n| where TimeGenerated > ago(31d)\n| where StartTime >= startofday(ago(30d)) and EndTime < startofday(now())\n| where IsBillable == true\n| summarize BillableGBPerDay = sum(Quantity) / 1000. / 30 by DataType\n| extend ListUSDPerMonth = round(BillableGBPerDay * 30.4 * PricePerGB, 2)\n| order by ListUSDPerMonth desc",
+        "size": 0,
+        "title": "Billable GB per day and list USD per month, per table",
+        "timeContext": {
+          "durationMs": 2764800000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "cost"
+      },
+      "name": "A10 list-cost-by-table"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "Operation\n| where TimeGenerated > ago(30d)\n| where Detail startswith \"Benefit amount used\"\n| parse Detail with \"Benefit amount used: \" BenefitUsedGB \" GB\"\n| parse OperationKey with \"Benefit type used: \" BenefitType\n| summarize BenefitGB = sum(todouble(BenefitUsedGB)), DaysWithBenefit = dcount(startofday(TimeGenerated)), LastUtc = max(TimeGenerated) by BenefitType",
+        "size": 0,
+        "title": "Data ingestion benefits applied (Operation table)",
+        "timeContext": {
+          "durationMs": 2678400000
+        },
+        "showExportToExcel": true,
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "cost"
+      },
+      "name": "A9 benefits-used"
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "Sentinel workbooks and playbooks in the selected subscriptions, and whether the Sentinel data lake onboarding resource exists. The queries inside workbooks, workspace functions and ASIM parsers, hunting queries, UEBA settings and Microsoft's SOC optimization list need Azure Resource Manager calls: the script reads them."
+      },
+      "name": "text - 23",
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "content"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "resources\n| where type =~ 'microsoft.insights/workbooks'\n| extend category = tostring(properties.category), sourceId = tostring(properties.sourceId)\n| where category =~ 'sentinel'\n| project id, displayName = tostring(properties.displayName), sourceId, timeModified = tostring(properties.timeModified), subscriptionId, resourceGroup",
+        "size": 0,
+        "title": "Sentinel workbooks and the workspace each reads",
+        "showExportToExcel": true,
+        "queryType": 1,
+        "resourceType": "microsoft.resourcegraph/resources",
+        "crossComponentResources": [
+          "{Subscription}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "content"
+      },
+      "name": "B6 sentinel-workbooks"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "resources\n| where type =~ 'microsoft.logic/workflows'\n| extend triggers = tostring(properties.definition.triggers)\n| where triggers has 'Microsoft_Sentinel' or triggers has 'azuresentinel'\n| project id, name, state = tostring(properties.state), subscriptionId, resourceGroup, location",
+        "size": 0,
+        "title": "Playbooks triggered by Microsoft Sentinel",
+        "showExportToExcel": true,
+        "queryType": 1,
+        "resourceType": "microsoft.resourcegraph/resources",
+        "crossComponentResources": [
+          "{Subscription}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "content"
+      },
+      "name": "B7 sentinel-playbooks"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "resources\n| where type =~ 'microsoft.sentinelplatformservices/sentinelplatformservices'\n| project id, name, subscriptionId, resourceGroup, location",
+        "size": 0,
+        "title": "Sentinel data lake onboarding resource",
+        "showExportToExcel": true,
+        "queryType": 1,
+        "resourceType": "microsoft.resourcegraph/resources",
+        "crossComponentResources": [
+          "{Subscription}"
+        ],
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true
+        }
+      },
+      "conditionalVisibility": {
+        "parameterName": "selectedTab",
+        "comparison": "isEqualTo",
+        "value": "content"
+      },
+      "name": "B5 sentinel-data-lake"
     }
   ],
   "styleSettings": {},
