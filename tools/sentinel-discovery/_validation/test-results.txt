@@ -31,6 +31,10 @@ PASS  file present: data_exports.csv
 PASS  file present: watchlists.csv
 PASS  file present: automation_rules.csv
 PASS  file present: table_profile.csv
+PASS  file present: benefits_used.csv
+PASS  file present: soc_recommendations.csv
+PASS  file present: summary_rules.csv
+PASS  file present: workbooks.csv
 PASS  only az account show / version / rest were invoked
 PASS  rest methods are only get/post
 PASS  every GET goes to management.azure.com
@@ -60,7 +64,8 @@ PASS  functions: hunting query recognised by category
 PASS  content map: rule -> workspace unifying parser
 PASS  content map: unifying parser -> source parser
 PASS  content map: unifying parser -> built-in parser
-PASS  content map: source parser -> Syslog (so the chain reaches the table)
+PASS  content map: source parser -> Syslog inside a let ... { } body (so the chain reaches the table)
+PASS  content map: a parser that wraps itself in let imDns = ... is not its own dependency
 PASS  content map: hunting query -> custom parser
 PASS  content map: watchlist alias captured from inside a string literal
 PASS  content map: v1 rule references still present
@@ -70,6 +75,16 @@ PASS  settings: UEBA data sources listed
 PASS  data exports: table and Event Hub destination listed
 PASS  privacy: no creator e-mail written for watchlists or automation rules
 PASS  automation rules listed
+PASS  benefits: E5 grant used read from Operation
+PASS  SOC optimization: data-value table name surfaced
+PASS  SOC optimization: only GET (never PATCH or triggerEvaluation)
+PASS  summary rules listed
+PASS  summary rules: the table a summary rule reads is in the content map
+PASS  workbooks: only this workspace's, nested queries found
+PASS  workbooks: Syslog named in two queries gives one row
+PASS  workbooks: tables they read are in the content map
+PASS  workbooks: query text not written
+PASS  data lake: onboarding resource reported in workspace.csv
 PASS  profile: Analytics table broken down
 PASS  profile: Basic-plan and unknown-plan tables never profiled
 PASS  profile: no query was sent for a Basic or unknown-plan table
@@ -125,6 +140,10 @@ PASS  file present: data_exports.csv
 PASS  file present: watchlists.csv
 PASS  file present: automation_rules.csv
 PASS  file present: table_profile.csv
+PASS  file present: benefits_used.csv
+PASS  file present: soc_recommendations.csv
+PASS  file present: summary_rules.csv
+PASS  file present: workbooks.csv
 PASS  only az account show / version / rest were invoked
 PASS  rest methods are only get/post
 PASS  every GET goes to management.azure.com
@@ -155,7 +174,8 @@ PASS  functions: hunting query recognised by category
 PASS  content map: rule -> workspace unifying parser
 PASS  content map: unifying parser -> source parser
 PASS  content map: unifying parser -> built-in parser
-PASS  content map: source parser -> Syslog (so the chain reaches the table)
+PASS  content map: source parser -> Syslog inside a let ... { } body (so the chain reaches the table)
+PASS  content map: a parser that wraps itself in let imDns = ... is not its own dependency
 PASS  content map: hunting query -> custom parser
 PASS  content map: watchlist alias captured from inside a string literal
 PASS  content map: v1 rule references still present
@@ -165,6 +185,16 @@ PASS  settings: UEBA data sources listed
 PASS  data exports: table and Event Hub destination listed
 PASS  privacy: no creator e-mail written for watchlists or automation rules
 PASS  automation rules listed
+PASS  benefits: E5 grant used read from Operation
+PASS  SOC optimization: data-value table name surfaced
+PASS  SOC optimization: only GET (never PATCH or triggerEvaluation)
+PASS  summary rules listed
+PASS  summary rules: the table a summary rule reads is in the content map
+PASS  workbooks: only this workspace's, nested queries found
+PASS  workbooks: Syslog named in two queries gives one row
+PASS  workbooks: tables they read are in the content map
+PASS  workbooks: query text not written
+PASS  data lake: onboarding resource reported in workspace.csv
 PASS  profile: Analytics table broken down
 PASS  profile: Basic-plan and unknown-plan tables never profiled
 PASS  profile: no query was sent for a Basic or unknown-plan table
@@ -220,6 +250,10 @@ PASS  file present: data_exports.csv
 PASS  file present: watchlists.csv
 PASS  file present: automation_rules.csv
 PASS  file present: table_profile.csv
+PASS  file present: benefits_used.csv
+PASS  file present: soc_recommendations.csv
+PASS  file present: summary_rules.csv
+PASS  file present: workbooks.csv
 PASS  only az account show / version / rest were invoked
 PASS  rest methods are only get/post
 PASS  every GET goes to management.azure.com
@@ -249,7 +283,8 @@ PASS  functions: hunting query recognised by category
 PASS  content map: rule -> workspace unifying parser
 PASS  content map: unifying parser -> source parser
 PASS  content map: unifying parser -> built-in parser
-PASS  content map: source parser -> Syslog (so the chain reaches the table)
+PASS  content map: source parser -> Syslog inside a let ... { } body (so the chain reaches the table)
+PASS  content map: a parser that wraps itself in let imDns = ... is not its own dependency
 PASS  content map: hunting query -> custom parser
 PASS  content map: watchlist alias captured from inside a string literal
 PASS  content map: v1 rule references still present
@@ -259,6 +294,15 @@ PASS  denied: settings 403 recorded with the Sentinel Reader role
 PASS  data exports: table and Event Hub destination listed
 PASS  privacy: no creator e-mail written for watchlists or automation rules
 PASS  automation rules listed
+PASS  benefits: E5 grant used read from Operation
+PASS  SOC optimization: data-value table name surfaced
+PASS  SOC optimization: only GET (never PATCH or triggerEvaluation)
+PASS  summary rules listed
+PASS  summary rules: the table a summary rule reads is in the content map
+PASS  workbooks: only this workspace's, nested queries found
+PASS  workbooks: Syslog named in two queries gives one row
+PASS  workbooks: tables they read are in the content map
+PASS  workbooks: query text not written
 PASS  profile: Analytics table broken down
 PASS  profile: Basic-plan and unknown-plan tables never profiled
 PASS  profile: no query was sent for a Basic or unknown-plan table
@@ -287,4 +331,4 @@ PASS  denied: superseded error for the first table spelling removed
 PASS  denied: console lists what could not be read
 PASS  denied: workspace area still reported
 
-passed=285 failed=0
+passed=329 failed=0

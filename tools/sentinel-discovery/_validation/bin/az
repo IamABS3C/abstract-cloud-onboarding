@@ -84,14 +84,28 @@ def route_get(url):
         # SYNTHETIC: an ASIM source-specific parser, a workspace unifying parser over it, a custom parser and a hunting query
         d['value'] += [
             {'id': base + 'vimDnsInfobloxNIOS', 'name': 'vimDnsInfobloxNIOS', 'properties': {'category': 'ASIM', 'displayName': 'DNS ASIM parser for Infoblox NIOS', 'functionAlias': 'vimDnsInfobloxNIOS', 'functionParameters': 'starttime:datetime=datetime(null)', 'version': 2,
-             'query': 'Syslog\n| where ProcessName == "named"\n| project-rename Dvc = Computer'}},
+             'query': 'let parser = (disabled:bool=false) {\n    Syslog\n    | where ProcessName == "named"\n    | project-rename Dvc = Computer\n};\nparser(disabled=false)'}},
             {'id': base + 'imDns', 'name': 'imDns', 'properties': {'category': 'ASIM', 'displayName': 'DNS ASIM unifying parser', 'functionAlias': 'imDns', 'version': 2,
-             'query': 'union isfuzzy=true vimDnsInfobloxNIOS(starttime), _Im_Dns(starttime)'}},
+             'query': 'let imDns = (starttime:datetime=datetime(null)) {\n  union isfuzzy=true vimDnsInfobloxNIOS(starttime), _Im_Dns(starttime)\n};\nimDns(starttime)'}},
             {'id': base + 'FortinetFW', 'name': 'FortinetFW', 'properties': {'category': 'Parsers', 'displayName': 'Fortinet firewall parser', 'functionAlias': 'FortinetFW', 'version': 2,
              'query': 'let empty = datatable(DeviceVendor:string)[];\nlet fw = union isfuzzy=true empty, CommonSecurityLog |\n  where DeviceVendor == "Fortinet";\nfw'}},
             {'id': base + 'hunt-fortinet', 'name': 'hunt-fortinet', 'properties': {'category': 'Hunting Queries', 'displayName': 'Fortinet traffic to high value assets', 'version': 2,
              'query': "FortinetFW\n| where RequestURL !has 'https://example.com' // a URL in a string is not a comment\n| join kind=inner (_GetWatchlist('highValueAsset') | project DestinationIP = SearchKey) on DestinationIP\n| union (Syslog | take 0)"}}]
         return d
+    if path.endswith('/summaryLogs') and api == '2025-07-01':
+        d = learn('summary_logs_list')
+        d['value'].append({'name': 'sr-event', 'id': WS_ID + '/summaryLogs/sr-event', 'properties': {'isActive': True, 'ruleType': 'User', 'statusCode': 'UserAction',  # SYNTHETIC
+                           'ruleDefinition': {'query': 'Event | summarize count() by Computer, bin(TimeGenerated, 1h)', 'binSize': 60, 'binDelay': 10, 'destinationTable': 'EventSummary_CL'}}})
+        return d
+    if path == f'/subscriptions/{SUB}/providers/Microsoft.Insights/workbooks' and api == '2023-06-01':
+        if q.get('canFetchContent') != 'true' or q.get('category') != 'sentinel':
+            fail('Bad Request', 'StubAssert', 'workbooks must be listed with category=sentinel&canFetchContent=true')
+        # SYNTHETIC (Learn's sample list is empty): one workbook on this workspace, one on another workspace
+        wbq = json.dumps({'version': 'Notebook/1.0', 'items': [{'type': 3, 'content': {'query': 'CommonSecurityLog | summarize count() by DeviceVendor'}},
+                                                               {'type': 12, 'content': {'items': [{'type': 3, 'content': {'query': 'Syslog | take 10'}}, {'type': 3, 'content': {'query': 'Syslog | count'}}]}}]})
+        mk = lambda n, src: {'id': f'/subscriptions/{SUB}/resourceGroups/rg-sentinel/providers/microsoft.insights/workbooks/{n}', 'name': n, 'kind': 'shared',
+                             'properties': {'displayName': 'Workbook ' + n, 'category': 'sentinel', 'sourceId': src, 'serializedData': wbq, 'version': '1.0', 'timeModified': '2026-10-01T00:00:00Z'}}
+        return {'value': [mk('wb-mine', WS_ID.lower()), mk('wb-other', WS_ID.lower().replace('law-sentinel', 'law-ops'))]}
     if path.endswith('/dataExports') and api == '2025-07-01':
         return learn('data_exports_list')
     if '/providers/Microsoft.SecurityInsights/' in path:
@@ -104,6 +118,12 @@ def route_get(url):
             base = d['value'][0]['id'].rsplit('/', 1)[0]
             d['value'] += [{'id': base + '/Ueba', 'name': 'Ueba', 'kind': 'Ueba', 'properties': {'dataSources': ['AuditLogs', 'SigninLogs', 'SecurityEvent']}},  # SYNTHETIC
                            {'id': base + '/EntityAnalytics', 'name': 'EntityAnalytics', 'kind': 'EntityAnalytics', 'properties': {'entityProviders': ['AzureActiveDirectory']}}]
+            return d
+        if path.endswith('/recommendations') and api == '2025-07-01-preview':
+            d = learn('recommendations_list')
+            base = d['value'][0]['id'].rsplit('/', 1)[0]
+            d['value'].append({'id': base + '/dv-1', 'name': 'dv-1', 'properties': {'recommendationTypeId': 'Precision_DataValue', 'state': 'Active',  # SYNTHETIC, shaped like a live lab response
+                'title': "Table Event wasn't queried in the last 30 days", 'additionalProperties': {'TableName': 'Event'}, 'suggestions': [{'suggestionTypeId': 'Precision_DataValue_NoUsageTier_ImproveCoverage'}]}})
             return d
         if path.endswith('/watchlists') and api == '2025-09-01':
             return learn('watchlists_list')
@@ -166,6 +186,8 @@ def route_arg(body):
     skip = opts.get('$skipToken')
     if opts.get('resultFormat') != 'objectArray':
         fail('Bad Request', 'StubAssert', 'kit must request objectArray')
+    if 'microsoft.sentinelplatformservices/sentinelplatformservices' in q:
+        return arg_rows([] if SCEN == 'denied' else [{'id': f'/subscriptions/{SUB}/resourceGroups/rg-sentinel/providers/Microsoft.SentinelPlatformServices/sentinelplatformservices/lake1', 'name': 'lake1', 'subscriptionId': SUB, 'resourceGroup': 'rg-sentinel', 'location': 'eastus'}])
     if 'microsoft.operationsmanagement/solutions' in q:
         return arg_rows([{'id': f'/subscriptions/{SUB}/resourceGroups/rg-sentinel/providers/Microsoft.OperationsManagement/solutions/SecurityInsights(law-sentinel)',
                           'name': 'SecurityInsights(law-sentinel)', 'subscriptionId': SUB, 'resourceGroup': 'rg-sentinel', 'location': 'eastus',
@@ -223,6 +245,9 @@ def route_la(body):
             fail('Bad Request', 'StubAssert', 'profiled a table that must not be profiled: ' + table)
         return la([('Value1', 'string'), ('Value2', 'string'), ('Events', 'long'), ('BillableGB', 'real'), ('TotalGB', 'real'), ('SharePct', 'real')],
                   [['MICROSOFT.NETWORK', 'AzureFirewallNetworkRule', 9000000, 2.1, 2.1, 70.0], ['MICROSOFT.KEYVAULT', 'AuditEvent', 120000, 0.9, 0.9, 30.0]])
+    if q.startswith('Operation'):
+        return la([('BenefitType', 'string'), ('BenefitGB', 'real'), ('DaysWithBenefit', 'long'), ('LastUtc', 'datetime')],
+                  [['Microsoft365E5', 41.5, 30, '2026-10-24T00:00:00Z']])
     if 'BillableGB = sumif' in q:
         return la([('DataType', 'string'), ('BillableGB', 'real'), ('FreeGB', 'real'), ('FirstRecordUtc', 'datetime'), ('LastCompleteDayRecordUtc', 'datetime'), ('Solutions', 'dynamic')],
                   [['CommonSecurityLog', 6912.5, 0.0, '2026-09-24T00:00:00Z', '2026-10-24T23:00:00Z', ['SecurityInsights']],

@@ -64,7 +64,7 @@ ps1 = open(os.path.join(KIT, 'Get-SentinelInventory.ps1'), encoding='utf-8').rea
 script_kql = dict(re.findall(r"^\$Kql\.(\w+) = @'\n(.*?)\n'@", ps1, re.S | re.M))
 expand = lambda s: s.replace('{DAYS1}', '31').replace('{DAYS}', '30').replace('{DEVDAYS}', '1')
 pairs = {'UsageByTable': 'A1', 'UsageLastSeen': 'A2', 'UsageDaily': 'A3', 'ConnectorHealth': 'A4', 'RuleHealth': 'A5',
-         'Agents': 'A6', 'CefSenders': 'A7', 'SyslogSenders': 'A8'}
+         'Agents': 'A6', 'CefSenders': 'A7', 'SyslogSenders': 'A8', 'BenefitsUsed': 'A9'}
 check(set(script_kql) == set(pairs), 'script defines exactly the expected KQL blocks: %s' % sorted(script_kql))
 for k, qid in pairs.items():
     check(k in script_kql and norm(expand(script_kql[k])) == norm(blocks[qid][1]), 'script %s == queries.kql %s' % (k, qid))
@@ -77,7 +77,7 @@ for it in wb['items']:
 doc = json.load(open(os.path.join(HERE, 'fixtures', 'documented-columns.json')))['tables']
 KQL_WORDS = set('''where ago startofday now and or summarize sumif by min max make_set sum order asc desc sort project extend join kind
 leftouter on let countif count arg_max case startswith between true false not isempty take tostring tolower split mv-expand mv
-expand project-away render columnchart in has contains'''.split())
+expand project-away render columnchart in has contains parse with todouble dcount'''.split())
 for qid, (engine, kql) in sorted(blocks.items()):
     if engine != 'la':
         continue
@@ -86,6 +86,8 @@ for qid, (engine, kql) in sorted(blocks.items()):
     first = re.match(r'(?:let \w+ = [^;]+;\s*)?(\w+)', code).group(1)
     check(first in doc, '%s: source table %s is documented' % (qid, first))
     aliases = set(re.findall(r'(?<![=!<>])\b(\w+)\s*=(?!=)', code))
+    for pm in re.finditer(r'\bparse\s+\w+\s+with\s+([^|\n]+)', code):  # parse targets are columns the query defines
+        aliases |= set(re.findall(r'(?<!")\b([A-Za-z_]\w*)\b(?!")', pm.group(1)))
     cols = set()
     for t in tables:
         cols |= set(doc[t]['columns'])
@@ -95,7 +97,8 @@ for qid, (engine, kql) in sorted(blocks.items()):
 
 # ---------- 4. Resource Graph queries ----------
 ARG_TYPES = {'microsoft.insights/datacollectionrules', 'microsoft.insights/datacollectionendpoints', 'microsoft.insights/datacollectionruleassociations',
-             'microsoft.operationalinsights/workspaces', 'microsoft.operationsmanagement/solutions'}
+             'microsoft.operationalinsights/workspaces', 'microsoft.operationsmanagement/solutions',
+             'microsoft.sentinelplatformservices/sentinelplatformservices'}  # last one: named by the Sentinel data lake onboarding page, not the ARG list
 arg_queries = [(qid, kql) for qid, (engine, kql) in blocks.items() if engine == 'arg']
 arg_queries += [('ps1-' + str(i), q) for i, q in enumerate(re.findall(r"\$q = @'\n(.*?)\n'@", ps1, re.S))]
 for qid, kql in arg_queries:

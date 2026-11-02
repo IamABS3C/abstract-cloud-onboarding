@@ -73,6 +73,7 @@ $Api = [ordered]@{
     SecurityInsights        = '2025-09-01'          # Sentinel GA
     SecurityInsightsPreview = '2025-07-01-preview'  # Sentinel preview: adds NRT/ML/TI rule kinds and GenericUI/APIPolling/... connector kinds
     ResourceGraph           = '2024-04-01'
+    Workbooks               = '2023-06-01'          # Microsoft.Insights/workbooks (canFetchContent)
     Subscriptions           = '2022-12-01'
 }
 $LaHost = 'https://api.loganalytics.io'
@@ -93,6 +94,7 @@ $script:Areas    = [ordered]@{}
 $script:Calls    = 0
 $script:tableRows = @()
 $script:ruleItems = @()
+$script:summaryRuleItems = @()
 $script:TempDir  = Join-Path ([System.IO.Path]::GetTempPath()) ('sentinv-' + [guid]::NewGuid().ToString('N'))
 $script:UseUrlParamFile = [bool]$IsWindows -or ($env:SENTINV_FORCE_URLPARAMS -eq '1')
 $script:HasDateKind = (Get-Command ConvertFrom-Json).Parameters.ContainsKey('DateKind')
@@ -487,6 +489,15 @@ Syslog
             ProcessNames = make_set(ProcessName, 10)
             by Computer, HostName, CollectorHostName, Facility, IsBillable = _IsBillable
 | order by BilledGB desc
+'@
+
+$Kql.BenefitsUsed = @'
+Operation
+| where TimeGenerated > ago({DAYS}d)
+| where Detail startswith "Benefit amount used"
+| parse Detail with "Benefit amount used: " BenefitUsedGB " GB"
+| parse OperationKey with "Benefit type used: " BenefitType
+| summarize BenefitGB = sum(todouble(BenefitUsedGB)), DaysWithBenefit = dcount(startofday(TimeGenerated)), LastUtc = max(TimeGenerated) by BenefitType
 '@
 
 function Expand-Kql([string]$Text) {
@@ -1054,7 +1065,7 @@ function Get-RuleReferences([string]$Query, [System.Collections.Generic.HashSet[
         if (-not $TableSet.Contains($tok)) { continue }
         $prefix = $code.Substring(0, $m.Index).TrimEnd()
         $segment = $prefix.Substring($prefix.LastIndexOf('|') + 1)
-        $isTable = ($prefix.Length -eq 0) -or ([string]$prefix[-1] -in @(';', '(', '=', '.')) -or
+        $isTable = ($prefix.Length -eq 0) -or ([string]$prefix[-1] -in @(';', '(', '{', '=', '.')) -or
                    ($prefix -match '(?i)\b(union|join|lookup)(\s+kind\s*=\s*\w+)?(\s+withsource\s*=\s*\w+)?(\s+isfuzzy\s*=\s*\w+)?$') -or
                    ([string]$prefix[-1] -eq ',' -and ($segment -match '(?i)^\s*union\b' -or $prefix -match '(?i)\bunion(\s+\w+\s*=\s*\w+)*\s+[\w\s,]*,$'))
         $type = $(if ($isTable) { 'table-position' } else { 'text-only' })
@@ -1134,15 +1145,19 @@ function Get-ContentReferences([string]$Query, [System.Collections.Generic.HashS
     $watch = @([regex]::Matches($Query, '_GetWatchlist\(\s*[''"]([^''"]+)[''"]') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
     $code = Remove-KqlLiterals $Query
     $hits = [ordered]@{}
+    # Names the query defines with let shadow functions of the same name (a parser often wraps itself: let imDns = ...; imDns).
+    $lets = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    foreach ($lm in [regex]::Matches($code, '\blet\s+([A-Za-z_]\w*)\s*=')) { [void]$lets.Add($lm.Groups[1].Value) }
     foreach ($m in [regex]::Matches($code, '(?<![\w$])[A-Za-z_]\w*(?!\w)')) {
         $tok = $m.Value
+        if ($lets.Contains($tok)) { continue }
         $isTableName = $TableSet.Contains($tok)
         $isFunc = $FuncSet.Contains($tok) -or ($tok -cmatch '^(_Im_|_ASim_)\w+$')
         if (-not $isTableName -and -not $isFunc) { continue }
         $refType = $(if ($isFunc) { 'function' } else { 'table' })
         $prefix = $code.Substring(0, $m.Index).TrimEnd()
         $segment = $prefix.Substring($prefix.LastIndexOf('|') + 1)
-        $isPos = ($prefix.Length -eq 0) -or ([string]$prefix[-1] -in @(';', '(', '=', '.')) -or
+        $isPos = ($prefix.Length -eq 0) -or ([string]$prefix[-1] -in @(';', '(', '{', '=', '.')) -or
                  ($prefix -match '(?i)\b(union|join|lookup)(\s+kind\s*=\s*\w+)?(\s+withsource\s*=\s*\w+)?(\s+isfuzzy\s*=\s*\w+)?$') -or
                  ([string]$prefix[-1] -eq ',' -and ($segment -match '(?i)^\s*union\b' -or $prefix -match '(?i)\bunion(\s+\w+\s*=\s*\w+)*\s+[\w\s,]*,$'))
         # A function call is unambiguous when it is followed by "(": count it whatever the position.
@@ -1177,6 +1192,89 @@ Invoke-Area 'workspace_functions' {
     Set-Area 'workspace_functions' $l.Status $n 'workspace_functions.csv' 'Saved searches: workspace functions (including ASIM and custom parsers), hunting queries and saved queries. Built-in ASIM parsers (_Im_*, _ASim_*) are not saved searches and are not listed here.'
 }
 
+$script:dataLake = @()
+Invoke-Area 'sentinel_data_lake' {
+    # Onboarding the Sentinel data lake creates a Microsoft.SentinelPlatformServices/sentinelplatformservices resource
+    # (learn.microsoft.com/azure/sentinel/datalake/sentinel-lake-onboarding). Its presence is a marker, not a full state read.
+    $q = @'
+resources
+| where type =~ 'microsoft.sentinelplatformservices/sentinelplatformservices'
+| project id, name, subscriptionId, resourceGroup, location
+'@
+    $g = Invoke-Graph -Area 'sentinel_data_lake' -Query $q -Subscriptions $graphSubs
+    $script:dataLake = @($g.Rows | ForEach-Object { Get-Prop $_ 'id' })
+    Set-Area 'sentinel_data_lake' $g.Status $script:dataLake.Count '' ("Data lake resources found in the searched subscriptions: {0}. None found means the lake is not onboarded, or it was onboarded from a subscription this identity cannot read. $($g.Note)" -f $script:dataLake.Count)
+}
+
+Invoke-Area 'benefits_used' {
+    $q = Invoke-LaQuery -Area 'benefits_used' -Kql (Expand-Kql $Kql.BenefitsUsed) -TimespanDays ($Days + 1)
+    $n = Write-InventoryCsv 'benefits_used.csv' @('BenefitType', 'BenefitGB', 'DaysWithBenefit', 'LastUtc') $q.Rows
+    Set-Area 'benefits_used' $q.Status $n 'benefits_used.csv' 'Data ingestion benefits applied (Microsoft 365 E5 data grant, Defender for Servers), from the Operation table. Usage and _IsBillable do not show them; subtract these from billable volume.'
+}
+
+Invoke-Area 'soc_recommendations' {
+    # SOC optimization. Read-only GET; the API also has PATCH and triggerEvaluation, which the kit never calls.
+    $l = Get-ArmList -Url "$SiPath/recommendations?api-version=$($Api.SecurityInsightsPreview)" -Area 'soc_recommendations' -Role $RoleHint.Sentinel
+    $rows = foreach ($x in $l.Items) {
+        $p = Get-Prop $x 'properties'
+        $sug = @(Get-Prop $p 'suggestions')
+        [pscustomobject][ordered]@{
+            RecommendationTypeId = Get-Prop $p 'recommendationTypeId'; State = Get-Prop $p 'state'; Title = Get-Prop $p 'title'
+            TableName = Get-Prop $p 'additionalProperties.TableName'; DataSource = Get-Prop $p 'additionalProperties.DataSource'
+            UseCaseName = Get-Prop $p 'additionalProperties.UseCaseName'; ScenarioType = Get-Prop $p 'additionalProperties.ScenarioType'
+            SuggestionTypeIds = (@($sug | ForEach-Object { Get-Prop $_ 'suggestionTypeId' } | Where-Object { $_ }) -join ';')
+            AdditionalProperties = Format-Cell (Get-Prop $p 'additionalProperties')
+            LastEvaluatedTimeUtc = Get-Prop $p 'lastEvaluatedTimeUtc'; Id = Get-Prop $x 'id'
+        }
+    }
+    $cols = 'RecommendationTypeId', 'State', 'Title', 'TableName', 'DataSource', 'UseCaseName', 'ScenarioType', 'SuggestionTypeIds', 'AdditionalProperties', 'LastEvaluatedTimeUtc', 'Id'
+    $n = Write-InventoryCsv 'soc_recommendations.csv' $cols ($rows | Sort-Object RecommendationTypeId, TableName)
+    Set-Area 'soc_recommendations' $l.Status $n 'soc_recommendations.csv' 'Microsoft SOC optimization recommendations (preview API). Precision_DataValue rows name tables Microsoft found unused or little used in the last 30 days.'
+}
+
+Invoke-Area 'summary_rules' {
+    $l = Get-ArmList -Url "$Arm$WsPath/summaryLogs?api-version=$($Api.OperationalInsights)" -Area 'summary_rules' -Role $RoleHint.Workspace
+    $script:summaryRuleItems = @($l.Items)
+    $rows = foreach ($x in $l.Items) {
+        [pscustomobject][ordered]@{
+            Name = Get-Prop $x 'name'; IsActive = Get-Prop $x 'properties.isActive'; StatusCode = Get-Prop $x 'properties.statusCode'
+            RuleType = Get-Prop $x 'properties.ruleType'; DestinationTable = Get-Prop $x 'properties.ruleDefinition.destinationTable'
+            BinSizeMinutes = Get-Prop $x 'properties.ruleDefinition.binSize'; BinDelayMinutes = Get-Prop $x 'properties.ruleDefinition.binDelay'
+            Query = $(if ($SkipContentQueryText) { '' } else { [string](Get-Prop $x 'properties.ruleDefinition.query') }); Id = Get-Prop $x 'id'
+        }
+    }
+    $n = Write-InventoryCsv 'summary_rules.csv' @('Name', 'IsActive', 'StatusCode', 'RuleType', 'DestinationTable', 'BinSizeMinutes', 'BinDelayMinutes', 'Query', 'Id') $rows
+    Set-Area 'summary_rules' $l.Status $n 'summary_rules.csv' 'Summary rules: scheduled queries that aggregate a table (often Basic or Auxiliary) into another table.'
+}
+
+$script:workbookItems = @()
+Invoke-Area 'workbooks' {
+    # Sentinel workbooks in the workspace's subscription whose source is this workspace. canFetchContent=true returns
+    # serializedData; without it the list holds summaries only. Query text is never written out, only what it names.
+    $l = Get-ArmList -Url "$Arm/subscriptions/$SubscriptionId/providers/Microsoft.Insights/workbooks?category=sentinel&canFetchContent=true&api-version=$($Api.Workbooks)" -Area 'workbooks' -Role $RoleHint.Sentinel
+    $mine = @($l.Items | Where-Object { ([string](Get-Prop $_ 'properties.sourceId')).ToLowerInvariant() -eq $WsId.ToLowerInvariant() })
+    $rows = foreach ($x in $mine) {
+        $queries = [System.Collections.Generic.List[string]]::new()
+        $data = ConvertFrom-JsonSafe ([string](Get-Prop $x 'properties.serializedData'))
+        $stack = [System.Collections.Generic.Stack[object]]::new(); if ($null -ne $data) { $stack.Push($data) }
+        while ($stack.Count -gt 0) {
+            $o = $stack.Pop()
+            if ($o -is [System.Management.Automation.PSCustomObject]) {
+                foreach ($pp in $o.PSObject.Properties) {
+                    if ($pp.Name -eq 'query' -and $pp.Value -is [string]) { $queries.Add($pp.Value) } elseif ($null -ne $pp.Value) { $stack.Push($pp.Value) }
+                }
+            } elseif ($o -is [System.Collections.IEnumerable] -and $o -isnot [string]) { foreach ($i in $o) { if ($null -ne $i) { $stack.Push($i) } } }
+        }
+        $script:workbookItems += [pscustomobject]@{ Name = Get-Prop $x 'properties.displayName'; Id = Get-Prop $x 'name'; Queries = @($queries) }
+        [pscustomobject][ordered]@{
+            DisplayName = Get-Prop $x 'properties.displayName'; Kind = Get-Prop $x 'kind'; QueryCount = $queries.Count
+            TimeModified = Get-Prop $x 'properties.timeModified'; Version = Get-Prop $x 'properties.version'; Id = Get-Prop $x 'id'
+        }
+    }
+    $n = Write-InventoryCsv 'workbooks.csv' @('DisplayName', 'Kind', 'QueryCount', 'TimeModified', 'Version', 'Id') $rows
+    Set-Area 'workbooks' $l.Status $n 'workbooks.csv' ("Saved Sentinel workbooks in subscription $SubscriptionId whose source is this workspace ({0} of {1} listed). Workbooks saved in other subscriptions are not read." -f $mine.Count, $l.Items.Count)
+}
+
 Invoke-Area 'content_table_map' {
     $tableSet = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     foreach ($t in $script:tableNames) { if ($t) { [void]$tableSet.Add($t) } }
@@ -1201,9 +1299,14 @@ Invoke-Area 'content_table_map' {
         $cname = $(if ($alias) { $alias } else { Get-Prop $x 'properties.displayName' })
         & $add $ctype $cname '' ([string](Get-Prop $x 'properties.query')) (Get-Prop $x 'name')
     }
+    foreach ($x in $script:summaryRuleItems) { & $add 'SummaryRule' (Get-Prop $x 'name') (Get-Prop $x 'properties.isActive') ([string](Get-Prop $x 'properties.ruleDefinition.query')) (Get-Prop $x 'name') }
+    foreach ($w in $script:workbookItems) { foreach ($q in $w.Queries) { & $add 'Workbook' $w.Name '' $q $w.Id } }
+    # A workbook repeats the same table in many queries: keep one row per content item and reference.
+    $seenRef = @{}
+    $map = [System.Collections.Generic.List[object]]@($map | Where-Object { $k = '{0}|{1}|{2}|{3}|{4}' -f $_.ContentType, $_.ContentId, $_.ReferenceType, $_.Reference, $_.MatchType; if ($seenRef.ContainsKey($k)) { $false } else { $seenRef[$k] = $true; $true } })
     $n = Write-InventoryCsv 'content_table_map.csv' @('ContentType', 'ContentName', 'Enabled', 'ReferenceType', 'Reference', 'MatchType', 'ContentId') $map
-    $st = $(if ($script:Areas['analytic_rules'].status -eq 'ok' -and $script:Areas['workspace_functions'].status -eq 'ok') { 'ok' } else { 'partial' })
-    Set-Area 'content_table_map' $st $n 'content_table_map.csv' 'Tables, workspace functions and watchlists named by analytics rules, functions and hunting queries. Follow ReferenceType=function rows through the function''s own rows to reach its tables. Heuristic, not a KQL parse.'
+    $st = $(if (@('analytic_rules', 'workspace_functions', 'summary_rules', 'workbooks') | Where-Object { $script:Areas[$_].status -ne 'ok' }) { 'partial' } else { 'ok' })
+    Set-Area 'content_table_map' $st $n 'content_table_map.csv' 'Tables, workspace functions and watchlists named by analytics rules, functions, hunting queries, summary rules and workbooks. Follow ReferenceType=function rows through the function''s own rows to reach its tables. Heuristic, not a KQL parse.'
 }
 
 Invoke-Area 'sentinel_settings' {
@@ -1345,6 +1448,7 @@ Invoke-Area 'workspace_settings' {
         CreatedDate = Get-Prop $p 'createdDate'; ModifiedDate = Get-Prop $p 'modifiedDate'
         SentinelOnboardingStates = (@($script:onboarding | ForEach-Object { Get-Prop $_ 'name' }) -join ';')
         SentinelOnboarded = $(if ($script:onboardingStatus -eq 'ok') { [bool](@($script:onboarding).Count) } else { 'unknown' })
+        SentinelDataLakeResourceIds = $(if ($script:Areas['sentinel_data_lake'].status -eq 'ok') { ($script:dataLake -join ';') } else { 'unknown' })
     }
     $cols = @($row.PSObject.Properties.Name)
     $n = Write-InventoryCsv 'workspace.csv' $cols @($row)

@@ -25,6 +25,9 @@ PAGES = {
  'sentinel_settings_list': 'https://learn.microsoft.com/en-us/rest/api/securityinsights/product-settings/list?view=rest-securityinsights-2025-09-01',
  'watchlists_list': 'https://learn.microsoft.com/en-us/rest/api/securityinsights/watchlists/list?view=rest-securityinsights-2025-09-01',
  'automation_rules_list': 'https://learn.microsoft.com/en-us/rest/api/securityinsights/automation-rules/list?view=rest-securityinsights-2025-09-01',
+ 'recommendations_list': 'https://learn.microsoft.com/en-us/rest/api/securityinsights/get-recommendations/list?view=rest-securityinsights-2025-07-01-preview',
+ 'summary_logs_list': 'https://learn.microsoft.com/en-us/rest/api/loganalytics/summary-logs/list-by-workspace?view=rest-loganalytics-2025-07-01',
+ 'workbooks_list_by_subscription': 'https://learn.microsoft.com/en-us/rest/api/application-insights/workbooks/list-by-subscription?view=rest-application-insights-2023-06-01',
 }
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'learn')
 os.makedirs(out, exist_ok=True)

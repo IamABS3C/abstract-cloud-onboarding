@@ -123,6 +123,17 @@ Syslog
 | order by BilledGB desc
 // @end
 
+// @query A9 benefits-used engine=la
+// Data ingestion benefits applied (Microsoft 365 E5 grant, Defender for Servers). Usage and _IsBillable do not show these.
+// Source: https://learn.microsoft.com/en-us/azure/azure-monitor/fundamentals/cost-usage
+Operation
+| where TimeGenerated > ago(30d)
+| where Detail startswith "Benefit amount used"
+| parse Detail with "Benefit amount used: " BenefitUsedGB " GB"
+| parse OperationKey with "Benefit type used: " BenefitType
+| summarize BenefitGB = sum(todouble(BenefitUsedGB)), DaysWithBenefit = dcount(startofday(TimeGenerated)), LastUtc = max(TimeGenerated) by BenefitType
+// @end
+
 // For more than one day of A7 or A8, run them again with the window moved back one day at a time:
 // startofday(ago(2d)) .. startofday(ago(1d)), then startofday(ago(3d)) .. startofday(ago(2d)), and so on.
 // Do not run them over 30 days in one go: on a large workspace that scans terabytes and times out.
@@ -214,6 +225,12 @@ resources
 //   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/providers/Microsoft.SecurityInsights/settings?api-version=2025-09-01"
 // C9 data export rules:
 //   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/dataExports?api-version=2025-07-01"
+// C11 SOC optimization recommendations (preview API; GET only):
+//   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/providers/Microsoft.SecurityInsights/recommendations?api-version=2025-07-01-preview"
+// C12 summary rules:
+//   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/summaryLogs?api-version=2025-07-01"
+// C13 Sentinel workbooks with their content (keep those whose properties.sourceId is the workspace):
+//   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/providers/Microsoft.Insights/workbooks?category=sentinel&canFetchContent=true&api-version=2023-06-01"
 // C10 watchlists and automation rules:
 //   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/providers/Microsoft.SecurityInsights/watchlists?api-version=2025-09-01"
 //   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/providers/Microsoft.SecurityInsights/automationRules?api-version=2025-09-01"

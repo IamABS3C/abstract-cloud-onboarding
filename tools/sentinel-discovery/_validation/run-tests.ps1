@@ -24,7 +24,7 @@ $expectedFiles = 'workspace.csv', 'subscriptions_in_scope.csv', 'workspaces_visi
     'data_connectors.csv', 'data_connector_definitions.csv', 'data_connector_templates.csv', 'connector_health.csv', 'content_hub_solutions.csv',
     'dcr_dataflows.csv', 'dcr_datasources.csv', 'dces.csv', 'dcr_associations.csv', 'agents.csv', 'cef_senders.csv', 'syslog_senders.csv',
     'analytic_rules.csv', 'rule_table_map.csv', 'analytic_rule_health.csv', 'read_errors.csv', 'summary.json',
-    'workspace_functions.csv', 'content_table_map.csv', 'sentinel_settings.csv', 'data_exports.csv', 'watchlists.csv', 'automation_rules.csv', 'table_profile.csv'
+    'workspace_functions.csv', 'content_table_map.csv', 'sentinel_settings.csv', 'data_exports.csv', 'watchlists.csv', 'automation_rules.csv', 'table_profile.csv', 'benefits_used.csv', 'soc_recommendations.csv', 'summary_rules.csv', 'workbooks.csv'
 
 foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     $lines.Add("== scenario: $scenario")
@@ -95,7 +95,8 @@ foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     Check (& $has 'AnalyticsRule' 'NXDOMAIN burst (workspace ASIM)' 'function' 'imDns') 'content map: rule -> workspace unifying parser'
     Check (& $has 'Function' 'imDns' 'function' 'vimDnsInfobloxNIOS') 'content map: unifying parser -> source parser'
     Check (& $has 'Function' 'imDns' 'function' '_Im_Dns') 'content map: unifying parser -> built-in parser'
-    Check (& $has 'Function' 'vimDnsInfobloxNIOS' 'table' 'Syslog') 'content map: source parser -> Syslog (so the chain reaches the table)'
+    Check (& $has 'Function' 'vimDnsInfobloxNIOS' 'table' 'Syslog') 'content map: source parser -> Syslog inside a let ... { } body (so the chain reaches the table)'
+    Check (-not (& $has 'Function' 'imDns' 'function' 'imDns')) 'content map: a parser that wraps itself in let imDns = ... is not its own dependency'
     Check (& $has 'HuntingQuery' 'Fortinet traffic to high value assets' 'function' 'FortinetFW') 'content map: hunting query -> custom parser'
     Check (& $has 'HuntingQuery' 'Fortinet traffic to high value assets' 'watchlist' 'highValueAsset') 'content map: watchlist alias captured from inside a string literal'
     Check (& $has 'AnalyticsRule' 'Office file download burst' 'table' 'OfficeActivity') 'content map: v1 rule references still present'
@@ -110,6 +111,17 @@ foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     Check ((Csv $out 'data_exports.csv' | Where-Object { $_.TableNames -eq 'Heartbeat' -and $_.DestinationType -eq 'EventHub' }).Count -eq 1) 'data exports: table and Event Hub destination listed'
     Check (-not (Select-String -Path (Join-Path $out 'watchlists.csv'), (Join-Path $out 'automation_rules.csv') -Pattern '@contoso\.com' -Quiet)) 'privacy: no creator e-mail written for watchlists or automation rules'
     Check ((Csv $out 'automation_rules.csv').Count -eq 1) 'automation rules listed'
+    Check ((Csv $out 'benefits_used.csv' | Where-Object BenefitType -eq 'Microsoft365E5').BenefitGB -eq '41.5') 'benefits: E5 grant used read from Operation'
+    Check ((Csv $out 'soc_recommendations.csv' | Where-Object { $_.RecommendationTypeId -eq 'Precision_DataValue' }).TableName -eq 'Event') 'SOC optimization: data-value table name surfaced'
+    Check (-not ($rest | Where-Object { $_.method -ne 'get' -and $_.url -match 'recommendations' })) 'SOC optimization: only GET (never PATCH or triggerEvaluation)'
+    Check ((Csv $out 'summary_rules.csv').Count -eq 3) 'summary rules listed'
+    Check (& $has 'SummaryRule' 'sr-event' 'table' 'Event') 'summary rules: the table a summary rule reads is in the content map'
+    $wbs = Csv $out 'workbooks.csv'
+    Check ($wbs.Count -eq 1 -and $wbs.DisplayName -eq 'Workbook wb-mine' -and $wbs.QueryCount -eq '3') 'workbooks: only this workspace''s, nested queries found'
+    Check ((@($cm | Where-Object { $_.ContentType -eq 'Workbook' -and $_.Reference -eq 'Syslog' })).Count -eq 1) 'workbooks: Syslog named in two queries gives one row'
+    Check (& $has 'Workbook' 'Workbook wb-mine' 'table' 'CommonSecurityLog') 'workbooks: tables they read are in the content map'
+    Check (-not (Select-String -Path (Join-Path $out 'workbooks.csv') -Pattern 'summarize count' -Quiet)) 'workbooks: query text not written'
+    if ($scenario -ne 'denied') { Check ((Csv $out 'workspace.csv').SentinelDataLakeResourceIds -like '*sentinelplatformservices/lake1') 'data lake: onboarding resource reported in workspace.csv' }
     $prof = Csv $out 'table_profile.csv'
     Check ([bool]($prof | Where-Object { $_.TableName -eq 'AzureDiagnostics' -and $_.Value2 -eq 'AzureFirewallNetworkRule' })) 'profile: Analytics table broken down'
     Check (-not ($prof | Where-Object { $_.TableName -in @('Event', 'SecurityEvent') })) 'profile: Basic-plan and unknown-plan tables never profiled'
