@@ -16,6 +16,10 @@ This kit lists what is in your Microsoft Sentinel workspace, so Abstract can bui
 - Sentinel settings: whether UEBA, entity analytics, anomalies and Eyes On are on, and which tables UEBA reads.
 - Data export rules: tables the workspace already copies to an Event Hub or storage account.
 - Watchlists (definitions only, never their items) and automation rules (with the playbooks they run).
+- Workbooks saved for this workspace in its subscription, and the tables and functions their queries name (the query text itself is not written out). Summary rules and the tables they read.
+- Benefits already applied to your bill (Microsoft 365 E5 data grant, Defender for Servers), from the Operation table. The Usage table does not show these, so billable volume alone overstates cost.
+- Microsoft's own SOC optimization recommendations, including the tables Microsoft found unused in the last 30 days.
+- Whether the Sentinel data lake is onboarded (the resource onboarding creates).
 - What fills the largest tables: for up to 15 of the biggest Analytics-plan tables, the volume behind two columns each over one day (for example SecurityEvent by event ID, AzureDiagnostics by resource provider and category). Basic, Auxiliary and data lake tables are never read this way, because those queries are charged.
 
 ## Who can run it
@@ -24,7 +28,7 @@ The account needs these built-in roles. Reader roles only.
 
 - Microsoft Sentinel Reader, on the resource group that holds the Sentinel workspace.
 - Log Analytics Reader, on the same resource group.
-- Reader (or Monitoring Reader), on each subscription that holds data collection rules, data collection endpoints, or the servers that send logs.
+- Reader (or Monitoring Reader), on each subscription that holds data collection rules, Sentinel workbooks, data collection endpoints, or the servers that send logs.
 
 Assign them at resource group or subscription level. Microsoft recommends the resource group for the Sentinel roles. If a role is missing, the script keeps going and tells you which role would fill the gap.
 
@@ -69,7 +73,7 @@ Send the zip. Abstract turns it into a discovery report: one workbook with the w
 
 The zip holds:
 
-- One CSV per area, with fixed column names: `workspace.csv`, `workspaces_visible.csv`, `subscriptions_in_scope.csv`, `linked_services.csv`, `tables.csv`, `usage_daily.csv`, `data_connectors.csv`, `data_connector_definitions.csv`, `data_connector_templates.csv`, `connector_health.csv`, `content_hub_solutions.csv`, `dcr_dataflows.csv`, `dcr_datasources.csv`, `dces.csv`, `dcr_associations.csv`, `agents.csv`, `cef_senders.csv`, `syslog_senders.csv`, `analytic_rules.csv`, `rule_table_map.csv`, `analytic_rule_health.csv`, `workspace_functions.csv`, `content_table_map.csv`, `sentinel_settings.csv`, `data_exports.csv`, `watchlists.csv`, `automation_rules.csv`, `table_profile.csv`.
+- One CSV per area, with fixed column names: `workspace.csv`, `workspaces_visible.csv`, `subscriptions_in_scope.csv`, `linked_services.csv`, `tables.csv`, `usage_daily.csv`, `data_connectors.csv`, `data_connector_definitions.csv`, `data_connector_templates.csv`, `connector_health.csv`, `content_hub_solutions.csv`, `dcr_dataflows.csv`, `dcr_datasources.csv`, `dces.csv`, `dcr_associations.csv`, `agents.csv`, `cef_senders.csv`, `syslog_senders.csv`, `analytic_rules.csv`, `rule_table_map.csv`, `analytic_rule_health.csv`, `workspace_functions.csv`, `content_table_map.csv`, `sentinel_settings.csv`, `data_exports.csv`, `watchlists.csv`, `automation_rules.csv`, `table_profile.csv`, `benefits_used.csv`, `soc_recommendations.csv`, `summary_rules.csv`, `workbooks.csv`.
 - `read_errors.csv`: everything that could not be read, why, and the role that would grant it.
 - `summary.json`: totals, the status of each area, and the API versions used.
 
