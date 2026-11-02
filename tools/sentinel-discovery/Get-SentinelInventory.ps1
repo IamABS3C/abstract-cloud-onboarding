@@ -9,6 +9,8 @@
       GET  https://management.azure.com/...                                   (ARM reads)
       POST https://management.azure.com/providers/Microsoft.ResourceGraph/resources?api-version=...   (Resource Graph query)
       POST https://api.loganalytics.io/v1/workspaces/<workspace id>/query     (Log Analytics query)
+      GET  https://graph.microsoft.com/v1.0/subscribedSkus?$select=...         (licence counts; skipped with -SkipEntra)
+      GET  https://graph.microsoft.com/v1.0/policies/authorizationPolicy?$select=...   (app-registration setting; skipped with -SkipEntra)
     Anything else is refused before az is called. Nothing is created, changed or deleted.
 
     Areas that cannot be read (permissions, feature not enabled, timeout) are recorded in

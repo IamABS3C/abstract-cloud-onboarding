@@ -1,0 +1,22 @@
+Sentinel inventory kit {{VERSION_FULL}} (read-only)
+Workspace: /subscriptions/<subscription id>/resourceGroups/rg-sentinel/providers/Microsoft.OperationalInsights/workspaces/law-sentinel
+Output:    /home/you/sentinel-inventory-law-sentinel-20261102-152450
+Window:    30 days (per-device breakdowns: 1 day)
+Reading:
+  - workspace
+  - subscriptions
+  ...
+
+Done. Area status:
+  tables                       ok            rows=862    tables.csv
+  usage_daily                  ok            rows=33     usage_daily.csv
+  data_connectors              ok            rows=11     data_connectors.csv
+  dcrs                         ok            rows=29     dcr_dataflows.csv
+  cef_senders                  ok            rows=6      cef_senders.csv
+  analytic_rules               ok            rows=10     analytic_rules.csv
+  licenses                     ok            rows=7      licenses.csv
+  policy_assignments           ok            rows=4      policy_assignments.csv
+  ...
+  workspace                    ok            rows=1      workspace.csv
+
+Send this file to Abstract: /home/you/sentinel-inventory-law-sentinel-20261102-152450.zip
