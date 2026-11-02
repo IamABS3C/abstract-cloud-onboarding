@@ -104,6 +104,17 @@ for qid, kql in arg_queries:
     types = set(t.lower() for t in re.findall(r"type =~ '([^']+)'", kql))
     check(types and types <= ARG_TYPES, '%s: resource types are Learn-listed (%s)' % (qid, ', '.join(sorted(types))))
 
+# ---------- 4b. table profile columns ----------
+std = set(json.load(open(os.path.join(HERE, 'fixtures', 'documented-columns.json')))['standardColumns']['columns'])
+pblock = re.search(r'\$ProfileDims = \[ordered\]@\{(.*?)\n\}', ps1, re.S).group(1)
+pdims = re.findall(r"^\s*(\w+)\s*=\s*@\('(\w+)', '(\w+)'\)", pblock, re.M)
+check(len(pdims) == len(re.findall(r'^\s*\w+\s*=', pblock, re.M)), 'every ProfileDims entry has exactly two columns')
+for t, a, b in pdims:
+    cols = set(doc.get(t, {}).get('columns', [])) | std
+    check(t in doc, 'profile table %s has a Learn column list' % t)
+    missing = [c for c in (a, b, '_BilledSize', '_IsBillable', 'TimeGenerated') if c not in cols]
+    check(not missing, 'profile %s: columns %s, %s and the standard columns are documented%s' % (t, a, b, '' if not missing else ' -> MISSING ' + ', '.join(missing)))
+
 # ---------- 5. script safety (static) ----------
 az_lines = [l.strip() for l in ps1.splitlines() if re.search(r'(^|[\s(&])az\s', l) and not l.strip().startswith('#')]
 calls = [l for l in az_lines if re.search(r'&\s*az\b', l)]

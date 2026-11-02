@@ -208,6 +208,30 @@ resources
 //   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/providers/Microsoft.SecurityInsights/contentProductPackages?api-version=2025-09-01"
 // C6 analytics rules with their queries (preview API also returns NRT, ML and TI rule kinds):
 //   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/providers/Microsoft.SecurityInsights/alertRules?api-version=2025-07-01-preview"
+// C7 workspace functions, ASIM and custom parsers, hunting queries and saved queries:
+//   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/savedSearches?api-version=2025-07-01"
+// C8 Sentinel settings (UEBA data sources, entity analytics, anomalies, Eyes On):
+//   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/providers/Microsoft.SecurityInsights/settings?api-version=2025-09-01"
+// C9 data export rules:
+//   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/dataExports?api-version=2025-07-01"
+// C10 watchlists and automation rules:
+//   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/providers/Microsoft.SecurityInsights/watchlists?api-version=2025-09-01"
+//   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/providers/Microsoft.SecurityInsights/automationRules?api-version=2025-09-01"
+//
+// -------------------------------------------------------------------------------------
+// D. What fills a large table (the script runs this for up to 15 of the biggest Analytics-plan tables).
+//    Only run it on a table whose plan is Analytics: Basic and Auxiliary (data lake) queries are charged.
+//    Replace <Table>, <Column1>, <Column2> with a row of $ProfileDims in Get-SentinelInventory.ps1,
+//    for example SecurityEvent / EventID / Activity.
+// -------------------------------------------------------------------------------------
+// let base = <Table>
+// | where TimeGenerated between (startofday(ago(1d)) .. startofday(now()))
+// | summarize Events = count(), BillableGB = sumif(_BilledSize, tostring(_IsBillable) =~ "true") / 1e9, TotalGB = sum(_BilledSize) / 1e9
+//             by Value1 = tostring(<Column1>), Value2 = tostring(<Column2>);
+// let total = toscalar(base | summarize sum(TotalGB));
+// base
+// | top 50 by TotalGB desc
+// | extend SharePct = round(100.0 * TotalGB / total, 2)
 //
 // If you prefer the az extension commands (they install on first use and may prompt):
 //   az monitor log-analytics query --workspace <workspace GUID> --analytics-query "Usage | take 5" --timespan P1D

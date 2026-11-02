@@ -19,6 +19,12 @@ Status words: **verified** (Learn says it), **preview** (Learn documents it as a
 | Installed Content Hub packages | `.../Microsoft.SecurityInsights/contentPackages` | 2025-09-01 | verified | https://learn.microsoft.com/en-us/rest/api/securityinsights/content-packages/list (2026-10-25) |
 | Content Hub catalog (latest version) | `.../Microsoft.SecurityInsights/contentProductPackages` | 2025-09-01 | verified ("properties.version: the latest version number of the package") | https://learn.microsoft.com/en-us/rest/api/securityinsights/product-packages/list (2026-10-25) |
 | Analytics rules | `.../Microsoft.SecurityInsights/alertRules` | 2025-09-01 and 2025-07-01-preview | verified / **preview**. GA kinds: Scheduled, Fusion, MicrosoftSecurityIncidentCreation. NRT, MLBehaviorAnalytics and ThreatIntelligence appear only in the preview enum, so the kit calls both | https://learn.microsoft.com/en-us/rest/api/securityinsights/alert-rules/list (2026-10-25); `?view=rest-securityinsights-2025-07-01-preview` (2026-10-25) |
+| Saved searches (functions, parsers, hunting queries) | `.../workspaces/{ws}/savedSearches` | 2025-07-01 | verified; `functionAlias` marks a function, `category` "Hunting Queries" a hunting query | https://learn.microsoft.com/en-us/rest/api/loganalytics/saved-searches/list-by-workspace?view=rest-loganalytics-2025-07-01 (2026-11-02) |
+| Data export rules | `.../workspaces/{ws}/dataExports` | 2025-07-01 | verified | https://learn.microsoft.com/en-us/rest/api/loganalytics/data-exports/list-by-workspace?view=rest-loganalytics-2025-07-01 (2026-11-02) |
+| Sentinel settings (Anomalies, EyesOn, EntityAnalytics, Ueba) | `.../Microsoft.SecurityInsights/settings` | 2025-09-01 | verified. The Learn sample shows only EyesOn; Ueba `dataSources` and EntityAnalytics `entityProviders` come from the same page's schema | https://learn.microsoft.com/en-us/rest/api/securityinsights/product-settings/list?view=rest-securityinsights-2025-09-01 (2026-11-02) |
+| Watchlists | `.../Microsoft.SecurityInsights/watchlists` | 2025-09-01 | verified. `createdBy`/`updatedBy` (names, e-mail) are deliberately not written | https://learn.microsoft.com/en-us/rest/api/securityinsights/watchlists/list?view=rest-securityinsights-2025-09-01 (2026-11-02) |
+| Automation rules | `.../Microsoft.SecurityInsights/automationRules` | 2025-09-01 | verified | https://learn.microsoft.com/en-us/rest/api/securityinsights/automation-rules/list?view=rest-securityinsights-2025-09-01 (2026-11-02) |
+| ASIM parser naming (`_Im_<Schema>` / `_ASim_<Schema>` built in; `im`/`ASim<Schema>` and `vim`/`ASim<Schema><Source>` deployed) | n/a | n/a | verified | https://learn.microsoft.com/en-us/azure/sentinel/normalization-parsers-overview (2026-11-02) |
 | Paging | every list above returns `nextLink`; the kit follows it until empty and refuses any nextLink outside management.azure.com | n/a | verified (each list page documents `nextLink`) | pages above |
 
 ## Query endpoints (the only POSTs)
@@ -46,6 +52,9 @@ Status words: **verified** (Learn says it), **preview** (Learn documents it as a
 | Sentinel pricing tier = `Microsoft.OperationsManagement/solutions` `SecurityInsights(<ws>)` `properties.sku.name` (`Unified` = simplified pricing) plus `capacityReservationLevel` | verified in Learn's ARM template. That Resource Graph returns `properties.sku` for this resource is **inferred**; if blank, read Sentinel > Settings > Pricing | https://learn.microsoft.com/en-us/azure/sentinel/enroll-simplified-pricing-tier (2026-10-25) |
 
 ## Log Analytics tables and columns
+
+Table profile (`table_profile.csv`): each of the 18 tables in `$ProfileDims` and its two grouping columns were checked against the table's Learn reference page on 2026-11-02 (`_validation/fetch_table_columns.py` writes them into `_validation/fixtures/documented-columns.json`; `check_kql.py` fails if a column is not documented). `TimeGenerated`, `_BilledSize` and `_IsBillable` are standard columns on every table: https://learn.microsoft.com/en-us/azure/azure-monitor/logs/log-standard-columns (2026-11-02). The AzureDiagnostics reference page does not repeat them.
+
 
 All columns the kit uses were checked by `_validation/check_kql.py` against the column lists on these pages (saved in `_validation/fixtures/documented-columns.json`).
 

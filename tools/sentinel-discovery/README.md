@@ -12,6 +12,11 @@ This kit lists what is in your Microsoft Sentinel workspace, so Abstract can bui
 - Agents: each computer's last heartbeat, agent type (Azure Monitor Agent or the legacy agent), and OS.
 - CEF and Syslog senders for one full day: vendor, product, sending device, collector host and facility.
 - Analytics rules: name, kind, enabled, severity, schedule, and the tables and ASIM functions each rule query names.
+- Workspace functions and saved searches: custom and ASIM parsers (with their ASIM schema), hunting queries and saved queries, and the tables, functions and watchlists each one names. Together with the rules this shows which detections read a table directly or through a parser.
+- Sentinel settings: whether UEBA, entity analytics, anomalies and Eyes On are on, and which tables UEBA reads.
+- Data export rules: tables the workspace already copies to an Event Hub or storage account.
+- Watchlists (definitions only, never their items) and automation rules (with the playbooks they run).
+- What fills the largest tables: for up to 15 of the biggest Analytics-plan tables, the volume behind two columns each over one day (for example SecurityEvent by event ID, AzureDiagnostics by resource provider and category). Basic, Auxiliary and data lake tables are never read this way, because those queries are charged.
 
 ## Who can run it
 
@@ -47,12 +52,14 @@ Options:
 - `-DeviceDays 1` sets the window for the CEF and Syslog breakdowns. Leave it at 1.
 - `-GraphSubscriptionId <id>,<id>` limits the rule and endpoint search to those subscriptions. By default it searches every subscription you can see.
 - `-SkipRuleQueryText` leaves the KQL text of your analytics rules out of the output. The rule-to-table mapping is still produced.
+- `-SkipContentQueryText` leaves the KQL text of your functions, hunting queries and saved queries out of the output. The content-to-table mapping is still produced.
+- `-ProfileTopTables 15` sets how many of the largest Analytics-plan tables are broken down (0 turns it off). `-ProfileDays 1` sets that window.
 
 It needs no PowerShell modules and no Azure CLI extensions. Every read goes through `az rest`. The script also runs `az account show` and `az version`, only to check that you are signed in and to record the CLI version.
 
 ## Time and cost
 
-Expect a few minutes. The longest part is the CEF and Syslog breakdown, because it reads one full day of those tables. On a busy workspace that can take several minutes.
+Expect a few minutes. The longest parts are the table breakdowns and the CEF and Syslog breakdown, because it reads one full day of those tables. On a busy workspace that can take several minutes.
 
 Queries against Analytics-plan tables are not charged by data scanned. Queries against Basic or Auxiliary tables are. If CommonSecurityLog or Syslog is on the Basic or Auxiliary plan, the one-day breakdown is charged for the data it reads. Keep `-DeviceDays` at 1.
 
@@ -62,11 +69,11 @@ Send the zip. Abstract turns it into a discovery report: one workbook with the w
 
 The zip holds:
 
-- One CSV per area, with fixed column names: `workspace.csv`, `workspaces_visible.csv`, `subscriptions_in_scope.csv`, `linked_services.csv`, `tables.csv`, `usage_daily.csv`, `data_connectors.csv`, `data_connector_definitions.csv`, `data_connector_templates.csv`, `connector_health.csv`, `content_hub_solutions.csv`, `dcr_dataflows.csv`, `dcr_datasources.csv`, `dces.csv`, `dcr_associations.csv`, `agents.csv`, `cef_senders.csv`, `syslog_senders.csv`, `analytic_rules.csv`, `rule_table_map.csv`, `analytic_rule_health.csv`.
+- One CSV per area, with fixed column names: `workspace.csv`, `workspaces_visible.csv`, `subscriptions_in_scope.csv`, `linked_services.csv`, `tables.csv`, `usage_daily.csv`, `data_connectors.csv`, `data_connector_definitions.csv`, `data_connector_templates.csv`, `connector_health.csv`, `content_hub_solutions.csv`, `dcr_dataflows.csv`, `dcr_datasources.csv`, `dces.csv`, `dcr_associations.csv`, `agents.csv`, `cef_senders.csv`, `syslog_senders.csv`, `analytic_rules.csv`, `rule_table_map.csv`, `analytic_rule_health.csv`, `workspace_functions.csv`, `content_table_map.csv`, `sentinel_settings.csv`, `data_exports.csv`, `watchlists.csv`, `automation_rules.csv`, `table_profile.csv`.
 - `read_errors.csv`: everything that could not be read, why, and the role that would grant it.
 - `summary.json`: totals, the status of each area, and the API versions used.
 
-The files contain names and IDs of Azure resources, computer names and IP addresses from Heartbeat, device vendor and product names, and your analytics rule queries. They contain no log records. Connector credentials and authentication settings are never written out.
+The files contain names and IDs of Azure resources, computer names and IP addresses from Heartbeat, device vendor and product names, your analytics rule queries, and your function, hunting and saved query text. `table_profile.csv` holds the values of the two grouping columns for each profiled table (for example event IDs, application names, resource provider names); it holds counts and sizes, never whole records. They contain no log records, and no watchlist items or names and e-mail addresses of the people who created content. Connector credentials and authentication settings are never written out.
 
 ## If you prefer not to run a script
 
