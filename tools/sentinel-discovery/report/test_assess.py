@@ -185,3 +185,60 @@ def test_asim_map_is_pinned_to_a_commit():
     a = assess.load_json('asim_builtin_sources.json')
     assert len(a['commit']) == 40 and a['retrieved']
     assert 'CommonSecurityLog' in a['tableToSchemas']
+
+
+def ready_kit(**files):
+    base = {
+        'workspace.csv': table(['WorkspaceName', 'Location', 'SentinelOnboarded', 'PublicNetworkAccessForIngestion', 'SentinelDataLakeResourceIds'], [['law', 'eastus', 'True', 'Enabled', '']]),
+        'tables.csv': table(['TableName', 'BillableGB'], [['ASim' + n + 'Logs', '0'] for n in 'Audit Auth Dns File Net Proc Reg Web'.split()] + [['SigninLogs', '30'], ['SecurityEvent', '60']]),
+        'content_table_map.csv': table(CM_COLS, []),
+        'agents.csv': table(['Computer'], [['s1'], ['s2']]),
+    }
+    base.update(files)
+    areas = {k: {'status': 'ok'} for k in ('network', 'policy_assignments', 'locks', 'licenses', 'defender_plans', 'content_table_map')}
+    return FakeKit(base, areas)
+
+
+def R(rows, area):
+    return next(r for r in rows if r['area'] == area)
+
+
+def test_private_only_ingestion_is_a_blocker():
+    k = ready_kit(**{'private_link_scopes.csv': table(['Name', 'IngestionAccessMode', 'IncludesThisWorkspace'], [['ampls', 'PrivateOnly', 'true']])})
+    assert R(assess.readiness(k), 'Network')['status'] == 'Blocker'
+    assert R(assess.readiness(ready_kit()), 'Network')['status'] == 'Ready'
+
+
+def test_readonly_lock_blocks_and_policy_flags_action():
+    k = ready_kit(**{'locks.csv': table(['Name', 'Level'], [['ro', 'ReadOnly']]),
+                     'policy_assignments.csv': table(['DisplayName', 'Kind', 'Effect', 'MayBlockDeploy'], [['Allowed locations', 'Policy', 'Deny', 'true']])})
+    rows = assess.readiness(k)
+    assert R(rows, 'Resource locks')['status'] == 'Blocker'
+    assert R(rows, 'Azure Policy')['status'] == 'Action' and 'Allowed locations' in R(rows, 'Azure Policy')['finding']
+
+
+def test_existing_asim_tables_make_asim_ready():
+    assert R(assess.readiness(ready_kit()), 'ASIM tables')['status'] == 'Ready'
+
+
+def test_one_copy_recommendation_follows_content():
+    assert R(assess.readiness(ready_kit()), 'One copy only')['value'] == 'true'
+    k = ready_kit(**{'content_table_map.csv': table(CM_COLS, [['AnalyticsRule', 'r', 'true', 'table', 'AbstractEventLogs_CL', 'table-position', 'x']])})
+    assert R(assess.readiness(k), 'One copy only')['value'] == 'false'
+
+
+def test_grant_estimate_from_e5_e7_users_and_servers_p2():
+    k = ready_kit(**{'licenses.csv': table(['SkuPartNumber', 'ConsumedUnits', 'SentinelGrantEligible'], [['SPE_E5', '1024', 'true'], ['Microsoft_365_E7', '1024', 'true'], ['FLOW_FREE', '9', 'false']]),
+                     'defender_plans.csv': table(['SubscriptionId', 'Plan', 'SubPlan'], [['s', 'VirtualMachines', 'P2']])})
+    g = assess.grants(k, 30)
+    assert g['licensed_users'] == 2048 and abs(g['grant_gb_day'] - 10.0) < 1e-9       # 2048 users x 5 MB
+    assert abs(g['eligible_user_gb_day'] - 1.0) < 1e-9 and abs(g['covered_user_gb_day'] - 1.0) < 1e-9
+    assert g['servers'] == 2 and abs(g['servers_gb_day'] - 1000 / 1024) < 1e-9
+
+
+def test_name_collision_only_counts_in_the_workspace_resource_group():
+    ws = table(['WorkspaceName', 'ResourceGroup', 'Location', 'SentinelOnboarded'], [['law', 'rg-sec', 'eastus', 'True']])
+    other = ready_kit(**{'workspace.csv': ws, 'dces.csv': table(['DceName', 'ResourceGroup'], [['abstract-dce', 'rg-other']])})
+    same = ready_kit(**{'workspace.csv': ws, 'dces.csv': table(['DceName', 'ResourceGroup'], [['abstract-dce', 'RG-SEC']])})
+    assert R(assess.readiness(other), 'Endpoint and rule names')['status'] == 'Ready'
+    assert R(assess.readiness(same), 'Endpoint and rule names')['status'] == 'Decide'

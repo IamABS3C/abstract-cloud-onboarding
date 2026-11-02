@@ -306,7 +306,7 @@ def build(kit, customer, tracker, out, today, banners, prices=None):
     wb = Workbook()
     ws_o = wb.active
     ws_o.title = 'Overview'
-    ws_t, ws_d, ws_c, ws_r, ws_x = (wb.create_sheet(n) for n in ('Tables and decisions', 'Devices', 'Connectors and collection', 'Detections', 'Cost and options'))
+    ws_t, ws_d, ws_c, ws_r, ws_x, ws_y = (wb.create_sheet(n) for n in ('Tables and decisions', 'Devices', 'Connectors and collection', 'Detections', 'Cost and options', 'Deployment readiness'))
     ws_l = wb.create_sheet('Lists')
     sample_note = 'SAMPLE DATA: invented except the largest table volumes. Do not share.' if kit.sample else ''
 
@@ -740,8 +740,16 @@ def build(kit, customer, tracker, out, today, banners, prices=None):
     st_b = kit.status('benefits_used')
     facts.append(('Benefits already applied', '; '.join(f"{b.get('BenefitType')}: {num(b.get('BenefitGB')):,.1f} GB over {kit.days} days" for b in ben) if ben else
                   ('None recorded in the Operation table.' if st_b == 'ok' else 'Not read in this run (kit 1.0 or the Operation table was not readable).')))
-    facts.append(('Upper bound', 'Microsoft 365 E5 and Defender for Servers benefits cover parts of SigninLogs, AuditLogs, the AAD*SignInLogs tables, SecurityEvent and the Defender XDR tables. '
-                                 'Those rows above are before the benefit.'))
+    g = assess.grants(kit, kit.days)
+    if g['licenses_read']:
+        facts.append(('Licence grant (estimate)', f"{g['licensed_users']:,} users on E5, A5, F5, G5 or E7: up to {g['grant_gb_day']:.1f} GB per day free on the Entra and Defender XDR tables. "
+                      f"Those tables bill {g['eligible_user_gb_day']:.2f} GB per day here, so about {g['covered_user_gb_day']:.2f} GB per day (${g['covered_user_gb_day'] * assess.DAYS_PER_MONTH * a_rate:,.0f} a month at the rate above) is covered."))
+    else:
+        facts.append(('Upper bound', 'Microsoft 365 E5/E7 and Defender for Servers benefits cover parts of SigninLogs, AuditLogs, the AAD*SignInLogs tables, SecurityEvent and the Defender XDR tables. '
+                                     'Those rows above are before the benefit (licences were not read in this run).'))
+    if g['defender_read'] and g['p2_subscriptions']:
+        facts.append(('Defender for Servers P2 (estimate)', f"{g['servers']} reporting servers on P2 subscriptions: up to {g['servers_gb_day']:.1f} GB per day on SecurityEvent and related tables; "
+                      f"those bill {g['eligible_servers_gb_day']:.2f} GB per day here."))
     lake_ids = ws_row.get('SentinelDataLakeResourceIds')
     facts.append(('Sentinel data lake', 'Not read in this run.' if lake_ids in (None, 'unknown') else ('Onboarded (onboarding resource found).' if lake_ids else
                   'Unknown: no onboarding resource was found, but since September 2026 the lake can be switched on from Table management without one. Check Table management.')))
@@ -761,7 +769,19 @@ def build(kit, customer, tracker, out, today, banners, prices=None):
         ws_x.row_dimensions[r].height = 16 * (1 + len(v_) // 90)
         r += 1
 
-    for ws in (ws_o, ws_t, ws_d, ws_c, ws_r, ws_x):
+    # ── Deployment readiness ──
+    dark(ws_y, 6, 80, {1: 24, 2: 12, 3: 60, 4: 34, 5: 30, 6: 60})
+    banner(ws_y, banners, 'readiness')
+    ws_y.cell(2, 1, sample_note or 'What decides how template 1 and the Abstract destination are set up, from this run. Blocker = fix before deploying; Action = someone must do something; Decide = a choice for the customer.').font = f(12, italic=True, color=AMBER if sample_note else INK2)
+    header(ws_y, 4, ['Area', 'Status', 'Finding', 'Template parameter', 'Suggested value', 'Why'])
+    rd = assess.readiness(kit, kit.days)
+    order = {'Blocker': 0, 'Action': 1, 'Decide': 2, 'Unknown': 3, 'Ready': 4}
+    for i, x in enumerate(sorted(rd, key=lambda x: order.get(x['status'], 9))):
+        put(ws_y, 5 + i, [x['area'], x['status'], x['finding'], x['parameter'], x['value'], x['why']], wrap_cols=(3, 4, 5, 6))
+    color_words(ws_y, f'B5:B{5 + len(rd)}', {'Blocker': PINK, 'Action': AMBER, 'Decide': BLUE, 'Unknown': MUTED, 'Ready': TEAL})
+    ws_y.freeze_panes = 'B5'
+
+    for ws in (ws_o, ws_t, ws_d, ws_c, ws_r, ws_x, ws_y):
         ws.page_setup.orientation = 'landscape'
         ws.page_setup.fitToWidth = 1
         ws.sheet_properties.pageSetUpPr.fitToPage = True
@@ -782,7 +802,7 @@ def main():
     a = ap.parse_args()
     kit = Kit(a.kit)
     banners = pathlib.Path(a.banners) if a.banners else HERE / ('img-sample' if kit.sample else 'img')
-    if not (banners / 'banner-cost.png').exists():
+    if not (banners / 'banner-readiness.png').exists():
         subprocess.run([sys.executable, str(HERE / 'make_banners.py'), a.customer, str(banners), a.today] + (['sample'] if kit.sample else []), check=True)
     out = a.out or str(HERE / f"{a.customer} - Sentinel discovery{' (SAMPLE)' if kit.sample else ''}.xlsx")
     region = ((kit.rows('workspace.csv') or [{}])[0].get('Location') or 'eastus')

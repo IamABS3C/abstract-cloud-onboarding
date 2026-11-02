@@ -21,6 +21,15 @@ This kit lists what is in your Microsoft Sentinel workspace, so Abstract can bui
 - Benefits already applied to your bill (Microsoft 365 E5 data grant, Defender for Servers), from the Operation table. The Usage table does not show these, so billable volume alone overstates cost.
 - Microsoft's own SOC optimization recommendations, including the tables Microsoft found unused in the last 30 days.
 - Whether the Sentinel data lake is onboarded (the resource onboarding creates).
+- What decides how the Abstract templates are set up (kit 1.2):
+  - Licence counts from Microsoft Entra ID (for example Microsoft 365 E5 and E7), to estimate the Microsoft Sentinel data grant. Counts only: no user names.
+  - Whether ordinary users may register applications, which decides who creates the Abstract app registration.
+  - What the person running the kit is allowed to do on the workspace resource group (deploy, assign roles). It changes nothing.
+  - Resource locks on the subscription and the workspace resource group.
+  - Microsoft Defender for Cloud plans switched on, per subscription (Defender for Servers Plan 2 brings its own data allowance).
+  - Azure Monitor Private Link Scopes and their ingestion mode, which decide whether Abstract can reach the endpoint from the internet.
+  - Azure Policy assignments that apply to the workspace resource group, with the ones that could block a deployment flagged.
+  - Key vaults that could hold the Abstract app secret (names and settings only; no secrets are read).
 - What fills the largest tables: for up to 15 of the biggest Analytics-plan tables, the volume behind two columns each over one day (for example SecurityEvent by event ID, AzureDiagnostics by resource provider and category). Basic, Auxiliary and data lake tables are never read this way, because those queries are charged.
 
 ## Who can run it
@@ -30,6 +39,8 @@ The account needs these built-in roles. Reader roles only.
 - Microsoft Sentinel Reader, on the resource group that holds the Sentinel workspace.
 - Log Analytics Reader, on the same resource group.
 - Reader (or Monitoring Reader), on each subscription that holds data collection rules, Sentinel workbooks, data collection endpoints, or the servers that send logs.
+
+- Global Reader in Microsoft Entra ID, only for the licence counts and the app-registration setting. Without it those two reads are recorded as not read and everything else still runs; `-SkipEntra` leaves them out entirely.
 
 Assign them at resource group or subscription level. Microsoft recommends the resource group for the Sentinel roles. If a role is missing, the script keeps going and tells you which role would fill the gap.
 
@@ -58,9 +69,10 @@ Options:
 - `-GraphSubscriptionId <id>,<id>` limits the rule and endpoint search to those subscriptions. By default it searches every subscription you can see.
 - `-SkipRuleQueryText` leaves the KQL text of your analytics rules out of the output. The rule-to-table mapping is still produced.
 - `-SkipContentQueryText` leaves the KQL text of your functions, hunting queries and saved queries out of the output. The content-to-table mapping is still produced.
+- `-SkipEntra` skips the two Microsoft Entra reads (licence counts, the app-registration setting).
 - `-ProfileTopTables 15` sets how many of the largest Analytics-plan tables are broken down (0 turns it off). `-ProfileDays 1` sets that window.
 
-It needs no PowerShell modules and no Azure CLI extensions. Every read goes through `az rest`. The script also runs `az account show` and `az version`, only to check that you are signed in and to record the CLI version.
+It needs no PowerShell modules and no Azure CLI extensions. Every read goes through `az rest`. Besides Azure Resource Manager, Resource Graph and Log Analytics, it reads exactly two Microsoft Graph endpoints (`subscribedSkus` and `policies/authorizationPolicy`), both read-only. The script also runs `az account show` and `az version`, only to check that you are signed in and to record the CLI version.
 
 ## Time and cost
 
@@ -74,7 +86,7 @@ Send the zip. Abstract turns it into a discovery report: one workbook with the w
 
 The zip holds:
 
-- One CSV per area, with fixed column names: `workspace.csv`, `workspaces_visible.csv`, `subscriptions_in_scope.csv`, `linked_services.csv`, `tables.csv`, `usage_daily.csv`, `data_connectors.csv`, `data_connector_definitions.csv`, `data_connector_templates.csv`, `connector_health.csv`, `content_hub_solutions.csv`, `dcr_dataflows.csv`, `dcr_datasources.csv`, `dces.csv`, `dcr_associations.csv`, `agents.csv`, `cef_senders.csv`, `syslog_senders.csv`, `analytic_rules.csv`, `rule_table_map.csv`, `analytic_rule_health.csv`, `workspace_functions.csv`, `content_table_map.csv`, `sentinel_settings.csv`, `data_exports.csv`, `watchlists.csv`, `automation_rules.csv`, `table_profile.csv`, `benefits_used.csv`, `soc_recommendations.csv`, `summary_rules.csv`, `workbooks.csv`, `playbooks.csv`.
+- One CSV per area, with fixed column names: `workspace.csv`, `workspaces_visible.csv`, `subscriptions_in_scope.csv`, `linked_services.csv`, `tables.csv`, `usage_daily.csv`, `data_connectors.csv`, `data_connector_definitions.csv`, `data_connector_templates.csv`, `connector_health.csv`, `content_hub_solutions.csv`, `dcr_dataflows.csv`, `dcr_datasources.csv`, `dces.csv`, `dcr_associations.csv`, `agents.csv`, `cef_senders.csv`, `syslog_senders.csv`, `analytic_rules.csv`, `rule_table_map.csv`, `analytic_rule_health.csv`, `workspace_functions.csv`, `content_table_map.csv`, `sentinel_settings.csv`, `data_exports.csv`, `watchlists.csv`, `automation_rules.csv`, `table_profile.csv`, `benefits_used.csv`, `soc_recommendations.csv`, `summary_rules.csv`, `workbooks.csv`, `playbooks.csv`, `licenses.csv`, `tenant_settings.csv`, `caller_permissions.csv`, `locks.csv`, `defender_plans.csv`, `private_link_scopes.csv`, `policy_assignments.csv`, `key_vaults.csv`.
 - `read_errors.csv`: everything that could not be read, why, and the role that would grant it.
 - `summary.json`: totals, the status of each area, and the API versions used.
 

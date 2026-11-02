@@ -248,3 +248,129 @@ def suggest(name, per_day, billable, free, deps, ueba, writable, complete, days,
     if per_day >= 5 and aux_ok:
         return 'Route through Abstract, lake only', 'High volume and nothing found reads it: keep it searchable in the data lake at lake prices.'
     return 'Route through Abstract', 'Abstract can collect it, cut the noise and send Sentinel what is used.' + same
+
+
+# ───────────────────────────── licence grants ─────────────────────────────
+# Microsoft 365 E5/A5/F5/G5/E7 data grant: up to 5 MB per licensed user per day on these tables (offer FAQ, see SOURCES.md).
+GRANT_TABLES = re.compile(r'^(SigninLogs|AuditLogs|AADNonInteractiveUserSignInLogs|AADServicePrincipalSignInLogs|AADManagedIdentitySignInLogs|'
+                          r'AADProvisioningLogs|ADFSSignInLogs|McasShadowItReporting|InformationProtectionLogs_CL|Device(Events|FileEvents|ImageLoadEvents|Info|'
+                          r'LogonEvents|NetworkEvents|NetworkInfo|ProcessEvents|RegistryEvents|FileCertificateInfo)|DynamicEventCollection|CloudAppEvents|'
+                          r'Email(AttachmentInfo|Events|PostDeliveryEvents|UrlInfo)|Identity(LogonEvents|QueryEvents|DirectoryEvents)|AlertEvidence)$')
+# Defender for Servers Plan 2: 500 MB per protected server per day on these tables (Defender for Cloud docs, see SOURCES.md).
+SERVERS_TABLES = re.compile(r'^(SecurityAlert|SecurityBaseline|SecurityBaselineSummary|SecurityDetection|SecurityEvent|WindowsFirewall|ProtectionStatus|'
+                            r'Update|UpdateSummary|MDCFileIntegrityMonitoringEvents|WindowsEvent|DeviceCustomFileEvents|DeviceCustomRegistryEvents)$')
+GRANT_MB_PER_USER = 5
+SERVERS_MB_PER_NODE = 500
+
+
+def _yes(v):
+    return str(v).strip().lower() in ('true', '1', 'yes')
+
+
+def _num(v):
+    try:
+        return float(str(v).strip() or 0)
+    except ValueError:
+        return 0.0
+
+
+def grants(kit, days):
+    """Estimated daily data allowances from licences and Defender for Servers, and the eligible daily volume.
+    An estimate: Microsoft applies grants on the invoice; benefits_used.csv (Operation table) is the measured figure."""
+    lic = kit.rows('licenses.csv')
+    users = sum(_num(r.get('ConsumedUnits')) for r in lic if _yes(r.get('SentinelGrantEligible')))
+    p2_subs = {r.get('SubscriptionId') for r in kit.rows('defender_plans.csv') if r.get('Plan') == 'VirtualMachines' and (r.get('SubPlan') or '').upper() == 'P2'}
+    servers = len({a.get('Computer') for a in kit.rows('agents.csv') if a.get('Computer')}) if p2_subs else 0
+    tables = kit.rows('tables.csv')
+    elig_user = sum(_num(t.get('BillableGB')) / days for t in tables if GRANT_TABLES.match(t.get('TableName') or ''))
+    elig_srv = sum(_num(t.get('BillableGB')) / days for t in tables if SERVERS_TABLES.match(t.get('TableName') or ''))
+    g_user, g_srv = users * GRANT_MB_PER_USER / 1024, servers * SERVERS_MB_PER_NODE / 1024
+    return dict(licensed_users=int(users), grant_gb_day=g_user, eligible_user_gb_day=elig_user, covered_user_gb_day=min(g_user, elig_user),
+                p2_subscriptions=sorted(p2_subs), servers=servers, servers_gb_day=g_srv, eligible_servers_gb_day=elig_srv,
+                covered_servers_gb_day=min(g_srv, elig_srv), licenses_read=kit.status('licenses') == 'ok', defender_read=kit.status('defender_plans') == 'ok')
+
+
+# ───────────────────────────── deployment readiness ─────────────────────────────
+def readiness(kit, days=30):
+    """One row per question that decides how template 1 and the Abstract destination are set up.
+    status: Ready | Decide | Action | Blocker | Unknown. 'parameter' names the template-1 parameter it feeds."""
+    rows = []
+    add = lambda area, status, finding, parameter='', value='', why='': rows.append(dict(area=area, status=status, finding=finding, parameter=parameter, value=value, why=why))
+    ws = (kit.rows('workspace.csv') or [{}])[0]
+    tables = {t.get('TableName'): t for t in kit.rows('tables.csv')}
+    loc = ws.get('Location') or ''
+    add('Workspace', 'Ready' if ws.get('WorkspaceName') else 'Unknown', f"{ws.get('WorkspaceName', '?')} in {loc or '?'}", 'createWorkspace / workspaceName / existingWorkspaceLocation',
+        f"false / {ws.get('WorkspaceName', '')} / {loc}", 'Use the existing workspace; the DCE and DCR must be in its region.')
+    onboarded = str(ws.get('SentinelOnboarded')).lower() == 'true'
+    asim_tables = sorted(n for n in tables if n and n.startswith('ASim') and n.endswith('Logs'))
+    add('Microsoft Sentinel', 'Ready' if onboarded else ('Blocker' if ws.get('SentinelOnboarded') == 'False' else 'Unknown'),
+        'Sentinel is on' if onboarded else 'Sentinel onboarding not confirmed', 'enableSentinel', 'false (already on)', 'The ASIM tables and content need Sentinel on the workspace.')
+    add('ASIM tables', 'Ready' if len(asim_tables) >= 8 else ('Action' if onboarded else 'Unknown'),
+        f'{len(asim_tables)} ASim tables exist', 'enableAsim / asimSchemas', 'true / [\'*\']' if len(asim_tables) >= 8 else 'deploy twice on a new workspace',
+        'Existing Sentinel workspaces already have the ASim tables, so the first deploy succeeds. On a brand-new workspace the first deploy fails until Sentinel creates them (measured).')
+    exists = 'AbstractEventLogs_CL' in tables
+    add('Abstract table', 'Ready', 'AbstractEventLogs_CL already exists: the template updates it' if exists else 'AbstractEventLogs_CL does not exist yet: the template creates it',
+        'customTableName', 'AbstractEventLogs_CL', 'Updating keeps data; columns removed from the schema are dropped.')
+    rg = (ws.get('ResourceGroup') or '').lower()
+    same_rg = lambda r: (r.get('ResourceGroup') or '').lower() == rg
+    dce_names = {d.get('DceName') for d in kit.rows('dces.csv') if same_rg(d)}
+    dcr_names = {f.get('DcrName') for f in kit.rows('dcr_dataflows.csv') if same_rg(f)}
+    taken = sorted(({'abstract-dce'} & dce_names) | ({'abstract-dcr'} & dcr_names))
+    add('Endpoint and rule names', 'Decide' if taken else 'Ready',
+        f"{' and '.join(taken)} already exist in {ws.get('ResourceGroup')}: deploying replaces them" if taken else 'Default names are free in the workspace resource group',
+        'dataCollectionEndpointName / dataCollectionRuleName', 'abstract-dce / abstract-dcr', 'A DCR with the same name in the same resource group is replaced on deploy.')
+    # Network: Abstract runs in the cloud and must reach the DCE over the internet.
+    pls = [p for p in kit.rows('private_link_scopes.csv') if _yes(p.get('IncludesThisWorkspace'))]
+    private = [p for p in pls if (p.get('IngestionAccessMode') or '').lower() == 'privateonly']
+    ing = (ws.get('PublicNetworkAccessForIngestion') or '').lower()
+    if kit.status('network') != 'ok':
+        add('Network', 'Unknown', 'Private link scopes not read', why='Read with Reader on the subscription that holds the private link scope.')
+    elif private or ing == 'disabled':
+        add('Network', 'Blocker', 'Ingestion is private-only for this workspace (' + ', '.join(p['Name'] for p in private) + (', workspace public ingestion disabled' if ing == 'disabled' else '') + ')',
+            'DCE network access', 'decide with the customer network team',
+            'Abstract sends from the internet. A private-only scope or disabled public ingestion stops it: allow public ingestion on the Abstract DCE, or plan a private path.')
+    else:
+        add('Network', 'Ready', 'Public ingestion is open for this workspace', why='Abstract reaches the DCE over HTTPS.')
+    pol = [p for p in kit.rows('policy_assignments.csv') if _yes(p.get('MayBlockDeploy'))]
+    add('Azure Policy', 'Unknown' if kit.status('policy_assignments') != 'ok' else ('Action' if pol else 'Ready'),
+        ('; '.join(f"{p['DisplayName']} ({p.get('Effect') or p.get('Kind')})" for p in pol)) or 'No assignment that looks like a deployment blocker',
+        'tags / location', '', 'Check allowed locations, required tags and resource-type or network restrictions against template 1 before deploying.')
+    ro = [l for l in kit.rows('locks.csv') if (l.get('Level') or '') == 'ReadOnly']
+    add('Resource locks', 'Blocker' if ro else ('Ready' if kit.status('locks') == 'ok' else 'Unknown'), 'ReadOnly lock: ' + ', '.join(l['Name'] for l in ro) if ro else 'No ReadOnly lock',
+        why='A ReadOnly lock blocks every deployment in its scope.')
+    perm = {p.get('Check'): _yes(p.get('Value')) for p in kit.rows('caller_permissions.csv')}
+    if perm:
+        ok = perm.get('CanDeployTemplates') and perm.get('CanAssignRoles')
+        add('Who can deploy', 'Ready' if ok else 'Action', 'The person who ran the kit can deploy template 1 and assign its role' if ok else
+            'The person who ran the kit cannot ' + ' and '.join(w for w, k in (('deploy templates', 'CanDeployTemplates'), ('assign roles', 'CanAssignRoles')) if not perm.get(k)),
+            why='Template 1 needs Contributor and User Access Administrator (or Owner) on the resource group.')
+    ts = {t.get('Setting'): t.get('Value') for t in kit.rows('tenant_settings.csv')}
+    if 'UsersCanRegisterApps' in ts:
+        can = _yes(ts['UsersCanRegisterApps'])
+        add('App registration', 'Ready' if can else 'Action', 'Any member user can register the Abstract app' if can else 'Only an Application Administrator (or higher) can register the Abstract app',
+            'principalId', 'service principal object ID', 'The app needs no Graph permissions; its only role is Monitoring Metrics Publisher on the DCR.')
+    else:
+        add('App registration', 'Unknown', 'Not read (Entra reads skipped or not permitted)', 'principalId', why='Ask who can create app registrations.')
+    kv = [k for k in kit.rows('key_vaults.csv') if (k.get('PublicNetworkAccess') or '').lower() != 'disabled']
+    add('Secret storage', 'Ready' if kv else 'Action', f'{len(kv)} reachable key vault(s), e.g. {kv[0]["Name"]}' if kv else 'No key vault found in the searched subscriptions',
+        '--keyvault (app registration script)', kv[0]['Name'] if kv else 'create one', 'The script writes the app secret straight into Key Vault; it is never shown.')
+    lake = ws.get('SentinelDataLakeResourceIds')
+    add('Data lake', 'Ready' if lake not in (None, '', 'unknown') else 'Decide', 'Sentinel data lake onboarded' if lake not in (None, '', 'unknown') else 'Data lake onboarding not confirmed',
+        'lakeTableName / lakeCategories', 'only if lake routes are wanted', 'Lake-only (Auxiliary) tables work without data lake onboarding but bill on the data lake meters once it is on.')
+    deps = Dependencies(kit)
+    reads_abstract = deps.per_table().get('AbstractEventLogs_CL', {})
+    content_on_abstract = bool(reads_abstract.get('rules_direct') or reads_abstract.get('rules_parser') or reads_abstract.get('workbooks') or reads_abstract.get('hunting'))
+    add('One copy only', 'Decide', 'Content reads the Abstract table' if content_on_abstract else 'Nothing found reads the Abstract table',
+        'excludeAsimFromAbstractTable', 'false' if content_on_abstract else 'true',
+        'With it on, ASIM-routed events are stored once, in their ASim table; content that reads only the Abstract table no longer sees them.')
+    if deps.ueba:
+        add('UEBA', 'Ready', 'UEBA reads ' + ', '.join(sorted(deps.ueba)), why='Keep those tables in the analytics tier.')
+    g = grants(kit, days)
+    if g['licenses_read']:
+        add('Licence grant', 'Ready', f"{g['licensed_users']:,} E5/A5/F5/G5/E7 users: up to {g['grant_gb_day']:.1f} GB/day free on Entra and Defender XDR tables; "
+            f"those tables bill {g['eligible_user_gb_day']:.2f} GB/day, so about {g['covered_user_gb_day']:.2f} GB/day is covered (estimate)",
+            why='Applied on the invoice. benefits_used.csv shows what Microsoft actually applied.')
+    if g['defender_read'] and g['p2_subscriptions']:
+        add('Defender for Servers P2', 'Ready', f"P2 on {len(g['p2_subscriptions'])} subscription(s), {g['servers']} reporting servers: up to {g['servers_gb_day']:.1f} GB/day on SecurityEvent and related tables (estimate)",
+            why='500 MB per protected server per day, pooled.')
+    return rows

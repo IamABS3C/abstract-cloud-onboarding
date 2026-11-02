@@ -271,6 +271,13 @@ resources
 //   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/summaryLogs?api-version=2025-07-01"
 // C13 Sentinel workbooks with their content (keep those whose properties.sourceId is the workspace):
 //   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/providers/Microsoft.Insights/workbooks?category=sentinel&canFetchContent=true&api-version=2023-06-01"
+// C14 kit 1.2, deployment readiness (all GET):
+//   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.Authorization/permissions?api-version=2022-04-01"
+//   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.Authorization/locks?api-version=2020-05-01"
+//   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/providers/Microsoft.Security/pricings?api-version=2024-01-01"
+// C15 Microsoft Entra (needs Global Reader; not run by run_live.py):
+//   az rest --method get --resource https://graph.microsoft.com --url "https://graph.microsoft.com/v1.0/subscribedSkus?$select=skuId,skuPartNumber,appliesTo,consumedUnits,prepaidUnits"
+//   az rest --method get --resource https://graph.microsoft.com --url "https://graph.microsoft.com/v1.0/policies/authorizationPolicy?$select=defaultUserRolePermissions"
 // C10 watchlists and automation rules:
 //   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/providers/Microsoft.SecurityInsights/watchlists?api-version=2025-09-01"
 //   az rest --method get --url "https://management.azure.com/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.OperationalInsights/workspaces/<ws>/providers/Microsoft.SecurityInsights/automationRules?api-version=2025-09-01"

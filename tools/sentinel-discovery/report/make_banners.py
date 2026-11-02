@@ -15,7 +15,8 @@ BANNERS = [('overview', 'Sentinel discovery', 'What the workspace collects, cost
            ('devices', 'Devices sending to Sentinel', 'One row per CEF product and Syslog host'),
            ('connectors', 'Connectors and collection', 'Data connectors, health, agents and collection rules'),
            ('detections', 'Detections', 'Analytics rules and the tables they read'),
-           ('cost', 'Cost and options', 'List-price cost by route, benefits and the data lake')]
+           ('cost', 'Cost and options', 'List-price cost by route, benefits and the data lake'),
+           ('readiness', 'Deployment readiness', 'What decides the template settings, and what to fix first')]
 
 
 def logo_group(x, y, h):
