@@ -36,3 +36,9 @@ measured and how. Teardown ids: `live-run-v1.1/e2e-v2/qa1-e2e-v2-manifest.json` 
   destination. Microsoft's AWS rules rely on them. A full-fidelity native route needs either parsers that keep those
   fields or the Sentinel destination carrying event.original for the DCR to map from. (QA1's CloudTrail source is a
   performance feed, 81 million events / 80 GB, and was deliberately not routed to Sentinel.)
+- **Phase 14 (one copy) through Abstract: PASSED.** Tagged batch sent 11:15 UTC, 22 minutes after the DCR change:
+  80/80 schema events in their ASim tables and returned by `_Im_*`, 0 of them in the catch-all; the 20 events no ASIM
+  route takes (catch-all-only and flow) all in the catch-all; DCRLogErrors 0; stored twice 0 of 100. The earlier partial
+  result was DCR propagation (batch sent 4 minutes after the change). **Guidance: allow 20 minutes after a DCR change
+  before judging it.**
+- Full repository test suite after the template changes: 1784 passed, 208 skipped (cloud linters run in CI).
