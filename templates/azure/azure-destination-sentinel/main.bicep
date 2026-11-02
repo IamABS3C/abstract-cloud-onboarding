@@ -104,6 +104,9 @@ param asimSchemas array = [
   '*'
 ]
 
+@description('With enableAsim on, keep each event that an ASIM dataflow takes out of the Abstract table, so it is stored once (in its ASim table) instead of twice. Off by default to keep existing deployments unchanged: content that reads only the Abstract table, such as the Abstract content pack before it reads the ASim tables too, no longer sees those events. Events no ASIM dataflow takes, and everything when enableAsim is off, still land in the Abstract table.')
+param excludeAsimFromAbstractTable bool = false
+
 @description('Retention of the Abstract table in days. 0 (default) sends no retention, so an existing table keeps its retention and a new table uses the workspace default. A value shortens or lengthens the table\'s total retention; shortening deletes data older than the new value.')
 @minValue(0)
 @maxValue(4383)
@@ -171,6 +174,14 @@ var asimFlows = [for route in enabledAsimRoutes: {
   transformKql: route.transformKql
   outputStream: route.outputStream
 }]
+
+// The catch-all exclusion: each route's own filter as a flag (generated: selectionKql / selectedFlag / tempColumns),
+// so the Abstract table drops exactly the events an enabled ASIM dataflow takes. Spliced in after `source`.
+var asimExclusionKql = excludeAsimFromAbstractTable && !empty(enabledAsimRoutes) ? join(concat(map(enabledAsimRoutes, route => route.selectionKql), [
+  '| where not(${join(map(enabledAsimRoutes, route => route.selectedFlag), ' or ')})'
+  '| project-away ${join(flatten(map(enabledAsimRoutes, route => concat([route.selectedFlag], route.tempColumns))), ', ')}'
+]), '\n') : ''
+var catchAllTransformKql = empty(asimExclusionKql) ? effectiveTransformKql : 'source\n${asimExclusionKql}\n${substring(effectiveTransformKql, length('source\n'))}'
 
 // Stream name for a DCR-based custom table is always Custom-<table>.
 var streamName = 'Custom-${customTableName}'
@@ -270,7 +281,7 @@ resource dcr 'Microsoft.Insights/dataCollectionRules@2024-03-11' = {
         destinations: [
           logAnalyticsDestinationName
         ]
-        transformKql: effectiveTransformKql
+        transformKql: catchAllTransformKql
         outputStream: streamName
       }
     ], asimFlows)

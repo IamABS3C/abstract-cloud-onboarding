@@ -272,6 +272,14 @@
             "toolTip": "Also writes each event into Microsoft's ASIM tables (ASimAuthenticationEventLogs and others), mapped from the Abstract schema. Microsoft's ASIM analytics rules, hunting queries and workbooks then work on Abstract data from every vendor. Needs Microsoft Sentinel on the workspace."
           },
           {
+            "name": "excludeAsimFromAbstractTable",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "Store ASIM events once (leave them out of the Abstract table)",
+            "defaultValue": false,
+            "visible": "[steps('ingestion').enableAsim]",
+            "toolTip": "Events an ASIM table takes are not also written to the Abstract table, so each is billed once. Content that reads only the Abstract table no longer sees those events."
+          },
+          {
             "name": "asimSchemas",
             "type": "Microsoft.Common.DropDown",
             "label": "ASIM schemas",
@@ -400,6 +408,7 @@
       "enableDcrErrorLogs": "[steps('ingestion').enableDcrErrorLogs]",
       "enableAsim": "[steps('ingestion').enableAsim]",
       "asimSchemas": "[coalesce(steps('ingestion').asimSchemas, parse('[]'))]",
+      "excludeAsimFromAbstractTable": "[steps('ingestion').excludeAsimFromAbstractTable]",
       "customTableRetentionDays": "[steps('ingestion').customTableRetentionDays]",
       "grantMonitoringContributor": "[steps('auth').grantMonitoringContributor]"
     }

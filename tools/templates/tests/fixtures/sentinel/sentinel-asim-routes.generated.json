@@ -6,14 +6,20 @@
       "outputStream": "Microsoft-ASimAuthenticationEventLogs",
       "table": "ASimAuthenticationEventLogs",
       "transformKql": "source\n| where tolower(tostring(action)) == 'logon'\n| project\n    TimeGenerated = timestamp,\n    EventResult = iif(tolower(tostring(event.outcome)) == 'success', 'Success', 'Failure')",
-      "source": "Authentication.kql"
+      "source": "Authentication.kql",
+      "selectionKql": "| extend _sel_Authentication = (tolower(tostring(action)) == 'logon')",
+      "selectedFlag": "_sel_Authentication",
+      "tempColumns": []
     },
     {
       "name": "Dns",
       "outputStream": "Microsoft-ASimDnsActivityLogs",
       "table": "ASimDnsActivityLogs",
       "transformKql": "source\n| where isnotempty(tostring(dns.question.name))\n| project\n    TimeGenerated = timestamp,\n    DnsQuery = tostring(dns.question.name)",
-      "source": "Dns.kql"
+      "source": "Dns.kql",
+      "selectionKql": "| extend _sel_Dns = (isnotempty(tostring(dns.question.name)))",
+      "selectedFlag": "_sel_Dns",
+      "tempColumns": []
     }
   ]
 }

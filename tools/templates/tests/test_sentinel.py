@@ -256,3 +256,38 @@ def test_a_mapping_with_no_project_block_is_a_problem(tmp_path):
     d = _real_mod(tmp_path)
     _edit_dns(d, "| project\n", "| project-away _x\n| extend\n")
     assert sentinel.column_problems(d) == ["Dns.kql: no top-level `| project` block to check"]
+
+
+def test_selection_flag_mirrors_each_route_filter():
+    # The catch-all exclusion is generated from each route's own steps before `| project`, never restated by hand.
+    doc = json.loads(sentinel.expected_files(REPO / "templates" / "azure" / "_modules" / "sentinel")["sentinel-asim-routes.generated.json"])
+    for r in doc["routes"]:
+        flag = f"_sel_{r['name']}"
+        assert r["selectedFlag"] == flag
+        assert "| project" not in r["selectionKql"]
+        assert r["selectionKql"].splitlines()[-1].startswith(f"| extend {flag} = ")
+        before = r["transformKql"].split("\n| project", 1)[0]
+        last = r["selectionKql"].splitlines()[-1]
+        for step in before.split("\n"):
+            if step.startswith("| where "):
+                cond = step[len("| where "):]
+                for t in sorted(r["tempColumns"], key=len, reverse=True):
+                    cond = __import__("re").sub(r"(?<![\w'])_" + t[len(flag) + 1:] + r"\b", t, cond)
+                assert "(" + cond + ")" in last, (r["name"], cond)
+        assert all(t.startswith(flag + "_") for t in r["tempColumns"])
+        # no un-renamed temporary column survives in the selection
+        for t in r["tempColumns"]:
+            assert f" _{t[len(flag) + 1:]} " not in r["selectionKql"].replace("(", " ").replace(")", " ").replace(",", " ")
+
+
+def test_selection_renames_only_temporary_columns():
+    kql = "source\n| extend _category = tolower(tostring(event.category))\n| where _category has 'dns' and isnotempty(user_name)\n| project TimeGenerated = now()"
+    sel, flag, temps = sentinel.selection_kql("Dns", kql)
+    assert flag == "_sel_Dns" and temps == ["_sel_Dns_category"]
+    assert sel == ("| extend _sel_Dns_category = tolower(tostring(event.category))\n"
+                   "| extend _sel_Dns = (_sel_Dns_category has 'dns' and isnotempty(user_name))")
+
+
+def test_selection_refuses_steps_it_cannot_mirror():
+    with pytest.raises(ValueError, match="unexpected step"):
+        sentinel.selection_kql("Dns", "source\n| summarize count() by x\n| project y = 1")

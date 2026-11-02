@@ -277,15 +277,7 @@ def run(root: Path, check: bool) -> list[str]:
         if not check:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content, encoding="utf-8")
-    for t in load_all(root):
-        for rel, content in expected_files(t).items():
-            target = t.path / rel
-            current = target.read_text(encoding="utf-8") if target.is_file() else None
-            if current == content:
-                continue
-            changed.append(f"{t.cloud}/{t.id}/{rel}")
-            if not check:
-                target.write_text(content, encoding="utf-8")
+    # Sentinel modules before the templates: the Sentinel templates embed the generated route file when they compile.
     modules = root / "azure" / "_modules" / "sentinel"
     if modules.is_dir():
         for name, content in sentinel.expected_files(modules).items():
@@ -293,6 +285,15 @@ def run(root: Path, check: bool) -> list[str]:
             if target.is_file() and target.read_text(encoding="utf-8") == content:
                 continue
             changed.append(f"{root.name}/azure/_modules/sentinel/{name}")
+            if not check:
+                target.write_text(content, encoding="utf-8")
+    for t in load_all(root):
+        for rel, content in expected_files(t).items():
+            target = t.path / rel
+            current = target.read_text(encoding="utf-8") if target.is_file() else None
+            if current == content:
+                continue
+            changed.append(f"{t.cloud}/{t.id}/{rel}")
             if not check:
                 target.write_text(content, encoding="utf-8")
     return changed

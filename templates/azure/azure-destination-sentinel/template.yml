@@ -170,6 +170,14 @@ parameters:
     (default) writes every schema the Abstract ASIM mappings cover; [] writes none.
   default:
   - '*'
+- name: excludeAsimFromAbstractTable
+  type: bool
+  required: false
+  description: With enableAsim on, keep each event that an ASIM dataflow takes out of the Abstract table, so it is
+    stored once (in its ASim table) instead of twice. Off by default to keep existing deployments unchanged. Content
+    that reads only the Abstract table, such as the Abstract content pack before it reads the ASim tables too, no
+    longer sees those events. Events no ASIM dataflow takes still land in the Abstract table.
+  default: false
 - name: customTableRetentionDays
   type: int
   required: false

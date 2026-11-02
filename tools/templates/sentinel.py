@@ -159,9 +159,37 @@ def build_route(path: Path) -> dict:
     lint(path, kql)
     if len(kql) > TRANSFORM_LIMIT:
         raise ValueError(f"{path.name}: {len(kql)} characters, over Azure's {TRANSFORM_LIMIT} limit")
-    return {"name": schema.group(1), "outputStream": output.group(1),
+    name = schema.group(1)
+    selection, flag, temps = selection_kql(name, kql)
+    return {"name": name, "outputStream": output.group(1),
             "table": output.group(1)[len("Microsoft-"):], "transformKql": kql,
-            "source": path.name}
+            "source": path.name, "selectionKql": selection, "selectedFlag": flag, "tempColumns": temps}
+
+
+def selection_kql(name: str, kql: str) -> tuple[str, str, list[str]]:
+    """The route's own filter, as one flag column the catch-all can exclude on.
+
+    A route is `source`, then `| extend` and `| where` steps, then `| project`. Extends only add columns, so the rows
+    the route keeps are exactly those where every where-condition holds. This copies the steps before `| project`,
+    renames the route's temporary columns (_category -> _sel_Dns_category) so routes cannot collide, turns each
+    `| where X` into a boolean, and ANDs them into `_sel_<Name>`. Mechanical by design: nothing is restated by hand,
+    so the exclusion cannot drift from the route it mirrors."""
+    body = kql.split("\n| project", 1)[0]
+    steps = [s.strip() for s in re.split(r"\n(?=\|)", body)[1:]]  # drop the leading `source`
+    prefix = f"_sel_{name}"
+    temps = sorted(set(re.findall(r"(?<![\w'\]])_([a-z]\w*)\s*=", body)))
+    rename = lambda t: re.sub(r"(?<![\w'])_(" + "|".join(map(re.escape, temps)) + r")\b", prefix + r"_\1", t) if temps else t
+    out, conds = [], []
+    for st in steps:
+        st = rename(st)
+        if st.startswith("| where "):
+            conds.append("(" + st[len("| where "):] + ")")
+        elif st.startswith("| extend "):
+            out.append(st)
+        else:
+            raise ValueError(f"{name}: unexpected step before `| project` in the route: {st[:60]}")
+    out.append(f"| extend {prefix} = " + (" and ".join(conds) if conds else "true"))
+    return "\n".join(out), prefix, [prefix + "_" + t for t in temps]
 
 
 def asim_stems(modules_dir: Path) -> list[str]:
