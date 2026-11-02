@@ -3,7 +3,10 @@
     <python with openpyxl> build_discovery_report.py <kit output folder or .zip> --customer "<Customer name>"
         [--tracker "<onboarding tracker>.xlsx"] [--out report.xlsx] [--today 2026-10-25] [--banners <dir>]
 
-Sheets: Overview (KPIs, charts, what could not be read), Tables and decisions, Devices, Connectors and collection, Detections.
+Sheets: Overview (KPIs, charts, what could not be read), Tables and decisions, Devices, Connectors and collection, Detections,
+Cost and options (list-price ingestion cost by route, benefits applied, commitment tier, data lake, tables Microsoft finds unused).
+The per-table suggestion, dependencies and cost come from assess.py (tested in test_assess.py). Prices come from the Azure Retail
+Prices API for the workspace region, or --offline-prices for the pinned eastus list.
 Every section is driven by summary.json areas[].status, so a table that was not read never reads as "nothing found".
 The suggested route is a starting point for a conversation; the customer's decision column drives the charts.
 Banners come from make_banners.cjs (same look as the onboarding tracker)."""
@@ -32,6 +35,8 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.worksheet.datavalidation import DataValidation
+
+import assess
 
 HERE = pathlib.Path(__file__).parent
 
@@ -294,11 +299,11 @@ def donut_chart(ws, cat_col, val_col, r_a, r_b, colors, title, anchor):
 
 
 # ───────────────────────────── build ─────────────────────────────
-def build(kit, customer, tracker, out, today, banners):
+def build(kit, customer, tracker, out, today, banners, prices=None):
     wb = Workbook()
     ws_o = wb.active
     ws_o.title = 'Overview'
-    ws_t, ws_d, ws_c, ws_r = (wb.create_sheet(n) for n in ('Tables and decisions', 'Devices', 'Connectors and collection', 'Detections'))
+    ws_t, ws_d, ws_c, ws_r, ws_x = (wb.create_sheet(n) for n in ('Tables and decisions', 'Devices', 'Connectors and collection', 'Detections', 'Cost and options'))
     ws_l = wb.create_sheet('Lists')
     sample_note = 'SAMPLE DATA: invented except the largest table volumes. Do not share.' if kit.sample else ''
 
@@ -350,6 +355,16 @@ def build(kit, customer, tracker, out, today, banners):
                 via_asim.setdefault(t, set()).add(m['Reference'])
 
     asim_any = sorted({m['Reference'] for m in rmap if m.get('ReferenceType') == 'function' and yes(m.get('Enabled'))})
+    # Assessment (assess.py): dependencies through parsers, who can write each table, list-price cost.
+    deps_all = assess.Dependencies(kit)
+    per_table = deps_all.per_table()
+    can_write = assess.Writable()
+    ws_row = (kit.rows('workspace.csv') or [{}])[0]
+    prices = prices or assess.PINNED
+    cap = ws_row.get('SentinelSolutionCapacityReservationLevelGB') or ws_row.get('LogAnalyticsCapacityReservationLevelGB') or ''
+    a_rate, a_label = assess.analytics_rate(prices, cap)
+    lake_rate = assess.LAKE_RATE(prices)
+    classic = (ws_row.get('SentinelSolutionSku') or '').strip() not in ('', 'Unified')
     usage_rows = sum(1 for t in tables if num(t.get('BillableGB')) + num(t.get('FreeGB')) > 0)
     seen_elsewhere = sorted({n for n, ok in [('CommonSecurityLog', kit.rows('cef_senders.csv')), ('Syslog', kit.rows('syslog_senders.csv')),
                                              ('Heartbeat', kit.rows('agents.csv'))] if ok})
@@ -369,33 +384,31 @@ def build(kit, customer, tracker, out, today, banners):
         if not has_data and not name.endswith('_CL'):
             no_data_builtin += 1
             continue
+        dd = per_table.get(name, {})
+        wclass = can_write(name)
         if not has_data:
             route, why = 'No data', f'Custom table with no data in the last {kit.days} days.'
-        elif name.lower().startswith('abstract'):
-            route, why = 'Keep native', 'Already sent by Abstract.'
-        elif bill == 0 and free > 0:
-            route, why = 'Keep native', 'Free to ingest in Sentinel.'
-        elif MS_FIRST_PARTY.match(name):
-            route, why = 'Keep native', 'Microsoft connector. Through Abstract only if you also want it in the Abstract lake.'
-        elif ROUTE_CANDIDATE.match(name):
-            route = 'Route through Abstract'
-            why = 'Abstract can collect it, cut the noise and send Sentinel what detections use.'
-            if per_day >= 5 and not n_direct and not asim:
-                route, why = 'Route through Abstract, lake only', 'High volume, and no enabled detection was found reading it.'
-            elif not n_direct and asim:
-                why += ' Detections may read it through ASIM: check them before reducing it.'
         else:
-            route, why = 'Review', 'Look at what feeds it before deciding.'
+            route, why = assess.suggest(name, per_day, bill, free, dd, name in deps_all.ueba, wclass, deps_all.complete, kit.days, can_write.aux_ok(name))
+        rate = assess.plan_rate(prices, t.get('Plan') or 'Analytics', cap)
+        monthly = round(per_day * assess.DAYS_PER_MONTH * rate, 2)
+        lake_monthly = round(per_day * assess.DAYS_PER_MONTH * lake_rate, 2) if wclass != 'no' and can_write.aux_ok(name) else None
+        if deps_all.source == 'content_table_map':  # kit 1.1: resolved through parsers; 1.0 zips keep the old approximation
+            n_direct, asim = len(dd.get('rules_direct', ())), sorted(dd.get('rules_parser', ()))
         hint = next((h for p, h in TABLE_HINTS if re.search(p, name, re.I)), name.replace('_CL', ''))
         trows.append(dict(name=name, gb=round(per_day, 4), plan=t.get('Plan') or '', path=(t.get('IngestionPath') or '').split(' (')[0],
                           feed='; '.join(sorted(by_table_conn.get(name, ()))), n_direct=n_direct, asim=', '.join(asim),
                           ret=t.get('TotalRetentionInDays') or t.get('RetentionInDays') or '', last=day(t.get('LastUsageRecordUtc')),
-                          route=route, why=why, track=tracker.match(hint)))
+                          route=route, why=why, track=tracker.match(hint),
+                          write=assess.WRITE_WORDS[wclass], other=', '.join(w for w, k in (('hunting', 'hunting'), ('workbooks', 'workbooks'), ('summary rules', 'summary_rules')) if dd.get(k)),
+                          ueba='Yes' if name in deps_all.ueba else '', exported=', '.join(deps_all.exports.get(name, [])),
+                          monthly=monthly, lake_monthly=lake_monthly))
     trows.sort(key=lambda x: (-x['gb'], x['route'] == 'No data', x['name'].lower()))
 
     # ── Tables and decisions ──
-    TW = {1: 40, 2: 12, 3: 11, 4: 13, 5: 16, 6: 38, 7: 13, 8: 22, 9: 12, 10: 13, 11: 30, 12: 56, 13: 30, 14: 18, 15: 30, 16: 34, 17: 30}
-    dark(ws_t, 17, max(60, len(trows) + 20), TW)
+    TW = {1: 40, 2: 12, 3: 11, 4: 13, 5: 16, 6: 38, 7: 13, 8: 30, 9: 12, 10: 13, 11: 30, 12: 56, 13: 30, 14: 18, 15: 30, 16: 34, 17: 30,
+          18: 26, 19: 24, 20: 10, 21: 14, 22: 16, 23: 16}
+    dark(ws_t, 23, max(60, len(trows) + 20), TW)
     banner(ws_t, banners, 'tables')
     ws_t.cell(2, 1, sample_note or f'Volumes are the average per day over the last {kit.days} days. "Suggested route" is a starting point; set "Your decision" and the Overview charts follow it.').font = f(12, italic=True, color=AMBER if sample_note else INK2)
     st = kit.status('tables')
@@ -409,31 +422,36 @@ def build(kit, customer, tracker, out, today, banners):
         ws_t.merge_cells(start_row=r, start_column=1, end_row=r, end_column=12)
         ws_t.row_dimensions[r].height = 48
         r += 2
-    TH = ['Table', 'GB per day', 'Share', 'Plan', 'Arrives through', 'Fed by', 'Detections reading it', 'May be read through ASIM', 'Retention (days)', 'Last data',
-          'Suggested route', 'Why', 'Your decision', 'Owner', 'Notes', 'Matching tracker source', 'Route (yours, else suggested)']
+    TH = ['Table', 'GB per day', 'Share', 'Plan', 'Arrives through', 'Fed by', 'Detections reading it', 'Detections reading it through parsers', 'Retention (days)', 'Last data',
+          'Suggested route', 'Why', 'Your decision', 'Owner', 'Notes', 'Matching tracker source', 'Route (yours, else suggested)',
+          'Abstract can write it', 'Also read by', 'UEBA', 'Exported to', 'USD per month (list)', 'USD per month if lake only']
     header(ws_t, r, TH)
     T0 = r + 1
     TN = T0 + max(len(trows), 1) - 1
     for i, x in enumerate(trows):
         rr = T0 + i
         put(ws_t, rr, [x['name'], x['gb'], f'=IFERROR(B{rr}/SUM($B${T0}:$B${TN}),0)', x['plan'], x['path'], x['feed'], x['n_direct'], x['asim'], x['ret'], x['last'],
-                       x['route'], x['why'], None, None, None, x['track'], f'=IF(M{rr}="",K{rr},M{rr})'],
-            fmt={2: SMALL_GB, 3: '0.0%', 7: '0'}, wrap_cols=(6, 12, 15))
+                       x['route'], x['why'], None, None, None, x['track'], f'=IF(M{rr}="",K{rr},M{rr})',
+                       x['write'], x['other'], x['ueba'], x['exported'], x['monthly'], x['lake_monthly']],
+            fmt={2: SMALL_GB, 3: '0.0%', 7: '0', 22: '#,##0', 23: '#,##0'}, wrap_cols=(6, 8, 12, 15))
         ws_t.cell(rr, 1).font = f(12, True)
         for j in (13, 14, 15):
             ws_t.cell(rr, j).fill = fill('1C1B26')
     if not trows:
-        put(ws_t, T0, ['No volumes yet: see the note above.' if usage_gap else 'No tables with data in this run.'] + [''] * 16)
+        put(ws_t, T0, ['No volumes yet: see the note above.' if usage_gap else 'No tables with data in this run.'] + [''] * 22)
     dropdown(ws_t, f'M{T0}:M{TN + 30}', 'Decision')
     color_words(ws_t, f'K{T0}:K{TN}', ROUTE_COLOR)
     color_words(ws_t, f'M{T0}:M{TN + 30}', ROUTE_COLOR)
     color_words(ws_t, f'Q{T0}:Q{TN}', ROUTE_COLOR)
     ws_t.freeze_panes = ws_t.cell(T0, 2)
-    ws_t.auto_filter.ref = f'A{T0 - 1}:Q{TN}'
+    ws_t.auto_filter.ref = f'A{T0 - 1}:W{TN}'
     ws_t.column_dimensions['Q'].hidden = False
     asim_row = TN + 2
-    ws_t.cell(asim_row, 1, '"Detections reading it" counts enabled rules that name the table directly. "May be read through ASIM" lists ASIM functions those rules call that can read this kind of table: '
-                           'it is approximate, so confirm it in the workspace before reducing a table.').font = f(11, italic=True, color=MUTED)
+    ws_t.cell(asim_row, 1, '"Detections reading it" counts enabled rules that name the table. "Through parsers" lists enabled rules that reach it through a workspace parser or a Microsoft ASIM parser '
+                           '(Microsoft\'s parser-to-table map is read from its public parser code, so treat it as a strong hint). ' +
+                           ('' if deps_all.complete else 'This run could not read everything that uses the tables, so nothing is suggested for the lake or retirement. ') +
+                           f'Costs are list prices ({prices.get("source")}, {prices.get("region")}, {prices.get("retrieved")}): analytics at {a_label}, ${a_rate:,.2f} per GB; lake only ${lake_rate:,.2f} per GB. '
+                           'Discounts and benefits are not applied here; see Cost and options.').font = f(11, italic=True, color=MUTED)
     if no_data_builtin:
         ws_t.cell(asim_row + 1, 1, f'{no_data_builtin} built-in tables are defined in the workspace but received no data in the last {kit.days} days; they are left out.').font = f(11, italic=True, color=MUTED)
 
@@ -688,7 +706,51 @@ def build(kit, customer, tracker, out, today, banners):
         rr += 1
     ws_o.cell(rr + 1, 2, f"Read-only inventory, generated {day(kit.summary.get('generatedUtc')) or today}. Volumes from the Usage table over {kit.days} days.").font = f(10, italic=True, color=MUTED)
 
-    for ws in (ws_o, ws_t, ws_d, ws_c, ws_r):
+    # ── Cost and options ──
+    dark(ws_x, 8, 120, {1: 46, 2: 18, 3: 18, 4: 60})
+    ws_x.cell(2, 1, sample_note or 'List prices for the workspace region. Your invoice can be lower: discounts, commitment tiers and benefits are applied there.').font = f(12, italic=True, color=AMBER if sample_note else INK2)
+    r = section(ws_x, 4, 'Ingestion cost at list price', 'Per month, from the average daily billable volume.', 4)
+    header(ws_x, r, ['Route (yours, else suggested)', 'GB per day', 'USD per month', 'Note'])
+    r += 1
+    T = f"'{ws_t.title}'"
+    x0 = r
+    for rt in ROUTES:
+        put(ws_x, r, [rt, f'=SUMIF({T}!Q{T0}:Q{TN},A{r},{T}!B{T0}:B{TN})', f'=SUMIF({T}!Q{T0}:Q{TN},A{r},{T}!V{T0}:V{TN})', ''], fmt={2: '#,##0.0', 3: '#,##0'})
+        r += 1
+    put(ws_x, r, ['Total', f'=SUM(B{x0}:B{r - 1})', f'=SUM(C{x0}:C{r - 1})', ''], fmt={2: '#,##0.0', 3: '#,##0'})
+    ws_x.cell(r, 1).font = f(12, True)
+    r += 1
+    put(ws_x, r, ['Lake-only rows at lake price', f'=SUMIF({T}!Q{T0}:Q{TN},"Route through Abstract, lake only",{T}!B{T0}:B{TN})',
+                  f'=SUMIF({T}!Q{T0}:Q{TN},"Route through Abstract, lake only",{T}!W{T0}:W{TN})',
+                  'What those rows would cost in the Sentinel data lake instead of the analytics tier.'], fmt={2: '#,##0.0', 3: '#,##0'}, wrap_cols=(4,))
+    r += 2
+    facts = [('Pricing', f'{"Classic" if classic else "Simplified"} pricing, {a_label}' + (f' (${a_rate:,.2f} per GB effective)' if cap else '') +
+              ('. Classic-tier prices are missing from the public price list in most regions, so the figures above use simplified prices.' if classic else '.')),
+             ('Commitment tier', 'Savings only reach the invoice when the daily total drops below a tier step; until then the tier is paid in full.' if cap else 'None: every GB is billed at the pay-as-you-go price.')]
+    ben = kit.rows('benefits_used.csv')
+    st_b = kit.status('benefits_used')
+    facts.append(('Benefits already applied', '; '.join(f"{b.get('BenefitType')}: {num(b.get('BenefitGB')):,.1f} GB over {kit.days} days" for b in ben) if ben else
+                  ('None recorded in the Operation table.' if st_b == 'ok' else 'Not read in this run (kit 1.0 or the Operation table was not readable).')))
+    facts.append(('Upper bound', 'Microsoft 365 E5 and Defender for Servers benefits cover parts of SigninLogs, AuditLogs, the AAD*SignInLogs tables, SecurityEvent and the Defender XDR tables. '
+                                 'Those rows above are before the benefit.'))
+    lake_ids = ws_row.get('SentinelDataLakeResourceIds')
+    facts.append(('Sentinel data lake', 'Not read in this run.' if lake_ids in (None, 'unknown') else ('Onboarded.' if lake_ids else 'No onboarding resource found in the searched subscriptions.')))
+    dv = [x for x in kit.rows('soc_recommendations.csv') if x.get('RecommendationTypeId') == 'Precision_DataValue' and x.get('State') == 'Active' and x.get('TableName')]
+    facts.append(('Microsoft says unused', ', '.join(sorted({x['TableName'] for x in dv})) or ('No active data-value recommendations.' if kit.status('soc_recommendations') == 'ok' else 'Not read in this run.')))
+    xdr = sorted(x['name'] for x in trows if re.match(r'^(Device|Email|Identity|CloudAppEvents|UrlClickEvents|AlertEvidence|AlertInfo)', x['name']) and x['gb'] > 0)
+    if xdr:
+        facts.append(('Defender XDR tables', f'{", ".join(xdr)}: only Microsoft\'s connector can write these. Defender keeps 30 days of this data for hunting without ingesting it into Sentinel.'))
+    r = section(ws_x, r, 'What shapes the number', '', 4)
+    for k_, v_ in facts:
+        ws_x.cell(r, 1, k_).font = f(12, True)
+        c_ = ws_x.cell(r, 2, v_)
+        c_.font = f(12, color=INK2)
+        c_.alignment = Alignment(wrap_text=True, vertical='top')
+        ws_x.merge_cells(start_row=r, start_column=2, end_row=r, end_column=4)
+        ws_x.row_dimensions[r].height = 16 * (1 + len(v_) // 90)
+        r += 1
+
+    for ws in (ws_o, ws_t, ws_d, ws_c, ws_r, ws_x):
         ws.page_setup.orientation = 'landscape'
         ws.page_setup.fitToWidth = 1
         ws.sheet_properties.pageSetUpPr.fitToPage = True
@@ -705,13 +767,16 @@ def main():
     ap.add_argument('--out')
     ap.add_argument('--today', default=dt.date.today().isoformat())
     ap.add_argument('--banners', help='folder with banner-*.png; rendered with make_banners.cjs when absent')
+    ap.add_argument('--offline-prices', action='store_true', help='use the pinned eastus list prices instead of the Azure Retail Prices API')
     a = ap.parse_args()
     kit = Kit(a.kit)
     banners = pathlib.Path(a.banners) if a.banners else HERE / ('img-sample' if kit.sample else 'img')
     if not (banners / 'banner-overview.png').exists():
         subprocess.run(['node', str(HERE / 'make_banners.cjs'), a.customer, str(banners), a.today] + (['sample'] if kit.sample else []), check=True)
     out = a.out or str(HERE / f"{a.customer} - Sentinel discovery{' (SAMPLE)' if kit.sample else ''}.xlsx")
-    print(build(kit, a.customer, Tracker(a.tracker), out, a.today, banners))
+    region = ((kit.rows('workspace.csv') or [{}])[0].get('Location') or 'eastus')
+    prices = assess.PINNED if a.offline_prices else assess.fetch_prices(region)
+    print(build(kit, a.customer, Tracker(a.tracker), out, a.today, banners, prices))
 
 
 if __name__ == '__main__':
