@@ -1056,7 +1056,7 @@ function Get-RuleReferences([string]$Query, [System.Collections.Generic.HashSet[
         $segment = $prefix.Substring($prefix.LastIndexOf('|') + 1)
         $isTable = ($prefix.Length -eq 0) -or ([string]$prefix[-1] -in @(';', '(', '=', '.')) -or
                    ($prefix -match '(?i)\b(union|join|lookup)(\s+kind\s*=\s*\w+)?(\s+withsource\s*=\s*\w+)?(\s+isfuzzy\s*=\s*\w+)?$') -or
-                   ([string]$prefix[-1] -eq ',' -and $segment -match '(?i)^\s*union\b')
+                   ([string]$prefix[-1] -eq ',' -and ($segment -match '(?i)^\s*union\b' -or $prefix -match '(?i)\bunion(\s+\w+\s*=\s*\w+)*\s+[\w\s,]*,$'))
         $type = $(if ($isTable) { 'table-position' } else { 'text-only' })
         if (-not $hits.Contains($tok) -or $type -eq 'table-position') { $hits[$tok] = $type }
     }
@@ -1144,7 +1144,7 @@ function Get-ContentReferences([string]$Query, [System.Collections.Generic.HashS
         $segment = $prefix.Substring($prefix.LastIndexOf('|') + 1)
         $isPos = ($prefix.Length -eq 0) -or ([string]$prefix[-1] -in @(';', '(', '=', '.')) -or
                  ($prefix -match '(?i)\b(union|join|lookup)(\s+kind\s*=\s*\w+)?(\s+withsource\s*=\s*\w+)?(\s+isfuzzy\s*=\s*\w+)?$') -or
-                 ([string]$prefix[-1] -eq ',' -and $segment -match '(?i)^\s*union\b')
+                 ([string]$prefix[-1] -eq ',' -and ($segment -match '(?i)^\s*union\b' -or $prefix -match '(?i)\bunion(\s+\w+\s*=\s*\w+)*\s+[\w\s,]*,$'))
         # A function call is unambiguous when it is followed by "(": count it whatever the position.
         if ($isFunc -and $code.Length -gt ($m.Index + $tok.Length) -and $code.Substring($m.Index + $tok.Length).TrimStart().StartsWith('(')) { $isPos = $true }
         $type = $(if ($isPos) { 'table-position' } else { 'text-only' })
@@ -1207,7 +1207,8 @@ Invoke-Area 'content_table_map' {
 }
 
 Invoke-Area 'sentinel_settings' {
-    $l = Get-ArmList -Url "$SiPath/settings?api-version=$($Api.SecurityInsights)" -Area 'sentinel_settings' -Role $RoleHint.Sentinel
+    # settings answers only preview api-versions (2025-09-01 is rejected with NoRegisteredProviderFound, measured 2026-11-02).
+    $l = Get-ArmList -Url "$SiPath/settings?api-version=$($Api.SecurityInsightsPreview)" -Area 'sentinel_settings' -Role $RoleHint.Sentinel
     $rows = foreach ($x in $l.Items) {
         [pscustomobject][ordered]@{
             Name = Get-Prop $x 'name'; Kind = Get-Prop $x 'kind'; IsEnabled = Get-Prop $x 'properties.isEnabled'

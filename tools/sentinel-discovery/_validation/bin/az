@@ -88,7 +88,7 @@ def route_get(url):
             {'id': base + 'imDns', 'name': 'imDns', 'properties': {'category': 'ASIM', 'displayName': 'DNS ASIM unifying parser', 'functionAlias': 'imDns', 'version': 2,
              'query': 'union isfuzzy=true vimDnsInfobloxNIOS(starttime), _Im_Dns(starttime)'}},
             {'id': base + 'FortinetFW', 'name': 'FortinetFW', 'properties': {'category': 'Parsers', 'displayName': 'Fortinet firewall parser', 'functionAlias': 'FortinetFW', 'version': 2,
-             'query': 'CommonSecurityLog | where DeviceVendor == "Fortinet"'}},
+             'query': 'let empty = datatable(DeviceVendor:string)[];\nlet fw = union isfuzzy=true empty, CommonSecurityLog |\n  where DeviceVendor == "Fortinet";\nfw'}},
             {'id': base + 'hunt-fortinet', 'name': 'hunt-fortinet', 'properties': {'category': 'Hunting Queries', 'displayName': 'Fortinet traffic to high value assets', 'version': 2,
              'query': "FortinetFW\n| where RequestURL !has 'https://example.com' // a URL in a string is not a comment\n| join kind=inner (_GetWatchlist('highValueAsset') | project DestinationIP = SearchKey) on DestinationIP\n| union (Syslog | take 0)"}}]
         return d
@@ -97,7 +97,7 @@ def route_get(url):
     if '/providers/Microsoft.SecurityInsights/' in path:
         if SCEN == 'denied' and path.endswith('/onboardingStates'):
             fail('Forbidden', 'AuthorizationFailed', "The client 'x' with object id 'y' does not have authorization to perform action 'Microsoft.SecurityInsights/onboardingStates/read' over scope '%s'" % path)
-        if path.endswith('/settings') and api == '2025-09-01':
+        if path.endswith('/settings') and api == '2025-07-01-preview':  # the provider rejects 2025-09-01 for settings (live, 2026-11-02)
             if SCEN == 'denied':
                 fail('Forbidden', 'AuthorizationFailed', "The client 'x' with object id 'y' does not have authorization to perform action 'Microsoft.SecurityInsights/settings/read' over scope '%s'" % path)
             d = learn('sentinel_settings_list')

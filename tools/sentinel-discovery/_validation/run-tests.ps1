@@ -99,6 +99,7 @@ foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     Check (& $has 'HuntingQuery' 'Fortinet traffic to high value assets' 'function' 'FortinetFW') 'content map: hunting query -> custom parser'
     Check (& $has 'HuntingQuery' 'Fortinet traffic to high value assets' 'watchlist' 'highValueAsset') 'content map: watchlist alias captured from inside a string literal'
     Check (& $has 'AnalyticsRule' 'Office file download burst' 'table' 'OfficeActivity') 'content map: v1 rule references still present'
+    Check ([bool]($cm | Where-Object { $_.ContentName -eq 'FortinetFW' -and $_.Reference -eq 'CommonSecurityLog' -and $_.MatchType -eq 'table-position' })) 'content map: table later in a multi-line "let x = union a, T |" list is table-position'
     Check (& $has 'HuntingQuery' 'Fortinet traffic to high value assets' 'table' 'Syslog') 'content map: a URL inside a string is not taken for a comment'
     $set = Csv $out 'sentinel_settings.csv'
     if ($scenario -eq 'denied') {

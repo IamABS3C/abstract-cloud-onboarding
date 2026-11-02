@@ -64,6 +64,7 @@ PASS  content map: source parser -> Syslog (so the chain reaches the table)
 PASS  content map: hunting query -> custom parser
 PASS  content map: watchlist alias captured from inside a string literal
 PASS  content map: v1 rule references still present
+PASS  content map: table later in a multi-line "let x = union a, T |" list is table-position
 PASS  content map: a URL inside a string is not taken for a comment
 PASS  settings: UEBA data sources listed
 PASS  data exports: table and Event Hub destination listed
@@ -158,6 +159,7 @@ PASS  content map: source parser -> Syslog (so the chain reaches the table)
 PASS  content map: hunting query -> custom parser
 PASS  content map: watchlist alias captured from inside a string literal
 PASS  content map: v1 rule references still present
+PASS  content map: table later in a multi-line "let x = union a, T |" list is table-position
 PASS  content map: a URL inside a string is not taken for a comment
 PASS  settings: UEBA data sources listed
 PASS  data exports: table and Event Hub destination listed
@@ -251,6 +253,7 @@ PASS  content map: source parser -> Syslog (so the chain reaches the table)
 PASS  content map: hunting query -> custom parser
 PASS  content map: watchlist alias captured from inside a string literal
 PASS  content map: v1 rule references still present
+PASS  content map: table later in a multi-line "let x = union a, T |" list is table-position
 PASS  content map: a URL inside a string is not taken for a comment
 PASS  denied: settings 403 recorded with the Sentinel Reader role
 PASS  data exports: table and Event Hub destination listed
@@ -284,4 +287,4 @@ PASS  denied: superseded error for the first table spelling removed
 PASS  denied: console lists what could not be read
 PASS  denied: workspace area still reported
 
-passed=282 failed=0
+passed=285 failed=0
