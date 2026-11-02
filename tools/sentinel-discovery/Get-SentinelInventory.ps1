@@ -1039,10 +1039,15 @@ Invoke-Area 'syslog_senders' {
 # ---------------------------------------------------------------------------------------------
 # 10. Analytics rules (GA + preview API, union by id) and the tables their queries name
 # ---------------------------------------------------------------------------------------------
+function Remove-KqlLiterals([string]$Query) {
+    # One pass, so "//" inside a string ("https://...") is not read as a comment and a quote inside a comment
+    # does not open a string. Strings are single-line; @"..." and @'...' are verbatim strings.
+    return [regex]::Replace($Query, '@?"(?:[^"\\\n]|\\.)*"|@?''(?:[^''\\\n]|\\.)*''|//[^\n]*', { param($m) if ($m.Value.StartsWith('//')) { '' } else { '""' } })
+}
+
 function Get-RuleReferences([string]$Query, [System.Collections.Generic.HashSet[string]]$TableSet) {
     # Returns table-name hits tagged by position, plus ASIM/watchlist function names. A heuristic, not a KQL parse.
-    $code = [regex]::Replace($Query, '(?m)//.*$', '')                                          # drop // comments
-    $code = [regex]::Replace($code, '"(?:[^"\\]|\\.)*"|''(?:[^''\\]|\\.)*''', '""')              # blank string literals
+    $code = Remove-KqlLiterals $Query                                                          # drop // comments, blank string literals
     $hits = [ordered]@{}
     foreach ($m in [regex]::Matches($code, '(?<![\w$])[A-Za-z_]\w*(?!\w)')) {
         $tok = $m.Value
@@ -1127,8 +1132,7 @@ function Get-AsimInfo([string]$Alias) {
 function Get-ContentReferences([string]$Query, [System.Collections.Generic.HashSet[string]]$TableSet, [System.Collections.Generic.HashSet[string]]$FuncSet) {
     # Like Get-RuleReferences, but also resolves calls to workspace functions by name and lists watchlist aliases.
     $watch = @([regex]::Matches($Query, '_GetWatchlist\(\s*[''"]([^''"]+)[''"]') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
-    $code = [regex]::Replace($Query, '(?m)//.*$', '')
-    $code = [regex]::Replace($code, '"(?:[^"\\]|\\.)*"|''(?:[^''\\]|\\.)*''', '""')
+    $code = Remove-KqlLiterals $Query
     $hits = [ordered]@{}
     foreach ($m in [regex]::Matches($code, '(?<![\w$])[A-Za-z_]\w*(?!\w)')) {
         $tok = $m.Value

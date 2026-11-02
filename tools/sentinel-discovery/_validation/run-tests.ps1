@@ -99,6 +99,7 @@ foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     Check (& $has 'HuntingQuery' 'Fortinet traffic to high value assets' 'function' 'FortinetFW') 'content map: hunting query -> custom parser'
     Check (& $has 'HuntingQuery' 'Fortinet traffic to high value assets' 'watchlist' 'highValueAsset') 'content map: watchlist alias captured from inside a string literal'
     Check (& $has 'AnalyticsRule' 'Office file download burst' 'table' 'OfficeActivity') 'content map: v1 rule references still present'
+    Check (& $has 'HuntingQuery' 'Fortinet traffic to high value assets' 'table' 'Syslog') 'content map: a URL inside a string is not taken for a comment'
     $set = Csv $out 'sentinel_settings.csv'
     if ($scenario -eq 'denied') {
         Check ((Csv $out 'read_errors.csv' | Where-Object { $_.Area -like 'sentinel_settings*' -and $_.SuggestedRole -like '*Sentinel Reader*' }).Count -ge 1) 'denied: settings 403 recorded with the Sentinel Reader role'

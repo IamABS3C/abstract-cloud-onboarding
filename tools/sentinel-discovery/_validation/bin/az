@@ -90,7 +90,7 @@ def route_get(url):
             {'id': base + 'FortinetFW', 'name': 'FortinetFW', 'properties': {'category': 'Parsers', 'displayName': 'Fortinet firewall parser', 'functionAlias': 'FortinetFW', 'version': 2,
              'query': 'CommonSecurityLog | where DeviceVendor == "Fortinet"'}},
             {'id': base + 'hunt-fortinet', 'name': 'hunt-fortinet', 'properties': {'category': 'Hunting Queries', 'displayName': 'Fortinet traffic to high value assets', 'version': 2,
-             'query': "FortinetFW\n| join kind=inner (_GetWatchlist('highValueAsset') | project DestinationIP = SearchKey) on DestinationIP"}}]
+             'query': "FortinetFW\n| where RequestURL !has 'https://example.com' // a URL in a string is not a comment\n| join kind=inner (_GetWatchlist('highValueAsset') | project DestinationIP = SearchKey) on DestinationIP\n| union (Syslog | take 0)"}}]
         return d
     if path.endswith('/dataExports') and api == '2025-07-01':
         return learn('data_exports_list')
