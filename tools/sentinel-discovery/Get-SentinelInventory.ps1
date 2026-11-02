@@ -1203,7 +1203,7 @@ resources
 '@
     $g = Invoke-Graph -Area 'sentinel_data_lake' -Query $q -Subscriptions $graphSubs
     $script:dataLake = @($g.Rows | ForEach-Object { Get-Prop $_ 'id' })
-    Set-Area 'sentinel_data_lake' $g.Status $script:dataLake.Count '' ("Data lake resources found in the searched subscriptions: {0}. None found means the lake is not onboarded, or it was onboarded from a subscription this identity cannot read. $($g.Note)" -f $script:dataLake.Count)
+    Set-Area 'sentinel_data_lake' $g.Status $script:dataLake.Count '' ("Data lake onboarding resources found in the searched subscriptions: {0}. None found does not mean the lake is off: since September 2026 it can be switched on from Table management, and it may sit in a subscription this identity cannot read. $($g.Note)" -f $script:dataLake.Count)
 }
 
 Invoke-Area 'benefits_used' {
@@ -1399,13 +1399,15 @@ Invoke-Area 'table_profile' {
         return
     }
     # Unknown plan = unknown cost: never profile a table whose plan did not come back from the Tables API.
-    $cands = @($script:tableRows | Where-Object { $_.Plan -eq 'Analytics' -and [double]$_.BillableGB -gt 0 -and $ProfileDims.Contains([string]$_.TableName) } |
-               Sort-Object @{ Expression = { [double]$_.BillableGB }; Descending = $true } | Select-Object -First $ProfileTopTables)
+    # CommonSecurityLog and Syslog are broken down by sender above; every other Analytics table uses its two named columns,
+    # or the standard _ResourceId and _SubscriptionId columns when it has none.
+    $billableAnalytics = @($script:tableRows | Where-Object { $_.Plan -eq 'Analytics' -and [double]$_.BillableGB -gt 0 -and $_.TableName -notin @('CommonSecurityLog', 'Syslog') })
+    $cands = @($billableAnalytics | Sort-Object @{ Expression = { [double]$_.BillableGB }; Descending = $true } | Select-Object -First $ProfileTopTables)
     $all = [System.Collections.Generic.List[object]]::new()
     $states = @()
     foreach ($t in $cands) {
         $name = [string]$t.TableName
-        $d = $ProfileDims[$name]
+        $d = $(if ($ProfileDims.Contains($name)) { $ProfileDims[$name] } else { @('_ResourceId', '_SubscriptionId') })
         $kql = @"
 let base = $name
 | where TimeGenerated between (startofday(ago($ProfileDays`d)) .. startofday(now()))
@@ -1425,7 +1427,8 @@ base
     }
     $n = Write-InventoryCsv 'table_profile.csv' $cols $all
     $st = $(if ($cands.Count -eq 0) { 'ok' } elseif ($states -notcontains 'ok' -and $states -notcontains 'partial') { 'failed' } elseif ($states | Where-Object { $_ -ne 'ok' }) { 'partial' } else { 'ok' })
-    Set-Area 'table_profile' $st $n 'table_profile.csv' ("Profiled {0} Analytics-plan table(s) over {1} day(s): {2}. Basic, Auxiliary and unknown-plan tables are never profiled (those queries are charged)." -f $cands.Count, $ProfileDays, (($cands | ForEach-Object { $_.TableName }) -join ', '))
+    $billableAll = @($script:tableRows | Where-Object { [double]$_.BillableGB -gt 0 }).Count
+    Set-Area 'table_profile' $st $n 'table_profile.csv' ("Profiled {0} of {1} billable table(s) over {2} day(s): {3}. CommonSecurityLog and Syslog are broken down by sender instead. Basic, Auxiliary and unknown-plan tables are never profiled (those queries are charged)." -f $cands.Count, $billableAll, $ProfileDays, (($cands | ForEach-Object { $_.TableName }) -join ', '))
 }
 
 # ---------------------------------------------------------------------------------------------

@@ -95,6 +95,8 @@ def test_hunting_queries_counted_separately():
 def test_ueba_and_exports_read():
     deps = assess.Dependencies(kit())
     assert deps.ueba == {'SigninLogs', 'SecurityEvent'}
+    # Defender-portal UEBA sources are not in the ARM enum: when UEBA is on, they are held as "may read".
+    assert {'CommonSecurityLog', 'AWSCloudTrail', 'Okta_CL'} <= deps.ueba_maybe
     assert deps.exports == {'Heartbeat': ['EventHub']}
 
 
@@ -137,6 +139,11 @@ def test_detection_read_tables_never_go_to_the_lake():
 
 def test_unknown_usage_is_never_lake_or_retire():
     assert S(complete=False) == 'Review'
+
+
+def test_writable_wording_does_not_claim_a_built_route():
+    assert 'not yet proven' in assess.suggest('AWSCloudTrail', 1, 30, 0, {'rules_direct': {'r'}}, False, 'native', True, 30)[1]
+    assert 'DCR route' in assess.WRITE_WORDS['native']
 
 
 def test_ueba_tables_stay_in_analytics():

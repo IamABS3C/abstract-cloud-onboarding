@@ -87,6 +87,8 @@ PASS  workbooks: query text not written
 PASS  data lake: onboarding resource reported in workspace.csv
 PASS  profile: Analytics table broken down
 PASS  profile: Basic-plan and unknown-plan tables never profiled
+PASS  profile: a table with no named columns is broken down by _ResourceId
+PASS  profile: CommonSecurityLog and Syslog left to the sender breakdowns
 PASS  profile: no query was sent for a Basic or unknown-plan table
 PASS  connectors: preview-only GenericUI kind captured
 PASS  connectors: preview-only ThreatIntelligenceTaxii kind captured and labelled preview
@@ -197,6 +199,8 @@ PASS  workbooks: query text not written
 PASS  data lake: onboarding resource reported in workspace.csv
 PASS  profile: Analytics table broken down
 PASS  profile: Basic-plan and unknown-plan tables never profiled
+PASS  profile: a table with no named columns is broken down by _ResourceId
+PASS  profile: CommonSecurityLog and Syslog left to the sender breakdowns
 PASS  profile: no query was sent for a Basic or unknown-plan table
 PASS  connectors: preview-only GenericUI kind captured
 PASS  connectors: preview-only ThreatIntelligenceTaxii kind captured and labelled preview
@@ -305,6 +309,8 @@ PASS  workbooks: tables they read are in the content map
 PASS  workbooks: query text not written
 PASS  profile: Analytics table broken down
 PASS  profile: Basic-plan and unknown-plan tables never profiled
+PASS  profile: a table with no named columns is broken down by _ResourceId
+PASS  profile: CommonSecurityLog and Syslog left to the sender breakdowns
 PASS  profile: no query was sent for a Basic or unknown-plan table
 PASS  connectors: preview-only GenericUI kind captured
 PASS  connectors: preview-only ThreatIntelligenceTaxii kind captured and labelled preview
@@ -331,4 +337,4 @@ PASS  denied: superseded error for the first table spelling removed
 PASS  denied: console lists what could not be read
 PASS  denied: workspace area still reported
 
-passed=329 failed=0
+passed=335 failed=0

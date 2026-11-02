@@ -241,6 +241,11 @@ def route_la(body):
         fail('Bad Request', 'StubAssert', 'timespan must be ISO 8601 days')
     if q.startswith('let base = '):
         table = q[len('let base = '):].split('\n', 1)[0].strip()
+        if table == 'meraki_CL':
+            if 'by Value1 = tostring(_ResourceId), Value2 = tostring(_SubscriptionId)' not in q:
+                fail('Bad Request', 'StubAssert', 'a table without named columns must be grouped by _ResourceId and _SubscriptionId')
+            return la([('Value1', 'string'), ('Value2', 'string'), ('Events', 'long'), ('BillableGB', 'real'), ('TotalGB', 'real'), ('SharePct', 'real')],
+                      [['', '', 500000, 0.17, 0.17, 100.0]])
         if table != 'AzureDiagnostics':
             fail('Bad Request', 'StubAssert', 'profiled a table that must not be profiled: ' + table)
         return la([('Value1', 'string'), ('Value2', 'string'), ('Events', 'long'), ('BillableGB', 'real'), ('TotalGB', 'real'), ('SharePct', 'real')],
@@ -255,7 +260,8 @@ def route_la(body):
                    ['Heartbeat', 0.0, 1.5, '2026-09-24T00:00:00Z', '2026-10-24T23:00:00Z', ['LogManagement']],
                    ['SecurityEvent', 280.0, 0.0, '2026-09-24T00:00:00Z', '2026-10-24T23:00:00Z', ['Security']],
                    ['AzureDiagnostics', 90.0, 0.0, '2026-09-24T00:00:00Z', '2026-10-24T23:00:00Z', ['LogManagement']],
-                   ['Event', 12.0, 0.0, '2026-09-24T00:00:00Z', '2026-10-24T23:00:00Z', ['LogManagement']]])
+                   ['Event', 12.0, 0.0, '2026-09-24T00:00:00Z', '2026-10-24T23:00:00Z', ['LogManagement']],
+                   ['meraki_CL', 5.0, 0.0, '2026-09-24T00:00:00Z', '2026-10-24T23:00:00Z', ['LogManagement']]])
     if 'LastUsageRecordUtc = max(EndTime)' in q:
         return la([('DataType', 'string'), ('LastUsageRecordUtc', 'datetime')],
                   [['CommonSecurityLog', '2026-10-25T01:00:00Z'], ['Syslog', '2026-10-25T01:00:00Z'], ['Heartbeat', '2026-10-25T01:00:00Z'], ['SecurityEvent', '2026-10-25T00:00:00Z'], ['GitHubAuditLogPolling_CL', '2026-10-20T00:00:00Z']])

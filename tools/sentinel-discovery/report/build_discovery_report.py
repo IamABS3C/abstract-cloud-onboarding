@@ -389,7 +389,7 @@ def build(kit, customer, tracker, out, today, banners, prices=None):
         if not has_data:
             route, why = 'No data', f'Custom table with no data in the last {kit.days} days.'
         else:
-            route, why = assess.suggest(name, per_day, bill, free, dd, name in deps_all.ueba, wclass, deps_all.complete, kit.days, can_write.aux_ok(name))
+            route, why = assess.suggest(name, per_day, bill, free, dd, name in deps_all.ueba | deps_all.ueba_maybe, wclass, deps_all.complete, kit.days, can_write.aux_ok(name))
         rate = assess.plan_rate(prices, t.get('Plan') or 'Analytics', cap)
         monthly = round(per_day * assess.DAYS_PER_MONTH * rate, 2)
         lake_monthly = round(per_day * assess.DAYS_PER_MONTH * lake_rate, 2) if wclass != 'no' and can_write.aux_ok(name) else None
@@ -401,7 +401,7 @@ def build(kit, customer, tracker, out, today, banners, prices=None):
                           ret=t.get('TotalRetentionInDays') or t.get('RetentionInDays') or '', last=day(t.get('LastUsageRecordUtc')),
                           route=route, why=why, track=tracker.match(hint),
                           write=assess.WRITE_WORDS[wclass], other=', '.join(w for w, k in (('hunting', 'hunting'), ('workbooks', 'workbooks'), ('summary rules', 'summary_rules')) if dd.get(k)),
-                          ueba='Yes' if name in deps_all.ueba else '', exported=', '.join(deps_all.exports.get(name, [])),
+                          ueba='Yes' if name in deps_all.ueba else ('May' if name in deps_all.ueba_maybe else ''), exported=', '.join(deps_all.exports.get(name, [])),
                           monthly=monthly, lake_monthly=lake_monthly))
     trows.sort(key=lambda x: (-x['gb'], x['route'] == 'No data', x['name'].lower()))
 
@@ -424,7 +424,7 @@ def build(kit, customer, tracker, out, today, banners, prices=None):
         r += 2
     TH = ['Table', 'GB per day', 'Share', 'Plan', 'Arrives through', 'Fed by', 'Detections reading it', 'Detections reading it through parsers', 'Retention (days)', 'Last data',
           'Suggested route', 'Why', 'Your decision', 'Owner', 'Notes', 'Matching tracker source', 'Route (yours, else suggested)',
-          'Abstract can write it', 'Also read by', 'UEBA', 'Exported to', 'USD per month (list)', 'USD per month if lake only']
+          'Logs Ingestion API accepts it', 'Also read by', 'UEBA', 'Exported to', 'USD per month (list)', 'USD per month if lake only']
     header(ws_t, r, TH)
     T0 = r + 1
     TN = T0 + max(len(trows), 1) - 1
@@ -734,7 +734,8 @@ def build(kit, customer, tracker, out, today, banners, prices=None):
     facts.append(('Upper bound', 'Microsoft 365 E5 and Defender for Servers benefits cover parts of SigninLogs, AuditLogs, the AAD*SignInLogs tables, SecurityEvent and the Defender XDR tables. '
                                  'Those rows above are before the benefit.'))
     lake_ids = ws_row.get('SentinelDataLakeResourceIds')
-    facts.append(('Sentinel data lake', 'Not read in this run.' if lake_ids in (None, 'unknown') else ('Onboarded.' if lake_ids else 'No onboarding resource found in the searched subscriptions.')))
+    facts.append(('Sentinel data lake', 'Not read in this run.' if lake_ids in (None, 'unknown') else ('Onboarded (onboarding resource found).' if lake_ids else
+                  'Unknown: no onboarding resource was found, but since September 2026 the lake can be switched on from Table management without one. Check Table management.')))
     dv = [x for x in kit.rows('soc_recommendations.csv') if x.get('RecommendationTypeId') == 'Precision_DataValue' and x.get('State') == 'Active' and x.get('TableName')]
     facts.append(('Microsoft says unused', ', '.join(sorted({x['TableName'] for x in dv})) or ('No active data-value recommendations.' if kit.status('soc_recommendations') == 'ok' else 'Not read in this run.')))
     xdr = sorted(x['name'] for x in trows if re.match(r'^(Device|Email|Identity|CloudAppEvents|UrlClickEvents|AlertEvidence|AlertInfo)', x['name']) and x['gb'] > 0)

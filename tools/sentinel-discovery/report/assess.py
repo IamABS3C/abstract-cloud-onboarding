@@ -130,10 +130,12 @@ class Dependencies:
             self.edges.setdefault(k, []).append((r['ReferenceType'], r['Reference']))
             self.enabled[k] = str(r.get('Enabled', '')).strip().lower() in ('true', '1', 'yes')
         self.funcs = {k[1]: v for k, v in self.edges.items() if k[0] == 'Function'}
-        self.ueba = set()
+        self.ueba = set()          # tables UEBA reads per the ARM setting
+        self.ueba_maybe = set()    # tables UEBA may read from the Defender portal (not visible through ARM)
         for s in kit.rows('sentinel_settings.csv'):
             if s.get('Kind') == 'Ueba':
                 self.ueba |= set(re.findall(r'[A-Za-z]\w+', s.get('DataSources') or ''))
+                self.ueba_maybe = set(UEBA_MAY_READ) - self.ueba
         self.exports = {}
         for e in kit.rows('data_exports.csv'):
             if str(e.get('Enabled')).lower() == 'true':
@@ -201,7 +203,14 @@ class Writable:
         return table.endswith('_CL') or bool((self.f.get(table) or {}).get('auxiliary'))
 
 
-WRITE_WORDS = {'custom': 'Yes, custom table', 'asim': 'Yes, ASIM table', 'native': 'Yes, same Microsoft table', 'no': 'No, Microsoft connector only'}
+# Whether the Logs Ingestion API accepts the table (Learn tables-features). A route into a Microsoft or ASIM table needs a
+# DCR dataflow that produces that table's exact columns; that is possible, not yet built or proven for Abstract.
+WRITE_WORDS = {'custom': 'Yes (custom table)', 'asim': 'Yes (ASIM table), via a DCR route', 'native': 'Yes (same Microsoft table), via a DCR route',
+               'no': 'No: Microsoft connector only'}
+# UEBA in the Defender portal also reads these (learn.microsoft.com/azure/sentinel/enable-entity-behavior-analytics, 2026-11-02);
+# the ARM Ueba.dataSources enum lists only AuditLogs, AzureActivity, SecurityEvent, SigninLogs.
+UEBA_MAY_READ = {'AADServicePrincipalSignInLogs', 'AADManagedIdentitySignInLogs', 'AWSCloudTrail', 'GCPAuditLogs', 'Okta_CL', 'DeviceLogonEvents',
+                 'CommonSecurityLog', 'WindowsEvent', 'AWSGuardDuty'}
 
 
 def suggest(name, per_day, billable, free, deps, ueba, writable, complete, days, aux_ok=True):
@@ -215,17 +224,19 @@ def suggest(name, per_day, billable, free, deps, ueba, writable, complete, days,
         return 'Keep native', 'Free to ingest in Sentinel.'
     if writable == 'no':
         if ueba:
-            return 'Keep native', 'UEBA reads it, and only Microsoft\'s connector can write it.'
+            return 'Keep native', 'UEBA reads or may read it, and only Microsoft\'s connector can write it.'
         if reads:
             return 'Keep native', 'Detections read it, and only Microsoft\'s connector can write it.'
         if complete and per_day >= 1:
             return 'To discuss', 'Only Microsoft\'s connector can write it and nothing found reads it: lower its tier or turn it down at the source.'
         return 'Keep native', 'Only Microsoft\'s connector can write it.'
-    same = {'native': ' Abstract writes the same table, so Microsoft content keeps working.', 'asim': ' Abstract writes it ready-normalized.', 'custom': ''}[writable]
+    same = {'native': ' The same table can take Abstract\'s data through a DCR route (possible, not yet proven), so Microsoft content would keep working.',
+            'asim': ' Abstract could write it ready-normalized through a DCR route (not yet proven).', 'custom': ''}[writable]
     if ueba:
-        return 'Route through Abstract', 'UEBA reads it: keep it in the analytics tier; Abstract trims what UEBA and detections do not use.' + same
+        return 'Route through Abstract', 'UEBA reads or may read it: keep it in the analytics tier; Abstract trims what UEBA and detections do not use.' + same
     if reads:
-        via = ' (some through ASIM or custom parsers)' if deps.get('rules_parser') else ''
+        via = (' (some through ASIM or custom parsers; Microsoft\'s parsers for a schema read every source of it, so this may include vendors you do not have)'
+               if deps.get('rules_parser') else '')
         return 'Route through Abstract', f'{reads} enabled detection(s) read it{via}: Abstract keeps the fields they use and drops the noise.' + same
     if not complete:
         return 'Review', 'Could not read everything that uses the tables, so it is not suggested for the lake or retirement.'

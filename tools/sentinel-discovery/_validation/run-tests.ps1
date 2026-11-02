@@ -125,6 +125,8 @@ foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     $prof = Csv $out 'table_profile.csv'
     Check ([bool]($prof | Where-Object { $_.TableName -eq 'AzureDiagnostics' -and $_.Value2 -eq 'AzureFirewallNetworkRule' })) 'profile: Analytics table broken down'
     Check (-not ($prof | Where-Object { $_.TableName -in @('Event', 'SecurityEvent') })) 'profile: Basic-plan and unknown-plan tables never profiled'
+    Check ([bool]($prof | Where-Object { $_.TableName -eq 'meraki_CL' -and $_.Dimension1 -eq '_ResourceId' })) 'profile: a table with no named columns is broken down by _ResourceId'
+    Check (-not ($rest | Where-Object { $_.query -match '^let base = (CommonSecurityLog|Syslog)\b' })) 'profile: CommonSecurityLog and Syslog left to the sender breakdowns'
     Check (-not ($rest | Where-Object { $_.query -match '^let base = (Event|SecurityEvent)\b' })) 'profile: no query was sent for a Basic or unknown-plan table'
 
     $dc = Csv $out 'data_connectors.csv'
