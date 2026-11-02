@@ -18,6 +18,7 @@ import json
 import pathlib
 import re
 import subprocess
+import sys
 import zipfile
 
 from openpyxl import Workbook
@@ -41,10 +42,12 @@ import assess
 HERE = pathlib.Path(__file__).parent
 
 # ───────────────────────────── brand (same tokens as the onboarding tracker) ─────────────────────────────
-BG, SURF, SURF2, LINE = '060608', '101016', '17171F', '2A2A36'
-INK, INK2, MUTED = 'F4F3F7', 'C9C7D1', '8A8896'
+# Light since 2026-11-01: customer documents use a white background, dark text and pink accents.
+BG, SURF, SURF2, LINE = 'FFFFFF', 'FFFFFF', 'F7F6FA', 'E2E0E8'
+INK, INK2, MUTED = '16151C', '4A4858', '6B6977'
 PINK, PINK2, DEEP = 'FF216B', 'E8005D', 'C2004C'
-TEAL, AMBER, BLUE = '01E69D', 'F5C61E', '2E9BF0'
+TEAL, AMBER, BLUE = '0A8F62', 'A86A00', '1F7AC4'   # darkened brand accents, readable as text on white
+INPUT = 'FFF1F6'                                  # cells the customer fills in
 FONT = 'Arial'
 SMALL_GB = '[=0]0;[<0.01]"< 0.01";#,##0.00'
 fill = lambda c: PatternFill('solid', fgColor=c)
@@ -144,7 +147,7 @@ CONNECTOR_NAMES = {'MicrosoftThreatProtection': 'Microsoft Defender XDR', 'Micro
                    'ThreatIntelligence': 'Threat intelligence platforms', 'ThreatIntelligenceTaxii': 'Threat intelligence (TAXII)', 'AzureActivity': 'Azure Activity'}
 ROUTES = ['Route through Abstract', 'Route through Abstract, lake only', 'Keep native', 'Retire', 'Review', 'To discuss', 'No data']
 DECISIONS = ['Route through Abstract', 'Route through Abstract, lake only', 'Keep native', 'Retire', 'To discuss']
-ROUTE_COLOR = {'Route through Abstract': PINK, 'Route through Abstract, lake only': PINK2, 'Keep native': BLUE, 'Retire': MUTED, 'Review': AMBER, 'To discuss': INK2, 'No data': '4A4858'}
+ROUTE_COLOR = {'Route through Abstract': PINK, 'Route through Abstract, lake only': PINK2, 'Keep native': BLUE, 'Retire': MUTED, 'Review': AMBER, 'To discuss': INK2, 'No data': 'A9A7B3'}
 
 
 def words(s):
@@ -436,7 +439,7 @@ def build(kit, customer, tracker, out, today, banners, prices=None):
             fmt={2: SMALL_GB, 3: '0.0%', 7: '0', 22: '#,##0', 23: '#,##0'}, wrap_cols=(6, 8, 12, 15))
         ws_t.cell(rr, 1).font = f(12, True)
         for j in (13, 14, 15):
-            ws_t.cell(rr, j).fill = fill('1C1B26')
+            ws_t.cell(rr, j).fill = fill(INPUT)
     if not trows:
         put(ws_t, T0, ['No volumes yet: see the note above.' if usage_gap else 'No tables with data in this run.'] + [''] * 22)
     dropdown(ws_t, f'M{T0}:M{TN + 30}', 'Decision')
@@ -481,7 +484,7 @@ def build(kit, customer, tracker, out, today, banners, prices=None):
                        ', '.join(sorted(a['col'] - {''})), a['last'], tracker.match(f'{v} {p}') if (v or p) else '', None, None], fmt={3: SMALL_GB}, wrap_cols=(5,))
         ws_d.cell(rr, 1).font = f(12, True, AMBER if not v else INK)
         for j in (8, 9):
-            ws_d.cell(rr, j).fill = fill('1C1B26')
+            ws_d.cell(rr, j).fill = fill(INPUT)
     CN = C0 + max(len(crow), 1) - 1
     if not crow and st == 'ok':
         put(ws_d, C0, ['No CEF devices sent data in the window.'] + [''] * 8)
@@ -502,7 +505,7 @@ def build(kit, customer, tracker, out, today, banners, prices=None):
         put(ws_d, rr, [host, (x.get('ProcessNames') or '').strip('[]').replace('"', ''), round(num(x.get('BilledGB')) / kit.device_days, 3), x.get('Facility') or '',
                        x.get('CollectorHostName') or '', day(x.get('LastSeenUtc')), tracker.match(f"{host} {x.get('ProcessNames') or ''}"), None, None], fmt={3: SMALL_GB})
         for j in (8, 9):
-            ws_d.cell(rr, j).fill = fill('1C1B26')
+            ws_d.cell(rr, j).fill = fill(INPUT)
     SN = S0 + max(len(srows), 1) - 1
     if not srows and st == 'ok':
         put(ws_d, S0, ['No Syslog hosts sent data in the window.'] + [''] * 8)
@@ -708,6 +711,7 @@ def build(kit, customer, tracker, out, today, banners, prices=None):
 
     # ── Cost and options ──
     dark(ws_x, 8, 120, {1: 46, 2: 18, 3: 18, 4: 60})
+    banner(ws_x, banners, 'cost')
     ws_x.cell(2, 1, sample_note or 'List prices for the workspace region. Your invoice can be lower: discounts, commitment tiers and benefits are applied there.').font = f(12, italic=True, color=AMBER if sample_note else INK2)
     r = section(ws_x, 4, 'Ingestion cost at list price', 'Per month, from the average daily billable volume.', 4)
     header(ws_x, r, ['Route (yours, else suggested)', 'GB per day', 'USD per month', 'Note'])
@@ -723,6 +727,7 @@ def build(kit, customer, tracker, out, today, banners, prices=None):
     put(ws_x, r, ['Lake-only rows at lake price', f'=SUMIF({T}!Q{T0}:Q{TN},"Route through Abstract, lake only",{T}!B{T0}:B{TN})',
                   f'=SUMIF({T}!Q{T0}:Q{TN},"Route through Abstract, lake only",{T}!W{T0}:W{TN})',
                   'What those rows would cost in the Sentinel data lake instead of the analytics tier.'], fmt={2: '#,##0.0', 3: '#,##0'}, wrap_cols=(4,))
+    ws_x.cell(r, 4).alignment = Alignment(wrap_text=True, vertical='top', indent=1)
     r += 2
     facts = [('Pricing', f'{"Classic" if classic else "Simplified"} pricing, {a_label}' + (f' (${a_rate:,.2f} per GB effective)' if cap else '') +
               ('. Classic-tier prices are missing from the public price list in most regions, so the figures above use simplified prices.' if classic else '.')),
@@ -744,6 +749,7 @@ def build(kit, customer, tracker, out, today, banners, prices=None):
     r = section(ws_x, r, 'What shapes the number', '', 4)
     for k_, v_ in facts:
         ws_x.cell(r, 1, k_).font = f(12, True)
+        ws_x.cell(r, 1).alignment = Alignment(vertical='top')
         c_ = ws_x.cell(r, 2, v_)
         c_.font = f(12, color=INK2)
         c_.alignment = Alignment(wrap_text=True, vertical='top')
@@ -772,8 +778,8 @@ def main():
     a = ap.parse_args()
     kit = Kit(a.kit)
     banners = pathlib.Path(a.banners) if a.banners else HERE / ('img-sample' if kit.sample else 'img')
-    if not (banners / 'banner-overview.png').exists():
-        subprocess.run(['node', str(HERE / 'make_banners.cjs'), a.customer, str(banners), a.today] + (['sample'] if kit.sample else []), check=True)
+    if not (banners / 'banner-cost.png').exists():
+        subprocess.run([sys.executable, str(HERE / 'make_banners.py'), a.customer, str(banners), a.today] + (['sample'] if kit.sample else []), check=True)
     out = a.out or str(HERE / f"{a.customer} - Sentinel discovery{' (SAMPLE)' if kit.sample else ''}.xlsx")
     region = ((kit.rows('workspace.csv') or [{}])[0].get('Location') or 'eastus')
     prices = assess.PINNED if a.offline_prices else assess.fetch_prices(region)
