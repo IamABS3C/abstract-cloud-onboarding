@@ -42,3 +42,8 @@ measured and how. Teardown ids: `live-run-v1.1/e2e-v2/qa1-e2e-v2-manifest.json` 
   result was DCR propagation (batch sent 4 minutes after the change). **Guidance: allow 20 minutes after a DCR change
   before judging it.**
 - Full repository test suite after the template changes: 1784 passed, 208 skipped (cloud linters run in CI).
+- **Phase 13 (lake-only table) through Abstract: PASSED.** Template redeployed 11:21 UTC with
+  lakeTableName=AbstractLake_CL (Auxiliary plan), lakeCategories=['flow'] and the one-copy option; tagged batch 11:41:
+  10/10 flow events in AbstractLake_CL (read through /search) and 0 in the catch-all; 80/80 schema events once in their
+  ASim tables and returned by `_Im_*`; 10/10 catch-all-only events in the catch-all; DCRLogErrors 0. Every event has
+  exactly one home.

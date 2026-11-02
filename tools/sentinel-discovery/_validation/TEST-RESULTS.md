@@ -17,13 +17,15 @@ workspace B has the Abstract content pack installed (functions, hunting queries,
 
 ## Real and seeded data (kit-test lab workspace, 2026-11-02)
 
-The kit-test workspace has a real Azure Monitor Agent collector (CEF from Fortinet FortiGate and FortiSASE, F5 BIG-IP ASM,
-Cisco ASA; Syslog from Meraki, a DNS server and the collector itself) plus Heartbeat and SentinelHealth. `seed/` added
+The kit-test workspace has a real Azure Monitor Agent collection path (rsyslog, AMA, a DCR into Sentinel) plus Heartbeat
+and SentinelHealth. The CEF and Syslog "devices" it carries (Fortinet FortiGate and FortiSASE, F5 BIG-IP ASM, Cisco ASA,
+Meraki, a DNS server) are SIMULATED by /usr/local/bin/abskit-gen.py on the collector VM, every minute; only the
+collector's own system logs are real. `seed/` added
 77,000 synthetic events and Sentinel content that uses every dependency path.
 
 | Check | Result |
 |---|---|
-| Kit run before seeding (real data only) | 36/36 areas ok, 0 read errors; 6 CEF device rows, 4 Syslog hosts, 1 agent, 2 connector health rows |
+| Kit run before seeding (real collection path, simulated devices) | 36/36 areas ok, 0 read errors; 6 CEF device rows, 4 Syslog hosts, 1 agent, 2 connector health rows |
 | Seeded rows sent versus landed, 7 tables (`seed/verify_seed.py`) | 77,000 / 77,000, 0 DCRLogErrors |
 | Seeded content created (`seed/seed_content.py`) | 12 / 12 |
 | Kit run after seeding | 36/36 areas ok, 0 read errors; 10 rules, 44 functions, 56 content-map rows, watchlist, automation rule, summary rule, data export |
