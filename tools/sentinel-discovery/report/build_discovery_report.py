@@ -615,17 +615,21 @@ def build(kit, customer, tracker, out, today, banners, prices=None):
     RW = {1: 52, 2: 16, 3: 12, 4: 12, 5: 46, 6: 30, 7: 30}
     dark(ws_r, 7, max(80, len(rules) + 20), RW)
     banner(ws_r, banners, 'detections')
-    ws_r.cell(2, 1, sample_note or 'Tables are found by matching table names in each rule\'s query; rules that use ASIM list the function instead.').font = f(12, italic=True, color=AMBER if sample_note else INK2)
+    ws_r.cell(2, 1, sample_note or 'Tables are found by matching table names in each rule\'s query and then following the workspace parsers and Microsoft ASIM parsers it calls. Microsoft\'s parsers for a schema read every source of that schema.').font = f(12, italic=True, color=AMBER if sample_note else INK2)
     r = 4
     st = kit.status('analytic_rules')
     if STATUS_WORDS.get(st):
         r = notice(ws_r, r, f'Analytics rules: {STATUS_WORDS[st]} {kit.note("analytic_rules")}'.strip())
-    header(ws_r, r, ['Rule', 'Kind', 'Enabled', 'Severity', 'Tables it reads', 'ASIM functions', 'Tactics'])
+    header(ws_r, r, ['Rule', 'Kind', 'Enabled', 'Severity', 'Tables it reads', 'Parsers it calls, and the tables they read', 'Tactics'])
     R0 = r + 1
     for i, x in enumerate(sorted(rules, key=lambda x: (not yes(x.get('Enabled')), x.get('DisplayName') or ''))):
+        refs = deps_all.edges.get(('AnalyticsRule', x.get('DisplayName')), [])
+        reached = deps_all.tables_of(refs) if refs else {}
+        funcs = [ref for t_, ref in refs if t_ == 'function'] or [f_ for f_ in (x.get('FunctionsReferenced') or '').split(';') if f_]
+        via = sorted(t_ for t_, how in reached.items() if how == 'parser' and t_ in tables_with_data) or sorted(t_ for t_, how in reached.items() if how == 'parser')[:12]
         put(ws_r, R0 + i, [x.get('DisplayName'), x.get('Kind'), 'Yes' if yes(x.get('Enabled')) else 'No', x.get('Severity') or '',
                            (x.get('TablesReferenced') or '').replace(';', ', ') or ('Built in, no query' if x.get('Kind') in ('Fusion', 'MicrosoftSecurityIncidentCreation', 'MLBehaviorAnalytics', 'ThreatIntelligence') else ''),
-                           (x.get('FunctionsReferenced') or '').replace(';', ', '), (x.get('Tactics') or '').replace(';', ', ')], wrap_cols=(1, 5, 6, 7))
+                           (', '.join(funcs) + (f' → {", ".join(via)}' if via else '')) if funcs else '', (x.get('Tactics') or '').replace(';', ', ')], wrap_cols=(1, 5, 6, 7))
     RN = R0 + max(len(rules), 1) - 1
     color_words(ws_r, f'C{R0}:C{RN}', {'Yes': TEAL, 'No': MUTED})
     ws_r.freeze_panes = ws_r.cell(R0, 2)
