@@ -329,6 +329,88 @@ _TEXT_LEAKS = [
 MAX_FILE_BYTES = 90 * 1024 * 1024
 
 
+# Payload files (*.b64) are opaque to a text scan: the discovery template ships its kit and report as base64 of a
+# gzipped tar. They are decoded and unpacked (gzip, tar, zip, nested up to PAYLOAD_DEPTH) and every member, and every
+# member name, goes through the same gates as a published file. A payload that will not decode or unpack fails closed.
+PAYLOAD_SUFFIXES = (".b64",)
+PAYLOAD_DEPTH = 4
+PAYLOAD_MAX_BYTES = 256 * 1024 * 1024
+
+
+def _unpack(label: str, data: bytes, depth: int, budget: list[int]) -> tuple[list[tuple[str, bytes]], list[str]]:
+    """Leaves of an archive as (label, bytes), recursing through gzip, tar and zip; plus any reason it could not be read."""
+    import gzip
+    import io
+    import tarfile
+    import zipfile
+    budget[0] -= len(data)
+    if budget[0] < 0:
+        return [], [f"{label}: payload unpacks to more than {PAYLOAD_MAX_BYTES // (1024 * 1024)} MB; refusing to call it clean"]
+    if depth > PAYLOAD_DEPTH:
+        return [], [f"{label}: payload nests deeper than {PAYLOAD_DEPTH} archives; refusing to call it clean"]
+    try:
+        if data[:2] == b"\x1f\x8b":
+            with gzip.GzipFile(fileobj=io.BytesIO(data)) as g:
+                inner = g.read(PAYLOAD_MAX_BYTES + 1)
+            return _unpack(label + "!gunzip", inner, depth + 1, budget)
+        if data[:4] == b"PK\x03\x04":
+            leaves, problems = [], []
+            with zipfile.ZipFile(io.BytesIO(data)) as z:
+                for info in z.infolist():
+                    if info.is_dir():
+                        continue
+                    leaves.append((f"{label}!{info.filename} (member name)", info.filename.encode()))
+                    sub, p = _unpack(f"{label}!{info.filename}", z.read(info), depth + 1, budget)
+                    leaves += sub
+                    problems += p
+            return leaves, problems
+        if len(data) >= 262 and data[257:262] == b"ustar":
+            leaves, problems = [], []
+            with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as t:
+                for m in t.getmembers():
+                    leaves.append((f"{label}!{m.name} (member name)", m.name.encode()))
+                    if m.isfile():
+                        sub, p = _unpack(f"{label}!{m.name}", t.extractfile(m).read(), depth + 1, budget)
+                        leaves += sub
+                        problems += p
+            return leaves, problems
+    except (OSError, EOFError, tarfile.TarError, zipfile.BadZipFile) as e:
+        return [], [f"{label}: payload does not unpack ({type(e).__name__}); refusing to call it clean"]
+    return [(label, data)], []
+
+
+def _payload_leaves(rel: Path, data: bytes) -> tuple[list[tuple[str, bytes]], list[str]]:
+    import base64
+    import binascii
+    try:
+        raw = base64.b64decode(re.sub(rb"\s+", b"", data), validate=True)
+    except (binascii.Error, ValueError):
+        return [], [f"{rel}: payload is not valid base64; refusing to call it clean"]
+    return _unpack(f"{rel}!b64", raw, 1, [PAYLOAD_MAX_BYTES])
+
+
+def _scan(label, data: bytes, names) -> list[str]:
+    """The content gates for one published file or one payload member. Values are never echoed."""
+    problems: list[str] = []
+    text = data.decode("utf-8", errors="replace")
+    if b"\0" not in data:
+        scrubbed = _BASE64.sub("<b64>", text)
+        problems += [f"{label}: contains {what}" for rx, what in _TEXT_LEAKS if rx.search(scrubbed)]
+    if _PRIVATE_KEY.search(text):
+        problems.append(f"{label}: contains a private key")
+    if _SERVICE_ACCOUNT.search(text):
+        problems.append(f"{label}: contains a service account key (\"type\": \"service_account\")")
+    if _SHARED_ACCESS_KEY.search(text):
+        problems.append(f"{label}: contains a SharedAccessKey literal")
+    if _ACCOUNT_KEY.search(text):
+        problems.append(f"{label}: contains a storage AccountKey literal")
+    # names only in text files (like grep -I), and never inside base64 data: payloads, where
+    # random letters coincidentally spell a name. The name itself is never echoed.
+    if names is not None and b"\0" not in data and names.search(_BASE64.sub("<b64>", text)):
+        problems.append(f"{label}: contains a restricted customer name")
+    return problems
+
+
 def _content_problems(out: Path, name_patterns: str | None) -> list[str]:
     problems: list[str] = []
     names = None
@@ -349,22 +431,12 @@ def _content_problems(out: Path, name_patterns: str | None) -> list[str]:
             problems.append(f"{rel}: file over 90 MB")
             continue
         data = f.read_bytes()
-        text = data.decode("utf-8", errors="replace")
-        if b"\0" not in data:
-            scrubbed = _BASE64.sub("<b64>", text)
-            problems += [f"{rel}: contains {what}" for rx, what in _TEXT_LEAKS if rx.search(scrubbed)]
-        if _PRIVATE_KEY.search(text):
-            problems.append(f"{rel}: contains a private key")
-        if _SERVICE_ACCOUNT.search(text):
-            problems.append(f"{rel}: contains a service account key (\"type\": \"service_account\")")
-        if _SHARED_ACCESS_KEY.search(text):
-            problems.append(f"{rel}: contains a SharedAccessKey literal")
-        if _ACCOUNT_KEY.search(text):
-            problems.append(f"{rel}: contains a storage AccountKey literal")
-        # names only in text files (like grep -I), and never inside base64 data: payloads, where
-        # random letters coincidentally spell a name. The name itself is never echoed.
-        if names is not None and b"\0" not in data and names.search(_BASE64.sub("<b64>", text)):
-            problems.append(f"{rel}: contains a restricted customer name")
+        problems += _scan(rel, data, names)
+        if f.suffix in PAYLOAD_SUFFIXES:
+            leaves, unreadable = _payload_leaves(rel, data)
+            problems += unreadable
+            for label, member in leaves:
+                problems += _scan(label, member, names)
     return problems
 
 

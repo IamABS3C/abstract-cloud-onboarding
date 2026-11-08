@@ -659,3 +659,73 @@ def test_a_template_url_on_s3_passes(repo, tmp_path):
 def test_the_retired_gcp_deploy_script_is_not_published():
     # One GCP path (guided setup spec 2b): the guided script replaced deploy-abstract-gcp.sh.
     assert not (Path(__file__).resolve().parents[3] / "tools" / "gcp-guided-setup" / "deploy-abstract-gcp.sh").exists()
+
+
+# --- payload files are decoded and unpacked before the content gates run (gate review 2026-11-08) ---
+
+def _tgz_b64(files: dict[str, bytes]) -> bytes:
+    import base64
+    import gzip
+    import io
+    import tarfile
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w") as t:
+        for name, body in files.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(body)
+            t.addfile(info, io.BytesIO(body))
+    return base64.b64encode(gzip.compress(raw.getvalue(), mtime=0))
+
+
+def _zip_b64(files: dict[str, bytes]) -> bytes:
+    import base64
+    import io
+    import zipfile
+    raw = io.BytesIO()
+    with zipfile.ZipFile(raw, "w") as z:
+        for name, body in files.items():
+            z.writestr(name, body)
+    return base64.b64encode(raw.getvalue())
+
+
+def _payload_dir(out: Path) -> Path:
+    d = out / "templates" / "azure" / "azure-source-fixture-hub" / "payload"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def test_a_restricted_name_inside_a_payload_is_caught(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    _payload_dir(out).joinpath("kit.tgz.b64").write_bytes(_tgz_b64({"report.ps1": b"# prepared for Zqxsyntheticcorp\n"}))
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    assert any("kit.tgz.b64" in p and "report.ps1" in p and "restricted customer name" in p for p in problems), problems
+    assert not any("zqxsyntheticcorp" in p.lower() for p in problems)       # the name itself is never echoed
+
+
+def test_a_restricted_name_as_a_payload_member_name_is_caught(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    _payload_dir(out).joinpath("kit.tgz.b64").write_bytes(_tgz_b64({"zqxothercorp-notes.txt": b"clean\n"}))
+    assert any("member name" in p and "restricted customer name" in p for p in publish.check_mirror(out, SYNTHETIC_NAMES))
+
+
+def test_identity_leaks_inside_a_nested_zip_payload_are_caught(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    inner = _zip_b64({"cfg.txt": b"path " + b"/" + b"Users/someone/x\n" + b"key AKIA" + b"ABCDEFGHIJKLMNOP\n"})
+    import base64
+    nested = _zip_b64({"inner.zip": base64.b64decode(inner)})
+    _payload_dir(out).joinpath("bundle.b64").write_bytes(nested)
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    assert any("inner.zip!cfg.txt" in p and "absolute local path" in p for p in problems), problems
+    assert any("inner.zip!cfg.txt" in p and "AWS access key id" in p for p in problems), problems
+
+
+def test_a_payload_that_does_not_decode_fails_closed(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    _payload_dir(out).joinpath("kit.tgz.b64").write_bytes(b"not*base64!\n")
+    assert any("kit.tgz.b64" in p and "not valid base64" in p for p in publish.check_mirror(out, SYNTHETIC_NAMES))
+
+
+def test_a_clean_payload_passes(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    _payload_dir(out).joinpath("kit.tgz.b64").write_bytes(_tgz_b64({"run.ps1": b"Write-Output 'inventory'\n"}))
+    assert publish.check_mirror(out, SYNTHETIC_NAMES) == []
