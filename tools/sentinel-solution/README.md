@@ -51,11 +51,15 @@ Not included:
 The guided form (`createUiDefinition.json`) needs both files reachable over HTTPS: the portal opens it from `https://portal.azure.com/#create/Microsoft.Template/uri/<encoded azuredeploy.json URL>/createUIDefinitionUri/<encoded createUiDefinition URL>`, with the two files hosted wherever your organisation keeps deployment files (for example a storage account). You can also paste `createUiDefinition.json` into the portal's **Create UI Definition sandbox** to preview the form. Its steps are:
 
 1. **Basics**: the workspace.
-2. **Abstract app**: the service principal Object ID.
-3. **Data routing**: ASIM schemas, one copy, lake.
-4. **Vendor tables**: Okta.
-5. **Content**: the switches.
-6. **Playbooks**.
+2. **Abstract app**: the service principal, picked or created.
+3. **Data collection**: the endpoint, rule and table options.
+4. **ASIM**: the schemas and store-once.
+5. **Data lake**.
+6. **Vendor tables**.
+7. **Content**: the switches.
+8. **Playbooks**.
+
+`form/build_forms.py` generates the form, and the Template Spec fallback in `content/template-spec/`. See `form/README.md`.
 
 From a shell, in this folder:
 

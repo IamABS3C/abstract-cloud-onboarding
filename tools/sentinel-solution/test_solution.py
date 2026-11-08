@@ -133,7 +133,7 @@ def main():
     check("createUiDefinition outputs are all template parameters", outputs <= params, f"unknown={sorted(outputs - params)}")
     check("createUiDefinition covers routing, vendor and content switches", must <= outputs, f"missing={sorted(must - outputs)}")
     steps = [s["label"] for s in ui["parameters"]["steps"]]
-    check("createUiDefinition step order", steps == ["Abstract app", "Data routing", "Vendor tables", "Content", "Playbooks"],
+    check("createUiDefinition step order", steps == ["Abstract app", "Data collection", "ASIM", "Data lake", "Vendor tables", "Content", "Playbooks"],
           f"steps={steps}")
 
     # 6. TCO excluded

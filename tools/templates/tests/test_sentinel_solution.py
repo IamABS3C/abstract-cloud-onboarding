@@ -13,3 +13,12 @@ def test_sentinel_solution_static_checks(capsys):
     rc = mod.main()
     out = capsys.readouterr().out
     assert rc == 0, "\n".join(line for line in out.splitlines() if line.startswith("FAIL")) or out
+
+
+def test_sentinel_solution_forms():
+    """The guided portal form (createUiDefinition, and uiFormDefinition + installer for the Template Spec fallback)."""
+    form = Path(__file__).resolve().parents[2] / "sentinel-solution" / "form" / "tests" / "test_forms.py"
+    spec = importlib.util.spec_from_file_location("sentinel_forms_checks", form)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.main() == 0

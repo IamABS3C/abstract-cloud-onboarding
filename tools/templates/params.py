@@ -146,8 +146,10 @@ def asim_problems(t: Template) -> list[str]:
     default = element.get("defaultValue")
     if default is not None:
         entries = default if isinstance(default, list) else [default]
+        # A multi-select default is either the value or the portal's {"value": ...} form (the solution's guided form).
+        values = {str(e["value"]) if isinstance(e, dict) and "value" in e else str(e) for e in entries}
         out += [f"{where}: {form.name} asimSchemas defaultValue includes {x}, which is not an offered ASIM schema"
-                for x in sorted({str(e) for e in entries} - stems)]
+                for x in sorted(values - stems)]
     return out
 
 
