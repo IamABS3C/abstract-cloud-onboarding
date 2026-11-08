@@ -1,0 +1,14 @@
+QA1 (tenant IXu3wzoGTW) end-to-end, created 2026-11-08 and left in place.
+
+Destination configuration: qYMc5ZTSqnYxUU7LSQ1Zh  "Sentinel-Solution-Lab-20261108"  default.azure_sentinel_destination.0_1_1
+  destination pipeline yaovl37fPh, created 2026-11-08T11:23:29Z
+  client a10c8499-b4ec-4a78-b683-6336c3ff572a, tenant 35939e4f-8ad1-41ce-a965-5e49941737bb
+  DCR dcr-1fb66e6e85a24c0fb9dab053624adf0c, DCE https://abstract-dce-v1cz.eastus-1.ingest.monitor.azure.com, stream Custom-AbstractEventLogs_CL
+  Created by a local script over the REST API, not the MCP: execute_action would have put the Key Vault secret in the transcript.
+
+Routes (there is no GET on /v1/routes, so these ids are the record):
+  T57xKVHQ32   Abstract OKTA (VaqNJGLo5gWMCeJSiTFOD, default.okta.0_0_18, source pipeline XWolKeuqj9) -> destination
+  6jgfJDni47   bk-deviation-alert-test (9Xx2CeUuFN5YVTUIwTQDz, N4cm-UHY6b.universal_eventgen.1_0_10, source pipeline hAa3iJ2ch3, about 1 event/s, samples include event.category authentication) -> destination
+
+DCR state during this test (measured from the deployment list): the 08:39Z version, because the 10:46Z redeploy was blocked (evidence 34). Store-once on, lake on (network), Okta lane on, and NO native-vendor exclusion.
+Expected homes under THAT routing: Okta in both ASimAuditEventLogs and OktaV2_CL; authentication events in ASimAuthenticationEventLogs; event.category network without addresses in the lake; everything no route took in AbstractEventLogs_CL.

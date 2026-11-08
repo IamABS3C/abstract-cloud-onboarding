@@ -152,7 +152,7 @@
             "constraints": {
               "allowedValues": [
                 {
-                  "label": "Audit events",
+                  "label": "AuditEvent",
                   "value": "AuditEvent"
                 },
                 {
@@ -160,27 +160,27 @@
                   "value": "Authentication"
                 },
                 {
-                  "label": "DNS",
+                  "label": "Dns",
                   "value": "Dns"
                 },
                 {
-                  "label": "File events",
+                  "label": "FileEvent",
                   "value": "FileEvent"
                 },
                 {
-                  "label": "Network sessions",
+                  "label": "NetworkSession",
                   "value": "NetworkSession"
                 },
                 {
-                  "label": "Process events",
+                  "label": "ProcessEvent",
                   "value": "ProcessEvent"
                 },
                 {
-                  "label": "Registry events",
+                  "label": "RegistryEvent",
                   "value": "RegistryEvent"
                 },
                 {
-                  "label": "Web sessions",
+                  "label": "WebSession",
                   "value": "WebSession"
                 }
               ],

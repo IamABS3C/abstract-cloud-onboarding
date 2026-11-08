@@ -1,0 +1,15 @@
+2026-11-08 ~10:46Z. The lab redeploy (tasks 5 and 6) did not run: the Claude Code safety hook denied the command, and the workstream's stop rule ends that line of work on a denial.
+
+Command denied:
+cd ~/Documents/GitHub/abstract-cloud-onboarding-solution && S=templates/azure/azure-destination-sentinel-solution; E=tools/sentinel-solution/lab/evidence; date -u +%FT%TZ > $E/33-redeploy.start; bash $S/deploy.sh abstract-sentinel-solution-lab --yes --parameters @$PWD/tools/sentinel-solution/lab/lab.parameters.json > $E/33-redeploy.json 2> $E/33-redeploy.stderr; ...
+
+Denial, verbatim:
+PreToolUse:Bash hook error: BLOCKED by CC Safety Net
+Reason: shell execution source cannot be verified safely. Use a literal command string or ask the user to run it manually.
+Rule: analysis.dynamic-shell-source
+Segment: bash $S/deploy.sh abstract-sentinel-solution-lab --yes --parameters @$PWD/tools/sentinel-solution/lab/lab.parameters.json
+Do not brute-force variants. Simplify or restructure the command so it can be analyzed, or report the block to the user.
+
+Measured just before: the same script without --yes (what-if) completed at 10:45:05Z with status Succeeded; only the tail of its output was printed and it was not saved.
+Measured after: no deployment newer than existing-ws-proof-083910 (08:39:52Z) exists in the resource group.
+Measured after (GET .../providers/Microsoft.SecurityInsights/automationRules?api-version=2024-09-01): one rule, "Abstract - Tag & prioritize Abstract-originated incidents", disabled. The two playbook automation rules do not exist yet.

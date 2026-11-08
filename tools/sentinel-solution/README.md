@@ -19,7 +19,7 @@ One Azure Resource Manager deployment sets up everything needed to receive Abstr
   - Lake: chosen event categories go to an Auxiliary-plan table.
 
 **Vendor tables (`nativeVendors`).** For each vendor you list, the DCR unpacks the vendor's raw record from `event.original`. It then runs the transformation Microsoft publishes for that vendor's Sentinel connector and writes the result to the vendor's own table. Install the vendor's Content hub solution and its parsers, analytics rules and workbooks run unchanged on Abstract-delivered data.
-- `okta`: writes to `OktaV2_CL`, the table of Microsoft's *Okta Single Sign-On* solution. The table is created if missing. The transformation is Microsoft's, unchanged, under MIT licence; see `NOTICE`.
+- `okta`: writes to `OktaV2_CL`, the table of Microsoft's *Okta Single Sign-On* solution. The table is created if missing. The transformation is Microsoft's, unchanged, under MIT licence; see `NOTICE.md`.
 
 **Content package.** The package record (`contentPackages`) and one `contentTemplate` per item, so Content hub lists the content under *Abstract Security for Microsoft Sentinel*. Each item below is also installed and linked to the package by metadata. Every item has its own switch.
 
