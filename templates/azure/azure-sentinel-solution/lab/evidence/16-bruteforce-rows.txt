@@ -1,0 +1,25 @@
+KQL: ASimAuthenticationEventLogs | where tostring(AdditionalFields.AbstractDataset) startswith 'solbf-' | summarize n = count() by EventResult, TargetUsername, SrcIpAddr
+[
+  {
+    "EventResult": "Failure",
+    "SrcIpAddr": "198.51.100.77",
+    "TableName": "PrimaryResult",
+    "TargetUsername": "bob@lab.example",
+    "n": "10"
+  },
+  {
+    "EventResult": "Success",
+    "SrcIpAddr": "198.51.100.77",
+    "TableName": "PrimaryResult",
+    "TargetUsername": "bob@lab.example",
+    "n": "1"
+  }
+]
+
+[exited with code 0]
+[
+  {
+    "Count": "0",
+    "TableName": "PrimaryResult"
+  }
+]

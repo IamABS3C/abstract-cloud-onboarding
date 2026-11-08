@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "createWorkspace": { "value": true },
+    "enableAsim": { "value": true },
+    "asimSchemas": { "value": ["*"] },
+    "excludeAsimFromAbstractTable": { "value": true },
+    "lakeTableName": { "value": "AbstractLake_CL" },
+    "lakeCategories": { "value": ["network"] },
+    "nativeVendors": { "value": ["okta"] },
+    "principalId": { "value": "bf987b07-10c4-4614-a7d7-f8e2d5a968f8" },
+    "tags": { "value": { "purpose": "abstract-sentinel-solution-lab" } }
+  }
+}

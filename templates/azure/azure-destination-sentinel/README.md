@@ -75,6 +75,8 @@ Ingestion into the Abstract table is charged at the table's plan (Analytics by d
 | `grantMonitoringContributor` | bool | no | Also grant Monitoring Contributor on the DCR. Off by default: sending data through the Logs Ingestion API needs only Monitoring Metrics Publisher, and Monitoring Contributor would let a leaked Abstract credential rewrite or delete the DCR and its error-log setting. Turn on only if your Abstract destination setup specifically asks for it. |  |
 | `principalId` | string | no | Object ID of the service principal Abstract authenticates as (the Enterprise Application object ID, NOT the Application/client ID). Leave empty to skip role assignments and grant them yourself later. | `az ad sp show --id <application-client-id> --query id -o tsv` |
 | `principalType` | string | no | Type of the principal being granted RBAC (avoids PrincipalNotFound on freshly created SPNs). |  |
+| `additionalTables` | array | no | Extra tables to create before the Data Collection Rule, for the dataflows in additionalDataFlows (for example a vendor table such as OktaV2_CL). Each item is {name, columns}. Empty (default) creates none. Set by the Abstract Security for Microsoft Sentinel solution; leave empty when deploying this template on its own. |  |
+| `additionalDataFlows` | array | no | Extra DCR dataflows on the Abstract stream, each {transformKql, outputStream}. They read the same stream as the catch-all and do not change what it keeps. Azure allows at most 20 dataflows per DCR, counting the catch-all, the ASIM routes and the lake route. Set by the Abstract Security for Microsoft Sentinel solution; leave empty when deploying this template on its own. |  |
 
 ## Permissions
 
@@ -109,6 +111,7 @@ Ingestion into the Abstract table is charged at the table's plan (Analytics by d
 - `dataCollectionEndpointUrl`
 - `logStreamName`
 - `rbacAssigned`
+- `dataFlowCount`
 - `abstractSentinelOnboarding`
 
 ## Example parameter profiles

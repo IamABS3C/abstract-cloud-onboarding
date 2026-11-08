@@ -1,0 +1,352 @@
+#!/usr/bin/env python3
+"""Build content.json, the Sentinel content half of the Abstract Security for Microsoft Sentinel solution.
+
+Inputs (read, never edited):
+  ../azure-destination-sentinel-content-pack/mainTemplate.json  the content pack's live resources
+  content/rules/*.kql                                            the analytic rule queries, rewritten to read
+                                                                 tables directly (no workspace functions)
+  git HEAD:tools/sentinel-discovery/Sentinel-Inventory-Workbook.json   the discovery workbook (committed copy,
+                                                                 never the working copy)
+
+Output: content.json, an ARM template that main.bicep deploys as a module after the data plane. For every item it
+deploys a contentTemplate (so Content hub lists it under the solution) and, behind a deploy* switch, the live
+resource with metadata linking it to the solution (so one deployment leaves everything running).
+
+Left out on purpose: the Competitive & TCO workbook, the Insights & Detections API connector (its Logic App is not
+part of this solution), and the Security Copilot plugin and agent (YAML that ARM cannot deploy).
+
+Run from this folder: python3 scripts/build_content.py [--check]
+"""
+import argparse
+import copy
+import json
+import subprocess
+import sys
+import uuid
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+REPO = HERE.parents[2]
+PACK = HERE.parent / "azure-destination-sentinel-content-pack" / "mainTemplate.json"
+DISCOVERY = "tools/sentinel-discovery/Sentinel-Inventory-Workbook.json"
+OUT = HERE / "content.json"
+
+PACKAGE_ID = "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"        # same package id as the content pack: this supersedes it
+SOLUTION_ID = "abstractsecurity.abstract-security-sentinel"
+VERSION = "4.0.0"
+NAME = "Abstract Security for Microsoft Sentinel"
+NS = uuid.UUID("6f0b6b8e-5d2a-4c1e-9a55-2f0c5e1b7a10")      # namespace for the new content ids
+DISCOVERY_WB_ID = str(uuid.uuid5(NS, "workbook/sentinel-discovery"))
+CONNECTOR_ID = "a05f654e-4beb-537f-bc76-a086be9a1df8"
+
+DROP_WORKBOOK = "f2a3b4c5-6d7e-5f8a-9b0c-1d2e3f4a5b6c"     # Competitive & TCO Command Center
+DROP_CONNECTOR = "AbstractSecurityInsightsAPI"
+RULE_QUERIES = {"c0543ccb-b53d-5e56-917f-9210def2c413": "high-or-critical-event.kql",
+                "7918c399-841e-5466-ade1-8dc5ac08a6c5": "auth-failures-then-success.kql"}
+PLAYBOOK_AUTOMATION = {"e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80", "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091"}
+
+ASIM_TABLES = ["ASimAuditEventLogs", "ASimAuthenticationEventLogs", "ASimDnsActivityLogs", "ASimFileEventLogs",
+               "ASimNetworkSessionLogs", "ASimProcessEventLogs", "ASimRegistryEventLogs", "ASimWebSessionLogs"]
+ABSTRACT_ROWS = ("union isfuzzy=true (AbstractEventLogs_CL | project TimeGenerated), "
+                 f"(union isfuzzy=true {', '.join(ASIM_TABLES)} "
+                 "| where isnotnull(AdditionalFields.AbstractEventId) | project TimeGenerated)")
+
+ABBREV = {"AnalyticsRule": "ar", "HuntingQuery": "hq", "Parser": "pr", "Workbook": "wb", "Playbook": "pl",
+          "DataConnector": "dc"}
+
+SWITCH = {"DataConnector": "deployDataConnectors", "Parser": "deployParsers", "AnalyticsRule": "deployAnalyticsRules",
+          "HuntingQuery": "deployHuntingQueries", "Workbook": "deployWorkbooks", "Playbook": "deployPlaybooks"}
+
+
+def esc(obj):
+    """Escape a nested template for storage inside a contentTemplate: ARM evaluates every string that starts with '['
+    in the outer deployment, so an inner expression is written '[[' and stays text until Content hub deploys it."""
+    if isinstance(obj, dict):
+        return {k: esc(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [esc(v) for v in obj]
+    if isinstance(obj, str) and obj.startswith("[") and not obj.startswith("[["):
+        return "[" + obj
+    return obj
+
+
+def product_id(kind, content_id):
+    return (f"[concat(take(variables('solutionId'),50),'-','{ABBREV[kind]}','-', uniqueString(concat("
+            f"variables('solutionId'),'-','{kind}','-','{content_id}','-','{VERSION}')))]")
+
+
+def source_block():
+    return {"kind": "Solution", "name": NAME, "sourceId": PACKAGE_ID}
+
+
+def metadata(kind, content_id, parent_id, name_suffix, depends=None, condition=None):
+    r = {"type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+         "apiVersion": "2023-04-01-preview",
+         "name": f"[concat(parameters('workspace'),'/Microsoft.SecurityInsights/{name_suffix}')]",
+         "location": "[parameters('workspaceLocation')]",
+         "properties": {"parentId": parent_id, "contentId": content_id, "kind": kind, "version": VERSION,
+                        "source": source_block(),
+                        "author": {"name": "Abstract Security", "email": "support@abstract.security"},
+                        "support": {"name": "Abstract Security", "tier": "Partner", "link": "https://abstract.security"}}}
+    if depends:
+        r["dependsOn"] = depends
+    if condition:
+        r["condition"] = condition
+    return r
+
+
+def content_template(kind, content_id, display, inner_resources, inner_params=None, description="", inner_vars=None):
+    return {"type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+            "apiVersion": "2023-04-01-preview",
+            "name": f"[concat(parameters('workspace'),'/Microsoft.SecurityInsights/{ABBREV[kind]}-{content_id}')]",
+            "location": "[parameters('workspaceLocation')]",
+            "dependsOn": ["[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', "
+                          f"parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', '{PACKAGE_ID}')]"],
+            "properties": {"description": description or f"{display} ({kind}) from {NAME} {VERSION}",
+                           "mainTemplate": {"$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                                            "contentVersion": VERSION, "parameters": inner_params or {},
+                                            "variables": inner_vars or {}, "resources": inner_resources},
+                           "packageKind": "Solution", "packageVersion": VERSION, "packageName": NAME,
+                           "packageId": PACKAGE_ID, "contentSchemaVersion": "3.0.0", "contentId": content_id,
+                           "contentKind": kind, "displayName": display, "contentProductId": product_id(kind, content_id),
+                           "id": product_id(kind, content_id), "version": VERSION}}
+
+
+def discovery_workbook():
+    raw = subprocess.run(["git", "-C", str(REPO), "show", f"HEAD:{DISCOVERY}"], check=True,
+                         capture_output=True, text=True).stdout
+    wb = json.loads(raw)
+    wb.pop("$schema", None)       # a schema URL pointing at a public repository; the portal does not need it
+    return wb
+
+
+def rewrite_connector(res):
+    res = copy.deepcopy(res)
+    ui = res["properties"]["connectorUiConfig"]
+    ui["logo"] = "[variables('logo')]"
+    ui["title"] = "Abstract Security (Security Data Pipeline)"
+    ui["descriptionMarkdown"] = (
+        "**Abstract Security** delivers normalized, enriched, reduced security telemetry into Microsoft Sentinel "
+        "through the Azure Monitor Logs Ingestion API. This solution deployed the Data Collection Endpoint, the Data "
+        "Collection Rule and the tables. Events land in AbstractEventLogs_CL and, when the ASIM routes are on, in "
+        "Microsoft's ASim tables. The status below counts Abstract rows in both.")
+    ui["graphQueriesTableName"] = "AbstractEventLogs_CL"
+    ui["graphQueries"] = [{"metricName": "Abstract events received", "legend": "Abstract (Abstract table + ASim tables)",
+                           "baseQuery": ABSTRACT_ROWS}]
+    ui["dataTypes"] = [{"name": "AbstractEventLogs_CL",
+                        "lastDataReceivedQuery": ABSTRACT_ROWS + "\n| summarize Time = max(TimeGenerated)\n| where isnotempty(Time)"}]
+    ui["connectivityCriteria"] = [{"type": "IsConnectedQuery", "value": [
+        ABSTRACT_ROWS + "\n| where TimeGenerated > ago(7d)\n| summarize LastLogReceived = max(TimeGenerated)"
+        "\n| project IsConnected = LastLogReceived > ago(3d)"]}]
+    ui["instructionSteps"] = [
+        {"title": "1. Azure side: done by this solution",
+         "description": "The deployment created the Data Collection Endpoint, the Data Collection Rule, "
+                        "AbstractEventLogs_CL and the routes you chose, and granted the Abstract app Monitoring "
+                        "Metrics Publisher on the Data Collection Rule. Its outputs list the three values Abstract needs."},
+        {"title": "2. Configure the destination in Abstract",
+         "description": "In Abstract, add the **Azure Sentinel Destination** integration. Enter the app's Client ID, "
+                        "Client Secret and Tenant ID, then the deployment outputs: **Data Collection Rule ID** "
+                        "(dataCollectionRuleImmutableId), **Data Collection Endpoint** (dataCollectionEndpointUrl) and "
+                        "**Log Stream Name** (Custom-AbstractEventLogs_CL)."},
+        {"title": "3. Route data and confirm",
+         "description": "Route a pipeline to the destination. The graph above starts within minutes; ASim tables "
+                        "take 10 to 20 minutes after the Data Collection Rule is created or changed."}]
+    return res
+
+
+def build():
+    pack = json.loads(PACK.read_text())
+    res = pack["resources"]
+    logo = pack["parameters"]["logoUrl"]["defaultValue"]
+    package = next(r for r in res if r["type"].endswith("contentPackages"))
+    by_parent = {}
+    for r in res:
+        if r["type"].endswith("/metadata"):
+            by_parent[r["properties"]["contentId"]] = r
+
+    out_res, templates, criteria = [], [], []
+
+    def add_item(kind, content_id, display, live, live_meta_name, parent_id, live_condition, ct_resources,
+                 ct_params=None, ct_vars=None):
+        templates.append(content_template(kind, content_id, display, ct_resources, ct_params, inner_vars=ct_vars))
+        criteria.append({"kind": kind, "contentId": content_id, "version": VERSION})
+        if live is not None:
+            for x in live:
+                x["condition"] = live_condition
+                out_res.append(x)
+            out_res.append(metadata(kind, content_id, parent_id, live_meta_name,
+                                    depends=[parent_id] if parent_id.startswith("[resourceId") or parent_id.startswith("[extensionResourceId") else None,
+                                    condition=live_condition))
+
+    for r in res:
+        t = r["type"]
+        p = r.get("properties", {})
+        if t.endswith("contentPackages") or t.endswith("/metadata"):
+            continue
+        if t.endswith("dataConnectorDefinitions"):
+            if r["name"].endswith(DROP_CONNECTOR + "')]"):
+                continue
+            live = rewrite_connector(r)
+            pid = ("[resourceId('Microsoft.OperationalInsights/workspaces/providers/dataConnectorDefinitions', "
+                   "parameters('workspace'),'Microsoft.SecurityInsights','AbstractSecurityConnector')]")
+            ct_live = copy.deepcopy(live)
+            ct_live.pop("condition", None)
+            add_item("DataConnector", CONNECTOR_ID, live["properties"]["connectorUiConfig"]["title"], [live],
+                     f"DataConnector-{CONNECTOR_ID}", pid, "[parameters('deployDataConnectors')]",
+                     [ct_live, metadata("DataConnector", CONNECTOR_ID, pid, f"DataConnector-{CONNECTOR_ID}")])
+        elif t.endswith("savedSearches"):
+            name = r["name"].split("/")[-1].rstrip("')]")
+            meta = next(m for m in by_parent.values()
+                        if m["name"].endswith(("Parser-" if p.get("category") == "ASIM" else "HuntingQuery-")
+                                              + m["properties"]["contentId"] + "')]")
+                        and name in json.dumps(m.get("dependsOn", [])) + json.dumps(m["properties"].get("parentId", "")))
+            kind = meta["properties"]["kind"]
+            cid = meta["properties"]["contentId"]
+            pid = f"[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), '{name}')]"
+            live = copy.deepcopy(r)
+            add_item(kind, cid, p["displayName"], [live], f"{kind}-{cid}", pid,
+                     f"[parameters('{SWITCH[kind]}')]", [copy.deepcopy(r), metadata(kind, cid, pid, f"{kind}-{cid}")])
+        elif t.endswith("alertRules"):
+            cid = r["name"].split("/")[-1].rstrip("')]")
+            live = copy.deepcopy(r)
+            live["properties"]["query"] = (HERE / "content" / "rules" / RULE_QUERIES[cid]).read_text()
+            if "AbstractInsightId" in live["properties"].get("customDetails", {}):
+                pass
+            pid = (f"[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'),"
+                   f" 'Microsoft.SecurityInsights', '{cid}')]")
+            tmpl = {"type": "Microsoft.SecurityInsights/AlertRuleTemplates", "name": cid,
+                    "apiVersion": "2023-02-01-preview", "kind": "Scheduled",
+                    "location": "[parameters('workspaceLocation')]", "properties": copy.deepcopy(live["properties"])}
+            add_item("AnalyticsRule", cid, p["displayName"], [live], f"AnalyticsRule-{cid}", pid,
+                     "[parameters('deployAnalyticsRules')]",
+                     [tmpl, metadata("AnalyticsRule", cid,
+                                     f"[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '{cid}')]",
+                                     f"AnalyticsRule-{cid}")])
+        elif t == "Microsoft.Insights/workbooks":
+            cid = r["name"].split("'")[-2]
+            if cid == DROP_WORKBOOK:
+                continue
+            pid = f"[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'{cid}'))]"
+            r = copy.deepcopy(r)
+            data = json.loads(r["properties"]["serializedData"])
+            data.pop("$schema", None)     # a schema URL on a public repository; the portal does not need it
+            r["properties"]["serializedData"] = json.dumps(data)
+            live = copy.deepcopy(r)
+            add_item("Workbook", cid, r["properties"]["displayName"], [live], f"Workbook-{cid}", pid,
+                     "[parameters('deployWorkbooks')]", [copy.deepcopy(r), metadata("Workbook", cid, pid, f"Workbook-{cid}")])
+        elif t == "Microsoft.Resources/deployments":
+            meta = next(m for m in by_parent.values() if m["properties"]["kind"] == "Playbook"
+                        and r["name"] in json.dumps(m))
+            cid = meta["properties"]["contentId"]
+            inner = copy.deepcopy(p["template"])
+            pb_name = inner["parameters"]["PlaybookName"]["defaultValue"]
+            pid = f"[resourceId('Microsoft.Logic/workflows', '{pb_name}')]"
+            live = copy.deepcopy(r)
+            live["dependsOn"] = []
+            # Content hub copy: the playbook's own template, escaped, with the deployment's values as defaults.
+            ct_params = esc(inner["parameters"])
+            for k, v in p["parameters"].items():
+                if k in ct_params and "value" in v:
+                    ct_params[k]["defaultValue"] = v["value"]
+            ct_params["workspace"] = {"type": "string", "defaultValue": "[parameters('workspace')]"}
+            pb_meta = esc(metadata("Playbook", cid, "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]",
+                                   f"Playbook-{cid}"))
+            pb_meta["location"] = "[[resourceGroup().location]"
+            add_item("Playbook", cid, pb_name, [live], f"Playbook-{cid}", pid,
+                     "[parameters('deployPlaybooks')]", esc(inner["resources"]) + [pb_meta], ct_params,
+                     esc(inner.get("variables", {})))
+            # the live metadata must wait for the nested deployment, not just the workflow id
+            out_res[-1]["dependsOn"] = [f"[resourceId('Microsoft.Resources/deployments', '{r['name']}')]"]
+        elif t.endswith("automationRules"):
+            cid = r["name"].split("/")[-1].rstrip("')]")
+            live = copy.deepcopy(r)
+            if cid in PLAYBOOK_AUTOMATION:
+                live["condition"] = "[and(parameters('deployPlaybooks'), parameters('deployPlaybookAutomationRules'))]"
+                live["dependsOn"] = [f"[resourceId('Microsoft.Resources/deployments', '{d['name']}')]"
+                                     for d in res if d["type"] == "Microsoft.Resources/deployments"]
+            else:
+                live["condition"] = "[parameters('deployAutomationRules')]"
+            live["dependsOn"] = live.get("dependsOn", []) + [
+                f"[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), "
+                f"'Microsoft.SecurityInsights', '{rid}')]" for rid in RULE_QUERIES]
+            out_res.append(live)
+            pid = (f"[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', "
+                   f"parameters('workspace'), 'Microsoft.SecurityInsights', '{cid}')]")
+            out_res.append(metadata("AutomationRule", cid, pid, f"AutomationRule-{cid}", depends=[pid],
+                                    condition=live["condition"]))
+        else:
+            raise SystemExit(f"unhandled resource type {t}")
+
+    # The discovery workbook (new content).
+    wb = discovery_workbook()
+    wb_res = {"type": "Microsoft.Insights/workbooks", "apiVersion": "2022-04-01",
+              "name": f"[guid(parameters('workspace'),'{DISCOVERY_WB_ID}')]",
+              "location": "[parameters('workspaceLocation')]", "kind": "shared",
+              "properties": {"displayName": "Abstract Security - Sentinel Discovery",
+                             "serializedData": json.dumps(wb), "version": "1.0", "category": "sentinel",
+                             "sourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace'))]"}}
+    pid = f"[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'{DISCOVERY_WB_ID}'))]"
+    add_item("Workbook", DISCOVERY_WB_ID, "Abstract Security - Sentinel Discovery", [copy.deepcopy(wb_res)],
+             f"Workbook-{DISCOVERY_WB_ID}", pid, "[parameters('deployDiscoveryWorkbook')]",
+             [wb_res, metadata("Workbook", DISCOVERY_WB_ID, pid, f"Workbook-{DISCOVERY_WB_ID}")])
+
+    # The package record.
+    pkg = copy.deepcopy(package)
+    pp = pkg["properties"]
+    pp.update({"version": VERSION, "displayName": NAME, "publisherDisplayName": "Abstract Security",
+               "contentProductId": f"[concat(take(variables('solutionId'),50),'-','sl','-', uniqueString(concat(variables('solutionId'),'-','Solution','-','{PACKAGE_ID}','-','{VERSION}')))]",
+               "id": f"[concat(take(variables('solutionId'),50),'-','sl','-', uniqueString(concat(variables('solutionId'),'-','Solution','-','{PACKAGE_ID}','-','{VERSION}')))]",
+               "descriptionHtml": (
+                   f"<p><strong>{NAME}</strong>: the Azure ingestion stack and the Sentinel content for Abstract "
+                   "data, deployed together. The data plane (Data Collection Endpoint, Data Collection Rule, "
+                   "AbstractEventLogs_CL, optional ASIM routes, lake table and vendor-native tables) is created by the "
+                   "same deployment. Content: a data connector tile whose status reads the Abstract table and the ASim "
+                   "tables, the ASim_AbstractEvent parser, two analytics rules that read the tables directly and call no "
+                   "workspace function (Defender custom detections cannot call one), three hunting queries, three workbooks (Pipeline "
+                   "Overview, Value &amp; ROI, Sentinel Discovery), three playbooks and three automation rules.</p>"),
+               "dependencies": {"operator": "AND", "criteria": criteria}})
+    pkg["properties"] = pp
+
+    template = {
+        "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+        "contentVersion": "1.0.0.0",
+        "metadata": {"description": f"{NAME} content. Generated by scripts/build_content.py; do not edit."},
+        "parameters": {
+            "workspace": {"type": "string"},
+            "workspaceLocation": {"type": "string"},
+            "abstractBaseUrl": copy.deepcopy(pack["parameters"]["abstractBaseUrl"]),
+            "abstractVendorAccountId": copy.deepcopy(pack["parameters"]["abstractVendorAccountId"]),
+            "keyVaultSecretUri": copy.deepcopy(pack["parameters"]["keyVaultSecretUri"]),
+            "lookbackHours": copy.deepcopy(pack["parameters"]["lookbackHours"]),
+            **{s: {"type": "bool", "defaultValue": True} for s in
+               ["deployDataConnectors", "deployParsers", "deployAnalyticsRules", "deployHuntingQueries",
+                "deployWorkbooks", "deployDiscoveryWorkbook", "deployPlaybooks", "deployAutomationRules"]},
+            "deployPlaybookAutomationRules": {"type": "bool", "defaultValue": False},
+        },
+        "variables": {"solutionId": SOLUTION_ID, "logo": logo},
+        "resources": [pkg] + templates + out_res,
+        "outputs": {"contentTemplateCount": {"type": "int", "value": len(templates)},
+                    "packageId": {"type": "string", "value": PACKAGE_ID}},
+    }
+    return json.dumps(template, indent=2) + "\n"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true", help="exit 1 if content.json is stale")
+    a = ap.parse_args()
+    text = build()
+    if a.check:
+        if not OUT.is_file() or OUT.read_text() != text:
+            print("content.json is stale: run scripts/build_content.py", file=sys.stderr)
+            sys.exit(1)
+        print("content.json current")
+        return
+    OUT.write_text(text)
+    t = json.loads(text)
+    print(f"content.json: {len(t['resources'])} resources, "
+          f"{sum(r['type'].endswith('contentTemplates') for r in t['resources'])} contentTemplates")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Static checks for the Abstract Security for Microsoft Sentinel solution. Standard library only.
+
+Run from anywhere: python3 tests/test_solution.py   (exit 1 on any failure)
+
+Checks:
+  1. No GitHub or IamABS3C reference in mainTemplate.json or createUiDefinition.json (grep -c -i, as the acceptance says).
+  2. Dataflows: the worst case (catch-all + every ASIM route + lake + every vendor lane) is at most 20, every
+     transformation is at most 15,360 characters, and main.bicep carries the deploy-time fail() guard.
+  3. Every contentTemplate contentId is unique, and every one is listed in the package's dependencies.
+  4. No analytics-rule query (live rule or rule template) calls a workspace function: ASim_AbstractEvent, _Im_*,
+     _ASim_*, im<Schema>( or ASim<Schema>( ; Defender custom detections cannot call them.
+  5. createUiDefinition outputs name only real template parameters, and cover every content and routing switch.
+  6. The Competitive & TCO workbook is not in the package.
+  7. content.json and mainTemplate.json are current (rebuilt from their sources).
+  8. NOTICE carries the Microsoft source commit and the MIT licence.
+"""
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+MAIN = HERE / "mainTemplate.json"
+UI = HERE / "createUiDefinition.json"
+CONTENT = HERE / "content.json"
+VENDORS = HERE / "native-vendors.json"
+ASIM = HERE.parent / "_modules" / "sentinel" / "sentinel-asim-routes.generated.json"
+DCR_FLOW_LIMIT = 20
+TRANSFORM_LIMIT = 15360
+FUNCTION_CALL = re.compile(r"ASim_AbstractEvent|\b_Im_\w+|\b_ASim_\w+|\bim[A-Z]\w*\s*\(|\bASim[A-Z][A-Za-z]*\s*\(")
+
+results = []
+
+
+def check(name, ok, detail=""):
+    results.append(ok)
+    print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  ({detail})" if detail else ""))
+
+
+def walk(obj):
+    if isinstance(obj, dict):
+        yield obj
+        for v in obj.values():
+            yield from walk(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from walk(v)
+
+
+def main():
+    # 1. grep acceptance
+    for f in (MAIN, UI):
+        out = subprocess.run(["grep", "-c", "-i", r"github\|IamABS3C", str(f)], capture_output=True, text=True)
+        count = int(out.stdout.strip() or 0)
+        check(f"grep -c -i 'github\\|IamABS3C' {f.name} == 0", count == 0, f"count={count}")
+
+    # 2. dataflows
+    asim = json.loads(ASIM.read_text())["routes"]
+    vendors = json.loads(VENDORS.read_text())["vendors"]
+    worst = 1 + len(asim) + 1 + len(vendors)
+    check(f"worst-case DCR dataflows <= {DCR_FLOW_LIMIT}", worst <= DCR_FLOW_LIMIT,
+          f"1 catch-all + {len(asim)} ASIM + 1 lake + {len(vendors)} vendor = {worst}")
+    longest = max([(len(r["transformKql"]), r["name"]) for r in asim + vendors])
+    check(f"every route transformKql <= {TRANSFORM_LIMIT} chars", longest[0] <= TRANSFORM_LIMIT,
+          f"longest {longest[1]} = {longest[0]}")
+    bicep = (HERE / "main.bicep").read_text()
+    check("main.bicep fails the deployment above 20 dataflows",
+          "dataFlowCount > 20 ? fail(" in bicep and "additionalDataFlows: checkedNativeFlows" in bicep)
+    main_t = json.loads(MAIN.read_text())
+    nv = main_t["parameters"]["nativeVendors"]
+    desc = nv.get("metadata", {}).get("description", "")
+    # No allowedValues: with an empty default the portal form marks the field required. Unknown names fail in bicep instead.
+    check("nativeVendors has no allowedValues, names every catalog vendor, and rejects unknown names",
+          "allowedValues" not in nv and all(v["name"] in desc for v in vendors) and "unknownVendors" in bicep and "nativeVendors has unsupported values" in bicep,
+          f"vendors={[v['name'] for v in vendors]}")
+
+    # 3. contentId uniqueness
+    content = json.loads(CONTENT.read_text())
+    cts = [r for r in content["resources"] if r["type"].endswith("contentTemplates")]
+    ids = [r["properties"]["contentId"] for r in cts]
+    dupes = sorted({i for i in ids if ids.count(i) > 1})
+    check("contentTemplate contentIds unique", not dupes, f"{len(ids)} templates, duplicates={dupes}")
+    pkg = next(r for r in content["resources"] if r["type"].endswith("contentPackages"))
+    listed = {c["contentId"] for c in pkg["properties"]["dependencies"]["criteria"]}
+    check("every contentTemplate listed in the package dependencies", set(ids) == listed,
+          f"missing={sorted(set(ids) - listed)} extra={sorted(listed - set(ids))}")
+    nested = [r for r in walk(main_t) if isinstance(r.get("type"), str) and r["type"].endswith("contentTemplates")]
+    nested_ids = [r["properties"]["contentId"] for r in nested]
+    check("compiled mainTemplate carries the same unique contentIds",
+          sorted(nested_ids) == sorted(ids) and len(set(nested_ids)) == len(nested_ids), f"{len(nested_ids)} in mainTemplate")
+
+    # 4. rule queries
+    rules = [r for r in walk(main_t) if isinstance(r.get("type"), str)
+             and (r["type"].endswith("/alertRules") or r["type"] == "Microsoft.SecurityInsights/AlertRuleTemplates")]
+    bad = [(r["properties"]["displayName"], m.group(0)) for r in rules for m in [FUNCTION_CALL.search(r["properties"]["query"])] if m]
+    check("no rule query calls a workspace function (ASim_AbstractEvent, _Im_*, im*/ASim* parsers)",
+          bool(rules) and not bad, f"{len(rules)} rule objects checked; offenders={bad}")
+
+    # 5. createUiDefinition outputs
+    ui = json.loads(UI.read_text())
+    outputs = set(ui["parameters"]["outputs"])
+    params = set(main_t["parameters"])
+    must = {"createWorkspace", "workspaceName", "principalId", "enableAsim", "asimSchemas",
+            "excludeAsimFromAbstractTable", "lakeTableName", "lakeCategories", "nativeVendors", "deployPlaybooks",
+            "deployDataConnectors", "deployParsers", "deployAnalyticsRules", "deployHuntingQueries", "deployWorkbooks",
+            "deployDiscoveryWorkbook", "deployAutomationRules", "deployPlaybookAutomationRules"}
+    check("createUiDefinition outputs are all template parameters", outputs <= params, f"unknown={sorted(outputs - params)}")
+    check("createUiDefinition covers routing, vendor and content switches", must <= outputs, f"missing={sorted(must - outputs)}")
+    steps = [s["label"] for s in ui["parameters"]["steps"]]
+    check("createUiDefinition step order", steps == ["Abstract app", "Data routing", "Vendor tables", "Content", "Playbooks"],
+          f"steps={steps}")
+
+    # 6. TCO excluded
+    text = MAIN.read_text()
+    check("Competitive & TCO workbook excluded", "f2a3b4c5-6d7e-5f8a-9b0c-1d2e3f4a5b6c" not in text
+          and "TCO Command Center" not in text)
+
+    # 7. generated files current
+    rc = subprocess.run([sys.executable, str(HERE / "scripts" / "build_content.py"), "--check"], capture_output=True, text=True)
+    check("content.json current (build_content.py --check)", rc.returncode == 0, (rc.stdout + rc.stderr).strip())
+    az = shutil.which("az")
+    if az:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "main.json"
+            b = subprocess.run([az, "bicep", "build", "--file", str(HERE / "main.bicep"), "--outfile", str(out)],
+                               capture_output=True, text=True)
+            same = b.returncode == 0 and json.loads(out.read_text()).get("resources") == main_t.get("resources") \
+                and json.loads(out.read_text()).get("parameters") == main_t.get("parameters")
+            check("mainTemplate.json current (az bicep build)", same, "" if b.returncode == 0 else b.stderr.strip()[:200])
+    else:
+        print("SKIP  mainTemplate.json current (az not installed)")
+
+    # 8. NOTICE
+    notice = (HERE / "NOTICE").read_text()
+    ref = json.loads(VENDORS.read_text())["ref"]
+    check("NOTICE names the Microsoft source commit and the MIT licence", ref in notice and "MIT License" in notice
+          and "Copyright (c) Microsoft Corporation" in notice, ref)
+
+    print(f"\n{sum(results)}/{len(results)} checks passed")
+    return 0 if all(results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

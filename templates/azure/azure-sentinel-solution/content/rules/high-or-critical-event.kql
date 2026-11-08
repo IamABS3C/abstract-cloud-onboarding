@@ -1,0 +1,22 @@
+// Abstract Security - High or Critical event.
+// Reads the tables directly and calls no workspace function (Defender custom detections cannot call them).
+// The Abstract table holds what no ASIM dataflow took (findings, alerts and unmapped events); the ASim
+// tables hold the Abstract events the ASIM dataflows took, recognised by AdditionalFields.AbstractEventId.
+let lookback = 1h;
+union isfuzzy=true
+    (AbstractEventLogs_CL
+        | where TimeGenerated > ago(lookback)
+        | extend AbstractSeverity = tolower(coalesce(severity, tostring(event.severity)))
+        | where AbstractSeverity in ("high", "critical")
+        | project TimeGenerated, AbstractSeverity, EventProduct = product, EventMessage = message,
+            SrcIpAddr = coalesce(source_ipv4, source_ipv6, source_address), ActorUsername = coalesce(user_name, user_id),
+            AbstractInsightId = acs_id, SourceTable = "AbstractEventLogs_CL"),
+    (union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs,
+        ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs
+        | where TimeGenerated > ago(lookback)
+        | where isnotnull(AdditionalFields.AbstractEventId) and EventSeverity == "High"
+        | project TimeGenerated, AbstractSeverity = "high", EventProduct, EventMessage = column_ifexists("EventMessage", ""),
+            SrcIpAddr = column_ifexists("SrcIpAddr", ""),
+            ActorUsername = coalesce(column_ifexists("ActorUsername", ""), column_ifexists("TargetUsername", "")),
+            AbstractInsightId = tostring(AdditionalFields.AbstractEventId), SourceTable = Type)
+| project TimeGenerated, AbstractSeverity, EventProduct, EventMessage, SrcIpAddr, ActorUsername, AbstractInsightId, SourceTable

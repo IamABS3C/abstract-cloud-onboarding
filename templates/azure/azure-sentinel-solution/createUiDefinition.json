@@ -1,0 +1,451 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/0.1.2-preview/CreateUIDefinition.MultiVm.json#",
+  "handler": "Microsoft.Azure.CreateUIDef",
+  "version": "0.1.2-preview",
+  "parameters": {
+    "config": {
+      "isWizard": false,
+      "basics": {
+        "description": "**Abstract Security for Microsoft Sentinel** sets up, in one deployment, everything Abstract needs to deliver data into Microsoft Sentinel: the Data Collection Endpoint and Rule, the Abstract table and the routes you choose (ASIM tables, a lake table, vendor tables), plus the Abstract content: data connector tile, parser, analytics rules, hunting queries, workbooks, playbooks and automation rules. Deploy it into the resource group of the Sentinel workspace.",
+        "location": {
+          "label": "Region",
+          "toolTip": "Region for a new workspace and for the Data Collection Endpoint and Rule. For an existing workspace, choose the workspace's region (or set it below).",
+          "resourceTypes": [
+            "Microsoft.OperationalInsights/workspaces"
+          ]
+        }
+      }
+    },
+    "basics": [
+      {
+        "name": "workspaceMode",
+        "type": "Microsoft.Common.OptionsGroup",
+        "label": "Log Analytics workspace",
+        "defaultValue": "Create a new workspace with Microsoft Sentinel",
+        "toolTip": "Create a new workspace, or use a workspace in this resource group that already runs Microsoft Sentinel.",
+        "constraints": {
+          "allowedValues": [
+            {
+              "label": "Create a new workspace with Microsoft Sentinel",
+              "value": "Create"
+            },
+            {
+              "label": "Use an existing Sentinel workspace in this resource group",
+              "value": "Existing"
+            }
+          ],
+          "required": true
+        }
+      },
+      {
+        "name": "workspaceNameNew",
+        "type": "Microsoft.Common.TextBox",
+        "label": "New workspace name",
+        "placeholder": "Leave empty to generate abstract-sentinel-<hash>",
+        "toolTip": "4 to 63 letters, digits and hyphens. Leave empty to generate a name.",
+        "constraints": {
+          "required": false,
+          "regex": "^$|^[A-Za-z0-9][A-Za-z0-9-]{2,61}[A-Za-z0-9]$",
+          "validationMessage": "4 to 63 letters, digits and hyphens, starting and ending with a letter or digit."
+        },
+        "visible": "[equals(basics('workspaceMode'), 'Create')]"
+      },
+      {
+        "name": "workspaceRetentionDays",
+        "type": "Microsoft.Common.Slider",
+        "label": "Retention of the new workspace (days)",
+        "min": 7,
+        "max": 730,
+        "defaultValue": 90,
+        "showStepMarkers": false,
+        "visible": "[equals(basics('workspaceMode'), 'Create')]"
+      },
+      {
+        "name": "workspaceNameExisting",
+        "type": "Microsoft.Common.TextBox",
+        "label": "Existing workspace name",
+        "toolTip": "Find it: Microsoft Sentinel > your workspace, or az monitor log-analytics workspace list -g <resource group> --query \"[].name\" -o tsv",
+        "constraints": {
+          "required": "[equals(basics('workspaceMode'), 'Existing')]",
+          "regex": "^[A-Za-z0-9][A-Za-z0-9-]{2,61}[A-Za-z0-9]$",
+          "validationMessage": "Enter the workspace name exactly as it appears in this resource group."
+        },
+        "visible": "[equals(basics('workspaceMode'), 'Existing')]"
+      },
+      {
+        "name": "existingWorkspaceLocation",
+        "type": "Microsoft.Common.TextBox",
+        "label": "Region of the existing workspace",
+        "placeholder": "Leave empty when it is the region chosen above",
+        "toolTip": "The Data Collection Endpoint and Rule must be in the workspace's region, for example eastus2. Find it: az monitor log-analytics workspace show -g <resource group> -n <workspace> --query location -o tsv",
+        "constraints": {
+          "required": false,
+          "regex": "^$|^[a-z0-9]+$",
+          "validationMessage": "An Azure region name such as eastus2."
+        },
+        "visible": "[equals(basics('workspaceMode'), 'Existing')]"
+      }
+    ],
+    "steps": [
+      {
+        "name": "app",
+        "label": "Abstract app",
+        "elements": [
+          {
+            "name": "appInfo",
+            "type": "Microsoft.Common.InfoBox",
+            "visible": true,
+            "options": {
+              "icon": "Info",
+              "text": "Abstract sends data as an Entra ID app registration. ARM cannot create an app or its secret, so create the app first (or ask Abstract to), then enter its service principal Object ID here. The deployment grants it Monitoring Metrics Publisher on the Data Collection Rule only, which is all the Logs Ingestion API needs."
+            }
+          },
+          {
+            "name": "principalId",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Service principal Object ID",
+            "placeholder": "00000000-0000-0000-0000-000000000000",
+            "toolTip": "Find it: Entra ID > Enterprise applications > your Abstract app > Object ID. It is NOT the Application (client) ID. Or: az ad sp show --id <application-client-id> --query id -o tsv. Leave empty to grant the role yourself later.",
+            "constraints": {
+              "required": false,
+              "regex": "^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+              "validationMessage": "A GUID, or empty."
+            }
+          }
+        ]
+      },
+      {
+        "name": "routing",
+        "label": "Data routing",
+        "elements": [
+          {
+            "name": "routingInfo",
+            "type": "Microsoft.Common.InfoBox",
+            "visible": true,
+            "options": {
+              "icon": "Info",
+              "text": "Every event Abstract sends arrives on one stream, Custom-AbstractEventLogs_CL. The Data Collection Rule decides where it is stored: the Abstract table (AbstractEventLogs_CL), Microsoft's ASIM tables, a lake-only table, and the vendor tables on the next step. Azure allows 20 routes (dataflows) per rule; the deployment stops before changing anything if your choices exceed that."
+            }
+          },
+          {
+            "name": "enableAsim",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "Write mapped events into Microsoft's ASIM tables",
+            "toolTip": "ASIM analytics rules, hunting queries and workbooks already in the workspace then see Abstract data too. Expect new alerts, and duplicates where a Microsoft connector already collects the same vendor."
+          },
+          {
+            "name": "asimSchemas",
+            "type": "Microsoft.Common.DropDown",
+            "label": "ASIM schemas",
+            "multiselect": true,
+            "selectAll": true,
+            "defaultValue": [
+              {
+                "value": "AuditEvent"
+              },
+              {
+                "value": "Authentication"
+              },
+              {
+                "value": "Dns"
+              },
+              {
+                "value": "FileEvent"
+              },
+              {
+                "value": "NetworkSession"
+              },
+              {
+                "value": "ProcessEvent"
+              },
+              {
+                "value": "RegistryEvent"
+              },
+              {
+                "value": "WebSession"
+              }
+            ],
+            "constraints": {
+              "allowedValues": [
+                {
+                  "label": "Audit events",
+                  "value": "AuditEvent"
+                },
+                {
+                  "label": "Authentication",
+                  "value": "Authentication"
+                },
+                {
+                  "label": "DNS",
+                  "value": "Dns"
+                },
+                {
+                  "label": "File events",
+                  "value": "FileEvent"
+                },
+                {
+                  "label": "Network sessions",
+                  "value": "NetworkSession"
+                },
+                {
+                  "label": "Process events",
+                  "value": "ProcessEvent"
+                },
+                {
+                  "label": "Registry events",
+                  "value": "RegistryEvent"
+                },
+                {
+                  "label": "Web sessions",
+                  "value": "WebSession"
+                }
+              ],
+              "required": "[steps('routing').enableAsim]"
+            },
+            "visible": "[steps('routing').enableAsim]"
+          },
+          {
+            "name": "excludeAsimFromAbstractTable",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "One copy: keep ASIM-mapped events out of the Abstract table",
+            "toolTip": "Each event an ASIM route takes is stored once, in its ASim table. This solution's analytics rules read both. Your own queries that read only AbstractEventLogs_CL stop seeing those events.",
+            "visible": "[steps('routing').enableAsim]"
+          },
+          {
+            "name": "lakeTableName",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Lake table name",
+            "placeholder": "AbstractLake_CL (leave empty for no lake route)",
+            "toolTip": "A table on the Auxiliary (data lake) plan for events nothing in Sentinel reads. Searchable with KQL in the lake, but analytics rules do not run on it. Must end in _CL.",
+            "constraints": {
+              "required": false,
+              "regex": "^$|^[A-Za-z][A-Za-z0-9_]{0,40}_CL$",
+              "validationMessage": "A table name ending in _CL, or empty."
+            }
+          },
+          {
+            "name": "lakeCategories",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Event categories for the lake",
+            "placeholder": "network, dns",
+            "toolTip": "Comma-separated event categories sent to the lake table instead of the Abstract table. Events an ASIM route takes never go to the lake.",
+            "constraints": {
+              "required": "[not(empty(steps('routing').lakeTableName))]",
+              "regex": "^$|^[A-Za-z_]+( *, *[A-Za-z_]+)*$",
+              "validationMessage": "Category names separated by commas, for example network, dns."
+            },
+            "visible": "[not(empty(steps('routing').lakeTableName))]"
+          },
+          {
+            "name": "customTablePlan",
+            "type": "Microsoft.Common.DropDown",
+            "label": "Abstract table plan",
+            "defaultValue": "Keep (new table: Analytics)",
+            "toolTip": "Analytics runs analytics rules; Basic and Auxiliary are cheaper and do not. Keep never changes an existing table's plan.",
+            "constraints": {
+              "allowedValues": [
+                {
+                  "label": "Keep (new table: Analytics)",
+                  "value": "Keep"
+                },
+                {
+                  "label": "Analytics",
+                  "value": "Analytics"
+                },
+                {
+                  "label": "Basic",
+                  "value": "Basic"
+                },
+                {
+                  "label": "Auxiliary (data lake)",
+                  "value": "Auxiliary"
+                }
+              ]
+            }
+          },
+          {
+            "name": "enableDcrErrorLogs",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "Record ingestion errors in DCRLogErrors",
+            "defaultValue": true
+          }
+        ]
+      },
+      {
+        "name": "vendors",
+        "label": "Vendor tables",
+        "elements": [
+          {
+            "name": "vendorInfo",
+            "type": "Microsoft.Common.InfoBox",
+            "visible": true,
+            "options": {
+              "icon": "Info",
+              "text": "For each vendor selected, the Data Collection Rule also maps the vendor's raw record (event.original) into that vendor's own Sentinel table, using the transformation Microsoft publishes for the vendor's connector. Install the vendor's solution from Content hub for its parsers, rules and workbooks; they then run unchanged on Abstract-delivered data. The table is created if missing."
+            }
+          },
+          {
+            "name": "nativeVendors",
+            "type": "Microsoft.Common.DropDown",
+            "label": "Vendor tables",
+            "multiselect": true,
+            "defaultValue": [],
+            "constraints": {
+              "allowedValues": [
+                {
+                  "label": "Okta (OktaV2_CL, for the Okta Single Sign-On solution)",
+                  "value": "okta"
+                }
+              ],
+              "required": false
+            }
+          }
+        ]
+      },
+      {
+        "name": "content",
+        "label": "Content",
+        "elements": [
+          {
+            "name": "contentInfo",
+            "type": "Microsoft.Common.TextBlock",
+            "visible": true,
+            "options": {
+              "text": "The solution always registers its package and content templates, so Content hub lists them. Choose which items to install and run now. Analytics and automation rules install disabled."
+            }
+          },
+          {
+            "name": "deployDataConnectors",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "Data connector tile (status reads the Abstract table and the ASim tables)",
+            "defaultValue": true
+          },
+          {
+            "name": "deployParsers",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "ASim_AbstractEvent parser (used by the hunting queries)",
+            "defaultValue": true
+          },
+          {
+            "name": "deployAnalyticsRules",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "Analytics rules (2, disabled)",
+            "defaultValue": true
+          },
+          {
+            "name": "deployHuntingQueries",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "Hunting queries (3)",
+            "defaultValue": true
+          },
+          {
+            "name": "deployWorkbooks",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "Workbooks: Pipeline Overview, Value & ROI",
+            "defaultValue": true
+          },
+          {
+            "name": "deployDiscoveryWorkbook",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "Workbook: Sentinel Discovery",
+            "defaultValue": true
+          },
+          {
+            "name": "deployAutomationRules",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "Automation rule that labels incidents from these rules (disabled)",
+            "defaultValue": true
+          }
+        ]
+      },
+      {
+        "name": "playbooks",
+        "label": "Playbooks",
+        "elements": [
+          {
+            "name": "deployPlaybooks",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "Install the playbooks (Enrich incident, Verdict, Tune at source)",
+            "defaultValue": true
+          },
+          {
+            "name": "abstractBaseUrl",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Abstract API base URL",
+            "defaultValue": "https://api.abstractsecurity.app",
+            "constraints": {
+              "required": false
+            },
+            "visible": "[steps('playbooks').deployPlaybooks]"
+          },
+          {
+            "name": "abstractVendorAccountId",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Abstract vendor account id",
+            "placeholder": "Leave empty to set it later",
+            "toolTip": "Sent as x-as-vendor-account-id. Find it in Abstract under your account settings.",
+            "constraints": {
+              "required": false
+            },
+            "visible": "[steps('playbooks').deployPlaybooks]"
+          },
+          {
+            "name": "keyVaultSecretUri",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Key Vault secret URI of the Abstract API key",
+            "placeholder": "https://<vault>.vault.azure.net/secrets/abstract-api-key",
+            "toolTip": "The playbooks read the key at run time through their managed identities; grant each Key Vault Secrets User. The key is never stored in the deployment. Leave empty to set it later.",
+            "constraints": {
+              "required": false
+            },
+            "visible": "[steps('playbooks').deployPlaybooks]"
+          },
+          {
+            "name": "deployPlaybookAutomationRules",
+            "type": "Microsoft.Common.CheckBox",
+            "label": "Automation rules that run the Verdict and Tune-at-source playbooks (disabled)",
+            "toolTip": "Needs Microsoft Sentinel Automation Contributor granted to Azure Security Insights on this resource group about 10 minutes before you deploy; without it the deployment fails.",
+            "visible": "[steps('playbooks').deployPlaybooks]"
+          },
+          {
+            "name": "playbookRbacInfo",
+            "type": "Microsoft.Common.InfoBox",
+            "visible": "[and(steps('playbooks').deployPlaybooks, steps('playbooks').deployPlaybookAutomationRules)]",
+            "options": {
+              "icon": "Warning",
+              "text": "Before deploying, someone with Owner or User Access Administrator runs: az role assignment create --assignee 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --role \"Microsoft Sentinel Automation Contributor\" --scope /subscriptions/<subscription>/resourceGroups/<this resource group>, then waits about 10 minutes."
+            }
+          }
+        ]
+      }
+    ],
+    "outputs": {
+      "location": "[location()]",
+      "createWorkspace": "[equals(basics('workspaceMode'), 'Create')]",
+      "workspaceName": "[if(equals(basics('workspaceMode'), 'Create'), coalesce(basics('workspaceNameNew'), ''), basics('workspaceNameExisting'))]",
+      "workspaceRetentionDays": "[coalesce(basics('workspaceRetentionDays'), 90)]",
+      "existingWorkspaceLocation": "[if(equals(basics('workspaceMode'), 'Existing'), coalesce(basics('existingWorkspaceLocation'), ''), '')]",
+      "principalId": "[coalesce(steps('app').principalId, '')]",
+      "enableAsim": "[steps('routing').enableAsim]",
+      "asimSchemas": "[if(steps('routing').enableAsim, steps('routing').asimSchemas, parse('[]'))]",
+      "excludeAsimFromAbstractTable": "[and(steps('routing').enableAsim, steps('routing').excludeAsimFromAbstractTable)]",
+      "lakeTableName": "[coalesce(steps('routing').lakeTableName, '')]",
+      "lakeCategories": "[if(empty(coalesce(steps('routing').lakeCategories, '')), parse('[]'), split(replace(steps('routing').lakeCategories, ' ', ''), ','))]",
+      "customTablePlan": "[steps('routing').customTablePlan]",
+      "enableDcrErrorLogs": "[steps('routing').enableDcrErrorLogs]",
+      "nativeVendors": "[coalesce(steps('vendors').nativeVendors, parse('[]'))]",
+      "deployDataConnectors": "[steps('content').deployDataConnectors]",
+      "deployParsers": "[steps('content').deployParsers]",
+      "deployAnalyticsRules": "[steps('content').deployAnalyticsRules]",
+      "deployHuntingQueries": "[steps('content').deployHuntingQueries]",
+      "deployWorkbooks": "[steps('content').deployWorkbooks]",
+      "deployDiscoveryWorkbook": "[steps('content').deployDiscoveryWorkbook]",
+      "deployAutomationRules": "[steps('content').deployAutomationRules]",
+      "deployPlaybooks": "[steps('playbooks').deployPlaybooks]",
+      "deployPlaybookAutomationRules": "[and(steps('playbooks').deployPlaybooks, steps('playbooks').deployPlaybookAutomationRules)]",
+      "abstractBaseUrl": "[coalesce(steps('playbooks').abstractBaseUrl, 'https://api.abstractsecurity.app')]",
+      "abstractVendorAccountId": "[coalesce(steps('playbooks').abstractVendorAccountId, '')]",
+      "keyVaultSecretUri": "[coalesce(steps('playbooks').keyVaultSecretUri, '')]"
+    }
+  }
+}

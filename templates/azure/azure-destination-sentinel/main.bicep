@@ -127,6 +127,12 @@ param customTableRetentionDays int = 0
 @allowed(['Keep', 'Analytics', 'Basic', 'Auxiliary'])
 param customTablePlan string = 'Keep'
 
+@description('Extra tables to create before the Data Collection Rule, for dataflows passed in additionalDataFlows (for example a vendor table such as OktaV2_CL). Each item is {name, columns}, columns in Log Analytics table format. Empty (default) creates none. Used by the Abstract Security for Microsoft Sentinel solution; leave empty when deploying this template on its own.')
+param additionalTables array = []
+
+@description('Extra DCR dataflows on the Abstract stream, each {transformKql, outputStream}. They read the same Custom-<table> stream as the catch-all and do not change what the catch-all keeps. Empty (default) adds none. Azure allows at most 20 dataflows per DCR, counting the catch-all, the ASIM routes and the lake route. Used by the Abstract Security for Microsoft Sentinel solution; leave empty when deploying this template on its own.')
+param additionalDataFlows array = []
+
 // ---------------------------------------------------------------------------
 // RBAC for the Abstract service principal (granted on the DCR)
 // ---------------------------------------------------------------------------
@@ -219,6 +225,18 @@ var lakeFlows = lakeEnabled ? [
   }
 ] : []
 
+// Caller-supplied dataflows on the same input stream (see additionalDataFlows).
+var extraFlows = [for flow in additionalDataFlows: {
+  streams: [
+    streamName
+  ]
+  destinations: [
+    logAnalyticsDestinationName
+  ]
+  transformKql: flow.transformKql
+  outputStream: flow.outputStream
+}]
+
 // Stream name for a DCR-based custom table is always Custom-<table>.
 var streamName = 'Custom-${customTableName}'
 var logAnalyticsDestinationName = 'abstractSentinelWorkspace'
@@ -284,6 +302,20 @@ resource lakeTable 'Microsoft.OperationalInsights/workspaces/tables@2026-03-01' 
   ] : []
 }
 
+// Tables for additionalDataFlows (created only when that parameter supplies them).
+resource additionalTable 'Microsoft.OperationalInsights/workspaces/tables@2026-03-01' = [for table in additionalTables: {
+  name: '${effectiveWorkspaceName}/${table.name}'
+  properties: {
+    schema: {
+      name: table.name
+      columns: table.columns
+    }
+  }
+  dependsOn: createWorkspace ? [
+    workspace
+  ] : []
+}]
+
 // ---------------------------------------------------------------------------
 // Data Collection Endpoint
 // ---------------------------------------------------------------------------
@@ -336,11 +368,12 @@ resource dcr 'Microsoft.Insights/dataCollectionRules@2024-03-11' = {
         transformKql: catchAllTransformKql
         outputStream: streamName
       }
-    ], asimFlows, lakeFlows)
+    ], asimFlows, lakeFlows, extraFlows)
   }
   dependsOn: [
     customTable
     lakeTable
+    additionalTable
     sentinelOnboarding
   ]
 }
@@ -398,6 +431,7 @@ output dataCollectionRuleImmutableId string = dcr.properties.immutableId
 output dataCollectionEndpointUrl string = dce.properties.logsIngestion.endpoint
 output logStreamName string = streamName
 output rbacAssigned bool = !empty(principalId)
+output dataFlowCount int = 1 + length(asimFlows) + length(lakeFlows) + length(extraFlows)
 
 output abstractSentinelOnboarding object = {
   azureMonitorDetails: {

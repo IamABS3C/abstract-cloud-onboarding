@@ -1,0 +1,1 @@
+"message": "Deployment template validation failed: 'The template variable 'checkedNativeFlows' is not valid: The Data Collection Rule would have 21 dataflows; Azure allows 20. Remove ASIM schemas or vendors from nativeVendors.. Please see https://aka.ms/arm-functions for usage details.'.

@@ -1,0 +1,24 @@
+KQL: OktaV2_CL | where EventOriginalUid == '1fb96305-da3c-11ee-a94d-1d87109dfcdf' | summarize n = count(), lastTime = max(TimeGenerated), received = max(_TimeReceived) by EventOriginalType, ActorUsername, SrcIpAddr, EventResult, ActorDisplayName, DomainName
+[
+  {
+    "ActorDisplayName": "Developer Free",
+    "ActorUsername": "web@okta.com",
+    "DomainName": "",
+    "EventOriginalType": "application.lifecycle.update",
+    "EventResult": "Success",
+    "SrcIpAddr": "12.23.45.66",
+    "TableName": "PrimaryResult",
+    "lastTime": "2026-11-08T08:08:12.066Z",
+    "n": "1",
+    "received": "2026-11-08T08:08:12.9510029Z"
+  }
+]
+KQL: OktaV2_CL | where EventOriginalUid == '1fb96305-da3c-11ee-a94d-1d87109dfcdf' | project TimeGenerated, columns = pack_all() | extend total = array_length(bag_keys(columns)) | mv-apply k = bag_keys(columns) on (summarize nonEmpty = countif(isnotempty(tostring(columns[tostring(k)])))) | project TimeGenerated, total, nonEmpty
+[
+  {
+    "TableName": "PrimaryResult",
+    "TimeGenerated": "2026-11-08T08:08:12.066Z",
+    "nonEmpty": "49",
+    "total": "61"
+  }
+]

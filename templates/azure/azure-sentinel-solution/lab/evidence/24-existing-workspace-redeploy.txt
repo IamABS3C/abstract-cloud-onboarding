@@ -1,0 +1,6 @@
+{
+  "cid": "b9b22415-6102-4892-afc6-2c91df0167a8",
+  "dcr": "dcr-1fb66e6e85a24c0fb9dab053624adf0c",
+  "state": "Succeeded",
+  "ws": "abstract-sentinel-rdkarswaom2d2"
+}

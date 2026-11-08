@@ -244,6 +244,22 @@ parameters:
   - ServicePrincipal
   - User
   - Group
+- name: additionalTables
+  type: array
+  required: false
+  description: Extra tables to create before the Data Collection Rule, for the dataflows in additionalDataFlows
+    (for example a vendor table such as OktaV2_CL). Each item is {name, columns}. Empty (default) creates none.
+    Set by the Abstract Security for Microsoft Sentinel solution; leave empty when deploying this template on
+    its own.
+  default: []
+- name: additionalDataFlows
+  type: array
+  required: false
+  description: Extra DCR dataflows on the Abstract stream, each {transformKql, outputStream}. They read the
+    same stream as the catch-all and do not change what it keeps. Azure allows at most 20 dataflows per DCR,
+    counting the catch-all, the ASIM routes and the lake route. Set by the Abstract Security for Microsoft
+    Sentinel solution; leave empty when deploying this template on its own.
+  default: []
 outputs:
 - workspaceName
 - workspaceResourceId
@@ -252,6 +268,7 @@ outputs:
 - dataCollectionEndpointUrl
 - logStreamName
 - rbacAssigned
+- dataFlowCount
 - abstractSentinelOnboarding
 verify:
 - check: The outputs carry the three values the Abstract destination needs (from ./deploy.sh; after a portal deploy, use the name shown under the resource group's Deployments)

@@ -1,0 +1,13 @@
+Okta lane provenance (measured 2026-11-08):
+- native-vendors.json okta.transformKql / table come from Abstract-MS-Azure- commit fbcfa43 (2026-09-28),
+  solutions/parameters/sentinel-source-routes.generated.json (read with git show; that repo was not written).
+- Re-running that commit's gen-sentinel-source-routes.py against Microsoft Azure-Sentinel at
+  f6cc4352c34b84d781735967808cfc953376e7f2 printed: "okta: -> Custom-OktaV2_CL (4388 chars)" and
+  "regenerated == 09-28 artifact: True".
+- Against the Okta Single Sign-On 3.2.2 package currently in Content hub (contentProductPackages
+  azuresentinel.azure-sentinel-solution-okta-sl-tbfqxh4zi6gbw): OktaV2_CL columns 58 vs ours 58, no
+  differences; input stream columns 17 vs 17, no differences; Microsoft transform body identical to ours
+  after the source -> abstractSource rename.
+- Lab fixture lab/fixtures/okta-system-log-sample.json = abstract-integrations okta/sample_data/events.json
+  at commit 7e925e892a5918ffd5092b44ca0f59fe1a57efdb (Okta developer-org record); only `published` is
+  changed, at send time, by send_test_events.py.

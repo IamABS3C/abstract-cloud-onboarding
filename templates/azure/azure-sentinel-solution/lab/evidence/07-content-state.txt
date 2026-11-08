@@ -1,0 +1,110 @@
+## contentPackages
+[
+  {
+    "contentId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
+    "displayName": "Abstract Security for Microsoft Sentinel",
+    "installedVersion": null,
+    "kind": "Solution",
+    "name": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
+    "version": "4.0.0"
+  },
+  {
+    "contentId": "azuresentinel.azure-sentinel-solution-okta",
+    "displayName": "Okta Single Sign-On",
+    "installedVersion": null,
+    "kind": "Solution",
+    "name": "azuresentinel.azure-sentinel-solution-okta",
+    "version": "3.2.2"
+  }
+]
+## contentTemplates (packageId = Abstract)
+Kind           Name                                                   ContentId                             Version
+-------------  -----------------------------------------------------  ------------------------------------  ---------
+Workbook       Abstract Security - Sentinel Discovery                 d07cfab9-8d01-51ae-854f-d42da10b792f  4.0.0
+Workbook       Abstract Security - Pipeline Overview                  d67cbed4-8474-5230-8f45-e06905417e1b  4.0.0
+HuntingQuery   Abstract - Rare or newly-seen product activity         b0622120-583b-52dd-ad91-584ac3d09df4  4.0.0
+HuntingQuery   Abstract - High cumulative-risk identities             880d9fb9-9f9a-532c-b9a2-78ebb936f374  4.0.0
+Workbook       Abstract Security - Value & ROI                        e1f2a3b4-5c6d-5e7f-8a9b-0c1d2e3f4a5b  4.0.0
+AnalyticsRule  Abstract Security - High or Critical event             c0543ccb-b53d-5e56-917f-9210def2c413  4.0.0
+AnalyticsRule  Abstract - Repeated auth failures followed by success  7918c399-841e-5466-ade1-8dc5ac08a6c5  4.0.0
+DataConnector  Abstract Security (Security Data Pipeline)             a05f654e-4beb-537f-bc76-a086be9a1df8  4.0.0
+Parser         ASim_AbstractEvent                                     a747a581-030c-585b-b7fe-0d56a851727b  4.0.0
+Playbook       Abstract-Enrich-Incident                               1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6  4.0.0
+HuntingQuery   Abstract - Daily value & reduction summary             c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e  4.0.0
+Playbook       Abstract-Verdict                                       2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607  4.0.0
+Playbook       Abstract-Tune-At-Source                                3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718  4.0.0
+## contentTemplates count by package
+## alertRules
+Name                                                   Enabled    Kind
+-----------------------------------------------------  ---------  ---------
+Advanced Multistage Attack Detection                   True       Fusion
+Abstract Security - High or Critical event             False      Scheduled
+Abstract - Repeated auth failures followed by success  False      Scheduled
+## automationRules
+Name                                                       Enabled
+---------------------------------------------------------  ---------
+Abstract - Tag & prioritize Abstract-originated incidents  False
+## dataConnectorDefinitions
+Name                       Title
+-------------------------  ------------------------------------------
+AbstractSecurityConnector  Abstract Security (Security Data Pipeline)
+## workbooks in RG
+Name                                  Display
+------------------------------------  --------------------------------------
+a0754a06-189b-57df-bd2f-ef136b34dd84  Abstract Security - Pipeline Overview
+83705bce-b38e-55c3-abae-da45f59e01ab  Abstract Security - Sentinel Discovery
+3f700875-0340-57b6-94c2-52225d14e6f4  Abstract Security - Value & ROI
+Abstract Security - Pipeline Overview
+Abstract Security - Sentinel Discovery
+Abstract Security - Value & ROI
+## savedSearches
+Name                                                                                                               Display                                                                                          Cat                        Alias
+-----------------------------------------------------------------------------------------------------------------  -----------------------------------------------------------------------------------------------  -------------------------  ------------------
+abstract_dailyvaluesummary                                                                                         Abstract - Daily value & reduction summary                                                       Hunting Queries
+abstract_highriskidentities                                                                                        Abstract - High cumulative-risk identities                                                       Hunting Queries
+abstract_rareproduct                                                                                               Abstract - Rare or newly-seen product activity                                                   Hunting Queries
+asim_abstractevent                                                                                                 ASim_AbstractEvent                                                                               ASIM                       ASim_AbstractEvent
+oktasso                                                                                                            Backward Compatibility Parser for Okta SSO                                                       Microsoft Sentinel Parser  OktaSSO
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|AllEvents                                             All Events                                                                                       Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|EventsWithStartedinEventID                            Count of Events containing the word "started" grouped by EventID                                 Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|EventsByEventLog                                      Count of Events grouped by Event Log                                                             Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|EventsByEventSource                                   Count of Events grouped by Event Source                                                          Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|EventsByEventsID                                      Count of Events grouped by Event ID                                                              Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|WarningEvents                                         All Events with level "Warning"                                                                  Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|CountOfWarningEvents                                  Count of Events with level "Warning" grouped by Event ID                                         Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|NoOfConnectionsToOMSDKService                         How many connections to Operations Manager's SDK service by day                                  Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|EventsInOMBetween2000to3000                           Events in the Operations Manager Event Log whose Event ID is in the range between 2000 and 3000  Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|ServerRestartTime                                     When did my servers initiate restart?                                                            Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|WindowsFireawallPolicySettingsChanged                 Windows Firewall Policy settings have changed                                                    Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|WindowsFireawallPolicySettingsChangedByMachines       On which machines and how many times have Windows Firewall Policy settings changed               Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|ListAllIISLogEntries                                  All IIS Log Entries                                                                              Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|DisplayBreakdownRespondCodes                          Shows breakdown of response codes                                                                Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|FindMaximumTimeTakenForEachPage                       Find the maximum time taken for each page                                                        Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|Show404PagesList                                      Shows which pages people are getting a 404 for                                                   Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|AverageHTTPRequestTimeHTTPMethod                      Average HTTP Request time by HTTP Method                                                         Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|ShowServersThrowingInternalServerError                Shows servers that are throwing internal server error                                            Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|CountIISLogEntriesHTTPRequestMethod                   Count of IIS Log Entries by HTTP Request Method                                                  Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|CountIISLogEntriesHTTPUserAgent                       Count of IIS Log Entries by HTTP User Agent                                                      Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|CountIISLogEntriesClientIPAddress                     Count of IIS Log Entries by Client IP Address                                                    Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|IISLogEntriesForClientIP                              IIS Log Entries for a specific client IP Address (replace with your own)                         Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|CountOfIISLogEntriesByURLRequestedByClient            Count of IIS Log Entries by URL requested by client (without query strings)                      Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|CountOfIISLogEntriesByHostRequestedByClient           Count of IIS Log Entries by Host requested by client                                             Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|CountOfIISLogEntriesByURLForHost                      Count of IIS Log Entries by URL for the host "www.contoso.com" (replace with your own)           Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|TotalBytesSentByClientIPAddress                       Total Bytes sent by Client IP Address                                                            Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|TotalBytesReceivedByEachAzureRoleInstance             Total Bytes received by each Azure Role Instance                                                 Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|TotalBytesReceivedByEachIISComputer                   Total Bytes received by each IIS Computer                                                        Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|TotalBytesRespondedToClientsByEachIISServerIPAddress  Total Bytes responded back to clients by each IIS ServerIP Address                               Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|TotalBytesRespondedToClientsByClientIPAddress         Total Bytes responded back to clients by Client IP Address                                       Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|AverageHTTPRequestTimeByClientIPAddress               Average HTTP Request time by Client IP Address                                                   Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|AllSyslog                                             All Syslogs                                                                                      Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|AllSyslogsWithErrors                                  All Syslog Records with Errors                                                                   Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|AllSyslogByFacility                                   All Syslog Records grouped by Facility                                                           Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_LogManagement|AllSyslogByProcessName                                All Syslog Records grouped by ProcessName                                                        Log Management
+LogManagement(abstract-sentinel-rdkarswaom2d2)_General|dataPointsPerManagementGroup                                Which Management Group is generating the most data points?                                       General Exploration
+LogManagement(abstract-sentinel-rdkarswaom2d2)_General|dataTypeDistribution                                        Distribution of data Types                                                                       General Exploration
+LogManagement(abstract-sentinel-rdkarswaom2d2)_General|AlphabeticallySortedComputers                               All Computers with their most recent data                                                        General Exploration
+LogManagement(abstract-sentinel-rdkarswaom2d2)_General|StaleComputers                                              Stale Computers (data older than 24 hours)                                                       General Exploration
+## logic apps
+Abstract-Tune-At-Source
+Abstract-Enrich-Incident
+Abstract-Verdict

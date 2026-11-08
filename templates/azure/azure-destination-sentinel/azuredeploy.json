@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "16168110555530820303"
+      "templateHash": "5311871389583768308"
     }
   },
   "parameters": {
@@ -191,6 +191,20 @@
         "description": "Table plan for the Abstract table. Keep (default) keeps the plan an existing table already has, and create a new table as Analytics: a redeploy then never changes a table's plan, or its cost, by accident. Analytics runs analytics rules and our content pack on it. Auxiliary is the Sentinel data lake tier: cheap long retention and KQL jobs, but no analytics rules or alerts. Basic sits between them. Setting a plan on an existing table switches it; Azure applies the new plan to the whole table."
       }
     },
+    "additionalTables": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Extra tables to create before the Data Collection Rule, for dataflows passed in additionalDataFlows (for example a vendor table such as OktaV2_CL). Each item is {name, columns}, columns in Log Analytics table format. Empty (default) creates none. Used by the Abstract Security for Microsoft Sentinel solution; leave empty when deploying this template on its own."
+      }
+    },
+    "additionalDataFlows": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Extra DCR dataflows on the Abstract stream, each {transformKql, outputStream}. They read the same Custom-<table> stream as the catch-all and do not change what the catch-all keeps. Empty (default) adds none. Azure allows at most 20 dataflows per DCR, counting the catch-all, the ASIM routes and the lake route. Used by the Abstract Security for Microsoft Sentinel solution; leave empty when deploying this template on its own."
+      }
+    },
     "grantMonitoringContributor": {
       "type": "bool",
       "defaultValue": false,
@@ -240,6 +254,20 @@
           ],
           "transformKql": "[variables('enabledAsimRoutes')[copyIndex('asimFlows')].transformKql]",
           "outputStream": "[variables('enabledAsimRoutes')[copyIndex('asimFlows')].outputStream]"
+        }
+      },
+      {
+        "name": "extraFlows",
+        "count": "[length(parameters('additionalDataFlows'))]",
+        "input": {
+          "streams": [
+            "[variables('streamName')]"
+          ],
+          "destinations": [
+            "[variables('logAnalyticsDestinationName')]"
+          ],
+          "transformKql": "[parameters('additionalDataFlows')[copyIndex('extraFlows')].transformKql]",
+          "outputStream": "[parameters('additionalDataFlows')[copyIndex('extraFlows')].outputStream]"
         }
       }
     ],
@@ -1084,6 +1112,24 @@
       ]
     },
     {
+      "copy": {
+        "name": "additionalTable",
+        "count": "[length(parameters('additionalTables'))]"
+      },
+      "type": "Microsoft.OperationalInsights/workspaces/tables",
+      "apiVersion": "2026-03-01",
+      "name": "[format('{0}/{1}', variables('effectiveWorkspaceName'), parameters('additionalTables')[copyIndex()].name)]",
+      "properties": {
+        "schema": {
+          "name": "[parameters('additionalTables')[copyIndex()].name]",
+          "columns": "[parameters('additionalTables')[copyIndex()].columns]"
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces', variables('effectiveWorkspaceName'))]"
+      ]
+    },
+    {
       "type": "Microsoft.Insights/dataCollectionEndpoints",
       "apiVersion": "2024-03-11",
       "name": "[parameters('dataCollectionEndpointName')]",
@@ -1125,9 +1171,10 @@
             }
           ]
         },
-        "dataFlows": "[concat(createArray(createObject('streams', createArray(variables('streamName')), 'destinations', createArray(variables('logAnalyticsDestinationName')), 'transformKql', variables('catchAllTransformKql'), 'outputStream', variables('streamName'))), variables('asimFlows'), variables('lakeFlows'))]"
+        "dataFlows": "[concat(createArray(createObject('streams', createArray(variables('streamName')), 'destinations', createArray(variables('logAnalyticsDestinationName')), 'transformKql', variables('catchAllTransformKql'), 'outputStream', variables('streamName'))), variables('asimFlows'), variables('lakeFlows'), variables('extraFlows'))]"
       },
       "dependsOn": [
+        "additionalTable",
         "[resourceId('Microsoft.OperationalInsights/workspaces/tables', split(format('{0}/{1}', variables('effectiveWorkspaceName'), parameters('customTableName')), '/')[0], split(format('{0}/{1}', variables('effectiveWorkspaceName'), parameters('customTableName')), '/')[1])]",
         "[resourceId('Microsoft.Insights/dataCollectionEndpoints', parameters('dataCollectionEndpointName'))]",
         "[resourceId('Microsoft.OperationalInsights/workspaces/tables', split(format('{0}/{1}', variables('effectiveWorkspaceName'), if(empty(parameters('lakeTableName')), 'unused_CL', parameters('lakeTableName'))), '/')[0], split(format('{0}/{1}', variables('effectiveWorkspaceName'), if(empty(parameters('lakeTableName')), 'unused_CL', parameters('lakeTableName'))), '/')[1])]",
@@ -1212,6 +1259,10 @@
     "rbacAssigned": {
       "type": "bool",
       "value": "[not(empty(parameters('principalId')))]"
+    },
+    "dataFlowCount": {
+      "type": "int",
+      "value": "[add(add(add(1, length(variables('asimFlows'))), length(variables('lakeFlows'))), length(variables('extraFlows')))]"
     },
     "abstractSentinelOnboarding": {
       "type": "object",
