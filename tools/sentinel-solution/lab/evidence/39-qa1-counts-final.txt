@@ -88,3 +88,9 @@ Abstract side: destination qYMc5ZTSqnYxUU7LSQ1Zh statistics.event_collected 1279
 Azure side, same window (TimeGenerated = event time, S4 feed): AbstractEventLogs_CL 60 + ASimAuthenticationEventLogs 112 + ASimAuditEventLogs 1295 = 1467. Plus the 30 replayed Okta events, whose TimeGenerated is their original 11-07/11-08 time (outside the window, found by ingestion_time): AbstractEventLogs_CL 30. Total 1497 of 1498; the 1 is inside the window edge. DCRLogErrors 0 rows after 3 retries. AbstractLake_CL 0 rows, and no S4 sample carried a network category without an ASIM route.
 The Okta replay did NOT exercise the Okta lane: the 30 replayed rows landed in AbstractEventLogs_CL with event.original empty and event.category empty (measured). The kit-e2e-acs-20261102 collector's pipeline samples show the event object has no keys for those events, so the lane's isnotempty(event.original) never matches and no ASIM route selects them.
 The real Okta source (route T57xKVHQ32) carried 0 bytes 09:00Z-12:50Z, so OktaV2_CL via a real Abstract destination is NOT proven on this DCR. Route left in place for the next Okta burst.
+
+### Added after the redeploy, 2026-11-08 13:40Z (measured)
+Natural Okta events reached this DCR through route T57xKVHQ32 after the first count: event time 12:23:41-12:25:58, ingested at 12:55:27, 2 minutes before the 12:57:28 redeploy. They are the real end-to-end path, and the "before" state of the exclusion:
+  OktaV2_CL: 11 rows, 11 distinct EventOriginalUid (auth_via_mfa 3, session.start 2, sso 2, verify 2, policy.evaluate_sign_on 2)
+  ASimAuthenticationEventLogs: 9 rows; ASimAuditEventLogs: 2 rows; same event times and vendor okta
+  So each of the 11 was stored twice, as the old routing does. The pipeline metrics for route pipeline crJk4HPIHj showed 0 bytes for this period while those rows arrived, so those metrics cannot be used for this route.

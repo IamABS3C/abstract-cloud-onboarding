@@ -82,7 +82,7 @@ ASIM_TABLES = ["ASimAuditEventLogs", "ASimAuthenticationEventLogs", "ASimDnsActi
 ABSTRACT_ROWS = ("union isfuzzy=true (AbstractEventLogs_CL | project TimeGenerated), "
                  f"(union isfuzzy=true {', '.join(ASIM_TABLES)} "
                  "| where isnotnull(AdditionalFields.AbstractEventId) | project TimeGenerated), "
-                 f"(OktaV2_CL | where set_has_element(dynamic({NATIVE_VENDORS}), 'okta') | project TimeGenerated))")
+                 f"(OktaV2_CL | where set_has_element(dynamic({NATIVE_VENDORS}), 'okta') | project TimeGenerated)")
 
 ABBREV = {"AnalyticsRule": "ar", "HuntingQuery": "hq", "Parser": "pr", "Workbook": "wb", "Playbook": "pl",
           "DataConnector": "dc"}

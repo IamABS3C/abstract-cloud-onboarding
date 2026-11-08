@@ -1,0 +1,12 @@
+run=sol-20261108131800 sent_at=2026-11-08T13:18:19.676Z
+  sol-20261108131800-auth: expect ASimAuthenticationEventLogs (+ _Im_Authentication); absent from AbstractEventLogs_CL
+  sol-20261108131800-netsession: expect ASimNetworkSessionLogs (+ _Im_NetworkSession); absent from AbstractLake_CL and AbstractEventLogs_CL
+  sol-20261108131800-lake: expect AbstractLake_CL only
+  sol-20261108131800-okta: expect OktaV2_CL only; absent from ASimAuditEventLogs and AbstractEventLogs_CL (excludeNativeVendorsFromAsim on)
+  sol-20261108131800-nolane: expect AbstractEventLogs_CL only
+POST attempt 1: HTTP 204
+run=solbf-20261108131800 sent_at=2026-11-08T13:18:21.559Z
+  solbf-20261108131800-fail0..fail9 + success: expect ASimAuthenticationEventLogs; the brute-force rule returns 1 row
+POST attempt 1: HTTP 204
+posting 12 captured Okta sign-in records, dataset solok-20261108131800
+POST 204
