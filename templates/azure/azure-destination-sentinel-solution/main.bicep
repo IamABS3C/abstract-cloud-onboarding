@@ -104,7 +104,7 @@ param lakeRetentionDays int = 365
 // ---------------------------------------------------------------------------
 // Vendor tables
 // ---------------------------------------------------------------------------
-@description('Vendors and Microsoft tables the rule also writes to, one dataflow each of the 20 a rule allows, so Microsoft\'s own Content hub content works unchanged on Abstract-delivered data. Supported: okta (OktaV2_CL, created if missing), crowdstrike-hosts (CrowdStrikeHostsV2_CL, created if missing), csl-cef (CEF lines into CommonSecurityLog), csl-acs (Cisco ASA, Fortinet FortiGate and F5 ASM into CommonSecurityLog), syslog (Linux, Nutanix and Infoblox lines into Syslog), aws-cloudtrail (AWSCloudTrail), and the ASIM schemas asim-alert (Abstract findings into ASimAlertEventLogs), asim-dhcp (ASimDhcpEventLogs) and asim-user-management (ASimUserManagementActivityLogs). Use a vendor entry instead of, not as well as, Microsoft\'s own connector for that vendor, or every event arrives twice. An unsupported name stops the deployment before any change. Default: none. Example: [\'okta\', \'csl-cef\'].')
+@description('Vendors and Microsoft tables the rule also writes to, one dataflow each of the 20 a rule allows, so Microsoft\'s own Content hub content works unchanged on Abstract-delivered data. Supported: okta (OktaV2_CL, created if missing), crowdstrike-hosts (CrowdStrikeHostsV2_CL, created if missing), csl-cef (CEF lines into CommonSecurityLog), csl-acs (Cisco ASA, Fortinet FortiGate and F5 ASM into CommonSecurityLog), syslog (Linux, Nutanix and Infoblox lines into Syslog), aws-cloudtrail (AWSCloudTrail), and the ASIM schemas asim-alert (Abstract findings into ASimAlertEventLogs), asim-dhcp (ASimDhcpEventLogs) and asim-user-management (ASimUserManagementActivityLogs). Use a vendor entry instead of, not as well as, Microsoft\'s own connector for that vendor, or every event arrives twice. When two entries select the same event it goes to one table only, the first in this order: asim-alert, okta, crowdstrike-hosts, aws-cloudtrail, csl-cef, csl-acs, syslog, asim-dhcp, asim-user-management. So Infoblox DHCP lines stay in Syslog, and CloudTrail and Okta user changes stay in AWSCloudTrail and OktaV2_CL. An unsupported name stops the deployment before any change. Default: none. Example: [\'okta\', \'csl-cef\'].')
 param nativeVendors array = []
 
 @description('Your Okta org domain, written to the DomainName column of OktaV2_CL as Microsoft\'s own Okta connector does. Used only with okta in nativeVendors. Microsoft\'s Okta content does not filter on it, so empty works, but the column is then empty. Find it: the address you sign in to Okta with, without https://. Default: empty. Example: example.okta.com.')
@@ -165,14 +165,18 @@ param lookbackHours int = 24
 // Derived values
 // ---------------------------------------------------------------------------
 var nativeCatalog = concat(loadJsonContent('content/native-vendors.json').vendors, loadJsonContent('content/native-lanes.generated.json').lanes)
-var enabledNative = filter(nativeCatalog, vendor => contains(nativeVendors, vendor.name))
+// Enabled lanes in precedence order (content/lane-precedence.json): earlier lanes win an event several lanes select.
+var lanePrecedence = loadJsonContent('content/lane-precedence.json').order
+var enabledNative = flatten(map(lanePrecedence, name => filter(nativeCatalog, vendor => vendor.name == name && contains(nativeVendors, name))))
 // A lane has `table` only when the table must be created (a vendor _CL table); Microsoft's own tables already exist.
 var nativeTables = map(filter(enabledNative, vendor => contains(vendor, 'table')), vendor => vendor.table)
 // Microsoft's Okta transform takes DomainName from its poller; the okta lane's prefix sets it from oktaDomain.
-var nativeFlows = map(enabledNative, vendor => {
-  transformKql: replace(vendor.transformKql, 'DomainName = ""', 'DomainName = "${oktaDomain}"')
+// Each lane's own selection, minus every earlier enabled lane's selection: each event lands in exactly one lane table.
+// The union of the lanes (nativeSelection, the catch-all's _lane) is unchanged, so the catch-all transform does not grow.
+var nativeFlows = [for (vendor, i) in enabledNative: {
+  transformKql: replace(i == 0 ? vendor.transformKql : replace(vendor.transformKql, '| where ${vendor.selectKql}\n', '| where (${vendor.selectKql}) and not(${join(map(take(enabledNative, i), earlier => '(${earlier.selectKql})'), ' or ')})\n'), 'DomainName = ""', 'DomainName = "${oktaDomain}"')
   outputStream: vendor.outputStream
-})
+}]
 // oktaDomain is spliced into a KQL string literal, so characters that would end or escape it are refused.
 var oktaDomainUnsafe = !empty(filter(['"', '\'', '\\', ' ', '\n', '\r', '|', ';'], c => contains(oktaDomain, c)))
 

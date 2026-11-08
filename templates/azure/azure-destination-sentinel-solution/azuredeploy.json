@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "2222196408401806158"
+      "templateHash": "167027642192843081"
     }
   },
   "parameters": {
@@ -153,7 +153,7 @@
       "type": "array",
       "defaultValue": [],
       "metadata": {
-        "description": "Vendors and Microsoft tables the rule also writes to, one dataflow each of the 20 a rule allows, so Microsoft's own Content hub content works unchanged on Abstract-delivered data. Supported: okta (OktaV2_CL, created if missing), crowdstrike-hosts (CrowdStrikeHostsV2_CL, created if missing), csl-cef (CEF lines into CommonSecurityLog), csl-acs (Cisco ASA, Fortinet FortiGate and F5 ASM into CommonSecurityLog), syslog (Linux, Nutanix and Infoblox lines into Syslog), aws-cloudtrail (AWSCloudTrail), and the ASIM schemas asim-alert (Abstract findings into ASimAlertEventLogs), asim-dhcp (ASimDhcpEventLogs) and asim-user-management (ASimUserManagementActivityLogs). Use a vendor entry instead of, not as well as, Microsoft's own connector for that vendor, or every event arrives twice. An unsupported name stops the deployment before any change. Default: none. Example: ['okta', 'csl-cef']."
+        "description": "Vendors and Microsoft tables the rule also writes to, one dataflow each of the 20 a rule allows, so Microsoft's own Content hub content works unchanged on Abstract-delivered data. Supported: okta (OktaV2_CL, created if missing), crowdstrike-hosts (CrowdStrikeHostsV2_CL, created if missing), csl-cef (CEF lines into CommonSecurityLog), csl-acs (Cisco ASA, Fortinet FortiGate and F5 ASM into CommonSecurityLog), syslog (Linux, Nutanix and Infoblox lines into Syslog), aws-cloudtrail (AWSCloudTrail), and the ASIM schemas asim-alert (Abstract findings into ASimAlertEventLogs), asim-dhcp (ASimDhcpEventLogs) and asim-user-management (ASimUserManagementActivityLogs). Use a vendor entry instead of, not as well as, Microsoft's own connector for that vendor, or every event arrives twice. When two entries select the same event it goes to one table only, the first in this order: asim-alert, okta, crowdstrike-hosts, aws-cloudtrail, csl-cef, csl-acs, syslog, asim-dhcp, asim-user-management. So Infoblox DHCP lines stay in Syslog, and CloudTrail and Okta user changes stay in AWSCloudTrail and OktaV2_CL. An unsupported name stops the deployment before any change. Default: none. Example: ['okta', 'csl-cef']."
       }
     },
     "oktaDomain": {
@@ -270,6 +270,16 @@
     }
   },
   "variables": {
+    "copy": [
+      {
+        "name": "nativeFlows",
+        "count": "[length(variables('enabledNative'))]",
+        "input": {
+          "transformKql": "[replace(if(equals(copyIndex('nativeFlows'), 0), variables('enabledNative')[copyIndex('nativeFlows')].transformKql, replace(variables('enabledNative')[copyIndex('nativeFlows')].transformKql, format('| where {0}\n', variables('enabledNative')[copyIndex('nativeFlows')].selectKql), format('| where ({0}) and not({1})\n', variables('enabledNative')[copyIndex('nativeFlows')].selectKql, join(map(take(variables('enabledNative'), copyIndex('nativeFlows')), lambda('earlier', format('({0})', lambdaVariables('earlier').selectKql))), ' or ')))), 'DomainName = \"\"', format('DomainName = \"{0}\"', parameters('oktaDomain')))]",
+          "outputStream": "[variables('enabledNative')[copyIndex('nativeFlows')].outputStream]"
+        }
+      }
+    ],
     "$fxv#0": {
       "description": "Vendor-native lanes for the nativeVendors parameter. Each entry selects that vendor's Abstract events, unpacks event.original into the columns the vendor's Microsoft Sentinel connector expects, and runs Microsoft's published transformation for that connector into the vendor's table. Okta: the route generated and lab-proven on 2026-09-28, Microsoft Azure-Sentinel at the ref below, MIT licence (see NOTICE). Do not edit by hand. selectKql is the lane's own event selection, reused to keep those events out of the ASIM dataflows; it must stay identical to the where clause in transformKql (tools/sentinel-solution/test_solution.py checks it).",
       "ref": "f6cc4352c34b84d781735967808cfc953376e7f2",
@@ -1138,7 +1148,21 @@
         }
       ]
     },
-    "$fxv#2": [
+    "$fxv#2": {
+      "description": "Lane precedence for nativeVendors. A lane takes an event only when no enabled lane earlier in this list takes it, so every event lands in exactly one lane table. Order: Abstract findings first (asim-alert), because a finding about a vendor's record must reach ASimAlertEventLogs and the finding rule; then the vendor-native tables, because Microsoft's solution for that vendor reads them and Microsoft's ASIM parsers read most of them; then the ASIM event tables, which take what no vendor lane took. Every catalog lane must be listed (tools/sentinel-solution/test_solution.py checks it).",
+      "order": [
+        "asim-alert",
+        "okta",
+        "crowdstrike-hosts",
+        "aws-cloudtrail",
+        "csl-cef",
+        "csl-acs",
+        "syslog",
+        "asim-dhcp",
+        "asim-user-management"
+      ]
+    },
+    "$fxv#3": [
       "AuditEvent",
       "Authentication",
       "Dns",
@@ -1149,11 +1173,11 @@
       "WebSession"
     ],
     "nativeCatalog": "[concat(variables('$fxv#0').vendors, variables('$fxv#1').lanes)]",
-    "enabledNative": "[filter(variables('nativeCatalog'), lambda('vendor', contains(parameters('nativeVendors'), lambdaVariables('vendor').name)))]",
+    "lanePrecedence": "[variables('$fxv#2').order]",
+    "enabledNative": "[flatten(map(variables('lanePrecedence'), lambda('name', filter(variables('nativeCatalog'), lambda('vendor', and(equals(lambdaVariables('vendor').name, lambdaVariables('name')), contains(parameters('nativeVendors'), lambdaVariables('name'))))))))]",
     "nativeTables": "[map(filter(variables('enabledNative'), lambda('vendor', contains(lambdaVariables('vendor'), 'table'))), lambda('vendor', lambdaVariables('vendor').table))]",
-    "nativeFlows": "[map(variables('enabledNative'), lambda('vendor', createObject('transformKql', replace(lambdaVariables('vendor').transformKql, 'DomainName = \"\"', format('DomainName = \"{0}\"', parameters('oktaDomain'))), 'outputStream', lambdaVariables('vendor').outputStream)))]",
     "oktaDomainUnsafe": "[not(empty(filter(createArray('\"', '''', '\\', ' ', '\n', '\r', '|', ';'), lambda('c', contains(parameters('oktaDomain'), lambdaVariables('c'))))))]",
-    "asimRouteNames": "[variables('$fxv#2')]",
+    "asimRouteNames": "[variables('$fxv#3')]",
     "asimFlowCount": "[if(parameters('enableAsim'), length(filter(variables('asimRouteNames'), lambda('name', or(contains(parameters('asimSchemas'), '*'), contains(parameters('asimSchemas'), lambdaVariables('name')))))), 0)]",
     "lakeFlowCount": "[if(and(not(empty(parameters('lakeTableName'))), not(empty(parameters('lakeCategories')))), 1, 0)]",
     "dataFlowCount": "[add(add(add(1, variables('asimFlowCount')), variables('lakeFlowCount')), length(variables('nativeFlows')))]",

@@ -87,6 +87,23 @@ def main():
                  + sum(len(c) + 2 for r in asim for c in [r["selectedFlag"]] + r["tempColumns"]) + 2 * sum(len(r["selectedFlag"]) + 4 for r in asim) + 600)
     check(f"catch-all transform with every route and lane on, estimated <= {TRANSFORM_LIMIT} chars", catch_all <= TRANSFORM_LIMIT, f"{catch_all}")
     bicep = (HERE / "main.bicep").read_text()
+    # Lane precedence: each lane takes only what no earlier enabled lane takes, so an event lands in one lane table.
+    order = json.loads((HERE / "content" / "lane-precedence.json").read_text())["order"]
+    check("lane-precedence.json lists every catalog lane exactly once", sorted(order) == sorted(v["name"] for v in vendors)
+          and len(order) == len(set(order)), f"order={order}")
+    check("main.bicep orders the lanes by lane-precedence.json and excludes earlier lanes from later ones",
+          "loadJsonContent('content/lane-precedence.json').order" in bicep and "take(enabledNative, i)" in bicep)
+    by_name = {v["name"]: v for v in vendors}
+    effective = []
+    for i, name in enumerate(order):
+        v = by_name[name]
+        earlier = " or ".join(f"({by_name[n]['selectKql']})" for n in order[:i])
+        t = v["transformKql"] if not earlier else v["transformKql"].replace(
+            f"| where {v['selectKql']}\n", f"| where ({v['selectKql']}) and not({earlier})\n")
+        effective.append((len(t), name))
+    worst_lane = max(effective)
+    check(f"every lane transformKql with every earlier lane excluded <= {TRANSFORM_LIMIT} chars", worst_lane[0] <= TRANSFORM_LIMIT,
+          f"longest {worst_lane[1]} = {worst_lane[0]}")
     # The ASIM exclusion is the lane's own selection: if they drift, events are lost or stored twice.
     for v in vendors:
         check(f"{v['name']}: selectKql is the lane's own where clause",
@@ -95,7 +112,7 @@ def main():
           "asimExcludeKql: nativeSelection" in bicep and "param excludeNativeVendorsFromAsim bool = true" in bicep)
     okta = next(v for v in vendors if v["name"] == "okta")
     check("the okta lane carries the DomainName literal main.bicep fills from oktaDomain",
-          okta["transformKql"].count('DomainName = ""') == 1 and "replace(vendor.transformKql, 'DomainName = \"\"'" in bicep
+          okta["transformKql"].count('DomainName = ""') == 1 and "'DomainName = \"\"', 'DomainName = \"${oktaDomain}\"')" in bicep
           and "oktaDomainUnsafe ? fail(" in bicep)
     check("main.bicep fails the deployment above 20 dataflows",
           "dataFlowCount > 20 ? fail(" in bicep and "additionalDataFlows: checkedNativeFlows" in bicep)

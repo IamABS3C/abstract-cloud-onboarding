@@ -119,6 +119,16 @@ This is a documented rerun, not a wait built into the template. A wait would nee
 | `keyVaultSecretUri` | string | `''` | Key Vault secret URI of the Abstract API key. The playbooks read it at run time; the key is never stored in the deployment |
 | `lookbackHours` | int | `24` | Lookback of the Enrich-incident playbook |
 
+### Lane precedence: each event in one table
+
+Two lanes can select the same event: Infoblox DHCP lines match both `syslog` and `asim-dhcp` (measured: 39 events in both Syslog and ASimDhcpEventLogs on 2026-11-08), Okta and CloudTrail user changes match `okta` or `aws-cloudtrail` and `asim-user-management`, and an Abstract finding about an Okta record matches `okta` and `asim-alert`. `content/lane-precedence.json` sets one order, and `main.bicep` gives each enabled lane its own selection minus every earlier enabled lane's selection:
+
+1. `asim-alert`: Abstract findings, so every finding reaches ASimAlertEventLogs and the finding rule.
+2. The vendor tables: `okta`, `crowdstrike-hosts`, `aws-cloudtrail`, `csl-cef`, `csl-acs`, `syslog`. Microsoft's solution for the vendor reads them, and Microsoft's ASIM parsers read most of them.
+3. The ASIM event tables: `asim-dhcp`, `asim-user-management`. They take what no vendor lane took.
+
+What moves: Infoblox DHCP lines stay in Syslog only, so `_Im_DhcpEvent`, which reads ASimDhcpEventLogs only, no longer counts them; `asim-dhcp` still takes DHCP events from vendors with no lane of their own. CloudTrail IAM user changes stay in AWSCloudTrail and Okta user lifecycle events in OktaV2_CL. A disabled lane excludes nothing, so turning one off hands its events to the next lane that selects them. The union of the lanes is unchanged, so the catch-all transform, which carries that union once as `_lane`, does not grow; only each lane's own transform does (longest with every lane on: csl-cef, 11,439 of 15,360 characters).
+
 ### The 20-dataflow limit
 
 Azure allows at most 20 dataflows per Data Collection Rule (Azure Monitor service limits). This solution's rule uses:
