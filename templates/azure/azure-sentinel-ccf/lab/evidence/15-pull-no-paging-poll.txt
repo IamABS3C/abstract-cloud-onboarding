@@ -1,0 +1,19 @@
+11:23:54 rows_after_1120=4
+[
+  {
+    "TableName": "PrimaryResult",
+    "TimeGenerated": "2026-11-08T11:23:00Z",
+    "Type": "ASimAlertEventLogs",
+    "n": "2"
+  },
+  {
+    "TableName": "PrimaryResult",
+    "TimeGenerated": "2026-11-08T11:23:00Z",
+    "Type": "AbstractInsights_CL",
+    "n": "2"
+  }
+]
+# mock calls since 11:20
+2026-11-08T11:23:04.6073869Z	ABSTRACT_MOCK ok=True auth_scheme=Bearer acct_ok=True query={'page_size': '500', 'sort': '-created_at', 'created_date': '2026-11-08'}
+
+[exited with code 0]
