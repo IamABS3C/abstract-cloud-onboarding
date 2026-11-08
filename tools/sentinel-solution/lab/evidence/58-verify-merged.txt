@@ -1,0 +1,102 @@
+### AbstractEventLogs_CL, this run, by sender lane
+KQL: AbstractEventLogs_CL | where ingestion_time() > datetime(2026-11-08T15:05:51.155Z) - 5m | extend AbstractId = coalesce(tostring(column_ifexists('id', '')), tostring(acs_id)) | where AbstractId startswith 'mrg1505-' | summarize n = count() by lane = extract(@'^mrg1505-([a-z0-9]+-[a-z0-9]+|[a-z0-9]+)-\d+$', 1, AbstractId)
+[{"lane": "cloudtrail", "n": "1"}]
+
+### Every ASim table, Abstract rows of this run, by table and sender lane
+KQL: union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs, ASimAlertEventLogs, ASimDhcpEventLogs, ASimUserManagementActivityLogs | where ingestion_time() > datetime(2026-11-08T15:05:51.155Z) - 5m | extend AbstractId = tostring(AdditionalFields.AbstractEventId) | where AbstractId startswith 'mrg1505-' | summarize n = count() by Type, lane = extract(@'^mrg1505-([a-z0-9]+-[a-z0-9]+|[a-z0-9]+)-\d+$', 1, AbstractId)
+[{"Type": "ASimUserManagementActivityLogs", "lane": "oci-iam", "n": "6"}, {"Type": "ASimDhcpEventLogs", "lane": "syslog-infoblox", "n": "39"}, {"Type": "ASimAlertEventLogs", "lane": "findings", "n": "28"}]
+
+### CommonSecurityLog, Abstract rows, by vendor and product
+KQL: CommonSecurityLog | where TimeGenerated between (datetime(2026-11-08T15:05:51.155Z) - 2s .. datetime(2026-11-08T15:05:51.155Z) + 2s) | where CollectorHostName == 'Abstract' | summarize n = count(), src = countif(isnotempty(SourceIP)), act = countif(isnotempty(DeviceAction)) by DeviceVendor, DeviceProduct
+[{"DeviceProduct": "ASA", "DeviceVendor": "Cisco", "act": "0", "n": "65", "src": "60"}, {"DeviceProduct": "Fortigate", "DeviceVendor": "Fortinet", "act": "14", "n": "14", "src": "12"}, {"DeviceProduct": "ASM", "DeviceVendor": "F5", "act": "0", "n": "1", "src": "1"}, {"DeviceProduct": "PAN-OS", "DeviceVendor": "Palo Alto Networks", "act": "4", "n": "4", "src": "4"}, {"DeviceProduct": "Prisma Access", "DeviceVendor": "Palo Alto Networks", "act": "1", "n": "1", "src": "1"}, {"DeviceProduct": "Deep Security Agent", "DeviceVendor": "Trend Micro", "act": "5", "n": "8", "src": "3"}, {"DeviceProduct": "Deep Security Manager", "DeviceVendor": "Trend Micro", "act": "0", "n": "1", "src": "1"}, {"DeviceProduct": "VPN-1 & FireWall-1", "DeviceVendor": "Check Point", "act": "9", "n": "9", "src": "9"}, {"DeviceProduct": "Application Control", "DeviceVendor": "Check Point", "act": "1", "n": "1", "src": "0"}, {"DeviceProduct": "HTTPS Inspection", "DeviceVendor": "Check Point", "act": "2", "n": "2", "src": "2"}, {"DeviceProduct": "SmartDefense", "DeviceVendor": "Check Point", "act": "2", "n": "2", "src": "2"}, {"DeviceProduct": "URL Filtering", "DeviceVendor": "Check Point", "act": "1", "n": "1", "src": "1"}, {"DeviceProduct": "NIOS", "DeviceVendor": "Infoblox", "act": "0", "n": "1", "src": "1"}]
+
+### Syslog, Abstract rows, by process
+KQL: Syslog | where TimeGenerated between (datetime(2026-11-08T15:05:51.155Z) - 2s .. datetime(2026-11-08T15:05:51.155Z) + 2s) | where CollectorHostName == 'Abstract' | summarize n = count() by ProcessName
+[{"ProcessName": "sudo", "n": "3"}, {"ProcessName": "sshd", "n": "5"}, {"ProcessName": "genesis", "n": "1"}, {"ProcessName": "zookeeper_monitor", "n": "1"}, {"ProcessName": "", "n": "4"}, {"ProcessName": "dhcpd", "n": "62"}, {"ProcessName": "dhcpdv6", "n": "5"}, {"ProcessName": "named", "n": "28"}]
+
+### AWSCloudTrail
+KQL: AWSCloudTrail | where TimeGenerated between (datetime(2026-11-08T15:05:51.155Z) - 2s .. datetime(2026-11-08T15:05:51.155Z) + 2s) | summarize n = count() by EventName, UserIdentityType
+[{"EventName": "DescribeTrails", "UserIdentityType": "AssumedRole", "n": "1"}, {"EventName": "ChangePassword", "UserIdentityType": "Unknown", "n": "5"}, {"EventName": "RetireGrant", "UserIdentityType": "AWSService", "n": "20"}, {"EventName": "ConsoleLogin", "UserIdentityType": "Root", "n": "3"}]
+
+### CrowdStrikeHostsV2_CL
+KQL: CrowdStrikeHostsV2_CL | where TimeGenerated between (datetime(2026-11-08T15:05:51.155Z) .. datetime(2026-11-08T15:05:51.155Z) + 3m) | summarize n = count(), host = countif(isnotempty(Hostname))
+[{"host": "30", "n": "30"}]
+
+### OktaV2_CL, with DomainName
+KQL: OktaV2_CL | where TimeGenerated between (datetime(2026-11-08T15:05:55.785Z) - 2s .. datetime(2026-11-08T15:05:55.785Z) + 2s) | summarize n = count() by DomainName, EventOriginalType
+[{"DomainName": "example.okta.com", "EventOriginalType": "application.lifecycle.update", "n": "1"}]
+
+### AbstractLake_CL is Auxiliary (query API returns 0 by design; read through /search)
+KQL: print n = 'see /search'
+[{"n": "see /search"}]
+
+### DCRLogErrors since the send
+KQL: DCRLogErrors | where ingestion_time() > datetime(2026-11-08T15:05:51.155Z) - 5m | summarize n = count() by OperationName, tostring(Message)
+[]
+
+### DCRLogErrors in the last day
+KQL: DCRLogErrors | where TimeGenerated > ago(1d) | summarize n = count(), lastSeen = max(TimeGenerated) by OperationName
+[]
+
+### Double count: CSL lane events in ASimNetworkSessionLogs or AbstractEventLogs_CL (expect 0 outside CommonSecurityLog)
+KQL: union isfuzzy=true (CommonSecurityLog | where TimeGenerated between (datetime(2026-11-08T15:05:51.155Z) - 2s .. datetime(2026-11-08T15:05:51.155Z) + 2s) | where CollectorHostName == 'Abstract' and DeviceVendor in ('Palo Alto Networks', 'Cisco', 'Check Point', 'Fortinet') | summarize n = count() by t = 'CommonSecurityLog'), (ASimNetworkSessionLogs | where ingestion_time() > datetime(2026-11-08T15:05:51.155Z) - 5m | where tostring(AdditionalFields.AbstractEventId) startswith 'mrg1505-cef' or tostring(AdditionalFields.AbstractEventId) startswith 'mrg1505-acs' | summarize n = count() by t = 'ASimNetworkSessionLogs'), (AbstractEventLogs_CL | where ingestion_time() > datetime(2026-11-08T15:05:51.155Z) - 5m | extend AbstractId = coalesce(tostring(column_ifexists('id', '')), tostring(acs_id)) | where AbstractId startswith 'mrg1505-cef' or AbstractId startswith 'mrg1505-acs' | summarize n = count() by t = 'AbstractEventLogs_CL')
+[{"n": "99", "t": "CommonSecurityLog"}]
+
+### Check Point CEF header (expect DeviceVendor 'Check Point' on all 15)
+KQL: CommonSecurityLog | where TimeGenerated between (datetime(2026-11-08T15:05:51.155Z) - 2s .. datetime(2026-11-08T15:05:51.155Z) + 2s) | where CollectorHostName == 'Abstract' and (DeviceVendor has 'Check Point' or DeviceProduct has 'Check Point' or DeviceVendor in ('', 'SmartDefense')) | summarize n = count(), act = countif(isnotempty(DeviceAction)) by DeviceVendor, DeviceProduct
+[{"DeviceProduct": "VPN-1 & FireWall-1", "DeviceVendor": "Check Point", "act": "9", "n": "9"}, {"DeviceProduct": "Application Control", "DeviceVendor": "Check Point", "act": "1", "n": "1"}, {"DeviceProduct": "HTTPS Inspection", "DeviceVendor": "Check Point", "act": "2", "n": "2"}, {"DeviceProduct": "SmartDefense", "DeviceVendor": "Check Point", "act": "2", "n": "2"}, {"DeviceProduct": "URL Filtering", "DeviceVendor": "Check Point", "act": "1", "n": "1"}]
+
+### _Im_NetworkSession over the CSL firewalls
+KQL: _Im_NetworkSession(starttime = datetime(2026-11-08T15:05:51.155Z) - 1m, endtime = now()) | where EventVendor in ('Palo Alto', 'Check Point', 'Cisco', 'Fortinet') | summarize n = count() by EventVendor, EventProduct
+[{"EventProduct": "Firewall", "EventVendor": "Check Point", "n": "9"}, {"EventProduct": "PanOS", "EventVendor": "Palo Alto", "n": "1"}, {"EventProduct": "ASA", "EventVendor": "Cisco", "n": "60"}]
+
+### _Im_Dhcp
+KQL: _Im_Dhcp(starttime = datetime(2026-11-08T15:05:51.155Z) - 1m, endtime = now()) | summarize n = count() by EventVendor, EventType, EventResult
+ERROR ERROR: (BadArgumentError) The request had some invalid properties
+Code: BadArgumentError
+Message: The request had some invalid properties
+Inner error: {
+    "code": "SemanticError",
+    "message": "A semantic error occurred.",
+    "innererror": {
+        "code": "SEM0260",
+        "message": "Unknown function: '_Im_Dhcp'."
+    }
+}
+
+### _Im_UserManagement
+KQL: _Im_UserManagement(starttime = datetime(2026-11-08T15:05:51.155Z) - 1m, endtime = now()) | summarize n = count() by EventVendor, EventType
+[{"EventType": "PasswordChanged", "EventVendor": "AWS", "n": "5"}, {"EventType": "UserCreated", "EventVendor": "Oracle", "n": "3"}, {"EventType": "UserAddedToGroup", "EventVendor": "Oracle", "n": "3"}]
+
+### _Im_Authentication sshd via Syslog
+KQL: _Im_Authentication(starttime = datetime(2026-11-08T15:05:51.155Z) - 1m, endtime = now()) | where EventProduct has 'OpenSSH' | summarize n = count() by EventProduct, EventResult
+[{"EventProduct": "OpenSSH", "EventResult": "Success", "n": "1"}]
+
+### _Im_AlertEvent (built-in)
+KQL: _Im_AlertEvent(starttime = datetime(2026-11-08T15:05:51.155Z) - 1m, endtime = now()) | summarize n = count() by EventVendor
+[]
+
+### ASimAlertEventLogs, Abstract findings of this run
+KQL: ASimAlertEventLogs | where ingestion_time() > datetime(2026-11-08T15:05:51.155Z) - 5m | where tostring(AdditionalFields.AbstractEventId) startswith 'mrg1505-' | summarize n = count() by EventSeverity
+[{"EventSeverity": "Medium", "n": "10"}, {"EventSeverity": "Low", "n": "11"}, {"EventSeverity": "High", "n": "4"}, {"EventSeverity": "Informational", "n": "3"}]
+
+### OktaSSO (Okta Single Sign-On parser)
+KQL: OktaSSO | where TimeGenerated between (datetime(2026-11-08T15:05:55.785Z) - 2s .. datetime(2026-11-08T15:05:55.785Z) + 2s) | summarize n = count() by eventType_s
+[{"eventType_s": "application.lifecycle.update", "n": "1"}]
+
+### Analytics rule as Microsoft ships it: AWSCloudTrail - Login to AWS Management Console without MFA (its where clauses)
+KQL: AWSCloudTrail | where TimeGenerated between (datetime(2026-11-08T15:05:51.155Z) - 2s .. datetime(2026-11-08T15:05:51.155Z) + 2s) | where EventName == 'ConsoleLogin' | extend MFAUsed = tostring(parse_json(AdditionalEventData).MFAUsed), LoginResult = tostring(parse_json(ResponseElements).ConsoleLogin) | where MFAUsed !~ 'Yes' and LoginResult =~ 'Success' | summarize n = count() by UserIdentityType
+[{"UserIdentityType": "Root", "n": "3"}]
+
+### Solution batch: AbstractEventLogs_CL (expect only -nolane)
+KQL: AbstractEventLogs_CL | where ingestion_time() > datetime(2026-11-08T15:05:51.155Z) - 5m | where tostring(data_stream.dataset) == 'mrgsol1505' | summarize n = count() by acs_id
+[]
+
+### Solution batch: ASim tables
+KQL: union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs, ASimAlertEventLogs, ASimDhcpEventLogs, ASimUserManagementActivityLogs | where ingestion_time() > datetime(2026-11-08T15:05:51.155Z) - 5m | where tostring(AdditionalFields.AbstractDataset) == 'mrgsol1505' | summarize n = count() by Type
+[{"Type": "ASimAuthenticationEventLogs", "n": "1"}, {"Type": "ASimNetworkSessionLogs", "n": "1"}, {"Type": "ASimAlertEventLogs", "n": "1"}]
+
+### ASim_AbstractEvent (the deployed parser), this run's rows by source table
+KQL: ASim_AbstractEvent | where TimeGenerated > ago(2h) | where AbstractEventId startswith 'mrg1505-' or AbstractDataset == 'mrgsol1505' or (AbstractSourceTable in ('CommonSecurityLog', 'Syslog', 'AWSCloudTrail') and TimeGenerated between (datetime(2026-11-08T15:05:51.155Z) - 2s .. datetime(2026-11-08T15:05:51.155Z) + 2s)) | summarize n = count(), ids = dcount(AbstractEventId) by AbstractSourceTable
+[{"AbstractSourceTable": "AbstractEventLogs_CL", "ids": "1", "n": "1"}, {"AbstractSourceTable": "ASimUserManagementActivityLogs", "ids": "6", "n": "6"}, {"AbstractSourceTable": "ASimNetworkSessionLogs", "ids": "1", "n": "1"}, {"AbstractSourceTable": "ASimDhcpEventLogs", "ids": "39", "n": "39"}, {"AbstractSourceTable": "ASimAlertEventLogs", "ids": "29", "n": "29"}, {"AbstractSourceTable": "ASimAuthenticationEventLogs", "ids": "1", "n": "1"}, {"AbstractSourceTable": "AWSCloudTrail", "ids": "1", "n": "29"}, {"AbstractSourceTable": "CommonSecurityLog", "ids": "1", "n": "110"}, {"AbstractSourceTable": "Syslog", "ids": "1", "n": "109"}]
+

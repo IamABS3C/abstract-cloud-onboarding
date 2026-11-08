@@ -1,0 +1,58 @@
+[
+  {
+    "alerts": 2,
+    "c": "2026-11-08T15:11:38.12Z",
+    "n": 7,
+    "rule": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781",
+    "s": "High",
+    "t": "Abstract finding: AWS CloudTrail StopLogging"
+  },
+  {
+    "alerts": 10,
+    "c": "2026-11-08T15:11:32.2233333Z",
+    "n": 3,
+    "rule": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781",
+    "s": "High",
+    "t": "Abstract finding: ATT&CK Scenario - AWS Console Login"
+  },
+  {
+    "alerts": 4,
+    "c": "2026-11-08T15:11:30.9033333Z",
+    "n": 5,
+    "rule": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781",
+    "s": "Low",
+    "t": "Abstract finding: AWS User Authenticated Through the Console"
+  },
+  {
+    "alerts": 22,
+    "c": "2026-11-08T15:11:30.1266667Z",
+    "n": 6,
+    "rule": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781",
+    "s": "Medium",
+    "t": "Abstract finding: AWS Access Key Created for Another User"
+  },
+  {
+    "alerts": 6,
+    "c": "2026-11-08T15:11:29.0366667Z",
+    "n": 1,
+    "rule": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781",
+    "s": "High",
+    "t": "Abstract finding: AWS CloudTrail DeleteTrail Successful"
+  },
+  {
+    "alerts": 4,
+    "c": "2026-11-08T15:11:29.0133333Z",
+    "n": 4,
+    "rule": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781",
+    "s": "Medium",
+    "t": "Abstract finding: AWS S3 Policy Change"
+  },
+  {
+    "alerts": 10,
+    "c": "2026-11-08T15:11:29.0033333Z",
+    "n": 2,
+    "rule": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781",
+    "s": "Low",
+    "t": "Abstract finding: AWS Create Security Group Success"
+  }
+]
