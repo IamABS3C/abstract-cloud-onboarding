@@ -94,3 +94,27 @@ def test_a_table_the_kit_rounded_to_zero_still_counts_as_having_data():
     # The kit rounds GB to 4 decimals; a small table reads 0 while Usage shows it billing.
     src = (HERE / 'report' / 'build_html_report.py').read_text(encoding='utf-8')
     assert "r['route'] != 'NODATA')), 'tables with data in the window'" in src
+
+
+def test_tco_scenarios_with_a_tier_a_lake_move_and_a_reduction():
+    class K:
+        days = 30
+        def rows(self, name):
+            return []
+    p = P()
+    p['meters']['analytics_retention_gb_month'] = {'price': 0.10}
+    def row(name, gb, route):
+        return dict(name=name, gb=gb, plan='Analytics', plan_rate=None, route=route, grant=False, servers=False, ret=90, total_ret=90,
+                    direct=['r'] if route != 'LAKE' else [], parser=[], hunting=[], workbooks=[], summary=[], ueba='')
+    class D:
+        complete = True
+    A = dict(rows=[row('Firewall_CL', 90.0, 'ABSTRACT'), row('Flow_CL', 60.0, 'LAKE')], tier=100, lake_rate=0.15, deps=D())
+    T = R.tco(K(), A, p)
+    m = R.assess.DAYS_PER_MONTH
+    assert round(T['now_total'], 2) == round((296 + 50 * 2.96) * m, 2)   # 150 GB/day on a 100 GB tier: overage at the tier rate
+    lake = T['scenarios'][1]
+    assert T['to_lake'] == ['Flow_CL'] and lake['lake_gb'] == 60.0 and lake['analytics_label'] == '100 GB/day tier'
+    assert round(lake['total'], 2) == round((296 + 60 * 0.15) * m, 2)
+    assert lake['vs_now'] < 0
+    cut = T['scenarios'][3]   # 40% off the routed table, lake move kept
+    assert round(cut['analytics_gb'], 2) == 54.0 and cut['analytics_label'] == 'pay-as-you-go' and cut['total'] < lake['total']

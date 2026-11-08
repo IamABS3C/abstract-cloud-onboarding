@@ -18,8 +18,10 @@ for row in $(az identity list -g "$RG" --query "[?starts_with(name,'abstract-sen
   echo; echo "Identity $name ($pid) holds:"
   az role assignment list --assignee "$pid" --all --query "[].{role:roleDefinitionName,scope:scope}" -o table
   ids=$(az role assignment list --assignee "$pid" --all --query "[].id" -o tsv)
-  scopes=$(az role assignment list --assignee "$pid" --all --query "[?contains(scope,'/resourceGroups/') && !contains(scope,'/providers/')].scope" -o tsv | sort -u)
-  subs=$(az role assignment list --assignee "$pid" --all --query "[?!contains(scope,'/resourceGroups/')].scope" -o tsv | sort -u)
+  # Azure returns /resourcegroups/ or /resourceGroups/ depending on the assignment, so classify the scope text case-insensitively.
+  all_scopes=$(az role assignment list --assignee "$pid" --all --query "[].scope" -o tsv | sort -u)
+  scopes=$(echo "$all_scopes" | grep -iE '^/subscriptions/[^/]+/resourcegroups/[^/]+$' || true)
+  subs=$(echo "$all_scopes" | grep -iE '^/subscriptions/[^/]+$' || true)
   if [ "$YES" = "--yes" ]; then
     [ -z "$ids" ] || az role assignment delete --ids $ids
     for s in $scopes; do
