@@ -45,7 +45,7 @@ Template Spec size limit is about 2 MB ([documented](https://learn.microsoft.com
 
 ## What works
 
-Measured through the real Deploy to Azure deep link, with the two files served from a lab storage account by SAS URL, and in the Create UI definition sandbox, whose **View outputs payload** link shows exactly what the form sends to the template:
+Measured through the real Deploy to Azure deep link (files served from a lab storage account by SAS URL), the Template Spec Deploy blade, and the two sandboxes. The Create UI definition sandbox's **View outputs payload** shows the exact values sent to the template; the Form view sandbox has no such link, so its values were read from a debug copy of the form that printed each output on the page:
 
 - Workspace: new, or a dropdown of the workspaces in the chosen resource group that run Microsoft Sentinel (Azure Resource Graph), each with region, retention and pricing tier. The region of the existing workspace is taken from it, so no region box.
 - DCE and DCR: new or existing, listed live. A new name that already exists is refused with a collision message. An existing rule not created by this solution raises an error box, because deploying replaces its streams and dataflows.
@@ -62,7 +62,7 @@ Measured through the real Deploy to Azure deep link, with the two files served f
 
 - **Registering a new app through the selector is unproven.** The dialog opens and fills, but **Register** was never clicked: it writes to the Entra directory, outside the approved lab scope. Whether that path creates the enterprise application the role needs is unknown. Until it is tested, tell customers to pick an existing app.
 - The selector always shows a client-secret box. The template ignores it, and the label says so. It cannot be hidden.
-- Portal **Review + create** with this form shows no validation result before **Create**, so the form cannot prove preflight success; only a real deployment can. No deployment was run: **Create was never clicked**. Output values were proven through the sandbox payload.
+- **Review + create** runs the form's own validation: a missing value disables **Create** and shows "Validation failed" (measured). No ARM preflight call was observed before **Create** (a request capture found none), so the template's own validation of these outputs is unproven until a real deployment. No deployment was run: **Create was never clicked**. Output values were proven through the sandbox payload.
 - The native-vendor list has one entry (Okta), because the template's catalog has one.
 - A console message "Null value referenced" is logged while the form loads, before a resource group is chosen. Outputs were correct in both scenarios, so it is treated as benign (inferred).
 
