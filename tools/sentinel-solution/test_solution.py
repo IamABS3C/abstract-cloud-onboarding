@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Static checks for the Abstract Security for Microsoft Sentinel solution. Standard library only.
 
-Run from anywhere: python3 tests/test_solution.py   (exit 1 on any failure)
+Run from anywhere: python3 tools/sentinel-solution/test_solution.py   (exit 1 on any failure). The repo pytest runs it
+too, through tools/templates/tests/test_sentinel_solution.py.
 
 Checks:
-  1. No GitHub or IamABS3C reference in mainTemplate.json or createUiDefinition.json (grep -c -i, as the acceptance says).
+  1. No GitHub or IamABS3C reference in azuredeploy.json or createUiDefinition.json (grep -c -i, as the acceptance says).
   2. Dataflows: the worst case (catch-all + every ASIM route + lake + every vendor lane) is at most 20, every
      transformation is at most 15,360 characters, and main.bicep carries the deploy-time fail() guard.
   3. Every contentTemplate contentId is unique, and every one is listed in the package's dependencies.
@@ -12,8 +13,8 @@ Checks:
      _ASim_*, im<Schema>( or ASim<Schema>( ; Defender custom detections cannot call them.
   5. createUiDefinition outputs name only real template parameters, and cover every content and routing switch.
   6. The Competitive & TCO workbook is not in the package.
-  7. content.json and mainTemplate.json are current (rebuilt from their sources).
-  8. NOTICE carries the Microsoft source commit and the MIT licence.
+  7. content/content.json and azuredeploy.json are current (rebuilt from their sources).
+  8. NOTICE.md carries the Microsoft source commit and the MIT licence.
 """
 import json
 import re
@@ -23,11 +24,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent.parent
-MAIN = HERE / "mainTemplate.json"
+REPO = Path(__file__).resolve().parents[2]
+HERE = REPO / "templates" / "azure" / "azure-destination-sentinel-solution"   # the template folder
+MAIN = HERE / "azuredeploy.json"
 UI = HERE / "createUiDefinition.json"
-CONTENT = HERE / "content.json"
-VENDORS = HERE / "native-vendors.json"
+CONTENT = HERE / "content" / "content.json"
+VENDORS = HERE / "content" / "native-vendors.json"
 ASIM = HERE.parent / "_modules" / "sentinel" / "sentinel-asim-routes.generated.json"
 DCR_FLOW_LIMIT = 20
 TRANSFORM_LIMIT = 15360
@@ -90,8 +92,8 @@ def main():
           f"missing={sorted(set(ids) - listed)} extra={sorted(listed - set(ids))}")
     nested = [r for r in walk(main_t) if isinstance(r.get("type"), str) and r["type"].endswith("contentTemplates")]
     nested_ids = [r["properties"]["contentId"] for r in nested]
-    check("compiled mainTemplate carries the same unique contentIds",
-          sorted(nested_ids) == sorted(ids) and len(set(nested_ids)) == len(nested_ids), f"{len(nested_ids)} in mainTemplate")
+    check("compiled azuredeploy.json carries the same unique contentIds",
+          sorted(nested_ids) == sorted(ids) and len(set(nested_ids)) == len(nested_ids), f"{len(nested_ids)} in azuredeploy.json")
 
     # 4. rule queries
     rules = [r for r in walk(main_t) if isinstance(r.get("type"), str)
@@ -120,7 +122,7 @@ def main():
           and "TCO Command Center" not in text)
 
     # 7. generated files current
-    rc = subprocess.run([sys.executable, str(HERE / "scripts" / "build_content.py"), "--check"], capture_output=True, text=True)
+    rc = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "build_content.py"), "--check"], capture_output=True, text=True)
     check("content.json current (build_content.py --check)", rc.returncode == 0, (rc.stdout + rc.stderr).strip())
     az = shutil.which("az")
     if az:
@@ -130,14 +132,14 @@ def main():
                                capture_output=True, text=True)
             same = b.returncode == 0 and json.loads(out.read_text()).get("resources") == main_t.get("resources") \
                 and json.loads(out.read_text()).get("parameters") == main_t.get("parameters")
-            check("mainTemplate.json current (az bicep build)", same, "" if b.returncode == 0 else b.stderr.strip()[:200])
+            check("azuredeploy.json current (az bicep build)", same, "" if b.returncode == 0 else b.stderr.strip()[:200])
     else:
-        print("SKIP  mainTemplate.json current (az not installed)")
+        print("SKIP  azuredeploy.json current (az not installed)")
 
     # 8. NOTICE
-    notice = (HERE / "NOTICE").read_text()
+    notice = (HERE / "NOTICE.md").read_text()
     ref = json.loads(VENDORS.read_text())["ref"]
-    check("NOTICE names the Microsoft source commit and the MIT licence", ref in notice and "MIT License" in notice
+    check("NOTICE.md names the Microsoft source commit and the MIT licence", ref in notice and "MIT License" in notice
           and "Copyright (c) Microsoft Corporation" in notice, ref)
 
     print(f"\n{sum(results)}/{len(results)} checks passed")

@@ -3,8 +3,8 @@
 # they are in content.json, against a workspace. Read-only.
 #   lab/run_content_queries.sh <workspace-customer-id>
 set -uo pipefail
-WS="$1"; HERE="$(cd "$(dirname "$0")/.." && pwd)"
-python3 - "$HERE/content.json" <<'PY' > /tmp/.abs_queries.$$
+WS="$1"; HERE="$(cd "$(dirname "$0")/../../../templates/azure/azure-destination-sentinel-solution" && pwd)"
+python3 - "$HERE/content/content.json" <<'PY' > /tmp/.abs_queries.$$
 import json, sys
 t = json.load(open(sys.argv[1]))
 for r in t["resources"]:

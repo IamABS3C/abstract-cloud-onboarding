@@ -140,30 +140,14 @@
             "multiselect": true,
             "selectAll": true,
             "defaultValue": [
-              {
-                "value": "AuditEvent"
-              },
-              {
-                "value": "Authentication"
-              },
-              {
-                "value": "Dns"
-              },
-              {
-                "value": "FileEvent"
-              },
-              {
-                "value": "NetworkSession"
-              },
-              {
-                "value": "ProcessEvent"
-              },
-              {
-                "value": "RegistryEvent"
-              },
-              {
-                "value": "WebSession"
-              }
+              "AuditEvent",
+              "Authentication",
+              "Dns",
+              "FileEvent",
+              "NetworkSession",
+              "ProcessEvent",
+              "RegistryEvent",
+              "WebSession"
             ],
             "constraints": {
               "allowedValues": [

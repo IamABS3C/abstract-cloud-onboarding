@@ -3,7 +3,7 @@
 
 Inputs (read, never edited):
   ../azure-destination-sentinel-content-pack/mainTemplate.json  the content pack's live resources
-  content/rules/*.kql                                            the analytic rule queries, rewritten to read
+  content/rules/*.kql (in the template folder)                    the analytic rule queries, rewritten to read
                                                                  tables directly (no workspace functions)
   git HEAD:tools/sentinel-discovery/Sentinel-Inventory-Workbook.json   the discovery workbook (committed copy,
                                                                  never the working copy)
@@ -15,7 +15,7 @@ resource with metadata linking it to the solution (so one deployment leaves ever
 Left out on purpose: the Competitive & TCO workbook, the Insights & Detections API connector (its Logic App is not
 part of this solution), and the Security Copilot plugin and agent (YAML that ARM cannot deploy).
 
-Run from this folder: python3 scripts/build_content.py [--check]
+Run from the repo root: python3 tools/sentinel-solution/build_content.py [--check]
 """
 import argparse
 import copy
@@ -25,11 +25,11 @@ import sys
 import uuid
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent.parent
-REPO = HERE.parents[2]
+REPO = Path(__file__).resolve().parents[2]
+HERE = REPO / "templates" / "azure" / "azure-destination-sentinel-solution"     # the template folder
 PACK = HERE.parent / "azure-destination-sentinel-content-pack" / "mainTemplate.json"
 DISCOVERY = "tools/sentinel-discovery/Sentinel-Inventory-Workbook.json"
-OUT = HERE / "content.json"
+OUT = HERE / "content" / "content.json"
 
 PACKAGE_ID = "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"        # same package id as the content pack: this supersedes it
 SOLUTION_ID = "abstractsecurity.abstract-security-sentinel"
@@ -338,7 +338,7 @@ def main():
     text = build()
     if a.check:
         if not OUT.is_file() or OUT.read_text() != text:
-            print("content.json is stale: run scripts/build_content.py", file=sys.stderr)
+            print("content/content.json is stale: run tools/sentinel-solution/build_content.py", file=sys.stderr)
             sys.exit(1)
         print("content.json current")
         return
