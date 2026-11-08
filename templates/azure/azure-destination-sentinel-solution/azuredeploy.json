@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "2641075352719142931"
+      "templateHash": "1071189348814614921"
     }
   },
   "parameters": {
@@ -156,6 +156,13 @@
         "description": "Vendors whose raw record (event.original) the rule also writes into that vendor's own Sentinel table, with the transformation Microsoft publishes for the vendor's connector, so the vendor's Content hub solution works unchanged. Supported: okta (OktaV2_CL, the table of the Okta Single Sign-On solution, created if missing). Use it instead of, not as well as, Microsoft's own connector for that vendor, or every event arrives twice. Each vendor adds one dataflow of the 20 a rule allows; an unsupported name stops the deployment before any change. Default: none. Example: ['okta']."
       }
     },
+    "excludeNativeVendorsFromAsim": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Stores each vendor event in one place. With a vendor in nativeVendors, an event that vendor's table takes is not also written to the ASim tables or the lake, and, with excludeAsimFromAbstractTable on, not to AbstractEventLogs_CL either. Without it the same Okta event lands in both ASimAuditEventLogs and OktaV2_CL and is billed twice. Turn it off only if you need that vendor in Microsoft's ASIM content as well as in the vendor's own solution. With it on, this solution's two analytics rules and the connector tile no longer see that vendor, because they read AbstractEventLogs_CL and the ASim tables: the vendor's Content hub solution (for Okta, Okta Single Sign-On) must be installed to cover those events. Find what a vendor lane takes: Logs, then query the vendor table, for example OktaV2_CL. Default: true. Example: true."
+      }
+    },
     "deployDataConnectors": {
       "type": "bool",
       "defaultValue": true,
@@ -250,7 +257,7 @@
   },
   "variables": {
     "$fxv#0": {
-      "description": "Vendor-native lanes for the nativeVendors parameter. Each entry selects that vendor's Abstract events, unpacks event.original into the columns the vendor's Microsoft Sentinel connector expects, and runs Microsoft's published transformation for that connector into the vendor's table. Okta: the route generated and lab-proven on 2026-09-28, Microsoft Azure-Sentinel at the ref below, MIT licence (see NOTICE). Do not edit by hand.",
+      "description": "Vendor-native lanes for the nativeVendors parameter. Each entry selects that vendor's Abstract events, unpacks event.original into the columns the vendor's Microsoft Sentinel connector expects, and runs Microsoft's published transformation for that connector into the vendor's table. Okta: the route generated and lab-proven on 2026-09-28, Microsoft Azure-Sentinel at the ref below, MIT licence (see NOTICE). Do not edit by hand. selectKql is the lane's own event selection, reused to keep those events out of the ASIM dataflows; it must stay identical to the where clause in transformKql (tools/sentinel-solution/test_solution.py checks it).",
       "ref": "f6cc4352c34b84d781735967808cfc953376e7f2",
       "vendors": [
         {
@@ -519,7 +526,8 @@
               "request"
             ],
             "tables": "Solutions/Okta Single Sign-On/Data Connectors/OktaNativePollerConnectorV2/OktaSSOv2_Tables.json"
-          }
+          },
+          "selectKql": "tostring(vendor) =~ 'okta' and isnotempty(tostring(event.original))"
         }
       ]
     },
@@ -542,6 +550,7 @@
     "lakeFlowCount": "[if(and(not(empty(parameters('lakeTableName'))), not(empty(parameters('lakeCategories')))), 1, 0)]",
     "dataFlowCount": "[add(add(add(1, variables('asimFlowCount')), variables('lakeFlowCount')), length(variables('nativeFlows')))]",
     "unknownVendors": "[filter(parameters('nativeVendors'), lambda('v', not(contains(map(variables('nativeCatalog'), lambda('c', lambdaVariables('c').name)), lambdaVariables('v')))))]",
+    "nativeSelection": "[if(and(parameters('excludeNativeVendorsFromAsim'), not(empty(variables('enabledNative')))), join(map(variables('enabledNative'), lambda('vendor', format('({0})', lambdaVariables('vendor').selectKql))), ' or '), '')]",
     "checkedNativeFlows": "[if(greater(length(variables('unknownVendors')), 0), fail(format('nativeVendors has unsupported values {0}. Supported: {1}.', string(variables('unknownVendors')), string(map(variables('nativeCatalog'), lambda('c', lambdaVariables('c').name))))), if(greater(variables('dataFlowCount'), 20), fail(format('The Data Collection Rule would have {0} dataflows; Azure allows 20. Remove ASIM schemas or vendors from nativeVendors.', variables('dataFlowCount'))), variables('nativeFlows')))]",
     "workspaceLocation": "[if(parameters('createWorkspace'), parameters('location'), if(empty(parameters('existingWorkspaceLocation')), parameters('location'), parameters('existingWorkspaceLocation')))]"
   },
@@ -598,6 +607,9 @@
           "excludeAsimFromAbstractTable": {
             "value": "[parameters('excludeAsimFromAbstractTable')]"
           },
+          "asimExcludeKql": {
+            "value": "[variables('nativeSelection')]"
+          },
           "lakeTableName": {
             "value": "[parameters('lakeTableName')]"
           },
@@ -636,7 +648,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.47.16.16243",
-              "templateHash": "5311871389583768308"
+              "templateHash": "779312262802236100"
             }
           },
           "parameters": {
@@ -777,6 +789,13 @@
                 "description": "With enableAsim on, keep each event that an ASIM dataflow takes out of the Abstract table, so it is stored once (in its ASim table) instead of twice. Off by default to keep existing deployments unchanged: content that reads only the Abstract table, such as the Abstract content pack before it reads the ASim tables too, no longer sees those events. Events no ASIM dataflow takes, and everything when enableAsim is off, still land in the Abstract table."
               }
             },
+            "asimExcludeKql": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "A KQL condition over the Abstract stream selecting events that one of your additionalDataFlows stores. Those events are written by no ASIM dataflow and never go to the lake table, and with excludeAsimFromAbstractTable on they are also kept out of the Abstract table, so each is stored once, in the additionalDataFlows table. It must match exactly what that dataflow takes, or events are lost or stored twice. Empty (default) changes nothing. Set by the Abstract Security for Microsoft Sentinel solution; leave empty when deploying this template on its own."
+              }
+            },
             "lakeTableName": {
               "type": "string",
               "defaultValue": "",
@@ -883,7 +902,7 @@
                   "destinations": [
                     "[variables('logAnalyticsDestinationName')]"
                   ],
-                  "transformKql": "[variables('enabledAsimRoutes')[copyIndex('asimFlows')].transformKql]",
+                  "transformKql": "[if(empty(parameters('asimExcludeKql')), variables('enabledAsimRoutes')[copyIndex('asimFlows')].transformKql, format('source\n| where not({0})\n{1}', parameters('asimExcludeKql'), substring(variables('enabledAsimRoutes')[copyIndex('asimFlows')].transformKql, length('source\n'))))]",
                   "outputStream": "[variables('enabledAsimRoutes')[copyIndex('asimFlows')].outputStream]"
                 }
               },
@@ -1673,11 +1692,13 @@
             "lakeEnabled": "[and(and(not(empty(parameters('lakeTableName'))), not(empty(parameters('lakeCategories')))), variables('useGeneratedSchema'))]",
             "asimAny": "[if(empty(variables('enabledAsimRoutes')), 'false', format('({0})', join(map(variables('enabledAsimRoutes'), lambda('route', lambdaVariables('route').selectedFlag)), ' or ')))]",
             "excludeAsim": "[and(parameters('excludeAsimFromAbstractTable'), not(empty(variables('enabledAsimRoutes'))))]",
+            "laneNotClause": "[if(empty(parameters('asimExcludeKql')), '', format(' and not({0})', parameters('asimExcludeKql')))]",
             "needsSelection": "[or(variables('excludeAsim'), variables('lakeEnabled'))]",
-            "selectionParts": "[concat(if(empty(variables('enabledAsimRoutes')), createArray(), map(variables('enabledAsimRoutes'), lambda('route', lambdaVariables('route').selectionKql))), if(variables('lakeEnabled'), createArray('| extend _lake_category = tolower(tostring(event.category))', format('| extend _lake = ({0}) and not({1})', join(map(parameters('lakeCategories'), lambda('c', format('_lake_category has ''{0}''', toLower(lambdaVariables('c'))))), ' or '), variables('asimAny'))), createArray()))]",
+            "selectionParts": "[concat(if(empty(variables('enabledAsimRoutes')), createArray(), map(variables('enabledAsimRoutes'), lambda('route', lambdaVariables('route').selectionKql))), if(variables('lakeEnabled'), createArray('| extend _lake_category = tolower(tostring(event.category))', format('| extend _lake = ({0}) and not({1}){2}', join(map(parameters('lakeCategories'), lambda('c', format('_lake_category has ''{0}''', toLower(lambdaVariables('c'))))), ' or '), variables('asimAny'), variables('laneNotClause'))), createArray()))]",
             "selectionColumns": "[concat(if(empty(variables('enabledAsimRoutes')), createArray(), flatten(map(variables('enabledAsimRoutes'), lambda('route', concat(createArray(lambdaVariables('route').selectedFlag), lambdaVariables('route').tempColumns))))), if(variables('lakeEnabled'), createArray('_lake', '_lake_category'), createArray()))]",
             "transformBody": "[substring(variables('effectiveTransformKql'), length('source\n'))]",
-            "catchAllDrop": "[if(variables('excludeAsim'), if(variables('lakeEnabled'), format('{0} or _lake', variables('asimAny')), variables('asimAny')), '_lake')]",
+            "catchAllDropBase": "[if(variables('excludeAsim'), if(variables('lakeEnabled'), format('{0} or _lake', variables('asimAny')), variables('asimAny')), '_lake')]",
+            "catchAllDrop": "[if(and(variables('excludeAsim'), not(empty(parameters('asimExcludeKql')))), format('{0} or ({1})', variables('catchAllDropBase'), parameters('asimExcludeKql')), variables('catchAllDropBase'))]",
             "catchAllTransformKql": "[if(variables('needsSelection'), format('source\n{0}\n| where not({1})\n| project-away {2}\n{3}', join(variables('selectionParts'), '\n'), variables('catchAllDrop'), join(variables('selectionColumns'), ', '), variables('transformBody')), variables('effectiveTransformKql'))]",
             "lakeTransformKql": "[format('source\n{0}\n| where _lake\n| project-away {1}\n{2}', join(variables('selectionParts'), '\n'), join(variables('selectionColumns'), ', '), variables('transformBody'))]",
             "lakeStreamName": "[format('Custom-{0}', parameters('lakeTableName'))]",

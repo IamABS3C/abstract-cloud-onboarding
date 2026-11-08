@@ -107,6 +107,9 @@ param lakeRetentionDays int = 365
 @description('Vendors whose raw record (event.original) the rule also writes into that vendor\'s own Sentinel table, with the transformation Microsoft publishes for the vendor\'s connector, so the vendor\'s Content hub solution works unchanged. Supported: okta (OktaV2_CL, the table of the Okta Single Sign-On solution, created if missing). Use it instead of, not as well as, Microsoft\'s own connector for that vendor, or every event arrives twice. Each vendor adds one dataflow of the 20 a rule allows; an unsupported name stops the deployment before any change. Default: none. Example: [\'okta\'].')
 param nativeVendors array = []
 
+@description('Stores each vendor event in one place. With a vendor in nativeVendors, an event that vendor\'s table takes is not also written to the ASim tables or the lake, and, with excludeAsimFromAbstractTable on, not to AbstractEventLogs_CL either. Without it the same Okta event lands in both ASimAuditEventLogs and OktaV2_CL and is billed twice. Turn it off only if you need that vendor in Microsoft\'s ASIM content as well as in the vendor\'s own solution. With it on, this solution\'s two analytics rules and the connector tile no longer see that vendor, because they read AbstractEventLogs_CL and the ASim tables: the vendor\'s Content hub solution (for Okta, Okta Single Sign-On) must be installed to cover those events. Find what a vendor lane takes: Logs, then query the vendor table, for example OktaV2_CL. Default: true. Example: true.')
+param excludeNativeVendorsFromAsim bool = true
+
 // ---------------------------------------------------------------------------
 // Content
 // ---------------------------------------------------------------------------
@@ -171,6 +174,8 @@ var dataFlowCount = 1 + asimFlowCount + lakeFlowCount + length(nativeFlows)
 // No @allowed on nativeVendors: the portal's parameter form marks an array with allowedValues and an empty default as
 // required ("default value which is not present in the list of allowed values"). Unknown names fail here instead.
 var unknownVendors = filter(nativeVendors, v => !contains(map(nativeCatalog, c => c.name), v))
+// What the vendor lanes take, from the catalog's selectKql: the exact selection each lane's transformKql starts with.
+var nativeSelection = (excludeNativeVendorsFromAsim && !empty(enabledNative)) ? join(map(enabledNative, vendor => '(${vendor.selectKql})'), ' or ') : ''
 var checkedNativeFlows = length(unknownVendors) > 0 ? fail('nativeVendors has unsupported values ${string(unknownVendors)}. Supported: ${string(map(nativeCatalog, c => c.name))}.') : (dataFlowCount > 20 ? fail('The Data Collection Rule would have ${dataFlowCount} dataflows; Azure allows 20. Remove ASIM schemas or vendors from nativeVendors.') : nativeFlows)
 
 var workspaceLocation = createWorkspace ? location : (empty(existingWorkspaceLocation) ? location : existingWorkspaceLocation)
@@ -195,6 +200,7 @@ module dataPlane '../azure-destination-sentinel/main.bicep' = {
     enableAsim: enableAsim
     asimSchemas: asimSchemas
     excludeAsimFromAbstractTable: excludeAsimFromAbstractTable
+    asimExcludeKql: nativeSelection
     lakeTableName: lakeTableName
     lakeCategories: lakeCategories
     lakeRetentionDays: lakeRetentionDays

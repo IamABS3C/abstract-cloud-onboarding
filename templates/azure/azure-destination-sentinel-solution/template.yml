@@ -286,6 +286,20 @@ parameters:
   example:
   - okta
   find_it: 'Azure portal > Microsoft Sentinel > Content hub, the vendor solutions you run. Supported: okta'
+- name: excludeNativeVendorsFromAsim
+  type: bool
+  required: false
+  description: 'Stores each vendor event in one place. With a vendor in nativeVendors, an event that vendor''s table
+    takes is not also written to the ASim tables or the lake, and, with excludeAsimFromAbstractTable on, not to AbstractEventLogs_CL
+    either. Without it the same Okta event lands in both ASimAuditEventLogs and OktaV2_CL and is billed twice. Turn it
+    off only if you need that vendor in Microsoft''s ASIM content as well as in the vendor''s own solution. With it
+    on, this solution''s two analytics rules and the connector tile no longer see that vendor, because they read AbstractEventLogs_CL
+    and the ASim tables: the vendor''s Content hub solution (for Okta, Okta Single Sign-On) must be installed to cover
+    those events. Find what a vendor lane takes: Logs, then query the vendor table, for example OktaV2_CL. Default:
+    true. Example: true.'
+  default: true
+  example: true
+  find_it: 'Azure portal > Microsoft Sentinel > Content hub: confirm the vendor solution is installed'
 - name: deployDataConnectors
   type: bool
   required: false

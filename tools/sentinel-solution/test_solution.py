@@ -70,6 +70,12 @@ def main():
     check(f"every route transformKql <= {TRANSFORM_LIMIT} chars", longest[0] <= TRANSFORM_LIMIT,
           f"longest {longest[1]} = {longest[0]}")
     bicep = (HERE / "main.bicep").read_text()
+    # The ASIM exclusion is the lane's own selection: if they drift, events are lost or stored twice.
+    for v in vendors:
+        check(f"{v['name']}: selectKql is the lane's own where clause",
+              bool(v.get("selectKql")) and f"| where {v['selectKql']}\n" in v["transformKql"], v.get("selectKql", ""))
+    check("main.bicep passes the lane selection to the data plane, behind excludeNativeVendorsFromAsim",
+          "asimExcludeKql: nativeSelection" in bicep and "param excludeNativeVendorsFromAsim bool = true" in bicep)
     check("main.bicep fails the deployment above 20 dataflows",
           "dataFlowCount > 20 ? fail(" in bicep and "additionalDataFlows: checkedNativeFlows" in bicep)
     main_t = json.loads(MAIN.read_text())

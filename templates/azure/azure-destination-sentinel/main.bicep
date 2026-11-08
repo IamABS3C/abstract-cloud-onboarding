@@ -107,6 +107,9 @@ param asimSchemas array = [
 @description('With enableAsim on, keep each event that an ASIM dataflow takes out of the Abstract table, so it is stored once (in its ASim table) instead of twice. Off by default to keep existing deployments unchanged: content that reads only the Abstract table, such as the Abstract content pack before it reads the ASim tables too, no longer sees those events. Events no ASIM dataflow takes, and everything when enableAsim is off, still land in the Abstract table.')
 param excludeAsimFromAbstractTable bool = false
 
+@description('A KQL condition over the Abstract stream selecting events that one of your additionalDataFlows stores. Those events are written by no ASIM dataflow and never go to the lake table, and with excludeAsimFromAbstractTable on they are also kept out of the Abstract table, so each is stored once, in the additionalDataFlows table. It must match exactly what that dataflow takes, or events are lost or stored twice. Empty (default) changes nothing. Set by the Abstract Security for Microsoft Sentinel solution; leave empty when deploying this template on its own.')
+param asimExcludeKql string = ''
+
 @description('Name of a second custom table on the Auxiliary (lake-only) plan, for events nothing in Sentinel reads, for example AbstractLake_CL. Empty (default) turns the lake route off. Lake rows cost data lake ingestion and processing (about 0.15 USD per GB at eastus list price against 4.30 in the analytics tier) and are searchable with KQL in the data lake, but analytics rules, ASIM parsers and custom detections do not run on them.')
 param lakeTableName string = ''
 
@@ -188,7 +191,7 @@ var asimFlows = [for route in enabledAsimRoutes: {
   destinations: [
     logAnalyticsDestinationName
   ]
-  transformKql: route.transformKql
+  transformKql: empty(asimExcludeKql) ? route.transformKql : 'source\n| where not(${asimExcludeKql})\n${substring(route.transformKql, length('source\n'))}'
   outputStream: route.outputStream
 }]
 
@@ -198,17 +201,21 @@ var asimFlows = [for route in enabledAsimRoutes: {
 var lakeEnabled = !empty(lakeTableName) && !empty(lakeCategories) && useGeneratedSchema
 var asimAny = empty(enabledAsimRoutes) ? 'false' : '(${join(map(enabledAsimRoutes, route => route.selectedFlag), ' or ')})'
 var excludeAsim = excludeAsimFromAbstractTable && !empty(enabledAsimRoutes)
+// Events an additionalDataFlows lane stores (asimExcludeKql): no ASIM dataflow and no lake for them, and with store-once
+// on, no Abstract table either. Dropped explicitly, because an ASIM selection flag is false for an event no route maps.
+var laneNotClause = empty(asimExcludeKql) ? '' : ' and not(${asimExcludeKql})'
 var needsSelection = excludeAsim || lakeEnabled
 var selectionParts = concat(empty(enabledAsimRoutes) ? [] : map(enabledAsimRoutes, route => route.selectionKql), lakeEnabled ? [
   '| extend _lake_category = tolower(tostring(event.category))'
-  '| extend _lake = (${join(map(lakeCategories, c => '_lake_category has \'${toLower(c)}\''), ' or ')}) and not(${asimAny})'
+  '| extend _lake = (${join(map(lakeCategories, c => '_lake_category has \'${toLower(c)}\''), ' or ')}) and not(${asimAny})${laneNotClause}'
 ] : [])
 var selectionColumns = concat(empty(enabledAsimRoutes) ? [] : flatten(map(enabledAsimRoutes, route => concat([route.selectedFlag], route.tempColumns))), lakeEnabled ? [
   '_lake'
   '_lake_category'
 ] : [])
 var transformBody = substring(effectiveTransformKql, length('source\n'))
-var catchAllDrop = excludeAsim ? (lakeEnabled ? '${asimAny} or _lake' : asimAny) : '_lake'
+var catchAllDropBase = excludeAsim ? (lakeEnabled ? '${asimAny} or _lake' : asimAny) : '_lake'
+var catchAllDrop = (excludeAsim && !empty(asimExcludeKql)) ? '${catchAllDropBase} or (${asimExcludeKql})' : catchAllDropBase
 var catchAllTransformKql = needsSelection ? 'source\n${join(selectionParts, '\n')}\n| where not(${catchAllDrop})\n| project-away ${join(selectionColumns, ', ')}\n${transformBody}' : effectiveTransformKql
 var lakeTransformKql = 'source\n${join(selectionParts, '\n')}\n| where _lake\n| project-away ${join(selectionColumns, ', ')}\n${transformBody}'
 var lakeStreamName = 'Custom-${lakeTableName}'

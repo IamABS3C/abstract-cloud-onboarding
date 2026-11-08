@@ -80,7 +80,7 @@ def main():
         "auth": "ASimAuthenticationEventLogs (+ _Im_Authentication); absent from AbstractEventLogs_CL",
         "netsession": "ASimNetworkSessionLogs (+ _Im_NetworkSession); absent from AbstractLake_CL and AbstractEventLogs_CL",
         "lake": "AbstractLake_CL only",
-        "okta": "OktaV2_CL and ASimAuditEventLogs; absent from AbstractEventLogs_CL",
+        "okta": "OktaV2_CL only; absent from ASimAuditEventLogs and AbstractEventLogs_CL (excludeNativeVendorsFromAsim on)",
         "nolane": "AbstractEventLogs_CL only",
     }
     print(f"run={run} sent_at={now}")
