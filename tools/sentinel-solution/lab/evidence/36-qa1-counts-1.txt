@@ -1,0 +1,34 @@
+### window 2026-11-08T11:25:00Z .. 2026-11-08T11:45:00Z (UTC), queried 2026-11-08T11:48:18Z
+KQL: AbstractEventLogs_CL | where TimeGenerated between (datetime(2026-11-08T11:25:00Z) .. datetime(2026-11-08T11:45:00Z)) | summarize n = count() by vendor, product, ds = tostring(data_stream.dataset)
+  (zero on try 1, retrying in 45 s)
+  (zero on try 2, retrying in 45 s)
+  (zero on try 3, retrying in 45 s)
+[]
+
+KQL: union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs | where TimeGenerated between (datetime(2026-11-08T11:25:00Z) .. datetime(2026-11-08T11:45:00Z)) | where isnotnull(AdditionalFields.AbstractEventId) | summarize n = count(), ids = dcount(tostring(AdditionalFields.AbstractEventId)) by Type, EventVendor, EventProduct
+  (zero on try 1, retrying in 45 s)
+  (zero on try 2, retrying in 45 s)
+  (zero on try 3, retrying in 45 s)
+[]
+
+KQL: OktaV2_CL | where TimeGenerated between (datetime(2026-11-08T11:25:00Z) .. datetime(2026-11-08T11:45:00Z)) | summarize n = count(), ids = dcount(EventOriginalUid) by EventOriginalType | order by n desc
+  (zero on try 1, retrying in 45 s)
+  (zero on try 2, retrying in 45 s)
+  (zero on try 3, retrying in 45 s)
+[]
+
+KQL: OktaSSO | where TimeGenerated between (datetime(2026-11-08T11:25:00Z) .. datetime(2026-11-08T11:45:00Z)) | summarize n = count() by eventType_s, outcome_result_s | order by n desc
+  (zero on try 1, retrying in 45 s)
+  (zero on try 2, retrying in 45 s)
+  (zero on try 3, retrying in 45 s)
+[]
+
+KQL: DCRLogErrors | where TimeGenerated between (datetime(2026-11-08T11:25:00Z) .. datetime(2026-11-08T11:45:00Z)) | summarize n = count() by OperationName, Message
+  (zero on try 1, retrying in 45 s)
+  (zero on try 2, retrying in 45 s)
+  (zero on try 3, retrying in 45 s)
+[]
+
+### AbstractLake_CL via /search
+KQL: AbstractLake_CL | where TimeGenerated between (datetime(2026-11-08T11:25:00Z) .. datetime(2026-11-08T11:45:00Z)) | summarize n = count() by tostring(data_stream.dataset)
+[]
