@@ -17,7 +17,7 @@ What Microsoft says:
 - Documented, the Azure portal Sentinel experience ends after 2027-03-31: https://learn.microsoft.com/azure/sentinel/connect-threat-intelligence-taxii and the Sentinel overview it links.
 
 What Microsoft ships, against that text (repo files, Azure/Azure-Sentinel `master` @ c0c2dc26, 2026-11-07):
-- Zscaler Internet Access 3.0.4: Push connectors whose DCR output is `Microsoft-CommonSecurityLog`, with no table in the package.
+- Zscaler Internet Access 3.0.4: Push connector (`CloudNSSWebLogs_ccp`, checked in the package) whose DCR output is `Microsoft-CommonSecurityLog`, with no table in its template.
 - SynqlyIntegrationConnector: one Push input stream `Custom-SynqlyASIM` fanned to 13 `Microsoft-ASim*` tables.
 
 What was measured here (`lab/evidence/04-inventory-after-deploy.txt`, `08-verify-lanes.txt`, `10-verify-lanes-retry.txt`):
@@ -82,7 +82,7 @@ Two write paths tested on `abstract-ti-lab-a.example` and `-b.example` (reserved
 |---|---|---|
 | Write | HTTP 200, empty body | HTTP 204 (DCR `Abstract-TI-Direct-DCR`) |
 | `ThreatIntelIndicators` table | row present | row present |
-| `threatIntelligence/main/queryIndicators` | present, 25 minutes on | **absent**, 25 minutes on |
+| `threatIntelligence/main/queryIndicators` | present, 23 minutes on | **absent**, 23 minutes on |
 | Defender portal Intel management | present (`Indicators (1)`) | **absent** |
 
 Measured (`06`, `07`, `11-ti-management-view.txt`, `15-defender-intel-management-indicator-a.png`, `14-ti-blade-moved-to-defender.png`). In this workspace the Azure-portal blade redirects to Defender.
@@ -102,7 +102,7 @@ Not built: the scheduler. Options are a Logic App with the Sentinel "Upload STIX
 |---|---|---|---|---|
 | CCF Push package (this) | App, secret, DCE, DCR with every lane, tables, role | Preview, Azure-portal step retiring 2027-03-31, 2-year secret, 12/20 dataflows used | Same button, 3 `_CL` tables, own telemetry only (repo 6acbb1dc) | Same click, 12 lanes: ASim + CSL + vendor native + lake |
 | One-deploy solution (existing, main.bicep) | Data plane plus content, no portal step, no portal timer | Customer creates the app or uses the Graph template | No public equivalent | Keep for anyone not on Azure-portal Sentinel |
-| RestApiPoller insights | Microsoft hosts the poller; 2 tables | Re-pulls the day; 500 per poll; no CCF host logs | No public equivalent found | Replaces the Logic App on the Data Collector API, whose support ended 2026-09-14 (https://learn.microsoft.com/azure/azure-monitor/logs/custom-logs-migrate) |
+| RestApiPoller insights | Microsoft hosts the poller; 2 tables | Re-pulls the day; 500 per poll | No public equivalent found | Replaces the Logic App on the Data Collector API, whose support ended 2026-09-14 (https://learn.microsoft.com/azure/azure-monitor/logs/custom-logs-migrate) |
 | STIX upload | Indicators in table and management view, deterministic ids, TLP, labels | Preview; needs a scheduler and a Sentinel Contributor identity | Unsourced | Abstract's Intel Gallery of many feeds, sent as one curated source |
 | TI via Logs Ingestion | Table rows only | Not in management view | n/a | Do not ship |
 | TAXII server | Pull by Sentinel | Abstract has no server | n/a | Roadmap item only |
