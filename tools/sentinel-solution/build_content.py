@@ -279,6 +279,10 @@ def build():
             r = copy.deepcopy(r)
             data = json.loads(r["properties"]["serializedData"])
             data.pop("$schema", None)     # a schema URL on a public repository; the portal does not need it
+            # The pack's header loads the pack folder's mark; drop it so the brand pass points at this folder's copy.
+            head = data["items"][0].get("content", {})
+            if isinstance(head.get("json"), str):
+                head["json"] = re.sub(r'^<img src="https://raw\.githubusercontent\.com/IamABS3C/[^"]*/abstract-mark\.svg"[^>]*>\n', "", head["json"])
             for tile in walk(data):
                 if isinstance(tile.get("query"), str):
                     tile["query"] = read_parser(tile["query"])
@@ -376,6 +380,9 @@ def build():
 
     # The package record.
     pkg = copy.deepcopy(package)
+    # 2023-04-01-preview drops descriptionHtml on write, so Content hub showed an empty Description (measured
+    # 2026-11-08); 2024-09-01 stores it.
+    pkg["apiVersion"] = "2024-09-01"
     pp = pkg["properties"]
     pp.update({"version": VERSION, "displayName": NAME, "publisherDisplayName": "Abstract Security",
                "contentProductId": f"[concat(take(variables('solutionId'),50),'-','sl','-', uniqueString(concat(variables('solutionId'),'-','Solution','-','{PACKAGE_ID}','-','{VERSION}')))]",
@@ -425,7 +432,7 @@ def build():
 def _brand_text(text):
     sys.path.insert(0, str(REPO / "tools/sentinel-solution/brand"))
     import apply_brand
-    return apply_brand.brand_text(text)
+    return apply_brand.brand_text(text, template=HERE.name)
 
 
 def main():

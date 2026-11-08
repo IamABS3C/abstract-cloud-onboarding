@@ -22,7 +22,8 @@ import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
 SKIP_DIRS = {"lab", "internal", "tests", "evidence", "fixtures", "dist", "__pycache__", ".git", "node_modules", "brand", ".work"}
-IMG_RE = re.compile(r'<img\s[^>]*src="(?:data:image/svg\+xml;base64,[^"]*|https://raw\.githubusercontent\.com/Azure/Azure-Sentinel/[^"]*)"[^>]*>\s*')
+IMG_RE = re.compile(r'<img\s[^>]*src="(?:data:image/svg\+xml;base64,[^"]*|https://raw\.githubusercontent\.com/(?:Azure/Azure-Sentinel|IamABS3C/abstract-cloud-templates)/[^"]*)"[^>]*>\s*')
+MIRROR_IMG_RE = re.compile(r'<img src="https://raw\.githubusercontent\.com/IamABS3C/abstract-cloud-templates/main/templates/azure/[a-z0-9-]+/abstract-mark\.svg" width="40" alt="[^"]*"/>\n')
 CLAIM_LINE = re.compile(r"(?i)cost|reduc|\broi\b|dollars")
 
 S = collections.namedtuple("S", "id label requirement source fix mode")
@@ -58,7 +59,7 @@ AUTO = {s.id for s in SURFACES if s.mode == "auto"}
 
 # Current state of each surface in the read-only inputs, measured from the files on 2026-11-08.
 STATE = {
-    "solution.icon": "WRONG: dark tile with glow and <text>ABSTRACT</text> re-typeset in Barlow; 6,788 B SVG, over the 5 KB limit",
+    "solution.icon": "FIXED 2026-11-08: an <img> string in contentPackages.icon rendered blank in Content hub; a bare data URI renders (measured)",
     "solution.description": "Solution: factual but long. Content pack: 'world's first Composable SIEM', 'cost-reduced' (not proven)",
     "solution.publisher": "Branded; support.link is the bare homepage",
     "solution.metadata_file": "Pack: wrong logo, Author 'Abstract Security - Solutions Engineering', Description lists a Security Copilot plugin ARM does not deploy",
@@ -87,14 +88,21 @@ STATE = {
 
 
 class Ctx:
-    def __init__(self, brand, profile, rename):
+    def __init__(self, brand, profile, rename, template=None):
         self.b = brand
         self.profile = profile
         self.rename = rename
         svg = (HERE / brand["assets"]["logoSvg"]).read_bytes()
         self.mark_uri = "data:image/svg+xml;base64," + base64.b64encode(svg).decode()
+        # The mark as published in this template's own folder on the public mirror (None when no template is named).
+        self.hosted_logo = hosted_logo_url(brand, template) if template else None
         src = brand["marketplace"]["logoUrl"] if profile == "marketplace" else self.mark_uri
         self.icon_img = f'<img src="{src}" width="75px" height="75px">'
+        # Content hub puts contentPackages.icon straight into an <img src>: an HTML <img> string there is a broken
+        # image (measured 2026-11-08), a bare data URI renders. Microsoft's packaging tool wants the <img> form.
+        self.package_icon = self.icon_img if profile == "marketplace" else self.mark_uri
+        # Workbook text items show a data: URI as a broken image (measured 2026-11-08), so the header uses an https mark.
+        self.header_logo = brand["marketplace"]["logoUrl"] if profile == "marketplace" else self.hosted_logo
         self.report = collections.Counter()
         self.skips = []
 
@@ -103,6 +111,10 @@ class Ctx:
 
     def skip(self, sid, file, why):
         self.skips.append((sid, str(file), why))
+
+
+def hosted_logo_url(brand, template):
+    return brand["hosting"]["rawBase"] + template + "/" + brand["hosting"]["logoFile"]
 
 
 def deref(ctx, value):
@@ -139,14 +151,17 @@ def apply_workbook_text(ctx, serialized, file, name):
     if first is None:
         ctx.skip("workbook.header", file, "no text item")
         return serialized
-    text = IMG_RE.sub("", first["content"]["json"], count=1)
+    # A header that already loads a template folder's published mark keeps it: a module nested in another template
+    # (the discovery workbook inside the solution) points at its own folder, whichever generator brands it last.
+    kept = MIRROR_IMG_RE.match(first["content"]["json"]) if ctx.profile == "private" else None
+    text = first["content"]["json"][kept.end():] if kept else IMG_RE.sub("", first["content"]["json"], count=1)
     lines = text.split("\n")
     lead = next((v["lead"] for k, v in ctx.b["workbooks"].items() if k in lines[0]), None)
     if lead and len(lines) > 1 and lines[0].startswith("#") and CLAIM_LINE.search(lines[1]):
         lines[1] = lead
     # Measured 2026-11-08 in the Azure portal: a workbook text item shows a data: URI image as a broken image with its alt
-    # text. Only an https mark (the marketplace profile) is put in the header; the private profile leaves the header text only.
-    img = f'<img src="{ctx.mark_uri}" width="40" alt="{ctx.b["product"]["shortName"]}"/>\n' if ctx.mark_uri.startswith("https://") else ""
+    # text. Only an https mark is put in the header: the template folder's published copy, or the Logos URL (marketplace).
+    img = kept.group(0) if kept else (f'<img src="{ctx.header_logo}" width="40" alt="{ctx.b["product"]["shortName"]}"/>\n' if ctx.header_logo else "")
     first["content"]["json"] = img + "\n".join(lines)
     ctx.hit("workbook.header", file)
     return json.dumps(wb, **style) + tail
@@ -237,7 +252,7 @@ def apply_arm(ctx, doc, file, root=False):
 def apply_content_package(ctx, p, file):
     b = ctx.b
     if "icon" in p:
-        p["icon"] = ctx.icon_img
+        p["icon"] = ctx.package_icon
     ctx.hit("solution.icon", file)
     pkg = b["packages"].get(p.get("displayName", ""))
     if pkg:
@@ -356,19 +371,20 @@ def apply_notice(ctx, path):
     return new
 
 
-def brand_document(doc, profile="private"):
-    """Brand one parsed document in place and return it. For generators: call this before writing or comparing."""
-    ctx = Ctx(json.loads((HERE / "brand.json").read_text()), profile, False)
+def brand_document(doc, profile="private", template=None):
+    """Brand one parsed document in place and return it. For generators: call this before writing or comparing.
+    template is the Azure template folder id whose published abstract-mark.svg https surfaces should load."""
+    ctx = Ctx(json.loads((HERE / "brand.json").read_text()), profile, False, template)
     apply_doc(ctx, doc, pathlib.Path("<document>"), root=True)
     return doc
 
 
-def brand_text(text, profile="private"):
+def brand_text(text, profile="private", template=None):
     """Same for a JSON string, keeping the string's own formatting."""
     doc = json.loads(text)
     style, tail = detect_style(text)
     original = json.dumps(doc)
-    brand_document(doc, profile)
+    brand_document(doc, profile, template)
     return text if json.dumps(doc) == original else json.dumps(doc, **style) + tail
 
 
@@ -379,7 +395,8 @@ def iter_files(root):
 
 
 def run(target, brand, profile, check, rename):
-    ctx = Ctx(brand, profile, rename)
+    template = target.resolve().name if target.resolve().parent.name == "azure" else None
+    ctx = Ctx(brand, profile, rename, template)
     changed = []
     for path in iter_files(target):
         if path.name in ("NOTICE", "NOTICE.md"):
@@ -416,6 +433,27 @@ def run(target, brand, profile, check, rename):
     return ctx, changed
 
 
+def logo_folders(azure):
+    """Azure template folders that show the mark: every folder with a portal form, plus the discovery template (workbook)."""
+    forms = [f.parent for f in [*azure.glob("*/createUiDefinition.json"), *azure.glob("*/uiFormDefinition.json")]]
+    workbooks = [f.parent.parent for f in azure.glob("*/payload/workbook.json")]
+    return sorted({d for d in forms + workbooks if not d.name.startswith("_")})
+
+
+def sync_logos(azure, check=False):
+    """Copy assets/mark.svg byte for byte into each folder as hosting.logoFile. Returns the folders that differed."""
+    brand = json.loads((HERE / "brand.json").read_text())
+    mark = (HERE / brand["assets"]["logoSvg"]).read_bytes()
+    stale = []
+    for folder in logo_folders(azure):
+        dest = folder / brand["hosting"]["logoFile"]
+        if not dest.is_file() or dest.read_bytes() != mark:
+            stale.append(folder)
+            if not check:
+                dest.write_bytes(mark)
+    return stale
+
+
 def audit_table():
     print("| Surface | Requirement | Source | Current state | Fix | Mode |")
     print("|---|---|---|---|---|---|")
@@ -430,11 +468,16 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--rename-integration", action="store_true")
     ap.add_argument("--audit", action="store_true")
+    ap.add_argument("--sync-logos", metavar="AZURE_DIR", help="copy the official mark into every Azure template folder that shows it")
     ap.add_argument("--report")
     a = ap.parse_args(argv)
     if a.audit:
         audit_table()
         return 0
+    if a.sync_logos:
+        stale = sync_logos(pathlib.Path(a.sync_logos), a.check)
+        print(f"{len(stale)} folder(s) {'stale' if a.check else 'updated'}: {', '.join(f.name for f in stale)}")
+        return 1 if (a.check and stale) else 0
     if not a.target:
         ap.error("a target folder is required")
     brand = json.loads((HERE / "brand.json").read_text())

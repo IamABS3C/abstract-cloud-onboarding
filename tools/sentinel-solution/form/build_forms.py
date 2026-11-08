@@ -34,7 +34,7 @@ def _brand(doc):
     import sys
     sys.path.insert(0, str(HERE.parent / "brand"))
     import apply_brand
-    return apply_brand.brand_document(doc)
+    return apply_brand.brand_document(doc, template=SOLUTION.name)
 TEMPLATE_SPEC = SOLUTION / "content" / "template-spec"
 
 # ---------------------------------------------------------------------------------------------------------------

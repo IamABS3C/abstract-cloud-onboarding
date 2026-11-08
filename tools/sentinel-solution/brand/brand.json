@@ -246,5 +246,10 @@
   ],
   "solutionFiles": {
     "AbstractSecurity": "Abstract Security content for Microsoft Sentinel: data connector pages for events Abstract Security delivers through the Azure Monitor Logs Ingestion API, an ASIM parser, analytics rules installed disabled, hunting queries, workbooks and playbooks that call the Abstract API from an incident."
+  },
+  "hosting": {
+    "rawBase": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/",
+    "logoFile": "abstract-mark.svg",
+    "note": "Each Azure template folder publishes a byte copy of assets/mark.svg as abstract-mark.svg; surfaces where a data URI does not render (workbook text items, measured 2026-11-08) load it from the public mirror at rawBase/<template id>/logoFile. tools.templates.links MIRROR and BRANCH must match rawBase (tested)."
   }
 }

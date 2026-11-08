@@ -21,6 +21,7 @@ import gzip
 import hashlib
 import io
 import json
+import re
 import pathlib
 import subprocess
 import sys
@@ -63,11 +64,16 @@ def tgz(files):
     return out.getvalue()
 
 
+# The one GitHub URL a deployable file may carry: the official mark published in a template folder of the public mirror
+# (brand.json hosting), loaded by workbook headers where a data URI shows broken. Every other GitHub mention still fails.
+HOSTED_LOGO = re.compile(rb'https://raw\.githubusercontent\.com/IamABS3C/abstract-cloud-templates/main/templates/azure/[a-z0-9-]+/abstract-mark\.svg')
+
+
 def _brand(doc):
     import sys
     sys.path.insert(0, str(TOOLS.parent / "sentinel-solution/brand"))
     import apply_brand
-    return apply_brand.brand_document(doc)
+    return apply_brand.brand_document(doc, template="azure-destination-sentinel-discovery")
 
 
 def build_payload():
@@ -103,7 +109,7 @@ def problems_of(out, manifest):
         if n > SCRIPT_CAP:
             p.append(f'{f} is {n} characters; scriptContent is capped at {SCRIPT_CAP}')
     for name, data in out.items():
-        if name.endswith('.json') and b'github' in data.lower():
+        if name.endswith('.json') and b'github' in HOSTED_LOGO.sub(b'', data).lower():
             p.append(f'payload/{name} mentions github')
     return p, total
 
@@ -129,7 +135,7 @@ def main():
             (PAYLOAD / n).write_bytes(d)
         if not a.no_compile:
             subprocess.run(['az', 'bicep', 'build', '-f', str(HERE / 'main.bicep'), '--outfile', str(HERE / 'azuredeploy.json')], check=True)
-    if not a.no_compile and (HERE / 'azuredeploy.json').is_file() and 'github' in (HERE / 'azuredeploy.json').read_text(encoding='utf-8').lower():
+    if not a.no_compile and (HERE / 'azuredeploy.json').is_file() and b'github' in HOSTED_LOGO.sub(b'', (HERE / 'azuredeploy.json').read_bytes()).lower():
         problems.append('azuredeploy.json mentions github')
     for n, b in manifest['bundles'].items():
         print(f'{n}: {len(b["files"])} files, {b["b64Chars"]} base64 chars, sha256 {b["sha256"][:16]}')

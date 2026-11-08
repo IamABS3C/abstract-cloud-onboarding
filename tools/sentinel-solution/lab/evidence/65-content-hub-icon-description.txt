@@ -1,0 +1,23 @@
+2026-11-08, solution lab workspace, Content hub (Azure portal), Edge Profile 2 copy on port 9338. Measured unless marked.
+
+What Content hub reads (blade network capture, management.azure.com/batch):
+  contentProductPackages (the catalog): Okta Single Sign-On has descriptionHtml, icon (bare https catalogartifact URL), isDeprecated False.
+  contentpackages (installed): Abstract and Okta both have no description field and no isDeprecated; Okta's icon is a bare URL.
+  Abstract has no catalog record, so the pane takes icon and description from the installed record only.
+Icon: the hub puts contentPackages.icon straight into <img src>. Our value was an HTML string '<img src="data:..." width=...>',
+  so the <img> had src='<img src=...' and class is-error (blank). Microsoft's own source at the pinned commit
+  (Azure/Azure-Sentinel f6cc4352c34b84d781735967808cfc953376e7f2, Solutions/Okta Single Sign-On/Package/mainTemplate.json)
+  also writes '<img src="https://raw.githubusercontent.com/Azure/Azure-Sentinel/master/Logos/okta_logo.svg" width="75px" height="75px">'
+  with apiVersion 2023-04-01-preview; for a catalog solution the hub shows the catalog's bare URL instead, so that form never
+  reaches the <img>.
+Probe (lab only, az rest PUT on contentPackages/ffb59bbb-...): icon = bare data URI of brand/assets/mark.svg,
+  description and descriptionHtml set. Readback:
+    api 2023-04-01-preview stores description, drops descriptionHtml (this is why Description was empty).
+    api 2024-09-01 and 2025-09-01 store both. isDeprecated, isNew, isPreview, publisherDisplayName are dropped on every version.
+  Hub after the probe: the mark renders in the list row, the detail header and the support line (naturalWidth 169,
+  is-loaded); Description shows the descriptionHtml text. Screenshots: report-output/.../shots-src/brand2/probe-datauri-list.png,
+  probe-datauri-detail.png.
+Fix: contentPackages.icon is the bare data URI (private profile), apiVersion 2024-09-01 for the package record.
+Not fixed: the DEPRECATED badge stays. isDeprecated is not stored on an installed package, and the record has no catalog
+  entry; inferred: Content hub marks an installed solution with no catalog record as deprecated. Only a Content hub listing
+  (Partner Center or Azure-Sentinel) can remove it.

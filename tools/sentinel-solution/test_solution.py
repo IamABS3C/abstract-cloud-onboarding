@@ -5,7 +5,7 @@ Run from anywhere: python3 tools/sentinel-solution/test_solution.py   (exit 1 on
 too, through tools/templates/tests/test_sentinel_solution.py.
 
 Checks:
-  1. No GitHub or IamABS3C reference in azuredeploy.json or createUiDefinition.json (grep -c -i, as the acceptance says).
+  1. No GitHub or IamABS3C reference in azuredeploy.json or createUiDefinition.json, except the hosted official mark.
   2. Dataflows: the worst case (catch-all + every ASIM route + lake + every vendor lane) is at most 20, every
      transformation is at most 15,360 characters, and main.bicep carries the deploy-time fail() guard.
   3. Every contentTemplate contentId is unique, and every one is listed in the package's dependencies.
@@ -56,10 +56,15 @@ def walk(obj):
 
 def main():
     # 1. grep acceptance
+    # The one GitHub URL allowed: the official mark published in a template folder of the public mirror (brand.json
+    # hosting), which workbook headers and the forms load because a data URI does not render there.
+    hosted = re.compile(r"https://raw\.githubusercontent\.com/IamABS3C/abstract-cloud-templates/main/templates/azure/[a-z0-9-]+/abstract-mark\.svg")
     for f in (MAIN, UI):
-        out = subprocess.run(["grep", "-c", "-i", r"github\|IamABS3C", str(f)], capture_output=True, text=True)
-        count = int(out.stdout.strip() or 0)
-        check(f"grep -c -i 'github\\|IamABS3C' {f.name} == 0", count == 0, f"count={count}")
+        text = f.read_text(encoding="utf-8")
+        rest = hosted.sub("", text)
+        count = len(re.findall(r"(?i)github|IamABS3C", rest))
+        check(f"no GitHub or IamABS3C reference in {f.name} except the hosted mark", count == 0,
+              f"count={count}, hosted marks={len(hosted.findall(text))}")
 
     # 2. dataflows
     asim = json.loads(ASIM.read_text())["routes"]

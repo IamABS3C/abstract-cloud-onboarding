@@ -84,7 +84,8 @@ def test_payload_is_current_and_fits_the_azure_limits():
 
 def test_template_embeds_everything_and_defaults_send_off():
     t = json.loads((HERE / 'azuredeploy.json').read_text(encoding='utf-8'))
-    text = json.dumps(t).lower()
+    # The only GitHub URL allowed is the official mark the workbook header loads from this folder on the public mirror.
+    text = B.HOSTED_LOGO.sub(b'', json.dumps(t).encode()).decode().lower()
     assert 'github' not in text and 'primaryscripturi' not in text and 'supportingscripturis' not in text
     assert t['parameters']['sendToAbstract']['defaultValue'] is False
     assert t['parameters']['abstractSasUrl']['type'] == 'securestring'

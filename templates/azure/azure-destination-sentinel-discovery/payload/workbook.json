@@ -4,7 +4,7 @@
   {
    "type": 1,
    "content": {
-    "json": "## Sentinel inventory (read-only)\nOpen this from **Microsoft Sentinel > Workbooks** (or the Log Analytics workspace > Workbooks) so the Logs tabs run against that workspace. Each grid has **Export to Excel** in its toolbar.\n\nNot in this workbook, by design: the **Content Hub** list and the **full analytics rule list with the tables each rule reads**. They need Azure Resource Manager list calls that page through results, and Learn does not document the workbook format for paged ARM results. `Get-SentinelInventory.ps1` collects both (`content_hub_solutions.csv`, `analytic_rules.csv`, `rule_table_map.csv`).",
+    "json": "<img src=\"https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-discovery/abstract-mark.svg\" width=\"40\" alt=\"Abstract Security\"/>\n## Sentinel inventory (read-only)\nOpen this from **Microsoft Sentinel > Workbooks** (or the Log Analytics workspace > Workbooks) so the Logs tabs run against that workspace. Each grid has **Export to Excel** in its toolbar.\n\nNot in this workbook, by design: the **Content Hub** list and the **full analytics rule list with the tables each rule reads**. They need Azure Resource Manager list calls that page through results, and Learn does not document the workbook format for paged ARM results. `Get-SentinelInventory.ps1` collects both (`content_hub_solutions.csv`, `analytic_rules.csv`, `rule_table_map.csv`).",
     "style": "info"
    },
    "name": "header"

@@ -18,7 +18,9 @@ def test_content_package_is_branded():
     p = PKG["properties"]
     assert p["publisherDisplayName"] == "Abstract Security"
     assert p["displayName"] == BRAND["product"]["name"]
-    assert p["icon"].startswith("<img") and "data:image/svg+xml;base64," in p["icon"]
+    # Content hub uses icon as an <img src>: a bare data URI renders, an <img> string is a broken image (measured 2026-11-08).
+    assert p["icon"].startswith("data:image/svg+xml;base64,") and "<img" not in p["icon"]
+    assert PKG["apiVersion"] >= "2024-09-01"      # 2023-04-01-preview drops descriptionHtml, leaving Description empty
     assert BRAND["product"]["publicTagline"] in p["descriptionHtml"]
     assert p["support"]["link"] == "https://www.abstract.security/contact-us" and p["support"]["email"] == "support@abstract.security"
 
@@ -30,13 +32,36 @@ def test_connector_tile_and_form_carry_the_mark():
     assert "data:image/svg+xml;base64," in cui["parameters"]["config"]["basics"]["description"]
 
 
-def test_workbook_headers_carry_no_data_uri_image():
-    # The portal renders a data: URI in a workbook text item as a broken image (measured 2026-11-08).
+def test_workbook_headers_load_the_hosted_mark_not_a_data_uri():
+    # The portal renders a data: URI in a workbook text item as a broken image (measured 2026-11-08), so the header loads
+    # the official mark published in the solution folder on the public mirror.
+    hosted = BRAND["hosting"]["rawBase"] + SOL.name + "/" + BRAND["hosting"]["logoFile"]
     books = [r for r in CONTENT["resources"] if r["type"] == "Microsoft.Insights/workbooks" and "condition" in r]
     assert books
     for b in books:
         data = json.loads(b["properties"]["serializedData"])
-        assert "data:image" not in json.dumps(data["items"][0]), b["properties"]["displayName"]
+        head = json.dumps(data["items"][0])
+        assert "data:image" not in head, b["properties"]["displayName"]
+        assert hosted in data["items"][0]["content"]["json"], b["properties"]["displayName"]
+
+
+def test_every_logo_file_is_a_byte_copy_of_the_official_mark():
+    import sys
+    sys.path.insert(0, str(HERE))
+    import apply_brand
+    azure = REPO / "templates" / "azure"
+    folders = apply_brand.logo_folders(azure)
+    assert len(folders) >= 14
+    mark = (HERE / BRAND["assets"]["logoSvg"]).read_bytes()
+    for f in folders:
+        assert (f / BRAND["hosting"]["logoFile"]).read_bytes() == mark, f.name
+
+
+def test_hosting_base_matches_the_mirror():
+    import sys
+    sys.path.insert(0, str(REPO))
+    from tools.templates import links
+    assert BRAND["hosting"]["rawBase"] == f"https://raw.githubusercontent.com/{links.MIRROR}/{links.BRANCH}/templates/azure/"
 
 
 def test_decided_wording():
