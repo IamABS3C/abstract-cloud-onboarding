@@ -29,6 +29,7 @@ ROLE_IDS = {
     "f526a384-b230-433a-b45c-95f59c4a2dec": "Azure Event Hubs Data Owner",
     "ba92f5b4-2d11-453d-a403-e96b0029c9fe": "Storage Blob Data Contributor",
     "b7e6dc6d-f1e8-4753-8033-0f276bb0955b": "Storage Blob Data Owner",
+    "2a2b9908-6ea1-4ae2-8e65-a410df84e7d1": "Storage Blob Data Reader",
     "056cd41c-7e88-42e1-933e-88ba6a50c9c3": "SQL Security Manager",
 }
 
