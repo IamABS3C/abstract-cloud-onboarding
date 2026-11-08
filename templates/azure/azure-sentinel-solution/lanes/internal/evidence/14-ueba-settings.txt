@@ -1,0 +1,2 @@
+## Ueba: ERROR:NotFound({"error":{"code":"NotFound","message":"Resource'Ueba'wasnotfound"}})
+## EntityAnalytics: ERROR:NotFound({"error":{"code":"NotFound","message":"Resource'EntityAnalytics'wasnotfound"}})
