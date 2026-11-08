@@ -1,0 +1,19 @@
+CSL {'DeviceProduct': 'Deep Security Manager', 'DeviceVendor': 'Trend Micro', 'act': '0', 'n': '1', 'src': '1'}
+CSL {'DeviceProduct': 'Deep Security Agent', 'DeviceVendor': 'Trend Micro', 'act': '5', 'n': '8', 'src': '3'}
+CSL {'DeviceProduct': 'Check Point', 'DeviceVendor': 'SmartDefense', 'act': '0', 'n': '1', 'src': '0'}
+CSL {'DeviceProduct': 'PAN-OS', 'DeviceVendor': 'Palo Alto Networks', 'act': '4', 'n': '4', 'src': '4'}
+CSL {'DeviceProduct': 'Prisma Access', 'DeviceVendor': 'Palo Alto Networks', 'act': '1', 'n': '1', 'src': '1'}
+CSL {'DeviceProduct': 'NIOS', 'DeviceVendor': 'Infoblox', 'act': '0', 'n': '1', 'src': '1'}
+CSL {'DeviceProduct': 'Fortigate', 'DeviceVendor': 'Fortinet', 'act': '14', 'n': '14', 'src': '12'}
+CSL {'DeviceProduct': 'ASM', 'DeviceVendor': 'F5', 'act': '0', 'n': '1', 'src': '1'}
+CSL {'DeviceProduct': 'ASA', 'DeviceVendor': 'Cisco', 'act': '0', 'n': '65', 'src': '60'}
+CSL {'DeviceProduct': 'SmartDefense', 'DeviceVendor': 'Check Point', 'act': '1', 'n': '1', 'src': '1'}
+CSL {'DeviceProduct': 'VPN-1 & FireWall-1', 'DeviceVendor': 'Check Point', 'act': '6', 'n': '6', 'src': '6'}
+CSL {'DeviceProduct': 'URL Filtering', 'DeviceVendor': 'Check Point', 'act': '1', 'n': '1', 'src': '1'}
+CSL {'DeviceProduct': 'HTTPS Inspection', 'DeviceVendor': 'Check Point', 'act': '2', 'n': '2', 'src': '2'}
+CSL {'DeviceProduct': 'Check Point', 'DeviceVendor': '', 'act': '0', 'n': '4', 'src': '3'}
+CSL total 110
+RULE AWSCloudTrail - Login to AWS Management Console without MFA -> 1
+RULE Cisco ASA - threat detection message fired -> 0
+RULE SSH - Potential Brute Force -> 0
+EXPECT counts: [{'n': '29', 't': 'AWSCloudTrail'}, {'n': '109', 't': 'Syslog'}, {'n': '30', 't': 'CrowdStrikeHosts'}]

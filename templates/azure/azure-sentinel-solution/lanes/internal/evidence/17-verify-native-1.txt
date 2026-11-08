@@ -1,0 +1,39 @@
+[control: Abstract table] rows=1 [{"Count": "655", "TableName": "PrimaryResult"}]
+[DCR errors] rows=0 []
+[CSL per vendor] ERROR ERROR: (BadArgumentError) The request had some invalid properties
+Code: BadArgumentError
+Message: The request had some invalid properties
+Inner error: {
+    "code": "SyntaxError",
+    "message": "A recognition error occurred in the query.",
+    "innererror": {
+        "code": "SYN0002",
+        "message": "Query could not be parsed at 'simple' on line [1,149]",
+        "line": 1,
+        "pos": 14
+[CSL PAN columns] rows=3 [{"Activity": "DECRYPTION", "ApplicationProtocol": "ssl", "Computer": "paloalto.example.com", "DestinationPort": "443", "DeviceAction": "allow", "DeviceCustomString1": "allow-tls-decryption", "DeviceCustomString1Label": "Rule", "DeviceEventClassID": "decryption", "DeviceProduct": "PAN-OS", "ExtID": "", "ExternalID": "None", "FlexString2": "", "SimplifiedDeviceAction": "Allow", "SourceIP": "10.5.5.5", "TableName": "PrimaryResult"}, {"Activity": "TRAFFIC", "ApplicationProtocol": "web-browsing", "Computer": "paloalto.example.com", "DestinationPort": "80", "DeviceAction": "allow", "DeviceCust
+[Syslog] rows=8 [{"ProcessName": "dhcpd", "TableName": "PrimaryResult", "fac": "62", "msg": "62", "n": "62"}, {"ProcessName": "named", "TableName": "PrimaryResult", "fac": "28", "msg": "28", "n": "28"}, {"ProcessName": "sshd", "TableName": "PrimaryResult", "fac": "5", "msg": "5", "n": "5"}, {"ProcessName": "dhcpdv6", "TableName": "PrimaryResult", "fac": "5", "msg": "5", "n": "5"}, {"ProcessName": "", "TableName": "PrimaryResult", "fac": "4", "msg": "4", "n": "4"}, {"ProcessName": "sudo", "TableName": "PrimaryResult", "fac": "3", "msg": "3", "n": "3"}]
+[AWSCloudTrail] rows=4 [{"EventName": "ConsoleLogin", "TableName": "PrimaryResult", "UserIdentityType": "Root", "acct": "3", "ip": "3", "n": "3"}, {"EventName": "DescribeTrails", "TableName": "PrimaryResult", "UserIdentityType": "AssumedRole", "acct": "1", "ip": "1", "n": "1"}, {"EventName": "ChangePassword", "TableName": "PrimaryResult", "UserIdentityType": "Unknown", "acct": "5", "ip": "5", "n": "5"}, {"EventName": "RetireGrant", "TableName": "PrimaryResult", "UserIdentityType": "AWSService", "acct": "20", "ip": "20", "n": "20"}]
+[CrowdStrikeHostsV2_CL] rows=1 [{"TableName": "PrimaryResult", "host": "30", "id": "30", "n": "30"}]
+[ASimAlertEventLogs] rows=4 [{"EventSeverity": "Medium", "TableName": "PrimaryResult", "n": "10"}, {"EventSeverity": "Low", "TableName": "PrimaryResult", "n": "11"}, {"EventSeverity": "High", "TableName": "PrimaryResult", "n": "4"}, {"EventSeverity": "Informational", "TableName": "PrimaryResult", "n": "3"}]
+[ASimDhcpEventLogs] rows=3 [{"EventResult": "Success", "EventType": "Assign", "TableName": "PrimaryResult", "n": "34"}, {"EventResult": "Failure", "EventType": "Assign", "TableName": "PrimaryResult", "n": "2"}, {"EventResult": "Success", "EventType": "Release", "TableName": "PrimaryResult", "n": "3"}]
+[ASimUserManagement] rows=2 [{"EventType": "UserCreated", "TableName": "PrimaryResult", "n": "3"}, {"EventType": "UserAddedToGroup", "TableName": "PrimaryResult", "n": "3"}]
+[_Im_NetworkSession (PAN/Check Point/ASA/Fortinet via CSL)] rows=4 [{"EventProduct": "Firewall", "EventVendor": "Check Point", "TableName": "PrimaryResult", "n": "6"}, {"EventProduct": "ASA", "EventVendor": "Cisco", "TableName": "PrimaryResult", "n": "180"}, {"EventProduct": "PanOS", "EventVendor": "Palo Alto", "TableName": "PrimaryResult", "n": "1"}, {"EventProduct": "Fortigate", "EventVendor": "Fortinet", "TableName": "PrimaryResult", "n": "6"}]
+[Infoblox parser on Syslog] rows=0 []
+[_Im_AlertEvent] rows=0 []
+[_Im_UserManagement] rows=3 [{"EventType": "UserCreated", "EventVendor": "Oracle", "TableName": "PrimaryResult", "n": "3"}, {"EventType": "UserAddedToGroup", "EventVendor": "Oracle", "TableName": "PrimaryResult", "n": "3"}, {"EventType": "PasswordChanged", "EventVendor": "AWS", "TableName": "PrimaryResult", "n": "5"}]
+[_Im_Authentication sshd via Syslog] rows=1 [{"EventProduct": "OpenSSH", "EventResult": "Success", "TableName": "PrimaryResult", "n": "1"}]
+[CrowdStrikeApi parser] ERROR ERROR: (BadArgumentError) The request had some invalid properties
+Code: BadArgumentError
+Message: The request had some invalid properties
+Inner error: {
+    "code": "SemanticError",
+    "message": "A semantic error occurred.",
+    "innererror": {
+        "code": "SEM0100",
+        "message": "'where' operator: Failed to resolve table or column expression named 'CrowdStrikeApi'"
+    }
+}
+
+[ASA 733100 as Microsoft's rule reads it] rows=1 [{"DeviceProduct": "ASA", "DeviceVendor": "Cisco", "TableName": "PrimaryResult", "n": "5"}]
+[Duplicate check: same vendor in CSL and in ASim NetworkSession] rows=2 [{"TableName": "PrimaryResult", "n": "94", "t": "CSL"}, {"TableName": "PrimaryResult", "n": "136", "t": "ASimNetworkSession Abstract rows"}]
