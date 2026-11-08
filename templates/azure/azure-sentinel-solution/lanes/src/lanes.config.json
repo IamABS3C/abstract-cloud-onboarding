@@ -13,7 +13,7 @@
                    "dcr": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdStrikeAPI_ccp/CrowdStrikeAPI_DCR.json",
                    "tables": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdStrikeAPI_ccp/CrowdStrikeAPI_CrowdStrikeHostsV2_table.json"},
      "outputStream": "Custom-CrowdStrikeHostsV2_CL",
-     "match": "tostring(vendor) =~ 'crowdstrike' and tostring(product) =~ 'falcon' and tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) !in ('finding', 'alert') and tostring(event.original) has 'device_id' and tostring(event.original) has 'agent_version'",
+     "match": "tostring(vendor) =~ 'crowdstrike' and tostring(product) =~ 'falcon' and tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(event.original) has 'device_id' and tostring(event.original) has 'agent_version'",
      "defaults": {"TimeGenerated": null}},
     {"name": "asim-alert", "group": "asim-extra", "kind": "kql", "source": "ASimAlertEvent.kql", "outputStream": "Microsoft-ASimAlertEventLogs", "table": "ASimAlertEventLogs"},
     {"name": "asim-dhcp", "group": "asim-extra", "kind": "kql", "source": "ASimDhcp.kql", "outputStream": "Microsoft-ASimDhcpEventLogs", "table": "ASimDhcpEventLogs"},

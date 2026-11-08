@@ -71,12 +71,17 @@ def test_columns_exist_with_no_duplicates():
         assert not missing, (lane["name"], missing)
 
 
-def test_findings_do_not_enter_activity_tables():
+def test_findings_routing():
+    raw = {"csl-cef", "csl-acs", "syslog", "aws-cloudtrail", "crowdstrike-hosts"}
     for lane in CATALOG:
+        kql = lane["transformKql"]
         if lane["name"] == "asim-alert":
-            assert "in ('finding', 'alert')" in lane["transformKql"]
+            assert "_kind == 'finding'" in kql
+        elif lane["name"] in raw:
+            # A vendor's own alert (a Palo Alto THREAT log has ACS type alert) must still reach its raw-record table.
+            assert "!= 'finding'" in kql and "'alert'" not in kql.split("| project")[0], lane["name"]
         else:
-            assert "!in ('finding', 'alert')" in lane["transformKql"], lane["name"]
+            assert "!in ('finding', 'alert')" in kql, lane["name"]
 
 
 def test_a_table_is_only_supplied_for_a_custom_table():

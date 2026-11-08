@@ -1,0 +1,4 @@
+[Cisco ASA - threat detection message fired] mode=logic (let over catch-all, not through DCR) rows=0 []
+[SSH - Potential Brute Force] mode=logic (let over catch-all, not through DCR) rows=0 []
+[AWSCloudTrail - Login to AWS Management Console without MFA] mode=logic (let over catch-all, not through DCR) rows=1 [{"AWSRegion": "us-east-1", "AccountName": "arn:aws:iam::111111111111:root", "AccountUPNSuffix": "", "EndTimeUtc": "2026-11-08T10:38:33Z", "EventName": "ConsoleLogin", "EventTypeName": "AwsConsoleSignIn", "LoginResult": "Success", "MFAUsed": "No", "RecipientAccountId": "111111111111", "SessionMfaAuthenticated": "None", "SourceIpAddress": "142.254.89.27", "StartTimeUtc": "2026-11-08T10:38:33Z", "Ta
+[connector tile: Fortinet via AMA] mode=logic (let over catch-all, not through DCR) rows=1 [{"IsConnected": "True", "TableName": "PrimaryResult"}]

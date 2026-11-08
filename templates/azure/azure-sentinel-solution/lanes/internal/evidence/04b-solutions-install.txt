@@ -1,0 +1,6 @@
+Amazon Web Services 3.2.2 azuresentinel.azure-sentinel-solution-amazonwebser-sl-lv32zamume6tk Succeeded 
+CrowdStrike Falcon Endpoint Protection 3.4.4 azuresentinel.azure-sentinel-solution-crowdstrikef-sl-feb77ibhn5ujg Succeeded 
+Check Point 2.0.2 checkpoint.checkpoint-sentinel-solutions-sl-3bp4tuci5457s Succeeded 
+Common Event Format 3.0.6 azuresentinel.azure-sentinel-solution-commoneventf-sl-3tocv4gk7s74g Succeeded 
+azuresentinel.azure-sentinel-solution-paloaltopanos 3.0.11 azuresentinel.azure-sentinel-solution-paloaltopano-sl-3r6bmgvl6i6eq Succeeded 
+azuresentinel.azure-sentinel-solution-fortinetfortigate 3.0.9 azuresentinel.azure-sentinel-solution-fortinetfort-sl-wqv6z6fg4rnrm Succeeded 

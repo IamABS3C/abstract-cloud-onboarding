@@ -77,13 +77,14 @@ def cef_transform(collector):
     known = "|".join(re.escape(k) for k in keys)
     return "\n".join([
         "source",
-        "| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) !in ('finding', 'alert')",
+        "| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding'",
         "| extend _raw = tostring(event.original)",
-        r"| where _raw matches regex @'CEF:\d+\|'",
+        r"| where _raw matches regex @'CEF:\s?\d+\|'",
         "| extend _time = case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now())",
         "| where _time > ago(2d)",
         "| extend _cefAt = indexof(_raw, 'CEF:')",
-        "| extend _prefix = substring(_raw, 0, _cefAt), _cef = replace(';', ' ', substring(_raw, _cefAt))",
+        # Trend Micro writes "CEF: 0|"; the parser and the header regex expect no space.
+        r"| extend _prefix = substring(_raw, 0, _cefAt), _cef = replace(@'^CEF:\s+', 'CEF:', replace(';', ' ', substring(_raw, _cefAt)))",
         r"| extend d = parse_cef_dictionary(_cef)['Extension'], _h = extract_all(@'((?:[^|\\]|\\.)*)\|', _cef)",
         r"| extend _ext = extract(@'^CEF:\d+(?:\|(?:[^|\\]|\\.)*){6}\|(.*)$', 1, _cef)",
         # Microsoft's AdditionalExtensions holds the keys with no column of their own, joined by semicolons.

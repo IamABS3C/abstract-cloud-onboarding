@@ -1,9 +1,9 @@
 // outputStream: Microsoft-ASimAlertEventLogs
-// Abstract findings and alerts into Microsoft's normalized alert table, read by _Im_AlertEvent. The activity
+// Abstract findings into Microsoft's normalized alert table, read by _Im_AlertEvent. The activity
 // ASIM routes leave findings out, so this is their only ASIM route.
 source
 | extend _kind = tolower(case(isnotempty(acs_type), acs_type, tostring(['type'])))
-| where _kind in ('finding', 'alert')
+| where _kind == 'finding'
 | extend _time = case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now())
 | where _time > ago(2d)
 | extend _sev = tolower(case(isnotempty(severity), severity, tostring(event.severity)))

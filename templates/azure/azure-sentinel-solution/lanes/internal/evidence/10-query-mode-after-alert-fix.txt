@@ -1,0 +1,2 @@
+[{"DeviceProduct":"ASA","DeviceVendor":"Cisco","TableName":"PrimaryResult","act":"0","n":"65","srcip":"60"},{"DeviceProduct":"Fortigate","DeviceVendor":"Fortinet","TableName":"PrimaryResult","act":"14","n":"14","srcip":"12"},{"DeviceProduct":"ASM","DeviceVendor":"F5","TableName":"PrimaryResult","act":"0","n":"1","srcip":"1"}]
+[{"EventVendor":"AbstractSecurity","TableName":"PrimaryResult","n":"28","rule":"28","tac":"23"}]

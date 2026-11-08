@@ -3,7 +3,7 @@
 // into Microsoft's AWSCloudTrail columns. The record is selected by its own shape, so a feed whose ACS
 // fields are unparsed still routes. Abstract findings carry the triggering record too and are excluded.
 source
-| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) !in ('finding', 'alert')
+| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding'
 | extend _raw = tostring(event.original)
 | where _raw has 'eventVersion' and _raw has 'eventSource' and _raw has 'awsRegion'
 | extend r = parse_json(_raw)

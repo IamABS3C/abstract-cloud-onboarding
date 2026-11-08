@@ -1,0 +1,311 @@
+### csl-acs
+[
+  {
+    "CollectorHostName": "Abstract",
+    "DeviceProduct": "ASA",
+    "DeviceVendor": "Cisco",
+    "TableName": "PrimaryResult",
+    "c733100": "5",
+    "cls": "4",
+    "n": "65",
+    "srcip": "60"
+  },
+  {
+    "CollectorHostName": "Abstract",
+    "DeviceProduct": "Fortigate",
+    "DeviceVendor": "Fortinet",
+    "TableName": "PrimaryResult",
+    "c733100": "0",
+    "cls": "6",
+    "n": "8",
+    "srcip": "6"
+  }
+]
+
+### syslog
+[
+  {
+    "ProcessName": "dhcpd",
+    "TableName": "PrimaryResult",
+    "fac": "62",
+    "host": "62",
+    "msg": "62",
+    "n": "62",
+    "pid": "62",
+    "proc": "62"
+  },
+  {
+    "ProcessName": "named",
+    "TableName": "PrimaryResult",
+    "fac": "28",
+    "host": "28",
+    "msg": "28",
+    "n": "28",
+    "pid": "28",
+    "proc": "28"
+  },
+  {
+    "ProcessName": "sshd",
+    "TableName": "PrimaryResult",
+    "fac": "5",
+    "host": "5",
+    "msg": "5",
+    "n": "5",
+    "pid": "5",
+    "proc": "5"
+  },
+  {
+    "ProcessName": "dhcpdv6",
+    "TableName": "PrimaryResult",
+    "fac": "5",
+    "host": "5",
+    "msg": "5",
+    "n": "5",
+    "pid": "5",
+    "proc": "5"
+  },
+  {
+    "ProcessName": "",
+    "TableName": "PrimaryResult",
+    "fac": "4",
+    "host": "4",
+    "msg": "4",
+    "n": "4",
+    "pid": "0",
+    "proc": "0"
+  },
+  {
+    "ProcessName": "sudo",
+    "TableName": "PrimaryResult",
+    "fac": "3",
+    "host": "3",
+    "msg": "3",
+    "n": "3",
+    "pid": "3",
+    "proc": "3"
+  },
+  {
+    "ProcessName": "genesis",
+    "TableName": "PrimaryResult",
+    "fac": "1",
+    "host": "1",
+    "msg": "1",
+    "n": "1",
+    "pid": "0",
+    "proc": "1"
+  },
+  {
+    "ProcessName": "zookeeper_monitor",
+    "TableName": "PrimaryResult",
+    "fac": "1",
+    "host": "1",
+    "msg": "1",
+    "n": "1",
+    "pid": "0",
+    "proc": "1"
+  }
+]
+
+### aws-cloudtrail
+[
+  {
+    "EventName": "DescribeTrails",
+    "TableName": "PrimaryResult",
+    "UserIdentityType": "AssumedRole",
+    "guid": "1",
+    "mfa": "1",
+    "n": "1",
+    "rid": "1"
+  },
+  {
+    "EventName": "ChangePassword",
+    "TableName": "PrimaryResult",
+    "UserIdentityType": "Unknown",
+    "guid": "5",
+    "mfa": "0",
+    "n": "5",
+    "rid": "5"
+  },
+  {
+    "EventName": "RetireGrant",
+    "TableName": "PrimaryResult",
+    "UserIdentityType": "AWSService",
+    "guid": "20",
+    "mfa": "0",
+    "n": "20",
+    "rid": "20"
+  },
+  {
+    "EventName": "ConsoleLogin",
+    "TableName": "PrimaryResult",
+    "UserIdentityType": "Root",
+    "guid": "3",
+    "mfa": "0",
+    "n": "3",
+    "rid": "0"
+  }
+]
+
+### asim-alert
+[
+  {
+    "EventProduct": "Abstract Security Analytics",
+    "EventSeverity": "Informational",
+    "TableName": "PrimaryResult",
+    "n": "8",
+    "rule": "5",
+    "tac": "0"
+  },
+  {
+    "EventProduct": "Abstract Security Analytics",
+    "EventSeverity": "Medium",
+    "TableName": "PrimaryResult",
+    "n": "12",
+    "rule": "11",
+    "tac": "10"
+  },
+  {
+    "EventProduct": "Abstract Security Analytics",
+    "EventSeverity": "High",
+    "TableName": "PrimaryResult",
+    "n": "8",
+    "rule": "5",
+    "tac": "4"
+  },
+  {
+    "EventProduct": "Abstract Security Analytics",
+    "EventSeverity": "Low",
+    "TableName": "PrimaryResult",
+    "n": "11",
+    "rule": "11",
+    "tac": "9"
+  }
+]
+
+### asim-dhcp
+[
+  {
+    "EventOriginalType": "dhcprequest",
+    "EventResult": "Success",
+    "EventType": "Assign",
+    "TableName": "PrimaryResult",
+    "ip": "13",
+    "mac": "13",
+    "n": "13"
+  },
+  {
+    "EventOriginalType": "dhcpdiscover",
+    "EventResult": "Success",
+    "EventType": "Assign",
+    "TableName": "PrimaryResult",
+    "ip": "0",
+    "mac": "3",
+    "n": "3"
+  },
+  {
+    "EventOriginalType": "dhcpdiscover",
+    "EventResult": "Failure",
+    "EventType": "Assign",
+    "TableName": "PrimaryResult",
+    "ip": "0",
+    "mac": "1",
+    "n": "1"
+  },
+  {
+    "EventOriginalType": "dhcpoffer",
+    "EventResult": "Success",
+    "EventType": "Assign",
+    "TableName": "PrimaryResult",
+    "ip": "6",
+    "mac": "6",
+    "n": "6"
+  },
+  {
+    "EventOriginalType": "dhcpack",
+    "EventResult": "Success",
+    "EventType": "Assign",
+    "TableName": "PrimaryResult",
+    "ip": "8",
+    "mac": "8",
+    "n": "8"
+  },
+  {
+    "EventOriginalType": "dhcprelease",
+    "EventResult": "Success",
+    "EventType": "Release",
+    "TableName": "PrimaryResult",
+    "ip": "2",
+    "mac": "2",
+    "n": "2"
+  },
+  {
+    "EventOriginalType": "dhcpexpire",
+    "EventResult": "Success",
+    "EventType": "Release",
+    "TableName": "PrimaryResult",
+    "ip": "1",
+    "mac": "1",
+    "n": "1"
+  },
+  {
+    "EventOriginalType": "dhcpinform",
+    "EventResult": "Success",
+    "EventType": "Assign",
+    "TableName": "PrimaryResult",
+    "ip": "3",
+    "mac": "0",
+    "n": "3"
+  },
+  {
+    "EventOriginalType": "dhcpnak",
+    "EventResult": "Failure",
+    "EventType": "Assign",
+    "TableName": "PrimaryResult",
+    "ip": "1",
+    "mac": "1",
+    "n": "1"
+  },
+  {
+    "EventOriginalType": "dhcpleasequery",
+    "EventResult": "Success",
+    "EventType": "Assign",
+    "TableName": "PrimaryResult",
+    "ip": "1",
+    "mac": "0",
+    "n": "1"
+  }
+]
+
+### asim-user-management
+[
+  {
+    "EventResult": "Success",
+    "EventType": "UserCreated",
+    "TableName": "PrimaryResult",
+    "a": "3",
+    "g": "0",
+    "n": "3",
+    "t": "3"
+  },
+  {
+    "EventResult": "Success",
+    "EventType": "UserAddedToGroup",
+    "TableName": "PrimaryResult",
+    "a": "3",
+    "g": "3",
+    "n": "3",
+    "t": "0"
+  }
+]
+
+### crowdstrike-hosts
+[
+  {
+    "TableName": "PrimaryResult",
+    "host": "59",
+    "id": "59",
+    "n": "59",
+    "plat": "59"
+  }
+]
+

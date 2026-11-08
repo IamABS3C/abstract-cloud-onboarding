@@ -2,7 +2,7 @@
 // Pass-through of the syslog line in event.original. Microsoft's syslog parsers read SyslogMessage and
 // ProcessName, so those come from the raw line and never from ACS. CEF over syslog belongs to CommonSecurityLog.
 source
-| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) !in ('finding', 'alert')
+| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding'
 | where {{syslogMatch}}
 | extend _raw = tostring(event.original)
 | where isnotempty(_raw) and _raw !contains 'CEF:0|' and _raw !contains 'CEF:1|'
