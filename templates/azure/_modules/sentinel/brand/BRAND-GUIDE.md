@@ -1,6 +1,10 @@
 # Abstract Security brand kit for the Microsoft Sentinel templates
 
-One rule: **`python3 apply_brand.py <template-folder>` runs last in every build.** Generated files (`content.json`, `azuredeploy.json`, the forms, the CCF packages) are overwritten by a rebuild, so the build that regenerates them must run this after, or `build_content.py`/`build_forms.py` must call it (`--check` then compares against the branded output). `python3 tests/test_brand.py` proves a run changed only display fields. Tests make copies from each worktree HEAD under `.work/` (gitignored); delete that folder when finished.
+**At merge, once:** `python3 merge/apply_hooks.py <repo-root>`, then rebuild (`build_content.py`, `az bicep build` for the solution, `build_forms.py`, discovery `build.py`, CCF `build.py`). The hooks call `apply_brand.brand_document()` inside each generator, so the generators write and compare branded output and their own currency checks pass. Files no generator owns (solution `createUiDefinition.json`, NOTICE) get `python3 apply_brand.py <folder>`, which is idempotent. Proved on copies at the commits named in the test output; do not run the hooks on another workstream's worktree.
+
+**Do not** just run `apply_brand.py` over generated output and leave it: a rebuild deletes the brand and each package's "is current" check fails (content.json, the two form checks, discovery's payload check, by construction).
+
+`python3 tests/test_brand.py` proves a run changed only display fields, in the merged layout; `--worktrees` runs against each workstream's worktree before the merge. Tests make copies under `.work/` (gitignored); delete that folder when finished. Generator constants that duplicate brand values and should point here at merge: `NAME` and the author and support dicts in `tools/sentinel-solution/build_content.py`; the pack's `logoUrl` default.
 
 ## What goes where
 
@@ -30,12 +34,15 @@ Never change, in any file: `solutionId`, `packageId`, `contentId`, `publisherId`
 4. **Category line.** The live homepage title says "Composable SIEM Platform" and the hero says "A security data pipeline and agentic SIEM in one platform"; the June deck memory says "AI-Gen, Composable SIEM". Descriptions avoid all of these. Marketing should say which is current.
 5. **Gradient in the mark.** Partner Center says keep logos flat and avoid gradients; the official mark has one. Keep the mark unmodified unless design supplies a flat variant.
 6. **Hosting of the Deploy to Azure button.** `tools/templates/links.py` `MIRROR` points at a personal GitHub account. Set an Abstract-owned host and regenerate; this tool does not touch README links.
-7. **Integration icon and name.** The Plus integration shows a Microsoft Sentinel shield and is named "Azure Sentinel ...". That follows the vendor-icon convention in Abstract's integrations, but Microsoft's trademark page says not to use its logos. Decide the icon, then rerun with `--rename-integration`.
-8. **Workbook body copy.** The Value & ROI workbook still says "volume & cost reduction" below the first item and calculates dollars from user inputs. Product should review it. The Competitive & TCO workbook stays in the content pack only.
+7. **Integration icon and name.** The Plus integration shows a Microsoft Sentinel shield and is named "Azure Sentinel ...". The shield follows Abstract's vendor-icon convention, and `check_placeholder_icon.py` flags the Abstract mark as the un-swapped placeholder, so replacing it with Abstract's mark would read as a placeholder. Microsoft's trademark page says not to use its logos, so legal should decide. Rename the integration with `--rename-integration` after product agrees; the literal "Azure Sentinel" also appears in connector steps that name the integration ("Abstract > Integrations > Destinations > Azure Sentinel").
+8. **Workbook body copy.** Below the first item the Value & ROI workbook still says "volume & cost reduction" and calculates dollars from user inputs. The Competitive & TCO workbook (pack only) makes percentage claims. Product should review both. Full counts are in the test output under "report only".
 9. **Rule names.** Mixed prefixes "Abstract Security - " and "Abstract - ". Not changed: names appear in incidents and the README. Rewrite before any marketplace submission (Microsoft's rule-name and description rules are in the audit table).
+
+10. **Third-party notice wording.** The notice says Abstract is "not affiliated with, or endorsed by" Microsoft. If Abstract is in the Microsoft partner program or MISA, that sentence is wrong. Legal should confirm it on its own.
 
 ## Unproven rendering (check in the merged deployment)
 
 - Data URI in Content hub `icon`, connector `logo`, `createUiDefinition` description and workbook `<img>` (Microsoft documents only the Logos URL route; published workbooks use https image sources).
 - Workbook preview PNGs need real screenshots if the workbooks go to the gallery.
+- SolutionMetadata `Logo` points at `Azure/Azure-Sentinel/master/Logos/AbstractSecurity.svg`, which returns 404 until a pull request to that repo merges. Only the packaging tool reads that file.
 - `Set-MgApplicationLogo -ApplicationId <objectId> -InFile assets/entra-app-215.png -ContentType image/png` is the documented upload; Graph Bicep lists a `logo` string property whose accepted form is untested.

@@ -141,7 +141,7 @@ def apply_workbook_text(ctx, serialized, file, name):
         return serialized
     text = IMG_RE.sub("", first["content"]["json"], count=1)
     lines = text.split("\n")
-    lead = ctx.b["workbooks"].get(name, {}).get("lead")
+    lead = next((v["lead"] for k, v in ctx.b["workbooks"].items() if k in lines[0]), None)
     if lead and len(lines) > 1 and lines[0].startswith("#") and CLAIM_LINE.search(lines[1]):
         lines[1] = lead
     img = f'<img src="{ctx.mark_uri}" width="40" alt="{ctx.b["product"]["shortName"]}"/>'
@@ -323,8 +323,8 @@ def apply_doc(ctx, doc, file, root=False):
     elif isinstance((doc.get("properties") or {}).get("connectorUiConfig") if isinstance(doc, dict) else None, dict):
         apply_connector_ui(ctx, doc["properties"]["connectorUiConfig"], file)
     elif is_solution_meta(doc):
-        if "Logo" in doc:
-            doc["Logo"] = ctx.icon_img
+        if "Logo" in doc:      # read only by Microsoft's packaging tool, which requires the Logos URL
+            doc["Logo"] = f'<img src="{ctx.b["marketplace"]["logoUrl"]}" width="75px" height="75px">'
         if "Author" in doc:
             doc["Author"] = ctx.b["authorString"]
         if "Description" in doc:
@@ -352,6 +352,22 @@ def apply_notice(ctx, path):
     new = text if line in text else text.rstrip("\n") + "\n\nTrademarks\n----------\n" + line + "\n"
     ctx.hit("notice.trademarks", path)
     return new
+
+
+def brand_document(doc, profile="private"):
+    """Brand one parsed document in place and return it. For generators: call this before writing or comparing."""
+    ctx = Ctx(json.loads((HERE / "brand.json").read_text()), profile, False)
+    apply_doc(ctx, doc, pathlib.Path("<document>"), root=True)
+    return doc
+
+
+def brand_text(text, profile="private"):
+    """Same for a JSON string, keeping the string's own formatting."""
+    doc = json.loads(text)
+    style, tail = detect_style(text)
+    original = json.dumps(doc)
+    brand_document(doc, profile)
+    return text if json.dumps(doc) == original else json.dumps(doc, **style) + tail
 
 
 def iter_files(root):

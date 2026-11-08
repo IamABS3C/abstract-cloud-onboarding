@@ -40,7 +40,7 @@
   },
   "marketplace": {
     "logoUrl": "https://raw.githubusercontent.com/Azure/Azure-Sentinel/master/Logos/AbstractSecurity.svg",
-    "note": "Only for a Content hub submission through the Azure/Azure-Sentinel repository. The private profile uses a data URI and never references GitHub."
+    "note": "Only for a Content hub submission through the Azure/Azure-Sentinel repository, and for SolutionMetadata/Data files, whose only reader is Microsoft's packaging tool. Logos/AbstractSecurity.svg returns 404 until a pull request to Azure-Sentinel merges. Deployable templates use the private data URI and never reference GitHub."
   },
   "descriptions": {
     "oneLine": "Deploys the Azure ingestion path and Microsoft Sentinel content for events sent by Abstract Security.",
@@ -85,7 +85,7 @@
     },
     "Abstract-Verdict": {
       "title": "Abstract Security - Verdict",
-      "description": "When an incident is created, asks the Abstract API for a verdict on the linked Abstract insight, then adds the verdict, confidence and recommended actions to the incident as a comment.",
+      "description": "When an incident is created, asks the Abstract API for a verdict on the linked Abstract insight, adds the verdict, confidence and recommended actions to the incident as a comment, and raises the incident severity to High when the verdict is malicious.",
       "prerequisites": [
         "An Abstract API key stored as a secret in Azure Key Vault.",
         "The analytics rule must surface the Abstract insight ID as the incident custom detail AbstractInsightId."
@@ -136,10 +136,10 @@
     ]
   },
   "workbooks": {
-    "Abstract Security - Pipeline Overview": {
+    "Pipeline Overview": {
       "lead": "Volume, coverage by product and severity, and a pipeline-reduction estimate for Abstract Security events in Microsoft Sentinel. The reduction figure is an estimate derived from your data."
     },
-    "Abstract Security - Value & ROI": {
+    "Value & ROI": {
       "lead": "Measures Abstract Security data in Microsoft Sentinel against the price you set. Dollar figures are calculated from your inputs, not guaranteed."
     }
   },
