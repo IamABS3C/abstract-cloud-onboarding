@@ -12,3 +12,9 @@ Routes (there is no GET on /v1/routes, so these ids are the record):
 
 DCR state during this test (measured from the deployment list): the 08:39Z version, because the 10:46Z redeploy was blocked (evidence 34). Store-once on, lake on (network), Okta lane on, and NO native-vendor exclusion.
 Expected homes under THAT routing: Okta in both ASimAuditEventLogs and OktaV2_CL; authentication events in ASimAuthenticationEventLogs; event.category network without addresses in the lake; everything no route took in AbstractEventLogs_CL.
+
+Correction, 11:55Z. Route 6jgfJDni47 delivers nothing: its source pipeline hAa3iJ2ch3 carries a FILTER function "new fn" (ALLOW only when identity ends with "abc", added by another user on 2026-10-13), so 0 events leave it (metrics bytes_out 0, samples output []). Not changed; it is someone else's test. Route left in place, delivering zero.
+Replacement route: 4qc04mXfCW  "S4 expected-idle feed" (iQV1rxDbJnwznay8NeLR1, N4cm-UHY6b.universal_eventgen.1_0_10, source pipeline qVN4Ead9kk, passthrough, 1.00 event/s out, synthetic CloudTrail, created by mherbert+qa1 on 2026-11-08) -> destination. Samples: 25 output events with vendor AWS, product Cloudtrail, event.category authentication 5, iam 8, file 2, none 10.
+Okta: the source has no events in the 11:25-11:45 window (real samples show about one burst an hour, the last at 09:xx on 11-08).
+
+12:20Z. Okta source pipeline XWolKeuqj9 carried 0 bytes from 09:00Z to 12:20Z (measured), so per the brief's fallback real Okta records are replayed through a QA1 HTTP collector: kit-e2e-acs-20261102 (U4KK1FXv35iHAMmFiOeXd, default.http_collector.1_0_0, passthrough source pipeline xrTIYW2TSG). Added route from it to the destination (id below). The collector's existing route wlAUs4kAOu also delivers the replay to the other lab's destination zTpShoji2Pc8EZHj1FMF6.
