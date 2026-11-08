@@ -64,12 +64,37 @@ It renders without error in the sandbox. It still sets only 26 of the template's
 
 ## What does not work, or is unproven
 
-- **Registering a new app through the selector is unproven.** The dialog opens and fills, but **Register** was never clicked: it writes to the Entra directory, outside the approved lab scope. Whether that path creates the enterprise application the role needs is unknown. Until it is tested, tell customers to pick an existing app.
+- **Review + create hangs if any tab was never opened (measured on the Template Spec form).** Skipping only the Content tab left a loading state and a disabled **Create**, with no error and no network call, for over a minute. Opening every tab, then Review + create, enabled **Create**. Other causes were tested and ruled out: tags, the blocking fields, the name-collision checks, Okta, playbooks. The cause is not known. The same skip did not hang in the Create UI definition sandbox, and it was not tested on the Deploy to Azure link. See the guide text below.
 - The selector always shows a client-secret box. The template ignores it, and the label says so. It cannot be hidden.
-- **Review + create** runs only the form's own validation: a missing value disables **Create** and shows "Validation failed" (measured). No ARM preflight call was seen before **Create**. No deployment was run from the portal: **Create was never clicked**. Instead the exact outputs of both scenarios were validated with `az deployment group validate`, which returned Succeeded (measured). Validation is not a deployment, so a runtime failure such as the InvalidOutputTable first-run trap is still possible.
+- **Review + create** runs only the form's own validation: a missing value disables **Create** and shows "Validation failed" (measured). No ARM preflight call was seen before **Create**.
+- `InvalidOutputTable` did not occur on the one real run with a new workspace and all eight ASIM schemas. That does not rule it out; a rerun remains the documented recovery.
+- The Deploy to Azure link was walked to Review + create but not deployed. The real deployment was from the Template Spec form.
 - A "Use existing" list that comes back empty offers only a placeholder. A required text box (it cannot be satisfied) appears beside it, so Create stays disabled (measured). Without it the form would pass and send an empty name.
 - The native-vendor list has one entry (Okta), because the template's catalog has one.
 - A console message "Null value referenced" is logged while the form loads, before a resource group is chosen. Outputs were correct in both scenarios, so it is treated as benign (inferred).
+
+## Real deployment from the Template Spec form (measured, 2026-11-08)
+
+Portal: Template specs > `abstract-sentinel-solution` > Deploy, then **Create**, in `abstract-sentinel-form-lab`. New workspace `abstract-sentinel-formtest`, all eight ASIM schemas, lake route to `AbstractLake_CL` for `network`, an app registered in the selector.
+
+- Deployment `CustomDeployment-20261108065036`, correlation ID `de23a787-e509-431a-8c8e-eea17398b5bd`: **Succeeded** first time in about 60 seconds. No rerun was needed.
+- Register created both objects: app registration (appId `df388fca-7165-4693-805d-737f9afd6532`, object ID `4274d4c8-41ef-4226-aa29-5b9a36653bc0`, single tenant, 0 secrets) and service principal `7bb52b0a-56e9-4664-beb4-a2cae6028991`.
+- The deployment's `principalId` input was `7bb52b0a-56e9-4664-beb4-a2cae6028991`, the service principal's object ID from `az ad sp list`, not the app's object ID.
+- DCR `abstract-dcr` (`dcr-3e0db84b6f5f4617af51e5a33e14dabb`): 10 dataflows, as the form predicted: `Custom-AbstractEventLogs_CL`, eight `Microsoft-ASim*`, `Custom-AbstractLake_CL`.
+- Role on the DCR: **Monitoring Metrics Publisher** for that service principal, scoped to the DCR only.
+- `contentPackages`: *Abstract Security for Microsoft Sentinel* 4.0.0; `contentTemplateCount` 13.
+- Tables: `AbstractEventLogs_CL` Analytics; `AbstractLake_CL` Auxiliary, 365 days total; `ASimAuthenticationEventLogs` present.
+- Created: workspace with Sentinel, DCE, DCR, three workbooks, three Logic App playbooks and three API connections.
+
+Not tested: events flowing through this deployment. No client secret was created for the app.
+
+## Guide text the portal needs
+
+**Trust prompt (needed).** "When the portal asks *Do you trust the authors code?*, select **Yes, I trust the authors**. The form reads your Azure resources to fill its lists. If you select No, the portal shows a plain parameter form with no lists or checks."
+
+**Open every tab (needed).** "Use **Next** to go through every tab, even if you change nothing, then select **Review + create**. If you jump straight to Review + create, the page can stay greyed out with **Create** disabled. If that happens, close the form and start again."
+
+**Register dialog (needed).** "To create the app here, select **Change selection**, enter a name, and set *Supported account types* to **Single tenant only**. The default option keeps **Register** disabled until you add allowed tenants. After **Register**, Azure opens the app's *Certificates & secrets* page: select **New client secret**, copy the **Value** now, then close the page with **X** to return to the form. Enter that value in Abstract, not in the form's *Client secret* box, which this deployment does not use."
 
 ## Form-language traps (measured)
 

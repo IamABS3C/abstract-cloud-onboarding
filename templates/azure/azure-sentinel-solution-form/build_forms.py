@@ -37,7 +37,9 @@ IS_NEW_WS = f"equals({B('workspaceMode')}, 'new')"
 WS_NAME = f"if({IS_NEW_WS}, {B('workspaceNameNew')}, {B('workspaceExisting')})"
 # first() of an empty array is null, and a member of null stops the whole form ("Root object is null in path reference"),
 # measured in the sandbox 2026-11-08. Every looked-up row is therefore coalesced to an empty object.
-SAFE = lambda row: f"coalesce({row}, parse('{{}}'))"  # noqa: E731
+# The portal logs "Null value referenced" for a member of an empty fallback, so the fallback row carries the members the form reads (defensive).
+FALLBACK_ROW = '{"location":"","name":"","isAbstract":"no","properties":{"version":""}}'
+SAFE = lambda row: "coalesce(" + row + ", parse('" + FALLBACK_ROW + "'))"  # noqa: E731
 WS_ROW = SAFE(f"first(filter({WS_ROWS}, (w) => equals(toLower(w.name), toLower(coalesce({B('workspaceExisting')}, '')))))")
 WS_REGION = f"if({IS_NEW_WS}, @LOC@, coalesce({WS_ROW}.location, @LOC@))"
 WS_ID = f"concat({RGID}, '/providers/Microsoft.OperationalInsights/workspaces/', coalesce({B('workspaceExisting')}, 'none'))"
@@ -559,7 +561,7 @@ def build() -> tuple[list, list, dict, str]:
             info(f"status_{v['name']}",
                  f"[concat('{meta['label']}: table {table} ', if(empty(coalesce(steps('vendors').tbl_{v['name']}.properties.plan, '')), "
                  f"'is not in this workspace yet (the deployment creates it)', 'already exists'), '. Microsoft solution {meta['solution']}: ', "
-                 f"if(empty({pkg}), 'not installed. Install it from Microsoft Sentinel > Content hub to get its parsers, rules and workbooks.', "
+                 f"if(empty({pkg}.properties.version), 'not installed. Install it from Microsoft Sentinel > Content hub to get its parsers, rules and workbooks.', "
                  f"concat('installed, version ', {pkg}.properties.version, '.')))]",
                  visible=f"[not({IS_NEW_WS})]"),
         ]
@@ -590,7 +592,7 @@ def build() -> tuple[list, list, dict, str]:
         info("abstractPkgNow",
              f"[concat('This workspace already has the Abstract package, version ', coalesce({abstract_pkg}.properties.version, ''), "
              f"'. Deploying updates it in place; your own rules, workbooks and playbooks are not touched.')]",
-             visible=f"[not(empty({abstract_pkg}))]"),
+             visible=f"[not(empty({abstract_pkg}.properties.version))]"),
         checkbox("deployDataConnectors", "Data connector tile",
                  "What: the 'Abstract Security (Security Data Pipeline)' tile in Microsoft Sentinel > Data connectors. "
                  "Its status reads AbstractEventLogs_CL and Abstract rows in the ASim tables. Consequence: none on data; "
@@ -727,8 +729,10 @@ def build() -> tuple[list, list, dict, str]:
     tags_prefix = '{"' + tags_type + '":'
     # if() evaluates both branches, and parse('') stops the form ("Unexpected end of JSON input", measured), so parse() sits
     # outside the if() and always receives valid JSON.
-    tags_text = f"string(coalesce({B('tags')}, parse('{{}}')))"
-    tags_output = (f"[parse(if(contains(coalesce({B('tags')}, parse('{{}}')), '{tags_type}'), substring({tags_text}, {len(tags_prefix)}, "
+    # A non-empty fallback, for the same reason as FALLBACK_ROW (defensive).
+    tags_safe = f"coalesce({B('tags')}, parse('{{\"_\":\"\"}}'))"
+    tags_text = f"string({tags_safe})"
+    tags_output = (f"[parse(if(contains({tags_safe}, '{tags_type}'), substring({tags_text}, {len(tags_prefix)}, "
                    f"sub(length({tags_text}), {len(tags_prefix) + 1})), '{{}}'))]")
 
     outputs = {
@@ -801,7 +805,9 @@ def resolve(obj, fmt: str):
         for k, v in SCOPE[fmt].items():
             obj = obj.replace(k, v)
         obj = re.sub(r"@B:(\w+)@", (lambda m: f"basics('{m.group(1)}')") if fmt == "cuid" else (lambda m: f"steps('basics').{m.group(1)}"), obj)
-        # ["[@SUB@]"] in an ARG body becomes ["[subscription().subscriptionId]"]: already an expression; leave it.
+        # A lookup answered by the no-op path has no properties, so every properties read gets a filled-in fallback (defensive).
+        obj = re.sub(r"(steps\('\w+'\)\.(?:tableApi|lakeApi|tbl_\w+))\.properties\.",
+                     lambda m: f"coalesce({m.group(1)}.properties, parse('{{\"plan\":\"\",\"retentionInDays\":0,\"totalRetentionInDays\":0}}')).", obj)
         return obj
     return obj
 

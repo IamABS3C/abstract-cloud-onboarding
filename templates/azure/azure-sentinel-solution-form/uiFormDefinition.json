@@ -159,7 +159,7 @@
               "visible": "[and(not(equals(steps('basics').workspaceMode, 'new')), not(empty(steps('basics').workspaceExisting)))]",
               "options": {
                 "icon": "Info",
-                "text": "[concat('Region of ', coalesce(steps('basics').workspaceExisting, ''), ': ', coalesce(coalesce(first(filter(coalesce(steps('basics').wsApi.data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(steps('basics').workspaceExisting, ''))))), parse('{}')).location, 'unknown'), '. The Data Collection Endpoint and Rule are created in this region (Azure requires them to match the workspace), whatever region is selected above.')]"
+                "text": "[concat('Region of ', coalesce(steps('basics').workspaceExisting, ''), ': ', coalesce(coalesce(first(filter(coalesce(steps('basics').wsApi.data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(steps('basics').workspaceExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).location, 'unknown'), '. The Data Collection Endpoint and Rule are created in this region (Azure requires them to match the workspace), whatever region is selected above.')]"
               }
             },
             {
@@ -353,7 +353,7 @@
               "toolTip": "What: the Data Collection Endpoints in this resource group, read live. Consequence: the deployment re-applies its settings and keeps its URL. It must be in the workspace's region. When: re-running over an endpoint an earlier run created. Portal: Monitor > Settings > Data Collection Endpoints.",
               "multiLine": true,
               "constraints": {
-                "allowedValues": "[if(empty(filter(coalesce(steps('collection').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dce'))), parse('[{\"label\":\"No Data Collection Endpoint in this resource group\",\"value\":\"\"}]'), map(filter(coalesce(steps('collection').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dce')), (r) => parse(concat('{\"label\":\"', r.name, '\",\"description\":\"', r.location, ', ', if(equals(r.location, if(equals(steps('basics').workspaceMode, 'new'), steps('basics').resourceScope.location.name, coalesce(coalesce(first(filter(coalesce(steps('basics').wsApi.data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(steps('basics').workspaceExisting, ''))))), parse('{}')).location, steps('basics').resourceScope.location.name))), 'same region as the workspace', 'DIFFERENT region from the workspace: cannot be used'), '\",\"value\":\"', r.name, '\"}'))))]",
+                "allowedValues": "[if(empty(filter(coalesce(steps('collection').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dce'))), parse('[{\"label\":\"No Data Collection Endpoint in this resource group\",\"value\":\"\"}]'), map(filter(coalesce(steps('collection').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dce')), (r) => parse(concat('{\"label\":\"', r.name, '\",\"description\":\"', r.location, ', ', if(equals(r.location, if(equals(steps('basics').workspaceMode, 'new'), steps('basics').resourceScope.location.name, coalesce(coalesce(first(filter(coalesce(steps('basics').wsApi.data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(steps('basics').workspaceExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).location, steps('basics').resourceScope.location.name))), 'same region as the workspace', 'DIFFERENT region from the workspace: cannot be used'), '\",\"value\":\"', r.name, '\"}'))))]",
                 "required": true
               },
               "visible": "[not(equals(steps('collection').dceMode, 'new'))]"
@@ -378,7 +378,7 @@
             {
               "name": "dceRegionBad",
               "type": "Microsoft.Common.InfoBox",
-              "visible": "[and(not(equals(steps('collection').dceMode, 'new')), not(empty(steps('collection').dceExisting)), not(equals(coalesce(coalesce(first(filter(filter(coalesce(steps('collection').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dce')), (r) => equals(toLower(r.name), toLower(coalesce(steps('collection').dceExisting, ''))))), parse('{}')).location, ''), if(equals(steps('basics').workspaceMode, 'new'), steps('basics').resourceScope.location.name, coalesce(coalesce(first(filter(coalesce(steps('basics').wsApi.data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(steps('basics').workspaceExisting, ''))))), parse('{}')).location, steps('basics').resourceScope.location.name)))))]",
+              "visible": "[and(not(equals(steps('collection').dceMode, 'new')), not(empty(steps('collection').dceExisting)), not(equals(coalesce(coalesce(first(filter(filter(coalesce(steps('collection').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dce')), (r) => equals(toLower(r.name), toLower(coalesce(steps('collection').dceExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).location, ''), if(equals(steps('basics').workspaceMode, 'new'), steps('basics').resourceScope.location.name, coalesce(coalesce(first(filter(coalesce(steps('basics').wsApi.data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(steps('basics').workspaceExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).location, steps('basics').resourceScope.location.name)))))]",
               "options": {
                 "icon": "Error",
                 "text": "This endpoint is not in the workspace's region. Azure refuses a Data Collection Rule whose endpoint is in another region. Pick another endpoint or create a new one."
@@ -458,7 +458,7 @@
             {
               "name": "dcrForeign",
               "type": "Microsoft.Common.InfoBox",
-              "visible": "[and(not(equals(steps('collection').dcrMode, 'new')), not(empty(steps('collection').dcrExisting)), not(equals(coalesce(coalesce(first(filter(filter(coalesce(steps('collection').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dcr')), (r) => equals(toLower(r.name), toLower(coalesce(steps('collection').dcrExisting, ''))))), parse('{}')).isAbstract, 'no'), 'yes')))]",
+              "visible": "[and(not(equals(steps('collection').dcrMode, 'new')), not(empty(steps('collection').dcrExisting)), not(equals(coalesce(coalesce(first(filter(filter(coalesce(steps('collection').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dcr')), (r) => equals(toLower(r.name), toLower(coalesce(steps('collection').dcrExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).isAbstract, 'no'), 'yes')))]",
               "options": {
                 "icon": "Error",
                 "text": "This rule was not created by this solution. Deploying replaces ALL of its streams, destinations and dataflows, and whatever it collects today stops. Choose Create new unless you mean to take it over."
@@ -467,7 +467,7 @@
             {
               "name": "dcrRegionBad",
               "type": "Microsoft.Common.InfoBox",
-              "visible": "[and(not(equals(steps('collection').dcrMode, 'new')), not(empty(steps('collection').dcrExisting)), not(equals(coalesce(coalesce(first(filter(filter(coalesce(steps('collection').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dcr')), (r) => equals(toLower(r.name), toLower(coalesce(steps('collection').dcrExisting, ''))))), parse('{}')).location, ''), if(equals(steps('basics').workspaceMode, 'new'), steps('basics').resourceScope.location.name, coalesce(coalesce(first(filter(coalesce(steps('basics').wsApi.data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(steps('basics').workspaceExisting, ''))))), parse('{}')).location, steps('basics').resourceScope.location.name)))))]",
+              "visible": "[and(not(equals(steps('collection').dcrMode, 'new')), not(empty(steps('collection').dcrExisting)), not(equals(coalesce(coalesce(first(filter(filter(coalesce(steps('collection').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dcr')), (r) => equals(toLower(r.name), toLower(coalesce(steps('collection').dcrExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).location, ''), if(equals(steps('basics').workspaceMode, 'new'), steps('basics').resourceScope.location.name, coalesce(coalesce(first(filter(coalesce(steps('basics').wsApi.data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(steps('basics').workspaceExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).location, steps('basics').resourceScope.location.name)))))]",
               "options": {
                 "icon": "Error",
                 "text": "This rule is not in the workspace's region. A Data Collection Rule must be in its workspace's region; deploying would fail. Pick another rule or create a new one."
@@ -484,10 +484,10 @@
             {
               "name": "tableNow",
               "type": "Microsoft.Common.InfoBox",
-              "visible": "[not(empty(coalesce(steps('collection').tableApi.properties.plan, '')))]",
+              "visible": "[not(empty(coalesce(coalesce(steps('collection').tableApi.properties, parse('{\"plan\":\"\",\"retentionInDays\":0,\"totalRetentionInDays\":0}')).plan, '')))]",
               "options": {
                 "icon": "Info",
-                "text": "[concat('AbstractEventLogs_CL already exists in this workspace: ', coalesce(steps('collection').tableApi.properties.plan, ''), ' plan, ', string(coalesce(steps('collection').tableApi.properties.retentionInDays, 0)), ' days interactive, ', string(coalesce(steps('collection').tableApi.properties.totalRetentionInDays, 0)), ' days total retention.')]"
+                "text": "[concat('AbstractEventLogs_CL already exists in this workspace: ', coalesce(coalesce(steps('collection').tableApi.properties, parse('{\"plan\":\"\",\"retentionInDays\":0,\"totalRetentionInDays\":0}')).plan, ''), ' plan, ', string(coalesce(coalesce(steps('collection').tableApi.properties, parse('{\"plan\":\"\",\"retentionInDays\":0,\"totalRetentionInDays\":0}')).retentionInDays, 0)), ' days interactive, ', string(coalesce(coalesce(steps('collection').tableApi.properties, parse('{\"plan\":\"\",\"retentionInDays\":0,\"totalRetentionInDays\":0}')).totalRetentionInDays, 0)), ' days total retention.')]"
               }
             },
             {
@@ -759,19 +759,19 @@
             {
               "name": "lakeExists",
               "type": "Microsoft.Common.InfoBox",
-              "visible": "[and(steps('lake').enableLake, equals(coalesce(steps('lake').lakeApi.properties.plan, ''), 'Auxiliary'))]",
+              "visible": "[and(steps('lake').enableLake, equals(coalesce(coalesce(steps('lake').lakeApi.properties, parse('{\"plan\":\"\",\"retentionInDays\":0,\"totalRetentionInDays\":0}')).plan, ''), 'Auxiliary'))]",
               "options": {
                 "icon": "Info",
-                "text": "[concat(steps('lake').lakeTableName, ' already exists in this workspace on the ', coalesce(steps('lake').lakeApi.properties.plan, ''), ' plan, ', string(coalesce(steps('lake').lakeApi.properties.totalRetentionInDays, 0)), ' days total retention. The route will write to it.')]"
+                "text": "[concat(steps('lake').lakeTableName, ' already exists in this workspace on the ', coalesce(coalesce(steps('lake').lakeApi.properties, parse('{\"plan\":\"\",\"retentionInDays\":0,\"totalRetentionInDays\":0}')).plan, ''), ' plan, ', string(coalesce(coalesce(steps('lake').lakeApi.properties, parse('{\"plan\":\"\",\"retentionInDays\":0,\"totalRetentionInDays\":0}')).totalRetentionInDays, 0)), ' days total retention. The route will write to it.')]"
               }
             },
             {
               "name": "lakeWrongPlan",
               "type": "Microsoft.Common.InfoBox",
-              "visible": "[and(steps('lake').enableLake, not(empty(coalesce(steps('lake').lakeApi.properties.plan, ''))), not(equals(coalesce(steps('lake').lakeApi.properties.plan, ''), 'Auxiliary')))]",
+              "visible": "[and(steps('lake').enableLake, not(empty(coalesce(coalesce(steps('lake').lakeApi.properties, parse('{\"plan\":\"\",\"retentionInDays\":0,\"totalRetentionInDays\":0}')).plan, ''))), not(equals(coalesce(coalesce(steps('lake').lakeApi.properties, parse('{\"plan\":\"\",\"retentionInDays\":0,\"totalRetentionInDays\":0}')).plan, ''), 'Auxiliary')))]",
               "options": {
                 "icon": "Error",
-                "text": "[concat(steps('lake').lakeTableName, ' already exists on the ', coalesce(steps('lake').lakeApi.properties.plan, ''), ' plan. A lake table must be on the Auxiliary plan and an existing table cannot be moved to it. Choose another name.')]"
+                "text": "[concat(steps('lake').lakeTableName, ' already exists on the ', coalesce(coalesce(steps('lake').lakeApi.properties, parse('{\"plan\":\"\",\"retentionInDays\":0,\"totalRetentionInDays\":0}')).plan, ''), ' plan. A lake table must be on the Auxiliary plan and an existing table cannot be moved to it. Choose another name.')]"
               }
             },
             {
@@ -942,7 +942,7 @@
               "visible": "[not(equals(steps('basics').workspaceMode, 'new'))]",
               "options": {
                 "icon": "Info",
-                "text": "[concat('Okta: table OktaV2_CL ', if(empty(coalesce(steps('vendors').tbl_okta.properties.plan, '')), 'is not in this workspace yet (the deployment creates it)', 'already exists'), '. Microsoft solution Okta Single Sign-On: ', if(empty(coalesce(first(filter(coalesce(steps('vendors').pkgApi.value, parse('[]')), (p) => equals(p.properties.contentId, 'azuresentinel.azure-sentinel-solution-okta'))), parse('{}'))), 'not installed. Install it from Microsoft Sentinel > Content hub to get its parsers, rules and workbooks.', concat('installed, version ', coalesce(first(filter(coalesce(steps('vendors').pkgApi.value, parse('[]')), (p) => equals(p.properties.contentId, 'azuresentinel.azure-sentinel-solution-okta'))), parse('{}')).properties.version, '.')))]"
+                "text": "[concat('Okta: table OktaV2_CL ', if(empty(coalesce(coalesce(steps('vendors').tbl_okta.properties, parse('{\"plan\":\"\",\"retentionInDays\":0,\"totalRetentionInDays\":0}')).plan, '')), 'is not in this workspace yet (the deployment creates it)', 'already exists'), '. Microsoft solution Okta Single Sign-On: ', if(empty(coalesce(first(filter(coalesce(steps('vendors').pkgApi.value, parse('[]')), (p) => equals(p.properties.contentId, 'azuresentinel.azure-sentinel-solution-okta'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version), 'not installed. Install it from Microsoft Sentinel > Content hub to get its parsers, rules and workbooks.', concat('installed, version ', coalesce(first(filter(coalesce(steps('vendors').pkgApi.value, parse('[]')), (p) => equals(p.properties.contentId, 'azuresentinel.azure-sentinel-solution-okta'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version, '.')))]"
               }
             },
             {
@@ -1001,10 +1001,10 @@
             {
               "name": "abstractPkgNow",
               "type": "Microsoft.Common.InfoBox",
-              "visible": "[not(empty(coalesce(first(filter(coalesce(steps('vendors').pkgApi.value, parse('[]')), (p) => equals(p.properties.displayName, 'Abstract Security for Microsoft Sentinel'))), parse('{}'))))]",
+              "visible": "[not(empty(coalesce(first(filter(coalesce(steps('vendors').pkgApi.value, parse('[]')), (p) => equals(p.properties.displayName, 'Abstract Security for Microsoft Sentinel'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version))]",
               "options": {
                 "icon": "Info",
-                "text": "[concat('This workspace already has the Abstract package, version ', coalesce(coalesce(first(filter(coalesce(steps('vendors').pkgApi.value, parse('[]')), (p) => equals(p.properties.displayName, 'Abstract Security for Microsoft Sentinel'))), parse('{}')).properties.version, ''), '. Deploying updates it in place; your own rules, workbooks and playbooks are not touched.')]"
+                "text": "[concat('This workspace already has the Abstract package, version ', coalesce(coalesce(first(filter(coalesce(steps('vendors').pkgApi.value, parse('[]')), (p) => equals(p.properties.displayName, 'Abstract Security for Microsoft Sentinel'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version, ''), '. Deploying updates it in place; your own rules, workbooks and playbooks are not touched.')]"
               }
             },
             {
@@ -1301,8 +1301,8 @@
         "createWorkspace": "[equals(steps('basics').workspaceMode, 'new')]",
         "workspaceName": "[coalesce(if(equals(steps('basics').workspaceMode, 'new'), steps('basics').workspaceNameNew, steps('basics').workspaceExisting), '')]",
         "workspaceRetentionDays": "[coalesce(steps('basics').workspaceRetentionDays, 90)]",
-        "existingWorkspaceLocation": "[if(equals(steps('basics').workspaceMode, 'new'), '', coalesce(coalesce(first(filter(coalesce(steps('basics').wsApi.data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(steps('basics').workspaceExisting, ''))))), parse('{}')).location, ''))]",
-        "tags": "[parse(if(contains(coalesce(steps('basics').tags, parse('{}')), 'Microsoft.Insights/dataCollectionRules'), substring(string(coalesce(steps('basics').tags, parse('{}'))), 42, sub(length(string(coalesce(steps('basics').tags, parse('{}')))), 43)), '{}'))]",
+        "existingWorkspaceLocation": "[if(equals(steps('basics').workspaceMode, 'new'), '', coalesce(coalesce(first(filter(coalesce(steps('basics').wsApi.data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(steps('basics').workspaceExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).location, ''))]",
+        "tags": "[parse(if(contains(coalesce(steps('basics').tags, parse('{\"_\":\"\"}')), 'Microsoft.Insights/dataCollectionRules'), substring(string(coalesce(steps('basics').tags, parse('{\"_\":\"\"}'))), 42, sub(length(string(coalesce(steps('basics').tags, parse('{\"_\":\"\"}')))), 43)), '{}'))]",
         "principalId": "[if(equals(steps('app').appMode, 'manual'), steps('app').principalIdManual, if(and(equals(steps('app').appMode, 'picker'), equals(steps('app').sp.newOrExisting, 'existing')), coalesce(first(steps('app').sp.objectId), ''), ''))]",
         "dataCollectionEndpointName": "[if(equals(steps('collection').dceMode, 'new'), steps('collection').dceNameNew, steps('collection').dceExisting)]",
         "dataCollectionRuleName": "[if(equals(steps('collection').dcrMode, 'new'), steps('collection').dcrNameNew, steps('collection').dcrExisting)]",
