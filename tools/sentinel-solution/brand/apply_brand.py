@@ -450,7 +450,8 @@ def iter_files(root):
 
 
 def run(target, brand, profile, check, rename):
-    template = target.resolve().name if target.resolve().parent.name == "azure" else None
+    # The Azure template folder the target is, or is inside of (templates/azure/<id>[/...]).
+    template = next((d.name for d in [target.resolve(), *target.resolve().parents] if d.parent.name == "azure"), None)
     ctx = Ctx(brand, profile, rename, template)
     changed = []
     for path in iter_files(target):
