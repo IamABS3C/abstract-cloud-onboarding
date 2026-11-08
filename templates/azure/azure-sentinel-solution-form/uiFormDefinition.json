@@ -137,6 +137,23 @@
               }
             },
             {
+              "name": "noWorkspaceBlock",
+              "type": "Microsoft.Common.TextBox",
+              "label": "Workspace required",
+              "toolTip": "No workspace in this resource group runs Microsoft Sentinel. Choose Create new, or start again with the resource group that holds it.",
+              "placeholder": "Nothing to select in this resource group. Choose Create new, or start again with another resource group.",
+              "constraints": {
+                "required": true,
+                "validations": [
+                  {
+                    "isValid": "[equals(1, 2)]",
+                    "message": "No workspace in this resource group runs Microsoft Sentinel. Choose Create new, or start again with the resource group that holds it."
+                  }
+                ]
+              },
+              "visible": "[and(not(equals(steps('basics').workspaceMode, 'new')), empty(filter(coalesce(steps('basics').wsApi.data, parse('[]')), (w) => equals(w.sentinel, 'yes'))))]"
+            },
+            {
               "name": "existingRegion",
               "type": "Microsoft.Common.InfoBox",
               "visible": "[and(not(equals(steps('basics').workspaceMode, 'new')), not(empty(steps('basics').workspaceExisting)))]",
@@ -151,7 +168,7 @@
               "resources": [
                 "Microsoft.Insights/dataCollectionRules"
               ],
-              "toolTip": "What: tags (name and value) put on every resource this deployment creates that supports tags: the new workspace, the Data Collection Endpoint and Rule, the tables' parent resources, the playbooks and their API connections. When: add the tags your cost or ownership policy requires. Consequence: an existing workspace keeps its own tags.",
+              "toolTip": "What: tags (name and value) put on every resource this deployment creates that supports tags: the new workspace, the Data Collection Endpoint and Rule, the tables' parent resources, the playbooks and their API connections. When: add the tags your cost or ownership policy requires. Consequence: an existing workspace keeps its own tags. Portal: each created resource > Tags.",
               "visible": true
             }
           ]
@@ -174,7 +191,7 @@
               "type": "Microsoft.Common.OptionsGroup",
               "label": "How to identify the Abstract app",
               "defaultValue": "Pick or register",
-              "toolTip": "What: how the form finds the app that will be allowed to send data. When: 'Pick or register' searches your app registrations (or registers a new one); 'Enter the Object ID' is for an app you cannot search for, such as a multitenant app Abstract provides; 'Skip' leaves the grant for later. Consequence: 'Skip' deploys everything except the role assignment, and no data arrives until someone grants Monitoring Metrics Publisher on the Data Collection Rule to the app.",
+              "toolTip": "What: how the form finds the app that will be allowed to send data. When: 'Pick or register' searches your app registrations (or registers a new one); 'Enter the Object ID' is for an app you cannot search for, such as a multitenant app Abstract provides; 'Skip' leaves the grant for later. Consequence: 'Skip' deploys everything except the role assignment, and no data arrives until someone grants Monitoring Metrics Publisher on the Data Collection Rule to the app. Portal: Microsoft Entra ID > Enterprise applications.",
               "constraints": {
                 "allowedValues": [
                   {
@@ -242,7 +259,7 @@
               "name": "principalIdManual",
               "type": "Microsoft.Common.TextBox",
               "label": "Service principal Object ID",
-              "toolTip": "What: the Object ID of the app's service principal (its enterprise application), not the Application (client) ID. Find it: Microsoft Entra ID > Enterprise applications > the Abstract app > Overview > Object ID, or in Cloud Shell: az ad sp show --id <application-client-id> --query id -o tsv. Consequence: a wrong ID either fails the deployment (no such principal) or grants the role to the wrong identity.",
+              "toolTip": "What: the Object ID of the app's service principal (its enterprise application), not the Application (client) ID. Find it: Microsoft Entra ID > Enterprise applications > the Abstract app > Overview > Object ID, or in Cloud Shell: az ad sp show --id <application-client-id> --query id -o tsv. Consequence: a wrong ID either fails the deployment (no such principal) or grants the role to the wrong identity. When: the app cannot be found with the picker, or Abstract gave you an Object ID.",
               "constraints": {
                 "required": true,
                 "validations": [
@@ -312,7 +329,7 @@
               "name": "dceNameNew",
               "type": "Microsoft.Common.TextBox",
               "label": "New endpoint name",
-              "toolTip": "What: the name of the new Data Collection Endpoint. Consequence: the endpoint's URL, which you enter in Abstract, is derived from it. 3 to 44 letters, digits and hyphens.",
+              "toolTip": "What: the name of the new Data Collection Endpoint. Consequence: the endpoint's URL, which you enter in Abstract, is derived from it. 3 to 44 letters, digits and hyphens. When: a first install. Portal: Monitor > Settings > Data Collection Endpoints.",
               "constraints": {
                 "required": true,
                 "validations": [
@@ -333,13 +350,30 @@
               "name": "dceExisting",
               "type": "Microsoft.Common.DropDown",
               "label": "Existing endpoint",
-              "toolTip": "What: the Data Collection Endpoints in this resource group, read live. Consequence: the deployment re-applies its settings and keeps its URL. It must be in the workspace's region.",
+              "toolTip": "What: the Data Collection Endpoints in this resource group, read live. Consequence: the deployment re-applies its settings and keeps its URL. It must be in the workspace's region. When: re-running over an endpoint an earlier run created. Portal: Monitor > Settings > Data Collection Endpoints.",
               "multiLine": true,
               "constraints": {
                 "allowedValues": "[if(empty(filter(coalesce(steps('collection').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dce'))), parse('[{\"label\":\"No Data Collection Endpoint in this resource group\",\"value\":\"\"}]'), map(filter(coalesce(steps('collection').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dce')), (r) => parse(concat('{\"label\":\"', r.name, '\",\"description\":\"', r.location, ', ', if(equals(r.location, if(equals(steps('basics').workspaceMode, 'new'), steps('basics').resourceScope.location.name, coalesce(coalesce(first(filter(coalesce(steps('basics').wsApi.data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(steps('basics').workspaceExisting, ''))))), parse('{}')).location, steps('basics').resourceScope.location.name))), 'same region as the workspace', 'DIFFERENT region from the workspace: cannot be used'), '\",\"value\":\"', r.name, '\"}'))))]",
                 "required": true
               },
               "visible": "[not(equals(steps('collection').dceMode, 'new'))]"
+            },
+            {
+              "name": "noDceBlock",
+              "type": "Microsoft.Common.TextBox",
+              "label": "Endpoint required",
+              "toolTip": "There is no Data Collection Endpoint in this resource group. Choose Create new.",
+              "placeholder": "Nothing to select in this resource group. Choose Create new, or start again with another resource group.",
+              "constraints": {
+                "required": true,
+                "validations": [
+                  {
+                    "isValid": "[equals(1, 2)]",
+                    "message": "There is no Data Collection Endpoint in this resource group. Choose Create new."
+                  }
+                ]
+              },
+              "visible": "[and(not(equals(steps('collection').dceMode, 'new')), empty(filter(coalesce(steps('collection').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dce'))))]"
             },
             {
               "name": "dceRegionBad",
@@ -375,7 +409,7 @@
               "name": "dcrNameNew",
               "type": "Microsoft.Common.TextBox",
               "label": "New rule name",
-              "toolTip": "What: the name of the new Data Collection Rule. Consequence: its immutable ID (an output of the deployment) is what you enter in Abstract as Data Collection Rule ID. 3 to 64 characters.",
+              "toolTip": "What: the name of the new Data Collection Rule. Consequence: its immutable ID (an output of the deployment) is what you enter in Abstract as Data Collection Rule ID. 3 to 64 characters. When: a first install. Portal: Monitor > Settings > Data Collection Rules.",
               "constraints": {
                 "required": true,
                 "validations": [
@@ -396,13 +430,30 @@
               "name": "dcrExisting",
               "type": "Microsoft.Common.DropDown",
               "label": "Existing rule",
-              "toolTip": "What: the Data Collection Rules in this resource group, read live, each marked as an Abstract rule (it declares Custom-AbstractEventLogs_CL) or not. Consequence: the deployment replaces the rule's definition and keeps its immutable ID.",
+              "toolTip": "What: the Data Collection Rules in this resource group, read live, each marked as an Abstract rule (it declares Custom-AbstractEventLogs_CL) or not. Consequence: the deployment replaces the rule's definition and keeps its immutable ID. When: re-running over a rule an earlier run created. Portal: Monitor > Settings > Data Collection Rules.",
               "multiLine": true,
               "constraints": {
                 "allowedValues": "[if(empty(filter(coalesce(steps('collection').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dcr'))), parse('[{\"label\":\"No Data Collection Rule in this resource group\",\"value\":\"\"}]'), map(filter(coalesce(steps('collection').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dcr')), (r) => parse(concat('{\"label\":\"', r.name, '\",\"description\":\"', r.location, ', ', string(r.flows), ' dataflow(s), ', if(equals(r.isAbstract, 'yes'), 'an Abstract rule from an earlier run', 'NOT an Abstract rule: its streams, destinations and dataflows would be replaced'), '\",\"value\":\"', r.name, '\"}'))))]",
                 "required": true
               },
               "visible": "[not(equals(steps('collection').dcrMode, 'new'))]"
+            },
+            {
+              "name": "noDcrBlock",
+              "type": "Microsoft.Common.TextBox",
+              "label": "Rule required",
+              "toolTip": "There is no Data Collection Rule in this resource group. Choose Create new.",
+              "placeholder": "Nothing to select in this resource group. Choose Create new, or start again with another resource group.",
+              "constraints": {
+                "required": true,
+                "validations": [
+                  {
+                    "isValid": "[equals(1, 2)]",
+                    "message": "There is no Data Collection Rule in this resource group. Choose Create new."
+                  }
+                ]
+              },
+              "visible": "[and(not(equals(steps('collection').dcrMode, 'new')), empty(filter(coalesce(steps('collection').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dcr'))))]"
             },
             {
               "name": "dcrForeign",
@@ -556,14 +607,14 @@
               "type": "Microsoft.Common.CheckBox",
               "label": "Write mapped events into Microsoft's ASIM tables",
               "defaultValue": false,
-              "toolTip": "What: an extra route per chosen schema that maps matching events into that schema's ASim table. When: turn on if your SOC uses ASIM content or Microsoft solutions built on it. Consequence: expect new alerts from ASIM rules, and duplicates where a Microsoft connector already collects the same vendor.",
+              "toolTip": "What: an extra route per chosen schema that maps matching events into that schema's ASim table. When: turn on if your SOC uses ASIM content or Microsoft solutions built on it. Consequence: expect new alerts from ASIM rules, and duplicates where a Microsoft connector already collects the same vendor. Portal: Log Analytics workspace > Tables, the ASim tables.",
               "visible": true
             },
             {
               "name": "asimSchemas",
               "type": "Microsoft.Common.DropDown",
               "label": "ASIM schemas",
-              "toolTip": "What: the schemas to write, one ASim table each. Consequence: one dataflow per schema (Azure allows 20 per rule).",
+              "toolTip": "What: the schemas to write, one ASim table each. Consequence: one dataflow per schema (Azure allows 20 per rule). When: keep all eight unless a Microsoft connector already fills a schema. Portal: Log Analytics workspace > Tables.",
               "multiLine": true,
               "constraints": {
                 "allowedValues": [
@@ -645,7 +696,7 @@
               "type": "Microsoft.Common.CheckBox",
               "label": "One copy: keep ASIM-mapped events out of AbstractEventLogs_CL",
               "defaultValue": false,
-              "toolTip": "What: an event an ASIM route takes is stored once, in its ASim table, instead of twice. When: turn on to halve the ingestion of mapped events. Consequence: your own queries that read only AbstractEventLogs_CL stop seeing those events; this solution's analytics rules read both.",
+              "toolTip": "What: an event an ASIM route takes is stored once, in its ASim table, instead of twice. When: turn on to halve the ingestion of mapped events. Consequence: your own queries that read only AbstractEventLogs_CL stop seeing those events; this solution's analytics rules read both. Portal: Log Analytics workspace > Logs, query AbstractEventLogs_CL.",
               "visible": "[steps('asim').enableAsim]"
             },
             {
@@ -677,14 +728,14 @@
               "type": "Microsoft.Common.CheckBox",
               "label": "Send chosen categories to a data-lake table",
               "defaultValue": false,
-              "toolTip": "What: one extra route to an Auxiliary-plan table. When: turn on for high-volume, low-alert data such as network flows. Consequence: those events leave AbstractEventLogs_CL, so analytics rules no longer see them.",
+              "toolTip": "What: one extra route to an Auxiliary-plan table. When: turn on for high-volume, low-alert data such as network flows. Consequence: those events leave AbstractEventLogs_CL, so analytics rules no longer see them. Portal: Log Analytics workspace > Tables.",
               "visible": true
             },
             {
               "name": "lakeTableName",
               "type": "Microsoft.Common.TextBox",
               "label": "Lake table name",
-              "toolTip": "What: the Auxiliary-plan table that receives the chosen categories. Consequence: created if missing; an existing table must already be on the Auxiliary plan, because a table's plan cannot be switched to Auxiliary. Must end in _CL. Portal: Log Analytics workspace > Tables.",
+              "toolTip": "What: the Auxiliary-plan table that receives the chosen categories. Consequence: created if missing; an existing table must already be on the Auxiliary plan, because a table's plan cannot be switched to Auxiliary. Must end in _CL. Portal: Log Analytics workspace > Tables. When: change the name only if your naming standard needs it.",
               "constraints": {
                 "required": "[steps('lake').enableLake]",
                 "validations": [
@@ -727,7 +778,7 @@
               "name": "lakeCategories",
               "type": "Microsoft.Common.DropDown",
               "label": "Event categories for the lake",
-              "toolTip": "What: the Abstract event categories (event.category) sent to the lake. Matching contains the word, so 'network' also takes 'network_traffic'. Consequence: an event of a chosen category that an ASIM route also takes goes to the ASim table, not the lake.",
+              "toolTip": "What: the Abstract event categories (event.category) sent to the lake. Matching contains the word, so 'network' also takes 'network_traffic'. Consequence: an event of a chosen category that an ASIM route also takes goes to the ASim table, not the lake. When: pick categories no analytics rule reads. Portal: Log Analytics workspace > Tables > the lake table.",
               "multiLine": true,
               "constraints": {
                 "allowedValues": [
@@ -787,7 +838,7 @@
               "name": "lakeCategoriesOther",
               "type": "Microsoft.Common.TextBox",
               "label": "Other categories",
-              "toolTip": "What: further categories, comma-separated, for values not in the list. When: leave empty unless your Abstract pipelines set their own event.category values.",
+              "toolTip": "What: further categories, comma-separated, for values not in the list. When: leave empty unless your Abstract pipelines set their own event.category values. Consequence: a category nothing sets matches no events. Portal: your Abstract pipeline, field event.category.",
               "constraints": {
                 "required": false,
                 "validations": [
@@ -804,7 +855,7 @@
               "name": "lakeRetentionDays",
               "type": "Microsoft.Common.DropDown",
               "label": "Total retention of the lake table",
-              "toolTip": "What: how long the lake table keeps data. Consequence: lake storage is billed per GB per month; this sets the table's total retention. Portal: Log Analytics workspace > Tables > the table > Manage table.",
+              "toolTip": "What: how long the lake table keeps data. Consequence: lake storage is billed per GB per month; this sets the table's total retention. Portal: Log Analytics workspace > Tables > the table > Manage table. When: set it to your retention policy.",
               "multiLine": true,
               "constraints": {
                 "allowedValues": [
@@ -907,7 +958,7 @@
               "name": "nativeVendors",
               "type": "Microsoft.Common.DropDown",
               "label": "Vendor tables",
-              "toolTip": "What: the vendors whose own Sentinel table this rule also fills. When: pick a vendor whose Microsoft solution you use, or plan to. Consequence: one dataflow per vendor; the vendor's events are stored in its table as well as AbstractEventLogs_CL.",
+              "toolTip": "What: the vendors whose own Sentinel table this rule also fills. When: pick a vendor whose Microsoft solution you use, or plan to. Consequence: one dataflow per vendor; the vendor's events are stored in its table as well as AbstractEventLogs_CL. Portal: Microsoft Sentinel > Content hub, the vendor's solution.",
               "multiLine": true,
               "constraints": {
                 "allowedValues": [
@@ -961,7 +1012,7 @@
               "type": "Microsoft.Common.CheckBox",
               "label": "Data connector tile",
               "defaultValue": true,
-              "toolTip": "What: the 'Abstract Security (Security Data Pipeline)' tile in Microsoft Sentinel > Data connectors. Its status reads AbstractEventLogs_CL and Abstract rows in the ASim tables. Consequence: none on data; it only shows whether data is arriving.",
+              "toolTip": "What: the 'Abstract Security (Security Data Pipeline)' tile in Microsoft Sentinel > Data connectors. Its status reads AbstractEventLogs_CL and Abstract rows in the ASim tables. Consequence: none on data; it only shows whether data is arriving. When: keep on unless you do not want the tile.",
               "visible": true
             },
             {
@@ -969,7 +1020,7 @@
               "type": "Microsoft.Common.CheckBox",
               "label": "ASim_AbstractEvent parser",
               "defaultValue": true,
-              "toolTip": "What: a workspace function that presents AbstractEventLogs_CL in ASIM shape. The hunting queries use it. Consequence: without it the hunting queries fail. Portal: Log Analytics workspace > Logs > Functions.",
+              "toolTip": "What: a workspace function that presents AbstractEventLogs_CL in ASIM shape. The hunting queries use it. Consequence: without it the hunting queries fail. Portal: Log Analytics workspace > Logs > Functions. When: keep on if you use the hunting queries.",
               "visible": true
             },
             {
@@ -977,7 +1028,7 @@
               "type": "Microsoft.Common.CheckBox",
               "label": "Analytics rules (2, installed disabled)",
               "defaultValue": true,
-              "toolTip": "What: 'Abstract Security - High or Critical event' and 'Abstract - Repeated auth failures followed by success'. They read AbstractEventLogs_CL and the ASim tables directly. Consequence: none until you enable them in Microsoft Sentinel > Analytics.",
+              "toolTip": "What: 'Abstract Security - High or Critical event' and 'Abstract - Repeated auth failures followed by success'. They read AbstractEventLogs_CL and the ASim tables directly. Consequence: none until you enable them in Microsoft Sentinel > Analytics. When: keep on; enable the rules you want later.",
               "visible": true
             },
             {
@@ -985,7 +1036,7 @@
               "type": "Microsoft.Common.CheckBox",
               "label": "Hunting queries (3)",
               "defaultValue": true,
-              "toolTip": "What: 'Rare or newly-seen product', 'High cumulative-risk identities' and 'Daily value & reduction summary'. Portal: Microsoft Sentinel > Hunting > Queries.",
+              "toolTip": "What: 'Rare or newly-seen product', 'High cumulative-risk identities' and 'Daily value & reduction summary'. Portal: Microsoft Sentinel > Hunting > Queries. When: keep on. Consequence: none on data; queries run only when someone opens them.",
               "visible": true
             },
             {
@@ -993,7 +1044,7 @@
               "type": "Microsoft.Common.CheckBox",
               "label": "Workbooks: Pipeline Overview, Value & ROI",
               "defaultValue": true,
-              "toolTip": "What: two workbooks on Abstract's pipeline volume, reduction and cost. Portal: Microsoft Sentinel > Workbooks > My workbooks.",
+              "toolTip": "What: two workbooks on Abstract's pipeline volume, reduction and cost. Portal: Microsoft Sentinel > Workbooks > My workbooks. When: keep on. Consequence: none on data; opened on demand.",
               "visible": true
             },
             {
@@ -1001,7 +1052,7 @@
               "type": "Microsoft.Common.CheckBox",
               "label": "Workbook: Sentinel Discovery",
               "defaultValue": true,
-              "toolTip": "What: a workbook that inventories the workspace's tables, connectors and ingestion so you can see what Abstract could take over. Portal: Microsoft Sentinel > Workbooks > My workbooks.",
+              "toolTip": "What: a workbook that inventories the workspace's tables, connectors and ingestion so you can see what Abstract could take over. Portal: Microsoft Sentinel > Workbooks > My workbooks. When: keep on. Consequence: none on data; opened on demand.",
               "visible": true
             },
             {
@@ -1009,7 +1060,7 @@
               "type": "Microsoft.Common.CheckBox",
               "label": "Automation rule: tag and prioritise Abstract incidents (disabled)",
               "defaultValue": true,
-              "toolTip": "What: labels incidents raised by this solution's rules. Consequence: none until you enable it in Microsoft Sentinel > Automation.",
+              "toolTip": "What: labels incidents raised by this solution's rules. Consequence: none until you enable it in Microsoft Sentinel > Automation. When: keep on; enable it later.",
               "visible": true
             }
           ]
@@ -1023,14 +1074,14 @@
               "type": "Microsoft.Common.CheckBox",
               "label": "Install the playbooks (Enrich incident, Verdict, Tune at source)",
               "defaultValue": true,
-              "toolTip": "What: three Logic Apps that call the Abstract API from an incident: add Abstract context, ask for a verdict, and tune noisy sources at the pipeline. Each has a managed identity and a Microsoft Sentinel API connection. Consequence: they do nothing until run from an incident or an automation rule. Portal: Microsoft Sentinel > Automation > Active playbooks.",
+              "toolTip": "What: three Logic Apps that call the Abstract API from an incident: add Abstract context, ask for a verdict, and tune noisy sources at the pipeline. Each has a managed identity and a Microsoft Sentinel API connection. Consequence: they do nothing until run from an incident or an automation rule. Portal: Microsoft Sentinel > Automation > Active playbooks. When: keep on if you plan to use them; clear to install only the package and content.",
               "visible": true
             },
             {
               "name": "baseUrlChoice",
               "type": "Microsoft.Common.DropDown",
               "label": "Abstract environment",
-              "toolTip": "What: which Abstract API the playbooks call. When: Abstract tells you if your tenant is elsewhere.",
+              "toolTip": "What: which Abstract API the playbooks call. When: Abstract tells you if your tenant is elsewhere. Consequence: a wrong URL makes every playbook call fail. Portal: the URL you sign in to Abstract with.",
               "multiLine": true,
               "constraints": {
                 "allowedValues": [
@@ -1052,7 +1103,7 @@
               "name": "baseUrlOther",
               "type": "Microsoft.Common.TextBox",
               "label": "Abstract API base URL",
-              "toolTip": "The HTTPS base URL Abstract gave you, without a trailing slash.",
+              "toolTip": "The HTTPS base URL Abstract gave you, without a trailing slash. What: the Abstract API base URL for the playbooks. When: only if Abstract gave you another environment. Consequence: every playbook call goes to this URL. Portal: Logic app > Parameters.",
               "constraints": {
                 "required": true,
                 "validations": [
@@ -1069,7 +1120,7 @@
               "name": "abstractVendorAccountId",
               "type": "Microsoft.Common.TextBox",
               "label": "Abstract vendor account ID",
-              "toolTip": "What: your Abstract tenant's vendor account ID, sent as x-as-vendor-account-id. When: leave empty to set it later on each playbook (Logic app > Parameters). Find it in Abstract under your account settings.",
+              "toolTip": "What: your Abstract tenant's vendor account ID, sent as x-as-vendor-account-id. When: leave empty to set it later on each playbook (Logic app > Parameters). Find it in Abstract under your account settings. Consequence: the Abstract API refuses calls without it, so the playbooks fail until it is set.",
               "constraints": {
                 "required": false,
                 "validations": []
@@ -1082,7 +1133,7 @@
               "type": "Microsoft.Common.OptionsGroup",
               "label": "Abstract API key in Key Vault",
               "defaultValue": "Pick a secret",
-              "toolTip": "What: where the playbooks read the Abstract API key at run time. The key itself never enters this deployment. When: 'Pick a secret' lists vaults and their secrets; 'Enter the URI' for a vault you cannot list; 'Set later' leaves it empty. Consequence: until a secret is set, the playbooks fail at their first Abstract call.",
+              "toolTip": "What: where the playbooks read the Abstract API key at run time. The key itself never enters this deployment. When: 'Pick a secret' lists vaults and their secrets; 'Enter the URI' for a vault you cannot list; 'Set later' leaves it empty. Consequence: until a secret is set, the playbooks fail at their first Abstract call. Portal: Key vaults > the vault > Objects > Secrets.",
               "constraints": {
                 "allowedValues": [
                   {
@@ -1107,7 +1158,7 @@
               "type": "Microsoft.Solutions.ResourceSelector",
               "label": "Key Vault",
               "resourceType": "Microsoft.KeyVault/vaults",
-              "toolTip": "What: the vaults in your subscriptions that you can see. Pick the one that holds (or will hold) the Abstract API key. Consequence: none on the vault; the deployment does not change it.",
+              "toolTip": "What: the vaults in your subscriptions that you can see. Pick the one that holds (or will hold) the Abstract API key. Consequence: none on the vault; the deployment does not change it. When: keep the API key in one vault you control. Portal: Key vaults.",
               "options": {
                 "filter": {
                   "subscription": "onBasics"
@@ -1127,7 +1178,7 @@
               "name": "kvSecret",
               "type": "Microsoft.Common.DropDown",
               "label": "Secret holding the Abstract API key",
-              "toolTip": "What: the vault's secrets, listed through Azure Resource Manager (names and URIs only; values are never read). Consequence: the playbooks read the latest version of this secret on every run, so rotating the key needs no redeploy.",
+              "toolTip": "What: the vault's secrets, listed through Azure Resource Manager (names and URIs only; values are never read). Consequence: the playbooks read the latest version of this secret on every run, so rotating the key needs no redeploy. When: pick the secret that holds the Abstract API key. Portal: Key vault > Objects > Secrets.",
               "multiLine": true,
               "constraints": {
                 "allowedValues": "[if(empty(coalesce(steps('playbooks').secretsApi.value, parse('[]'))), parse('[{\"label\":\"No secrets in this vault (or no permission to list them)\",\"value\":\"\"}]'), map(coalesce(steps('playbooks').secretsApi.value, parse('[]')), (s) => parse(concat('{\"label\":\"', s.name, '\",\"description\":\"', s.properties.secretUri, '\",\"value\":\"', s.properties.secretUri, '\"}'))))]",
@@ -1139,7 +1190,7 @@
               "name": "kvUriManual",
               "type": "Microsoft.Common.TextBox",
               "label": "Secret URI",
-              "toolTip": "What: the secret's URI with the Key Vault API version, as the playbooks call it. Find it: Key vault > Objects > Secrets > the secret > Secret Identifier, then add ?api-version=7.4.",
+              "toolTip": "What: the secret's URI with the Key Vault API version, as the playbooks call it. Find it: Key vault > Objects > Secrets > the secret > Secret Identifier, then add ?api-version=7.4. When: the vault cannot be listed from this form. Consequence: a wrong URI fails at the first Abstract call of each playbook.",
               "constraints": {
                 "required": true,
                 "validations": [
@@ -1165,7 +1216,7 @@
               "name": "lookbackHours",
               "type": "Microsoft.Common.DropDown",
               "label": "Enrich-incident lookback",
-              "toolTip": "What: how far back the Enrich-incident playbook searches Abstract for related events. Consequence: a longer window finds more context and takes longer to run.",
+              "toolTip": "What: how far back the Enrich-incident playbook searches Abstract for related events. Consequence: a longer window finds more context and takes longer to run. When: 24 hours suits most SOCs. Portal: Logic app > Parameters.",
               "multiLine": true,
               "constraints": {
                 "allowedValues": [
@@ -1216,7 +1267,7 @@
               "type": "Microsoft.Common.CheckBox",
               "label": "Automation rules that run Verdict and Tune at source (disabled)",
               "defaultValue": false,
-              "toolTip": "What: two automation rules that run the Verdict and Tune-at-source playbooks on new incidents. Consequence: the deployment FAILS unless Microsoft Sentinel's own app (Azure Security Insights) holds 'Microsoft Sentinel Automation Contributor' on this resource group, granted about 10 minutes earlier. The form checks for that role below.",
+              "toolTip": "What: two automation rules that run the Verdict and Tune-at-source playbooks on new incidents. Consequence: the deployment FAILS unless Microsoft Sentinel's own app (Azure Security Insights) holds 'Microsoft Sentinel Automation Contributor' on this resource group, granted about 10 minutes earlier. The form checks for that role below. When: only after the role above has been granted. Portal: Microsoft Sentinel > Automation.",
               "visible": "[steps('playbooks').deployPlaybooks]"
             },
             {

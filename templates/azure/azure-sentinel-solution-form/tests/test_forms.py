@@ -81,6 +81,17 @@ def main() -> int:
     unsafe = [c for c in code if c.count("first(filter(") != c.count("coalesce(first(filter(")]
     check("every first(filter(...)) is coalesced to an object", not unsafe, f"{len(unsafe)} unguarded")
 
+    # What, when, consequence and portal path on every control a customer fills in. The selector's tips are per sub-field.
+    skip_types = {"Microsoft.Solutions.ArmApiControl", "Microsoft.Common.TextBlock", "Microsoft.Common.InfoBox", "Microsoft.Common.ServicePrincipalSelector"}
+    missing = []
+    for el in cuid["parameters"]["basics"] + [e for st in cuid["parameters"]["steps"] for e in st["elements"]]:
+        if el["type"] in skip_types or (el["name"].startswith("no") and el["name"].endswith("Block")):
+            continue
+        tip = (el.get("toolTip") or "").lower()
+        if not ("what:" in tip and "when" in tip and "consequence" in tip and ("portal" in tip or ">" in tip)):
+            missing.append(el["name"])
+    check("every control's tooltip gives what, when, consequence and portal path", not missing, f"missing={missing}")
+
     kv = cuid["parameters"]["outputs"]["keyVaultSecretUri"]
     check("the picked secret URI gets ?api-version", "?api-version=" in kv)
 

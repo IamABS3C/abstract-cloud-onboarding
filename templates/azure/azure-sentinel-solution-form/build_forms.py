@@ -106,6 +106,14 @@ def textbox(name, label, tip, default=None, placeholder=None, required=False, va
     return el
 
 
+def blocker(name, label, message, visible):
+    """Stops the form when a 'Use existing' list came back empty. Its dropdown then holds only a placeholder whose value is
+    empty, which a required dropdown accepts, so without this the form would pass and send an empty name to the template."""
+    return {"name": name, "type": "Microsoft.Common.TextBox", "label": label, "toolTip": message,
+            "placeholder": "Nothing to select in this resource group. Choose Create new, or start again with another resource group.",
+            "constraints": {"required": True, "validations": [{"isValid": "[equals(1, 2)]", "message": message}]}, "visible": visible}
+
+
 def api(name, request):
     return {"name": name, "type": "Microsoft.Solutions.ArmApiControl", "request": request}
 
@@ -152,6 +160,43 @@ LAKE_CATEGORIES = [  # common Abstract event.category values (the ASIM route sel
     ("session", "Session start and end events."),
 ]
 SENTINEL_AUTOMATION_CONTRIBUTOR = "f4c81013-99ee-4d62-a7ee-b3f1f648599a"  # az role definition list, measured 2026-11-08
+
+
+TOOLTIP_SUFFIX = {
+    "tags": "Portal: each created resource > Tags.",
+    "appMode": "Portal: Microsoft Entra ID > Enterprise applications.",
+    "principalIdManual": "When: the app cannot be found with the picker, or Abstract gave you an Object ID.",
+    "dceNameNew": "When: a first install. Portal: Monitor > Settings > Data Collection Endpoints.",
+    "dceExisting": "When: re-running over an endpoint an earlier run created. Portal: Monitor > Settings > Data Collection Endpoints.",
+    "dcrNameNew": "When: a first install. Portal: Monitor > Settings > Data Collection Rules.",
+    "dcrExisting": "When: re-running over a rule an earlier run created. Portal: Monitor > Settings > Data Collection Rules.",
+    "enableAsim": "Portal: Log Analytics workspace > Tables, the ASim tables.",
+    "asimSchemas": "When: keep all eight unless a Microsoft connector already fills a schema. Portal: Log Analytics workspace > Tables.",
+    "excludeAsimFromAbstractTable": "Portal: Log Analytics workspace > Logs, query AbstractEventLogs_CL.",
+    "enableLake": "Portal: Log Analytics workspace > Tables.",
+    "lakeTableName": "When: change the name only if your naming standard needs it.",
+    "lakeCategories": "When: pick categories no analytics rule reads. Portal: Log Analytics workspace > Tables > the lake table.",
+    "lakeCategoriesOther": "Consequence: a category nothing sets matches no events. Portal: your Abstract pipeline, field event.category.",
+    "lakeRetentionDays": "When: set it to your retention policy.",
+    "nativeVendors": "Portal: Microsoft Sentinel > Content hub, the vendor's solution.",
+    "deployDataConnectors": "When: keep on unless you do not want the tile.",
+    "deployParsers": "When: keep on if you use the hunting queries.",
+    "deployAnalyticsRules": "When: keep on; enable the rules you want later.",
+    "deployHuntingQueries": "When: keep on. Consequence: none on data; queries run only when someone opens them.",
+    "deployWorkbooks": "When: keep on. Consequence: none on data; opened on demand.",
+    "deployDiscoveryWorkbook": "When: keep on. Consequence: none on data; opened on demand.",
+    "deployAutomationRules": "When: keep on; enable it later.",
+    "deployPlaybooks": "When: keep on if you plan to use them; clear to install only the package and content.",
+    "baseUrlChoice": "Consequence: a wrong URL makes every playbook call fail. Portal: the URL you sign in to Abstract with.",
+    "baseUrlOther": "What: the Abstract API base URL for the playbooks. When: only if Abstract gave you another environment. Consequence: every playbook call goes to this URL. Portal: Logic app > Parameters.",
+    "abstractVendorAccountId": "Consequence: the Abstract API refuses calls without it, so the playbooks fail until it is set.",
+    "kvMode": "Portal: Key vaults > the vault > Objects > Secrets.",
+    "kvSelector": "When: keep the API key in one vault you control. Portal: Key vaults.",
+    "kvSecret": "When: pick the secret that holds the Abstract API key. Portal: Key vault > Objects > Secrets.",
+    "kvUriManual": "When: the vault cannot be listed from this form. Consequence: a wrong URI fails at the first Abstract call of each playbook.",
+    "lookbackHours": "When: 24 hours suits most SOCs. Portal: Logic app > Parameters.",
+    "deployPlaybookAutomationRules": "When: only after the role above has been granted. Portal: Microsoft Sentinel > Automation.",
+}
 
 
 def build() -> tuple[list, list, dict, str]:
@@ -228,6 +273,8 @@ def build() -> tuple[list, list, dict, str]:
              f"again with the resource group that holds your Sentinel workspace. ', string(length({WS_ROWS})), ' workspace(s) "
              f"without Microsoft Sentinel were found here and are not offered.')]",
              icon="Warning", visible=f"[and(not({IS_NEW_WS}), empty({SENTINEL_ROWS}))]"),
+        blocker("noWorkspaceBlock", "Workspace required", "No workspace in this resource group runs Microsoft Sentinel. Choose Create new, or start again with the resource group that holds it.",
+                f"[and(not({IS_NEW_WS}), empty({SENTINEL_ROWS}))]"),
         info("existingRegion",
              f"[concat('Region of ', coalesce({B('workspaceExisting')}, ''), ': ', coalesce({WS_ROW}.location, 'unknown'), "
              f"'. The Data Collection Endpoint and Rule are created in this region (Azure requires them to match the "
@@ -354,6 +401,7 @@ def build() -> tuple[list, list, dict, str]:
                  "What: the Data Collection Endpoints in this resource group, read live. Consequence: the deployment "
                  "re-applies its settings and keeps its URL. It must be in the workspace's region.",
                  dce_items, visible=f"[not({dce_new})]"),
+        blocker("noDceBlock", "Endpoint required", "There is no Data Collection Endpoint in this resource group. Choose Create new.", f"[and(not({dce_new}), empty({dces}))]"),
         info("dceRegionBad",
              "This endpoint is not in the workspace's region. Azure refuses a Data Collection Rule whose endpoint is in "
              "another region. Pick another endpoint or create a new one.",
@@ -382,6 +430,7 @@ def build() -> tuple[list, list, dict, str]:
                  "declares Custom-AbstractEventLogs_CL) or not. Consequence: the deployment replaces the rule's "
                  "definition and keeps its immutable ID.",
                  dcr_items, visible=f"[not({dcr_new})]"),
+        blocker("noDcrBlock", "Rule required", "There is no Data Collection Rule in this resource group. Choose Create new.", f"[and(not({dcr_new}), empty({dcrs}))]"),
         info("dcrForeign",
              "This rule was not created by this solution. Deploying replaces ALL of its streams, destinations and "
              "dataflows, and whatever it collects today stops. Choose Create new unless you mean to take it over.",
@@ -720,6 +769,12 @@ def build() -> tuple[list, list, dict, str]:
                              f"steps('playbooks').kvUriManual, '')))]",
         "lookbackHours": "[coalesce(steps('playbooks').lookbackHours, 24)]",
     }
+    # Second sentences so every control answers what, when, consequence and where, without repeating a phrase already there.
+    for el in [e for group in [basics] + [st["elements"] for st in steps] for e in group]:
+        extra = TOOLTIP_SUFFIX.get(el["name"])
+        if extra and isinstance(el.get("toolTip"), str):
+            el["toolTip"] = el["toolTip"].rstrip() + " " + extra
+
     description = ("**Abstract Security for Microsoft Sentinel** sets up, in one deployment, everything Abstract needs to "
                    "deliver data into Microsoft Sentinel. Choose the resource group that holds your Sentinel workspace, "
                    "or a new one. Every field below explains what it sets, when to change it and what follows.")

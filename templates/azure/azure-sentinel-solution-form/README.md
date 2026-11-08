@@ -22,15 +22,15 @@ The tie-break is the repository: `tools/templates/model.py` (`PORTAL_FORM`) requ
 
 ## What a customer sees (measured)
 
-**Deploy to Azure button.** The portal first asks "Do you trust the authors code?", because the form makes ARM calls.
+**Deploy to Azure button, and Template Spec Deploy.** The portal first asks "Do you trust the authors code?". It appears on both routes, so it is triggered by the form's ARM calls, not by where the file is hosted.
 - *Yes, I trust the authors*: the guided form with live lookups.
 - *No, I don't trust the authors*: the portal falls back to the plain parameter form (tabs Basics and Review + create only). The deployment still works; only the guidance is gone.
 
-Put that prompt in the customer guide so it is expected. The prompt was seen on a lab storage URL; whether a GitHub raw URL triggers the same prompt is inferred, not measured.
+Put that prompt in the customer guide so it is expected. The mirror's raw host answers `access-control-allow-origin: *` (measured), so CORS will not block the button; the deep link itself was measured against a lab storage URL, not the mirror, which has not been published.
 
 **Without a public URL.** Two routes, both ending at *Template specs > the spec > Deploy*:
 
-Portal only, no CLI:
+Portal only, no CLI (the file loads in the editor, measured; **Save** did not advance under browser automation, so the portal steps after Load file are unproven. The same file deployed through `az deployment group create` created the spec, measured):
 1. Deploy a custom template > Build your own template in the editor > Load file > `templateSpec.installer.json` > Save.
 2. Choose a subscription and resource group for the Template Spec, then Review + create > Create.
 3. Open Template specs > `abstract-sentinel-solution` > Deploy.
@@ -55,14 +55,19 @@ Measured through the real Deploy to Azure deep link (files served from a lab sto
 - Native vendors: multi-select, with live status of the vendor's table and its Microsoft solution in the workspace.
 - A running count of DCR dataflows against Azure's limit of 20.
 - The automation-rule option checks for the role assignment it needs on the resource group.
-- Every control has a tooltip stating what it does, when to change it, the consequence, and the portal path.
+- Every control a customer fills in has a tooltip stating what it does, when to change it, the consequence and the portal path (`tests/test_forms.py` enforces this; the selector's per-field tips are the exception).
 - All 32 template parameters are set.
+
+## Defects in the current createUiDefinition.json (measured)
+
+It renders without error in the sandbox. It still sets only 26 of the template's 32 parameters: `tags`, `dataCollectionEndpointName`, `dataCollectionRuleName`, `customTableRetentionDays`, `lakeRetentionDays` and `lookbackHours` are never set. The workspace name and its region are typed by hand, with no lookup and no check that Sentinel is on. There is no DCE or DCR choice, so a name collision is invisible until deployment. Its Key Vault placeholder has no `?api-version`, which the playbooks call as written. `tests/test_solution.py` also asserts its five-step order, so it fails when this form replaces it.
 
 ## What does not work, or is unproven
 
 - **Registering a new app through the selector is unproven.** The dialog opens and fills, but **Register** was never clicked: it writes to the Entra directory, outside the approved lab scope. Whether that path creates the enterprise application the role needs is unknown. Until it is tested, tell customers to pick an existing app.
 - The selector always shows a client-secret box. The template ignores it, and the label says so. It cannot be hidden.
-- **Review + create** runs the form's own validation: a missing value disables **Create** and shows "Validation failed" (measured). No ARM preflight call was observed before **Create** (a request capture found none), so the template's own validation of these outputs is unproven until a real deployment. No deployment was run: **Create was never clicked**. Output values were proven through the sandbox payload.
+- **Review + create** runs only the form's own validation: a missing value disables **Create** and shows "Validation failed" (measured). No ARM preflight call was seen before **Create**. No deployment was run from the portal: **Create was never clicked**. Instead the exact outputs of both scenarios were validated with `az deployment group validate`, which returned Succeeded (measured). Validation is not a deployment, so a runtime failure such as the InvalidOutputTable first-run trap is still possible.
+- A "Use existing" list that comes back empty offers only a placeholder. A required text box (it cannot be satisfied) appears beside it, so Create stays disabled (measured). Without it the form would pass and send an empty name.
 - The native-vendor list has one entry (Okta), because the template's catalog has one.
 - A console message "Null value referenced" is logged while the form loads, before a resource group is chosen. Outputs were correct in both scenarios, so it is treated as benign (inferred).
 
