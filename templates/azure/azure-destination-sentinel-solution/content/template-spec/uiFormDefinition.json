@@ -1101,6 +1101,24 @@
               "selectAll": true
             },
             {
+              "name": "oktaDomain",
+              "type": "Microsoft.Common.TextBox",
+              "label": "Okta domain",
+              "toolTip": "What: your Okta org domain, written to the DomainName column of OktaV2_CL as Microsoft's own Okta connector does. When: set it when Okta is selected; empty leaves the column empty. Consequence: Microsoft's Okta content does not filter on it. Portal: the address you sign in to Okta with, without https://.",
+              "constraints": {
+                "required": false,
+                "validations": [
+                  {
+                    "regex": "^$|^[A-Za-z0-9.-]+$",
+                    "message": "A domain name such as example.okta.com: letters, digits, dots and hyphens."
+                  }
+                ]
+              },
+              "visible": "[contains(string(coalesce(steps('vendors').nativeVendors, parse('[]'))), '\"okta\"')]",
+              "defaultValue": "",
+              "placeholder": "example.okta.com"
+            },
+            {
               "name": "excludeNativeVendorsFromAsim",
               "type": "Microsoft.Common.CheckBox",
               "label": "Store each vendor event once",
@@ -1159,9 +1177,9 @@
             {
               "name": "deployAnalyticsRules",
               "type": "Microsoft.Common.CheckBox",
-              "label": "Analytics rules (2, installed disabled)",
+              "label": "Analytics rules (3, installed disabled)",
               "defaultValue": true,
-              "toolTip": "What: 'Abstract Security - High or Critical event' and 'Abstract - Repeated auth failures followed by success'. They read AbstractEventLogs_CL and the ASim tables directly. Consequence: none until you enable them in Microsoft Sentinel > Analytics. When: keep on; enable the rules you want later.",
+              "toolTip": "What: 'Abstract Security - High or Critical event', 'Abstract - Repeated auth failures followed by success' and 'Abstract Security - Finding' (findings from the asim-alert lane). They read AbstractEventLogs_CL and the ASim tables directly. Consequence: none until you enable them in Microsoft Sentinel > Analytics. When: keep on; enable the rules you want later.",
               "visible": true
             },
             {
@@ -1458,6 +1476,7 @@
         "lakeRetentionDays": "[coalesce(steps('lake').lakeRetentionDays, 365)]",
         "nativeVendors": "[coalesce(steps('vendors').nativeVendors, parse('[]'))]",
         "excludeNativeVendorsFromAsim": "[steps('vendors').excludeNativeVendorsFromAsim]",
+        "oktaDomain": "[coalesce(steps('vendors').oktaDomain, '')]",
         "deployDataConnectors": "[steps('content').deployDataConnectors]",
         "deployParsers": "[steps('content').deployParsers]",
         "deployAnalyticsRules": "[steps('content').deployAnalyticsRules]",

@@ -52,7 +52,7 @@ creates:
 - The Content hub package Abstract Security for Microsoft Sentinel (contentPackages, one contentTemplate per item,
   and metadata linking each installed item to the package)
 - 'Behind its own switch each: the data connector tile, the ASim_AbstractEvent parser, the analytics rules High or
-  Critical event and Repeated auth failures followed by success (both disabled), three hunting queries, the workbooks
+  Critical event, Repeated auth failures followed by success and Finding (all disabled), three hunting queries, the workbooks
   Pipeline Overview, Value & ROI and Sentinel Discovery, the playbooks Abstract-Enrich-Incident, Abstract-Verdict
   and Abstract-Tune-At-Source with their Sentinel API connection, and the automation rules (disabled)'
 never_touches:
@@ -288,6 +288,15 @@ parameters:
   example:
   - okta
   find_it: 'Azure portal > Microsoft Sentinel > Content hub, the vendor solutions you run. Supported: okta'
+- name: oktaDomain
+  type: string
+  required: false
+  description: 'Your Okta org domain, written to the DomainName column of OktaV2_CL as Microsoft''s own Okta connector
+    does. Used only with okta in nativeVendors. Microsoft''s Okta content does not filter on it, so empty works, but
+    the column is then empty. Quotes, spaces, backslashes, | and ; stop the deployment. Find it: the address you sign
+    in to Okta with, without https://. Default: empty. Example: example.okta.com.'
+  default: ''
+  example: example.okta.com
 - name: excludeNativeVendorsFromAsim
   type: bool
   required: false

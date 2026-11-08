@@ -608,6 +608,13 @@ def build() -> tuple[list, list, dict, str]:
                  "solution you use, or plan to. Consequence: one dataflow per vendor; the vendor's events are stored in "
                  "its table as well as AbstractEventLogs_CL.",
                  vendor_values, default=[], multiselect=True, required=False),
+        textbox("oktaDomain", "Okta domain",
+                "What: your Okta org domain, written to the DomainName column of OktaV2_CL as Microsoft's own Okta connector does. "
+                "When: set it when Okta is selected; empty leaves the column empty. Consequence: Microsoft's Okta content does not "
+                "filter on it. Portal: the address you sign in to Okta with, without https://.",
+                default="", placeholder="example.okta.com",
+                validations=[{"regex": "^$|^[A-Za-z0-9.-]+$", "message": "A domain name such as example.okta.com: letters, digits, dots and hyphens."}],
+                visible="[contains(string(coalesce(steps('vendors').nativeVendors, parse('[]'))), '\"okta\"')]"),
         checkbox("excludeNativeVendorsFromAsim", "Store each vendor event once",
                  "What: an event a vendor table takes is not also written to the ASim tables or the lake, and, with store-once "
                  "on, not to AbstractEventLogs_CL. When: keep on, unless a report needs a second copy. Consequence: turned off, "
@@ -635,9 +642,9 @@ def build() -> tuple[list, list, dict, str]:
                  "What: a workspace function that presents AbstractEventLogs_CL in ASIM shape. The hunting queries use "
                  "it. Consequence: without it the hunting queries fail. Portal: Log Analytics workspace > Logs > "
                  "Functions."),
-        checkbox("deployAnalyticsRules", "Analytics rules (2, installed disabled)",
-                 "What: 'Abstract Security - High or Critical event' and 'Abstract - Repeated auth failures followed by "
-                 "success'. They read AbstractEventLogs_CL and the ASim tables directly. Consequence: none until you "
+        checkbox("deployAnalyticsRules", "Analytics rules (3, installed disabled)",
+                 "What: 'Abstract Security - High or Critical event', 'Abstract - Repeated auth failures followed by "
+                 "success' and 'Abstract Security - Finding' (findings from the asim-alert lane). They read AbstractEventLogs_CL and the ASim tables directly. Consequence: none until you "
                  "enable them in Microsoft Sentinel > Analytics."),
         checkbox("deployHuntingQueries", "Hunting queries (3)",
                  "What: 'Rare or newly-seen product', 'High cumulative-risk identities' and 'Daily value & reduction "
@@ -796,6 +803,7 @@ def build() -> tuple[list, list, dict, str]:
         "lakeRetentionDays": "[coalesce(steps('lake').lakeRetentionDays, 365)]",
         "nativeVendors": "[coalesce(steps('vendors').nativeVendors, parse('[]'))]",
         "excludeNativeVendorsFromAsim": "[steps('vendors').excludeNativeVendorsFromAsim]",
+        "oktaDomain": "[coalesce(steps('vendors').oktaDomain, '')]",
         "deployDataConnectors": "[steps('content').deployDataConnectors]",
         "deployParsers": "[steps('content').deployParsers]",
         "deployAnalyticsRules": "[steps('content').deployAnalyticsRules]",

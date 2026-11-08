@@ -29,6 +29,7 @@ One Azure Resource Manager deployment sets up everything needed to receive Abstr
 | Parser `ASim_AbstractEvent` | Workspace function, used by the hunting queries and workbooks |
 | Analytics rule *Abstract Security - High or Critical event* | Disabled. Reads `AbstractEventLogs_CL` and the ASim tables directly |
 | Analytics rule *Abstract - Repeated auth failures followed by success* | Disabled. Reads `AbstractEventLogs_CL` and `ASimAuthenticationEventLogs` directly |
+| Analytics rule *Abstract Security - Finding* | Disabled. Reads Abstract findings in `ASimAlertEventLogs` (asim-alert lane), one alert per finding |
 | Hunting queries *Rare or newly-seen product*, *High cumulative-risk identities*, *Daily value & reduction summary* | Saved searches |
 | Workbooks *Pipeline Overview*, *Value & ROI*, *Sentinel Discovery* | Shared workbooks |
 | Playbooks *Abstract-Enrich-Incident*, *Abstract-Verdict*, *Abstract-Tune-At-Source* | Logic Apps with a Sentinel API connection |
@@ -101,7 +102,9 @@ This is a documented rerun, not a wait built into the template. A wait would nee
 | `lakeTableName` | string | `''` | Auxiliary-plan lake table, for example `AbstractLake_CL`. Empty turns the lake route off |
 | `lakeCategories` | array | `[]` | Event categories sent to the lake table instead, for example `['network']`. ASIM routes take precedence |
 | `lakeRetentionDays` | int | `365` | Total retention of the lake table |
-| `nativeVendors` | array | `[]` | Vendor tables to fill from the raw record. Supported: `okta` |
+| `nativeVendors` | array | `[]` | Lanes into vendor and Microsoft tables: `okta`, `crowdstrike-hosts`, `csl-cef`, `csl-acs`, `syslog`, `aws-cloudtrail`, `asim-alert`, `asim-dhcp`, `asim-user-management` |
+| `oktaDomain` | string | `''` | Okta org domain written to `OktaV2_CL.DomainName` (was always empty before) |
+| `deployDiscovery` | bool | `false` | Also run the Sentinel discovery template as a module |
 | `deployDataConnectors` | bool | `true` | Install the data connector tile |
 | `deployParsers` | bool | `true` | Install `ASim_AbstractEvent` |
 | `deployAnalyticsRules` | bool | `true` | Install the two analytics rules (disabled) |
@@ -122,9 +125,9 @@ Azure allows at most 20 dataflows per Data Collection Rule (Azure Monitor servic
 - 1 for the catch-all;
 - 1 per ASIM schema, up to 8;
 - 1 for the lake;
-- 1 per vendor in `nativeVendors`.
+- 1 per entry in `nativeVendors` (9 lanes).
 
-The largest possible today is 11. The template counts the dataflows before it changes anything, and if your choices would exceed 20 it stops with `The Data Collection Rule would have N dataflows; Azure allows 20`. The output `dataFlowCount` reports the number deployed.
+The largest possible today is 19. The template counts the dataflows before it changes anything, and if your choices would exceed 20 it stops with `The Data Collection Rule would have N dataflows; Azure allows 20`. The output `dataFlowCount` reports the number deployed.
 
 ## Permissions
 

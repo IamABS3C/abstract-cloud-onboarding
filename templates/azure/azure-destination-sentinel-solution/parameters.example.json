@@ -68,6 +68,9 @@
         "okta"
       ]
     },
+    "oktaDomain": {
+      "value": "example.okta.com"
+    },
     "excludeNativeVendorsFromAsim": {
       "value": true
     },

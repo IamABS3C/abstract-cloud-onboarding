@@ -107,6 +107,9 @@ param lakeRetentionDays int = 365
 @description('Vendors and Microsoft tables the rule also writes to, one dataflow each of the 20 a rule allows, so Microsoft\'s own Content hub content works unchanged on Abstract-delivered data. Supported: okta (OktaV2_CL, created if missing), crowdstrike-hosts (CrowdStrikeHostsV2_CL, created if missing), csl-cef (CEF lines into CommonSecurityLog), csl-acs (Cisco ASA, Fortinet FortiGate and F5 ASM into CommonSecurityLog), syslog (Linux, Nutanix and Infoblox lines into Syslog), aws-cloudtrail (AWSCloudTrail), and the ASIM schemas asim-alert (Abstract findings into ASimAlertEventLogs), asim-dhcp (ASimDhcpEventLogs) and asim-user-management (ASimUserManagementActivityLogs). Use a vendor entry instead of, not as well as, Microsoft\'s own connector for that vendor, or every event arrives twice. An unsupported name stops the deployment before any change. Default: none. Example: [\'okta\', \'csl-cef\'].')
 param nativeVendors array = []
 
+@description('Your Okta org domain, written to the DomainName column of OktaV2_CL as Microsoft\'s own Okta connector does. Used only with okta in nativeVendors. Microsoft\'s Okta content does not filter on it, so empty works, but the column is then empty. Find it: the address you sign in to Okta with, without https://. Default: empty. Example: example.okta.com.')
+param oktaDomain string = ''
+
 @description('Stores each vendor event in one place. With a vendor in nativeVendors, an event that vendor\'s table takes is not also written to the ASim tables or the lake, and, with excludeAsimFromAbstractTable on, not to AbstractEventLogs_CL either. Without it the same Okta event lands in both ASimAuditEventLogs and OktaV2_CL and is billed twice. Turn it off only if you need that vendor in Microsoft\'s ASIM content as well as in the vendor\'s own solution. With it on, this solution\'s two analytics rules, the connector tile and ASim_AbstractEvent read that vendor\'s table, so they still see its events, but Microsoft\'s own ASIM rules and parsers do not. Find what a vendor lane takes: Logs, then query the vendor table, for example OktaV2_CL. Default: true. Example: true.')
 param excludeNativeVendorsFromAsim bool = true
 
@@ -165,10 +168,13 @@ var nativeCatalog = concat(loadJsonContent('content/native-vendors.json').vendor
 var enabledNative = filter(nativeCatalog, vendor => contains(nativeVendors, vendor.name))
 // A lane has `table` only when the table must be created (a vendor _CL table); Microsoft's own tables already exist.
 var nativeTables = map(filter(enabledNative, vendor => contains(vendor, 'table')), vendor => vendor.table)
+// Microsoft's Okta transform takes DomainName from its poller; the okta lane's prefix sets it from oktaDomain.
 var nativeFlows = map(enabledNative, vendor => {
-  transformKql: vendor.transformKql
+  transformKql: replace(vendor.transformKql, 'DomainName = ""', 'DomainName = "${oktaDomain}"')
   outputStream: vendor.outputStream
 })
+// oktaDomain is spliced into a KQL string literal, so characters that would end or escape it are refused.
+var oktaDomainUnsafe = !empty(filter(['"', '\'', '\\', ' ', '\n', '\r', '|', ';'], c => contains(oktaDomain, c)))
 
 // Azure allows at most 20 dataflows per DCR: the catch-all, the ASIM routes, the lake route and the vendor lanes.
 var asimRouteNames = loadJsonContent('../_modules/sentinel/sentinel-asim-routes.generated.json', '$.routes[*].name')
@@ -180,7 +186,7 @@ var dataFlowCount = 1 + asimFlowCount + lakeFlowCount + length(nativeFlows)
 var unknownVendors = filter(nativeVendors, v => !contains(map(nativeCatalog, c => c.name), v))
 // What the vendor lanes take, from the catalog's selectKql: the exact selection each lane's transformKql starts with.
 var nativeSelection = (excludeNativeVendorsFromAsim && !empty(enabledNative)) ? join(map(enabledNative, vendor => '(${vendor.selectKql})'), ' or ') : ''
-var checkedNativeFlows = length(unknownVendors) > 0 ? fail('nativeVendors has unsupported values ${string(unknownVendors)}. Supported: ${string(map(nativeCatalog, c => c.name))}.') : (dataFlowCount > 20 ? fail('The Data Collection Rule would have ${dataFlowCount} dataflows; Azure allows 20. Remove ASIM schemas or entries from nativeVendors.') : nativeFlows)
+var checkedNativeFlows = oktaDomainUnsafe ? fail('oktaDomain must be a domain name such as example.okta.com, with no quotes, spaces, backslashes, | or ;.') : length(unknownVendors) > 0 ? fail('nativeVendors has unsupported values ${string(unknownVendors)}. Supported: ${string(map(nativeCatalog, c => c.name))}.') : (dataFlowCount > 20 ? fail('The Data Collection Rule would have ${dataFlowCount} dataflows; Azure allows 20. Remove ASIM schemas or entries from nativeVendors.') : nativeFlows)
 
 // What ASim_AbstractEvent must read so each stored event counts once. With store-once off, AbstractEventLogs_CL already
 // holds everything; with it on, the ASim tables hold what they took, and a vendor table holds what its lane took

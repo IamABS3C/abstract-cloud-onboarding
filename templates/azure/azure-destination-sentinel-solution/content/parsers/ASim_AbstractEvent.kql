@@ -7,10 +7,14 @@
 //   - the ASim tables, only with the store-once option on (otherwise the same
 //     events are already in AbstractEventLogs_CL): Abstract rows only, recognised
 //     by AdditionalFields.AbstractEventId;
-//   - each vendor-native table whose events are stored only there (the store-once
-//     option and excludeNativeVendorsFromAsim both on): for okta, OktaV2_CL. That
-//     table carries no Abstract marker, so rows Microsoft's own Okta connector
-//     writes into it are read too.
+//   - each lane table whose events are stored only there (the store-once option
+//     and excludeNativeVendorsFromAsim both on): OktaV2_CL (okta), CommonSecurityLog
+//     and Syslog rows with CollectorHostName 'Abstract' (csl-cef, csl-acs, syslog),
+//     AWSCloudTrail (aws-cloudtrail), CrowdStrikeHostsV2_CL (crowdstrike-hosts), and
+//     Abstract rows in ASimAlertEventLogs, ASimDhcpEventLogs and
+//     ASimUserManagementActivityLogs. OktaV2_CL, AWSCloudTrail and
+//     CrowdStrikeHostsV2_CL carry no Abstract marker, so rows Microsoft's own
+//     connector writes into them are read too.
 // The lake table (Auxiliary plan) is not read: the query API does not serve it.
 // The deployment fills in __ABSTRACT_READ_ASIM__ and __ABSTRACT_NATIVE_VENDORS__
 // from the routes it built, so the parser never counts one event twice.
@@ -51,6 +55,9 @@ let ASim_AbstractEvent = (disabled: bool = false) {
             AbstractSourceTable = 'AbstractEventLogs_CL';
     let asimRows = union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs,
             ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs,
+            (ASimAlertEventLogs | where set_has_element(nativeVendors, 'asim-alert')),
+            (ASimDhcpEventLogs | where set_has_element(nativeVendors, 'asim-dhcp')),
+            (ASimUserManagementActivityLogs | where set_has_element(nativeVendors, 'asim-user-management')),
             (datatable(TimeGenerated: datetime)[])
         | extend _row = pack_all(), _af = column_ifexists('AdditionalFields', dynamic(null))
         | where readAsim and isnotnull(_af.AbstractEventId)
@@ -69,7 +76,7 @@ let ASim_AbstractEvent = (disabled: bool = false) {
             DstPortNumber    = toint(column_ifexists('DstPortNumber', int(null))),
             DvcIpAddr        = tostring(column_ifexists('DvcIpAddr', '')),
             DvcHostname      = tostring(column_ifexists('DvcHostname', '')),
-            ActorUsername    = coalesce(tostring(column_ifexists('ActorUsername', '')), tostring(column_ifexists('TargetUsername', ''))),
+            ActorUsername    = coalesce(tostring(column_ifexists('ActorUsername', '')), tostring(column_ifexists('TargetUsername', '')), tostring(column_ifexists('Username', ''))),
             TargetUsername   = tostring(column_ifexists('TargetUsername', '')),
             UserAgent        = tostring(column_ifexists('HttpUserAgent', '')),
             AbstractEventId  = tostring(_af.AbstractEventId),
@@ -110,7 +117,51 @@ let ASim_AbstractEvent = (disabled: bool = false) {
             AbstractSourceTable = 'OktaV2_CL'
         | extend AbstractEvent = bag_merge(pack('vendor', EventVendor, 'product', EventProduct, 'severity', tolower(EventSeverity),
             'aggregation_count', EventCount), _row);
-    union isfuzzy=true abstractRows, asimRows, oktaRows
+    // The lanes into Microsoft's own tables. Columns are read with column_ifexists so a missing table or column is empty.
+    let laneRows = union isfuzzy=true
+            (CommonSecurityLog | where (set_has_element(nativeVendors, 'csl-cef') or set_has_element(nativeVendors, 'csl-acs')) and CollectorHostName == 'Abstract'
+                | extend _v = DeviceVendor, _p = DeviceProduct, _t = Activity, _r = DeviceAction, _s = LogSeverity, _m = Message,
+                    _src = SourceIP, _dst = DestinationIP, _sp = SourcePort, _dp = DestinationPort, _dvc = DeviceName, _u = SourceUserName, _src_t = 'CommonSecurityLog'),
+            (Syslog | where set_has_element(nativeVendors, 'syslog') and CollectorHostName == 'Abstract'
+                | extend _v = '', _p = ProcessName, _t = Facility, _r = '', _s = SeverityLevel, _m = SyslogMessage,
+                    _src = HostIP, _dst = '', _sp = int(null), _dp = int(null), _dvc = Computer, _u = '', _src_t = 'Syslog'),
+            (AWSCloudTrail | where set_has_element(nativeVendors, 'aws-cloudtrail')
+                | extend _v = 'AWS', _p = EventSource, _t = EventName, _r = iff(isempty(ErrorCode), 'Success', 'Failure'), _s = '', _m = EventName,
+                    _src = SourceIpAddress, _dst = '', _sp = int(null), _dp = int(null), _dvc = '', _u = UserIdentityArn, _src_t = 'AWSCloudTrail'),
+            (CrowdStrikeHostsV2_CL | where set_has_element(nativeVendors, 'crowdstrike-hosts')
+                | extend _v = 'CrowdStrike', _p = 'Falcon', _t = 'host', _r = '', _s = '', _m = '',
+                    _src = tostring(column_ifexists('LocalIp', '')), _dst = '', _sp = int(null), _dp = int(null), _dvc = tostring(column_ifexists('Hostname', '')), _u = '', _src_t = 'CrowdStrikeHostsV2_CL'),
+            (datatable(TimeGenerated: datetime)[] | where false)
+        | extend _row = pack_all()
+        | extend
+            EventVendor      = tostring(column_ifexists('_v', '')),
+            EventProduct     = tostring(column_ifexists('_p', '')),
+            EventType        = tostring(column_ifexists('_t', '')),
+            EventResult      = tostring(column_ifexists('_r', '')),
+            EventSeverity    = tostring(column_ifexists('_s', '')),
+            EventMessage     = tostring(column_ifexists('_m', '')),
+            EventCount       = real(1),
+            EventRiskScore   = real(null),
+            SrcIpAddr        = tostring(column_ifexists('_src', '')),
+            DstIpAddr        = tostring(column_ifexists('_dst', '')),
+            SrcPortNumber    = toint(column_ifexists('_sp', int(null))),
+            DstPortNumber    = toint(column_ifexists('_dp', int(null))),
+            DvcIpAddr        = '',
+            DvcHostname      = tostring(column_ifexists('_dvc', '')),
+            ActorUsername    = tostring(column_ifexists('_u', '')),
+            TargetUsername   = '',
+            UserAgent        = '',
+            AbstractEventId  = '',
+            AbstractDataset  = '',
+            AbstractIdentity = '',
+            AbstractMatchedRules = dynamic(null),
+            AbstractTags     = dynamic(null),
+            AbstractTimestamp = TimeGenerated,
+            AbstractSourceTable = tostring(column_ifexists('_src_t', ''))
+        | extend AbstractEvent = bag_merge(pack('vendor', EventVendor, 'product', EventProduct, 'severity', tolower(EventSeverity),
+            'aggregation_count', EventCount), _row)
+        | project-away _v, _p, _t, _r, _s, _m, _src, _dst, _sp, _dp, _dvc, _u, _src_t;
+    union isfuzzy=true abstractRows, asimRows, oktaRows, laneRows
     | where not(disabled)
     | project-away _af, _row
     | project-reorder

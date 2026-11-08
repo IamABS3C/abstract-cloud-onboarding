@@ -42,9 +42,12 @@ CONNECTOR_ID = "a05f654e-4beb-537f-bc76-a086be9a1df8"
 
 DROP_WORKBOOK = "f2a3b4c5-6d7e-5f8a-9b0c-1d2e3f4a5b6c"     # Competitive & TCO Command Center
 DROP_CONNECTOR = "AbstractSecurityInsightsAPI"
+FINDING_RULE_ID = str(uuid.uuid5(uuid.UUID("6f0b6b8e-5d2a-4c1e-9a55-2f0c5e1b7a10"), "rule/abstract-finding"))
 RULE_QUERIES = {"c0543ccb-b53d-5e56-917f-9210def2c413": "high-or-critical-event.kql",
-                "7918c399-841e-5466-ade1-8dc5ac08a6c5": "auth-failures-then-success.kql"}
-RULE_VARS = {"c0543ccb-b53d-5e56-917f-9210def2c413": "ruleHighOrCritical", "7918c399-841e-5466-ade1-8dc5ac08a6c5": "ruleAuthFailures"}
+                "7918c399-841e-5466-ade1-8dc5ac08a6c5": "auth-failures-then-success.kql",
+                FINDING_RULE_ID: "abstract-finding.kql"}
+RULE_VARS = {"c0543ccb-b53d-5e56-917f-9210def2c413": "ruleHighOrCritical", "7918c399-841e-5466-ade1-8dc5ac08a6c5": "ruleAuthFailures",
+             FINDING_RULE_ID: "ruleFinding"}
 PLAYBOOK_AUTOMATION = {"e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80", "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091"}
 
 # The parser reads where the deployment stored events: main.bicep passes parserReadsAsim and parserNativeVendors.
@@ -79,10 +82,14 @@ def read_parser(query):
 
 ASIM_TABLES = ["ASimAuditEventLogs", "ASimAuthenticationEventLogs", "ASimDnsActivityLogs", "ASimFileEventLogs",
                "ASimNetworkSessionLogs", "ASimProcessEventLogs", "ASimRegistryEventLogs", "ASimWebSessionLogs"]
+LANE_ASIM_TABLES = ["ASimAlertEventLogs", "ASimDhcpEventLogs", "ASimUserManagementActivityLogs"]
 ABSTRACT_ROWS = ("union isfuzzy=true (AbstractEventLogs_CL | project TimeGenerated), "
-                 f"(union isfuzzy=true {', '.join(ASIM_TABLES)} "
+                 f"(union isfuzzy=true {', '.join(ASIM_TABLES + LANE_ASIM_TABLES)} "
                  "| where isnotnull(AdditionalFields.AbstractEventId) | project TimeGenerated), "
-                 f"(OktaV2_CL | where set_has_element(dynamic({NATIVE_VENDORS}), 'okta') | project TimeGenerated)")
+                 f"(OktaV2_CL | where set_has_element(dynamic({NATIVE_VENDORS}), 'okta') | project TimeGenerated), "
+                 "(union isfuzzy=true CommonSecurityLog, Syslog | where CollectorHostName == 'Abstract' | project TimeGenerated), "
+                 f"(AWSCloudTrail | where set_has_element(dynamic({NATIVE_VENDORS}), 'aws-cloudtrail') | project TimeGenerated), "
+                 f"(CrowdStrikeHostsV2_CL | where set_has_element(dynamic({NATIVE_VENDORS}), 'crowdstrike-hosts') | project TimeGenerated)")
 
 ABBREV = {"AnalyticsRule": "ar", "HuntingQuery": "hq", "Parser": "pr", "Workbook": "wb", "Playbook": "pl",
           "DataConnector": "dc"}
@@ -317,6 +324,13 @@ def build():
             live["dependsOn"] = live.get("dependsOn", []) + [
                 f"[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), "
                 f"'Microsoft.SecurityInsights', '{rid}')]" for rid in RULE_QUERIES]
+            # Incidents from the finding rule are Abstract incidents too.
+            for cond in live["properties"].get("triggeringLogic", {}).get("conditions", []):
+                cp = cond.get("conditionProperties", {})
+                if cp.get("propertyName") == "IncidentRelatedAnalyticRuleIds":
+                    cp["propertyValues"] = cp["propertyValues"] + [
+                        "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), "
+                        f"'Microsoft.SecurityInsights', '{FINDING_RULE_ID}')]"]
             out_res.append(live)
             pid = (f"[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', "
                    f"parameters('workspace'), 'Microsoft.SecurityInsights', '{cid}')]")
@@ -324,6 +338,31 @@ def build():
                                     condition=live["condition"]))
         else:
             raise SystemExit(f"unhandled resource type {t}")
+
+    # The companion rule for Abstract findings in ASimAlertEventLogs (new content, built from the High or Critical rule).
+    base = next(r for r in res if r["type"].endswith("alertRules") and "c0543ccb-b53d-5e56-917f-9210def2c413" in r["name"])
+    fr = copy.deepcopy(base)
+    fr["name"] = base["name"].replace("c0543ccb-b53d-5e56-917f-9210def2c413", FINDING_RULE_ID)
+    fp = fr["properties"]
+    fp.update({"displayName": "Abstract Security - Finding", "severity": "Medium", "enabled": False,
+               "description": "Identifies Abstract Security findings delivered to ASimAlertEventLogs by the asim-alert lane, one alert "
+                              "per finding, with the finding's own name and severity. Surfaces AbstractInsightId for the Verdict playbook.",
+               "query": native_expr("ruleFinding"), "tactics": [],
+               "alertDetailsOverride": {"alertDisplayNameFormat": "Abstract finding: {{AlertName}}",
+                                        "alertDescriptionFormat": "{{AlertDescription}}", "alertSeverityColumnName": "EventSeverity"},
+               "customDetails": {"AbstractInsightId": "AbstractInsightId", "RuleName": "RuleName", "AttackTechniques": "AttackTechniques"},
+               "entityMappings": [{"entityType": "Account", "fieldMappings": [{"identifier": "Name", "columnName": "Username"}]},
+                                  {"entityType": "Host", "fieldMappings": [{"identifier": "HostName", "columnName": "DvcHostname"}]},
+                                  {"entityType": "IP", "fieldMappings": [{"identifier": "Address", "columnName": "DvcIpAddr"}]}]})
+    fp["incidentConfiguration"]["groupingConfiguration"]["groupByEntities"] = ["Account", "Host"]
+    fpid = (f"[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'),"
+            f" 'Microsoft.SecurityInsights', '{FINDING_RULE_ID}')]")
+    ftmpl = {"type": "Microsoft.SecurityInsights/AlertRuleTemplates", "name": FINDING_RULE_ID, "apiVersion": "2023-02-01-preview",
+             "kind": "Scheduled", "location": "[parameters('workspaceLocation')]", "properties": copy.deepcopy(fp)}
+    add_item("AnalyticsRule", FINDING_RULE_ID, fp["displayName"], [copy.deepcopy(fr)], f"AnalyticsRule-{FINDING_RULE_ID}", fpid,
+             "[parameters('deployAnalyticsRules')]",
+             [ftmpl, metadata("AnalyticsRule", FINDING_RULE_ID, f"[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '{FINDING_RULE_ID}')]",
+                              f"AnalyticsRule-{FINDING_RULE_ID}")])
 
     # The discovery workbook (new content).
     wb = discovery_workbook()
@@ -350,7 +389,7 @@ def build():
                    "AbstractEventLogs_CL, optional ASIM routes, lake table and vendor-native tables) is created by the "
                    "same deployment. Content: a data connector tile whose status reads the Abstract table and the ASim "
                    "tables, the ASim_AbstractEvent parser, two analytics rules that read the tables directly and call no "
-                   "workspace function (Defender custom detections cannot call one), three hunting queries, three workbooks (Pipeline "
+                   "workspace function (Defender custom detections cannot call one), a third rule that turns Abstract findings in ASimAlertEventLogs into incidents, three hunting queries, three workbooks (Pipeline "
                    "Overview, Value &amp; ROI, Sentinel Discovery), three playbooks and three automation rules.</p>"),
                "dependencies": {"operator": "AND", "criteria": criteria}})
     pkg["properties"] = pp

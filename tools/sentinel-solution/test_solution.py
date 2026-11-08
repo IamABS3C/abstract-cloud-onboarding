@@ -81,6 +81,10 @@ def main():
               bool(v.get("selectKql")) and f"| where {v['selectKql']}\n" in v["transformKql"], v.get("selectKql", ""))
     check("main.bicep passes the lane selection to the data plane, behind excludeNativeVendorsFromAsim",
           "asimExcludeKql: nativeSelection" in bicep and "param excludeNativeVendorsFromAsim bool = true" in bicep)
+    okta = next(v for v in vendors if v["name"] == "okta")
+    check("the okta lane carries the DomainName literal main.bicep fills from oktaDomain",
+          okta["transformKql"].count('DomainName = ""') == 1 and "replace(vendor.transformKql, 'DomainName = \"\"'" in bicep
+          and "oktaDomainUnsafe ? fail(" in bicep)
     check("main.bicep fails the deployment above 20 dataflows",
           "dataFlowCount > 20 ? fail(" in bicep and "additionalDataFlows: checkedNativeFlows" in bicep)
     main_t = json.loads(MAIN.read_text())
