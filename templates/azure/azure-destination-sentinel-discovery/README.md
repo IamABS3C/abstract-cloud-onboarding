@@ -6,6 +6,10 @@ One Azure deployment that runs the read-only Sentinel inventory kit against one 
 
 **Cloud:** azure · **Role:** destination · **Scope:** resource-group
 
+![How Sentinel discovery: read-only inventory run from your own subscription fits together](diagram.png)
+
+Editable source: [diagram.drawio](diagram.drawio)
+
 ## When to use
 
 A customer who wants a read-only inventory of a Sentinel workspace, without installing anything or running a script on a workstation.

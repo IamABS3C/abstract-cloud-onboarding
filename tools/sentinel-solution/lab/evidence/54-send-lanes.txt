@@ -1,0 +1,4 @@
+run=mrg1508 sent_at=2026-11-08T15:01:46.559Z events=313 cef-panw=5 cef-trend=9 cef-checkpoint=15 acs-asa=65 acs-fortinet=14 acs-f5asm=1 syslog-nutanix=13 syslog-infoblox=97 crowdstrike-hosts=30 cloudtrail=30 findings=28 oci-iam=6
+POST 278 events 800375 bytes: HTTP 204
+POST 35 events 134944 bytes: HTTP 204
+sent=313
