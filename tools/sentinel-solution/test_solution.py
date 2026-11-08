@@ -74,6 +74,13 @@ def main():
     spliced = " or ".join(f"({v['selectKql']})" for v in vendors)
     worst_route = max(len(r["transformKql"]) for r in asim) + len(spliced) + 32
     check(f"longest ASIM route with every lane excluded <= {TRANSFORM_LIMIT} chars", worst_route <= TRANSFORM_LIMIT, f"{worst_route}")
+    # The catch-all carries the generated schema transform, every ASIM selection, the lake flag and the lane selection once
+    # (as _lane). Measured: 17,525 characters when the lane selection was spliced twice, refused by Azure preflight.
+    modules = HERE.parent / "_modules" / "sentinel"
+    schema_t = json.loads((modules / "sentinel-destination.schema.json").read_text()).get("transformKql", "")
+    catch_all = (len(schema_t) + sum(len(r["selectionKql"]) for r in asim) + len(spliced)
+                 + sum(len(c) + 2 for r in asim for c in [r["selectedFlag"]] + r["tempColumns"]) + 2 * sum(len(r["selectedFlag"]) + 4 for r in asim) + 600)
+    check(f"catch-all transform with every route and lane on, estimated <= {TRANSFORM_LIMIT} chars", catch_all <= TRANSFORM_LIMIT, f"{catch_all}")
     bicep = (HERE / "main.bicep").read_text()
     # The ASIM exclusion is the lane's own selection: if they drift, events are lost or stored twice.
     for v in vendors:

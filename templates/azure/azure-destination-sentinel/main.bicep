@@ -203,19 +203,21 @@ var asimAny = empty(enabledAsimRoutes) ? 'false' : '(${join(map(enabledAsimRoute
 var excludeAsim = excludeAsimFromAbstractTable && !empty(enabledAsimRoutes)
 // Events an additionalDataFlows lane stores (asimExcludeKql): no ASIM dataflow and no lake for them, and with store-once
 // on, no Abstract table either. Dropped explicitly, because an ASIM selection flag is false for an event no route maps.
-var laneNotClause = empty(asimExcludeKql) ? '' : ' and not(${asimExcludeKql})'
+// The lane selection is computed once, as the _lane column, so the catch-all and lake transforms carry its text one time
+// only (Azure caps a transformKql at 15,360 characters).
+var laneNotClause = empty(asimExcludeKql) ? '' : ' and not(_lane)'
 var needsSelection = excludeAsim || lakeEnabled
-var selectionParts = concat(empty(enabledAsimRoutes) ? [] : map(enabledAsimRoutes, route => route.selectionKql), lakeEnabled ? [
+var selectionParts = concat(empty(asimExcludeKql) ? [] : ['| extend _lane = (${asimExcludeKql})'], empty(enabledAsimRoutes) ? [] : map(enabledAsimRoutes, route => route.selectionKql), lakeEnabled ? [
   '| extend _lake_category = tolower(tostring(event.category))'
   '| extend _lake = (${join(map(lakeCategories, c => '_lake_category has \'${toLower(c)}\''), ' or ')}) and not(${asimAny})${laneNotClause}'
 ] : [])
-var selectionColumns = concat(empty(enabledAsimRoutes) ? [] : flatten(map(enabledAsimRoutes, route => concat([route.selectedFlag], route.tempColumns))), lakeEnabled ? [
+var selectionColumns = concat(empty(asimExcludeKql) ? [] : ['_lane'], empty(enabledAsimRoutes) ? [] : flatten(map(enabledAsimRoutes, route => concat([route.selectedFlag], route.tempColumns))), lakeEnabled ? [
   '_lake'
   '_lake_category'
 ] : [])
 var transformBody = substring(effectiveTransformKql, length('source\n'))
 var catchAllDropBase = excludeAsim ? (lakeEnabled ? '${asimAny} or _lake' : asimAny) : '_lake'
-var catchAllDrop = (excludeAsim && !empty(asimExcludeKql)) ? '${catchAllDropBase} or (${asimExcludeKql})' : catchAllDropBase
+var catchAllDrop = (excludeAsim && !empty(asimExcludeKql)) ? '${catchAllDropBase} or _lane' : catchAllDropBase
 var catchAllTransformKql = needsSelection ? 'source\n${join(selectionParts, '\n')}\n| where not(${catchAllDrop})\n| project-away ${join(selectionColumns, ', ')}\n${transformBody}' : effectiveTransformKql
 var lakeTransformKql = 'source\n${join(selectionParts, '\n')}\n| where _lake\n| project-away ${join(selectionColumns, ', ')}\n${transformBody}'
 var lakeStreamName = 'Custom-${lakeTableName}'
