@@ -36,3 +36,14 @@
 # rows
   {'TableName': 'PrimaryResult', 'TimeGenerated': '2026-11-08T10:00:00Z', 'Type': 'AbstractInsights_CL', 'n': '4'}
   {'TableName': 'PrimaryResult', 'TimeGenerated': '2026-11-08T10:00:00Z', 'Type': 'ASimAlertEventLogs', 'n': '4'}
+# 2026-11-08T11:05:50Z after paging removed at 10:59:05Z
+2026-11-08T10:59:00Z	ABSTRACT_MOCK ok=True auth_scheme=Bearer acct_ok=True query={'sort': '-created_at', 'page_size': '500', 'created_date': '2026-11-08'}	1
+2026-11-08T10:54:00Z	ABSTRACT_MOCK ok=True auth_scheme=Bearer acct_ok=True query={'sort': '-created_at', 'page_size': '100', 'created_date': '2026-11-08'}	1
+2026-11-08T10:54:00Z	ABSTRACT_MOCK ok=True auth_scheme=Bearer acct_ok=True query={'sort': '-created_at', 'page_number': '1', 'page_size': '100', 'created_date': '2026-11-08'}	1
+2026-11-08T10:54:00Z	ABSTRACT_MOCK ok=True auth_scheme=Bearer acct_ok=True query={'sort': '-created_at', 'page_number': '2', 'page_size': '100', 'created_date': '2026-11-08'}	1
+2026-11-08T10:53:00Z	ABSTRACT_MOCK ok=True auth_scheme=Bearer acct_ok=True query={'sort': '-created_at', 'page_size': '100', 'created_date': '2026-11-08'}	1
+2026-11-08T10:53:00Z	ABSTRACT_MOCK ok=True auth_scheme=Bearer acct_ok=True query={'sort': '-created_at', 'page_number': '1', 'page_size': '100', 'created_date': '2026-11-08'}	1
+2026-11-08T10:53:00Z	ABSTRACT_MOCK ok=True auth_scheme=Bearer acct_ok=True query={'sort': '-created_at', 'page_number': '2', 'page_size': '100', 'created_date': '2026-11-08'}	1
+# rows by minute
+  2026-11-08T10:54:00Z 4 2
+ rows in last 25m 4

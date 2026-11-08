@@ -483,9 +483,10 @@ pull_connector = {
             "retryCount": 3,
             "timeoutInSeconds": 60,
         },
-        # Measured: CountBasedPaging sends a first request with no page number, then page 1, then page 2. /v1/insights/
-        # treats "no page_number" as page 1, so one poll ingested page 1 twice. Paging is therefore off; one call per poll
-        # returns the newest page_size records of the day (sort=-created_at).
+        # Measured: CountBasedPaging sends a first request with no page number, then page 1, then page 2, and /v1/insights/
+        # treats "no page_number" as page 1. The lab poll that used it stored each of the 2 records twice (the attribution
+        # to the double fetch is inferred). Paging is therefore off; one call per poll returns the newest page_size records
+        # of the day (sort=-created_at), so a day with more than page_size new insights loses the overflow.
         "response": {"eventsJsonPaths": ["$.insights"], "format": "json"},
     },
 }

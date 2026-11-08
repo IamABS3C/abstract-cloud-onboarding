@@ -1,0 +1,20 @@
+# 2026-11-08T11:03:07Z fresh workspace abstract-ccf-lab-ws2: single Deploy click, package with Auxiliary table created at install
+deploy seconds 8 failtext ''
+secret length 40
+Microsoft-Sentinel-Abstract-Push-DCR-96a815a5-d4a	dcr-5676e39f2914441fb8309ae4dc765d10	Succeeded	12
+ASI-96a815a5-d4ad-426f-97f2-71e0773b417f
+Abstract Security Sentinel Push Connector	5910dd79-fd92-4b4d-91c3-0d3158351917	2026-11-08T10:35:02Z
+Abstract Security Sentinel Push Connector	f5c22015-5399-4d46-b31d-d9d9d9b80369	2026-11-08T11:02:43Z
+# DCR flows
+Custom-AbstractEventLogs_CL
+Microsoft-ASimAuditEventLogs
+Microsoft-ASimAuthenticationEventLogs
+Microsoft-ASimDnsActivityLogs
+Microsoft-ASimFileEventLogs
+Microsoft-ASimNetworkSessionLogs
+Microsoft-ASimProcessEventLogs
+Microsoft-ASimRegistryEventLogs
+Microsoft-ASimWebSessionLogs
+Custom-AbstractLake_CL
+Custom-OktaV2_CL
+Microsoft-CommonSecurityLog
