@@ -17,7 +17,7 @@ The complaint is right and the diagnosis behind it is wrong. This corpus is not 
 
 ### 1.1 Sentence length and density — where it actually is
 
-Measured over every prose field in `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/*/*.yml` (819 sentences):
+Measured over every prose field in `$HOME/Documents/GitHub/abstract-cloud-onboarding/corpus/*/*.yml` (819 sentences):
 
 | Section | Mean words/sentence | Worst sentence | Verdict |
 |---|---|---|---|
@@ -30,7 +30,7 @@ Measured over every prose field in `/Users/mherbert/Documents/GitHub/abstract-cl
 | `cost.surprise_line` | 13–22 | 45 | Acceptable |
 | **`reviews.*`** | **25–45** | **86** | **This is the problem** |
 
-The single worst sentence in the corpus, from `reviews.cloud_architect` in `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.event-hub.source.yml` — **86 words, three parenthetical sub-clauses, one colon and two semicolons**:
+The single worst sentence in the corpus, from `reviews.cloud_architect` in `$HOME/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.event-hub.source.yml` — **86 words, three parenthetical sub-clauses, one colon and two semicolons**:
 
 > "Shape the deployment around the three things immutable at create time: the REGION (Azure Monitor rejects any diagnostic setting whose regional source and hub disagree, forcing one namespace and one policy assignment per region for resource logs, while Activity Log, Entra and Defender are scope-free and need only one), the PARTITION COUNT (unchangeable on Standard; it caps per-hub throughput and consumer parallelism simultaneously, yet costs nothing — so never leave it at 4), and the TIER (only Premium reaches 90-day retention, geo-replication and dynamic partition scale-out)."
 
@@ -54,7 +54,7 @@ The corpus alternates between three registers, often inside one field.
 
 **Register C — war story / editorialising.** First person plural, self-referential, or narrating the authoring process:
 
-> "Tried and REMOVED during authoring. NamespaceCpuUsage is a Premium-only CPU metric that does not measure provisioned throughput units at all. It would have shipped as apparent coverage while detecting nothing — the exact failure mode the provenance discipline exists to prevent." — `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.event-hub.health-alerts.yml`
+> "Tried and REMOVED during authoring. NamespaceCpuUsage is a Premium-only CPU metric that does not measure provisioned throughput units at all. It would have shipped as apparent coverage while detecting nothing — the exact failure mode the provenance discipline exists to prevent." — `$HOME/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.event-hub.health-alerts.yml`
 
 > "Authored 2026-08-25 in response to this corpus's own review findings. Two bugs were caught during authoring by compiling rather than by reading: Bicep does NOT interpolate inside a triple-quoted multi-line string, so the KQL originally shipped the literal text `${consumerStallWindowMinutes}` — the parameters showed as 'declared but never used', which is what exposed it." — same file
 
@@ -86,12 +86,12 @@ Not all of it is waste — see §6 for the restatement-versus-re-entry distincti
 
 Resolved in §3. Two findings worth stating here because they are pure defect rather than judgement:
 
-- **`organisation` (16) and `organization` (14) appear in the same file** — `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/gcp/gcp.pubsub.audit-logs.yml`. The `decision` block heading reads "Organisation, folder, or single project?" while the shell variable two sections later is `ORG_ID` and the reference title is "Collate and route organization- and folder-level logs". A reader Ctrl-F-ing for one spelling misses half the page.
+- **`organisation` (16) and `organization` (14) appear in the same file** — `$HOME/Documents/GitHub/abstract-cloud-onboarding/corpus/gcp/gcp.pubsub.audit-logs.yml`. The `decision` block heading reads "Organisation, folder, or single project?" while the shell variable two sections later is `ORG_ID` and the reference title is "Collate and route organization- and folder-level logs". A reader Ctrl-F-ing for one spelling misses half the page.
 - The corpus also mixes `licence`/`license` (5/1), `behaviour`/`behavior` (8/0), `catalogue`/`catalog` (15/4). British spelling dominates and should simply be declared.
 
 ### 1.5 Heading hierarchy
 
-Four faults, all in `render()` at `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/generators/gen_notion.py`, and therefore all fixable once for all seven pages.
+Four faults, all in `render()` at `$HOME/Documents/GitHub/abstract-cloud-onboarding/generators/gen_notion.py`, and therefore all fixable once for all seven pages.
 
 **(a) Three orphaned H3s.** `render()` emits `## At a glance` (a table), then immediately `### When to use this path`, `### When NOT to use it` and `### Options considered and rejected` with no intervening H2. In Notion's outline these three nest **under the At-a-glance table**, which is not their parent. "When to use this path" is arguably the most important heading on the page and it is filed as a child of a metadata table. Confirmed in the rendered output of all seven nodes.
 
@@ -145,7 +145,7 @@ Not style issues — bugs, listed here because they are what a reader hits first
 
 **(a) Every excerpted artifact leaks an absolute local filesystem path into a customer-visible page.** `_artifact_body()` renders:
 
-> *Excerpt — the full artifact is 28,092 characters (584 lines) and lives at `/Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/source/eventhub-source.bicep`. Deploy from the file, not from this page.*
+> *Excerpt — the full artifact is 28,092 characters (584 lines) and lives at `$HOME/Documents/GitHub/Abstract-MS-Azure /solutions/templates/source/eventhub-source.bicep`. Deploy from the file, not from this page.*
 
 That path exists on one laptop. Note also the **stray space in `Abstract-MS-Azure `** — the directory name really does end in a space, and it is now published. This appears **once per excerpted artifact on every node**: four times on the Event Hub page alone. The correct target already exists in the same node's `references` table as a GitHub URL, and in `properties()` as the `Corpus file` column. The renderer simply does not use it.
 
@@ -431,7 +431,7 @@ Three different files, three different section types, three different principles
 
 ---
 
-### Example 1 — `reviews.finops`, `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.event-hub.source.yml`
+### Example 1 — `reviews.finops`, `$HOME/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.event-hub.source.yml`
 
 The worst prose block in the corpus: **267 words, one paragraph, longest sentence 71 words**, rendered inside a single yellow Notion callout.
 
@@ -492,7 +492,7 @@ Two of its four topics are already stated elsewhere **in the same file**: the Au
 
 ---
 
-### Example 2 — `mechanism_note`, `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.policy.log-streams.yml`
+### Example 2 — `mechanism_note`, `$HOME/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.policy.log-streams.yml`
 
 Not the longest block, but the **highest-traffic sentence in the corpus** — `render()` concatenates it into a single cell of the At-a-glance table, on the row answering the question the README calls the one customers actually ask.
 
@@ -536,7 +536,7 @@ Word count is barely reduced — 96 to 91. **That is the point.** Nothing was cu
 
 ---
 
-### Example 3 — `console_walkthrough` steps 4–6, `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/gcp/gcp.pubsub.audit-logs.yml`
+### Example 3 — `console_walkthrough` steps 4–6, `$HOME/Documents/GitHub/abstract-cloud-onboarding/corpus/gcp/gcp.pubsub.audit-logs.yml`
 
 All nine steps in this node use `gotcha:`, and it holds three different severities plus one thing that is not a severity at all. Steps 4–6 show all of it in sequence.
 
@@ -663,7 +663,7 @@ Each block replaces the node's existing `summary:` and adds `bite:`. Word counts
 
 ---
 
-**1. `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.event-hub.source.yml`** — *Azure logs → Event Hubs → Abstract*
+**1. `$HOME/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.event-hub.source.yml`** — *Azure logs → Event Hubs → Abstract*
 
 ```yaml
 summary: >-
@@ -680,7 +680,7 @@ bite: >-
 
 ---
 
-**2. `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.policy.log-streams.yml`** — *Onboard every Azure subscription, current and future, with Azure Policy*
+**2. `$HOME/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.policy.log-streams.yml`** — *Onboard every Azure subscription, current and future, with Azure Policy*
 
 ```yaml
 summary: >-
@@ -697,7 +697,7 @@ bite: >-
 
 ---
 
-**3. `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.entra.diagnostics.yml`** — *Entra ID identity logs → Event Hub (tenant-wide, once)*
+**3. `$HOME/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.entra.diagnostics.yml`** — *Entra ID identity logs → Event Hub (tenant-wide, once)*
 
 ```yaml
 summary: >-
@@ -714,7 +714,7 @@ bite: >-
 
 ---
 
-**4. `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.activity-log.subscription.yml`** — *One subscription's Activity Log → Event Hub*
+**4. `$HOME/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.activity-log.subscription.yml`** — *One subscription's Activity Log → Event Hub*
 
 ```yaml
 summary: >-
@@ -731,7 +731,7 @@ bite: >-
 
 ---
 
-**5. `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.event-hub.health-alerts.yml`** — *Know when the Azure pipeline stops — Event Hub health alerts*
+**5. `$HOME/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.event-hub.health-alerts.yml`** — *Know when the Azure pipeline stops — Event Hub health alerts*
 
 ```yaml
 summary: >-
@@ -748,7 +748,7 @@ bite: >-
 
 ---
 
-**6. `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/gcp/gcp.pubsub.audit-logs.yml`** — *All of GCP → Log Router → Pub/Sub → Abstract*
+**6. `$HOME/Documents/GitHub/abstract-cloud-onboarding/corpus/gcp/gcp.pubsub.audit-logs.yml`** — *All of GCP → Log Router → Pub/Sub → Abstract*
 
 ```yaml
 summary: >-
@@ -766,7 +766,7 @@ bite: >-
 
 ---
 
-**7. `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/gcp/gcp.gcs.pubsub-notifications.yml`** — *Logs already in a GCS bucket → Pub/Sub notifications → Abstract*
+**7. `$HOME/Documents/GitHub/abstract-cloud-onboarding/corpus/gcp/gcp.gcs.pubsub-notifications.yml`** — *Logs already in a GCS bucket → Pub/Sub notifications → Abstract*
 
 ```yaml
 summary: >-
@@ -973,7 +973,7 @@ Run them as warnings first, with `--strict` promoting them, exactly as the prove
 
 Ordered by **reader impact**, not by effort. Note that `generators/gen_notion.py` sits near the top: a fix in `render()` repairs all seven pages at once, whereas a fix in one YAML file repairs one — so even though the brief is about prose, the renderer is where the leverage is.
 
-Related work: `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/docs/design/ux-information-architecture.md` covers the Notion **hub** and database navigation. This review deliberately stops at the page boundary; where the two overlap (the artifact excerpts, the provenance badge, the `Trust score` naming) they agree, and neither should be applied without the other.
+Related work: `$HOME/Documents/GitHub/abstract-cloud-onboarding/docs/design/ux-information-architecture.md` covers the Notion **hub** and database navigation. This review deliberately stops at the page boundary; where the two overlap (the artifact excerpts, the provenance badge, the `Trust score` naming) they agree, and neither should be applied without the other.
 
 ---
 
@@ -983,9 +983,9 @@ Related work: `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/docs/d
 
 | # | File | Change | Why |
 |---|---|---|---|
-| **0** | `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/_schema/node.schema.json` | Add `bite` at node level; `warning` and `caveat` on `console_walkthrough` steps; `changelog`, `condition` and `covers_future_accounts_qualifier` at node level. Document the four never-interchange pairs from §3.3 as schema comments. | **Mechanical enabler, no reader impact — unblocks items 2, 6, 9 and 11.** The schema is `additionalProperties: false`, so every new field is a validation failure until it is declared. Do this first or the rest of the list will not commit. §2, §3.3 |
-| **1** | `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/generators/gen_notion.py` — `_artifact_body()` | Stop emitting `external_path` in the truncation note. Resolve the artifact's GitHub URL (it is already in `references` and in `properties()["Corpus file"]`) and link that instead. | Every excerpted artifact on all seven pages publishes `/Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/...` — an absolute path on one laptop, with a stray space in the directory name — to a page a customer can open. Four occurrences on the Event Hub page alone. §1.7(a) |
-| **2** | `gen_notion.py` — `render()` + `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.policy.log-streams.yml` | Add `covers_future_accounts_qualifier` and render `⚠️ Conditional` with the condition as its own callout, per §4 Example 2. Delete the keyword-sniffing in `properties()`. | Verified in `dist/notion-plan.json` — the page block and the row property, from one source field:<br>`<td>Covers future accounts</td><td>✅ Yes — Azure Policy assignments are inherited…</td>`<br>`"Covers future accounts": "Conditional"`<br>**The Notion page and the Notion database row give a reader two different answers to the question the README says customers actually ask.** §4 Example 2 |
+| **0** | `$HOME/Documents/GitHub/abstract-cloud-onboarding/corpus/_schema/node.schema.json` | Add `bite` at node level; `warning` and `caveat` on `console_walkthrough` steps; `changelog`, `condition` and `covers_future_accounts_qualifier` at node level. Document the four never-interchange pairs from §3.3 as schema comments. | **Mechanical enabler, no reader impact — unblocks items 2, 6, 9 and 11.** The schema is `additionalProperties: false`, so every new field is a validation failure until it is declared. Do this first or the rest of the list will not commit. §2, §3.3 |
+| **1** | `$HOME/Documents/GitHub/abstract-cloud-onboarding/generators/gen_notion.py` — `_artifact_body()` | Stop emitting `external_path` in the truncation note. Resolve the artifact's GitHub URL (it is already in `references` and in `properties()["Corpus file"]`) and link that instead. | Every excerpted artifact on all seven pages publishes `$HOME/Documents/GitHub/Abstract-MS-Azure /solutions/...` — an absolute path on one laptop, with a stray space in the directory name — to a page a customer can open. Four occurrences on the Event Hub page alone. §1.7(a) |
+| **2** | `gen_notion.py` — `render()` + `$HOME/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.policy.log-streams.yml` | Add `covers_future_accounts_qualifier` and render `⚠️ Conditional` with the condition as its own callout, per §4 Example 2. Delete the keyword-sniffing in `properties()`. | Verified in `dist/notion-plan.json` — the page block and the row property, from one source field:<br>`<td>Covers future accounts</td><td>✅ Yes — Azure Policy assignments are inherited…</td>`<br>`"Covers future accounts": "Conditional"`<br>**The Notion page and the Notion database row give a reader two different answers to the question the README says customers actually ask.** §4 Example 2 |
 | **3** | `corpus/azure/azure.policy.log-streams.yml` | Four review lenses are `""`. Either write them or set the agreed "not yet reviewed" marker. Then fix the renderer to distinguish empty-string (*lens ran, no findings*) from absent key (*not reviewed*). | On the node the README calls the corpus's highest-value path, the reader sees one lone Security/IAM callout where the Event Hub page shows five, and cannot tell an oversight from a clean result. §1.6 |
 | **4** | All seven nodes | Re-audit every `silent: true`. Apply the Rule 2 test literally — *does the platform report success?* Target ≤ one third per node. Start with `azure.event-hub.source` (10/15) and `azure.event-hub.health-alerts` (3/4). | `README.md` promises silent failures "get top billing" and are the shortlist. At 56% corpus-wide the flag no longer sorts, and the 🔇 callout promises triage it does not deliver. At least two entries are not silent at all — the Auto-Inflate bill line, and "Duplicate events downstream", which its own `fix:` calls expected behaviour. §1.6 |
 
@@ -1019,12 +1019,12 @@ Related work: `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/docs/d
 
 | # | File | Change | Why |
 |---|---|---|---|
-| **21** | `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/ci/validate_corpus.py` | Add the six checks from §7.4: max sentence length, review-lens word cap, `summary`/`bite` presence and length, rendered page ceiling, `silent:` ratio, terminology denylist. Warnings first; `--strict` promotes. | Everything in this document decays without a gate. The provenance gate already proved the pattern works — it has rejected a real overclaim. §7.4 |
-| **22** | `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/docs/ROADMAP.md` | Convert the 20-row "Facts that changed the corpus" table to a **pointer** table: `Finding · Node that owns it · Date`. Keep the changelog purpose; drop the second full statement of each fact. | It restates ~20 facts the nodes own, including four of the eight Auto-Inflate statements. When a node is corrected nothing updates this table, so it is guaranteed drift. §6.3 |
-| **23** | `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/docs/reviews/*.md` (7 files) | Add a one-line header marking each as a **superseded input** — raw lens output, folded into the nodes, not current reference. | Between them they hold 24 more statements of the Auto-Inflate fact. Anyone reading them as reference will find text the nodes have since corrected. §6.3 |
-| **24** | `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/README.md` | (a) State the `path` (reader) / `node` (repo) layering explicitly. (b) Declare British spelling, with the verbatim-vendor-string exception. (c) Move the Pulumi/CDKTF boilerplate here from the three nodes. (d) Reconcile `provenance` with the Notion `Trust score` / `Trust level` naming — rename the view or define the derivation. | Today the two naming layers disagree silently: `render()` writes bare node ids into reader-facing prose, and the reader meets both "provenance" and "Trust level" with nothing connecting them. §3.1(a), §3.1(c), §3.2 |
-| **25** | `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/gcp/_gcp-source-catalog.md` | Declare it the GCP **reference layer** — source inventory, per-GB security-value tiering, integration catalogue, `unverified:` register — and reduce its five node-duplicating sections to pointers: the Data Access four-stream decision, the writer-identity health signal, the WIF gap, the "easiest of four clouds" claim, and the verification order. | It has the highest node-level overlap of any file in the repo and is the only in-scope file with no disposition. Two full statements of the same fact, with no owner declared, is how the Publisher-versus-Subscriber defect (live defect 2 in the roadmap) survived in a Notion page while the corpus said the opposite. §6.3 |
-| **26** | `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.event-hub.source.yml` | Promote two facts that currently have **no canonical home outside a review lens**: the 84 GB-of-event-storage-per-throughput-unit retention cap (only in `reviews.cloud_architect` and `reviews.finops`) into `prereqs.quotas_limits`; and add a `troubleshooting` entry for the compacted-hub eligibility rule. | A reader who skips the review section never learns that retention and TU count are coupled — the most consequential sizing fact on the page. And the corpus calls the compacted-hub failure "very hard to diagnose" while giving it no symptom entry in any node. §6.2 |
+| **21** | `$HOME/Documents/GitHub/abstract-cloud-onboarding/ci/validate_corpus.py` | Add the six checks from §7.4: max sentence length, review-lens word cap, `summary`/`bite` presence and length, rendered page ceiling, `silent:` ratio, terminology denylist. Warnings first; `--strict` promotes. | Everything in this document decays without a gate. The provenance gate already proved the pattern works — it has rejected a real overclaim. §7.4 |
+| **22** | `$HOME/Documents/GitHub/abstract-cloud-onboarding/docs/ROADMAP.md` | Convert the 20-row "Facts that changed the corpus" table to a **pointer** table: `Finding · Node that owns it · Date`. Keep the changelog purpose; drop the second full statement of each fact. | It restates ~20 facts the nodes own, including four of the eight Auto-Inflate statements. When a node is corrected nothing updates this table, so it is guaranteed drift. §6.3 |
+| **23** | `$HOME/Documents/GitHub/abstract-cloud-onboarding/docs/reviews/*.md` (7 files) | Add a one-line header marking each as a **superseded input** — raw lens output, folded into the nodes, not current reference. | Between them they hold 24 more statements of the Auto-Inflate fact. Anyone reading them as reference will find text the nodes have since corrected. §6.3 |
+| **24** | `$HOME/Documents/GitHub/abstract-cloud-onboarding/README.md` | (a) State the `path` (reader) / `node` (repo) layering explicitly. (b) Declare British spelling, with the verbatim-vendor-string exception. (c) Move the Pulumi/CDKTF boilerplate here from the three nodes. (d) Reconcile `provenance` with the Notion `Trust score` / `Trust level` naming — rename the view or define the derivation. | Today the two naming layers disagree silently: `render()` writes bare node ids into reader-facing prose, and the reader meets both "provenance" and "Trust level" with nothing connecting them. §3.1(a), §3.1(c), §3.2 |
+| **25** | `$HOME/Documents/GitHub/abstract-cloud-onboarding/corpus/gcp/_gcp-source-catalog.md` | Declare it the GCP **reference layer** — source inventory, per-GB security-value tiering, integration catalogue, `unverified:` register — and reduce its five node-duplicating sections to pointers: the Data Access four-stream decision, the writer-identity health signal, the WIF gap, the "easiest of four clouds" claim, and the verification order. | It has the highest node-level overlap of any file in the repo and is the only in-scope file with no disposition. Two full statements of the same fact, with no owner declared, is how the Publisher-versus-Subscriber defect (live defect 2 in the roadmap) survived in a Notion page while the corpus said the opposite. §6.3 |
+| **26** | `$HOME/Documents/GitHub/abstract-cloud-onboarding/corpus/azure/azure.event-hub.source.yml` | Promote two facts that currently have **no canonical home outside a review lens**: the 84 GB-of-event-storage-per-throughput-unit retention cap (only in `reviews.cloud_architect` and `reviews.finops`) into `prereqs.quotas_limits`; and add a `troubleshooting` entry for the compacted-hub eligibility rule. | A reader who skips the review section never learns that retention and TU count are coupled — the most consequential sizing fact on the page. And the corpus calls the compacted-hub failure "very hard to diagnose" while giving it no symptom entry in any node. §6.2 |
 
 ---
 

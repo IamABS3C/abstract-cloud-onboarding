@@ -1,9 +1,9 @@
 # Abstract AWS Launchpad — Consolidated Review
 
-**Target**: `/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad`
+**Target**: `$HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad`
 **Reviewed against**: frozen snapshot of `launchpad.py`, **2751 lines**,
 `sha256 5a1c6f2117297b85a07ba3518ebbc8786f069bbbb6490cabd5281860a39153c7`, taken 2026-07-28 18:02
-(kept at `/private/tmp/claude-501/-Users-mherbert--claude/962d034a-10c7-425c-8976-c1fd2f07781e/scratchpad/snap/launchpad.py`)
+(kept at `$CLAUDE_SCRATCHPAD/snap/launchpad.py`)
 
 > **Read this first — the target moved throughout the review, and is probably still moving.**
 > `launchpad.py` grew 2688 → 2751 lines while this was being written, and at 18:00:47 it was
@@ -302,7 +302,7 @@ causes.
 **`launchpad.py:2637`** — `ai_ask(..., p.get("base"))`, with no scheme or host check; `ai_ask` then
 does `base = base_override or p["base"]`.
 
-Reproduced: `base=http://127.0.0.1:9922/steal` delivered `X-Api-Key: sk-ant-SUPERSECRET` to my sink
+Reproduced: `base=http://127.0.0.1:9922/steal` delivered `X-Api-Key: <ANTHROPIC_API_KEY_PLACEHOLDER>` to my sink
 over plaintext; `base=file:///etc/passwd` is really opened by urllib.
 
 *Why LOW, not the originally-reported HIGH*: the "exfiltration" is circular — both `key` and

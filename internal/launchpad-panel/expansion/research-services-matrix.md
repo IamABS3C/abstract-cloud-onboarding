@@ -269,8 +269,8 @@ per-integration and visible only in the changelog.
 15. [CloudFront — configure standard logging (v2)](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/standard-logging.html)
 
 Abstract-side decode evidence (first-party code, not docs):
-`/Users/mherbert/Documents/GitHub/abstract-customer-os/integrations/cisco-umbrella/main.py` (module
+`$HOME/Documents/GitHub/abstract-customer-os/integrations/cisco-umbrella/main.py` (module
 docstring; `_consume_csv_format`; `_consume_concatenated_json_format`),
-`/Users/mherbert/Documents/GitHub/abstract-customer-os/integrations/cisco-umbrella/manifest.json`
+`$HOME/Documents/GitHub/abstract-customer-os/integrations/cisco-umbrella/manifest.json`
 (`conj` = "Concatenated JSON"),
-`/Users/mherbert/Documents/GitHub/abstract-customer-os/integrations/aws-s3-poll/manifest.json`.
+`$HOME/Documents/GitHub/abstract-customer-os/integrations/aws-s3-poll/manifest.json`.

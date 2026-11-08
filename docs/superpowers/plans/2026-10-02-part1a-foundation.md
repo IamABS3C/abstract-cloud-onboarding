@@ -74,7 +74,7 @@ Later plans (written after this one lands): 1B Azure port, 1C AWS port, 1D GCP p
 - [ ] **Step 1: Create the branch and tag the pre-reset state**
 
 ```bash
-cd ~/Documents/GitHub/abstract-cloud-onboarding
+cd $HOME/Documents/GitHub/abstract-cloud-onboarding
 git checkout main && git pull --ff-only
 git tag archive/pre-reset fbe01ae
 git push origin archive/pre-reset
@@ -107,7 +107,7 @@ Expected: `RELEASE STOPPED: Paused for the part 1 migration; the live app stays 
 - [ ] **Step 5: Import the Launchpad without build output**
 
 ```bash
-SRC=~/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad
+SRC=$HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad
 rsync -a --exclude dist --exclude build --exclude __pycache__ --exclude panel \
   --exclude '*.pyc' --exclude .DS_Store "$SRC/" tools/launchpad/
 rsync -a "$SRC/panel/" internal/launchpad-panel/

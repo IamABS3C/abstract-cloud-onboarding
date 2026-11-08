@@ -1,13 +1,13 @@
 {
   "servers": {
     "abstract-api": {
-      "command": "/Users/mherbert/.claude/dist/abstract-api-mcp/.venv/bin/python",
+      "command": "${userHome}/.claude/dist/abstract-api-mcp/.venv/bin/python",
       "args": [
-        "/Users/mherbert/.claude/dist/abstract-api-mcp/server.py"
+        "${userHome}/.claude/dist/abstract-api-mcp/server.py"
       ]
     },
     "grafana": {
-      "command": "/Users/mherbert/.claude/dist/grafana-mcp/grafana-mcp.sh",
+      "command": "${userHome}/.claude/dist/grafana-mcp/grafana-mcp.sh",
       "args": []
     },
     "playwright": {

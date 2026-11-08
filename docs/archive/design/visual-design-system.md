@@ -22,16 +22,16 @@ Scope: complete visual redesign of the Notion cloud-onboarding knowledge hub —
 Type: **Barlow** (body + display), **Barlow Semi Condensed** (labels, eyebrows, dense table headers), **JetBrains Mono** (code, IDs, ARNs, field names).
 
 Logos — embed, never redraw:
-- `/Users/mherbert/.claude/projects/-Users-mherbert/memory/assets/abstract-logo-white.svg`
-- `/Users/mherbert/.claude/projects/-Users-mherbert/memory/assets/abstract-logo-black.svg`
-- `/Users/mherbert/.claude/projects/-Users-mherbert/memory/assets/abstract-logo-mark.svg`
+- `$CLAUDE_PROJECT_DIR/memory/assets/abstract-logo-white.svg`
+- `$CLAUDE_PROJECT_DIR/memory/assets/abstract-logo-black.svg`
+- `$CLAUDE_PROJECT_DIR/memory/assets/abstract-logo-mark.svg`
 
 ---
 
 ## 1. Critique of the current covers
 
 Assessed by rendering and **viewing** all five PNGs at
-`/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/assets/notion/`, plus a font probe.
+`$HOME/Documents/GitHub/abstract-cloud-onboarding/assets/notion/`, plus a font probe.
 Findings are ordered by severity. Each is evidence-backed, not impression.
 
 ### 1.1 CRITICAL — the brand typeface never rendered. Every shipped cover is Helvetica Neue.
@@ -576,7 +576,7 @@ P1s deepen credibility; P2s are polish that makes the database views legible.
 ## 4. The HTML-block hero
 
 **Built, rendered and verified — not specified.** The file is at
-`/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/assets/notion/hero.html`
+`$HOME/Documents/GitHub/abstract-cloud-onboarding/assets/notion/hero.html`
 (11.5 KB, self-contained). It must be a real file because a Notion HTML block needs something
 **attachable**: you upload the file and render it via `<embed>`. HTML that lives only inside a
 markdown fence cannot be attached to anything.
@@ -1010,7 +1010,7 @@ everything a reader does not need on first read behind a closed toggle heading.
 ## GENERATE THESE
 
 Ordered. Everything is programmatic SVG → `rsvg-convert`, or already-built HTML. Paths are relative
-to `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/`.
+to `$HOME/Documents/GitHub/abstract-cloud-onboarding/`.
 
 **Blocking prerequisite — do this once, first.** Patch `assets/notion/gen_covers.py` to **fail loudly
 on a missing font**, mirroring the guard it already has for the missing mark. Without this, every

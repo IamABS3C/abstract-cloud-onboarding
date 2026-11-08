@@ -2,11 +2,11 @@
 
 **Scope.** What the Launchpad must generate when the bucket, the queue, the role, and the
 human with deploy rights are in *different* AWS accounts. Delta-only: everything already in
-[`data/architecture-advisor.json`](file:///Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/data/architecture-advisor.json) is referenced by
+[`data/architecture-advisor.json`](file://$HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/data/architecture-advisor.json) is referenced by
 gotcha/pattern id, never re-derived (`central-log-archive`, `kms-producer-key-policy`,
 `notification-replace`, `overlap-semantics`, `list-bucket-prefix-condition`,
 `zero-events-diagnosis`, `direct-hop-has-no-dlq`). The competitor StackSet survey in
-[`panel/research.md`](file:///Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/research.md) §1.2/§1.3/§1.6 is not repeated.
+[`panel/research.md`](file://$HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/research.md) §1.2/§1.3/§1.6 is not repeated.
 
 **The reduction.** Abstract has exactly one org-relevant fact: *one configuration == one SQS
 queue, `sqs_url` is the only selector.* So every estate shape collapses to two questions —
@@ -81,14 +81,14 @@ the identity policy **and** the resource-based policy"*
 ([IAM cross-account](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies-cross-account-resource-access.html)).
 
 **The bug this exposes in the current generators.**
-- [`launchpad.py:297`](file:///Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py), `:506`, `:622` emit `'aws:SourceAccount': !Ref 'AWS::AccountId'`
+- [`launchpad.py:297`](file://$HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py), `:506`, `:622` emit `'aws:SourceAccount': !Ref 'AWS::AccountId'`
   — correct only when the stack is deployed *in the bucket owner's account*. AWS's own example
   uses the placeholder `bucket-owner-123456789012`
   ([grant destinations](https://docs.aws.amazon.com/AmazonS3/latest/userguide/grant-destinations-permissions-to-s3.html)).
   Same defect in `gen_cli` (`launchpad.py:976-979`, `ACCT=$(aws sts get-caller-identity …)`) and in
   `templates_tf/main.tf:163,282` / `outputs.tf:119` (`data.aws_caller_identity.current.account_id`).
   Fix: a `BucketOwnerAccountId` parameter defaulting to `AWS::AccountId`.
-- `_cfn_role_s3_existing` ([`launchpad.py:371`](file:///Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py)) emits leg 2 and **no bucket-policy
+- `_cfn_role_s3_existing` ([`launchpad.py:371`](file://$HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py)) emits leg 2 and **no bucket-policy
   artifact at all**. There is no `AWS::S3::BucketPolicy` resource anywhere in the codebase.
 - No `PermissionsBoundary`, no `RoleName`, no `Path` on any generated role (§5, §6).
 
@@ -323,4 +323,4 @@ which is exactly why "validated but zero events" is normal and why the handoff n
 - [CloudTrail — creating a trail for an organization](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-trail-organization.html) · [prepare](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/creating-an-organizational-trail-prepare.html)
 - [CloudFormation — StackSets concepts](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-concepts.html) · [service-managed permissions](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/stacksets-orgs-associate-stackset-with-org.html)
 - [Control Tower — about logging](https://docs.aws.amazon.com/controltower/latest/userguide/about-logging.html) · [configuration update management](https://docs.aws.amazon.com/controltower/latest/userguide/configuration-updates.html) (Control Tower revert behavior **unverified**)
-- Local code read 2026-07-28: [`launchpad.py`](file:///Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py) lines 297/506/622/371-417/976-979, [`templates_tf/main.tf`](file:///Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/templates_tf/main.tf) 163/282, [`templates_tf/outputs.tf`](file:///Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/templates_tf/outputs.tf) 119
+- Local code read 2026-07-28: [`launchpad.py`](file://$HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py) lines 297/506/622/371-417/976-979, [`templates_tf/main.tf`](file://$HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/templates_tf/main.tf) 163/282, [`templates_tf/outputs.tf`](file://$HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/templates_tf/outputs.tf) 119

@@ -1,7 +1,7 @@
 # Abstract AWS Launchpad — Redesign Specification
 
-Supersedes [`panel/design-spec.md`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/design-spec.md) where they conflict; implements the three
-[`panel/expansion/`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/expansion/) research docs. Verdict being fixed: **plain, nothing pops, nav confusing, diagrams bad, no identity.**
+Supersedes [`panel/design-spec.md`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/design-spec.md) where they conflict; implements the three
+[`panel/expansion/`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/expansion/) research docs. Verdict being fixed: **plain, nothing pops, nav confusing, diagrams bad, no identity.**
 
 **Constraints (hard).** One self-contained `static/index.html`. No CDN, no framework, no runtime network, no external
 font/image/icon requests. Works offline and inside `dist/abstract-launchpad.pyz`. Theme-aware (dark identity, light a token swap). Responsive to 1280px, degrading below.

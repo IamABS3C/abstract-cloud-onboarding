@@ -3,7 +3,7 @@
 Researcher: cloud-security panel. Date: 2026-07-28. Every AWS claim below is cited to primary AWS docs.
 Abstract-side claims not verified in this pass are prefixed **`verify:`**.
 
-**Already covered elsewhere — do not restate.** [`data/architecture-advisor.json`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/data/architecture-advisor.json)
+**Already covered elsewhere — do not restate.** [`data/architecture-advisor.json`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/data/architecture-advisor.json)
 `§kms` owns: producer-needs-key-policy rule, `producerByPattern`, silent-failure mode, generic
 `keyPolicyStatementTemplate`, consumer decrypt, the `alias/aws/sqs` queue trap, probe verification.
 `§gotchas` owns `confused-deputy`, `list-bucket-prefix-condition`, `dlq-sender-policy`,
@@ -80,7 +80,7 @@ Copy-paste artifact for the customer's security reviewer. Fill the `<>` and atta
 | Second-factor conditions you *cannot* rely on | `sts:RoleSessionName` / `sts:SourceIdentity` conditions only work if Abstract sends a stable value. **verify:** what session name the platform's AssumeRole uses — if it is stable and tenant-derived, a `StringLike sts:RoleSessionName` condition is a free extra lock. | verify: |
 | The explicit `Deny` statement | Belt-and-braces against a future edit that drops the condition. **verify:** not empirically tested against STS in this pass — validate in a scratch account before shipping it as a default. | verify: |
 
-**Launchpad delta:** `STD_PARAMS` in [`launchpad.py`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py) declares `ExternalId` with no
+**Launchpad delta:** `STD_PARAMS` in [`launchpad.py`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py) declares `ExternalId` with no
 constraint while `AbstractAWSAccountId` has `AllowedPattern`. Add
 `AllowedPattern: '^[\w+=,.@:\/-]{2,1224}$'` + `MinLength: 2` so a truncated paste fails at stack-create
 instead of at first AssumeRole. The SPA already enforces UUIDv4 (`static/index.html`, `#d-ext` guard).
@@ -344,4 +344,4 @@ rather than inventing one [IAM confused deputy §RCP].
 - [Bucket policy examples using condition keys (s3:prefix, TLS, ListBucketVersions)](https://docs.aws.amazon.com/AmazonS3/latest/userguide/amazon-s3-policy-keys.html)
 - [Controlling ownership of objects and disabling ACLs](https://docs.aws.amazon.com/AmazonS3/latest/userguide/about-object-ownership.html)
 - [Configure AWS KMS key policies for CloudTrail](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/create-kms-key-policy-for-cloudtrail.html)
-- Internal, unchanged: [`data/architecture-advisor.json`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/data/architecture-advisor.json), [`launchpad.py`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py), [`panel/research.md`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/research.md)
+- Internal, unchanged: [`data/architecture-advisor.json`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/data/architecture-advisor.json), [`launchpad.py`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py), [`panel/research.md`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/research.md)

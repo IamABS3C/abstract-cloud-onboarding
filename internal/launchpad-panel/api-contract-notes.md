@@ -7,7 +7,7 @@ MCP catalog · **(T)** shipped toolkit `abstract_onboard.py` · **(L)** integrat
 ## What was verified, and where
 
 ### (P) Postman collection — parsed programmatically (412 requests, 45 folders)
-`/Users/mherbert/Documents/GitHub/Abstracts APIPhany/collections/abstract-security.full.postman_collection.json`
+`$HOME/Documents/GitHub/Abstracts APIPhany/collections/abstract-security.full.postman_collection.json`
 - **Auth**: `POST /v2/auth/login` (body `{email}`) → `POST /v2/auth/verify-code` (body `{code}`) →
   `GET /v2/auth/token` (returns `{access_token}`); `GET /v2/auth/` = verify (returns user + current_organization).
 - **API keys**: `POST /v1/api-keys/` body `{name (req), days_to_expire (opt, default 90)}`, response includes

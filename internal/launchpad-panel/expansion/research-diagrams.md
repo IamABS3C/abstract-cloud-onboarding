@@ -1,11 +1,11 @@
 # Architecture visuals that are actually good — diagram system for the AWS Launchpad
 
 Scope: replace the three hardcoded `DIAGRAMS` strings at
-[`static/index.html:743-747`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/static/index.html)
+[`static/index.html:743-747`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/static/index.html)
 with a data-driven diagram engine, and add a customer-editable export path.
-Extends — does not restate — [`README.md`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/README.md),
-[`panel/design-spec.md`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/design-spec.md),
-[`data/architecture-advisor.json`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/data/architecture-advisor.json).
+Extends — does not restate — [`README.md`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/README.md),
+[`panel/design-spec.md`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/design-spec.md),
+[`data/architecture-advisor.json`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/data/architecture-advisor.json).
 
 ## 0. The one decision everything hangs off
 
@@ -142,7 +142,7 @@ the picture must make obvious in under two seconds.
 
 | Target | How | Notes |
 |---|---|---|
-| **`.drawio` (primary)** | vendored `emit_drawio(spec)` in `launchpad.py`, plain-XML mxfile | draw.io's native format is uncompressed XML by default — human-readable and git-diffable ([drawio docs](https://www.drawio.com/doc/faq/save-file-formats)). Copy the group/node/edge style builders verbatim from `~/.claude/skills/abstract-integrations-grandmaster/scripts/drawio_gen.py:80-235` (already stencil-verified) — **do not call that script at runtime**: it lives outside the repo and shells out to `/Applications/draw.io.app` |
+| **`.drawio` (primary)** | vendored `emit_drawio(spec)` in `launchpad.py`, plain-XML mxfile | draw.io's native format is uncompressed XML by default — human-readable and git-diffable ([drawio docs](https://www.drawio.com/doc/faq/save-file-formats)). Copy the group/node/edge style builders verbatim from `$HOME/.claude/skills/abstract-integrations-grandmaster/scripts/drawio_gen.py:80-235` (already stencil-verified) — **do not call that script at runtime**: it lives outside the repo and shells out to `/Applications/draw.io.app` |
 | **Editable `.svg`** | same emitter, then set `content="<mxfile …>"` on the root `<svg>` | draw.io re-imports the embedded mxfile from the `content` attribute, so one file is both the image and the editable source ([embed-svg](https://www.drawio.com/doc/faq/embed-svg)) |
 | **PNG** | **browser-side**: `XMLSerializer` → `Blob('image/svg+xml')` → `Image` → `canvas` @2× → `toBlob('image/png')` | Zero dependency, works in the `.pyz`. Requires the SVG to be fully self-contained (no external refs) — which the design already mandates. Inline a `<style>` block with **literal resolved colors** at export time; document-level CSS does not travel with a serialized SVG |
 | **Mermaid `.mmd`** (tertiary) | trivial text emit from the same spec | Give-away artifact for wiki/PR embedding only. Disqualified in-app: needs a JS lib, and `architecture-beta` icons come from iconify packs fetched at runtime ([mermaid icons](https://mermaid.js.org/config/icons.html)) |

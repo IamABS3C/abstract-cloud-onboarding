@@ -75,7 +75,7 @@ the same mapping can drive a guided page that prints the exact values to paste, 
 ## Decisions needed
 
 1. **AWS test tenant: decided 2026-10-07, acme.** QA1 cannot validate AWS roles, and the owner
-   approved acme (`k5ZkaL1zrx`, Abstract principal account `027053844615`) for AWS tests. Azure and
+   approved acme (`<acme-tenant-id>`, Abstract principal account `027053844615`) for AWS tests. Azure and
    Google Cloud stay on QA1. Every test configuration is deleted afterwards.
 2. **First scope.** Recommended: AWS multi-source master and StackSet first (that is where hand
    copying hurts most), then Azure hubs, then Google Cloud.

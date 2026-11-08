@@ -519,7 +519,7 @@ appears first. Any generator must account for it rather than assuming its first 
 
 Attempted `mcp__playwright__browser_navigate` twice against the scratch page. Both failed, verbatim:
 
-> `Error: Browser is already in use for /Users/mherbert/Library/Caches/ms-playwright-mcp/mcp-chrome-080ae87, use --isolated to run multiple instances of the same browser`
+> `Error: Browser is already in use for $HOME/Library/Caches/ms-playwright-mcp/mcp-chrome-080ae87, use --isolated to run multiple instances of the same browser`
 
 A parallel session holds the Playwright Chrome profile. **The embed render question (does CSS apply?
 do inline handlers execute? does mermaid draw as a diagram? do 8 columns survive visually? does the

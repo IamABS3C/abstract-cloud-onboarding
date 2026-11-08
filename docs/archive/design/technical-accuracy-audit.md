@@ -36,7 +36,7 @@ Anything not verifiable is marked `unverified:` rather than guessed.
 
 ### F-01 — GCP Terraform: the `sink_scope` count-based conditional WORKS (claim confirmed by test)
 
-**File:** `/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/templates/gcp/terraform/main.tf`
+**File:** `$HOME/Documents/GitHub/abstract-cloud-onboarding/templates/gcp/terraform/main.tf`
 
 The pattern under suspicion:
 
@@ -60,7 +60,7 @@ raises `Invalid index`.
   `Error: Invalid index ... terraform_data.folder is empty tuple`.
 
 So the conditional short-circuits and the module is correct here. Repro kept at
-`/private/tmp/claude-501/-Users-mherbert--claude/b75436bf-52dd-4ce8-80a1-3a929cc67ea2/scratchpad/cond-test/main.tf`.
+`$CLAUDE_SCRATCHPAD/cond-test/main.tf`.
 
 **Verdict: CONFIRMED — no change needed.** `one()` / `concat()[0]` would be more defensive but is
 not required. Do not "fix" this.
@@ -498,7 +498,7 @@ different documented requirements, which is exactly how this got muddled.
 templates do not merely *describe* Send-only — they *build* the whole chain on it. Verified by
 reading the files:
 
-`/Users/mherbert/Documents/GitHub/Abstract-MS-Azure /solutions/templates/source/eventhub-source.bicep:365-373`
+`$HOME/Documents/GitHub/Abstract-MS-Azure /solutions/templates/source/eventhub-source.bicep:365-373`
 ```bicep
 resource diagnosticsSendRule 'Microsoft.EventHub/namespaces/authorizationRules@2024-01-01' = if (enableSas && createDiagnosticsSendRule) {
   parent: ehNamespace

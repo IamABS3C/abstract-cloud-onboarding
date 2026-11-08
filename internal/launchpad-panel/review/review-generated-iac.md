@@ -1,7 +1,7 @@
 # Review — correctness of every generated artifact
 
 Scope: every scenario × every format produced by
-[`launchpad.py`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py)
+[`launchpad.py`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py)
 (`gen_cfn`, `gen_tf`, `gen_cli`, `gen_ansible`, `gen_gha`, `gen_crossaccount_policies`),
 inspected as an AWS reviewer, not read.
 
@@ -19,7 +19,7 @@ inspected as an AWS reviewer, not read.
 | AWS facts | AWS docs via WebFetch/WebSearch | see "Facts verified / dropped" |
 
 Reproduce: generation + greps are in
-`/private/tmp/claude-501/-Users-mherbert--claude/962d034a-10c7-425c-8976-c1fd2f07781e/scratchpad/gen`.
+`$CLAUDE_SCRATCHPAD/gen`.
 
 ---
 

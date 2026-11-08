@@ -145,7 +145,7 @@
         "stream_name": {"type": "string", "required": false},
         "log_group_name": {"type": "string", "required": false}
       },
-      "notes": "Source: P+M+G. PER-TENANT ACCOUNT EXTRACTION: the returned CFN YAML's AbstractAWSAccountId parameter 'Default:' value is the tenant's Abstract-managed AWS account ID (acme=027053844615, Yum=489287384955, Sequoia=442767638729 — never a constant). Launchpad MUST parse Parameters.AbstractAWSAccountId.Default from the YAML per tenant and surface it into the handoff as abstract_account_id. This is also the only API way to obtain that account id."
+      "notes": "Source: P+M+G. PER-TENANT ACCOUNT EXTRACTION: the returned CFN YAML's AbstractAWSAccountId parameter 'Default:' value is the tenant's Abstract-managed AWS account ID (acme=027053844615, customer-a=<account-id>, customer-b=<account-id> — never a constant). Launchpad MUST parse Parameters.AbstractAWSAccountId.Default from the YAML per tenant and surface it into the handoff as abstract_account_id. This is also the only API way to obtain that account id."
     }
   },
   "templateFamilies": [

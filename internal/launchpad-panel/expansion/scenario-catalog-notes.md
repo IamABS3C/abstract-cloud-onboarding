@@ -1,11 +1,11 @@
 # Scenario catalog — taxonomy, conventions, and what was deliberately excluded
 
-Companion to [`scenario-catalog.json`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/expansion/scenario-catalog.json)
+Companion to [`scenario-catalog.json`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/expansion/scenario-catalog.json)
 (43 scenarios). Distilled from the four expansion research docs:
-[multi-account](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/expansion/research-multi-account-org.md),
-[services matrix](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/expansion/research-services-matrix.md),
-[routing/serverless](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/expansion/research-routing-serverless.md),
-[IAM/KMS](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/expansion/research-iam-kms-security.md).
+[multi-account]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/expansion/research-multi-account-org.md),
+[services matrix]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/expansion/research-services-matrix.md),
+[routing/serverless]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/expansion/research-routing-serverless.md),
+[IAM/KMS]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/expansion/research-iam-kms-security.md).
 
 ---
 
