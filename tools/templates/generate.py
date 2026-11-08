@@ -146,7 +146,11 @@ README_LOGO = (f'<picture><source media="(prefers-color-scheme: dark)" srcset="{
 
 def _readme(t: Template) -> str:
     r = t.raw
-    out = [f"# {t.title}", "", BANNER, "", README_LOGO, ""]
+    out = [f"# {t.title}", "", BANNER, ""]
+    # Only where publish ships the lockups (docs/public/brand), so the README never links a file the mirror lacks.
+    brand = t.path.parents[2] / "docs" / "public" / "brand"
+    if all((brand / f"abstract-logo-{v}.svg").is_file() for v in ("black", "white")):
+        out += [README_LOGO, ""]
     if r.get("not_kept_by_abstract"):
         out += ["> [!WARNING]", f"> {_cell(r['not_kept_by_abstract'])}", ""]
     if r.get("abstract_requires"):
