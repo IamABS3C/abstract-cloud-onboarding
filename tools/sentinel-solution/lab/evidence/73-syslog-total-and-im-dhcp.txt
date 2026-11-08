@@ -1,0 +1,10 @@
+KQL: Syslog | where TimeGenerated between (datetime(2026-11-08T16:22:18.773Z) - 2s .. datetime(2026-11-08T16:22:18.773Z) + 2s) | where CollectorHostName == 'Abstract' | summarize n = count()
+[{'n': '109'}]
+KQL: Syslog | where TimeGenerated between (datetime(2026-11-08T15:05:51.155Z) - 2s .. datetime(2026-11-08T15:05:51.155Z) + 2s) | where CollectorHostName == 'Abstract' | summarize n = count()
+[{'n': '109'}]
+(_Im_Dhcp is not a function in this workspace: SEM0260 Unknown function; the parser is _Im_DhcpEvent)
+KQL: _Im_DhcpEvent(starttime = datetime(2026-11-08T15:05:51.155Z) - 1m, endtime = datetime(2026-11-08T15:05:51.155Z) + 10m) | summarize n = count() by EventVendor, EventProduct
+[{'EventProduct': 'NIOS', 'EventVendor': 'Infoblox', 'n': '39'}]
+KQL: _Im_DhcpEvent(starttime = datetime(2026-11-08T16:22:18.773Z) - 1m, endtime = datetime(2026-11-08T16:22:18.773Z) + 10m) | summarize n = count() by EventVendor, EventProduct
+[]
+Cross-check for the after-run zero: verify_precedence.py (evidence 71) found 0 prc1622 ids in ASimDhcpEventLogs after 3 retries 60 s apart.
