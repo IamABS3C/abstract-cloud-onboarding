@@ -1,11 +1,12 @@
 {
-  "name": "[[concat(parameters('innerWorkspace'),'/Microsoft.SecurityInsights/', 'AbstractInsightsPoller')]",
+  "name": "[[concat(parameters('innerWorkspace'),'/Microsoft.SecurityInsights/', 'AbstractInsightsPoller', parameters('guidValue'))]",
   "apiVersion": "2023-02-01-preview",
   "type": "Microsoft.OperationalInsights/workspaces/providers/dataConnectors",
   "location": "[parameters('workspace-location')]",
   "kind": "RestApiPoller",
   "properties": {
     "connectorDefinitionName": "AbstractSecurityInsightsPoller",
+    "isActive": true,
     "dataType": "AbstractInsights_CL",
     "dcrConfig": {
       "streamName": "Custom-AbstractInsightsRaw",
@@ -32,7 +33,19 @@
         "created_date": "{_QueryWindowStartTime}",
         "sort": "-created_at"
       },
-      "rateLimitQPS": 2,
+      "rateLimitQPS": 1,
+      "paginatedCallsPerSecond": 1.0,
+      "rateLimitConfig": {
+        "evaluation": {
+          "checkMode": "OnlyWhen429"
+        },
+        "extraction": {
+          "source": "DefaultHeaders"
+        },
+        "retryStrategy": {
+          "useResetOrRetryAfterHeaders": true
+        }
+      },
       "retryCount": 3,
       "timeoutInSeconds": 60
     },

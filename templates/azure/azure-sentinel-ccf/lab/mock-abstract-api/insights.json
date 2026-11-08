@@ -1,0 +1,62 @@
+[
+ {
+  "id": 819147,
+  "nanoid": "fHsxbzJU6e",
+  "title": "Ui Automation Alert management Dest - Do Not Delete: Event Destination Silent",
+  "status": "closed",
+  "created_at": "2026-08-11T17:11:40.400967Z",
+  "updated_at": "2026-08-11T17:14:00.401819Z",
+  "created_by_entity_type": "alert",
+  "created_by_entity_id": "0aLphgcKR7",
+  "created_by_user": {
+   "id": 0,
+   "nanoid": "abstracted",
+   "username": "Astro",
+   "first_name": "Astro",
+   "last_name": "",
+   "email": "Astro"
+  },
+  "updated_by_user": null,
+  "assignees": [],
+  "assignee_ids": [],
+  "severity": "medium",
+  "summary": "Ui Automation Alert management Dest - Do Not Delete: Event destination has gone silent<br />The destination integration Ui Automation Alert management Dest - Do Not Delete has not received any events in the last 120 seconds. Possible causes include: integration misconfiguration, upstream pipeline is\u2026",
+  "categories": [
+   "collection"
+  ],
+  "mitre_attack_techniques": [],
+  "count_events": 2,
+  "priority_score": null,
+  "resolution": null
+ },
+ {
+  "id": 799856,
+  "nanoid": "mhet808Iyf",
+  "title": "test-insight-plus: Event Source Silent",
+  "status": "closed",
+  "created_at": "2026-03-23T18:09:21.074204Z",
+  "updated_at": "2026-03-23T18:09:41.289991Z",
+  "created_by_entity_type": "alert",
+  "created_by_entity_id": "9u6VKV05CE",
+  "created_by_user": {
+   "id": 0,
+   "nanoid": "abstracted",
+   "username": "Astro",
+   "first_name": "Astro",
+   "last_name": "",
+   "email": "Astro"
+  },
+  "updated_by_user": null,
+  "assignees": [],
+  "assignee_ids": [],
+  "severity": "medium",
+  "summary": "test-insight-plus: Data source has gone silent<br />The source integration test-insight-plus has not received any events in the last 60 seconds. Possible causes include: integration misconfiguration, upstream data source issues, network connectivity problems, or normal operation with no new events t\u2026",
+  "categories": [
+   "collection"
+  ],
+  "mitre_attack_techniques": [],
+  "count_events": 0,
+  "priority_score": null,
+  "resolution": null
+ }
+]

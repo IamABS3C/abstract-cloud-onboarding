@@ -1,0 +1,17 @@
+# 2026-11-08T10:48:45Z management-plane view (queryIndicators)
+[
+  {
+    "conf": 80,
+    "created": "2026-11-08T00:00:00Z",
+    "display": "Abstract domain: abstract-ti-lab-a.example",
+    "labels": [
+      "abstract-security",
+      "lab",
+      "source:abstract-lab",
+      "workstream-d"
+    ],
+    "name": "47374f76-7613-d4ef-12b2-60a5a3b27440",
+    "pattern": "[domain-name:value = 'abstract-ti-lab-a.example']",
+    "source": "Abstract Security"
+  }
+]

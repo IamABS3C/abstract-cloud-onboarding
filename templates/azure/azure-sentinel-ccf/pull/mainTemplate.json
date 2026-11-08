@@ -140,40 +140,63 @@
                   "instructionSteps": [
                     {
                       "title": "Connect Abstract Security",
-                      "description": "Enter the Abstract API base URL, vendor account id and API key, then Connect.",
+                      "description": "Add one connection per Abstract vendor account.",
                       "instructions": [
                         {
-                          "type": "Textbox",
+                          "type": "DataConnectorsGrid",
                           "parameters": {
-                            "label": "Abstract API base URL",
-                            "placeholder": "https://api.abstractsecurity.app",
-                            "type": "text",
-                            "name": "baseUrl"
+                            "mapping": [
+                              {
+                                "columnName": "Endpoint",
+                                "columnValue": "properties.request.apiEndpoint"
+                              }
+                            ],
+                            "menuItems": [
+                              "DeleteConnector"
+                            ]
                           }
                         },
                         {
-                          "type": "Textbox",
+                          "type": "ContextPane",
                           "parameters": {
-                            "label": "Vendor account id (X-AS-Vendor-Account-ID)",
-                            "placeholder": "vendor account id",
-                            "type": "text",
-                            "name": "vendorAccountId"
-                          }
-                        },
-                        {
-                          "type": "Textbox",
-                          "parameters": {
-                            "label": "API key",
-                            "placeholder": "API key",
-                            "type": "password",
-                            "name": "apiKey"
-                          }
-                        },
-                        {
-                          "type": "ConnectionToggleButton",
-                          "parameters": {
-                            "connectLabel": "Connect",
-                            "name": "connect"
+                            "isPrimary": true,
+                            "label": "Add Abstract account",
+                            "title": "Add Abstract account",
+                            "subtitle": "Abstract API key",
+                            "contextPaneType": "DataConnectorsContextPane",
+                            "instructionSteps": [
+                              {
+                                "instructions": [
+                                  {
+                                    "type": "Textbox",
+                                    "parameters": {
+                                      "label": "Abstract API base URL",
+                                      "placeholder": "https://api.abstractsecurity.app",
+                                      "type": "text",
+                                      "name": "baseUrl"
+                                    }
+                                  },
+                                  {
+                                    "type": "Textbox",
+                                    "parameters": {
+                                      "label": "Vendor account id (X-AS-Vendor-Account-ID)",
+                                      "placeholder": "vendor account id",
+                                      "type": "text",
+                                      "name": "vendorAccountId"
+                                    }
+                                  },
+                                  {
+                                    "type": "Textbox",
+                                    "parameters": {
+                                      "label": "API key",
+                                      "placeholder": "API key",
+                                      "type": "password",
+                                      "name": "apiKey"
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
                           }
                         }
                       ]
@@ -326,7 +349,7 @@
                     "destinations": [
                       "abstractSentinelWorkspace"
                     ],
-                    "transformKql": "source\n| project TimeGenerated = now(), InsightId_s = tostring(nanoid), InsightNumericId_d = todouble(id), Title_s = tostring(title),\n  Status_s = tostring(status), Severity_s = tostring(severity), PriorityScore_s = tostring(priority_score.score),\n  Summary_s = tostring(summary), Categories_s = strcat_array(categories, ','), MitreTechniques_s = tostring(mitre_attack_techniques),\n  CountEvents_d = todouble(count_events), Resolution_s = tostring(resolution), CreatedBy_s = tostring(created_by_user.username),\n  CreatedByEntityType_s = tostring(created_by_entity_type), AbstractCreatedAt_t = todatetime(created_at),\n  AbstractUpdatedAt_t = todatetime(updated_at),\n  Raw = bag_pack('id', id, 'nanoid', nanoid, 'title', title, 'status', status, 'severity', severity, 'categories', categories, 'mitre_attack_techniques', mitre_attack_techniques, 'resolution', resolution, 'verdict', verdict, 'tags', tags)",
+                    "transformKql": "source\n| project TimeGenerated = now(), InsightId_s = tostring(nanoid), InsightNumericId_d = todouble(['id']), Title_s = tostring(['title']),\n  Status_s = tostring(status), Severity_s = tostring(severity), PriorityScore_s = tostring(priority_score.score),\n  Summary_s = tostring(summary), Categories_s = strcat_array(categories, ','), MitreTechniques_s = tostring(mitre_attack_techniques),\n  CountEvents_d = todouble(count_events), Resolution_s = tostring(resolution), CreatedBy_s = tostring(created_by_user.username),\n  CreatedByEntityType_s = tostring(created_by_entity_type), AbstractCreatedAt_t = todatetime(created_at),\n  AbstractUpdatedAt_t = todatetime(updated_at),\n  Raw = bag_pack('id', ['id'], 'nanoid', nanoid, 'title', ['title'], 'status', status, 'severity', severity, 'categories', categories, 'mitre_attack_techniques', mitre_attack_techniques, 'resolution', resolution, 'verdict', verdict, 'tags', tags)",
                     "outputStream": "Custom-AbstractInsights_CL"
                   },
                   {
@@ -336,7 +359,7 @@
                     "destinations": [
                       "abstractSentinelWorkspace"
                     ],
-                    "transformKql": "source\n| extend _sev = tolower(tostring(severity))\n| project TimeGenerated = todatetime(updated_at), EventStartTime = todatetime(created_at), EventEndTime = todatetime(updated_at),\n  EventCount = toint(1), EventType = 'Alert', EventSubType = 'Threat', EventResult = 'NA', EventSchemaVersion = '0.1',\n  EventProduct = 'Abstract Security', EventVendor = 'Abstract Security', EventOriginalUid = tostring(nanoid),\n  EventOriginalType = tostring(created_by_entity_type), EventOriginalSeverity = tostring(severity),\n  EventSeverity = case(_sev in ('critical', 'high'), 'High', _sev == 'medium', 'Medium', _sev == 'low', 'Low', 'Informational'),\n  EventMessage = tostring(summary), AlertId = tostring(nanoid), AlertName = tostring(title), AlertDescription = tostring(summary),\n  AlertOriginalStatus = tostring(status),\n  AlertStatus = case(tolower(tostring(status)) == 'open', 'New', tolower(tostring(status)) in ('closed', 'resolved'), 'Closed', 'In Progress'),\n  AlertVerdict = tostring(verdict), AttackTechniques = tostring(mitre_attack_techniques),\n  DetectionMethod = tostring(created_by_entity_type), RuleName = tostring(created_by_entity_id),\n  AdditionalFields = bag_pack('categories', categories, 'count_events', count_events, 'resolution', resolution, 'priority_score', priority_score, 'tags', tags)",
+                    "transformKql": "source\n| extend _sev = tolower(tostring(severity))\n| project TimeGenerated = todatetime(updated_at), EventStartTime = todatetime(created_at), EventEndTime = todatetime(updated_at),\n  EventCount = toint(1), EventType = 'Alert', EventSubType = 'Threat', EventResult = 'NA', EventSchemaVersion = '0.1',\n  EventProduct = 'Abstract Security', EventVendor = 'Abstract Security', EventOriginalUid = tostring(nanoid),\n  EventOriginalType = tostring(created_by_entity_type), EventOriginalSeverity = tostring(severity),\n  EventSeverity = case(_sev in ('critical', 'high'), 'High', _sev == 'medium', 'Medium', _sev == 'low', 'Low', 'Informational'),\n  EventMessage = tostring(summary), AlertId = tostring(nanoid), AlertName = tostring(['title']), AlertDescription = tostring(summary),\n  AlertOriginalStatus = tostring(status),\n  AlertStatus = case(tolower(tostring(status)) == 'open', 'New', tolower(tostring(status)) in ('closed', 'resolved'), 'Closed', 'In Progress'),\n  AlertVerdict = tostring(verdict), AttackTechniques = tostring(mitre_attack_techniques),\n  DetectionMethod = tostring(created_by_entity_type), RuleName = tostring(created_by_entity_id),\n  AdditionalFields = bag_pack('categories', categories, 'count_events', count_events, 'resolution', resolution, 'priority_score', priority_score, 'tags', tags)",
                     "outputStream": "Microsoft-ASimAlertEventLogs"
                   }
                 ]
@@ -500,40 +523,63 @@
           "instructionSteps": [
             {
               "title": "Connect Abstract Security",
-              "description": "Enter the Abstract API base URL, vendor account id and API key, then Connect.",
+              "description": "Add one connection per Abstract vendor account.",
               "instructions": [
                 {
-                  "type": "Textbox",
+                  "type": "DataConnectorsGrid",
                   "parameters": {
-                    "label": "Abstract API base URL",
-                    "placeholder": "https://api.abstractsecurity.app",
-                    "type": "text",
-                    "name": "baseUrl"
+                    "mapping": [
+                      {
+                        "columnName": "Endpoint",
+                        "columnValue": "properties.request.apiEndpoint"
+                      }
+                    ],
+                    "menuItems": [
+                      "DeleteConnector"
+                    ]
                   }
                 },
                 {
-                  "type": "Textbox",
+                  "type": "ContextPane",
                   "parameters": {
-                    "label": "Vendor account id (X-AS-Vendor-Account-ID)",
-                    "placeholder": "vendor account id",
-                    "type": "text",
-                    "name": "vendorAccountId"
-                  }
-                },
-                {
-                  "type": "Textbox",
-                  "parameters": {
-                    "label": "API key",
-                    "placeholder": "API key",
-                    "type": "password",
-                    "name": "apiKey"
-                  }
-                },
-                {
-                  "type": "ConnectionToggleButton",
-                  "parameters": {
-                    "connectLabel": "Connect",
-                    "name": "connect"
+                    "isPrimary": true,
+                    "label": "Add Abstract account",
+                    "title": "Add Abstract account",
+                    "subtitle": "Abstract API key",
+                    "contextPaneType": "DataConnectorsContextPane",
+                    "instructionSteps": [
+                      {
+                        "instructions": [
+                          {
+                            "type": "Textbox",
+                            "parameters": {
+                              "label": "Abstract API base URL",
+                              "placeholder": "https://api.abstractsecurity.app",
+                              "type": "text",
+                              "name": "baseUrl"
+                            }
+                          },
+                          {
+                            "type": "Textbox",
+                            "parameters": {
+                              "label": "Vendor account id (X-AS-Vendor-Account-ID)",
+                              "placeholder": "vendor account id",
+                              "type": "text",
+                              "name": "vendorAccountId"
+                            }
+                          },
+                          {
+                            "type": "Textbox",
+                            "parameters": {
+                              "label": "API key",
+                              "placeholder": "API key",
+                              "type": "password",
+                              "name": "apiKey"
+                            }
+                          }
+                        ]
+                      }
+                    ]
                   }
                 }
               ]
@@ -592,6 +638,10 @@
           "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
           "contentVersion": "[variables('dataConnectorCCPVersion')]",
           "parameters": {
+            "guidValue": {
+              "defaultValue": "[[newGuid()]",
+              "type": "securestring"
+            },
             "innerWorkspace": {
               "defaultValue": "[parameters('workspace')]",
               "type": "securestring"
@@ -618,12 +668,12 @@
               "minLength": 1
             },
             "vendorAccountId": {
-              "defaultValue": "",
+              "defaultValue": "vendorAccountId",
               "type": "securestring",
               "minLength": 1
             },
             "apiKey": {
-              "defaultValue": "",
+              "defaultValue": "apiKey",
               "type": "securestring",
               "minLength": 1
             }
@@ -658,13 +708,14 @@
               }
             },
             {
-              "name": "[[concat(parameters('innerWorkspace'),'/Microsoft.SecurityInsights/', 'AbstractInsightsPoller')]",
+              "name": "[[concat(parameters('innerWorkspace'),'/Microsoft.SecurityInsights/', 'AbstractInsightsPoller', parameters('guidValue'))]",
               "apiVersion": "2023-02-01-preview",
               "type": "Microsoft.OperationalInsights/workspaces/providers/dataConnectors",
               "location": "[parameters('workspace-location')]",
               "kind": "RestApiPoller",
               "properties": {
                 "connectorDefinitionName": "AbstractSecurityInsightsPoller",
+                "isActive": true,
                 "dataType": "AbstractInsights_CL",
                 "dcrConfig": {
                   "streamName": "Custom-AbstractInsightsRaw",
@@ -691,7 +742,19 @@
                     "created_date": "{_QueryWindowStartTime}",
                     "sort": "-created_at"
                   },
-                  "rateLimitQPS": 2,
+                  "rateLimitQPS": 1,
+                  "paginatedCallsPerSecond": 1.0,
+                  "rateLimitConfig": {
+                    "evaluation": {
+                      "checkMode": "OnlyWhen429"
+                    },
+                    "extraction": {
+                      "source": "DefaultHeaders"
+                    },
+                    "retryStrategy": {
+                      "useResetOrRetryAfterHeaders": true
+                    }
+                  },
                   "retryCount": 3,
                   "timeoutInSeconds": 60
                 },

@@ -1,0 +1,16 @@
+# 2026-11-08T10:48:28Z
+### AbstractEventLogs_CL for run
+  {'acs_id': 'ccfpush103639-auth', 'n': '1'}
+  {'acs_id': 'ccfpush103639-netsession', 'n': '1'}
+  {'acs_id': 'ccfpush103639-okta', 'n': '1'}
+  {'acs_id': 'ccfpush103639-cef', 'n': '1'}
+  {'acs_id': 'ccfpush103639-nolane', 'n': '1'}
+### AbstractEventLogs_CL total
+  {'lastT': '2026-11-08T10:36:39.404Z', 'n': '5'}
+### OktaV2_CL
+  {'ActorUsername': 'web@okta.com', 'EventOriginalType': 'application.lifecycle.update', 'lastT': '2026-11-08T10:36:39.404Z', 'n': '1'}
+### TI: ThreatIntelIndicators
+  {'Id': 'indicator--d1dff918-236c-5ae0-98d6-8f69e16aadc3', 'IsActive': 'True', 'LastUpdateMethod': 'Abstract Security', 'ObservableValue': 'abstract-ti-lab-b.example', 'SourceSystem': '', 'TimeGenerated': '2026-11-08T10:37:56.9815404Z'}
+  {'Id': 'QWJzdHJhY3QgU2VjdXJpdHk=---indicator--68cc8576-dac8-5658-a51c-b8a70fb0c0a7', 'IsActive': 'True', 'LastUpdateMethod': 'ThreatIntelligenceUploadIndicatorsAPI', 'ObservableValue': 'abstract-ti-lab-a.example', 'SourceSystem': 'Abstract Security', 'TimeGenerated': '2026-11-08T10:37:07.841Z'}
+### Heartbeat control: Usage last hour
+  (0 rows)

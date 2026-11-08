@@ -352,6 +352,15 @@ push_conn_params = {
 }
 push_pkg = package(DEF_ID, CONN_ID, ui, push_dcr, push_tables, push_connector, push_conn_params,
                    "<p>Abstract Security push connector (CCF Push, preview). Deploy creates the Entra app, secret, DCR with every Abstract lane, tables and role.</p>")
+# Measured 2026-11-08: the portal's Deploy PUTs the tables and then submits the DCR immediately. An Auxiliary table PUT
+# answers 202 (asynchronous), so the DCR is rejected with InvalidOutputTable on the lake dataflow on the first click.
+# Creating the Auxiliary table when the solution is installed means it exists before anyone clicks Deploy.
+lake_install = {
+    "name": f"[concat(parameters('workspace'),'/{LAKE}')]", "apiVersion": "2025-07-01",
+    "type": "Microsoft.OperationalInsights/workspaces/tables",
+    "properties": {"plan": "Auxiliary", "totalRetentionInDays": 365, "schema": {"name": LAKE, "columns": tbl_cols(SCHEMA["tableColumns"])}},
+}
+push_pkg["resources"].insert(0, lake_install)
 
 # ---------------------------------------------------------------- pull (RestApiPoller) : Abstract insights
 PULL_DEF = "AbstractSecurityInsightsPoller"
@@ -373,13 +382,13 @@ insights_cols = [("TimeGenerated", "datetime"), ("InsightId_s", "string"), ("Ins
                  ("AbstractUpdatedAt_t", "datetime"), ("Raw", "dynamic")]
 insights_kql = "\n".join([
     "source",
-    "| project TimeGenerated = now(), InsightId_s = tostring(nanoid), InsightNumericId_d = todouble(id), Title_s = tostring(title),",
+    "| project TimeGenerated = now(), InsightId_s = tostring(nanoid), InsightNumericId_d = todouble(['id']), Title_s = tostring(['title']),",
     "  Status_s = tostring(status), Severity_s = tostring(severity), PriorityScore_s = tostring(priority_score.score),",
     "  Summary_s = tostring(summary), Categories_s = strcat_array(categories, ','), MitreTechniques_s = tostring(mitre_attack_techniques),",
     "  CountEvents_d = todouble(count_events), Resolution_s = tostring(resolution), CreatedBy_s = tostring(created_by_user.username),",
     "  CreatedByEntityType_s = tostring(created_by_entity_type), AbstractCreatedAt_t = todatetime(created_at),",
     "  AbstractUpdatedAt_t = todatetime(updated_at),",
-    "  Raw = bag_pack('id', id, 'nanoid', nanoid, 'title', title, 'status', status, 'severity', severity, 'categories', categories, 'mitre_attack_techniques', mitre_attack_techniques, 'resolution', resolution, 'verdict', verdict, 'tags', tags)",
+    "  Raw = bag_pack('id', ['id'], 'nanoid', nanoid, 'title', ['title'], 'status', status, 'severity', severity, 'categories', categories, 'mitre_attack_techniques', mitre_attack_techniques, 'resolution', resolution, 'verdict', verdict, 'tags', tags)",
 ])
 # ASIM AlertEvent (schema 0.1, preview). EventUid stays empty: Azure assigns it.
 alert_kql = "\n".join([
@@ -390,7 +399,7 @@ alert_kql = "\n".join([
     "  EventProduct = 'Abstract Security', EventVendor = 'Abstract Security', EventOriginalUid = tostring(nanoid),",
     "  EventOriginalType = tostring(created_by_entity_type), EventOriginalSeverity = tostring(severity),",
     "  EventSeverity = case(_sev in ('critical', 'high'), 'High', _sev == 'medium', 'Medium', _sev == 'low', 'Low', 'Informational'),",
-    "  EventMessage = tostring(summary), AlertId = tostring(nanoid), AlertName = tostring(title), AlertDescription = tostring(summary),",
+    "  EventMessage = tostring(summary), AlertId = tostring(nanoid), AlertName = tostring(['title']), AlertDescription = tostring(summary),",
     "  AlertOriginalStatus = tostring(status),",
     "  AlertStatus = case(tolower(tostring(status)) == 'open', 'New', tolower(tostring(status)) in ('closed', 'resolved'), 'Closed', 'In Progress'),",
     "  AlertVerdict = tostring(verdict), AttackTechniques = tostring(mitre_attack_techniques),",
@@ -433,23 +442,27 @@ pull_ui = {
         "customs": [{"name": "Abstract API key", "description": "An Abstract API key (POST /v1/api-keys/) and the vendor account id it belongs to."}]},
     "instructionSteps": [
         {"title": "Connect Abstract Security",
-         "description": "Enter the Abstract API base URL, vendor account id and API key, then Connect.",
+         "description": "Add one connection per Abstract vendor account.",
          "instructions": [
-             {"type": "Textbox", "parameters": {"label": "Abstract API base URL", "placeholder": "https://api.abstractsecurity.app", "type": "text", "name": "baseUrl"}},
-             {"type": "Textbox", "parameters": {"label": "Vendor account id (X-AS-Vendor-Account-ID)", "placeholder": "vendor account id", "type": "text", "name": "vendorAccountId"}},
-             {"type": "Textbox", "parameters": {"label": "API key", "placeholder": "API key", "type": "password", "name": "apiKey"}},
-             {"type": "ConnectionToggleButton", "parameters": {"connectLabel": "Connect", "name": "connect"}},
+             {"type": "DataConnectorsGrid", "parameters": {"mapping": [{"columnName": "Endpoint", "columnValue": "properties.request.apiEndpoint"}], "menuItems": ["DeleteConnector"]}},
+             {"type": "ContextPane", "parameters": {"isPrimary": True, "label": "Add Abstract account", "title": "Add Abstract account", "subtitle": "Abstract API key", "contextPaneType": "DataConnectorsContextPane",
+                                                    "instructionSteps": [{"instructions": [
+                 {"type": "Textbox", "parameters": {"label": "Abstract API base URL", "placeholder": "https://api.abstractsecurity.app", "type": "text", "name": "baseUrl"}},
+                 {"type": "Textbox", "parameters": {"label": "Vendor account id (X-AS-Vendor-Account-ID)", "placeholder": "vendor account id", "type": "text", "name": "vendorAccountId"}},
+                 {"type": "Textbox", "parameters": {"label": "API key", "placeholder": "API key", "type": "password", "name": "apiKey"}},
+             ]}]}},
          ]},
     ],
 }
 pull_connector = {
-    "name": "[[concat(parameters('innerWorkspace'),'/Microsoft.SecurityInsights/', 'AbstractInsightsPoller')]",
+    "name": "[[concat(parameters('innerWorkspace'),'/Microsoft.SecurityInsights/', 'AbstractInsightsPoller', parameters('guidValue'))]",
     "apiVersion": "2023-02-01-preview",
     "type": "Microsoft.OperationalInsights/workspaces/providers/dataConnectors",
     "location": "[parameters('workspace-location')]",
     "kind": "RestApiPoller",
     "properties": {
         "connectorDefinitionName": PULL_DEF,
+        "isActive": True,
         "dataType": INSIGHTS,
         "dcrConfig": {"streamName": PULL_STREAM,
                       "dataCollectionEndpoint": "[[parameters('dcrConfig').dataCollectionEndpoint]",
@@ -463,7 +476,10 @@ pull_connector = {
             "queryTimeFormat": "yyyy-MM-dd",
             "queryWindowInMin": 60,
             "queryParameters": {"created_date": "{_QueryWindowStartTime}", "sort": "-created_at"},
-            "rateLimitQPS": 2,
+            "rateLimitQPS": 1,
+            "paginatedCallsPerSecond": 1.0,
+            "rateLimitConfig": {"evaluation": {"checkMode": "OnlyWhen429"}, "extraction": {"source": "DefaultHeaders"},
+                                "retryStrategy": {"useResetOrRetryAfterHeaders": True}},
             "retryCount": 3,
             "timeoutInSeconds": 60,
         },
@@ -475,13 +491,14 @@ pull_connector = {
     },
 }
 pull_conn_params = {
+    "guidValue": {"defaultValue": "[[newGuid()]", "type": "securestring"},
     "innerWorkspace": {"defaultValue": "[parameters('workspace')]", "type": "securestring"},
     "connectorDefinitionName": {"defaultValue": PULL_DEF, "type": "securestring", "minLength": 1},
     "workspace": {"defaultValue": "[parameters('workspace')]", "type": "securestring"},
     "dcrConfig": {"defaultValue": {"dataCollectionEndpoint": "data collection Endpoint", "dataCollectionRuleImmutableId": "data collection rule immutableId"}, "type": "object"},
     "baseUrl": {"defaultValue": "https://api.abstractsecurity.app", "type": "string", "minLength": 1},
-    "vendorAccountId": {"defaultValue": "", "type": "securestring", "minLength": 1},
-    "apiKey": {"defaultValue": "", "type": "securestring", "minLength": 1},
+    "vendorAccountId": {"defaultValue": "vendorAccountId", "type": "securestring", "minLength": 1},
+    "apiKey": {"defaultValue": "apiKey", "type": "securestring", "minLength": 1},
 }
 
 if __name__ == "__main__":

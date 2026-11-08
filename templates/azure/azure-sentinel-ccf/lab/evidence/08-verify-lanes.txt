@@ -1,0 +1,31 @@
+# 2026-11-08T10:41:56Z run=ccfpush103639 sent 10:36:39Z
+### AbstractEventLogs_CL (catch-all)
+  (0 rows)
+### ASim tables
+  {'Id': 'ccfpush103639-auth', 'Type': 'ASimAuthenticationEventLogs', 'n': '1'}
+  {'Id': 'ccfpush103639-okta', 'Type': 'ASimAuditEventLogs', 'n': '1'}
+  {'Id': 'ccfpush103639-netsession', 'Type': 'ASimNetworkSessionLogs', 'n': '1'}
+### CommonSecurityLog
+  {'Activity': 'Lab deny', 'AdditionalExtensions': 'src=10.20.0.5 dst=10.20.0.9 cs1=ccfpush103639', 'Computer': 'lab-fw-01', 'DestinationIP': '10.20.0.9', 'DeviceAction': 'deny', 'DeviceEventClassID': '100', 'DeviceProduct': 'LabFW', 'DeviceVendor': 'LabVendor', 'LogSeverity': '5', 'SourceIP': '10.20.0.5'}
+### OktaV2_CL
+ERROR: (BadArgumentError) The request had some invalid properties
+Code: BadArgumentError
+Message: The request had some invalid properties
+Inner error: {
+    "code": "SyntaxError",
+    "message": "A recognition error occurred in the query.",
+    "innererror": {
+        "code": "SYN0002",
+        "mes
+### _Im_NetworkSession parser
+  {'DstIpAddr': '10.20.0.9', 'EventProduct': 'labfw', 'SrcIpAddr': '10.20.0.5', 'n': '1'}
+### DCRLogErrors
+  (0 rows)
+### AbstractLake_CL via /search
+[
+  [
+    "ccfpush103639-lake",
+    "2026-11-08T10:36:39.404Z",
+    "ccfpush103639 network category, no addresses"
+  ]
+]
