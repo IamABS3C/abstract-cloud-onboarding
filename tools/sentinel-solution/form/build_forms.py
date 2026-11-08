@@ -595,10 +595,11 @@ def build() -> tuple[list, list, dict, str]:
         ]
     vendors_step = [
         info("vendorInfo",
-             "For each vendor selected, the rule also unpacks the vendor's raw record (event.original) and runs the "
-             "transformation Microsoft publishes for that vendor's Sentinel connector, into the vendor's own table. "
-             "Install the vendor's solution from Content hub and its parsers, analytics rules and workbooks run unchanged "
-             "on Abstract-delivered data. The status of each vendor in the chosen workspace is read live below."),
+             "For each entry selected, the rule also writes the matching Abstract events into a Microsoft table: the "
+             "vendor's own table (Okta and CrowdStrike with the transformation Microsoft publishes for that connector), "
+             "CommonSecurityLog, Syslog, AWSCloudTrail, or an ASIM table. Install the vendor's solution from Content hub "
+             "and its parsers, analytics rules and workbooks read Abstract-delivered data. The status of each vendor in "
+             "the chosen workspace is read live below."),
         api("pkgApi", {"method": "GET", "path": pkg_get}),
         *vendor_status,
         info("vendorsNewWs", "A new workspace has no vendor tables or solutions yet. The deployment creates each selected "
