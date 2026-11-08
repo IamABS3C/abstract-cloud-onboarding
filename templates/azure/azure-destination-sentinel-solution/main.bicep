@@ -134,6 +134,9 @@ param deployDiscoveryWorkbook bool = true
 @description('Install the automation rule Tag & prioritize Abstract-originated incidents, which labels incidents from this solution\'s rules. It is installed disabled. Find it: Microsoft Sentinel > Automation. Default: true. Example: true.')
 param deployAutomationRules bool = true
 
+@description('Also run the Sentinel discovery inventory against this workspace (template azure-destination-sentinel-discovery as a module): a managed identity with read-only roles, a storage account for the report, and two short deployment scripts. Off by default because it adds roles and runs for 5 to 15 minutes. Turn it on to get the report as part of this deployment. Find the output: the storage account in this resource group, container sentinel-discovery. Default: false. Example: false.')
+param deployDiscovery bool = false
+
 // ---------------------------------------------------------------------------
 // Playbooks
 // ---------------------------------------------------------------------------
@@ -248,6 +251,18 @@ module content 'content/content.json' = {
 }
 
 // ---------------------------------------------------------------------------
+// 4. Optional: the Sentinel discovery inventory against this workspace
+// ---------------------------------------------------------------------------
+module discovery '../azure-destination-sentinel-discovery/main.bicep' = if (deployDiscovery) {
+  name: 'abstract-sentinel-discovery'
+  params: {
+    location: workspaceLocation
+    workspaceName: dataPlane.outputs.workspaceName
+    tags: tags
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Outputs: the three values the Abstract Azure Sentinel Destination needs, and what was deployed
 // ---------------------------------------------------------------------------
 output workspaceName string = dataPlane.outputs.workspaceName
@@ -259,3 +274,5 @@ output rbacAssigned bool = dataPlane.outputs.rbacAssigned
 output dataFlowCount int = dataPlane.outputs.dataFlowCount
 output nativeVendorTables array = map(filter(enabledNative, vendor => contains(vendor, 'table')), vendor => vendor.table.name)
 output contentTemplateCount int = content.outputs.contentTemplateCount
+#disable-next-line BCP318
+output discoveryReportBlobUrl string = deployDiscovery ? discovery.outputs.reportBlobUrl : ''

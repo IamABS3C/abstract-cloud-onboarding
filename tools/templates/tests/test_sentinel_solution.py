@@ -35,3 +35,9 @@ def test_sentinel_lane_catalog():
     lanes = Path(__file__).resolve().parents[2] / "sentinel-solution" / "lanes" / "tests" / "test_lanes.py"
     rc = pytest_main_exit(lanes)
     assert rc == 0
+
+
+def test_sentinel_discovery_template():
+    """The discovery template's payload, route mapping and tier maths."""
+    tests = Path(__file__).resolve().parents[2] / "sentinel-discovery-deploy" / "tests" / "test_discovery_template.py"
+    assert pytest_main_exit(tests) == 0

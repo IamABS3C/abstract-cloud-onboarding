@@ -67,7 +67,9 @@ TEMPLATE_GLOBS = ["*.tf", "*.bicep", "*.md", "*.drawio", "*.png", "*.svg",
 # globs apply (a .bicep under scripts/ is refused). Other subfolders (terraform/, diagrams/) keep
 # the template globs.
 SUBDIR_GLOBS = {"examples": ["*.parameters.json"], "content": ["*.yaml", "*.yml", "*.json", "*.kql", "ReleaseNotes.md"],
-                "scripts": ["*.sh"]}
+                "scripts": ["*.sh"],
+                # The discovery template's embedded kit: compiled into azuredeploy.json from these files.
+                "payload": ["*.b64", "*.ps1", "manifest.json", "workbook.json"]}
 SHARED_GLOBS = {"_modules": ["*.bicep", "*.tf", "*.md", "*.sh", "*.kql", "*.json"],  # azure snippets, gcp modules
                 "_snippets": ["*.yaml", "*.md"]}               # aws CloudFormation fragments
 DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]

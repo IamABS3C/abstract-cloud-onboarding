@@ -86,6 +86,9 @@
     "deployWorkbooks": {
       "value": true
     },
+    "deployDiscovery": {
+      "value": false
+    },
     "deployDiscoveryWorkbook": {
       "value": true
     },

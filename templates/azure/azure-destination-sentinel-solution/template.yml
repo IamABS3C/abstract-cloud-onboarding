@@ -346,6 +346,15 @@ parameters:
   default: true
   example: true
   find_it: 'Your choice. After deployment: Microsoft Sentinel > Workbooks > My workbooks'
+- name: deployDiscovery
+  type: bool
+  required: false
+  description: 'Also run the Sentinel discovery inventory against this workspace (template azure-destination-sentinel-discovery
+    as a module): a managed identity with read-only roles, a storage account for the report, and two short deployment
+    scripts. Off by default because it adds roles and runs for 5 to 15 minutes. Find the output: the storage account in
+    this resource group, container sentinel-discovery. Default: false. Example: false.'
+  default: false
+  example: false
 - name: deployDiscoveryWorkbook
   type: bool
   required: false
@@ -430,6 +439,7 @@ outputs:
 - rbacAssigned
 - dataFlowCount
 - nativeVendorTables
+- discoveryReportBlobUrl
 - contentTemplateCount
 verify:
 - check: The outputs carry the three values the Abstract destination needs (after a portal deploy, use the name shown

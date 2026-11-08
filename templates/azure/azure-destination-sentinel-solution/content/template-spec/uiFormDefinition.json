@@ -1189,6 +1189,14 @@
               "visible": true
             },
             {
+              "name": "deployDiscovery",
+              "type": "Microsoft.Common.CheckBox",
+              "label": "Sentinel Discovery run (optional)",
+              "defaultValue": false,
+              "toolTip": "What: runs the read-only Sentinel inventory against this workspace from a managed identity and writes a report to a storage account in this resource group. When: turn it on if you want the report now; it adds read-only roles and runs for 5 to 15 minutes. Consequence: a new identity, storage account and two short container runs. Portal: Storage accounts > the absdisc account > Containers > sentinel-discovery.",
+              "visible": true
+            },
+            {
               "name": "deployAutomationRules",
               "type": "Microsoft.Common.CheckBox",
               "label": "Automation rule: tag and prioritise Abstract incidents (disabled)",
@@ -1456,6 +1464,7 @@
         "deployHuntingQueries": "[steps('content').deployHuntingQueries]",
         "deployWorkbooks": "[steps('content').deployWorkbooks]",
         "deployDiscoveryWorkbook": "[steps('content').deployDiscoveryWorkbook]",
+        "deployDiscovery": "[steps('content').deployDiscovery]",
         "deployAutomationRules": "[steps('content').deployAutomationRules]",
         "deployPlaybooks": "[steps('playbooks').deployPlaybooks]",
         "deployPlaybookAutomationRules": "[and(steps('playbooks').deployPlaybooks, steps('playbooks').deployPlaybookAutomationRules)]",

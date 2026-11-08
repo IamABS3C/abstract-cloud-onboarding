@@ -641,6 +641,11 @@ def build() -> tuple[list, list, dict, str]:
         checkbox("deployDiscoveryWorkbook", "Workbook: Sentinel Discovery",
                  "What: a workbook that inventories the workspace's tables, connectors and ingestion so you can see "
                  "what Abstract could take over. Portal: Microsoft Sentinel > Workbooks > My workbooks."),
+        checkbox("deployDiscovery", "Sentinel Discovery run (optional)",
+                 "What: runs the read-only Sentinel inventory against this workspace from a managed identity and writes a report to a "
+                 "storage account in this resource group. When: turn it on if you want the report now; it adds read-only roles and "
+                 "runs for 5 to 15 minutes. Consequence: a new identity, storage account and two short container runs. Portal: Storage "
+                 "accounts > the absdisc account > Containers > sentinel-discovery.", default=False),
         checkbox("deployAutomationRules", "Automation rule: tag and prioritise Abstract incidents (disabled)",
                  "What: labels incidents raised by this solution's rules. Consequence: none until you enable it in "
                  "Microsoft Sentinel > Automation."),
@@ -790,6 +795,7 @@ def build() -> tuple[list, list, dict, str]:
         "deployHuntingQueries": "[steps('content').deployHuntingQueries]",
         "deployWorkbooks": "[steps('content').deployWorkbooks]",
         "deployDiscoveryWorkbook": "[steps('content').deployDiscoveryWorkbook]",
+        "deployDiscovery": "[steps('content').deployDiscovery]",
         "deployAutomationRules": "[steps('content').deployAutomationRules]",
         "deployPlaybooks": f"[{pb_on}]",
         "deployPlaybookAutomationRules": f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules)]",

@@ -432,7 +432,7 @@ def test_subfolder_and_new_top_level_files_are_published(repo, tmp_path, rel):
     assert f"{AZ.as_posix()}/{rel}" in files
 
 
-@pytest.mark.parametrize("rel", ["examples/hybrid.json", "content/tool.py", "scripts/x.ps1", "scripts/x.bicep"])
+@pytest.mark.parametrize("rel", ["examples/hybrid.json", "content/tool.py", "scripts/x.ps1", "scripts/x.bicep", "payload/x.py", "payload/x.bicep"])
 def test_subfolder_files_off_that_folders_globs_are_refused(repo, tmp_path, rel):
     plant_az(repo, rel)
     with pytest.raises(publish.PublishError) as e:
