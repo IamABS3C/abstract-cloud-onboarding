@@ -178,6 +178,12 @@ var unknownVendors = filter(nativeVendors, v => !contains(map(nativeCatalog, c =
 var nativeSelection = (excludeNativeVendorsFromAsim && !empty(enabledNative)) ? join(map(enabledNative, vendor => '(${vendor.selectKql})'), ' or ') : ''
 var checkedNativeFlows = length(unknownVendors) > 0 ? fail('nativeVendors has unsupported values ${string(unknownVendors)}. Supported: ${string(map(nativeCatalog, c => c.name))}.') : (dataFlowCount > 20 ? fail('The Data Collection Rule would have ${dataFlowCount} dataflows; Azure allows 20. Remove ASIM schemas or vendors from nativeVendors.') : nativeFlows)
 
+// What ASim_AbstractEvent must read so each stored event counts once. With store-once off, AbstractEventLogs_CL already
+// holds everything; with it on, the ASim tables hold what they took, and a vendor table holds what its lane took
+// only when the exclusion keeps those events out of the ASim tables.
+var parserReadsAsim = enableAsim && excludeAsimFromAbstractTable && asimFlowCount > 0
+var parserNativeVendors = (parserReadsAsim && excludeNativeVendorsFromAsim) ? map(enabledNative, vendor => vendor.name) : []
+
 var workspaceLocation = createWorkspace ? location : (empty(existingWorkspaceLocation) ? location : existingWorkspaceLocation)
 
 // ---------------------------------------------------------------------------
@@ -235,6 +241,8 @@ module content 'content/content.json' = {
     deployPlaybooks: deployPlaybooks
     deployAutomationRules: deployAutomationRules
     deployPlaybookAutomationRules: deployPlaybookAutomationRules
+    parserReadsAsim: parserReadsAsim
+    parserNativeVendors: parserNativeVendors
   }
 }
 

@@ -1,0 +1,49 @@
+### 2026-11-08T10:18:27Z new ASim_AbstractEvent body, run INLINE (not deployed; let renamed NewAbstractParser to avoid the deployed function's name), on the OLD lab events (sent 08:08Z and 08:24Z, before the native exclusion existed)
+### parser substitutions: readAsim=true, nativeVendors=["okta"] (what the lab parameters produce)
+KQL (scoped): <parser body> | where TimeGenerated > ago(1d) | where AbstractDataset in ('sol-20261108080810','solbf-20261108082416') or (AbstractSourceTable == 'OktaV2_CL' and EventOriginalUid == '1fb96305-da3c-11ee-a94d-1d87109dfcdf') | summarize rows = count(), ids = dcount(AbstractEventId) by AbstractSourceTable
+[
+  {
+    "AbstractSourceTable": "OktaV2_CL",
+    "TableName": "PrimaryResult",
+    "ids": "1",
+    "rows": "1"
+  },
+  {
+    "AbstractSourceTable": "AbstractEventLogs_CL",
+    "TableName": "PrimaryResult",
+    "ids": "1",
+    "rows": "1"
+  },
+  {
+    "AbstractSourceTable": "ASimAuthenticationEventLogs",
+    "TableName": "PrimaryResult",
+    "ids": "12",
+    "rows": "12"
+  },
+  {
+    "AbstractSourceTable": "ASimNetworkSessionLogs",
+    "TableName": "PrimaryResult",
+    "ids": "1",
+    "rows": "1"
+  },
+  {
+    "AbstractSourceTable": "ASimAuditEventLogs",
+    "TableName": "PrimaryResult",
+    "ids": "1",
+    "rows": "1"
+  }
+]
+KQL (unscoped, as evidence 20): <parser body> | where TimeGenerated > ago(1d) | count
+[
+  {
+    "Count": "16",
+    "TableName": "PrimaryResult"
+  }
+]
+### deployed (old) parser: ASim_AbstractEvent | where TimeGenerated > ago(1d) | count
+[
+  {
+    "Count": "1",
+    "TableName": "PrimaryResult"
+  }
+]

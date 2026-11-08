@@ -1,0 +1,113 @@
+// =============================================================================
+// ASim_AbstractEvent: every Abstract event, wherever this solution's routes stored it
+// -----------------------------------------------------------------------------
+// One row per stored Abstract event, with ASIM-aligned column names, read from:
+//   - AbstractEventLogs_CL: every event no other route took (all events when the
+//     store-once option is off);
+//   - the ASim tables, only with the store-once option on (otherwise the same
+//     events are already in AbstractEventLogs_CL): Abstract rows only, recognised
+//     by AdditionalFields.AbstractEventId;
+//   - each vendor-native table whose events are stored only there (the store-once
+//     option and excludeNativeVendorsFromAsim both on): for okta, OktaV2_CL. That
+//     table carries no Abstract marker, so rows Microsoft's own Okta connector
+//     writes into it are read too.
+// The lake table (Auxiliary plan) is not read: the query API does not serve it.
+// The deployment fills in __ABSTRACT_READ_ASIM__ and __ABSTRACT_NATIVE_VENDORS__
+// from the routes it built, so the parser never counts one event twice.
+// AbstractSourceTable names the table each row came from.
+// =============================================================================
+let ASim_AbstractEvent = (disabled: bool = false) {
+    let readAsim = __ABSTRACT_READ_ASIM__;
+    let nativeVendors = dynamic(__ABSTRACT_NATIVE_VENDORS__);
+    let abstractRows = AbstractEventLogs_CL
+        | extend AbstractEvent = iff(isnotnull(column_ifexists('AbstractEvent', dynamic(null))), column_ifexists('AbstractEvent', dynamic(null)), pack_all()), Message = tostring(column_ifexists('Message', ''))
+        | extend e = AbstractEvent
+        | extend
+            EventVendor      = tostring(e.vendor),
+            EventProduct     = tostring(e.product),
+            EventType        = coalesce(tostring(e.type), tostring(e.acs_type)),
+            EventResult      = tostring(e.action),
+            EventSeverity    = tostring(e.severity),
+            EventMessage     = coalesce(tostring(e.message), Message),
+            EventCount       = toreal(e.aggregation_count),
+            EventRiskScore   = toreal(e.risk_score),
+            SrcIpAddr        = coalesce(tostring(e.source_ipv4), tostring(e.source_ipv6), tostring(e.source_address)),
+            DstIpAddr        = coalesce(tostring(e.dest_ipv4), tostring(e.dest_ipv6), tostring(e.dest_address)),
+            SrcPortNumber    = toint(e.source_port),
+            DstPortNumber    = toint(e.dest_port),
+            DvcIpAddr        = coalesce(tostring(e.host_ipv4), tostring(e.host_ipv6), tostring(e.host_address)),
+            DvcHostname      = tostring(e.host_name),
+            ActorUsername    = coalesce(tostring(e.user_name), tostring(e.user_id)),
+            TargetUsername   = coalesce(tostring(e.user.target.name), tostring(e['user.target.name'])),
+            UserAgent        = tostring(e.user_agent),
+            AbstractEventId  = coalesce(tostring(e.id), tostring(e.acs_id)),
+            AbstractDataset  = tostring(e.data_stream.dataset),
+            AbstractIdentity = tostring(e.identity),
+            AbstractMatchedRules = e.matched_rules,
+            AbstractTags     = e.tags,
+            AbstractTimestamp = coalesce(todatetime(e['@timestamp']), todatetime(e.timestamp)),
+            AbstractSourceTable = 'AbstractEventLogs_CL';
+    let asimRows = union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs,
+            ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs,
+            (datatable(TimeGenerated: datetime)[])
+        | extend _af = column_ifexists('AdditionalFields', dynamic(null))
+        | where readAsim and isnotnull(_af.AbstractEventId)
+        | extend
+            EventVendor      = tostring(column_ifexists('EventVendor', '')),
+            EventProduct     = tostring(column_ifexists('EventProduct', '')),
+            EventType        = tostring(column_ifexists('EventType', '')),
+            EventResult      = tostring(column_ifexists('EventResult', '')),
+            EventSeverity    = tostring(column_ifexists('EventSeverity', '')),
+            EventMessage     = tostring(column_ifexists('EventMessage', '')),
+            EventCount       = toreal(column_ifexists('EventCount', int(null))),
+            EventRiskScore   = real(null),
+            SrcIpAddr        = tostring(column_ifexists('SrcIpAddr', '')),
+            DstIpAddr        = tostring(column_ifexists('DstIpAddr', '')),
+            SrcPortNumber    = toint(column_ifexists('SrcPortNumber', int(null))),
+            DstPortNumber    = toint(column_ifexists('DstPortNumber', int(null))),
+            DvcIpAddr        = tostring(column_ifexists('DvcIpAddr', '')),
+            DvcHostname      = tostring(column_ifexists('DvcHostname', '')),
+            ActorUsername    = coalesce(tostring(column_ifexists('ActorUsername', '')), tostring(column_ifexists('TargetUsername', ''))),
+            TargetUsername   = tostring(column_ifexists('TargetUsername', '')),
+            UserAgent        = tostring(column_ifexists('HttpUserAgent', '')),
+            AbstractEventId  = tostring(_af.AbstractEventId),
+            AbstractDataset  = tostring(_af.AbstractDataset),
+            AbstractIdentity = '',
+            AbstractMatchedRules = _af.AbstractMatchedRules,
+            AbstractTags     = dynamic(null),
+            AbstractTimestamp = TimeGenerated,
+            AbstractSourceTable = tostring(column_ifexists('Type', ''));
+    let oktaRows = union isfuzzy=true (OktaV2_CL | where set_has_element(nativeVendors, 'okta')), (datatable(TimeGenerated: datetime)[] | where false)
+        | extend
+            EventVendor      = 'Okta',
+            EventProduct     = 'Okta',
+            EventType        = tostring(column_ifexists('EventOriginalType', '')),
+            EventResult      = tostring(column_ifexists('EventResult', '')),
+            EventSeverity    = tostring(column_ifexists('EventSeverity', '')),
+            EventMessage     = tostring(column_ifexists('EventMessage', '')),
+            EventCount       = real(1),
+            EventRiskScore   = real(null),
+            SrcIpAddr        = tostring(column_ifexists('SrcIpAddr', '')),
+            DstIpAddr        = '',
+            SrcPortNumber    = int(null),
+            DstPortNumber    = int(null),
+            DvcIpAddr        = '',
+            DvcHostname      = '',
+            ActorUsername    = tostring(column_ifexists('ActorUsername', '')),
+            TargetUsername   = '',
+            UserAgent        = tostring(column_ifexists('HttpUserAgent', '')),
+            AbstractEventId  = '',
+            AbstractDataset  = '',
+            AbstractIdentity = '',
+            AbstractMatchedRules = dynamic(null),
+            AbstractTags     = dynamic(null),
+            AbstractTimestamp = TimeGenerated,
+            AbstractSourceTable = 'OktaV2_CL';
+    union isfuzzy=true abstractRows, asimRows, oktaRows
+    | where not(disabled)
+    | project-reorder
+        TimeGenerated, EventVendor, EventProduct, EventType, EventResult, EventSeverity,
+        SrcIpAddr, DstIpAddr, SrcPortNumber, DstPortNumber, ActorUsername, EventMessage,
+        EventRiskScore, AbstractEventId, AbstractIdentity, AbstractSourceTable
+};
+ASim_AbstractEvent

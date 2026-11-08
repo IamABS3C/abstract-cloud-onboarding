@@ -45,6 +45,11 @@ RULE_QUERIES = {"c0543ccb-b53d-5e56-917f-9210def2c413": "high-or-critical-event.
                 "7918c399-841e-5466-ade1-8dc5ac08a6c5": "auth-failures-then-success.kql"}
 PLAYBOOK_AUTOMATION = {"e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80", "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091"}
 
+# The parser reads where the deployment stored events: main.bicep passes parserReadsAsim and parserNativeVendors.
+PARSER_KQL = HERE / "content" / "parsers" / "ASim_AbstractEvent.kql"
+PARSER_QUERY = ("[replace(replace(variables('parserQuery'), '__ABSTRACT_READ_ASIM__', if(parameters('parserReadsAsim'), 'true', 'false')), "
+                "'__ABSTRACT_NATIVE_VENDORS__', string(parameters('parserNativeVendors')))]")
+
 ASIM_TABLES = ["ASimAuditEventLogs", "ASimAuthenticationEventLogs", "ASimDnsActivityLogs", "ASimFileEventLogs",
                "ASimNetworkSessionLogs", "ASimProcessEventLogs", "ASimRegistryEventLogs", "ASimWebSessionLogs"]
 ABSTRACT_ROWS = ("union isfuzzy=true (AbstractEventLogs_CL | project TimeGenerated), "
@@ -203,6 +208,9 @@ def build():
             kind = meta["properties"]["kind"]
             cid = meta["properties"]["contentId"]
             pid = f"[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), '{name}')]"
+            r = copy.deepcopy(r)
+            if kind == "Parser":
+                r["properties"]["query"] = PARSER_QUERY
             live = copy.deepcopy(r)
             add_item(kind, cid, p["displayName"], [live], f"{kind}-{cid}", pid,
                      f"[parameters('{SWITCH[kind]}')]", [copy.deepcopy(r), metadata(kind, cid, pid, f"{kind}-{cid}")])
@@ -322,8 +330,10 @@ def build():
                ["deployDataConnectors", "deployParsers", "deployAnalyticsRules", "deployHuntingQueries",
                 "deployWorkbooks", "deployDiscoveryWorkbook", "deployPlaybooks", "deployAutomationRules"]},
             "deployPlaybookAutomationRules": {"type": "bool", "defaultValue": False},
+            "parserReadsAsim": {"type": "bool", "defaultValue": False},
+            "parserNativeVendors": {"type": "array", "defaultValue": []},
         },
-        "variables": {"solutionId": SOLUTION_ID, "logo": logo},
+        "variables": {"solutionId": SOLUTION_ID, "logo": logo, "parserQuery": PARSER_KQL.read_text()},
         "resources": [pkg] + templates + out_res,
         "outputs": {"contentTemplateCount": {"type": "int", "value": len(templates)},
                     "packageId": {"type": "string", "value": PACKAGE_ID}},

@@ -45,6 +45,8 @@ q "OktaV2_CL rows for the Okta sample record received in the last day" \
   "OktaV2_CL | where EventOriginalUid == '$OKTA_UUID' | summarize n = count(), lastTime = max(TimeGenerated), received = max(_TimeReceived) by EventOriginalType, ActorUsername, SrcIpAddr, EventResult, ActorDisplayName"
 q "Microsoft's OktaSSO parser over OktaV2_CL (Okta Single Sign-On solution)" \
   "OktaSSO | where uuid_g == '$OKTA_UUID' or tostring(column_ifexists('uuid_s', '')) == '$OKTA_UUID' | summarize n = count() by eventType_s, actor_alternateId_s, client_ipAddress_s, outcome_result_s"
+q "ASim_AbstractEvent, this run's distinct events by table (Okta scoped by its uuid; OktaV2_CL carries no run tag, so the window is the last ${OKTA_WINDOW:-45m})" \
+  "ASim_AbstractEvent | where AbstractDataset == '$RUN' or (AbstractSourceTable == 'OktaV2_CL' and EventType == 'application.lifecycle.update' and tostring(column_ifexists('EventOriginalUid','')) == '$OKTA_UUID' and TimeGenerated > ago(${OKTA_WINDOW:-45m})) | summarize rows = count(), ids = dcount(AbstractEventId), Sources = make_set(AbstractSourceTable)"
 s "AbstractLake_CL rows for this run (expect only ${RUN}-lake)" \
   "AbstractLake_CL | where tostring(data_stream.dataset) == '$RUN' | project acs_id, TimeGenerated, message"
 q "DCRLogErrors in the last day" \

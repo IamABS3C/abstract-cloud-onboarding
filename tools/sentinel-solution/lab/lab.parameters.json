@@ -9,6 +9,7 @@
     "lakeTableName": { "value": "AbstractLake_CL" },
     "lakeCategories": { "value": ["network"] },
     "nativeVendors": { "value": ["okta"] },
+    "deployPlaybookAutomationRules": { "value": true },
     "principalId": { "value": "bf987b07-10c4-4614-a7d7-f8e2d5a968f8" },
     "tags": { "value": { "purpose": "abstract-sentinel-solution-lab" } }
   }

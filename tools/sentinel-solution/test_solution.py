@@ -86,6 +86,14 @@ def main():
           "allowedValues" not in nv and all(v["name"] in desc for v in vendors) and "unknownVendors" in bicep and "nativeVendors has unsupported values" in bicep,
           f"vendors={[v['name'] for v in vendors]}")
 
+    # The parser is filled in from what the deployment stored; every placeholder must be substituted.
+    kql = (HERE / "content" / "parsers" / "ASim_AbstractEvent.kql").read_text()
+    check("parser KQL carries both deployment placeholders", "__ABSTRACT_READ_ASIM__" in kql and "__ABSTRACT_NATIVE_VENDORS__" in kql)
+    check("parser reads the Abstract table, the ASim tables and the vendor table",
+          all(t in kql for t in ["AbstractEventLogs_CL", "ASimAuthenticationEventLogs", "ASimWebSessionLogs", "OktaV2_CL"]))
+    check("main.bicep tells the parser what the routes stored",
+          "parserReadsAsim: parserReadsAsim" in bicep and "parserNativeVendors: parserNativeVendors" in bicep)
+
     # 3. contentId uniqueness
     content = json.loads(CONTENT.read_text())
     cts = [r for r in content["resources"] if r["type"].endswith("contentTemplates")]
