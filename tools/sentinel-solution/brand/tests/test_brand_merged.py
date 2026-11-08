@@ -30,12 +30,13 @@ def test_connector_tile_and_form_carry_the_mark():
     assert "data:image/svg+xml;base64," in cui["parameters"]["config"]["basics"]["description"]
 
 
-def test_workbook_headers_carry_the_mark():
+def test_workbook_headers_carry_no_data_uri_image():
+    # The portal renders a data: URI in a workbook text item as a broken image (measured 2026-11-08).
     books = [r for r in CONTENT["resources"] if r["type"] == "Microsoft.Insights/workbooks" and "condition" in r]
     assert books
     for b in books:
         data = json.loads(b["properties"]["serializedData"])
-        assert "data:image/svg+xml;base64," in json.dumps(data["items"][0]), b["properties"]["displayName"]
+        assert "data:image" not in json.dumps(data["items"][0]), b["properties"]["displayName"]
 
 
 def test_decided_wording():

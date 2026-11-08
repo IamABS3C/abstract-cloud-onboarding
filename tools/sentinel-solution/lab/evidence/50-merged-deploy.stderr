@@ -1,7 +1,0 @@
-ERROR: {"code": "InvalidTemplateDeployment", "message": "The template deployment 'azure-destination-sentinel-solution' is not valid according to the validation procedure. The following resource provider(s) - 'microsoft.insights/dataCollectionRules (2024-03-11)' reported preflight validation errors. Tracking id is 'fa725f69-73da-4a8e-806f-4576de300b29'. See inner errors for details."}
-
-Inner Errors: 
-{"code": "PreflightValidationCheckFailed", "message": "Preflight validation failed. Please refer to the details for the specific errors."}
-
-Inner Errors: 
-{"code": "InvalidTransform", "target": "Properties.DataFlows[0].TransformKql", "message": "'TransformKql' length should be 15360 characters or less. Specified value has 17525 characters."}

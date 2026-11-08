@@ -12,7 +12,7 @@ The hooks below are kept for reference. The hooks call `apply_brand.brand_docume
 
 | Asset | Where |
 |---|---|
-| `assets/mark.svg` (4,636 B, official mark: gradient id made a UUID, coordinates rounded to 2 places) | Content hub `icon`, connector `logo`, workbook header, `createUiDefinition` description. Inlined as a data URI by `apply_brand.py`. |
+| `assets/mark.svg` (4,636 B, official mark: gradient id made a UUID, coordinates rounded to 2 places) | Content hub `icon`, connector `logo`, `createUiDefinition` description. Inlined as a data URI by `apply_brand.py`. Not in workbook headers: the portal shows a data URI there as a broken image (measured 2026-11-08), so only the marketplace profile's https mark is put there. |
 | `assets/partner-large-300.png`, `partner-medium-90.png`, `partner-small-48.png` | Partner Center offer listing (Marketplace media). Transparent. |
 | `assets/entra-app-215.png` (solid #060608) | Entra app branding, uploaded per tenant. Not done by the templates. |
 | `assets/integration-icon-300.png` | Only if Abstract decides integrations should show Abstract's mark. |

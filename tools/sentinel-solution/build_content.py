@@ -178,10 +178,10 @@ def rewrite_connector(res):
     ui["descriptionMarkdown"] = (
         "**Abstract Security** delivers normalized, enriched, reduced security telemetry into Microsoft Sentinel "
         "through the Azure Monitor Logs Ingestion API. This solution deployed the Data Collection Endpoint, the Data "
-        "Collection Rule and the tables. Events land in AbstractEventLogs_CL and, when the ASIM routes are on, in "
-        "Microsoft's ASim tables. The status below counts Abstract rows in both.")
+        "Collection Rule and the tables. Events land in AbstractEventLogs_CL and, when the routes are on, in "
+        "Microsoft's ASim tables and the lane tables you chose (nativeVendors). The status below counts Abstract rows in all of them.")
     ui["graphQueriesTableName"] = "AbstractEventLogs_CL"
-    ui["graphQueries"] = [{"metricName": "Abstract events received", "legend": "Abstract (Abstract table + ASim tables)",
+    ui["graphQueries"] = [{"metricName": "Abstract events received", "legend": "Abstract (Abstract, ASim and lane tables)",
                            "baseQuery": native_expr("connectorBase")}]
     ui["dataTypes"] = [{"name": "AbstractEventLogs_CL", "lastDataReceivedQuery": native_expr("connectorLast")}]
     ui["connectivityCriteria"] = [{"type": "IsConnectedQuery", "value": [native_expr("connectorConnected")]}]

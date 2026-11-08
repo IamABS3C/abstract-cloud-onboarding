@@ -144,8 +144,10 @@ def apply_workbook_text(ctx, serialized, file, name):
     lead = next((v["lead"] for k, v in ctx.b["workbooks"].items() if k in lines[0]), None)
     if lead and len(lines) > 1 and lines[0].startswith("#") and CLAIM_LINE.search(lines[1]):
         lines[1] = lead
-    img = f'<img src="{ctx.mark_uri}" width="40" alt="{ctx.b["product"]["shortName"]}"/>'
-    first["content"]["json"] = img + "\n" + "\n".join(lines)
+    # Measured 2026-11-08 in the Azure portal: a workbook text item shows a data: URI image as a broken image with its alt
+    # text. Only an https mark (the marketplace profile) is put in the header; the private profile leaves the header text only.
+    img = f'<img src="{ctx.mark_uri}" width="40" alt="{ctx.b["product"]["shortName"]}"/>\n' if ctx.mark_uri.startswith("https://") else ""
+    first["content"]["json"] = img + "\n".join(lines)
     ctx.hit("workbook.header", file)
     return json.dumps(wb, **style) + tail
 
