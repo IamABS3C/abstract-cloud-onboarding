@@ -1,0 +1,44 @@
+# 2026-11-08T10:35:53Z after portal Deploy, second click (first click failed: see 05-*.png)
+## RG resources
+Microsoft.OperationalInsights/workspaces	abstract-ccf-lab-ws
+Microsoft.OperationsManagement/solutions	SecurityInsights(abstract-ccf-lab-ws)
+microsoft.insights/dataCollectionEndpoints	ASI-f17bdc99-d3c8-4de5-a008-f3083c455161
+Microsoft.Insights/dataCollectionRules	Microsoft-Sentinel-Abstract-Push-DCR-f17bdc99-d3c
+## Entra app(s)
+Abstract Security Sentinel Push Connector	5910dd79-fd92-4b4d-91c3-0d3158351917	2026-11-08T10:35:02Z	1
+## Tables
+OktaV2_CL	Analytics	30
+AbstractEventLogs_CL	Analytics	30
+AbstractLake_CL	Auxiliary	365
+## DCR Microsoft-Sentinel-Abstract-Push-DCR-f17bdc99-d3c
+kind None state Succeeded immutableId dcr-a91e0495104944448fa734aca3b4817d dce ASI-f17bdc99-d3c8-4de5-a008-f3083c455161 endpoints None
+streams ['Custom-AbstractEventLogs_CL'] ncols [75]
+ flow ['Custom-AbstractEventLogs_CL'] -> Custom-AbstractEventLogs_CL kql 11103
+ flow ['Custom-AbstractEventLogs_CL'] -> Microsoft-ASimAuditEventLogs kql 5448
+ flow ['Custom-AbstractEventLogs_CL'] -> Microsoft-ASimAuthenticationEventLogs kql 3404
+ flow ['Custom-AbstractEventLogs_CL'] -> Microsoft-ASimDnsActivityLogs kql 3900
+ flow ['Custom-AbstractEventLogs_CL'] -> Microsoft-ASimFileEventLogs kql 3922
+ flow ['Custom-AbstractEventLogs_CL'] -> Microsoft-ASimNetworkSessionLogs kql 4376
+ flow ['Custom-AbstractEventLogs_CL'] -> Microsoft-ASimProcessEventLogs kql 4387
+ flow ['Custom-AbstractEventLogs_CL'] -> Microsoft-ASimRegistryEventLogs kql 3380
+ flow ['Custom-AbstractEventLogs_CL'] -> Microsoft-ASimWebSessionLogs kql 3894
+ flow ['Custom-AbstractEventLogs_CL'] -> Custom-AbstractLake_CL kql 11098
+ flow ['Custom-AbstractEventLogs_CL'] -> Custom-OktaV2_CL kql 4388
+ flow ['Custom-AbstractEventLogs_CL'] -> Microsoft-CommonSecurityLog kql 831
+## Role assignments on DCR
+Monitoring Metrics Publisher	ServicePrincipal	5910dd79-fd92-4b4d-91c3-0d3158351917	ecfec890-67c7-4aec-9daf-054828646078
+## DCE
+ASI-f17bdc99-d3c8-4de5-a008-f3083c455161	https://asi-f17bdc99-d3c8-4de5-a008-f3083c455161-gokb.eastus-1.ingest.monitor.azure.com
+## dataConnectors
+[
+  {
+    "app": "5910dd79-fd92-4b4d-91c3-0d3158351917",
+    "dcrId": "dcr-a91e0495104944448fa734aca3b4817d",
+    "def": "AbstractSecurityPush",
+    "endpoint": "https://asi-f17bdc99-d3c8-4de5-a008-f3083c455161-gokb.eastus-1.ingest.monitor.azure.com",
+    "kind": "Push",
+    "name": "AbstractSecurityPushConnectorbcd3b194-ec16-41f7-91c4-63b177d27797",
+    "sp": "ecfec890-67c7-4aec-9daf-054828646078",
+    "stream": "Custom-AbstractEventLogs_CL"
+  }
+]
