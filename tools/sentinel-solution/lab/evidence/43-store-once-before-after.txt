@@ -1,36 +1,36 @@
 ### Abstract Security - Pipeline Overview / Events ingested over time
-  old: [{"Count": "2"}]
-  new: [{"Count": "2"}]
+  old: [{"Bins": "2", "Total": "19"}]
+  new: [{"Bins": "2", "Total": "551"}]
 ### Abstract Security - Pipeline Overview / Total Abstract events (7d)
-  old: [{"Events": "73"}]
-  new: [{"Events": "1824"}]
+  old: [{"Events": "19"}]
+  new: [{"Events": "548"}]
 ### Abstract Security - Pipeline Overview / Events by product
-  old: [{"Events": "72", "product": "Cloudtrail"}, {"Events": "1", "product": "labdetect"}]
-  new: [{"Events": "1806", "product": "Cloudtrail"}, {"Events": "12", "product": "labauth"}, {"Events": "1", "product": "labdetect"}, {"Events": "1", "product": "labfw"}, {"Events": "1", "product": "Okta"}]
+  old: [{"Events": "18", "product": "Cloudtrail"}, {"Events": "1", "product": "labdetect"}]
+  new: [{"Events": "533", "product": "Cloudtrail"}, {"Events": "12", "product": "labauth"}, {"Events": "1", "product": "labdetect"}, {"Events": "1", "product": "labfw"}, {"Events": "1", "product": "Okta"}]
 ### Abstract Security - Pipeline Overview / Events by severity
-  old: [{"Events": "72", "severity": ""}, {"Events": "1", "severity": "high"}]
-  new: [{"Events": "72", "severity": ""}, {"Events": "1", "severity": "high"}, {"Events": "1730", "severity": "informational"}, {"Events": "13", "severity": "low"}]
+  old: [{"Events": "1", "severity": "high"}, {"Events": "18", "severity": ""}]
+  new: [{"Events": "516", "severity": "informational"}, {"Events": "1", "severity": "high"}, {"Events": "18", "severity": ""}, {"Events": "13", "severity": "low"}]
 ### Abstract Security - Pipeline Overview / Ingested volume (GB) — pair with Abstract source volume for $ saved
-  old: [{"Events": "73", "SentinelGB": "0"}]
-  new: [{"Events": "1811", "SentinelGB": "0.016"}]
+  old: [{"Events": "19", "SentinelGB": "0"}]
+  new: [{"Events": "548", "SentinelGB": "0.005"}]
 ### Abstract Security - Value & ROI / Reduction & cost summary
-  old: [{"Aggregation ratio (raw:ingested)": "1", "Ingested GB": "0", "Ingested events": "73", "Raw events represented": "73", "Saved by aggregation/dedupe ($)": "0", "Saved by upstream filtering ($)": "0", "Sentinel cost (period, $)": "0"}]
-  new: [{"Aggregation ratio (raw:ingested)": "1", "Ingested GB": "0.016", "Ingested events": "1806", "Raw events represented": "1806", "Saved by aggregation/dedupe ($)": "0", "Saved by upstream filtering ($)": "0", "Sentinel cost (period, $)": "0.07"}]
+  old: [{"Aggregation ratio (raw:ingested)": "1", "Ingested GB": "0", "Ingested events": "19", "Raw events represented": "19", "Saved by aggregation/dedupe ($)": "0", "Saved by upstream filtering ($)": "0", "Sentinel cost (period, $)": "0"}]
+  new: [{"Aggregation ratio (raw:ingested)": "1", "Ingested GB": "0.005", "Ingested events": "548", "Raw events represented": "548", "Saved by aggregation/dedupe ($)": "0", "Saved by upstream filtering ($)": "0", "Sentinel cost (period, $)": "0.02"}]
 ### Abstract Security - Value & ROI / Raw events represented vs. ingested (aggregation/dedupe at work)
-  old: [{"Count": "2"}]
-  new: [{"Count": "2"}]
+  old: [{"Bins": "2", "Total": "19"}]
+  new: [{"Bins": "2", "Total": "548"}]
 ### Abstract Security - Value & ROI / Ingested GB by product (top cost drivers)
-  old: [{"IngestedGB": "0.0002", "product": "Cloudtrail"}, {"IngestedGB": "0", "product": "labdetect"}]
-  new: [{"IngestedGB": "0.016", "product": "Cloudtrail"}, {"IngestedGB": "0.0001", "product": "labauth"}, {"IngestedGB": "0", "product": "Okta"}, {"IngestedGB": "0", "product": "labfw"}, {"IngestedGB": "0", "product": "labdetect"}]
+  old: [{"IngestedGB": "0", "product": "labdetect"}, {"IngestedGB": "0", "product": "Cloudtrail"}]
+  new: [{"IngestedGB": "0.0048", "product": "Cloudtrail"}, {"IngestedGB": "0.0001", "product": "labauth"}, {"IngestedGB": "0", "product": "labdetect"}, {"IngestedGB": "0", "product": "labfw"}, {"IngestedGB": "0", "product": "Okta"}]
 ### Abstract Security - Value & ROI / Enrichment coverage (scored / rule-matched / tagged upstream)
-  old: [{"% risk-scored": "0", "% rule-matched": "0", "% tagged": "0", "Enriched identities": "0", "Events": "72"}]
-  new: [{"% risk-scored": "0", "% rule-matched": "0", "% tagged": "0", "Enriched identities": "0", "Events": "1788", "Events with enrichment fields": "72"}]
+  old: [{"% risk-scored": "0", "% rule-matched": "0", "% tagged": "0", "Enriched identities": "0", "Events": "19"}]
+  new: [{"% risk-scored": "0", "% rule-matched": "0", "% tagged": "0", "Enriched identities": "0", "Events": "548", "Events with enrichment fields": "19"}]
 ### Abstract Security - Value & ROI / Events by severity (post-pipeline)
-  old: [{"Events": "71", "severity": ""}, {"Events": "1", "severity": "high"}]
-  new: [{"Events": "71", "severity": ""}, {"Events": "1", "severity": "high"}, {"Events": "1700", "severity": "informational"}, {"Events": "13", "severity": "low"}]
+  old: [{"Events": "1", "severity": "high"}, {"Events": "18", "severity": ""}]
+  new: [{"Events": "18", "severity": ""}, {"Events": "1", "severity": "high"}, {"Events": "516", "severity": "informational"}, {"Events": "13", "severity": "low"}]
 ### Hunting / Abstract - Daily value & reduction summary
-  old: [{"AggregationRatio": "1", "Day": "2026-11-08T00:00:00Z", "HighCritical": "None", "Incidents": "None", "Ingested": "72", "IngestedGB": "0.0002", "Insights": "None", "RawRepresented": "72"}]
-  new: [{"AggregationRatio": "1", "Day": "2026-11-08T00:00:00Z", "HighCritical": "None", "Incidents": "None", "Ingested": "1782", "IngestedGB": "0.016", "Insights": "None", "RawRepresented": "1782"}]
+  old: [{"AggregationRatio": "1", "Day": "2026-11-08T00:00:00Z", "HighCritical": "None", "Incidents": "None", "Ingested": "19", "IngestedGB": "0", "Insights": "None", "RawRepresented": "19"}]
+  new: [{"AggregationRatio": "1", "Day": "2026-11-08T00:00:00Z", "HighCritical": "None", "Incidents": "None", "Ingested": "548", "IngestedGB": "0.0049", "Insights": "None", "RawRepresented": "548"}]
 
 ### Rules and connector tile: rows the OLD and NEW forms can see for Okta
   auth rule, old: [{"Failures": "20", "OktaRows": "0", "Rows": "348"}]

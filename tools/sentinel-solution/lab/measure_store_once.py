@@ -60,8 +60,8 @@ for book, title, q in tile_queries():
         continue
     seen.add(q)
     print(f"### {book} / {title}")
-    print("  old:", json.dumps(run(params(q.replace("| render timechart", "| count").replace("| render barchart", "").replace("| render piechart", ""))))[:400])
-    print("  new:", json.dumps(run(params(new_form(q).replace("| render timechart", "| count").replace("| render barchart", "").replace("| render piechart", ""))))[:400])
+    print("  old:", json.dumps(run(params(q.replace("| render timechart", "| summarize Bins = count(), Total = sum(toreal(column_ifexists('Events', column_ifexists('Ingested into Sentinel', 0))))").replace("| render barchart", "").replace("| render piechart", ""))))[:400])
+    print("  new:", json.dumps(run(params(new_form(q).replace("| render timechart", "| summarize Bins = count(), Total = sum(toreal(column_ifexists('Events', column_ifexists('Ingested into Sentinel', 0))))").replace("| render barchart", "").replace("| render piechart", ""))))[:400])
 
 print("\n### Rules and connector tile: rows the OLD and NEW forms can see for Okta")
 RULES = S / "content" / "rules"

@@ -100,3 +100,8 @@ OktaV2_CL rows ingested after 12:58Z, excluding the application.lifecycle sample
 ASimAuditEventLogs + ASimAuthenticationEventLogs rows ingested after 12:58Z with EventVendor =~ okta: 0 rows.
 The same query for the sol run shows 1 ASimAuthenticationEventLogs and 1 ASimNetworkSessionLogs row for its non-Okta events, so those tables were being written (evidence 42).
 No natural Okta burst has arrived from QA1 since the redeploy, so the post-exclusion state is proven only by direct DCR posts.
+
+### Rule coverage, measured 2026-11-08 13:55Z
+Auth rule's auth leg, over the workspace P2D, Okta rows: old form 0 of 348, new form 21 of 369. Of the 21, 12 are the direct-posted captured sign-ins and 9 are the natural 12:55Z sign-ins that also sit in ASimAuthenticationEventLogs from the pre-exclusion routing (counted twice until they age out; steady state does not double-count, since parserNativeVendors is [] when exclusion or store-once is off; inferred from the deployment logic, not re-measured).
+High-or-critical rule: not exercised. OktaV2_CL has 25 rows in P2D, all EventSeverity Informational, so the rule's Okta leg has no High row to return; its zero is real and is not a proof of the leg.
+Connector tile rows, P2D: old form 4184, new form 4209.
