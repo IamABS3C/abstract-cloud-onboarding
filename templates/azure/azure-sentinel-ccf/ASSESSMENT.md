@@ -44,7 +44,6 @@ Test events, sent with the Deploy-created app (`05-send-push-test.txt`, HTTP 204
 | `CommonSecurityLog` | 1 row, CEF header in `DeviceVendor`/`DeviceProduct`/`Activity`/`LogSeverity`, `SourceIP`/`DestinationIP` from ACS |
 | `OktaV2_CL` | 1 row from Microsoft's own transform over `event.original` |
 | `AbstractLake_CL` (Auxiliary, via /search) | 1 row, the lake event only |
-| `DCRLogErrors` | 0 rows |
 
 The first query returned 0 for the Abstract table five minutes after sending; the retry at 12 minutes returned 5. New-table latency, not a loss. The other 5 lanes were not exercised (dns, file, process, registry, websession): the DCR accepted them, no event was sent.
 
@@ -54,6 +53,8 @@ Limits found, and how they were handled:
 - CEF lane routes only when `event.original` starts exactly with `CEF:`. Syslog-prefixed CEF (`<134>... CEF:0|...`) falls through to the Abstract table and is not in the CSL lane. Its header-to-column mapping is inferred from the CEF spec and is not proven against any vendor's content.
 - Portal-only step: preview, Azure portal only per Microsoft, and that experience retires 2027-03-31. Not tested from the Defender portal.
 - Secret lifecycle: one secret, two years, no rotation in the connector. Rotation must happen in Entra and be re-entered in Abstract.
+- No DCR error logging: the portal creates the DCR without the diagnostic setting that `enableDcrErrorLogs` adds in the template path, so rejected or malformed events go nowhere you can read. The `DCRLogErrors` check here is empty for that reason, and it does not show there were no errors (inferred from the setting's absence).
+- Deploy takes no parameters (measured: the confirmation is OK or Cancel). Lane choices are frozen at package build: which ASIM schemas, which lake categories, and whether routed events also stay in the Abstract table. As built they do, so every ASim, Okta and CEF event is stored twice (measured: auth, netsession, okta and cef all also appear in `AbstractEventLogs_CL`). `main.bicep` has a switch for each of these.
 - Whether Abstract's real destination works against this DCR is **unproven**. The sender mirrors the payload shape of `azure-sentinel-solution/lab/send_test_events.py`, it is not the destination.
 
 ### 2. CCF Pull (RestApiPoller): Abstract insights
@@ -68,6 +69,7 @@ Measured against a lab-owned Azure Function serving the two complete records fro
 - Rows landed in both `AbstractInsights_CL` and `ASimAlertEventLogs`, with status, severity and id mapped.
 
 Limits:
+- **Status changes do not sync.** `created_date` selects "only insights created on any of these days" (spec). An insight closed, re-scored or given a verdict on a later day is never fetched again, so Sentinel keeps its first-day state. This is the most important limit of the pull path.
 - **Duplicates by design.** With only a day filter, every poll re-pulls that day's insights. Read with `summarize arg_max(TimeGenerated, *) by InsightId_s`. A timestamp filter (`updated_after`) on the Abstract API would remove this; that is an API gap, not a CCF limit.
 - CountBasedPaging requests no page, then page 1, then page 2. The mock's two records were stored twice in that poll (cause inferred). Paging is off in the shipped template; one call with `page_size=500`, newest first. Days above 500 new insights lose the overflow.
 - The poll that followed the paging change is **unproven** for rows; the mock logged the single request at 10:59Z, and no row has landed from it yet. Poll cadence beyond the first hour is unproven.
@@ -89,7 +91,7 @@ Measured (`06`, `07`, `11-ti-management-view.txt`, `15-defender-intel-management
 
 Meaning:
 - The table is writable (documented on tables-features, measured). A row written that way is a log row, not an indicator: it never reaches the TI management view, so no expiry, revoke or dedup lifecycle. Whether `TI map` rules that read the table would match it is inferred, not proven. Do not recommend it.
-- The upload API is the path. Documented, https://learn.microsoft.com/azure/sentinel/stix-objects-api: preview, ARM-audience token, Microsoft Sentinel Contributor on the workspace, 100 objects per call, about 10,000 per minute. The 80,000-record QA1 Intel Gallery is about 8 minutes at that rate (arithmetic, not measured).
+- The upload API is the path. Documented, https://learn.microsoft.com/azure/sentinel/stix-objects-api: preview, ARM-audience token, Microsoft Sentinel Contributor on the workspace, 100 objects per call, about 10,000 per minute. QA1's Intel Gallery reports `totalRecords` 80,000 (a round total, possibly a cap); that many would take about 8 minutes at that rate (arithmetic, not measured).
 - A TAXII feed is not available: Sentinel's TAXII connector is a client, documented at https://learn.microsoft.com/azure/sentinel/connect-threat-intelligence-taxii, and the Abstract spec has 0 `taxii` paths (Abstract is a TAXII client only, per the integration catalog in memory).
 
 `ti/abstract_ti_to_sentinel.py` reads Intel Gallery records. The mapping is measured against QA1 `threat__intel__model_` (`Type` is `Domain`/`url`/`sha256_hash`; `N/A` means empty; `Labels` comes in four shapes). IP aliases are inferred, because no IP record was sampled. Model field names differ per tenant, so check `GET /v1/models/{id}` before pointing this at one.
@@ -100,9 +102,9 @@ Not built: the scheduler. Options are a Logic App with the Sentinel "Upload STIX
 
 | Option | Automates | Limits | DataBahn | Abstract's edge |
 |---|---|---|---|---|
-| CCF Push package (this) | App, secret, DCE, DCR with every lane, tables, role | Preview, Azure-portal step retiring 2027-03-31, 2-year secret, 12/20 dataflows used | Same button, 3 `_CL` tables, own telemetry only (repo 6acbb1dc) | Same click, 12 lanes: ASim + CSL + vendor native + lake |
+| CCF Push package (this) | App, secret, DCE, DCR with every lane, tables, role | Preview, Azure-portal step retiring 2027-03-31, 2-year secret, no DCR error logging, no parameters at Deploy so lane choices are fixed at build, every routed event stored twice, 12/20 dataflows used | Same button, 3 `_CL` tables, own telemetry only (repo 6acbb1dc) | Same click, 12 lanes: ASim + CSL + vendor native + lake |
 | One-deploy solution (existing, main.bicep) | Data plane plus content, no portal step, no portal timer | Customer creates the app or uses the Graph template | No public equivalent | Keep for anyone not on Azure-portal Sentinel |
-| RestApiPoller insights | Microsoft hosts the poller; 2 tables | Re-pulls the day; 500 per poll | No public equivalent found | Replaces the Logic App on the Data Collector API, whose support ended 2026-09-14 (https://learn.microsoft.com/azure/azure-monitor/logs/custom-logs-migrate) |
+| RestApiPoller insights | Microsoft hosts the poller; 2 tables | Later status changes never arrive; re-pulls the day; 500 per poll | No public equivalent found | Replaces the Logic App on the Data Collector API, whose support ended 2026-09-14 (https://learn.microsoft.com/azure/azure-monitor/logs/custom-logs-migrate) |
 | STIX upload | Indicators in table and management view, deterministic ids, TLP, labels | Preview; needs a scheduler and a Sentinel Contributor identity | Unsourced | Abstract's Intel Gallery of many feeds, sent as one curated source |
 | TI via Logs Ingestion | Table rows only | Not in management view | n/a | Do not ship |
 | TAXII server | Pull by Sentinel | Abstract has no server | n/a | Roadmap item only |
@@ -111,7 +113,7 @@ Not built: the scheduler. Options are a Logic App with the Sentinel "Upload STIX
 
 1. Ship the Push package as the Content hub connector. It matches DataBahn's click and does more. Before publishing, prove it against the real Abstract destination in QA1 and resolve the two portal-experience risks (test from Defender; decide what happens after 2027-03-31).
 2. Keep the one-deploy solution as the default for automation. Offer the connector as the portal path.
-3. Ship the RestApiPoller as the supported insights path, with `updated_after` on `/v1/insights/` raised as a platform request so it stops re-pulling the day.
+3. Treat the RestApiPoller as interim, blocked on an `updated_after` filter on `/v1/insights/`. Without it Sentinel never sees status changes made on a later day, and the poller re-pulls each day.
 4. Deliver TI through the STIX upload API with `ti/abstract_ti_to_sentinel.py` behind a Logic App or an Abstract export. Drop the Logs Ingestion route.
 
 ## Files and how to deploy them
