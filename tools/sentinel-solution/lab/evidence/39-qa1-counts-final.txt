@@ -94,3 +94,9 @@ Natural Okta events reached this DCR through route T57xKVHQ32 after the first co
   OktaV2_CL: 11 rows, 11 distinct EventOriginalUid (auth_via_mfa 3, session.start 2, sso 2, verify 2, policy.evaluate_sign_on 2)
   ASimAuthenticationEventLogs: 9 rows; ASimAuditEventLogs: 2 rows; same event times and vendor okta
   So each of the 11 was stored twice, as the old routing does. The pipeline metrics for route pipeline crJk4HPIHj showed 0 bytes for this period while those rows arrived, so those metrics cannot be used for this route.
+
+### Exclusion after the redeploy (measured 2026-11-08 13:52Z; DCR changed 12:57:28Z)
+OktaV2_CL rows ingested after 12:58Z, excluding the application.lifecycle sample: 12 rows, 12 distinct uuids (the captured Okta sign-ins, dataset solok-20261108131800 posted directly to the DCR).
+ASimAuditEventLogs + ASimAuthenticationEventLogs rows ingested after 12:58Z with EventVendor =~ okta: 0 rows.
+The same query for the sol run shows 1 ASimAuthenticationEventLogs and 1 ASimNetworkSessionLogs row for its non-Okta events, so those tables were being written (evidence 42).
+No natural Okta burst has arrived from QA1 since the redeploy, so the post-exclusion state is proven only by direct DCR posts.

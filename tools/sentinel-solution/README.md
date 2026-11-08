@@ -26,7 +26,7 @@ One Azure Resource Manager deployment sets up everything needed to receive Abstr
 | Item | Installed as |
 |---|---|
 | Data connector tile *Abstract Security (Security Data Pipeline)* | Status is a query on `AbstractEventLogs_CL` plus Abstract rows in the ASim tables |
-| Parser `ASim_AbstractEvent` | Workspace function, used by the hunting queries |
+| Parser `ASim_AbstractEvent` | Workspace function, used by the hunting queries and workbooks |
 | Analytics rule *Abstract Security - High or Critical event* | Disabled. Reads `AbstractEventLogs_CL` and the ASim tables directly |
 | Analytics rule *Abstract - Repeated auth failures followed by success* | Disabled. Reads `AbstractEventLogs_CL` and `ASimAuthenticationEventLogs` directly |
 | Hunting queries *Rare or newly-seen product*, *High cumulative-risk identities*, *Daily value & reduction summary* | Saved searches |

@@ -119,3 +119,7 @@ KQL: AbstractLake_CL | where tostring(data_stream.dataset) == 'sol-2026110813180
 ### DCRLogErrors in the last day
 KQL: DCRLogErrors | summarize n = count() by OperationName, Message
   (zero on try 1, retrying in 60 s)
+  (zero on try 2, retrying in 60 s)
+  (zero on try 3, retrying in 60 s)
+[]
+
