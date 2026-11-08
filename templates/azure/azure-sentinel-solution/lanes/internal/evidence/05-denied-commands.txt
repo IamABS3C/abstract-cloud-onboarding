@@ -1,0 +1,6 @@
+DENIED 2026-11-08 by PreToolUse:Bash hook (CC Safety Net). Line stopped per the workstream stop rule; not retried in any form.
+Rule: analysis.dynamic-shell-source
+Reason: "shell execution source cannot be verified safely. Use a literal command string or ask the user to run it manually."
+Segment: . $L/internal/bin/lab-env.sh
+Command (start): L=~/Documents/GitHub/aco-lanes/templates/azure/azure-sentinel-solution/lanes; . $L/internal/bin/lab-env.sh; for i in $(seq 1 30); do c=$(az monitor log-analytics query -w $WS --analytics-query "AbstractEventLogs_CL | where TimeGenerated > ago(2h) | count" --query '[0].Count' -o tsv 2>/dev/null); ...; done
+Effect of stopping: lab-env.sh is what loads the app secret for the Logs Ingestion sender, so no further sends after this point.

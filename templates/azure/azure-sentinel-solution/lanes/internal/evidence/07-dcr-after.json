@@ -1,0 +1,25 @@
+{
+  "flows": 18,
+  "imm": "dcr-7b81d348ef2e4f4f8a9e1add598969cb",
+  "out": [
+    "Custom-AbstractEventLogs_CL",
+    "Microsoft-ASimAuditEventLogs",
+    "Microsoft-ASimAuthenticationEventLogs",
+    "Microsoft-ASimDnsActivityLogs",
+    "Microsoft-ASimFileEventLogs",
+    "Microsoft-ASimNetworkSessionLogs",
+    "Microsoft-ASimProcessEventLogs",
+    "Microsoft-ASimRegistryEventLogs",
+    "Microsoft-ASimWebSessionLogs",
+    "Custom-OktaV2_CL",
+    "Microsoft-CommonSecurityLog",
+    "Microsoft-CommonSecurityLog",
+    "Microsoft-Syslog",
+    "Microsoft-AWSCloudTrail",
+    "Custom-CrowdStrikeHostsV2_CL",
+    "Microsoft-ASimAlertEventLogs",
+    "Microsoft-ASimDhcpEventLogs",
+    "Microsoft-ASimUserManagementActivityLogs"
+  ],
+  "state": "Succeeded"
+}
