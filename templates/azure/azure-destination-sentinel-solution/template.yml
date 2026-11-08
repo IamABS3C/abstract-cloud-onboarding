@@ -47,8 +47,8 @@ creates:
 - Monitoring Metrics Publisher on the Data Collection Rule for principalId, when it is set
 - A diagnostic setting sending the rule's ingestion errors to DCRLogErrors (enableDcrErrorLogs, on by default)
 - 'Optional routes on the same rule: one ASIM dataflow per schema in asimSchemas (enableAsim), the lake table on
-  the Auxiliary plan (lakeTableName and lakeCategories), and one vendor-native dataflow and table per entry in nativeVendors
-  (okta: OktaV2_CL, created if missing)'
+  the Auxiliary plan (lakeTableName and lakeCategories), and one vendor-native or ASIM dataflow per entry in nativeVendors
+  (okta and crowdstrike-hosts create their table if missing)'
 - The Content hub package Abstract Security for Microsoft Sentinel (contentPackages, one contentTemplate per item,
   and metadata linking each installed item to the package)
 - 'Behind its own switch each: the data connector tile, the ASim_AbstractEvent parser, the analytics rules High or
@@ -74,7 +74,7 @@ prerequisites:
   deployment and select Redeploy). deploy.sh does this by itself: it waits 3 minutes and runs once more. A rerun
   changes nothing that already succeeded, and the rule keeps its immutable ID.'
 - 'Azure allows 20 dataflows per Data Collection Rule. This rule uses 1 catch-all, 1 per ASIM schema (up to 8),
-  1 for the lake and 1 per vendor in nativeVendors, so 11 at most today. The template counts them before it changes
+  1 for the lake and 1 per entry in nativeVendors, so 19 at most today. The template counts them before it changes
   anything and stops with "The Data Collection Rule would have N dataflows; Azure allows 20"; the output dataFlowCount
   reports the number deployed.'
 - 'With deployPlaybookAutomationRules: grant Microsoft Sentinel Automation Contributor on this resource group to
@@ -276,12 +276,14 @@ parameters:
 - name: nativeVendors
   type: array
   required: false
-  description: 'Vendors whose raw record (event.original) the rule also writes into that vendor''s own Sentinel table,
-    with the transformation Microsoft publishes for the vendor''s connector, so the vendor''s Content hub solution
-    works unchanged. Supported: okta (OktaV2_CL, the table of the Okta Single Sign-On solution, created if missing).
-    Use it instead of, not as well as, Microsoft''s own connector for that vendor, or every event arrives twice. Each
-    vendor adds one dataflow of the 20 a rule allows; an unsupported name stops the deployment before any change. Default:
-    none. Example: [''okta''].'
+  description: 'Vendors and Microsoft tables the rule also writes to, one dataflow each of the 20 a rule allows, so
+    Microsoft''s own Content hub content works unchanged on Abstract-delivered data. Supported: okta (OktaV2_CL, created
+    if missing), crowdstrike-hosts (CrowdStrikeHostsV2_CL, created if missing), csl-cef (CEF lines into CommonSecurityLog),
+    csl-acs (Cisco ASA, Fortinet FortiGate and F5 ASM into CommonSecurityLog), syslog (Linux, Nutanix and Infoblox lines
+    into Syslog), aws-cloudtrail (AWSCloudTrail), and the ASIM schemas asim-alert (Abstract findings into ASimAlertEventLogs),
+    asim-dhcp (ASimDhcpEventLogs) and asim-user-management (ASimUserManagementActivityLogs). Use a vendor entry instead
+    of, not as well as, Microsoft''s own connector for that vendor, or every event arrives twice. An unsupported name
+    stops the deployment before any change. Default: none. Example: [''okta'', ''csl-cef''].'
   default: []
   example:
   - okta

@@ -946,6 +946,91 @@
               }
             },
             {
+              "name": "tbl_csl-cef",
+              "type": "Microsoft.Solutions.ArmApiControl",
+              "request": {
+                "method": "GET",
+                "path": "[if(equals(steps('basics').workspaceMode, 'new'), '/providers/Microsoft.OperationalInsights/operations?api-version=2022-10-01', concat(concat(concat('/subscriptions/', steps('basics').resourceScope.subscription.subscriptionId, '/resourceGroups/', steps('basics').resourceScope.resourceGroup.name), '/providers/Microsoft.OperationalInsights/workspaces/', coalesce(steps('basics').workspaceExisting, 'none')), '/tables/CommonSecurityLog?api-version=2022-10-01'))]"
+              }
+            },
+            {
+              "name": "status_csl-cef",
+              "type": "Microsoft.Common.InfoBox",
+              "visible": "[not(equals(steps('basics').workspaceMode, 'new'))]",
+              "options": {
+                "icon": "Info",
+                "text": "[concat('CEF sources: table CommonSecurityLog ', if(empty(coalesce(steps('vendors').tbl_csl-cef.properties.plan, '')), 'is not in this workspace yet (the deployment creates it)', 'already exists'), '. Microsoft solution Common Event Format: ', if(empty(coalesce(first(filter(coalesce(steps('vendors').pkgApi.value, parse('[]')), (p) => equals(p.properties.contentId, 'azuresentinel.azure-sentinel-solution-commoneventformat'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version), 'not installed. Install it from Microsoft Sentinel > Content hub to get its parsers, rules and workbooks.', concat('installed, version ', coalesce(first(filter(coalesce(steps('vendors').pkgApi.value, parse('[]')), (p) => equals(p.properties.contentId, 'azuresentinel.azure-sentinel-solution-commoneventformat'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version, '.')))]"
+              }
+            },
+            {
+              "name": "tbl_csl-acs",
+              "type": "Microsoft.Solutions.ArmApiControl",
+              "request": {
+                "method": "GET",
+                "path": "[if(equals(steps('basics').workspaceMode, 'new'), '/providers/Microsoft.OperationalInsights/operations?api-version=2022-10-01', concat(concat(concat('/subscriptions/', steps('basics').resourceScope.subscription.subscriptionId, '/resourceGroups/', steps('basics').resourceScope.resourceGroup.name), '/providers/Microsoft.OperationalInsights/workspaces/', coalesce(steps('basics').workspaceExisting, 'none')), '/tables/CommonSecurityLog?api-version=2022-10-01'))]"
+              }
+            },
+            {
+              "name": "status_csl-acs",
+              "type": "Microsoft.Common.InfoBox",
+              "visible": "[not(equals(steps('basics').workspaceMode, 'new'))]",
+              "options": {
+                "icon": "Info",
+                "text": "[concat('Cisco ASA, FortiGate and F5 ASM: table CommonSecurityLog ', if(empty(coalesce(steps('vendors').tbl_csl-acs.properties.plan, '')), 'is not in this workspace yet (the deployment creates it)', 'already exists'), '. Microsoft solution Common Event Format: ', if(empty(coalesce(first(filter(coalesce(steps('vendors').pkgApi.value, parse('[]')), (p) => equals(p.properties.contentId, 'azuresentinel.azure-sentinel-solution-commoneventformat'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version), 'not installed. Install it from Microsoft Sentinel > Content hub to get its parsers, rules and workbooks.', concat('installed, version ', coalesce(first(filter(coalesce(steps('vendors').pkgApi.value, parse('[]')), (p) => equals(p.properties.contentId, 'azuresentinel.azure-sentinel-solution-commoneventformat'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version, '.')))]"
+              }
+            },
+            {
+              "name": "tbl_syslog",
+              "type": "Microsoft.Solutions.ArmApiControl",
+              "request": {
+                "method": "GET",
+                "path": "[if(equals(steps('basics').workspaceMode, 'new'), '/providers/Microsoft.OperationalInsights/operations?api-version=2022-10-01', concat(concat(concat('/subscriptions/', steps('basics').resourceScope.subscription.subscriptionId, '/resourceGroups/', steps('basics').resourceScope.resourceGroup.name), '/providers/Microsoft.OperationalInsights/workspaces/', coalesce(steps('basics').workspaceExisting, 'none')), '/tables/Syslog?api-version=2022-10-01'))]"
+              }
+            },
+            {
+              "name": "status_syslog",
+              "type": "Microsoft.Common.InfoBox",
+              "visible": "[not(equals(steps('basics').workspaceMode, 'new'))]",
+              "options": {
+                "icon": "Info",
+                "text": "[concat('Syslog (Linux, Nutanix, Infoblox): table Syslog ', if(empty(coalesce(coalesce(steps('vendors').tbl_syslog.properties, parse('{\"plan\":\"\",\"retentionInDays\":0,\"totalRetentionInDays\":0}')).plan, '')), 'is not in this workspace yet (the deployment creates it)', 'already exists'), '. Microsoft solution Syslog: ', if(empty(coalesce(first(filter(coalesce(steps('vendors').pkgApi.value, parse('[]')), (p) => equals(p.properties.contentId, 'azuresentinel.azure-sentinel-solution-syslog'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version), 'not installed. Install it from Microsoft Sentinel > Content hub to get its parsers, rules and workbooks.', concat('installed, version ', coalesce(first(filter(coalesce(steps('vendors').pkgApi.value, parse('[]')), (p) => equals(p.properties.contentId, 'azuresentinel.azure-sentinel-solution-syslog'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version, '.')))]"
+              }
+            },
+            {
+              "name": "tbl_aws-cloudtrail",
+              "type": "Microsoft.Solutions.ArmApiControl",
+              "request": {
+                "method": "GET",
+                "path": "[if(equals(steps('basics').workspaceMode, 'new'), '/providers/Microsoft.OperationalInsights/operations?api-version=2022-10-01', concat(concat(concat('/subscriptions/', steps('basics').resourceScope.subscription.subscriptionId, '/resourceGroups/', steps('basics').resourceScope.resourceGroup.name), '/providers/Microsoft.OperationalInsights/workspaces/', coalesce(steps('basics').workspaceExisting, 'none')), '/tables/AWSCloudTrail?api-version=2022-10-01'))]"
+              }
+            },
+            {
+              "name": "status_aws-cloudtrail",
+              "type": "Microsoft.Common.InfoBox",
+              "visible": "[not(equals(steps('basics').workspaceMode, 'new'))]",
+              "options": {
+                "icon": "Info",
+                "text": "[concat('AWS CloudTrail: table AWSCloudTrail ', if(empty(coalesce(steps('vendors').tbl_aws-cloudtrail.properties.plan, '')), 'is not in this workspace yet (the deployment creates it)', 'already exists'), '. Microsoft solution Amazon Web Services: ', if(empty(coalesce(first(filter(coalesce(steps('vendors').pkgApi.value, parse('[]')), (p) => equals(p.properties.contentId, 'azuresentinel.azure-sentinel-solution-amazonwebservices'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version), 'not installed. Install it from Microsoft Sentinel > Content hub to get its parsers, rules and workbooks.', concat('installed, version ', coalesce(first(filter(coalesce(steps('vendors').pkgApi.value, parse('[]')), (p) => equals(p.properties.contentId, 'azuresentinel.azure-sentinel-solution-amazonwebservices'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version, '.')))]"
+              }
+            },
+            {
+              "name": "tbl_crowdstrike-hosts",
+              "type": "Microsoft.Solutions.ArmApiControl",
+              "request": {
+                "method": "GET",
+                "path": "[if(equals(steps('basics').workspaceMode, 'new'), '/providers/Microsoft.OperationalInsights/operations?api-version=2022-10-01', concat(concat(concat('/subscriptions/', steps('basics').resourceScope.subscription.subscriptionId, '/resourceGroups/', steps('basics').resourceScope.resourceGroup.name), '/providers/Microsoft.OperationalInsights/workspaces/', coalesce(steps('basics').workspaceExisting, 'none')), '/tables/CrowdStrikeHostsV2_CL?api-version=2022-10-01'))]"
+              }
+            },
+            {
+              "name": "status_crowdstrike-hosts",
+              "type": "Microsoft.Common.InfoBox",
+              "visible": "[not(equals(steps('basics').workspaceMode, 'new'))]",
+              "options": {
+                "icon": "Info",
+                "text": "[concat('CrowdStrike Falcon hosts: table CrowdStrikeHostsV2_CL ', if(empty(coalesce(steps('vendors').tbl_crowdstrike-hosts.properties.plan, '')), 'is not in this workspace yet (the deployment creates it)', 'already exists'), '. Microsoft solution CrowdStrike Falcon Endpoint Protection: ', if(empty(coalesce(first(filter(coalesce(steps('vendors').pkgApi.value, parse('[]')), (p) => equals(p.properties.contentId, 'azuresentinel.azure-sentinel-solution-crowdstrikefalconep'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version), 'not installed. Install it from Microsoft Sentinel > Content hub to get its parsers, rules and workbooks.', concat('installed, version ', coalesce(first(filter(coalesce(steps('vendors').pkgApi.value, parse('[]')), (p) => equals(p.properties.contentId, 'azuresentinel.azure-sentinel-solution-crowdstrikefalconep'))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.version, '.')))]"
+              }
+            },
+            {
               "name": "vendorsNewWs",
               "type": "Microsoft.Common.InfoBox",
               "visible": "[equals(steps('basics').workspaceMode, 'new')]",
@@ -966,6 +1051,46 @@
                     "label": "Okta: OktaV2_CL",
                     "value": "okta",
                     "description": "Fills OktaV2_CL, the table Microsoft's Okta Single Sign-On solution reads, with Microsoft's own connector transformation."
+                  },
+                  {
+                    "label": "CEF sources: CommonSecurityLog",
+                    "value": "csl-cef",
+                    "description": "Fills CommonSecurityLog, the table Microsoft's Common Event Format solution reads."
+                  },
+                  {
+                    "label": "Cisco ASA, FortiGate and F5 ASM: CommonSecurityLog",
+                    "value": "csl-acs",
+                    "description": "Fills CommonSecurityLog, the table Microsoft's Common Event Format solution reads."
+                  },
+                  {
+                    "label": "Syslog (Linux, Nutanix, Infoblox): Syslog",
+                    "value": "syslog",
+                    "description": "Fills Syslog, the table Microsoft's Syslog solution reads."
+                  },
+                  {
+                    "label": "AWS CloudTrail: AWSCloudTrail",
+                    "value": "aws-cloudtrail",
+                    "description": "Fills AWSCloudTrail, the table Microsoft's Amazon Web Services solution reads."
+                  },
+                  {
+                    "label": "CrowdStrike Falcon hosts: CrowdStrikeHostsV2_CL",
+                    "value": "crowdstrike-hosts",
+                    "description": "Fills CrowdStrikeHostsV2_CL, the table Microsoft's CrowdStrike Falcon Endpoint Protection solution reads."
+                  },
+                  {
+                    "label": "ASIM Alert (Abstract findings): ASimAlertEventLogs",
+                    "value": "asim-alert",
+                    "description": "Writes ASimAlertEventLogs, read by Microsoft's built-in ASIM parser."
+                  },
+                  {
+                    "label": "ASIM DHCP: ASimDhcpEventLogs",
+                    "value": "asim-dhcp",
+                    "description": "Writes ASimDhcpEventLogs, read by Microsoft's built-in ASIM parser."
+                  },
+                  {
+                    "label": "ASIM User Management: ASimUserManagementActivityLogs",
+                    "value": "asim-user-management",
+                    "description": "Writes ASimUserManagementActivityLogs, read by Microsoft's built-in ASIM parser."
                   }
                 ],
                 "required": false

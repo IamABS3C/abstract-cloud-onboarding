@@ -30,6 +30,7 @@ MAIN = HERE / "azuredeploy.json"
 UI = HERE / "createUiDefinition.json"
 CONTENT = HERE / "content" / "content.json"
 VENDORS = HERE / "content" / "native-vendors.json"
+LANES = HERE / "content" / "native-lanes.generated.json"
 ASIM = HERE.parent / "_modules" / "sentinel" / "sentinel-asim-routes.generated.json"
 DCR_FLOW_LIMIT = 20
 TRANSFORM_LIMIT = 15360
@@ -62,13 +63,17 @@ def main():
 
     # 2. dataflows
     asim = json.loads(ASIM.read_text())["routes"]
-    vendors = json.loads(VENDORS.read_text())["vendors"]
+    vendors = json.loads(VENDORS.read_text())["vendors"] + json.loads(LANES.read_text())["lanes"]
     worst = 1 + len(asim) + 1 + len(vendors)
     check(f"worst-case DCR dataflows <= {DCR_FLOW_LIMIT}", worst <= DCR_FLOW_LIMIT,
           f"1 catch-all + {len(asim)} ASIM + 1 lake + {len(vendors)} vendor = {worst}")
     longest = max([(len(r["transformKql"]), r["name"]) for r in asim + vendors])
     check(f"every route transformKql <= {TRANSFORM_LIMIT} chars", longest[0] <= TRANSFORM_LIMIT,
           f"longest {longest[1]} = {longest[0]}")
+    # With every lane on, the ASIM routes and the catch-all splice in `not(<every lane's selectKql>)`.
+    spliced = " or ".join(f"({v['selectKql']})" for v in vendors)
+    worst_route = max(len(r["transformKql"]) for r in asim) + len(spliced) + 32
+    check(f"longest ASIM route with every lane excluded <= {TRANSFORM_LIMIT} chars", worst_route <= TRANSFORM_LIMIT, f"{worst_route}")
     bicep = (HERE / "main.bicep").read_text()
     # The ASIM exclusion is the lane's own selection: if they drift, events are lost or stored twice.
     for v in vendors:

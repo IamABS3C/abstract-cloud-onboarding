@@ -1,7 +1,13 @@
 """The Abstract Security for Microsoft Sentinel solution's own static checks (tools/sentinel-solution/test_solution.py),
 run under the repo pytest so CI gates them. The az bicep build comparison inside it skips when az is missing."""
 import importlib.util
+import subprocess
+import sys
 from pathlib import Path
+
+def pytest_main_exit(path):
+    return subprocess.run([sys.executable, "-m", "pytest", "-q", str(path)], capture_output=True).returncode
+
 
 SCRIPT = Path(__file__).resolve().parents[2] / "sentinel-solution" / "test_solution.py"
 
@@ -22,3 +28,10 @@ def test_sentinel_solution_forms():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     assert mod.main() == 0
+
+
+def test_sentinel_lane_catalog():
+    """The lane catalog: selection, Azure's transform limit, table contracts."""
+    lanes = Path(__file__).resolve().parents[2] / "sentinel-solution" / "lanes" / "tests" / "test_lanes.py"
+    rc = pytest_main_exit(lanes)
+    assert rc == 0

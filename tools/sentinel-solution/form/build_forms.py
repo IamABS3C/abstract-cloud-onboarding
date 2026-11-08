@@ -155,6 +155,16 @@ ASIM_TEXT = {  # what each schema holds and what reads it; table names come from
 # displayName "Okta Single Sign-On".
 VENDOR_SOLUTIONS = {
     "okta": {"label": "Okta", "solution": "Okta Single Sign-On", "contentId": "azuresentinel.azure-sentinel-solution-okta"},
+    # Measured on the lanes lab workspace 2026-11-08 (contentPackages list); the contentId is the solution id Content hub shows.
+    "crowdstrike-hosts": {"label": "CrowdStrike Falcon hosts", "solution": "CrowdStrike Falcon Endpoint Protection",
+                          "contentId": "azuresentinel.azure-sentinel-solution-crowdstrikefalconep"},
+    "csl-cef": {"label": "CEF sources", "solution": "Common Event Format", "contentId": "azuresentinel.azure-sentinel-solution-commoneventformat"},
+    "csl-acs": {"label": "Cisco ASA, FortiGate and F5 ASM", "solution": "Common Event Format", "contentId": "azuresentinel.azure-sentinel-solution-commoneventformat"},
+    "syslog": {"label": "Syslog (Linux, Nutanix, Infoblox)", "solution": "Syslog", "contentId": "azuresentinel.azure-sentinel-solution-syslog"},
+    "aws-cloudtrail": {"label": "AWS CloudTrail", "solution": "Amazon Web Services", "contentId": "azuresentinel.azure-sentinel-solution-amazonwebservices"},
+    "asim-alert": {"label": "ASIM Alert (Abstract findings)", "solution": "", "contentId": ""},
+    "asim-dhcp": {"label": "ASIM DHCP", "solution": "", "contentId": ""},
+    "asim-user-management": {"label": "ASIM User Management", "solution": "", "contentId": ""},
 }
 ABSTRACT_PACKAGE_NAME = "Abstract Security for Microsoft Sentinel"
 LAKE_CATEGORIES = [  # common Abstract event.category values (the ASIM route selectors match on these); matched with has
@@ -209,7 +219,7 @@ TOOLTIP_SUFFIX = {
 
 def build() -> tuple[list, list, dict, str]:
     routes = json.loads(ASIM_ROUTES.read_text())["routes"]
-    vendors = json.loads(VENDORS.read_text())["vendors"]
+    vendors = json.loads(VENDORS.read_text())["vendors"] + json.loads((SOLUTION / "content" / "native-lanes.generated.json").read_text())["lanes"]
     missing = sorted(set(r["name"] for r in routes) ^ set(ASIM_TEXT))
     assert not missing, f"ASIM_TEXT is out of step with the generated routes: {missing}"
     unknown = sorted(set(v["name"] for v in vendors) - set(VENDOR_SOLUTIONS))
@@ -556,10 +566,15 @@ def build() -> tuple[list, list, dict, str]:
     vendor_status = []
     for v in vendors:
         meta = VENDOR_SOLUTIONS[v["name"]]
-        table = v["table"]["name"]
+        if not meta["contentId"]:      # An ASIM schema: Microsoft's table and parsers are built in, there is no solution to read.
+            vendor_values.append({"label": f"{meta['label']}: {v['outputStream'].split('-', 1)[1]}", "value": v["name"],
+                                  "description": f"Writes {v['outputStream'].split('-', 1)[1]}, read by Microsoft's built-in ASIM parser."})
+            continue
+        table = v["table"]["name"] if "table" in v else v["outputStream"].split("-", 1)[1]
         vendor_values.append({"label": f"{meta['label']}: {table}", "value": v["name"],
-                              "description": f"Fills {table}, the table Microsoft's {meta['solution']} solution reads, "
-                                             f"with Microsoft's own connector transformation."})
+                              "description": f"Fills {table}, the table Microsoft's {meta['solution']} solution reads"
+                                             + (", with Microsoft's own connector transformation." if v.get("provenance", {}).get("kind") == "microsoft"
+                                                or v["name"] == "okta" else ".")})
         pkg = SAFE(f"first(filter({pkgs}, (p) => equals(p.properties.contentId, '{meta['contentId']}')))")
         tget = ws_get(f"/tables/{table}?api-version=2022-10-01")
         vendor_status += [

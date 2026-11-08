@@ -3,7 +3,7 @@ Abstract Security for Microsoft Sentinel
 
 This solution includes material derived from Microsoft Azure Sentinel content.
 
-native-vendors.json, vendor "okta":
+content/native-vendors.json, vendor "okta":
   The Data Collection Rule transformation that maps an Okta System Log record into the
   OktaV2_CL table, and the OktaV2_CL table schema, are copied unchanged from Microsoft's
   "Okta Single Sign-On" solution in the Azure/Azure-Sentinel repository, at commit
@@ -13,6 +13,21 @@ native-vendors.json, vendor "okta":
   Abstract added a prefix that selects Okta events from the Abstract stream and unpacks
   event.original into the columns of Microsoft's input stream, and pointed Microsoft's one
   reference to `source` at that prefix.
+
+content/native-lanes.generated.json, lane "crowdstrike-hosts":
+  The Data Collection Rule transformation that maps a CrowdStrike Hosts record into the
+  CrowdStrikeHostsV2_CL table, and the CrowdStrikeHostsV2_CL table schema, are copied unchanged
+  from Microsoft's "CrowdStrike Falcon Endpoint Protection" solution in the Azure/Azure-Sentinel
+  repository, at commit c0c2dc267d7b5840299e76e195b0407f3f9c92c8:
+    Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdStrikeAPI_ccp/CrowdStrikeAPI_DCR.json
+    Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdStrikeAPI_ccp/CrowdStrikeAPI_CrowdStrikeHostsV2_table.json
+  Abstract added a prefix that selects CrowdStrike host records from the Abstract stream and
+  unpacks event.original into the columns of Microsoft's input stream, and pointed Microsoft's
+  one reference to `source` at that prefix.
+
+content/native-lanes.generated.json, lane "csl-cef":
+  The mapping of CEF keys to CommonSecurityLog columns is from Microsoft's published page
+  https://learn.microsoft.com/en-us/azure/sentinel/cef-name-mapping (retrieved 2026-11-08).
 
 That material is licensed under the MIT License:
 

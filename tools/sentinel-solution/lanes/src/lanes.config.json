@@ -1,0 +1,91 @@
+{
+  "description": "Inputs of scripts/gen_lanes.py. Each lane is one DCR dataflow on the Abstract stream. status is what the lab measured; see internal/evidence.",
+  "collectorHostName": "Abstract",
+  "microsoftRef": "c0c2dc267d7b5840299e76e195b0407f3f9c92c8",
+  "syslogVendors": [
+    "linux",
+    "nutanix",
+    "infoblox"
+  ],
+  "lanes": [
+    {
+      "name": "csl-cef",
+      "group": "commonsecuritylog",
+      "kind": "cef",
+      "outputStream": "Microsoft-CommonSecurityLog",
+      "table": "CommonSecurityLog"
+    },
+    {
+      "name": "csl-acs",
+      "group": "commonsecuritylog",
+      "kind": "kql",
+      "source": "CommonSecurityLogAcs.kql",
+      "outputStream": "Microsoft-CommonSecurityLog",
+      "table": "CommonSecurityLog"
+    },
+    {
+      "name": "syslog",
+      "group": "syslog",
+      "kind": "kql",
+      "source": "Syslog.kql",
+      "outputStream": "Microsoft-Syslog",
+      "table": "Syslog"
+    },
+    {
+      "name": "aws-cloudtrail",
+      "group": "aws",
+      "kind": "kql",
+      "source": "AWSCloudTrail.kql",
+      "outputStream": "Microsoft-AWSCloudTrail",
+      "table": "AWSCloudTrail"
+    },
+    {
+      "name": "crowdstrike-hosts",
+      "group": "crowdstrike-falcon-api",
+      "kind": "microsoft",
+      "connector": {
+        "solution": "CrowdStrike Falcon Endpoint Protection",
+        "dcr": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdStrikeAPI_ccp/CrowdStrikeAPI_DCR.json",
+        "tables": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdStrikeAPI_ccp/CrowdStrikeAPI_CrowdStrikeHostsV2_table.json"
+      },
+      "outputStream": "Custom-CrowdStrikeHostsV2_CL",
+      "match": "tostring(vendor) =~ 'crowdstrike' and tostring(product) =~ 'falcon' and tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(event.original) has 'device_id' and tostring(event.original) has 'agent_version'",
+      "defaults": {
+        "TimeGenerated": null
+      }
+    },
+    {
+      "name": "asim-alert",
+      "group": "asim-extra",
+      "kind": "kql",
+      "source": "ASimAlertEvent.kql",
+      "outputStream": "Microsoft-ASimAlertEventLogs",
+      "table": "ASimAlertEventLogs"
+    },
+    {
+      "name": "asim-dhcp",
+      "group": "asim-extra",
+      "kind": "kql",
+      "source": "ASimDhcp.kql",
+      "outputStream": "Microsoft-ASimDhcpEventLogs",
+      "table": "ASimDhcpEventLogs"
+    },
+    {
+      "name": "asim-user-management",
+      "group": "asim-extra",
+      "kind": "kql",
+      "source": "ASimUserManagement.kql",
+      "outputStream": "Microsoft-ASimUserManagementActivityLogs",
+      "table": "ASimUserManagementActivityLogs"
+    }
+  ],
+  "select": {
+    "csl-cef": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(event.original) matches regex @'CEF:\\s?\\d+\\|' and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)",
+    "csl-acs": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(event.original) !contains 'CEF:0|' and tostring(event.original) !contains 'CEF:1|' and ((tolower(vendor) == 'cisco' and tolower(product) == 'asa') or (tolower(vendor) == 'fortinet' and tolower(product) == 'fortigate') or (tolower(vendor) == 'f5 networks' and tolower(product) == 'big-ip' and tolower(tostring(event.module)) == 'asm')) and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)",
+    "syslog": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and {{syslogMatch}} and isnotempty(tostring(event.original)) and tostring(event.original) !contains 'CEF:0|' and tostring(event.original) !contains 'CEF:1|' and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)",
+    "aws-cloudtrail": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(event.original) has 'eventVersion' and tostring(event.original) has 'eventSource' and tostring(event.original) has 'awsRegion' and isnotempty(tostring(parse_json(tostring(event.original)).eventVersion)) and isnotempty(tostring(parse_json(tostring(event.original)).eventSource)) and isnotempty(tostring(parse_json(tostring(event.original)).awsRegion)) and case(isnotnull(todatetime(tostring(parse_json(tostring(event.original)).eventTime))), todatetime(tostring(parse_json(tostring(event.original)).eventTime)), isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)",
+    "asim-alert": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) == 'finding' and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)",
+    "asim-dhcp": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) !in ('finding', 'alert') and tostring(network.protocol) =~ 'dhcp' and tolower(tostring(action)) startswith 'dhcp' and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)",
+    "asim-user-management": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) !in ('finding', 'alert') and tolower(tostring(event.category)) has 'iam' and tolower(tostring(action)) in ('createuser', 'user.lifecycle.create', 'deleteuser', 'user.lifecycle.delete.initiated', 'addusertogroup', 'group.user_membership.add', 'removeuserfromgroup', 'group.user_membership.remove') and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)"
+  }
+}

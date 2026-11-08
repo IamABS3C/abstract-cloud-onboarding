@@ -1,0 +1,71 @@
+{
+ "table": "Syslog",
+ "source": "az monitor log-analytics workspace table show, workspace abstract-sentinel-lanes-ws (lab), 2026-11-08",
+ "plan": "Analytics",
+ "columns": [
+  {
+   "name": "TenantId",
+   "type": "guid"
+  },
+  {
+   "name": "SourceSystem",
+   "type": "string"
+  },
+  {
+   "name": "TimeGenerated",
+   "type": "datetime"
+  },
+  {
+   "name": "MG",
+   "type": "guid"
+  },
+  {
+   "name": "TimeCollected",
+   "type": "datetime"
+  },
+  {
+   "name": "ManagementGroupName",
+   "type": "string"
+  },
+  {
+   "name": "Computer",
+   "type": "string"
+  },
+  {
+   "name": "EventTime",
+   "type": "datetime"
+  },
+  {
+   "name": "Facility",
+   "type": "string"
+  },
+  {
+   "name": "HostName",
+   "type": "string"
+  },
+  {
+   "name": "SeverityLevel",
+   "type": "string"
+  },
+  {
+   "name": "SyslogMessage",
+   "type": "string"
+  },
+  {
+   "name": "ProcessID",
+   "type": "int"
+  },
+  {
+   "name": "HostIP",
+   "type": "string"
+  },
+  {
+   "name": "ProcessName",
+   "type": "string"
+  },
+  {
+   "name": "CollectorHostName",
+   "type": "string"
+  }
+ ]
+}
