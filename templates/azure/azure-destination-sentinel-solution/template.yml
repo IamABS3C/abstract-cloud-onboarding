@@ -120,6 +120,7 @@ parameters:
     Example: 180. Microsoft Sentinel includes 90 days; each day above that is billed per GB retained.'
   default: 90
   example: 180
+  find_it: 'az monitor log-analytics workspace show -g <resource-group> -n <workspace> --query retentionInDays -o tsv'
 - name: existingWorkspaceLocation
   type: string
   required: false
@@ -139,6 +140,7 @@ parameters:
   default: {}
   example:
     owner: secops
+  find_it: 'Azure portal > Policy > Assignments, for any tag your subscription requires'
 - name: principalId
   type: string
   required: false
@@ -180,6 +182,7 @@ parameters:
     > Tables > AbstractEventLogs_CL > Plan. Default: Keep. Example: Analytics.'
   default: Keep
   example: Analytics
+  find_it: 'az monitor log-analytics workspace table show -g <resource-group> --workspace-name <workspace> -n AbstractEventLogs_CL --query plan -o tsv'
   allowed:
   - Keep
   - Analytics
@@ -194,6 +197,7 @@ parameters:
     > Total retention. Default: 0. Example: 365.'
   default: 0
   example: 365
+  find_it: 'az monitor log-analytics workspace table show -g <resource-group> --workspace-name <workspace> -n AbstractEventLogs_CL --query totalRetentionInDays -o tsv'
 - name: enableDcrErrorLogs
   type: bool
   required: false
@@ -204,6 +208,7 @@ parameters:
     error rows.'
   default: true
   example: true
+  find_it: 'Your choice. Azure portal > Monitor > Data Collection Rules > the rule > Diagnostic settings shows the current state'
 - name: enableAsim
   type: bool
   required: false
@@ -214,6 +219,7 @@ parameters:
     Needs Microsoft Sentinel on the workspace. Find the tables: Logs > Tables > ASim*. Default: false. Example: true.'
   default: false
   example: true
+  find_it: 'Your choice. Azure portal > Microsoft Sentinel > Content hub lists the ASIM content you already run'
 - name: asimSchemas
   type: array
   required: false
@@ -226,6 +232,7 @@ parameters:
   example:
   - Authentication
   - NetworkSession
+  find_it: 'Your choice. Names: AuditEvent, Authentication, Dns, FileEvent, NetworkSession, ProcessEvent, RegistryEvent, WebSession'
 - name: excludeAsimFromAbstractTable
   type: bool
   required: false
@@ -235,6 +242,7 @@ parameters:
     Default: false. Example: true.'
   default: false
   example: true
+  find_it: 'Your choice. Azure portal > Microsoft Sentinel > Analytics: check that no rule of yours reads only AbstractEventLogs_CL'
 - name: lakeTableName
   type: string
   required: false
@@ -245,6 +253,7 @@ parameters:
     lake route off. Example: AbstractLake_CL.'
   default: ''
   example: AbstractLake_CL
+  find_it: 'Your choice: a new name ending in _CL'
 - name: lakeCategories
   type: array
   required: false
@@ -255,6 +264,7 @@ parameters:
   default: []
   example:
   - network
+  find_it: 'In Abstract: the event.category field of the events you route'
 - name: lakeRetentionDays
   type: int
   required: false
@@ -262,6 +272,7 @@ parameters:
     is billed per GB-month at the data lake rate. Default: 365. Example: 730.'
   default: 365
   example: 730
+  find_it: 'Your choice: your retention policy'
 - name: nativeVendors
   type: array
   required: false
@@ -274,6 +285,7 @@ parameters:
   default: []
   example:
   - okta
+  find_it: 'Azure portal > Microsoft Sentinel > Content hub, the vendor solutions you run. Supported: okta'
 - name: deployDataConnectors
   type: bool
   required: false
@@ -282,6 +294,7 @@ parameters:
     Microsoft Sentinel > Data connectors. Default: true. Example: true. No ingestion cost.'
   default: true
   example: true
+  find_it: 'Your choice. After deployment: Microsoft Sentinel > Data connectors'
 - name: deployParsers
   type: bool
   required: false
@@ -290,6 +303,7 @@ parameters:
     off breaks them. Find it after deployment: Logs > Functions > ASim_AbstractEvent. Default: true. Example: true.'
   default: true
   example: true
+  find_it: 'Your choice. After deployment: Logs > Functions > ASim_AbstractEvent'
 - name: deployAnalyticsRules
   type: bool
   required: false
@@ -299,6 +313,7 @@ parameters:
     create incidents.'
   default: true
   example: true
+  find_it: 'Your choice. After deployment: Microsoft Sentinel > Analytics'
 - name: deployHuntingQueries
   type: bool
   required: false
@@ -307,6 +322,7 @@ parameters:
     They run only when someone runs them.'
   default: true
   example: true
+  find_it: 'Your choice. After deployment: Microsoft Sentinel > Hunting > Queries'
 - name: deployWorkbooks
   type: bool
   required: false
@@ -314,6 +330,7 @@ parameters:
     > My workbooks. Default: true. Example: true. They query only when opened.'
   default: true
   example: true
+  find_it: 'Your choice. After deployment: Microsoft Sentinel > Workbooks > My workbooks'
 - name: deployDiscoveryWorkbook
   type: bool
   required: false
@@ -321,6 +338,7 @@ parameters:
     cost). Find it: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true.'
   default: true
   example: true
+  find_it: 'Your choice. After deployment: Microsoft Sentinel > Workbooks > My workbooks'
 - name: deployAutomationRules
   type: bool
   required: false
@@ -329,6 +347,7 @@ parameters:
     Example: true.'
   default: true
   example: true
+  find_it: 'Your choice. After deployment: Microsoft Sentinel > Automation'
 - name: deployPlaybooks
   type: bool
   required: false
@@ -339,6 +358,7 @@ parameters:
     true. Logic App runs are billed per action.'
   default: true
   example: true
+  find_it: 'Your choice. After deployment: Microsoft Sentinel > Automation > Active playbooks'
 - name: deployPlaybookAutomationRules
   type: bool
   required: false
@@ -350,6 +370,7 @@ parameters:
     true.'
   default: false
   example: true
+  find_it: 'az role assignment list -g <resource-group> --role "Microsoft Sentinel Automation Contributor" -o table'
 - name: abstractBaseUrl
   type: string
   required: false
@@ -358,6 +379,7 @@ parameters:
     https://api.abstractsecurity.app.'
   default: https://api.abstractsecurity.app
   example: https://api.abstractsecurity.app
+  find_it: 'The address of your Abstract API, as given by Abstract'
 - name: abstractVendorAccountId
   type: string
   required: false
@@ -366,6 +388,7 @@ parameters:
     playbook''s parameters; until then the playbooks'' Abstract calls fail. Example: AbCdEf1234.'
   default: ''
   example: <abstract-vendor-account-id>
+  find_it: 'In Abstract: your account settings, or ask Abstract'
 - name: keyVaultSecretUri
   type: string
   required: false
@@ -374,6 +397,7 @@ parameters:
     Identifier. Default: empty, to set later; until then the playbooks'' Abstract calls fail. Example: https://myvault.vault.azure.net/secrets/abstract-api-key.'
   default: ''
   example: https://<vault-name>.vault.azure.net/secrets/<secret-name>
+  find_it: 'az keyvault secret show --vault-name <vault> -n <secret> --query id -o tsv'
 - name: lookbackHours
   type: int
   required: false
@@ -381,6 +405,7 @@ parameters:
     it for slow-moving investigations; a longer window makes each run slower. Default: 24. Example: 72.'
   default: 24
   example: 72
+  find_it: 'Your choice: how far back an investigation should read'
 outputs:
 - workspaceName
 - workspaceResourceId

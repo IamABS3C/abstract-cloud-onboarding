@@ -27,42 +27,42 @@
 // ---------------------------------------------------------------------------
 // Workspace
 // ---------------------------------------------------------------------------
-@description('Azure region for a new workspace and for the DCE and DCR. Defaults to the resource group\'s region.')
+@description('Azure region of a new workspace, and of the Data Collection Endpoint and Rule. Change it only when the resource group\'s region is not where the data should live; every Abstract resource must sit in the workspace\'s region, and moving it later means a new workspace. Find it: Azure portal > Resource groups > your group > Overview > Location. Default: the resource group\'s region. Example: eastus.')
 param location string = resourceGroup().location
 
-@description('Create a new Log Analytics workspace with Microsoft Sentinel. Set false to use an existing workspace in this resource group (Sentinel already enabled).')
+@description('true creates a Log Analytics workspace and switches Microsoft Sentinel on. Set false to use a workspace that already runs Sentinel in this resource group; nothing about that workspace (SKU, retention, daily cap, network) is changed. Find it: Azure portal > Microsoft Sentinel lists every workspace that runs Sentinel, with its resource group. Default: true. Example: false. A new workspace is a new billable resource; pointing Abstract at a second workspace splits your data.')
 param createWorkspace bool = true
 
-@description('Workspace name. New workspace: leave empty to generate abstract-sentinel-<hash>. Existing workspace: its exact name.')
+@description('Name of the workspace. New workspace: leave empty to generate abstract-sentinel-<hash>, or give a name of 4 to 63 letters, digits and hyphens. Existing workspace: its exact name, which must be in this resource group, or the deployment fails. Find it: Azure portal > Log Analytics workspaces > Name. Default: empty. Example: sentinel-prod.')
 param workspaceName string = ''
 
-@description('Data retention in days for a new workspace. An existing workspace is never modified.')
+@description('Interactive retention of a new workspace, 7 to 730 days. Used only when createWorkspace is true; an existing workspace is never changed. Raise it when policy needs searchable data longer. Find the current value: Azure portal > Log Analytics workspaces > the workspace > Usage and estimated costs > Data retention. Default: 90. Example: 180. Microsoft Sentinel includes 90 days; each day above that is billed per GB retained.')
 @minValue(7)
 @maxValue(730)
 param workspaceRetentionDays int = 90
 
-@description('Region of an existing workspace, when it differs from location. The DCE and DCR must be in the workspace\'s region.')
+@description('Region of the existing workspace, when it differs from location. The Data Collection Endpoint and Rule must be in the workspace\'s region; a mismatch fails the deployment. Leave empty for a new workspace, or when the workspace is in location. Find it: Azure portal > Log Analytics workspaces > the workspace > Overview > Location. Default: empty. Example: eastus2.')
 param existingWorkspaceLocation string = ''
 
-@description('Tags applied to every created resource that supports tags.')
+@description('Tags on every resource the template creates that supports tags. Set them when your policy requires tags such as owner or cost centre; Azure Policy can deny an untagged deployment. Find what is required: Azure portal > Policy > Assignments on this subscription. Default: none. Example: {"owner": "secops"}.')
 param tags object = {}
 
 // ---------------------------------------------------------------------------
 // Abstract app
 // ---------------------------------------------------------------------------
-@description('Object ID of the service principal Abstract signs in as (Entra ID > Enterprise applications > the app > Object ID; NOT the Application/client ID). It gets Monitoring Metrics Publisher on the Data Collection Rule only. Empty skips the role assignment.')
+@description('Object ID of the service principal Abstract signs in as. It gets Monitoring Metrics Publisher on the Data Collection Rule only, which is all the Logs Ingestion API needs. Find it: Microsoft Entra ID > Enterprise applications > the Abstract app > Overview > Object ID. Not the Application (client) ID, which fails with PrincipalNotFound or grants nothing. Default: empty, which skips the grant: Abstract then gets HTTP 403 until you grant the role yourself. Example: 11111111-2222-3333-4444-555555555555.')
 param principalId string = ''
 
 // ---------------------------------------------------------------------------
 // Data routing
 // ---------------------------------------------------------------------------
-@description('Name of the Data Collection Endpoint.')
+@description('Name of the Data Collection Endpoint Abstract sends to. Change it when a resource of that name already exists in the resource group for something else: a same-named endpoint is updated in place. Find existing ones: Azure portal > Monitor > Data Collection Endpoints. Default: abstract-dce. Example: abstract-dce-prod. Its URL is the output dataCollectionEndpointUrl.')
 param dataCollectionEndpointName string = 'abstract-dce'
 
-@description('Name of the Data Collection Rule.')
+@description('Name of the Data Collection Rule. Keep the name across redeploys: the rule then keeps its immutable ID and Abstract keeps sending. A new name creates a second rule with a new ID, which the Abstract destination must then be changed to, and a same-named rule made for something else is replaced. Find existing ones: Azure portal > Monitor > Data Collection Rules. Default: abstract-dcr. Example: abstract-dcr-prod.')
 param dataCollectionRuleName string = 'abstract-dcr'
 
-@description('Table plan for AbstractEventLogs_CL. Keep (default) keeps an existing table\'s plan and creates a new one as Analytics.')
+@description('Table plan of AbstractEventLogs_CL. Keep leaves an existing table\'s plan alone and creates a new table as Analytics, so a redeploy never changes cost by accident. Analytics runs analytics rules and this content; Basic is cheaper with limited queries; Auxiliary is the data lake tier, cheapest, with no analytics rules or alerts on it. A plan set here applies to the whole table. Find the current plan: Log Analytics workspaces > the workspace > Tables > AbstractEventLogs_CL > Plan. Default: Keep. Example: Analytics.')
 @allowed([
   'Keep'
   'Analytics'
@@ -71,32 +71,32 @@ param dataCollectionRuleName string = 'abstract-dcr'
 ])
 param customTablePlan string = 'Keep'
 
-@description('Retention of AbstractEventLogs_CL in days. 0 (default) leaves it unchanged.')
+@description('Total retention of AbstractEventLogs_CL in days, 0 to 4383. 0 sends no retention: an existing table keeps its own, a new one takes the workspace\'s. Shortening it deletes data older than the new value; lengthening it bills each extra GB-day. Find the current value: Log Analytics workspaces > the workspace > Tables > AbstractEventLogs_CL > Total retention. Default: 0. Example: 365.')
 @minValue(0)
 @maxValue(4383)
 param customTableRetentionDays int = 0
 
-@description('Send the DCR\'s ingestion errors to DCRLogErrors in the workspace.')
+@description('Send the Data Collection Rule\'s ingestion errors (rejected requests, malformed rows, transformation and limit errors) to the DCRLogErrors table. Leave it on: the ingestion API answers 204 before it validates, so without it data Azure drops is invisible to you and to Abstract. Turn it off only if another diagnostic setting already collects these errors. Where it lands: Logs > DCRLogErrors. Default: true. Example: true. Cost: only the error rows.')
 param enableDcrErrorLogs bool = true
 
-@description('Also write each event into Microsoft\'s ASIM tables (ASimAuthenticationEventLogs and the others in asimSchemas), so ASIM content already in the workspace sees Abstract data.')
+@description('Also write each event into the Microsoft ASim table for its schema (ASimAuthenticationEventLogs, ASimNetworkSessionLogs and the others in asimSchemas), mapped from the Abstract Common Schema. Turn it on so Microsoft\'s ASIM analytics rules, hunting queries and workbooks see Abstract data. Expect new alerts, and duplicates where a Microsoft connector already collects the same vendor. Without excludeAsimFromAbstractTable each mapped event is stored and billed twice. Needs Microsoft Sentinel on the workspace. Find the tables: Logs > Tables > ASim*. Default: false. Example: true.')
 param enableAsim bool = false
 
-@description('ASIM schemas to write: [\'*\'] for all eight the Abstract mappings cover, or names such as [\'Authentication\', \'NetworkSession\'].')
+@description('ASIM schemas to write when enableAsim is on: [\'*\'] for all eight (AuditEvent, Authentication, Dns, FileEvent, NetworkSession, ProcessEvent, RegistryEvent, WebSession), or a list of names. Narrow it to bring ASIM in one schema at a time. Each schema is one dataflow of the 20 a rule allows. Default: [\'*\']. Example: [\'Authentication\', \'NetworkSession\'].')
 param asimSchemas array = [
   '*'
 ]
 
-@description('One copy: keep each event an ASIM dataflow takes out of AbstractEventLogs_CL, so it is stored once, in its ASim table. This solution\'s analytics rules read both.')
+@description('Store once. With enableAsim on, an event an ASIM dataflow takes is not also written to AbstractEventLogs_CL, so it is stored and billed once, in its ASim table. Turn it on once your content reads the ASim tables; this solution\'s rules and parser already do. Content of your own that reads only AbstractEventLogs_CL stops seeing those events. Default: false. Example: true.')
 param excludeAsimFromAbstractTable bool = false
 
-@description('Name of a lake-only table on the Auxiliary plan, for example AbstractLake_CL. Empty turns the lake route off.')
+@description('Name of a second custom table on the Auxiliary (data lake) plan, for events nothing in Sentinel needs to alert on. Set it with lakeCategories to cut cost: lake rows cost about 0.15 USD per GB at eastus list price against about 4.30 in the Analytics tier, but analytics rules, ASIM parsers and this content do not run on them, and the /query API returns no rows for them (use the /search API or a KQL job). Must end in _CL. Default: empty, lake route off. Example: AbstractLake_CL.')
 param lakeTableName string = ''
 
-@description('Event categories sent to the lake table instead of AbstractEventLogs_CL, for example [\'network\']. Events an ASIM dataflow takes never go to the lake.')
+@description('Abstract Common Schema event categories sent to the lake table instead of AbstractEventLogs_CL. An event matches when its event.category contains one of them. Events an ASIM dataflow takes never go to the lake. Find the categories in your data: in Abstract, the event.category field of the events you route. Default: empty, lake route off. Example: [\'network\', \'dns\'].')
 param lakeCategories array = []
 
-@description('Total retention of the lake table in days.')
+@description('Total retention of the lake table in days, 30 to 4383. Used only when the lake route is on. Lake retention is billed per GB-month at the data lake rate. Default: 365. Example: 730.')
 @minValue(30)
 @maxValue(4383)
 param lakeRetentionDays int = 365
@@ -104,52 +104,52 @@ param lakeRetentionDays int = 365
 // ---------------------------------------------------------------------------
 // Vendor tables
 // ---------------------------------------------------------------------------
-@description('Vendors whose raw record (event.original) the DCR also maps into that vendor\'s own Sentinel table with Microsoft\'s published connector transformation, so the vendor\'s Content Hub solution works unchanged. Supported: okta (OktaV2_CL). The table is created if missing. Each vendor adds one DCR dataflow; Azure allows 20 per DCR, and the deployment fails before any change if the total would exceed that.')
+@description('Vendors whose raw record (event.original) the rule also writes into that vendor\'s own Sentinel table, with the transformation Microsoft publishes for the vendor\'s connector, so the vendor\'s Content hub solution works unchanged. Supported: okta (OktaV2_CL, the table of the Okta Single Sign-On solution, created if missing). Use it instead of, not as well as, Microsoft\'s own connector for that vendor, or every event arrives twice. Each vendor adds one dataflow of the 20 a rule allows; an unsupported name stops the deployment before any change. Default: none. Example: [\'okta\'].')
 param nativeVendors array = []
 
 // ---------------------------------------------------------------------------
 // Content
 // ---------------------------------------------------------------------------
-@description('Install the Abstract data connector tile.')
+@description('Install the data connector tile Abstract Security (Security Data Pipeline). Its status counts Abstract rows in AbstractEventLogs_CL and the ASim tables. Turn it off only if you do not want the tile. Find it after deployment: Microsoft Sentinel > Data connectors. Default: true. Example: true. No ingestion cost.')
 param deployDataConnectors bool = true
 
-@description('Install the ASim_AbstractEvent parser function (used by the hunting queries).')
+@description('Install the workspace function ASim_AbstractEvent, which reads every Abstract event wherever the routes stored it and gives it ASIM column names. The hunting queries and the Value & ROI workbook use it, so turning it off breaks them. Find it after deployment: Logs > Functions > ASim_AbstractEvent. Default: true. Example: true.')
 param deployParsers bool = true
 
-@description('Install the two analytics rules (disabled; enable the ones you want).')
+@description('Install the analytics rules High or Critical event and Repeated auth failures followed by success. Both are installed disabled; enable the ones you want. They read the tables directly and call no workspace function. Find them: Microsoft Sentinel > Analytics. Default: true. Example: true. An enabled rule runs every hour and can create incidents.')
 param deployAnalyticsRules bool = true
 
-@description('Install the three hunting queries.')
+@description('Install the hunting queries Rare or newly-seen product activity, High cumulative-risk identities and Daily value & reduction summary. Find them: Microsoft Sentinel > Hunting > Queries. Default: true. Example: true. They run only when someone runs them.')
 param deployHuntingQueries bool = true
 
-@description('Install the Pipeline Overview and Value & ROI workbooks.')
+@description('Install the workbooks Pipeline Overview and Value & ROI. Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened.')
 param deployWorkbooks bool = true
 
-@description('Install the Sentinel Discovery workbook.')
+@description('Install the Sentinel Discovery workbook, which inventories the workspace (tables, connectors, rules, cost). Find it: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true.')
 param deployDiscoveryWorkbook bool = true
 
-@description('Install the automation rule that labels incidents from this solution\'s rules (disabled).')
+@description('Install the automation rule Tag & prioritize Abstract-originated incidents, which labels incidents from this solution\'s rules. It is installed disabled. Find it: Microsoft Sentinel > Automation. Default: true. Example: true.')
 param deployAutomationRules bool = true
 
 // ---------------------------------------------------------------------------
 // Playbooks
 // ---------------------------------------------------------------------------
-@description('Install the three playbooks (Enrich incident, Verdict, Tune at source).')
+@description('Install the playbooks Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source (Logic Apps with a Sentinel API connection). They call the Abstract API with the key in keyVaultSecretUri. After deployment grant each playbook\'s managed identity Key Vault Secrets User on that secret and Microsoft Sentinel Responder on the workspace, or runs fail. Find them: Microsoft Sentinel > Automation > Active playbooks. Default: true. Example: true. Logic App runs are billed per action.')
 param deployPlaybooks bool = true
 
-@description('Install the two automation rules that run the Verdict and Tune-at-source playbooks (disabled). Needs Microsoft Sentinel Automation Contributor granted to Azure Security Insights on this resource group about 10 minutes before the deployment, or the deployment fails.')
+@description('Install the automation rules Run ASTRO Verdict and Tune at source, which run two of the playbooks (installed disabled). Needs deployPlaybooks, and Microsoft Sentinel Automation Contributor on this resource group granted to Azure Security Insights (app id 98785600-1bb7-4fb9-b9fa-19afe2c8a360) about 10 minutes before the deployment; without it the deployment fails with "Missing required permissions for Microsoft Sentinel on the playbook resource". Find the grant: Resource groups > this group > Access control (IAM) > Role assignments. Default: false. Example: true.')
 param deployPlaybookAutomationRules bool = false
 
-@description('Abstract API base URL used by the playbooks.')
+@description('Abstract API base URL the playbooks call. Change it only for a non-production Abstract environment. Find it: the address of your Abstract API, as given by Abstract. Default: https://api.abstractsecurity.app. Example: https://api.abstractsecurity.app.')
 param abstractBaseUrl string = 'https://api.abstractsecurity.app'
 
-@description('Abstract vendor account id for the playbooks (x-as-vendor-account-id). Leave empty to set it later.')
+@description('Abstract vendor account ID the playbooks send as x-as-vendor-account-id, which selects your tenant in Abstract. Find it: in Abstract, your account settings, or ask Abstract. Default: empty, to set later in each playbook\'s parameters; until then the playbooks\' Abstract calls fail. Example: AbCdEf1234.')
 param abstractVendorAccountId string = ''
 
-@description('Key Vault secret URI holding the Abstract API key, read by the playbooks at run time. Leave empty to set it later.')
+@description('URI of the Key Vault secret holding the Abstract API key. The playbooks read it at run time, so the key is never stored in the deployment or its history. Find it: Key vaults > the vault > Secrets > the secret > Secret Identifier. Default: empty, to set later; until then the playbooks\' Abstract calls fail. Example: https://myvault.vault.azure.net/secrets/abstract-api-key.')
 param keyVaultSecretUri string = ''
 
-@description('Lookback window of the Enrich-incident playbook, in hours.')
+@description('How many hours of Abstract data the Abstract-Enrich-Incident playbook reads around an incident. Raise it for slow-moving investigations; a longer window makes each run slower. Default: 24. Example: 72.')
 param lookbackHours int = 24
 
 // ---------------------------------------------------------------------------
