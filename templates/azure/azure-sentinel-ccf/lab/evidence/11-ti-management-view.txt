@@ -15,3 +15,15 @@
     "source": "Abstract Security"
   }
 ]
+# 2026-11-08T11:01:10Z management view retry (B sent 10:37:54Z)
+[
+  {
+    "display": "Abstract domain: abstract-ti-lab-a.example",
+    "name": "47374f76-7613-d4ef-12b2-60a5a3b27440",
+    "pattern": "[domain-name:value = 'abstract-ti-lab-a.example']",
+    "source": "Abstract Security"
+  }
+]
+  {'Confidence': '80', 'IsActive': 'True', 'LastUpdateMethod': 'ThreatIntelligenceUploadIndicatorsAPI', 'ObservableValue': 'abstract-ti-lab-a.example', 'Tags': 'abstract-security,lab,source:abstract-lab,workstream-d', 'TimeGenerated': '2026-11-08T10:37:07.841Z', 'ValidUntil': '2027-05-08T00:00:00Z'}
+  {'Confidence': '80', 'IsActive': 'True', 'LastUpdateMethod': 'Abstract Security', 'ObservableValue': 'abstract-ti-lab-b.example', 'Tags': 'abstract-security,lab', 'TimeGenerated': '2026-11-08T10:37:56.9815404Z', 'ValidUntil': '2027-05-08T00:00:00Z'}
+  {'TableName': 'PrimaryResult', 'TimeGenerated': '2026-11-08T10:54:00Z', 'distinct_ids': '2', 'n': '4'}

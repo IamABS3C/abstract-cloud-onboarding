@@ -1,0 +1,38 @@
+# 2026-11-08T10:58:19Z mock endpoint App Insights (Sentinel poller calls)
+[
+  [
+    "2026-11-08T10:41:15.8119194Z",
+    "ABSTRACT_MOCK ok=False auth_scheme=none acct_ok=False query={}"
+  ],
+  [
+    "2026-11-08T10:41:16.0616454Z",
+    "ABSTRACT_MOCK ok=True auth_scheme=Bearer acct_ok=True query={'page_size': '100', 'page_number': '1'}"
+  ],
+  [
+    "2026-11-08T10:53:41.502429Z",
+    "ABSTRACT_MOCK ok=True auth_scheme=Bearer acct_ok=True query={'sort': '-created_at', 'page_size': '100', 'created_date': '2026-11-08'}"
+  ],
+  [
+    "2026-11-08T10:53:42.5586426Z",
+    "ABSTRACT_MOCK ok=True auth_scheme=Bearer acct_ok=True query={'sort': '-created_at', 'page_number': '1', 'page_size': '100', 'created_date': '2026-11-08'}"
+  ],
+  [
+    "2026-11-08T10:53:43.593981Z",
+    "ABSTRACT_MOCK ok=True auth_scheme=Bearer acct_ok=True query={'sort': '-created_at', 'page_number': '2', 'page_size': '100', 'created_date': '2026-11-08'}"
+  ],
+  [
+    "2026-11-08T10:54:25.2405047Z",
+    "ABSTRACT_MOCK ok=True auth_scheme=Bearer acct_ok=True query={'sort': '-created_at', 'page_size': '100', 'created_date': '2026-11-08'}"
+  ],
+  [
+    "2026-11-08T10:54:26.2539713Z",
+    "ABSTRACT_MOCK ok=True auth_scheme=Bearer acct_ok=True query={'sort': '-created_at', 'page_number': '1', 'page_size': '100', 'created_date': '2026-11-08'}"
+  ],
+  [
+    "2026-11-08T10:54:27.2750689Z",
+    "ABSTRACT_MOCK ok=True auth_scheme=Bearer acct_ok=True query={'sort': '-created_at', 'page_number': '2', 'page_size': '100', 'created_date': '2026-11-08'}"
+  ]
+]
+# rows
+  {'TableName': 'PrimaryResult', 'TimeGenerated': '2026-11-08T10:00:00Z', 'Type': 'AbstractInsights_CL', 'n': '4'}
+  {'TableName': 'PrimaryResult', 'TimeGenerated': '2026-11-08T10:00:00Z', 'Type': 'ASimAlertEventLogs', 'n': '4'}

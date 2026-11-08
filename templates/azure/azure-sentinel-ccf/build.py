@@ -475,7 +475,7 @@ pull_connector = {
             # /v1/insights/ has no start/end timestamp filter, only day-granular created_date (spec, 2026-11-07 pull).
             "queryTimeFormat": "yyyy-MM-dd",
             "queryWindowInMin": 60,
-            "queryParameters": {"created_date": "{_QueryWindowStartTime}", "sort": "-created_at"},
+            "queryParameters": {"created_date": "{_QueryWindowStartTime}", "sort": "-created_at", "page_size": "500"},
             "rateLimitQPS": 1,
             "paginatedCallsPerSecond": 1.0,
             "rateLimitConfig": {"evaluation": {"checkMode": "OnlyWhen429"}, "extraction": {"source": "DefaultHeaders"},
@@ -483,10 +483,9 @@ pull_connector = {
             "retryCount": 3,
             "timeoutInSeconds": 60,
         },
-        # Abstract returns metadata {total_count, page_size, page_number} but no page count, and the reference makes
-        # pageCountJsonPath mandatory with totalResultsJsonPath, so paging relies on a short page ending the run.
-        "paging": {"pagingType": "CountBasedPaging", "pageNumberParaName": "page_number", "pageSize": 100,
-                   "pageSizeParameterName": "page_size"},
+        # Measured: CountBasedPaging sends a first request with no page number, then page 1, then page 2. /v1/insights/
+        # treats "no page_number" as page 1, so one poll ingested page 1 twice. Paging is therefore off; one call per poll
+        # returns the newest page_size records of the day (sort=-created_at).
         "response": {"eventsJsonPaths": ["$.insights"], "format": "json"},
     },
 }

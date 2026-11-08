@@ -1,0 +1,5 @@
+[
+ {"entries": {"Description": "", "First_Seen": "N/A", "Last_Seen": "2026-11-08T04:08:10", "Expiration_Date": "N/A", "Labels": "{\"source\": \"threat_list\", \"category\": \"iot\", \"verdict\": \"malicious\", \"tags\": [\"elf\"]}", "__validFrom": "2026-11-08T08:00:25.630Z", "Observable": "df3c8e573bd816a9e69f9efc4d2a0feb384da164d50b64dd972a6a575b9030f8", "Type": "sha256_hash", "Abstract_Score": "low", "TLP": "green", "Source_Score": "30", "Feedname": "GTI Threat Lists"}},
+ {"entries": {"Description": "Phishing landing page", "First_Seen": "2026-10-27T15:46:57", "Last_Seen": "2026-10-27T15:46:57", "Expiration_Date": "N/A", "Labels": "phishing, browser-in-the-browser, RMM abuse", "Observable": "https://adoube.vu/2a8ed9baefcd", "Type": "url", "Abstract_Score": "medium", "TLP": "Green", "Source_Score": "", "Feedname": "Huntress blog"}},
+ {"entries": {"Observable": "weird-type-value", "Type": "ja3"}}
+]

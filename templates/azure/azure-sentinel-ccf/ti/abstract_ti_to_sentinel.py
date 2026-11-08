@@ -6,9 +6,11 @@ https://learn.microsoft.com/azure/sentinel/stix-objects-api (retrieved 2026-11-0
   POST https://api.ti.sentinel.azure.com/workspaces/{workspaceId}/threat-intelligence-stix-objects:upload?api-version=2024-02-01-preview
   100 objects per request; the caller needs Microsoft Sentinel Contributor on the workspace; token audience is ARM.
 
-Input: a JSON array of flat records, one per observable. Abstract documents model records as "a map of field name to
-stringified value" (GET /v1/models/{model_id}/records). Which field names a given intel model uses is NOT verified
-here, so the mapping is explicit in FIELD_MAP and must be checked against a real export before use.
+Input: a JSON array of Abstract model records, as returned by GET /v1/models/threat__intel__model_/records
+(recordsPage[].entries; either the wrapped or the bare form is accepted). The field mapping below is measured against
+QA1's Intel Gallery on 2026-11-08 (Observable, Type, First_Seen, Last_Seen, Expiration_Date, Labels, Abstract_Score,
+TLP, Source_Score, Feedname, Description). Feeds disagree on format, so Type is case-insensitive and aliased, "N/A"
+means absent, and Labels may be a JSON object, a Python-style list or a comma-separated string.
 
 Indicator ids are deterministic (uuid5 of type:value), so a re-run updates the same indicator rather than adding one.
 
@@ -16,6 +18,7 @@ Auth: AZ_TENANT_ID + AZ_CLIENT_ID + AZ_CLIENT_SECRET, or --az-cli to use the sig
 Usage: abstract_ti_to_sentinel.py --workspace-id <guid> --records records.json [--az-cli] [--dry-run]
 """
 import argparse
+import ast
 import datetime as dt
 import json
 import os
@@ -31,44 +34,82 @@ NS = uuid.UUID("6f2f6a1e-3d0b-5c56-9a3f-0a7b7c1d9e10")      # namespace for dete
 BATCH = 100                                                  # documented per-request limit
 SOURCE_SYSTEM = "Abstract Security"
 
-# Field names in the Abstract record -> meaning. UNVERIFIED against a production intel model.
-FIELD_MAP = {"type": "indicator_type", "value": "value", "confidence": "confidence", "first_seen": "first_seen",
-             "valid_until": "valid_until", "description": "description", "source": "source", "tags": "tags"}
-
+TLP = {"clear": "613f2e26-407d-48c7-9eca-b8e91df99dc9", "white": "613f2e26-407d-48c7-9eca-b8e91df99dc9",
+       "green": "34098fce-860f-48ae-8e50-ebd3cc5e41da", "amber": "f88d31f6-486f-44da-b317-01333bde0b82",
+       "red": "5e57c739-391a-4eb3-b6be-7d15ca92d5ed"}
 PATTERNS = {
     "ipv4": "[ipv4-addr:value = '{v}']", "ipv6": "[ipv6-addr:value = '{v}']", "domain": "[domain-name:value = '{v}']",
     "url": "[url:value = '{v}']", "md5": "[file:hashes.'MD5' = '{v}']", "sha1": "[file:hashes.'SHA-1' = '{v}']",
     "sha256": "[file:hashes.'SHA-256' = '{v}']",
 }
+# Measured Type values so far: Domain, url, sha256_hash. The rest are the likely spellings and are INFERRED.
+ALIASES = {"domain": "domain", "domain_name": "domain", "fqdn": "domain", "hostname": "domain", "url": "url", "uri": "url",
+           "ip": "ipv4", "ipv4": "ipv4", "ip_address": "ipv4", "ipv6": "ipv6", "md5": "md5", "md5_hash": "md5",
+           "sha1": "sha1", "sha1_hash": "sha1", "sha256": "sha256", "sha256_hash": "sha256"}
 
 
 def now():
     return dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
 
+def clean(v):
+    v = str(v).strip() if v is not None else ""
+    return "" if v.upper() == "N/A" else v
+
+
+def stamp(v):
+    """Abstract writes naive ISO timestamps, sometimes date only; Sentinel wants RFC 3339 UTC."""
+    v = clean(v)
+    if not v:
+        return ""
+    if len(v) == 10:
+        return v + "T00:00:00.000Z"
+    return v if v.endswith("Z") or "+" in v[10:] else v.split(".")[0] + ".000Z"
+
+
+def tags(raw):
+    raw = clean(raw)
+    if not raw:
+        return []
+    try:
+        parsed = json.loads(raw)
+    except ValueError:
+        try:
+            parsed = ast.literal_eval(raw)
+        except (ValueError, SyntaxError):
+            return [t.strip() for t in raw.split(",") if t.strip()]
+    if isinstance(parsed, dict):
+        out = [f"{k}:{v}" for k, v in parsed.items() if not isinstance(v, list) and v not in (None, "")]
+        out += [str(t) for v in parsed.values() if isinstance(v, list) for t in v]
+        return out
+    return [str(t) for t in parsed] if isinstance(parsed, list) else [str(parsed)]
+
+
 def to_stix(rec):
-    get = lambda key: rec.get(FIELD_MAP[key])
-    kind = str(get("type") or "").lower()
-    value = str(get("value") or "")
-    if kind not in PATTERNS or not value:
-        return None, f"unsupported or empty: type={kind!r} value={value!r}"
-    if "'" in value or "\\" in value:
-        return None, f"value needs STIX escaping, skipped: {value!r}"
-    stamp = now()
+    e = rec.get("entries", rec)
+    kind = ALIASES.get(clean(e.get("Type")).lower())
+    value = clean(e.get("Observable"))
+    if not kind or not value:
+        return None, f"unsupported or empty: Type={e.get('Type')!r} Observable={value!r}"
+    created = stamp(e.get("First_Seen")) or stamp(e.get("__validFrom")) or now()
+    until = stamp(e.get("Expiration_Date"))
+    labels = sorted(set(tags(e.get("Labels")) + ["abstract-security"] + [f"feed:{clean(e.get('Feedname'))}"] * bool(clean(e.get("Feedname")))
+                        + [f"abstract-score:{clean(e.get('Abstract_Score'))}"] * bool(clean(e.get("Abstract_Score")))))
+    escaped = value.replace("\\", "\\\\").replace("'", "\\'")
     obj = {
         "type": "indicator", "spec_version": "2.1", "id": f"indicator--{uuid.uuid5(NS, kind + ':' + value)}",
-        "created": get("first_seen") or stamp, "modified": stamp,
-        "name": f"Abstract {kind}: {value}", "description": get("description") or "Indicator from Abstract Security.",
-        "indicator_types": ["malicious-activity"], "pattern": PATTERNS[kind].format(v=value), "pattern_type": "stix",
-        "pattern_version": "2.1", "valid_from": get("first_seen") or stamp,
+        "created": created, "modified": stamp(e.get("Last_Seen")) or now(),
+        "name": f"Abstract {kind}: {value}"[:256], "description": clean(e.get("Description")) or f"Observable from {clean(e.get('Feedname')) or 'Abstract Security'}.",
+        "indicator_types": ["malicious-activity"], "pattern": PATTERNS[kind].format(v=escaped), "pattern_type": "stix",
+        "pattern_version": "2.1", "valid_from": created, "labels": labels,
     }
-    if get("valid_until"):
-        obj["valid_until"] = get("valid_until")
-    if str(get("confidence") or "").isdigit():
-        obj["confidence"] = min(100, int(get("confidence")))
-    tags = get("tags") or []
-    tags = tags if isinstance(tags, list) else [t.strip() for t in str(tags).split(",") if t.strip()]
-    obj["labels"] = sorted(set(tags + ["abstract-security"] + ([f"source:{get('source')}"] if get("source") else [])))
+    if until and until > created:
+        obj["valid_until"] = until
+    if clean(e.get("Source_Score")).isdigit():
+        obj["confidence"] = min(100, int(clean(e.get("Source_Score"))))
+    tlp = TLP.get(clean(e.get("TLP")).lower())
+    if tlp:
+        obj["object_marking_refs"] = [f"marking-definition--{tlp}"]
     return obj, None
 
 

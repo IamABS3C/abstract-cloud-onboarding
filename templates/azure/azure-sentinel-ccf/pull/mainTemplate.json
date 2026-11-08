@@ -740,7 +740,8 @@
                   "queryWindowInMin": 60,
                   "queryParameters": {
                     "created_date": "{_QueryWindowStartTime}",
-                    "sort": "-created_at"
+                    "sort": "-created_at",
+                    "page_size": "500"
                   },
                   "rateLimitQPS": 1,
                   "paginatedCallsPerSecond": 1.0,
@@ -757,12 +758,6 @@
                   },
                   "retryCount": 3,
                   "timeoutInSeconds": 60
-                },
-                "paging": {
-                  "pagingType": "CountBasedPaging",
-                  "pageNumberParaName": "page_number",
-                  "pageSize": 100,
-                  "pageSizeParameterName": "page_size"
                 },
                 "response": {
                   "eventsJsonPaths": [

@@ -1,0 +1,4 @@
+[
+ {"_note": "Field values copied from QA1 threat__intel__model_ on 2026-11-08 (Domain record); only Observable/Feedname replaced with a reserved value so nothing real is uploaded.",
+  "entries": {"Category": "[\"Suspected-Threat\"]", "Description": "N/A", "Reference": "6f127996-e21d-4806-955e-15d12aa679f4", "First_Seen": "2026-10-21T07:32:11.617", "Last_Seen": "2026-10-21T08:00:06.908", "Expiration_Date": "2027-01-19", "Labels": "['cve-2021-44228', 'log4shell', 'AlienVault']", "__created": "2026-10-21T18:35:07.792Z", "__validFrom": "2026-10-21T18:35:07.792Z", "Observable": "abstract-ti-lab-a.example", "Type": "Domain", "Actor": "N/A", "Abstract_Score": "medium", "TLP": "Clear", "Malware": "N/A", "Source_Score": "50", "Feedname": "AIG-lab"}}
+]
