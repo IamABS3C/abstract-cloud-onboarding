@@ -282,7 +282,7 @@ def build():
             # The pack's header loads the pack folder's mark; drop it so the brand pass points at this folder's copy.
             head = data["items"][0].get("content", {})
             if isinstance(head.get("json"), str):
-                head["json"] = re.sub(r'^<img src="https://raw\.githubusercontent\.com/IamABS3C/[^"]*/abstract-mark\.svg"[^>]*>\n', "", head["json"])
+                head["json"] = re.sub(r'^<img src="https://raw\.githubusercontent\.com/IamABS3C/[^"]*/abstract-(?:mark|logo-white)\.svg"[^>]*>\n+', "", head["json"])
             for tile in walk(data):
                 if isinstance(tile.get("query"), str):
                     tile["query"] = read_parser(tile["query"])

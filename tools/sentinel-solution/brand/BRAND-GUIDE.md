@@ -8,6 +8,16 @@ The hooks below are kept for reference. The hooks call `apply_brand.brand_docume
 
 `tests/test_brand_merged.py` checks the branded surfaces of the committed packages; the generators' own `--check` modes prove they are current. The merge-time proof that apply_brand changes only display fields ran on copies on branch `sentinel-brand`. Generator constants that duplicate brand values and should point here at merge: `NAME` and the author and support dicts in `tools/sentinel-solution/build_content.py`; the pack's `logoUrl` default.
 
+## Logo rule: full lockup wherever it fits
+
+Decided by Matt on 2026-11-08 and enforced by `tests/test_brand_merged.py` (a wordmark surface that carries only the mark fails).
+
+- **Full lockup (wordmark)**: every createUiDefinition / uiFormDefinition Basics header, workbook headers, READMEs, the discovery report header. Use `abstract-logo-black.svg` on light backgrounds and `abstract-logo-white.svg` on dark ones, both byte copies of the official files, never redrawn.
+- **Icon-only mark** (`assets/mark.svg`): square or small slots only: the Content hub icon, the connector tile logo, the Entra app logo, the integration icon.
+- **Surfaces that follow the portal's dark theme** (forms and workbooks): the white lockup on a `#060608` plate set by inline CSS (`hosting.plateStyle`). Chosen because the black lockup's letters vanish on the dark theme and the plate keeps the lockup legible on both; the inline style was measured to survive in forms and workbooks on 2026-11-08. The file itself is unchanged.
+- **READMEs**: a `<picture>` that serves the white lockup to GitHub's dark theme and the black one to the light theme.
+- **Not possible, measured 2026-11-08**: the Content hub description strips `<img>` from `descriptionHtml` (no logo shown), and the connector `descriptionMarkdown` refuses `<img>` ("Description Markdown can not contain the following tags: ... img") while a markdown image cannot be sized (it renders full width). Neither carries a logo.
+
 ## What goes where
 
 | Asset | Where |

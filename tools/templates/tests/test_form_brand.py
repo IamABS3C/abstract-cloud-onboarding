@@ -38,7 +38,8 @@ def test_form_carries_logo_title_paragraph_and_support(form):
     assert entry["title"] == yaml.safe_load((AZURE / template / "template.yml").read_text())["title"]
     desc, elements, view_title = _basics(json.loads(form.read_text(encoding="utf-8")))
     logo = BRAND["hosting"]["rawBase"] + template + "/" + BRAND["hosting"]["logoFile"]
-    assert desc.startswith(f'<img src="{logo}" width="75px" height="75px">'), "logo"
+    assert desc.startswith(f'<img src="{logo}" height="36" alt="Abstract Security" style="{BRAND["hosting"]["plateStyle"]}">'), "full logo"
+    assert "abstract-mark" not in desc, "a wordmark surface must not carry the mark alone"
     assert (AZURE / template / BRAND["hosting"]["logoFile"]).is_file(), "the logo file the form loads"
     assert f'**{entry["title"]}**' in desc, "title"
     assert entry["description"] in desc and entry["description"].startswith("Abstract Security: "), "paragraph"

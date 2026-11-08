@@ -1,0 +1,774 @@
+{
+  "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Resources/deployments/azure-destination-sentinel-solution",
+  "location": null,
+  "name": "azure-destination-sentinel-solution",
+  "properties": {
+    "correlationId": "e3d7f20c-fb16-4981-aca3-87c3adee5578",
+    "debugSetting": null,
+    "dependencies": [
+      {
+        "dependsOn": [
+          {
+            "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Resources/deployments/abstract-sentinel-data-plane",
+            "resourceGroup": "abstract-sentinel-solution-lab",
+            "resourceName": "abstract-sentinel-data-plane",
+            "resourceType": "Microsoft.Resources/deployments"
+          },
+          {
+            "apiVersion": "2025-04-01",
+            "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Resources/deployments/abstract-sentinel-data-plane",
+            "resourceGroup": "abstract-sentinel-solution-lab",
+            "resourceName": "abstract-sentinel-data-plane",
+            "resourceType": "Microsoft.Resources/deployments"
+          }
+        ],
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Resources/deployments/abstract-sentinel-content",
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceName": "abstract-sentinel-content",
+        "resourceType": "Microsoft.Resources/deployments"
+      }
+    ],
+    "diagnostics": null,
+    "duration": "PT1M2.8938076S",
+    "error": null,
+    "extensions": [],
+    "mode": "Incremental",
+    "onErrorDeployment": null,
+    "outputResources": [
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-dce",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.Insights/dataCollectionEndpoints"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.Insights/dataCollectionRules"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Authorization/roleAssignments/42d3b2f4-dabf-5791-8836-e5069c14fb2d",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.Authorization/roleAssignments"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.Insights/diagnosticSettings"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/workbooks/3f700875-0340-57b6-94c2-52225d14e6f4",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.Insights/workbooks"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/workbooks/83705bce-b38e-55c3-abae-da45f59e01ab",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.Insights/workbooks"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/workbooks/a0754a06-189b-57df-bd2f-ef136b34dd84",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.Insights/workbooks"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Logic/workflows/Abstract-Enrich-Incident",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": null
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Logic/workflows/Abstract-Tune-At-Source",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": null
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Logic/workflows/Abstract-Verdict",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": null
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/alertRules"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/alertRules/7918c399-841e-5466-ade1-8dc5ac08a6c5",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/alertRules"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/alertRules/c0543ccb-b53d-5e56-917f-9210def2c413",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/alertRules"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/automationRules/d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/automationRules"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/automationRules/e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/automationRules"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/automationRules/f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/automationRules"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/contentPackages/ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/contentPackages"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/contentTemplates/ar-39247486-937c-5d06-bb48-49211a154781",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/contentTemplates/ar-7918c399-841e-5466-ade1-8dc5ac08a6c5",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/contentTemplates/ar-c0543ccb-b53d-5e56-917f-9210def2c413",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/contentTemplates/dc-a05f654e-4beb-537f-bc76-a086be9a1df8",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/contentTemplates/hq-880d9fb9-9f9a-532c-b9a2-78ebb936f374",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/contentTemplates/hq-b0622120-583b-52dd-ad91-584ac3d09df4",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/contentTemplates/hq-c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/contentTemplates/pl-1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/contentTemplates/pl-2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/contentTemplates/pl-3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/contentTemplates/pr-a747a581-030c-585b-b7fe-0d56a851727b",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/contentTemplates/wb-d07cfab9-8d01-51ae-854f-d42da10b792f",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/contentTemplates/wb-d67cbed4-8474-5230-8f45-e06905417e1b",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/contentTemplates/wb-e1f2a3b4-5c6d-5e7f-8a9b-0c1d2e3f4a5b",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/dataConnectorDefinitions/AbstractSecurityConnector",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/dataConnectorDefinitions"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-39247486-937c-5d06-bb48-49211a154781",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/metadata"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-7918c399-841e-5466-ade1-8dc5ac08a6c5",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/metadata"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/metadata/AnalyticsRule-c0543ccb-b53d-5e56-917f-9210def2c413",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/metadata"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/metadata/AutomationRule-d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/metadata"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/metadata/AutomationRule-e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/metadata"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/metadata/AutomationRule-f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/metadata"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/metadata/DataConnector-a05f654e-4beb-537f-bc76-a086be9a1df8",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/metadata"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/metadata/HuntingQuery-880d9fb9-9f9a-532c-b9a2-78ebb936f374",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/metadata"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/metadata/HuntingQuery-b0622120-583b-52dd-ad91-584ac3d09df4",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/metadata"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/metadata/HuntingQuery-c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/metadata"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/metadata/Parser-a747a581-030c-585b-b7fe-0d56a851727b",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/metadata"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/metadata/Playbook-1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/metadata"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/metadata/Playbook-2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/metadata"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/metadata/Playbook-3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/metadata"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/metadata/Workbook-d07cfab9-8d01-51ae-854f-d42da10b792f",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/metadata"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/metadata/Workbook-d67cbed4-8474-5230-8f45-e06905417e1b",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/metadata"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/metadata/Workbook-e1f2a3b4-5c6d-5e7f-8a9b-0c1d2e3f4a5b",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/providers/metadata"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/onboardingStates/default",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.SecurityInsights/onboardingStates"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/savedSearches/Abstract_DailyValueSummary",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/savedSearches"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/savedSearches/Abstract_HighRiskIdentities",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/savedSearches"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/savedSearches/Abstract_RareProduct",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/savedSearches"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/savedSearches/ASim_AbstractEvent",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/savedSearches"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/tables/AbstractEventLogs_CL",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/tables"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/tables/AbstractLake_CL",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/tables"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/tables/CrowdStrikeHostsV2_CL",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/tables"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/tables/OktaV2_CL",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": "Microsoft.OperationalInsights/workspaces/tables"
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Web/connections/azuresentinel-Abstract-Enrich-Incident",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": null
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Web/connections/azuresentinel-Abstract-Tune-At-Source",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": null
+      },
+      {
+        "apiVersion": null,
+        "extension": null,
+        "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Web/connections/azuresentinel-Abstract-Verdict",
+        "identifiers": null,
+        "resourceGroup": "abstract-sentinel-solution-lab",
+        "resourceType": null
+      }
+    ],
+    "outputs": {
+      "contentTemplateCount": {
+        "type": "Int",
+        "value": 14
+      },
+      "dataCollectionEndpointUrl": {
+        "type": "String",
+        "value": "https://abstract-dce-v1cz.eastus-1.ingest.monitor.azure.com"
+      },
+      "dataCollectionRuleImmutableId": {
+        "type": "String",
+        "value": "dcr-1fb66e6e85a24c0fb9dab053624adf0c"
+      },
+      "dataFlowCount": {
+        "type": "Int",
+        "value": 19
+      },
+      "discoveryReportBlobUrl": {
+        "type": "String",
+        "value": ""
+      },
+      "logStreamName": {
+        "type": "String",
+        "value": "Custom-AbstractEventLogs_CL"
+      },
+      "nativeVendorTables": {
+        "type": "Array",
+        "value": [
+          "OktaV2_CL",
+          "CrowdStrikeHostsV2_CL"
+        ]
+      },
+      "rbacAssigned": {
+        "type": "Bool",
+        "value": true
+      },
+      "workspaceName": {
+        "type": "String",
+        "value": "abstract-sentinel-rdkarswaom2d2"
+      },
+      "workspaceResourceId": {
+        "type": "String",
+        "value": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2"
+      }
+    },
+    "parameters": {
+      "abstractBaseUrl": {
+        "type": "String",
+        "value": "https://api.abstractsecurity.app"
+      },
+      "abstractVendorAccountId": {
+        "type": "String",
+        "value": ""
+      },
+      "asimSchemas": {
+        "type": "Array",
+        "value": [
+          "*"
+        ]
+      },
+      "createWorkspace": {
+        "type": "Bool",
+        "value": true
+      },
+      "customTablePlan": {
+        "type": "String",
+        "value": "Keep"
+      },
+      "customTableRetentionDays": {
+        "type": "Int",
+        "value": 0
+      },
+      "dataCollectionEndpointName": {
+        "type": "String",
+        "value": "abstract-dce"
+      },
+      "dataCollectionRuleName": {
+        "type": "String",
+        "value": "abstract-dcr"
+      },
+      "deployAnalyticsRules": {
+        "type": "Bool",
+        "value": true
+      },
+      "deployAutomationRules": {
+        "type": "Bool",
+        "value": true
+      },
+      "deployDataConnectors": {
+        "type": "Bool",
+        "value": true
+      },
+      "deployDiscovery": {
+        "type": "Bool",
+        "value": false
+      },
+      "deployDiscoveryWorkbook": {
+        "type": "Bool",
+        "value": true
+      },
+      "deployHuntingQueries": {
+        "type": "Bool",
+        "value": true
+      },
+      "deployParsers": {
+        "type": "Bool",
+        "value": true
+      },
+      "deployPlaybookAutomationRules": {
+        "type": "Bool",
+        "value": true
+      },
+      "deployPlaybooks": {
+        "type": "Bool",
+        "value": true
+      },
+      "deployWorkbooks": {
+        "type": "Bool",
+        "value": true
+      },
+      "enableAsim": {
+        "type": "Bool",
+        "value": true
+      },
+      "enableDcrErrorLogs": {
+        "type": "Bool",
+        "value": true
+      },
+      "excludeAsimFromAbstractTable": {
+        "type": "Bool",
+        "value": true
+      },
+      "excludeNativeVendorsFromAsim": {
+        "type": "Bool",
+        "value": true
+      },
+      "existingWorkspaceLocation": {
+        "type": "String",
+        "value": ""
+      },
+      "keyVaultSecretUri": {
+        "type": "String",
+        "value": ""
+      },
+      "lakeCategories": {
+        "type": "Array",
+        "value": [
+          "network"
+        ]
+      },
+      "lakeRetentionDays": {
+        "type": "Int",
+        "value": 365
+      },
+      "lakeTableName": {
+        "type": "String",
+        "value": "AbstractLake_CL"
+      },
+      "location": {
+        "type": "String",
+        "value": "eastus"
+      },
+      "lookbackHours": {
+        "type": "Int",
+        "value": 24
+      },
+      "nativeVendors": {
+        "type": "Array",
+        "value": [
+          "okta",
+          "crowdstrike-hosts",
+          "csl-cef",
+          "csl-acs",
+          "syslog",
+          "aws-cloudtrail",
+          "asim-alert",
+          "asim-dhcp",
+          "asim-user-management"
+        ]
+      },
+      "oktaDomain": {
+        "type": "String",
+        "value": "example.okta.com"
+      },
+      "principalId": {
+        "type": "String",
+        "value": "bf987b07-10c4-4614-a7d7-f8e2d5a968f8"
+      },
+      "tags": {
+        "type": "Object",
+        "value": {
+          "purpose": "abstract-sentinel-solution-lab"
+        }
+      },
+      "workspaceName": {
+        "type": "String",
+        "value": ""
+      },
+      "workspaceRetentionDays": {
+        "type": "Int",
+        "value": 90
+      }
+    },
+    "parametersLink": null,
+    "providers": [
+      {
+        "id": null,
+        "namespace": "Microsoft.Resources",
+        "providerAuthorizationConsentState": null,
+        "registrationPolicy": null,
+        "registrationState": null,
+        "resourceTypes": [
+          {
+            "aliases": null,
+            "apiProfiles": null,
+            "apiVersions": null,
+            "capabilities": null,
+            "defaultApiVersion": null,
+            "locationMappings": null,
+            "locations": [
+              null
+            ],
+            "properties": null,
+            "resourceType": "deployments",
+            "zoneMappings": null
+          }
+        ]
+      }
+    ],
+    "provisioningState": "Succeeded",
+    "templateHash": "167027642192843081",
+    "templateLink": null,
+    "timestamp": "2026-11-08T16:02:04.735470+00:00",
+    "validatedResources": null,
+    "validationLevel": null
+  },
+  "resourceGroup": "abstract-sentinel-solution-lab",
+  "tags": null,
+  "type": "Microsoft.Resources/deployments"
+}

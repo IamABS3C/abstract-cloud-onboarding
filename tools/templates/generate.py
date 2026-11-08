@@ -137,9 +137,16 @@ AZURE_SCOPE_ARGS = {"resource-group": "RESOURCE_GROUP", "subscription": "LOCATIO
                     "management-group": "MANAGEMENT_GROUP_ID LOCATION", "tenant": "LOCATION"}
 
 
+# The official Abstract lockup, from the mirror's docs/brand (docs/public/brand here): white on GitHub's dark theme,
+# black on the light one. Byte copies of the official files; never redrawn.
+_BRAND = f"https://raw.githubusercontent.com/{links.MIRROR}/{links.BRANCH}/docs/brand"
+README_LOGO = (f'<picture><source media="(prefers-color-scheme: dark)" srcset="{_BRAND}/abstract-logo-white.svg">'
+               f'<img src="{_BRAND}/abstract-logo-black.svg" alt="Abstract Security" height="40"></picture>')
+
+
 def _readme(t: Template) -> str:
     r = t.raw
-    out = [f"# {t.title}", "", BANNER, ""]
+    out = [f"# {t.title}", "", BANNER, "", README_LOGO, ""]
     if r.get("not_kept_by_abstract"):
         out += ["> [!WARNING]", f"> {_cell(r['not_kept_by_abstract'])}", ""]
     if r.get("abstract_requires"):

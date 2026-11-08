@@ -47,16 +47,17 @@ def test_workbook_headers_load_the_hosted_mark_not_a_data_uri():
         assert hosted in data["items"][0]["content"]["json"], b["properties"]["displayName"]
 
 
-def test_every_logo_file_is_a_byte_copy_of_the_official_mark():
+def test_every_hosted_logo_file_is_a_byte_copy_of_the_official_lockup():
     import sys
     sys.path.insert(0, str(HERE))
     import apply_brand
     azure = REPO / "templates" / "azure"
     folders = apply_brand.logo_folders(azure)
     assert len(folders) >= 14
-    mark = (HERE / BRAND["assets"]["logoSvg"]).read_bytes()
+    logo = (HERE / BRAND["hosting"]["logoAsset"]).read_bytes()
     for f in folders:
-        assert (f / BRAND["hosting"]["logoFile"]).read_bytes() == mark, f.name
+        assert (f / BRAND["hosting"]["logoFile"]).read_bytes() == logo, f.name
+        assert not (f / "abstract-mark.svg").exists(), f.name
 
 
 def test_hosting_base_matches_the_mirror():
@@ -71,3 +72,44 @@ def test_decided_wording():
         text = path.read_text()
         assert "not affiliated" not in text.lower(), path.name
         assert "™" not in text and "®" not in text, path.name
+
+
+# Wordmark vs icon (Matt, 2026-11-08): the full lockup wherever it fits, the icon-only mark only in square or small slots.
+MARK_URI = "data:image/svg+xml;base64,"
+LOCKUPS = ("abstract-logo-white.svg", "abstract-logo-black.svg")
+
+
+def test_the_official_lockups_are_byte_copies_of_the_memory_assets():
+    for name in LOCKUPS:
+        assert (HERE / "assets" / name).read_bytes() == (REPO / "docs" / "public" / "brand" / name).read_bytes(), name
+    assert BRAND["hosting"]["logoAsset"] == "assets/abstract-logo-white.svg"
+
+
+def _header_text(wb_json):
+    return json.loads(wb_json)["items"][0]["content"]["json"]
+
+
+def test_wordmark_surfaces_carry_the_lockup_never_the_mark_alone():
+    azure = REPO / "templates" / "azure"
+    headers = []
+    for doc_path in [SOL / "content" / "content.json", azure / "azure-destination-sentinel-content-pack" / "mainTemplate.json"]:
+        doc = json.loads(doc_path.read_text())
+        headers += [(doc_path.name, r["properties"]["displayName"], _header_text(r["properties"]["serializedData"]))
+                    for r in doc["resources"] if r["type"] == "Microsoft.Insights/workbooks"]
+    headers.append(("workbook.json", "discovery", json.dumps(json.loads((azure / "azure-destination-sentinel-discovery" / "payload" / "workbook.json").read_text())["items"][0])))
+    forms = sorted([*azure.glob("*/createUiDefinition.json"), *azure.glob("*/uiFormDefinition.json"), *azure.glob("*/content/template-spec/uiFormDefinition.json")])
+    for f in forms:
+        d = json.loads(f.read_text())
+        desc = d["parameters"]["config"]["basics"]["description"] if d.get("handler") else d["view"]["properties"]["steps"][0]["description"]
+        headers.append((str(f.relative_to(azure)), "Basics", desc))
+    assert len(headers) >= 14 + 4
+    for where, name, text in headers:
+        head = text[:600]
+        assert any(l in head for l in LOCKUPS), (where, name, "no lockup")
+        assert "abstract-mark" not in text and MARK_URI not in head, (where, name, "the mark alone on a wordmark surface")
+
+
+def test_icon_slots_carry_the_mark():
+    p = PKG["properties"]
+    assert p["icon"].startswith(MARK_URI)
+    assert CONTENT["variables"]["logo"].startswith(MARK_URI)

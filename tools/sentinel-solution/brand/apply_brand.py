@@ -23,7 +23,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 SKIP_DIRS = {"lab", "internal", "tests", "evidence", "fixtures", "dist", "__pycache__", ".git", "node_modules", "brand", ".work"}
 IMG_RE = re.compile(r'<img\s[^>]*src="(?:data:image/svg\+xml;base64,[^"]*|https://raw\.githubusercontent\.com/(?:Azure/Azure-Sentinel|IamABS3C/abstract-cloud-templates)/[^"]*)"[^>]*>\s*')
-MIRROR_IMG_RE = re.compile(r'<img src="https://raw\.githubusercontent\.com/IamABS3C/abstract-cloud-templates/main/templates/azure/[a-z0-9-]+/abstract-mark\.svg" width="40" alt="[^"]*"/>\n')
+MIRROR_IMG_RE = re.compile(r'<img src="https://raw\.githubusercontent\.com/IamABS3C/abstract-cloud-templates/main/templates/azure/[a-z0-9-]+/abstract-logo-white\.svg"[^>]*>\n+')
 CLAIM_LINE = re.compile(r"(?i)cost|reduc|\broi\b|dollars")
 
 S = collections.namedtuple("S", "id label requirement source fix mode")
@@ -118,6 +118,11 @@ def hosted_logo_url(brand, template):
     return brand["hosting"]["rawBase"] + template + "/" + brand["hosting"]["logoFile"]
 
 
+def wordmark_img(brand, url):
+    """The full lockup for wordmark surfaces: the white lockup on a dark plate, legible on the portal's light and dark themes."""
+    return f'<img src="{url}" height="36" alt="{brand["product"]["shortName"]}" style="{brand["hosting"]["plateStyle"]}">'
+
+
 def deref(ctx, value):
     prefix = "@descriptions."
     return ctx.b["descriptions"][value[len(prefix):]] if value.startswith(prefix) else value
@@ -162,7 +167,7 @@ def apply_workbook_text(ctx, serialized, file, name):
         lines[1] = lead
     # Measured 2026-11-08 in the Azure portal: a workbook text item shows a data: URI image as a broken image with its alt
     # text. Only an https mark is put in the header: the template folder's published copy, or the Logos URL (marketplace).
-    img = kept.group(0) if kept else (f'<img src="{ctx.header_logo}" width="40" alt="{ctx.b["product"]["shortName"]}"/>\n' if ctx.header_logo else "")
+    img = kept.group(0) if kept else (wordmark_img(ctx.b, ctx.header_logo) + "\n\n" if ctx.header_logo else "")
     first["content"]["json"] = img + "\n".join(lines)
     ctx.hit("workbook.header", file)
     return json.dumps(wb, **style) + tail
@@ -306,7 +311,7 @@ LEGACY_FORM_LINES = re.compile(r'(?m)^(?:\*\*Abstract Security\*\* — the Secur
 
 
 def form_logo(ctx):
-    return f'<img src="{ctx.hosted_logo}" width="75px" height="75px">'
+    return wordmark_img(ctx.b, ctx.hosted_logo)
 
 
 def _form_details(text, entry):
@@ -423,7 +428,7 @@ def apply_notice(ctx, path):
 
 def brand_document(doc, profile="private", template=None):
     """Brand one parsed document in place and return it. For generators: call this before writing or comparing.
-    template is the Azure template folder id whose published abstract-mark.svg https surfaces should load."""
+    template is the Azure template folder id whose published lockup (brand.json hosting) the https surfaces load."""
     ctx = Ctx(json.loads((HERE / "brand.json").read_text()), profile, False, template)
     apply_doc(ctx, doc, pathlib.Path("<document>"), root=True)
     return doc
@@ -491,16 +496,21 @@ def logo_folders(azure):
 
 
 def sync_logos(azure, check=False):
-    """Copy assets/mark.svg byte for byte into each folder as hosting.logoFile. Returns the folders that differed."""
+    """Copy the hosted lockup (hosting.logoAsset) byte for byte into each folder as hosting.logoFile. Returns the folders that differed."""
     brand = json.loads((HERE / "brand.json").read_text())
-    mark = (HERE / brand["assets"]["logoSvg"]).read_bytes()
+    logo = (HERE / brand["hosting"]["logoAsset"]).read_bytes()
     stale = []
     for folder in logo_folders(azure):
         dest = folder / brand["hosting"]["logoFile"]
-        if not dest.is_file() or dest.read_bytes() != mark:
+        if not dest.is_file() or dest.read_bytes() != logo:
             stale.append(folder)
             if not check:
-                dest.write_bytes(mark)
+                dest.write_bytes(logo)
+        old = folder / "abstract-mark.svg"          # the icon-only copy the wordmark replaced
+        if old.is_file():
+            stale.append(folder)
+            if not check:
+                old.unlink()
     return stale
 
 
