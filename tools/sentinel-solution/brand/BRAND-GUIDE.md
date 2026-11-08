@@ -12,7 +12,7 @@ The hooks below are kept for reference. The hooks call `apply_brand.brand_docume
 
 | Asset | Where |
 |---|---|
-| `assets/mark.svg` (4,636 B, official mark: gradient id made a UUID, coordinates rounded to 2 places) | Content hub `icon`, connector `logo`, `createUiDefinition` description. Inlined as a data URI by `apply_brand.py`. Not in workbook headers: the portal shows a data URI there as a broken image (measured 2026-11-08), so only the marketplace profile's https mark is put there. |
+| `assets/mark.svg` (4,636 B, official mark: gradient id made a UUID, coordinates rounded to 2 places) | Measured in the portal on 2026-11-08: a data URI renders in the connector tile and as a bare `contentPackages.icon` value (Content hub uses `icon` as an `<img src>`; an `<img>` string there was blank), so those two keep the data URI. A data URI renders blank in a form description and broken in a workbook text item, so those load an https copy: `apply_brand.py --sync-logos templates/azure` writes a byte copy as `abstract-mark.svg` into every Azure template folder with a form or workbook, and brand.json `hosting` builds the mirror URL `raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/<id>/abstract-mark.svg`. |
 | `assets/partner-large-300.png`, `partner-medium-90.png`, `partner-small-48.png` | Partner Center offer listing (Marketplace media). Transparent. |
 | `assets/entra-app-215.png` (solid #060608) | Entra app branding, uploaded per tenant. Not done by the templates. |
 | `assets/integration-icon-300.png` | Only if Abstract decides integrations should show Abstract's mark. |
@@ -42,9 +42,15 @@ Never change, in any file: `solutionId`, `packageId`, `contentId`, `publisherId`
 
 10. **Third-party notice wording.** The notice says Abstract is "not affiliated with, or endorsed by" Microsoft. If Abstract is in the Microsoft partner program or MISA, that sentence is wrong. Legal should confirm it on its own.
 
-## Unproven rendering (check in the merged deployment)
+## Forms
 
-- Data URI in Content hub `icon`, connector `logo`, `createUiDefinition` description and workbook `<img>` (Microsoft documents only the Logos URL route; published workbooks use https image sources).
+Every Azure portal form (9 `createUiDefinition.json`, 4 `uiFormDefinition.json`, and the solution's Template Spec form) opens Basics with the hosted mark at 75 px, the template.yml title, and brand.json `forms.templates.<id>.description` (the tagline and the template.yml summary), and ends Basics with the `abstractSupport` InfoBox (support@abstract.security and the contact page). `apply_brand.py --forms templates/azure` brands the authored forms; `build_forms.py` brands the generated ones through the same function. Outputs and every other element are untouched. `tools/templates/tests/test_form_brand.py` fails if a form lacks any of the four or would change on a rebrand.
+
+## Rendering measured and still unproven
+
+- Measured 2026-11-08 (lab evidence 65 and report-output brand2 shots): data URI renders in the connector `logo` and as a bare Content hub `icon`; renders blank in a `createUiDefinition` description; broken in a workbook text item. An https SVG from raw.githubusercontent.com renders in a form description (markdown and `<img>`; only `<img width height>` sizes it).
+- Content hub still shows a DEPRECATED badge on the installed package: `isDeprecated` is not stored on an installed package and the package has no catalog record. Only a Content hub listing removes it.
+- The https copies resolve only once the mirror publishes the template folders: re-check each surface after publishing.
 - Workbook preview PNGs need real screenshots if the workbooks go to the gallery.
 - SolutionMetadata `Logo` points at `Azure/Azure-Sentinel/master/Logos/AbstractSecurity.svg`, which returns 404 until a pull request to that repo merges. Only the packaging tool reads that file.
 - `Set-MgApplicationLogo -ApplicationId <objectId> -InFile assets/entra-app-215.png -ContentType image/png` is the documented upload; Graph Bicep lists a `logo` string property whose accepted form is untested.

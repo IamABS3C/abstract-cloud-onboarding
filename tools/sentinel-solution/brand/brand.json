@@ -251,5 +251,67 @@
     "rawBase": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/",
     "logoFile": "abstract-mark.svg",
     "note": "Each Azure template folder publishes a byte copy of assets/mark.svg as abstract-mark.svg; surfaces where a data URI does not render (workbook text items, measured 2026-11-08) load it from the public mirror at rawBase/<template id>/logoFile. tools.templates.links MIRROR and BRANCH must match rawBase (tested)."
+  },
+  "forms": {
+    "note": "Every Azure portal form (createUiDefinition.json, uiFormDefinition.json, and the Template Spec form) opens its Basics step with the hosted mark, this title and this paragraph, and ends it with the support InfoBox. title is the template.yml title (tested); description is the brand tagline and the template.yml summary, both already factual. apply_brand.py --forms <templates/azure> rebrands the authored forms; build_forms.py does the generated ones.",
+    "support": {
+      "name": "abstractSupport",
+      "text": "Questions or help with this deployment: email support@abstract.security or use the contact page at https://www.abstract.security/contact-us.",
+      "uri": "https://www.abstract.security/contact-us"
+    },
+    "templates": {
+      "azure-access-app-registration-logic-app": {
+        "title": "Abstract access to new subscriptions: app registrations by Logic App",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. The recommended path for per-subscription app registrations: one Logic App in one resource group, running as one pre-consented identity, calls Microsoft Graph directly when a subscription is created or tagged. Same outcome as the policy path with one identity to audit, no per-subscription compute and a single run history."
+      },
+      "azure-access-app-registration-management-group-policy": {
+        "title": "Abstract access to every subscription: app registrations by Policy",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Azure Policy cannot create Entra objects, so this policy deploys a deployment script that runs as a pre-consented managed identity and calls Microsoft Graph. Each in-scope subscription gets its own app, credential and subscription-scoped RBAC. The event-driven automation path is safer for most customers."
+      },
+      "azure-access-key-vault-secrets-reader": {
+        "title": "Read access to a Key Vault: one role assignment",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. A small helper that grants one role to one principal on an existing Key Vault. The Sentinel destination templates call it as a module to give their identities Key Vault Secrets Officer or Secrets User on the vault that holds the client secret."
+      },
+      "azure-destination-event-hub": {
+        "title": "Abstract to your Event Hub: namespace and hub",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Provisions the Azure side of the Abstract Azure EventHub Destination: an Event Hubs namespace and one hub that Abstract delivers processed events into, with a Send-only SAS rule or an RBAC grant. Safe Mode keeps public access on so Abstract can always reach the hub during onboarding."
+      },
+      "azure-destination-sentinel-app-by-script": {
+        "title": "Abstract to Sentinel: app registration created by script",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. The portal-wizard variant of the Sentinel destination: a deployment script creates the Entra app registration and, with Key Vault, its client secret, then the template builds the same ingestion stack. It runs as a tier-0 managed identity you create beforehand, so it suits portal-only teams and labs."
+      },
+      "azure-destination-sentinel-content-pack": {
+        "title": "Sentinel content for Abstract data: rules and workbooks",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. A self-contained approximation of the Abstract Microsoft Sentinel solution that installs connector tiles, an ASIM parser function, analytics and automation rules, hunting queries, workbooks and playbooks into an existing Sentinel workspace. Sufficient for a lab or private install; not a substitute for the certified Content Hub package."
+      },
+      "azure-destination-sentinel-solution": {
+        "title": "Abstract Security for Microsoft Sentinel: one-deploy solution",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. One Azure deployment that creates the Data Collection Endpoint, Data Collection Rule and tables that Abstract Security sends events to through the Logs Ingestion API, and installs Microsoft Sentinel content for that data."
+      },
+      "azure-destination-sentinel": {
+        "title": "Abstract to Microsoft Sentinel: with your app registration",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Prepares Azure for the Abstract Azure Sentinel Destination: a Data Collection Endpoint, a Data Collection Rule and the custom Abstract table, in a new or existing workspace, with Monitoring Metrics Publisher on the DCR for the app you created. Recommended for production; no privileged identity is involved."
+      },
+      "azure-foundation-event-hub": {
+        "title": "Azure first step: Event Hub that receives all logs",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Azure Monitor cannot send diagnostic data directly to a third party, so every Azure onboarding starts here: an Event Hubs namespace with one hub per log source, a consumer group Abstract reads from, and a checkpoint storage account. Deploy it first; the Activity Log, Entra ID and policy templates consume its outputs."
+      },
+      "azure-monitoring-event-hub-health-alerts": {
+        "title": "Azure alerts when the Abstract feed stalls",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Event Hubs publishes no consumer-lag metric, so when the Abstract consumer stalls, incoming traffic keeps arriving, nothing errors, and retention quietly expires the backlog. These alert rules watch for outgoing traffic collapsing while incoming continues, plus the producer-side and capacity failures."
+      },
+      "azure-source-activity-log-subscription": {
+        "title": "Activity Log to Abstract: one subscription",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. The pilot path: streams one subscription's Activity Log, every ARM create, update and delete and every RBAC change, to the Abstract Event Hub. Use it to prove the pipeline on one subscription, then move to the management-group policy for the estate."
+      },
+      "azure-source-all-logs-management-group-policy": {
+        "title": "All Azure logs to Abstract: every subscription by Policy",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Assign once at a management group and every subscription in it, today's and every one added later, streams to the Abstract Event Hub and drifts back into compliance if a setting is removed. Covers the Activity Log, resource logs, Azure SQL auditing and Defender for Cloud export, each a separate Azure mechanism."
+      },
+      "azure-source-entra-id-logs-tenant": {
+        "title": "Entra ID sign-in and audit logs to Abstract",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Entra ID activity logs are a single tenant-level diagnostic setting on the microsoft.aadiam provider, not Azure Monitor resource logs. Azure Policy cannot manage them, and a portal deployment at tenant scope is still pending proof, so for now one CLI command onboards identity telemetry for the whole organisation."
+      }
+    }
   }
 }

@@ -71,8 +71,8 @@ STATE = {
     "workbook.metadata": "MISSING: only needed for a marketplace submission; no preview PNGs exist",
     "playbook.metadata": "MISSING in the solution's contentTemplates. Pack: partial, 'Solutions Engineering', 'only a pipeline can offer'",
     "playbook.connector_icon": "N/A: no custom connector",
-    "form.description": "MISSING logo; wording fine",
-    "form.icons": "N/A: not allowed",
+    "form.description": "FIXED 2026-11-08: every Azure form opens Basics with the hosted mark (a data URI rendered blank, measured), the template title and the brand paragraph, and ends with a support InfoBox",
+    "form.icons": "Form view: the same Basics header and support InfoBox as createUiDefinition; view.properties.title is the template title",
     "templatespec.metadata": "Branded",
     "arm.metadata": "CCF: MISSING. Bicep-generated files: n/a (keep _generator). Pack: stale author string",
     "resource.tags": "Default {} by design",
@@ -95,6 +95,7 @@ class Ctx:
         svg = (HERE / brand["assets"]["logoSvg"]).read_bytes()
         self.mark_uri = "data:image/svg+xml;base64," + base64.b64encode(svg).decode()
         # The mark as published in this template's own folder on the public mirror (None when no template is named).
+        self.template = template
         self.hosted_logo = hosted_logo_url(brand, template) if template else None
         src = brand["marketplace"]["logoUrl"] if profile == "marketplace" else self.mark_uri
         self.icon_img = f'<img src="{src}" width="75px" height="75px">'
@@ -299,6 +300,55 @@ def apply_root(ctx, doc, file):
         ctx.hit("arm.metadata", file)
 
 
+MD_IMG_RE = re.compile(r'^!\[[^\]]*\]\([^)]*\)\s*')
+LEGACY_FORM_HEADER = re.compile(r'^# ABSTRACT SECURITY\n.*?\n---\n+', re.S)
+LEGACY_FORM_LINES = re.compile(r'(?m)^(?:\*\*Abstract Security\*\* — the Security Data Pipeline Platform\.|This Microsoft Sentinel solution makes .*|\[Abstract Security\]\(https://abstract\.security\) · \[Documentation\]\([^)]*\))\n*')
+
+
+def form_logo(ctx):
+    return f'<img src="{ctx.hosted_logo}" width="75px" height="75px">'
+
+
+def _form_details(text, entry):
+    """The form's own guidance with every brand header (current or legacy) taken off, so rebranding is idempotent."""
+    text = text or ""
+    for _ in range(3):
+        text = IMG_RE.sub("", text, count=1) if IMG_RE.match(text) else MD_IMG_RE.sub("", text, count=1)
+        text = text.lstrip()
+        head = f'**{entry["title"]}**\n\n{entry["description"]}'
+        if text.startswith(head):
+            text = text[len(head):].lstrip()
+        text = LEGACY_FORM_HEADER.sub("", text).lstrip()
+        text = LEGACY_FORM_LINES.sub("", text).strip()
+    return text
+
+
+def brand_form(ctx, doc, file):
+    """Basics opens with the hosted mark, the title and the brand paragraph; it ends with the support InfoBox. Never
+    touches outputs, other elements or their order. Returns False when the template has no entry in brand.json forms."""
+    entry = ctx.b.get("forms", {}).get("templates", {}).get(ctx.template or "")
+    if not entry or not ctx.hosted_logo:
+        ctx.skip("form.description", file, f"no forms entry for template {ctx.template!r}")
+        return False
+    if is_cui(doc):
+        params = doc.setdefault("parameters", {})
+        target = params.setdefault("config", {}).setdefault("basics", {})
+        elements = params.setdefault("basics", [])
+    else:
+        props = doc["view"]["properties"]
+        props["title"] = entry["title"]
+        target = props["steps"][0]
+        elements = target.setdefault("elements", [])
+    details = _form_details(target.get("description", ""), entry)
+    target["description"] = f'{form_logo(ctx)}\n\n**{entry["title"]}**\n\n{entry["description"]}' + (f"\n\n{details}" if details else "")
+    sup = ctx.b["forms"]["support"]
+    elements[:] = [e for e in elements if e.get("name") != sup["name"]]
+    elements.append({"name": sup["name"], "type": "Microsoft.Common.InfoBox", "visible": True,
+                     "options": {"icon": "None", "text": sup["text"], "uri": sup["uri"]}})
+    ctx.hit("form.description", file)
+    return True
+
+
 def is_arm(doc):
     return isinstance(doc, dict) and "deploymentTemplate.json" in str(doc.get("$schema", "")) and "resources" in doc
 
@@ -330,13 +380,13 @@ def apply_doc(ctx, doc, file, root=False):
         text = json.dumps(doc)
         doc.clear()
         doc.update(json.loads(apply_workbook_text(ctx, text, file, None)))
-    elif is_cui(doc):
-        d = doc.get("parameters", {}).get("config", {}).get("basics", {})
-        if isinstance(d.get("description"), str):
-            d["description"] = ctx.icon_img + "\n\n" + IMG_RE.sub("", d["description"], count=1)
-            ctx.hit("form.description", file)
-    elif is_form(doc):
-        ctx.hit("form.icons", file)
+    elif is_cui(doc) or is_form(doc):
+        # Measured 2026-11-08 in the portal: a data: URI <img> in a form description renders blank, an https SVG renders.
+        if not brand_form(ctx, doc, file) and is_cui(doc):
+            d = doc.get("parameters", {}).get("config", {}).get("basics", {})
+            if isinstance(d.get("description"), str):
+                d["description"] = ctx.icon_img + "\n\n" + IMG_RE.sub("", d["description"], count=1)
+                ctx.hit("form.description", file)
     elif isinstance((doc.get("properties") or {}).get("connectorUiConfig") if isinstance(doc, dict) else None, dict):
         apply_connector_ui(ctx, doc["properties"]["connectorUiConfig"], file)
     elif is_solution_meta(doc):
@@ -454,6 +504,31 @@ def sync_logos(azure, check=False):
     return stale
 
 
+def form_files(azure):
+    return sorted([*azure.glob("*/createUiDefinition.json"), *azure.glob("*/uiFormDefinition.json"),
+                   *azure.glob("*/content/template-spec/uiFormDefinition.json")])
+
+
+def brand_forms(azure, check=False):
+    """Brand each form with its own folder's entry. Formatting of the file is kept where it can be reproduced."""
+    brand = json.loads((HERE / "brand.json").read_text())
+    changed = []
+    for f in form_files(azure):
+        template = f.relative_to(azure).parts[0]
+        before = f.read_text(encoding="utf-8")
+        doc = json.loads(before)
+        original = json.dumps(doc)
+        ctx = Ctx(brand, "private", False, template)
+        apply_doc(ctx, doc, f)
+        if json.dumps(doc) == original:
+            continue
+        style, tail = detect_style(before)
+        changed.append(f.relative_to(azure))
+        if not check:
+            f.write_text(json.dumps(doc, **style) + tail, encoding="utf-8")
+    return changed
+
+
 def audit_table():
     print("| Surface | Requirement | Source | Current state | Fix | Mode |")
     print("|---|---|---|---|---|---|")
@@ -469,11 +544,16 @@ def main(argv=None):
     ap.add_argument("--rename-integration", action="store_true")
     ap.add_argument("--audit", action="store_true")
     ap.add_argument("--sync-logos", metavar="AZURE_DIR", help="copy the official mark into every Azure template folder that shows it")
+    ap.add_argument("--forms", metavar="AZURE_DIR", help="brand every top-level portal form under AZURE_DIR (logo, title, paragraph, support box)")
     ap.add_argument("--report")
     a = ap.parse_args(argv)
     if a.audit:
         audit_table()
         return 0
+    if a.forms:
+        changed = brand_forms(pathlib.Path(a.forms), a.check)
+        print(f"{len(changed)} form(s) {'would change' if a.check else 'changed'}: {', '.join(str(c) for c in changed)}")
+        return 1 if (a.check and changed) else 0
     if a.sync_logos:
         stale = sync_logos(pathlib.Path(a.sync_logos), a.check)
         print(f"{len(stale)} folder(s) {'stale' if a.check else 'updated'}: {', '.join(f.name for f in stale)}")

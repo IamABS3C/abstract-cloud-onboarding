@@ -28,8 +28,10 @@ def test_content_package_is_branded():
 def test_connector_tile_and_form_carry_the_mark():
     tile = next(r for r in CONTENT["resources"] if r["type"].endswith("dataConnectorDefinitions"))
     assert CONTENT["variables"]["logo"].startswith("data:image/svg+xml;base64,") or "data:image/svg" in json.dumps(tile)
+    # The form description loads the hosted mark: a data URI there renders blank (measured 2026-11-08).
     cui = json.loads((SOL / "createUiDefinition.json").read_text())
-    assert "data:image/svg+xml;base64," in cui["parameters"]["config"]["basics"]["description"]
+    hosted = BRAND["hosting"]["rawBase"] + SOL.name + "/" + BRAND["hosting"]["logoFile"]
+    assert cui["parameters"]["config"]["basics"]["description"].startswith(f'<img src="{hosted}"')
 
 
 def test_workbook_headers_load_the_hosted_mark_not_a_data_uri():
