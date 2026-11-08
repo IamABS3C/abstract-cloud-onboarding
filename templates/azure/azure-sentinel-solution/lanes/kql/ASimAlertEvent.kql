@@ -1,0 +1,43 @@
+// outputStream: Microsoft-ASimAlertEventLogs
+// Abstract findings and alerts into Microsoft's normalized alert table, read by _Im_AlertEvent. The activity
+// ASIM routes leave findings out, so this is their only ASIM route.
+source
+| extend _kind = tolower(case(isnotempty(acs_type), acs_type, tostring(['type'])))
+| where _kind in ('finding', 'alert')
+| extend _time = case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now())
+| where _time > ago(2d)
+| extend _sev = tolower(case(isnotempty(severity), severity, tostring(event.severity)))
+| extend _rule = rule
+| project
+    TimeGenerated = _time,
+    EventCount = iif(isnull(aggregation_count) or aggregation_count < 1, toint(1), toint(aggregation_count)),
+    EventStartTime = case(isnotnull(aggregation_start), aggregation_start, _time),
+    EventEndTime = case(isnotnull(aggregation_end), aggregation_end, _time),
+    EventType = 'Alert',
+    EventSubType = 'Threat',
+    EventResult = 'Success',
+    EventUid = tostring(['id']),
+    EventOriginalUid = tostring(['id']),
+    EventOriginalType = tostring(action),
+    EventSeverity = case(_sev in ('critical', 'high'), 'High', _sev in ('medium', 'warn', 'warning'), 'Medium', _sev == 'low', 'Low', 'Informational'),
+    EventOriginalSeverity = case(isnotempty(severity), severity, tostring(event.severity)),
+    EventMessage = message,
+    EventProduct = 'Abstract Security Analytics',
+    EventVendor = 'Abstract Security',
+    EventSchemaVersion = '0.1',
+    DvcHostname = host_name,
+    DvcIpAddr = host_ipv4,
+    AlertId = tostring(['id']),
+    AlertName = case(isnotempty(tostring(_rule.name)), tostring(_rule.name), message),
+    AlertDescription = case(isnotempty(tostring(_rule.description)), tostring(_rule.description), message),
+    AlertStatus = 'Active',
+    DetectionMethod = 'Correlation',
+    RuleName = tostring(_rule.name),
+    Rule = tostring(_rule.id),
+    AttackTactics = replace(@'[\[\]"]', '', tostring(threat.tactic_id)),
+    AttackTechniques = replace(@'[\[\]"]', '', tostring(threat.technique_id)),
+    Username = user_name,
+    User = user_name,
+    UsernameType = case(user_name has '@', 'UPN', isnotempty(user_name), 'Simple', ''),
+    UserId = user_id,
+    AdditionalFields = pack('AbstractEventId', tostring(['id']), 'AbstractDataset', tostring(data_stream.dataset), 'AbstractMatchedRules', matched_rules, 'AbstractRelatedEvents', related_events)

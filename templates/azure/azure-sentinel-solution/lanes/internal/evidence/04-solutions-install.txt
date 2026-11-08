@@ -1,0 +1,25 @@
+Cisco ASA 3.2.1 azuresentinel.azure-sentinel-solution-ciscoasa-sl-33f6u7mgme4wc Succeeded 
+Syslog 3.2.3 azuresentinel.azure-sentinel-solution-syslog-sl-ygtfb7as4f276 Succeeded 
+Infoblox NIOS 3.0.5 azuresentinel.azure-sentinel-solution-infobloxnios-sl-thz54wki2nupa Succeeded 
+Traceback (most recent call last):
+  File "/Users/mherbert/Documents/GitHub/aco-lanes/templates/azure/azure-sentinel-solution/lanes/internal/bin/install_solutions.py", line 27, in <module>
+    az("put",f"https://management.azure.com/subscriptions/{SUB}/resourceGroups/{RG}/providers/Microsoft.Resources/deployments/{dep}?api-version=2021-04-01",body)
+    ~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/mherbert/Documents/GitHub/aco-lanes/templates/azure/azure-sentinel-solution/lanes/internal/bin/install_solutions.py", line 10, in az
+    r=subprocess.run(cmd,capture_output=True,text=True)
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 555, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 1039, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 1990, in _execute_child
+    raise child_exception_type(errno_num, err_msg, err_filename)
+OSError: [Errno 7] Argument list too long: 'az'

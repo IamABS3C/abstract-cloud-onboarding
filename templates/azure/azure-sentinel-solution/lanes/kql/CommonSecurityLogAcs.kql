@@ -1,0 +1,43 @@
+// outputStream: Microsoft-CommonSecurityLog
+// Non-CEF firewalls whose Microsoft content reads CommonSecurityLog: ACS fields into CSL columns, with the
+// exact DeviceVendor / DeviceProduct strings that content matches. A CEF line belongs to the CEF lane.
+source
+| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) !in ('finding', 'alert')
+| extend _raw = tostring(event.original), _v = tolower(vendor), _p = tolower(product)
+| where _raw !contains 'CEF:0|' and _raw !contains 'CEF:1|'
+| extend _lane = case(_v == 'cisco' and _p == 'asa', 'asa', _v == 'fortinet' and _p == 'fortigate', 'fortinet', _v == 'f5 networks' and _p == 'big-ip' and tolower(tostring(event.module)) == 'asm', 'f5asm', '')
+| where _lane != ''
+| extend _time = case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now())
+| where _time > ago(2d)
+| extend _action = tolower(tostring(action))
+| extend _asaSev = extract(@'%ASA-(\d)-\d+', 1, _raw), _asaId = extract(@'%ASA-\d-(\d+)', 1, _raw), _asaMsg = extract(@'%ASA-\d-\d+:\s*(.*)$', 1, _raw)
+| extend _dir = tolower(tostring(network.direction))
+| project
+    TimeGenerated = _time,
+    DeviceVendor = case(_lane == 'asa', 'Cisco', _lane == 'fortinet', 'Fortinet', 'F5'),
+    DeviceProduct = case(_lane == 'asa', 'ASA', _lane == 'fortinet', 'Fortigate', 'ASM'),
+    DeviceEventClassID = case(_lane == 'asa', _asaId, isnotempty(tostring(event.code)), tostring(event.code), tostring(event.id)),
+    Activity = case(isnotempty(message) and _lane != 'asa', message, _lane == 'asa', _asaId, tostring(action)),
+    LogSeverity = case(_lane == 'asa', _asaSev, isnotempty(severity), severity, tostring(event.severity)),
+    Message = case(_lane == 'asa', _asaMsg, message),
+    DeviceAction = tostring(action),
+    SimplifiedDeviceAction = case(_action in ('deny', 'denied', 'drop', 'dropped', 'block', 'blocked', 'reject', 'rejected') or _action startswith 'reset', 'Deny', _action in ('allow', 'allowed', 'accept', 'accepted', 'permit', 'permitted', 'pass'), 'Allow', tostring(action)),
+    SourceIP = case(isnotempty(source_ipv4), source_ipv4, isnotempty(source_ipv6), source_ipv6, source_address),
+    SourcePort = toint(source_port),
+    DestinationIP = case(isnotempty(dest_ipv4), dest_ipv4, isnotempty(dest_ipv6), dest_ipv6, dest_address),
+    DestinationPort = toint(dest_port),
+    Protocol = tostring(network.transport),
+    ApplicationProtocol = tostring(network.protocol),
+    SourceUserName = user_name,
+    Computer = host_name,
+    DeviceName = host_name,
+    RequestURL = tostring(url.original),
+    SentBytes = tolong(network.egress_bytes),
+    ReceivedBytes = tolong(network.ingress_bytes),
+    SourceTranslatedAddress = tostring(source.nat.ipv4),
+    SourceTranslatedPort = toint(source.nat.port),
+    DestinationTranslatedAddress = tostring(destination.nat.ipv4),
+    DestinationTranslatedPort = toint(destination.nat.port),
+    CommunicationDirection = case(_lane == 'asa', '', _dir in ('inbound', 'ingress'), '0', _dir in ('outbound', 'egress'), '1', ''),
+    Reason = tostring(event.reason),
+    CollectorHostName = '{{collectorHostName}}'

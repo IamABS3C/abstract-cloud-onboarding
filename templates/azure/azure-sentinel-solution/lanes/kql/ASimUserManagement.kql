@@ -1,0 +1,42 @@
+// outputStream: Microsoft-ASimUserManagementActivityLogs
+// ACS identity-administration events into Microsoft's normalized user management table, read by
+// _Im_UserManagement. Only actions the map below names are taken; anything else stays out.
+source
+| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) !in ('finding', 'alert')
+| extend _category = tolower(tostring(event.category)), _action = tolower(tostring(action))
+| where _category has 'iam'
+| extend _type = case(_action in ('createuser', 'user.lifecycle.create'), 'UserCreated', _action in ('deleteuser', 'user.lifecycle.delete.initiated'), 'UserDeleted', _action in ('addusertogroup', 'group.user_membership.add'), 'UserAddedToGroup', _action in ('removeuserfromgroup', 'group.user_membership.remove'), 'UserRemovedFromGroup', '')
+| where _type != ''
+| extend _time = case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now())
+| where _time > ago(2d)
+// OCI names the affected object only in its raw record.
+| extend _oci = parse_json(iif(tolower(vendor) == 'oracle', tostring(event.original), '{}')).data.additionalDetails
+| extend _object = case(isnotempty(tostring(user.target.name)), tostring(user.target.name), tostring(_oci.adminResourceName))
+| extend _outcome = tolower(tostring(event.outcome)), _sev = tolower(case(isnotempty(severity), severity, tostring(event.severity)))
+| extend _isGroup = _type in ('UserAddedToGroup', 'UserRemovedFromGroup')
+| project
+    TimeGenerated = _time,
+    EventCount = iif(isnull(aggregation_count) or aggregation_count < 1, toint(1), toint(aggregation_count)),
+    EventStartTime = _time,
+    EventEndTime = _time,
+    EventType = _type,
+    EventResult = case(_outcome in ('success', 'succeeded'), 'Success', _outcome in ('failure', 'failed', 'fail', 'denied'), 'Failure', 'NA'),
+    EventSeverity = case(_sev in ('critical', 'high'), 'High', _sev in ('medium', 'warn', 'warning'), 'Medium', _sev == 'low', 'Low', 'Informational'),
+    EventOriginalType = tostring(action),
+    EventOriginalUid = tostring(event.id),
+    EventMessage = message,
+    EventProduct = product,
+    EventVendor = vendor,
+    EventSchema = 'UserManagement',
+    EventSchemaVersion = '0.1',
+    ActorUsername = user_name,
+    ActorUsernameType = case(user_name has '@', 'UPN', isnotempty(user_name), 'Simple', ''),
+    ActorUserId = user_id,
+    ActorUserIdType = iif(isnotempty(user_id), 'Other', ''),
+    TargetUsername = iif(_isGroup, '', _object),
+    TargetUsernameType = case(_isGroup or isempty(_object), '', _object has '@', 'UPN', 'Simple'),
+    GroupName = iif(_isGroup, _object, ''),
+    GroupNameType = iif(_isGroup and isnotempty(_object), 'Simple', ''),
+    SrcIpAddr = case(isnotempty(source_ipv4), source_ipv4, source_address),
+    HttpUserAgent = user_agent,
+    AdditionalFields = pack('AbstractEventId', tostring(['id']), 'AbstractDataset', tostring(data_stream.dataset))

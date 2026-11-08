@@ -1,0 +1,44 @@
+{
+  "correlationId": "765d0c02-b48e-4baa-923a-1c9004a5cfc0",
+  "outputs": {
+    "contentTemplateCount": {
+      "type": "Int",
+      "value": 13
+    },
+    "dataCollectionEndpointUrl": {
+      "type": "String",
+      "value": "https://abstract-dce-54qs.eastus-1.ingest.monitor.azure.com"
+    },
+    "dataCollectionRuleImmutableId": {
+      "type": "String",
+      "value": "dcr-7b81d348ef2e4f4f8a9e1add598969cb"
+    },
+    "dataFlowCount": {
+      "type": "Int",
+      "value": 10
+    },
+    "logStreamName": {
+      "type": "String",
+      "value": "Custom-AbstractEventLogs_CL"
+    },
+    "nativeVendorTables": {
+      "type": "Array",
+      "value": [
+        "OktaV2_CL"
+      ]
+    },
+    "rbacAssigned": {
+      "type": "Bool",
+      "value": true
+    },
+    "workspaceName": {
+      "type": "String",
+      "value": "abstract-sentinel-lanes-ws"
+    },
+    "workspaceResourceId": {
+      "type": "String",
+      "value": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-lanes-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-lanes-ws"
+    }
+  },
+  "state": "Succeeded"
+}

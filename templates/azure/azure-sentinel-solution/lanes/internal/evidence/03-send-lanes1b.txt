@@ -1,0 +1,3 @@
+run=lanes1b sent_at=2026-11-08T10:39:00.680Z events=58 cef-panw=5 cef-trend=9 cef-checkpoint=15 acs-asa=65 acs-fortinet=14 acs-f5asm=1 syslog-nutanix=13 syslog-infoblox=97 crowdstrike-hosts=30 cloudtrail=30 findings=28 oci-iam=6
+POST 58 events 425583 bytes: HTTP 204
+sent=58

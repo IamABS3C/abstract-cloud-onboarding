@@ -1,0 +1,22 @@
+{
+  "description": "Inputs of scripts/gen_lanes.py. Each lane is one DCR dataflow on the Abstract stream. status is what the lab measured; see internal/evidence.",
+  "collectorHostName": "Abstract",
+  "microsoftRef": "c0c2dc267d7b5840299e76e195b0407f3f9c92c8",
+  "syslogVendors": ["linux", "nutanix", "infoblox"],
+  "lanes": [
+    {"name": "csl-cef", "group": "commonsecuritylog", "kind": "cef", "outputStream": "Microsoft-CommonSecurityLog", "table": "CommonSecurityLog"},
+    {"name": "csl-acs", "group": "commonsecuritylog", "kind": "kql", "source": "CommonSecurityLogAcs.kql", "outputStream": "Microsoft-CommonSecurityLog", "table": "CommonSecurityLog"},
+    {"name": "syslog", "group": "syslog", "kind": "kql", "source": "Syslog.kql", "outputStream": "Microsoft-Syslog", "table": "Syslog"},
+    {"name": "aws-cloudtrail", "group": "aws", "kind": "kql", "source": "AWSCloudTrail.kql", "outputStream": "Microsoft-AWSCloudTrail", "table": "AWSCloudTrail"},
+    {"name": "crowdstrike-hosts", "group": "crowdstrike-falcon-api", "kind": "microsoft",
+     "connector": {"solution": "CrowdStrike Falcon Endpoint Protection",
+                   "dcr": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdStrikeAPI_ccp/CrowdStrikeAPI_DCR.json",
+                   "tables": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdStrikeAPI_ccp/CrowdStrikeAPI_CrowdStrikeHostsV2_table.json"},
+     "outputStream": "Custom-CrowdStrikeHostsV2_CL",
+     "match": "tostring(vendor) =~ 'crowdstrike' and tostring(product) =~ 'falcon' and tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) !in ('finding', 'alert') and tostring(event.original) has 'device_id' and tostring(event.original) has 'agent_version'",
+     "defaults": {"TimeGenerated": null}},
+    {"name": "asim-alert", "group": "asim-extra", "kind": "kql", "source": "ASimAlertEvent.kql", "outputStream": "Microsoft-ASimAlertEventLogs", "table": "ASimAlertEventLogs"},
+    {"name": "asim-dhcp", "group": "asim-extra", "kind": "kql", "source": "ASimDhcp.kql", "outputStream": "Microsoft-ASimDhcpEventLogs", "table": "ASimDhcpEventLogs"},
+    {"name": "asim-user-management", "group": "asim-extra", "kind": "kql", "source": "ASimUserManagement.kql", "outputStream": "Microsoft-ASimUserManagementActivityLogs", "table": "ASimUserManagementActivityLogs"}
+  ]
+}

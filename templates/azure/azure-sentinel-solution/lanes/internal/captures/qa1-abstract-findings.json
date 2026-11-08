@@ -1,0 +1,2105 @@
+{
+ "source": "QA1 tenant IXu3wzoGTW GET /v2/pipelines/6hdet0j2Xj/samples (input+output, de-duplicated by id), captured 2026-11-08",
+ "events": [
+  {
+   "ingested_time": "2026-11-08 10:02:42.962",
+   "user_id": "AROA3XFRBF23EXAMPLE:user1@example.com",
+   "vendor": "Abstract Security",
+   "cloud": {
+    "provider": "AWS",
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    }
+   },
+   "http": {
+    "response": {
+     "content": "{\"accessKey\":{\"accessKeyId\":\"AKIAIOSFODNN7NEW000\",\"status\":\"Active\",\"userName\":\"developer.user\",\"createDate\":\"Jan 15, 2024 11:00:00 PM\"}}"
+    },
+    "request": {
+     "content": "{\"userName\":\"developer.user\",\"_traceId\":\"11b6a7d0\"}",
+     "id": "7fdef196531228b9b3deddc963151bea"
+    }
+   },
+   "product": "Abstract Security Analytics",
+   "@timestamp": "2026-11-08T10:02:42.758000+00:00",
+   "user_agent": "aws-cli/2.13.0 Python/3.11.4 Linux/5.10.186 botocore/2.13.0",
+   "user": {
+    "target": {
+     "name": "developer.user"
+    }
+   },
+   "type": "finding",
+   "event": {
+    "outcome": "success",
+    "category": "iam",
+    "provider": "AWS:Cloudtrail",
+    "id": "9e3a7890-a9e9-bcfb-bfef-d98535a64e33"
+   },
+   "action": "CreateAccessKey",
+   "user_name": "AdminRole",
+   "source_address": "10.0.0.1",
+   "source_ipv4": "10.0.0.1",
+   "data_stream": {
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10",
+    "dataset": "qa1-regulated-feed-test"
+   },
+   "id": "01m6x9re66bd2z0ddbn1q40s6m",
+   "message": "AWS Access Key Created for Another User",
+   "related": {
+    "user": [
+     "developer.user"
+    ]
+   },
+   "aggregation_count": 1,
+   "severity": "medium",
+   "matched_rules": [
+    "2ICmBW9MgDCzIHUgv4lLjclPCAVh6x06"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0003"
+    ],
+    "technique_id": [
+     "T1098"
+    ]
+   },
+   "rule": {
+    "name": "AWS Access Key Created for Another User",
+    "description": "A new set of Access Key credentials were created via a CreateAccessKey action by the user in the user_name field for the user in the user.target.name field. This could be indicative of an adversary creating persistence. Review the event and confirm that this is expected administrative behavior.",
+    "id": "2ICmBW9MgDCzIHUgv4lLjclPCAVh6x06"
+   },
+   "aggregation_start": "2026-11-08 10:02:42.758",
+   "aggregation_end": "2026-11-08 10:02:42.758",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9re66rv22qfwc1gdw41z0"
+   ],
+   "insertion_time": "2026-11-08 10:02:42.962"
+  },
+  {
+   "user": {
+    "target": {
+     "id": "AIDAIOSFODNN7NEW001",
+     "name": "new.service.account"
+    }
+   },
+   "message": "AWS CreateUser Succeeded",
+   "cloud": {
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    },
+    "provider": "AWS"
+   },
+   "source_ipv4": "10.0.0.1",
+   "type": "finding",
+   "ingested_time": "2026-11-08 10:02:42.320",
+   "vendor": "Abstract Security",
+   "related": {
+    "user": [
+     "new.service.account"
+    ]
+   },
+   "action": "CreateUser",
+   "id": "01m6x9rc7n62behgbjxjt2g1ee",
+   "user_id": "AROA3XFRBF23EXAMPLE:admin@example.com",
+   "user_name": "AdminRole",
+   "http": {
+    "request": {
+     "content": "{\"_traceId\":\"98a4e12b\",\"userName\":\"new.service.account\",\"tags\":[]}",
+     "id": "774b0bcd28a47e939988f11d03b2bbbd"
+    },
+    "response": {
+     "content": "{\"user\":{\"arn\":\"arn:aws:iam::111122223333:user/new.service.account\",\"createDate\":\"Jan 15, 2024 6:30:00 PM\",\"path\":\"/\",\"userName\":\"new.service.account\",\"userId\":\"AIDAIOSFODNN7NEW001\"}}"
+    }
+   },
+   "user_agent": "AWS Internal",
+   "event": {
+    "id": "50319bf2-7e9a-a851-7a70-e4de38ab0f0c",
+    "outcome": "success",
+    "category": "iam",
+    "provider": "AWS:Cloudtrail"
+   },
+   "source_address": "10.0.0.1",
+   "product": "Abstract Security Analytics",
+   "@timestamp": "2026-11-08T10:02:40.757000+00:00",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "aggregation_count": 1,
+   "severity": "low",
+   "matched_rules": [
+    "lDb1wIHBV5ncwSiPsz-uvg4eZqsAiA3B"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [],
+    "technique_id": [
+     "T1163"
+    ]
+   },
+   "rule": {
+    "name": "AWS CreateUser Succeeded",
+    "description": "A new IAM User was created via a CreateUser. This may indicate that a new user is being created, which could be indicative of an adversary creating persistence. Next Steps: Review the event and confirm that this is expected administrative behavior.",
+    "id": "lDb1wIHBV5ncwSiPsz-uvg4eZqsAiA3B"
+   },
+   "aggregation_start": "2026-11-08 10:02:40.757",
+   "aggregation_end": "2026-11-08 10:02:40.757",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9rc7n6zdtsc7ptj6jbs5y"
+   ],
+   "insertion_time": "2026-11-08 10:02:42.320"
+  },
+  {
+   "type": "finding",
+   "action": "CreateAccessKey",
+   "user_agent": "aws-cli/2.13.0 Python/3.11.4 Linux/5.10.186 botocore/2.13.0",
+   "source_address": "96.246.140.131",
+   "user": {
+    "target": {
+     "name": "developer.user"
+    }
+   },
+   "cloud": {
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    },
+    "provider": "AWS",
+    "account_id": "111122223333"
+   },
+   "message": "AWS Access Key Created for Another User",
+   "source_ipv4": "96.246.140.131",
+   "user_id": "AROA3XFRBF23EXAMPLE:admin@example.com",
+   "related": {
+    "user": [
+     "developer.user"
+    ]
+   },
+   "ingested_time": "2026-11-08 10:02:41.742",
+   "@timestamp": "2026-11-08T10:02:40.060000+00:00",
+   "id": "01m6x9rbhwmj2get33fk8hzp0j",
+   "product": "Abstract Security Analytics",
+   "user_name": "AdminRole",
+   "vendor": "Abstract Security",
+   "event": {
+    "provider": "AWS:Cloudtrail",
+    "id": "1165d0c6-94d5-e7a0-3f8b-5fb42b941341",
+    "outcome": "success",
+    "category": "iam"
+   },
+   "http": {
+    "response": {
+     "content": "{\"accessKey\":{\"accessKeyId\":\"AKIAIOSFODNN7NEW000\",\"status\":\"Active\",\"userName\":\"developer.user\",\"createDate\":\"Jan 15, 2024 11:00:00 PM\"}}"
+    },
+    "request": {
+     "content": "{\"userName\":\"developer.user\",\"_traceId\":\"d5863c37\"}",
+     "id": "2d3bcd68b0cbed0a20c9ffcf5d39f37a"
+    }
+   },
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "aggregation_count": 1,
+   "severity": "medium",
+   "matched_rules": [
+    "2ICmBW9MgDCzIHUgv4lLjclPCAVh6x06"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0003"
+    ],
+    "technique_id": [
+     "T1098"
+    ]
+   },
+   "rule": {
+    "name": "AWS Access Key Created for Another User",
+    "description": "A new set of Access Key credentials were created via a CreateAccessKey action by the user in the user_name field for the user in the user.target.name field. This could be indicative of an adversary creating persistence. Review the event and confirm that this is expected administrative behavior.",
+    "id": "2ICmBW9MgDCzIHUgv4lLjclPCAVh6x06"
+   },
+   "aggregation_start": "2026-11-08 10:02:40.060",
+   "aggregation_end": "2026-11-08 10:02:40.060",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9rbhw86f2yp0k739c67jt"
+   ],
+   "insertion_time": "2026-11-08 10:02:41.742"
+  },
+  {
+   "message": "AWS Access Key Created for Another User",
+   "source_address": "96.246.140.131",
+   "type": "finding",
+   "user_id": "AROA3XFRBF23EXAMPLE:admin@example.com",
+   "user": {
+    "target": {
+     "name": "developer.user"
+    }
+   },
+   "@timestamp": "2026-11-08T10:02:39.757000+00:00",
+   "cloud": {
+    "provider": "AWS",
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    }
+   },
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "related": {
+    "user": [
+     "developer.user"
+    ]
+   },
+   "user_name": "AdminRole",
+   "user_agent": "aws-cli/2.13.0 Python/3.11.4 Linux/5.10.186 botocore/2.13.0",
+   "ingested_time": "2026-11-08 10:02:40.166",
+   "source_ipv4": "96.246.140.131",
+   "vendor": "Abstract Security",
+   "product": "Abstract Security Analytics",
+   "id": "01m6x9rb8ds5jw1xyw0ebfb58m",
+   "action": "CreateAccessKey",
+   "event": {
+    "id": "d9fdd847-c5e4-a907-5bd9-ff8d284322fa",
+    "outcome": "success",
+    "category": "iam",
+    "provider": "AWS:Cloudtrail"
+   },
+   "http": {
+    "response": {
+     "content": "{\"accessKey\":{\"createDate\":\"Jan 15, 2024 11:00:00 PM\",\"accessKeyId\":\"AKIAIOSFODNN7NEW000\",\"status\":\"Active\",\"userName\":\"developer.user\"}}"
+    },
+    "request": {
+     "content": "{\"userName\":\"developer.user\",\"_traceId\":\"a465da9b\"}",
+     "id": "fdd764d655d79eea45366e21541e47d7"
+    }
+   },
+   "aggregation_count": 1,
+   "severity": "medium",
+   "matched_rules": [
+    "2ICmBW9MgDCzIHUgv4lLjclPCAVh6x06"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0003"
+    ],
+    "technique_id": [
+     "T1098"
+    ]
+   },
+   "rule": {
+    "name": "AWS Access Key Created for Another User",
+    "description": "A new set of Access Key credentials were created via a CreateAccessKey action by the user in the user_name field for the user in the user.target.name field. This could be indicative of an adversary creating persistence. Review the event and confirm that this is expected administrative behavior.",
+    "id": "2ICmBW9MgDCzIHUgv4lLjclPCAVh6x06"
+   },
+   "aggregation_start": "2026-11-08 10:02:39.757",
+   "aggregation_end": "2026-11-08 10:02:39.757",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9rb8dh2fvfxegase2jt37"
+   ],
+   "insertion_time": "2026-11-08 10:02:40.166"
+  },
+  {
+   "ingested_time": "2026-11-08 10:02:39.515",
+   "user_id": "AROA3XFRBF23EXAMPLE:user1@example.com",
+   "group": {
+    "name": "new-web-sg"
+   },
+   "type": "finding",
+   "http": {
+    "request": {
+     "id": "23086f2db9edaa59d897f69da0b8c589",
+     "content": "{\"groupName\":\"new-web-sg\",\"groupDescription\":\"Security group for web servers\",\"vpcId\":\"vpc-0a1b2c3d4e5f67890\",\"_traceId\":\"7caefd23\"}"
+    },
+    "response": {
+     "content": "{\"requestId\":\"12345678-abcd-ef01-2345-678901234567\",\"return\":true,\"groupId\":\"sg-0123456789abcdef0\"}"
+    }
+   },
+   "product": "Abstract Security Analytics",
+   "event": {
+    "id": "ac727c91-9283-1c48-a995-69a1c3208f65",
+    "outcome": "success",
+    "provider": "AWS:Cloudtrail"
+   },
+   "action": "CreateSecurityGroup",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "vendor": "Abstract Security",
+   "source_address": "10.0.0.1",
+   "user_agent": "Terraform/1.5.0 (+https://www.terraform.io) terraform-provider-aws/5.20.0",
+   "message": "AWS Create Security Group Success",
+   "cloud": {
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    },
+    "provider": "AWS"
+   },
+   "user_name": "EC2AdminRole",
+   "@timestamp": "2026-11-08T10:02:38.059000+00:00",
+   "id": "01m6x9r9kb2ez9t7mvjbpa9jge",
+   "source_ipv4": "10.0.0.1",
+   "aggregation_count": 1,
+   "severity": "low",
+   "matched_rules": [
+    "d4RsRnZn-UNiiDNgMfBFitfMDkSwArTG"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0005"
+    ],
+    "technique_id": [
+     "T1562.007"
+    ]
+   },
+   "rule": {
+    "name": "AWS Create Security Group Success",
+    "description": "A new security group was created. This security group was created by the user in the user_name field from the IP address in the source_address field. It is advised to only allow required access from necessary sources. Evaluate the rule and ensure that it not overly permissive.",
+    "id": "d4RsRnZn-UNiiDNgMfBFitfMDkSwArTG"
+   },
+   "aggregation_start": "2026-11-08 10:02:38.059",
+   "aggregation_end": "2026-11-08 10:02:38.059",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9r9kbvekpgajv301t31be"
+   ],
+   "insertion_time": "2026-11-08 10:02:39.515"
+  },
+  {
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "vendor": "Abstract Security",
+   "user_name": "S3AdminRole",
+   "user_id": "AROA3XFRBF23EXAMPLE:admin@example.com",
+   "action": "DeleteBucketPolicy",
+   "cloud": {
+    "provider": "AWS",
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    }
+   },
+   "source_ipv4": "52.44.37.122",
+   "message": "AWS S3 Policy Change",
+   "id": "01m6x9r99ws5znf1zedce3wnde",
+   "@timestamp": "2026-11-08T10:02:37.756000+00:00",
+   "event": {
+    "provider": "AWS:Cloudtrail",
+    "id": "f5a2eafa-59ed-745c-b56e-9295b2ddd61d",
+    "outcome": "success"
+   },
+   "http": {
+    "request": {
+     "content": "{\"bucketName\":\"sensitive-data-bucket-prod\",\"Host\":\"sensitive-data-bucket-prod.s3.amazonaws.com\",\"policy\":\"\",\"_traceId\":\"645fa6ca\"}",
+     "id": "20f369e94fe23afe96553a4e31cde882"
+    }
+   },
+   "user_agent": "aws-cli/2.13.0 Python/3.11.4 Darwin botocore/2.13.0",
+   "type": "finding",
+   "source_address": "52.44.37.122",
+   "ingested_time": "2026-11-08 10:02:38.859",
+   "product": "Abstract Security Analytics",
+   "aggregation_count": 1,
+   "severity": "medium",
+   "matched_rules": [
+    "uLlgOPesIVrFFnyc4rTbDxccPy0P9i4P"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0043"
+    ],
+    "technique_id": [
+     "T1592"
+    ]
+   },
+   "rule": {
+    "name": "AWS S3 Policy Change",
+    "description": "An attempt was made to change the policy of an S3 bucket. This activity could indicate an adversary is attempting to gain access to the environment or is attempting to modify the policy of an S3 bucket. Review the activity and any additional suspicious actions from the IP address in the source_address field.",
+    "id": "uLlgOPesIVrFFnyc4rTbDxccPy0P9i4P"
+   },
+   "aggregation_start": "2026-11-08 10:02:37.756",
+   "aggregation_end": "2026-11-08 10:02:37.756",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9r99wwkznpbvahx6wprtf"
+   ],
+   "insertion_time": "2026-11-08 10:02:38.859"
+  },
+  {
+   "user_agent": "aws-cli/2.13.0 Python/3.11.4 Linux/5.15.0-generic botocore/2.13.0",
+   "message": "AWS CloudTrail DeleteTrail Successful",
+   "user_name": "PowerUserRole",
+   "vendor": "Abstract Security",
+   "id": "01m6x9r7bcpzkq5scb3m9jh2h2",
+   "event": {
+    "outcome": "success",
+    "provider": "AWS:Cloudtrail",
+    "id": "919fcc8f-b76d-4143-f248-a2e3e4537076"
+   },
+   "user_id": "AROA3XFRBF23EXAMPLE:admin@example.com",
+   "product": "Abstract Security Analytics",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "type": "finding",
+   "@timestamp": "2026-11-08T10:02:35.756000+00:00",
+   "ingested_time": "2026-11-08 10:02:37.332",
+   "source_ipv4": "96.246.140.131",
+   "http": {
+    "request": {
+     "id": "e6de9c741c897750753725198b9072fb",
+     "content": "{\"name\":\"arn:aws:cloudtrail:us-east-1:111122223333:trail/management-events\",\"_traceId\":\"8270a8da\"}"
+    }
+   },
+   "cloud": {
+    "provider": "AWS",
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    }
+   },
+   "action": "DeleteTrail",
+   "source_address": "96.246.140.131",
+   "aggregation_count": 1,
+   "severity": "high",
+   "matched_rules": [
+    "bRx02gzs_gLU-X1qgpDpoe5n1ZGzY0yI"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0005"
+    ],
+    "technique_id": [
+     "T1562"
+    ]
+   },
+   "rule": {
+    "name": "AWS CloudTrail DeleteTrail Successful",
+    "description": "A CloudTrail Trail has been successfully deleted. This may indicate that an adversary is attempting to evade detection. Next Steps: Review the event and confirm that this is expected administrative behavior.",
+    "id": "bRx02gzs_gLU-X1qgpDpoe5n1ZGzY0yI"
+   },
+   "aggregation_start": "2026-11-08 10:02:35.756",
+   "aggregation_end": "2026-11-08 10:02:35.756",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9r7bcdkgwebx6jzb13r0y"
+   ],
+   "insertion_time": "2026-11-08 10:02:37.332"
+  },
+  {
+   "event": {
+    "id": "da838963-7b9d-ab33-1778-cb6a6bded8b8",
+    "outcome": "success",
+    "provider": "AWS:Cloudtrail"
+   },
+   "user_id": "AROA3XFRBF23EXAMPLE:user1@example.com",
+   "user_name": "S3AdminRole",
+   "source_address": "10.0.0.1",
+   "message": "AWS S3 Policy Change",
+   "http": {
+    "request": {
+     "content": "{\"_traceId\":\"cd190bce\",\"bucketName\":\"sensitive-data-bucket-prod\",\"Host\":\"sensitive-data-bucket-prod.s3.amazonaws.com\",\"policy\":\"\"}",
+     "id": "f0bf031368de6aac7c9edbfad7d96664"
+    }
+   },
+   "vendor": "Abstract Security",
+   "product": "Abstract Security Analytics",
+   "type": "finding",
+   "user_agent": "aws-cli/2.13.0 Python/3.11.4 Darwin botocore/2.13.0",
+   "@timestamp": "2026-11-08T10:02:34.059000+00:00",
+   "ingested_time": "2026-11-08 10:02:35.971",
+   "action": "DeleteBucketPolicy",
+   "cloud": {
+    "provider": "AWS",
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    }
+   },
+   "source_ipv4": "10.0.0.1",
+   "data_stream": {
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10",
+    "dataset": "qa1-regulated-feed-test"
+   },
+   "id": "01m6x9r5pb5fnxswhv2q1bn4zr",
+   "aggregation_count": 1,
+   "severity": "medium",
+   "matched_rules": [
+    "uLlgOPesIVrFFnyc4rTbDxccPy0P9i4P"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0043"
+    ],
+    "technique_id": [
+     "T1592"
+    ]
+   },
+   "rule": {
+    "name": "AWS S3 Policy Change",
+    "description": "An attempt was made to change the policy of an S3 bucket. This activity could indicate an adversary is attempting to gain access to the environment or is attempting to modify the policy of an S3 bucket. Review the activity and any additional suspicious actions from the IP address in the source_address field.",
+    "id": "uLlgOPesIVrFFnyc4rTbDxccPy0P9i4P"
+   },
+   "aggregation_start": "2026-11-08 10:02:34.059",
+   "aggregation_end": "2026-11-08 10:02:34.059",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9r5pbnc4mba0xz6jvrvdq"
+   ],
+   "insertion_time": "2026-11-08 10:02:35.971"
+  },
+  {
+   "@timestamp": "2026-11-08T10:02:33.755000+00:00",
+   "source_ipv4": "10.0.0.1",
+   "user_name": "user1",
+   "cloud": {
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    },
+    "provider": "AWS"
+   },
+   "id": "01m6x9r5cvvnxm5bhcgqzvevva",
+   "labels": "{\"mobile_version\":false}",
+   "event": {
+    "provider": "AWS:Cloudtrail",
+    "id": "36335cc2-2e48-4013-f7c9-2b02f6d975da",
+    "outcome": "Success",
+    "category": "authentication"
+   },
+   "ingested_time": "2026-11-08 10:02:34.987",
+   "product": "Abstract Security Analytics",
+   "http": {
+    "response": {
+     "content": "{\"ConsoleLogin\":\"Success\"}"
+    },
+    "request": {
+     "content": "{\"_traceId\":\"c0764bff\"}",
+     "id": "1445df573be3b24369a0abb06261c766"
+    }
+   },
+   "action": "ConsoleLogin",
+   "user_id": "AIDAIOSFODNN7EXAMPLE",
+   "vendor": "Abstract Security",
+   "type": "finding",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "message": "AWS User Authenticated Through the Console",
+   "related": {
+    "user": [
+     "user1"
+    ]
+   },
+   "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36",
+   "source_address": "10.0.0.1",
+   "aggregation_count": 1,
+   "severity": "low",
+   "matched_rules": [
+    "0CbhR8oZTk9EQvbijpB9fSfJhcvv9lCy"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0043"
+    ],
+    "technique_id": [
+     "T1592.002"
+    ]
+   },
+   "rule": {
+    "name": "AWS User Authenticated Through the Console",
+    "description": "An attempt was made to authenticate into the AWS console as the user in the user_name field and was successful. This activity could indicate an adversary is attempting to gain access to the environment as the user especially if multiple attempts were made. Review the activity and any additional suspicious actions from the IP address in the source_address field.",
+    "id": "0CbhR8oZTk9EQvbijpB9fSfJhcvv9lCy"
+   },
+   "aggregation_start": "2026-11-08 10:02:33.755",
+   "aggregation_end": "2026-11-08 10:02:33.755",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9r5cvawvh31yfzt0ywmck"
+   ],
+   "insertion_time": "2026-11-08 10:02:34.987"
+  },
+  {
+   "cloud": {
+    "provider": "AWS",
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    }
+   },
+   "event": {
+    "id": "c23334e8-57ae-a088-88da-7ee175ddfc57",
+    "outcome": "success",
+    "provider": "AWS:Cloudtrail"
+   },
+   "vendor": "Abstract Security",
+   "action": "CreateSecurityGroup",
+   "user_agent": "Terraform/1.5.0 (+https://www.terraform.io) terraform-provider-aws/5.20.0",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "group": {
+    "name": "new-web-sg"
+   },
+   "ingested_time": "2026-11-08 10:02:33.964",
+   "message": "AWS Create Security Group Success",
+   "user_name": "EC2AdminRole",
+   "user_id": "AROA3XFRBF23EXAMPLE:admin@example.com",
+   "type": "finding",
+   "id": "01m6x9r4dkce4c2cwryhqqce17",
+   "source_ipv4": "10.0.0.1",
+   "source_address": "10.0.0.1",
+   "product": "Abstract Security Analytics",
+   "@timestamp": "2026-11-08T10:02:32.755000+00:00",
+   "http": {
+    "response": {
+     "content": "{\"requestId\":\"12345678-abcd-ef01-2345-678901234567\",\"return\":true,\"groupId\":\"sg-0123456789abcdef0\"}"
+    },
+    "request": {
+     "content": "{\"groupName\":\"new-web-sg\",\"groupDescription\":\"Security group for web servers\",\"vpcId\":\"vpc-0a1b2c3d4e5f67890\",\"_traceId\":\"f76881f5\"}",
+     "id": "1a2e7282f7835d19b64558beb176a2e3"
+    }
+   },
+   "aggregation_count": 1,
+   "severity": "low",
+   "matched_rules": [
+    "d4RsRnZn-UNiiDNgMfBFitfMDkSwArTG"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0005"
+    ],
+    "technique_id": [
+     "T1562.007"
+    ]
+   },
+   "rule": {
+    "name": "AWS Create Security Group Success",
+    "description": "A new security group was created. This security group was created by the user in the user_name field from the IP address in the source_address field. It is advised to only allow required access from necessary sources. Evaluate the rule and ensure that it not overly permissive.",
+    "id": "d4RsRnZn-UNiiDNgMfBFitfMDkSwArTG"
+   },
+   "aggregation_start": "2026-11-08 10:02:32.755",
+   "aggregation_end": "2026-11-08 10:02:32.755",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9r4dkv8e9782hj8yfmxp3"
+   ],
+   "insertion_time": "2026-11-08 10:02:33.964"
+  },
+  {
+   "message": "AWS Access Key Created for Another User",
+   "action": "CreateAccessKey",
+   "event": {
+    "outcome": "success",
+    "category": "iam",
+    "provider": "AWS:Cloudtrail",
+    "id": "c21bf642-db30-55b8-ce1a-50b1ef2db848"
+   },
+   "user": {
+    "target": {
+     "name": "developer.user"
+    }
+   },
+   "vendor": "Abstract Security",
+   "id": "01m6x9r3qt4w10s4g2pzxravtk",
+   "ingested_time": "2026-11-08 10:02:33.436",
+   "type": "finding",
+   "product": "Abstract Security Analytics",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "source_address": "10.0.0.1",
+   "source_ipv4": "10.0.0.1",
+   "user_name": "AdminRole",
+   "user_id": "AROA3XFRBF23EXAMPLE:admin@example.com",
+   "@timestamp": "2026-11-08T10:02:32.058000+00:00",
+   "user_agent": "aws-cli/2.13.0 Python/3.11.4 Linux/5.10.186 botocore/2.13.0",
+   "related": {
+    "user": [
+     "developer.user"
+    ]
+   },
+   "http": {
+    "response": {
+     "content": "{\"accessKey\":{\"accessKeyId\":\"AKIAIOSFODNN7NEW000\",\"status\":\"Active\",\"userName\":\"developer.user\",\"createDate\":\"Jan 15, 2024 11:00:00 PM\"}}"
+    },
+    "request": {
+     "content": "{\"_traceId\":\"a51001a7\",\"userName\":\"developer.user\"}",
+     "id": "acb7ec1f7c6efd70322dec0b8d3842ee"
+    }
+   },
+   "cloud": {
+    "provider": "AWS",
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    }
+   },
+   "aggregation_count": 1,
+   "severity": "medium",
+   "matched_rules": [
+    "2ICmBW9MgDCzIHUgv4lLjclPCAVh6x06"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0003"
+    ],
+    "technique_id": [
+     "T1098"
+    ]
+   },
+   "rule": {
+    "name": "AWS Access Key Created for Another User",
+    "description": "A new set of Access Key credentials were created via a CreateAccessKey action by the user in the user_name field for the user in the user.target.name field. This could be indicative of an adversary creating persistence. Review the event and confirm that this is expected administrative behavior.",
+    "id": "2ICmBW9MgDCzIHUgv4lLjclPCAVh6x06"
+   },
+   "aggregation_start": "2026-11-08 10:02:32.058",
+   "aggregation_end": "2026-11-08 10:02:32.058",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9r3qts0yh74crvhj9d5ha"
+   ],
+   "insertion_time": "2026-11-08 10:02:33.436"
+  },
+  {
+   "http": {
+    "request": {
+     "id": "8b341c39f6b6fe4024b058fa51f98fa0",
+     "content": "{\"_traceId\":\"24d263d2\"}"
+    },
+    "response": {
+     "content": "{\"ConsoleLogin\":\"Success\"}"
+    }
+   },
+   "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36",
+   "ingested_time": "2026-11-08 10:02:30.972",
+   "type": "finding",
+   "user_id": "AIDAIOSFODNN7EXAMPLE",
+   "@timestamp": "2026-11-08T10:02:29.754000+00:00",
+   "action": "ConsoleLogin",
+   "event": {
+    "id": "6a3fd6d8-26ca-104a-6d7a-0216f44eccbc",
+    "outcome": "Success",
+    "category": "authentication",
+    "provider": "AWS:Cloudtrail"
+   },
+   "labels": "{\"mobile_version\":false}",
+   "cloud": {
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    },
+    "provider": "AWS"
+   },
+   "message": "AWS User Authenticated Through the Console",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "source_ipv4": "10.0.0.1",
+   "user_name": "user1",
+   "source_address": "10.0.0.1",
+   "product": "Abstract Security Analytics",
+   "vendor": "Abstract Security",
+   "related": {
+    "user": [
+     "user1"
+    ]
+   },
+   "id": "01m6x9r1ftg6ss7fbswx292r98",
+   "aggregation_count": 1,
+   "severity": "low",
+   "matched_rules": [
+    "sl-juFusu-rBYILYonUkIjO8k0yH-ZKY"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0043"
+    ],
+    "technique_id": [
+     "T1592.002"
+    ]
+   },
+   "rule": {
+    "name": "AWS User Authenticated Through the Console",
+    "description": "An attempt was made to authenticate into the AWS console as the user in the user_name field and was successful. This activity could indicate an adversary is attempting to gain access to the environment as the user especially if multiple attempts were made. Review the activity and any additional suspicious actions from the IP address in the source_address field.",
+    "id": "sl-juFusu-rBYILYonUkIjO8k0yH-ZKY"
+   },
+   "aggregation_start": "2026-11-08 10:02:29.754",
+   "aggregation_end": "2026-11-08 10:02:29.754",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9r1ftggt40ysf895dm5sb"
+   ],
+   "insertion_time": "2026-11-08 10:02:30.972"
+  },
+  {
+   "source_address": "10.0.0.1",
+   "cloud": {
+    "provider": "AWS",
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    }
+   },
+   "source_ipv4": "10.0.0.1",
+   "action": "ConsoleLogin",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "message": "ATT&CK Scenario - AWS Console Login",
+   "user_id": "111122223333",
+   "labels": "{\"mobile_version\":false}",
+   "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120.0.0.0",
+   "vendor": "Abstract Security",
+   "http": {
+    "response": {
+     "content": "{\"ConsoleLogin\":\"Success\"}"
+    },
+    "request": {
+     "id": "cf037352100c13f0ebea0c739626e6c3",
+     "content": "{\"_traceId\":\"98fa1fb0\"}"
+    }
+   },
+   "event": {
+    "provider": "AWS:Cloudtrail",
+    "id": "df5a2688-5d26-5572-81fc-43567513072c",
+    "outcome": "Success",
+    "category": "authentication"
+   },
+   "id": "01m6x9r0gjcrry7zrzpd1habjb",
+   "@timestamp": "2026-11-08T10:02:28.754000+00:00",
+   "type": "finding",
+   "ingested_time": "2026-11-08 10:02:30.087",
+   "product": "Abstract Security Analytics",
+   "aggregation_count": 1,
+   "severity": "medium",
+   "matched_rules": [
+    "v3FCB4Rr6a"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "attck_scenario"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0001"
+    ],
+    "technique_id": [
+     "T1078.004"
+    ]
+   },
+   "rule": {
+    "name": "ATT&CK Scenario - AWS Console Login",
+    "description": "Scenario rule that detects AWS console login events, indicating cloud account usage (T1078.004).",
+    "id": "v3FCB4Rr6a"
+   },
+   "aggregation_start": "2026-11-08 10:02:28.754",
+   "aggregation_end": "2026-11-08 10:02:28.754",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9r0gj9p46374aptnqeykk"
+   ],
+   "insertion_time": "2026-11-08 10:02:30.087"
+  },
+  {
+   "product": "Abstract Security Analytics",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "cloud": {
+    "provider": "AWS",
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    }
+   },
+   "message": "AWS Create Security Group Success",
+   "id": "01m6x9qzhae96aep410na585v1",
+   "type": "finding",
+   "action": "CreateSecurityGroup",
+   "group": {
+    "name": "new-web-sg"
+   },
+   "user_name": "EC2AdminRole",
+   "source_ipv4": "96.246.140.131",
+   "user_id": "AROA3XFRBF23EXAMPLE:admin@example.com",
+   "source_address": "96.246.140.131",
+   "http": {
+    "response": {
+     "content": "{\"requestId\":\"12345678-abcd-ef01-2345-678901234567\",\"return\":true,\"groupId\":\"sg-0123456789abcdef0\"}"
+    },
+    "request": {
+     "content": "{\"groupName\":\"new-web-sg\",\"groupDescription\":\"Security group for web servers\",\"vpcId\":\"vpc-0a1b2c3d4e5f67890\",\"_traceId\":\"dc0b296c\"}",
+     "id": "06fd550889b03bde57e65183f5d38743"
+    }
+   },
+   "user_agent": "Terraform/1.5.0 (+https://www.terraform.io) terraform-provider-aws/5.20.0",
+   "event": {
+    "provider": "AWS:Cloudtrail",
+    "id": "d5cef24a-f376-3cf6-6a96-f8dcc1e13d43",
+    "outcome": "success"
+   },
+   "@timestamp": "2026-11-08T10:02:27.754000+00:00",
+   "ingested_time": "2026-11-08 10:02:28.967",
+   "vendor": "Abstract Security",
+   "aggregation_count": 1,
+   "severity": "low",
+   "matched_rules": [
+    "d4RsRnZn-UNiiDNgMfBFitfMDkSwArTG"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0005"
+    ],
+    "technique_id": [
+     "T1562.007"
+    ]
+   },
+   "rule": {
+    "name": "AWS Create Security Group Success",
+    "description": "A new security group was created. This security group was created by the user in the user_name field from the IP address in the source_address field. It is advised to only allow required access from necessary sources. Evaluate the rule and ensure that it not overly permissive.",
+    "id": "d4RsRnZn-UNiiDNgMfBFitfMDkSwArTG"
+   },
+   "aggregation_start": "2026-11-08 10:02:27.754",
+   "aggregation_end": "2026-11-08 10:02:27.754",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9qzha3d0awxk4wthhzyh1"
+   ],
+   "insertion_time": "2026-11-08 10:02:28.967"
+  },
+  {
+   "labels": "{\"mobile_version\":false}",
+   "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120.0.0.0",
+   "event": {
+    "provider": "AWS:Cloudtrail",
+    "id": "d6ff1bed-2417-ee97-d354-7373dc10437a",
+    "outcome": "Success",
+    "category": "authentication"
+   },
+   "type": "finding",
+   "vendor": "Abstract Security",
+   "@timestamp": "2026-11-08T10:02:26.753000+00:00",
+   "http": {
+    "response": {
+     "content": "{\"ConsoleLogin\":\"Success\"}"
+    },
+    "request": {
+     "content": "{\"_traceId\":\"fa062160\"}",
+     "id": "cb9b9e170905d897c010cc6d14b5aaa3"
+    }
+   },
+   "ingested_time": "2026-11-08 10:02:27.097",
+   "source_address": "52.44.37.122",
+   "product": "Abstract Security Analytics",
+   "cloud": {
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    },
+    "provider": "AWS",
+    "account_id": "111122223333"
+   },
+   "id": "01m6x9qyj1b5pqevj3hne6jb4n",
+   "user_id": "111122223333",
+   "data_stream": {
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10",
+    "dataset": "qa1-regulated-feed-test"
+   },
+   "message": "ATT&CK Scenario - AWS Console Login",
+   "action": "ConsoleLogin",
+   "source_ipv4": "52.44.37.122",
+   "aggregation_count": 1,
+   "severity": "medium",
+   "matched_rules": [
+    "v3FCB4Rr6a"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "attck_scenario"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0001"
+    ],
+    "technique_id": [
+     "T1078.004"
+    ]
+   },
+   "rule": {
+    "name": "ATT&CK Scenario - AWS Console Login",
+    "description": "Scenario rule that detects AWS console login events, indicating cloud account usage (T1078.004).",
+    "id": "v3FCB4Rr6a"
+   },
+   "aggregation_start": "2026-11-08 10:02:26.753",
+   "aggregation_end": "2026-11-08 10:02:26.753",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9qyj1jdvh7e378fwst06w"
+   ],
+   "insertion_time": "2026-11-08 10:02:27.097"
+  },
+  {
+   "ingested_time": "2026-11-08 10:02:28.035",
+   "@timestamp": "2026-11-08T10:02:26.753000+00:00",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "user": {
+    "target": {
+     "id": "AIDAIOSFODNN7NEW001",
+     "name": "new.service.account"
+    }
+   },
+   "product": "Abstract Security Analytics",
+   "source_address": "96.246.140.131",
+   "user_id": "AROA3XFRBF23EXAMPLE:admin@example.com",
+   "cloud": {
+    "target": {
+     "account_id": "111122223333"
+    },
+    "provider": "AWS",
+    "account_id": "111122223333",
+    "region": "us-east-1"
+   },
+   "user_name": "AdminRole",
+   "related": {
+    "user": [
+     "new.service.account"
+    ]
+   },
+   "type": "finding",
+   "user_agent": "AWS Internal",
+   "message": "Fuzzy match2",
+   "vendor": "Abstract Security",
+   "source_ipv4": "96.246.140.131",
+   "id": "01m6x9qyj1qg4nq4gw1bxr3a6x",
+   "event": {
+    "outcome": "success",
+    "category": "iam",
+    "provider": "AWS:Cloudtrail",
+    "id": "d41f0ac0-45cb-ce93-f573-588269ab624d"
+   },
+   "action": "CreateUser",
+   "http": {
+    "response": {
+     "content": "{\"user\":{\"path\":\"/\",\"userName\":\"new.service.account\",\"userId\":\"AIDAIOSFODNN7NEW001\",\"arn\":\"arn:aws:iam::111122223333:user/new.service.account\",\"createDate\":\"Jan 15, 2024 6:30:00 PM\"}}"
+    },
+    "request": {
+     "content": "{\"userName\":\"new.service.account\",\"tags\":[],\"_traceId\":\"a5d796db\"}",
+     "id": "a3b616b2019d431209e5a375bd44ae1b"
+    }
+   },
+   "aggregation_count": 1,
+   "severity": "",
+   "matched_rules": [
+    "73MkFCtlPS"
+   ],
+   "vendor_fields": null,
+   "threat": {
+    "tactic_id": [],
+    "technique_id": []
+   },
+   "rule": {
+    "name": "Fuzzy match2",
+    "description": "",
+    "id": "73MkFCtlPS"
+   },
+   "aggregation_start": "2026-11-08 10:02:26.753",
+   "aggregation_end": "2026-11-08 10:02:26.753",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9qyj1r1szdfqegdcxdytv"
+   ],
+   "insertion_time": "2026-11-08 10:02:28.036"
+  },
+  {
+   "source_ipv4": "52.44.37.122",
+   "@timestamp": "2026-11-08T10:02:23.752000+00:00",
+   "user_name": "AdminRole",
+   "product": "Abstract Security Analytics",
+   "event": {
+    "provider": "AWS:Cloudtrail",
+    "id": "76fe63b4-d1ac-8b0d-149a-24932fe1f7bb",
+    "outcome": "success",
+    "category": "iam"
+   },
+   "user_agent": "aws-cli/2.13.0 Python/3.11.4 Linux/5.10.186 botocore/2.13.0",
+   "related": {
+    "user": [
+     "developer.user"
+    ]
+   },
+   "user_id": "AROA3XFRBF23EXAMPLE:user1@example.com",
+   "ingested_time": "2026-11-08 10:02:24.939",
+   "action": "CreateAccessKey",
+   "id": "01m6x9qvm87bxt6xh52hca4yb5",
+   "type": "finding",
+   "vendor": "Abstract Security",
+   "source_address": "52.44.37.122",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "message": "AWS Access Key Created for Another User",
+   "cloud": {
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    },
+    "provider": "AWS"
+   },
+   "user": {
+    "target": {
+     "name": "developer.user"
+    }
+   },
+   "http": {
+    "response": {
+     "content": "{\"accessKey\":{\"createDate\":\"Jan 15, 2024 11:00:00 PM\",\"accessKeyId\":\"AKIAIOSFODNN7NEW000\",\"status\":\"Active\",\"userName\":\"developer.user\"}}"
+    },
+    "request": {
+     "id": "d3d8c12b518dd26ed88d4441e709cc22",
+     "content": "{\"userName\":\"developer.user\",\"_traceId\":\"eac96f5c\"}"
+    }
+   },
+   "aggregation_count": 1,
+   "severity": "medium",
+   "matched_rules": [
+    "2ICmBW9MgDCzIHUgv4lLjclPCAVh6x06"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0003"
+    ],
+    "technique_id": [
+     "T1098"
+    ]
+   },
+   "rule": {
+    "name": "AWS Access Key Created for Another User",
+    "description": "A new set of Access Key credentials were created via a CreateAccessKey action by the user in the user_name field for the user in the user.target.name field. This could be indicative of an adversary creating persistence. Review the event and confirm that this is expected administrative behavior.",
+    "id": "2ICmBW9MgDCzIHUgv4lLjclPCAVh6x06"
+   },
+   "aggregation_start": "2026-11-08 10:02:23.752",
+   "aggregation_end": "2026-11-08 10:02:23.752",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9qvm8bb5m98rj62narfv5"
+   ],
+   "insertion_time": "2026-11-08 10:02:24.940"
+  },
+  {
+   "type": "finding",
+   "user_id": "111122223333",
+   "cloud": {
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    },
+    "provider": "AWS"
+   },
+   "vendor": "Abstract Security",
+   "source_ipv4": "10.0.0.1",
+   "id": "01m6x9qtyfg5gj5jyzge4ewm5w",
+   "labels": "{\"mobile_version\":false}",
+   "@timestamp": "2026-11-08T10:02:23.055000+00:00",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "product": "Abstract Security Analytics",
+   "source_address": "10.0.0.1",
+   "event": {
+    "outcome": "Success",
+    "category": "authentication",
+    "provider": "AWS:Cloudtrail",
+    "id": "2f0f6913-0b6d-65d8-dbc8-fec4a571339e"
+   },
+   "message": "AWS User Authenticated Through the Console",
+   "action": "ConsoleLogin",
+   "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120.0.0.0",
+   "ingested_time": "2026-11-08 10:02:24.292",
+   "http": {
+    "response": {
+     "content": "{\"ConsoleLogin\":\"Success\"}"
+    },
+    "request": {
+     "content": "{\"_traceId\":\"ca8cf140\"}",
+     "id": "aa1732de0502f491825ee0f0815d2ede"
+    }
+   },
+   "aggregation_count": 1,
+   "severity": "low",
+   "matched_rules": [
+    "0CbhR8oZTk9EQvbijpB9fSfJhcvv9lCy"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0043"
+    ],
+    "technique_id": [
+     "T1592.002"
+    ]
+   },
+   "rule": {
+    "name": "AWS User Authenticated Through the Console",
+    "description": "An attempt was made to authenticate into the AWS console as the user in the user_name field and was successful. This activity could indicate an adversary is attempting to gain access to the environment as the user especially if multiple attempts were made. Review the activity and any additional suspicious actions from the IP address in the source_address field.",
+    "id": "0CbhR8oZTk9EQvbijpB9fSfJhcvv9lCy"
+   },
+   "aggregation_start": "2026-11-08 10:02:23.055",
+   "aggregation_end": "2026-11-08 10:02:23.055",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9qtyfy7grdgccbpzw7zfg"
+   ],
+   "insertion_time": "2026-11-08 10:02:24.292"
+  },
+  {
+   "source_address": "96.246.140.131",
+   "user_agent": "aws-cli/2.13.0 Python/3.11.4 Linux/5.15.0-generic botocore/2.13.0",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "http": {
+    "request": {
+     "content": "{\"_traceId\":\"fd6018c6\",\"name\":\"arn:aws:cloudtrail:us-east-1:111122223333:trail/management-events\"}",
+     "id": "37f7dc56420e1b90a702259b48985a1a"
+    }
+   },
+   "id": "01m6x9qtn09wwypfbxtn47qzbr",
+   "product": "Abstract Security Analytics",
+   "@timestamp": "2026-11-08T10:02:22.752000+00:00",
+   "message": "AWS CloudTrail DeleteTrail Successful",
+   "action": "DeleteTrail",
+   "event": {
+    "provider": "AWS:Cloudtrail",
+    "id": "9624da5b-66a8-f5a1-b651-8891220f0e26",
+    "outcome": "success"
+   },
+   "user_id": "AROA3XFRBF23EXAMPLE:admin@example.com",
+   "user_name": "PowerUserRole",
+   "cloud": {
+    "target": {
+     "account_id": "111122223333"
+    },
+    "provider": "AWS",
+    "account_id": "111122223333",
+    "region": "us-east-1"
+   },
+   "source_ipv4": "96.246.140.131",
+   "ingested_time": "2026-11-08 10:02:22.962",
+   "type": "finding",
+   "vendor": "Abstract Security",
+   "aggregation_count": 1,
+   "severity": "high",
+   "matched_rules": [
+    "bRx02gzs_gLU-X1qgpDpoe5n1ZGzY0yI"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0005"
+    ],
+    "technique_id": [
+     "T1562"
+    ]
+   },
+   "rule": {
+    "name": "AWS CloudTrail DeleteTrail Successful",
+    "description": "A CloudTrail Trail has been successfully deleted. This may indicate that an adversary is attempting to evade detection. Next Steps: Review the event and confirm that this is expected administrative behavior.",
+    "id": "bRx02gzs_gLU-X1qgpDpoe5n1ZGzY0yI"
+   },
+   "aggregation_start": "2026-11-08 10:02:22.752",
+   "aggregation_end": "2026-11-08 10:02:22.752",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9qtn0mah7011929c4z92m"
+   ],
+   "insertion_time": "2026-11-08 10:02:22.962"
+  },
+  {
+   "@timestamp": "2026-11-08T10:02:20.752000+00:00",
+   "id": "01m6x9qrpgfj6sdtvwtc288vyv",
+   "ingested_time": "2026-11-08 10:02:22.365",
+   "vendor": "Abstract Security",
+   "action": "CreateAccessKey",
+   "cloud": {
+    "provider": "AWS",
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    }
+   },
+   "http": {
+    "response": {
+     "content": "{\"accessKey\":{\"userName\":\"developer.user\",\"createDate\":\"Jan 15, 2024 11:00:00 PM\",\"accessKeyId\":\"AKIAIOSFODNN7NEW000\",\"status\":\"Active\"}}"
+    },
+    "request": {
+     "id": "930e587bb2ae16f65d6ccc8922932884",
+     "content": "{\"_traceId\":\"b23b9571\",\"userName\":\"developer.user\"}"
+    }
+   },
+   "source_address": "96.246.140.131",
+   "source_ipv4": "96.246.140.131",
+   "event": {
+    "id": "8791dfc9-0245-e5d3-76c6-53930dfe1f84",
+    "outcome": "success",
+    "category": "iam",
+    "provider": "AWS:Cloudtrail"
+   },
+   "user_name": "AdminRole",
+   "user_agent": "aws-cli/2.13.0 Python/3.11.4 Linux/5.10.186 botocore/2.13.0",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "user_id": "AROA3XFRBF23EXAMPLE:admin@example.com",
+   "related": {
+    "user": [
+     "developer.user"
+    ]
+   },
+   "message": "AWS Access Key Created for Another User",
+   "user": {
+    "target": {
+     "name": "developer.user"
+    }
+   },
+   "product": "Abstract Security Analytics",
+   "type": "finding",
+   "aggregation_count": 1,
+   "severity": "medium",
+   "matched_rules": [
+    "2ICmBW9MgDCzIHUgv4lLjclPCAVh6x06"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0003"
+    ],
+    "technique_id": [
+     "T1098"
+    ]
+   },
+   "rule": {
+    "name": "AWS Access Key Created for Another User",
+    "description": "A new set of Access Key credentials were created via a CreateAccessKey action by the user in the user_name field for the user in the user.target.name field. This could be indicative of an adversary creating persistence. Review the event and confirm that this is expected administrative behavior.",
+    "id": "2ICmBW9MgDCzIHUgv4lLjclPCAVh6x06"
+   },
+   "aggregation_start": "2026-11-08 10:02:20.752",
+   "aggregation_end": "2026-11-08 10:02:20.752",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9qrpgj6tzdn3d03smtpzv"
+   ],
+   "insertion_time": "2026-11-08 10:02:22.365"
+  },
+  {
+   "http": {
+    "response": {
+     "content": "{\"user\":{\"path\":\"/\",\"userName\":\"new.service.account\",\"userId\":\"AIDAIOSFODNN7NEW001\",\"arn\":\"arn:aws:iam::111122223333:user/new.service.account\",\"createDate\":\"Jan 15, 2024 6:30:00 PM\"}}"
+    },
+    "request": {
+     "content": "{\"userName\":\"new.service.account\",\"tags\":[],\"_traceId\":\"3383e34b\"}",
+     "id": "d744c425c42820aa28d9daf98788d8a0"
+    }
+   },
+   "type": "finding",
+   "cloud": {
+    "target": {
+     "account_id": "111122223333"
+    },
+    "provider": "AWS",
+    "account_id": "111122223333",
+    "region": "us-east-1"
+   },
+   "id": "01m6x9qqq7w0dsezekthmdcaj6",
+   "user": {
+    "target": {
+     "id": "AIDAIOSFODNN7NEW001",
+     "name": "new.service.account"
+    }
+   },
+   "@timestamp": "2026-11-08T10:02:19.751000+00:00",
+   "vendor": "Abstract Security",
+   "related": {
+    "user": [
+     "new.service.account"
+    ]
+   },
+   "product": "Abstract Security Analytics",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "ingested_time": "2026-11-08 10:02:20.962",
+   "user_name": "AdminRole",
+   "action": "CreateUser",
+   "user_agent": "AWS Internal",
+   "source_ipv4": "52.44.37.122",
+   "event": {
+    "id": "0973047f-cd3a-c7cc-b0d0-06a10adc9861",
+    "outcome": "success",
+    "category": "iam",
+    "provider": "AWS:Cloudtrail"
+   },
+   "source_address": "52.44.37.122",
+   "message": "AWS CreateUser Succeeded",
+   "user_id": "AROA3XFRBF23EXAMPLE:admin@example.com",
+   "aggregation_count": 1,
+   "severity": "low",
+   "matched_rules": [
+    "lDb1wIHBV5ncwSiPsz-uvg4eZqsAiA3B"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [],
+    "technique_id": [
+     "T1163"
+    ]
+   },
+   "rule": {
+    "name": "AWS CreateUser Succeeded",
+    "description": "A new IAM User was created via a CreateUser. This may indicate that a new user is being created, which could be indicative of an adversary creating persistence. Next Steps: Review the event and confirm that this is expected administrative behavior.",
+    "id": "lDb1wIHBV5ncwSiPsz-uvg4eZqsAiA3B"
+   },
+   "aggregation_start": "2026-11-08 10:02:19.751",
+   "aggregation_end": "2026-11-08 10:02:19.751",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9qqq7m9ha1xrq1ttqe0ah"
+   ],
+   "insertion_time": "2026-11-08 10:02:20.963"
+  },
+  {
+   "action": "CreateUser",
+   "source_address": "10.0.0.1",
+   "user_agent": "AWS Internal",
+   "event": {
+    "id": "5b4922f8-59fd-7947-1aa1-716b985229d1",
+    "outcome": "success",
+    "category": "iam",
+    "provider": "AWS:Cloudtrail"
+   },
+   "product": "Abstract Security Analytics",
+   "user": {
+    "target": {
+     "id": "AIDAIOSFODNN7NEW001",
+     "name": "new.service.account"
+    }
+   },
+   "http": {
+    "request": {
+     "content": "{\"_traceId\":\"fe010c72\",\"userName\":\"new.service.account\",\"tags\":[]}",
+     "id": "476636b13969fdd58b40a2ae3c3a840e"
+    },
+    "response": {
+     "content": "{\"user\":{\"path\":\"/\",\"userName\":\"new.service.account\",\"userId\":\"AIDAIOSFODNN7NEW001\",\"arn\":\"arn:aws:iam::111122223333:user/new.service.account\",\"createDate\":\"Jan 15, 2024 6:30:00 PM\"}}"
+    }
+   },
+   "related": {
+    "user": [
+     "new.service.account"
+    ]
+   },
+   "@timestamp": "2026-11-08T10:02:18.751000+00:00",
+   "type": "finding",
+   "vendor": "Abstract Security",
+   "ingested_time": "2026-11-08 10:02:20.136",
+   "user_id": "AROA3XFRBF23EXAMPLE:admin@example.com",
+   "id": "01m6x9qpqzsd5r1azvkfcxe8w6",
+   "user_name": "AdminRole",
+   "source_ipv4": "10.0.0.1",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "cloud": {
+    "provider": "AWS",
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    }
+   },
+   "message": "Fuzzy Umang",
+   "aggregation_count": 1,
+   "severity": "",
+   "matched_rules": [
+    "0enpB1-fkI"
+   ],
+   "vendor_fields": null,
+   "threat": {
+    "tactic_id": [],
+    "technique_id": []
+   },
+   "rule": {
+    "name": "Fuzzy Umang",
+    "description": "",
+    "id": "0enpB1-fkI"
+   },
+   "aggregation_start": "2026-11-08 10:02:18.751",
+   "aggregation_end": "2026-11-08 10:02:18.751",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9qpqzkvxv4d371q6cxntx"
+   ],
+   "insertion_time": "2026-11-08 10:02:20.136"
+  },
+  {
+   "event": {
+    "outcome": "success",
+    "provider": "AWS:Cloudtrail",
+    "id": "ca33d8b8-c6f4-a427-dada-18b236eea81f"
+   },
+   "source_address": "10.0.0.1",
+   "user_name": "EC2AdminRole",
+   "cloud": {
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    },
+    "provider": "AWS"
+   },
+   "product": "Abstract Security Analytics",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "action": "CreateSecurityGroup",
+   "type": "finding",
+   "vendor": "Abstract Security",
+   "@timestamp": "2026-11-08T10:02:17.751000+00:00",
+   "source_ipv4": "10.0.0.1",
+   "user_id": "AROA3XFRBF23EXAMPLE:user1@example.com",
+   "group": {
+    "name": "new-web-sg"
+   },
+   "message": "AWS Create Security Group Success",
+   "ingested_time": "2026-11-08 10:02:19.118",
+   "user_agent": "Terraform/1.5.0 (+https://www.terraform.io) terraform-provider-aws/5.20.0",
+   "http": {
+    "response": {
+     "content": "{\"groupId\":\"sg-0123456789abcdef0\",\"requestId\":\"12345678-abcd-ef01-2345-678901234567\",\"return\":true}"
+    },
+    "request": {
+     "content": "{\"groupName\":\"new-web-sg\",\"groupDescription\":\"Security group for web servers\",\"vpcId\":\"vpc-0a1b2c3d4e5f67890\",\"_traceId\":\"6494aea6\"}",
+     "id": "08efb049888754ffb4b975ed7f41f94d"
+    }
+   },
+   "id": "01m6x9qnrq7a5sp3r21vp45bfr",
+   "aggregation_count": 1,
+   "severity": "low",
+   "matched_rules": [
+    "d4RsRnZn-UNiiDNgMfBFitfMDkSwArTG"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0005"
+    ],
+    "technique_id": [
+     "T1562.007"
+    ]
+   },
+   "rule": {
+    "name": "AWS Create Security Group Success",
+    "description": "A new security group was created. This security group was created by the user in the user_name field from the IP address in the source_address field. It is advised to only allow required access from necessary sources. Evaluate the rule and ensure that it not overly permissive.",
+    "id": "d4RsRnZn-UNiiDNgMfBFitfMDkSwArTG"
+   },
+   "aggregation_start": "2026-11-08 10:02:17.751",
+   "aggregation_end": "2026-11-08 10:02:17.751",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9qnrq0syxz7dyqkc4qaev"
+   ],
+   "insertion_time": "2026-11-08 10:02:19.118"
+  },
+  {
+   "product": "Abstract Security Analytics",
+   "ingested_time": "2026-11-08 10:02:18.448",
+   "id": "01m6x9qn2yf338rd2rewn9mbh7",
+   "action": "DeleteTrail",
+   "type": "finding",
+   "cloud": {
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    },
+    "provider": "AWS",
+    "account_id": "111122223333"
+   },
+   "@timestamp": "2026-11-08T10:02:17.054000+00:00",
+   "user_id": "AROA3XFRBF23EXAMPLE:admin@example.com",
+   "user_agent": "aws-cli/2.13.0 Python/3.11.4 Linux/5.15.0-generic botocore/2.13.0",
+   "vendor": "Abstract Security",
+   "user_name": "PowerUserRole",
+   "message": "AWS CloudTrail DeleteTrail Successful",
+   "source_ipv4": "10.0.0.1",
+   "source_address": "10.0.0.1",
+   "http": {
+    "request": {
+     "content": "{\"name\":\"arn:aws:cloudtrail:us-east-1:111122223333:trail/management-events\",\"_traceId\":\"5731c8cc\"}",
+     "id": "dd5fefc44b2399851b25067b5dbec2bc"
+    }
+   },
+   "event": {
+    "provider": "AWS:Cloudtrail",
+    "id": "34dca6a9-adce-2116-f1a6-057287cf55c5",
+    "outcome": "success"
+   },
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "aggregation_count": 1,
+   "severity": "high",
+   "matched_rules": [
+    "bRx02gzs_gLU-X1qgpDpoe5n1ZGzY0yI"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0005"
+    ],
+    "technique_id": [
+     "T1562"
+    ]
+   },
+   "rule": {
+    "name": "AWS CloudTrail DeleteTrail Successful",
+    "description": "A CloudTrail Trail has been successfully deleted. This may indicate that an adversary is attempting to evade detection. Next Steps: Review the event and confirm that this is expected administrative behavior.",
+    "id": "bRx02gzs_gLU-X1qgpDpoe5n1ZGzY0yI"
+   },
+   "aggregation_start": "2026-11-08 10:02:17.054",
+   "aggregation_end": "2026-11-08 10:02:17.054",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9qn2ym5zs517a1wan4m8s"
+   ],
+   "insertion_time": "2026-11-08 10:02:18.448"
+  },
+  {
+   "user_name": "AdminRole",
+   "user_id": "AROA3XFRBF23EXAMPLE:user1@example.com",
+   "type": "finding",
+   "related": {
+    "user": [
+     "new.service.account"
+    ]
+   },
+   "id": "01m6x9qkt6h4khqfp6nat3m5qk",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "@timestamp": "2026-11-08T10:02:15.750000+00:00",
+   "user": {
+    "target": {
+     "id": "AIDAIOSFODNN7NEW001",
+     "name": "new.service.account"
+    }
+   },
+   "action": "CreateUser",
+   "vendor": "Abstract Security",
+   "source_ipv4": "52.44.37.122",
+   "event": {
+    "id": "bb9d7625-b0ab-df94-7359-cf143bec0bf3",
+    "outcome": "success",
+    "category": "iam",
+    "provider": "AWS:Cloudtrail"
+   },
+   "ingested_time": "2026-11-08 10:02:15.985",
+   "source_address": "52.44.37.122",
+   "user_agent": "AWS Internal",
+   "cloud": {
+    "provider": "AWS",
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    }
+   },
+   "http": {
+    "response": {
+     "content": "{\"user\":{\"arn\":\"arn:aws:iam::111122223333:user/new.service.account\",\"createDate\":\"Jan 15, 2024 6:30:00 PM\",\"path\":\"/\",\"userName\":\"new.service.account\",\"userId\":\"AIDAIOSFODNN7NEW001\"}}"
+    },
+    "request": {
+     "content": "{\"tags\":[],\"_traceId\":\"874c8be6\",\"userName\":\"new.service.account\"}",
+     "id": "529b40a24e1c220cb63b776503d2ee1a"
+    }
+   },
+   "product": "Abstract Security Analytics",
+   "message": "Fuzzy match 5",
+   "aggregation_count": 1,
+   "severity": "",
+   "matched_rules": [
+    "6hY6Ml1JjA"
+   ],
+   "vendor_fields": null,
+   "threat": {
+    "tactic_id": [],
+    "technique_id": []
+   },
+   "rule": {
+    "name": "Fuzzy match 5",
+    "description": "",
+    "id": "6hY6Ml1JjA"
+   },
+   "aggregation_start": "2026-11-08 10:02:15.750",
+   "aggregation_end": "2026-11-08 10:02:15.750",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9qkt6ggbdw86byq1x7psc"
+   ],
+   "insertion_time": "2026-11-08 10:02:15.985"
+  },
+  {
+   "labels": "{\"mobile_version\":false}",
+   "product": "Abstract Security Analytics",
+   "vendor": "Abstract Security",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "http": {
+    "response": {
+     "content": "{\"ConsoleLogin\":\"Success\"}"
+    },
+    "request": {
+     "content": "{\"_traceId\":\"005aedef\"}",
+     "id": "a3fbb0b329860f9c684d85399df0ed64"
+    }
+   },
+   "action": "ConsoleLogin",
+   "@timestamp": "2026-11-08T10:02:14.750000+00:00",
+   "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120.0.0.0",
+   "id": "01m6x9qjty5me802pmg576sfpv",
+   "message": "AWS User Authenticated Through the Console",
+   "user_id": "111122223333",
+   "ingested_time": "2026-11-08 10:02:15.184",
+   "event": {
+    "id": "285c6f4c-464a-2930-ec5f-f481ef9f629e",
+    "outcome": "Success",
+    "category": "authentication",
+    "provider": "AWS:Cloudtrail"
+   },
+   "source_ipv4": "10.0.0.1",
+   "type": "finding",
+   "cloud": {
+    "provider": "AWS",
+    "account_id": "111122223333",
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    }
+   },
+   "source_address": "10.0.0.1",
+   "aggregation_count": 1,
+   "severity": "low",
+   "matched_rules": [
+    "0CbhR8oZTk9EQvbijpB9fSfJhcvv9lCy"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0043"
+    ],
+    "technique_id": [
+     "T1592.002"
+    ]
+   },
+   "rule": {
+    "name": "AWS User Authenticated Through the Console",
+    "description": "An attempt was made to authenticate into the AWS console as the user in the user_name field and was successful. This activity could indicate an adversary is attempting to gain access to the environment as the user especially if multiple attempts were made. Review the activity and any additional suspicious actions from the IP address in the source_address field.",
+    "id": "0CbhR8oZTk9EQvbijpB9fSfJhcvv9lCy"
+   },
+   "aggregation_start": "2026-11-08 10:02:14.750",
+   "aggregation_end": "2026-11-08 10:02:14.750",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9qjtyxswd44h10ajj3knj"
+   ],
+   "insertion_time": "2026-11-08 10:02:15.184"
+  },
+  {
+   "id": "01m6x9qhvppcjnzf9wpqqegrpg",
+   "http": {
+    "response": {
+     "content": "{\"requestId\":\"12345678-abcd-ef01-2345-678901234567\",\"return\":true,\"groupId\":\"sg-0123456789abcdef0\"}"
+    },
+    "request": {
+     "content": "{\"groupName\":\"new-web-sg\",\"groupDescription\":\"Security group for web servers\",\"vpcId\":\"vpc-0a1b2c3d4e5f67890\",\"_traceId\":\"7b0b415a\"}",
+     "id": "b57d2b714980dd8b2e0777d9147bf37d"
+    }
+   },
+   "user_name": "EC2AdminRole",
+   "cloud": {
+    "target": {
+     "account_id": "111122223333"
+    },
+    "provider": "AWS",
+    "account_id": "111122223333",
+    "region": "us-east-1"
+   },
+   "source_ipv4": "96.246.140.131",
+   "type": "finding",
+   "action": "CreateSecurityGroup",
+   "group": {
+    "name": "new-web-sg"
+   },
+   "product": "Abstract Security Analytics",
+   "@timestamp": "2026-11-08T10:02:13.750000+00:00",
+   "message": "AWS Create Security Group Success",
+   "source_address": "96.246.140.131",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "event": {
+    "id": "fd772162-ab13-5345-8b5e-5f890278b73d",
+    "outcome": "success",
+    "provider": "AWS:Cloudtrail"
+   },
+   "user_agent": "Terraform/1.5.0 (+https://www.terraform.io) terraform-provider-aws/5.20.0",
+   "user_id": "AROA3XFRBF23EXAMPLE:admin@example.com",
+   "vendor": "Abstract Security",
+   "ingested_time": "2026-11-08 10:02:13.991",
+   "aggregation_count": 1,
+   "severity": "low",
+   "matched_rules": [
+    "d4RsRnZn-UNiiDNgMfBFitfMDkSwArTG"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0005"
+    ],
+    "technique_id": [
+     "T1562.007"
+    ]
+   },
+   "rule": {
+    "name": "AWS Create Security Group Success",
+    "description": "A new security group was created. This security group was created by the user in the user_name field from the IP address in the source_address field. It is advised to only allow required access from necessary sources. Evaluate the rule and ensure that it not overly permissive.",
+    "id": "d4RsRnZn-UNiiDNgMfBFitfMDkSwArTG"
+   },
+   "aggregation_start": "2026-11-08 10:02:13.750",
+   "aggregation_end": "2026-11-08 10:02:13.750",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9qhvp4yd7914zp10atryr"
+   ],
+   "insertion_time": "2026-11-08 10:02:13.991"
+  },
+  {
+   "type": "finding",
+   "ingested_time": "2026-11-08 10:02:12.995",
+   "product": "Abstract Security Analytics",
+   "vendor": "Abstract Security",
+   "id": "01m6x9qfx52t84ankwf1a964nr",
+   "message": "AWS CloudTrail StopLogging",
+   "source_ipv4": "52.44.37.122",
+   "user_agent": "python-requests/2.31.0",
+   "user_id": "AROA3XFRBF23EXAMPLE:admin@example.com",
+   "event": {
+    "provider": "AWS:Cloudtrail",
+    "id": "2eacfd0d-aa87-9fa6-2b8e-bae539c3278a",
+    "outcome": "success"
+   },
+   "source_address": "52.44.37.122",
+   "http": {
+    "request": {
+     "content": "{\"name\":\"arn:aws:cloudtrail:us-east-1:111122223333:trail/management-events\",\"_traceId\":\"3c5bd28a\"}",
+     "id": "6385279f5bb9c98a048c628ccd9102b2"
+    }
+   },
+   "cloud": {
+    "region": "us-east-1",
+    "target": {
+     "account_id": "111122223333"
+    },
+    "provider": "AWS",
+    "account_id": "111122223333"
+   },
+   "action": "StopLogging",
+   "user_name": "DevOpsRole",
+   "data_stream": {
+    "dataset": "qa1-regulated-feed-test",
+    "namespace": "N4cm-UHY6b.universal_eventgen.1_0_10"
+   },
+   "@timestamp": "2026-11-08T10:02:11.749000+00:00",
+   "aggregation_count": 1,
+   "severity": "high",
+   "matched_rules": [
+    "MzuL0tH62ovrzJyHNRshe3Urqnj3JRyU"
+   ],
+   "vendor_fields": null,
+   "tags": [
+    "AWS",
+    "CloudTrail"
+   ],
+   "threat": {
+    "tactic_id": [
+     "TA0005"
+    ],
+    "technique_id": [
+     "T1562"
+    ]
+   },
+   "rule": {
+    "name": "AWS CloudTrail StopLogging",
+    "description": "A StopLogging action was successfully executed upon CloudTrail Trail. This may indicate that an adversary is attempting to evade detection. Next Steps: Review the user_id field to see which user called the role in the user_name field to remove logging from the trail found in the http.request.content field. Confirm that this is expected administrative behavior.",
+    "id": "MzuL0tH62ovrzJyHNRshe3Urqnj3JRyU"
+   },
+   "aggregation_start": "2026-11-08 10:02:11.749",
+   "aggregation_end": "2026-11-08 10:02:11.749",
+   "correlated_count": 1,
+   "related_events": [
+    "01m6x9qfx5m2nh0mstdxp9wthe"
+   ],
+   "insertion_time": "2026-11-08 10:02:12.995"
+  }
+ ],
+ "note": "data_stream.dataset was a QA1 test-config name containing a customer name; replaced with a neutral value. No other field changed."
+}

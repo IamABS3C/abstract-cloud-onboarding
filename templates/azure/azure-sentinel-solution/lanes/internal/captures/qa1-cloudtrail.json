@@ -1,0 +1,499 @@
+{
+ "source": "QA1 tenant IXu3wzoGTW GET /v2/pipelines/ezmmR67uPN/samples (input+output, de-duplicated by id), captured 2026-11-08",
+ "events": [
+  {
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "ingested_time": "2026-11-08 10:02:50.424",
+   "type": "event",
+   "@timestamp": "2026-11-08T10:02:50.424000+00:00",
+   "id": "01m6x9rnnrsbfp983ca5cgxz7c",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AssumedRole\", \"principalId\": \"AROAUD5KRQ53LGOWM364B:jtango@abstract.security\", \"arn\": \"arn:aws:sts::283288635254:assumed-role/AWSReservedSSO_abstract-security-admin_1612f114b66f6dea/jtango@abstract.security\", \"accountId\": \"283288635254\", \"accessKeyId\": \"ASIAUD5KRQ53P6YTG6HQ\", \"sessionContext\": {\"sessionIssuer\": {\"type\": \"Role\", \"principalId\": \"AROAUD5KRQ53LGOWM364B\", \"arn\": \"arn:aws:iam::283288635254:role/aws-reserved/sso.amazonaws.com/AWSReservedSSO_abstract-security-admin_1612f114b66f6dea\", \"accountId\": \"283288635254\", \"userName\": \"AWSReservedSSO_abstract-security-admin_1612f114b66f6dea\"}, \"attributes\": {\"creationDate\": \"2023-11-15T19:14:35Z\", \"mfaAuthenticated\": \"false\"}}}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"cloudtrail.amazonaws.com\", \"eventName\": \"DescribeTrails\", \"awsRegion\": \"us-east-1\", \"sourceIPAddress\": \"96.246.140.131\", \"userAgent\": \"AWS Internal\", \"requestParameters\": {\"trailNameList\": [], \"includeShadowTrails\": true}, \"responseElements\": null, \"requestID\": \"43821d42-0611-4d38-9ce5-85a94ee4f5d5\", \"eventID\": \"2625b8e2-cc77-4989-9489-19843b71e3de\", \"readOnly\": true, \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"eventCategory\": \"Management\", \"sessionCredentialFromConsole\": \"True\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "message": "Field raw.eventVersion could not be processed by rename.",
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first"
+   },
+   "aggregation_count": 1
+  },
+  {
+   "type": "event",
+   "@timestamp": "2026-11-08T10:02:40.423000+00:00",
+   "id": "01m6x9rbx740wb9xtwtsrfseav",
+   "event": {
+    "original": "{\"eventVersion\": \"1.08\", \"userIdentity\": {\"type\": \"Unknown\", \"principalId\": \"Anonymous\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"cognito-idp.amazonaws.com\", \"eventName\": \"ChangePassword\", \"awsRegion\": \"us-east-1\", \"sourceIPAddress\": \"52.44.37.122\", \"userAgent\": \"Boto3/1.26.35 Python/3.11.6 Linux/5.10.186-179.751.amzn2.x86_64 Botocore/1.29.35\", \"requestParameters\": {\"previousPassword\": \"HIDDEN_DUE_TO_SECURITY_REASONS\", \"proposedPassword\": \"HIDDEN_DUE_TO_SECURITY_REASONS\", \"accessToken\": \"HIDDEN_DUE_TO_SECURITY_REASONS\"}, \"responseElements\": null, \"additionalEventData\": {\"sub\": \"b42844a8-80a1-7027-f579-4a61631b2fce\"}, \"requestID\": \"d44eaa1e-c160-4d8d-9658-ac70cae8f02b\", \"eventID\": \"b0876872-3ce4-466d-9eab-d750d4e16e82\", \"readOnly\": false, \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"eventCategory\": \"Management\", \"tlsDetails\": {\"tlsVersion\": \"TLSv1.2\", \"cipherSuite\": \"ECDHE-RSA-AES128-GCM-SHA256\", \"clientProvidedHostHeader\": \"cognito-idp.us-east-1.amazonaws.com\"}}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "message": "Field raw.eventVersion could not be processed by rename.",
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first"
+   },
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "ingested_time": "2026-11-08 10:02:40.423",
+   "aggregation_count": 1
+  },
+  {
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "ingested_time": "2026-11-08 10:02:30.420",
+   "type": "event",
+   "@timestamp": "2026-11-08T10:02:30.420000+00:00",
+   "id": "01m6x9r24mj7frea6jm5xgptha",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"additionalEventData\": {\"grantId\": \"2c20b\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first",
+    "message": "Field raw.eventVersion could not be processed by rename."
+   },
+   "aggregation_count": 1
+  },
+  {
+   "@timestamp": "2026-11-08T10:02:20.417000+00:00",
+   "id": "01m6x9qrc1av2h1kct6m4a941d",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"additionalEventData\": {\"grantId\": \"2c20b\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first",
+    "message": "Field raw.eventVersion could not be processed by rename."
+   },
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "ingested_time": "2026-11-08 10:02:20.417",
+   "type": "event",
+   "aggregation_count": 1
+  },
+  {
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "ingested_time": "2026-11-08 10:02:10.415",
+   "type": "event",
+   "@timestamp": "2026-11-08T10:02:10.415000+00:00",
+   "id": "01m6x9qekff08ke7r7f4ne0y8j",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "message": "Field raw.eventVersion could not be processed by rename.",
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first"
+   },
+   "aggregation_count": 1
+  },
+  {
+   "message": "There was an error parsing this event.",
+   "error": {
+    "message": "Field raw.eventVersion could not be processed by rename.",
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first"
+   },
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "ingested_time": "2026-11-08 10:02:00.424",
+   "type": "event",
+   "@timestamp": "2026-11-08T10:02:00.424000+00:00",
+   "id": "01m6x9q4v8d3dz9w2vd4ezyz7m",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "aggregation_count": 1
+  },
+  {
+   "type": "event",
+   "@timestamp": "2026-11-08T10:02:00.413000+00:00",
+   "id": "01m6x9q4txhaa6t5cwfraenp6m",
+   "event": {
+    "original": "{\"eventVersion\": \"1.08\", \"userIdentity\": {\"type\": \"Unknown\", \"principalId\": \"Anonymous\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"cognito-idp.amazonaws.com\", \"eventName\": \"ChangePassword\", \"awsRegion\": \"us-east-1\", \"sourceIPAddress\": \"52.44.37.122\", \"userAgent\": \"Boto3/1.26.35 Python/3.11.6 Linux/5.10.186-179.751.amzn2.x86_64 Botocore/1.29.35\", \"requestParameters\": {\"previousPassword\": \"HIDDEN_DUE_TO_SECURITY_REASONS\", \"proposedPassword\": \"HIDDEN_DUE_TO_SECURITY_REASONS\", \"accessToken\": \"HIDDEN_DUE_TO_SECURITY_REASONS\"}, \"responseElements\": null, \"additionalEventData\": {\"sub\": \"b42844a8-80a1-7027-f579-4a61631b2fce\"}, \"requestID\": \"d44eaa1e-c160-4d8d-9658-ac70cae8f02b\", \"eventID\": \"b0876872-3ce4-466d-9eab-d750d4e16e82\", \"readOnly\": false, \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"eventCategory\": \"Management\", \"tlsDetails\": {\"tlsVersion\": \"TLSv1.2\", \"cipherSuite\": \"ECDHE-RSA-AES128-GCM-SHA256\", \"clientProvidedHostHeader\": \"cognito-idp.us-east-1.amazonaws.com\"}}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "message": "Field raw.eventVersion could not be processed by rename.",
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first"
+   },
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "ingested_time": "2026-11-08 10:02:00.413",
+   "aggregation_count": 1
+  },
+  {
+   "ingested_time": "2026-11-08 10:01:50.410",
+   "type": "event",
+   "@timestamp": "2026-11-08T10:01:50.410000+00:00",
+   "id": "01m6x9pv2awfgwawgcq2effwzm",
+   "event": {
+    "original": "{\"eventVersion\": \"1.08\", \"userIdentity\": {\"type\": \"Unknown\", \"principalId\": \"Anonymous\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"cognito-idp.amazonaws.com\", \"eventName\": \"ChangePassword\", \"awsRegion\": \"us-east-1\", \"sourceIPAddress\": \"52.44.37.122\", \"userAgent\": \"Boto3/1.26.35 Python/3.11.6 Linux/5.10.186-179.751.amzn2.x86_64 Botocore/1.29.35\", \"requestParameters\": {\"previousPassword\": \"HIDDEN_DUE_TO_SECURITY_REASONS\", \"proposedPassword\": \"HIDDEN_DUE_TO_SECURITY_REASONS\", \"accessToken\": \"HIDDEN_DUE_TO_SECURITY_REASONS\"}, \"responseElements\": null, \"additionalEventData\": {\"sub\": \"b42844a8-80a1-7027-f579-4a61631b2fce\"}, \"requestID\": \"d44eaa1e-c160-4d8d-9658-ac70cae8f02b\", \"eventID\": \"b0876872-3ce4-466d-9eab-d750d4e16e82\", \"readOnly\": false, \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"eventCategory\": \"Management\", \"tlsDetails\": {\"tlsVersion\": \"TLSv1.2\", \"cipherSuite\": \"ECDHE-RSA-AES128-GCM-SHA256\", \"clientProvidedHostHeader\": \"cognito-idp.us-east-1.amazonaws.com\"}}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first",
+    "message": "Field raw.eventVersion could not be processed by rename."
+   },
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "aggregation_count": 1
+  },
+  {
+   "type": "event",
+   "@timestamp": "2026-11-08T10:01:40.410000+00:00",
+   "id": "01m6x9ph9trbk33m1vm4sbchyt",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"additionalEventData\": {\"grantId\": \"2c20b\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first",
+    "message": "Field raw.eventVersion could not be processed by rename."
+   },
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "ingested_time": "2026-11-08 10:01:40.410",
+   "aggregation_count": 1
+  },
+  {
+   "data_stream": {
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6",
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE"
+   },
+   "ingested_time": "2026-11-08 10:01:40.408",
+   "type": "event",
+   "@timestamp": "2026-11-08T10:01:40.408000+00:00",
+   "id": "01m6x9ph9rz6tngesge0c0xgzs",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"additionalEventData\": {\"grantId\": \"2c20b56\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "message": "Field raw.eventVersion could not be processed by rename.",
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first"
+   },
+   "aggregation_count": 1
+  },
+  {
+   "@timestamp": "2026-11-08T10:01:30.406000+00:00",
+   "id": "01m6x9p7h64vek2hdg30n0a4pj",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"additionalEventData\": {\"grantId\": \"2c20b\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "message": "Field raw.eventVersion could not be processed by rename.",
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first"
+   },
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "ingested_time": "2026-11-08 10:01:30.406",
+   "type": "event",
+   "aggregation_count": 1
+  },
+  {
+   "ingested_time": "2026-11-08 10:01:20.404",
+   "type": "event",
+   "@timestamp": "2026-11-08T10:01:20.404000+00:00",
+   "id": "01m6x9nxrmrw7vyq9zz5sfer1p",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "message": "Field raw.eventVersion could not be processed by rename.",
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first"
+   },
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "aggregation_count": 1
+  },
+  {
+   "type": "event",
+   "@timestamp": "2026-11-08T10:01:10.402000+00:00",
+   "id": "01m6x9nm029t3y4htcyjc6wtkb",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"additionalEventData\": {\"grantId\": \"2c20b\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first",
+    "message": "Field raw.eventVersion could not be processed by rename."
+   },
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "ingested_time": "2026-11-08 10:01:10.402",
+   "aggregation_count": 1
+  },
+  {
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "ingested_time": "2026-11-08 10:01:00.399",
+   "type": "event",
+   "@timestamp": "2026-11-08T10:01:00.399000+00:00",
+   "id": "01m6x9na7f8tf4pss79v0b6dv3",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "message": "Field raw.eventVersion could not be processed by rename.",
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first"
+   },
+   "aggregation_count": 1
+  },
+  {
+   "id": "01m6x9n0f7ph72t2bnrqqqcdq6",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"additionalEventData\": {\"grantId\": \"2c20b\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first",
+    "message": "Field raw.eventVersion could not be processed by rename."
+   },
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "ingested_time": "2026-11-08 10:00:50.407",
+   "type": "event",
+   "@timestamp": "2026-11-08T10:00:50.407000+00:00",
+   "aggregation_count": 1
+  },
+  {
+   "id": "01m6x9mppefdezndtkcbfz8mcp",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"additionalEventData\": {\"grantId\": \"2c20b\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "message": "Field raw.eventVersion could not be processed by rename.",
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first"
+   },
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "ingested_time": "2026-11-08 10:00:40.398",
+   "type": "event",
+   "@timestamp": "2026-11-08T10:00:40.398000+00:00",
+   "aggregation_count": 1
+  },
+  {
+   "ingested_time": "2026-11-08 10:00:30.407",
+   "type": "event",
+   "@timestamp": "2026-11-08T10:00:30.407000+00:00",
+   "id": "01m6x9mcy7k1bcc1fcfsy36d4d",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"additionalEventData\": {\"grantId\": \"2c20b\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "message": "Field raw.eventVersion could not be processed by rename.",
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first"
+   },
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "aggregation_count": 1
+  },
+  {
+   "ingested_time": "2026-11-08 10:00:20.407",
+   "type": "event",
+   "@timestamp": "2026-11-08T10:00:20.407000+00:00",
+   "id": "01m6x9m35qs0je77dz64vma8at",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first",
+    "message": "Field raw.eventVersion could not be processed by rename."
+   },
+   "data_stream": {
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6",
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE"
+   },
+   "aggregation_count": 1
+  },
+  {
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "message": "Field raw.eventVersion could not be processed by rename.",
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first"
+   },
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "ingested_time": "2026-11-08 10:00:10.407",
+   "type": "event",
+   "@timestamp": "2026-11-08T10:00:10.407000+00:00",
+   "id": "01m6x9ksd7s0f0vzrrxms33vvq",
+   "aggregation_count": 1
+  },
+  {
+   "error": {
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first",
+    "message": "Field raw.eventVersion could not be processed by rename."
+   },
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "ingested_time": "2026-11-08 10:00:00.386",
+   "type": "event",
+   "@timestamp": "2026-11-08T10:00:00.386000+00:00",
+   "id": "01m6x9kfm2ktfff5nxd5v74v95",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"additionalEventData\": {\"grantId\": \"2c20b\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "aggregation_count": 1
+  },
+  {
+   "@timestamp": "2026-11-08T09:59:50.384000+00:00",
+   "id": "01m6x9k5vg2h82zk5q6j6kfjd9",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"additionalEventData\": {\"grantId\": \"2c20b\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "message": "Field raw.eventVersion could not be processed by rename.",
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first"
+   },
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "ingested_time": "2026-11-08 09:59:50.384",
+   "type": "event",
+   "aggregation_count": 1
+  },
+  {
+   "message": "There was an error parsing this event.",
+   "error": {
+    "message": "Field raw.eventVersion could not be processed by rename.",
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first"
+   },
+   "data_stream": {
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6",
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE"
+   },
+   "ingested_time": "2026-11-08 09:59:40.383",
+   "type": "event",
+   "@timestamp": "2026-11-08T09:59:40.383000+00:00",
+   "id": "01m6x9jw2z0m7etyzv2k1vhn85",
+   "event": {
+    "original": "{\"eventVersion\": \"1.08\", \"userIdentity\": {\"type\": \"Unknown\", \"principalId\": \"Anonymous\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"cognito-idp.amazonaws.com\", \"eventName\": \"ChangePassword\", \"awsRegion\": \"us-east-1\", \"sourceIPAddress\": \"52.44.37.122\", \"userAgent\": \"Boto3/1.26.35 Python/3.11.6 Linux/5.10.186-179.751.amzn2.x86_64 Botocore/1.29.35\", \"requestParameters\": {\"previousPassword\": \"HIDDEN_DUE_TO_SECURITY_REASONS\", \"proposedPassword\": \"HIDDEN_DUE_TO_SECURITY_REASONS\", \"accessToken\": \"HIDDEN_DUE_TO_SECURITY_REASONS\"}, \"responseElements\": null, \"additionalEventData\": {\"sub\": \"b42844a8-80a1-7027-f579-4a61631b2fce\"}, \"requestID\": \"d44eaa1e-c160-4d8d-9658-ac70cae8f02b\", \"eventID\": \"b0876872-3ce4-466d-9eab-d750d4e16e82\", \"readOnly\": false, \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"eventCategory\": \"Management\", \"tlsDetails\": {\"tlsVersion\": \"TLSv1.2\", \"cipherSuite\": \"ECDHE-RSA-AES128-GCM-SHA256\", \"clientProvidedHostHeader\": \"cognito-idp.us-east-1.amazonaws.com\"}}"
+   },
+   "aggregation_count": 1
+  },
+  {
+   "@timestamp": "2026-11-08T09:59:40.381000+00:00",
+   "id": "01m6x9jw2x0s4aph2ccs216a17",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"additionalEventData\": {\"grantId\": \"2c20b56\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "message": "Field raw.eventVersion could not be processed by rename.",
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first"
+   },
+   "data_stream": {
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6",
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE"
+   },
+   "ingested_time": "2026-11-08 09:59:40.381",
+   "type": "event",
+   "aggregation_count": 1
+  },
+  {
+   "error": {
+    "message": "Field raw.eventVersion could not be processed by rename.",
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first"
+   },
+   "data_stream": {
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6",
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE"
+   },
+   "ingested_time": "2026-11-08 09:59:30.380",
+   "type": "event",
+   "@timestamp": "2026-11-08T09:59:30.380000+00:00",
+   "id": "01m6x9jjac4n2g89twnh3qftxn",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"additionalEventData\": {\"grantId\": \"2c20b\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "aggregation_count": 1
+  },
+  {
+   "error": {
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first",
+    "message": "Field raw.eventVersion could not be processed by rename."
+   },
+   "data_stream": {
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6",
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE"
+   },
+   "ingested_time": "2026-11-08 09:59:30.379",
+   "type": "event",
+   "@timestamp": "2026-11-08T09:59:30.379000+00:00",
+   "id": "01m6x9jjabax73cf8natdbns8a",
+   "event": {
+    "original": "{\"eventVersion\": \"1.08\", \"userIdentity\": {\"type\": \"Unknown\", \"principalId\": \"Anonymous\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"cognito-idp.amazonaws.com\", \"eventName\": \"ChangePassword\", \"awsRegion\": \"us-east-1\", \"sourceIPAddress\": \"52.44.37.122\", \"userAgent\": \"Boto3/1.26.35 Python/3.11.6 Linux/5.10.186-179.751.amzn2.x86_64 Botocore/1.29.35\", \"requestParameters\": {\"previousPassword\": \"HIDDEN_DUE_TO_SECURITY_REASONS\", \"proposedPassword\": \"HIDDEN_DUE_TO_SECURITY_REASONS\", \"accessToken\": \"HIDDEN_DUE_TO_SECURITY_REASONS\"}, \"responseElements\": null, \"additionalEventData\": {\"sub\": \"b42844a8-80a1-7027-f579-4a61631b2fce\"}, \"requestID\": \"d44eaa1e-c160-4d8d-9658-ac70cae8f02b\", \"eventID\": \"b0876872-3ce4-466d-9eab-d750d4e16e82\", \"readOnly\": false, \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"eventCategory\": \"Management\", \"tlsDetails\": {\"tlsVersion\": \"TLSv1.2\", \"cipherSuite\": \"ECDHE-RSA-AES128-GCM-SHA256\", \"clientProvidedHostHeader\": \"cognito-idp.us-east-1.amazonaws.com\"}}"
+   },
+   "message": "There was an error parsing this event.",
+   "aggregation_count": 1
+  },
+  {
+   "data_stream": {
+    "dataset": "UI Automation Cloudtrail - DO NOT DELETE",
+    "namespace": "N4cm-UHY6b.cloudtrail_new_perftest.9_0_6"
+   },
+   "ingested_time": "2026-11-08 09:59:20.377",
+   "type": "event",
+   "@timestamp": "2026-11-08T09:59:20.377000+00:00",
+   "id": "01m6x9j8hs6qx0acdz5jpvp85p",
+   "event": {
+    "original": "{\"eventVersion\": \"1.09\", \"userIdentity\": {\"type\": \"AWSService\", \"invokedBy\": \"eks.amazonaws.com\"}, \"eventTime\": \"2026-11-08T09:03:59Z\", \"eventSource\": \"kms.amazonaws.com\", \"eventName\": \"RetireGrant\", \"awsRegion\": \"us-west-1\", \"sourceIPAddress\": \"eks.amazonaws.com\", \"userAgent\": \"eks.amazonaws.com\", \"responseElements\": {\"keyId\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}, \"additionalEventData\": {\"grantId\": \"2c20b\"}, \"requestID\": \"5e321183-1143-4a4a-9db3-fe7a473dc674\", \"eventID\": \"8d927234-e6cc-41cc-af76-84ab80e8c6ef\", \"readOnly\": false, \"resources\": [{\"accountId\": \"283288635254\", \"type\": \"AWS::KMS::Key\", \"ARN\": \"arn:aws:kms:us-west-1:283288635254:key/1903e0b4-303c-4cb7-b65f-157f1ccc8b96\"}], \"eventType\": \"AwsApiCall\", \"managementEvent\": true, \"recipientAccountId\": \"283288635254\", \"sharedEventID\": \"ba3602fe-f89e-48e7-a728-b9ffc73fa3d4\", \"eventCategory\": \"Management\"}"
+   },
+   "message": "There was an error parsing this event.",
+   "error": {
+    "message": "Field raw.eventVersion could not be processed by rename.",
+    "stack_trace": "rename: field \"raw.eventVersion\": failed to rename fields in processor: target field cloudtrail.event_version already exists, drop this field first"
+   },
+   "aggregation_count": 1
+  }
+ ]
+}

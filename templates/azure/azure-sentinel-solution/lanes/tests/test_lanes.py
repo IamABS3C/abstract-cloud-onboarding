@@ -1,0 +1,92 @@
+"""Static checks on the lane catalog: run with pytest from this folder's parent, or directly."""
+import json
+import re
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+CATALOG = json.loads((HERE / "native-lanes.generated.json").read_text())["lanes"]
+LIMIT = 15360
+TABLE_OF = {"Microsoft-CommonSecurityLog": "CommonSecurityLog", "Microsoft-Syslog": "Syslog",
+            "Microsoft-AWSCloudTrail": "AWSCloudTrail", "Microsoft-ASimAlertEventLogs": "ASimAlertEventLogs",
+            "Microsoft-ASimDhcpEventLogs": "ASimDhcpEventLogs",
+            "Microsoft-ASimUserManagementActivityLogs": "ASimUserManagementActivityLogs"}
+# DCR transforms accept only the documented subset of KQL; these are the ones a lane could reach for by habit.
+FORBIDDEN = [r"\bcoalesce\(", r"\bpack_all\(", r"\bmv-expand\b", r"\bunion\b", r"\bjoin\b", r"\bsummarize\b", r"\bcolumn_ifexists\(",
+             r"\bbag_", r"\breplace_string\(", r"\breplace_regex\("]
+
+
+def project_columns(kql):
+    """Names assigned by the last project in the transform."""
+    body = kql[kql.rindex("| project"):]
+    names, depth, start, in_str, i = [], 0, len("| project"), None, 0
+    parts, cur = [], ""
+    i = start
+    while i < len(body):
+        c = body[i]
+        if in_str:
+            cur += c
+            if c == in_str:
+                in_str = None
+        elif c in "'\"":
+            in_str = c; cur += c
+        elif c in "([":
+            depth += 1; cur += c
+        elif c in ")]":
+            depth -= 1; cur += c
+        elif c == "," and depth == 0:
+            parts.append(cur); cur = ""
+        else:
+            cur += c
+        i += 1
+    parts.append(cur)
+    for part in parts:
+        m = re.match(r"\s*\[?'?([A-Za-z_][A-Za-z0-9_]*)'?\]?\s*=", part)
+        if m:
+            names.append(m.group(1))
+    return names
+
+
+def test_limit():
+    for lane in CATALOG:
+        assert len(lane["transformKql"]) <= LIMIT, lane["name"]
+        assert lane["transformChars"] == len(lane["transformKql"]), lane["name"]
+
+
+def test_only_supported_kql():
+    for lane in CATALOG:
+        for pattern in FORBIDDEN:
+            assert not re.search(pattern, lane["transformKql"]), (lane["name"], pattern)
+
+
+def test_columns_exist_with_no_duplicates():
+    for lane in CATALOG:
+        table = TABLE_OF.get(lane["outputStream"])
+        if table is None:
+            continue
+        columns = {c["name"] for c in json.loads((HERE / "src/tables" / f"{table}.json").read_text())["columns"]}
+        names = project_columns(lane["transformKql"])
+        assert names, lane["name"]
+        assert len(names) == len(set(names)), (lane["name"], [n for n in names if names.count(n) > 1])
+        missing = [n for n in names if n not in columns]
+        assert not missing, (lane["name"], missing)
+
+
+def test_findings_do_not_enter_activity_tables():
+    for lane in CATALOG:
+        if lane["name"] == "asim-alert":
+            assert "in ('finding', 'alert')" in lane["transformKql"]
+        else:
+            assert "!in ('finding', 'alert')" in lane["transformKql"], lane["name"]
+
+
+def test_a_table_is_only_supplied_for_a_custom_table():
+    for lane in CATALOG:
+        assert ("table" in lane) == lane["outputStream"].startswith("Custom-"), lane["name"]
+        if "table" in lane:
+            assert lane["table"]["name"] == lane["outputStream"][len("Custom-"):]
+            assert lane["table"]["columns"]
+
+
+def test_no_customer_names_in_catalog():
+    text = (HERE / "native-lanes.generated.json").read_text()
+    assert not re.search(r"caesars|sequoia|oceanfirst|onemain|yum brands", text, re.I)

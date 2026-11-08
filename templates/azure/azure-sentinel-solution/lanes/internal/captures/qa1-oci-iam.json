@@ -1,0 +1,391 @@
+{
+ "source": "QA1 tenant IXu3wzoGTW POST /v1/streamviewer/search, event.original CONTAINS CreateUser / AddUserToGroup, vendor=Oracle type=event, captured 2026-11-08",
+ "events": [
+  {
+   "id": "01m6dfsf22z5ar42avfpct29a1",
+   "type": "event",
+   "vendor": "Oracle",
+   "product": "Oracle Cloud Infrastructure",
+   "action": "CreateUser",
+   "user_name": "iammrherb@aliensfault.com",
+   "user_id": "ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q",
+   "source_ipv4": "44.219.72.182",
+   "source_address": "44.219.72.182",
+   "event": {
+    "category": "iam",
+    "code": "com.oraclecloud.identityControlPlane.CreateUser",
+    "id": "7ab3cd0b-0bdc-4fdf-a5d2-8a01bfc8c9cd",
+    "original": "{\"data\": {\"additionalDetails\": {\"actorDisplayName\": \"Matt Herbert\", \"actorId\": \"b87909a12b6f49eab98f35e9a3199027\", \"actorName\": \"iammrherb@aliensfault.com\", \"actorOcid\": \"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\", \"adminResourceId\": \"98fd284cae294493af1a4a5868ca483b\", \"adminResourceName\": \"mherbert@abstract.security\", \"adminResourceOcid\": \"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\", \"adminResourceType\": \"User\", \"adminValuesAdded\": {\"active\": \"true\", \"compartmentOcid\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"displayName\": \"absec tes\", \"emails\": [{\"primary\": \"false\", \"secondary\": \"false\", \"type\": \"recovery\", \"value\": \"mherbert@abstract.security\", \"verified\": \"false\"}, {\"primary\": \"true\", \"secondary\": \"false\", \"type\": \"work\", \"value\": \"mherbert@abstract.security\", \"verified\": \"false\"}], \"id\": \"98fd284cae294493af1a4a5868ca483b\", \"idcsCreatedBy\": {\"display\": \"Matt Herbert\", \"ocid\": \"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\", \"type\": \"User\", \"value\": \"b87909a12b6f49eab98f35e9a3199027\"}, \"idcsLastModifiedBy\": {\"display\": \"Matt Herbert\", \"ocid\": \"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\", \"type\": \"User\", \"value\": \"b87909a12b6f49eab98f35e9a3199027\"}, \"meta\": {\"created\": \"2026-11-02T06:40:16.883Z\", \"lastModified\": \"2026-11-02T06:40:16.883Z\", \"version\": \"cca5006e5cfb4ce1be56292a2ab08a9a\"}, \"name\": {\"familyName\": \"tes\", \"formatted\": \"absec tes\", \"givenName\": \"absec\"}, \"ocid\": \"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\", \"password\": \"*********\", \"schemas\": [\"urn:ietf:params:scim:schemas:core:2.0:User\", \"urn:ietf:params:scim:schemas:extension:enterprise:2.0:User\"], \"tenancyOcid\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"urn:ietf:params:scim:schemas:oracle:idcs:extension:OCITags\": {\"definedTags\": [{\"key\": \"CreatedBy\", \"namespace\": \"Oracle-Tags\", \"value\": \"default/iammrherb@aliensfault.com\"}, {\"key\": \"CreatedOn\", \"namespace\": \"Oracle-Tags\", \"value\": \"2026-11-02T06:40:16.853Z\"}], \"tagSlug\": \"BinaryValue [71131018]\"}, \"urn:ietf:params:scim:schemas:oracle:idcs:extension:passwordState:User\": {\"applicablePasswordPolicy\": {\"value\": \"PasswordPolicy\"}, \"cantChange\": \"false\", \"cantExpire\": \"false\", \"expired\": \"false\", \"lastSuccessfulSetDate\": \"2026-11-02T06:40:16.882Z\", \"mustChange\": \"true\"}, \"urn:ietf:params:scim:schemas:oracle:idcs:extension:user:User\": {\"accountRecoveryRequired\": \"true\", \"isFederatedUser\": \"false\", \"isGroupMembershipSyncedToUsersGroups\": \"true\", \"status\": \"verified\"}, \"urn:ietf:params:scim:schemas:oracle:idcs:extension:userState:User\": {\"locked\": {\"on\": \"false\"}, \"loginAttempts\": \"0\"}, \"userName\": \"mherbert@abstract.security\"}, \"auditEventMapValue\": \"{\\\"schemas\\\":[\\\"urn:ietf:params:scim:schemas:oracle:idcs:AuditEvent\\\"],\\\"ecId\\\":\\\"5db6bbfa2176c83e690e705e17509b71\\\",\\\"rId\\\":\\\"0:1\\\",\\\"timestamp\\\":\\\"2026-11-02T06:40:16.962Z\\\",\\\"hostName\\\":\\\"idcs-admin-57bd75d599-dfb98\\\",\\\"hostIp\\\":\\\"10.244.59.140\\\",\\\"clientId\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"clientIp\\\":\\\"44.219.72.182\\\",\\\"clientName\\\":\\\"iammrherb@aliensfault.com\\\",\\\"eventId\\\":\\\"admin.user.create.success\\\",\\\"serviceName\\\":\\\"Admin\\\",\\\"actorId\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"actorOcid\\\":\\\"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\\\",\\\"actorName\\\":\\\"iammrherb@aliensfault.com\\\",\\\"actorDisplayName\\\":\\\"Matt Herbert\\\",\\\"actorType\\\":\\\"User\\\",\\\"userAgent\\\":\\\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0\\\",\\\"httpResponseStatus\\\":\\\"201\\\",\\\"actorAuthType\\\":\\\"none\\\",\\\"adminResourceType\\\":\\\"User\\\",\\\"adminResourceId\\\":\\\"98fd284cae294493af1a4a5868ca483b\\\",\\\"adminResourceOcid\\\":\\\"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\\\",\\\"adminResourceName\\\":\\\"mherbert@abstract.security\\\",\\\"adminValuesAdded\\\":\\\"{\\\\\\\"name\\\\\\\":{\\\\\\\"familyName\\\\\\\":\\\\\\\"tes\\\\\\\",\\\\\\\"givenName\\\\\\\":\\\\\\\"absec\\\\\\\",\\\\\\\"formatted\\\\\\\":\\\\\\\"absec tes\\\\\\\"},\\\\\\\"schemas\\\\\\\":[\\\\\\\"urn:ietf:params:scim:schemas:core:2.0:User\\\\\\\",\\\\\\\"urn:ietf:params:scim:schemas:extension:enterprise:2.0:User\\\\\\\"],\\\\\\\"userName\\\\\\\":\\\\\\\"mherbert@abstract.security\\\\\\\",\\\\\\\"urn:ietf:params:scim:schemas:oracle:idcs:extension:OCITags\\\\\\\":{\\\\\\\"definedTags\\\\\\\":[{\\\\\\\"namespace\\\\\\\":\\\\\\\"Oracle-Tags\\\\\\\",\\\\\\\"key\\\\\\\":\\\\\\\"CreatedBy\\\\\\\",\\\\\\\"value\\\\\\\":\\\\\\\"default/iammrherb@aliensfault.com\\\\\\\"},{\\\\\\\"namespace\\\\\\\":\\\\\\\"Oracle-Tags\\\\\\\",\\\\\\\"key\\\\\\\":\\\\\\\"CreatedOn\\\\\\\",\\\\\\\"value\\\\\\\":\\\\\\\"2026-11-02T06:40:16.853Z\\\\\\\"}],\\\\\\\"tagSlug\\\\\\\":\\\\\\\"BinaryValue [71131018]\\\\\\\"},\\\\\\\"emails\\\\\\\":[{\\\\\\\"value\\\\\\\":\\\\\\\"mherbert@abstract.security\\\\\\\",\\\\\\\"primary\\\\\\\":\\\\\\\"false\\\\\\\",\\\\\\\"secondary\\\\\\\":\\\\\\\"false\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"recovery\\\\\\\",\\\\\\\"verified\\\\\\\":\\\\\\\"false\\\\\\\"},{\\\\\\\"value\\\\\\\":\\\\\\\"mherbert@abstract.security\\\\\\\",\\\\\\\"primary\\\\\\\":\\\\\\\"true\\\\\\\",\\\\\\\"secondary\\\\\\\":\\\\\\\"false\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"work\\\\\\\",\\\\\\\"verified\\\\\\\":\\\\\\\"false\\\\\\\"}],\\\\\\\"id\\\\\\\":\\\\\\\"98fd284cae294493af1a4a5868ca483b\\\\\\\",\\\\\\\"ocid\\\\\\\":\\\\\\\"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\\\\\\\",\\\\\\\"displayName\\\\\\\":\\\\\\\"absec tes\\\\\\\",\\\\\\\"urn:ietf:params:scim:schemas:oracle:idcs:extension:user:User\\\\\\\":{\\\\\\\"status\\\\\\\":\\\\\\\"verified\\\\\\\",\\\\\\\"isGroupMembershipSyncedToUsersGroups\\\\\\\":\\\\\\\"true\\\\\\\",\\\\\\\"accountRecoveryRequired\\\\\\\":\\\\\\\"true\\\\\\\",\\\\\\\"isFederatedUser\\\\\\\":\\\\\\\"false\\\\\\\"},\\\\\\\"active\\\\\\\":\\\\\\\"true\\\\\\\",\\\\\\\"password\\\\\\\":\\\\\\\"*********\\\\\\\",\\\\\\\"urn:ietf:params:scim:schemas:oracle:idcs:extension:passwordState:User\\\\\\\":{\\\\\\\"mustChange\\\\\\\":\\\\\\\"true\\\\\\\",\\\\\\\"cantExpire\\\\\\\":\\\\\\\"false\\\\\\\",\\\\\\\"lastSuccessfulSetDate\\\\\\\":\\\\\\\"2026-11-02T06:40:16.882Z\\\\\\\",\\\\\\\"cantChange\\\\\\\":\\\\\\\"false\\\\\\\",\\\\\\\"expired\\\\\\\":\\\\\\\"false\\\\\\\",\\\\\\\"applicablePasswordPolicy\\\\\\\":{\\\\\\\"value\\\\\\\":\\\\\\\"PasswordPolicy\\\\\\\"}},\\\\\\\"urn:ietf:params:scim:schemas:oracle:idcs:extension:userState:User\\\\\\\":{\\\\\\\"locked\\\\\\\":{\\\\\\\"on\\\\\\\":\\\\\\\"false\\\\\\\"},\\\\\\\"loginAttempts\\\\\\\":\\\\\\\"0\\\\\\\"},\\\\\\\"meta\\\\\\\":{\\\\\\\"created\\\\\\\":\\\\\\\"2026-11-02T06:40:16.883Z\\\\\\\",\\\\\\\"lastModified\\\\\\\":\\\\\\\"2026-11-02T06:40:16.883Z\\\\\\\",\\\\\\\"version\\\\\\\":\\\\\\\"cca5006e5cfb4ce1be56292a2ab08a9a\\\\\\\"},\\\\\\\"idcsCreatedBy\\\\\\\":{\\\\\\\"value\\\\\\\":\\\\\\\"b87909a12b6f49eab98f35e9a3199027\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"User\\\\\\\",\\\\\\\"display\\\\\\\":\\\\\\\"Matt Herbert\\\\\\\",\\\\\\\"ocid\\\\\\\":\\\\\\\"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\\\\\\\"},\\\\\\\"idcsLastModifiedBy\\\\\\\":{\\\\\\\"value\\\\\\\":\\\\\\\"b87909a12b6f49eab98f35e9a3199027\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"User\\\\\\\",\\\\\\\"display\\\\\\\":\\\\\\\"Matt Herbert\\\\\\\",\\\\\\\"ocid\\\\\\\":\\\\\\\"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\\\\\\\"},\\\\\\\"tenancyOcid\\\\\\\":\\\\\\\"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\\\\\\\",\\\\\\\"compartmentOcid\\\\\\\":\\\\\\\"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\\\\\\\"}\\\",\\\"ssoAuthnLevel\\\":0,\\\"meterAsOPCService\\\":false,\\\"quotaCount\\\":0,\\\"id\\\":\\\"7ab3cd0b-0bdc-4fdf-a5d2-8a01bfc8c9cd\\\",\\\"checksum\\\":\\\"e1NTSEF9YXVZZUkzSUJOcnU0emg2OEtBaW1na1NSczFuZUJMay9nL0RndlRkY2w5MkdDM1doYng2K3ZRPT0=\\\",\\\"meta\\\":{\\\"created\\\":\\\"2026-11-02T06:40:17.307Z\\\",\\\"lastModified\\\":\\\"2026-11-02T06:40:17.307Z\\\"},\\\"idcsCreatedBy\\\":{\\\"value\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"type\\\":\\\"User\\\",\\\"display\\\":\\\"Matt Herbert\\\"},\\\"idcsLastModifiedBy\\\":{\\\"value\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"type\\\":\\\"User\\\",\\\"display\\\":\\\"Matt Herbert\\\"}}\", \"clientIp\": \"44.219.72.182\", \"domainDisplayName\": \"Default\", \"domainId\": \"ocid1.domain.oc1..aaaaaaaaubeecyddcvaevmsc27fmcckcptkhioewpdqi24jdolxwt75inxxa\", \"domainName\": \"idcs-db105f5e3159424b881eabdc1e7dc45d\", \"ecId\": \"5db6bbfa2176c83e690e705e17509b71\", \"eventId\": \"admin.user.create.success\", \"id\": \"7ab3cd0b-0bdc-4fdf-a5d2-8a01bfc8c9cd\", \"idcsCreatedBy\": {\"value\": \"b87909a12b6f49eab98f35e9a3199027\"}, \"idcsLastModifiedBy\": {\"value\": \"b87909a12b6f49eab98f35e9a3199027\"}, \"meta\": {\"created\": 1793601617307, \"lastModified\": 1793601617307}, \"meterAsOPCService\": \"false\", \"timestamp\": 1793601616962}, \"availabilityDomain\": \"AD2\", \"compartmentId\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"compartmentName\": \"absec-fe\", \"definedTags\": {\"Oracle-Tags\": {\"CreatedBy\": \"default/iammrherb@aliensfault.com\", \"CreatedOn\": \"2026-11-02T06:40:16.853Z\"}}, \"eventGroupingId\": \"5db6bbfa2176c83e690e705e17509b71\", \"eventName\": \"CreateUser\", \"freeformTags\": {}, \"identity\": {\"authType\": \"none\", \"callerId\": \"b87909a12b6f49eab98f35e9a3199027\", \"callerName\": \"iammrherb@aliensfault.com\", \"consoleSessionId\": null, \"credentials\": \"[redacted by Abstract]\", \"ipAddress\": \"44.219.72.182\", \"principalId\": \"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\", \"principalName\": \"iammrherb@aliensfault.com\", \"tenantId\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"userAgent\": \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0\"}, \"message\": \"mherbert@abstract.security CreateUser succeeded\", \"request\": {\"action\": \"POST\", \"headers\": {\"Accept\": [\"*/*\"], \"Accept-Encoding\": [\"gzip, deflate, br, zstd\"], \"Accept-Language\": [\"en\"], \"Authorization\": \"[redacted by Abstract]\", \"Content-Length\": [\"396\"], \"Content-Type\": [\"application/json\"], \"Origin\": [\"https://cloud.oracle.com\"], \"User-Agent\": [\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0\"], \"opc-request-id\": [\"csidb2b06a154524a09653ebe73264d4/a39f4cd715c942719791b0faec2bc9b9\"], \"x-content-sha256\": [\"e96XzWCdDPSbUHS3m+ZoYL1JlzlOFdPyrJtKIr4oNrg=\"], \"x-date\": [\"Mon, 02 Nov 2026 06:40:16 GMT\"]}, \"id\": \"5db6bbfa2176c83e690e705e17509b71\", \"parameters\": null, \"path\": \"admin/v1/Users/ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\"}, \"resourceId\": \"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\", \"response\": {\"headers\": null, \"message\": null, \"payload\": null, \"responseTime\": \"2026-11-02T06:40:16.962Z\", \"status\": \"201\"}, \"securityAttributes\": {}, \"stateChange\": {\"current\": {\"capabilities\": {\"canUseApiKeys\": true, \"canUseAuthTokens\": true, \"canUseConsolePassword\": true, \"canUseCustomerSecretKeys\": true, \"canUseDbCredentials\": true, \"canUseOAuth2ClientCredentials\": true, \"canUseSmtpCredentials\": true}, \"compartmentId\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"definedTags\": [{\"key\": \"CreatedBy\", \"namespace\": \"Oracle-Tags\", \"value\": \"default/iammrherb@aliensfault.com\"}, {\"key\": \"CreatedOn\", \"namespace\": \"Oracle-Tags\", \"value\": \"2026-11-02T06:40:16.853Z\"}], \"email\": \"mherbert@abstract.security\", \"emailVerified\": false, \"id\": \"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\", \"isMfaActivated\": false, \"lifecycleState\": \"ACTIVE\", \"name\": \"mherbert@abstract.security\", \"timeCreated\": \"2026-11-02T06:40:16.883Z\", \"timeModified\": \"2026-11-02T06:40:16.883Z\"}, \"previous\": null}, \"systemTags\": {}}, \"dataschema\": \"2.0\", \"id\": \"7ab3cd0b-0bdc-4fdf-a5d2-8a01bfc8c9cd\", \"oracle\": {\"compartmentid\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"ingestedtime\": \"2026-11-02T06:40:20.536Z\", \"loggroupid\": \"_Audit\", \"tenantid\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\"}, \"source\": \"mherbert@abstract.security\", \"specversion\": \"1.0\", \"time\": \"2026-11-02T06:40:16.962Z\", \"type\": \"com.oraclecloud.identityControlPlane.CreateUser\", \"abstract_oci\": {\"stream\": \"audit\", \"region\": \"us-phoenix-1\", \"search_target\": \"\\\"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma/_Audit_Include_Subcompartment\\\"\", \"collected_at\": \"2026-11-04T00:41:46.106Z\", \"redacted\": 2}}",
+    "outcome": "success",
+    "reason": "mherbert@abstract.security CreateUser succeeded"
+   },
+   "data_stream": {
+    "dataset": "zz-oci-e2e-0012",
+    "namespace": "N4cm-UHY6b.oci_security_logs.0_0_12"
+   },
+   "@timestamp": "2026-11-02T06:40:16.962Z",
+   "ingested_time": "2026-11-04T00:41:46.126Z",
+   "cloud": {
+    "account_id": "ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma",
+    "availability_zone": "AD2",
+    "project_id": "ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma",
+    "project_name": "absec-fe",
+    "provider": "oracle",
+    "region": "us-phoenix-1"
+   },
+   "resource": [
+    {
+     "id": "ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa",
+     "type": "user"
+    }
+   ],
+   "related": {
+    "ipv4": [
+     "44.219.72.182"
+    ],
+    "user": [
+     "iammrherb@aliensfault.com"
+    ]
+   },
+   "http": {
+    "request": {
+     "id": "5db6bbfa2176c83e690e705e17509b71",
+     "method": "POST"
+    },
+    "response": {
+     "status_code": 201.0
+    }
+   },
+   "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0",
+   "aggregation_count": 1.0,
+   "severity": null,
+   "message": null,
+   "user": null,
+   "source_port": null,
+   "host_name": null,
+   "host_ipv4": null,
+   "group": null,
+   "service": null,
+   "dest_ipv4": null
+  },
+  {
+   "id": "01m6dfsf22shny9dnwdm7dwkye",
+   "type": "event",
+   "vendor": "Oracle",
+   "product": "Oracle Cloud Infrastructure",
+   "action": "CreateUser",
+   "user_name": "iammrherb@aliensfault.com",
+   "user_id": "ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q",
+   "source_ipv4": "44.219.72.182",
+   "source_address": "44.219.72.182",
+   "event": {
+    "category": "iam",
+    "code": "com.oraclecloud.identityControlPlane.CreateUser",
+    "id": "7ab3cd0b-0bdc-4fdf-a5d2-8a01bfc8c9cd",
+    "original": "{\"data\": {\"additionalDetails\": {\"actorDisplayName\": \"Matt Herbert\", \"actorId\": \"b87909a12b6f49eab98f35e9a3199027\", \"actorName\": \"iammrherb@aliensfault.com\", \"actorOcid\": \"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\", \"adminResourceId\": \"98fd284cae294493af1a4a5868ca483b\", \"adminResourceName\": \"mherbert@abstract.security\", \"adminResourceOcid\": \"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\", \"adminResourceType\": \"User\", \"adminValuesAdded\": {\"active\": \"true\", \"compartmentOcid\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"displayName\": \"absec tes\", \"emails\": [{\"primary\": \"false\", \"secondary\": \"false\", \"type\": \"recovery\", \"value\": \"mherbert@abstract.security\", \"verified\": \"false\"}, {\"primary\": \"true\", \"secondary\": \"false\", \"type\": \"work\", \"value\": \"mherbert@abstract.security\", \"verified\": \"false\"}], \"id\": \"98fd284cae294493af1a4a5868ca483b\", \"idcsCreatedBy\": {\"display\": \"Matt Herbert\", \"ocid\": \"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\", \"type\": \"User\", \"value\": \"b87909a12b6f49eab98f35e9a3199027\"}, \"idcsLastModifiedBy\": {\"display\": \"Matt Herbert\", \"ocid\": \"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\", \"type\": \"User\", \"value\": \"b87909a12b6f49eab98f35e9a3199027\"}, \"meta\": {\"created\": \"2026-11-02T06:40:16.883Z\", \"lastModified\": \"2026-11-02T06:40:16.883Z\", \"version\": \"cca5006e5cfb4ce1be56292a2ab08a9a\"}, \"name\": {\"familyName\": \"tes\", \"formatted\": \"absec tes\", \"givenName\": \"absec\"}, \"ocid\": \"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\", \"password\": \"*********\", \"schemas\": [\"urn:ietf:params:scim:schemas:core:2.0:User\", \"urn:ietf:params:scim:schemas:extension:enterprise:2.0:User\"], \"tenancyOcid\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"urn:ietf:params:scim:schemas:oracle:idcs:extension:OCITags\": {\"definedTags\": [{\"key\": \"CreatedBy\", \"namespace\": \"Oracle-Tags\", \"value\": \"default/iammrherb@aliensfault.com\"}, {\"key\": \"CreatedOn\", \"namespace\": \"Oracle-Tags\", \"value\": \"2026-11-02T06:40:16.853Z\"}], \"tagSlug\": \"BinaryValue [71131018]\"}, \"urn:ietf:params:scim:schemas:oracle:idcs:extension:passwordState:User\": {\"applicablePasswordPolicy\": {\"value\": \"PasswordPolicy\"}, \"cantChange\": \"false\", \"cantExpire\": \"false\", \"expired\": \"false\", \"lastSuccessfulSetDate\": \"2026-11-02T06:40:16.882Z\", \"mustChange\": \"true\"}, \"urn:ietf:params:scim:schemas:oracle:idcs:extension:user:User\": {\"accountRecoveryRequired\": \"true\", \"isFederatedUser\": \"false\", \"isGroupMembershipSyncedToUsersGroups\": \"true\", \"status\": \"verified\"}, \"urn:ietf:params:scim:schemas:oracle:idcs:extension:userState:User\": {\"locked\": {\"on\": \"false\"}, \"loginAttempts\": \"0\"}, \"userName\": \"mherbert@abstract.security\"}, \"auditEventMapValue\": \"{\\\"schemas\\\":[\\\"urn:ietf:params:scim:schemas:oracle:idcs:AuditEvent\\\"],\\\"ecId\\\":\\\"5db6bbfa2176c83e690e705e17509b71\\\",\\\"rId\\\":\\\"0:1\\\",\\\"timestamp\\\":\\\"2026-11-02T06:40:16.962Z\\\",\\\"hostName\\\":\\\"idcs-admin-57bd75d599-dfb98\\\",\\\"hostIp\\\":\\\"10.244.59.140\\\",\\\"clientId\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"clientIp\\\":\\\"44.219.72.182\\\",\\\"clientName\\\":\\\"iammrherb@aliensfault.com\\\",\\\"eventId\\\":\\\"admin.user.create.success\\\",\\\"serviceName\\\":\\\"Admin\\\",\\\"actorId\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"actorOcid\\\":\\\"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\\\",\\\"actorName\\\":\\\"iammrherb@aliensfault.com\\\",\\\"actorDisplayName\\\":\\\"Matt Herbert\\\",\\\"actorType\\\":\\\"User\\\",\\\"userAgent\\\":\\\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0\\\",\\\"httpResponseStatus\\\":\\\"201\\\",\\\"actorAuthType\\\":\\\"none\\\",\\\"adminResourceType\\\":\\\"User\\\",\\\"adminResourceId\\\":\\\"98fd284cae294493af1a4a5868ca483b\\\",\\\"adminResourceOcid\\\":\\\"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\\\",\\\"adminResourceName\\\":\\\"mherbert@abstract.security\\\",\\\"adminValuesAdded\\\":\\\"{\\\\\\\"name\\\\\\\":{\\\\\\\"familyName\\\\\\\":\\\\\\\"tes\\\\\\\",\\\\\\\"givenName\\\\\\\":\\\\\\\"absec\\\\\\\",\\\\\\\"formatted\\\\\\\":\\\\\\\"absec tes\\\\\\\"},\\\\\\\"schemas\\\\\\\":[\\\\\\\"urn:ietf:params:scim:schemas:core:2.0:User\\\\\\\",\\\\\\\"urn:ietf:params:scim:schemas:extension:enterprise:2.0:User\\\\\\\"],\\\\\\\"userName\\\\\\\":\\\\\\\"mherbert@abstract.security\\\\\\\",\\\\\\\"urn:ietf:params:scim:schemas:oracle:idcs:extension:OCITags\\\\\\\":{\\\\\\\"definedTags\\\\\\\":[{\\\\\\\"namespace\\\\\\\":\\\\\\\"Oracle-Tags\\\\\\\",\\\\\\\"key\\\\\\\":\\\\\\\"CreatedBy\\\\\\\",\\\\\\\"value\\\\\\\":\\\\\\\"default/iammrherb@aliensfault.com\\\\\\\"},{\\\\\\\"namespace\\\\\\\":\\\\\\\"Oracle-Tags\\\\\\\",\\\\\\\"key\\\\\\\":\\\\\\\"CreatedOn\\\\\\\",\\\\\\\"value\\\\\\\":\\\\\\\"2026-11-02T06:40:16.853Z\\\\\\\"}],\\\\\\\"tagSlug\\\\\\\":\\\\\\\"BinaryValue [71131018]\\\\\\\"},\\\\\\\"emails\\\\\\\":[{\\\\\\\"value\\\\\\\":\\\\\\\"mherbert@abstract.security\\\\\\\",\\\\\\\"primary\\\\\\\":\\\\\\\"false\\\\\\\",\\\\\\\"secondary\\\\\\\":\\\\\\\"false\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"recovery\\\\\\\",\\\\\\\"verified\\\\\\\":\\\\\\\"false\\\\\\\"},{\\\\\\\"value\\\\\\\":\\\\\\\"mherbert@abstract.security\\\\\\\",\\\\\\\"primary\\\\\\\":\\\\\\\"true\\\\\\\",\\\\\\\"secondary\\\\\\\":\\\\\\\"false\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"work\\\\\\\",\\\\\\\"verified\\\\\\\":\\\\\\\"false\\\\\\\"}],\\\\\\\"id\\\\\\\":\\\\\\\"98fd284cae294493af1a4a5868ca483b\\\\\\\",\\\\\\\"ocid\\\\\\\":\\\\\\\"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\\\\\\\",\\\\\\\"displayName\\\\\\\":\\\\\\\"absec tes\\\\\\\",\\\\\\\"urn:ietf:params:scim:schemas:oracle:idcs:extension:user:User\\\\\\\":{\\\\\\\"status\\\\\\\":\\\\\\\"verified\\\\\\\",\\\\\\\"isGroupMembershipSyncedToUsersGroups\\\\\\\":\\\\\\\"true\\\\\\\",\\\\\\\"accountRecoveryRequired\\\\\\\":\\\\\\\"true\\\\\\\",\\\\\\\"isFederatedUser\\\\\\\":\\\\\\\"false\\\\\\\"},\\\\\\\"active\\\\\\\":\\\\\\\"true\\\\\\\",\\\\\\\"password\\\\\\\":\\\\\\\"*********\\\\\\\",\\\\\\\"urn:ietf:params:scim:schemas:oracle:idcs:extension:passwordState:User\\\\\\\":{\\\\\\\"mustChange\\\\\\\":\\\\\\\"true\\\\\\\",\\\\\\\"cantExpire\\\\\\\":\\\\\\\"false\\\\\\\",\\\\\\\"lastSuccessfulSetDate\\\\\\\":\\\\\\\"2026-11-02T06:40:16.882Z\\\\\\\",\\\\\\\"cantChange\\\\\\\":\\\\\\\"false\\\\\\\",\\\\\\\"expired\\\\\\\":\\\\\\\"false\\\\\\\",\\\\\\\"applicablePasswordPolicy\\\\\\\":{\\\\\\\"value\\\\\\\":\\\\\\\"PasswordPolicy\\\\\\\"}},\\\\\\\"urn:ietf:params:scim:schemas:oracle:idcs:extension:userState:User\\\\\\\":{\\\\\\\"locked\\\\\\\":{\\\\\\\"on\\\\\\\":\\\\\\\"false\\\\\\\"},\\\\\\\"loginAttempts\\\\\\\":\\\\\\\"0\\\\\\\"},\\\\\\\"meta\\\\\\\":{\\\\\\\"created\\\\\\\":\\\\\\\"2026-11-02T06:40:16.883Z\\\\\\\",\\\\\\\"lastModified\\\\\\\":\\\\\\\"2026-11-02T06:40:16.883Z\\\\\\\",\\\\\\\"version\\\\\\\":\\\\\\\"cca5006e5cfb4ce1be56292a2ab08a9a\\\\\\\"},\\\\\\\"idcsCreatedBy\\\\\\\":{\\\\\\\"value\\\\\\\":\\\\\\\"b87909a12b6f49eab98f35e9a3199027\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"User\\\\\\\",\\\\\\\"display\\\\\\\":\\\\\\\"Matt Herbert\\\\\\\",\\\\\\\"ocid\\\\\\\":\\\\\\\"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\\\\\\\"},\\\\\\\"idcsLastModifiedBy\\\\\\\":{\\\\\\\"value\\\\\\\":\\\\\\\"b87909a12b6f49eab98f35e9a3199027\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"User\\\\\\\",\\\\\\\"display\\\\\\\":\\\\\\\"Matt Herbert\\\\\\\",\\\\\\\"ocid\\\\\\\":\\\\\\\"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\\\\\\\"},\\\\\\\"tenancyOcid\\\\\\\":\\\\\\\"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\\\\\\\",\\\\\\\"compartmentOcid\\\\\\\":\\\\\\\"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\\\\\\\"}\\\",\\\"ssoAuthnLevel\\\":0,\\\"meterAsOPCService\\\":false,\\\"quotaCount\\\":0,\\\"id\\\":\\\"7ab3cd0b-0bdc-4fdf-a5d2-8a01bfc8c9cd\\\",\\\"checksum\\\":\\\"e1NTSEF9YXVZZUkzSUJOcnU0emg2OEtBaW1na1NSczFuZUJMay9nL0RndlRkY2w5MkdDM1doYng2K3ZRPT0=\\\",\\\"meta\\\":{\\\"created\\\":\\\"2026-11-02T06:40:17.307Z\\\",\\\"lastModified\\\":\\\"2026-11-02T06:40:17.307Z\\\"},\\\"idcsCreatedBy\\\":{\\\"value\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"type\\\":\\\"User\\\",\\\"display\\\":\\\"Matt Herbert\\\"},\\\"idcsLastModifiedBy\\\":{\\\"value\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"type\\\":\\\"User\\\",\\\"display\\\":\\\"Matt Herbert\\\"}}\", \"clientIp\": \"44.219.72.182\", \"domainDisplayName\": \"Default\", \"domainId\": \"ocid1.domain.oc1..aaaaaaaaubeecyddcvaevmsc27fmcckcptkhioewpdqi24jdolxwt75inxxa\", \"domainName\": \"idcs-db105f5e3159424b881eabdc1e7dc45d\", \"ecId\": \"5db6bbfa2176c83e690e705e17509b71\", \"eventId\": \"admin.user.create.success\", \"id\": \"7ab3cd0b-0bdc-4fdf-a5d2-8a01bfc8c9cd\", \"idcsCreatedBy\": {\"value\": \"b87909a12b6f49eab98f35e9a3199027\"}, \"idcsLastModifiedBy\": {\"value\": \"b87909a12b6f49eab98f35e9a3199027\"}, \"meta\": {\"created\": 1793601617307, \"lastModified\": 1793601617307}, \"meterAsOPCService\": \"false\", \"timestamp\": 1793601616962}, \"availabilityDomain\": \"AD2\", \"compartmentId\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"compartmentName\": \"absec-fe\", \"definedTags\": {\"Oracle-Tags\": {\"CreatedBy\": \"default/iammrherb@aliensfault.com\", \"CreatedOn\": \"2026-11-02T06:40:16.853Z\"}}, \"eventGroupingId\": \"5db6bbfa2176c83e690e705e17509b71\", \"eventName\": \"CreateUser\", \"freeformTags\": {}, \"identity\": {\"authType\": \"none\", \"callerId\": \"b87909a12b6f49eab98f35e9a3199027\", \"callerName\": \"iammrherb@aliensfault.com\", \"consoleSessionId\": null, \"credentials\": \"[redacted by Abstract]\", \"ipAddress\": \"44.219.72.182\", \"principalId\": \"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\", \"principalName\": \"iammrherb@aliensfault.com\", \"tenantId\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"userAgent\": \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0\"}, \"message\": \"mherbert@abstract.security CreateUser succeeded\", \"request\": {\"action\": \"POST\", \"headers\": {\"Accept\": [\"*/*\"], \"Accept-Encoding\": [\"gzip, deflate, br, zstd\"], \"Accept-Language\": [\"en\"], \"Authorization\": \"[redacted by Abstract]\", \"Content-Length\": [\"396\"], \"Content-Type\": [\"application/json\"], \"Origin\": [\"https://cloud.oracle.com\"], \"User-Agent\": [\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0\"], \"opc-request-id\": [\"csidb2b06a154524a09653ebe73264d4/a39f4cd715c942719791b0faec2bc9b9\"], \"x-content-sha256\": [\"e96XzWCdDPSbUHS3m+ZoYL1JlzlOFdPyrJtKIr4oNrg=\"], \"x-date\": [\"Mon, 02 Nov 2026 06:40:16 GMT\"]}, \"id\": \"5db6bbfa2176c83e690e705e17509b71\", \"parameters\": null, \"path\": \"admin/v1/Users/ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\"}, \"resourceId\": \"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\", \"response\": {\"headers\": null, \"message\": null, \"payload\": null, \"responseTime\": \"2026-11-02T06:40:16.962Z\", \"status\": \"201\"}, \"securityAttributes\": {}, \"stateChange\": {\"current\": {\"capabilities\": {\"canUseApiKeys\": true, \"canUseAuthTokens\": true, \"canUseConsolePassword\": true, \"canUseCustomerSecretKeys\": true, \"canUseDbCredentials\": true, \"canUseOAuth2ClientCredentials\": true, \"canUseSmtpCredentials\": true}, \"compartmentId\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"definedTags\": [{\"key\": \"CreatedBy\", \"namespace\": \"Oracle-Tags\", \"value\": \"default/iammrherb@aliensfault.com\"}, {\"key\": \"CreatedOn\", \"namespace\": \"Oracle-Tags\", \"value\": \"2026-11-02T06:40:16.853Z\"}], \"email\": \"mherbert@abstract.security\", \"emailVerified\": false, \"id\": \"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\", \"isMfaActivated\": false, \"lifecycleState\": \"ACTIVE\", \"name\": \"mherbert@abstract.security\", \"timeCreated\": \"2026-11-02T06:40:16.883Z\", \"timeModified\": \"2026-11-02T06:40:16.883Z\"}, \"previous\": null}, \"systemTags\": {}}, \"dataschema\": \"2.0\", \"id\": \"7ab3cd0b-0bdc-4fdf-a5d2-8a01bfc8c9cd\", \"oracle\": {\"compartmentid\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"ingestedtime\": \"2026-11-02T06:40:20.536Z\", \"loggroupid\": \"_Audit\", \"tenantid\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\"}, \"source\": \"mherbert@abstract.security\", \"specversion\": \"1.0\", \"time\": \"2026-11-02T06:40:16.962Z\", \"type\": \"com.oraclecloud.identityControlPlane.CreateUser\", \"abstract_oci\": {\"stream\": \"audit\", \"region\": \"us-phoenix-1\", \"search_target\": \"\\\"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma/_Audit_Include_Subcompartment\\\"\", \"collected_at\": \"2026-11-02T11:31:55.128Z\", \"redacted\": 2}}",
+    "outcome": "success",
+    "reason": "mherbert@abstract.security CreateUser succeeded"
+   },
+   "data_stream": {
+    "dataset": "zz-oci-e2e-testbed",
+    "namespace": "N4cm-UHY6b.oci_security_logs.0_0_4"
+   },
+   "@timestamp": "2026-11-02T06:40:16.962Z",
+   "ingested_time": "2026-11-02T11:31:55.148Z",
+   "cloud": {
+    "account_id": "ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma",
+    "availability_zone": "AD2",
+    "project_id": "ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma",
+    "project_name": "absec-fe",
+    "provider": "oracle",
+    "region": "us-phoenix-1"
+   },
+   "related": {
+    "user": [
+     "iammrherb@aliensfault.com"
+    ]
+   },
+   "http": {
+    "request": {
+     "id": "5db6bbfa2176c83e690e705e17509b71",
+     "method": "POST"
+    },
+    "response": {
+     "status_code": 201.0
+    }
+   },
+   "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0",
+   "aggregation_count": 1.0,
+   "severity": null,
+   "message": null,
+   "user": null,
+   "source_port": null,
+   "host_name": null,
+   "host_ipv4": null,
+   "group": null,
+   "service": null,
+   "resource": null,
+   "dest_ipv4": null
+  },
+  {
+   "id": "01m6dfsf224k2hee0ddjgwgpvp",
+   "type": "event",
+   "vendor": "Oracle",
+   "product": "Oracle Cloud Infrastructure",
+   "action": "CreateUser",
+   "user_name": "iammrherb@aliensfault.com",
+   "user_id": "ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q",
+   "source_ipv4": "44.219.72.182",
+   "source_address": "44.219.72.182",
+   "event": {
+    "category": "iam",
+    "code": "com.oraclecloud.identityControlPlane.CreateUser",
+    "id": "7ab3cd0b-0bdc-4fdf-a5d2-8a01bfc8c9cd",
+    "original": "{\"data\": {\"additionalDetails\": {\"actorDisplayName\": \"Matt Herbert\", \"actorId\": \"b87909a12b6f49eab98f35e9a3199027\", \"actorName\": \"iammrherb@aliensfault.com\", \"actorOcid\": \"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\", \"adminResourceId\": \"98fd284cae294493af1a4a5868ca483b\", \"adminResourceName\": \"mherbert@abstract.security\", \"adminResourceOcid\": \"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\", \"adminResourceType\": \"User\", \"adminValuesAdded\": {\"active\": \"true\", \"compartmentOcid\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"displayName\": \"absec tes\", \"emails\": [{\"primary\": \"false\", \"secondary\": \"false\", \"type\": \"recovery\", \"value\": \"mherbert@abstract.security\", \"verified\": \"false\"}, {\"primary\": \"true\", \"secondary\": \"false\", \"type\": \"work\", \"value\": \"mherbert@abstract.security\", \"verified\": \"false\"}], \"id\": \"98fd284cae294493af1a4a5868ca483b\", \"idcsCreatedBy\": {\"display\": \"Matt Herbert\", \"ocid\": \"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\", \"type\": \"User\", \"value\": \"b87909a12b6f49eab98f35e9a3199027\"}, \"idcsLastModifiedBy\": {\"display\": \"Matt Herbert\", \"ocid\": \"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\", \"type\": \"User\", \"value\": \"b87909a12b6f49eab98f35e9a3199027\"}, \"meta\": {\"created\": \"2026-11-02T06:40:16.883Z\", \"lastModified\": \"2026-11-02T06:40:16.883Z\", \"version\": \"cca5006e5cfb4ce1be56292a2ab08a9a\"}, \"name\": {\"familyName\": \"tes\", \"formatted\": \"absec tes\", \"givenName\": \"absec\"}, \"ocid\": \"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\", \"password\": \"*********\", \"schemas\": [\"urn:ietf:params:scim:schemas:core:2.0:User\", \"urn:ietf:params:scim:schemas:extension:enterprise:2.0:User\"], \"tenancyOcid\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"urn:ietf:params:scim:schemas:oracle:idcs:extension:OCITags\": {\"definedTags\": [{\"key\": \"CreatedBy\", \"namespace\": \"Oracle-Tags\", \"value\": \"default/iammrherb@aliensfault.com\"}, {\"key\": \"CreatedOn\", \"namespace\": \"Oracle-Tags\", \"value\": \"2026-11-02T06:40:16.853Z\"}], \"tagSlug\": \"BinaryValue [71131018]\"}, \"urn:ietf:params:scim:schemas:oracle:idcs:extension:passwordState:User\": {\"applicablePasswordPolicy\": {\"value\": \"PasswordPolicy\"}, \"cantChange\": \"false\", \"cantExpire\": \"false\", \"expired\": \"false\", \"lastSuccessfulSetDate\": \"2026-11-02T06:40:16.882Z\", \"mustChange\": \"true\"}, \"urn:ietf:params:scim:schemas:oracle:idcs:extension:user:User\": {\"accountRecoveryRequired\": \"true\", \"isFederatedUser\": \"false\", \"isGroupMembershipSyncedToUsersGroups\": \"true\", \"status\": \"verified\"}, \"urn:ietf:params:scim:schemas:oracle:idcs:extension:userState:User\": {\"locked\": {\"on\": \"false\"}, \"loginAttempts\": \"0\"}, \"userName\": \"mherbert@abstract.security\"}, \"auditEventMapValue\": \"{\\\"schemas\\\":[\\\"urn:ietf:params:scim:schemas:oracle:idcs:AuditEvent\\\"],\\\"ecId\\\":\\\"5db6bbfa2176c83e690e705e17509b71\\\",\\\"rId\\\":\\\"0:1\\\",\\\"timestamp\\\":\\\"2026-11-02T06:40:16.962Z\\\",\\\"hostName\\\":\\\"idcs-admin-57bd75d599-dfb98\\\",\\\"hostIp\\\":\\\"10.244.59.140\\\",\\\"clientId\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"clientIp\\\":\\\"44.219.72.182\\\",\\\"clientName\\\":\\\"iammrherb@aliensfault.com\\\",\\\"eventId\\\":\\\"admin.user.create.success\\\",\\\"serviceName\\\":\\\"Admin\\\",\\\"actorId\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"actorOcid\\\":\\\"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\\\",\\\"actorName\\\":\\\"iammrherb@aliensfault.com\\\",\\\"actorDisplayName\\\":\\\"Matt Herbert\\\",\\\"actorType\\\":\\\"User\\\",\\\"userAgent\\\":\\\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0\\\",\\\"httpResponseStatus\\\":\\\"201\\\",\\\"actorAuthType\\\":\\\"none\\\",\\\"adminResourceType\\\":\\\"User\\\",\\\"adminResourceId\\\":\\\"98fd284cae294493af1a4a5868ca483b\\\",\\\"adminResourceOcid\\\":\\\"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\\\",\\\"adminResourceName\\\":\\\"mherbert@abstract.security\\\",\\\"adminValuesAdded\\\":\\\"{\\\\\\\"name\\\\\\\":{\\\\\\\"familyName\\\\\\\":\\\\\\\"tes\\\\\\\",\\\\\\\"givenName\\\\\\\":\\\\\\\"absec\\\\\\\",\\\\\\\"formatted\\\\\\\":\\\\\\\"absec tes\\\\\\\"},\\\\\\\"schemas\\\\\\\":[\\\\\\\"urn:ietf:params:scim:schemas:core:2.0:User\\\\\\\",\\\\\\\"urn:ietf:params:scim:schemas:extension:enterprise:2.0:User\\\\\\\"],\\\\\\\"userName\\\\\\\":\\\\\\\"mherbert@abstract.security\\\\\\\",\\\\\\\"urn:ietf:params:scim:schemas:oracle:idcs:extension:OCITags\\\\\\\":{\\\\\\\"definedTags\\\\\\\":[{\\\\\\\"namespace\\\\\\\":\\\\\\\"Oracle-Tags\\\\\\\",\\\\\\\"key\\\\\\\":\\\\\\\"CreatedBy\\\\\\\",\\\\\\\"value\\\\\\\":\\\\\\\"default/iammrherb@aliensfault.com\\\\\\\"},{\\\\\\\"namespace\\\\\\\":\\\\\\\"Oracle-Tags\\\\\\\",\\\\\\\"key\\\\\\\":\\\\\\\"CreatedOn\\\\\\\",\\\\\\\"value\\\\\\\":\\\\\\\"2026-11-02T06:40:16.853Z\\\\\\\"}],\\\\\\\"tagSlug\\\\\\\":\\\\\\\"BinaryValue [71131018]\\\\\\\"},\\\\\\\"emails\\\\\\\":[{\\\\\\\"value\\\\\\\":\\\\\\\"mherbert@abstract.security\\\\\\\",\\\\\\\"primary\\\\\\\":\\\\\\\"false\\\\\\\",\\\\\\\"secondary\\\\\\\":\\\\\\\"false\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"recovery\\\\\\\",\\\\\\\"verified\\\\\\\":\\\\\\\"false\\\\\\\"},{\\\\\\\"value\\\\\\\":\\\\\\\"mherbert@abstract.security\\\\\\\",\\\\\\\"primary\\\\\\\":\\\\\\\"true\\\\\\\",\\\\\\\"secondary\\\\\\\":\\\\\\\"false\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"work\\\\\\\",\\\\\\\"verified\\\\\\\":\\\\\\\"false\\\\\\\"}],\\\\\\\"id\\\\\\\":\\\\\\\"98fd284cae294493af1a4a5868ca483b\\\\\\\",\\\\\\\"ocid\\\\\\\":\\\\\\\"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\\\\\\\",\\\\\\\"displayName\\\\\\\":\\\\\\\"absec tes\\\\\\\",\\\\\\\"urn:ietf:params:scim:schemas:oracle:idcs:extension:user:User\\\\\\\":{\\\\\\\"status\\\\\\\":\\\\\\\"verified\\\\\\\",\\\\\\\"isGroupMembershipSyncedToUsersGroups\\\\\\\":\\\\\\\"true\\\\\\\",\\\\\\\"accountRecoveryRequired\\\\\\\":\\\\\\\"true\\\\\\\",\\\\\\\"isFederatedUser\\\\\\\":\\\\\\\"false\\\\\\\"},\\\\\\\"active\\\\\\\":\\\\\\\"true\\\\\\\",\\\\\\\"password\\\\\\\":\\\\\\\"*********\\\\\\\",\\\\\\\"urn:ietf:params:scim:schemas:oracle:idcs:extension:passwordState:User\\\\\\\":{\\\\\\\"mustChange\\\\\\\":\\\\\\\"true\\\\\\\",\\\\\\\"cantExpire\\\\\\\":\\\\\\\"false\\\\\\\",\\\\\\\"lastSuccessfulSetDate\\\\\\\":\\\\\\\"2026-11-02T06:40:16.882Z\\\\\\\",\\\\\\\"cantChange\\\\\\\":\\\\\\\"false\\\\\\\",\\\\\\\"expired\\\\\\\":\\\\\\\"false\\\\\\\",\\\\\\\"applicablePasswordPolicy\\\\\\\":{\\\\\\\"value\\\\\\\":\\\\\\\"PasswordPolicy\\\\\\\"}},\\\\\\\"urn:ietf:params:scim:schemas:oracle:idcs:extension:userState:User\\\\\\\":{\\\\\\\"locked\\\\\\\":{\\\\\\\"on\\\\\\\":\\\\\\\"false\\\\\\\"},\\\\\\\"loginAttempts\\\\\\\":\\\\\\\"0\\\\\\\"},\\\\\\\"meta\\\\\\\":{\\\\\\\"created\\\\\\\":\\\\\\\"2026-11-02T06:40:16.883Z\\\\\\\",\\\\\\\"lastModified\\\\\\\":\\\\\\\"2026-11-02T06:40:16.883Z\\\\\\\",\\\\\\\"version\\\\\\\":\\\\\\\"cca5006e5cfb4ce1be56292a2ab08a9a\\\\\\\"},\\\\\\\"idcsCreatedBy\\\\\\\":{\\\\\\\"value\\\\\\\":\\\\\\\"b87909a12b6f49eab98f35e9a3199027\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"User\\\\\\\",\\\\\\\"display\\\\\\\":\\\\\\\"Matt Herbert\\\\\\\",\\\\\\\"ocid\\\\\\\":\\\\\\\"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\\\\\\\"},\\\\\\\"idcsLastModifiedBy\\\\\\\":{\\\\\\\"value\\\\\\\":\\\\\\\"b87909a12b6f49eab98f35e9a3199027\\\\\\\",\\\\\\\"type\\\\\\\":\\\\\\\"User\\\\\\\",\\\\\\\"display\\\\\\\":\\\\\\\"Matt Herbert\\\\\\\",\\\\\\\"ocid\\\\\\\":\\\\\\\"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\\\\\\\"},\\\\\\\"tenancyOcid\\\\\\\":\\\\\\\"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\\\\\\\",\\\\\\\"compartmentOcid\\\\\\\":\\\\\\\"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\\\\\\\"}\\\",\\\"ssoAuthnLevel\\\":0,\\\"meterAsOPCService\\\":false,\\\"quotaCount\\\":0,\\\"id\\\":\\\"7ab3cd0b-0bdc-4fdf-a5d2-8a01bfc8c9cd\\\",\\\"checksum\\\":\\\"e1NTSEF9YXVZZUkzSUJOcnU0emg2OEtBaW1na1NSczFuZUJMay9nL0RndlRkY2w5MkdDM1doYng2K3ZRPT0=\\\",\\\"meta\\\":{\\\"created\\\":\\\"2026-11-02T06:40:17.307Z\\\",\\\"lastModified\\\":\\\"2026-11-02T06:40:17.307Z\\\"},\\\"idcsCreatedBy\\\":{\\\"value\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"type\\\":\\\"User\\\",\\\"display\\\":\\\"Matt Herbert\\\"},\\\"idcsLastModifiedBy\\\":{\\\"value\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"type\\\":\\\"User\\\",\\\"display\\\":\\\"Matt Herbert\\\"}}\", \"clientIp\": \"44.219.72.182\", \"domainDisplayName\": \"Default\", \"domainId\": \"ocid1.domain.oc1..aaaaaaaaubeecyddcvaevmsc27fmcckcptkhioewpdqi24jdolxwt75inxxa\", \"domainName\": \"idcs-db105f5e3159424b881eabdc1e7dc45d\", \"ecId\": \"5db6bbfa2176c83e690e705e17509b71\", \"eventId\": \"admin.user.create.success\", \"id\": \"7ab3cd0b-0bdc-4fdf-a5d2-8a01bfc8c9cd\", \"idcsCreatedBy\": {\"value\": \"b87909a12b6f49eab98f35e9a3199027\"}, \"idcsLastModifiedBy\": {\"value\": \"b87909a12b6f49eab98f35e9a3199027\"}, \"meta\": {\"created\": 1793601617307, \"lastModified\": 1793601617307}, \"meterAsOPCService\": \"false\", \"timestamp\": 1793601616962}, \"availabilityDomain\": \"AD2\", \"compartmentId\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"compartmentName\": \"absec-fe\", \"definedTags\": {\"Oracle-Tags\": {\"CreatedBy\": \"default/iammrherb@aliensfault.com\", \"CreatedOn\": \"2026-11-02T06:40:16.853Z\"}}, \"eventGroupingId\": \"5db6bbfa2176c83e690e705e17509b71\", \"eventName\": \"CreateUser\", \"freeformTags\": {}, \"identity\": {\"authType\": \"none\", \"callerId\": \"b87909a12b6f49eab98f35e9a3199027\", \"callerName\": \"iammrherb@aliensfault.com\", \"consoleSessionId\": null, \"credentials\": \"[redacted by Abstract]\", \"ipAddress\": \"44.219.72.182\", \"principalId\": \"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\", \"principalName\": \"iammrherb@aliensfault.com\", \"tenantId\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"userAgent\": \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0\"}, \"message\": \"mherbert@abstract.security CreateUser succeeded\", \"request\": {\"action\": \"POST\", \"headers\": {\"Accept\": [\"*/*\"], \"Accept-Encoding\": [\"gzip, deflate, br, zstd\"], \"Accept-Language\": [\"en\"], \"Authorization\": \"[redacted by Abstract]\", \"Content-Length\": [\"396\"], \"Content-Type\": [\"application/json\"], \"Origin\": [\"https://cloud.oracle.com\"], \"User-Agent\": [\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0\"], \"opc-request-id\": [\"csidb2b06a154524a09653ebe73264d4/a39f4cd715c942719791b0faec2bc9b9\"], \"x-content-sha256\": [\"e96XzWCdDPSbUHS3m+ZoYL1JlzlOFdPyrJtKIr4oNrg=\"], \"x-date\": [\"Mon, 02 Nov 2026 06:40:16 GMT\"]}, \"id\": \"5db6bbfa2176c83e690e705e17509b71\", \"parameters\": null, \"path\": \"admin/v1/Users/ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\"}, \"resourceId\": \"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\", \"response\": {\"headers\": null, \"message\": null, \"payload\": null, \"responseTime\": \"2026-11-02T06:40:16.962Z\", \"status\": \"201\"}, \"securityAttributes\": {}, \"stateChange\": {\"current\": {\"capabilities\": {\"canUseApiKeys\": true, \"canUseAuthTokens\": true, \"canUseConsolePassword\": true, \"canUseCustomerSecretKeys\": true, \"canUseDbCredentials\": true, \"canUseOAuth2ClientCredentials\": true, \"canUseSmtpCredentials\": true}, \"compartmentId\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"definedTags\": [{\"key\": \"CreatedBy\", \"namespace\": \"Oracle-Tags\", \"value\": \"default/iammrherb@aliensfault.com\"}, {\"key\": \"CreatedOn\", \"namespace\": \"Oracle-Tags\", \"value\": \"2026-11-02T06:40:16.853Z\"}], \"email\": \"mherbert@abstract.security\", \"emailVerified\": false, \"id\": \"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\", \"isMfaActivated\": false, \"lifecycleState\": \"ACTIVE\", \"name\": \"mherbert@abstract.security\", \"timeCreated\": \"2026-11-02T06:40:16.883Z\", \"timeModified\": \"2026-11-02T06:40:16.883Z\"}, \"previous\": null}, \"systemTags\": {}}, \"dataschema\": \"2.0\", \"id\": \"7ab3cd0b-0bdc-4fdf-a5d2-8a01bfc8c9cd\", \"oracle\": {\"compartmentid\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"ingestedtime\": \"2026-11-02T06:40:20.536Z\", \"loggroupid\": \"_Audit\", \"tenantid\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\"}, \"source\": \"mherbert@abstract.security\", \"specversion\": \"1.0\", \"time\": \"2026-11-02T06:40:16.962Z\", \"type\": \"com.oraclecloud.identityControlPlane.CreateUser\", \"abstract_oci\": {\"stream\": \"audit\", \"region\": \"us-phoenix-1\", \"search_target\": \"\\\"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma/_Audit_Include_Subcompartment\\\"\", \"collected_at\": \"2026-11-02T12:54:10.536Z\", \"redacted\": 2}}",
+    "outcome": "success",
+    "reason": "mherbert@abstract.security CreateUser succeeded"
+   },
+   "data_stream": {
+    "dataset": "zz-oci-e2e-pull",
+    "namespace": "N4cm-UHY6b.oci_security_logs.0_0_4"
+   },
+   "@timestamp": "2026-11-02T06:40:16.962Z",
+   "ingested_time": "2026-11-02T12:54:10.544Z",
+   "cloud": {
+    "account_id": "ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma",
+    "availability_zone": "AD2",
+    "project_id": "ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma",
+    "project_name": "absec-fe",
+    "provider": "oracle",
+    "region": "us-phoenix-1"
+   },
+   "resource": [
+    {
+     "id": "ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa",
+     "type": "user"
+    }
+   ],
+   "related": {
+    "ipv4": [
+     "44.219.72.182"
+    ],
+    "user": [
+     "iammrherb@aliensfault.com"
+    ]
+   },
+   "http": {
+    "request": {
+     "id": "5db6bbfa2176c83e690e705e17509b71",
+     "method": "POST"
+    },
+    "response": {
+     "status_code": 201.0
+    }
+   },
+   "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0",
+   "aggregation_count": 1.0,
+   "severity": null,
+   "message": null,
+   "user": null,
+   "source_port": null,
+   "host_name": null,
+   "host_ipv4": null,
+   "group": null,
+   "service": null,
+   "dest_ipv4": null
+  },
+  {
+   "id": "01m6dftwjyx3y70ws68a7a65jv",
+   "type": "event",
+   "vendor": "Oracle",
+   "product": "Oracle Cloud Infrastructure",
+   "action": "AddUserToGroup",
+   "user_name": "iammrherb@aliensfault.com",
+   "user_id": "ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q",
+   "source_ipv4": "44.219.72.182",
+   "source_address": "44.219.72.182",
+   "event": {
+    "category": "iam",
+    "code": "com.oraclecloud.identityControlPlane.AddUserToGroup",
+    "id": "173d66eb-9c08-419e-99a9-968fc9a22c42",
+    "original": "{\"data\": {\"additionalDetails\": {\"actorDisplayName\": \"Matt Herbert\", \"actorId\": \"b87909a12b6f49eab98f35e9a3199027\", \"actorName\": \"iammrherb@aliensfault.com\", \"actorOcid\": \"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\", \"adminRefResourceId\": \"98fd284cae294493af1a4a5868ca483b\", \"adminRefResourceName\": \"absec tes\", \"adminRefResourceType\": \"User\", \"adminResourceId\": \"9262faa43d09479d83ad874768d72209\", \"adminResourceName\": \"AbstractSIEM\", \"adminResourceOcid\": \"ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q\", \"adminResourceType\": \"Group\", \"auditEventMapValue\": \"{\\\"schemas\\\":[\\\"urn:ietf:params:scim:schemas:oracle:idcs:AuditEvent\\\"],\\\"ecId\\\":\\\"8f6230ce9c0b472c810ae0803d52eee4\\\",\\\"rId\\\":\\\"0:1:2:1:1\\\",\\\"timestamp\\\":\\\"2026-11-02T06:41:03.582Z\\\",\\\"hostName\\\":\\\"idcs-data-admin-8b789578f-d8cpm\\\",\\\"hostIp\\\":\\\"10.244.42.13\\\",\\\"clientId\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"clientIp\\\":\\\"44.219.72.182\\\",\\\"clientName\\\":\\\"iammrherb@aliensfault.com\\\",\\\"eventId\\\":\\\"admin.group.add.member.success\\\",\\\"serviceName\\\":\\\"Admin\\\",\\\"actorId\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"actorOcid\\\":\\\"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\\\",\\\"actorName\\\":\\\"iammrherb@aliensfault.com\\\",\\\"actorDisplayName\\\":\\\"Matt Herbert\\\",\\\"actorType\\\":\\\"User\\\",\\\"userAgent\\\":\\\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0\\\",\\\"httpRequestType\\\":\\\"POST\\\",\\\"httpResponseStatus\\\":\\\"200\\\",\\\"actorAuthType\\\":\\\"none\\\",\\\"adminResourceType\\\":\\\"Group\\\",\\\"adminResourceId\\\":\\\"9262faa43d09479d83ad874768d72209\\\",\\\"adminResourceOcid\\\":\\\"ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q\\\",\\\"adminResourceName\\\":\\\"AbstractSIEM\\\",\\\"adminRefResourceType\\\":\\\"User\\\",\\\"adminRefResourceId\\\":\\\"98fd284cae294493af1a4a5868ca483b\\\",\\\"adminRefResourceName\\\":\\\"absec tes\\\",\\\"adminRefResourceOcid\\\":\\\"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\\\",\\\"adminRefResourceMembershipOcid\\\":\\\"ocid1.groupmembership.oc1..aaaaaaaawhhfxmpjr7uqtd45xcvf53uquvrv626tal3km4bwdy62cwv725cq\\\",\\\"adminRefResourceDateAdded\\\":\\\"2026-11-02T06:41:03.500Z\\\",\\\"ssoAuthnLevel\\\":0,\\\"meterAsOPCService\\\":false,\\\"quotaCount\\\":0,\\\"id\\\":\\\"173d66eb-9c08-419e-99a9-968fc9a22c42\\\",\\\"checksum\\\":\\\"e1NTSEF9VjFSSHBLUFRMY0VsSkRkbHdSZkh2SE5pT2I0cTI5MmR2R2s2SzMrYjNTUmZrWW9rMVA0SjN3PT0=\\\",\\\"meta\\\":{\\\"created\\\":\\\"2026-11-02T06:41:03.584Z\\\",\\\"lastModified\\\":\\\"2026-11-02T06:41:03.584Z\\\"},\\\"idcsCreatedBy\\\":{\\\"value\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"type\\\":\\\"User\\\",\\\"display\\\":\\\"Matt Herbert\\\"},\\\"idcsLastModifiedBy\\\":{\\\"value\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"type\\\":\\\"User\\\",\\\"display\\\":\\\"Matt Herbert\\\"}}\", \"clientIp\": \"44.219.72.182\", \"domainDisplayName\": \"Default\", \"domainId\": \"ocid1.domain.oc1..aaaaaaaaubeecyddcvaevmsc27fmcckcptkhioewpdqi24jdolxwt75inxxa\", \"domainName\": \"idcs-db105f5e3159424b881eabdc1e7dc45d\", \"ecId\": \"8f6230ce9c0b472c810ae0803d52eee4\", \"eventId\": \"admin.group.add.member.success\", \"groupId\": \"ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q\", \"id\": \"173d66eb-9c08-419e-99a9-968fc9a22c42\", \"idcsCreatedBy\": {\"value\": \"b87909a12b6f49eab98f35e9a3199027\"}, \"idcsLastModifiedBy\": {\"value\": \"b87909a12b6f49eab98f35e9a3199027\"}, \"meta\": {\"created\": 1793601663584, \"lastModified\": 1793601663584}, \"meterAsOPCService\": \"false\", \"timestamp\": 1793601663582, \"userId\": \"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\"}, \"availabilityDomain\": \"AD3\", \"compartmentId\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"compartmentName\": \"absec-fe\", \"definedTags\": null, \"eventGroupingId\": \"8f6230ce9c0b472c810ae0803d52eee4\", \"eventName\": \"AddUserToGroup\", \"freeformTags\": null, \"identity\": {\"authType\": \"none\", \"callerId\": \"b87909a12b6f49eab98f35e9a3199027\", \"callerName\": \"iammrherb@aliensfault.com\", \"consoleSessionId\": null, \"credentials\": null, \"ipAddress\": \"44.219.72.182\", \"principalId\": \"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\", \"principalName\": \"iammrherb@aliensfault.com\", \"tenantId\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"userAgent\": \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0\"}, \"message\": \"AbstractSIEM AddUserToGroup succeeded\", \"request\": {\"action\": \"POST\", \"headers\": {\"User-Agent\": [\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0\"]}, \"id\": \"8f6230ce9c0b472c810ae0803d52eee4\", \"parameters\": null, \"path\": \"admin/v1/Groups/ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q\"}, \"resourceId\": \"ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q\", \"response\": {\"headers\": null, \"message\": null, \"payload\": null, \"responseTime\": \"2026-11-02T06:41:03.582Z\", \"status\": \"200\"}, \"stateChange\": {\"current\": {\"compartmentId\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"description\": \"GRP_MBR:ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q-ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\", \"groupId\": \"ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q\", \"id\": \"ocid1.groupmembership.oc1..aaaaaaaawhhfxmpjr7uqtd45xcvf53uquvrv626tal3km4bwdy62cwv725cq\", \"lifecycleState\": \"ACTIVE\", \"timeCreated\": \"2026-11-02T06:41:03.500Z\", \"userId\": \"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\"}, \"previous\": {}}}, \"dataschema\": \"2.0\", \"id\": \"173d66eb-9c08-419e-99a9-968fc9a22c42\", \"oracle\": {\"compartmentid\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"ingestedtime\": \"2026-11-02T06:41:05.681Z\", \"loggroupid\": \"_Audit\", \"tenantid\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\"}, \"source\": \"AbstractSIEM\", \"specversion\": \"1.0\", \"time\": \"2026-11-02T06:41:03.582Z\", \"type\": \"com.oraclecloud.identityControlPlane.AddUserToGroup\", \"abstract_oci\": {\"stream\": \"audit\", \"region\": \"us-phoenix-1\", \"search_target\": \"\\\"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma/_Audit_Include_Subcompartment\\\"\", \"collected_at\": \"2026-11-04T00:41:46.106Z\"}}",
+    "outcome": "success",
+    "reason": "AbstractSIEM AddUserToGroup succeeded"
+   },
+   "data_stream": {
+    "dataset": "zz-oci-e2e-0012",
+    "namespace": "N4cm-UHY6b.oci_security_logs.0_0_12"
+   },
+   "@timestamp": "2026-11-02T06:41:03.582Z",
+   "ingested_time": "2026-11-04T00:41:46.128Z",
+   "cloud": {
+    "account_id": "ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma",
+    "availability_zone": "AD3",
+    "project_id": "ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma",
+    "project_name": "absec-fe",
+    "provider": "oracle",
+    "region": "us-phoenix-1"
+   },
+   "resource": [
+    {
+     "id": "ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q",
+     "type": "group"
+    }
+   ],
+   "related": {
+    "ipv4": [
+     "44.219.72.182"
+    ],
+    "user": [
+     "iammrherb@aliensfault.com"
+    ]
+   },
+   "http": {
+    "request": {
+     "id": "8f6230ce9c0b472c810ae0803d52eee4",
+     "method": "POST"
+    },
+    "response": {
+     "status_code": 200.0
+    }
+   },
+   "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0",
+   "aggregation_count": 1.0,
+   "severity": null,
+   "message": null,
+   "user": null,
+   "source_port": null,
+   "host_name": null,
+   "host_ipv4": null,
+   "group": null,
+   "service": null,
+   "dest_ipv4": null
+  },
+  {
+   "id": "01m6dftwjyhw509gkc00hvwxnh",
+   "type": "event",
+   "vendor": "Oracle",
+   "product": "Oracle Cloud Infrastructure",
+   "action": "AddUserToGroup",
+   "user_name": "iammrherb@aliensfault.com",
+   "user_id": "ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q",
+   "source_ipv4": "44.219.72.182",
+   "source_address": "44.219.72.182",
+   "event": {
+    "category": "iam",
+    "code": "com.oraclecloud.identityControlPlane.AddUserToGroup",
+    "id": "173d66eb-9c08-419e-99a9-968fc9a22c42",
+    "original": "{\"data\": {\"additionalDetails\": {\"actorDisplayName\": \"Matt Herbert\", \"actorId\": \"b87909a12b6f49eab98f35e9a3199027\", \"actorName\": \"iammrherb@aliensfault.com\", \"actorOcid\": \"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\", \"adminRefResourceId\": \"98fd284cae294493af1a4a5868ca483b\", \"adminRefResourceName\": \"absec tes\", \"adminRefResourceType\": \"User\", \"adminResourceId\": \"9262faa43d09479d83ad874768d72209\", \"adminResourceName\": \"AbstractSIEM\", \"adminResourceOcid\": \"ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q\", \"adminResourceType\": \"Group\", \"auditEventMapValue\": \"{\\\"schemas\\\":[\\\"urn:ietf:params:scim:schemas:oracle:idcs:AuditEvent\\\"],\\\"ecId\\\":\\\"8f6230ce9c0b472c810ae0803d52eee4\\\",\\\"rId\\\":\\\"0:1:2:1:1\\\",\\\"timestamp\\\":\\\"2026-11-02T06:41:03.582Z\\\",\\\"hostName\\\":\\\"idcs-data-admin-8b789578f-d8cpm\\\",\\\"hostIp\\\":\\\"10.244.42.13\\\",\\\"clientId\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"clientIp\\\":\\\"44.219.72.182\\\",\\\"clientName\\\":\\\"iammrherb@aliensfault.com\\\",\\\"eventId\\\":\\\"admin.group.add.member.success\\\",\\\"serviceName\\\":\\\"Admin\\\",\\\"actorId\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"actorOcid\\\":\\\"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\\\",\\\"actorName\\\":\\\"iammrherb@aliensfault.com\\\",\\\"actorDisplayName\\\":\\\"Matt Herbert\\\",\\\"actorType\\\":\\\"User\\\",\\\"userAgent\\\":\\\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0\\\",\\\"httpRequestType\\\":\\\"POST\\\",\\\"httpResponseStatus\\\":\\\"200\\\",\\\"actorAuthType\\\":\\\"none\\\",\\\"adminResourceType\\\":\\\"Group\\\",\\\"adminResourceId\\\":\\\"9262faa43d09479d83ad874768d72209\\\",\\\"adminResourceOcid\\\":\\\"ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q\\\",\\\"adminResourceName\\\":\\\"AbstractSIEM\\\",\\\"adminRefResourceType\\\":\\\"User\\\",\\\"adminRefResourceId\\\":\\\"98fd284cae294493af1a4a5868ca483b\\\",\\\"adminRefResourceName\\\":\\\"absec tes\\\",\\\"adminRefResourceOcid\\\":\\\"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\\\",\\\"adminRefResourceMembershipOcid\\\":\\\"ocid1.groupmembership.oc1..aaaaaaaawhhfxmpjr7uqtd45xcvf53uquvrv626tal3km4bwdy62cwv725cq\\\",\\\"adminRefResourceDateAdded\\\":\\\"2026-11-02T06:41:03.500Z\\\",\\\"ssoAuthnLevel\\\":0,\\\"meterAsOPCService\\\":false,\\\"quotaCount\\\":0,\\\"id\\\":\\\"173d66eb-9c08-419e-99a9-968fc9a22c42\\\",\\\"checksum\\\":\\\"e1NTSEF9VjFSSHBLUFRMY0VsSkRkbHdSZkh2SE5pT2I0cTI5MmR2R2s2SzMrYjNTUmZrWW9rMVA0SjN3PT0=\\\",\\\"meta\\\":{\\\"created\\\":\\\"2026-11-02T06:41:03.584Z\\\",\\\"lastModified\\\":\\\"2026-11-02T06:41:03.584Z\\\"},\\\"idcsCreatedBy\\\":{\\\"value\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"type\\\":\\\"User\\\",\\\"display\\\":\\\"Matt Herbert\\\"},\\\"idcsLastModifiedBy\\\":{\\\"value\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"type\\\":\\\"User\\\",\\\"display\\\":\\\"Matt Herbert\\\"}}\", \"clientIp\": \"44.219.72.182\", \"domainDisplayName\": \"Default\", \"domainId\": \"ocid1.domain.oc1..aaaaaaaaubeecyddcvaevmsc27fmcckcptkhioewpdqi24jdolxwt75inxxa\", \"domainName\": \"idcs-db105f5e3159424b881eabdc1e7dc45d\", \"ecId\": \"8f6230ce9c0b472c810ae0803d52eee4\", \"eventId\": \"admin.group.add.member.success\", \"groupId\": \"ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q\", \"id\": \"173d66eb-9c08-419e-99a9-968fc9a22c42\", \"idcsCreatedBy\": {\"value\": \"b87909a12b6f49eab98f35e9a3199027\"}, \"idcsLastModifiedBy\": {\"value\": \"b87909a12b6f49eab98f35e9a3199027\"}, \"meta\": {\"created\": 1793601663584, \"lastModified\": 1793601663584}, \"meterAsOPCService\": \"false\", \"timestamp\": 1793601663582, \"userId\": \"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\"}, \"availabilityDomain\": \"AD3\", \"compartmentId\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"compartmentName\": \"absec-fe\", \"definedTags\": null, \"eventGroupingId\": \"8f6230ce9c0b472c810ae0803d52eee4\", \"eventName\": \"AddUserToGroup\", \"freeformTags\": null, \"identity\": {\"authType\": \"none\", \"callerId\": \"b87909a12b6f49eab98f35e9a3199027\", \"callerName\": \"iammrherb@aliensfault.com\", \"consoleSessionId\": null, \"credentials\": null, \"ipAddress\": \"44.219.72.182\", \"principalId\": \"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\", \"principalName\": \"iammrherb@aliensfault.com\", \"tenantId\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"userAgent\": \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0\"}, \"message\": \"AbstractSIEM AddUserToGroup succeeded\", \"request\": {\"action\": \"POST\", \"headers\": {\"User-Agent\": [\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0\"]}, \"id\": \"8f6230ce9c0b472c810ae0803d52eee4\", \"parameters\": null, \"path\": \"admin/v1/Groups/ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q\"}, \"resourceId\": \"ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q\", \"response\": {\"headers\": null, \"message\": null, \"payload\": null, \"responseTime\": \"2026-11-02T06:41:03.582Z\", \"status\": \"200\"}, \"stateChange\": {\"current\": {\"compartmentId\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"description\": \"GRP_MBR:ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q-ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\", \"groupId\": \"ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q\", \"id\": \"ocid1.groupmembership.oc1..aaaaaaaawhhfxmpjr7uqtd45xcvf53uquvrv626tal3km4bwdy62cwv725cq\", \"lifecycleState\": \"ACTIVE\", \"timeCreated\": \"2026-11-02T06:41:03.500Z\", \"userId\": \"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\"}, \"previous\": {}}}, \"dataschema\": \"2.0\", \"id\": \"173d66eb-9c08-419e-99a9-968fc9a22c42\", \"oracle\": {\"compartmentid\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"ingestedtime\": \"2026-11-02T06:41:05.681Z\", \"loggroupid\": \"_Audit\", \"tenantid\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\"}, \"source\": \"AbstractSIEM\", \"specversion\": \"1.0\", \"time\": \"2026-11-02T06:41:03.582Z\", \"type\": \"com.oraclecloud.identityControlPlane.AddUserToGroup\", \"abstract_oci\": {\"stream\": \"audit\", \"region\": \"us-phoenix-1\", \"search_target\": \"\\\"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma/_Audit_Include_Subcompartment\\\"\", \"collected_at\": \"2026-11-02T11:31:55.128Z\"}}",
+    "outcome": "success",
+    "reason": "AbstractSIEM AddUserToGroup succeeded"
+   },
+   "data_stream": {
+    "dataset": "zz-oci-e2e-testbed",
+    "namespace": "N4cm-UHY6b.oci_security_logs.0_0_4"
+   },
+   "@timestamp": "2026-11-02T06:41:03.582Z",
+   "ingested_time": "2026-11-02T11:31:55.149Z",
+   "cloud": {
+    "account_id": "ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma",
+    "availability_zone": "AD3",
+    "project_id": "ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma",
+    "project_name": "absec-fe",
+    "provider": "oracle",
+    "region": "us-phoenix-1"
+   },
+   "related": {
+    "user": [
+     "iammrherb@aliensfault.com"
+    ]
+   },
+   "http": {
+    "request": {
+     "id": "8f6230ce9c0b472c810ae0803d52eee4",
+     "method": "POST"
+    },
+    "response": {
+     "status_code": 200.0
+    }
+   },
+   "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0",
+   "aggregation_count": 1.0,
+   "severity": null,
+   "message": null,
+   "user": null,
+   "source_port": null,
+   "host_name": null,
+   "host_ipv4": null,
+   "group": null,
+   "service": null,
+   "resource": null,
+   "dest_ipv4": null
+  },
+  {
+   "id": "01m6dftwjybak21s1aq4336fvh",
+   "type": "event",
+   "vendor": "Oracle",
+   "product": "Oracle Cloud Infrastructure",
+   "action": "AddUserToGroup",
+   "user_name": "iammrherb@aliensfault.com",
+   "user_id": "ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q",
+   "source_ipv4": "44.219.72.182",
+   "source_address": "44.219.72.182",
+   "event": {
+    "category": "iam",
+    "code": "com.oraclecloud.identityControlPlane.AddUserToGroup",
+    "id": "173d66eb-9c08-419e-99a9-968fc9a22c42",
+    "original": "{\"data\": {\"additionalDetails\": {\"actorDisplayName\": \"Matt Herbert\", \"actorId\": \"b87909a12b6f49eab98f35e9a3199027\", \"actorName\": \"iammrherb@aliensfault.com\", \"actorOcid\": \"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\", \"adminRefResourceId\": \"98fd284cae294493af1a4a5868ca483b\", \"adminRefResourceName\": \"absec tes\", \"adminRefResourceType\": \"User\", \"adminResourceId\": \"9262faa43d09479d83ad874768d72209\", \"adminResourceName\": \"AbstractSIEM\", \"adminResourceOcid\": \"ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q\", \"adminResourceType\": \"Group\", \"auditEventMapValue\": \"{\\\"schemas\\\":[\\\"urn:ietf:params:scim:schemas:oracle:idcs:AuditEvent\\\"],\\\"ecId\\\":\\\"8f6230ce9c0b472c810ae0803d52eee4\\\",\\\"rId\\\":\\\"0:1:2:1:1\\\",\\\"timestamp\\\":\\\"2026-11-02T06:41:03.582Z\\\",\\\"hostName\\\":\\\"idcs-data-admin-8b789578f-d8cpm\\\",\\\"hostIp\\\":\\\"10.244.42.13\\\",\\\"clientId\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"clientIp\\\":\\\"44.219.72.182\\\",\\\"clientName\\\":\\\"iammrherb@aliensfault.com\\\",\\\"eventId\\\":\\\"admin.group.add.member.success\\\",\\\"serviceName\\\":\\\"Admin\\\",\\\"actorId\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"actorOcid\\\":\\\"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\\\",\\\"actorName\\\":\\\"iammrherb@aliensfault.com\\\",\\\"actorDisplayName\\\":\\\"Matt Herbert\\\",\\\"actorType\\\":\\\"User\\\",\\\"userAgent\\\":\\\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0\\\",\\\"httpRequestType\\\":\\\"POST\\\",\\\"httpResponseStatus\\\":\\\"200\\\",\\\"actorAuthType\\\":\\\"none\\\",\\\"adminResourceType\\\":\\\"Group\\\",\\\"adminResourceId\\\":\\\"9262faa43d09479d83ad874768d72209\\\",\\\"adminResourceOcid\\\":\\\"ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q\\\",\\\"adminResourceName\\\":\\\"AbstractSIEM\\\",\\\"adminRefResourceType\\\":\\\"User\\\",\\\"adminRefResourceId\\\":\\\"98fd284cae294493af1a4a5868ca483b\\\",\\\"adminRefResourceName\\\":\\\"absec tes\\\",\\\"adminRefResourceOcid\\\":\\\"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\\\",\\\"adminRefResourceMembershipOcid\\\":\\\"ocid1.groupmembership.oc1..aaaaaaaawhhfxmpjr7uqtd45xcvf53uquvrv626tal3km4bwdy62cwv725cq\\\",\\\"adminRefResourceDateAdded\\\":\\\"2026-11-02T06:41:03.500Z\\\",\\\"ssoAuthnLevel\\\":0,\\\"meterAsOPCService\\\":false,\\\"quotaCount\\\":0,\\\"id\\\":\\\"173d66eb-9c08-419e-99a9-968fc9a22c42\\\",\\\"checksum\\\":\\\"e1NTSEF9VjFSSHBLUFRMY0VsSkRkbHdSZkh2SE5pT2I0cTI5MmR2R2s2SzMrYjNTUmZrWW9rMVA0SjN3PT0=\\\",\\\"meta\\\":{\\\"created\\\":\\\"2026-11-02T06:41:03.584Z\\\",\\\"lastModified\\\":\\\"2026-11-02T06:41:03.584Z\\\"},\\\"idcsCreatedBy\\\":{\\\"value\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"type\\\":\\\"User\\\",\\\"display\\\":\\\"Matt Herbert\\\"},\\\"idcsLastModifiedBy\\\":{\\\"value\\\":\\\"b87909a12b6f49eab98f35e9a3199027\\\",\\\"type\\\":\\\"User\\\",\\\"display\\\":\\\"Matt Herbert\\\"}}\", \"clientIp\": \"44.219.72.182\", \"domainDisplayName\": \"Default\", \"domainId\": \"ocid1.domain.oc1..aaaaaaaaubeecyddcvaevmsc27fmcckcptkhioewpdqi24jdolxwt75inxxa\", \"domainName\": \"idcs-db105f5e3159424b881eabdc1e7dc45d\", \"ecId\": \"8f6230ce9c0b472c810ae0803d52eee4\", \"eventId\": \"admin.group.add.member.success\", \"groupId\": \"ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q\", \"id\": \"173d66eb-9c08-419e-99a9-968fc9a22c42\", \"idcsCreatedBy\": {\"value\": \"b87909a12b6f49eab98f35e9a3199027\"}, \"idcsLastModifiedBy\": {\"value\": \"b87909a12b6f49eab98f35e9a3199027\"}, \"meta\": {\"created\": 1793601663584, \"lastModified\": 1793601663584}, \"meterAsOPCService\": \"false\", \"timestamp\": 1793601663582, \"userId\": \"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\"}, \"availabilityDomain\": \"AD3\", \"compartmentId\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"compartmentName\": \"absec-fe\", \"definedTags\": null, \"eventGroupingId\": \"8f6230ce9c0b472c810ae0803d52eee4\", \"eventName\": \"AddUserToGroup\", \"freeformTags\": null, \"identity\": {\"authType\": \"none\", \"callerId\": \"b87909a12b6f49eab98f35e9a3199027\", \"callerName\": \"iammrherb@aliensfault.com\", \"consoleSessionId\": null, \"credentials\": null, \"ipAddress\": \"44.219.72.182\", \"principalId\": \"ocid1.user.oc1..aaaaaaaaq6rxtijwc6vm5rzzobc45ner4o726fbcntcauy5itx33h22m532q\", \"principalName\": \"iammrherb@aliensfault.com\", \"tenantId\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"userAgent\": \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0\"}, \"message\": \"AbstractSIEM AddUserToGroup succeeded\", \"request\": {\"action\": \"POST\", \"headers\": {\"User-Agent\": [\"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0\"]}, \"id\": \"8f6230ce9c0b472c810ae0803d52eee4\", \"parameters\": null, \"path\": \"admin/v1/Groups/ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q\"}, \"resourceId\": \"ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q\", \"response\": {\"headers\": null, \"message\": null, \"payload\": null, \"responseTime\": \"2026-11-02T06:41:03.582Z\", \"status\": \"200\"}, \"stateChange\": {\"current\": {\"compartmentId\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"description\": \"GRP_MBR:ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q-ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\", \"groupId\": \"ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q\", \"id\": \"ocid1.groupmembership.oc1..aaaaaaaawhhfxmpjr7uqtd45xcvf53uquvrv626tal3km4bwdy62cwv725cq\", \"lifecycleState\": \"ACTIVE\", \"timeCreated\": \"2026-11-02T06:41:03.500Z\", \"userId\": \"ocid1.user.oc1..aaaaaaaa5mcvqkejb6yrlhrpwpjdzkkcnpbudi3mldvxpedmjjtlssd4duqa\"}, \"previous\": {}}}, \"dataschema\": \"2.0\", \"id\": \"173d66eb-9c08-419e-99a9-968fc9a22c42\", \"oracle\": {\"compartmentid\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\", \"ingestedtime\": \"2026-11-02T06:41:05.681Z\", \"loggroupid\": \"_Audit\", \"tenantid\": \"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma\"}, \"source\": \"AbstractSIEM\", \"specversion\": \"1.0\", \"time\": \"2026-11-02T06:41:03.582Z\", \"type\": \"com.oraclecloud.identityControlPlane.AddUserToGroup\", \"abstract_oci\": {\"stream\": \"audit\", \"region\": \"us-phoenix-1\", \"search_target\": \"\\\"ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma/_Audit_Include_Subcompartment\\\"\", \"collected_at\": \"2026-11-02T12:54:10.537Z\"}}",
+    "outcome": "success",
+    "reason": "AbstractSIEM AddUserToGroup succeeded"
+   },
+   "data_stream": {
+    "dataset": "zz-oci-e2e-pull",
+    "namespace": "N4cm-UHY6b.oci_security_logs.0_0_4"
+   },
+   "@timestamp": "2026-11-02T06:41:03.582Z",
+   "ingested_time": "2026-11-02T12:54:10.546Z",
+   "cloud": {
+    "account_id": "ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma",
+    "availability_zone": "AD3",
+    "project_id": "ocid1.tenancy.oc1..aaaaaaaaist2mvvhw4ojpz2dldjl4g33fwgnvzc72e2c5znhhjcfwfkjpcma",
+    "project_name": "absec-fe",
+    "provider": "oracle",
+    "region": "us-phoenix-1"
+   },
+   "resource": [
+    {
+     "id": "ocid1.group.oc1..aaaaaaaavw5rfuf53mayzfwuvu4tfw53d4nfafqg662ap552c2mzvmjy4b7q",
+     "type": "group"
+    }
+   ],
+   "related": {
+    "ipv4": [
+     "44.219.72.182"
+    ],
+    "user": [
+     "iammrherb@aliensfault.com"
+    ]
+   },
+   "http": {
+    "request": {
+     "id": "8f6230ce9c0b472c810ae0803d52eee4",
+     "method": "POST"
+    },
+    "response": {
+     "status_code": 200.0
+    }
+   },
+   "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36 Edg/156.0.0.0",
+   "aggregation_count": 1.0,
+   "severity": null,
+   "message": null,
+   "user": null,
+   "source_port": null,
+   "host_name": null,
+   "host_ipv4": null,
+   "group": null,
+   "service": null,
+   "dest_ipv4": null
+  }
+ ]
+}
