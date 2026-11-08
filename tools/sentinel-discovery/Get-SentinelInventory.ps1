@@ -69,7 +69,7 @@ Set-StrictMode -Version 1.0
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
-$KitVersion = '1.2.1 (2026-11-02)'
+$KitVersion = '1.2.2 (2026-11-02)'
 
 # ---------------------------------------------------------------------------------------------
 # Pinned API versions. Each one was checked on Microsoft Learn on 2026-10-25 (see SOURCES.md).
@@ -462,12 +462,12 @@ $Kql.ConnectorHealth = @'
 let window = {DAYS}d;
 SentinelHealth
 | where TimeGenerated > ago(window)
-| where SentinelResourceType == "Data connector"
+| where SentinelResourceType =~ "Data connector"
 | summarize arg_max(TimeGenerated, Status, Description, OperationName, SentinelResourceKind, Reason) by SentinelResourceName, SentinelResourceId
 | join kind=leftouter (
     SentinelHealth
     | where TimeGenerated > ago(window)
-    | where SentinelResourceType == "Data connector"
+    | where SentinelResourceType =~ "Data connector"
     | summarize Failures = countif(Status == "Failure"), Successes = countif(Status == "Success"), Events = count() by SentinelResourceId
   ) on SentinelResourceId
 | project ConnectorName = SentinelResourceName, ConnectorKind = SentinelResourceKind, LastStatus = Status, LastOperation = OperationName,
@@ -476,7 +476,7 @@ SentinelHealth
 $Kql.RuleHealth = @'
 SentinelHealth
 | where TimeGenerated > ago({DAYS}d)
-| where SentinelResourceType == "Analytics rule"
+| where SentinelResourceType =~ "Analytics rule"
 | summarize Runs = count(), Failures = countif(Status == "Failure"), LastRunUtc = max(TimeGenerated)
             by RuleName = SentinelResourceName, RuleKind = SentinelResourceKind, SentinelResourceId
 '@

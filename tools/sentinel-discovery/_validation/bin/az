@@ -323,6 +323,9 @@ def route_la(body):
         if '"Data connector"' in q:
             return la([('ConnectorName', 'string'), ('ConnectorKind', 'string'), ('LastStatus', 'string'), ('LastOperation', 'string'), ('LastReason', 'string'), ('LastDescription', 'string'), ('LastEventUtc', 'datetime'), ('Failures', 'long'), ('Successes', 'long'), ('Events', 'long'), ('SentinelResourceId', 'string')],
                       [['Office 365', 'Office365', 'Success', 'Data fetch status change', '', 'Data fetch succeeded', '2026-10-24T10:00:00Z', 0, 30, 30, '/x/office365']])
+        # Live SentinelHealth spells it 'Analytics Rule' while Learn writes 'Analytics rule': a case-sensitive == matches nothing.
+        if 'SentinelResourceType =~' not in q:
+            return la([('RuleName', 'string'), ('RuleKind', 'string'), ('SentinelResourceId', 'string'), ('Runs', 'long'), ('Failures', 'long'), ('LastRunUtc', 'datetime')], [])
         return la([('RuleName', 'string'), ('RuleKind', 'string'), ('SentinelResourceId', 'string'), ('Runs', 'long'), ('Failures', 'long'), ('LastRunUtc', 'datetime')],
                   [['NRT Fortinet deny burst', 'NRT', '/x/nrt', 43200, 2, '2026-10-25T01:59:00Z']])
     if q.startswith('Heartbeat'):

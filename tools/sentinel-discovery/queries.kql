@@ -67,12 +67,12 @@ Usage
 let window = 30d;
 SentinelHealth
 | where TimeGenerated > ago(window)
-| where SentinelResourceType == "Data connector"
+| where SentinelResourceType =~ "Data connector"
 | summarize arg_max(TimeGenerated, Status, Description, OperationName, SentinelResourceKind, Reason) by SentinelResourceName, SentinelResourceId
 | join kind=leftouter (
     SentinelHealth
     | where TimeGenerated > ago(window)
-    | where SentinelResourceType == "Data connector"
+    | where SentinelResourceType =~ "Data connector"
     | summarize Failures = countif(Status == "Failure"), Successes = countif(Status == "Success"), Events = count() by SentinelResourceId
   ) on SentinelResourceId
 | project ConnectorName = SentinelResourceName, ConnectorKind = SentinelResourceKind, LastStatus = Status, LastOperation = OperationName,
@@ -83,7 +83,7 @@ SentinelHealth
 // Analytics rule runs and failures from SentinelHealth (same prerequisite as A4).
 SentinelHealth
 | where TimeGenerated > ago(30d)
-| where SentinelResourceType == "Analytics rule"
+| where SentinelResourceType =~ "Analytics rule"
 | summarize Runs = count(), Failures = countif(Status == "Failure"), LastRunUtc = max(TimeGenerated)
             by RuleName = SentinelResourceName, RuleKind = SentinelResourceKind, SentinelResourceId
 // @end

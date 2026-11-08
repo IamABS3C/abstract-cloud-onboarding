@@ -124,7 +124,7 @@ foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     Check (-not (Select-String -Path (Join-Path $out 'workbooks.csv') -Pattern 'summarize count' -Quiet)) 'workbooks: query text not written'
     if ($scenario -ne 'denied') { Check ((Csv $out 'workspace.csv').SentinelDataLakeResourceIds -like '*sentinelplatformservices/lake1') 'data lake: onboarding resource reported in workspace.csv' }
     Check ((Csv $out 'playbooks.csv').Name -eq 'pb-enrich') 'playbooks: Sentinel-triggered Logic App listed'
-    # 1.2.1 areas
+    # 1.2.2 areas
     if ($scenario -eq 'denied') {
         Check ((Csv $out 'read_errors.csv' | Where-Object { $_.Area -eq 'licenses' -and $_.SuggestedRole -like '*Global Reader*' }).Count -ge 1) 'denied: Graph 403 recorded with the Entra role to grant'
     } else {
@@ -144,6 +144,7 @@ foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     Check ($pa.Count -eq 2 -and $deny.Count -eq 1 -and $deny[0].MayBlockDeploy -eq 'true') 'policy: only assignments that reach the workspace RG; parameterised Deny effect resolved'
     Check ($mod.Count -eq 1 -and $mod[0].Scope -like '/providers/Microsoft.Management/managementGroups/*' -and $mod[0].MayBlockDeploy -eq 'true') 'policy: management-group assignment read (scope above the subscription); Modify that turns off public access flagged'
     Check ((Csv $out 'key_vaults.csv').Name -eq 'kv-sec') 'key vaults listed'
+    if ($scenario -ne 'denied') { Check ([bool]((Csv $out 'analytic_rule_health.csv') | Where-Object RuleName -eq 'NRT Fortinet deny burst')) 'rule health: SentinelHealth resource type matched case-insensitively (live data says "Analytics Rule")' }
     $prof = Csv $out 'table_profile.csv'
     Check ([bool]($prof | Where-Object { $_.TableName -eq 'AzureDiagnostics' -and $_.Value2 -eq 'AzureFirewallNetworkRule' })) 'profile: Analytics table broken down'
     Check (-not ($prof | Where-Object { $_.TableName -in @('Event', 'SecurityEvent') })) 'profile: Basic-plan and unknown-plan tables never profiled'

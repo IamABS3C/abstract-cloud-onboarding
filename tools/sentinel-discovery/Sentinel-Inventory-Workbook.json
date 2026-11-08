@@ -192,7 +192,7 @@
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "let window = 30d;\nSentinelHealth\n| where TimeGenerated > ago(window)\n| where SentinelResourceType == \"Data connector\"\n| summarize arg_max(TimeGenerated, Status, Description, OperationName, SentinelResourceKind, Reason) by SentinelResourceName, SentinelResourceId\n| join kind=leftouter (\n    SentinelHealth\n    | where TimeGenerated > ago(window)\n    | where SentinelResourceType == \"Data connector\"\n    | summarize Failures = countif(Status == \"Failure\"), Successes = countif(Status == \"Success\"), Events = count() by SentinelResourceId\n  ) on SentinelResourceId\n| project ConnectorName = SentinelResourceName, ConnectorKind = SentinelResourceKind, LastStatus = Status, LastOperation = OperationName,\n          LastReason = Reason, LastDescription = Description, LastEventUtc = TimeGenerated, Failures, Successes, Events, SentinelResourceId",
+        "query": "let window = 30d;\nSentinelHealth\n| where TimeGenerated > ago(window)\n| where SentinelResourceType =~ \"Data connector\"\n| summarize arg_max(TimeGenerated, Status, Description, OperationName, SentinelResourceKind, Reason) by SentinelResourceName, SentinelResourceId\n| join kind=leftouter (\n    SentinelHealth\n    | where TimeGenerated > ago(window)\n    | where SentinelResourceType =~ \"Data connector\"\n    | summarize Failures = countif(Status == \"Failure\"), Successes = countif(Status == \"Success\"), Events = count() by SentinelResourceId\n  ) on SentinelResourceId\n| project ConnectorName = SentinelResourceName, ConnectorKind = SentinelResourceKind, LastStatus = Status, LastOperation = OperationName,\n          LastReason = Reason, LastDescription = Description, LastEventUtc = TimeGenerated, Failures, Successes, Events, SentinelResourceId",
         "size": 0,
         "title": "Data connector health (SentinelHealth)",
         "timeContext": {
@@ -453,7 +453,7 @@
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "SentinelHealth\n| where TimeGenerated > ago(30d)\n| where SentinelResourceType == \"Analytics rule\"\n| summarize Runs = count(), Failures = countif(Status == \"Failure\"), LastRunUtc = max(TimeGenerated)\n            by RuleName = SentinelResourceName, RuleKind = SentinelResourceKind, SentinelResourceId",
+        "query": "SentinelHealth\n| where TimeGenerated > ago(30d)\n| where SentinelResourceType =~ \"Analytics rule\"\n| summarize Runs = count(), Failures = countif(Status == \"Failure\"), LastRunUtc = max(TimeGenerated)\n            by RuleName = SentinelResourceName, RuleKind = SentinelResourceKind, SentinelResourceId",
         "size": 0,
         "title": "Analytics rule runs and failures (SentinelHealth)",
         "timeContext": {
