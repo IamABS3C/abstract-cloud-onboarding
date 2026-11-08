@@ -3,7 +3,7 @@
   "contentVersion": "1.0.0.0",
   "metadata": {
     "title": "Abstract Security - Insights & Detections pull (API connector)",
-    "description": "A scheduled Logic App that PULLS Abstract Security insights/detections (with ASTRO verdicts, risk, and reduction stats) from the Abstract API into a Sentinel custom table (AbstractInsights_CL) via the Log Analytics Data Collector API. This enables the Abstract x Sentinel comparison EVEN WHEN Sentinel is not the Abstract data destination: raw telemetry can stay in Abstract's lake while Abstract's higher-order insights/detections land in Sentinel for side-by-side coverage, fidelity, and TCO analysis. Pairs with the Competitive & TCO Command Center workbook.",
+    "description": "A scheduled Logic App that PULLS Abstract Security insights/detections (with ASTRO verdicts and risk) from the Abstract API into a Sentinel custom table (AbstractInsights_CL) via the Log Analytics Data Collector API. Abstract insights then reach Sentinel even when Sentinel is not the destination for raw events.",
     "prerequisites": "Abstract API key + vendor account id; the Log Analytics workspace id + primary key (for the Data Collector API). Prefer Key Vault for both secrets in production. Endpoint confirmed against the Abstract Security API (GET /v1/insights/, Bearer + X-AS-Vendor-Account-ID, paginated).",
     "author": "Abstract Security - Solutions Engineering"
   },

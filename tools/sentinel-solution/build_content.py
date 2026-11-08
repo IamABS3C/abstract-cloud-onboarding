@@ -12,7 +12,7 @@ Output: content.json, an ARM template that main.bicep deploys as a module after 
 deploys a contentTemplate (so Content hub lists it under the solution) and, behind a deploy* switch, the live
 resource with metadata linking it to the solution (so one deployment leaves everything running).
 
-Left out on purpose: the Competitive & TCO workbook, the Insights & Detections API connector (its Logic App is not
+Left out on purpose: the Insights & Detections API connector (its Logic App is not
 part of this solution), and the Security Copilot plugin and agent (YAML that ARM cannot deploy).
 
 Run from the repo root: python3 tools/sentinel-solution/build_content.py [--check]
@@ -40,7 +40,6 @@ NS = uuid.UUID("6f0b6b8e-5d2a-4c1e-9a55-2f0c5e1b7a10")      # namespace for the 
 DISCOVERY_WB_ID = str(uuid.uuid5(NS, "workbook/sentinel-discovery"))
 CONNECTOR_ID = "a05f654e-4beb-537f-bc76-a086be9a1df8"
 
-DROP_WORKBOOK = "f2a3b4c5-6d7e-5f8a-9b0c-1d2e3f4a5b6c"     # Competitive & TCO Command Center
 DROP_CONNECTOR = "AbstractSecurityInsightsAPI"
 FINDING_RULE_ID = str(uuid.uuid5(uuid.UUID("6f0b6b8e-5d2a-4c1e-9a55-2f0c5e1b7a10"), "rule/abstract-finding"))
 RULE_QUERIES = {"c0543ccb-b53d-5e56-917f-9210def2c413": "high-or-critical-event.kql",
@@ -276,8 +275,6 @@ def build():
                                      f"AnalyticsRule-{cid}")])
         elif t == "Microsoft.Insights/workbooks":
             cid = r["name"].split("'")[-2]
-            if cid == DROP_WORKBOOK:
-                continue
             pid = f"[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'{cid}'))]"
             r = copy.deepcopy(r)
             data = json.loads(r["properties"]["serializedData"])

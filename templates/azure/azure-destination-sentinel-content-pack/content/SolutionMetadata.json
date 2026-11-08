@@ -36,8 +36,7 @@
   ],
   "Workbooks": [
     "workbooks/abstract-pipeline-overview.workbook.json",
-    "workbooks/abstract-value-roi.workbook.json",
-    "workbooks/abstract-competitive-tco.workbook.json"
+    "workbooks/abstract-value-roi.workbook.json"
   ],
   "Playbooks": [
     "playbooks/abstract-enrich-incident.json",

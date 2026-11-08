@@ -28,3 +28,6 @@ app/web/.deploy.zip
 # created in the checkout by mistake. Narrower than *key*.json, which would also hide tracked names such
 # as azure-access-key-vault-secrets-reader.json.
 *key.json
+
+# Material that must never ship publicly (competitive and pricing claims): kept for reference only.
+tools/sentinel-solution/private/

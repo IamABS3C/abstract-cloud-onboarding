@@ -68,7 +68,7 @@ az group create -n RESOURCE_GROUP -l LOCATION   # skip if it exists
 - Three hunting queries: Abstract_RareProduct, Abstract_HighRiskIdentities, Abstract_DailyValueSummary
 - Two scheduled analytics rules, installed disabled
 - Three automation rules, installed disabled and scoped to this pack's two rules
-- Three workbooks
+- Two workbooks: Pipeline Overview and Value &amp; ROI
 - Three playbooks as nested deployments: enrich, verdict and tune
 
 ## Never touches

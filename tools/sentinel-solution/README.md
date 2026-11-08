@@ -39,7 +39,7 @@ One Azure Resource Manager deployment sets up everything needed to receive Abstr
 The analytics rules call no workspace function: not `ASim_AbstractEvent`, `_Im_*` or the `im*` parsers. Defender custom detections cannot call workspace functions, so this removes that blocker; running them as Defender custom detections has not been tested. Each rule reads both the Abstract table and the ASim tables, because with one copy on, ASIM-mapped events are only in the ASim tables. Abstract rows in the ASim tables carry `AdditionalFields.AbstractEventId`.
 
 Not included:
-- The Competitive & TCO workbook.
+- The Competitive & TCO workbook. It is no longer in the content pack either; the only copy is `tools/sentinel-solution/private/` (gitignored, never published).
 - The Insights & Detections API connector. Its Logic App is not part of this solution.
 - The Security Copilot plugin and agent. They are YAML, which ARM cannot deploy.
 
