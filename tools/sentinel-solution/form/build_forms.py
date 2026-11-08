@@ -28,6 +28,13 @@ AZURE = REPO / "templates" / "azure"
 SOLUTION = AZURE / "azure-destination-sentinel-solution"
 ASIM_ROUTES = AZURE / "_modules" / "sentinel" / "sentinel-asim-routes.generated.json"
 VENDORS = SOLUTION / "content" / "native-vendors.json"
+
+
+def _brand(doc):
+    import sys
+    sys.path.insert(0, str(HERE.parent / "brand"))
+    import apply_brand
+    return apply_brand.brand_document(doc)
 TEMPLATE_SPEC = SOLUTION / "content" / "template-spec"
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -937,7 +944,7 @@ def main(check: bool = False) -> int:
             (TEMPLATE_SPEC / "templateSpec.installer.json", installer(form)))
     stale = 0
     for path, doc in docs:
-        text = json.dumps(doc, indent=2, ensure_ascii=False) + "\n"
+        text = json.dumps(_brand(doc), indent=2, ensure_ascii=False) + "\n"
         if check:
             if not path.is_file() or path.read_text() != text:
                 print(f"stale: {path.relative_to(REPO)}")

@@ -501,14 +501,21 @@ pull_conn_params = {
     "apiKey": {"defaultValue": "apiKey", "type": "securestring", "minLength": 1},
 }
 
+def _brand(doc):
+    import sys
+    sys.path.insert(0, str(HERE.parent / "sentinel-solution/brand"))
+    import apply_brand
+    return apply_brand.brand_document(doc)
+
+
 if __name__ == "__main__":
     out = HERE / "push"
     out.mkdir(exist_ok=True)
-    (out / "mainTemplate.json").write_text(json.dumps(push_pkg, indent=2) + "\n")
+    (out / "mainTemplate.json").write_text(json.dumps(_brand(push_pkg), indent=2) + "\n")
     # Source parts, laid out like an Azure-Sentinel Solutions/<name>/Data Connectors/<x>_ccf folder, for review.
     (out / "DCR.json").write_text(json.dumps(push_dcr, indent=2) + "\n")
     (out / "tables.json").write_text(json.dumps(push_tables, indent=2) + "\n")
-    (out / "connectorDefinition.json").write_text(json.dumps({"kind": "Customizable", "properties": {"connectorUiConfig": ui}}, indent=2) + "\n")
+    (out / "connectorDefinition.json").write_text(json.dumps(_brand({"kind": "Customizable", "properties": {"connectorUiConfig": ui}}), indent=2) + "\n")
     (out / "dataConnector.json").write_text(json.dumps(push_connector, indent=2) + "\n")
 
     pull = package(PULL_DEF, PULL_CONN, pull_ui, pull_dcr, pull_tables, pull_connector, pull_conn_params,
@@ -518,7 +525,7 @@ if __name__ == "__main__":
     pull["variables"]["_solutionName"] = SOLUTION_NAME + " Insights"
     out = HERE / "pull"
     out.mkdir(exist_ok=True)
-    (out / "mainTemplate.json").write_text(json.dumps(pull, indent=2) + "\n")
+    (out / "mainTemplate.json").write_text(json.dumps(_brand(pull), indent=2) + "\n")
     (out / "DCR.json").write_text(json.dumps(pull_dcr, indent=2) + "\n")
     (out / "dataConnector.json").write_text(json.dumps(pull_connector, indent=2) + "\n")
     print(f"push: {len(flows)} dataflows -> " + ", ".join(f['outputStream'] for f in flows))

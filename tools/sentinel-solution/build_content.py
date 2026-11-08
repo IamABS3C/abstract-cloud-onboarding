@@ -386,11 +386,17 @@ def build():
     return json.dumps(template, indent=2) + "\n"
 
 
+def _brand_text(text):
+    sys.path.insert(0, str(REPO / "tools/sentinel-solution/brand"))
+    import apply_brand
+    return apply_brand.brand_text(text)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="exit 1 if content.json is stale")
     a = ap.parse_args()
-    text = build()
+    text = _brand_text(build())
     if a.check:
         if not OUT.is_file() or OUT.read_text() != text:
             print("content/content.json is stale: run tools/sentinel-solution/build_content.py", file=sys.stderr)

@@ -63,6 +63,13 @@ def tgz(files):
     return out.getvalue()
 
 
+def _brand(doc):
+    import sys
+    sys.path.insert(0, str(TOOLS.parent / "sentinel-solution/brand"))
+    import apply_brand
+    return apply_brand.brand_document(doc)
+
+
 def build_payload():
     j = lambda o: (json.dumps(o, indent=1, sort_keys=True) + '\n').encode()
     kit_files = {'Get-SentinelInventory.ps1': (KIT / 'Get-SentinelInventory.ps1').read_bytes(), 'az': (HERE / 'payload' / 'az-shim.ps1').read_bytes()}
@@ -80,7 +87,7 @@ def build_payload():
         manifest['bundles'][name] = {'sha256': hashlib.sha256(blob).hexdigest(), 'b64Chars': len(b64), 'files': sorted(files)}
         for f, data in files.items():
             manifest['sources'][f'{name}/{f}'] = hashlib.sha256(data).hexdigest()
-    out['workbook.json'] = (json.dumps(wb, indent=1) + '\n').encode()
+    out['workbook.json'] = (json.dumps(_brand(wb), indent=1) + '\n').encode()
     out['manifest.json'] = j(manifest)
     return out, manifest
 

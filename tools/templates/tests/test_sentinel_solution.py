@@ -41,3 +41,8 @@ def test_sentinel_discovery_template():
     """The discovery template's payload, route mapping and tier maths."""
     tests = Path(__file__).resolve().parents[2] / "sentinel-discovery-deploy" / "tests" / "test_discovery_template.py"
     assert pytest_main_exit(tests) == 0
+
+
+def test_sentinel_brand_merged():
+    tests = Path(__file__).resolve().parents[2] / "sentinel-solution" / "brand" / "tests" / "test_brand_merged.py"
+    assert pytest_main_exit(tests) == 0
