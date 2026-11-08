@@ -2,6 +2,7 @@
 // Reads the tables directly and calls no workspace function (Defender custom detections cannot call them).
 // The Abstract table holds what no ASIM dataflow took (findings, alerts and unmapped events); the ASim
 // tables hold the Abstract events the ASIM dataflows took, recognised by AdditionalFields.AbstractEventId.
+// When the deployment stores a vendor's events only in that vendor's table (excludeNativeVendorsFromAsim), that table is read too.
 let lookback = 1h;
 union isfuzzy=true
     (AbstractEventLogs_CL
@@ -18,5 +19,11 @@ union isfuzzy=true
         | project TimeGenerated, AbstractSeverity = "high", EventProduct, EventMessage = column_ifexists("EventMessage", ""),
             SrcIpAddr = column_ifexists("SrcIpAddr", ""),
             ActorUsername = coalesce(column_ifexists("ActorUsername", ""), column_ifexists("TargetUsername", "")),
-            AbstractInsightId = tostring(AdditionalFields.AbstractEventId), SourceTable = Type)
+            AbstractInsightId = tostring(AdditionalFields.AbstractEventId), SourceTable = Type),
+    (OktaV2_CL
+        | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'okta')
+        | where TimeGenerated > ago(lookback)
+        | where EventSeverity == "High"
+        | project TimeGenerated, AbstractSeverity = "high", EventProduct = "Okta", EventMessage, SrcIpAddr, ActorUsername,
+            AbstractInsightId = EventOriginalUid, SourceTable = "OktaV2_CL")
 | project TimeGenerated, AbstractSeverity, EventProduct, EventMessage, SrcIpAddr, ActorUsername, AbstractInsightId, SourceTable

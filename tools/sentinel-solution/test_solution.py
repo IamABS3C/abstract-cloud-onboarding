@@ -112,7 +112,13 @@ def main():
     # 4. rule queries
     rules = [r for r in walk(main_t) if isinstance(r.get("type"), str)
              and (r["type"].endswith("/alertRules") or r["type"] == "Microsoft.SecurityInsights/AlertRuleTemplates")]
-    bad = [(r["properties"]["displayName"], m.group(0)) for r in rules for m in [FUNCTION_CALL.search(r["properties"]["query"])] if m]
+    # A rule query is an ARM expression over a content.json variable; check the KQL it resolves to.
+    def rule_kql(q):
+        m = re.search(r"variables\('(\w+)'\)", q)
+        return content["variables"][m.group(1)] if q.startswith("[") and m else q
+    bad = [(r["properties"]["displayName"], m.group(0)) for r in rules for m in [FUNCTION_CALL.search(rule_kql(r["properties"]["query"]))] if m]
+    check("every rule query carries the vendor-table placeholder",
+          all("__ABSTRACT_NATIVE_VENDORS__" in rule_kql(r["properties"]["query"]) for r in rules), f"{len(rules)} rule objects")
     check("no rule query calls a workspace function (ASim_AbstractEvent, _Im_*, im*/ASim* parsers)",
           bool(rules) and not bad, f"{len(rules)} rule objects checked; offenders={bad}")
 

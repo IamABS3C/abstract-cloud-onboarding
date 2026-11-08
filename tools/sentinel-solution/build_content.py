@@ -20,6 +20,7 @@ Run from the repo root: python3 tools/sentinel-solution/build_content.py [--chec
 import argparse
 import copy
 import json
+import re
 import subprocess
 import sys
 import uuid
@@ -43,6 +44,7 @@ DROP_WORKBOOK = "f2a3b4c5-6d7e-5f8a-9b0c-1d2e3f4a5b6c"     # Competitive & TCO C
 DROP_CONNECTOR = "AbstractSecurityInsightsAPI"
 RULE_QUERIES = {"c0543ccb-b53d-5e56-917f-9210def2c413": "high-or-critical-event.kql",
                 "7918c399-841e-5466-ade1-8dc5ac08a6c5": "auth-failures-then-success.kql"}
+RULE_VARS = {"c0543ccb-b53d-5e56-917f-9210def2c413": "ruleHighOrCritical", "7918c399-841e-5466-ade1-8dc5ac08a6c5": "ruleAuthFailures"}
 PLAYBOOK_AUTOMATION = {"e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80", "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091"}
 
 # The parser reads where the deployment stored events: main.bicep passes parserReadsAsim and parserNativeVendors.
@@ -50,17 +52,53 @@ PARSER_KQL = HERE / "content" / "parsers" / "ASim_AbstractEvent.kql"
 PARSER_QUERY = ("[replace(replace(variables('parserQuery'), '__ABSTRACT_READ_ASIM__', if(parameters('parserReadsAsim'), 'true', 'false')), "
                 "'__ABSTRACT_NATIVE_VENDORS__', string(parameters('parserNativeVendors')))]")
 
+NATIVE_VENDORS = "__ABSTRACT_NATIVE_VENDORS__"
+
+
+def native_expr(variable):
+    """An ARM expression: the KQL in that variable, with the deployment's vendor-table list filled in."""
+    return f"[replace(variables('{variable}'), '{NATIVE_VENDORS}', string(parameters('parserNativeVendors')))]"
+
+
+# Tiles that counted only AbstractEventLogs_CL now read the parser, so events the store-once routes moved are counted.
+TABLE_ONLY = re.compile(r"AbstractEventLogs_CL(\s*\|\s*extend AbstractEvent = iff\(isnotnull\(column_ifexists\('AbstractEvent', "
+                        r"dynamic\(null\)\)\), column_ifexists\('AbstractEvent', dynamic\(null\)\), pack_all\(\)\), "
+                        r"Message = tostring\(column_ifexists\('Message', ''\)\))?")
+
+
+def read_parser(query):
+    """Point one workbook or hunting query at ASim_AbstractEvent. Enrichment percentages stay per row that can carry them."""
+    q = TABLE_ONLY.sub("ASim_AbstractEvent", query)
+    if "RiskScored = countif" in q:
+        q = (q.replace("summarize Total = count(),", "summarize Total = count(), Carried = countif(AbstractSourceTable == 'AbstractEventLogs_CL'),")
+             .replace("100.0*RiskScored/Total", "100.0*RiskScored/max_of(Carried, 1)")
+             .replace("100.0*Tagged/Total", "100.0*Tagged/max_of(Carried, 1)")
+             .replace("project ['Events']=Total,", "project ['Events']=Total, ['Events with enrichment fields']=Carried,"))
+    return q
+
+
 ASIM_TABLES = ["ASimAuditEventLogs", "ASimAuthenticationEventLogs", "ASimDnsActivityLogs", "ASimFileEventLogs",
                "ASimNetworkSessionLogs", "ASimProcessEventLogs", "ASimRegistryEventLogs", "ASimWebSessionLogs"]
 ABSTRACT_ROWS = ("union isfuzzy=true (AbstractEventLogs_CL | project TimeGenerated), "
                  f"(union isfuzzy=true {', '.join(ASIM_TABLES)} "
-                 "| where isnotnull(AdditionalFields.AbstractEventId) | project TimeGenerated)")
+                 "| where isnotnull(AdditionalFields.AbstractEventId) | project TimeGenerated), "
+                 f"(OktaV2_CL | where set_has_element(dynamic({NATIVE_VENDORS}), 'okta') | project TimeGenerated))")
 
 ABBREV = {"AnalyticsRule": "ar", "HuntingQuery": "hq", "Parser": "pr", "Workbook": "wb", "Playbook": "pl",
           "DataConnector": "dc"}
 
 SWITCH = {"DataConnector": "deployDataConnectors", "Parser": "deployParsers", "AnalyticsRule": "deployAnalyticsRules",
           "HuntingQuery": "deployHuntingQueries", "Workbook": "deployWorkbooks", "Playbook": "deployPlaybooks"}
+
+
+def walk(obj):
+    if isinstance(obj, dict):
+        yield obj
+        for v in obj.values():
+            yield from walk(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from walk(v)
 
 
 def esc(obj):
@@ -137,12 +175,9 @@ def rewrite_connector(res):
         "Microsoft's ASim tables. The status below counts Abstract rows in both.")
     ui["graphQueriesTableName"] = "AbstractEventLogs_CL"
     ui["graphQueries"] = [{"metricName": "Abstract events received", "legend": "Abstract (Abstract table + ASim tables)",
-                           "baseQuery": ABSTRACT_ROWS}]
-    ui["dataTypes"] = [{"name": "AbstractEventLogs_CL",
-                        "lastDataReceivedQuery": ABSTRACT_ROWS + "\n| summarize Time = max(TimeGenerated)\n| where isnotempty(Time)"}]
-    ui["connectivityCriteria"] = [{"type": "IsConnectedQuery", "value": [
-        ABSTRACT_ROWS + "\n| where TimeGenerated > ago(7d)\n| summarize LastLogReceived = max(TimeGenerated)"
-        "\n| project IsConnected = LastLogReceived > ago(3d)"]}]
+                           "baseQuery": native_expr("connectorBase")}]
+    ui["dataTypes"] = [{"name": "AbstractEventLogs_CL", "lastDataReceivedQuery": native_expr("connectorLast")}]
+    ui["connectivityCriteria"] = [{"type": "IsConnectedQuery", "value": [native_expr("connectorConnected")]}]
     ui["instructionSteps"] = [
         {"title": "1. Azure side: done by this solution",
          "description": "The deployment created the Data Collection Endpoint, the Data Collection Rule, "
@@ -211,13 +246,15 @@ def build():
             r = copy.deepcopy(r)
             if kind == "Parser":
                 r["properties"]["query"] = PARSER_QUERY
+            if name == "Abstract_DailyValueSummary":
+                r["properties"]["query"] = read_parser(r["properties"]["query"])
             live = copy.deepcopy(r)
             add_item(kind, cid, p["displayName"], [live], f"{kind}-{cid}", pid,
                      f"[parameters('{SWITCH[kind]}')]", [copy.deepcopy(r), metadata(kind, cid, pid, f"{kind}-{cid}")])
         elif t.endswith("alertRules"):
             cid = r["name"].split("/")[-1].rstrip("')]")
             live = copy.deepcopy(r)
-            live["properties"]["query"] = (HERE / "content" / "rules" / RULE_QUERIES[cid]).read_text()
+            live["properties"]["query"] = native_expr(RULE_VARS[cid])
             if "AbstractInsightId" in live["properties"].get("customDetails", {}):
                 pass
             pid = (f"[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'),"
@@ -238,6 +275,9 @@ def build():
             r = copy.deepcopy(r)
             data = json.loads(r["properties"]["serializedData"])
             data.pop("$schema", None)     # a schema URL on a public repository; the portal does not need it
+            for tile in walk(data):
+                if isinstance(tile.get("query"), str):
+                    tile["query"] = read_parser(tile["query"])
             r["properties"]["serializedData"] = json.dumps(data)
             live = copy.deepcopy(r)
             add_item("Workbook", cid, r["properties"]["displayName"], [live], f"Workbook-{cid}", pid,
@@ -333,7 +373,12 @@ def build():
             "parserReadsAsim": {"type": "bool", "defaultValue": False},
             "parserNativeVendors": {"type": "array", "defaultValue": []},
         },
-        "variables": {"solutionId": SOLUTION_ID, "logo": logo, "parserQuery": PARSER_KQL.read_text()},
+        "variables": {"solutionId": SOLUTION_ID, "logo": logo, "parserQuery": PARSER_KQL.read_text(),
+                      "connectorBase": ABSTRACT_ROWS,
+                      "connectorLast": ABSTRACT_ROWS + "\n| summarize Time = max(TimeGenerated)\n| where isnotempty(Time)",
+                      "connectorConnected": ABSTRACT_ROWS + "\n| where TimeGenerated > ago(7d)\n| summarize LastLogReceived = max(TimeGenerated)"
+                                                             "\n| project IsConnected = LastLogReceived > ago(3d)",
+                      **{v: (HERE / "content" / "rules" / RULE_QUERIES[c]).read_text() for c, v in RULE_VARS.items()}},
         "resources": [pkg] + templates + out_res,
         "outputs": {"contentTemplateCount": {"type": "int", "value": len(templates)},
                     "packageId": {"type": "string", "value": PACKAGE_ID}},

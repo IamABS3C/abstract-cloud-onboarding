@@ -14,7 +14,9 @@
 // The lake table (Auxiliary plan) is not read: the query API does not serve it.
 // The deployment fills in __ABSTRACT_READ_ASIM__ and __ABSTRACT_NATIVE_VENDORS__
 // from the routes it built, so the parser never counts one event twice.
-// AbstractSourceTable names the table each row came from.
+// AbstractSourceTable names the table each row came from. AbstractEvent is one bag per row in every case, so tiles that
+// read AbstractEvent.product, .severity or .aggregation_count work on all of them. risk_score, identity and tags are carried
+// only on rows in AbstractEventLogs_CL, so a tile that measures them counts those rows.
 // =============================================================================
 let ASim_AbstractEvent = (disabled: bool = false) {
     let readAsim = __ABSTRACT_READ_ASIM__;
@@ -50,7 +52,7 @@ let ASim_AbstractEvent = (disabled: bool = false) {
     let asimRows = union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs,
             ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs,
             (datatable(TimeGenerated: datetime)[])
-        | extend _af = column_ifexists('AdditionalFields', dynamic(null))
+        | extend _row = pack_all(), _af = column_ifexists('AdditionalFields', dynamic(null))
         | where readAsim and isnotnull(_af.AbstractEventId)
         | extend
             EventVendor      = tostring(column_ifexists('EventVendor', '')),
@@ -76,8 +78,11 @@ let ASim_AbstractEvent = (disabled: bool = false) {
             AbstractMatchedRules = _af.AbstractMatchedRules,
             AbstractTags     = dynamic(null),
             AbstractTimestamp = TimeGenerated,
-            AbstractSourceTable = tostring(column_ifexists('Type', ''));
+            AbstractSourceTable = tostring(column_ifexists('Type', ''))
+        | extend AbstractEvent = bag_merge(pack('vendor', EventVendor, 'product', EventProduct, 'severity', tolower(EventSeverity),
+            'aggregation_count', EventCount, 'matched_rules', AbstractMatchedRules), _row);
     let oktaRows = union isfuzzy=true (OktaV2_CL | where set_has_element(nativeVendors, 'okta')), (datatable(TimeGenerated: datetime)[] | where false)
+        | extend _row = pack_all()
         | extend
             EventVendor      = 'Okta',
             EventProduct     = 'Okta',
@@ -102,9 +107,12 @@ let ASim_AbstractEvent = (disabled: bool = false) {
             AbstractMatchedRules = dynamic(null),
             AbstractTags     = dynamic(null),
             AbstractTimestamp = TimeGenerated,
-            AbstractSourceTable = 'OktaV2_CL';
+            AbstractSourceTable = 'OktaV2_CL'
+        | extend AbstractEvent = bag_merge(pack('vendor', EventVendor, 'product', EventProduct, 'severity', tolower(EventSeverity),
+            'aggregation_count', EventCount), _row);
     union isfuzzy=true abstractRows, asimRows, oktaRows
     | where not(disabled)
+    | project-away _af, _row
     | project-reorder
         TimeGenerated, EventVendor, EventProduct, EventType, EventResult, EventSeverity,
         SrcIpAddr, DstIpAddr, SrcPortNumber, DstPortNumber, ActorUsername, EventMessage,

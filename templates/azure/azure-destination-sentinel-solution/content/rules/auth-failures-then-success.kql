@@ -2,6 +2,7 @@
 // Reads the tables directly and calls no workspace function (Defender custom detections cannot call them).
 // Authentication events are in ASimAuthenticationEventLogs when the ASIM dataflows are on, and in the
 // Abstract table otherwise (or in both, when the one-copy option is off); one row per Abstract event id.
+// When the deployment stores a vendor's events only in that vendor's table (excludeNativeVendorsFromAsim), that table is read too.
 let lookback = 1h;
 let auth = union isfuzzy=true
     (AbstractEventLogs_CL
@@ -16,7 +17,12 @@ let auth = union isfuzzy=true
         | where TimeGenerated > ago(lookback)
         | where isnotnull(AdditionalFields.AbstractEventId)
         | project TimeGenerated, AbstractEventId = tostring(AdditionalFields.AbstractEventId), SrcIpAddr,
-            ActorUsername = TargetUsername, EventProduct, EventResult)
+            ActorUsername = TargetUsername, EventProduct, EventResult),
+    (OktaV2_CL
+        | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'okta')
+        | where TimeGenerated > ago(lookback)
+        | where EventOriginalType has_any ("user.session.start", "user.authentication")
+        | project TimeGenerated, AbstractEventId = EventOriginalUid, SrcIpAddr, ActorUsername, EventProduct = "Okta", EventResult)
     | extend _key = iff(isempty(AbstractEventId), strcat(tostring(TimeGenerated), SrcIpAddr, ActorUsername, EventResult), AbstractEventId)
     | summarize arg_max(TimeGenerated, *) by _key;
 let failures = auth
