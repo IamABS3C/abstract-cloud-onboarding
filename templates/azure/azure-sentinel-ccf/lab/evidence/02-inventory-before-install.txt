@@ -1,0 +1,6 @@
+# 2026-11-08T10:12:39Z RG resources
+Microsoft.OperationalInsights/workspaces	abstract-ccf-lab-ws
+Microsoft.OperationsManagement/solutions	SecurityInsights(abstract-ccf-lab-ws)
+# app registrations named Abstract*
+# workspace tables matching Abstract|Okta
+OktaSystemLogs

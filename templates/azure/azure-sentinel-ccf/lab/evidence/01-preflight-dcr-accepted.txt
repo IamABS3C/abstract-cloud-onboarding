@@ -1,0 +1,14 @@
+provisioningState Succeeded
+immutableId dcr-42f494f307924b3e8877fefe9880b7f7
+  Custom-AbstractEventLogs_CL
+  Microsoft-ASimAuditEventLogs
+  Microsoft-ASimAuthenticationEventLogs
+  Microsoft-ASimDnsActivityLogs
+  Microsoft-ASimFileEventLogs
+  Microsoft-ASimNetworkSessionLogs
+  Microsoft-ASimProcessEventLogs
+  Microsoft-ASimRegistryEventLogs
+  Microsoft-ASimWebSessionLogs
+  Custom-AbstractLake_CL
+  Custom-OktaV2_CL
+  Microsoft-CommonSecurityLog

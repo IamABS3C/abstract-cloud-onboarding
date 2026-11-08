@@ -1,0 +1,11 @@
+{
+  "err": null,
+  "res": [
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-ccf-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-ccf-lab-ws/providers/Microsoft.SecurityInsights/contentPackages/abstractsecurity.abstract-sentinel-ccf",
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-ccf-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-ccf-lab-ws/providers/Microsoft.SecurityInsights/contentTemplates/abstract-ccf-lab-ws-dc-dydkz46noqufo1.0.0",
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-ccf-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-ccf-lab-ws/providers/Microsoft.SecurityInsights/contentTemplates/abstract-ccf-lab-ws-dc-gwec42fozio2u1.0.0",
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-ccf-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-ccf-lab-ws/providers/Microsoft.SecurityInsights/dataConnectorDefinitions/AbstractSecurityPush",
+    "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-ccf-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-ccf-lab-ws/providers/Microsoft.SecurityInsights/metadata/DataConnector-AbstractSecurityPush"
+  ],
+  "state": "Succeeded"
+}
