@@ -606,8 +606,11 @@ def build() -> tuple[list, list, dict, str]:
              "vendor's table; install the vendor's solution from Content hub afterwards.", visible=f"[{IS_NEW_WS}]"),
         dropdown("nativeVendors", "Vendor tables",
                  "What: the vendors whose own Sentinel table this rule also fills. When: pick a vendor whose Microsoft "
-                 "solution you use, or plan to. Consequence: one dataflow per vendor; the vendor's events are stored in "
-                 "its table as well as AbstractEventLogs_CL.",
+                 "solution you use, or plan to. Consequence: one dataflow per vendor, and each event lands in exactly one "
+                 "vendor table: when several selected vendors match it, the first in this order takes it: "
+                 f"{', '.join(json.loads((SOLUTION / 'content' / 'lane-precedence.json').read_text())['order'])}. "
+                 "With store-once on (One copy, and Store each vendor event once), AbstractEventLogs_CL keeps only the "
+                 "events no vendor table, ASIM route or lake table takes; with it off, it also keeps every vendor event.",
                  vendor_values, default=[], multiselect=True, required=False),
         textbox("oktaDomain", "Okta domain",
                 "What: your Okta org domain, written to the DomainName column of OktaV2_CL as Microsoft's own Okta connector does. "

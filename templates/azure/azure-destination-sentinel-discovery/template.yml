@@ -179,3 +179,11 @@ cleanup_note: scripts/teardown.sh RESOURCE_GROUP shows what would be removed; wi
   role assignments on the workspace resource group and subscription, their deployment-history records,
   and then the discovery resource group with every report in it.
 live_test: static
+lint_skip:
+- check: 'arm-ttk:DeploymentTemplate Must Not Contain Hardcoded Uri'
+  reason: The two remaining hits are https://api.loganalytics.io, the Log Analytics query endpoint and token audience in the
+    inventory bootstrap script. ARM's environment() has no Log Analytics endpoint; the Resource Manager and storage hosts
+    come from environment().
+- check: 'arm-ttk:Template Should Not Contain Blanks'
+  reason: The blanks are inside the workbook's serializedData string (an empty parameter value, additionalResourceOptions
+    and styleSettings), which is Azure Workbooks' own JSON and not template properties.

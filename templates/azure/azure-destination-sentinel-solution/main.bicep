@@ -242,6 +242,7 @@ module content 'content/content.json' = {
   params: {
     workspace: dataPlane.outputs.workspaceName
     workspaceLocation: workspaceLocation
+    location: location
     abstractBaseUrl: abstractBaseUrl
     abstractVendorAccountId: abstractVendorAccountId
     keyVaultSecretUri: keyVaultSecretUri

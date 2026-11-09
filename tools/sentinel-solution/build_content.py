@@ -97,6 +97,29 @@ SWITCH = {"DataConnector": "deployDataConnectors", "Parser": "deployParsers", "A
           "HuntingQuery": "deployHuntingQueries", "Workbook": "deployWorkbooks", "Playbook": "deployPlaybooks"}
 
 
+# The Key Vault token audience of the deployment's cloud (https://vault.azure.net in Azure public), for each playbook's
+# managed-identity call that reads the Abstract API key.
+KEYVAULT_AUDIENCE = "[concat('https://', substring(environment().suffixes.keyvaultDns, 1))]"
+
+
+def place_playbook(template):
+    """A content-pack playbook template placed by a `location` parameter (the solution's location) instead of
+    resourceGroup().location, and with the deployment cloud's Key Vault audience instead of the public-cloud host."""
+    def fix(obj):
+        if isinstance(obj, dict):
+            return {k: (KEYVAULT_AUDIENCE if k == "audience" and v == "https://vault.azure.net" else fix(v))
+                    for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [fix(v) for v in obj]
+        if isinstance(obj, str):
+            return obj.replace("resourceGroup().location", "parameters('location')")
+        return obj
+    template = copy.deepcopy(template)
+    template["resources"] = fix(template["resources"])
+    template["parameters"]["location"] = {"type": "string", "metadata": {"description": "Region of the playbook's Logic App and API connection."}}
+    return template
+
+
 def walk(obj):
     if isinstance(obj, dict):
         yield obj
@@ -294,6 +317,10 @@ def build():
             meta = next(m for m in by_parent.values() if m["properties"]["kind"] == "Playbook"
                         and r["name"] in json.dumps(m))
             cid = meta["properties"]["contentId"]
+            r = copy.deepcopy(r)
+            p = r["properties"]
+            p["template"] = place_playbook(p["template"])
+            p["parameters"]["location"] = {"value": "[parameters('location')]"}
             inner = copy.deepcopy(p["template"])
             pb_name = inner["parameters"]["PlaybookName"]["defaultValue"]
             pid = f"[resourceId('Microsoft.Logic/workflows', '{pb_name}')]"
@@ -307,7 +334,7 @@ def build():
             ct_params["workspace"] = {"type": "string", "defaultValue": "[parameters('workspace')]"}
             pb_meta = esc(metadata("Playbook", cid, "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]",
                                    f"Playbook-{cid}"))
-            pb_meta["location"] = "[[resourceGroup().location]"
+            pb_meta["location"] = "[[parameters('location')]"
             add_item("Playbook", cid, pb_name, [live], f"Playbook-{cid}", pid,
                      "[parameters('deployPlaybooks')]", esc(inner["resources"]) + [pb_meta], ct_params,
                      esc(inner.get("variables", {})))
@@ -405,6 +432,7 @@ def build():
         "parameters": {
             "workspace": {"type": "string"},
             "workspaceLocation": {"type": "string"},
+            "location": {"type": "string"},
             "abstractBaseUrl": copy.deepcopy(pack["parameters"]["abstractBaseUrl"]),
             "abstractVendorAccountId": copy.deepcopy(pack["parameters"]["abstractVendorAccountId"]),
             "keyVaultSecretUri": copy.deepcopy(pack["parameters"]["keyVaultSecretUri"]),

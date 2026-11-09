@@ -291,7 +291,8 @@ parameters:
   default: []
   example:
   - okta
-  find_it: 'Azure portal > Microsoft Sentinel > Content hub, the vendor solutions you run. Supported: okta'
+  find_it: 'Azure portal > Microsoft Sentinel > Content hub, the vendor solutions you run. Supported: okta, csl-cef,
+    csl-acs, syslog, aws-cloudtrail, crowdstrike-hosts, asim-alert, asim-dhcp and asim-user-management'
 - name: oktaDomain
   type: string
   required: false
@@ -481,3 +482,12 @@ when_to_use: 'A customer receiving Abstract data in Microsoft Sentinel who wants
 when_not_to_use: 'When you only need the ingestion stack; use azure-destination-sentinel. When the Content hub package
   must come from the Marketplace instead; use azure-destination-sentinel-content-pack.'
 live_test: static
+lint_skip:
+- check: 'arm-ttk:DeploymentTemplate Must Not Contain Hardcoded Uri'
+  reason: The remaining hits are https://api.loganalytics.io in the nested Sentinel discovery module's bootstrap script, the
+    Log Analytics query endpoint and token audience. ARM's environment() has no Log Analytics endpoint; Resource Manager,
+    storage and the playbooks' Key Vault audience come from environment().
+- check: 'arm-ttk:Template Should Not Contain Blanks'
+  reason: The blanks are content that Microsoft's schemas define as empty, Logic App runAfter, actions and
+    customParameterValues, analytics rule groupByAlertDetails, groupByCustomDetails, tactics and entities, and workbook
+    serializedData, so removing them would change the deployed content.

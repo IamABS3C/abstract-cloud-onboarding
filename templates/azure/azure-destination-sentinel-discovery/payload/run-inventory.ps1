@@ -18,8 +18,11 @@ Start-Transcript -Path $transcript | Out-Null
 $sub = $env:WS_SUBSCRIPTION_ID; $rg = $env:WS_RESOURCE_GROUP; $wsName = $env:WS_NAME
 $prefix = "runs/$($wsName)/$stamp"
 $wsPath = "/subscriptions/$sub/resourceGroups/$rg/providers/Microsoft.OperationalInsights/workspaces/$wsName"
+# The template passes the deployment cloud's endpoints: ARM_ENDPOINT ends in "/", which the token resource keeps and a path does not.
+$armResource = $env:ARM_ENDPOINT
+$arm = $armResource.TrimEnd('/')
 Write-Output "Sentinel discovery: workspace $wsPath"
-Write-Output "Output: https://$($env:STORAGE_ACCOUNT).blob.core.windows.net/$($env:CONTAINER)/$prefix/"
+Write-Output "Output: https://$($env:STORAGE_ACCOUNT).blob.$($env:STORAGE_SUFFIX)/$($env:CONTAINER)/$prefix/"
 
 function Get-PlainToken([string]$Resource) {
     $t = Get-AzAccessToken -ResourceUrl $Resource
@@ -52,7 +55,7 @@ try {
     $env:SENTINV_SHIM_SUBSCRIPTION = $sub
     $env:SENTINV_SHIM_TENANT = $ctx.Tenant.Id
     $env:SENTINV_SHIM_CLIENT_ID = $ctx.Account.Id
-    $env:SENTINV_TOKEN_ARM = Get-PlainToken 'https://management.azure.com/'
+    $env:SENTINV_TOKEN_ARM = Get-PlainToken $armResource
     $env:SENTINV_TOKEN_LA = Get-PlainToken 'https://api.loganalytics.io'
 
     # 3. wait for the role assignments
@@ -69,10 +72,10 @@ try {
         # Only 401/403 mean "not in effect yet". A 404 on the workspace is a wrong name; anything else (for example a workspace
         # without Sentinel) is left for the kit to record, so it cannot hold the deployment until the deadline.
         $denied = { param($c) $c -eq 401 -or $c -eq 403 }
-        $r = Invoke-WebRequest -Uri "https://management.azure.com$($wsPath)?api-version=2025-07-01" -Headers $armH -SkipHttpErrorCheck
+        $r = Invoke-WebRequest -Uri "$arm$($wsPath)?api-version=2025-07-01" -Headers $armH -SkipHttpErrorCheck
         if ($r.StatusCode -eq 404) { throw "Workspace not found: $wsPath" }
         if ($r.StatusCode -eq 200) { $customerId = ($r.Content | ConvertFrom-Json).properties.customerId } elseif (& $denied $r.StatusCode) { $fail.Add("workspace GET $($r.StatusCode) (Reader / Log Analytics Reader)") }
-        $r = Invoke-WebRequest -Uri "https://management.azure.com$($wsPath)/providers/Microsoft.SecurityInsights/alertRules?api-version=2025-07-01-preview" -Headers $armH -SkipHttpErrorCheck
+        $r = Invoke-WebRequest -Uri "$arm$($wsPath)/providers/Microsoft.SecurityInsights/alertRules?api-version=2025-07-01-preview" -Headers $armH -SkipHttpErrorCheck
         if (& $denied $r.StatusCode) { $fail.Add("Sentinel alertRules $($r.StatusCode) (Microsoft Sentinel Reader)") }
         if ($customerId) {
             # Measured: right after assignment, some table queries get 403 while others succeed, and "print" needs no table at all.
@@ -84,7 +87,7 @@ try {
             }
         }
         $body = @{ subscriptions = @($sub); query = "resources | where id =~ '$wsPath' | project id" } | ConvertTo-Json -Compress
-        $r = Invoke-WebRequest -Method POST -Uri 'https://management.azure.com/providers/Microsoft.ResourceGraph/resources?api-version=2024-04-01' -Headers $armH -ContentType 'application/json' -Body $body -SkipHttpErrorCheck
+        $r = Invoke-WebRequest -Method POST -Uri "$arm/providers/Microsoft.ResourceGraph/resources?api-version=2024-04-01" -Headers $armH -ContentType 'application/json' -Body $body -SkipHttpErrorCheck
         if ((& $denied $r.StatusCode) -or ($r.StatusCode -eq 200 -and (($r.Content | ConvertFrom-Json).count -lt 1))) { $fail.Add("Resource Graph $($r.StatusCode), workspace not visible (Reader on the subscription)") }
         try { Send-Blob $probeFile '.role-check.txt' 'text/plain' } catch { $fail.Add("storage write (Storage Blob Data Contributor): $($_.Exception.Message)") }
         if ($fail.Count -eq 0) {

@@ -78,6 +78,11 @@ var containerName = 'sentinel-discovery'
 var blobDataContributor = 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
 var blobDataReader = '2a2b9908-6ea1-4ae2-8e65-a410df84e7d1'
 var manifest = loadJsonContent('payload/manifest.json')
+// The report script's name in a variable, so reportBlobUrl's reference() names it without building a string inline.
+var reportScriptName = 'sentinel-discovery-report-${suffix}'
+// Endpoints of the cloud this deploys to, handed to both scripts instead of public-cloud host names.
+var armEndpoint = environment().resourceManager
+var storageSuffix = environment().suffixes.storage
 
 resource identity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' = {
   name: 'abstract-sentinel-discovery-${suffix}'
@@ -175,6 +180,8 @@ resource inventory 'Microsoft.Resources/deploymentScripts@2023-08-01' = {
       { name: 'SKIP_RULE_TEXT', value: toLower(string(skipRuleQueryText)) }
       { name: 'SKIP_CONTENT_TEXT', value: toLower(string(skipContentQueryText)) }
       { name: 'RBAC_WAIT_MINUTES', value: string(rbacWaitMinutes) }
+      { name: 'ARM_ENDPOINT', value: armEndpoint }
+      { name: 'STORAGE_SUFFIX', value: storageSuffix }
     ]
   }
   dependsOn: [
@@ -192,10 +199,11 @@ var reportEnv = [
   { name: 'CONTAINER', value: containerName }
   { name: 'RUN_PREFIX', value: string(inventory.properties.outputs.runPrefix) }
   { name: 'SEND_TO_ABSTRACT', value: toLower(string(sendToAbstract)) }
+  { name: 'STORAGE_SUFFIX', value: storageSuffix }
 ]
 
 resource report 'Microsoft.Resources/deploymentScripts@2023-08-01' = {
-  name: 'sentinel-discovery-report-${suffix}'
+  name: reportScriptName
   location: location
   tags: tags
   kind: 'AzureCLI'

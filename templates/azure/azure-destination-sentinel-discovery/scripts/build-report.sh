@@ -43,11 +43,11 @@ if [ "${SEND_TO_ABSTRACT:-false}" = "true" ]; then
   SENT=true
 fi
 
-python3 -I - "$W/result.json" "$SENT" "$STORAGE_ACCOUNT" "$CONTAINER" "$RUN_PREFIX" > "$AZ_SCRIPTS_OUTPUT_PATH" <<'EOF'
+python3 -I - "$W/result.json" "$SENT" "$STORAGE_ACCOUNT" "$CONTAINER" "$RUN_PREFIX" "$STORAGE_SUFFIX" > "$AZ_SCRIPTS_OUTPUT_PATH" <<'EOF'
 import json, sys
 r = json.load(open(sys.argv[1]))
-acct, cont, pre = sys.argv[3], sys.argv[4], sys.argv[5]
-print(json.dumps({'reportUrl': f'https://{acct}.blob.core.windows.net/{cont}/{pre}/report.html', 'sentToAbstract': sys.argv[2] == 'true',
+acct, cont, pre, suffix = sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6]
+print(json.dumps({'reportUrl': f'https://{acct}.blob.{suffix}/{cont}/{pre}/report.html', 'sentToAbstract': sys.argv[2] == 'true',
                   'pricesLive': r['prices_live'], 'region': r['region'], 'tables': r['tables'], 'billableGbPerDay': str(r['billable_gb_day']),
                   'listCostPerMonthNow': str(r['now_month'])}))  # ARM's string() refuses a float, so floats leave here as text
 EOF
