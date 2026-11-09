@@ -1,0 +1,125 @@
+### AbstractEventLogs_CL rows for this run (expect only sol-20261108131800-nolane)
+KQL: AbstractEventLogs_CL | where tostring(data_stream.dataset) == 'sol-20261108131800' | summarize n = count() by acs_id
+[
+  {
+    "TableName": "PrimaryResult",
+    "acs_id": "sol-20261108131800-nolane",
+    "n": "1"
+  }
+]
+
+### AbstractEventLogs_CL total for this run
+KQL: AbstractEventLogs_CL | where tostring(data_stream.dataset) == 'sol-20261108131800' | summarize n = count()
+[
+  {
+    "TableName": "PrimaryResult",
+    "n": "1"
+  }
+]
+
+### ASim tables, Abstract rows for this run, by table and event
+KQL: union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs | where tostring(AdditionalFields.AbstractDataset) == 'sol-20261108131800' | summarize n = count() by Type, Id = tostring(AdditionalFields.AbstractEventId)
+[
+  {
+    "Id": "sol-20261108131800-netsession",
+    "TableName": "PrimaryResult",
+    "Type": "ASimNetworkSessionLogs",
+    "n": "1"
+  },
+  {
+    "Id": "sol-20261108131800-auth",
+    "TableName": "PrimaryResult",
+    "Type": "ASimAuthenticationEventLogs",
+    "n": "1"
+  }
+]
+
+### _Im_Authentication (Microsoft's built-in ASIM parser) for this run
+KQL: _Im_Authentication(starttime = ago(1d)) | where tostring(AdditionalFields.AbstractDataset) == 'sol-20261108131800' | summarize n = count() by EventProduct, TargetUsername, EventResult
+[
+  {
+    "EventProduct": "labauth",
+    "EventResult": "Success",
+    "TableName": "PrimaryResult",
+    "TargetUsername": "alice@lab.example",
+    "n": "1"
+  }
+]
+
+### _Im_NetworkSession for this run
+KQL: _Im_NetworkSession(starttime = ago(1d)) | where tostring(AdditionalFields.AbstractDataset) == 'sol-20261108131800' | summarize n = count() by EventProduct, SrcIpAddr, DstIpAddr, DstPortNumber
+[
+  {
+    "DstIpAddr": "10.20.0.9",
+    "DstPortNumber": "443",
+    "EventProduct": "labfw",
+    "SrcIpAddr": "10.20.0.5",
+    "TableName": "PrimaryResult",
+    "n": "1"
+  }
+]
+
+### _Im_AuditEvent for this run
+KQL: _Im_AuditEvent(starttime = ago(1d)) | where tostring(AdditionalFields.AbstractDataset) == 'sol-20261108131800' | summarize n = count() by EventProduct, Operation
+  (zero on try 1, retrying in 60 s)
+  (zero on try 2, retrying in 60 s)
+  (zero on try 3, retrying in 60 s)
+[]
+
+### OktaV2_CL rows for the Okta sample record received in the last day
+KQL: OktaV2_CL | where EventOriginalUid == '1fb96305-da3c-11ee-a94d-1d87109dfcdf' | summarize n = count(), lastTime = max(TimeGenerated), received = max(_TimeReceived) by EventOriginalType, ActorUsername, SrcIpAddr, EventResult, ActorDisplayName
+[
+  {
+    "ActorDisplayName": "Developer Free",
+    "ActorUsername": "web@okta.com",
+    "EventOriginalType": "application.lifecycle.update",
+    "EventResult": "Success",
+    "SrcIpAddr": "12.23.45.66",
+    "TableName": "PrimaryResult",
+    "lastTime": "2026-11-08T13:18:19.676Z",
+    "n": "2",
+    "received": "2026-11-08T13:18:20.5442495Z"
+  }
+]
+
+### Microsoft's OktaSSO parser over OktaV2_CL (Okta Single Sign-On solution)
+KQL: OktaSSO | where uuid_g == '1fb96305-da3c-11ee-a94d-1d87109dfcdf' or tostring(column_ifexists('uuid_s', '')) == '1fb96305-da3c-11ee-a94d-1d87109dfcdf' | summarize n = count() by eventType_s, actor_alternateId_s, client_ipAddress_s, outcome_result_s
+[
+  {
+    "TableName": "PrimaryResult",
+    "actor_alternateId_s": "web@okta.com",
+    "client_ipAddress_s": "12.23.45.66",
+    "eventType_s": "application.lifecycle.update",
+    "n": "2",
+    "outcome_result_s": "SUCCESS"
+  }
+]
+
+### ASim_AbstractEvent, this run's distinct events by table (Okta scoped by its uuid; OktaV2_CL carries no run tag, so the window is the last 45m)
+KQL: ASim_AbstractEvent | where AbstractDataset == 'sol-20261108131800' or (AbstractSourceTable == 'OktaV2_CL' and EventType == 'application.lifecycle.update' and tostring(column_ifexists('EventOriginalUid','')) == '1fb96305-da3c-11ee-a94d-1d87109dfcdf' and TimeGenerated > ago(45m)) | summarize rows = count(), ids = dcount(AbstractEventId), Sources = make_set(AbstractSourceTable)
+[
+  {
+    "Sources": "[\"OktaV2_CL\",\"ASimNetworkSessionLogs\",\"ASimAuthenticationEventLogs\",\"AbstractEventLogs_CL\"]",
+    "TableName": "PrimaryResult",
+    "ids": "4",
+    "rows": "4"
+  }
+]
+
+### AbstractLake_CL rows for this run (expect only sol-20261108131800-lake) (via /search)
+KQL: AbstractLake_CL | where tostring(data_stream.dataset) == 'sol-20261108131800' | project acs_id, TimeGenerated, message
+[
+  [
+    "sol-20261108131800-lake",
+    "2026-11-08T13:18:19.676Z",
+    "sol-20261108131800 network category, no addresses"
+  ]
+]
+
+### DCRLogErrors in the last day
+KQL: DCRLogErrors | summarize n = count() by OperationName, Message
+  (zero on try 1, retrying in 60 s)
+  (zero on try 2, retrying in 60 s)
+  (zero on try 3, retrying in 60 s)
+[]
+

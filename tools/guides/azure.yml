@@ -856,6 +856,10 @@ plans:
         verify: The assignment is gone, no Abstract app registration remains, and Revoke ends with "everything recorded is undone".
 
 advanced:
+  - template: azure-destination-sentinel-solution
+    why: One deployment that builds the Sentinel destination's ingestion stack and installs the Abstract content for Sentinel together, with optional ASIM, lake and vendor-native routes. Use it instead of deploying the Sentinel destination and the content pack separately.
+  - template: azure-destination-sentinel-discovery
+    why: A read-only inventory of an existing Sentinel workspace, run from your own subscription, with a self-contained HTML report in a storage account you own. Deploy it alone, or as part of the solution with deployDiscovery.
   - template: azure-access-key-vault-secrets-reader
     why: A building block the Sentinel templates call for you. Deploy it alone only to grant one identity read access to an existing Key Vault.
 

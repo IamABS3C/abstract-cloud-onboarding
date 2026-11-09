@@ -1,0 +1,97 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": { "description": "Lab only. Seed infrastructure for testing the Sentinel inventory kit: three custom tables (Analytics, Basic, Auxiliary), one Direct-ingestion DCR writing to SecurityEvent, WindowsEvent, AWSCloudTrail, ASimNetworkSessionLogs and the custom tables, DCR error logs, and Monitoring Metrics Publisher for the person seeding. Every resource is tagged delete-ok." },
+  "parameters": {
+    "workspaceName": { "type": "string" },
+    "dataCollectionEndpointName": { "type": "string" },
+    "seederPrincipalId": { "type": "string" },
+    "seederPrincipalType": { "type": "string", "defaultValue": "User" }
+  },
+  "variables": {
+    "tags": { "purpose": "abstract-sentinel-kit-seed", "delete-ok": "true" },
+    "ws": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]",
+    "dcrName": "abs-kit-dcr-seed",
+    "customColumns": [
+      { "name": "TimeGenerated", "type": "datetime" }, { "name": "Host", "type": "string" }, { "name": "UserName", "type": "string" },
+      { "name": "Action", "type": "string" }, { "name": "Result", "type": "string" }, { "name": "SrcIp", "type": "string" },
+      { "name": "Bytes", "type": "long" }, { "name": "Message", "type": "string" }
+    ],
+    "monitoringMetricsPublisher": "3913510d-42f4-4e42-8a64-420c390055eb"
+  },
+  "resources": [
+    { "type": "Microsoft.OperationalInsights/workspaces/tables", "apiVersion": "2025-07-01", "name": "[concat(parameters('workspaceName'), '/KitAppAudit_CL')]",
+      "properties": { "plan": "Analytics", "schema": { "name": "KitAppAudit_CL", "columns": "[variables('customColumns')]" } } },
+    { "type": "Microsoft.OperationalInsights/workspaces/tables", "apiVersion": "2025-07-01", "name": "[concat(parameters('workspaceName'), '/KitDebug_CL')]",
+      "properties": { "plan": "Basic", "schema": { "name": "KitDebug_CL", "columns": "[variables('customColumns')]" } } },
+    { "type": "Microsoft.OperationalInsights/workspaces/tables", "apiVersion": "2025-07-01", "name": "[concat(parameters('workspaceName'), '/KitBulkFlow_CL')]",
+      "properties": { "plan": "Auxiliary", "totalRetentionInDays": 30, "schema": { "name": "KitBulkFlow_CL", "columns": "[variables('customColumns')]" } } },
+    {
+      "type": "Microsoft.Insights/dataCollectionRules", "apiVersion": "2023-03-11", "name": "[variables('dcrName')]", "location": "[resourceGroup().location]", "tags": "[variables('tags')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.OperationalInsights/workspaces/tables', parameters('workspaceName'), 'KitAppAudit_CL')]",
+        "[resourceId('Microsoft.OperationalInsights/workspaces/tables', parameters('workspaceName'), 'KitDebug_CL')]",
+        "[resourceId('Microsoft.OperationalInsights/workspaces/tables', parameters('workspaceName'), 'KitBulkFlow_CL')]"
+      ],
+      "properties": {
+        "dataCollectionEndpointId": "[resourceId('Microsoft.Insights/dataCollectionEndpoints', parameters('dataCollectionEndpointName'))]",
+        "streamDeclarations": {
+          "Custom-SecEvtIn": { "columns": [
+            { "name": "TimeGenerated", "type": "datetime" }, { "name": "Computer", "type": "string" }, { "name": "EventID", "type": "int" },
+            { "name": "Activity", "type": "string" }, { "name": "Account", "type": "string" }, { "name": "AccountType", "type": "string" },
+            { "name": "LogonType", "type": "int" }, { "name": "IpAddress", "type": "string" }, { "name": "Channel", "type": "string" },
+            { "name": "EventSourceName", "type": "string" }, { "name": "TargetUserName", "type": "string" }, { "name": "SubjectUserName", "type": "string" },
+            { "name": "Process", "type": "string" }, { "name": "CommandLine", "type": "string" }, { "name": "Level", "type": "string" } ] },
+          "Custom-WinEvtIn": { "columns": [
+            { "name": "TimeGenerated", "type": "datetime" }, { "name": "Computer", "type": "string" }, { "name": "EventID", "type": "int" },
+            { "name": "Channel", "type": "string" }, { "name": "Provider", "type": "string" }, { "name": "EventLevelName", "type": "string" }, { "name": "EventLevel", "type": "int" } ] },
+          "Custom-CloudTrailIn": { "columns": [
+            { "name": "TimeGenerated", "type": "datetime" }, { "name": "EventSource", "type": "string" }, { "name": "EventName", "type": "string" },
+            { "name": "AWSRegion", "type": "string" }, { "name": "SourceIpAddress", "type": "string" }, { "name": "UserIdentityType", "type": "string" },
+            { "name": "UserIdentityArn", "type": "string" }, { "name": "ErrorCode", "type": "string" }, { "name": "ReadOnly", "type": "boolean" },
+            { "name": "RecipientAccountId", "type": "string" }, { "name": "UserAgent", "type": "string" }, { "name": "EventTypeName", "type": "string" },
+            { "name": "ManagementEvent", "type": "boolean" } ] },
+          "Custom-AsimNsIn": { "columns": [
+            { "name": "TimeGenerated", "type": "datetime" }, { "name": "EventCount", "type": "int" }, { "name": "EventStartTime", "type": "datetime" },
+            { "name": "EventEndTime", "type": "datetime" }, { "name": "EventType", "type": "string" }, { "name": "EventResult", "type": "string" },
+            { "name": "EventProduct", "type": "string" }, { "name": "EventVendor", "type": "string" }, { "name": "EventSchemaVersion", "type": "string" },
+            { "name": "Dvc", "type": "string" }, { "name": "DvcAction", "type": "string" }, { "name": "SrcIpAddr", "type": "string" },
+            { "name": "DstIpAddr", "type": "string" }, { "name": "DstPortNumber", "type": "int" }, { "name": "SrcPortNumber", "type": "int" },
+            { "name": "NetworkProtocol", "type": "string" }, { "name": "EventSeverity", "type": "string" }, { "name": "NetworkDirection", "type": "string" },
+            { "name": "EventOriginalType", "type": "string" } ] },
+          "Custom-AppAuditIn": { "columns": "[variables('customColumns')]" },
+          "Custom-DebugIn": { "columns": "[variables('customColumns')]" },
+          "Custom-BulkFlowIn": { "columns": "[variables('customColumns')]" }
+        },
+        "destinations": { "logAnalytics": [ { "name": "ws", "workspaceResourceId": "[variables('ws')]" } ] },
+        "dataFlows": [
+          { "streams": [ "Custom-SecEvtIn" ], "destinations": [ "ws" ], "transformKql": "source", "outputStream": "Microsoft-SecurityEvent" },
+          { "streams": [ "Custom-WinEvtIn" ], "destinations": [ "ws" ], "transformKql": "source", "outputStream": "Microsoft-WindowsEvent" },
+          { "streams": [ "Custom-CloudTrailIn" ], "destinations": [ "ws" ], "transformKql": "source", "outputStream": "Microsoft-AWSCloudTrail" },
+          { "streams": [ "Custom-AsimNsIn" ], "destinations": [ "ws" ], "transformKql": "source", "outputStream": "Microsoft-ASimNetworkSessionLogs" },
+          { "streams": [ "Custom-AppAuditIn" ], "destinations": [ "ws" ], "transformKql": "source", "outputStream": "Custom-KitAppAudit_CL" },
+          { "streams": [ "Custom-DebugIn" ], "destinations": [ "ws" ], "transformKql": "source", "outputStream": "Custom-KitDebug_CL" },
+          { "streams": [ "Custom-BulkFlowIn" ], "destinations": [ "ws" ], "transformKql": "source", "outputStream": "Custom-KitBulkFlow_CL" }
+        ]
+      }
+    },
+    {
+      "type": "Microsoft.Insights/diagnosticSettings", "apiVersion": "2021-05-01-preview", "name": "abs-kit-dcr-seed-errors",
+      "scope": "[resourceId('Microsoft.Insights/dataCollectionRules', variables('dcrName'))]",
+      "dependsOn": [ "[resourceId('Microsoft.Insights/dataCollectionRules', variables('dcrName'))]" ],
+      "properties": { "workspaceId": "[variables('ws')]", "logs": [ { "category": "LogErrors", "enabled": true } ] }
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments", "apiVersion": "2022-04-01",
+      "name": "[guid(resourceId('Microsoft.Insights/dataCollectionRules', variables('dcrName')), parameters('seederPrincipalId'), variables('monitoringMetricsPublisher'))]",
+      "scope": "[resourceId('Microsoft.Insights/dataCollectionRules', variables('dcrName'))]",
+      "dependsOn": [ "[resourceId('Microsoft.Insights/dataCollectionRules', variables('dcrName'))]" ],
+      "properties": { "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('monitoringMetricsPublisher'))]",
+                      "principalId": "[parameters('seederPrincipalId')]", "principalType": "[parameters('seederPrincipalType')]" }
+    }
+  ],
+  "outputs": {
+    "dcrImmutableId": { "type": "string", "value": "[reference(resourceId('Microsoft.Insights/dataCollectionRules', variables('dcrName')), '2023-03-11').immutableId]" },
+    "logsIngestionEndpoint": { "type": "string", "value": "[reference(resourceId('Microsoft.Insights/dataCollectionEndpoints', parameters('dataCollectionEndpointName')), '2023-03-11').logsIngestion.endpoint]" }
+  }
+}

@@ -1,0 +1,319 @@
+{
+  "schema": "abstract-sentinel-brand/1",
+  "verifiedOn": "2026-11-08",
+  "product": {
+    "name": "Abstract Security for Microsoft Sentinel",
+    "publisher": "Abstract Security",
+    "shortName": "Abstract Security",
+    "providers": [
+      "Abstract Security"
+    ],
+    "publicTagline": "A security data pipeline and agentic SIEM in one platform",
+    "publicTaglineSource": "https://www.abstract.security/ homepage HTML, retrieved 2026-11-08"
+  },
+  "author": {
+    "name": "Abstract Security",
+    "email": "support@abstract.security"
+  },
+  "authorString": "Abstract Security - support@abstract.security",
+  "support": {
+    "name": "Abstract Security",
+    "email": "support@abstract.security",
+    "tier": "Partner",
+    "link": "https://www.abstract.security/contact-us"
+  },
+  "links": {
+    "website": "https://www.abstract.security",
+    "contact": "https://www.abstract.security/contact-us",
+    "privacy": "https://www.abstract.security/policies/privacy-policy",
+    "terms": "https://www.abstract.security/policies/terms-and-conditions"
+  },
+  "assets": {
+    "logoSvg": "assets/mark.svg",
+    "partnerLarge": "assets/partner-large-300.png",
+    "partnerMedium": "assets/partner-medium-90.png",
+    "partnerSmall": "assets/partner-small-48.png",
+    "entraApp": "assets/entra-app-215.png",
+    "integrationIcon": "assets/integration-icon-300.png",
+    "lockupForLight": "assets/abstract-logo-black.svg",
+    "lockupForDark": "assets/abstract-logo-white.svg"
+  },
+  "marketplace": {
+    "logoUrl": "https://raw.githubusercontent.com/Azure/Azure-Sentinel/master/Logos/AbstractSecurity.svg",
+    "note": "Only for a Content hub submission through the Azure/Azure-Sentinel repository, and for SolutionMetadata/Data files, whose only reader is Microsoft's packaging tool. Logos/AbstractSecurity.svg returns 404 until a pull request to Azure-Sentinel merges. Deployable templates use the private data URI and never reference GitHub."
+  },
+  "descriptions": {
+    "oneLine": "Deploys the Azure ingestion path and Microsoft Sentinel content for events sent by Abstract Security.",
+    "short": "One Azure deployment that creates the Data Collection Endpoint, Data Collection Rule and tables that Abstract Security sends events to through the Logs Ingestion API, and installs Microsoft Sentinel content for that data.",
+    "long": "A security data pipeline and agentic SIEM in one platform. Abstract Security for Microsoft Sentinel sets up, in one Azure deployment, the Data Collection Endpoint, Data Collection Rule and AbstractEventLogs_CL table that receive Abstract Security events through the Azure Monitor Logs Ingestion API. Optional routes write events into Microsoft's ASIM tables, an Auxiliary-plan lake table and vendor tables. It also installs Microsoft Sentinel content for that data: a data connector page that shows whether Abstract rows are arriving, the ASim_AbstractEvent parser, analytics rules installed disabled, hunting queries, workbooks, and playbooks that call the Abstract API from an incident.",
+    "html": "<p>A security data pipeline and agentic SIEM in one platform.</p><p><strong>Abstract Security for Microsoft Sentinel</strong> sets up, in one Azure deployment, the Data Collection Endpoint, Data Collection Rule and <code>AbstractEventLogs_CL</code> table that receive Abstract Security events through the Azure Monitor Logs Ingestion API. Optional routes write events into Microsoft's ASIM tables, an Auxiliary-plan lake table and vendor tables.</p><p>It also installs Microsoft Sentinel content for that data: a data connector page that shows whether Abstract rows are arriving, the <code>ASim_AbstractEvent</code> parser, analytics rules installed disabled, hunting queries, workbooks, and playbooks that call the Abstract API from an incident.</p>"
+  },
+  "packages": {
+    "Abstract Security for Microsoft Sentinel": {
+      "descriptionHtml": "@descriptions.html"
+    },
+    "Abstract Security": {
+      "descriptionHtml": "<p><strong>Abstract Security</strong> content for Microsoft Sentinel: data connector pages for events Abstract Security delivers through the Azure Monitor Logs Ingestion API, an ASIM parser, analytics rules installed disabled, hunting queries, workbooks and playbooks that call the Abstract API from an incident.</p>"
+    }
+  },
+  "byAsset": {
+    "DataConnector": "Data connector page for events Abstract Security delivers to Microsoft Sentinel. Its status reads Abstract rows in the destination tables.",
+    "ResourcesDataConnector": "Connection settings for the Abstract Security data connector.",
+    "Parser": "ASIM parser over the tables that hold Abstract Security events.",
+    "AnalyticsRule": "Analytics rule for Abstract Security data. Installed disabled: review it and enable it for your workspace.",
+    "HuntingQuery": "Hunting query over Abstract Security data in Microsoft Sentinel.",
+    "Workbook": "Workbook for Abstract Security data in Microsoft Sentinel.",
+    "Playbook": "Playbook that calls the Abstract API from a Microsoft Sentinel incident. Reads the Abstract API key from Azure Key Vault at run time.",
+    "AutomationRule": "Automation rule for incidents raised by this solution. Installed disabled."
+  },
+  "playbooks": {
+    "Abstract-Enrich-Incident": {
+      "title": "Abstract Security - Enrich Incident",
+      "description": "When an incident is created, searches the Abstract API for related events over a configurable window and adds them to the incident as a comment.",
+      "prerequisites": [
+        "An Abstract API key stored as a secret in Azure Key Vault.",
+        "The Abstract vendor account ID of your tenant."
+      ],
+      "postDeployment": [
+        "Authorize the Microsoft Sentinel connection of this Logic App.",
+        "Grant its managed identity Key Vault Secrets User on the secret and Microsoft Sentinel Responder on the workspace."
+      ],
+      "entities": [],
+      "tags": [
+        "Enrichment"
+      ]
+    },
+    "Abstract-Verdict": {
+      "title": "Abstract Security - Verdict",
+      "description": "When an incident is created, asks the Abstract API for a verdict on the linked Abstract insight, adds the verdict, confidence and recommended actions to the incident as a comment, and raises the incident severity to High when the verdict is malicious.",
+      "prerequisites": [
+        "An Abstract API key stored as a secret in Azure Key Vault.",
+        "The analytics rule must surface the Abstract insight ID as the incident custom detail AbstractInsightId."
+      ],
+      "postDeployment": [
+        "Authorize the Microsoft Sentinel connection of this Logic App.",
+        "Grant its managed identity Key Vault Secrets User on the secret and Microsoft Sentinel Responder on the workspace."
+      ],
+      "entities": [],
+      "tags": [
+        "Enrichment",
+        "Response"
+      ]
+    },
+    "Abstract-Tune-At-Source": {
+      "title": "Abstract Security - Tune at Source",
+      "description": "When an incident is closed as a false positive or benign positive, creates a rule tuning filter in Abstract through the Abstract API and adds the result to the incident as a comment.",
+      "prerequisites": [
+        "An Abstract API key stored as a secret in Azure Key Vault.",
+        "The analytics rule should surface SrcIpAddr and AbstractInsightId as incident custom details."
+      ],
+      "postDeployment": [
+        "Authorize the Microsoft Sentinel connection of this Logic App.",
+        "Grant its managed identity Key Vault Secrets User on the secret and Microsoft Sentinel Responder on the workspace."
+      ],
+      "entities": [],
+      "tags": [
+        "Response"
+      ]
+    }
+  },
+  "playbookDefaults": {
+    "support": {
+      "tier": "partner"
+    },
+    "author": {
+      "name": "Abstract Security"
+    },
+    "lastUpdateTime": "2026-11-08T00:00:00Z",
+    "releaseNotes": [
+      {
+        "version": "1.0",
+        "title": "Initial version",
+        "notes": [
+          "Initial version"
+        ]
+      }
+    ]
+  },
+  "workbooks": {
+    "Pipeline Overview": {
+      "lead": "Volume, coverage by product and severity, and a pipeline-reduction estimate for Abstract Security events in Microsoft Sentinel. The reduction figure is an estimate derived from your data."
+    },
+    "Value & ROI": {
+      "lead": "Measures Abstract Security data in Microsoft Sentinel against the price you set. Dollar figures are calculated from your inputs, not guaranteed."
+    }
+  },
+  "copyReplacements": [
+    [
+      "normalized, enriched, (?:cost-)?reduced (?:security )?telemetry",
+      "normalized security events"
+    ]
+  ],
+  "tags": {
+    "note": "Recommended values only. Never written by apply_brand.py: resource tags are customer policy and the templates keep tags = {} by default.",
+    "recommended": {
+      "managed-by": "Abstract Security",
+      "solution": "Abstract Security for Microsoft Sentinel",
+      "support": "https://www.abstract.security/contact-us"
+    }
+  },
+  "notices": {
+    "thirdPartyTrademarks": "Microsoft, Azure, Microsoft Defender, Microsoft Entra and Microsoft Sentinel are trademarks of the Microsoft group of companies. Okta and CrowdStrike are trademarks of their respective owners."
+  },
+  "trademarkPolicy": {
+    "abstractMarks": "none",
+    "evidence": "No TM or R mark on https://www.abstract.security/ , /platform or /contact-us HTML, retrieved 2026-11-08. Do not add one without a source.",
+    "publisherForm": "Abstract Security",
+    "microsoftNames": "Microsoft Sentinel, Microsoft Defender, Microsoft Entra ID. Azure Sentinel is the retired name; the only retained use is the literal Abstract integration name 'Azure Sentinel Destination'."
+  },
+  "claims": [
+    {
+      "id": "ingest-logs-ingestion-api",
+      "text": "receives Abstract Security events through the Azure Monitor Logs Ingestion API",
+      "kind": "measured",
+      "evidence": [
+        "tools/sentinel-solution/lab/evidence/11-send.txt",
+        "tools/sentinel-solution/lab/evidence/12-verify-1.txt"
+      ],
+      "note": "Measured by sending test events directly to the Data Collection Endpoint. The Abstract-platform route to the same workspace returned zero rows in the windows queried (evidence 36-39), so no claim says a production Abstract feed was measured here."
+    },
+    {
+      "id": "asim-routes",
+      "text": "optional routes into Microsoft's ASIM tables",
+      "kind": "measured",
+      "evidence": [
+        "tools/sentinel-solution/lab/evidence/12-verify-1.txt"
+      ]
+    },
+    {
+      "id": "vendor-table",
+      "text": "optional vendor tables",
+      "kind": "measured",
+      "evidence": [
+        "tools/sentinel-solution/lab/evidence/13-oktav2.txt"
+      ]
+    },
+    {
+      "id": "lake-table",
+      "text": "Auxiliary-plan lake table",
+      "kind": "measured",
+      "evidence": [
+        "tools/sentinel-solution/lab/evidence/12-verify-1.txt"
+      ]
+    },
+    {
+      "id": "one-deployment",
+      "text": "one Azure deployment",
+      "kind": "measured",
+      "evidence": [
+        "tools/sentinel-solution/lab/evidence/03-deploy1.json",
+        "tools/sentinel-solution/lab/evidence/24-existing-workspace-redeploy.txt"
+      ]
+    },
+    {
+      "id": "connector-status",
+      "text": "data connector page that shows whether Abstract rows are arriving",
+      "kind": "measured",
+      "evidence": [
+        "tools/sentinel-solution/lab/evidence/14-content-queries.txt"
+      ]
+    },
+    {
+      "id": "content-installed",
+      "text": "installs Microsoft Sentinel content; analytics rules installed disabled",
+      "kind": "measured",
+      "evidence": [
+        "tools/sentinel-solution/lab/evidence/07-content-state.txt"
+      ]
+    },
+    {
+      "id": "playbook-behaviour",
+      "text": "playbooks that call the Abstract API from an incident",
+      "kind": "definition",
+      "evidence": [
+        "templates/azure/azure-destination-sentinel-solution/content/content.json"
+      ],
+      "note": "From the Logic App definition. The playbooks were deployed but their runs were not measured here."
+    },
+    {
+      "id": "public-tagline",
+      "text": "A security data pipeline and agentic SIEM in one platform",
+      "kind": "documented",
+      "evidence": [
+        "https://www.abstract.security/ (homepage text, retrieved and re-checked 2026-11-08)"
+      ]
+    }
+  ],
+  "solutionFiles": {
+    "AbstractSecurity": "Abstract Security content for Microsoft Sentinel: data connector pages for events Abstract Security delivers through the Azure Monitor Logs Ingestion API, an ASIM parser, analytics rules installed disabled, hunting queries, workbooks and playbooks that call the Abstract API from an incident."
+  },
+  "hosting": {
+    "rawBase": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/",
+    "logoFile": "abstract-logo-white.svg",
+    "logoAsset": "assets/abstract-logo-white.svg",
+    "plateStyle": "background:#060608;padding:8px 12px;border-radius:6px",
+    "note": "Wordmark surfaces (form Basics headers, workbook headers) load the official white lockup, published byte for byte in each Azure template folder, on a #060608 plate set by CSS, so it reads on the portal's light and dark themes (inline style measured to survive in forms and workbooks, 2026-11-08). Square icon slots (Content hub icon, connector tile logo) keep the mark as a data URI. tools.templates.links MIRROR and BRANCH must match rawBase (tested)."
+  },
+  "forms": {
+    "note": "Every Azure portal form (createUiDefinition.json, uiFormDefinition.json, and the Template Spec form) opens its Basics step with the hosted mark, this title and this paragraph, and ends it with the support InfoBox. title is the template.yml title (tested); description is the brand tagline and the template.yml summary, both already factual. apply_brand.py --forms <templates/azure> rebrands the authored forms; build_forms.py does the generated ones.",
+    "support": {
+      "name": "abstractSupport",
+      "text": "Questions or help with this deployment: email support@abstract.security or use the contact page at https://www.abstract.security/contact-us.",
+      "uri": "https://www.abstract.security/contact-us"
+    },
+    "templates": {
+      "azure-access-app-registration-logic-app": {
+        "title": "Abstract access to new subscriptions: app registrations by Logic App",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. The recommended path for per-subscription app registrations: one Logic App in one resource group, running as one pre-consented identity, calls Microsoft Graph directly when a subscription is created or tagged. Same outcome as the policy path with one identity to audit, no per-subscription compute and a single run history."
+      },
+      "azure-access-app-registration-management-group-policy": {
+        "title": "Abstract access to every subscription: app registrations by Policy",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Azure Policy cannot create Entra objects, so this policy deploys a deployment script that runs as a pre-consented managed identity and calls Microsoft Graph. Each in-scope subscription gets its own app, credential and subscription-scoped RBAC. The event-driven automation path is safer for most customers."
+      },
+      "azure-access-key-vault-secrets-reader": {
+        "title": "Read access to a Key Vault: one role assignment",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. A small helper that grants one role to one principal on an existing Key Vault. The Sentinel destination templates call it as a module to give their identities Key Vault Secrets Officer or Secrets User on the vault that holds the client secret."
+      },
+      "azure-destination-event-hub": {
+        "title": "Abstract to your Event Hub: namespace and hub",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Provisions the Azure side of the Abstract Azure EventHub Destination: an Event Hubs namespace and one hub that Abstract delivers processed events into, with a Send-only SAS rule or an RBAC grant. Safe Mode keeps public access on so Abstract can always reach the hub during onboarding."
+      },
+      "azure-destination-sentinel-app-by-script": {
+        "title": "Abstract to Sentinel: app registration created by script",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. The portal-wizard variant of the Sentinel destination: a deployment script creates the Entra app registration and, with Key Vault, its client secret, then the template builds the same ingestion stack. It runs as a tier-0 managed identity you create beforehand, so it suits portal-only teams and labs."
+      },
+      "azure-destination-sentinel-content-pack": {
+        "title": "Sentinel content for Abstract data: rules and workbooks",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. A self-contained approximation of the Abstract Microsoft Sentinel solution that installs connector tiles, an ASIM parser function, analytics and automation rules, hunting queries, workbooks and playbooks into an existing Sentinel workspace. Sufficient for a lab or private install; not a substitute for the certified Content Hub package."
+      },
+      "azure-destination-sentinel-solution": {
+        "title": "Abstract Security for Microsoft Sentinel: one-deploy solution",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. One Azure deployment that creates the Data Collection Endpoint, Data Collection Rule and tables that Abstract Security sends events to through the Logs Ingestion API, and installs Microsoft Sentinel content for that data."
+      },
+      "azure-destination-sentinel": {
+        "title": "Abstract to Microsoft Sentinel: with your app registration",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Prepares Azure for the Abstract Azure Sentinel Destination: a Data Collection Endpoint, a Data Collection Rule and the custom Abstract table, in a new or existing workspace, with Monitoring Metrics Publisher on the DCR for the app you created. Recommended for production; no privileged identity is involved."
+      },
+      "azure-foundation-event-hub": {
+        "title": "Azure first step: Event Hub that receives all logs",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Azure Monitor cannot send diagnostic data directly to a third party, so every Azure onboarding starts here: an Event Hubs namespace with one hub per log source, a consumer group Abstract reads from, and a checkpoint storage account. Deploy it first; the Activity Log, Entra ID and policy templates consume its outputs."
+      },
+      "azure-monitoring-event-hub-health-alerts": {
+        "title": "Azure alerts when the Abstract feed stalls",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Event Hubs publishes no consumer-lag metric, so when the Abstract consumer stalls, incoming traffic keeps arriving, nothing errors, and retention quietly expires the backlog. These alert rules watch for outgoing traffic collapsing while incoming continues, plus the producer-side and capacity failures."
+      },
+      "azure-source-activity-log-subscription": {
+        "title": "Activity Log to Abstract: one subscription",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. The pilot path: streams one subscription's Activity Log, every ARM create, update and delete and every RBAC change, to the Abstract Event Hub. Use it to prove the pipeline on one subscription, then move to the management-group policy for the estate."
+      },
+      "azure-source-all-logs-management-group-policy": {
+        "title": "All Azure logs to Abstract: every subscription by Policy",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Assign once at a management group and every subscription in it, today's and every one added later, streams to the Abstract Event Hub and drifts back into compliance if a setting is removed. Covers the Activity Log, resource logs, Azure SQL auditing and Defender for Cloud export, each a separate Azure mechanism."
+      },
+      "azure-source-entra-id-logs-tenant": {
+        "title": "Entra ID sign-in and audit logs to Abstract",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Entra ID activity logs are a single tenant-level diagnostic setting on the microsoft.aadiam provider, not Azure Monitor resource logs. Azure Policy cannot manage them, and a portal deployment at tenant scope is still pending proof, so for now one CLI command onboards identity telemetry for the whole organisation."
+      }
+    }
+  }
+}

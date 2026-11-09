@@ -1,0 +1,182 @@
+# Abstract Security for Microsoft Sentinel: build and lab notes
+
+The template itself is `templates/azure/azure-destination-sentinel-solution/`, and its customer README, parameter table and deploy button are generated from its `template.yml`. This folder holds what is not published: the content builder, the static checks, the lab scripts and the evidence. Parameter descriptions live in `template.yml` and in `main.bicep`; the table further down is historical.
+
+One Azure Resource Manager deployment sets up everything needed to receive Abstract data in Microsoft Sentinel. That covers the ingestion stack, the routes into Microsoft's tables, and the Abstract content. Deploy it into the resource group that holds, or will hold, the Sentinel workspace.
+
+## What it deploys
+
+**Data plane.** It reuses the Azure Sentinel Destination template as a module rather than a copy.
+- Log Analytics workspace with Microsoft Sentinel. It creates a new one, or uses one already in the resource group.
+- Data Collection Endpoint (DCE).
+- `AbstractEventLogs_CL`: one column per top-level key of the Abstract Common Schema (ACS) event, with `TimeGenerated` set from the event.
+- Data Collection Rule (DCR). Its one input stream, `Custom-AbstractEventLogs_CL`, is the stream Abstract sends to.
+- Monitoring Metrics Publisher for the Abstract app, scoped to the DCR only. Nothing wider.
+- DCR error logging to `DCRLogErrors`.
+- Optional routes on the same DCR:
+  - ASIM: each event also goes to Microsoft's ASim table for its schema (Authentication, NetworkSession, Dns, AuditEvent, FileEvent, ProcessEvent, RegistryEvent, WebSession).
+  - One copy: keeps those events out of `AbstractEventLogs_CL`.
+  - Lake: chosen event categories go to an Auxiliary-plan table.
+
+**Vendor tables (`nativeVendors`).** For each vendor you list, the DCR unpacks the vendor's raw record from `event.original`. It then runs the transformation Microsoft publishes for that vendor's Sentinel connector and writes the result to the vendor's own table. Install the vendor's Content hub solution and its parsers, analytics rules and workbooks run unchanged on Abstract-delivered data.
+- `okta`: writes to `OktaV2_CL`, the table of Microsoft's *Okta Single Sign-On* solution. The table is created if missing. The transformation is Microsoft's, unchanged, under MIT licence; see `NOTICE.md`.
+
+**Content package.** The package record (`contentPackages`) and one `contentTemplate` per item, so Content hub lists the content under *Abstract Security for Microsoft Sentinel*. Each item below is also installed and linked to the package by metadata. Every item has its own switch.
+
+| Item | Installed as |
+|---|---|
+| Data connector tile *Abstract Security (Security Data Pipeline)* | Status is a query on `AbstractEventLogs_CL` plus Abstract rows in the ASim tables |
+| Parser `ASim_AbstractEvent` | Workspace function, used by the hunting queries and workbooks |
+| Analytics rule *Abstract Security - High or Critical event* | Disabled. Reads `AbstractEventLogs_CL` and the ASim tables directly |
+| Analytics rule *Abstract - Repeated auth failures followed by success* | Disabled. Reads `AbstractEventLogs_CL` and `ASimAuthenticationEventLogs` directly |
+| Analytics rule *Abstract Security - Finding* | Disabled. Reads Abstract findings in `ASimAlertEventLogs` (asim-alert lane), one alert per finding |
+| Hunting queries *Rare or newly-seen product*, *High cumulative-risk identities*, *Daily value & reduction summary* | Saved searches |
+| Workbooks *Pipeline Overview*, *Value & ROI*, *Sentinel Discovery* | Shared workbooks |
+| Playbooks *Abstract-Enrich-Incident*, *Abstract-Verdict*, *Abstract-Tune-At-Source* | Logic Apps with a Sentinel API connection |
+| Automation rule *Tag & prioritize Abstract-originated incidents* | Disabled |
+| Automation rules *Run ASTRO Verdict* and *Tune at source* | Disabled, and off unless `deployPlaybookAutomationRules` is true |
+
+The analytics rules call no workspace function: not `ASim_AbstractEvent`, `_Im_*` or the `im*` parsers. Defender custom detections cannot call workspace functions, so this removes that blocker; running them as Defender custom detections has not been tested. Each rule reads both the Abstract table and the ASim tables, because with one copy on, ASIM-mapped events are only in the ASim tables. Abstract rows in the ASim tables carry `AdditionalFields.AbstractEventId`.
+
+Not included:
+- The Competitive & TCO workbook. It is no longer in the content pack either; the only copy is `tools/sentinel-solution/private/` (gitignored, never published).
+- The Insights & Detections API connector. Its Logic App is not part of this solution.
+- The Security Copilot plugin and agent. They are YAML, which ARM cannot deploy.
+
+## Deploy in the Azure portal
+
+1. Open **Deploy a custom template** in the Azure portal.
+2. Choose **Build your own template in the editor**, then **Load file**, and load `azuredeploy.json`. Select **Save**.
+3. Choose the subscription and the resource group of the Sentinel workspace, fill in the parameters below, and select **Review + create**.
+
+The guided form (`createUiDefinition.json`) needs both files reachable over HTTPS: the portal opens it from `https://portal.azure.com/#create/Microsoft.Template/uri/<encoded azuredeploy.json URL>/createUIDefinitionUri/<encoded createUiDefinition URL>`, with the two files hosted wherever your organisation keeps deployment files (for example a storage account). You can also paste `createUiDefinition.json` into the portal's **Create UI Definition sandbox** to preview the form. Its steps are:
+
+1. **Basics**: the workspace.
+2. **Abstract app**: the service principal, picked or created.
+3. **Data collection**: the endpoint, rule and table options.
+4. **ASIM**: the schemas and store-once.
+5. **Data lake**.
+6. **Vendor tables**.
+7. **Content**: the switches.
+8. **Playbooks**.
+
+`form/build_forms.py` generates the form, and the Template Spec fallback in `content/template-spec/`. See `form/README.md`.
+
+From a shell, in this folder:
+
+```bash
+./deploy.sh RESOURCE_GROUP --parameters @my.parameters.json          # preview (what-if), changes nothing
+./deploy.sh RESOURCE_GROUP --yes --parameters @my.parameters.json    # deploy
+```
+
+When it finishes, enter three of the outputs in the Abstract **Azure Sentinel Destination**, along with the app's Client ID, Client Secret and Tenant ID:
+- `dataCollectionRuleImmutableId` goes in **Data Collection Rule ID**.
+- `dataCollectionEndpointUrl` goes in **Data Collection Endpoint**.
+- `logStreamName` goes in **Log Stream Name**.
+
+### New workspace with ASIM on: the first deployment can stop on InvalidOutputTable
+
+Microsoft Sentinel creates the ASim tables about two minutes after it is switched on. If the Data Collection Rule is created before they exist, Azure refuses it with `InvalidOutputTable`. Deploy again with the same inputs. In the portal, open the failed deployment and select **Redeploy**. `deploy.sh` does this by itself: it waits 3 minutes and runs once more. A redeploy changes nothing that already succeeded, and the DCR keeps its immutable ID.
+
+This is a documented rerun, not a wait built into the template. A wait would need a deployment script, which brings a storage account, a container instance and an identity into the customer's resource group. On the lab run of 2026-11-08 the trap did not occur: the DCR was created about 25 seconds after Sentinel onboarding and succeeded first time. On 2026-11-02, with template 1 alone, it did occur.
+
+## Parameters
+
+| Name | Type | Default | Description |
+|---|---|---|---|
+| `location` | string | resource group's region | Region for a new workspace and for the DCE and DCR |
+| `createWorkspace` | bool | `true` | `false` uses an existing workspace in this resource group that already runs Sentinel |
+| `workspaceName` | string | `''` | New workspace: empty generates `abstract-sentinel-<hash>`. Existing workspace: its exact name |
+| `workspaceRetentionDays` | int | `90` | Retention of a new workspace. An existing workspace is never modified |
+| `existingWorkspaceLocation` | string | `''` | Region of an existing workspace, when it differs from `location` |
+| `tags` | object | `{}` | Tags on every created resource that supports them |
+| `principalId` | string | `''` | **Object ID** of the Abstract app's service principal: Entra ID > Enterprise applications > the app > Object ID, or `az ad sp show --id <client-id> --query id -o tsv`. Not the Application (client) ID. It gets Monitoring Metrics Publisher on the DCR only. Empty skips the grant |
+| `dataCollectionEndpointName` | string | `abstract-dce` | DCE name |
+| `dataCollectionRuleName` | string | `abstract-dcr` | DCR name |
+| `customTablePlan` | string | `Keep` | Plan of `AbstractEventLogs_CL`: `Keep`, `Analytics`, `Basic` or `Auxiliary`. `Keep` never changes an existing table's plan |
+| `customTableRetentionDays` | int | `0` | Retention of `AbstractEventLogs_CL`. `0` leaves it unchanged |
+| `enableDcrErrorLogs` | bool | `true` | Send DCR ingestion errors to `DCRLogErrors` |
+| `enableAsim` | bool | `false` | Also write mapped events into Microsoft's ASim tables |
+| `asimSchemas` | array | `['*']` | ASIM schemas to write: `['*']` for all eight, or names such as `['Authentication','NetworkSession']` |
+| `excludeAsimFromAbstractTable` | bool | `false` | One copy: an event an ASIM route takes is not also stored in `AbstractEventLogs_CL` |
+| `lakeTableName` | string | `''` | Auxiliary-plan lake table, for example `AbstractLake_CL`. Empty turns the lake route off |
+| `lakeCategories` | array | `[]` | Event categories sent to the lake table instead, for example `['network']`. ASIM routes take precedence |
+| `lakeRetentionDays` | int | `365` | Total retention of the lake table |
+| `nativeVendors` | array | `[]` | Lanes into vendor and Microsoft tables: `okta`, `crowdstrike-hosts`, `csl-cef`, `csl-acs`, `syslog`, `aws-cloudtrail`, `asim-alert`, `asim-dhcp`, `asim-user-management` |
+| `oktaDomain` | string | `''` | Okta org domain written to `OktaV2_CL.DomainName` (was always empty before) |
+| `deployDiscovery` | bool | `false` | Also run the Sentinel discovery template as a module |
+| `deployDataConnectors` | bool | `true` | Install the data connector tile |
+| `deployParsers` | bool | `true` | Install `ASim_AbstractEvent` |
+| `deployAnalyticsRules` | bool | `true` | Install the two analytics rules (disabled) |
+| `deployHuntingQueries` | bool | `true` | Install the three hunting queries |
+| `deployWorkbooks` | bool | `true` | Install Pipeline Overview and Value & ROI |
+| `deployDiscoveryWorkbook` | bool | `true` | Install Sentinel Discovery |
+| `deployAutomationRules` | bool | `true` | Install the incident-labelling automation rule (disabled) |
+| `deployPlaybooks` | bool | `true` | Install the three playbooks |
+| `deployPlaybookAutomationRules` | bool | `false` | Install the two automation rules that run playbooks (disabled). See permissions |
+| `abstractBaseUrl` | string | `https://api.abstractsecurity.app` | Abstract API base URL for the playbooks |
+| `abstractVendorAccountId` | string | `''` | Abstract vendor account id for the playbooks |
+| `keyVaultSecretUri` | string | `''` | Key Vault secret URI of the Abstract API key. The playbooks read it at run time; the key is never stored in the deployment |
+| `lookbackHours` | int | `24` | Lookback of the Enrich-incident playbook |
+
+### Lane precedence: each event in one table
+
+Two lanes can select the same event: Infoblox DHCP lines match both `syslog` and `asim-dhcp` (measured: 39 events in both Syslog and ASimDhcpEventLogs on 2026-11-08), Okta and CloudTrail user changes match `okta` or `aws-cloudtrail` and `asim-user-management`, and an Abstract finding about an Okta record matches `okta` and `asim-alert`. `content/lane-precedence.json` sets one order, and `main.bicep` gives each enabled lane its own selection minus every earlier enabled lane's selection:
+
+1. `asim-alert`: Abstract findings, so every finding reaches ASimAlertEventLogs and the finding rule.
+2. The vendor tables: `okta`, `crowdstrike-hosts`, `aws-cloudtrail`, `csl-cef`, `csl-acs`, `syslog`. Microsoft's solution for the vendor reads them, and Microsoft's ASIM parsers read most of them.
+3. The ASIM event tables: `asim-dhcp`, `asim-user-management`. They take what no vendor lane took.
+
+What moves: Infoblox DHCP lines stay in Syslog only, so `_Im_DhcpEvent`, which reads ASimDhcpEventLogs only, no longer counts them; `asim-dhcp` still takes DHCP events from vendors with no lane of their own. CloudTrail IAM user changes stay in AWSCloudTrail and Okta user lifecycle events in OktaV2_CL. A disabled lane excludes nothing, so turning one off hands its events to the next lane that selects them. The union of the lanes is unchanged, so the catch-all transform, which carries that union once as `_lane`, does not grow; only each lane's own transform does (longest with every lane on: csl-cef, 11,439 of 15,360 characters).
+
+### The 20-dataflow limit
+
+Azure allows at most 20 dataflows per Data Collection Rule (Azure Monitor service limits). This solution's rule uses:
+- 1 for the catch-all;
+- 1 per ASIM schema, up to 8;
+- 1 for the lake;
+- 1 per entry in `nativeVendors` (9 lanes).
+
+The largest possible today is 19. The template counts the dataflows before it changes anything, and if your choices would exceed 20 it stops with `The Data Collection Rule would have N dataflows; Azure allows 20`. The output `dataFlowCount` reports the number deployed.
+
+## Permissions
+
+- The deployer needs **Contributor** and **User Access Administrator** (or **Owner**) on the resource group. User Access Administrator or Owner is needed only for the DCR role grant when `principalId` is set.
+- The Abstract app needs **Monitoring Metrics Publisher** on the DCR. The deployment grants it.
+- Each playbook's managed identity needs **Key Vault Secrets User** on the API-key secret and **Microsoft Sentinel Responder** on the workspace. Grant these separately; the template creates no role assignments for the playbooks.
+- With `deployPlaybookAutomationRules` on: before the deployment, grant **Microsoft Sentinel Automation Contributor** on this resource group to *Azure Security Insights* (`98785600-1bb7-4fb9-b9fa-19afe2c8a360`, the same in every tenant). Then wait about 10 minutes, or the deployment fails with "Missing required permissions for Microsoft Sentinel on the playbook resource".
+
+## Never touches
+
+- Your own analytics rules, automation rules, workbooks, playbooks and parsers. It only adds its own.
+- The settings of an existing workspace.
+- Tables other than `AbstractEventLogs_CL`, the lake table and the vendor tables it creates.
+
+## Files
+
+In `templates/azure/azure-destination-sentinel-solution/` (published):
+
+| File | What it is |
+|---|---|
+| `template.yml` | The contract: parameters, permissions, what it creates and never touches. README.md, parameters.example.json and azuredeploy.json are generated from it and `main.bicep`; never edit those |
+| `main.bicep` | Source. Calls the Azure Sentinel Destination template (`../azure-destination-sentinel/main.bicep`) and `content/content.json` as modules |
+| `createUiDefinition.json` | The portal form |
+| `content/content.json` | The content package, generated by `build_content.py` here |
+| `content/native-vendors.json` | The vendor lanes. Okta is the route proven on 2026-09-28 from Microsoft's connector at a pinned commit. `selectKql` is what each lane takes |
+| `content/parsers/ASim_AbstractEvent.kql`, `content/rules/` | The parser and the rule queries that `build_content.py` reads |
+| `NOTICE.md` | Microsoft MIT attribution for the reused Okta transformation and table schema |
+| `deploy.sh` | What-if or deploy, with one automatic rerun on `InvalidOutputTable` |
+
+Here (not published):
+
+| File | What it is |
+|---|---|
+| `build_content.py` | Builds `content/content.json`. `python3 tools/sentinel-solution/build_content.py [--check]` from the repo root |
+| `test_solution.py` | Static checks: no repository links in the two deployable files, dataflow budget, unique content ids, no workspace functions in rule queries, form outputs, lane selection, generated files current. The repo pytest runs it through `tools/templates/tests/test_sentinel_solution.py` |
+| `lab/` | The lab proof: parameters, the test-event sender, the Okta sample, queries, `teardown.sh` and evidence |
+
+## Lab notes
+
+`tools/sentinel-solution/lab/send_test_events.py` posts one tagged batch to the DCR through the Logs Ingestion API. The batch is shaped like the Abstract destination's upload. The Okta event's `event.original` is the Okta System Log sample shipped with Abstract's Okta connector (an Okta developer org record). The only change is `published`, set to the send time.
+
+`AbstractLake_CL` is on the Auxiliary plan. The `/query` API and `az monitor log-analytics query` return 0 rows for it even when it holds data. Read it through the workspace `/search` API.

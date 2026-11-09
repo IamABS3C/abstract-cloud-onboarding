@@ -1,0 +1,126 @@
+### AbstractEventLogs_CL rows for this run (expect only sol-20261108080810-nolane)
+KQL: AbstractEventLogs_CL | where tostring(data_stream.dataset) == 'sol-20261108080810' | summarize n = count() by acs_id
+[
+  {
+    "TableName": "PrimaryResult",
+    "acs_id": "sol-20261108080810-nolane",
+    "n": "1"
+  }
+]
+
+### AbstractEventLogs_CL total for this run
+KQL: AbstractEventLogs_CL | where tostring(data_stream.dataset) == 'sol-20261108080810' | summarize n = count()
+[
+  {
+    "TableName": "PrimaryResult",
+    "n": "1"
+  }
+]
+
+### ASim tables, Abstract rows for this run, by table and event
+KQL: union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs | where tostring(AdditionalFields.AbstractDataset) == 'sol-20261108080810' | summarize n = count() by Type, Id = tostring(AdditionalFields.AbstractEventId)
+[
+  {
+    "Id": "sol-20261108080810-okta",
+    "TableName": "PrimaryResult",
+    "Type": "ASimAuditEventLogs",
+    "n": "1"
+  },
+  {
+    "Id": "sol-20261108080810-auth",
+    "TableName": "PrimaryResult",
+    "Type": "ASimAuthenticationEventLogs",
+    "n": "1"
+  },
+  {
+    "Id": "sol-20261108080810-netsession",
+    "TableName": "PrimaryResult",
+    "Type": "ASimNetworkSessionLogs",
+    "n": "1"
+  }
+]
+
+### _Im_Authentication (Microsoft's built-in ASIM parser) for this run
+KQL: _Im_Authentication(starttime = ago(1d)) | where tostring(AdditionalFields.AbstractDataset) == 'sol-20261108080810' | summarize n = count() by EventProduct, TargetUsername, EventResult
+[
+  {
+    "EventProduct": "labauth",
+    "EventResult": "Success",
+    "TableName": "PrimaryResult",
+    "TargetUsername": "alice@lab.example",
+    "n": "1"
+  }
+]
+
+### _Im_NetworkSession for this run
+KQL: _Im_NetworkSession(starttime = ago(1d)) | where tostring(AdditionalFields.AbstractDataset) == 'sol-20261108080810' | summarize n = count() by EventProduct, SrcIpAddr, DstIpAddr, DstPortNumber
+[
+  {
+    "DstIpAddr": "10.20.0.9",
+    "DstPortNumber": "443",
+    "EventProduct": "labfw",
+    "SrcIpAddr": "10.20.0.5",
+    "TableName": "PrimaryResult",
+    "n": "1"
+  }
+]
+
+### _Im_AuditEvent for this run
+KQL: _Im_AuditEvent(starttime = ago(1d)) | where tostring(AdditionalFields.AbstractDataset) == 'sol-20261108080810' | summarize n = count() by EventProduct, Operation
+[
+  {
+    "EventProduct": "okta",
+    "Operation": "application.lifecycle.update",
+    "TableName": "PrimaryResult",
+    "n": "1"
+  }
+]
+
+### OktaV2_CL rows for the Okta sample record received in the last day
+KQL: OktaV2_CL | where EventOriginalUid == '1fb96305-da3c-11ee-a94d-1d87109dfcdf' | summarize n = count(), last = max(TimeGenerated), received = max(_TimeReceived) by EventOriginalType, ActorUsername, SrcIpAddr, EventResult, ActorDisplayName
+ERROR: (BadArgumentError) The request had some invalid properties
+Code: BadArgumentError
+Message: The request had some invalid properties
+Inner error: {
+    "code": "SyntaxError",
+    "message": "A recognition error occurred in the query.",
+    "innererror": {
+        "code": "SYN0002",
+        "message": "Query could not be parsed at 'last' on line [1,103]",
+        "line": 1,
+        "pos": 103,
+        "token": "last"
+    }
+}
+
+### Microsoft's OktaSSO parser over OktaV2_CL (Okta Single Sign-On solution)
+KQL: OktaSSO | where uuid_g == '1fb96305-da3c-11ee-a94d-1d87109dfcdf' or tostring(column_ifexists('uuid_s', '')) == '1fb96305-da3c-11ee-a94d-1d87109dfcdf' | summarize n = count() by eventType_s, actor_alternateId_s, client_ipAddress_s, outcome_result_s
+[
+  {
+    "TableName": "PrimaryResult",
+    "actor_alternateId_s": "web@okta.com",
+    "client_ipAddress_s": "12.23.45.66",
+    "eventType_s": "application.lifecycle.update",
+    "n": "1",
+    "outcome_result_s": "SUCCESS"
+  }
+]
+
+### AbstractLake_CL rows for this run (expect only sol-20261108080810-lake) (via /search)
+KQL: AbstractLake_CL | where tostring(data_stream.dataset) == 'sol-20261108080810' | project acs_id, TimeGenerated, message
+[
+  [
+    "sol-20261108080810-lake",
+    "2026-11-08T08:08:12.066Z",
+    "sol-20261108080810 network category, no addresses"
+  ]
+]
+
+### DCRLogErrors in the last day
+KQL: DCRLogErrors | summarize n = count() by OperationName, Message
+  (zero on try 1, retrying in 60 s)
+  (zero on try 2, retrying in 60 s)
+  (zero on try 3, retrying in 60 s)
+[]
+
+08:23:52

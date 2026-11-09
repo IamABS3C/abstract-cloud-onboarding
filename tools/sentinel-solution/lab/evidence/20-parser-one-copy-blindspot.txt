@@ -1,0 +1,15 @@
+KQL: ASim_AbstractEvent | where TimeGenerated > ago(1d) | count
+[
+  {
+    "Count": "1",
+    "TableName": "PrimaryResult"
+  }
+]
+KQL: AbstractEventLogs_CL | where TimeGenerated > ago(1d) | summarize n = count() by tostring(data_stream.dataset)
+[
+  {
+    "TableName": "PrimaryResult",
+    "data_stream_dataset": "sol-20261108080810",
+    "n": "1"
+  }
+]

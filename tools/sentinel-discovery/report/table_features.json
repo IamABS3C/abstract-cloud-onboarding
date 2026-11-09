@@ -1,0 +1,5653 @@
+{
+"_about": "Per-table feature matrix from Learn \"Tables feature support\" (tables-features). logsIngestionApi = the table accepts data through the Azure Monitor Logs Ingestion API (a DCR with outputStream Microsoft-<table>). Custom _CL tables always accept it.",
+"source": "https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables-features",
+"retrieved": "2026-11-02",
+"tables": {
+"AACAudit": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AACHttpRequest": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADAgentRiskEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AADB2CRequestLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADCustomSecurityAttributeAuditLogs": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADDomainServicesAccountLogon": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADDomainServicesAccountManagement": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADDomainServicesDirectoryServiceAccess": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADDomainServicesDNSAuditsDynamicUpdates": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADDomainServicesDNSAuditsGeneral": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADDomainServicesLogonLogoff": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADDomainServicesPolicyChange": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADDomainServicesPrivilegeUse": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADDomainServicesSystemSecurity": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AADGraphActivityLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADManagedIdentitySignInLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADNonInteractiveUserSignInLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADProvisioningLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADRiskyAgents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AADRiskyServicePrincipals": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADRiskyUsers": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADServicePrincipalRiskEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADServicePrincipalSignInLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AADUserRiskEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ABAPAuditLog": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ABAPAuthorizationDetails": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ABAPChangeDocsLog": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ABAPTableDataLog": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ABAPUserDetails": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ABSBotRequests": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACICollaborationAudit": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACLTransactionLogs": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"ACLUserDefinedLogs": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"ACRConnectedClientList": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACREntraAuthenticationAuditLog": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSAdvancedMessagingOperations": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSAuthIncomingOperations": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSBillingUsage": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSCallAutomationIncomingOperations": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSCallAutomationMediaSummary": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSCallAutomationStreamingUsage": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSCallClientMediaStatsTimeSeries": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSCallClientOperations": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSCallClientServiceRequestAndOutcome": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSCallClosedCaptionsSummary": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSCallDiagnostics": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSCallDiagnosticsUpdates": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSCallingMetrics": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSCallRecordingIncomingOperations": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSCallRecordingSummary": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSCallSummary": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSCallSummaryUpdates": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSCallSurvey": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSChatIncomingOperations": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSEmailSendMailOperational": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSEmailStatusUpdateOperational": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSEmailUserEngagementOperational": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSJobRouterIncomingOperations": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSOptOutManagementOperations": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSRoomsIncomingOperations": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ACSSMSIncomingOperations": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADAssessmentRecommendation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"AddonAzureBackupAlerts": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AddonAzureBackupJobs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AddonAzureBackupPolicy": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AddonAzureBackupProtectedInstance": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AddonAzureBackupStorage": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADFActivityRun": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADFAirflowSchedulerLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADFAirflowTaskLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADFAirflowWebLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADFAirflowWorkerLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADFPipelineRun": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADFSandboxActivityRun": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADFSandboxPipelineRun": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADFSSignInLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADFSSISIntegrationRuntimeLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADFSSISPackageEventMessageContext": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADFSSISPackageEventMessages": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADFSSISPackageExecutableStatistics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADFSSISPackageExecutionComponentPhases": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADFSSISPackageExecutionDataStatistics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADFTriggerRun": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADReplicationResult": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADSecurityAssessmentRecommendation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ADTDataHistoryOperation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADTDigitalTwinsOperation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADTEventRoutesOperation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"ADTModelsOperation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADTQueryOperation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADXCommand": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADXDataOperation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"ADXIngestionBatching": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"ADXJournal": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADXQuery": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADXTableDetails": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ADXTableUsageStatistics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AegDataPlaneRequests": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AegDeliveryFailureLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AegPublishFailureLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AEWAssignmentBlobLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AEWAuditLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AEWComputePipelinesLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AEWExperimentAssignmentSummary": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AEWExperimentScorecardMetricPairs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AEWExperimentScorecards": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AFSAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AGCAccessLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AGCFirewallLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AgentFabricFlowLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AgentsInfo": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AggregatedSecurityAlert": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AgriFoodApplicationAuditLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AgriFoodFarmManagementLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AgriFoodFarmOperationLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AgriFoodInsightLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AgriFoodJobProcessedLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AgriFoodModelInferenceLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AgriFoodProviderAuthLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AgriFoodSatelliteLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AgriFoodSensorManagementLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AgriFoodWeatherLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AGSGrafanaAlertAuthFailure": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AGSGrafanaLoginEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AGSGrafanaUsageInsightsEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AGSUpdateEvents": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AGWAccessLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AGWFirewallLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AGWPerformanceLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AHCIDiagnosticLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AHDSDeidAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AHDSDicomAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AHDSDicomDiagnosticLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AHDSMedTechDiagnosticLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AirflowDagProcessingLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AKSAudit": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AKSAuditAdmin": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AKSControlPlane": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ALBHealthEvent": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"Alert": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AlertEvidence": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AlertHistory": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AlertInfo": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AMAHealth": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AmlComputeClusterEvent": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AmlComputeClusterNodeEvent": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AmlComputeCpuGpuUtilization": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AmlComputeInstanceEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AmlComputeJobEvent": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AmlDataLabelEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AmlDataSetEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AmlDataStoreEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AmlDeploymentEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AmlEnvironmentEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AmlInferencingEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AMLManagedNetworkEvent": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AmlModelsEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AmlOnlineEndpointConsoleLog": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AmlOnlineEndpointEventLog": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AmlOnlineEndpointTrafficLog": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AmlPipelineEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AmlRegistryReadEventsLog": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AmlRegistryWriteEventsLog": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AmlRunEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AmlRunStatusChangedEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AMSKeyDeliveryRequests": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AMSLiveEventOperations": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AMSMediaAccountHealth": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AMSStreamingEndpointRequests": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AMWMetricsUsageDetails": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ANFTopClientReadIOPS": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"ANFTopClientWriteIOPS": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"ANFTopFileReadIOPS": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"ANFTopFileWriteIOPS": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"Anomalies": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"AOIDatabaseQuery": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AOIDigestion": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AOIStorage": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ApiManagementGatewayLlmLog": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ApiManagementGatewayLogs": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ApiManagementGatewayMCPLog": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"ApiManagementWebSocketConnectionLogs": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"APIMDevPortalAuditDiagnosticLog": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppAvailabilityResults": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppBrowserTimings": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppCenterError": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppDependencies": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppEnvSessionConsoleLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppEnvSessionLifecycleLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppEnvSessionPoolEventLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppEnvSpringAppConsoleLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppExceptions": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppGenAIContent": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"ApplicationInsights": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AppMetrics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppPageViews": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppPerformanceCounters": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppPlatformBuildLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AppPlatformContainerEventLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AppPlatformIngressLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppPlatformLogsforSpring": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppPlatformSystemLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppRequests": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppServiceAntivirusScanAuditLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppServiceAppLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppServiceAuditLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppServiceAuthenticationLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppServiceConsoleLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppServiceEnvironmentPlatformLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppServiceFileAuditLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppServiceHTTPLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppServiceIPSecAuditLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppServicePlatformLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppServiceServerlessSecurityPluginData": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppSystemEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AppTraces": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ArcK8sAudit": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ArcK8sAuditAdmin": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ArcK8sControlPlane": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ASCAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ASCDeviceEvents": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ASimAgentEventLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ASimAlertEventLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ASimAssetEntityLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ASimAuditEventLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ASimAuthenticationEventLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ASimDhcpEventLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ASimDnsActivityLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ASimEmailEventLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ASimFileEventLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ASimNetworkSessionLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ASimProcessEventLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ASimRegistryEventLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ASimUserManagementActivityLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ASimWebSessionLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ASRJobs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ASRReplicatedItems": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ASRv2HealthEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ASRv2JobEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ASRv2ProtectedItems": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ASRv2ReplicationExtensions": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ASRv2ReplicationPolicies": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ASRv2ReplicationVaults": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ATCExpressRouteCircuitIpfix": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ATCMicrosoftPeeringMetadata": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ATCPrivatePeeringMetadata": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AuditLogs": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AutoscaleEvaluationsLog": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AutoscaleScaleActionsLog": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AVNMConnectivityConfigurationChange": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AVNMIPAMPoolAllocationChange": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AVNMNetworkGroupMembershipChange": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AVNMRuleCollectionChange": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AVSEsxiFirewallSyslog": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AVSEsxiSyslog": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AVSNsxEdgeSyslog": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AVSNsxManagerSyslog": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AVSSyslog": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AVSVcSyslog": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AWSALBAccessLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"AWSCloudTrail": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"AWSCloudWatch": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"AWSEKSLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AWSELBFlowLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"AWSGuardDuty": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"AWSNetworkFirewallAlert": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"AWSNetworkFirewallFlow": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"AWSNetworkFirewallTls": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"AWSNLBAccessLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"AWSRoute53Resolver": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"AWSS3ServerAccess": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"AWSSecurityHubFindings": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"AWSVPCFlow": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"AWSWAF": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"AZFWApplicationRule": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZFWApplicationRuleAggregation": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZFWDnsFlowTrace": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AZFWDnsQuery": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZFWFatFlow": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZFWFlowTrace": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZFWIdpsSignature": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZFWInternalFqdnResolutionFailure": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZFWNatRule": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZFWNatRuleAggregation": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZFWNetworkRule": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZFWNetworkRuleAggregation": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZFWThreatIntel": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZKVAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZKVPolicyEvaluationDetailsLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZMSApplicationMetricLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZMSArchiveLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZMSAutoscaleLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZMSCustomerManagedKeyUserLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZMSDiagnosticErrorLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZMSHybridConnectionsEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZMSKafkaCoordinatorLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZMSKafkaUserErrorLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZMSOperationalLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZMSRunTimeAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AZMSVnetConnectionEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AzureActivity": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AzureAssessmentRecommendation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"AzureAttestationDiagnostics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AzureBackupOperations": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AzureDevOpsAuditing": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AzureDiagnostics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AzureLoadTestingOperation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"AzureMetrics": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AzureMetricsV2": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"AzureMonitorPipelineLogErrors": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AzureSQLAutomaticTuning": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AzureSQLBlocks": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AzureSQLDatabaseWaitStatistics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AzureSQLDeadlocks": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AzureSQLErrors": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AzureSQLQueryStoreRuntimeStatistics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AzureSQLQueryStoreWaitStatistics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AzureSQLResourceUsageStats": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"AzureSQLTimeouts": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"BehaviorAnalytics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"BehaviorEntities": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"BehaviorInfo": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"BlockchainApplicationLog": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"BlockchainProxyLog": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CallActivityEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CampaignInfo": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CassandraAudit": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CassandraLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CCFApplicationLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CDBCassandraRequests": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CDBControlPlaneRequests": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CDBDataPlaneRequests": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CDBDataPlaneRequests15M": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"CDBDataPlaneRequests5M": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"CDBGremlinRequests": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CDBMongoRequests": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CDBPartitionKeyRUConsumption": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CDBPartitionKeyStatistics": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CDBQueryRuntimeStatistics": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CDBTableApiRequests": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ChaosStudioExperimentEventLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CIEventsAudit": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CIEventsOperational": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CloudAppEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CloudAuditEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CloudDnsEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CloudHsmHardwareOperationAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"CloudHsmServiceOperationAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CloudProcessEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CloudStorageAggregatedEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CommonSecurityLog": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"CommunicationComplianceActivity": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ComputerGroup": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ConfidentialWatchlist": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ConfigurationChange": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ConfigurationData": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ContainerAppConsoleLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ContainerAppHTTPLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"ContainerAppSystemLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ContainerEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ContainerImageInventory": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ContainerInstanceLog": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ContainerInventory": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ContainerLog": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ContainerLogV2": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ContainerNetworkLogs": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ContainerNodeInventory": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ContainerRegistryLoginEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ContainerRegistryRepositoryEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ContainerServiceLog": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CopilotActivity": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"CoreAzureBackup": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"CrowdStrikeAlerts": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"CrowdStrikeAuditEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"CrowdStrikeCases": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"CrowdStrikeDetections": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"CrowdStrikeHosts": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"CrowdStrikeIncidents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"CrowdStrikeVulnerabilities": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"DatabricksAccounts": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksApps": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksBrickStoreHttpGateway": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksBudgetPolicyCentral": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksCapsule8Dataplane": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DatabricksClamAVScan": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DatabricksCloudStorageMetadata": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksClusterLibraries": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DatabricksClusterPolicies": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksClusters": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksDashboards": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksDatabricksSQL": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DatabricksDataMonitoring": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksDataRooms": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksDBFS": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksDeltaPipelines": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DatabricksFeatureStore": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksFiles": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksFilesystem": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksGenie": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksGitCredentials": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DatabricksGlobalInitScripts": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksGroups": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksIAMRole": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DatabricksIngestion": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksInstancePools": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksJobs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksLakeviewConfig": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksLineageTracking": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksMarketplaceConsumer": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksMarketplaceProvider": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksMLflowAcledArtifact": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksMLflowExperiment": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksModelRegistry": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DatabricksNotebook": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksOnlineTables": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksPartnerHub": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DatabricksPredictiveOptimization": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksRBAC": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksRemoteHistoryService": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksRepos": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DatabricksRFA": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksSecrets": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksServerlessRealTimeInference": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DatabricksSQL": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DatabricksSQLPermissions": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksSSH": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksTables": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DatabricksUnityCatalog": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DatabricksVectorSearch": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksWebhookNotifications": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksWebTerminal": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DatabricksWorkspace": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DatabricksWorkspaceFiles": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DataSetOutput": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DataSetRuns": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DataTransferOperations": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DataverseActivity": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DCRLogErrors": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DCRLogTroubleshooting": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DefenderIoTRawEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DevCenterAgentHealthLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DevCenterBillingEventLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DevCenterConnectionLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DevCenterDiagnosticLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DevCenterResourceOperationLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceAppCrash": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DeviceAppLaunch": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DeviceBehaviorEntities": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceBehaviorInfo": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceCalendar": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DeviceCleanup": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DeviceConnectSession": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DeviceCustomFileEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceCustomImageLoadEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DeviceCustomNetworkEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceCustomProcessEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DeviceCustomRegistryEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DeviceCustomScriptEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceEtw": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DeviceEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceFileCertificateInfo": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceFileEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceHardwareHealth": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DeviceHealth": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DeviceHeartbeat": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DeviceImageLoadEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceInfo": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceLogonEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceNetworkEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceNetworkInfo": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceProcessEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceRegistryEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceSkypeHeartbeat": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DeviceSkypeSignIn": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DeviceTvmSecureConfigurationAssessment": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceTvmSecureConfigurationAssessmentKB": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"DeviceTvmSoftwareInventory": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceTvmSoftwareVulnerabilities": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DeviceTvmSoftwareVulnerabilitiesKB": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"DevOpsOperationsAudit": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DHAppReliability": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DHDriverReliability": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DHLogonFailures": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DHLogonMetrics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DHOSCrashData": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DHOSReliability": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DHWipAppLearning": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DiscoveryBookshelfAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DiscoverySupercomputerAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DiscoveryWorkspaceAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DisruptionAndResponseEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DnsAuditEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"DnsEvents": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DnsInventory": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DNSQueryLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DragonCopilot": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DSMAzureBlobStorageLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DSMDataClassificationLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DSMDataLabelingLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DurableTaskSchedulerLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"DynamicEventCollection": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"Dynamics365Activity": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"DynamicSummary": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"EdgeActionConsoleLog": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"EdgeActionServiceLog": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"EGNFailedHttpDataPlaneOperations": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"EGNFailedMqttConnections": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"EGNFailedMqttPublishedMessages": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"EGNFailedMqttSubscriptions": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"EGNMqttDisconnections": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"EGNSuccessfulHttpDataPlaneOperations": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"EGNSuccessfulMqttConnections": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"EmailAttachmentInfo": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"EmailEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"EmailPostDeliveryEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"EmailUrlInfo": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"EnrichedMicrosoft365AuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ETWEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"Event": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ExchangeAssessmentRecommendation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ExchangeOnlineAssessmentRecommendation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"FailedIngestion": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"FileMaliciousContentInfo": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"FunctionAppLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"GCPApigee": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GCPAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GCPCDN": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GCPCloudRun": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GCPCloudSQL": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GCPComputeEngine": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GCPDNS": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GCPFirewallLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GCPIAM": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GCPIDS": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GCPLoadBalancer": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"GCPMonitoring": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GCPNAT": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GCPNATAudit": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GCPResourceManager": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GCPVPCFlow": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GKEAPIServer": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GKEApplication": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GKEAudit": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GKEControllerManager": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GKEHPADecision": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GKEScheduler": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GoogleCloudSCC": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GoogleWorkspaceReports": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"GraphNotificationsActivityLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"HDInsightAmbariClusterAlerts": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightAmbariSystemMetrics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightGatewayAuditLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightHadoopAndYarnLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightHadoopAndYarnMetrics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightHBaseLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightHBaseMetrics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightHiveAndLLAPLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightHiveAndLLAPMetrics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightHiveQueryAppStats": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"HDInsightHiveTezAppStats": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightJupyterNotebookEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"HDInsightKafkaLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightKafkaMetrics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightKafkaServerLog": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"HDInsightOozieLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightRangerAuditLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"HDInsightSecurityLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightSparkApplicationEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightSparkBlockManagerEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightSparkEnvironmentEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightSparkExecutorEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightSparkExtraEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightSparkJobEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightSparkLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightSparkSQLExecutionEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightSparkStageEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightSparkStageTaskAccumulables": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightSparkTaskEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightStormLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightStormMetrics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HDInsightStormTopologyMetrics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"HealthStateChangeEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"Heartbeat": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"HorizonDBAutovacuumStats": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"HorizonDBPgStatActivitySessions": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"HorizonDBQueryStoreQueryText": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"HorizonDBQueryStoreRuntimeStats": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"HorizonDBQueryStoreWaitsStats": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"HorizonDBServerLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"HorizonDBTransactionsStats": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"HuntingBookmark": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"IdentityAccountInfo": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"IdentityDirectoryEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"IdentityEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"IdentityInfo": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"IdentityLogonEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"IdentityQueryEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"IlumioInsights": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"InsightsMetrics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"IntuneAuditLogs": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"IntuneDeviceComplianceOrg": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"IntuneDevices": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"IntuneOperationalLogs": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"KeyVaults": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"KubeEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"KubeHealth": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"KubeMonAgentEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"KubeNodeInventory": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"KubePodInventory": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"KubePVInventory": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"KubeServices": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"LAJobLogs": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"LAQueryLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"LASummaryLogs": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"LedgerTransactionLogs": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"LedgerUserDefinedLogs": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"LIATrackingEvents": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"LinuxAuditLog": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"LogicAppWorkflowRuntime": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MAApplication": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAApplicationHealth": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAApplicationHealthAlternativeVersions": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAApplicationHealthIssues": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAApplicationInstance": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAApplicationInstanceReadiness": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAApplicationReadiness": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MADeploymentPlan": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MADevice": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MADeviceNotEnrolled": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MADeviceNRT": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MADeviceReadiness": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MADriverInstanceReadiness": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MADriverReadiness": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAOfficeAddin": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAOfficeAddinHealthEventNRT": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAOfficeAddinInstance": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAOfficeAddinReadiness": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAOfficeAppInstance": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAOfficeAppReadiness": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAOfficeBuildInfo": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAOfficeCurrencyAssessment": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAOfficeSuiteInstance": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAProposedPilotDevices": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAWindowsBuildInfo": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAWindowsCurrencyAssessment": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAWindowsCurrencyAssessmentDailyCounts": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MAWindowsDeploymentStatus": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"McasShadowItReporting": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MCCEventLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MCVPAuditLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MCVPOperationLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MDCDetectionDNSEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MDCDetectionFimEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MDCDetectionGatingValidationEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MDCDetectionK8SApiEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MDCDetectionProcessV2Events": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MDCFileIntegrityMonitoringEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MDPResourceLog": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MeshControlPlane": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MessageEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MessagePostDeliveryEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MessageUrlInfo": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MicrosoftAzureBastionAuditLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MicrosoftDataShareReceivedSnapshotLog": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MicrosoftDataShareSentSnapshotLog": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MicrosoftDataShareShareLog": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MicrosoftGraphActivityLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MicrosoftGraphPolicyLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MicrosoftHealthcareApisAuditLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MicrosoftPurviewInformationProtection": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MicrosoftServicePrincipalSignInLogs": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MNFDeviceUpdates": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MNFSystemSessionHistoryUpdates": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MNFSystemStateMessageUpdates": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MPCAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"MPCIngestionLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MySqlAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"MySqlSlowLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NCBMBreakGlassAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NCBMSecurityDefenderLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NCBMSecurityLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NCBMSystemLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NCCIDRACLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"NCCKubernetesAPIAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"NCCKubernetesLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NCCPlatformOperationsLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NCCVMOrchestrationLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NCMClusterOperationsLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NCSStorageAlerts": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NCSStorageAudits": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NCSStorageLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NetworkAccessAlerts": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NetworkAccessConnectionEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NetworkAccessGenerativeAIInsights": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"NetworkAccessTraffic": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NetworkMonitoring": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NetworkSessions": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NginxUpstreamUpdateLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NGXOperationLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NGXSecurityLogs": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NSPAccessLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NTAInsights": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NTAIpDetails": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NTANetAnalytics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NTANspRuleRecommendation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NTARuleRecommendation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NTATopologyDetails": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NWConnectionMonitorDestinationListenerResult": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"NWConnectionMonitorDNSResult": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NWConnectionMonitorPathResult": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NWConnectionMonitorTestResult": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"NWPacketCaptureDnsQuery": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"NWPacketCaptureHttpTransaction": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"NWPacketCaptureNetworkSession": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"NWPacketCaptureTlsSession": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"OAuthAppInfo": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"OEPAirFlowTask": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"OEPAuditLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"OEPDataplaneLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"OEPElasticOperator": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"OEPElasticsearch": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"OEWAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"OEWExperimentAssignmentSummary": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"OEWExperimentScorecardMetricPairs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"OEWExperimentScorecards": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"OfficeActivity": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"OktaSystemLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"OLPSupplyChainEntityOperations": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"OLPSupplyChainEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"Operation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"OracleCloudDatabase": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"OTelEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"OTelLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"OTelResources": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"OTelSpans": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"OTelTraces": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"OTelTracesAgent": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"PaymentHsmHardwareOperationAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"Perf": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PerfInsightsFindings": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PerfInsightsImpactedResources": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PerfInsightsRun": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PFTitleAuditLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PGSQLAutovacuumStats": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PGSQLDbTransactionsStats": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PGSQLPgBouncer": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PGSQLPgStatActivitySessions": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PGSQLQueryStoreQueryText": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PGSQLQueryStoreRuntime": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PGSQLQueryStoreWaits": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PGSQLServerLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PowerAppsActivity": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PowerAutomateActivity": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PowerBIActivity": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PowerBIDatasetsTenant": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PowerBIDatasetsWorkspace": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PowerPlatformAdminActivity": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PowerPlatformConnectorActivity": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PowerPlatformDlpActivity": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PreAuthenticationDiscoveryLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"ProjectActivity": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ProtectionStatus": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PurviewDataSensitivityLogs": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PurviewScanStatusLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"PurviewSecurityLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"QualysKnowledgeBase": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"QuantumProviderAccountDeviceOperationLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"QuantumProviderAccountJobAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"QuantumProviderAccountMessageAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"QuantumProviderAccountQueueAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"QuantumProviderAccountTargetAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"QuantumWorkspaceJobAuditLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"Rapid7InsightVMCloudAssets": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"Rapid7InsightVMCloudVulnerabilities": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"REDConnectionEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"RemoteNetworkHealthLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ResourceManagementPublicAccessLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"RetinaNetworkFlowLogs": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SalesforceAuditTrail": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SalesforceLoginHistory": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SCCMAssessmentRecommendation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"SCGPoolExecutionLog": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SCGPoolRequestLog": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SCOMAssessmentRecommendation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"SecureScoreControls": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SecureScores": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SecurityAlert": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SecurityAttackPathData": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SecurityBaseline": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SecurityBaselineSummary": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SecurityCaseEvent": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"SecurityDetection": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SecurityEvent": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"SecurityIncident": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SecurityIoTRawEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SecurityNestedRecommendation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SecurityRecommendation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SecurityRegulatoryCompliance": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SentinelAlibabaCloudAPIGatewayLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"SentinelAlibabaCloudVPCFlowLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"SentinelAlibabaCloudWAFLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"SentinelAudit": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SentinelBehaviorEntities": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"SentinelBehaviorInfo": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"SentinelHealth": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SentinelImpervaWAFCloudV2Logs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ServiceFabricOperationalEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"ServiceFabricReliableActorEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"ServiceFabricReliableServiceEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"SfBAssessmentRecommendation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"SfBOnlineAssessmentRecommendation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"SharePointOnlineAssessmentRecommendation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"SignalRServiceDiagnosticLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SigninLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SPAssessmentRecommendation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"SQLAssessmentRecommendation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"SqlAtpStatus": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SQLSecurityAuditEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SqlVulnerabilityAssessmentResult": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SqlVulnerabilityAssessmentScanStatus": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"StorageBlobLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"StorageCacheOperationEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"StorageCacheUpgradeEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"StorageCacheWarningEvents": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"StorageFileLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"StorageMalwareScanningResults": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"StorageMoverAuditLogs": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"StorageMoverCopyLogsFailed": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"StorageMoverCopyLogsTransferred": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"StorageMoverJobRunLogs": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"StorageQueueLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"StorageTableLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SucceededIngestion": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SVMPoolExecutionLog": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SVMPoolRequestLog": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SynapseBigDataPoolApplicationsEnded": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SynapseBuiltinSqlPoolRequestsEnded": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SynapseDXCommand": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"SynapseDXFailedIngestion": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SynapseDXIngestionBatching": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"SynapseDXQuery": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"SynapseDXSucceededIngestion": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SynapseDXTableDetails": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"SynapseDXTableUsageStatistics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"SynapseGatewayApiRequests": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SynapseIntegrationActivityRuns": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SynapseIntegrationPipelineRuns": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SynapseIntegrationTriggerRuns": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SynapseLinkEvent": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SynapseRbacOperations": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SynapseScopePoolScopeJobsEnded": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SynapseScopePoolScopeJobsStateChange": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SynapseSqlPoolDmsWorkers": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SynapseSqlPoolExecRequests": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SynapseSqlPoolRequestSteps": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SynapseSqlPoolSqlRequests": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"SynapseSqlPoolWaits": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"Syslog": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ThreatIntelExportOperation": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"ThreatIntelIndicators": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ThreatIntelligenceIndicator": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"ThreatIntelObjects": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"TOUserAudits": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"TOUserDiagnostics": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"TSIIngress": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"UAApp": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"UAComputer": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"UAComputerRank": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"UADriver": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"UADriverProblemCodes": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"UAFeedback": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"UAIESiteDiscovery": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"UAOfficeAddIn": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"UAProposedActionPlan": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"UASysReqIssue": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"UAUpgradedComputer": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"UCClient": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"UCClientReadinessStatus": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"UCClientUpdateStatus": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"UCDeviceAlert": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"UCDOAggregatedStatus": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"UCDOStatus": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"UCServiceUpdateStatus": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"UCUpdateAlert": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"Update": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"UpdateRunProgress": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"UpdateSummary": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"UrlClickEvents": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"Usage": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"UserAccessAnalytics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"UserPeerAnalytics": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"VCoreMongoRequests": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"VIAudit": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"VIIndexing": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"VMBoundPort": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"VMComputer": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"VMConnection": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"VMProcess": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"W3CIISLog": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WaaSDeploymentStatus": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WaaSInsiderStatus": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WaaSUpdateStatus": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"Watchlist": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WDAVStatus": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"WDAVThreat": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"WebPubSubConnectivity": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WebPubSubHttpRequest": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WebPubSubMessaging": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"Windows365AuditLogs": {
+"basic": true,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"Windows365CheckpointLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"Windows365ConnectionErrorLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"Windows365ConnectionLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"Windows365NetworkLogs": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"WindowsClientAssessmentRecommendation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"WindowsEvent": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"WindowsFirewall": {
+"basic": false,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WindowsServerAssessmentRecommendation": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": true
+},
+"WireData": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WorkloadDiagnosticLogs": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WorkloadMonitoringPerf": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"WOUserAudits": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WOUserDiagnostics": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WUDOAggregatedStatus": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WUDOStatus": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WVDAgentHealthStatus": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WVDAutoscaleEvaluationPooled": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"WVDCheckpoints": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WVDConnectionGraphicsDataPreview": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"WVDConnectionNetworkData": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WVDConnections": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WVDErrors": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WVDFeeds": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WVDHostRegistrations": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WVDManagement": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"WVDMultiLinkAdd": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"WVDSessionHostManagement": {
+"basic": false,
+"auxiliary": false,
+"workspaceTransform": false,
+"logsIngestionApi": false
+},
+"ZTSGraph": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ZTSJobStatus": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ZTSMetadata": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+},
+"ZTSRequest": {
+"basic": true,
+"auxiliary": true,
+"workspaceTransform": true,
+"logsIngestionApi": false
+}
+}
+}

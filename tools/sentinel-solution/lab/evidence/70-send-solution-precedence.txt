@@ -1,0 +1,7 @@
+run=prcsol1622 sent_at=2026-11-08T16:22:22.630Z
+  prcsol1622-auth: expect ASimAuthenticationEventLogs (+ _Im_Authentication); absent from AbstractEventLogs_CL
+  prcsol1622-netsession: expect ASimNetworkSessionLogs (+ _Im_NetworkSession); absent from AbstractLake_CL and AbstractEventLogs_CL
+  prcsol1622-lake: expect AbstractLake_CL only
+  prcsol1622-okta: expect OktaV2_CL only; absent from ASimAuditEventLogs and AbstractEventLogs_CL (excludeNativeVendorsFromAsim on)
+  prcsol1622-nolane: expect AbstractEventLogs_CL only
+POST attempt 1: HTTP 204

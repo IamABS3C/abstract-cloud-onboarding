@@ -1,0 +1,415 @@
+{
+ "table": "ASimAlertEventLogs",
+ "source": "az monitor log-analytics workspace table show, workspace abstract-sentinel-lanes-ws (lab), 2026-11-08",
+ "plan": "Analytics",
+ "columns": [
+  {
+   "name": "TenantId",
+   "type": "guid"
+  },
+  {
+   "name": "TimeGenerated",
+   "type": "datetime"
+  },
+  {
+   "name": "AdditionalFields",
+   "type": "dynamic"
+  },
+  {
+   "name": "EventMessage",
+   "type": "string"
+  },
+  {
+   "name": "EventCount",
+   "type": "int"
+  },
+  {
+   "name": "EventStartTime",
+   "type": "datetime"
+  },
+  {
+   "name": "EventEndTime",
+   "type": "datetime"
+  },
+  {
+   "name": "EventType",
+   "type": "string"
+  },
+  {
+   "name": "EventSubType",
+   "type": "string"
+  },
+  {
+   "name": "EventResult",
+   "type": "string"
+  },
+  {
+   "name": "EventResultDetails",
+   "type": "string"
+  },
+  {
+   "name": "EventUid",
+   "type": "string"
+  },
+  {
+   "name": "EventOriginalUid",
+   "type": "string"
+  },
+  {
+   "name": "EventOriginalType",
+   "type": "string"
+  },
+  {
+   "name": "EventOriginalSubType",
+   "type": "string"
+  },
+  {
+   "name": "EventOriginalResultDetails",
+   "type": "string"
+  },
+  {
+   "name": "EventSeverity",
+   "type": "string"
+  },
+  {
+   "name": "EventOriginalSeverity",
+   "type": "string"
+  },
+  {
+   "name": "EventProduct",
+   "type": "string"
+  },
+  {
+   "name": "EventProductVersion",
+   "type": "string"
+  },
+  {
+   "name": "EventVendor",
+   "type": "string"
+  },
+  {
+   "name": "EventSchemaVersion",
+   "type": "string"
+  },
+  {
+   "name": "EventOwner",
+   "type": "string"
+  },
+  {
+   "name": "EventReportUrl",
+   "type": "string"
+  },
+  {
+   "name": "DvcIpAddr",
+   "type": "string"
+  },
+  {
+   "name": "DvcHostname",
+   "type": "string"
+  },
+  {
+   "name": "DvcDomain",
+   "type": "string"
+  },
+  {
+   "name": "DvcDomainType",
+   "type": "string"
+  },
+  {
+   "name": "DvcFQDN",
+   "type": "string"
+  },
+  {
+   "name": "DvcDescription",
+   "type": "string"
+  },
+  {
+   "name": "DvcId",
+   "type": "string"
+  },
+  {
+   "name": "DvcIdType",
+   "type": "string"
+  },
+  {
+   "name": "DvcMacAddr",
+   "type": "string"
+  },
+  {
+   "name": "DvcZone",
+   "type": "string"
+  },
+  {
+   "name": "DvcOs",
+   "type": "string"
+  },
+  {
+   "name": "DvcOsVersion",
+   "type": "string"
+  },
+  {
+   "name": "DvcAction",
+   "type": "string"
+  },
+  {
+   "name": "DvcOriginalAction",
+   "type": "string"
+  },
+  {
+   "name": "DvcInterface",
+   "type": "string"
+  },
+  {
+   "name": "DvcScopeId",
+   "type": "string"
+  },
+  {
+   "name": "DvcScope",
+   "type": "string"
+  },
+  {
+   "name": "AlertId",
+   "type": "string"
+  },
+  {
+   "name": "AlertName",
+   "type": "string"
+  },
+  {
+   "name": "AlertDescription",
+   "type": "string"
+  },
+  {
+   "name": "AlertVerdict",
+   "type": "string"
+  },
+  {
+   "name": "AlertStatus",
+   "type": "string"
+  },
+  {
+   "name": "AlertOriginalStatus",
+   "type": "string"
+  },
+  {
+   "name": "DetectionMethod",
+   "type": "string"
+  },
+  {
+   "name": "Rule",
+   "type": "string"
+  },
+  {
+   "name": "RuleNumber",
+   "type": "int"
+  },
+  {
+   "name": "RuleName",
+   "type": "string"
+  },
+  {
+   "name": "RuleDescription",
+   "type": "string"
+  },
+  {
+   "name": "ThreatId",
+   "type": "string"
+  },
+  {
+   "name": "ThreatName",
+   "type": "string"
+  },
+  {
+   "name": "ThreatFirstReportedTime",
+   "type": "datetime"
+  },
+  {
+   "name": "ThreatLastReportedTime",
+   "type": "datetime"
+  },
+  {
+   "name": "ThreatCategory",
+   "type": "string"
+  },
+  {
+   "name": "ThreatOriginalCategory",
+   "type": "string"
+  },
+  {
+   "name": "ThreatIsActive",
+   "type": "boolean"
+  },
+  {
+   "name": "ThreatRiskLevel",
+   "type": "int"
+  },
+  {
+   "name": "ThreatOriginalRiskLevel",
+   "type": "string"
+  },
+  {
+   "name": "ThreatConfidence",
+   "type": "int"
+  },
+  {
+   "name": "ThreatOriginalConfidence",
+   "type": "string"
+  },
+  {
+   "name": "IndicatorType",
+   "type": "string"
+  },
+  {
+   "name": "IndicatorAssociation",
+   "type": "string"
+  },
+  {
+   "name": "AttackTactics",
+   "type": "string"
+  },
+  {
+   "name": "AttackTechniques",
+   "type": "string"
+  },
+  {
+   "name": "AttackRemediationSteps",
+   "type": "string"
+  },
+  {
+   "name": "UserId",
+   "type": "string"
+  },
+  {
+   "name": "UserIdType",
+   "type": "string"
+  },
+  {
+   "name": "Username",
+   "type": "string"
+  },
+  {
+   "name": "User",
+   "type": "string"
+  },
+  {
+   "name": "UsernameType",
+   "type": "string"
+  },
+  {
+   "name": "UserType",
+   "type": "string"
+  },
+  {
+   "name": "OriginalUserType",
+   "type": "string"
+  },
+  {
+   "name": "UserSessionId",
+   "type": "string"
+  },
+  {
+   "name": "UserScopeId",
+   "type": "string"
+  },
+  {
+   "name": "UserScope",
+   "type": "string"
+  },
+  {
+   "name": "ProcessId",
+   "type": "string"
+  },
+  {
+   "name": "ProcessCommandLine",
+   "type": "string"
+  },
+  {
+   "name": "ProcessName",
+   "type": "string"
+  },
+  {
+   "name": "ProcessFileCompany",
+   "type": "string"
+  },
+  {
+   "name": "FileName",
+   "type": "string"
+  },
+  {
+   "name": "FilePath",
+   "type": "string"
+  },
+  {
+   "name": "FileSHA1",
+   "type": "string"
+  },
+  {
+   "name": "FileSHA256",
+   "type": "string"
+  },
+  {
+   "name": "FileMD5",
+   "type": "string"
+  },
+  {
+   "name": "FileSize",
+   "type": "string"
+  },
+  {
+   "name": "Url",
+   "type": "string"
+  },
+  {
+   "name": "RegistryKey",
+   "type": "string"
+  },
+  {
+   "name": "RegistryValue",
+   "type": "string"
+  },
+  {
+   "name": "RegistryValueData",
+   "type": "string"
+  },
+  {
+   "name": "RegistryValueType",
+   "type": "string"
+  },
+  {
+   "name": "EmailMessageId",
+   "type": "string"
+  },
+  {
+   "name": "EmailSubject",
+   "type": "string"
+  },
+  {
+   "name": "UserEntityKey",
+   "type": "string"
+  },
+  {
+   "name": "ProcessEntityKey",
+   "type": "string"
+  },
+  {
+   "name": "FileEntityKey",
+   "type": "string"
+  },
+  {
+   "name": "DvcEntityKey",
+   "type": "string"
+  },
+  {
+   "name": "UserAdditionalIds",
+   "type": "dynamic"
+  },
+  {
+   "name": "AdditionalEntities",
+   "type": "dynamic"
+  },
+  {
+   "name": "SourceSystem",
+   "type": "string"
+  }
+ ]
+}

@@ -1,0 +1,28 @@
+{
+  "name": "[[concat(parameters('innerWorkspace'),'/Microsoft.SecurityInsights/', 'AbstractSecurityPushConnector', parameters('guidValue'))]",
+  "apiVersion": "2023-02-01-preview",
+  "type": "Microsoft.OperationalInsights/workspaces/providers/dataConnectors",
+  "location": "[parameters('workspace-location')]",
+  "kind": "Push",
+  "properties": {
+    "connectorDefinitionName": "AbstractSecurityPush",
+    "dcrConfig": {
+      "streamName": "Custom-AbstractEventLogs_CL",
+      "dataCollectionEndpoint": "[[parameters('dcrConfig').dataCollectionEndpoint]",
+      "dataCollectionRuleImmutableId": "[[parameters('dcrConfig').dataCollectionRuleImmutableId]"
+    },
+    "auth": {
+      "type": "Push",
+      "appId": "[[parameters('auth').appId]",
+      "servicePrincipalId": "[[parameters('auth').servicePrincipalId]"
+    },
+    "request": {
+      "RetryCount": 1
+    },
+    "response": {
+      "eventsJsonPaths": [
+        "$"
+      ]
+    }
+  }
+}

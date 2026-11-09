@@ -1,0 +1,28 @@
+lanes run mrg1505 sent 2026-11-08T15:05:51.155Z; solution run mrgsol1505 sent 2026-11-08T15:05:55.785Z; workspace 568ef2d8-31d8-40b8-b671-be68e48d5369
+Per sender lane: events sent, then events found in each table (keyed by event), none = found in no keyed table,
+multi = found in more than one table. CSL lanes have no keyed table; see the CommonSecurityLog counts below.
+
+sender lane | sent | ASimAlertEventLogs | ASimAuthenticationEventLogs | ASimDhcpEventLogs | ASimNetworkSessionLogs | ASimUserManagementActivityLogs | AWSCloudTrail | AbstractEventLogs_CL | AbstractLake_CL | CrowdStrikeHostsV2_CL | OktaV2_CL | Syslog | none | multi
+cef-panw | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0
+cef-trend | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0
+cef-checkpoint | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 0
+acs-asa | 65 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 65 | 0
+acs-fortinet | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 0
+acs-f5asm | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0
+syslog-nutanix | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 13 | 0 | 0
+syslog-infoblox | 97 | 0 | 0 | 39 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 96 | 1 | 39
+crowdstrike-hosts | 30 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 30 | 0 | 0 | 0 | 0
+cloudtrail | 30 | 0 | 0 | 0 | 0 | 0 | 29 | 1 | 0 | 0 | 0 | 0 | 0 | 0
+findings | 28 | 28 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+oci-iam | 6 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0
+
+Solution run mrgsol1505: mrgsol1505-auth: ASimAuthenticationEventLogs; mrgsol1505-lake: AbstractLake_CL; mrgsol1505-netsession: ASimNetworkSessionLogs; mrgsol1505-nolane: ASimAlertEventLogs; mrgsol1505-okta: OktaV2_CL
+
+CommonSecurityLog rows in the lanes send window (no per-event key): [["ASA", "Cisco", "65"], ["Fortigate", "Fortinet", "14"], ["ASM", "F5", "1"], ["PAN-OS", "Palo Alto Networks", "4"], ["Prisma Access", "Palo Alto Networks", "1"], ["Deep Security Agent", "Trend Micro", "8"], ["Deep Security Manager", "Trend Micro", "1"], ["VPN-1 & FireWall-1", "Check Point", "9"], ["Application Control", "Check Point", "1"], ["HTTPS Inspection", "Check Point", "2"], ["SmartDefense", "Check Point", "2"], ["URL Filtering", "Check Point", "1"], ["NIOS", "Infoblox", "1"]]
+
+Events found in more than one table: [["mrg1505-syslog-infoblox-0", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-1", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-2", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-4", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-5", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-6", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-7", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-8", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-9", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-10", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-11", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-12", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-13", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-14", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-15", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-16", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-17", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-18", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-19", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-20", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-21", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-22", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-23", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-24", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-25", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-26", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-27", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-28", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-29", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-30", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-31", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-32", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-33", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-34", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-35", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-36", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-39", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-40", ["ASimDhcpEventLogs", "Syslog"]], ["mrg1505-syslog-infoblox-66", ["ASimDhcpEventLogs", "Syslog"]]]
+
+The 39 Infoblox DHCP events (selected by both syslog and asim-dhcp before precedence): {"ASimDhcpEventLogs,Syslog": 39}
+
+DCRLogErrors since the send: []
+DCRLogErrors in the last day: []

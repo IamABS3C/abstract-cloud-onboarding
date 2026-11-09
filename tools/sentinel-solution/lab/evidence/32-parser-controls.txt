@@ -1,0 +1,22 @@
+### control: parser on a workspace with NO ASim tables and NO vendor table (table names replaced with absent ones): must not error
+[
+  {
+    "AbstractSourceTable": "AbstractEventLogs_CL",
+    "TableName": "PrimaryResult",
+    "n": "1"
+  }
+]
+### control: real tables, readAsim=false, nativeVendors=[] (store-once off): Abstract table only, must equal AbstractEventLogs_CL count
+[
+  {
+    "AbstractSourceTable": "AbstractEventLogs_CL",
+    "TableName": "PrimaryResult",
+    "n": "1"
+  }
+]
+[
+  {
+    "Count": "1",
+    "TableName": "PrimaryResult"
+  }
+]

@@ -1,0 +1,7 @@
+run=mrgsol1508 sent_at=2026-11-08T15:01:50.820Z
+  mrgsol1508-auth: expect ASimAuthenticationEventLogs (+ _Im_Authentication); absent from AbstractEventLogs_CL
+  mrgsol1508-netsession: expect ASimNetworkSessionLogs (+ _Im_NetworkSession); absent from AbstractLake_CL and AbstractEventLogs_CL
+  mrgsol1508-lake: expect AbstractLake_CL only
+  mrgsol1508-okta: expect OktaV2_CL only; absent from ASimAuditEventLogs and AbstractEventLogs_CL (excludeNativeVendorsFromAsim on)
+  mrgsol1508-nolane: expect AbstractEventLogs_CL only
+POST attempt 1: HTTP 204

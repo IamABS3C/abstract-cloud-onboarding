@@ -1,0 +1,3 @@
+run=solbf-20261108082416 sent_at=2026-11-08T08:24:17.886Z
+  solbf-20261108082416-fail0..fail9 + success: expect ASimAuthenticationEventLogs; the brute-force rule returns 1 row
+POST attempt 1: HTTP 204

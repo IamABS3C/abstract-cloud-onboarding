@@ -1,0 +1,36 @@
+[
+  {
+    "actions": [
+      "ModifyProperties"
+    ],
+    "display": "Abstract - Tag & prioritize Abstract-originated incidents",
+    "enabled": false,
+    "logicApps": [],
+    "name": "d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f",
+    "trigger": "Incidents"
+  },
+  {
+    "actions": [
+      "RunPlaybook"
+    ],
+    "display": "Abstract - Tune at source on closed Abstract incidents",
+    "enabled": false,
+    "logicApps": [
+      "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Logic/workflows/Abstract-Tune-At-Source"
+    ],
+    "name": "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091",
+    "trigger": "Incidents"
+  },
+  {
+    "actions": [
+      "RunPlaybook"
+    ],
+    "display": "Abstract - Run ASTRO Verdict on Abstract incidents",
+    "enabled": false,
+    "logicApps": [
+      "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Logic/workflows/Abstract-Verdict"
+    ],
+    "name": "e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80",
+    "trigger": "Incidents"
+  }
+]

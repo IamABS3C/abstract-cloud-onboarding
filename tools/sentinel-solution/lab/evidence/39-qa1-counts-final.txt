@@ -1,0 +1,107 @@
+### Okta replay by uuid, queried 2026-11-08T12:44:26Z. 30 distinct uuids posted at 12:21Z.
+KQL: let uu = dynamic(["0462c62e-da65-11f1-b19e-4370bbfabf32", "05d10d76-db4c-11f1-b9ce-a9d429437610", "0900ca2b-db4c-11f1-a040-63d5d2fe72ac", "0a93e747-da50-11f1-b45d-c15f1bcc7cb6", "0aa21c00-da9e-11f1-9e16-b59c6eb7d6ea", "1e0d1820-db05-11f1-8e06-ad52e90c780f", "2c62d28a-da87-11f1-9716-4567d4b11007", "3ac68716-da94-11f1-8f08-35c706ae94cc", "3b6f4a07-da3f-11f1-9ee0-21e8effd89e1", "5293290d-db18-11f1-b9
+  (zero on try 1, retrying in 45 s)
+  (zero on try 2, retrying in 45 s)
+  (zero on try 3, retrying in 45 s)
+[]
+
+KQL: let uu = dynamic(["0462c62e-da65-11f1-b19e-4370bbfabf32", "05d10d76-db4c-11f1-b9ce-a9d429437610", "0900ca2b-db4c-11f1-a040-63d5d2fe72ac", "0a93e747-da50-11f1-b45d-c15f1bcc7cb6", "0aa21c00-da9e-11f1-9e16-b59c6eb7d6ea", "1e0d1820-db05-11f1-8e06-ad52e90c780f", "2c62d28a-da87-11f1-9716-4567d4b11007", "3ac68716-da94-11f1-8f08-35c706ae94cc", "3b6f4a07-da3f-11f1-9ee0-21e8effd89e1", "5293290d-db18-11f1-b9
+[
+  {
+    "TableName": "PrimaryResult",
+    "distinct_uuids": "0",
+    "total_rows": "0"
+  }
+]
+
+KQL: let uu = dynamic(["0462c62e-da65-11f1-b19e-4370bbfabf32", "05d10d76-db4c-11f1-b9ce-a9d429437610", "0900ca2b-db4c-11f1-a040-63d5d2fe72ac", "0a93e747-da50-11f1-b45d-c15f1bcc7cb6", "0aa21c00-da9e-11f1-9e16-b59c6eb7d6ea", "1e0d1820-db05-11f1-8e06-ad52e90c780f", "2c62d28a-da87-11f1-9716-4567d4b11007", "3ac68716-da94-11f1-8f08-35c706ae94cc", "3b6f4a07-da3f-11f1-9ee0-21e8effd89e1", "5293290d-db18-11f1-b9
+  (zero on try 1, retrying in 45 s)
+  (zero on try 2, retrying in 45 s)
+  (zero on try 3, retrying in 45 s)
+[]
+
+KQL: let uu = dynamic(["0462c62e-da65-11f1-b19e-4370bbfabf32", "05d10d76-db4c-11f1-b9ce-a9d429437610", "0900ca2b-db4c-11f1-a040-63d5d2fe72ac", "0a93e747-da50-11f1-b45d-c15f1bcc7cb6", "0aa21c00-da9e-11f1-9e16-b59c6eb7d6ea", "1e0d1820-db05-11f1-8e06-ad52e90c780f", "2c62d28a-da87-11f1-9716-4567d4b11007", "3ac68716-da94-11f1-8f08-35c706ae94cc", "3b6f4a07-da3f-11f1-9ee0-21e8effd89e1", "5293290d-db18-11f1-b9
+  (zero on try 1, retrying in 45 s)
+  (zero on try 2, retrying in 45 s)
+  (zero on try 3, retrying in 45 s)
+[
+  {
+    "TableName": "PrimaryResult",
+    "n": "0"
+  }
+]
+
+KQL: let uu = dynamic(["0462c62e-da65-11f1-b19e-4370bbfabf32", "05d10d76-db4c-11f1-b9ce-a9d429437610", "0900ca2b-db4c-11f1-a040-63d5d2fe72ac", "0a93e747-da50-11f1-b45d-c15f1bcc7cb6", "0aa21c00-da9e-11f1-9e16-b59c6eb7d6ea", "1e0d1820-db05-11f1-8e06-ad52e90c780f", "2c62d28a-da87-11f1-9716-4567d4b11007", "3ac68716-da94-11f1-8f08-35c706ae94cc", "3b6f4a07-da3f-11f1-9ee0-21e8effd89e1", "5293290d-db18-11f1-b9
+[
+  {
+    "TableName": "PrimaryResult",
+    "Type": "ASimAuditEventLogs",
+    "ids": "1",
+    "n": "1"
+  }
+]
+
+### window 2026-11-08T12:16:19.854Z .. 2026-11-08T12:40:47.240Z per table (S4 route; TimeGenerated is the event time)
+KQL: AbstractEventLogs_CL | where TimeGenerated between (datetime(2026-11-08T12:16:19.854Z) .. datetime(2026-11-08T12:40:47.240Z)) | summarize n = count() by vendor, product, ds = tostring(data_stream.dataset)
+[
+  {
+    "TableName": "PrimaryResult",
+    "ds": "S4 expected-idle feed",
+    "n": "60",
+    "product": "Cloudtrail",
+    "vendor": "AWS"
+  }
+]
+
+KQL: union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs | where TimeGenerated between (datetime(2026-11-08T12:16:19.854Z) .. datetime(2026-11-08T12:40:47.240Z)) | where isnotnull(AdditionalFields.AbstractEventId) | summarize n = count(), ids = dcount(tostring(
+[
+  {
+    "EventProduct": "Cloudtrail",
+    "EventVendor": "AWS",
+    "TableName": "PrimaryResult",
+    "Type": "ASimAuthenticationEventLogs",
+    "ids": "112",
+    "n": "112"
+  },
+  {
+    "EventProduct": "Cloudtrail",
+    "EventVendor": "AWS",
+    "TableName": "PrimaryResult",
+    "Type": "ASimAuditEventLogs",
+    "ids": "1298",
+    "n": "1295"
+  }
+]
+
+KQL: DCRLogErrors | where TimeGenerated between (datetime(2026-11-08T12:16:19.854Z) .. datetime(2026-11-08T12:40:47.240Z)) | summarize n = count() by OperationName, Message
+  (zero on try 1, retrying in 45 s)
+  (zero on try 2, retrying in 45 s)
+  (zero on try 3, retrying in 45 s)
+[]
+
+### AbstractLake_CL via /search
+KQL: AbstractLake_CL | where TimeGenerated between (datetime(2026-11-08T12:16:19.854Z) .. datetime(2026-11-08T12:40:47.240Z)) | summarize n = count() by ds = tostring(data_stream.dataset)
+[]
+
+### Reconciliation, measured 2026-11-08
+Abstract side: destination qYMc5ZTSqnYxUU7LSQ1Zh statistics.event_collected 1279 at last_run_at 12:16:19.854Z, 2777 at 12:40:47.240Z: 1498 events delivered in the window.
+Azure side, same window (TimeGenerated = event time, S4 feed): AbstractEventLogs_CL 60 + ASimAuthenticationEventLogs 112 + ASimAuditEventLogs 1295 = 1467. Plus the 30 replayed Okta events, whose TimeGenerated is their original 11-07/11-08 time (outside the window, found by ingestion_time): AbstractEventLogs_CL 30. Total 1497 of 1498; the 1 is inside the window edge. DCRLogErrors 0 rows after 3 retries. AbstractLake_CL 0 rows, and no S4 sample carried a network category without an ASIM route.
+The Okta replay did NOT exercise the Okta lane: the 30 replayed rows landed in AbstractEventLogs_CL with event.original empty and event.category empty (measured). The kit-e2e-acs-20261102 collector's pipeline samples show the event object has no keys for those events, so the lane's isnotempty(event.original) never matches and no ASIM route selects them.
+The real Okta source (route T57xKVHQ32) carried 0 bytes 09:00Z-12:50Z, so OktaV2_CL via a real Abstract destination is NOT proven on this DCR. Route left in place for the next Okta burst.
+
+### Added after the redeploy, 2026-11-08 13:40Z (measured)
+Natural Okta events reached this DCR through route T57xKVHQ32 after the first count: event time 12:23:41-12:25:58, ingested at 12:55:27, 2 minutes before the 12:57:28 redeploy. They are the real end-to-end path, and the "before" state of the exclusion:
+  OktaV2_CL: 11 rows, 11 distinct EventOriginalUid (auth_via_mfa 3, session.start 2, sso 2, verify 2, policy.evaluate_sign_on 2)
+  ASimAuthenticationEventLogs: 9 rows; ASimAuditEventLogs: 2 rows; same event times and vendor okta
+  So each of the 11 was stored twice, as the old routing does. The pipeline metrics for route pipeline crJk4HPIHj showed 0 bytes for this period while those rows arrived, so those metrics cannot be used for this route.
+
+### Exclusion after the redeploy (measured 2026-11-08 13:52Z; DCR changed 12:57:28Z)
+OktaV2_CL rows ingested after 12:58Z, excluding the application.lifecycle sample: 12 rows, 12 distinct uuids (the captured Okta sign-ins, dataset solok-20261108131800 posted directly to the DCR).
+ASimAuditEventLogs + ASimAuthenticationEventLogs rows ingested after 12:58Z with EventVendor =~ okta: 0 rows.
+The same query for the sol run shows 1 ASimAuthenticationEventLogs and 1 ASimNetworkSessionLogs row for its non-Okta events, so those tables were being written (evidence 42).
+No natural Okta burst has arrived from QA1 since the redeploy, so the post-exclusion state is proven only by direct DCR posts.
+
+### Rule coverage, measured 2026-11-08 13:55Z
+Auth rule's auth leg, over the workspace P2D, Okta rows: old form 0 of 348, new form 21 of 369. Of the 21, 12 are the direct-posted captured sign-ins and 9 are the natural 12:55Z sign-ins that also sit in ASimAuthenticationEventLogs from the pre-exclusion routing (counted twice until they age out; steady state does not double-count, since parserNativeVendors is [] when exclusion or store-once is off; inferred from the deployment logic, not re-measured).
+High-or-critical rule: not exercised. OktaV2_CL has 25 rows in P2D, all EventSeverity Informational, so the rule's Okta leg has no High row to return; its zero is real and is not a proof of the leg.
+Connector tile rows, P2D: old form 4184, new form 4209.

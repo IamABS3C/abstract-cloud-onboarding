@@ -1,0 +1,12 @@
+Microsoft's vimAlertEventNative (Azure/Azure-Sentinel master, 0.1.0, added 2026-11-04 by PR #15556, commit 743360b60b) run inline over the lab workspace, pack=true.
+Built-in _Im_AlertEvent returns 0 and _Im_AlertEvent_Native is an unknown function in this workspace (measured), so the built-in predates the native leg.
+KQL: <vimAlertEventNative ParserQuery> | vimNative(pack=true) | where AdditionalFields.AbstractEventId startswith 'mrg1505-'
+[
+  {
+    "EventSchema": "AlertEvent",
+    "EventSchemaVersion": "0.1",
+    "EventVendor": "Abstract Security",
+    "TableName": "PrimaryResult",
+    "n": "28"
+  }
+]

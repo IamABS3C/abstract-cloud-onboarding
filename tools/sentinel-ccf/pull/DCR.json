@@ -1,0 +1,126 @@
+{
+  "name": "Abstract-Insights-DCR",
+  "apiVersion": "2022-06-01",
+  "type": "Microsoft.Insights/dataCollectionRules",
+  "location": "[parameters('workspace-location')]",
+  "kind": null,
+  "properties": {
+    "dataCollectionEndpointId": "[variables('dataCollectionEndpointId1')]",
+    "streamDeclarations": {
+      "Custom-AbstractInsightsRaw": {
+        "columns": [
+          {
+            "name": "id",
+            "type": "long"
+          },
+          {
+            "name": "nanoid",
+            "type": "string"
+          },
+          {
+            "name": "title",
+            "type": "string"
+          },
+          {
+            "name": "status",
+            "type": "string"
+          },
+          {
+            "name": "created_at",
+            "type": "datetime"
+          },
+          {
+            "name": "updated_at",
+            "type": "datetime"
+          },
+          {
+            "name": "created_by_entity_type",
+            "type": "string"
+          },
+          {
+            "name": "created_by_entity_id",
+            "type": "string"
+          },
+          {
+            "name": "created_by_user",
+            "type": "dynamic"
+          },
+          {
+            "name": "updated_by_user",
+            "type": "dynamic"
+          },
+          {
+            "name": "assignees",
+            "type": "dynamic"
+          },
+          {
+            "name": "severity",
+            "type": "string"
+          },
+          {
+            "name": "summary",
+            "type": "string"
+          },
+          {
+            "name": "categories",
+            "type": "dynamic"
+          },
+          {
+            "name": "mitre_attack_techniques",
+            "type": "dynamic"
+          },
+          {
+            "name": "count_events",
+            "type": "int"
+          },
+          {
+            "name": "priority_score",
+            "type": "dynamic"
+          },
+          {
+            "name": "resolution",
+            "type": "string"
+          },
+          {
+            "name": "verdict",
+            "type": "dynamic"
+          },
+          {
+            "name": "tags",
+            "type": "dynamic"
+          }
+        ]
+      }
+    },
+    "destinations": {
+      "logAnalytics": [
+        {
+          "workspaceResourceId": "[variables('workspaceResourceId')]",
+          "name": "abstractSentinelWorkspace"
+        }
+      ]
+    },
+    "dataFlows": [
+      {
+        "streams": [
+          "Custom-AbstractInsightsRaw"
+        ],
+        "destinations": [
+          "abstractSentinelWorkspace"
+        ],
+        "transformKql": "source\n| project TimeGenerated = now(), InsightId_s = tostring(nanoid), InsightNumericId_d = todouble(['id']), Title_s = tostring(['title']),\n  Status_s = tostring(status), Severity_s = tostring(severity), PriorityScore_s = tostring(priority_score.score),\n  Summary_s = tostring(summary), Categories_s = strcat_array(categories, ','), MitreTechniques_s = tostring(mitre_attack_techniques),\n  CountEvents_d = todouble(count_events), Resolution_s = tostring(resolution), CreatedBy_s = tostring(created_by_user.username),\n  CreatedByEntityType_s = tostring(created_by_entity_type), AbstractCreatedAt_t = todatetime(created_at),\n  AbstractUpdatedAt_t = todatetime(updated_at),\n  Raw = bag_pack('id', ['id'], 'nanoid', nanoid, 'title', ['title'], 'status', status, 'severity', severity, 'categories', categories, 'mitre_attack_techniques', mitre_attack_techniques, 'resolution', resolution, 'verdict', verdict, 'tags', tags)",
+        "outputStream": "Custom-AbstractInsights_CL"
+      },
+      {
+        "streams": [
+          "Custom-AbstractInsightsRaw"
+        ],
+        "destinations": [
+          "abstractSentinelWorkspace"
+        ],
+        "transformKql": "source\n| extend _sev = tolower(tostring(severity))\n| project TimeGenerated = todatetime(updated_at), EventStartTime = todatetime(created_at), EventEndTime = todatetime(updated_at),\n  EventCount = toint(1), EventType = 'Alert', EventSubType = 'Threat', EventResult = 'NA', EventSchemaVersion = '0.1',\n  EventProduct = 'Abstract Security', EventVendor = 'Abstract Security', EventOriginalUid = tostring(nanoid),\n  EventOriginalType = tostring(created_by_entity_type), EventOriginalSeverity = tostring(severity),\n  EventSeverity = case(_sev in ('critical', 'high'), 'High', _sev == 'medium', 'Medium', _sev == 'low', 'Low', 'Informational'),\n  EventMessage = tostring(summary), AlertId = tostring(nanoid), AlertName = tostring(['title']), AlertDescription = tostring(summary),\n  AlertOriginalStatus = tostring(status),\n  AlertStatus = case(tolower(tostring(status)) == 'open', 'New', tolower(tostring(status)) in ('closed', 'resolved'), 'Closed', 'In Progress'),\n  AlertVerdict = tostring(verdict), AttackTechniques = tostring(mitre_attack_techniques),\n  DetectionMethod = tostring(created_by_entity_type), RuleName = tostring(created_by_entity_id),\n  AdditionalFields = bag_pack('categories', categories, 'count_events', count_events, 'resolution', resolution, 'priority_score', priority_score, 'tags', tags)",
+        "outputStream": "Microsoft-ASimAlertEventLogs"
+      }
+    ]
+  }
+}

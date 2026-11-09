@@ -1,0 +1,17 @@
+date: 2026-11-08T10:03:27Z
+az ad sp show --id 98785600-1bb7-4fb9-b9fa-19afe2c8a360 --query id -o tsv -> 31c38730-0e5f-46bc-9524-bb44feda62a5
+existing assignments:
+[]
+create:
+{
+  "createdOn": "2026-11-08T10:03:29.122972+00:00",
+  "principalId": "31c38730-0e5f-46bc-9524-bb44feda62a5",
+  "role": null,
+  "scope": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab"
+}
+[
+  {
+    "role": "Microsoft Sentinel Automation Contributor",
+    "scope": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab"
+  }
+]

@@ -1,0 +1,21 @@
+DCR abstract-dcr after deployment e3d7f20c (2026-11-08T16:02:04Z): 19 dataflows. Limit per transformKql 15,360.
+ 14397  Custom-AbstractEventLogs_CL                   excludes-earlier-lanes=no
+  8569  Microsoft-ASimAuditEventLogs                  excludes-earlier-lanes=no
+  6525  Microsoft-ASimAuthenticationEventLogs         excludes-earlier-lanes=no
+  7021  Microsoft-ASimDnsActivityLogs                 excludes-earlier-lanes=no
+  7043  Microsoft-ASimFileEventLogs                   excludes-earlier-lanes=no
+  7497  Microsoft-ASimNetworkSessionLogs              excludes-earlier-lanes=no
+  7508  Microsoft-ASimProcessEventLogs                excludes-earlier-lanes=no
+  6501  Microsoft-ASimRegistryEventLogs               excludes-earlier-lanes=no
+  7015  Microsoft-ASimWebSessionLogs                  excludes-earlier-lanes=no
+ 14224  Custom-AbstractLake_CL                        excludes-earlier-lanes=no
+  2377  Microsoft-ASimAlertEventLogs                  excludes-earlier-lanes=no
+  4604  Custom-OktaV2_CL                              excludes-earlier-lanes=yes
+  9054  Custom-CrowdStrikeHostsV2_CL                  excludes-earlier-lanes=yes
+  4196  Microsoft-AWSCloudTrail                       excludes-earlier-lanes=yes
+ 11439  Microsoft-CommonSecurityLog                   excludes-earlier-lanes=yes
+  4875  Microsoft-CommonSecurityLog                   excludes-earlier-lanes=yes
+  5025  Microsoft-Syslog                              excludes-earlier-lanes=yes
+  4310  Microsoft-ASimDhcpEventLogs                   excludes-earlier-lanes=yes
+  5804  Microsoft-ASimUserManagementActivityLogs      excludes-earlier-lanes=yes
+catch-all length [14397] margin [963]

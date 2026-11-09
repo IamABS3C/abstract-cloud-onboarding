@@ -1,0 +1,19 @@
+PASS  grep -c -i 'github\|IamABS3C' mainTemplate.json == 0  (count=0)
+PASS  grep -c -i 'github\|IamABS3C' createUiDefinition.json == 0  (count=0)
+PASS  worst-case DCR dataflows <= 20  (1 catch-all + 8 ASIM + 1 lake + 1 vendor = 11)
+PASS  every route transformKql <= 15360 chars  (longest AuditEvent = 5392)
+PASS  main.bicep fails the deployment above 20 dataflows
+PASS  nativeVendors allowed values == catalog vendors  (allowed=['okta'])
+PASS  contentTemplate contentIds unique  (13 templates, duplicates=[])
+PASS  every contentTemplate listed in the package dependencies  (missing=[] extra=[])
+PASS  compiled mainTemplate carries the same unique contentIds  (13 in mainTemplate)
+PASS  no rule query calls a workspace function (ASim_AbstractEvent, _Im_*, im*/ASim* parsers)  (4 rule objects checked; offenders=[])
+PASS  createUiDefinition outputs are all template parameters  (unknown=[])
+PASS  createUiDefinition covers routing, vendor and content switches  (missing=[])
+PASS  createUiDefinition step order  (steps=['Abstract app', 'Data routing', 'Vendor tables', 'Content', 'Playbooks'])
+PASS  Competitive & TCO workbook excluded
+PASS  content.json current (build_content.py --check)  (content.json current)
+PASS  mainTemplate.json current (az bicep build)
+PASS  NOTICE names the Microsoft source commit and the MIT licence  (f6cc4352c34b84d781735967808cfc953376e7f2)
+
+17/17 checks passed

@@ -1,0 +1,44 @@
+### connector IsConnectedQuery  (rule lookback widened from 1h to 1d for the lab run only)
+[
+  {
+    "IsConnected": "True",
+    "TableName": "PrimaryResult"
+  }
+]
+
+### connector lastDataReceivedQuery  (rule lookback widened from 1h to 1d for the lab run only)
+[
+  {
+    "TableName": "PrimaryResult",
+    "Time": "2026-11-08T08:24:17.886Z"
+  }
+]
+
+### rule: Abstract Security - High or Critical event  (rule lookback widened from 1h to 1d for the lab run only)
+[
+  {
+    "AbstractInsightId": "sol-20261108080810-nolane",
+    "AbstractSeverity": "high",
+    "ActorUsername": "",
+    "EventMessage": "sol-20261108080810 finding no route takes",
+    "EventProduct": "labdetect",
+    "SourceTable": "AbstractEventLogs_CL",
+    "SrcIpAddr": "",
+    "TableName": "PrimaryResult",
+    "TimeGenerated": "2026-11-08T08:08:12.066Z"
+  }
+]
+
+### rule: Abstract - Repeated auth failures followed by success  (rule lookback widened from 1h to 1d for the lab run only)
+[
+  {
+    "AbstractInsightId": "solbf-20261108082416-success",
+    "ActorUsername": "bob@lab.example",
+    "EventProduct": "labauth",
+    "Failures": "10",
+    "SrcIpAddr": "198.51.100.77",
+    "SuccessTime": "2026-11-08T08:24:17.886Z",
+    "TableName": "PrimaryResult"
+  }
+]
+

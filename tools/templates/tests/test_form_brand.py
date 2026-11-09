@@ -1,0 +1,65 @@
+"""Every Azure portal form carries the brand on its Basics step: the official mark (an https copy published in the
+template's own folder; a data: URI renders blank there, measured 2026-11-08), the template title, the brand paragraph
+from brand.json, and the support InfoBox. The brand kit writes all four (apply_brand.py --forms, and build_forms.py for
+the generated ones); this fails if any form lacks one, or if a rebrand would change a form."""
+import json
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO = Path(__file__).resolve().parents[3]
+AZURE = REPO / "templates" / "azure"
+BRAND_DIR = REPO / "tools" / "sentinel-solution" / "brand"
+BRAND = json.loads((BRAND_DIR / "brand.json").read_text())
+FORMS = sorted([*AZURE.glob("*/createUiDefinition.json"), *AZURE.glob("*/uiFormDefinition.json"),
+                *AZURE.glob("*/content/template-spec/uiFormDefinition.json")])
+
+
+def test_every_azure_form_is_listed():
+    # 9 createUiDefinition.json, 4 uiFormDefinition.json at wider scopes, and the solution's Template Spec form.
+    assert len(FORMS) == 14, [str(f.relative_to(AZURE)) for f in FORMS]
+
+
+def _basics(doc):
+    if doc.get("handler") == "Microsoft.Azure.CreateUIDef":
+        p = doc["parameters"]
+        return p["config"]["basics"].get("description", ""), p.get("basics", []), None
+    props = doc["view"]["properties"]
+    step = props["steps"][0]
+    return step.get("description", ""), step.get("elements", []), props.get("title")
+
+
+@pytest.mark.parametrize("form", FORMS, ids=lambda f: str(f.relative_to(AZURE)))
+def test_form_carries_logo_title_paragraph_and_support(form):
+    template = form.relative_to(AZURE).parts[0]
+    entry = BRAND["forms"]["templates"][template]
+    assert entry["title"] == yaml.safe_load((AZURE / template / "template.yml").read_text())["title"]
+    desc, elements, view_title = _basics(json.loads(form.read_text(encoding="utf-8")))
+    logo = BRAND["hosting"]["rawBase"] + template + "/" + BRAND["hosting"]["logoFile"]
+    assert desc.startswith(f'<img src="{logo}" height="36" alt="Abstract Security" style="{BRAND["hosting"]["plateStyle"]}">'), "full logo"
+    assert "abstract-mark" not in desc, "a wordmark surface must not carry the mark alone"
+    assert (AZURE / template / BRAND["hosting"]["logoFile"]).is_file(), "the logo file the form loads"
+    assert f'**{entry["title"]}**' in desc, "title"
+    assert entry["description"] in desc and entry["description"].startswith("Abstract Security: "), "paragraph"
+    assert "data:image" not in desc, "a data URI renders blank in a form description"
+    if view_title is not None:
+        assert view_title == entry["title"], "Form view title"
+    support = [e for e in elements if e.get("name") == BRAND["forms"]["support"]["name"]]
+    assert len(support) == 1 and support[0]["type"] == "Microsoft.Common.InfoBox", "support box"
+    assert "support@abstract.security" in support[0]["options"]["text"]
+    assert support[0]["options"]["uri"] == "https://www.abstract.security/contact-us"
+
+
+def test_brand_paragraphs_make_no_unproven_claims():
+    banned = ("cost-optimi", "reduc", "world's first", "book a demo", "%", "save", "cheaper", "best")
+    for template, entry in BRAND["forms"]["templates"].items():
+        low = entry["description"].lower()
+        assert not [b for b in banned if b in low], (template, [b for b in banned if b in low])
+
+
+def test_rebranding_the_forms_changes_nothing():
+    sys.path.insert(0, str(BRAND_DIR))
+    import apply_brand
+    assert apply_brand.brand_forms(AZURE, check=True) == []

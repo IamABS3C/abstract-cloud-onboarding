@@ -28,6 +28,7 @@ ROLE_IDS = {
     "a638d3c7-ab3a-418d-83e6-5f17a39d4fde": "Azure Event Hubs Data Receiver",
     "f526a384-b230-433a-b45c-95f59c4a2dec": "Azure Event Hubs Data Owner",
     "ba92f5b4-2d11-453d-a403-e96b0029c9fe": "Storage Blob Data Contributor",
+    "2a2b9908-6ea1-4ae2-8e65-a410df84e7d1": "Storage Blob Data Reader",
     "b7e6dc6d-f1e8-4753-8033-0f276bb0955b": "Storage Blob Data Owner",
     "056cd41c-7e88-42e1-933e-88ba6a50c9c3": "SQL Security Manager",
 }
@@ -35,6 +36,7 @@ ROLE_IDS = {
 # GUIDs that are not role definitions. Named so a new one has to be classified, not waved through.
 NON_ROLE_IDS = {
     "00000003-0000-0000-c000-000000000000": "Microsoft Graph application (appId)",
+    "98785600-1bb7-4fb9-b9fa-19afe2c8a360": "Azure Security Insights application (appId), the Sentinel automation service principal",
     "85175a36-2f12-419a-96b4-18d5b0096531": "policy set: resource logs, allLogs category group, to Event Hub",
     "1020d527-2764-4230-92cc-7035e4fcf8a7": "policy set: resource logs, audit category group, to Event Hub",
     "9a04cb4d-8b47-4533-8e8e-b7a3c7742a0c": "policy: SQL server auditing to Event Hub",

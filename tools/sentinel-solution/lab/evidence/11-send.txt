@@ -1,0 +1,7 @@
+run=sol-20261108080810 sent_at=2026-11-08T08:08:12.066Z
+  sol-20261108080810-auth: expect ASimAuthenticationEventLogs (+ _Im_Authentication); absent from AbstractEventLogs_CL
+  sol-20261108080810-netsession: expect ASimNetworkSessionLogs (+ _Im_NetworkSession); absent from AbstractLake_CL and AbstractEventLogs_CL
+  sol-20261108080810-lake: expect AbstractLake_CL only
+  sol-20261108080810-okta: expect OktaV2_CL and ASimAuditEventLogs; absent from AbstractEventLogs_CL
+  sol-20261108080810-nolane: expect AbstractEventLogs_CL only
+POST attempt 1: HTTP 204

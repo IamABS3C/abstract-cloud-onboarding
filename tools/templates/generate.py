@@ -137,6 +137,13 @@ AZURE_SCOPE_ARGS = {"resource-group": "RESOURCE_GROUP", "subscription": "LOCATIO
                     "management-group": "MANAGEMENT_GROUP_ID LOCATION", "tenant": "LOCATION"}
 
 
+# The official Abstract lockup, from the mirror's docs/brand (docs/public/brand here): white on GitHub's dark theme,
+# black on the light one. Byte copies of the official files; never redrawn.
+_BRAND = f"https://raw.githubusercontent.com/{links.MIRROR}/{links.BRANCH}/docs/brand"
+README_LOGO = (f'<picture><source media="(prefers-color-scheme: dark)" srcset="{_BRAND}/abstract-logo-white.svg">'
+               f'<img src="{_BRAND}/abstract-logo-black.svg" alt="Abstract Security" height="40"></picture>')
+
+
 def _readme(t: Template) -> str:
     r = t.raw
     out = [f"# {t.title}", "", BANNER, ""]
@@ -144,6 +151,11 @@ def _readme(t: Template) -> str:
         out += ["> [!WARNING]", f"> {_cell(r['not_kept_by_abstract'])}", ""]
     if r.get("abstract_requires"):
         out += ["> [!NOTE]", f"> {_cell(r['abstract_requires'])}", ""]
+    # After the callouts, which open the README by contract. Only where publish ships the lockups (docs/public/brand),
+    # so the README never links a file the mirror lacks.
+    brand = t.path.parents[2] / "docs" / "public" / "brand"
+    if all((brand / f"abstract-logo-{v}.svg").is_file() for v in ("black", "white")):
+        out += [README_LOGO, ""]
     out += [r["summary"], "",
            f"**Cloud:** {t.cloud} · **Role:** {t.role} · **Scope:** {r['scope']}", ""]
     if (t.path / "diagram.png").is_file():
@@ -277,15 +289,7 @@ def run(root: Path, check: bool) -> list[str]:
         if not check:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content, encoding="utf-8")
-    for t in load_all(root):
-        for rel, content in expected_files(t).items():
-            target = t.path / rel
-            current = target.read_text(encoding="utf-8") if target.is_file() else None
-            if current == content:
-                continue
-            changed.append(f"{t.cloud}/{t.id}/{rel}")
-            if not check:
-                target.write_text(content, encoding="utf-8")
+    # Sentinel modules before the templates: the Sentinel templates embed the generated route file when they compile.
     modules = root / "azure" / "_modules" / "sentinel"
     if modules.is_dir():
         for name, content in sentinel.expected_files(modules).items():
@@ -293,6 +297,15 @@ def run(root: Path, check: bool) -> list[str]:
             if target.is_file() and target.read_text(encoding="utf-8") == content:
                 continue
             changed.append(f"{root.name}/azure/_modules/sentinel/{name}")
+            if not check:
+                target.write_text(content, encoding="utf-8")
+    for t in load_all(root):
+        for rel, content in expected_files(t).items():
+            target = t.path / rel
+            current = target.read_text(encoding="utf-8") if target.is_file() else None
+            if current == content:
+                continue
+            changed.append(f"{t.cloud}/{t.id}/{rel}")
             if not check:
                 target.write_text(content, encoding="utf-8")
     return changed

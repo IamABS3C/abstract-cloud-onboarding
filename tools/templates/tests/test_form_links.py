@@ -11,7 +11,8 @@ from tools.templates import links
 
 REPO = Path(__file__).resolve().parents[3]
 AZURE = REPO / "templates" / "azure"
-URL = re.compile(r"https://(?:raw\.githubusercontent\.com|github\.com)/([^/\s\"')]+/[^/\s\"')]+)/([^\s\"')]+)")
+# A backslash ends a URL too: in the JSON text an <img src="..."> attribute closes with an escaped quote (\").
+URL = re.compile(r"https://(?:raw\.githubusercontent\.com|github\.com)/([^/\s\"')\\]+/[^/\s\"')\\]+)/([^\s\"')\\]+)")
 FORMS = sorted([*AZURE.rglob("createUiDefinition.json"), *AZURE.rglob("uiFormDefinition.json")])
 
 

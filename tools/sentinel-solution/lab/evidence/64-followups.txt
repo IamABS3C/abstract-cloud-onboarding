@@ -1,0 +1,10 @@
+2026-11-08, after the counted run mrg1505 (measured unless marked).
+_Im_DhcpEvent reads ASimDhcpEventLogs only: 39 rows, EventProduct NIOS. Syslog also holds the same Infoblox dhcpd lines (dhcpd 62, dhcpdv6 5),
+  so ASim_AbstractEvent, the connector tile and the workbooks count those 39 events twice (lane vs lane overlap: syslog and asim-dhcp). Not fixed.
+_Im_Dns reads the Infoblox lines from Syslog: 13 rows (Infoblox NIOS). No Abstract rows in ASimDnsActivityLogs: the syslog lane keeps them out of the ASIM routes.
+_Im_NetworkSession over the CSL firewalls: Check Point 9 of 15, Palo Alto 1 of 5, Cisco ASA 60 of 65, Fortinet 0 of 14 (the FortiGate sample rows are UTM/SSL events, Activity "Server certificate and SNI mismatched"; inferred that Microsoft's Fortinet parser keeps traffic logs only).
+CloudTrail: 29 of 30 in AWSCloudTrail. The 30th (mrg1505-cloudtrail-26) has an ACS-shaped event.original (keys vendor, product, action, event_provider, event_outcome, source_address, message, user_name, user_email), not a CloudTrail record, so the lane does not take it and it stays in AbstractEventLogs_CL.
+DCR diagnostic setting abstract-dcr-errors: LogErrors enabled, to the lab workspace. DCRLogErrors returned 0 rows for the last day; there is no positive control for an error.
+Discovery template alone: az deployment group validate in abstract-sentinel-discovery-lab, Succeeded, 11 resources. As a solution module (deployDiscovery=true): validate Succeeded, 13 resources. Neither was deployed.
+Refusals in preflight: nativeVendors ["bogus"] -> "nativeVendors has unsupported values"; oktaDomain with a quote -> "oktaDomain must be a domain name ...".
+Template Spec: 2.0.0 (built at b3a6f48) loaded in the portal's guided form; 2.0.1 from HEAD created (correlation 00a7f237-aba2-4717-a6c3-571ad4e5ac4b), load not measured.

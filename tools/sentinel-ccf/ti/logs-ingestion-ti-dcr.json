@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": { "description": "Lab probe: a Direct DCR that writes to the ThreatIntelIndicators table through the Logs Ingestion API. Microsoft's table reference (reference/tables-features, ms.date 2026-10-16) lists the table as Ingestion API supported. This template exists to measure whether a row written this way is a usable indicator." },
+  "parameters": { "workspaceName": { "type": "string" }, "dcrName": { "type": "string", "defaultValue": "Abstract-TI-Direct-DCR" }, "principalId": { "type": "string", "metadata": { "description": "Object id that may send to this DCR." } }, "principalType": { "type": "string", "defaultValue": "User" } },
+  "resources": [
+    {
+      "type": "Microsoft.Insights/dataCollectionRules", "apiVersion": "2023-03-11", "name": "[parameters('dcrName')]", "location": "[resourceGroup().location]", "kind": "Direct",
+      "properties": {
+        "streamDeclarations": { "Custom-AbstractTI": { "columns": [
+          { "name": "Id", "type": "string" }, { "name": "Pattern", "type": "string" }, { "name": "ObservableKey", "type": "string" }, { "name": "ObservableValue", "type": "string" },
+          { "name": "Confidence", "type": "int" }, { "name": "Created", "type": "datetime" }, { "name": "Modified", "type": "datetime" }, { "name": "ValidFrom", "type": "datetime" }, { "name": "ValidUntil", "type": "datetime" },
+          { "name": "IsActive", "type": "boolean" }, { "name": "IsDeleted", "type": "boolean" }, { "name": "Revoked", "type": "boolean" }, { "name": "Tags", "type": "string" }, { "name": "Data", "type": "dynamic" } ] } },
+        "destinations": { "logAnalytics": [ { "name": "ws", "workspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]" } ] },
+        "dataFlows": [ { "streams": [ "Custom-AbstractTI" ], "destinations": [ "ws" ], "transformKql": "source | extend TimeGenerated = now(), LastUpdateMethod = 'Abstract Security'", "outputStream": "Microsoft-ThreatIntelIndicators" } ]
+      }
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments", "apiVersion": "2022-04-01",
+      "name": "[guid(resourceGroup().id, parameters('dcrName'), parameters('principalId'))]",
+      "scope": "[format('Microsoft.Insights/dataCollectionRules/{0}', parameters('dcrName'))]",
+      "dependsOn": [ "[resourceId('Microsoft.Insights/dataCollectionRules', parameters('dcrName'))]" ],
+      "properties": { "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '3913510d-42f4-4e42-8a64-420c390055eb')]", "principalId": "[parameters('principalId')]", "principalType": "[parameters('principalType')]" }
+    }
+  ],
+  "outputs": { "immutableId": { "type": "string", "value": "[reference(resourceId('Microsoft.Insights/dataCollectionRules', parameters('dcrName'))).immutableId]" }, "endpoint": { "type": "string", "value": "[reference(resourceId('Microsoft.Insights/dataCollectionRules', parameters('dcrName'))).endpoints.logsIngestion]" } }
+}

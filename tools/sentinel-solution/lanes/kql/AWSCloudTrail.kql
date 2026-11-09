@@ -1,0 +1,61 @@
+// outputStream: Microsoft-AWSCloudTrail
+// Authored mapping (Microsoft publishes no raw-CloudTrail DCR): the raw CloudTrail record in event.original
+// into Microsoft's AWSCloudTrail columns. The record is selected by its own shape, so a feed whose ACS
+// fields are unparsed still routes. Abstract findings carry the triggering record too and are excluded.
+source
+| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding'
+| extend _raw = tostring(event.original)
+| where _raw has 'eventVersion' and _raw has 'eventSource' and _raw has 'awsRegion'
+| extend r = parse_json(_raw)
+| where isnotempty(tostring(r.eventVersion)) and isnotempty(tostring(r.eventSource)) and isnotempty(tostring(r.awsRegion))
+| extend _et = todatetime(tostring(r.eventTime))
+| extend _time = case(isnotnull(_et), _et, isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now())
+// Azure restamps anything older than two days with its arrival time; a replay would look like live activity.
+| where _time > ago(2d)
+| extend _u = r.userIdentity, _s = r.userIdentity.sessionContext, _i = r.userIdentity.sessionContext.sessionIssuer, _t = r.tlsDetails
+| project
+    TimeGenerated = _time,
+    AwsEventId = toguid(tostring(r.eventID)),
+    EventVersion = tostring(r.eventVersion),
+    EventSource = tostring(r.eventSource),
+    EventTypeName = tostring(r.eventType),
+    EventName = tostring(r.eventName),
+    UserIdentityType = tostring(_u.type),
+    UserIdentityPrincipalid = tostring(_u.principalId),
+    UserIdentityArn = tostring(_u.arn),
+    UserIdentityAccountId = tostring(_u.accountId),
+    UserIdentityInvokedBy = tostring(_u.invokedBy),
+    UserIdentityAccessKeyId = tostring(_u.accessKeyId),
+    UserIdentityUserName = tostring(_u.userName),
+    UserIdentityUserId = tostring(_u.onBehalfOf.userId),
+    UserIdentityStoreArn = tostring(_u.onBehalfOf.identityStoreArn),
+    SessionMfaAuthenticated = tobool(tostring(_s.attributes.mfaAuthenticated)),
+    SessionCreationDate = todatetime(tostring(_s.attributes.creationDate)),
+    SessionIssuerType = tostring(_i.type),
+    SessionIssuerPrincipalId = tostring(_i.principalId),
+    SessionIssuerArn = tostring(_i.arn),
+    SessionIssuerAccountId = tostring(_i.accountId),
+    SessionIssuerUserName = tostring(_i.userName),
+    EC2RoleDelivery = tostring(_s.ec2RoleDelivery),
+    AWSRegion = tostring(r.awsRegion),
+    SourceIpAddress = tostring(r.sourceIPAddress),
+    UserAgent = tostring(r.userAgent),
+    ErrorCode = tostring(r.errorCode),
+    ErrorMessage = tostring(r.errorMessage),
+    RequestParameters = tostring(r.requestParameters),
+    ResponseElements = tostring(r.responseElements),
+    AdditionalEventData = tostring(r.additionalEventData),
+    AwsRequestId = toguid(tostring(r.requestID)),
+    AwsRequestId_ = tostring(r.requestID),
+    Resources = tostring(r.resources),
+    APIVersion = tostring(r.apiVersion),
+    ReadOnly = tobool(tostring(r.readOnly)),
+    RecipientAccountId = tostring(r.recipientAccountId),
+    ServiceEventDetails = tostring(r.serviceEventDetails),
+    SharedEventId = toguid(tostring(r.sharedEventID)),
+    VpcEndpointId = tostring(r.vpcEndpointId),
+    ManagementEvent = tobool(tostring(r.managementEvent)),
+    Category = tostring(r.eventCategory),
+    TlsVersion = tostring(_t.tlsVersion),
+    CipherSuite = tostring(_t.cipherSuite),
+    ClientProvidedHostHeader = tostring(_t.clientProvidedHostHeader)

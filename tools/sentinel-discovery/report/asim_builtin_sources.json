@@ -1,0 +1,2419 @@
+{
+ "_about": "Source tables read by each Microsoft-shipped ASIM source-specific parser, extracted from ParserQuery in Azure/Azure-Sentinel Parsers/ASim*/Parsers/vim*.yaml and kept only where the name is an Azure Monitor table (Learn reference TOC) or ends in _CL. Status: inferred (heuristic, not a KQL parse). Each built-in unifying parser _Im_<Schema> reaches these through _Im_<Schema>_<Source>. vim*Native parsers are mapped to their schema's ASim*Logs native table (normalization-ingest-time). vim*Empty parsers read nothing.",
+ "repo": "https://github.com/Azure/Azure-Sentinel",
+ "commit": "7b56bca1a743417fddfda8f506171d3294c524c9",
+ "retrieved": "2026-11-02",
+ "tableListSource": "https://learn.microsoft.com/en-us/azure/azure-monitor/reference/toc.json",
+ "nativeTables": {
+  "AuditEvent": "ASimAuditEventLogs",
+  "Authentication": "ASimAuthenticationEventLogs",
+  "DhcpEvent": "ASimDhcpEventLogs",
+  "Dns": "ASimDnsActivityLogs",
+  "FileEvent": "ASimFileEventLogs",
+  "NetworkSession": "ASimNetworkSessionLogs",
+  "ProcessEvent": "ASimProcessEventLogs",
+  "RegistryEvent": "ASimRegistryEventLogs",
+  "UserManagement": "ASimUserManagementActivityLogs",
+  "WebSession": "ASimWebSessionLogs"
+ },
+ "parsers": {
+  "vimAgentEventAnthropicClaudeCompliance": {
+   "schema": "AgentEvent",
+   "product": "Anthropic Claude Compliance",
+   "builtin": "_Im_AgentEvent_AnthropicClaudeCompliance",
+   "tables": [
+    "BV_ClaudeCompliance_ComplianceActivities_CL"
+   ]
+  },
+  "vimAgentEventEmpty": {
+   "schema": "AgentEvent",
+   "product": "Microsoft",
+   "builtin": "_Im_AgentEvent_Empty",
+   "tables": []
+  },
+  "vimAlertEventAWSGuardDuty": {
+   "schema": "AlertEvent",
+   "product": "AWS GuardDuty",
+   "builtin": "_Im_AlertEvent_AWSGuardDuty",
+   "tables": [
+    "AWSGuardDuty"
+   ]
+  },
+  "vimAlertEventBitdefenderGravityZone": {
+   "schema": "AlertEvent",
+   "product": "Bitdefender",
+   "builtin": "_Im_AlertEvent_BitdefenderGravityZone",
+   "tables": [
+    "GzSecurityEvents_CL"
+   ]
+  },
+  "vimAlertEventCiscoSecureEndpoint": {
+   "schema": "AlertEvent",
+   "product": "Cisco Secure Endpoint",
+   "builtin": "_Im_AlertEvent_CiscoSecureEndpoint",
+   "tables": [
+    "CiscoSecureEndpointEventsV2_CL"
+   ]
+  },
+  "vimAlertEventCrowdStrikeFalcon": {
+   "schema": "AlertEvent",
+   "product": "CrowdStrike Falcon",
+   "builtin": "_Im_AlertEvent_CrowdStrikeFalcon",
+   "tables": [
+    "CrowdStrikeDetections"
+   ]
+  },
+  "vimAlertEventEmpty": {
+   "schema": "AlertEvent",
+   "product": "Microsoft",
+   "builtin": "_Im_AlertEvent_Empty",
+   "tables": []
+  },
+  "vimAlertEventGoogleSecOps": {
+   "schema": "AlertEvent",
+   "product": "Google SecOps",
+   "builtin": "_Im_AlertEvent_GoogleSecOps",
+   "tables": [
+    "DetectionAlerts_CL"
+   ]
+  },
+  "vimAlertEventGoogleThreatIntelligence": {
+   "schema": "AlertEvent",
+   "product": "Google Threat Intelligence",
+   "builtin": "_Im_AlertEvent_GoogleThreatIntelligence",
+   "tables": [
+    "RelevanceSystemAlerts_CL"
+   ]
+  },
+  "vimAlertEventMicrosoftDefenderXDR": {
+   "schema": "AlertEvent",
+   "product": "Microsoft Defender XDR",
+   "builtin": "_Im_AlertEvent_MicrosoftDefenderXDR",
+   "tables": [
+    "AlertEvidence"
+   ]
+  },
+  "vimAlertEventNetskopeSecurityCloud": {
+   "schema": "AlertEvent",
+   "product": "Netskope Security Cloud",
+   "builtin": "_Im_AlertEvent_NetskopeSecurityCloud",
+   "tables": [
+    "NetskopeAlerts_CL"
+   ]
+  },
+  "vimAlertEventPaloAltoXDR": {
+   "schema": "AlertEvent",
+   "product": "Palo Alto XDR",
+   "builtin": "_Im_AlertEvent_PaloAltoXDR",
+   "tables": [
+    "PaloAltoCortexXDR_Alerts_CL"
+   ]
+  },
+  "vimAlertEventSentinelOneSingularity": {
+   "schema": "AlertEvent",
+   "product": "SentinelOne",
+   "builtin": "_Im_AlertEvent_SentinelOneSingularity",
+   "tables": [
+    "SentinelOne_CL"
+   ]
+  },
+  "vimAlertEventSentinelOneSingularityAlerts": {
+   "schema": "AlertEvent",
+   "product": "SentinelOne",
+   "builtin": "_Im_AlertEvent_SentinelOneSingularityAlerts",
+   "tables": [
+    "SentinelOneAlerts_CL"
+   ]
+  },
+  "vimAlertEventWizCloud": {
+   "schema": "AlertEvent",
+   "product": "Wiz Cloud",
+   "builtin": "_Im_AlertEvent_WizCloud",
+   "tables": [
+    "WizIssuesV3_CL"
+   ]
+  },
+  "vimAlertEventWizDefend": {
+   "schema": "AlertEvent",
+   "product": "Wiz Defend",
+   "builtin": "_Im_AlertEvent_WizDefend",
+   "tables": [
+    "WizDetectionsV3_CL"
+   ]
+  },
+  "vimAssetEntityEmpty": {
+   "schema": "AssetEntity",
+   "product": "Microsoft",
+   "builtin": "_Im_AssetEntity_Empty",
+   "tables": []
+  },
+  "vimAuditEventAWSCloudTrail": {
+   "schema": "AuditEvent",
+   "product": "AWS CloudTrail",
+   "builtin": "_Im_AuditEvent_AWSCloudTrail",
+   "tables": [
+    "AWSCloudTrail"
+   ]
+  },
+  "vimAuditEventAlibabaCloudActionTrail": {
+   "schema": "AuditEvent",
+   "product": "Alibaba Cloud ActionTrail",
+   "builtin": "_Im_AuditEvent_AlibabaCloudActionTrail",
+   "tables": [
+    "AliCloudActionTrailLogs_CL"
+   ]
+  },
+  "vimAuditEventAzureActivity": {
+   "schema": "AuditEvent",
+   "product": "Microsoft Azure",
+   "builtin": "_Im_AuditEvent_AzureActivity",
+   "tables": [
+    "AzureActivity"
+   ]
+  },
+  "vimAuditEventAzureKeyVault": {
+   "schema": "AuditEvent",
+   "product": "Azure Key Vault",
+   "builtin": "_Im_AuditEvent_AzureKeyVault",
+   "tables": [
+    "AZKVAuditLogs",
+    "AzureDiagnostics"
+   ]
+  },
+  "vimAuditEventBarracudaCEF": {
+   "schema": "AuditEvent",
+   "product": "Barracuda WAF",
+   "builtin": "_Im_AuditEvent_BarracudaCEF",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimAuditEventBarracudaWAF": {
+   "schema": "AuditEvent",
+   "product": "Barracuda WAF",
+   "builtin": "_Im_AuditEvent_BarracudaWAF",
+   "tables": [
+    "barracuda_CL"
+   ]
+  },
+  "vimAuditEventCiscoISE": {
+   "schema": "AuditEvent",
+   "product": "Cisco ISE",
+   "builtin": "_Im_AuditEvent_CiscoISE",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimAuditEventCiscoMeraki": {
+   "schema": "AuditEvent",
+   "product": "Cisco Meraki",
+   "builtin": "_Im_AuditEvent_CiscoMeraki",
+   "tables": [
+    "meraki_CL"
+   ]
+  },
+  "vimAuditEventCiscoMerakiSyslog": {
+   "schema": "AuditEvent",
+   "product": "Cisco Meraki",
+   "builtin": "_Im_AuditEvent_CiscoMerakiSyslog",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimAuditEventCrowdStrikeFalconDataReplicator": {
+   "schema": "AuditEvent",
+   "product": "CrowdStrike Falcon Data Replicator",
+   "builtin": "_Im_AuditEvent_CrowdStrikeFalconDataReplicator",
+   "tables": [
+    "CrowdStrike_Audit_Events_CL"
+   ]
+  },
+  "vimAuditEventCrowdStrikeFalconHost": {
+   "schema": "AuditEvent",
+   "product": "CrowdStrike Falcon Endpoint Protection",
+   "builtin": "_Im_AuditEvent_CrowdStrikeFalconHost",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimAuditEventEmpty": {
+   "schema": "AuditEvent",
+   "product": "Microsoft",
+   "builtin": "_Im_AuditEvent_Empty",
+   "tables": []
+  },
+  "vimAuditEventIllumioSaaSCore": {
+   "schema": "AuditEvent",
+   "product": "Illumio Core",
+   "builtin": "_Im_AuditEvent_IllumioSaaSCore",
+   "tables": [
+    "Illumio_Auditable_Events_CL"
+   ]
+  },
+  "vimAuditEventInfbloxBloxOne": {
+   "schema": "AuditEvent",
+   "product": "Infoblox BloxOne",
+   "builtin": "_Im_AuditEvent_InfobloxBloxOne",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimAuditEventMicrosoftEvent": {
+   "schema": "AuditEvent",
+   "product": "Microsoft Windows",
+   "builtin": "_Im_AuditEvent_MicrosoftEvent",
+   "tables": [
+    "Event"
+   ]
+  },
+  "vimAuditEventMicrosoftExchangeAdmin365": {
+   "schema": "AuditEvent",
+   "product": "Microsoft SharePoint",
+   "builtin": "_Im_AuditEvent_MicrosoftExchangeAdmin365",
+   "tables": [
+    "OfficeActivity"
+   ]
+  },
+  "vimAuditEventMicrosoftSecurityEvents": {
+   "schema": "AuditEvent",
+   "product": "Microsoft Windows",
+   "builtin": "_Im_AuditEvent_MicrosoftSecurityEvents",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "vimAuditEventMicrosoftWindowsEvents": {
+   "schema": "AuditEvent",
+   "product": "Microsoft Windows",
+   "builtin": "_Im_AuditEvent_MicrosoftWindowsEvents",
+   "tables": [
+    "WindowsEvent"
+   ]
+  },
+  "vimAuditEventNative": {
+   "schema": "AuditEvent",
+   "product": "Native",
+   "builtin": "_Im_AuditEvent_Native",
+   "tables": [
+    "ASimAuditEventLogs"
+   ]
+  },
+  "vimAuditEventOracleOCI": {
+   "schema": "AuditEvent",
+   "product": "Oracle Cloud Infrastructure",
+   "builtin": "_Im_AuditEvent_OracleOCI",
+   "tables": [
+    "OCI_LogsV2_CL"
+   ]
+  },
+  "vimAuditEventSQLSecurityAudit": {
+   "schema": "AuditEvent",
+   "product": "SQLSecurityAudit Logs",
+   "builtin": "_Im_AuditEvent_SQLSecurityAudit",
+   "tables": [
+    "AzureDiagnostics",
+    "SQLSecurityAuditEvents"
+   ]
+  },
+  "vimAuditEventSalesforceAuditTrail": {
+   "schema": "AuditEvent",
+   "product": "Salesforce Audit Trail",
+   "builtin": "_Im_AuditEvent_SalesforceAuditTrail",
+   "tables": [
+    "SalesforceAuditTrail",
+    "SalesforceAuditTrailV2_CL"
+   ]
+  },
+  "vimAuditEventSentinelOne": {
+   "schema": "AuditEvent",
+   "product": "SentinelOne",
+   "builtin": "_Im_AuditEvent_SentinelOne",
+   "tables": [
+    "SentinelOne_CL"
+   ]
+  },
+  "vimAuditEventVMwareCarbonBlackCloud": {
+   "schema": "AuditEvent",
+   "product": "VMware Carbon Black Cloud",
+   "builtin": "_Im_AuditEvent_VMwareCarbonBlackCloud",
+   "tables": [
+    "CarbonBlackAuditLogs_CL"
+   ]
+  },
+  "vimAuditEventVectraXDRAudit": {
+   "schema": "AuditEvent",
+   "product": "Vectra",
+   "builtin": "_Im_AuditEvent_VectraXDRAudit",
+   "tables": [
+    "Audits_Data_CL"
+   ]
+  },
+  "vimAuthenticationAADManagedIdentitySignInLogs": {
+   "schema": "Authentication",
+   "product": "Microsoft Entra ID",
+   "builtin": "_Im_Authentication_AADManagedIdentitySignInLogs",
+   "tables": [
+    "AADManagedIdentitySignInLogs"
+   ]
+  },
+  "vimAuthenticationAADNonInteractiveUserSignInLogs": {
+   "schema": "Authentication",
+   "product": "Microsoft Entra ID",
+   "builtin": "_Im_Authentication_AADNonInteractiveUserSignInLogs",
+   "tables": [
+    "AADNonInteractiveUserSignInLogs"
+   ]
+  },
+  "vimAuthenticationAADServicePrincipalSignInLogs": {
+   "schema": "Authentication",
+   "product": "Microsoft Entra ID",
+   "builtin": "_Im_Authentication_AADServicePrincipalSignInLogs",
+   "tables": [
+    "AADServicePrincipalSignInLogs"
+   ]
+  },
+  "vimAuthenticationSigninLogs": {
+   "schema": "Authentication",
+   "product": "Microsoft Entra ID",
+   "builtin": "_Im_Authentication_SigninLogs",
+   "tables": [
+    "SigninLogs"
+   ]
+  },
+  "vimAuthenticationAWSCloudTrail": {
+   "schema": "Authentication",
+   "product": "AWS",
+   "builtin": "_Im_Authentication_AWSCloudTrail",
+   "tables": [
+    "AWSCloudTrail"
+   ]
+  },
+  "vimAuthenticationAlibabaCloudActionTrail": {
+   "schema": "Authentication",
+   "product": "Alibaba Cloud ActionTrail",
+   "builtin": "_Im_Authentication_AlibabaCloudActionTrail",
+   "tables": [
+    "AliCloudActionTrailLogs_CL"
+   ]
+  },
+  "vimAuthenticationArubaNetworksClearPass": {
+   "schema": "Authentication",
+   "product": "Aruba Networks ClearPass",
+   "builtin": "_Im_Authentication_ArubaNetworksClearPass",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimAuthenticationBarracudaWAF": {
+   "schema": "Authentication",
+   "product": "Barracuda WAF",
+   "builtin": "_Im_Authentication_BarracudaWAF",
+   "tables": [
+    "CommonSecurityLog",
+    "barracuda_CL"
+   ]
+  },
+  "vimAuthenticationCiscoASA": {
+   "schema": "Authentication",
+   "product": "Cisco Adaptive Security Appliance (ASA)",
+   "builtin": "_Im_Authentication_CiscoASA",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimAuthenticationCiscoDNAC": {
+   "schema": "Authentication",
+   "product": "Cisco DNAC",
+   "builtin": "_Im_Authentication_CiscoDNAC",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimAuthenticationCiscoFTD": {
+   "schema": "Authentication",
+   "product": "Cisco FTD",
+   "builtin": "_Im_Authentication_CiscoFTD",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimAuthenticationCiscoIOS": {
+   "schema": "Authentication",
+   "product": "Cisco IOS",
+   "builtin": "_Im_Authentication_CiscoIOS",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimAuthenticationCiscoISE": {
+   "schema": "Authentication",
+   "product": "Cisco ISE",
+   "builtin": "_Im_Authentication_CiscoISE",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimAuthenticationCiscoISEAdministrator": {
+   "schema": "Authentication",
+   "product": "Cisco ISE Administrator",
+   "builtin": "_Im_Authentication_CiscoISEAdministrator",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimAuthenticationCiscoMeraki": {
+   "schema": "Authentication",
+   "product": "Cisco Meraki",
+   "builtin": "_Im_Authentication_CiscoMeraki",
+   "tables": [
+    "meraki_CL"
+   ]
+  },
+  "vimAuthenticationCiscoMerakiSyslog": {
+   "schema": "Authentication",
+   "product": "Cisco Meraki",
+   "builtin": "_Im_Authentication_CiscoMerakiSyslog",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimAuthenticationCrowdStrikeFalconDataReplicator": {
+   "schema": "Authentication",
+   "product": "CrowdStrike Falcon Data Replicator",
+   "builtin": "_Im_Authentication_CrowdStrikeFalconDataReplicator",
+   "tables": [
+    "CrowdStrike_Auth_Events_CL"
+   ]
+  },
+  "vimAuthenticationCrowdStrikeFalconHost": {
+   "schema": "Authentication",
+   "product": "CrowdStrike Falcon Endpoint Protection",
+   "builtin": "_Im_Authentication_CrowdStrikeFalconHost",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimAuthenticationCyberArkAudit": {
+   "schema": "Authentication",
+   "product": "CyberArk Audit",
+   "builtin": "_Im_Authentication_CyberArkAudit",
+   "tables": [
+    "CyberArk_AuditEvents_CL"
+   ]
+  },
+  "vimAuthenticationEmpty": {
+   "schema": "Authentication",
+   "product": "Microsoft Sentinel",
+   "builtin": "_Im_Authentication_Empty",
+   "tables": []
+  },
+  "vimAuthenticationFortinetFortigate": {
+   "schema": "Authentication",
+   "product": "Fortinet Fortigate",
+   "builtin": "_Im_Authentication_FortinetFortigate",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimAuthenticationGoogleWorkspace": {
+   "schema": "Authentication",
+   "product": "Google Workspace",
+   "builtin": "_Im_Authentication_GoogleWorkspace",
+   "tables": [
+    "GWorkspace_ReportsAPI_login_CL"
+   ]
+  },
+  "vimAuthenticationGoogleWorkspaceLogins": {
+   "schema": "Authentication",
+   "product": "Google Workspace",
+   "builtin": "_Im_Authentication_GoogleWorkspaceLogins",
+   "tables": [
+    "GoogleWorkspaceReports"
+   ]
+  },
+  "vimAuthenticationIllumioSaaSCore": {
+   "schema": "Authentication",
+   "product": "Illumio",
+   "builtin": "_Im_Authentication_IllumioSaaSCore",
+   "tables": [
+    "Illumio_Auditable_Events_CL"
+   ]
+  },
+  "vimAuthenticationM365Defender": {
+   "schema": "Authentication",
+   "product": "M365 Defender for EndPoint",
+   "builtin": "_Im_Authentication_M365Defender",
+   "tables": [
+    "DeviceLogonEvents"
+   ]
+  },
+  "vimAuthenticationMD4IoT": {
+   "schema": "Authentication",
+   "product": "Microsoft Defender for IoT",
+   "builtin": "_Im_Authentication_MD4IoT",
+   "tables": [
+    "SecurityIoTRawEvent"
+   ]
+  },
+  "vimAuthenticationMicrosoftWindowsEvent": {
+   "schema": "Authentication",
+   "product": "Windows Security Events",
+   "builtin": "_Im_Authentication_MicrosoftWindowsEvent",
+   "tables": [
+    "SecurityEvent",
+    "WindowsEvent"
+   ]
+  },
+  "vimAuthenticationNative": {
+   "schema": "Authentication",
+   "product": "Native",
+   "builtin": "_Im_Authentication_Native",
+   "tables": [
+    "ASimAuthenticationEventLogs"
+   ]
+  },
+  "vimAuthenticationOktaAuth0": {
+   "schema": "Authentication",
+   "product": "Auth0",
+   "builtin": "_Im_Authentication_OktaAuth0",
+   "tables": [
+    "Auth0Logs_CL"
+   ]
+  },
+  "vimAuthenticationOktaSSO": {
+   "schema": "Authentication",
+   "product": "Okta",
+   "builtin": "_Im_Authentication_OktaSSO",
+   "tables": [
+    "Okta_CL"
+   ]
+  },
+  "vimAuthenticationOktaSystemLogs": {
+   "schema": "Authentication",
+   "product": "Okta",
+   "builtin": "_Im_Authentication_OktaSystemLogs",
+   "tables": [
+    "OktaSystemLogs"
+   ]
+  },
+  "vimAuthenticationOktaV2": {
+   "schema": "Authentication",
+   "product": "Okta",
+   "builtin": "_Im_Authentication_OktaV2",
+   "tables": [
+    "OktaV2_CL"
+   ]
+  },
+  "vimAuthenticationOracleOCI": {
+   "schema": "Authentication",
+   "product": "Oracle Cloud Infrastructure",
+   "builtin": "_Im_Authentication_OracleOCI",
+   "tables": [
+    "OCI_LogsV2_CL"
+   ]
+  },
+  "vimAuthenticationPaloAltoCortexDataLake": {
+   "schema": "Authentication",
+   "product": "Palo Alto Cortex Data Lake",
+   "builtin": "_Im_Authentication_PaloAltoCortexDataLake",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimAuthenticationPaloAltoGlobalProtect": {
+   "schema": "Authentication",
+   "product": "Palo Alto PAN-OS GlobalProtect",
+   "builtin": "_Im_Authentication_PaloAltoGlobalProtect",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimAuthenticationPaloAltoPanOS": {
+   "schema": "Authentication",
+   "product": "Palo Alto PAN-OS",
+   "builtin": "_Im_Authentication_PaloAltoPanOS",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimAuthenticationPaloAltoPrismaCloud": {
+   "schema": "Authentication",
+   "product": "Palo Alto Prisma Cloud Compute",
+   "builtin": "_Im_Authentication_PaloAltoPrismaCloud",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimAuthenticationPostgreSQL": {
+   "schema": "Authentication",
+   "product": "PostgreSQL",
+   "builtin": "_Im_Authentication_PostgreSQL",
+   "tables": [
+    "PostgreSQL_CL"
+   ]
+  },
+  "vimAuthenticationSalesforceLoginHistory": {
+   "schema": "Authentication",
+   "product": "Salesforce Login History",
+   "builtin": "_Im_Authentication_SalesforceLoginHistory",
+   "tables": [
+    "SalesforceLoginHistory",
+    "SalesforceLoginHistoryV2_CL"
+   ]
+  },
+  "vimAuthenticationSalesforceRealTimeEventMonitoring": {
+   "schema": "Authentication",
+   "product": "Salesforce Real-Time Event Monitoring",
+   "builtin": "_Im_Authentication_SalesforceRealTimeEventMonitoring",
+   "tables": [
+    "SalesForceRealTimeEventMonitoring_CL"
+   ]
+  },
+  "vimAuthenticationSalesforceSC": {
+   "schema": "Authentication",
+   "product": "Salesforce Service Cloud",
+   "builtin": "_Im_Authentication_SalesforceSC",
+   "tables": [
+    "SalesforceServiceCloudV2_CL",
+    "SalesforceServiceCloudV3_CL",
+    "SalesforceServiceCloud_CL"
+   ]
+  },
+  "vimAuthenticationSentinelOne": {
+   "schema": "Authentication",
+   "product": "SentinelOne",
+   "builtin": "_Im_Authentication_SentinelOne",
+   "tables": [
+    "SentinelOne_CL"
+   ]
+  },
+  "vimAuthenticationSshd": {
+   "schema": "Authentication",
+   "product": "OpenSSH",
+   "builtin": "_Im_Authentication_Sshd",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimAuthenticationSu": {
+   "schema": "Authentication",
+   "product": "su",
+   "builtin": "_Im_Authentication_Su",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimAuthenticationSudo": {
+   "schema": "Authentication",
+   "product": "sudo",
+   "builtin": "_Im_Authentication_Sudo",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimAuthenticationVMwareCarbonBlackCloud": {
+   "schema": "Authentication",
+   "product": "VMware Carbon Black Cloud",
+   "builtin": "_Im_Authentication_VMwareCarbonBlackCloud",
+   "tables": [
+    "CarbonBlackAuditLogs_CL"
+   ]
+  },
+  "vimAuthenticationVMwareESXi": {
+   "schema": "Authentication",
+   "product": "VMware ESXi",
+   "builtin": "_Im_Authentication_VMwareESXi",
+   "tables": [
+    "AVSEsxiSyslog",
+    "AVSSyslog",
+    "Syslog"
+   ]
+  },
+  "vimAuthenticationVMwareVCenter": {
+   "schema": "Authentication",
+   "product": "VMware vCenter",
+   "builtin": "_Im_Authentication_VMwareVCenter",
+   "tables": [
+    "AVSVcSyslog",
+    "vcenter_CL"
+   ]
+  },
+  "vimAuthenticationVectraXDRAudit": {
+   "schema": "Authentication",
+   "product": "Vectra",
+   "builtin": "_Im_Authentication_VectraXDRAudit",
+   "tables": [
+    "Audits_Data_CL"
+   ]
+  },
+  "vimAuthenticationWizCloud": {
+   "schema": "Authentication",
+   "product": "Wiz Cloud",
+   "builtin": "_Im_Authentication_WizCloud",
+   "tables": [
+    "WizAuditlogsV3_CL"
+   ]
+  },
+  "vimAuthenticationZscalerZPA": {
+   "schema": "Authentication",
+   "product": "Zscaler Private Access",
+   "builtin": "_Im_Authentication_ZscalerZPA",
+   "tables": [
+    "ZPA_CL"
+   ]
+  },
+  "vimDhcpEventEmpty": {
+   "schema": "DhcpEvent",
+   "product": "Microsoft",
+   "builtin": "_Im_DhcpEvent_Empty",
+   "tables": []
+  },
+  "vimDhcpEventInfobloxBloxOne": {
+   "schema": "DhcpEvent",
+   "product": "Infoblox BloxOne",
+   "builtin": "_Im_DhcpEvent_InfobloxBloxOne",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimDhcpEventNative": {
+   "schema": "DhcpEvent",
+   "product": "Native",
+   "builtin": "_Im_DhcpEvent_Native",
+   "tables": [
+    "ASimDhcpEventLogs"
+   ]
+  },
+  "vimDnsAzureFirewall": {
+   "schema": "Dns",
+   "product": "Azure Firewall",
+   "builtin": "_Im_Dns_AzureFirewall",
+   "tables": [
+    "AZFWDnsQuery",
+    "AzureDiagnostics"
+   ]
+  },
+  "vimDnsCiscoUmbrella": {
+   "schema": "Dns",
+   "product": "Cisco",
+   "builtin": "_Im_Dns_CiscoUmbrella",
+   "tables": [
+    "Cisco_Umbrella_dns_CL"
+   ]
+  },
+  "vimDnsCorelightZeek": {
+   "schema": "Dns",
+   "product": "Corelight Zeek",
+   "builtin": "_Im_Dns_CorelightZeek",
+   "tables": [
+    "Corelight_CL"
+   ]
+  },
+  "vimDnsCrowdStrikeFalconDataReplicator": {
+   "schema": "Dns",
+   "product": "CrowdStrike Falcon Data Replicator",
+   "builtin": "_Im_Dns_CrowdStrikeFalconDataReplicator",
+   "tables": [
+    "CrowdStrike_DNS_Events_CL"
+   ]
+  },
+  "vimDnsEmpty": {
+   "schema": "Dns",
+   "product": "Microsoft",
+   "builtin": "_Im_Dns_Empty",
+   "tables": []
+  },
+  "vimDnsFortinetFortiGate": {
+   "schema": "Dns",
+   "product": "Fortinet FortiGate",
+   "builtin": "_Im_Dns_FortinetFortiGate",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimDnsGcp": {
+   "schema": "Dns",
+   "product": "GCP Cloud DNS",
+   "builtin": "_Im_Dns_Gcp",
+   "tables": [
+    "GCP_DNS_CL"
+   ]
+  },
+  "vimDnsGigamonVSeries": {
+   "schema": "Dns",
+   "product": "Gigamon V-Series Application Metadata Intelligence",
+   "builtin": "_Im_Dns_GigamonVSeries",
+   "tables": [
+    "GigamonV2_CL"
+   ]
+  },
+  "vimDnsHalcyon": {
+   "schema": "Dns",
+   "product": "Halcyon",
+   "builtin": "_Im_Dns_Halcyon",
+   "tables": [
+    "HalcyonEventsV2_CL"
+   ]
+  },
+  "vimDnsInfobloxBloxOne": {
+   "schema": "Dns",
+   "product": "Infoblox BloxOne",
+   "builtin": "_Im_Dns_InfobloxBloxOne",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimDnsInfobloxNIOS": {
+   "schema": "Dns",
+   "product": "Infoblox NIOS",
+   "builtin": "_Im_Dns_InfobloxNIOS",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimDnsMicrosoftNXlog": {
+   "schema": "Dns",
+   "product": "MS DNS Events",
+   "builtin": "_Im_Dns_MicrosoftNXlog",
+   "tables": [
+    "NXLog_DNS_Server_CL"
+   ]
+  },
+  "vimDnsMicrosoftOMS": {
+   "schema": "Dns",
+   "product": "MS DNS Events",
+   "builtin": "_Im_Dns_MicrosoftOMS",
+   "tables": [
+    "DnsEvents"
+   ]
+  },
+  "vimDnsMicrosoftSysmon": {
+   "schema": "Dns",
+   "product": "Microsoft Windows Events Sysmon",
+   "builtin": "_Im_Dns_MicrosoftSysmon",
+   "tables": [
+    "Event"
+   ]
+  },
+  "vimDnsMicrosoftSysmonWindowsEvent": {
+   "schema": "Dns",
+   "product": "Microsoft Windows Events Sysmon",
+   "builtin": "_Im_Dns_MicrosoftSysmonWindowsEvent",
+   "tables": [
+    "WindowsEvent"
+   ]
+  },
+  "vimDnsNative": {
+   "schema": "Dns",
+   "product": "Native",
+   "builtin": "_Im_Dns_Native",
+   "tables": [
+    "ASimDnsActivityLogs"
+   ]
+  },
+  "vimDnsSentinelOne": {
+   "schema": "Dns",
+   "product": "SentinelOne",
+   "builtin": "_Im_Dns_SentinelOne",
+   "tables": [
+    "SentinelOne_CL"
+   ]
+  },
+  "vimDnsVectraAI": {
+   "schema": "Dns",
+   "product": "Vectra AI Streams",
+   "builtin": "_Im_Dns_VectraAI",
+   "tables": [
+    "VectraStream_CL"
+   ]
+  },
+  "vimDnsZscalerZIA": {
+   "schema": "Dns",
+   "product": "Zscaler ZIA DNS",
+   "builtin": "_Im_Dns_ZscalerZIA",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimEmailEventEmpty": {
+   "schema": "EmailEvent",
+   "product": "Microsoft",
+   "builtin": "_Im_EmailEvent_Empty",
+   "tables": []
+  },
+  "vimEmailEventMicrosoftDefenderOffice365": {
+   "schema": "EmailEvent",
+   "product": "Microsoft Defender for Office 365",
+   "builtin": "_Im_EmailEvent_MicrosoftDefenderOffice365",
+   "tables": [
+    "EmailEvents"
+   ]
+  },
+  "vimEmailEventProofpointPODMailLog": {
+   "schema": "EmailEvent",
+   "product": "Proofpoint POD MailLog",
+   "builtin": "_Im_EmailEvent_ProofpointPODMailLog",
+   "tables": [
+    "ProofpointPODMailLog_CL"
+   ]
+  },
+  "vimEmailEventProofpointPODMessage": {
+   "schema": "EmailEvent",
+   "product": "Proofpoint On Demand Email Security",
+   "builtin": "_Im_EmailEvent_ProofpointPODMessage",
+   "tables": [
+    "ProofpointPODMessage_CL"
+   ]
+  },
+  "vimEmailEventProofpointTAPClicksPermitted": {
+   "schema": "EmailEvent",
+   "product": "Proofpoint Targeted Attack Protection",
+   "builtin": "_Im_EmailEvent_ProofpointTAPClicksPermitted",
+   "tables": [
+    "ProofPointTAPClicksPermittedV2_CL"
+   ]
+  },
+  "vimFileEventAWSCloudTrail": {
+   "schema": "FileEvent",
+   "product": "AWS Cloud Trail",
+   "builtin": "_vim_FileEvent_AWSCloudTrail",
+   "tables": [
+    "AWSCloudTrail"
+   ]
+  },
+  "vimFileEventAzureBlobStorage": {
+   "schema": "FileEvent",
+   "product": "Microsoft Azure Blob Storage",
+   "builtin": "_Im_FileEvent_AzureBlobStorage",
+   "tables": [
+    "StorageBlobLogs"
+   ]
+  },
+  "vimFileEventAzureFileStorage": {
+   "schema": "FileEvent",
+   "product": "Microsoft Azure File Storage",
+   "builtin": "_Im_FileEvent_AzureFileStorage",
+   "tables": [
+    "StorageFileLogs"
+   ]
+  },
+  "vimFileEventAzureQueueStorage": {
+   "schema": "FileEvent",
+   "product": "Microsoft Azure Queue Storage",
+   "builtin": "_Im_FileEvent_AzureQueueStorage",
+   "tables": [
+    "StorageQueueLogs"
+   ]
+  },
+  "vimFileEventAzureTableStorage": {
+   "schema": "FileEvent",
+   "product": "Microsoft Azure Table Storage",
+   "builtin": "_Im_FileEvent_AzureTableStorage",
+   "tables": [
+    "StorageTableLogs"
+   ]
+  },
+  "vimFileEventCrowdStrikeFalconDataReplicator": {
+   "schema": "FileEvent",
+   "product": "CrowdStrike Falcon Data Replicator",
+   "builtin": "_Im_FileEvent_CrowdStrikeFalconDataReplicator",
+   "tables": [
+    "CrowdStrike_File_Events_CL"
+   ]
+  },
+  "vimFileEventEmpty": {
+   "schema": "FileEvent",
+   "product": "Microsoft Sentinel",
+   "builtin": "_Im_FileEvent_Empty",
+   "tables": []
+  },
+  "vimFileEventGoogleWorkspace": {
+   "schema": "FileEvent",
+   "product": "Google Workspace",
+   "builtin": "_Im_FileEvent_GoogleWorkspace",
+   "tables": [
+    "GWorkspace_ReportsAPI_drive_CL"
+   ]
+  },
+  "vimFileEventLinuxSysmonFileCreated": {
+   "schema": "FileEvent",
+   "product": "Microsoft Sysmon for Linux",
+   "builtin": "_Im_FileEvent_LinuxSysmonFileCreated",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimFileEventLinuxSysmonFileDeleted": {
+   "schema": "FileEvent",
+   "product": "Microsoft Sysmon for Linux",
+   "builtin": "_Im_FileEvent_LinuxSysmonFileDeleted",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimFileEventMicrosoft365D": {
+   "schema": "FileEvent",
+   "product": "Microsoft 365 Defender for EndPoint",
+   "builtin": "_Im_FileEvent_Microsoft365D",
+   "tables": [
+    "DeviceFileEvents"
+   ]
+  },
+  "vimFileEventMicrosoftSecurityEvents": {
+   "schema": "FileEvent",
+   "product": "Microsoft Windows Events",
+   "builtin": "_Im_FileEvent_MicrosoftSecurityEvents",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "vimFileEventMicrosoftSharePoint": {
+   "schema": "FileEvent",
+   "product": "Microsoft SharePoint",
+   "builtin": "_Im_FileEvent_MicrosoftSharePoint",
+   "tables": [
+    "OfficeActivity"
+   ]
+  },
+  "vimFileEventMicrosoftSysmon": {
+   "schema": "FileEvent",
+   "product": "Windows Sysmon",
+   "builtin": "_Im_FileEvent_MicrosoftSysmon",
+   "tables": [
+    "Event"
+   ]
+  },
+  "vimFileEventMicrosoftSysmonWindowsEvent": {
+   "schema": "FileEvent",
+   "product": "Windows Sysmon",
+   "builtin": "_Im_FileEvent_MicrosoftSysmonWindowsEvent",
+   "tables": [
+    "WindowsEvent"
+   ]
+  },
+  "vimFileEventMicrosoftWindowsEvents": {
+   "schema": "FileEvent",
+   "product": "Microsoft Windows Events",
+   "builtin": "_Im_FileEvent_MicrosoftWindowsEvents",
+   "tables": [
+    "WindowsEvent"
+   ]
+  },
+  "vimFileEventNative": {
+   "schema": "FileEvent",
+   "product": "Native",
+   "builtin": "_Im_FileEvent_Native",
+   "tables": [
+    "ASimFileEventLogs"
+   ]
+  },
+  "vimFileEventSentinelOne": {
+   "schema": "FileEvent",
+   "product": "SentinelOne",
+   "builtin": "_Im_FileEvent_SentinelOne",
+   "tables": [
+    "SentinelOne_CL"
+   ]
+  },
+  "vimFileEventVMwareCarbonBlackCloud": {
+   "schema": "FileEvent",
+   "product": "VMware Carbon Black Cloud",
+   "builtin": "_Im_FileEvent_VMwareCarbonBlackCloud",
+   "tables": [
+    "CarbonBlackEvents_CL"
+   ]
+  },
+  "vimNetworkSessionAWSGuardDuty": {
+   "schema": "NetworkSession",
+   "product": "AWS GuardDuty",
+   "builtin": "_Im_NetworkSession_AWSGuardDuty",
+   "tables": [
+    "AWSGuardDuty"
+   ]
+  },
+  "vimNetworkSessionAWSVPC": {
+   "schema": "NetworkSession",
+   "product": "AWS VPC",
+   "builtin": "_Im_NetworkSession_AWSVPC",
+   "tables": [
+    "AWSVPCFlow"
+   ]
+  },
+  "vimNetworkSessionAppGateSDP": {
+   "schema": "NetworkSession",
+   "product": "AppGate SDP",
+   "builtin": "_Im_NetworkSession_AppGateSDP",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimNetworkSessionAzureFirewall": {
+   "schema": "NetworkSession",
+   "product": "Azure Firewall",
+   "builtin": "_Im_NetworkSession_AzureFirewall",
+   "tables": [
+    "AZFWIdpsSignature",
+    "AZFWNatRule",
+    "AZFWNetworkRule",
+    "AZFWThreatIntel",
+    "AzureDiagnostics"
+   ]
+  },
+  "vimNetworkSessionAzureNSG": {
+   "schema": "NetworkSession",
+   "product": "Azure NSG flows",
+   "builtin": "_Im_NetworkSession_AzureNSG",
+   "tables": [
+    "AzureNetworkAnalytics_CL"
+   ]
+  },
+  "vimNetworkSessionBarracudaCEF": {
+   "schema": "NetworkSession",
+   "product": "Barracuda WAF",
+   "builtin": "_Im_NetworkSession_BarracudaCEF",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimNetworkSessionBarracudaWAF": {
+   "schema": "NetworkSession",
+   "product": "Barracuda WAF",
+   "builtin": "_Im_NetworkSession_BarracudaWAF",
+   "tables": [
+    "barracuda_CL"
+   ]
+  },
+  "vimNetworkSessionCheckPointFirewall": {
+   "schema": "NetworkSession",
+   "product": "CheckPointFirewall",
+   "builtin": "_Im_NetworkSession_CheckPointFirewall",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimNetworkSessionCheckPointSmartDefense": {
+   "schema": "NetworkSession",
+   "product": "CheckPointSmartDefense",
+   "builtin": "_Im_NetworkSession_CheckPointSmartDefense",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimNetworkSessionCiscoASA": {
+   "schema": "NetworkSession",
+   "product": "CiscoASA",
+   "builtin": "_Im_NetworkSession_CiscoASA",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimNetworkSessionCiscoFTD": {
+   "schema": "NetworkSession",
+   "product": "Cisco FTD",
+   "builtin": "_Im_NetworkSession_CiscoFTD",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimNetworkSessionCiscoFirepower": {
+   "schema": "NetworkSession",
+   "product": "Cisco Firepower",
+   "builtin": "_Im_NetworkSession_CiscoFirepower",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimNetworkSessionCiscoISE": {
+   "schema": "NetworkSession",
+   "product": "Cisco ISE",
+   "builtin": "_Im_NetworkSession_CiscoISE",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimNetworkSessionCiscoMeraki": {
+   "schema": "NetworkSession",
+   "product": "Cisco Meraki",
+   "builtin": "_Im_NetworkSession_CiscoMeraki",
+   "tables": [
+    "meraki_CL"
+   ]
+  },
+  "vimNetworkSessionCiscoMerakiSyslog": {
+   "schema": "NetworkSession",
+   "product": "Cisco Meraki",
+   "builtin": "_Im_NetworkSession_CiscoMerakiSyslog",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimNetworkSessionCorelightZeek": {
+   "schema": "NetworkSession",
+   "product": "Corelight Zeek",
+   "builtin": "_Im_NetworkSession_CorelightZeek",
+   "tables": [
+    "Corelight_CL"
+   ]
+  },
+  "vimNetworkSessionCrowdStrikeFalconDataReplicator": {
+   "schema": "NetworkSession",
+   "product": "CrowdStrike Falcon Data Replicator",
+   "builtin": "_Im_NetworkSession_CrowdStrikeFalconDataReplicator",
+   "tables": [
+    "CrowdStrike_Network_Events_CL"
+   ]
+  },
+  "vimNetworkSessionCrowdStrikeFalconHost": {
+   "schema": "NetworkSession",
+   "product": "CrowdStrike Falcon Endpoint Protection",
+   "builtin": "_Im_NetworkSession_CrowdStrikeFalconHost",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimNetworkSessionEmpty": {
+   "schema": "NetworkSession",
+   "product": "Microsoft",
+   "builtin": "_Im_NetworkSession_Empty",
+   "tables": []
+  },
+  "vimNetworkSessionForcePointFirewall": {
+   "schema": "NetworkSession",
+   "product": "ForcePointFirewall",
+   "builtin": "_Im_NetworkSession_ForcePointFirewall",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimNetworkSessionFortinetFortiGate": {
+   "schema": "NetworkSession",
+   "product": "Fortinet FortiGate",
+   "builtin": "_Im_NetworkSession_FortinetFortiGate",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimNetworkSessionGigamonVSeries": {
+   "schema": "NetworkSession",
+   "product": "Gigamon V-Series Application Metadata Intelligence",
+   "builtin": "_Im_NetworkSession_GigamonVSeries",
+   "tables": [
+    "GigamonV2_CL"
+   ]
+  },
+  "vimNetworkSessionIllumioSaaSCore": {
+   "schema": "NetworkSession",
+   "product": "Illumio SaaS Core",
+   "builtin": "_Im_NetworkSession_IllumioSaaSCore",
+   "tables": [
+    "Illumio_Flow_Events_CL"
+   ]
+  },
+  "vimNetworkSessionMD4IoTAgent": {
+   "schema": "NetworkSession",
+   "product": "Microsoft Defender for IoT",
+   "builtin": "_Im_NetworkSession_MD4IoTAgent",
+   "tables": [
+    "SecurityIoTRawEvent"
+   ]
+  },
+  "vimNetworkSessionMD4IoTSensor": {
+   "schema": "NetworkSession",
+   "product": "Microsoft Defender for IoT",
+   "builtin": "_Im_NetworkSession_MD4IoTSensor",
+   "tables": [
+    "DefenderIoTRawEvent"
+   ]
+  },
+  "vimNetworkSessionMicrosoft365Defender": {
+   "schema": "NetworkSession",
+   "product": "M365 Defender for Endpoint",
+   "builtin": "_Im_NetworkSession_Microsoft365Defender",
+   "tables": [
+    "DeviceNetworkEvents"
+   ]
+  },
+  "vimNetworkSessionLinuxSysmon": {
+   "schema": "NetworkSession",
+   "product": "Sysmon for Linux",
+   "builtin": "_Im_NetworkSession_LinuxSysmon",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimNetworkSessionMicrosoftSecurityEventFirewall": {
+   "schema": "NetworkSession",
+   "product": "Windows Firewall",
+   "builtin": "_Im_NetworkSession_MicrosoftSecurityEventFirewall",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "vimNetworkSessionMicrosoftSysmon": {
+   "schema": "NetworkSession",
+   "product": "Windows Sysmon",
+   "builtin": "_Im_NetworkSession_MicrosoftSysmon",
+   "tables": [
+    "Event"
+   ]
+  },
+  "vimNetworkSessionMicrosoftSysmonWindowsEvent": {
+   "schema": "NetworkSession",
+   "product": "Windows Sysmon",
+   "builtin": "_Im_NetworkSession_MicrosoftSysmonWindowsEvent",
+   "tables": [
+    "WindowsEvent"
+   ]
+  },
+  "vimNetworkSessionMicrosoftWindowsEventFirewall": {
+   "schema": "NetworkSession",
+   "product": "Windows Firewall",
+   "builtin": "_Im_NetworkSession_MicrosoftWindowsEventFirewall",
+   "tables": [
+    "WindowsEvent"
+   ]
+  },
+  "vimNetworkSessionNTANetAnalytics": {
+   "schema": "NetworkSession",
+   "product": "Azure NTANetAnalytics",
+   "builtin": "_Im_NetworkSession_NTANetAnalytics",
+   "tables": [
+    "NTANetAnalytics"
+   ]
+  },
+  "vimNetworkSessionNative": {
+   "schema": "NetworkSession",
+   "product": "Native",
+   "builtin": "_Im_NetworkSession_Native",
+   "tables": [
+    "ASimNetworkSessionLogs"
+   ]
+  },
+  "vimNetworkSessionPaloAltoCEF": {
+   "schema": "NetworkSession",
+   "product": "Palo Alto PanOS",
+   "builtin": "_Im_NetworkSession_PaloAltoCEF",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimNetworkSessionPaloAltoCortexDataLake": {
+   "schema": "NetworkSession",
+   "product": "Palo Alto Cortex Data Lake",
+   "builtin": "_Im_NetworkSession_PaloAltoCortexDataLake",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimNetworkSessionSentinelOne": {
+   "schema": "NetworkSession",
+   "product": "SentinelOne",
+   "builtin": "_Im_NetworkSession_SentinelOne",
+   "tables": [
+    "SentinelOne_CL"
+   ]
+  },
+  "vimNetworkSessionSonicWallFirewall": {
+   "schema": "NetworkSession",
+   "product": "SonicWall",
+   "builtin": "_Im_NetworkSession_SonicWallFirewall",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimNetworkSessionVMConnection": {
+   "schema": "NetworkSession",
+   "product": "VMConnection",
+   "builtin": "_Im_NetworkSession_VMConnection",
+   "tables": [
+    "VMConnection"
+   ]
+  },
+  "vimNetworkSessionVMwareCarbonBlackCloud": {
+   "schema": "NetworkSession",
+   "product": "VMware Carbon Black Cloud",
+   "builtin": "_Im_NetworkSession_VMwareCarbonBlackCloud",
+   "tables": [
+    "CarbonBlackEvents_CL",
+    "CarbonBlackNotifications_CL"
+   ]
+  },
+  "vimNetworkSessionVectraAI": {
+   "schema": "NetworkSession",
+   "product": "Vectra AI Streams",
+   "builtin": "_Im_NetworkSession_VectraAI",
+   "tables": [
+    "VectraStream_CL"
+   ]
+  },
+  "vimNetworkSessionWatchGuardFirewareOS": {
+   "schema": "NetworkSession",
+   "product": "WatchGuard Fireware OS",
+   "builtin": "_Im_NetworkSession_WatchGuardFirewareOS",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimNetworkSessionZscalerZPA": {
+   "schema": "NetworkSession",
+   "product": "Zscaler Private Access (ZPA)",
+   "builtin": "_Im_NetworkSession_ZscalerZPA",
+   "tables": [
+    "ZPA_CL"
+   ]
+  },
+  "vimNetworkSessionZscalerZIA": {
+   "schema": "NetworkSession",
+   "product": "Zscaler ZIA Firewall",
+   "builtin": "_Im_NetworkSession_ZscalerZIA",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimProcessCreateLinuxSysmon": {
+   "schema": "ProcessEvent",
+   "product": "Sysmon for Linux",
+   "builtin": "_Im_ProcessCreate_LinuxSysmon",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimProcessCreateMD4IoT": {
+   "schema": "ProcessEvent",
+   "product": "Microsoft Defender for IoT",
+   "builtin": "_Im_ProcessCreate_MD4IoT",
+   "tables": [
+    "SecurityIoTRawEvent"
+   ]
+  },
+  "vimProcessCreateMicrosoftSecurityEvents": {
+   "schema": "ProcessEvent",
+   "product": "Security Events",
+   "builtin": "_Im_ProcessCreate_MicrosoftSecurityEvents",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "vimProcessEventCreateMicrosoftSysmon": {
+   "schema": "ProcessEvent",
+   "product": "Sysmon",
+   "builtin": "_Im_ProcessEvent_CreateMicrosoftSysmon",
+   "tables": [
+    "Event"
+   ]
+  },
+  "vimProcessEventCreateMicrosoftSysmonWindowsEvent": {
+   "schema": "ProcessEvent",
+   "product": "Sysmon",
+   "builtin": "_Im_ProcessEvent_CreateMicrosoftSysmonWindowsEvent",
+   "tables": [
+    "WindowsEvent"
+   ]
+  },
+  "vimProcessCreateMicrosoftWindowsEvents": {
+   "schema": "ProcessEvent",
+   "product": "Security Events",
+   "builtin": "_Im_ProcessCreate_MicrosoftWindowsEvents",
+   "tables": [
+    "WindowsEvent"
+   ]
+  },
+  "vimProcessCreateSentinelOne": {
+   "schema": "ProcessEvent",
+   "product": "SentinelOne",
+   "builtin": "_Im_ProcessCreate_SentinelOne",
+   "tables": [
+    "SentinelOne_CL"
+   ]
+  },
+  "vimProcessCreateTrendMicroVisionOne": {
+   "schema": "ProcessEvent",
+   "product": "Trend Micro Vision One",
+   "builtin": "_Im_ProcessCreate_TrendMicroVisionOne",
+   "tables": [
+    "TrendMicro_XDR_OAT_CL"
+   ]
+  },
+  "vimProcessCreateVMwareCarbonBlackCloud": {
+   "schema": "ProcessEvent",
+   "product": "VMware Carbon Black Cloud",
+   "builtin": "_Im_ProcessCreate_VMwareCarbonBlackCloud",
+   "tables": [
+    "CarbonBlackEvents_CL",
+    "CarbonBlackNotifications_CL"
+   ]
+  },
+  "vimProcessEmpty": {
+   "schema": "ProcessEvent",
+   "product": "Source Agnostic",
+   "builtin": "_Im_Process_Empty",
+   "tables": []
+  },
+  "vimProcessEventCrowdStrikeFalconEndpointProtection": {
+   "schema": "ProcessEvent",
+   "product": "CrowdStrike Falcon Endpoint Protection",
+   "builtin": "_Im_ProcessEvent_CrowdStrikeFalconEndpointProtection",
+   "tables": [
+    "CrowdStrike_Process_Events_CL"
+   ]
+  },
+  "vimProcessEventMicrosoft365D": {
+   "schema": "ProcessEvent",
+   "product": "Microsoft 365 Defender for endpoint",
+   "builtin": "_Im_ProcessEvent_Microsoft365D",
+   "tables": [
+    "DeviceProcessEvents"
+   ]
+  },
+  "vimProcessEventNative": {
+   "schema": "ProcessEvent",
+   "product": "Native",
+   "builtin": "_Im_ProcessEvent_Native",
+   "tables": [
+    "ASimProcessEventLogs"
+   ]
+  },
+  "vimProcessTerminateLinuxSysmon": {
+   "schema": "ProcessEvent",
+   "product": "Sysmon for Linux",
+   "builtin": "_Im_ProcessTerminate_LinuxSysmon",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimProcessTerminateMD4IoT": {
+   "schema": "ProcessEvent",
+   "product": "Microsoft Defender for IoT",
+   "builtin": "_Im_ProcessTerminate_MD4IoT",
+   "tables": [
+    "SecurityIoTRawEvent"
+   ]
+  },
+  "vimProcessTerminateMicrosoftSecurityEvents": {
+   "schema": "ProcessEvent",
+   "product": "Security Events",
+   "builtin": "_Im_ProcessTerminate_MicrosoftSecurityEvents",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "vimProcessEventTerminateMicrosoftSysmon": {
+   "schema": "ProcessEvent",
+   "product": "Microsoft Windows Events Sysmon",
+   "builtin": "_Im_ProcessTerminate_MicrosoftSysmon",
+   "tables": [
+    "Event"
+   ]
+  },
+  "vimProcessEventTerminateMicrosoftSysmonWindowsEvent": {
+   "schema": "ProcessEvent",
+   "product": "Microsoft Windows Events Sysmon",
+   "builtin": "_Im_ProcessTerminate_MicrosoftSysmonWindowsEvent",
+   "tables": [
+    "WindowsEvent"
+   ]
+  },
+  "vimProcessTerminateMicrosoftWindowsEvents": {
+   "schema": "ProcessEvent",
+   "product": "Security Events",
+   "builtin": "_Im_ProcessTerminate_MicrosoftWindowsEvents",
+   "tables": [
+    "WindowsEvent"
+   ]
+  },
+  "vimProcessTerminateVMwareCarbonBlackCloud": {
+   "schema": "ProcessEvent",
+   "product": "VMware Carbon Black Cloud",
+   "builtin": "_Im_ProcessTerminate_VMwareCarbonBlackCloud",
+   "tables": [
+    "CarbonBlackEvents_CL"
+   ]
+  },
+  "vimRegistryEventCrowdStrikeFalconDataReplicator": {
+   "schema": "RegistryEvent",
+   "product": "CrowdStrike Falcon Data Replicator",
+   "builtin": "_Im_RegistryEvent_CrowdStrikeFalconDataReplicator",
+   "tables": [
+    "CrowdStrike_Registry_Events_CL"
+   ]
+  },
+  "vimRegistryEventEmpty": {
+   "schema": "RegistryEvent",
+   "product": "Microsoft",
+   "builtin": "_Im_RegistryEvent_Empty",
+   "tables": []
+  },
+  "vimRegistryEventMicrosoft365D": {
+   "schema": "RegistryEvent",
+   "product": "Microsoft 365 Defender for Endpoint",
+   "builtin": "_Im_RegistryEvent_Microsoft365D",
+   "tables": [
+    "DeviceRegistryEvents"
+   ]
+  },
+  "vimRegistryEventMicrosoftSecurityEvent": {
+   "schema": "RegistryEvent",
+   "product": "Security Events",
+   "builtin": "_Im_RegistryEvent_MicrosoftSecurityEvent",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "vimRegistryEventMicrosoftSysmon": {
+   "schema": "RegistryEvent",
+   "product": "Microsoft Sysmon",
+   "builtin": "_Im_RegistryEvent_MicrosoftSysmon",
+   "tables": [
+    "Event"
+   ]
+  },
+  "vimRegistryEventMicrosoftSysmonWindowsEvent": {
+   "schema": "RegistryEvent",
+   "product": "Microsoft Sysmon",
+   "builtin": "_Im_RegistryEvent_MicrosoftSysmonWindowsEvent",
+   "tables": [
+    "WindowsEvent"
+   ]
+  },
+  "vimRegistryEventMicrosoftWindowsEvent": {
+   "schema": "RegistryEvent",
+   "product": "Security Events",
+   "builtin": "_Im_RegistryEvent_MicrosoftWindowsEvent",
+   "tables": [
+    "WindowsEvent"
+   ]
+  },
+  "vimRegistryEventNative": {
+   "schema": "RegistryEvent",
+   "product": "Native",
+   "builtin": "_Im_RegistryEvent_Native",
+   "tables": [
+    "ASimRegistryEventLogs"
+   ]
+  },
+  "vimRegistryEventSentinelOne": {
+   "schema": "RegistryEvent",
+   "product": "SentinelOne",
+   "builtin": "_Im_RegistryEvent_SentinelOne",
+   "tables": [
+    "SentinelOne_CL"
+   ]
+  },
+  "vimRegistryEventTrendMicroVisionOne": {
+   "schema": "RegistryEvent",
+   "product": "Trend Micro Vision One",
+   "builtin": "_Im_RegistryEvent_TrendMicroVisionOne",
+   "tables": [
+    "TrendMicro_XDR_OAT_CL"
+   ]
+  },
+  "vimRegistryEventVMwareCarbonBlackCloud": {
+   "schema": "RegistryEvent",
+   "product": "VMware Carbon Black Cloud",
+   "builtin": "_Im_RegistryEvent_VMwareCarbonBlackCloud",
+   "tables": [
+    "CarbonBlackEvents_CL"
+   ]
+  },
+  "vimUserManagementAWSCloudTrail": {
+   "schema": "UserManagement",
+   "product": "AWS Cloud Trail",
+   "builtin": "_Im_UserManagement_AWSCloudTrail",
+   "tables": [
+    "AWSCloudTrail"
+   ]
+  },
+  "vimUserManagementAlibabaCloudActionTrail": {
+   "schema": "UserManagement",
+   "product": "Alibaba Cloud ActionTrail",
+   "builtin": "_Im_UserManagement_AlibabaCloudActionTrail",
+   "tables": [
+    "AliCloudActionTrailLogs_CL"
+   ]
+  },
+  "vimUserManagementCiscoISE": {
+   "schema": "UserManagement",
+   "product": "Cisco ISE",
+   "builtin": "_Im_UserManagement_CiscoISE",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimUserManagementCrowdStrikeFalconDataReplicator": {
+   "schema": "UserManagement",
+   "product": "CrowdStrike Falcon Data Replicator",
+   "builtin": "_Im_UserManagement_CrowdStrikeFalconDataReplicator",
+   "tables": [
+    "CrowdStrike_User_Events_CL"
+   ]
+  },
+  "vimUserManagementEmpty": {
+   "schema": "UserManagement",
+   "product": "Source Agnostic",
+   "builtin": "_Im_UserManagement_Empty",
+   "tables": []
+  },
+  "vimUserManagementLinuxAuthpriv": {
+   "schema": "UserManagement",
+   "product": "Microsoft",
+   "builtin": "_Im_UserManagement_LinuxAuthpriv",
+   "tables": [
+    "Syslog"
+   ]
+  },
+  "vimUserManagementMicrosoftSecurityEvent": {
+   "schema": "UserManagement",
+   "product": "Microsoft",
+   "builtin": "_Im_UserManagement_MicrosoftSecurityEvent",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "vimUserManagementMicrosoftWindowsEvent": {
+   "schema": "UserManagement",
+   "product": "Microsoft",
+   "builtin": "_Im_UserManagement_MicrosoftWindowsEvent",
+   "tables": [
+    "WindowsEvent"
+   ]
+  },
+  "vimUserManagementNative": {
+   "schema": "UserManagement",
+   "product": "Native",
+   "builtin": "_Im_UserManagement_Native",
+   "tables": [
+    "ASimUserManagementActivityLogs"
+   ]
+  },
+  "vimUserManagementSentinelOne": {
+   "schema": "UserManagement",
+   "product": "SentinelOne",
+   "builtin": "_Im_UserManagement_SentinelOne",
+   "tables": [
+    "SentinelOne_CL"
+   ]
+  },
+  "vimWebSessionAWSWAF": {
+   "schema": "WebSession",
+   "product": "AWS WAF",
+   "builtin": "_Im_WebSession_AWSWAF",
+   "tables": [
+    "AWSWAF"
+   ]
+  },
+  "vimWebSessionApacheHTTPServer": {
+   "schema": "WebSession",
+   "product": "Apache HTTP Server",
+   "builtin": "_Im_WebSession_ApacheHTTPServer",
+   "tables": [
+    "ApacheHTTPServer_CL"
+   ]
+  },
+  "vimWebSessionAzureFirewall": {
+   "schema": "WebSession",
+   "product": "Azure Firewall",
+   "builtin": "_Im_WebSession_AzureFirewall",
+   "tables": [
+    "AZFWApplicationRule"
+   ]
+  },
+  "vimWebSessionBarracudaCEF": {
+   "schema": "WebSession",
+   "product": "Barracuda WAF",
+   "builtin": "_Im_WebSession_BarracudaCEF",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimWebSessionBarracudaWAF": {
+   "schema": "WebSession",
+   "product": "Barracuda WAF",
+   "builtin": "_Im_WebSession_BarracudaWAF",
+   "tables": [
+    "barracuda_CL"
+   ]
+  },
+  "vimWebSessionCiscoFirepower": {
+   "schema": "WebSession",
+   "product": "Cisco Firepower",
+   "builtin": "_Im_WebSession_CiscoFirepower",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimWebSessionCiscoMeraki": {
+   "schema": "WebSession",
+   "product": "Cisco Meraki",
+   "builtin": "_Im_WebSession_CiscoMeraki",
+   "tables": [
+    "Syslog",
+    "meraki_CL"
+   ]
+  },
+  "vimWebSessionCiscoUmbrella": {
+   "schema": "WebSession",
+   "product": "Cisco Umbrella",
+   "builtin": "_Im_WebSession_CiscoUmbrella",
+   "tables": [
+    "Cisco_Umbrella_proxy_CL"
+   ]
+  },
+  "vimWebSessionCitrixNetScaler": {
+   "schema": "WebSession",
+   "product": "Citrix NetScaler",
+   "builtin": "_Im_WebSession_CitrixNetScaler",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimWebSessionCloudflareOne": {
+   "schema": "WebSession",
+   "product": "Cloudflare One",
+   "builtin": "_Im_WebSession_CloudflareOne",
+   "tables": [
+    "CloudflareV2_CL"
+   ]
+  },
+  "vimWebSessionEmpty": {
+   "schema": "WebSession",
+   "product": "Microsoft",
+   "builtin": "_Im_WebSession_Empty",
+   "tables": []
+  },
+  "vimWebSessionF5ASM": {
+   "schema": "WebSession",
+   "product": "F5 BIG-IP Application Security Manager (ASM)",
+   "builtin": "_Im_WebSession_F5ASM",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimWebSessionFortinetFortiGate": {
+   "schema": "WebSession",
+   "product": "Fortinet FortiGate",
+   "builtin": "_Im_WebSession_FortinetFortiGate",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimWebSessionIIS": {
+   "schema": "WebSession",
+   "product": "Internet Information Services (IIS)",
+   "builtin": "_Im_WebSession_IIS",
+   "tables": [
+    "W3CIISLog"
+   ]
+  },
+  "vimWebSessionNative": {
+   "schema": "WebSession",
+   "product": "Native",
+   "builtin": "_Im_WebSession_Native",
+   "tables": [
+    "ASimWebSessionLogs"
+   ]
+  },
+  "vimWebSessionPaloAltoCEF": {
+   "schema": "WebSession",
+   "product": "Palo Alto Networks",
+   "builtin": "_Im_WebSession_PaloAltoCEF",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimWebSessionPaloAltoCortexDataLake": {
+   "schema": "WebSession",
+   "product": "Palo Alto Cortex Data Lake",
+   "builtin": "_Im_WebSession_PaloAltoCortexDataLake",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimWebSessionSalesforceRealTimeEventMonitoring": {
+   "schema": "WebSession",
+   "product": "Salesforce Real-Time Event Monitoring",
+   "builtin": "_Im_WebSession_SalesforceRealTimeEventMonitoring",
+   "tables": [
+    "SalesForceRealTimeEventMonitoring_CL"
+   ]
+  },
+  "vimWebSessionSalesforceServiceCloud": {
+   "schema": "WebSession",
+   "product": "Salesforce Service Cloud",
+   "builtin": "_Im_WebSession_SalesforceServiceCloud",
+   "tables": [
+    "SalesforceServiceCloudV2_CL",
+    "SalesforceServiceCloudV3_CL"
+   ]
+  },
+  "vimWebSessionSonicWallFirewall": {
+   "schema": "WebSession",
+   "product": "SonicWall",
+   "builtin": "_Im_WebSession_SonicWallFirewall",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  },
+  "vimWebSessionSquidProxy": {
+   "schema": "WebSession",
+   "product": "Squid Proxy",
+   "builtin": "_Im_WebSession_SquidProxy",
+   "tables": [
+    "SquidProxy_CL"
+   ]
+  },
+  "vimWebSessionVectraAI": {
+   "schema": "WebSession",
+   "product": "Vectra AI Streams",
+   "builtin": "_Im_WebSession_VectraAI",
+   "tables": [
+    "VectraStream_CL"
+   ]
+  },
+  "vimWebSessionZscalerZIA": {
+   "schema": "WebSession",
+   "product": "Zscaler ZIA Proxy",
+   "builtin": "_Im_WebSession_ZscalerZIA",
+   "tables": [
+    "CommonSecurityLog"
+   ]
+  }
+ },
+ "tableToSchemas": {
+  "AADManagedIdentitySignInLogs": [
+   "Authentication"
+  ],
+  "AADNonInteractiveUserSignInLogs": [
+   "Authentication"
+  ],
+  "AADServicePrincipalSignInLogs": [
+   "Authentication"
+  ],
+  "ASimAuditEventLogs": [
+   "AuditEvent"
+  ],
+  "ASimAuthenticationEventLogs": [
+   "Authentication"
+  ],
+  "ASimDhcpEventLogs": [
+   "DhcpEvent"
+  ],
+  "ASimDnsActivityLogs": [
+   "Dns"
+  ],
+  "ASimFileEventLogs": [
+   "FileEvent"
+  ],
+  "ASimNetworkSessionLogs": [
+   "NetworkSession"
+  ],
+  "ASimProcessEventLogs": [
+   "ProcessEvent"
+  ],
+  "ASimRegistryEventLogs": [
+   "RegistryEvent"
+  ],
+  "ASimUserManagementActivityLogs": [
+   "UserManagement"
+  ],
+  "ASimWebSessionLogs": [
+   "WebSession"
+  ],
+  "AVSEsxiSyslog": [
+   "Authentication"
+  ],
+  "AVSSyslog": [
+   "Authentication"
+  ],
+  "AVSVcSyslog": [
+   "Authentication"
+  ],
+  "AWSCloudTrail": [
+   "AuditEvent",
+   "Authentication",
+   "FileEvent",
+   "UserManagement"
+  ],
+  "AWSGuardDuty": [
+   "AlertEvent",
+   "NetworkSession"
+  ],
+  "AWSVPCFlow": [
+   "NetworkSession"
+  ],
+  "AWSWAF": [
+   "WebSession"
+  ],
+  "AZFWApplicationRule": [
+   "WebSession"
+  ],
+  "AZFWDnsQuery": [
+   "Dns"
+  ],
+  "AZFWIdpsSignature": [
+   "NetworkSession"
+  ],
+  "AZFWNatRule": [
+   "NetworkSession"
+  ],
+  "AZFWNetworkRule": [
+   "NetworkSession"
+  ],
+  "AZFWThreatIntel": [
+   "NetworkSession"
+  ],
+  "AZKVAuditLogs": [
+   "AuditEvent"
+  ],
+  "AlertEvidence": [
+   "AlertEvent"
+  ],
+  "AliCloudActionTrailLogs_CL": [
+   "AuditEvent",
+   "Authentication",
+   "UserManagement"
+  ],
+  "ApacheHTTPServer_CL": [
+   "WebSession"
+  ],
+  "Audits_Data_CL": [
+   "AuditEvent",
+   "Authentication"
+  ],
+  "Auth0Logs_CL": [
+   "Authentication"
+  ],
+  "AzureActivity": [
+   "AuditEvent"
+  ],
+  "AzureDiagnostics": [
+   "AuditEvent",
+   "Dns",
+   "NetworkSession"
+  ],
+  "AzureNetworkAnalytics_CL": [
+   "NetworkSession"
+  ],
+  "BV_ClaudeCompliance_ComplianceActivities_CL": [
+   "AgentEvent"
+  ],
+  "CarbonBlackAuditLogs_CL": [
+   "AuditEvent",
+   "Authentication"
+  ],
+  "CarbonBlackEvents_CL": [
+   "FileEvent",
+   "NetworkSession",
+   "ProcessEvent",
+   "RegistryEvent"
+  ],
+  "CarbonBlackNotifications_CL": [
+   "NetworkSession",
+   "ProcessEvent"
+  ],
+  "CiscoSecureEndpointEventsV2_CL": [
+   "AlertEvent"
+  ],
+  "Cisco_Umbrella_dns_CL": [
+   "Dns"
+  ],
+  "Cisco_Umbrella_proxy_CL": [
+   "WebSession"
+  ],
+  "CloudflareV2_CL": [
+   "WebSession"
+  ],
+  "CommonSecurityLog": [
+   "AuditEvent",
+   "Authentication",
+   "DhcpEvent",
+   "Dns",
+   "NetworkSession",
+   "WebSession"
+  ],
+  "Corelight_CL": [
+   "Dns",
+   "NetworkSession"
+  ],
+  "CrowdStrikeDetections": [
+   "AlertEvent"
+  ],
+  "CrowdStrike_Audit_Events_CL": [
+   "AuditEvent"
+  ],
+  "CrowdStrike_Auth_Events_CL": [
+   "Authentication"
+  ],
+  "CrowdStrike_DNS_Events_CL": [
+   "Dns"
+  ],
+  "CrowdStrike_File_Events_CL": [
+   "FileEvent"
+  ],
+  "CrowdStrike_Network_Events_CL": [
+   "NetworkSession"
+  ],
+  "CrowdStrike_Process_Events_CL": [
+   "ProcessEvent"
+  ],
+  "CrowdStrike_Registry_Events_CL": [
+   "RegistryEvent"
+  ],
+  "CrowdStrike_User_Events_CL": [
+   "UserManagement"
+  ],
+  "CyberArk_AuditEvents_CL": [
+   "Authentication"
+  ],
+  "DefenderIoTRawEvent": [
+   "NetworkSession"
+  ],
+  "DetectionAlerts_CL": [
+   "AlertEvent"
+  ],
+  "DeviceFileEvents": [
+   "FileEvent"
+  ],
+  "DeviceLogonEvents": [
+   "Authentication"
+  ],
+  "DeviceNetworkEvents": [
+   "NetworkSession"
+  ],
+  "DeviceProcessEvents": [
+   "ProcessEvent"
+  ],
+  "DeviceRegistryEvents": [
+   "RegistryEvent"
+  ],
+  "DnsEvents": [
+   "Dns"
+  ],
+  "EmailEvents": [
+   "EmailEvent"
+  ],
+  "Event": [
+   "AuditEvent",
+   "Dns",
+   "FileEvent",
+   "NetworkSession",
+   "ProcessEvent",
+   "RegistryEvent"
+  ],
+  "GCP_DNS_CL": [
+   "Dns"
+  ],
+  "GWorkspace_ReportsAPI_drive_CL": [
+   "FileEvent"
+  ],
+  "GWorkspace_ReportsAPI_login_CL": [
+   "Authentication"
+  ],
+  "GigamonV2_CL": [
+   "Dns",
+   "NetworkSession"
+  ],
+  "GoogleWorkspaceReports": [
+   "Authentication"
+  ],
+  "GzSecurityEvents_CL": [
+   "AlertEvent"
+  ],
+  "HalcyonEventsV2_CL": [
+   "Dns"
+  ],
+  "Illumio_Auditable_Events_CL": [
+   "AuditEvent",
+   "Authentication"
+  ],
+  "Illumio_Flow_Events_CL": [
+   "NetworkSession"
+  ],
+  "NTANetAnalytics": [
+   "NetworkSession"
+  ],
+  "NXLog_DNS_Server_CL": [
+   "Dns"
+  ],
+  "NetskopeAlerts_CL": [
+   "AlertEvent"
+  ],
+  "OCI_LogsV2_CL": [
+   "AuditEvent",
+   "Authentication"
+  ],
+  "OfficeActivity": [
+   "AuditEvent",
+   "FileEvent"
+  ],
+  "OktaSystemLogs": [
+   "Authentication"
+  ],
+  "OktaV2_CL": [
+   "Authentication"
+  ],
+  "PaloAltoCortexXDR_Alerts_CL": [
+   "AlertEvent"
+  ],
+  "PostgreSQL_CL": [
+   "Authentication"
+  ],
+  "ProofPointTAPClicksPermittedV2_CL": [
+   "EmailEvent"
+  ],
+  "ProofpointPODMailLog_CL": [
+   "EmailEvent"
+  ],
+  "ProofpointPODMessage_CL": [
+   "EmailEvent"
+  ],
+  "RelevanceSystemAlerts_CL": [
+   "AlertEvent"
+  ],
+  "SQLSecurityAuditEvents": [
+   "AuditEvent"
+  ],
+  "SalesForceRealTimeEventMonitoring_CL": [
+   "Authentication",
+   "WebSession"
+  ],
+  "SalesforceAuditTrail": [
+   "AuditEvent"
+  ],
+  "SalesforceAuditTrailV2_CL": [
+   "AuditEvent"
+  ],
+  "SalesforceLoginHistory": [
+   "Authentication"
+  ],
+  "SalesforceLoginHistoryV2_CL": [
+   "Authentication"
+  ],
+  "SalesforceServiceCloudV2_CL": [
+   "Authentication",
+   "WebSession"
+  ],
+  "SalesforceServiceCloudV3_CL": [
+   "Authentication",
+   "WebSession"
+  ],
+  "SalesforceServiceCloud_CL": [
+   "Authentication"
+  ],
+  "SecurityEvent": [
+   "AuditEvent",
+   "Authentication",
+   "FileEvent",
+   "NetworkSession",
+   "ProcessEvent",
+   "RegistryEvent",
+   "UserManagement"
+  ],
+  "SecurityIoTRawEvent": [
+   "Authentication",
+   "NetworkSession",
+   "ProcessEvent"
+  ],
+  "SentinelOneAlerts_CL": [
+   "AlertEvent"
+  ],
+  "SentinelOne_CL": [
+   "AlertEvent",
+   "AuditEvent",
+   "Authentication",
+   "Dns",
+   "FileEvent",
+   "NetworkSession",
+   "ProcessEvent",
+   "RegistryEvent",
+   "UserManagement"
+  ],
+  "SigninLogs": [
+   "Authentication"
+  ],
+  "SquidProxy_CL": [
+   "WebSession"
+  ],
+  "StorageBlobLogs": [
+   "FileEvent"
+  ],
+  "StorageFileLogs": [
+   "FileEvent"
+  ],
+  "StorageQueueLogs": [
+   "FileEvent"
+  ],
+  "StorageTableLogs": [
+   "FileEvent"
+  ],
+  "Syslog": [
+   "AuditEvent",
+   "Authentication",
+   "Dns",
+   "FileEvent",
+   "NetworkSession",
+   "ProcessEvent",
+   "UserManagement",
+   "WebSession"
+  ],
+  "TrendMicro_XDR_OAT_CL": [
+   "ProcessEvent",
+   "RegistryEvent"
+  ],
+  "VMConnection": [
+   "NetworkSession"
+  ],
+  "VectraStream_CL": [
+   "Dns",
+   "NetworkSession",
+   "WebSession"
+  ],
+  "W3CIISLog": [
+   "WebSession"
+  ],
+  "WindowsEvent": [
+   "AuditEvent",
+   "Authentication",
+   "Dns",
+   "FileEvent",
+   "NetworkSession",
+   "ProcessEvent",
+   "RegistryEvent",
+   "UserManagement"
+  ],
+  "WizAuditlogsV3_CL": [
+   "Authentication"
+  ],
+  "WizDetectionsV3_CL": [
+   "AlertEvent"
+  ],
+  "WizIssuesV3_CL": [
+   "AlertEvent"
+  ],
+  "ZPA_CL": [
+   "Authentication",
+   "NetworkSession"
+  ],
+  "barracuda_CL": [
+   "AuditEvent",
+   "Authentication",
+   "NetworkSession",
+   "WebSession"
+  ],
+  "meraki_CL": [
+   "AuditEvent",
+   "Authentication",
+   "NetworkSession",
+   "WebSession"
+  ],
+  "vcenter_CL": [
+   "Authentication"
+  ],
+  "Okta_CL": [
+   "Authentication"
+  ]
+ },
+ "manualFixes": {
+  "vimAuthenticationOktaSSO": "Okta_CL added by hand: the extractor missed it.",
+  "vimAuthenticationAADManagedIdentitySignInLogs": "AADManagedIdentitySignInLogs accepted although it is missing from the Learn TOC table list."
+ }
+}

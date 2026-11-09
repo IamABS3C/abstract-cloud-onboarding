@@ -1,0 +1,398 @@
+== scenario: happy
+PASS  script exits 0 (got 0)
+PASS  zip written
+PASS  file present: workspace.csv
+PASS  file present: subscriptions_in_scope.csv
+PASS  file present: workspaces_visible.csv
+PASS  file present: linked_services.csv
+PASS  file present: tables.csv
+PASS  file present: usage_daily.csv
+PASS  file present: data_connectors.csv
+PASS  file present: data_connector_definitions.csv
+PASS  file present: data_connector_templates.csv
+PASS  file present: connector_health.csv
+PASS  file present: content_hub_solutions.csv
+PASS  file present: dcr_dataflows.csv
+PASS  file present: dcr_datasources.csv
+PASS  file present: dces.csv
+PASS  file present: dcr_associations.csv
+PASS  file present: agents.csv
+PASS  file present: cef_senders.csv
+PASS  file present: syslog_senders.csv
+PASS  file present: analytic_rules.csv
+PASS  file present: rule_table_map.csv
+PASS  file present: analytic_rule_health.csv
+PASS  file present: read_errors.csv
+PASS  file present: summary.json
+PASS  file present: workspace_functions.csv
+PASS  file present: content_table_map.csv
+PASS  file present: sentinel_settings.csv
+PASS  file present: data_exports.csv
+PASS  file present: watchlists.csv
+PASS  file present: automation_rules.csv
+PASS  file present: table_profile.csv
+PASS  file present: benefits_used.csv
+PASS  file present: soc_recommendations.csv
+PASS  file present: summary_rules.csv
+PASS  file present: workbooks.csv
+PASS  file present: playbooks.csv
+PASS  file present: licenses.csv
+PASS  file present: tenant_settings.csv
+PASS  file present: caller_permissions.csv
+PASS  file present: locks.csv
+PASS  file present: defender_plans.csv
+PASS  file present: private_link_scopes.csv
+PASS  file present: policy_assignments.csv
+PASS  file present: key_vaults.csv
+PASS  only az account show / version / rest were invoked
+PASS  rest methods are only get/post
+PASS  every GET goes to management.azure.com, or is one of the two allowed Graph reads
+PASS  Graph is only ever read
+PASS  every POST is a Resource Graph or Log Analytics query
+PASS  stub saw no unexpected command
+PASS  summary.json readOnly=true
+PASS  summary.json has nested area objects (no depth truncation)
+PASS  linked_services.csv header is fixed
+PASS  tables: page 2 of Tables API read (nextLink followed, skip token decoded)
+PASS  tables: Classic subtype labelled
+PASS  tables: Usage-only table kept
+PASS  tables: free volume kept
+PASS  tables: GB/day = billable / 30
+PASS  rules: preview-only NRT rule captured and labelled preview
+PASS  rules: NRT maps to CommonSecurityLog only (comment mention of Syslog ignored)
+PASS  rules: ASIM function and table both recorded
+PASS  rules: GA+preview union keeps one row per id
+PASS  rules: column named like a table (Operation) is tagged text-only, not a table; string literal "Event" ignored
+PASS  rule map: OfficeActivity = table-position
+PASS  rule map: Operation = text-only
+PASS  rule map: table name inside a string literal not matched
+PASS  rule map: table inside join ( ... ) = table-position
+PASS  functions: ASIM source-specific parser classified (schema, role, source)
+PASS  functions: workspace unifying parser classified
+PASS  functions: custom non-ASIM parser has no ASIM schema
+PASS  functions: hunting query recognised by category
+PASS  content map: rule -> workspace unifying parser
+PASS  content map: unifying parser -> source parser
+PASS  content map: unifying parser -> built-in parser
+PASS  content map: source parser -> Syslog inside a let ... { } body (so the chain reaches the table)
+PASS  content map: a parser that wraps itself in let imDns = ... is not its own dependency
+PASS  content map: hunting query -> custom parser
+PASS  content map: watchlist alias captured from inside a string literal
+PASS  content map: v1 rule references still present
+PASS  content map: table later in a multi-line "let x = union a, T |" list is table-position
+PASS  content map: a URL inside a string is not taken for a comment
+PASS  settings: UEBA data sources listed
+PASS  data exports: table and Event Hub destination listed
+PASS  privacy: no creator e-mail written for watchlists or automation rules
+PASS  automation rules listed
+PASS  benefits: E5 grant used read from Operation
+PASS  SOC optimization: data-value table name surfaced
+PASS  SOC optimization: only GET (never PATCH or triggerEvaluation)
+PASS  summary rules listed
+PASS  summary rules: the table a summary rule reads is in the content map
+PASS  workbooks: only this workspace's, nested queries found
+PASS  workbooks: Syslog named in two queries gives one row
+PASS  workbooks: tables they read are in the content map
+PASS  workbooks: query text not written
+PASS  data lake: onboarding resource reported in workspace.csv
+PASS  playbooks: Sentinel-triggered Logic App listed
+PASS  licenses: E5 and E7 marked eligible for the Sentinel data grant, others not
+PASS  tenant settings: users cannot register apps
+PASS  Defender plans: Servers P2 found in each searched subscription, Free plans left out
+PASS  caller permissions: wildcard actions and notActions both honoured
+PASS  locks listed once each
+PASS  network: private-only ingestion scope that holds this workspace detected
+PASS  policy: only assignments that reach the workspace RG; parameterised Deny effect resolved
+PASS  policy: management-group assignment read (scope above the subscription); Modify that turns off public access flagged
+PASS  key vaults listed
+PASS  profile: Analytics table broken down
+PASS  profile: Basic-plan and unknown-plan tables never profiled
+PASS  profile: a table with no named columns is broken down by _ResourceId
+PASS  profile: CommonSecurityLog and Syslog left to the sender breakdowns
+PASS  profile: no query was sent for a Basic or unknown-plan table
+PASS  connectors: preview-only GenericUI kind captured
+PASS  connectors: preview-only ThreatIntelligenceTaxii kind captured and labelled preview
+PASS  connectors: GA page 2 (nextLink with encoded + and =) read and unioned with preview
+PASS  connectors: no auth/secret fields exported
+PASS  content hub: installed 2.0.0 < catalog 2.1.0 -> UpdateAvailable=true
+PASS  connector templates: DataConnector-kind template listed
+PASS  DCR: CEF flow, transform and target workspace resolved
+PASS  DCR: Learn sample flow mapped (page 1 of Resource Graph)
+PASS  DCR: Resource Graph $skipToken page 2 read
+PASS  DCR: workspace transformation stream Microsoft-Table-X maps to table X
+PASS  DCR: data sources flattened (xPath)
+PASS  DCRA: Arc machine association joined to its DCR
+PASS  DCRA: VM association listed
+PASS  workspace: LA sku and Sentinel solution sku both captured
+PASS  CEF: numbers written with invariant culture
+PASS  Syslog: dynamic arrays flattened with ;
+PASS  agents: AMA identified
+PASS  no read errors in happy (got 0)
+PASS  connector health read
+== scenario: happy-urlparams
+PASS  script exits 0 (got 0)
+PASS  zip written
+PASS  file present: workspace.csv
+PASS  file present: subscriptions_in_scope.csv
+PASS  file present: workspaces_visible.csv
+PASS  file present: linked_services.csv
+PASS  file present: tables.csv
+PASS  file present: usage_daily.csv
+PASS  file present: data_connectors.csv
+PASS  file present: data_connector_definitions.csv
+PASS  file present: data_connector_templates.csv
+PASS  file present: connector_health.csv
+PASS  file present: content_hub_solutions.csv
+PASS  file present: dcr_dataflows.csv
+PASS  file present: dcr_datasources.csv
+PASS  file present: dces.csv
+PASS  file present: dcr_associations.csv
+PASS  file present: agents.csv
+PASS  file present: cef_senders.csv
+PASS  file present: syslog_senders.csv
+PASS  file present: analytic_rules.csv
+PASS  file present: rule_table_map.csv
+PASS  file present: analytic_rule_health.csv
+PASS  file present: read_errors.csv
+PASS  file present: summary.json
+PASS  file present: workspace_functions.csv
+PASS  file present: content_table_map.csv
+PASS  file present: sentinel_settings.csv
+PASS  file present: data_exports.csv
+PASS  file present: watchlists.csv
+PASS  file present: automation_rules.csv
+PASS  file present: table_profile.csv
+PASS  file present: benefits_used.csv
+PASS  file present: soc_recommendations.csv
+PASS  file present: summary_rules.csv
+PASS  file present: workbooks.csv
+PASS  file present: playbooks.csv
+PASS  file present: licenses.csv
+PASS  file present: tenant_settings.csv
+PASS  file present: caller_permissions.csv
+PASS  file present: locks.csv
+PASS  file present: defender_plans.csv
+PASS  file present: private_link_scopes.csv
+PASS  file present: policy_assignments.csv
+PASS  file present: key_vaults.csv
+PASS  only az account show / version / rest were invoked
+PASS  rest methods are only get/post
+PASS  every GET goes to management.azure.com, or is one of the two allowed Graph reads
+PASS  Graph is only ever read
+PASS  every POST is a Resource Graph or Log Analytics query
+PASS  stub saw no unexpected command
+PASS  Windows path: nextLink query string passed via --url-parameters and decoded
+PASS  summary.json readOnly=true
+PASS  summary.json has nested area objects (no depth truncation)
+PASS  linked_services.csv header is fixed
+PASS  tables: page 2 of Tables API read (nextLink followed, skip token decoded)
+PASS  tables: Classic subtype labelled
+PASS  tables: Usage-only table kept
+PASS  tables: free volume kept
+PASS  tables: GB/day = billable / 30
+PASS  rules: preview-only NRT rule captured and labelled preview
+PASS  rules: NRT maps to CommonSecurityLog only (comment mention of Syslog ignored)
+PASS  rules: ASIM function and table both recorded
+PASS  rules: GA+preview union keeps one row per id
+PASS  rules: column named like a table (Operation) is tagged text-only, not a table; string literal "Event" ignored
+PASS  rule map: OfficeActivity = table-position
+PASS  rule map: Operation = text-only
+PASS  rule map: table name inside a string literal not matched
+PASS  rule map: table inside join ( ... ) = table-position
+PASS  functions: ASIM source-specific parser classified (schema, role, source)
+PASS  functions: workspace unifying parser classified
+PASS  functions: custom non-ASIM parser has no ASIM schema
+PASS  functions: hunting query recognised by category
+PASS  content map: rule -> workspace unifying parser
+PASS  content map: unifying parser -> source parser
+PASS  content map: unifying parser -> built-in parser
+PASS  content map: source parser -> Syslog inside a let ... { } body (so the chain reaches the table)
+PASS  content map: a parser that wraps itself in let imDns = ... is not its own dependency
+PASS  content map: hunting query -> custom parser
+PASS  content map: watchlist alias captured from inside a string literal
+PASS  content map: v1 rule references still present
+PASS  content map: table later in a multi-line "let x = union a, T |" list is table-position
+PASS  content map: a URL inside a string is not taken for a comment
+PASS  settings: UEBA data sources listed
+PASS  data exports: table and Event Hub destination listed
+PASS  privacy: no creator e-mail written for watchlists or automation rules
+PASS  automation rules listed
+PASS  benefits: E5 grant used read from Operation
+PASS  SOC optimization: data-value table name surfaced
+PASS  SOC optimization: only GET (never PATCH or triggerEvaluation)
+PASS  summary rules listed
+PASS  summary rules: the table a summary rule reads is in the content map
+PASS  workbooks: only this workspace's, nested queries found
+PASS  workbooks: Syslog named in two queries gives one row
+PASS  workbooks: tables they read are in the content map
+PASS  workbooks: query text not written
+PASS  data lake: onboarding resource reported in workspace.csv
+PASS  playbooks: Sentinel-triggered Logic App listed
+PASS  licenses: E5 and E7 marked eligible for the Sentinel data grant, others not
+PASS  tenant settings: users cannot register apps
+PASS  Defender plans: Servers P2 found in each searched subscription, Free plans left out
+PASS  caller permissions: wildcard actions and notActions both honoured
+PASS  locks listed once each
+PASS  network: private-only ingestion scope that holds this workspace detected
+PASS  policy: only assignments that reach the workspace RG; parameterised Deny effect resolved
+PASS  policy: management-group assignment read (scope above the subscription); Modify that turns off public access flagged
+PASS  key vaults listed
+PASS  profile: Analytics table broken down
+PASS  profile: Basic-plan and unknown-plan tables never profiled
+PASS  profile: a table with no named columns is broken down by _ResourceId
+PASS  profile: CommonSecurityLog and Syslog left to the sender breakdowns
+PASS  profile: no query was sent for a Basic or unknown-plan table
+PASS  connectors: preview-only GenericUI kind captured
+PASS  connectors: preview-only ThreatIntelligenceTaxii kind captured and labelled preview
+PASS  connectors: GA page 2 (nextLink with encoded + and =) read and unioned with preview
+PASS  connectors: no auth/secret fields exported
+PASS  content hub: installed 2.0.0 < catalog 2.1.0 -> UpdateAvailable=true
+PASS  connector templates: DataConnector-kind template listed
+PASS  DCR: CEF flow, transform and target workspace resolved
+PASS  DCR: Learn sample flow mapped (page 1 of Resource Graph)
+PASS  DCR: Resource Graph $skipToken page 2 read
+PASS  DCR: workspace transformation stream Microsoft-Table-X maps to table X
+PASS  DCR: data sources flattened (xPath)
+PASS  DCRA: Arc machine association joined to its DCR
+PASS  DCRA: VM association listed
+PASS  workspace: LA sku and Sentinel solution sku both captured
+PASS  CEF: numbers written with invariant culture
+PASS  Syslog: dynamic arrays flattened with ;
+PASS  agents: AMA identified
+PASS  no read errors in happy-urlparams (got 0)
+PASS  connector health read
+== scenario: denied
+PASS  script exits 0 (got 0)
+PASS  zip written
+PASS  file present: workspace.csv
+PASS  file present: subscriptions_in_scope.csv
+PASS  file present: workspaces_visible.csv
+PASS  file present: linked_services.csv
+PASS  file present: tables.csv
+PASS  file present: usage_daily.csv
+PASS  file present: data_connectors.csv
+PASS  file present: data_connector_definitions.csv
+PASS  file present: data_connector_templates.csv
+PASS  file present: connector_health.csv
+PASS  file present: content_hub_solutions.csv
+PASS  file present: dcr_dataflows.csv
+PASS  file present: dcr_datasources.csv
+PASS  file present: dces.csv
+PASS  file present: dcr_associations.csv
+PASS  file present: agents.csv
+PASS  file present: cef_senders.csv
+PASS  file present: syslog_senders.csv
+PASS  file present: analytic_rules.csv
+PASS  file present: rule_table_map.csv
+PASS  file present: analytic_rule_health.csv
+PASS  file present: read_errors.csv
+PASS  file present: summary.json
+PASS  file present: workspace_functions.csv
+PASS  file present: content_table_map.csv
+PASS  file present: sentinel_settings.csv
+PASS  file present: data_exports.csv
+PASS  file present: watchlists.csv
+PASS  file present: automation_rules.csv
+PASS  file present: table_profile.csv
+PASS  file present: benefits_used.csv
+PASS  file present: soc_recommendations.csv
+PASS  file present: summary_rules.csv
+PASS  file present: workbooks.csv
+PASS  file present: playbooks.csv
+PASS  file present: licenses.csv
+PASS  file present: tenant_settings.csv
+PASS  file present: caller_permissions.csv
+PASS  file present: locks.csv
+PASS  file present: defender_plans.csv
+PASS  file present: private_link_scopes.csv
+PASS  file present: policy_assignments.csv
+PASS  file present: key_vaults.csv
+PASS  only az account show / version / rest were invoked
+PASS  rest methods are only get/post
+PASS  every GET goes to management.azure.com, or is one of the two allowed Graph reads
+PASS  Graph is only ever read
+PASS  every POST is a Resource Graph or Log Analytics query
+PASS  stub saw no unexpected command
+PASS  summary.json readOnly=true
+PASS  summary.json has nested area objects (no depth truncation)
+PASS  linked_services.csv header is fixed
+PASS  tables: page 2 of Tables API read (nextLink followed, skip token decoded)
+PASS  tables: Classic subtype labelled
+PASS  tables: Usage-only table kept
+PASS  tables: free volume kept
+PASS  tables: GB/day = billable / 30
+PASS  rules: preview-only NRT rule captured and labelled preview
+PASS  rules: NRT maps to CommonSecurityLog only (comment mention of Syslog ignored)
+PASS  rules: ASIM function and table both recorded
+PASS  rules: GA+preview union keeps one row per id
+PASS  rules: column named like a table (Operation) is tagged text-only, not a table; string literal "Event" ignored
+PASS  rule map: OfficeActivity = table-position
+PASS  rule map: Operation = text-only
+PASS  rule map: table name inside a string literal not matched
+PASS  rule map: table inside join ( ... ) = table-position
+PASS  functions: ASIM source-specific parser classified (schema, role, source)
+PASS  functions: workspace unifying parser classified
+PASS  functions: custom non-ASIM parser has no ASIM schema
+PASS  functions: hunting query recognised by category
+PASS  content map: rule -> workspace unifying parser
+PASS  content map: unifying parser -> source parser
+PASS  content map: unifying parser -> built-in parser
+PASS  content map: source parser -> Syslog inside a let ... { } body (so the chain reaches the table)
+PASS  content map: a parser that wraps itself in let imDns = ... is not its own dependency
+PASS  content map: hunting query -> custom parser
+PASS  content map: watchlist alias captured from inside a string literal
+PASS  content map: v1 rule references still present
+PASS  content map: table later in a multi-line "let x = union a, T |" list is table-position
+PASS  content map: a URL inside a string is not taken for a comment
+PASS  denied: settings 403 recorded with the Sentinel Reader role
+PASS  data exports: table and Event Hub destination listed
+PASS  privacy: no creator e-mail written for watchlists or automation rules
+PASS  automation rules listed
+PASS  benefits: E5 grant used read from Operation
+PASS  SOC optimization: data-value table name surfaced
+PASS  SOC optimization: only GET (never PATCH or triggerEvaluation)
+PASS  summary rules listed
+PASS  summary rules: the table a summary rule reads is in the content map
+PASS  workbooks: only this workspace's, nested queries found
+PASS  workbooks: Syslog named in two queries gives one row
+PASS  workbooks: tables they read are in the content map
+PASS  workbooks: query text not written
+PASS  playbooks: Sentinel-triggered Logic App listed
+PASS  denied: Graph 403 recorded with the Entra role to grant
+PASS  caller permissions: wildcard actions and notActions both honoured
+PASS  locks listed once each
+PASS  network: private-only ingestion scope that holds this workspace detected
+PASS  policy: only assignments that reach the workspace RG; parameterised Deny effect resolved
+PASS  policy: management-group assignment read (scope above the subscription); Modify that turns off public access flagged
+PASS  key vaults listed
+PASS  profile: Analytics table broken down
+PASS  profile: Basic-plan and unknown-plan tables never profiled
+PASS  profile: a table with no named columns is broken down by _ResourceId
+PASS  profile: CommonSecurityLog and Syslog left to the sender breakdowns
+PASS  profile: no query was sent for a Basic or unknown-plan table
+PASS  connectors: preview-only GenericUI kind captured
+PASS  connectors: preview-only ThreatIntelligenceTaxii kind captured and labelled preview
+PASS  connectors: GA page 2 (nextLink with encoded + and =) read and unioned with preview
+PASS  connectors: no auth/secret fields exported
+PASS  content hub: installed 2.0.0 < catalog 2.1.0 -> UpdateAvailable=true
+PASS  connector templates: DataConnector-kind template listed
+PASS  DCR: CEF flow, transform and target workspace resolved
+PASS  DCR: Learn sample flow mapped (page 1 of Resource Graph)
+PASS  DCR: Resource Graph $skipToken page 2 read
+PASS  DCR: workspace transformation stream Microsoft-Table-X maps to table X
+PASS  DCR: data sources flattened (xPath)
+PASS  DCRA: Arc machine association joined to its DCR
+PASS  DCRA: VM association listed
+PASS  workspace: LA sku and Sentinel solution sku both captured
+PASS  CEF: numbers written with invariant culture
+PASS  Syslog: dynamic arrays flattened with ;
+PASS  agents: AMA identified
+PASS  denied: 403 recorded with the role to grant
+PASS  denied: missing SentinelHealth = table-absent, not failure
+PASS  denied: 200 with error property = partial
+PASS  denied: Resource Graph table-name fallback used
+PASS  denied: superseded error for the first table spelling removed
+PASS  denied: console lists what could not be read
+PASS  denied: workspace area still reported
+
+passed=393 failed=0
