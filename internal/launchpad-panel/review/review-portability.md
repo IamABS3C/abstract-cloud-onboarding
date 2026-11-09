@@ -1,6 +1,6 @@
 # Review — Cross-platform + packaging reality
 
-Target: `/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad`
+Target: `$HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad`
 Reviewer run: 2026-07-28, macOS 25.5 / CPython 3.14.6.
 Everything below was reproduced by running code, not by reading. Line numbers re-pinned
 immediately before writing (`launchpad.py` was 2332 lines; a concurrent session grew it from
@@ -17,7 +17,7 @@ immediately before writing (`launchpad.py` was 2332 lines; a concurrent session 
   for post-3.8 syntax (match, PEP-585/604 annotations, dict-merge `|`, `removeprefix/suffix`,
   `functools.cache`, `zoneinfo`, `graphlib`, `tomllib`). **Zero hits — the README's "Python 3.8+"
   syntax claim holds.** (Script kept at
-  `/private/tmp/claude-501/…/scratchpad/py38.py`.)
+  `$CLAUDE_SCRATCHPAD/py38.py`.)
 - Ran the live server with `PATH=/nonexistent` to emulate "no bash" (Windows).
 - Monkey-patched `builtins.open` to force `encoding="cp1252"` to emulate Windows locale I/O.
 - Generated all 5 artifact kinds × 7 scenarios and scanned for non-ASCII / codec failure.

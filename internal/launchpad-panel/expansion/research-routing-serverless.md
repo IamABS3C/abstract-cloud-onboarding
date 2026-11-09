@@ -2,7 +2,7 @@
 
 Researcher: integrations/cloud-architecture panel. Date: 2026-07-28.
 **Scope = everything beyond direct S3→SQS.** Deliberately *does not* restate what
-[`data/architecture-advisor.json`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/data/architecture-advisor.json)
+[`data/architecture-advisor.json`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/data/architecture-advisor.json)
 already covers (SNS fan-out, EventBridge rules + input transformer, DLQ two-layer split, replay,
 KMS producer key policy, the filtering-semantics table). Everything below is **new or a correction**,
 written to lift mechanically into that file: pattern blocks use its vocabulary

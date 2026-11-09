@@ -1,10 +1,10 @@
 # Review — SPA correctness and failure behaviour
 
-Target: [`static/index.html`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/static/index.html)
+Target: [`static/index.html`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/static/index.html)
 (1,953 lines; all CSS + JS inline). Reviewed 2026-07-28.
 
 **Method — everything below was executed, not read.** The `<script>` block was extracted the
-same way [`bin/verify.sh`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/bin/verify.sh)
+same way [`bin/verify.sh`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/bin/verify.sh)
 does it, the real session token substituted in, and the source evaluated in node 26 under a
 shim that provides `sessionStorage`, `crypto`, `fetch`, and a `document.querySelector` that
 returns an element **only for the 18 ids that actually exist in the served page's static

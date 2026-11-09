@@ -1,6 +1,6 @@
 # Working in abstract-cloud-onboarding (for AI agents)
 
-`AGENTS.md` and `.github/copilot-instructions.md` are generated across every repo by `~/.claude/dist/vscode-sync`
+`AGENTS.md` and `.github/copilot-instructions.md` are generated across every repo by `$HOME/.claude/dist/vscode-sync`
 and are overwritten on each sync. The rules specific to this repo live here.
 
 ## What this repo is

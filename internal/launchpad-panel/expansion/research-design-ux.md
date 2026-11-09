@@ -1,7 +1,7 @@
 # Design + UX intel — why the Launchpad reads PLAIN, and the one thing that fixes it
 
-Scope: a **delta against** [`panel/design-spec.md`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/design-spec.md) (cited by its § numbers) and the shipped
-[`static/index.html`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/static/index.html). Nothing here re-derives §3/§5 — it overrides, adds, or cuts.
+Scope: a **delta against** [`panel/design-spec.md`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/design-spec.md) (cited by its § numbers) and the shipped
+[`static/index.html`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/static/index.html). Nothing here re-derives §3/§5 — it overrides, adds, or cuts.
 Constraint respected throughout: **one self-contained HTML file, no CDN, no framework, no network at runtime.**
 Brand is fixed (bg `#060608`; pink `#FF216B`/`#E8005D`/`#C2004C`; teal `#01e69d`; amber `#f5c61e`; blue `#2e9bf0`; Barlow + Barlow Semi Condensed + JetBrains Mono).
 
@@ -41,7 +41,7 @@ Measured at build time (Google Fonts `latin` subset woff2, fetched 2026-07-28 wi
 | Server mode (`python3 launchpad.py`) | ship 4 `.woff2` under `static/assets/fonts/`, `@font-face{src:url('/assets/fonts/…')}` — `launchpad.py` already serves `static/assets` with traversal blocked | HTML stays ~118 KB; fonts cached by the browser |
 | Portable / single-file export (`.pyz`, air-gap runbook, artifact) | base64 `data:font/woff2;base64,…` inlined | +91.5 KB → ~209 KB total. woff2 is already Brotli'd, so it will **not** compress further inside the `.pyz` — budget the full 91.5 KB |
 
-Build step (add to [`make_portable.py`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/make_portable.py)): fetch the CSS2 API once with a Chrome UA, pull the `/* latin */` blocks only, write `static/assets/fonts/*.woff2` + a generated `fonts.css`; inline-vs-link chosen by mode. `pyftsubset` is **not** required — Google already serves per-subset files (verified: 18 subset URLs in the response, `latin` isolated cleanly). Commit `OFL.txt` next to the fonts. *(verify: confirm JetBrains Mono ships OFL-1.1 in the version you vendor — assumed, not fetched.)*
+Build step (add to [`make_portable.py`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/make_portable.py)): fetch the CSS2 API once with a Chrome UA, pull the `/* latin */` blocks only, write `static/assets/fonts/*.woff2` + a generated `fonts.css`; inline-vs-link chosen by mode. `pyftsubset` is **not** required — Google already serves per-subset files (verified: 18 subset URLs in the response, `latin` isolated cleanly). Commit `OFL.txt` next to the fonts. *(verify: confirm JetBrains Mono ships OFL-1.1 in the version you vendor — assumed, not fetched.)*
 
 **Type-scale changes this unlocks** (overrides §3.2): Barlow Semi Condensed 600 is narrow enough to go big — `display-xl` **40px → 64/60px, tracking .01em, `text-wrap:balance`**. Uppercase condensed at 64px *is* the identity; at 40px in Avenir Next it is nothing. Add `font-variant-numeric: tabular-nums` to every mono value so ARNs/counts/timers stop jittering.
 **Degradation (air-gap, fonts unavailable):** fall back to `'Roboto Condensed', 'Arial Narrow'` for display, drop uppercase tracking to .04em, and reduce `display-xl` to 48px — but state plainly that the identity is halved without the real faces.
@@ -114,7 +114,7 @@ Keep §3.1's `--shadow-1` inset top bevel; Vercel's Geist does the same border-f
 2. Each node pops to teal as the wipe crosses it (60ms stagger), with an SVG `feGaussianBlur` glow — not `box-shadow`, so the glow follows the stroke geometry.
 3. **N real packets** (capped 8) launch along `offset-path`, one per event in the poll — *this is the honesty that makes it memorable: the motion is data, not decoration.*
 4. The last packet lands in a card that expands with **the actual first parsed record**, ACS fields highlighted (`related.user`, `event.action`, `cloud.account.id`), and one mono line: `first event · 4m 12s after create · parsed OK`.
-5. One toast, the app's only exclamation mark (per [`flows-and-copy.md`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/flows-and-copy.md) §B7): "Onboarding complete!"
+5. One toast, the app's only exclamation mark (per [`flows-and-copy.md`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/flows-and-copy.md) §B7): "Onboarding complete!"
 
 **Why this one and not the baton pass:** the baton pass is a *process* milestone (two humans agreeing); ENERGIZE is the *outcome* the customer bought — their data, moving, proven parsed, with a stopwatch. It also subsumes the baton pass as a beat on the same object, so the app has one metaphor instead of four unrelated wows. And it directly serves the onboarding KPI the competitive research already identified (`panel/research.md` §1.3, §4.2: time-to-first-value; Orca sells "24 hours" — this shows *minutes, live, with proof of parsing*).
 

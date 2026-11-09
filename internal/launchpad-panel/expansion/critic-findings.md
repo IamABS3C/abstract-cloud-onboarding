@@ -1,12 +1,12 @@
 # Critic findings — scenario catalog + redesign spec
 
-Reviewed: [`scenario-catalog.json`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/expansion/scenario-catalog.json) (43 scenarios, 295 params) ·
-[`scenario-catalog-notes.md`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/expansion/scenario-catalog-notes.md) ·
-[`redesign-spec.md`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/expansion/redesign-spec.md) ·
+Reviewed: [`scenario-catalog.json`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/expansion/scenario-catalog.json) (43 scenarios, 295 params) ·
+[`scenario-catalog-notes.md`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/expansion/scenario-catalog-notes.md) ·
+[`redesign-spec.md`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/panel/expansion/redesign-spec.md) ·
 the six `research-*.md` ·
-[`launchpad.py`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py) ·
-[`data/architecture-advisor.json`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/data/architecture-advisor.json) ·
-[`static/index.html`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/static/index.html).
+[`launchpad.py`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py) ·
+[`data/architecture-advisor.json`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/data/architecture-advisor.json) ·
+[`static/index.html`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/static/index.html).
 
 Both documents are strong in isolation. The catalog is the best-grounded artifact in the repo — controlled
 vocabularies, `verify:` discipline, anti-patterns argued out rather than padded in. The redesign spec has a real
@@ -53,7 +53,7 @@ to the catalog's 13 node types or cut the ones you won't draw — do not leave f
 ## F2 · 43 scenarios have no door in the new IA
 
 **What.** The redesign's route map is 5 routes + Settings. Build step 1 is "Source", which today is the 7-item
-`SCENARIOS` array at [`static/index.html:641`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/static/index.html). The redesign **deletes Template Library** — the only browse
+`SCENARIOS` array at [`static/index.html:641`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/static/index.html). The redesign **deletes Template Library** — the only browse
 surface in the app — and adds no scenario browser, no `#/scenarios` route, no search, no category or difficulty
 filter. `grep -i scenario redesign-spec.md` returns 4 hits, all incidental (one `s3-existing` example, two about
 format toggles, one about `tplDownloadAll`).
@@ -144,7 +144,7 @@ So if the tenant's Abstract-managed account is in `aws` and the customer's logs 
 `s3_sqs_role` model **cannot work at all** — not "needs extra config."
 
 The code makes it worse by looking like it works: `arn:aws:` is hardcoded in the trust policy
-([`launchpad.py:186`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py)),
+([`launchpad.py:186`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py)),
 in `_perms_json` (`:898`), in the CloudWatch Logs (`:721-725`) and Kinesis (`:779`) ARNs, and in `gen_tf`'s trust
 document. Not one uses the `AWS::Partition` pseudo-parameter or `data.aws_partition`.
 
@@ -257,7 +257,7 @@ an explicit branch in the Advisor `q-consumers` node.
   unless cross-account. No `showIf`.
 - **No parameter → generator binding.** `CFN_OUTPUT_MAP` exists for *outputs*; there is no input map. The catalog
   says `bucket`; `gen_cfn` wants `NewBucketName` or `S3BucketName` or `BucketName` depending on scenario
-  ([`launchpad.py:894-896`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py)); `gen_tf` wants `bucket_name`. Three names, one concept, no mapping.
+  ([`launchpad.py:894-896`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py)); `gen_tf` wants `bucket_name`. Three names, one concept, no mapping.
 
 **The 43 `manualSteps` arrays have the same defect, and it bites hardest exactly where it matters.** They are
 bare strings — no `owner`, no `artifact`, no `verify`, no `blocking`:
@@ -270,7 +270,7 @@ bare strings — no `owner`, no `artifact`, no `verify`, no `blocking`:
   which step applies which stack. `manualSteps[1]` "Apply the stack in the log account" — *which* stack?
 - **No verify command.** "Attach the S3 notification with the read-merge-write helper, never a raw
   `put-bucket-notification-configuration`" names no invocation — while `MERGE_NOTIF_PY` already exists in
-  [`launchpad.py`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py) and is exactly what the step means. Same for "prove it before handing
+  [`launchpad.py`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py) and is exactly what the step means. Same for "prove it before handing
   off — assume the role and run `aws s3api get-object` on a real key": the right shape is a copyable command with
   the scenario's parameters substituted, which is also what the Diagnose screen's click-to-copy checks need.
 - **No `blocking` flag**, so a checklist UI cannot gate step 4 on step 3 — in a scenario whose first word is
@@ -290,7 +290,7 @@ human has to interpret, which is the failure mode the two-lane baton pass was bu
 
 **What.** 43 scenarios × up to 5 formats = up to 215 generator paths declared. Reality:
 7 scenarios generate today; `gen_tf` covers two shapes (multisource module + role-only HCL); `s3_export_role` is
-in `TEMPLATE_FAMILIES` ([`launchpad.py:57`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py)) with
+in `TEMPLATE_FAMILIES` ([`launchpad.py:57`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py)) with
 **no `gen_cfn` branch at all** — one grep hit in the whole file, the list itself.
 
 The notes handle this honestly, but the mechanism is a **human-readable prefix inside the free-text `notes`
@@ -328,7 +328,7 @@ customer tenant today, mark the scenario `status: "concept"` and keep it out of 
 
 ## F12 · `gen_tf` emits Terraform that does not parse — verified, both code paths
 
-**What.** Run today against [`launchpad.py`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py), OpenTofu v1.12.5:
+**What.** Run today against [`launchpad.py`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py), OpenTofu v1.12.5:
 
 ```
 $ tofu fmt -check -diff .
@@ -338,7 +338,7 @@ Error: Invalid single-argument block definition
 Single-line block syntax can include only one argument definition.
 ```
 
-Two offenders, both in [`gen_tf`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py):
+Two offenders, both in [`gen_tf`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py):
 
 ```
 variable "external_id" { type = string, sensitive = true }
@@ -348,7 +348,7 @@ output   "external_id" { value = var.external_id, sensitive = true }
 Reproduced on **both** returned artifacts — `role.tf` (single-source) and `main.tf` (multisource). Every Terraform
 file this app has ever produced fails at parse, before `init`.
 
-**Why it shipped, which is the more serious half.** [`run_validators`](/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py) records
+**Why it shipped, which is the more serious half.** [`run_validators`]($HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad/launchpad.py) records
 a **skipped tool as a pass**:
 
 ```python

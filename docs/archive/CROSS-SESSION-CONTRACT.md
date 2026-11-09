@@ -72,8 +72,8 @@ If you are a Claude session working on Abstract knowledge surfaces:
 
 **Read first**
 ```bash
-cat ~/Documents/GitHub/abstract-cloud-onboarding/generators/notion-registry.json
-cat ~/Documents/GitHub/abstract-cloud-onboarding/docs/CROSS-SESSION-CONTRACT.md
+cat $HOME/Documents/GitHub/abstract-cloud-onboarding/generators/notion-registry.json
+cat $HOME/Documents/GitHub/abstract-cloud-onboarding/docs/CROSS-SESSION-CONTRACT.md
 ```
 
 **Then, before creating anything in Notion**

@@ -26,7 +26,7 @@ authority on which file is real. `ci/validate_corpus.py` checks that an `externa
 | Entra app registration | `abstract-ms-provisioner/Deploy-AbstractMicrosoftApp.ps1` | deployed |
 | Splunk-migrate collector IaC | `abstract-splunk-migrate/deploy/` — **never** `dist/` | validated |
 | Forwarder host IaC | `abstract-forwarder-hub/fleet_deployment/iac.py` (the generator) — **never** `forwarder-deploy/*/iac/` | schema-reviewed |
-| PrivateLink / TGW / VPC | `Abstract-MutliVPC Foxtrot/setup/` | **deployed** |
+| PrivateLink / TGW / VPC | `Abstract-MutliVPC <customer>/setup/` | **deployed** |
 | Academy Azure Event Hub | `abstract-security-academy/infra/azure/eventhub.bicep` | validated |
 | Academy GCP log export | `abstract-security-academy/infra/gcp/main.tf` | validated |
 
@@ -113,7 +113,7 @@ only formatting outlier among canonical Terraform.
 
 - **ABSEC 7 CFN templates** — 49 findings, **0 errors** (all `W1030`/`W1031` regex warnings).
   The README's "0 errors" claim is verified true.
-- **Foxtrot 11 templates** — 0 errors.
+- **<customer> 11 templates** — 0 errors.
 - **All 9 Abstract-MS-Azure Bicep** — `bicep build` exit 0, two cosmetic `use-parent-property`
   warnings.
 - **ARM↔Bicep parity — `[MATCH]` × 9.** Every committed `.azuredeploy.json` is the exact
@@ -128,7 +128,7 @@ only formatting outlier among canonical Terraform.
 
 | Artifact | Tier | Evidence |
 |---|---|---|
-| Foxtrot `setup/` + Helm | **deployed** | README: built, deployed and verified end-to-end against a live tenant; forwarder enrolled `pending → online`; templates live-hosted in S3 |
+| <customer> `setup/` + Helm | **deployed** | README: built, deployed and verified end-to-end against a live tenant; forwarder enrolled `pending → online`; templates live-hosted in S3 |
 | `abstract-ms-provisioner` | **deployed** | README documents tenant-observed failure modes (`AADSTS53003` device-code block in Cloud Shell; a permission skipped when the O365 Management APIs SP is absent) — those are run artifacts, not schema reading |
 | `launchpad.py` generators | **planned**, partly deployed | The direct S3→SQS path, S3-notification/queue-policy/KMS statements were verified live against a real AWS account on 2026-07-30; the SNS and CloudWatch hops are explicitly marked unverified |
 | Abstract-MS-Azure `solutions/` | **validated** | CI compiles every Bicep, fails on stale ARM, and checks UI↔template parameter contracts |

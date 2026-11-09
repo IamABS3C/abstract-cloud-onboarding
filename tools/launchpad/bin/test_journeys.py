@@ -169,7 +169,7 @@ def journey_devops_to_security(srv):
     record = {
         "handoff_version": "1.0",
         "template_family": "s3_sqs_role",
-        "abstract": {"abstract_account_id": opts["abstract_account_id"], "tenant": "hNy3M0NWPo"},
+        "abstract": {"abstract_account_id": opts["abstract_account_id"], "tenant": "EXAMPLE_ID"},
         "aws": {"region": opts["region"], "role_arn": "arn:aws:iam::111122223333:role/AbstractIntegrationRole",
                 "external_id": opts["external_id"], "s3_bucket": opts["bucket"],
                 "sqs_url": "https://sqs.us-east-1.amazonaws.com/111122223333/abstract-cloudtrail",
@@ -1617,8 +1617,7 @@ def journey_shared_queue_evidence(srv):
     check("at-least-once delivery is recorded for ALL modes", bool(alo))
     if alo:
         check("...covering direct mode too", "direct" in alo["applies"])
-    guide = pathlib.Path("/private/tmp/claude-501/-Users-mherbert--claude"
-                         "/962d034a-10c7-425c-8976-c1fd2f07781e/scratchpad/aws-field-guide.html")
+    guide = pathlib.Path(os.environ.get("AWS_FIELD_GUIDE_HTML") or pathlib.Path(HERE, "aws-field-guide.html"))
     if guide.exists():
         g = guide.read_text(encoding="utf-8")
         check("C1 the false 'double delivery is impossible' claim is gone",

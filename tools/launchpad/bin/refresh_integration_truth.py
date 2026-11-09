@@ -50,7 +50,7 @@ def main():
     tenant = os.environ.get("ABSTRACT_VENDOR_ACCOUNT_ID", "")
     if not key:
         print("ABSTRACT_API_KEY is not set. Pin a profile first:\n"
-              '  eval "$(bash ~/.claude/dist/integrations-lab/bin/profile.sh pin acme)"',
+              '  eval "$(bash $HOME/.claude/dist/integrations-lab/bin/profile.sh pin acme)"',
               file=sys.stderr)
         return 2
 

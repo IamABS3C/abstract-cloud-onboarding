@@ -209,5 +209,5 @@ There is no override: running the local tool is the way to use the API steps.
 ---
 
 *Internal (not for customer handoff): expert-panel working docs live in `panel/`;
-build lessons in `~/.claude/skills/abstract-integrations-grandmaster/history/lessons-learned.md`;
-workflow in `~/.claude/workflows/aws-onboarding-launchpad.js`.*
+build lessons in `$HOME/.claude/skills/abstract-integrations-grandmaster/history/lessons-learned.md`;
+workflow in `$HOME/.claude/workflows/aws-onboarding-launchpad.js`.*

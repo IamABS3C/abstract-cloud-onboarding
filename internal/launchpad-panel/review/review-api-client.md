@@ -1,6 +1,6 @@
 # Review — Abstract API client + data flow correctness
 
-Target: `/Users/mherbert/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad`
+Target: `$HOME/Documents/GitHub/abstract-cs-nexus/report-output/abstract-aws-launchpad`
 Dimension: every call in `ABS_ACTIONS`, the multipart encoder, the deployment-record round trip
 (devExport → validate_handoff → secParams), `CFN_OUTPUT_MAP` vs declared template outputs, the
 tenant guard, the duplicate-name guard.

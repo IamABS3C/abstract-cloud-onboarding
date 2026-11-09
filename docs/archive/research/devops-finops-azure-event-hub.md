@@ -14,7 +14,7 @@ Started: 2026-08-25
 
 ### What the artefact actually is
 
-[`templates/source/eventhub-source.bicep`](/Users/mherbert/Documents/GitHub/Abstract-MS-Azure%20/solutions/templates/source/eventhub-source.bicep)
+[`templates/source/eventhub-source.bicep`]($HOME/Documents/GitHub/Abstract-MS-Azure%20/solutions/templates/source/eventhub-source.bicep)
 (583 lines) is a single resource-group-scope Bicep module that deploys: namespace →
 networkRuleSets child → N event hubs (loop) → N consumer groups (loop) → SAS rules
 (namespace `abstract-access` Listen, optional per-hub, optional `abstract-diagnostics-send`
@@ -23,7 +23,7 @@ role assignments → optional private endpoints + DNS zone groups → optional n
 diagnostic setting. It emits no secrets (deliberate and correct — deployment outputs are
 readable by anyone with Reader on the RG).
 
-[`scripts/Deploy-AbstractEventHub.ps1`](/Users/mherbert/Documents/GitHub/Abstract-MS-Azure%20/solutions/scripts/Deploy-AbstractEventHub.ps1)
+[`scripts/Deploy-AbstractEventHub.ps1`]($HOME/Documents/GitHub/Abstract-MS-Azure%20/solutions/scripts/Deploy-AbstractEventHub.ps1)
 is a guided wrapper (`Deploy | Credentials | Delete`) that builds a
 `TemplateParameterObject` and calls `New-AzResourceGroupDeployment`. It does NOT set
 `-Mode`, so it runs the ARM default: **Incremental**.
@@ -255,7 +255,7 @@ upsert-ish but the composition is not: a failure at step 6 leaves steps 1–5 ap
 record of intent. Conditionals (`safeMode`, private endpoints, per-hub SAS) become shell
 `if` blocks that nobody reviews. There is no portal "Deploy to Azure" surface and no
 `createUiDefinition.json` wizard. It is the right tool for one-off remediation and for the
-*policy* driver ([`Deploy-AbstractLogStreams.sh`](/Users/mherbert/Documents/GitHub/Abstract-MS-Azure%20/solutions/scripts/Deploy-AbstractLogStreams.sh)
+*policy* driver ([`Deploy-AbstractLogStreams.sh`]($HOME/Documents/GitHub/Abstract-MS-Azure%20/solutions/scripts/Deploy-AbstractLogStreams.sh)
 correctly uses it, because policy assignment + role grant + remediation is genuinely
 imperative and multi-plane), and the wrong tool for the estate itself.
 
@@ -279,7 +279,7 @@ New-AzRoleAssignment -ObjectId $spObjectId -RoleDefinitionName 'Azure Event Hubs
 cmdlet-parameter drift between Az module versions (a pinned `Az.EventHub` version becomes a
 CI dependency). Its one genuine advantage over the CLI here is that it can call
 `New-AzResourceGroupDeployment -WhatIf` — which is exactly how the shipped
-[`Deploy-AbstractEventHub.ps1`](/Users/mherbert/Documents/GitHub/Abstract-MS-Azure%20/solutions/scripts/Deploy-AbstractEventHub.ps1)
+[`Deploy-AbstractEventHub.ps1`]($HOME/Documents/GitHub/Abstract-MS-Azure%20/solutions/scripts/Deploy-AbstractEventHub.ps1)
 uses it: **PowerShell as the driver, Bicep/ARM as the desired state.** That is the correct
 division and the repo already gets it right. The place PowerShell drops to raw REST is the
 tell for where first-class support is missing — the Entra tenant export is done with
@@ -691,15 +691,15 @@ scheduled reconciliation, not just an Azure alert rule.
 **1. Require the diagnostic setting → `deployIfNotExists`.** There is no Microsoft built-in
 for Activity Log → Event Hub (the repo verified this against the live catalogue: only the
 Log Analytics variant `2465583e-…` exists), and per
-[`EXTERNAL-LANDSCAPE.md`](/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/docs/EXTERNAL-LANDSCAPE.md)
+[`EXTERNAL-LANDSCAPE.md`]($HOME/Documents/GitHub/abstract-cloud-onboarding/docs/EXTERNAL-LANDSCAPE.md)
 Azure Landing Zones' 55 `Deploy-Diagnostics-*` definitions are **Log Analytics only and
 flagged deprecated**. So the custom DINE initiative in
-[`templates/policy/abstract-logstreams-policy.bicep`](/Users/mherbert/Documents/GitHub/Abstract-MS-Azure%20/solutions/templates/policy/abstract-logstreams-policy.bicep)
+[`templates/policy/abstract-logstreams-policy.bicep`]($HOME/Documents/GitHub/Abstract-MS-Azure%20/solutions/templates/policy/abstract-logstreams-policy.bicep)
 is not reinventing a wheel — the wheel does not exist. Fork ALZ's definitions for their
 per-resource-type **log-category lists** (the expensive part) and swap the destination.
 
 Three enforcement realities that the shipped
-[`Deploy-AbstractLogStreams.sh`](/Users/mherbert/Documents/GitHub/Abstract-MS-Azure%20/solutions/scripts/Deploy-AbstractLogStreams.sh)
+[`Deploy-AbstractLogStreams.sh`]($HOME/Documents/GitHub/Abstract-MS-Azure%20/solutions/scripts/Deploy-AbstractLogStreams.sh)
 already encodes correctly and that any replacement must keep:
    - the assignment's managed identity needs `Azure Event Hubs Data Owner` **on the namespace**,
      which usually sits outside the MG assignment scope — a separate `Grant` step, not a
@@ -1209,7 +1209,7 @@ would use. *(Verify audit-group membership per resource type — it is defined p
 not globally.)*
 
 **2. Trim the Activity Log categories the shipped script enables by default.**
-[`Deploy-AbstractEventHub.ps1`](/Users/mherbert/Documents/GitHub/Abstract-MS-Azure%20/solutions/scripts/Deploy-AbstractEventHub.ps1)
+[`Deploy-AbstractEventHub.ps1`]($HOME/Documents/GitHub/Abstract-MS-Azure%20/solutions/scripts/Deploy-AbstractEventHub.ps1)
 sends `Administrative, Security, ServiceHealth, Alert, Recommendation, Policy, Autoscale,
 ResourceHealth`. Of these:
 
@@ -1319,11 +1319,11 @@ is a known quantity rather than a discovery on the first invoice.
 - https://azure.microsoft.com/en-us/pricing/details/bandwidth/ (fetched 2026-08-25 — free 100 GB/month allowance confirmed; rates placeholders)
 
 Repo artefacts reviewed (read-only):
-[`eventhub-source.bicep`](/Users/mherbert/Documents/GitHub/Abstract-MS-Azure%20/solutions/templates/source/eventhub-source.bicep) ·
-[`Deploy-AbstractEventHub.ps1`](/Users/mherbert/Documents/GitHub/Abstract-MS-Azure%20/solutions/scripts/Deploy-AbstractEventHub.ps1) ·
-[`Deploy-AbstractLogStreams.sh`](/Users/mherbert/Documents/GitHub/Abstract-MS-Azure%20/solutions/scripts/Deploy-AbstractLogStreams.sh) ·
-[`solutions/README.md`](/Users/mherbert/Documents/GitHub/Abstract-MS-Azure%20/solutions/README.md) ·
-[`EXTERNAL-LANDSCAPE.md`](/Users/mherbert/Documents/GitHub/abstract-cloud-onboarding/docs/EXTERNAL-LANDSCAPE.md)
+[`eventhub-source.bicep`]($HOME/Documents/GitHub/Abstract-MS-Azure%20/solutions/templates/source/eventhub-source.bicep) ·
+[`Deploy-AbstractEventHub.ps1`]($HOME/Documents/GitHub/Abstract-MS-Azure%20/solutions/scripts/Deploy-AbstractEventHub.ps1) ·
+[`Deploy-AbstractLogStreams.sh`]($HOME/Documents/GitHub/Abstract-MS-Azure%20/solutions/scripts/Deploy-AbstractLogStreams.sh) ·
+[`solutions/README.md`]($HOME/Documents/GitHub/Abstract-MS-Azure%20/solutions/README.md) ·
+[`EXTERNAL-LANDSCAPE.md`]($HOME/Documents/GitHub/abstract-cloud-onboarding/docs/EXTERNAL-LANDSCAPE.md)
 
 ---
 

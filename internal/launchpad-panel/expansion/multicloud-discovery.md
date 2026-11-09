@@ -3,7 +3,7 @@
 Pulled from the LIVE prod catalog (`GET /v1/integrations/?name=…` + `GET
 /v1/integrations/{id}`, acme profile, read-only). Raw parameter schemas in
 `multicloud-schemas/*.json`. This resolves every "unknown" in
-`~/.claude/docs/superpowers/specs/2026-08-03-launchpad-multicloud-design.md`.
+`$HOME/.claude/docs/superpowers/specs/2026-08-03-launchpad-multicloud-design.md`.
 
 ## Azure sources — schemas grounded
 
