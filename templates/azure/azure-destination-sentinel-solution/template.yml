@@ -488,6 +488,6 @@ lint_skip:
     Log Analytics query endpoint and token audience. ARM's environment() has no Log Analytics endpoint; Resource Manager,
     storage and the playbooks' Key Vault audience come from environment().
 - check: 'arm-ttk:Template Should Not Contain Blanks'
-  reason: The blanks are content that Microsoft's schemas define as empty, Logic App runAfter, actions and
+  reason: The blanks are empty values inside the deployed Sentinel content, Logic App runAfter, actions and
     customParameterValues, analytics rule groupByAlertDetails, groupByCustomDetails, tactics and entities, and workbook
     serializedData, so removing them would change the deployed content.
