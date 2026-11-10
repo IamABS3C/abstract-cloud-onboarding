@@ -47,6 +47,10 @@ RULE_QUERIES = {"c0543ccb-b53d-5e56-917f-9210def2c413": "high-or-critical-event.
                 FINDING_RULE_ID: "abstract-finding.kql"}
 RULE_VARS = {"c0543ccb-b53d-5e56-917f-9210def2c413": "ruleHighOrCritical", "7918c399-841e-5466-ade1-8dc5ac08a6c5": "ruleAuthFailures",
              FINDING_RULE_ID: "ruleFinding"}
+# The key each rule is turned on by, in main.bicep's enabledAnalyticsRules. The live rule's enabled flag comes from the
+# deployment, so a later deployment keeps a rule on instead of putting it back to disabled.
+RULE_KEYS = {"c0543ccb-b53d-5e56-917f-9210def2c413": "high-or-critical", "7918c399-841e-5466-ade1-8dc5ac08a6c5": "repeated-auth-failures",
+             FINDING_RULE_ID: "finding"}
 PLAYBOOK_AUTOMATION = {"e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80", "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091"}
 
 # The parser reads where the deployment stored events: main.bicep passes parserReadsAsim and parserNativeVendors.
@@ -291,6 +295,8 @@ def build():
             tmpl = {"type": "Microsoft.SecurityInsights/AlertRuleTemplates", "name": cid,
                     "apiVersion": "2023-02-01-preview", "kind": "Scheduled",
                     "location": "[parameters('workspaceLocation')]", "properties": copy.deepcopy(live["properties"])}
+            tmpl["properties"]["enabled"] = False
+            live["properties"]["enabled"] = f"[contains(parameters('enabledAnalyticsRules'), '{RULE_KEYS[cid]}')]"
             add_item("AnalyticsRule", cid, p["displayName"], [live], f"AnalyticsRule-{cid}", pid,
                      "[parameters('deployAnalyticsRules')]",
                      [tmpl, metadata("AnalyticsRule", cid,
@@ -359,6 +365,7 @@ def build():
                     cp["propertyValues"] = cp["propertyValues"] + [
                         "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), "
                         f"'Microsoft.SecurityInsights', '{FINDING_RULE_ID}')]"]
+            live["properties"]["triggeringLogic"]["isEnabled"] = "[parameters('enableAutomationRules')]"
             out_res.append(live)
             pid = (f"[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', "
                    f"parameters('workspace'), 'Microsoft.SecurityInsights', '{cid}')]")
@@ -387,7 +394,9 @@ def build():
             f" 'Microsoft.SecurityInsights', '{FINDING_RULE_ID}')]")
     ftmpl = {"type": "Microsoft.SecurityInsights/AlertRuleTemplates", "name": FINDING_RULE_ID, "apiVersion": "2023-02-01-preview",
              "kind": "Scheduled", "location": "[parameters('workspaceLocation')]", "properties": copy.deepcopy(fp)}
-    add_item("AnalyticsRule", FINDING_RULE_ID, fp["displayName"], [copy.deepcopy(fr)], f"AnalyticsRule-{FINDING_RULE_ID}", fpid,
+    fr_live = copy.deepcopy(fr)
+    fr_live["properties"]["enabled"] = f"[contains(parameters('enabledAnalyticsRules'), '{RULE_KEYS[FINDING_RULE_ID]}')]"
+    add_item("AnalyticsRule", FINDING_RULE_ID, fp["displayName"], [fr_live], f"AnalyticsRule-{FINDING_RULE_ID}", fpid,
              "[parameters('deployAnalyticsRules')]",
              [ftmpl, metadata("AnalyticsRule", FINDING_RULE_ID, f"[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '{FINDING_RULE_ID}')]",
                               f"AnalyticsRule-{FINDING_RULE_ID}")])
@@ -441,6 +450,8 @@ def build():
                ["deployDataConnectors", "deployParsers", "deployAnalyticsRules", "deployHuntingQueries",
                 "deployWorkbooks", "deployDiscoveryWorkbook", "deployPlaybooks", "deployAutomationRules"]},
             "deployPlaybookAutomationRules": {"type": "bool", "defaultValue": False},
+            "enabledAnalyticsRules": {"type": "array", "defaultValue": []},
+            "enableAutomationRules": {"type": "bool", "defaultValue": False},
             "parserReadsAsim": {"type": "bool", "defaultValue": False},
             "parserNativeVendors": {"type": "array", "defaultValue": []},
         },

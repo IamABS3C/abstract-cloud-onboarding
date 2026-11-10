@@ -206,11 +206,13 @@ TOOLTIP_SUFFIX = {
     "nativeVendors": "Portal: Microsoft Sentinel > Content hub, the vendor's solution.",
     "deployDataConnectors": "When: keep on unless you do not want the tile.",
     "deployParsers": "When: keep on if you use the hunting queries.",
-    "deployAnalyticsRules": "When: keep on; enable the rules you want later.",
+    "deployAnalyticsRules": "When: keep on. Portal: Microsoft Sentinel > Analytics.",
+    "enabledAnalyticsRules": "Portal: Microsoft Sentinel > Analytics.",
+    "enableAutomationRules": "When: turn on once you have read what each rule does. Portal: Microsoft Sentinel > Automation.",
     "deployHuntingQueries": "When: keep on. Consequence: none on data; queries run only when someone opens them.",
     "deployWorkbooks": "When: keep on. Consequence: none on data; opened on demand.",
     "deployDiscoveryWorkbook": "When: keep on. Consequence: none on data; opened on demand.",
-    "deployAutomationRules": "When: keep on; enable it later.",
+    "deployAutomationRules": "When: keep on. Portal: Microsoft Sentinel > Automation.",
     "deployPlaybooks": "When: keep on if you plan to use them; clear to install only the package and content.",
     "baseUrlChoice": "Consequence: a wrong URL makes every playbook call fail. Portal: the URL you sign in to Abstract with.",
     "baseUrlOther": "What: the Abstract API base URL for the playbooks. When: only if Abstract gave you another environment. Consequence: every playbook call goes to this URL. Portal: Logic app > Parameters.",
@@ -632,8 +634,9 @@ def build() -> tuple[list, list, dict, str]:
     content = [
         textblock("contentInfo",
                   "The deployment always registers the Abstract package and its content templates, so Content hub lists "
-                  "them under 'Abstract Security for Microsoft Sentinel'. Choose which items to install now. Analytics "
-                  "and automation rules install disabled; enable them in Microsoft Sentinel when you are ready."),
+                  "them under 'Abstract Security for Microsoft Sentinel'. Choose which items to install now, and which analytics "
+                  "and automation rules to turn on. Choose them here: every deployment, including the ones that add a route later, "
+                  "sets each rule on or off from this form."),
         info("abstractPkgNow",
              f"[concat('This workspace already has the Abstract package, version ', coalesce({abstract_pkg}.properties.version, ''), "
              f"'. Deploying updates it in place; your own rules, workbooks and playbooks are not touched.')]",
@@ -646,10 +649,18 @@ def build() -> tuple[list, list, dict, str]:
                  "What: a workspace function that presents AbstractEventLogs_CL in ASIM shape. The hunting queries use "
                  "it. Consequence: without it the hunting queries fail. Portal: Log Analytics workspace > Logs > "
                  "Functions."),
-        checkbox("deployAnalyticsRules", "Analytics rules (3, installed disabled)",
+        checkbox("deployAnalyticsRules", "Analytics rules (3)",
                  "What: 'Abstract Security - High or Critical event', 'Abstract - Repeated auth failures followed by "
-                 "success' and 'Abstract Security - Finding' (findings from the asim-alert lane). They read AbstractEventLogs_CL and the ASim tables directly. Consequence: none until you "
-                 "enable them in Microsoft Sentinel > Analytics."),
+                 "success' and 'Abstract Security - Finding' (findings from the asim-alert lane). They read AbstractEventLogs_CL and the ASim tables directly. Consequence: "
+                 "none until you turn one on below."),
+        dropdown("enabledAnalyticsRules", "Turn these rules on",
+                 "What: the analytics rules that run. Each runs every hour and can create incidents. When: choose Abstract finding if "
+                 "Abstract findings reach Sentinel (the asim-alert vendor table), and the High or critical rule only if findings do not, or "
+                 "the same event raises two incidents. Consequence: a rule left out is installed but off.",
+                 [{"label": "Abstract finding: one incident per Abstract finding", "value": "finding"},
+                  {"label": "High or critical Abstract event", "value": "high-or-critical"},
+                  {"label": "Repeated sign-in failures followed by a success", "value": "repeated-auth-failures"}],
+                 default=[], multiselect=True, required=False, visible="[steps('content').deployAnalyticsRules]"),
         checkbox("deployHuntingQueries", "Hunting queries (3)",
                  "What: 'Rare or newly-seen product', 'High cumulative-risk identities' and 'Daily value & reduction "
                  "summary'. Portal: Microsoft Sentinel > Hunting > Queries."),
@@ -664,9 +675,11 @@ def build() -> tuple[list, list, dict, str]:
                  "storage account in this resource group. When: turn it on if you want the report now; it adds read-only roles and "
                  "runs for 5 to 15 minutes. Consequence: a new identity, storage account and two short container runs. Portal: Storage "
                  "accounts > the absdisc account > Containers > sentinel-discovery.", default=False),
-        checkbox("deployAutomationRules", "Automation rule: tag and prioritise Abstract incidents (disabled)",
-                 "What: labels incidents raised by this solution's rules. Consequence: none until you enable it in "
-                 "Microsoft Sentinel > Automation."),
+        checkbox("deployAutomationRules", "Automation rule: tag and prioritise Abstract incidents",
+                 "What: labels incidents raised by this solution's rules. Consequence: none until it is turned on below."),
+        checkbox("enableAutomationRules", "Turn the automation rules on",
+                 "What: turns on the tag-and-prioritise rule and, when the Playbooks tab installs them, the rules that run Verdict "
+                 "and Tune at source. Consequence: they act on new incidents from this solution's rules.", default=False),
     ]
 
     # -------------------------------------------------------------------------------------------- Playbooks
@@ -734,7 +747,7 @@ def build() -> tuple[list, list, dict, str]:
                  [{"label": f"{h} hours" if h < 48 else f"{h // 24} days", "value": h} for h in (1, 4, 12, 24, 48, 72, 168)],
                  default="24 hours", visible=f"[{pb_on}]"),
         api("raApi", {"method": "GET", "path": f"[concat({RGID}, '/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&$filter=atScope()')]"}),
-        checkbox("deployPlaybookAutomationRules", "Automation rules that run Verdict and Tune at source (disabled)",
+        checkbox("deployPlaybookAutomationRules", "Automation rules that run Verdict and Tune at source",
                  "What: two automation rules that run the Verdict and Tune-at-source playbooks on new incidents. "
                  "Consequence: the deployment FAILS unless Microsoft Sentinel's own app (Azure Security Insights) holds "
                  "'Microsoft Sentinel Automation Contributor' on this resource group, granted about 10 minutes earlier. "
@@ -816,6 +829,8 @@ def build() -> tuple[list, list, dict, str]:
         "deployDiscoveryWorkbook": "[steps('content').deployDiscoveryWorkbook]",
         "deployDiscovery": "[steps('content').deployDiscovery]",
         "deployAutomationRules": "[steps('content').deployAutomationRules]",
+        "enabledAnalyticsRules": "[if(steps('content').deployAnalyticsRules, coalesce(steps('content').enabledAnalyticsRules, parse('[]')), parse('[]'))]",
+        "enableAutomationRules": "[steps('content').enableAutomationRules]",
         "deployPlaybooks": f"[{pb_on}]",
         "deployPlaybookAutomationRules": f"[and({pb_on}, steps('playbooks').deployPlaybookAutomationRules)]",
         "abstractBaseUrl": "[if(equals(steps('playbooks').baseUrlChoice, 'other'), steps('playbooks').baseUrlOther, "

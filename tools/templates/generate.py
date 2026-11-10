@@ -169,6 +169,13 @@ def _readme(t: Template) -> str:
     if (t.path.parents[2] / "docs" / "public" / t.cloud / "GUIDE.md").is_file():
         out += [f"Not sure this is the right one, or what to deploy before it? Answer a few questions in "
                 f"[the setup guide](https://github.com/{links.MIRROR}/blob/{links.BRANCH}/docs/{t.cloud}/GUIDE.md).", ""]
+    if r.get("site_guide"):
+        folder, _, tab = r["site_guide"].partition("#")
+        if not (t.path.parents[2] / "docs" / "public" / folder / "index.html").is_file():
+            raise ValueError(f"{t.cloud}/{t.id}: site_guide {r['site_guide']!r} has no docs/public/{folder}/index.html")
+        owner, repo = links.MIRROR.split("/")
+        out += [f"**Step by step, with a screenshot of every screen:** [the setup guide for this template]"
+                f"(https://{owner.lower()}.github.io/{repo}/{folder}/{'#' + tab if tab else ''}).", ""]
     out += ["## Deploy", ""]
     # A tenant-scope deployment from a plain template-URI portal button is unproven (spec footnote
     # dagger), so at tenant scope the button appears only with a declared portal form.
