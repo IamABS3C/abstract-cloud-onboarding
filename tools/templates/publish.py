@@ -73,6 +73,12 @@ SUBDIR_GLOBS = {"examples": ["*.parameters.json"], "content": ["*.yaml", "*.yml"
 SHARED_GLOBS = {"_modules": ["*.bicep", "*.tf", "*.md", "*.sh", "*.kql", "*.json"],  # azure snippets, gcp modules
                 "_snippets": ["*.yaml", "*.md"]}               # aws CloudFormation fragments
 DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]
+# The customer guides built as static pages (served by GitHub Pages from the mirror's docs/), by exact folder: the page,
+# its WebP screenshots, and the released files it offers for download (tools/templates/tests/test_sentinel_guide.py
+# keeps each one byte-identical to the template it copies).
+DOCS_SITE_GLOBS = {"sentinel-guide": ["index.html", "*.webp", "abstract-sentinel-solution.json",
+                                      "abstract-sentinel-solution.createUiDefinition.json", "abstract-sentinel-discovery.json",
+                                      "all_fields.json", "all_fields.transform.txt"]}
 # The one dotfile a template may publish: a Terraform root's committed provider lockfile, at the
 # template's top level only (part 1D Ruling 2: reproducible provider selection for the customer).
 TEMPLATE_DOTFILES = {"gcp": {".terraform.lock.hcl"}}
@@ -251,7 +257,7 @@ def build_mirror(repo_root: Path, out: Path) -> list[str]:
             plan += _plan(repo_root, tracked, prefix, prefix,
                           lambda rel, globs=globs: _allowed(rel, set(), globs, globs, set()), problems)
     plan += _plan(repo_root, tracked, "docs/public", "docs",
-                  lambda rel: _allowed(rel, set(), DOCS_GLOBS, DOCS_GLOBS, set()), problems)
+                  lambda rel: _allowed(rel, set(), DOCS_GLOBS, DOCS_GLOBS, set(), DOCS_SITE_GLOBS), problems)
     for prefix, globs in TOOL_ROOTS.items():
         plan += _plan(repo_root, tracked, prefix, prefix,
                       lambda rel, globs=globs: _allowed(rel, set(), globs, globs, set()), problems)
@@ -514,7 +520,7 @@ def check_mirror(out: Path, name_patterns: str | None = None) -> list[str]:
 
 # Every published text file is scanned for links, not only *.md: portal forms (JSON) once loaded
 # their badge from, and linked a doc in, another repository, and passed.
-LINK_CHECKED = {".md", ".json", ".yml", ".yaml", ".bicep", ".sh", ".kql", ".tf"}
+LINK_CHECKED = {".md", ".json", ".yml", ".yaml", ".bicep", ".sh", ".kql", ".tf", ".html"}
 
 
 def _github_target(u) -> tuple[str, str, list[str]] | None:

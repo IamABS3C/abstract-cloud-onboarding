@@ -160,6 +160,20 @@ def main():
     check("no rule query calls a workspace function (ASim_AbstractEvent, _Im_*, im*/ASim* parsers)",
           bool(rules) and not bad, f"{len(rules)} rule objects checked; offenders={bad}")
 
+    # 4b. rule state comes from the deployment, so a redeploy keeps a rule on (measured 2026-11-10: a rule enabled in the
+    # portal was disabled again by the next deployment when enabled was a literal false).
+    live_rules = [r for r in content["resources"] if isinstance(r.get("type"), str) and r["type"].endswith("/alertRules")]
+    tmpl_rules = [r for r in walk(content) if r.get("type") == "Microsoft.SecurityInsights/AlertRuleTemplates"]
+    check("every live analytics rule takes enabled from enabledAnalyticsRules",
+          len(live_rules) == 3 and all(str(r["properties"]["enabled"]).startswith("[contains(parameters('enabledAnalyticsRules'), '")
+                                       for r in live_rules), f"{len(live_rules)} live rules")
+    check("the rule templates stay disabled", bool(tmpl_rules) and all(r["properties"]["enabled"] is False for r in tmpl_rules),
+          f"{len(tmpl_rules)} templates")
+    live_auto = [r for r in content["resources"] if isinstance(r.get("type"), str) and r["type"].endswith("/automationRules")]
+    check("every automation rule takes isEnabled from enableAutomationRules",
+          bool(live_auto) and all(r["properties"]["triggeringLogic"]["isEnabled"] == "[parameters('enableAutomationRules')]" for r in live_auto),
+          f"{len(live_auto)} automation rules")
+
     # 5. createUiDefinition outputs
     ui = json.loads(UI.read_text())
     outputs = set(ui["parameters"]["outputs"])
@@ -167,7 +181,8 @@ def main():
     must = {"createWorkspace", "workspaceName", "principalId", "enableAsim", "asimSchemas",
             "excludeAsimFromAbstractTable", "lakeTableName", "lakeCategories", "nativeVendors", "deployPlaybooks",
             "deployDataConnectors", "deployParsers", "deployAnalyticsRules", "deployHuntingQueries", "deployWorkbooks",
-            "deployDiscoveryWorkbook", "deployAutomationRules", "deployPlaybookAutomationRules"}
+            "deployDiscoveryWorkbook", "deployAutomationRules", "deployPlaybookAutomationRules",
+            "enabledAnalyticsRules", "enableAutomationRules"}
     check("createUiDefinition outputs are all template parameters", outputs <= params, f"unknown={sorted(outputs - params)}")
     check("createUiDefinition covers routing, vendor and content switches", must <= outputs, f"missing={sorted(must - outputs)}")
     steps = [s["label"] for s in ui["parameters"]["steps"]]
