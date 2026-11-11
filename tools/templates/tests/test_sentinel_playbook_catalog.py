@@ -115,3 +115,37 @@ def test_proof_evidence_files_exist():
         pytest.skip("report-output checkout not present: set ABSTRACT_CUSTOMER_OS")
     for ev in external:
         assert (root / ev).is_file(), ev
+
+
+def test_every_lake_option_has_a_category():
+    lake = [(s.id, o) for s in SOURCES for o in s.options if o.where == "Data lake"]
+    assert len(lake) >= 15
+    assert all(o.lake_category and o.lake_category.islower() for _, o in lake)
+    assert all(o.lake_category is None for s in SOURCES for o in s.options if o.where != "Data lake")
+
+
+def test_catalog_json_round_trips_every_field():
+    from tools.sentinel_playbook.catalog import catalog_json
+
+    data = json.loads(json.dumps(catalog_json()))
+    assert [d["id"] for d in data] == [s.id for s in SOURCES]
+    okta = next(d for d in data if d["id"] == "okta")
+    assert okta["options"][0]["lane"] == "okta" and okta["options"][0]["recommended"] is True
+    assert okta["options"][2]["lake_category"]
+
+
+def test_app_asim_table_map_matches_the_template_routes():
+    routes = json.loads((REPO / "templates/azure/_modules/sentinel/sentinel-asim-routes.generated.json").read_text())["routes"]
+    js = (REPO / "tools/sentinel_playbook/app.js").read_text()
+    found = dict(re.findall(r"(ASim\w+Logs): \"(\w+)\"", js))
+    assert found == {r["table"]: r["name"] for r in routes}
+
+
+def test_prices_file_is_dated_and_has_every_tier():
+    prices = json.loads((REPO / "tools/sentinel_playbook/prices.json").read_text())
+    assert prices["region"] == "eastus" and prices["retrieved_utc"].startswith("2026-")
+    assert set(prices["tiers"]) == {"analytics", "basic", "auxiliary", "lake"}
+    for tier in prices["tiers"].values():
+        ingest = sum(m["usd"] for m in tier["meters"] if m["role"] == "ingest")
+        assert abs(ingest - tier["ingest_per_gb"]) < 1e-9
+        assert tier["retention_per_gb_month"] > 0

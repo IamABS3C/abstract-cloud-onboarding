@@ -10,6 +10,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 LOGO_PATH = REPO / "docs/public/brand/abstract-logo-white.svg"
+APP_JS = HERE / "app.js"
 
 # (id, label, colour var). Stage colours: Discover teal, Plan amber, Build pink, Prove blue.
 TABS: list[tuple[str, str, str]] = [
@@ -100,6 +101,12 @@ def _data_script(data: dict | None) -> str:
     return "<script>\n" + "\n".join(lines) + "\n</script>\n"
 
 
+def _app_script() -> str:
+    """The client logic (window.PB), inlined after the data script that sets window.CATALOG and window.PRICES."""
+    js = APP_JS.read_text(encoding="utf-8").strip().replace("</script", "<\\/script")
+    return f"<script>\n{js}\n</script>\n"
+
+
 def _rail() -> str:
     links = "\n".join(
         f'    <a href="#{tid}" data-tab="{tid}" style="--c:{colour}"><b>{i:02d}</b>{escape(label)}</a>'
@@ -156,7 +163,7 @@ def render(views: list[View], edition: Edition, data: dict | None = None) -> str
 {body}
 </main>
 <footer><div class="wrap">Abstract Security · Microsoft Sentinel playbook · {for_label}{who} · every number on this page is measured in Abstract's lab or labelled an example</div></footer>
-{_data_script(data)}<script>
+{_data_script(data)}{_app_script()}<script>
 {ROUTER_JS}</script>
 </body></html>
 """

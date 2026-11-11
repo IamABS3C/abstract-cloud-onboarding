@@ -8,7 +8,7 @@ proof.json is {"sources": {id: {table, rows_sent, rows_landed, refused, run, evi
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 
@@ -21,6 +21,7 @@ class Option:
     lights: list[str]
     recommended: bool = False
     lane: str | None = None
+    lake_category: str | None = None  # the Abstract event.category a data-lake choice sends (template lakeCategories)
 
 
 @dataclass(frozen=True)
@@ -40,15 +41,15 @@ LAKE = "AbstractLake_CL"
 ABS = "AbstractEventLogs_CL"
 
 
-def _lake(gives: str, costs: str = NO_RULES, lights: list[str] | None = None) -> Option:
-    return Option("Data lake", LAKE, gives, costs, lights or ["Hunting"])
+def _lake(category: str, gives: str, costs: str = NO_RULES, lights: list[str] | None = None) -> Option:
+    return Option("Data lake", LAKE, gives, costs, lights or ["Hunting"], lake_category=category)
 
 
 def _csl(rec_gives: str, lane: str, lights: list[str], lake_gives: str, lake_costs: str = "No analytics rules run on it, so keep threat logs out") -> list[Option]:
     return [
         Option("Microsoft's CommonSecurityLog", "CommonSecurityLog", rec_gives, ANALYTICS, lights, True, lane),
         Option("ASIM network sessions", "ASimNetworkSessionLogs", "Normalized rows every ASIM rule reads, alongside your other firewalls", "Microsoft's solution for this vendor reads CommonSecurityLog, not this", ["ASIM rules"]),
-        _lake(lake_gives, lake_costs, ["Hunting", "KQL jobs"]),
+        _lake("network", lake_gives, lake_costs, ["Hunting", "KQL jobs"]),
     ]
 
 
@@ -56,7 +57,7 @@ def _web(name: str) -> list[Option]:
     return [
         Option("ASIM web sessions", "ASimWebSessionLogs", f"{name} rows next to every other proxy, in one table the ASIM web rules read", ANALYTICS, ["ASIM rules"]),
         Option("Abstract table only", ABS, f"{name} next to every other source, with Abstract's own rules", "Microsoft's ASIM web rules can't read it", ["Abstract rules"]),
-        _lake(f"{name} is high volume: about 1/50th of the price for lookback"),
+        _lake("web", f"{name} is high volume: about 1/50th of the price for lookback"),
     ]
 
 
@@ -84,17 +85,17 @@ SOURCES: list[Source] = [
     Source("crowdstrike-hosts", "CrowdStrike hosts", "Endpoint", "CrowdStrikeHostsV2_CL", options=[
         Option("Microsoft's CrowdStrike hosts table", "CrowdStrikeHostsV2_CL", "The host inventory table Microsoft's CrowdStrike connector fills, so its hunting queries and workbook work unchanged", ANALYTICS, ["CrowdStrike solution", "Workbook"], True, "crowdstrike-hosts"),
         Option("Abstract table only", ABS, "Hosts next to every other source, with Abstract's own rules", "Microsoft's CrowdStrike content can't read it", ["Abstract rules"]),
-        _lake("Host inventory kept cheaply for investigations"),
+        _lake("configuration", "Host inventory kept cheaply for investigations"),
     ]),
     Source("crowdstrike-process", "CrowdStrike process", "Endpoint", "ASimProcessEventLogs", options=[
         Option("ASIM process events", "ASimProcessEventLogs", "Process starts normalized with every other endpoint source, so one ASIM rule covers them all", ANALYTICS, ["ASIM process rules"]),
         Option("Abstract table only", ABS, "Process events next to every other source, with Abstract's own rules", "Microsoft's ASIM process rules can't read it", ["Abstract rules"]),
-        _lake("Process telemetry is high volume: about 1/50th of the price for lookback"),
+        _lake("process", "Process telemetry is high volume: about 1/50th of the price for lookback"),
     ]),
     Source("okta", "Okta", "Identity", "OktaV2_CL", options=[
         Option("Microsoft's Okta table", "OktaV2_CL", "Microsoft's Okta rules, workbook and behaviour analytics, unchanged", ANALYTICS, ["9 rules", "Workbook", "UEBA"], True, "okta"),
         Option("Abstract table only", ABS, "One table for every source, with Abstract's own rules", "Microsoft's Okta content can't read it", ["Abstract rules"]),
-        _lake("About 1/50th of the price, kept for investigations"),
+        _lake("authentication", "About 1/50th of the price, kept for investigations"),
     ]),
     Source("entra-id", "Entra ID", "Identity", "Left on Microsoft", keep_on_microsoft=True,
            reason="Microsoft's Entra ID connectors are free for this data, so sending it through Abstract only adds cost.",
@@ -105,12 +106,12 @@ SOURCES: list[Source] = [
     Source("user-changes", "User changes", "Identity", "ASimUserManagementActivityLogs", options=[
         Option("ASIM user management", "ASimUserManagementActivityLogs", "Account creation, deletion and group changes normalized across identity sources", ANALYTICS, ["ASIM user rules"], True, "asim-user-management"),
         Option("Abstract table only", ABS, "Account changes next to every other source, with Abstract's own rules", "Microsoft's ASIM user rules can't read it", ["Abstract rules"]),
-        _lake("Account changes are low volume: kept cheaply for audits"),
+        _lake("iam", "Account changes are low volume: kept cheaply for audits"),
     ]),
     Source("aws-cloudtrail", "AWS CloudTrail", "Cloud", "AWSCloudTrail", options=[
         Option("Microsoft's AWS table", "AWSCloudTrail", "Microsoft's AWS rules and workbooks, built from the original CloudTrail record", ANALYTICS, ["AWS solution", "UEBA"], True, "aws-cloudtrail"),
         Option("ASIM audit events", "ASimAuditEventLogs", "Normalized with every other audit source", "Microsoft's AWS content reads AWSCloudTrail", ["ASIM rules"]),
-        _lake("Cheap retention for read-only API calls"),
+        _lake("configuration", "Cheap retention for read-only API calls"),
     ]),
     Source("azure-activity", "Azure activity", "Cloud", "Left on Microsoft", keep_on_microsoft=True,
            reason="Microsoft's Azure activity connector is free for this data, so sending it through Abstract only adds cost.",
@@ -121,17 +122,17 @@ SOURCES: list[Source] = [
     Source("infoblox-dns", "Infoblox DNS", "Network services", "ASimDnsActivityLogs", options=[
         Option("ASIM DNS activity", "ASimDnsActivityLogs", "Every ASIM DNS rule and hunting query, across all your DNS servers", ANALYTICS, ["ASIM DNS rules"]),
         Option("Syslog", "Syslog", "The raw line, as Microsoft's Infoblox connector stores it", "Needs the Infoblox parser for every query", ["Infoblox parser"], False, "syslog"),
-        _lake("DNS is high volume: about 1/50th of the price for lookback"),
+        _lake("dns", "DNS is high volume: about 1/50th of the price for lookback"),
     ]),
     Source("infoblox-dhcp", "Infoblox DHCP", "Network services", "Syslog", options=[
         Option("Syslog", "Syslog", "The raw lease line, as Microsoft's Infoblox connector stores it", "Needs the Infoblox parser for every query", ["Infoblox parser"], True, "syslog"),
         Option("ASIM DHCP events", "ASimDhcpEventLogs", "Leases normalized with other DHCP servers", "Infoblox lines are taken by the Syslog lane first, so only other DHCP sources land here", ["ASIM rules"], False, "asim-dhcp"),
-        _lake("Lease history at about 1/50th of the price"),
+        _lake("network", "Lease history at about 1/50th of the price"),
     ]),
     Source("linux-nutanix", "Linux and Nutanix", "Network services", "Syslog", options=[
         Option("Syslog", "Syslog", "The standard Syslog table: Microsoft's Linux content and Nutanix queries work on it", ANALYTICS, ["Linux content", "UEBA"], True, "syslog"),
         Option("Abstract table only", ABS, "One table for every source, with Abstract's own rules", "Microsoft's Linux content can't read it", ["Abstract rules"]),
-        _lake("Routine system logs at about 1/50th of the price"),
+        _lake("configuration", "Routine system logs at about 1/50th of the price"),
     ]),
     Source("zscaler", "Zscaler", "Web and proxy", "ASimWebSessionLogs", options=_web("Zscaler")),
     Source("netskope", "Netskope", "Web and proxy", "ASimWebSessionLogs", options=_web("Netskope")),
@@ -148,9 +149,14 @@ SOURCES: list[Source] = [
     ]),
     Source("everything-else", "Everything else", "Abstract", "Abstract table or data lake", options=[
         Option("Abstract table", ABS, "Every source with no Microsoft table, searchable next to the rest, with Abstract's own rules", "Microsoft's content can't read it", ["Abstract rules", "Hunting"]),
-        _lake("Sources you keep for lookback only: about 1/50th of the price"),
+        _lake("network", "Sources you keep for lookback only: about 1/50th of the price"),
     ]),
 ]
+
+
+def catalog_json(sources: list[Source] | None = None) -> list[dict]:
+    """SOURCES as plain JSON-able dicts, for window.CATALOG."""
+    return [asdict(s) for s in (SOURCES if sources is None else sources)]
 
 
 def load_proof(path: str | Path) -> dict:

@@ -1,0 +1,147 @@
+// Node tests for the playbook's client logic. They run against the REAL catalog, dumped by catalog_json().
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, "../../..");
+const require = createRequire(import.meta.url);
+
+const catalog = JSON.parse(
+  process.env.PB_CATALOG
+    ? readFileSync(process.env.PB_CATALOG, "utf8")
+    : execFileSync("bash", ["scripts/venv-python.sh", "-c",
+        "import json; from tools.sentinel_playbook.catalog import catalog_json; print(json.dumps(catalog_json()))"],
+        { cwd: ROOT, encoding: "utf8" }),
+);
+const PRICES = JSON.parse(readFileSync(path.join(ROOT, "tools/sentinel_playbook/prices.json"), "utf8"));
+globalThis.CATALOG = catalog;
+globalThis.PRICES = PRICES;
+const PB = require("../app.js");
+
+const byId = Object.fromEntries(catalog.map((s) => [s.id, s]));
+const idx = (id, pred) => byId[id].options.findIndex(pred);
+const recommended = (id) => idx(id, (o) => o.recommended);
+
+test("load_report_unknown_and_empty", () => {
+  for (const empty of [{}, null, undefined, { tables: [] }, { tables: "nope" }]) {
+    assert.deepEqual(PB.loadReport(empty), { sources: [], volumes: {}, unknown: [] });
+  }
+  const r = PB.loadReport({
+    tables: [
+      { TableName: "OktaV2_CL", BillableGBPerDay: 2.5 },
+      { TableName: "CommonSecurityLog", BillableGBPerDay: 10 },
+      { TableName: "NoSuchTable_CL", BillableGBPerDay: 1 },
+      { TableName: "Broken_CL", BillableGBPerDay: "x" },
+    ],
+  });
+  assert.deepEqual(r.unknown.sort(), ["Broken_CL", "NoSuchTable_CL"]);
+  assert.equal(r.volumes.OktaV2_CL, 2.5);
+  assert.equal(r.volumes.CommonSecurityLog, 10);
+  assert.ok(r.sources.includes("okta") && r.sources.includes("check-point"));
+  assert.ok(!("NoSuchTable_CL" in r.volumes));
+  // a plain volumes map is accepted too
+  assert.equal(PB.loadReport({ volumes: { Syslog: 3 } }).volumes.Syslog, 3);
+});
+
+test("plan_maps_lanes", () => {
+  const cp = PB.planFromChoices({ "check-point": recommended("check-point") });
+  assert.ok(cp.nativeVendors.includes("csl-cef"));
+  assert.deepEqual(PB.planFromChoices({ okta: recommended("okta") }).nativeVendors, ["okta"]);
+  const f = PB.planFromChoices({ "abstract-findings": recommended("abstract-findings") });
+  assert.deepEqual(f.nativeVendors, ["asim-alert"]);
+  assert.deepEqual(f.enabledAnalyticsRules, ["finding"]);
+});
+
+test("plan_maps_asim_and_lake", () => {
+  const p = PB.planFromChoices({
+    zscaler: idx("zscaler", (o) => o.table === "ASimWebSessionLogs"),
+    "infoblox-dns": idx("infoblox-dns", (o) => o.table === "ASimDnsActivityLogs"),
+    squid: idx("squid", (o) => o.where === "Data lake"),
+    "check-point": idx("check-point", (o) => o.where === "Data lake"),
+  });
+  assert.deepEqual(p.asimSchemas, ["Dns", "WebSession"]);
+  assert.deepEqual(p.lakeCategories, ["network", "web"]);
+  assert.deepEqual(p.nativeVendors, []);
+  assert.equal(p.dataflows, 1 + 2 + 1 + 0);
+  // an ASIM table reached through a lane goes through nativeVendors, never asimSchemas
+  const u = PB.planFromChoices({ "user-changes": recommended("user-changes") });
+  assert.deepEqual(u.asimSchemas, []);
+  assert.deepEqual(u.nativeVendors, ["asim-user-management"]);
+});
+
+test("stale_choice_ignored", () => {
+  const p = PB.planFromChoices({ "not-a-source": 0, okta: 99, "check-point": -1, "palo-alto": recommended("palo-alto") });
+  assert.deepEqual(p.nativeVendors, ["csl-cef"]);
+  assert.deepEqual(PB.planFromChoices({ "not-a-source": 0 }).nativeVendors, []);
+  assert.deepEqual(PB.planFromChoices(null).nativeVendors, []);
+});
+
+test("dataflow_count_matches_bicep", () => {
+  const plan = { nativeVendors: ["okta", "syslog"], asimSchemas: ["Dns"], lakeCategories: ["network"], enabledAnalyticsRules: [] };
+  assert.equal(PB.countDataflows(plan), 1 + 1 + 1 + 2);
+  assert.equal(PB.countDataflows({ nativeVendors: [], asimSchemas: [], lakeCategories: [], enabledAnalyticsRules: [] }), 1);
+});
+
+test("export_blocks_over_20_dataflows", () => {
+  const eight = ["AuditEvent", "Authentication", "Dns", "FileEvent", "NetworkSession", "ProcessEvent", "RegistryEvent", "WebSession"];
+  const nine = ["asim-alert", "okta", "crowdstrike-hosts", "aws-cloudtrail", "csl-cef", "csl-acs", "syslog", "asim-dhcp", "asim-user-management"];
+  const plan = { nativeVendors: nine, asimSchemas: eight, lakeCategories: [], enabledAnalyticsRules: [] };
+  assert.equal(PB.countDataflows(plan), 18);
+  assert.equal(PB.exportParameters(plan).ok, true);
+  const over = { ...plan, lakeCategories: ["network"], nativeVendors: [...nine, "x1", "x2"] };
+  const r = PB.exportParameters(over);
+  assert.equal(r.ok, false);
+  assert.match(r.reason, /20/);
+  assert.equal(r.file, undefined);
+});
+
+test("export_file_shape", () => {
+  const plan = PB.planFromChoices({ okta: recommended("okta"), "abstract-findings": recommended("abstract-findings"),
+    zscaler: idx("zscaler", (o) => o.table === "ASimWebSessionLogs"), squid: idx("squid", (o) => o.where === "Data lake") });
+  const r = PB.exportParameters(plan);
+  assert.equal(r.ok, true);
+  assert.equal(r.file.$schema, "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#");
+  assert.equal(r.file.contentVersion, "1.0.0.0");
+  const v = (k) => r.file.parameters[k].value;
+  assert.deepEqual(v("nativeVendors"), ["asim-alert", "okta"]);
+  assert.deepEqual(v("asimSchemas"), ["WebSession"]);
+  assert.equal(v("enableAsim"), true);
+  assert.deepEqual(v("lakeCategories"), ["web"]);
+  assert.equal(v("lakeTableName"), "AbstractLake_CL");
+  assert.deepEqual(v("enabledAnalyticsRules"), ["finding"]);
+  const none = PB.exportParameters(PB.planFromChoices({})).file.parameters;
+  assert.equal(none.enableAsim.value, false);
+  assert.equal(none.lakeTableName.value, "");
+});
+
+test("estimate_math", () => {
+  const P = 4.3;
+  const prices = { tiers: { analytics: { ingest_per_gb: P }, lake: { ingest_per_gb: 0.15 } } };
+  const e = PB.estimate({ CommonSecurityLog: 10 }, { lakeTables: [] }, prices);
+  assert.ok(Math.abs(e.before - 304 * P) < 1e-9);
+  assert.ok(Math.abs(e.after - 304 * P) < 1e-9);
+  assert.deepEqual(e.perTable.map((t) => [t.table, t.tier, t.gbDay]), [["CommonSecurityLog", "analytics", 10]]);
+  assert.ok(Math.abs(e.perTable[0].usdMonth - 304 * P) < 1e-9);
+  const moved = PB.estimate({ CommonSecurityLog: 10 }, { lakeTables: ["CommonSecurityLog"] }, prices);
+  assert.ok(Math.abs(moved.after - 304 * 0.15) < 1e-9);
+  assert.ok(Math.abs(moved.before - 304 * P) < 1e-9);
+  assert.equal(moved.perTable[0].tier, "lake");
+  assert.deepEqual(PB.estimate({}, { lakeTables: [] }, prices), { before: 0, after: 0, perTable: [] });
+});
+
+test("plan_lake_tables_only_when_every_source_on_the_table_moves", () => {
+  const lake = (id) => idx(id, (o) => o.where === "Data lake");
+  const all = Object.fromEntries(catalog.filter((s) => s.default_table === "CommonSecurityLog").map((s) => [s.id, lake(s.id)]));
+  assert.deepEqual(PB.planFromChoices(all).lakeTables, ["CommonSecurityLog"]);
+  const some = { "check-point": lake("check-point") };
+  assert.deepEqual(PB.planFromChoices(some).lakeTables, []);
+});
+
+test("browser_global", () => {
+  assert.equal(globalThis.PB, PB);
+});

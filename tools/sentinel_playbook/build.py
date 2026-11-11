@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
+from .catalog import SOURCES, catalog_json
 from .shell import TABS, Edition, View, render
 
 
@@ -21,9 +23,20 @@ def placeholder_views() -> list[View]:
     return views
 
 
+HERE = Path(__file__).resolve().parent
+
+
+def page_data() -> dict:
+    return {
+        "CATALOG": catalog_json(SOURCES),
+        "PRICES": json.loads((HERE / "prices.json").read_text(encoding="utf-8")),
+        "PROOF": json.loads((HERE / "proof.json").read_text(encoding="utf-8")),
+    }
+
+
 def build(out_dir: Path) -> Path:
     out_dir.mkdir(parents=True, exist_ok=True)
-    page = render(placeholder_views(), Edition("Public edition", None, None, True))
+    page = render(placeholder_views(), Edition("Public edition", None, None, True), page_data())
     target = out_dir / "index.html"
     target.write_text(page, encoding="utf-8")
     return target

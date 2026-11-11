@@ -89,3 +89,24 @@ def test_router_survives_bad_hash():
 
     assert "try{h=decodeURIComponent(h)}catch(e){}" in ROUTER_JS
     assert 'if(!name)name="start"' in ROUTER_JS
+
+
+def test_app_js_inlined_after_data_script_and_before_router():
+    html = _page({"CATALOG": [1]})
+    app = (REPO / "tools/sentinel_playbook/app.js").read_text()
+    assert app.strip() in html
+    assert html.index("window.CATALOG") < html.index(app.strip()[:60]) < html.index("function show()")
+    assert html.count(app.strip()[:60]) == 1
+
+
+def test_app_js_cannot_close_its_script_tag():
+    assert "</script" not in (REPO / "tools/sentinel_playbook/app.js").read_text().lower()
+
+
+def test_build_emits_catalog_prices_and_proof(tmp_path):
+    from tools.sentinel_playbook.build import build
+
+    html = build(tmp_path).read_text()
+    for key in ("CATALOG", "PRICES", "PROOF"):
+        assert f"window.{key} = " in html
+    assert "window.PB" in html or "root.PB" in html
