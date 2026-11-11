@@ -729,3 +729,27 @@ def test_a_clean_payload_passes(repo, tmp_path):
     out = _built(repo, tmp_path)
     _payload_dir(out).joinpath("kit.tgz.b64").write_bytes(_tgz_b64({"run.ps1": b"Write-Output 'inventory'\n"}))
     assert publish.check_mirror(out, SYNTHETIC_NAMES) == []
+
+
+MINI_PDF = (b"%PDF-1.4\n%\x00\x00binary\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
+            b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 100]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n"
+            b"4 0 obj<</Length 44>>stream\nBT /F1 12 Tf 10 50 Td (%s) Tj ET\nendstream endobj\n"
+            b"5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%%%EOF\n")
+
+
+@pytest.mark.skipif(shutil.which("pdftotext") is None, reason="poppler's pdftotext is not installed")
+def test_restricted_name_inside_a_pdf_is_caught(repo, tmp_path):
+    # a PDF holds NUL bytes, which switch the byte scan's name check off: the PDF's own text must be read
+    out = _built(repo, tmp_path)
+    (out / "docs" / "guide.pdf").write_bytes(MINI_PDF.replace(b"%s", b"zqxsyntheticcorp   "))
+    (out / "docs" / "clean.pdf").write_bytes(MINI_PDF.replace(b"%s", b"nothing here      "))
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    assert any("guide.pdf" in p and "restricted" in p for p in problems), problems
+    assert not any("clean.pdf" in p for p in problems), problems
+
+
+def test_pdf_is_refused_when_its_text_cannot_be_read(repo, tmp_path, monkeypatch):
+    out = _built(repo, tmp_path)
+    (out / "docs" / "guide.pdf").write_bytes(MINI_PDF.replace(b"%s", b"nothing here      "))
+    monkeypatch.setattr(publish.shutil, "which", lambda name: None)
+    assert any("guide.pdf" in p and "pdftotext" in p for p in publish.check_mirror(out, SYNTHETIC_NAMES))

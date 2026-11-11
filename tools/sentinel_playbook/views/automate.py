@@ -1,7 +1,7 @@
 """Automate: deploy the solution from the command line with the plan's parameters file, read the outputs the destination needs,
 and the two other ways in: the Codeless Connector Framework push connector and the Logs Ingestion API directly.
-Facts on the push connector come from tools/sentinel-ccf/ASSESSMENT.md (lab, 2026-11-08). Slots automate-terraform and
-automate-connect are left for the Terraform wrapper and the connect script."""
+Facts on the push connector come from tools/sentinel-ccf/ASSESSMENT.md (lab, 2026-11-08). The Terraform section is filled here;
+slot automate-connect stays empty until the connect script's live proof lands."""
 from __future__ import annotations
 
 from html import escape as e
@@ -20,6 +20,11 @@ CREATE = WHAT_IF.replace("what-if", "create", 1)
 BICEP = CREATE.replace("azuredeploy.json", "main.bicep")
 OUTPUTS = f"az deployment group show \\\n  --resource-group <resource-group> --name {NAME} \\\n  --query properties.outputs"
 DEPLOY_SH = "./deploy.sh <resource-group> --parameters @plan.parameters.json\n./deploy.sh <resource-group> --yes --parameters @plan.parameters.json"
+
+TF_INIT = "cd templates/azure/azure-destination-sentinel-solution/terraform\nterraform init"
+TF_PLAN = ("terraform plan \\\n  -var resource_group_name=<resource-group> \\\n  -var workspaceName=<workspace> \\\n"
+           "  -var principalId=<abstract-app-object-id> \\\n  -var 'nativeVendors=[\"okta\"]'")
+TF_APPLY = TF_PLAN.replace("terraform plan", "terraform apply", 1)
 
 DESTINATION = [
     ("dataCollectionEndpointUrl", "Output of the deployment"),
@@ -71,13 +76,27 @@ def view(edition: Edition, ctx: Ctx) -> View:
         '<div class="lights"><span>REST</span><span>Monitoring Metrics Publisher</span></div></div>'
         '</div>'
     )
-    tf = ctx.slots.get("automate-terraform", "")
+    tf_steps = steps([
+        ("Initialise", "Downloads the <code>azurerm</code> provider. Sign in to Azure first (<code>az login</code>).", None),
+        ("Plan", "Every variable is a parameter of the solution, by the same name. <code>resource_group_name</code> is the only one with no default: "
+                 "the resource group must already exist.", None),
+        ("Apply", "Terraform runs the solution's own <code>azuredeploy.json</code> as one deployment, so it deploys what the Deploy to Azure button does. "
+                  "Anything without its own variable goes in <code>extra_parameters</code>, by its exact name.", None),
+    ])
+    tf_code = code(TF_INIT, "Shell") + code(TF_PLAN, "Terraform · preview") + code(TF_APPLY, "Terraform · deploy")
+    tf_proof = ('<p class="fine"><b>What is proven.</b> <code>terraform test</code>, run offline with a mock provider, passes its 3 checks: the plan carries your choices '
+                'into the template parameters, deploys the solution template, and lets <code>extra_parameters</code> override a variable. '
+                '<b>Not proven:</b> it has not been applied in a lab. Run <code>plan</code> and read it before the first <code>apply</code>.</p>'
+                + code("terraform init -backend=false\nterraform test", "Shell · offline check, no Azure login"))
+    tf = section("automate-terraform", "Automate · Terraform", 'The same deployment, <span class="bar">from Terraform.</span>',
+                 "A thin wrapper in the template's <code>terraform</code> folder. Terraform tracks the deployment; the resources are the template's.",
+                 beside(tf_steps, tf_code) + tf_proof, C)
     connect = ctx.slots.get("automate-connect", "")
     body = (
         section("automate-cli", "Automate · command line", 'Deploy your plan <span class="bar">from a shell.</span>',
                 "The solution is one Bicep file, compiled to one ARM template. Your plan's parameters file sets its routes.",
                 beside(cli, cmds) + script, C)
-        + f'<div data-hook="automate-terraform">{tf}</div>'
+        + f'<div data-hook="automate-terraform">{tf}{ctx.slots.get("automate-terraform", "")}</div>'
         + section("automate-outputs", "Automate · outputs", 'The values the destination <span class="bar">needs.</span>', None,
                   beside(dest, shot(ctx.shots.get("ms-deploy-outputs"), "A deployment's outputs page",
                                     "Example Azure tenant · the deployment's Outputs")), C)

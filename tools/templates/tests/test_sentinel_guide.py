@@ -28,3 +28,39 @@ def test_page_uses_only_files_it_ships():
     page = (GUIDE / "index.html").read_text(encoding="utf-8")
     for ref in set(re.findall(r'(?:src|href)="((?:shots|diagrams|files)/[^"]+)"', page)):
         assert (GUIDE / ref).is_file(), f"index.html references {ref}, which is not in the guide folder"
+
+
+def test_page_offers_the_released_pdf():
+    page = (GUIDE / "index.html").read_text(encoding="utf-8")
+    assert 'href="files/Abstract-Sentinel-Playbook.pdf"' in page
+    assert (GUIDE / "files" / "Abstract-Sentinel-Playbook.pdf").read_bytes()[:5] == b"%PDF-"
+
+
+def test_every_file_in_the_guide_is_on_the_publish_allowlist():
+    """The folder replaces what GitHub Pages serves, so a file the page does not need, or one the mirror would refuse
+    (which fails the publish), is a defect: the build output and DOCS_SITE_GLOBS must name exactly the same files."""
+    from pathlib import PurePosixPath
+
+    from tools.templates import publish
+
+    files = [p for p in GUIDE.rglob("*") if p.is_file()]
+    assert files, "the guide folder is empty"
+    refused = [str(p.relative_to(ROOT)) for p in files
+               if not publish._allowed(PurePosixPath("sentinel-guide") / p.relative_to(GUIDE).as_posix(), set(), publish.DOCS_GLOBS,
+                                       publish.DOCS_GLOBS, set(), publish.DOCS_SITE_GLOBS, by_path=True)]
+    assert not refused, f"not on DOCS_SITE_GLOBS: {refused}"
+
+
+def test_allowlist_does_not_reach_below_its_folders():
+    from pathlib import PurePosixPath as P
+
+    from tools.templates import publish
+
+    def ok(rel):
+        return publish._allowed(P(rel), set(), publish.DOCS_GLOBS, publish.DOCS_GLOBS, set(), publish.DOCS_SITE_GLOBS, by_path=True)
+
+    assert ok("sentinel-guide/shots/ms-iam-role.webp") and ok("sentinel-guide/files/Abstract-Sentinel-Playbook.pdf")
+    assert not ok("sentinel-guide/shots/x/ms-iam-role.webp")      # one folder deeper
+    assert not ok("sentinel-guide/diagrams/a.webp")                # a folder the page does not use
+    assert not ok("sentinel-guide/files/other.pdf")                # a name that is not offered
+    assert not ok("sentinel-guide/abstract-sentinel-solution.json")  # offered only under files/

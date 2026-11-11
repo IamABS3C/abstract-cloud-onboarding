@@ -6,7 +6,7 @@ from html import escape as e
 from ..guide_content import DEPLOY_DISCOVERY, REPORT_FILES, REPORT_SHEETS
 from ..shell import Edition, View
 from . import Ctx
-from ._html import section, table
+from ._html import section, shot, table
 
 C = "var(--teal)"
 
@@ -45,7 +45,9 @@ def view(edition: Edition, ctx: Ctx) -> View:
                   f'<div class="gd" data-hook="discover-steps">{guide_steps}</div>', C)
         + section("discover-report", "Read the report", 'What the report <span class="bar">holds.</span>',
                   "The deployment's output <code>reportBlobUrl</code> names the report. The run writes these files next to it:",
-                  f'<div class="two">{files}{sheets}</div>', C)
+                  f'<div class="two">{files}{sheets}</div>'
+                  + shot(ctx.shots.get("discover-report"), "The discovery report opened in a browser",
+                         "The report opened from the storage account: measured and estimated figures are labelled", ), C)
         + section("discover-load", "Load your report", 'Plan from <span class="bar">your numbers.</span>',
                   "Load the report's <code>tables.csv</code> and the Plan tab estimates from your own volumes instead of the example.", load, C)
     )

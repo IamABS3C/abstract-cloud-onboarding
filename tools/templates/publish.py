@@ -75,10 +75,14 @@ SHARED_GLOBS = {"_modules": ["*.bicep", "*.tf", "*.md", "*.sh", "*.kql", "*.json
 DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]
 # The customer guides built as static pages (served by GitHub Pages from the mirror's docs/), by exact folder: the page,
 # its WebP screenshots, and the released files it offers for download (tools/templates/tests/test_sentinel_guide.py
-# keeps each one byte-identical to the template it copies).
-DOCS_SITE_GLOBS = {"sentinel-guide": ["index.html", "*.webp", "abstract-sentinel-solution.json",
-                                      "abstract-sentinel-solution.createUiDefinition.json", "abstract-sentinel-discovery.json",
-                                      "all_fields.json", "all_fields.transform.txt"]}
+# keeps each one byte-identical to the template it copies). Each pattern is a path below the guide's folder and must match
+# at its own depth, so shots/*.webp does not allow a WebP under shots/x/ and a name under files/ is allowed only there.
+DOCS_SITE_GLOBS = {"sentinel-guide": ["index.html", "shots/*.webp",
+                                      "files/abstract-sentinel-solution.json",
+                                      "files/abstract-sentinel-solution.createUiDefinition.json",
+                                      "files/abstract-sentinel-discovery.json",
+                                      "files/all_fields.json", "files/all_fields.transform.txt",
+                                      "files/Abstract-Sentinel-Playbook.pdf"]}
 # The one dotfile a template may publish: a Terraform root's committed provider lockfile, at the
 # template's top level only (part 1D Ruling 2: reproducible provider selection for the customer).
 TEMPLATE_DOTFILES = {"gcp": {".terraform.lock.hcl"}}
@@ -165,12 +169,16 @@ def _under(tracked: list[str], prefix: str) -> list[str]:
 
 
 def _allowed(rel: PurePosixPath, exact: set[str], top_globs: list[str], globs: list[str],
-             extra: set[str], subdirs: dict[str, list[str]] | None = None) -> bool:
+             extra: set[str], subdirs: dict[str, list[str]] | None = None, by_path: bool = False) -> bool:
     if any(part.startswith(".") for part in rel.parts):
         return False
     if str(rel) in extra:
         return True
     name = rel.name
+    if by_path and subdirs and len(rel.parts) >= 2 and rel.parts[0] in subdirs:
+        sub = PurePosixPath(*rel.parts[1:])
+        return any(len(PurePosixPath(g).parts) == len(sub.parts) and fnmatch.fnmatchcase(str(sub), g)
+                   for g in subdirs[rel.parts[0]])
     if subdirs and len(rel.parts) >= 2 and rel.parts[0] in subdirs:
         return any(fnmatch.fnmatchcase(name, g) for g in subdirs[rel.parts[0]])
     if len(rel.parts) == 1 and (name in exact or any(fnmatch.fnmatchcase(name, g) for g in top_globs)):
@@ -257,7 +265,7 @@ def build_mirror(repo_root: Path, out: Path) -> list[str]:
             plan += _plan(repo_root, tracked, prefix, prefix,
                           lambda rel, globs=globs: _allowed(rel, set(), globs, globs, set()), problems)
     plan += _plan(repo_root, tracked, "docs/public", "docs",
-                  lambda rel: _allowed(rel, set(), DOCS_GLOBS, DOCS_GLOBS, set(), DOCS_SITE_GLOBS), problems)
+                  lambda rel: _allowed(rel, set(), DOCS_GLOBS, DOCS_GLOBS, set(), DOCS_SITE_GLOBS, by_path=True), problems)
     for prefix, globs in TOOL_ROOTS.items():
         plan += _plan(repo_root, tracked, prefix, prefix,
                       lambda rel, globs=globs: _allowed(rel, set(), globs, globs, set()), problems)
@@ -417,6 +425,17 @@ def _scan(label, data: bytes, names) -> list[str]:
     return problems
 
 
+def _pdf_text(path: Path) -> tuple[str, str | None]:
+    """(text, None) from pdftotext, or ("", why) when the text cannot be read, which fails closed."""
+    exe = shutil.which("pdftotext")
+    if not exe:
+        return "", "a PDF cannot be checked for restricted names: pdftotext (poppler) is not installed"
+    r = subprocess.run([exe, "-q", str(path), "-"], capture_output=True)
+    if r.returncode != 0:
+        return "", "pdftotext could not read this PDF"
+    return r.stdout.decode("utf-8", errors="replace"), None
+
+
 def _content_problems(out: Path, name_patterns: str | None) -> list[str]:
     problems: list[str] = []
     names = None
@@ -438,6 +457,10 @@ def _content_problems(out: Path, name_patterns: str | None) -> list[str]:
             continue
         data = f.read_bytes()
         problems += _scan(rel, data, names)
+        if f.suffix.lower() == ".pdf":
+            # A PDF holds NUL bytes and compressed text, so the byte scan above cannot see a name or a path in it: read its text.
+            text, why = _pdf_text(f)
+            problems += [f"{rel}: {why}"] if why else _scan(f"{rel} (text)", text.encode("utf-8"), names)
         if f.suffix in PAYLOAD_SUFFIXES:
             leaves, unreadable = _payload_leaves(rel, data)
             problems += unreadable

@@ -193,6 +193,10 @@ def render(views: list[View], edition: Edition, data: dict | None = None, cover_
     body = "\n".join(_view(ordered[t[0]], i) for i, t in enumerate(TABS))
     # Markers views use to place the official artwork, as in the approved mockup.
     body = body.replace("@@LOGO@@", logo_svg()).replace("@@MARK@@", mark_svg())
+    # The public page offers the released PDF (built from this page by the release); an edition for one customer has no
+    # released PDF, so its button prints the page.
+    pdf_button = ('<a class="cta ghost" href="files/Abstract-Sentinel-Playbook.pdf" download>PDF <i>↓</i></a>' if edition.public
+                  else '<a class="cta ghost" href="#start" data-print>PDF <i>↓</i></a>')
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Abstract to Microsoft Sentinel</title>
@@ -206,7 +210,7 @@ def render(views: list[View], edition: Edition, data: dict | None = None, cover_
 {_print_front(edition, cover_image)}<div class="ann">{ANNOUNCEMENT}</div>
 <header class="top">
   <div class="wrap topin"><a href="#start">{logo_svg()}</a><span class="for">Microsoft Sentinel playbook</span><span class="sp"></span>
-    <a class="cta ghost" href="#start" data-print>PDF <i>↓</i></a><a class="cta" href="#plan">Build your plan <i>→</i></a></div>
+    {pdf_button}<a class="cta" href="#plan">Build your plan <i>→</i></a></div>
 {_rail()}
 </header>
 
