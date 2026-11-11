@@ -180,3 +180,22 @@ def test_refresh_matches_snapshot(tmp_path):
 
     refresh(GUIDE_DIR, dest=tmp_path)
     assert json.loads((tmp_path / "guide_parts.json").read_text()) == json.loads((PB / "guide_parts.json").read_text())
+
+
+def test_foundation_is_not_named_in_visible_text(page):
+    from tools.sentinel_playbook.wording import visible_text
+
+    assert "Foundation" not in visible_text(page)
+    assert "Build step 1" in visible_text(page)
+
+
+def test_build_step_references_point_at_the_right_steps(views):
+    body = views["build"].body
+    for n, title in ((1, "Open the Abstract solution"), (3, "Abstract app"), (11, "Copy the three values"), (12, "Copy the app")):
+        m = re.search(rf'<li class="step" id="foundation-s{n}">.*?<h4>(.*?)</h4>', body, re.S)
+        assert m and title in m.group(1), (n, m and m.group(1))
+
+
+def test_part_title_is_not_repeated(views):
+    assert "<h3>Set up once per workspace</h3>" not in views["build"].body
+    assert "<h3>Okta into" not in views["sources"].body

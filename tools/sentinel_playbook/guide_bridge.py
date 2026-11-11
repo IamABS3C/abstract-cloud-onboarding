@@ -72,17 +72,32 @@ def refresh(guide_dir: Path | str = DEFAULT_GUIDE_DIR, dest: Path | str = HERE) 
     return parts
 
 
+def _rename_foundation(html: str) -> str:
+    """The playbook has no Foundation tab: its steps are the Build view. Visible prose only; ids such as foundation-s1 stay."""
+    html = html.replace('<p class="kicker">Foundation</p>', '<p class="kicker">Build</p>')
+    html = html.replace("what Foundation installed", "what the Build deployment installed")
+    return re.sub(r"\bFoundation (step|deployment)\b", r"Build \1", html)
+
+
 def _relink(html: str) -> str:
     """Point the guide's #tab links at the playbook's ids and rename the tabs they name."""
     html = re.sub(r'href="#([a-z0-9-]+)"', lambda m: f'href="#{HREF_MAP.get(m.group(1), m.group(1))}"', html)
     for old, new in LINK_TEXT.items():
         html = html.replace(f">{old}</a>", f">{new}</a>")
-    return html
+    return _rename_foundation(html)
+
+
+HEAD_RE = re.compile(r'(<section class="part" id="[a-z-]+">)<p class="kicker">[^<]*</p><h3>[^<]*</h3>')
+
+
+def without_part_title(html: str) -> str:
+    """Drop a part's own kicker and h3 (first part only) when the view already shows the same title above it."""
+    return HEAD_RE.sub(r"\1", html, count=1)
 
 
 def guide_parts() -> dict[str, dict]:
     raw = json.loads((HERE / SNAPSHOT).read_text(encoding="utf-8"))
-    return {k: {**p, "body": _relink(p["body"]), "toc": [tuple(t) for t in p["toc"]]} for k, p in raw.items()}
+    return {k: {**p, "lede": _rename_foundation(p["lede"]), "body": _relink(p["body"]), "toc": [tuple(t) for t in p["toc"]]} for k, p in raw.items()}
 
 
 def discovery_steps() -> str:
