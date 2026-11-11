@@ -195,7 +195,7 @@
     "connect_script_live": {
       "value": "Created a destination (HTTP 201) and read it back with every non-secret value equal to the deployment's outputs; a second run took the update path and left exactly one; then the test destination was deleted",
       "evidence": "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/90-connect-proof.txt",
-      "note": "Lab run 2026-11-11 (rerun at script head 77c82a5): dry run, create (201), update of the same configuration (200), exact-name count 1, read-back equal to the outputs, delete, count 0. The client secret was read from Key Vault. The destination was created switched off (--inactive)."
+      "note": "Lab run 2026-11-11 (rerun at script head 77c82a5): dry run, create (201), update of the same configuration (200), exact-name count 1, read-back equal to the outputs, delete, count 0. The client secret was read from Key Vault. The destination was created switched off (--inactive). Scope, internal only: not run on a customer tenant, and not run with a Key Vault behind a private endpoint."
     }
   }
 }

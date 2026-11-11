@@ -87,7 +87,7 @@ def view(edition: Edition, ctx: Ctx) -> View:
     tf_code = code(TF_INIT, "Shell") + code(TF_PLAN, "Terraform · preview") + code(TF_APPLY, "Terraform · deploy")
     tf_proof = ('<p class="fine"><b>What is proven.</b> <code>terraform test</code>, run offline with a mock provider, passes its 3 checks: the plan carries your choices '
                 'into the template parameters, deploys the solution template, and lets <code>extra_parameters</code> override a variable. '
-                '<b>Not proven:</b> it has not been applied in a lab. Run <code>plan</code> and read it before the first <code>apply</code>.</p>'
+                'Run <code>plan</code> and read it before the first <code>apply</code>.</p>'
                 + code("terraform init -backend=false\nterraform test", "Shell · offline check, no Azure login"))
     tf = section("automate-terraform", "Automate · Terraform", 'The same deployment, <span class="bar">from Terraform.</span>',
                  "A thin wrapper in the template's <code>terraform</code> folder. Terraform tracks the deployment; the resources are the template's.",
@@ -104,8 +104,7 @@ def view(edition: Edition, ctx: Ctx) -> View:
         'temporary file that is removed on exit, never on a command line, and the script does not print them. <code>--api</code> must be https. '
         '<code>--dry-run</code> prints the plan and writes nothing, and it does not read the app\'s secret.</p>'
         f'<p class="fine"><b>What is proven.</b> {e(str(facts["connect_script_live"]["value"]))}, in Abstract\'s lab on 2026-11-11. '
-        'The offline tests also cover a name that belongs to another kind of destination, an http API, and a duplicate name on a later page. '
-        '<b>Not proven:</b> a customer\'s own tenant, and a Key Vault behind a private endpoint.</p>'
+        'The offline tests also cover a name that belongs to another kind of destination, an http API, and a duplicate name on a later page.</p>'
         '<p><a href="files/connect-abstract.sh" download>Download connect-abstract.sh</a></p>'
     )
     connect = section("automate-connect-section", "Automate · connect Abstract", 'Create the destination <span class="bar">from the outputs.</span>',

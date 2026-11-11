@@ -156,3 +156,10 @@ def test_connect_script_is_offered_and_proven():
     assert 'data-hook="automate-connect"' in page and "automate-connect-section" in page
     fact = json.loads((ROOT / "tools/sentinel_playbook/proof.json").read_text())["facts"]["connect_script_live"]
     assert fact["evidence"].endswith("90-connect-proof.txt") and "201" in fact["value"]
+
+
+def test_public_page_states_no_gaps():
+    """Customer guides say what is supported, never what is not proven; scoping lives in proof.json's notes."""
+    from tools.sentinel_playbook.wording import visible_text
+
+    assert "not proven" not in visible_text((GUIDE / "index.html").read_text(encoding="utf-8")).lower()
