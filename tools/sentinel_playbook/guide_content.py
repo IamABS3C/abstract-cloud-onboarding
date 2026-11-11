@@ -3,6 +3,12 @@ guide/build.py), so the playbook never imports that file: it reads files outside
 
 VERIFY_KQL is the guide's verify() acceptance query, run against the lab on 2026-11-10, where it returned rows per table."""
 
+# The Deploy to Azure link exactly as the solution's README generates it.
+DEPLOY_SOLUTION = ("https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2F"
+                   "abstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-solution%2Fazuredeploy.json/"
+                   "createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2F"
+                   "templates%2Fazure%2Fazure-destination-sentinel-solution%2FcreateUiDefinition.json")
+
 # The Deploy to Azure link exactly as the discovery template's README generates it.
 DEPLOY_DISCOVERY = ("https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2F"
                     "abstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-discovery%2Fazuredeploy.json")

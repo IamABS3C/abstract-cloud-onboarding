@@ -6,21 +6,9 @@ from html import escape as e
 from ..guide_content import DEPLOY_DISCOVERY, REPORT_FILES, REPORT_SHEETS
 from ..shell import Edition, View
 from . import Ctx
-from ._html import section, steps, table
+from ._html import section, table
 
 C = "var(--teal)"
-
-# The guide's discovery steps, in brief. Task 5 replaces this with the full steps and screenshots (slot "discover-steps").
-BRIEF_STEPS = [
-    ("Open the discovery template", "Your Azure administrator deploys it into a new, dedicated resource group, so clean-up is simple.",
-     "Deploy to Azure › Azure portal sign-in"),
-    ("Fill in the parameters", "The workspace, its resource group and subscription if they differ, and <b>Send To Abstract</b> left at "
-     "<code>false</code>. The deployment completes after 5 to 15 minutes.", "Custom deployment › Basics"),
-    ("Open the report", "Download <code>report.html</code> and open it in a browser; it needs no network access.",
-     "Storage accounts › the discovery account › Containers › sentinel-discovery › runs"),
-    ("Keep it in your tenant, or send a copy", "Off by default: nothing leaves your tenant. Deploy again with <b>Send To Abstract</b> "
-     "<code>true</code> only when you agree to share <code>inventory.zip</code> and <code>report.html</code>.", "Custom deployment › Send To Abstract"),
-]
 
 
 def view(edition: Edition, ctx: Ctx) -> View:
@@ -37,7 +25,7 @@ def view(edition: Edition, ctx: Ctx) -> View:
         '<p class="who"><b>Who</b> Your Azure administrator, with Owner, or Contributor plus Role Based Access Control Administrator, on the '
         'discovery\'s resource group, on the workspace\'s resource group, and on its subscription for the subscription read.</p>'
     )
-    brief = ctx.slots.get("discover-steps") or steps(BRIEF_STEPS)
+    guide_steps = ctx.slots.get("discover-steps", "")
     files = table(["File", "What it is"], [[f"<code>{e(f)}</code>", e(t)] for f, t in REPORT_FILES])
     sheets = table(["Report sheet", "What it shows"], [[f"<b>{e(s)}</b>", e(t)] for s, t in REPORT_SHEETS])
     load = (
@@ -54,7 +42,7 @@ def view(edition: Edition, ctx: Ctx) -> View:
                 "A read-only inventory of your Sentinel workspace: tables and their volume, connectors, data collection rules, content, cost, "
                 "and the tables each rule reads.", run, C)
         + section("discover-steps", "Run the discovery", "Four steps, <span class=\"bar\">one owner.</span>", None,
-                  f'<div data-hook="discover-steps">{brief}</div>', C)
+                  f'<div class="gd" data-hook="discover-steps">{guide_steps}</div>', C)
         + section("discover-report", "Read the report", 'What the report <span class="bar">holds.</span>',
                   "The deployment's output <code>reportBlobUrl</code> names the report. The run writes these files next to it:",
                   f'<div class="two">{files}{sheets}</div>', C)

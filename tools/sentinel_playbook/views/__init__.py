@@ -2,7 +2,7 @@
 
 Ctx carries what the views read: proof.json, the solution's lane -> output stream map, the screenshots as data URIs,
 the evidence paths behind each fact, the comparison rows, and `slots`, the HTML later tasks fill in (discover-steps,
-automate-terraform, automate-connect). Build, Sources and Content stay placeholders until Task 5."""
+automate-terraform, automate-connect, content-workbooks). discover-steps is filled from the guide snapshot."""
 from __future__ import annotations
 
 import base64
@@ -45,20 +45,13 @@ def load_ctx(slots: dict[str, str] | None = None) -> Ctx:
     evidence = {k: f["evidence"] for k, f in proof["facts"].items()}
     shots = {n: data_uri(SHOTS / f"{n}.webp", "image/webp") for n in SHOT_NAMES if (SHOTS / f"{n}.webp").is_file()}
     compare = json.loads((HERE / "compare.json").read_text(encoding="utf-8"))
-    return Ctx(proof, load_lanes(), shots, evidence, compare, dict(slots or {}))
+    from ..guide_bridge import discovery_steps
 
-
-def placeholder(tab_id: str, label: str, colour: str) -> View:
-    title = f'{label} <span class="bar">placeholder</span>'
-    body = '<section class="blk"><div class="wrap"><p class="lead">Content arrives in a later task.</p></div></section>'
-    return View(tab_id, label, colour, label, title, "Placeholder view.", [], body)
+    return Ctx(proof, load_lanes(), shots, evidence, compare, {"discover-steps": discovery_steps(), **(slots or {})})
 
 
 def all_views(edition: Edition, ctx: Ctx) -> list[View]:
-    from . import automate, compare, discover, plan, prove, resources, start
+    from . import automate, build, compare, content, discover, plan, prove, resources, sources, start
 
-    real = {m.__name__.rsplit(".", 1)[1]: m for m in (start, discover, plan, prove, compare, automate, resources)}
-    out = []
-    for tab_id, label, colour in TABS:
-        out.append(real[tab_id].view(edition, ctx) if tab_id in real else placeholder(tab_id, label, colour))
-    return out
+    real = {m.__name__.rsplit(".", 1)[1]: m for m in (start, discover, plan, build, sources, content, prove, compare, automate, resources)}
+    return [real[tab_id].view(edition, ctx) for tab_id, _, _ in TABS]

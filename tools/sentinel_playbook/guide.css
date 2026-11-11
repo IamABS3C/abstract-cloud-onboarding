@@ -1,0 +1,102 @@
+/* The guide's step markup (.step, .where, .kv, .shot, .code, .callout, .dl, #lightbox...) in the playbook's dark theme.
+   Everything sits under .gd so it cannot touch the views' own .steps, .code, .tbl, .shot and .who. */
+.gd{--c:var(--pink);overflow-wrap:anywhere}
+.gd .steps li.step,.gd .sbody,.gd .sh{min-width:0}
+.gd .tbl td,.gd .tbl th{overflow-wrap:normal}
+.gd .part{padding-top:44px;margin-top:44px;border-top:1px solid var(--line)}
+.gd .part:first-child{padding-top:0;margin-top:0;border-top:0}
+.gd .kicker{font:500 13px "JetBrains Mono";letter-spacing:.16em;text-transform:uppercase;color:var(--teal);margin:0 0 12px}
+.gd .part>h3{font:800 clamp(30px,3.4vw,44px)/.98 "Barlow Semi Condensed";text-transform:uppercase;margin:0 0 14px}
+.gd .part .lead{font-size:18px;margin-bottom:26px}
+.gd h4{font:800 24px/1.1 "Barlow Semi Condensed";text-transform:uppercase;margin:22px 0 8px}
+.gd p{margin:8px 0}
+.gd a{color:#fff;text-decoration-color:var(--pink);text-underline-offset:3px}
+.gd code{font-size:.86em;background:rgba(1,230,157,.07);padding:1px 5px;overflow-wrap:anywhere}
+.gd .muted{color:var(--mute)}
+/* the numbered steps: a big pink number, then the card */
+.gd ol.steps{counter-reset:none;display:flex;flex-direction:column;gap:20px;margin:22px 0 0}
+.gd .steps li.step{padding:0;counter-increment:none;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--pink)}
+.gd .steps li.step:before{content:none}
+.gd .stephead{display:flex;gap:18px;align-items:flex-start;padding:18px 20px 8px}
+.gd .num{flex:0 0 auto;min-width:44px;font:800 52px/.85 "Barlow Semi Condensed";color:var(--pink)}
+.gd .sh{flex:1;min-width:0}
+.gd .sh h4{font:800 25px/1.1 "Barlow Semi Condensed";text-transform:uppercase;letter-spacing:.02em;margin:2px 0 4px;color:#fff;display:block}
+.gd .who{margin:0;padding:0;border:0;background:none;color:var(--mute);font-size:14px}
+.gd .mark{display:flex;align-items:center;gap:8px;font:500 11px "JetBrains Mono";letter-spacing:.12em;text-transform:uppercase;color:var(--dim);white-space:nowrap;cursor:pointer;padding-top:6px}
+.gd .mark input{accent-color:var(--teal);width:18px;height:18px;margin:0}
+.gd .step.isdone{border-left-color:var(--teal)}
+.gd .step.isdone .num{color:var(--teal)}
+.gd .step.isdone .sh h4{color:var(--mute)}
+/* the click path, teal mono */
+.gd .where{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;margin:0;padding:0 20px 6px 82px;font:500 12px/1.5 "JetBrains Mono";color:var(--teal)}
+.gd .where span{display:inline;margin:0;color:var(--teal)}
+.gd .where .sep{color:var(--pink)}
+.gd .sbody{padding:6px 20px 22px 82px;color:#d2d2da;font-size:16px}
+.gd .steps span{display:inline}
+.gd .steps b{display:inline;font:inherit;font-weight:700;text-transform:none;letter-spacing:0;color:#fff}
+/* the fields table: a dark panel */
+.gd .tbl{overflow-x:auto;margin:14px 0;border:1px solid var(--line);background:var(--bg2)}
+.gd table{border-collapse:collapse;width:100%;font-size:15px}
+.gd th,.gd td{text-align:left;vertical-align:top;padding:10px 14px;border-top:1px solid var(--line)}
+.gd thead th{font:500 11px "JetBrains Mono";letter-spacing:.12em;text-transform:uppercase;color:var(--dim);border-top:0;background:var(--panel)}
+.gd tbody th{font:700 16px "Barlow Semi Condensed";color:#fff}
+.gd table.kv th[scope=row]{width:34%}
+.gd td{color:#d2d2da}
+/* screenshots are light portal images: frame them on a dark panel */
+.gd .shot{display:block;margin:16px 0;padding:12px;background:#0b0b10;border:1px solid var(--line)}
+.gd .shot .zoom{display:block;width:100%;padding:0;border:1px solid #2c2c38;background:#fff;cursor:zoom-in;line-height:0}
+.gd .shot img{width:100%;height:auto;display:block;border:0}
+.gd figcaption{font:500 12px/1.5 "JetBrains Mono";color:var(--mute);margin-top:10px;letter-spacing:.02em}
+.gd .credit{display:block;color:var(--dim);margin-top:2px}
+.gd .figs{display:grid;grid-template-columns:1fr;gap:4px 16px}
+.gd .figs .shot{margin:12px 0}
+.gd .diagram{margin:16px 0;padding:12px;background:#0b0b10;border:1px solid var(--line);overflow-x:auto}
+.gd .diagram .zoom{display:block;width:100%;padding:0;border:0;background:#fff;cursor:zoom-in;line-height:0}
+.gd .diagram img{width:100%;min-width:760px;height:auto;display:block}
+/* done-when */
+.gd .done{display:flex;gap:10px;align-items:flex-start;background:rgba(1,230,157,.07);border-left:3px solid var(--teal);padding:11px 14px;margin:16px 0 0;font-size:15px;color:#e6e6ee}
+.gd .done>b:first-of-type{font:500 11px "JetBrains Mono";letter-spacing:.14em;text-transform:uppercase;color:var(--teal);white-space:nowrap;padding-top:3px}
+.gd .tick{flex:0 0 14px;height:14px;border-radius:50%;background:var(--teal);margin-top:5px;position:relative}
+.gd .tick:after{content:"";position:absolute;left:4px;top:2px;width:3px;height:6px;border:solid #04120c;border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* callouts */
+.gd .callout{border-left:3px solid var(--teal);background:rgba(1,230,157,.06);padding:12px 16px;margin:18px 0;color:#d9d9e0}
+.gd .callout.warn{border-color:var(--amber);background:rgba(245,198,30,.07);color:#f0e6c0}
+.gd .callout.info{border-color:var(--blue);background:rgba(46,155,240,.07)}
+.gd .callout p{margin:0}
+/* code: KQL and steps, on a dark code panel with tabs */
+.gd details.code{margin:16px 0 0;border:1px solid var(--line);background:#09090d}
+.gd details.code>summary{cursor:pointer;padding:12px 16px;font:500 12px "JetBrains Mono";letter-spacing:.12em;text-transform:uppercase;color:var(--mute);list-style:none;display:flex;gap:10px;align-items:center}
+.gd details.code>summary::-webkit-details-marker{display:none}
+.gd details.code>summary:before{content:"";width:7px;height:7px;border-right:2px solid var(--pink);border-bottom:2px solid var(--pink);transform:rotate(-45deg);transition:transform .15s}
+.gd details.code[open]>summary:before{transform:rotate(45deg)}
+.gd .tabs{display:flex;gap:4px;padding:0 12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px}
+.gd .tabs button{font:500 11px "JetBrains Mono";letter-spacing:.1em;text-transform:uppercase;border:1px solid #33333f;border-bottom:0;background:transparent;color:var(--mute);padding:6px 10px;cursor:pointer}
+.gd .tabs button[aria-selected="true"]{color:#fff;border-color:var(--pink)}
+.gd .pane{padding:0 12px 12px}
+.gd .pane .note{font-size:14px;color:var(--mute);margin:8px 2px}
+.gd .codewrap{position:relative}
+.gd .codewrap pre{margin:0;padding:14px 16px;background:#060608;border:1px solid var(--line);overflow:auto;max-height:520px;font:400 13px/1.55 "JetBrains Mono",monospace;color:#e6e6ee;font-variant-ligatures:none;tab-size:2}
+.gd .codewrap pre code{background:none;padding:0;color:inherit;font-size:inherit}
+.gd .codewrap .copy{position:absolute;top:8px;right:8px}
+.gd .copy.ok{color:var(--teal);border-color:var(--teal)}
+/* downloads and the Deploy to Azure button */
+.gd .dlrow,.gd .deployrow{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.gd a.dl{display:inline-block;border:1px solid #3a3a46;color:#fff;text-decoration:none;font:600 14px "JetBrains Mono";padding:8px 12px}
+.gd a.dl:hover{border-color:var(--teal);color:var(--teal)}
+.gd a.deploy{display:inline-block;background:var(--pink);color:#fff;text-decoration:none;font:700 17px "Barlow Semi Condensed";text-transform:uppercase;letter-spacing:.03em;padding:11px 18px}
+.gd .dlwhat{color:var(--mute);font-size:14px}
+.gd ol.plain,.gd ol.mini{padding-left:22px}
+/* the lightbox */
+dialog#lightbox{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh}
+dialog#lightbox::backdrop{background:rgba(6,6,8,.86)}
+dialog#lightbox img{max-width:96vw;max-height:88vh;display:block;background:#fff}
+dialog#lightbox .close{position:fixed;top:12px;right:12px;font:700 14px "Barlow Semi Condensed";text-transform:uppercase;letter-spacing:.06em;background:var(--pink);color:#fff;border:0;padding:10px 14px;cursor:pointer}
+.srcpart .kick{color:var(--c)}
+@media (max-width:700px){
+.gd .stephead{flex-wrap:wrap;gap:10px;padding:16px 16px 6px}
+.gd .num{font-size:40px}
+.gd .mark{padding-top:0}
+.gd .where,.gd .sbody{padding-left:16px;padding-right:16px}
+.gd table.kv th[scope=row]{width:auto}
+.gd .diagram img{min-width:640px}
+}

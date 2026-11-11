@@ -12,6 +12,7 @@ REPO = HERE.parents[1]
 LOGO_PATH = REPO / "docs/public/brand/abstract-logo-white.svg"
 APP_JS = HERE / "app.js"
 UI_JS = HERE / "ui.js"
+GUIDE_UI_JS = HERE / "guide_ui.js"
 
 # (id, label, colour var). Stage colours: Discover teal, Plan amber, Build pink, Prove blue.
 TABS: list[tuple[str, str, str]] = [
@@ -107,7 +108,7 @@ def _app_script() -> str:
     """The client logic (window.PB), inlined after the data script that sets window.CATALOG and window.PRICES, then the
     page script (ui.js) that wires the views to it."""
     out = ""
-    for path in (APP_JS, UI_JS):
+    for path in (APP_JS, UI_JS, GUIDE_UI_JS):
         if path.is_file():
             js = path.read_text(encoding="utf-8").strip().replace("</script", "<\\/script")
             out += f"<script>\n{js}\n</script>\n"
@@ -123,8 +124,8 @@ def favicon() -> str:
 
 
 def _css() -> str:
-    """theme.css, then the views' components, then print.css last so its print rules win."""
-    return "".join((HERE / n).read_text(encoding="utf-8") for n in ("theme.css", "views.css", "print.css") if (HERE / n).is_file())
+    """theme.css, then the views' components, then the guide steps' styles (guide.css), then print.css last so its print rules win."""
+    return "".join((HERE / n).read_text(encoding="utf-8") for n in ("theme.css", "views.css", "guide.css", "print.css") if (HERE / n).is_file())
 
 
 def _print_front(edition: Edition, cover_image: str | None) -> str:
@@ -213,6 +214,7 @@ def render(views: list[View], edition: Edition, data: dict | None = None, cover_
 {body}
 </main>
 <footer><div class="wrap">Abstract Security · Microsoft Sentinel playbook · {for_label}{who} · Lab results are measured in Abstract's lab; estimates and examples are labelled; vendor facts link to their source.</div></footer>
+<dialog id="lightbox" aria-label="Enlarged image"><form method="dialog"><button class="close" aria-label="Close">Close</button></form><img alt=""></dialog>
 {_data_script(data)}{_app_script()}<script>
 {ROUTER_JS}</script>
 </body></html>
