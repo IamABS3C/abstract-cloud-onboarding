@@ -15,5 +15,7 @@ def test_node_app_tests_pass():
         if os.environ.get("REQUIRE_TOOLS") == "1":
             pytest.fail("node is required (REQUIRE_TOOLS=1)")
         pytest.skip("node not installed")
-    r = subprocess.run(["node", "--test", *sorted(str(p.relative_to(REPO)) for p in (REPO / "tools/sentinel_playbook/tests").glob("*.test.mjs"))], cwd=REPO, capture_output=True, text=True)
+    files = sorted(str(p.relative_to(REPO)) for p in (REPO / "tools/sentinel_playbook/tests").glob("*.test.mjs"))
+    assert files, "no node test files found"
+    r = subprocess.run(["node", "--test", *files], cwd=REPO, capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr

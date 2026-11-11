@@ -33,6 +33,7 @@ class Source:
     keep_on_microsoft: bool = False
     reason: str | None = None
     options: list[Option] = field(default_factory=list)
+    no_lake_reason: str | None = None  # why this source has no data-lake option
     corpus: str | None = None  # parsed corpus (categories.json) the lake categories were measured on
 
 
@@ -156,7 +157,34 @@ CORPUS = {
     "f5-big-ip-asm": "f5", "okta": "okta", "aws-cloudtrail": "cloudtrail", "linux-nutanix": "linux",
     "zscaler": "zscaler", "netskope": "netskope", "squid": "squid",
 }
-SOURCES = [replace(s, corpus=CORPUS.get(s.id)) for s in SOURCES]
+MIN_CORPUS_EVENTS = 10  # a lake option needs a corpus at least this large
+_MEASURED = json.loads((Path(__file__).resolve().parent / "categories.json").read_text(encoding="utf-8"))["corpora"]
+NO_LAKE_REASON = {
+    "crowdstrike-hosts": "No measured event categories for this source: the parsed corpus holds detections and events, not host inventory.",
+    "crowdstrike-process": "No measured event categories for this source: the CrowdStrike corpus carries no process category.",
+    "user-changes": "No measured event categories for this source yet: no parsed corpus.",
+    "infoblox-dns": "Its events carry no event.category, so a lake route would match nothing.",
+    "infoblox-dhcp": "Its events carry no event.category, so a lake route would match nothing.",
+    "abstract-findings": "Findings are a few MB a day and feed the finding rule, so there is nothing worth moving to the lake.",
+    "everything-else": "No single event category covers these sources, so there is nothing to route on.",
+}
+
+
+def corpus_events(corpus: str | None) -> int:
+    return sum(_MEASURED.get(corpus or "", {}).values())
+
+
+def _with_lake_rule(s: Source) -> Source:
+    reason = NO_LAKE_REASON.get(s.id)
+    corpus = CORPUS.get(s.id)
+    if reason is None and corpus is not None and corpus_events(corpus) < MIN_CORPUS_EVENTS:
+        reason = f"Measured on only {corpus_events(corpus)} events; a lake route needs a corpus of at least {MIN_CORPUS_EVENTS}."
+    if reason is None:
+        return replace(s, corpus=corpus)
+    return replace(s, corpus=corpus, no_lake_reason=reason, options=[o for o in s.options if o.where != "Data lake"])
+
+
+SOURCES = [_with_lake_rule(s) for s in SOURCES]
 
 
 def catalog_json(sources: list[Source] | None = None) -> list[dict]:

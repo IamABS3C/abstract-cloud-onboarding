@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.sentinel_playbook.catalog import SOURCES, load_lane_names, load_proof, validate
+from tools.sentinel_playbook.catalog import MIN_CORPUS_EVENTS, SOURCES, load_lane_names, load_proof, validate
 
 REPO = Path(__file__).resolve().parents[3]
 PROOF = REPO / "tools/sentinel_playbook/proof.json"
@@ -123,11 +123,12 @@ NEVER_LAKE = {"threat", "malware"}  # feed rules; Microsoft rates threat/IPS a p
 
 def test_every_lake_option_has_measured_categories():
     lake = [(s, o) for s in SOURCES for o in s.options if o.where == "Data lake"]
-    assert len(lake) == 11
+    assert {s.id for s, _ in lake} == {"check-point", "fortinet", "cisco-asa", "aws-cloudtrail", "linux-nutanix"}
     for s, o in lake:
         assert s.corpus in CATEGORIES["corpora"], f"{s.id}: no measured corpus"
         measured = CATEGORIES["corpora"][s.corpus]
         assert o.lake_categories, s.id
+        assert sum(measured.values()) >= MIN_CORPUS_EVENTS, f"{s.id}: corpus too small for a lake option"
         for c in o.lake_categories:
             assert c in measured, f"{s.id}: {c!r} not in {s.corpus} {measured}"
             assert c not in NEVER_LAKE, f"{s.id}: {c} must stay out of the lake"
@@ -138,6 +139,27 @@ def test_no_lake_option_where_nothing_would_match():
     for s in SOURCES:
         if s.corpus is None or set(CATEGORIES["corpora"].get(s.corpus, {})) <= {"null"}:
             assert not any(o.where == "Data lake" for o in s.options), s.id
+
+
+def test_every_source_without_a_lake_option_says_why():
+    for s in SOURCES:
+        has = any(o.where == "Data lake" for o in s.options)
+        if has:
+            assert s.no_lake_reason is None, s.id
+        elif not s.keep_on_microsoft:
+            assert s.no_lake_reason and s.no_lake_reason.strip(), s.id
+
+
+def test_okta_loses_its_lake_option_for_a_two_event_corpus():
+    okta = next(s for s in SOURCES if s.id == "okta")
+    assert not any(o.where == "Data lake" for o in okta.options)
+    assert "2 events" in okta.no_lake_reason
+
+
+def test_no_committed_playbook_file_holds_a_home_path():
+    for f in (REPO / "tools/sentinel_playbook").rglob("*"):
+        if f.is_file() and "__pycache__" not in f.parts and f.suffix not in {".pyc", ".svg", ".png", ".webp"}:
+            assert "/Users/" not in f.read_text(encoding="utf-8", errors="ignore"), f
 
 
 def test_categories_file_records_its_corpus():
@@ -151,7 +173,9 @@ def test_catalog_json_round_trips_every_field():
     assert [d["id"] for d in data] == [s.id for s in SOURCES]
     okta = next(d for d in data if d["id"] == "okta")
     assert okta["options"][0]["lane"] == "okta" and okta["options"][0]["recommended"] is True
-    assert okta["options"][2]["lake_categories"] == ["process"]
+    assert okta["no_lake_reason"] and all(o["lake_categories"] == [] for o in okta["options"])
+    cp = next(d for d in data if d["id"] == "check-point")
+    assert cp["options"][2]["lake_categories"] == ["network", "web"] and cp["corpus"] == "checkpoint"
 
 
 def test_app_asim_table_map_matches_the_template_routes():

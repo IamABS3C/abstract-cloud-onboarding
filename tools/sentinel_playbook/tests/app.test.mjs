@@ -61,11 +61,11 @@ test("plan_maps_asim_and_lake", () => {
   const p = PB.planFromChoices({
     zscaler: idx("zscaler", (o) => o.table === "ASimWebSessionLogs"),
     "infoblox-dns": idx("infoblox-dns", (o) => o.table === "ASimDnsActivityLogs"),
-    squid: idx("squid", (o) => o.where === "Data lake"),
+    "aws-cloudtrail": idx("aws-cloudtrail", (o) => o.where === "Data lake"),
     "check-point": idx("check-point", (o) => o.where === "Data lake"),
   });
   assert.deepEqual(p.asimSchemas, ["Dns", "WebSession"]);
-  assert.deepEqual(p.lakeCategories, ["network", "web"]); // check-point carries both; squid adds web
+  assert.deepEqual(p.lakeCategories, ["iam", "network", "web"]); // unions the chosen options' lists, de-duplicated
   assert.deepEqual(p.nativeVendors, []);
   assert.equal(p.dataflows, 1 + 2 + 1 + 0);
   // an ASIM table reached through a lane goes through nativeVendors, never asimSchemas
@@ -102,7 +102,7 @@ test("export_blocks_over_20_dataflows", () => {
 
 test("export_file_shape", () => {
   const plan = PB.planFromChoices({ okta: recommended("okta"), "abstract-findings": recommended("abstract-findings"),
-    zscaler: idx("zscaler", (o) => o.table === "ASimWebSessionLogs"), squid: idx("squid", (o) => o.where === "Data lake") });
+    zscaler: idx("zscaler", (o) => o.table === "ASimWebSessionLogs"), "aws-cloudtrail": idx("aws-cloudtrail", (o) => o.where === "Data lake") });
   const r = PB.exportParameters(plan);
   assert.equal(r.ok, true);
   assert.equal(r.file.$schema, "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#");
@@ -111,7 +111,7 @@ test("export_file_shape", () => {
   assert.deepEqual(v("nativeVendors"), ["asim-alert", "okta"]);
   assert.deepEqual(v("asimSchemas"), ["WebSession"]);
   assert.equal(v("enableAsim"), true);
-  assert.deepEqual(v("lakeCategories"), ["web"]);
+  assert.deepEqual(v("lakeCategories"), ["iam"]);
   assert.equal(v("lakeTableName"), "AbstractLake_CL");
   assert.deepEqual(v("enabledAnalyticsRules"), ["finding"]);
   const none = PB.exportParameters(PB.planFromChoices({})).file.parameters;
@@ -137,18 +137,34 @@ test("estimate_math", () => {
 
 test("plan_lake_tables_only_when_every_source_on_the_table_moves", () => {
   const lake = (id) => idx(id, (o) => o.where === "Data lake");
-  const all = Object.fromEntries(catalog.filter((s) => s.default_table === "CommonSecurityLog").map((s) => [s.id, lake(s.id)]));
-  assert.ok(Object.values(all).every((i) => i >= 0));
-  assert.deepEqual(PB.planFromChoices(all).lakeTables, ["CommonSecurityLog"]);
-  const some = { "check-point": lake("check-point") };
-  assert.deepEqual(PB.planFromChoices(some).lakeTables, []);
+  assert.deepEqual(PB.planFromChoices({ "aws-cloudtrail": lake("aws-cloudtrail") }).lakeTables, ["AWSCloudTrail"]);
+  assert.deepEqual(PB.planFromChoices({ "check-point": lake("check-point") }).lakeTables, []);
+});
+
+test("shared_lane_conflict", () => {
+  const lake = (id) => idx(id, (o) => o.where === "Data lake");
+  const both = PB.conflicts({ "check-point": lake("check-point"), "palo-alto": recommended("palo-alto") });
+  assert.equal(both.length, 1);
+  assert.equal(both[0].source, "check-point");
+  assert.equal(both[0].message, "Check Point events go to CommonSecurityLog instead of the data lake because the CEF route is on for Palo Alto.");
+  assert.deepEqual(PB.conflicts({ "check-point": lake("check-point") }), []);
+  // a different lane (csl-acs) does not take Check Point's CEF events
+  assert.deepEqual(PB.conflicts({ "check-point": lake("check-point"), "cisco-asa": recommended("cisco-asa") }), []);
+  // Abstract-only is pulled the same way; an ASIM route pulls too
+  const abs = idx("zscaler", (o) => o.table === "AbstractEventLogs_CL");
+  const web = idx("squid", (o) => o.table === "ASimWebSessionLogs");
+  const z = PB.conflicts({ zscaler: abs, squid: web });
+  assert.equal(z.length, 1);
+  assert.match(z[0].message, /Zscaler events go to ASimWebSessionLogs instead of the Abstract table because ASIM WebSession is on for Squid/);
+  assert.deepEqual(PB.conflicts(null), []);
+  assert.deepEqual(PB.conflicts({ "no-such": 0 }), []);
 });
 
 test("no_lake_option_without_a_measured_category", () => {
-  for (const id of ["infoblox-dns", "infoblox-dhcp", "crowdstrike-hosts", "crowdstrike-process", "user-changes", "everything-else"]) {
+  for (const id of ["infoblox-dns", "infoblox-dhcp", "crowdstrike-hosts", "crowdstrike-process", "user-changes", "everything-else", "okta", "palo-alto", "f5-big-ip-asm", "zscaler", "netskope", "squid"]) {
     assert.equal(idx(id, (o) => o.where === "Data lake"), -1, id);
+    assert.ok(byId[id].no_lake_reason, id);
   }
-  assert.deepEqual(PB.planFromChoices({ okta: idx("okta", (o) => o.where === "Data lake") }).lakeCategories, ["process"]);
 });
 
 test("browser_global", () => {

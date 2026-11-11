@@ -116,6 +116,45 @@
     return plan;
   }
 
+  var LANE_LABELS = {
+    "csl-cef": "CEF", "csl-acs": "CommonSecurityLog (ACS)", syslog: "Syslog", okta: "Okta", "crowdstrike-hosts": "CrowdStrike hosts",
+    "aws-cloudtrail": "AWS CloudTrail", "asim-alert": "ASIM alert", "asim-dhcp": "ASIM DHCP", "asim-user-management": "ASIM user management",
+  };
+
+  /* Lanes and ASIM routes are per format, not per vendor, and an event a lane or an ASIM route takes never goes to the
+     lake or the Abstract table. So when a source picks the lake or Abstract-only, another source's choice can still pull
+     its events elsewhere. Returns [{source, message}] saying where they really go. */
+  function conflicts(choices) {
+    var out = [];
+    var picked = choices && typeof choices === "object" ? choices : {};
+    var cat = catalog();
+    var chosen = function (s) {
+      var i = picked[s.id];
+      return typeof i === "number" && Math.floor(i) === i && i >= 0 && i < s.options.length ? s.options[i] : null;
+    };
+    cat.forEach(function (s) {
+      var o = chosen(s);
+      if (!o || o.lane || /^ASim.+Logs$/.test(o.table)) return;
+      var stays = (o.lake_categories && o.lake_categories.length) ? "the data lake" : o.table === "AbstractEventLogs_CL" ? "the Abstract table" : null;
+      if (!stays) return;
+      var seen = {};
+      s.options.forEach(function (alt) {
+        var route = alt.lane ? { key: "lane:" + alt.lane, table: alt.table, label: "the " + (LANE_LABELS[alt.lane] || alt.lane) + " route", test: function (p) { return p && p.lane === alt.lane; } }
+          : ASIM_SCHEMAS[alt.table] ? { key: "asim:" + alt.table, table: alt.table, label: "ASIM " + ASIM_SCHEMAS[alt.table], test: function (p) { return p && !p.lane && p.table === alt.table; } }
+          : null;
+        if (!route || seen[route.key]) return;
+        seen[route.key] = true;
+        var by = null;
+        cat.forEach(function (other) {
+          if (by || other.id === s.id) return;
+          if (route.test(chosen(other))) by = other;
+        });
+        if (by) out.push({ source: s.id, message: s.name + " events go to " + route.table + " instead of " + stays + " because " + route.label + " is on for " + by.name + "." });
+      });
+    });
+    return out;
+  }
+
   /* Counted as main.bicep does: 1 + asimFlowCount + lakeFlowCount + number of native lanes. */
   function countDataflows(plan) {
     var p = plan || {};
@@ -174,6 +213,7 @@
     loadReport: loadReport,
     planFromChoices: planFromChoices,
     countDataflows: countDataflows,
+    conflicts: conflicts,
     exportParameters: exportParameters,
     estimate: estimate,
   };

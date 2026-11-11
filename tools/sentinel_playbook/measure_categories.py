@@ -9,12 +9,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from collections import Counter
 from datetime import date
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_CORPUS = Path("/Users/mherbert/Documents/GitHub/abstract-customer-os/report-output/sentinel-destination-2026-11-07/simulation/corpus/base/parsed")
+CORPUS_REL = "report-output/sentinel-destination-2026-11-07/simulation/corpus/base/parsed"
+# The customer-os checkout: ABSTRACT_CUSTOMER_OS, else ~/Documents/GitHub/abstract-customer-os.
+CUSTOMER_OS = Path(os.environ.get("ABSTRACT_CUSTOMER_OS") or Path.home() / "Documents/GitHub/abstract-customer-os")
+DEFAULT_CORPUS = CUSTOMER_OS / CORPUS_REL
 
 
 def measure(corpus_dir: Path) -> dict:
@@ -28,7 +32,7 @@ def measure(corpus_dir: Path) -> dict:
             for c in (cat if isinstance(cat, list) and cat else [cat]):
                 counts["null" if c in (None, "") else str(c)] += 1
         corpora[f.stem] = dict(sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
-    return {"corpus_path": str(corpus_dir), "measured": date.today().isoformat(), "field": "event.category", "corpora": corpora}
+    return {"corpus_path": CORPUS_REL, "measured": date.today().isoformat(), "field": "event.category", "corpora": corpora}
 
 
 def main(argv: list[str] | None = None) -> int:

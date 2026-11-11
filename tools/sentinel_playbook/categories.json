@@ -1,5 +1,5 @@
 {
-  "corpus_path": "/Users/mherbert/Documents/GitHub/abstract-customer-os/report-output/sentinel-destination-2026-11-07/simulation/corpus/base/parsed",
+  "corpus_path": "report-output/sentinel-destination-2026-11-07/simulation/corpus/base/parsed",
   "measured": "2026-11-11",
   "field": "event.category",
   "corpora": {
