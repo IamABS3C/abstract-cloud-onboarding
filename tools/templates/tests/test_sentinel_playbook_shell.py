@@ -82,3 +82,10 @@ def test_router_section_hash():
     html = render(views, Edition("Test", None, None, True))
     plan = re.search(r'<section class="view" data-view="plan"[^>]*>(.*?)</section>\s*<section class="view"', html, re.S).group(1)
     assert 'href="#plan-x"' in plan and plan.count('id="plan-x"') == 1
+
+
+def test_router_survives_bad_hash():
+    from tools.sentinel_playbook.shell import ROUTER_JS
+
+    assert "try{h=decodeURIComponent(h)}catch(e){}" in ROUTER_JS
+    assert 'if(!name)name="start"' in ROUTER_JS

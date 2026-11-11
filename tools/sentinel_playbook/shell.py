@@ -34,7 +34,7 @@ ANNOUNCEMENT = "Microsoft's own rules, workbooks and user behaviour analytics, r
 # The mockup's hash router, extended: a hash may be a view id, the id of an element inside a view
 # (show that view, scroll to the element) or anything else (show Start).
 ROUTER_JS = (
-    'function show(){var h=decodeURIComponent((location.hash||"#start").slice(1));var name=null,target=null;'
+    'function show(){var h=(location.hash||"#start").slice(1);try{h=decodeURIComponent(h)}catch(e){}var name=null,target=null;'
     'document.querySelectorAll(".view").forEach(function(v){if(v.dataset.view===h)name=h});'
     'if(!name){var el=h?document.getElementById(h):null;var host=el&&el.closest(".view");'
     'if(host){name=host.dataset.view;target=el}}'
@@ -111,7 +111,7 @@ def _rail() -> str:
 def _view(v: View) -> str:
     toc = "".join(f'<a href="#{escape(a)}">{escape(t)}</a>' for a, t in v.toc)
     anchors = "".join(
-        f'<span id="{escape(a)}"></span>' for a, _ in v.toc if f'id="{a}"' not in v.body
+        f'<span id="{escape(a)}"></span>' for a, _ in v.toc if f'id="{escape(a)}"' not in v.body
     )
     head = (
         f'<section class="blk vhead" style="border-top:0"><div class="wrap">'
