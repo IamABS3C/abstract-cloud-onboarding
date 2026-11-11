@@ -4,7 +4,7 @@
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/docs/brand/abstract-logo-white.svg"><img src="https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/docs/brand/abstract-logo-black.svg" alt="Abstract Security" height="40"></picture>
 
-One Azure deployment sets up everything Abstract needs to deliver data into Microsoft Sentinel, and the Abstract content that uses it. The data plane is the Azure Sentinel Destination template, reused as a module: a new or existing workspace with Microsoft Sentinel, a Data Collection Endpoint, the AbstractEventLogs_CL table, a Data Collection Rule with Monitoring Metrics Publisher for the Abstract app on that rule only, and DCR error logging. On the same rule it adds the routes you choose: Microsoft's ASim tables, a store-once option, a cheap Auxiliary lake table, and vendor-native tables filled with Microsoft's own connector transformation (Okta into OktaV2_CL). The Content hub package Abstract Security for Microsoft Sentinel is installed with it: a data connector tile, the ASim_AbstractEvent parser, two analytics rules (disabled), three hunting queries, three workbooks, three playbooks and their automation rules. Every content item has its own switch.
+One Azure deployment sets up everything Abstract needs to deliver data into Microsoft Sentinel, and the Abstract content that uses it. The data plane is the Azure Sentinel Destination template, reused as a module: a new or existing workspace with Microsoft Sentinel, a Data Collection Endpoint, the AbstractEventLogs_CL table, a Data Collection Rule with Monitoring Metrics Publisher for the Abstract app on that rule only, and DCR error logging. On the same rule it adds the routes you choose: Microsoft's ASim tables, a store-once option, a cheap Auxiliary lake table, and vendor-native tables filled with Microsoft's own connector transformation (Okta into OktaV2_CL). The Content hub package Abstract Security for Microsoft Sentinel is installed with it: a data connector tile, the ASim_AbstractEvent parser, two analytics rules (disabled), three hunting queries, five workbooks, three playbooks and their automation rules. Every content item has its own switch.
 
 **Cloud:** azure · **Role:** destination · **Scope:** resource-group
 
@@ -130,6 +130,7 @@ Ingestion into AbstractEventLogs_CL is charged at its plan (Analytics by default
 - `nativeVendorTables`
 - `discoveryReportBlobUrl`
 - `contentTemplateCount`
+- `abstractDestination`
 
 ## Verify
 

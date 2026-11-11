@@ -196,6 +196,13 @@ def test_automate_view(views):
     assert "Codeless Connector" in body and "Logs Ingestion API" in body
 
 
+def test_content_view_describes_the_two_workbooks(views):
+    body = views["content"].body
+    assert 'data-hook="content-workbooks"' in body
+    assert "Abstract Security - Data Health" in body and "Abstract Security - Cost by Table" in body
+    assert "My workbooks" in body and "estimate" in body
+
+
 def test_resources_view(views):
     body = views["resources"].body
     links = re.findall(r'href="(https://[^"]+)"', body)

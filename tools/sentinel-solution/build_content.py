@@ -31,6 +31,8 @@ HERE = REPO / "templates" / "azure" / "azure-destination-sentinel-solution"     
 PACK = HERE.parent / "azure-destination-sentinel-content-pack" / "mainTemplate.json"
 DISCOVERY = "tools/sentinel-discovery/Sentinel-Inventory-Workbook.json"
 OUT = HERE / "content" / "content.json"
+WORKBOOK_DIR = Path(__file__).resolve().parent / "content" / "workbooks"
+PRICES = REPO / "tools" / "sentinel_playbook" / "prices.json"
 
 PACKAGE_ID = "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"        # same package id as the content pack: this supersedes it
 SOLUTION_ID = "abstractsecurity.abstract-security-sentinel"
@@ -38,6 +40,8 @@ VERSION = "4.0.0"
 NAME = "Abstract Security for Microsoft Sentinel"
 NS = uuid.UUID("6f0b6b8e-5d2a-4c1e-9a55-2f0c5e1b7a10")      # namespace for the new content ids
 DISCOVERY_WB_ID = str(uuid.uuid5(NS, "workbook/sentinel-discovery"))
+HEALTH_WB_ID = str(uuid.uuid5(NS, "workbook/abstract-data-health"))
+COST_WB_ID = str(uuid.uuid5(NS, "workbook/abstract-cost-by-table"))
 CONNECTOR_ID = "a05f654e-4beb-537f-bc76-a086be9a1df8"
 
 DROP_CONNECTOR = "AbstractSecurityInsightsAPI"
@@ -194,6 +198,15 @@ def discovery_workbook():
     wb = json.loads(raw)
     wb.pop("$schema", None)       # a schema URL pointing at a public repository; the portal does not need it
     return wb
+
+
+def own_workbook(filename):
+    """A workbook written in this repo (content/workbooks), with the price datatable filled from prices.json."""
+    prices = json.loads(PRICES.read_text())
+    rows = ", ".join(f'"{t.capitalize()}", {v["ingest_per_gb"]}' for t, v in prices["tiers"].items())
+    text = (WORKBOOK_DIR / filename).read_text().replace(
+        "__PRICE_ROWS__", json.dumps(rows)[1:-1]).replace("__RETRIEVED__", prices["retrieved_utc"][:10])
+    return json.loads(text)
 
 
 def rewrite_connector(res):
@@ -414,6 +427,19 @@ def build():
              f"Workbook-{DISCOVERY_WB_ID}", pid, "[parameters('deployDiscoveryWorkbook')]",
              [wb_res, metadata("Workbook", DISCOVERY_WB_ID, pid, f"Workbook-{DISCOVERY_WB_ID}")])
 
+    # The data health and cost workbooks (new content, behind deployWorkbooks like the pack's own).
+    for wid, fname, title in [(HEALTH_WB_ID, "abstract-data-health.json", "Abstract Security - Data Health"),
+                              (COST_WB_ID, "abstract-cost-by-table.json", "Abstract Security - Cost by Table")]:
+        w_res = {"type": "Microsoft.Insights/workbooks", "apiVersion": "2022-04-01",
+                 "name": f"[guid(parameters('workspace'),'{wid}')]",
+                 "location": "[parameters('workspaceLocation')]", "kind": "shared",
+                 "properties": {"displayName": title, "serializedData": json.dumps(own_workbook(fname)), "version": "1.0",
+                                "category": "sentinel",
+                                "sourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace'))]"}}
+        w_pid = f"[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'{wid}'))]"
+        add_item("Workbook", wid, title, [copy.deepcopy(w_res)], f"Workbook-{wid}", w_pid, "[parameters('deployWorkbooks')]",
+                 [w_res, metadata("Workbook", wid, w_pid, f"Workbook-{wid}")])
+
     # The package record.
     pkg = copy.deepcopy(package)
     # 2023-04-01-preview drops descriptionHtml on write, so Content hub showed an empty Description (measured
@@ -429,8 +455,8 @@ def build():
                    "AbstractEventLogs_CL, optional ASIM routes, lake table and vendor-native tables) is created by the "
                    "same deployment. Content: a data connector tile whose status reads the Abstract table and the ASim "
                    "tables, the ASim_AbstractEvent parser, two analytics rules that read the tables directly and call no "
-                   "workspace function (Defender custom detections cannot call one), a third rule that turns Abstract findings in ASimAlertEventLogs into incidents, three hunting queries, three workbooks (Pipeline "
-                   "Overview, Value &amp; ROI, Sentinel Discovery), three playbooks and three automation rules.</p>"),
+                   "workspace function (Defender custom detections cannot call one), a third rule that turns Abstract findings in ASimAlertEventLogs into incidents, three hunting queries, five workbooks (Pipeline "
+                   "Overview, Value &amp; ROI, Sentinel Discovery, Data Health, Cost by Table), three playbooks and three automation rules.</p>"),
                "dependencies": {"operator": "AND", "criteria": criteria}})
     pkg["properties"] = pp
 

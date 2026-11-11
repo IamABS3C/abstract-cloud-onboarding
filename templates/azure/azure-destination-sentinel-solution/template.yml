@@ -10,11 +10,12 @@ summary: 'One Azure deployment sets up everything Abstract needs to deliver data
   logging. On the same rule it adds the routes you choose: Microsoft''s ASim tables, a store-once option, a cheap
   Auxiliary lake table, and vendor-native tables filled with Microsoft''s own connector transformation (Okta into
   OktaV2_CL). The Content hub package Abstract Security for Microsoft Sentinel is installed with it: a data connector
-  tile, the ASim_AbstractEvent parser, two analytics rules (disabled), three hunting queries, three workbooks, three
+  tile, the ASim_AbstractEvent parser, two analytics rules (disabled), three hunting queries, five workbooks, three
   playbooks and their automation rules. Every content item has its own switch.'
 formats:
 - bicep
 - arm
+- terraform
 - portal-ui
 - script
 depends_on: []
@@ -476,6 +477,7 @@ outputs:
 - nativeVendorTables
 - discoveryReportBlobUrl
 - contentTemplateCount
+- abstractDestination
 verify:
 - check: The outputs carry the three values the Abstract destination needs (after a portal deploy, use the name shown
     under the resource group's Deployments)

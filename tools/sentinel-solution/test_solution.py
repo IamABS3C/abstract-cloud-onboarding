@@ -194,6 +194,31 @@ def main():
     check("Competitive & TCO workbook excluded", "f2a3b4c5-6d7e-5f8a-9b0c-1d2e3f4a5b6c" not in text
           and "TCO Command Center" not in text)
 
+    # 6b. The data health and cost workbooks, and the Terraform wrapper.
+    prices = json.loads((REPO / "tools" / "sentinel_playbook" / "prices.json").read_text())["tiers"]
+    wbs = {r["properties"]["displayName"]: r for r in content["resources"] if r["type"] == "Microsoft.Insights/workbooks"}
+    names = ["Abstract Security - Data Health", "Abstract Security - Cost by Table"]
+    check("data health and cost workbooks installed",
+          all(n in wbs and wbs[n].get("condition") == "[parameters('deployWorkbooks')]" for n in names)
+          and all(sum(1 for r in content["resources"] if r["type"].endswith("contentTemplates")
+                      and r["properties"]["displayName"] == n) == 1 for n in names), str(sorted(wbs)))
+    if all(n in wbs for n in names):
+        health = wbs[names[0]]["properties"]["serializedData"]
+        cost = wbs[names[1]]["properties"]["serializedData"]
+        check("data health workbook reads every Abstract-written table, DCRLogErrors and a refused-rows tile",
+              all(t in health for t in ["AbstractEventLogs_CL", "ASim*Logs", "AbstractEventId", "CollectorHostName", "AWSCloudTrail",
+                                        "OktaV2_CL", "CrowdStrikeHostsV2_CL", "DCRLogErrors", "OperationName", "InputStreamId", "Refused rows"])
+              and '"redBright"' in health and '"green"' in health)
+        check("cost workbook uses Usage, every tier's price from prices.json and says estimate",
+              "Usage" in cost and "IsBillable" in cost and all(str(v["ingest_per_gb"]) in cost for v in prices.values())
+              and cost.lower().count("estimate") >= 3)
+    tfd = HERE / "terraform"
+    tf_ok = all((tfd / f).is_file() for f in ["main.tf", "variables.tf", "outputs.tf", "tests/plan.tftest.hcl"])
+    tf_text = "".join((tfd / f).read_text() for f in ["main.tf", "variables.tf", "outputs.tf"]) if tf_ok else ""
+    check("terraform wrapper deploys azuredeploy.json and passes the outputs through",
+          tf_ok and "azurerm_resource_group_template_deployment" in tf_text and "azuredeploy.json" in tf_text
+          and all(v in tf_text for v in ["nativeVendors", "enabledAnalyticsRules", "enableAutomationRules", "extra_parameters", "abstractDestination"]))
+
     # 7. generated files current
     rc = subprocess.run([sys.executable, str(Path(__file__).resolve().parent / "build_content.py"), "--check"], capture_output=True, text=True)
     check("content.json current (build_content.py --check)", rc.returncode == 0, (rc.stdout + rc.stderr).strip())

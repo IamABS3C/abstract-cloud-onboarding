@@ -7,11 +7,24 @@ from . import Ctx
 
 C = "var(--amber)"
 
+# The two workbooks the solution adds for running the feed. The screenshots come in through the content-workbooks slot.
+WORKBOOKS = (
+    '<h3>Two workbooks to watch the feed</h3>'
+    '<p>Open them in <b>Microsoft Sentinel</b> &rsaquo; <b>Workbooks</b> &rsaquo; <b>My workbooks</b>.</p>'
+    '<ul>'
+    '<li><b>Abstract Security - Data Health</b> shows the rows Abstract wrote to each table every hour, across the Abstract table, '
+    'the ASim tables and the vendor tables, and what Azure refused, by operation and stream. A tile at the top is green when '
+    'nothing was refused. A table that stops growing while Abstract still sends is the first sign of a problem.</li>'
+    '<li><b>Abstract Security - Cost by Table</b> shows what each table ingested, from the <code>Usage</code> table, and an '
+    'estimate of what that costs at Azure list prices for East US. It cannot read a table\'s plan, so choose the plan at the top '
+    '(Analytics by default). Every dollar figure is an estimate.</li></ul>'
+)
+
 
 def view(edition: Edition, ctx: Ctx) -> View:
     p = guide_parts()["content"]
     hook = ctx.slots.get("content-workbooks", "")
     body = (f'<section class="blk"><div class="wrap gd">{p["body"]}'
-            f'<div id="content-workbooks" data-hook="content-workbooks">{hook}</div></div></section>')
+            f'<div id="content-workbooks" data-hook="content-workbooks">{WORKBOOKS}{hook}</div></div></section>')
     return View("content", "Content", C, "03 · Build · Content", 'Rules, workbooks and playbooks, <span class="bar">on.</span>', p["lede"],
                 list(p["toc"]), body)
