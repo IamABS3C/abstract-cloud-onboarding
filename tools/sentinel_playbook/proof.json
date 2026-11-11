@@ -117,7 +117,11 @@
     },
     "real_findings_landed": {
       "value": "25/25",
-      "evidence": "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/79b-findings-landed.txt"
+      "evidence": "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/79b-findings-landed.txt",
+      "also_evidence": [
+        "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/79-findings-replay.txt"
+      ],
+      "note": "Runs realfind-1958 (2026-11-09) and realfind-11101604 (2026-11-10): 25 sent in each (79 records the 11101604 send), 25 in ASimAlertEventLogs each, 0 in the Abstract table (79b)."
     }
   }
 }

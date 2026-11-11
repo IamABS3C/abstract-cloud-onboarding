@@ -1,8 +1,11 @@
 """The playbook's source catalog: 21 sources, recommendations only where lab proof exists."""
 import json
+import os
 import re
 from dataclasses import replace
 from pathlib import Path
+
+import pytest
 
 from tools.sentinel_playbook.catalog import SOURCES, load_lane_names, load_proof, validate
 
@@ -81,10 +84,6 @@ def test_proof_file_shape_and_evidence_paths():
         assert set(p) - {"note"} == {"table", "rows_sent", "rows_landed", "refused", "run", "evidence"}, sid
         assert 0 < p["rows_landed"] <= p["rows_sent"], sid
         assert p["refused"] == 0, sid
-        ev = p["evidence"]
-        if ev.startswith("report-output/"):
-            continue  # lives in the customer-os checkout, outside this repo
-        assert (REPO / ev).is_file(), (sid, ev)
     for k, f in PROOF_DATA["facts"].items():
         assert "value" in f and f["evidence"], k
     assert PROOF_DATA["facts"]["dataflows"]["value"] == 19
@@ -104,13 +103,15 @@ def test_dataflow_fact_matches_the_dcr_evidence():
 
 
 def test_proof_evidence_files_exist():
-    import pytest
-    customer_os = Path("/Users/mherbert/Documents/GitHub/abstract-customer-os")
-    entries = [p["evidence"] for p in PROOF_DATA["sources"].values()] + [f["evidence"] for f in PROOF_DATA["facts"].values()]
+    root = Path(os.environ.get("ABSTRACT_CUSTOMER_OS", Path.home() / "Documents/GitHub/abstract-customer-os"))
+    entries = [p["evidence"] for p in PROOF_DATA["sources"].values()]
+    for f in PROOF_DATA["facts"].values():
+        entries += [f["evidence"], *f.get("also_evidence", [])]
+    external = [e for e in entries if e.startswith("report-output/")]
     for ev in entries:
-        if ev.startswith("report-output/"):
-            if not customer_os.is_dir():
-                continue
-            assert (customer_os / ev).is_file(), ev
-        else:
+        if not ev.startswith("report-output/"):
             assert (REPO / ev).is_file(), ev
+    if external and not root.is_dir():
+        pytest.skip("report-output checkout not present: set ABSTRACT_CUSTOMER_OS")
+    for ev in external:
+        assert (root / ev).is_file(), ev
