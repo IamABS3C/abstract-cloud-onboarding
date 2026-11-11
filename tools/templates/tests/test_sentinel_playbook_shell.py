@@ -71,3 +71,14 @@ def test_data_emitted():
     data_pos = html.index("window.CATALOG")
     router_pos = html.index("function show()")
     assert data_pos < router_pos
+
+
+def test_router_section_hash():
+    from tools.sentinel_playbook.shell import ROUTER_JS
+
+    assert "closest(\".view\")" in ROUTER_JS and "scrollIntoView" in ROUTER_JS
+    views = _views()
+    views[2] = View("plan", "Plan", "var(--amber)", "k", "Plan", "l", [("plan-x", "X")], "<p>b</p>")
+    html = render(views, Edition("Test", None, None, True))
+    plan = re.search(r'<section class="view" data-view="plan"[^>]*>(.*?)</section>\s*<section class="view"', html, re.S).group(1)
+    assert 'href="#plan-x"' in plan and plan.count('id="plan-x"') == 1
