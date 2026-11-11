@@ -1,0 +1,154 @@
+"""Page shell for the Abstract x Microsoft Sentinel playbook: one static, single-file HTML page."""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass
+from html import escape
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[1]
+LOGO_PATH = REPO / "docs/public/brand/abstract-logo-white.svg"
+
+# (id, label, colour var). Stage colours: Discover teal, Plan amber, Build pink, Prove blue.
+TABS: list[tuple[str, str, str]] = [
+    ("start", "Start", "var(--pink)"),
+    ("discover", "Discover", "var(--teal)"),
+    ("plan", "Plan", "var(--amber)"),
+    ("build", "Build", "var(--pink)"),
+    ("sources", "Sources", "var(--pink)"),
+    ("content", "Content", "var(--amber)"),
+    ("prove", "Prove", "var(--blue)"),
+    ("compare", "How others do it", "var(--blue)"),
+    ("automate", "Automate", "var(--mute)"),
+    ("resources", "Resources", "var(--teal)"),
+]
+
+FONTS = ("https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700"
+         "&family=Barlow+Semi+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600"
+         "&family=Caveat+Brush&display=swap")
+
+ANNOUNCEMENT = "Microsoft's own rules, workbooks and user behaviour analytics, running on everything Abstract sends you →"
+
+# The mockup's hash router, unchanged.
+ROUTER_JS = (
+    'function show(){var h=(location.hash||"#start").slice(1);var hit=false;'
+    'document.querySelectorAll(".view").forEach(function(v){var on=v.dataset.view===h;v.hidden=!on;hit=hit||on});'
+    'if(!hit)document.querySelector(\'[data-view="start"]\').hidden=false;'
+    'document.querySelectorAll(".rail a").forEach(function(a){a.classList.toggle("on",a.getAttribute("href")==="#"+(hit?h:"start"))});'
+    'scrollTo(0,0)}\n'
+    'addEventListener("hashchange",show);show();\n'
+)
+
+
+@dataclass
+class View:
+    id: str
+    label: str
+    color: str
+    kicker: str
+    title_html: str
+    lede: str
+    toc: list[tuple[str, str]]
+    body: str
+
+
+@dataclass
+class Edition:
+    name: str
+    customer: str | None
+    report: dict | None
+    public: bool
+
+
+def _paths(svg: str) -> list[str]:
+    return re.findall(r"<path\b[^>]*/>", svg)
+
+
+def logo_svg() -> str:
+    """The official white lockup, verbatim, with a class for the header CSS."""
+    svg = LOGO_PATH.read_text().strip()
+    return svg.replace("<svg", '<svg class="logo" role="img" aria-label="Abstract"', 1)
+
+
+def mark_svg() -> str:
+    """The standalone mark: the lockup's first four paths plus the gradient they reference, ids prefixed mk-."""
+    svg = LOGO_PATH.read_text()
+    paths = _paths(svg)[1:5]  # path 0 is the mask rectangle
+    grad = re.search(r"<linearGradient\b.*?</linearGradient>", svg, re.S).group(0)
+    inner = grad + "".join(paths)
+    ids = set(re.findall(r'id="([^"]+)"', inner))
+    for i in ids:
+        inner = inner.replace(f'id="{i}"', f'id="mk-{i}"').replace(f"url(#{i})", f"url(#mk-{i})")
+    return inner
+
+
+def _data_script(data: dict | None) -> str:
+    if not data:
+        return ""
+    lines = []
+    for key, value in data.items():
+        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", key):
+            raise ValueError(f"data key is not a JS identifier: {key!r}")
+        blob = json.dumps(value, ensure_ascii=False).replace("</", "<\\/").replace("<!--", "<\\!--")
+        lines.append(f"window.{key} = {blob};")
+    return "<script>\n" + "\n".join(lines) + "\n</script>\n"
+
+
+def _rail() -> str:
+    links = "\n".join(
+        f'    <a href="#{tid}" data-tab="{tid}" style="--c:{colour}"><b>{i:02d}</b>{escape(label)}</a>'
+        for i, (tid, label, colour) in enumerate(TABS)
+    )
+    return f'  <nav class="wrap rail">\n{links}\n  </nav>'
+
+
+def _view(v: View) -> str:
+    toc = "".join(f'<a href="#{escape(a)}">{escape(t)}</a>' for a, t in v.toc)
+    head = (
+        f'<section class="blk vhead" style="border-top:0"><div class="wrap">'
+        f'<p class="kick" style="--c:{v.color}">{escape(v.kicker)}</p>'
+        f'<h2 class="disp">{v.title_html}</h2>'
+        f'<p class="lead">{escape(v.lede)}</p>'
+        + (f'<nav class="toc">{toc}</nav>' if toc else "")
+        + "</div></section>"
+    )
+    return f'<section class="view" data-view="{escape(v.id)}" hidden>\n{head}\n{v.body}\n</section>'
+
+
+def render(views: list[View], edition: Edition, data: dict | None = None) -> str:
+    css = (HERE / "theme.css").read_text()
+    robots = "" if edition.public else '<meta name="robots" content="noindex">\n'
+    for_label = escape(edition.name)
+    who = f" · prepared for {escape(edition.customer)}" if edition.customer else ""
+    ordered = {v.id: v for v in views}
+    missing = [t[0] for t in TABS if t[0] not in ordered]
+    if missing:
+        raise ValueError(f"no view for tabs: {missing}")
+    body = "\n".join(_view(ordered[t[0]]) for t in TABS)
+    # Markers views use to place the official artwork, as in the approved mockup.
+    body = body.replace("@@LOGO@@", logo_svg()).replace("@@MARK@@", mark_svg())
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abstract to Microsoft Sentinel</title>
+{robots}<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="{FONTS}">
+<style>
+{css}</style></head>
+<body>
+<div class="ann">{ANNOUNCEMENT}</div>
+<header class="top">
+  <div class="wrap topin"><a href="#start">{logo_svg()}</a><span class="for">Microsoft Sentinel playbook</span><span class="sp"></span>
+    <a class="cta ghost" href="#resources">PDF <i>↓</i></a><a class="cta" href="#plan">Build your plan <i>→</i></a></div>
+{_rail()}
+</header>
+
+<main>
+{body}
+</main>
+<footer><div class="wrap">Abstract Security · Microsoft Sentinel playbook · {for_label}{who} · every number on this page is measured in Abstract's lab or labelled an example</div></footer>
+{_data_script(data)}<script>
+{ROUTER_JS}</script>
+</body></html>
+"""
