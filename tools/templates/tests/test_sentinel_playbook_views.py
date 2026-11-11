@@ -1,0 +1,215 @@
+"""The Sentinel playbook's Start, Discover, Plan, Prove, Compare, Automate and Resources views."""
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from tools.sentinel_playbook.catalog import SOURCES
+from tools.sentinel_playbook.shell import TABS, Edition, render
+
+REPO = Path(__file__).resolve().parents[3]
+PB = REPO / "tools/sentinel_playbook"
+REAL = ["start", "discover", "plan", "prove", "compare", "automate", "resources"]
+PUBLIC = Edition("Public edition", None, None, True)
+
+
+@pytest.fixture(scope="module")
+def ctx():
+    from tools.sentinel_playbook.views import load_ctx
+
+    return load_ctx()
+
+
+@pytest.fixture(scope="module")
+def views(ctx):
+    from tools.sentinel_playbook.views import all_views
+
+    return {v.id: v for v in all_views(PUBLIC, ctx)}
+
+
+@pytest.fixture(scope="module")
+def page(tmp_path_factory):
+    from tools.sentinel_playbook.build import build
+
+    return build(tmp_path_factory.mktemp("pb")).read_text(encoding="utf-8")
+
+
+def _view_html(page_html, vid):
+    m = re.search(rf'<section class="view" data-view="{vid}"[^>]*>(.*?)\n</section>\n(?=<section class="view"|</main>)', page_html, re.S)
+    assert m, f"view {vid} not in page"
+    return m.group(1)
+
+
+def test_every_tab_has_view(views):
+    assert list(views) == [t[0] for t in TABS]
+    for vid in REAL:
+        v = views[vid]
+        assert "Content arrives in a later task" not in v.body and "placeholder</span>" not in v.title_html, vid
+        assert v.toc, f"{vid} has no contents"
+        for anchor, _ in v.toc:
+            assert f'id="{anchor}"' in v.body, f"{vid}: toc anchor {anchor} has no section"
+
+
+def test_facts_come_from_proof(views, ctx):
+    start = views["start"].body
+    stats = re.search(r'<div class="stats">(.*?)</div>\s*</div></section>', start, re.S).group(1)
+    shown = re.findall(r'<div class="n"[^>]*>(.*?)</div>', stats)
+    shown = [re.sub(r"<[^>]+>", "", s).strip() for s in shown]
+    facts = {str(f["value"]) for f in ctx.proof["facts"].values()}
+    assert len(shown) == 4
+    for n in shown:
+        assert n in facts, f"Start shows {n!r}, which is not a proof.json fact"
+    assert shown == ["19", "11", "0", "25/25"]
+
+
+def test_start_story_and_panel(views):
+    v = views["start"]
+    text = re.sub(r"<[^>]+>", " ", v.title_html + v.body)
+    text = re.sub(r"\s+", " ", text)
+    assert "Others ship data. We make Sentinel work." in text
+    assert "One deployment, every step with the role that does it" in text
+    assert "Filled in by one connect script after the deployment" in text
+    assert "One query that must return nothing" in text
+    assert "@@MARK@@" in v.body  # the official mark at the centre of the lanes
+    assert 'src="data:image/webp;base64,' in v.body
+    for stage in ("Discover", "Plan", "Build", "Prove"):
+        assert f"<h4>{stage}</h4>" in v.body
+
+
+def test_architecture_image_is_committed():
+    img = PB / "assets/architecture-dark.webp"
+    assert img.is_file() and img.read_bytes()[8:12] == b"WEBP"
+
+
+def test_compare_rows_cited():
+    rows = json.loads((PB / "compare.json").read_text(encoding="utf-8"))
+    assert len(rows) >= 20
+    for r in rows:
+        assert set(r) >= {"vendor", "topic", "quote", "url", "retrieved"}, r
+        assert r["url"].startswith("https://"), r
+        assert r["retrieved"] >= "2026-11-11", r
+        assert r["quote"].strip() and r["vendor"].strip() and r["topic"].strip()
+        assert "silent" not in r["quote"].lower()
+    assert any(r["vendor"] == "Microsoft" for r in rows), "no 'What Microsoft offers natively' rows"
+
+
+def test_compare_view_groups_by_topic_with_abstract_row(views):
+    body = views["compare"].body
+    rows = json.loads((PB / "compare.json").read_text(encoding="utf-8"))
+    for topic in {r["topic"] for r in rows}:
+        assert topic in body
+    assert "What Microsoft offers natively" in body
+    abstract_links = re.findall(r'<tr class="abs">.*?</tr>', body, re.S)
+    assert abstract_links and all(re.search(r'href="#[a-z]+"', a) for a in abstract_links)
+    # Never a URL as link text.
+    assert not re.search(r">\s*https?://", body)
+
+
+def _banned_hits(text):
+    from tools.sentinel_playbook.wording import banned_hits
+
+    return banned_hits(text)
+
+
+def test_no_banned_words(page):
+    from tools.sentinel_playbook.wording import visible_text
+
+    assert _banned_hits(visible_text(page)) == []
+    # Text the page renders in the browser from data.
+    for s in SOURCES:
+        strings = [s.name, s.reason or "", s.no_lake_reason or ""]
+        for o in s.options:
+            strings += [o.where, o.gives, o.costs, *o.lights]
+        assert _banned_hits(" ".join(strings)) == [], s.id
+    rows = json.loads((PB / "compare.json").read_text(encoding="utf-8"))
+    assert _banned_hits(" ".join(r["quote"] + " " + r["vendor"] + " " + r["topic"] for r in rows)) == []
+    assert _banned_hits((PB / "ui.js").read_text(encoding="utf-8")) == []
+
+
+def test_banned_list_copied_from_guide():
+    from tools.sentinel_playbook.wording import BANNED
+
+    assert BANNED == ["TODO", "TBD", "to confirm", "defect", "workaround", "lorem", "—", " gap", "github", "IamABS3C", "not built",
+                      "untested", "not yet", "unverified", "limitation"]
+
+
+def test_print_includes_all_views(page):
+    css = (PB / "print.css").read_text(encoding="utf-8")
+    assert re.search(r"@media\s+print\s*\{[^@]*\.view\[hidden\]\s*\{\s*display\s*:\s*block", css)
+    assert ".print-cover" in css and ".print-toc" in css and ".print-head" in css
+    assert css.strip() in page
+    assert page.index("--pink:#FF216B") < page.index(css.strip()[:40])  # after theme.css, so it wins
+    cover = re.search(r'<div class="print-cover">(.*?)</div>\s*<nav class="print-toc"', page, re.S).group(1)
+    assert 'class="logo"' in cover and "data:image/webp;base64," in cover
+    toc = re.search(r'<nav class="print-toc">(.*?)</nav>', page, re.S).group(1)
+    for tid, label, _ in TABS:
+        assert f'href="#{tid}"' in toc
+
+
+def test_discover_deploy_link_matches_readme(views):
+    from tools.sentinel_playbook.guide_content import DEPLOY_DISCOVERY
+
+    readme = (REPO / "templates/azure/azure-destination-sentinel-discovery/README.md").read_text()
+    assert f"]({DEPLOY_DISCOVERY})" in readme
+    body = views["discover"].body
+    assert f'href="{DEPLOY_DISCOVERY}"' in body
+    for f in ("report.html", "inventory.zip", "csv/*.csv", "summary.json", "read_errors.csv"):
+        assert f in body
+    assert 'id="discover-steps"' in body
+    assert re.search(r'<input[^>]+type="file"[^>]+id="report-file"', body)
+
+
+def test_plan_view_mounts(views):
+    body = views["plan"].body
+    for el in ("plan-grid", "plan-cards", "plan-est", "plan-flows", "plan-download", "plan-copy", "plan-conflicts", "plan-nolake"):
+        assert f'id="{el}"' in body, el
+    assert "CommonSecurityLog" in body and "counts all its sources together" in body
+
+
+def test_prove_view(views):
+    from tools.sentinel_playbook.guide_content import VERIFY_KQL
+
+    body = views["prove"].body
+    assert "DCRLogErrors" in VERIFY_KQL and "union isfuzzy=true" in VERIFY_KQL
+    from html import escape
+
+    assert escape(VERIFY_KQL) in body
+    assert "total sent by the destination equals total rows across the tables" in body.lower()
+    assert "az monitor data-collection rule show" in body and "--query dataFlows" in body
+    assert 'id="drift-flows"' in body
+
+
+def test_automate_view(views):
+    body = views["automate"].body
+    assert "az deployment group create" in body and "--parameters @plan.parameters.json" in body
+    assert 'data-hook="automate-terraform"' in body and 'data-hook="automate-connect"' in body
+    assert "Codeless Connector" in body and "Logs Ingestion API" in body
+
+
+def test_resources_view(views):
+    body = views["resources"].body
+    links = re.findall(r'href="(https://[^"]+)"', body)
+    assert len(links) >= 20
+    assert all(l.startswith("https://learn.microsoft.com/") for l in links)
+    for tid, label, _ in TABS:
+        if tid != "resources":
+            assert f'data-tab-links="{tid}"' in body, tid
+
+
+def test_option_tables_unique_per_source_except_windows():
+    for s in SOURCES:
+        tables = [o.table for o in s.options]
+        if s.id == "windows-security-events":
+            assert len(set(tables)) == 1  # both options write SecurityEvent: the UI keys on table and where
+            continue
+        assert len(tables) == len(set(tables)), s.id
+
+
+def test_build_page_works(page):
+    assert 'rel="icon" href="data:image/svg+xml' in page
+    for vid in REAL:
+        assert "Content arrives in a later task" not in _view_html(page, vid)
+    assert "window.LANES = " in page and "window.EXAMPLE_VOLUMES = " in page
+    assert page.count("@@") == 0
+

@@ -1,0 +1,88 @@
+"""Automate: deploy the solution from the command line with the plan's parameters file, read the outputs the destination needs,
+and the two other ways in: the Codeless Connector Framework push connector and the Logs Ingestion API directly.
+Facts on the push connector come from tools/sentinel-ccf/ASSESSMENT.md (lab, 2026-11-08). Slots automate-terraform and
+automate-connect are left for the Terraform wrapper and the connect script."""
+from __future__ import annotations
+
+from html import escape as e
+
+from ..shell import Edition, View
+from . import Ctx
+from ._html import beside, code, section, shot, steps
+
+C = "var(--mute)"
+NAME = "azure-destination-sentinel-solution"
+
+WHAT_IF = (f"az deployment group what-if \\\n  --resource-group <resource-group> --name {NAME} \\\n"
+           "  --template-file azuredeploy.json \\\n  --parameters @plan.parameters.json \\\n"
+           "  --parameters workspaceName=<workspace> principalId=<abstract-app-object-id>")
+CREATE = WHAT_IF.replace("what-if", "create", 1)
+BICEP = CREATE.replace("azuredeploy.json", "main.bicep")
+OUTPUTS = f"az deployment group show \\\n  --resource-group <resource-group> --name {NAME} \\\n  --query properties.outputs"
+DEPLOY_SH = "./deploy.sh <resource-group> --parameters @plan.parameters.json\n./deploy.sh <resource-group> --yes --parameters @plan.parameters.json"
+
+DESTINATION = [
+    ("dataCollectionEndpointUrl", "Output of the deployment"),
+    ("dataCollectionRuleImmutableId", "Output of the deployment"),
+    ("logStreamName", "Output of the deployment: Custom-AbstractEventLogs_CL"),
+    ("Client ID, secret, tenant ID", "The Abstract app's Entra registration"),
+]
+
+
+def view(edition: Edition, ctx: Ctx) -> View:
+    cli = steps([
+        ("Export the plan", 'On the <a href="#plan">Plan</a> tab, select <b>Download parameters</b>. It saves <code>plan.parameters.json</code>.', None),
+        ("Preview the change", "<code>what-if</code> shows what the deployment would create or change, and changes nothing.", None),
+        ("Deploy", "<code>create</code> runs the same deployment. A second <code>--parameters</code> adds the values the plan does not set.", None),
+        ("Read the outputs", "The deployment's outputs carry the values the Abstract destination needs.", None),
+    ])
+    cmds = (code(WHAT_IF, "Azure CLI · preview") + code(CREATE, "Azure CLI · deploy the ARM template")
+            + code(BICEP, "Azure CLI · or deploy the Bicep source") + code(OUTPUTS, "Azure CLI · read the outputs"))
+    script = (
+        '<p class="fine">The template folder also carries <code>deploy.sh</code>, which runs the preview, and the deployment with <code>--yes</code>. '
+        "It runs from its own folder, so put <code>plan.parameters.json</code> next to it. "
+        "On a new workspace with ASIM on, Azure can refuse the first rule with <code>InvalidOutputTable</code> while Microsoft Sentinel creates the ASIM "
+        "tables; the script then waits 3 minutes and deploys once more.</p>" + code(DEPLOY_SH, "Shell")
+    )
+    dest_rows = "".join(f"<tr><th scope=\"row\"><code>{e(k)}</code></th><td>{e(v)}</td></tr>" for k, v in DESTINATION)
+    dest = (f'<div class="tblwrap"><table class="tbl"><thead><tr><th>Destination field</th><th>Where it comes from</th></tr></thead>'
+            f'<tbody>{dest_rows}</tbody></table></div>'
+            '<p class="fine">The Abstract app needs <b>Monitoring Metrics Publisher</b> on the Data Collection Rule only: all the Logs Ingestion API needs. '
+            'It cannot read data or change the rule. The deployment grants it when <code>principalId</code> is set.</p>')
+    ways = (
+        '<div class="choose ways">'
+        '<div class="opt rec"><span class="badge">Default</span><h4>One-deploy solution</h4><code>azuredeploy.json · main.bicep</code>'
+        '<div class="gc"><div class="g"><b>Gives you</b>The data plane and the Abstract content in one deployment, every route a parameter, '
+        'from the portal form or the command line, with DCR error logging on.</div>'
+        '<div class="c"><b>Costs you</b>An Entra app for Abstract, created by you or by the app template.</div></div>'
+        '<div class="lights"><span>Bicep</span><span>ARM</span><span>az CLI</span></div></div>'
+        '<div class="opt"><h4>Codeless Connector push</h4><code>Content hub data connector</code>'
+        '<div class="gc"><div class="g"><b>Gives you</b>One Deploy click on the connector page. In Abstract\'s lab it created the Entra app and secret, '
+        'the endpoint, a rule with 12 dataflows, the tables and the role.</div>'
+        '<div class="c"><b>Costs you</b>Preview, deployed from Microsoft Sentinel in the Azure portal. The routes are set when the package is built, '
+        'not at Deploy, and the secret lasts two years.</div></div>'
+        '<div class="lights"><span>Azure portal</span><span>Preview</span></div></div>'
+        '<div class="opt"><h4>Logs Ingestion API</h4><code>DCE · DCR · stream</code>'
+        '<div class="gc"><div class="g"><b>Gives you</b>The API the Abstract destination sends with: one endpoint, one rule, one stream, '
+        'and the rule\'s dataflows decide each table.</div>'
+        '<div class="c"><b>Costs you</b>You create and keep the endpoint, rule, tables and role yourself.</div></div>'
+        '<div class="lights"><span>REST</span><span>Monitoring Metrics Publisher</span></div></div>'
+        '</div>'
+    )
+    tf = ctx.slots.get("automate-terraform", "")
+    connect = ctx.slots.get("automate-connect", "")
+    body = (
+        section("automate-cli", "Automate · command line", 'Deploy your plan <span class="bar">as code.</span>',
+                "The solution is one Bicep file, compiled to one ARM template. Your plan's parameters file sets its routes.",
+                beside(cli, cmds) + script, C)
+        + f'<div data-hook="automate-terraform">{tf}</div>'
+        + section("automate-outputs", "Automate · outputs", 'The values the destination <span class="bar">needs.</span>', None,
+                  beside(dest, shot(ctx.shots.get("ms-deploy-outputs"), "A deployment's outputs page",
+                                    "Example Azure tenant · the deployment's Outputs")), C)
+        + f'<div data-hook="automate-connect">{connect}</div>'
+        + section("automate-ways", "Automate · three ways in", 'Choose how Azure <span class="bar">gets built.</span>',
+                  "Every way ends in the same place: a Data Collection Rule that writes each event to its table through the Logs Ingestion API.", ways, C)
+    )
+    return View("automate", "Automate", C, "Automate", 'Every click, <span class="bar">as code.</span>',
+                "The same deployment from the command line, with the parameters file from your plan, and the other ways to build the Azure side.",
+                [("automate-cli", "Command line"), ("automate-outputs", "Destination values"), ("automate-ways", "Three ways in")], body)

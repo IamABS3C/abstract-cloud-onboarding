@@ -1,0 +1,310 @@
+/* Page script for the Sentinel playbook: wires the Plan, Discover and Prove views to window.PB (app.js).
+   Choices and a loaded report are kept in this browser only (localStorage), choices keyed by source id and option table. */
+(function () {
+  "use strict";
+  var PB = window.PB;
+  if (!PB || typeof document === "undefined") return;
+  var CAT = Array.isArray(window.CATALOG) ? window.CATALOG : [];
+  var PROOF = window.PROOF || { sources: {} };
+  var PRICES = window.PRICES || {};
+  var COLOURS = window.FAMILY_COLOURS || {};
+  var EXAMPLE = window.EXAMPLE_VOLUMES || {};
+  var K_CHOICES = "pb.choices.v1", K_REPORT = "pb.report.v1", K_SEL = "pb.selected.v1";
+
+  function load(k) { try { var v = window.localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+  function save(k, v) {
+    try { if (v === null) window.localStorage.removeItem(k); else window.localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* storage off */ }
+  }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s === null || s === undefined ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function usd(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
+  function gb(n) { return n < 1 ? n.toFixed(2) : n < 10 ? n.toFixed(1) : Math.round(n).toLocaleString("en-US"); }
+  var byId = {};
+  CAT.forEach(function (s) { byId[s.id] = s; });
+
+  /* ---- state ---- */
+  var choices = Object.assign({}, PB.defaultChoices(), PB.resolveChoices(load(K_CHOICES)));
+  var report = null;
+  if (window.REPORT) {
+    var r0 = PB.loadReport(window.REPORT);
+    report = { file: "Your discovery report", volumes: r0.volumes, sources: r0.sources, unknown: r0.unknown, tables: Object.keys(r0.volumes).length + r0.unknown.length };
+  } else {
+    report = load(K_REPORT);
+    if (!report || typeof report.volumes !== "object") report = null;
+  }
+  var selected = load(K_SEL);
+  if (!byId[selected]) selected = CAT.length ? CAT[0].id : null;
+
+  function plan() { return PB.planFromChoices(choices); }
+  function conflicts() { return PB.conflicts(choices); }
+
+  /* ---- copy and print ---- */
+  function copyText(text, done) {
+    var fallback = function () {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      done(ok);
+    };
+    try {
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback);
+      else fallback();
+    } catch (e) { fallback(); }
+  }
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest ? ev.target.closest("[data-copy]") : null;
+    if (b) {
+      var pre = b.closest(".code").querySelector("pre");
+      copyText(pre.textContent, function (ok) { b.textContent = ok ? "Copied" : "Select and copy"; setTimeout(function () { b.textContent = "Copy"; }, 1600); });
+      return;
+    }
+    var p = ev.target.closest ? ev.target.closest("[data-print]") : null;
+    if (p) { ev.preventDefault(); window.print(); }
+  });
+
+  /* ---- Plan: grid ---- */
+  function tileLabel(s) {
+    var o = s.options[choices[s.id]];
+    if (!o) return s.default_table;
+    return s.keep_on_microsoft && o.table !== "AbstractEventLogs_CL" && o.where.indexOf("Keep") === 0 ? s.default_table : o.table;
+  }
+  function renderGrid() {
+    var grid = $("plan-grid");
+    if (!grid) return;
+    var fams = [], groups = {};
+    CAT.forEach(function (s) { if (!groups[s.family]) { groups[s.family] = []; fams.push(s.family); } groups[s.family].push(s); });
+    var hit = {};
+    conflicts().forEach(function (c) { hit[c.source] = (hit[c.source] || []).concat(c.message); });
+    var inRep = {};
+    ((report && report.sources) || []).forEach(function (id) { inRep[id] = true; });
+    grid.innerHTML = fams.map(function (f) {
+      var c = COLOURS[f] || "var(--pink)";
+      return '<div class="cat"><p class="cl" style="--c:' + c + '">' + esc(f) + "</p>" + groups[f].map(function (s) {
+        var cls = "src" + (s.keep_on_microsoft ? " keep" : "") + (s.id === selected ? " on" : "") + (hit[s.id] ? " conf" : "");
+        var flags = (inRep[s.id] ? '<i class="inrep" title="In your report">report</i>' : "") +
+          (hit[s.id] ? '<i class="warn" title="' + esc(hit[s.id].join(" ")) + '">check</i>' : "");
+        return '<button type="button" class="' + cls + '" data-s="' + esc(s.id) + '" style="--c:' + c + '" aria-pressed="' + (s.id === selected) + '">' +
+          "<b>" + esc(s.name) + "</b>" + flags + "<span>" + esc(tileLabel(s)) + "</span></button>";
+      }).join("") + "</div>";
+    }).join("");
+  }
+
+  /* ---- Plan: option cards ---- */
+  function proofLine(s, o) {
+    var p = PROOF.sources && PROOF.sources[s.id];
+    if (!p || p.table !== o.table) return "";
+    var rest = p.rows_sent - p.rows_landed;
+    var tail = rest > 0 && p.note ? "; the other " + rest + " matched no route and landed in the Abstract table" : "";
+    return '<p class="proof">Lab run: ' + p.rows_landed + " of " + p.rows_sent + " rows landed in " + esc(p.table) + ", " + p.refused + " refused" + tail + ".</p>";
+  }
+  function renderCards() {
+    var s = byId[selected];
+    var cards = $("plan-cards");
+    if (!s || !cards) return;
+    $("plan-selh").innerHTML = 'Where should <span class="bar">' + esc(s.name) + "</span> land?";
+    var keep = $("plan-keep");
+    keep.hidden = !s.keep_on_microsoft;
+    keep.innerHTML = s.keep_on_microsoft ? "<b>Keep it on Microsoft.</b> " + esc(s.reason) : "";
+    cards.innerHTML = s.options.map(function (o, i) {
+      var rec = o.recommended && PROOF.sources && PROOF.sources[s.id];
+      var picked = choices[s.id] === i;
+      return '<div class="opt' + (rec ? " rec" : "") + (picked ? " picked" : "") + '" role="button" tabindex="0" aria-pressed="' + picked + '" data-i="' + i + '">' +
+        (rec ? '<span class="badge">Recommended</span>' : "") + (picked ? '<span class="mine">Your choice</span>' : "") +
+        "<h4>" + esc(o.where) + "</h4><code>" + esc(o.table) + "</code>" +
+        '<div class="gc"><div class="g"><b>Gives you</b>' + esc(o.gives) + '</div><div class="c"><b>Costs you</b>' + esc(o.costs) + "</div></div>" +
+        '<div class="lights">' + o.lights.map(function (x) { return "<span>" + esc(x) + "</span>"; }).join("") + "</div>" +
+        (rec ? proofLine(s, o) : "") + "</div>";
+    }).join("");
+    var nl = $("plan-nolake");
+    nl.hidden = !s.no_lake_reason;
+    nl.innerHTML = s.no_lake_reason ? "<b>No data lake option.</b> " + esc(s.no_lake_reason) : "";
+    var mine = conflicts().filter(function (c) { return c.source === s.id; });
+    $("plan-conflicts").innerHTML = mine.map(function (c) { return '<p class="conflict">' + esc(c.message) + "</p>"; }).join("");
+  }
+
+  /* ---- Plan: estimate ---- */
+  function volumes() {
+    if (report && report.volumes && Object.keys(report.volumes).length) return { v: report.volumes, mine: true };
+    return { v: EXAMPLE, mine: false };
+  }
+  function renderEstimate() {
+    var box = $("plan-est");
+    if (!box) return;
+    var vol = volumes();
+    var est = PB.estimate(vol.v, plan(), PRICES);
+    var tag = vol.mine ? '<span class="chip rep">from your report</span>' : '<span class="chip ex">example volumes</span>';
+    var saved = est.before - est.after;
+    var rows = est.perTable.map(function (t) {
+      return "<tr><th scope=\"row\"><code>" + esc(t.table) + "</code></th><td>" + gb(t.gbDay) + "</td><td>" + (t.tier === "lake" ? "Data lake" : "Analytics") +
+        "</td><td>" + usd(t.usdMonth) + "</td></tr>";
+    }).join("");
+    var unknown = vol.mine && report.unknown && report.unknown.length
+      ? '<p class="fine">' + report.unknown.length + " table" + (report.unknown.length === 1 ? " in your report is" : "s in your report are") +
+        " outside this playbook's sources and left out of the estimate.</p>" : "";
+    box.innerHTML =
+      '<div class="esthead">' + tag + '<span class="chip">estimate</span></div>' +
+      '<div class="estnums">' +
+      '<div class="estn"><small>All on the Analytics tier · estimate</small><b>' + usd(est.before) + "</b><span>per month</span></div>" +
+      '<div class="estn"><small>With your plan · estimate</small><b>' + usd(est.after) + "</b><span>per month</span></div>" +
+      '<div class="estn hi"><small>Difference · estimate</small><b>' + usd(saved) + "</b><span>per month</span></div></div>" +
+      '<div class="tblwrap"><table class="tbl"><thead><tr><th>Table</th><th>GB per day' + (vol.mine ? "" : " (example)") +
+      "</th><th>Tier</th><th>USD per month (estimate)</th></tr></thead><tbody>" + rows + "</tbody></table></div>" + unknown +
+      '<p class="fine">List prices for ' + esc(PRICES.region || "") + ", read " + esc(String(PRICES.retrieved_utc || "").slice(0, 10)) +
+      " from the Azure Retail Prices API: Analytics $" + esc(PRICES.tiers && PRICES.tiers.analytics ? PRICES.tiers.analytics.ingest_per_gb : "") +
+      " and data lake $" + esc(PRICES.tiers && PRICES.tiers.lake ? PRICES.tiers.lake.ingest_per_gb : "") +
+      " per GB ingested, " + (PRICES.days_per_month || 30.4) + " days a month. Retention, commitment tiers and benefits are left out.</p>";
+  }
+
+  /* ---- Plan: dataflows and export ---- */
+  function renderFlows() {
+    var box = $("plan-flows");
+    if (!box) return;
+    var p = plan(), n = p.dataflows, pct = Math.min(100, (n / 20) * 100);
+    var all = conflicts();
+    box.innerHTML = '<div class="meter' + (n > 20 ? " over" : "") + '"><i style="width:' + pct + '%"></i></div>' +
+      '<p class="flowtxt"><b>' + n + "</b> of 20 dataflows: 1 for the Abstract table, " + p.asimSchemas.length + " ASIM, " +
+      (p.lakeCategories.length ? 1 : 0) + " lake, " + p.nativeVendors.length + " native routes.</p>" +
+      (all.length ? '<div class="conflicts">' + all.map(function (c) { return '<p class="conflict">' + esc(c.message) + "</p>"; }).join("") + "</div>" : "");
+  }
+  function exportMsg(html, cls) { var m = $("plan-export-msg"); if (m) { m.className = "status" + (cls ? " " + cls : ""); m.innerHTML = html; } }
+  function wireExport() {
+    var dl = $("plan-download"), cp = $("plan-copy");
+    if (dl) dl.addEventListener("click", function () {
+      var r = PB.exportParameters(plan());
+      if (!r.ok) { exportMsg(esc(r.reason), "bad"); return; }
+      try {
+        var blob = new Blob([JSON.stringify(r.file, null, 2) + "\n"], { type: "application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = "plan.parameters.json";
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+        exportMsg("Saved <code>plan.parameters.json</code>.", "good");
+      } catch (e) { exportMsg("This browser could not save the file. Use Copy plan JSON instead.", "bad"); }
+    });
+    if (cp) cp.addEventListener("click", function () {
+      var text = JSON.stringify({ choices: PB.storeChoices(choices), plan: plan() }, null, 2);
+      copyText(text, function (ok) { exportMsg(ok ? "Plan JSON copied." : "Copy was blocked by the browser.", ok ? "good" : "bad"); });
+    });
+  }
+
+  function renderReportState() {
+    var html = report
+      ? "<p><b>Volumes from " + esc(report.file) + ".</b> " + Object.keys(report.volumes).length + " of its " + (report.tables || 0) +
+        " tables match this playbook's sources. <button type=\"button\" class=\"linkbtn\" data-clear-report>Clear</button></p>" +
+        (report.context ? "<p>" + esc(report.context) + "</p>" : "")
+      : '<p>No report loaded: the estimate uses <b>example</b> volumes. <a href="#discover-load">Load your report</a>.</p>';
+    var p = $("plan-report");
+    if (p) p.innerHTML = html;
+    var d = $("report-status");
+    if (d) d.innerHTML = report
+      ? html + (report.sources && report.sources.length ? "<p>Sources found: " + report.sources.map(function (id) { return esc(byId[id] ? byId[id].name : id); }).join(", ") +
+        '. <a href="#plan">Open the plan</a>.</p>' : "<p>None of its tables match this playbook's sources.</p>")
+      : "<p>No report loaded. The plan shows example volumes, labelled example.</p>";
+  }
+
+  function renderPlan() { renderGrid(); renderCards(); renderEstimate(); renderFlows(); renderReportState(); }
+
+  document.addEventListener("click", function (ev) {
+    if (!ev.target.closest) return;
+    var tile = ev.target.closest("#plan-grid .src");
+    if (tile) { selected = tile.getAttribute("data-s"); save(K_SEL, selected); renderGrid(); renderCards(); return; }
+    var card = ev.target.closest("#plan-cards .opt");
+    if (card) { choose(Number(card.getAttribute("data-i"))); return; }
+    if (ev.target.closest("#plan-reset")) { choices = PB.defaultChoices(); save(K_CHOICES, null); renderPlan(); return; }
+    if (ev.target.closest("[data-clear-report]")) { report = null; save(K_REPORT, null); renderPlan(); }
+  });
+  document.addEventListener("keydown", function (ev) {
+    if ((ev.key === "Enter" || ev.key === " ") && ev.target.closest && ev.target.closest("#plan-cards .opt")) {
+      ev.preventDefault(); choose(Number(ev.target.closest("#plan-cards .opt").getAttribute("data-i")));
+    }
+  });
+  function choose(i) {
+    choices[selected] = i;
+    save(K_CHOICES, PB.storeChoices(choices));
+    renderPlan();
+  }
+
+  /* ---- Discover: load the report ---- */
+  function readFile(f) {
+    return f.text ? f.text() : new Promise(function (ok, bad) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = bad; r.readAsText(f); });
+  }
+  var input = $("report-file");
+  if (input) input.addEventListener("change", function () {
+    var files = Array.prototype.slice.call(input.files || []);
+    Promise.all(files.map(function (f) { return readFile(f).then(function (t) { return { name: f.name, text: t }; }); })).then(function (all) {
+      var next = { file: "", volumes: {}, sources: [], unknown: [], tables: 0, context: "" };
+      var errors = [], names = [];
+      all.forEach(function (f) {
+        var t = (f.text || "").replace(/^﻿/, "");
+        if (/\.json$/i.test(f.name) || /^\s*\{/.test(t)) {
+          var obj;
+          try { obj = JSON.parse(t); } catch (e) { errors.push(f.name + " is not valid JSON."); return; }
+          if (obj && (obj.tables || obj.volumes)) { merge(next, PB.loadReport(obj)); names.push(f.name); return; }
+          if (obj && obj.kit) {
+            var pr = obj.parameters || {};
+            next.context = "Workspace " + (pr.workspaceName || "unknown") + ", read over " + (pr.days || "?") + " days, generated " + (obj.generatedUtc || "?") +
+              ", " + (obj.readErrorCount || 0) + " read errors.";
+            names.push(f.name); return;
+          }
+          errors.push(f.name + " holds no table volumes."); return;
+        }
+        var parsed = PB.parseTablesCsv(t);
+        if (parsed.error) { errors.push(f.name + ": " + parsed.error); return; }
+        merge(next, PB.loadReport({ tables: parsed.tables }));
+        names.push(f.name);
+      });
+      next.file = names.join(" and ");
+      if (!Object.keys(next.volumes).length && !next.unknown.length) {
+        var d = $("report-status");
+        if (d) d.innerHTML = "<p class=\"bad\">" + esc(errors.concat(next.context ? ["summary.json has run totals only. Add tables.csv for volumes per table."] : []).join(" ") ||
+          "No table volumes found.") + "</p>" + (next.context ? "<p>" + esc(next.context) + "</p>" : "");
+        return;
+      }
+      report = next;
+      save(K_REPORT, report);
+      renderPlan();
+      if (errors.length) $("report-status").insertAdjacentHTML("beforeend", '<p class="bad">' + esc(errors.join(" ")) + "</p>");
+    });
+  });
+  function merge(into, rep) {
+    Object.keys(rep.volumes).forEach(function (t) { into.volumes[t] = (into.volumes[t] || 0) + rep.volumes[t]; });
+    rep.sources.forEach(function (s) { if (into.sources.indexOf(s) < 0) into.sources.push(s); });
+    rep.unknown.forEach(function (s) { if (into.unknown.indexOf(s) < 0) into.unknown.push(s); });
+    into.tables += Object.keys(rep.volumes).length + rep.unknown.length;
+  }
+
+  /* ---- Prove: drift check ---- */
+  var run = $("drift-run");
+  if (run) run.addEventListener("click", function () {
+    var out = $("drift-result");
+    var flows;
+    try { flows = JSON.parse($("drift-flows").value); } catch (e) { out.innerHTML = '<p class="bad">Paste the JSON the az command printed.</p>'; return; }
+    var pf = $("drift-params").files && $("drift-params").files[0];
+    var go = function (p, from) {
+      var r = PB.driftCheck(flows, p);
+      if (r.error) { out.innerHTML = '<p class="bad">' + esc(r.error) + "</p>"; return; }
+      var list = function (xs) { return xs.map(function (x) { return "<code>" + esc(x) + "</code>"; }).join(", "); };
+      out.innerHTML = r.ok
+        ? '<p class="good"><b>No drift.</b> The rule\'s ' + r.actual + " dataflows match " + esc(from) + ".</p>"
+        : '<p class="bad"><b>Drift.</b> The rule has ' + r.actual + " dataflows; " + esc(from) + " expects " + r.expected + ".</p>" +
+          (r.missing.length ? "<p>In the plan, not on the rule: " + list(r.missing) + ".</p>" : "") +
+          (r.extra.length ? "<p>On the rule, not in the plan: " + list(r.extra) + ".</p>" : "");
+    };
+    if (!pf) { go(plan(), "the plan in this browser"); return; }
+    readFile(pf).then(function (t) {
+      var obj;
+      try { obj = JSON.parse(t); } catch (e) { out.innerHTML = '<p class="bad">' + esc(pf.name) + " is not valid JSON.</p>"; return; }
+      go(PB.planFromParameters(obj), pf.name);
+    });
+  });
+
+  wireExport();
+  renderPlan();
+})();

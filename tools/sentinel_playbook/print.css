@@ -1,0 +1,49 @@
+/* Print and PDF: every view in tab order, on light paper, with a cover, a contents page, a running header and a chapter opener per view. */
+@media print {
+.view[hidden]{display:block}
+@page{size:A4;margin:24mm 14mm 16mm}
+@page:first{margin:14mm}
+:root{--bg:#fff;--bg2:#f6f6f8;--panel:#fafafb;--line:#dcdce2;--grid:transparent;--ink:#111114;--mute:#4a4a55;--dim:#6b6b7a}
+html,body{background:#fff !important;color:#111114;background-image:none !important}
+body{font-size:12pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.wrap{max-width:none;padding:0}
+svg.logo path[fill="white"]{fill:#060608}
+/* screen-only chrome */
+.ann,.top,footer,.acts,.why,.copy,.toc,.vhead .lead,.loader input,.drop,.drift,.linkbtn,#plan-export .acts,.isowrap .script{display:none !important}
+/* cover */
+.print-cover{display:flex;flex-direction:column;justify-content:flex-start;gap:8mm;min-height:265mm;break-after:page;page-break-after:always}
+.print-cover svg.logo{width:70mm;height:auto}
+.print-cover h1{font-size:44pt;color:#111114;margin:18mm 0 0}
+.print-cover .sub{font:500 11pt "JetBrains Mono";letter-spacing:.12em;text-transform:uppercase;color:#C2004C;margin:0}
+.print-cover p{margin:0}
+.print-cover img{width:100%;margin-top:auto;border:1px solid #dcdce2}
+/* contents */
+.print-toc{display:block;break-after:page;page-break-after:always}
+.print-toc h2{font-size:34pt;margin:0 0 10mm;color:#111114}
+.print-toc ol{list-style:none;margin:0;padding:0}
+.print-toc li{border-top:1px solid #dcdce2;padding:4mm 0}
+.print-toc a{text-decoration:none;color:#111114;font:700 16pt "Barlow Semi Condensed";text-transform:uppercase;letter-spacing:.04em}
+.print-toc b{font:500 10pt "JetBrains Mono";color:#C2004C;margin-right:6mm}
+/* running header: fixed elements repeat on every printed page; it sits in the top margin */
+.print-head{display:flex;align-items:center;gap:5mm;position:fixed;top:-16mm;left:0;right:0;height:10mm;border-bottom:1px solid #dcdce2;
+  font:500 8pt "JetBrains Mono";letter-spacing:.12em;text-transform:uppercase;color:#6b6b7a}
+.print-head svg.logo{height:6mm;width:auto}
+/* chapter opener per view */
+.chapter{display:block;break-before:page;page-break-before:always;border-top:3mm solid var(--c,#FF216B);padding:10mm 0 8mm;margin:0 0 6mm}
+.chapter span{font:800 60pt/1 "Barlow Semi Condensed";color:var(--c,#FF216B)}
+.chapter h2{font-size:40pt;margin:4mm 0;color:#111114}
+.chapter p{font-size:13pt;color:#4a4a55;max-width:150mm;margin:0}
+section.blk{padding:8mm 0;border-top:1px solid #dcdce2;break-inside:auto}
+.vhead{padding:0}
+.hero{padding:4mm 0}
+/* ink: dark text where the screen uses light */
+h1,h2,h3,h4,.disp,.stat .n,.estn b,.rule .eq,.flowtxt b,.steps b,.drop b,.card h3,.opt h4,.vs .new h3,.vs .new li span,.tbl tbody th,.keepnote b,.nolake b{color:#111114 !important}
+.lead,.card p,.tbl td,.status,.conflict,.code pre,.keepnote,.nolake,.rescard li a,.flowtxt,.hero .lede,.src{color:#26262c !important}
+.bar{color:#fff !important}
+.code{background:#f4f4f6}.code pre{white-space:pre-wrap;word-break:break-word}
+.vs .old{background:#f2f2f5}.vs .new{background:#fff5f8}
+.stat,.estn,.card,.opt,.rescard,.st,.tblwrap,.src,.rule>div{background:#fff !important;break-inside:avoid}
+.opt:hover,a.st:hover{transform:none}
+.fig.dark{border:0}
+a{color:inherit;text-decoration:none}
+}

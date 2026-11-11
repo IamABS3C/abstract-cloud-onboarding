@@ -209,7 +209,131 @@
     return out;
   }
 
+  /* The discovery kit's tables.csv (Write-InventoryCsv: every field quoted, "" escapes a quote, CRLF line ends, a null is an
+     empty string), read as RFC 4180. Returns {tables:[{TableName, BillableGBPerDay}]} for loadReport, or {tables:[], error}. */
+  function parseCsv(text) {
+    var rows = [], row = [], field = "", i = 0, q = false, n = text.length;
+    while (i < n) {
+      var c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { field += '"'; i += 2; continue; } q = false; i++; continue; }
+        field += c; i++; continue;
+      }
+      if (c === '"') { q = true; i++; continue; }
+      if (c === ",") { row.push(field); field = ""; i++; continue; }
+      if (c === "\r" || c === "\n") {
+        row.push(field); field = ""; rows.push(row); row = [];
+        i += c === "\r" && text[i + 1] === "\n" ? 2 : 1; continue;
+      }
+      field += c; i++;
+    }
+    if (field !== "" || row.length) { row.push(field); rows.push(row); }
+    return rows.filter(function (r) { return !(r.length === 1 && r[0] === ""); });
+  }
+  function parseTablesCsv(text) {
+    if (typeof text !== "string" || !text.trim()) return { tables: [], error: "The file is empty." };
+    var rows = parseCsv(text.replace(/^﻿/, ""));
+    var head = rows.shift() || [];
+    var ti = head.indexOf("TableName");
+    var gi = head.indexOf("BillableGBPerDay");
+    if (gi < 0) head.forEach(function (h, k) { if (gi < 0 && /gb.*per.*day/i.test(h)) gi = k; });
+    if (ti < 0 || gi < 0) return { tables: [], error: "This is not the discovery kit's tables.csv: it needs the columns TableName and BillableGBPerDay." };
+    var tables = [];
+    rows.forEach(function (r) {
+      if (r[ti]) tables.push({ TableName: r[ti], BillableGBPerDay: r[gi] === undefined ? "" : r[gi] });
+    });
+    return { tables: tables };
+  }
+
+  /* Choices are stored by table, not by option index, because indices shift when the catalog changes. `where` breaks a
+     tie when two options of one source write the same table (Windows security events). */
+  function storeChoices(choices) {
+    var out = {}, cat = {};
+    catalog().forEach(function (s) { cat[s.id] = s; });
+    Object.keys(choices || {}).forEach(function (id) {
+      var s = cat[id], i = choices[id];
+      if (s && typeof i === "number" && s.options[i]) out[id] = { table: s.options[i].table, where: s.options[i].where };
+    });
+    return out;
+  }
+  function resolveChoices(stored) {
+    var out = {}, cat = {};
+    catalog().forEach(function (s) { cat[s.id] = s; });
+    Object.keys(stored && typeof stored === "object" ? stored : {}).forEach(function (id) {
+      var s = cat[id], v = stored[id];
+      if (!s || v === null || v === undefined) return;
+      var table = typeof v === "string" ? v : typeof v === "object" ? v.table : null;
+      var where = typeof v === "object" ? v.where : null;
+      if (typeof table !== "string") return;
+      var hits = [];
+      s.options.forEach(function (o, k) { if (o.table === table) hits.push(k); });
+      if (!hits.length) return;
+      var exact = hits.filter(function (k) { return s.options[k].where === where; });
+      out[id] = exact.length ? exact[0] : hits[0];
+    });
+    return out;
+  }
+  /* Where each source lands before anyone chooses: its recommended option, else the option writing its default table. */
+  function defaultChoices() {
+    var out = {};
+    catalog().forEach(function (s) {
+      var k = -1;
+      s.options.forEach(function (o, i) { if (k < 0 && o.recommended) k = i; });
+      if (k < 0) s.options.forEach(function (o, i) { if (k < 0 && o.table === s.default_table) k = i; });
+      out[s.id] = k < 0 ? 0 : k;
+    });
+    return out;
+  }
+
+  /* The output streams the Data Collection Rule should carry for a plan, counted as main.bicep builds them: the catch-all,
+     one per ASIM schema, one for the lake, one per native lane. root.LANES maps a lane name to its output stream. */
+  function expectedStreams(plan) {
+    var p = plan || {}, lanes = root.LANES || {}, out = ["Custom-AbstractEventLogs_CL"];
+    var bySchema = {};
+    Object.keys(ASIM_SCHEMAS).forEach(function (t) { bySchema[ASIM_SCHEMAS[t]] = t; });
+    (p.asimSchemas || []).forEach(function (s) { out.push(bySchema[s] ? "Microsoft-" + bySchema[s] : "Microsoft-ASim" + s + "Logs"); });
+    if ((p.lakeCategories || []).length) out.push("Custom-" + (p.lakeTableName || LAKE_TABLE));
+    (p.nativeVendors || []).forEach(function (v) { out.push(lanes[v] || "lane:" + v); });
+    return out.sort();
+  }
+  /* A plan read back from an exported parameters file. */
+  function planFromParameters(file) {
+    var p = (file && file.parameters) || {};
+    var val = function (k, d) { return p[k] && p[k].value !== undefined ? p[k].value : d; };
+    var arr = function (k) { var v = val(k, []); return Array.isArray(v) ? v.slice() : []; };
+    var plan = {
+      nativeVendors: arr("nativeVendors"),
+      asimSchemas: val("enableAsim", true) === false ? [] : arr("asimSchemas"),
+      lakeCategories: val("lakeTableName", "") ? arr("lakeCategories") : [],
+      lakeTableName: val("lakeTableName", ""),
+      enabledAnalyticsRules: arr("enabledAnalyticsRules"),
+    };
+    plan.dataflows = countDataflows(plan);
+    return plan;
+  }
+  /* Compare a DCR's dataFlows (the array, or the whole `az monitor data-collection rule show` object) with a plan, as a
+     multiset of output streams: CommonSecurityLog legitimately appears once per CEF lane. */
+  function driftCheck(dcr, plan) {
+    var flows = Array.isArray(dcr) ? dcr : dcr && typeof dcr === "object" ? (dcr.dataFlows || (dcr.properties && dcr.properties.dataFlows)) : null;
+    var expected = expectedStreams(plan);
+    if (!Array.isArray(flows)) return { ok: false, error: "No dataFlows found. Paste the output of the az command above.", expected: expected.length, actual: 0, missing: [], extra: [] };
+    var actual = flows.map(function (f) { return f && f.outputStream; }).filter(function (s) { return typeof s === "string"; }).sort();
+    var left = actual.slice(), missing = [];
+    expected.forEach(function (s) {
+      var k = left.indexOf(s);
+      if (k >= 0) left.splice(k, 1); else missing.push(s);
+    });
+    return { ok: !missing.length && !left.length, expected: expected.length, actual: actual.length, missing: missing, extra: left };
+  }
+
   return {
+    parseTablesCsv: parseTablesCsv,
+    storeChoices: storeChoices,
+    resolveChoices: resolveChoices,
+    defaultChoices: defaultChoices,
+    expectedStreams: expectedStreams,
+    planFromParameters: planFromParameters,
+    driftCheck: driftCheck,
     loadReport: loadReport,
     planFromChoices: planFromChoices,
     countDataflows: countDataflows,

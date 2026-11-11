@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 LOGO_PATH = REPO / "docs/public/brand/abstract-logo-white.svg"
 APP_JS = HERE / "app.js"
+UI_JS = HERE / "ui.js"
 
 # (id, label, colour var). Stage colours: Discover teal, Plan amber, Build pink, Prove blue.
 TABS: list[tuple[str, str, str]] = [
@@ -57,6 +58,7 @@ class View:
     lede: str
     toc: list[tuple[str, str]]
     body: str
+    head: bool = True  # False: the body carries its own hero (Start), so no view header is drawn
 
 
 @dataclass
@@ -102,9 +104,38 @@ def _data_script(data: dict | None) -> str:
 
 
 def _app_script() -> str:
-    """The client logic (window.PB), inlined after the data script that sets window.CATALOG and window.PRICES."""
-    js = APP_JS.read_text(encoding="utf-8").strip().replace("</script", "<\\/script")
-    return f"<script>\n{js}\n</script>\n"
+    """The client logic (window.PB), inlined after the data script that sets window.CATALOG and window.PRICES, then the
+    page script (ui.js) that wires the views to it."""
+    out = ""
+    for path in (APP_JS, UI_JS):
+        if path.is_file():
+            js = path.read_text(encoding="utf-8").strip().replace("</script", "<\\/script")
+            out += f"<script>\n{js}\n</script>\n"
+    return out
+
+
+def favicon() -> str:
+    """The mark as an inline SVG favicon, so the page asks the network for nothing."""
+    from urllib.parse import quote
+
+    svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 169 150">{mark_svg()}</svg>'
+    return "data:image/svg+xml," + quote(svg, safe=" =:/;,'")
+
+
+def _css() -> str:
+    """theme.css, then the views' components, then print.css last so its print rules win."""
+    return "".join((HERE / n).read_text(encoding="utf-8") for n in ("theme.css", "views.css", "print.css") if (HERE / n).is_file())
+
+
+def _print_front(edition: Edition, cover_image: str | None) -> str:
+    """Print-only cover, contents and running header. Hidden on screen."""
+    img = f'<img src="{cover_image}" alt="">' if cover_image else ""
+    who = f"<p>Prepared for {escape(edition.customer)}</p>" if edition.customer else ""
+    items = "".join(f'<li><a href="#{tid}"><b>{i:02d}</b>{escape(label)}</a></li>' for i, (tid, label, _) in enumerate(TABS))
+    return (f'<div class="print-cover">{logo_svg()}<h1 class="disp">Abstract to Microsoft Sentinel</h1>'
+            f'<p class="sub">The playbook · {escape(edition.name)}</p>{who}{img}</div>\n'
+            f'<nav class="print-toc"><h2 class="disp">Contents</h2><ol>{items}</ol></nav>\n'
+            f'<div class="print-head">{logo_svg()}<span>Microsoft Sentinel playbook</span></div>\n')
 
 
 def _rail() -> str:
@@ -115,11 +146,15 @@ def _rail() -> str:
     return f'  <nav class="wrap rail">\n{links}\n  </nav>'
 
 
-def _view(v: View) -> str:
+def _view(v: View, n: int = 0) -> str:
     toc = "".join(f'<a href="#{escape(a)}">{escape(t)}</a>' for a, t in v.toc)
     anchors = "".join(
         f'<span id="{escape(a)}"></span>' for a, _ in v.toc if f'id="{escape(a)}"' not in v.body
     )
+    chapter = (f'<div class="chapter" style="--c:{v.color}"><span>{n:02d}</span><h2 class="disp">{escape(v.label)}</h2>'
+               f'<p>{escape(v.lede)}</p></div>')
+    if not v.head:
+        return f'<section class="view" data-view="{escape(v.id)}" hidden>\n{chapter}{anchors}\n{v.body}\n</section>'
     head = (
         f'<section class="blk vhead" style="border-top:0"><div class="wrap">'
         f'<p class="kick" style="--c:{v.color}">{escape(v.kicker)}</p>'
@@ -129,11 +164,11 @@ def _view(v: View) -> str:
         + anchors
         + "</div></section>"
     )
-    return f'<section class="view" data-view="{escape(v.id)}" hidden>\n{head}\n{v.body}\n</section>'
+    return f'<section class="view" data-view="{escape(v.id)}" hidden>\n{chapter}{head}\n{v.body}\n</section>'
 
 
-def render(views: list[View], edition: Edition, data: dict | None = None) -> str:
-    css = (HERE / "theme.css").read_text()
+def render(views: list[View], edition: Edition, data: dict | None = None, cover_image: str | None = None) -> str:
+    css = _css()
     robots = "" if edition.public else '<meta name="robots" content="noindex">\n'
     for_label = escape(edition.name)
     who = f" · prepared for {escape(edition.customer)}" if edition.customer else ""
@@ -141,21 +176,22 @@ def render(views: list[View], edition: Edition, data: dict | None = None) -> str
     missing = [t[0] for t in TABS if t[0] not in ordered]
     if missing:
         raise ValueError(f"no view for tabs: {missing}")
-    body = "\n".join(_view(ordered[t[0]]) for t in TABS)
+    body = "\n".join(_view(ordered[t[0]], i) for i, t in enumerate(TABS))
     # Markers views use to place the official artwork, as in the approved mockup.
     body = body.replace("@@LOGO@@", logo_svg()).replace("@@MARK@@", mark_svg())
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Abstract to Microsoft Sentinel</title>
+<link rel="icon" href="{favicon()}">
 {robots}<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="{FONTS}">
 <style>
 {css}</style></head>
 <body>
-<div class="ann">{ANNOUNCEMENT}</div>
+{_print_front(edition, cover_image)}<div class="ann">{ANNOUNCEMENT}</div>
 <header class="top">
   <div class="wrap topin"><a href="#start">{logo_svg()}</a><span class="for">Microsoft Sentinel playbook</span><span class="sp"></span>
-    <a class="cta ghost" href="#resources">PDF <i>↓</i></a><a class="cta" href="#plan">Build your plan <i>→</i></a></div>
+    <a class="cta ghost" href="#start" data-print>PDF <i>↓</i></a><a class="cta" href="#plan">Build your plan <i>→</i></a></div>
 {_rail()}
 </header>
 
