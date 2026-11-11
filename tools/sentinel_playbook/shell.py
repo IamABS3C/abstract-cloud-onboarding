@@ -128,7 +128,7 @@ def _css() -> str:
 
 
 def _print_front(edition: Edition, cover_image: str | None) -> str:
-    """Print-only cover, contents and running header. Hidden on screen."""
+    """Print-only cover and contents page. Hidden on screen; the running header is print_head_css() plus print.css."""
     img = f'<img src="{cover_image}" alt="">' if cover_image else ""
     who = f"<p>Prepared for {escape(edition.customer)}</p>" if edition.customer else ""
     items = "".join(f'<li><a href="#{tid}"><b>{i:02d}</b>{escape(label)}</a></li>' for i, (tid, label, _) in enumerate(TABS))
