@@ -749,6 +749,32 @@ def test_restricted_name_inside_a_pdf_is_caught(repo, tmp_path):
     assert not any("clean.pdf" in p for p in problems), problems
 
 
+def _pdf_with_link(uri: bytes, compressed: bool = False) -> bytes:
+    """MINI_PDF plus a link annotation to `uri`, as a plain object or inside a FlateDecode object stream."""
+    import zlib
+
+    annot = b"<</Type/Annot/Subtype/Link/Rect[0 0 10 10]/A<</S/URI/URI(" + uri + b")>>>>"
+    if compressed:
+        body = zlib.compress(b"6 0 " + annot)
+        extra = b"7 0 obj<</Type/ObjStm/N 1/First 4/Filter/FlateDecode/Length %d>>stream\n" % len(body) + body + b"\nendstream endobj\n"
+    else:
+        extra = b"6 0 obj" + annot + b"endobj\n"
+    return MINI_PDF.replace(b"%s", b"nothing here      ").replace(b"trailer", extra + b"trailer")
+
+
+def test_pdf_link_to_a_local_server_is_refused(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    (out / "docs" / "plain.pdf").write_bytes(_pdf_with_link(b"http://localhost:8791/files/a.json"))
+    (out / "docs" / "packed.pdf").write_bytes(_pdf_with_link(b"http://127.0.0.1:8000/files/b.json", compressed=True))
+    (out / "docs" / "public.pdf").write_bytes(
+        _pdf_with_link(b"https://iamabs3c.github.io/abstract-cloud-templates/sentinel-guide/files/a.json", compressed=True))
+    links = [p for p in publish.check_mirror(out, SYNTHETIC_NAMES) if "local address" in p]
+    assert any("plain.pdf" in p and "(localhost)" in p for p in links), links
+    assert any("packed.pdf" in p and "(127.0.0.1)" in p for p in links), links  # found inside the compressed stream
+    assert not any("public.pdf" in p for p in links), links
+    assert publish.pdf_link_targets(_pdf_with_link(b"https://x.test/a\\)b", compressed=True)) == ["https://x.test/a)b"]
+
+
 def test_pdf_is_refused_when_its_text_cannot_be_read(repo, tmp_path, monkeypatch):
     out = _built(repo, tmp_path)
     (out / "docs" / "guide.pdf").write_bytes(MINI_PDF.replace(b"%s", b"nothing here      "))

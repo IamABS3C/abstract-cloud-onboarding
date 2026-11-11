@@ -109,15 +109,31 @@
     CAT.forEach(function (s) { if (!groups[s.family]) { groups[s.family] = []; fams.push(s.family); } groups[s.family].push(s); });
     var hit = {}, goes = {};
     conflicts().forEach(function (c) { hit[c.source] = (hit[c.source] || []).concat(c.message); if (!goes[c.source]) goes[c.source] = c.table; });
-    var inRep = {};
-    ((report && report.sources) || []).forEach(function (id) { inRep[id] = true; });
+    // A table several sources share says one or more of them is in the report, never which: those tiles say "table", and the
+    // family says which shared table was found. A table only one source writes marks that source.
+    var inRep = {}, famShared = {};
+    PB.reportMatches(report && report.volumes).forEach(function (m) {
+      m.sources.forEach(function (id) {
+        inRep[id] = m;
+        if (m.shared && byId[id]) {
+          var f = byId[id].family;
+          famShared[f] = famShared[f] || [];
+          if (famShared[f].indexOf(m.table) < 0) famShared[f].push(m.table);
+        }
+      });
+    });
     var off = fams.filter(function (f) { return !inScope(f); });
     grid.innerHTML = fams.map(function (f) {
       var c = COLOURS[f] || "var(--pink)";
       if (!inScope(f)) return "";
-      return '<div class="cat"><p class="cl" style="--c:' + c + '">' + esc(f) + "</p>" + groups[f].map(function (s) {
+      var shared = famShared[f] ? '<p class="fine famrep">One or more of these sources is in your report: ' +
+        esc(famShared[f].join(" and ")) + (famShared[f].length > 1 ? ", which they share, are" : ", which they share, is") + " in it.</p>" : "";
+      return '<div class="cat"><p class="cl" style="--c:' + c + '">' + esc(f) + "</p>" + shared + groups[f].map(function (s) {
         var cls = "src" + (s.keep_on_microsoft ? " keep" : "") + (s.id === selected ? " on" : "") + (hit[s.id] ? " conf" : "");
-        var flags = (inRep[s.id] ? '<i class="inrep" title="In your report">report</i>' : "") +
+        var m = inRep[s.id];
+        var flags = (m ? (m.shared
+          ? '<i class="inrep" title="Its table, ' + esc(m.table) + ', is in your report: one or more of the sources that write it is">table</i>'
+          : '<i class="inrep" title="In your report">report</i>') : "") +
           (hit[s.id] ? '<i class="warn" title="' + esc(hit[s.id].join(" ")) + '">check</i>' : "");
         return '<button type="button" class="' + cls + '" data-s="' + esc(s.id) + '" style="--c:' + c + '" aria-pressed="' + (s.id === selected) + '">' +
           "<b>" + esc(s.name) + "</b>" + flags + "<span>" + esc(tileLabel(s, goes[s.id])) + "</span></button>";
@@ -131,8 +147,9 @@
     var p = PROOF.sources && PROOF.sources[s.id];
     if (!p || p.table !== o.table) return "";
     var rest = p.rows_sent - p.rows_landed;
-    var tail = rest > 0 && p.note ? "; the other " + rest + " matched no route and landed in the Abstract table" : "";
-    return '<p class="proof">Lab run: ' + p.rows_landed + " of " + p.rows_sent + " rows landed in " + esc(p.table) + ", " + p.refused + " refused" + tail + ".</p>";
+    var tail = rest > 0 && p.rest_to_abstract ? "; the other " + rest + " matched no route and landed in the Abstract table" : "";
+    var on = p.measured_on ? ", measured on " + esc(p.measured_on) : "";
+    return '<p class="proof">Lab run' + on + ': ' + p.rows_landed + " of " + p.rows_sent + " rows landed in " + esc(p.table) + ", " + p.refused + " refused" + tail + ".</p>";
   }
   function renderCards() {
     var s = byId[selected];
@@ -245,9 +262,12 @@
     var p = $("plan-report");
     if (p) p.innerHTML = html;
     var d = $("report-status");
+    var matches = PB.reportMatches(report && report.volumes);
     if (d) d.innerHTML = report
-      ? html + (report.sources && report.sources.length ? "<p>Sources found: " + report.sources.map(function (id) { return esc(byId[id] ? byId[id].name : id); }).join(", ") +
-        '. <a href="#plan">Open the plan</a>.</p>' : "<p>None of its tables match this playbook's sources.</p>")
+      ? html + (matches.length ? "<p>Tables found: " + matches.map(function (m) {
+          var names = m.sources.map(function (id) { return esc(byId[id] ? byId[id].name : id); });
+          return esc(m.table) + (m.shared ? " (one or more of " + names.join(", ") + ")" : " (" + names[0] + ")");
+        }).join("; ") + '. <a href="#plan">Open the plan</a>.</p>' : "<p>None of its tables match this playbook's sources.</p>")
       : "<p>No report loaded. The plan shows example volumes, labelled example.</p>";
   }
 

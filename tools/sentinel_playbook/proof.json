@@ -62,7 +62,8 @@
       "rows_landed": 6,
       "refused": 0,
       "run": "prc1622",
-      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt",
+      "measured_on": "Oracle Cloud IAM user changes"
     },
     "aws-cloudtrail": {
       "table": "AWSCloudTrail",
@@ -132,12 +133,13 @@
       "note": "Solution run prcsol1622 (71): the one lake event, prcsol1622-lake, was found in AbstractLake_CL and in no other table. Run mrgsol1505 (59): /search on AbstractLake_CL returned 1 row for mrgsol1505-lake."
     },
     "solution_content_installed": {
-      "value": "3 analytics rules, 3 automation rules, 3 workbooks, 3 playbooks, 3 hunting queries, 1 parser and 1 data connector",
-      "evidence": "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/78-fix-two-deploys.txt",
+      "value": "3 analytics rules, 3 automation rules, 5 workbooks, 3 playbooks, 3 hunting queries, 1 parser and 1 data connector",
+      "evidence": "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/92-workbooks-deploy.txt",
       "also_evidence": [
+        "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/78-fix-two-deploys.txt",
         "tools/sentinel-solution/lab/evidence/07-content-state.txt"
       ],
-      "note": "78: after two solution deployments on 2026-11-10, the workspace lists 3 Abstract analytics rules (High or Critical event, Repeated auth failures followed by success, Finding) and 3 automation rules (Tag & prioritize, Tune at source, Run ASTRO Verdict). 07: the Abstract package's contentTemplates list the 3 workbooks, 3 playbooks, 3 hunting queries, the parser and the data connector."
+      "note": "92 (2026-11-11): after two solution deployments the workspace lists 5 Abstract workbooks (Pipeline Overview, Sentinel Discovery, Value & ROI, Cost by Table, Data Health), 3 Abstract analytics rules (High or Critical event, Repeated auth failures followed by success, Finding) and 3 automation rules (Tag & prioritize, Tune at source, Run ASTRO Verdict); 78 (2026-11-10) lists the same 3 analytics and 3 automation rules. 07 (Abstract package contentTemplates, earlier lab run): 3 playbooks, 3 hunting queries, the parser and the data connector."
     },
     "ccf_push_dataflows": {
       "value": 12,

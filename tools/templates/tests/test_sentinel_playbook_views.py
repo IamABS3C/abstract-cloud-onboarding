@@ -1,4 +1,5 @@
 """The Sentinel playbook's Start, Discover, Plan, Prove, Compare, Automate and Resources views."""
+import html
 import json
 import re
 from pathlib import Path
@@ -65,11 +66,12 @@ def test_facts_come_from_proof(views, ctx):
 
 def test_start_story_and_panel(views):
     v = views["start"]
-    text = re.sub(r"<[^>]+>", " ", v.title_html + v.body)
+    text = html.unescape(re.sub(r"<[^>]+>", " ", v.title_html + v.body))
     text = re.sub(r"\s+", " ", text)
     assert "Others ship data. We make Sentinel work." in text
     assert "One deployment, every step with the role that does it" in text
-    assert "Filled in by one connect script after the deployment" in text
+    assert "Read from the deployment's Outputs, each shown with what it looks like" in text
+    assert "connect script" not in text and "connect-abstract" not in text
     assert "One query that must return nothing" in text
     assert "@@MARK@@" in v.body  # the official mark at the centre of the lanes
     assert 'src="data:image/webp;base64,' in v.body
@@ -254,9 +256,10 @@ def test_new_facts_cite_lab_records():
     assert f["ccf_push_dataflows"]["value"] == 12 and f["ccf_push_dataflows"]["evidence"] == "tools/sentinel-ccf/ASSESSMENT.md"
     assert f["ccf_push_secret_years"]["value"] == 2 and f["ccf_push_secret_years"]["evidence"] == "tools/sentinel-ccf/ASSESSMENT.md"
     c = f["solution_content_installed"]
-    assert c["evidence"] == "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/78-fix-two-deploys.txt"
+    assert c["evidence"] == "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/92-workbooks-deploy.txt"
+    assert "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/78-fix-two-deploys.txt" in c["also_evidence"]
     assert "tools/sentinel-solution/lab/evidence/07-content-state.txt" in c["also_evidence"]
-    assert "3 analytics rules" in c["value"] and "3 automation rules" in c["value"]
+    assert "3 analytics rules" in c["value"] and "3 automation rules" in c["value"] and "5 workbooks" in c["value"]
     assert f["lake_row_landed"]["evidence"].startswith("tools/sentinel-solution/lab/evidence/")
 
 
@@ -312,3 +315,28 @@ def test_usual_way_is_muted_not_struck_through(page):
         if ".vs .old" in sel or ".old " in sel:
             assert "line-through" not in body, sel.strip()
     assert "line-through" not in re.search(r'<div class="col old">.*?</ul></div>', page, re.S).group(0)
+
+
+# The tab ids of the guide this page replaced (docs/public/sentinel-guide before the playbook): links to them are in READMEs,
+# emails and bookmarks.
+OLD_GUIDE_TABS = ["start", "foundation", "okta", "firewalls", "syslog", "cloudtrail", "crowdstrike", "asim", "findings",
+                  "lake", "discovery", "content", "verify", "fix"]
+
+
+def test_old_guide_links_land_on_their_part(page):
+    m = re.search(r"var ALIASES=(\{.*?\});", page)
+    assert m, "the router carries no alias map"
+    aliases = json.loads(m.group(1))
+    from tools.sentinel_playbook.shell import ROUTE_ALIASES
+
+    assert aliases == ROUTE_ALIASES
+    assert {"discovery": "discover", "foundation": "build", "verify": "prove", "fix": "prove"}.items() <= aliases.items()
+
+    def resolves(h):
+        return bool(re.search(rf'(?<![\w-])(?:id|data-view)="{re.escape(h)}"', page))
+
+    for old, new in aliases.items():
+        assert resolves(new), f"#{old} -> #{new}, which the page does not have"
+        assert not resolves(old), f"#{old} is a real id now; drop its alias"
+    for tab in OLD_GUIDE_TABS:
+        assert resolves(aliases.get(tab, tab)), f"#{tab} from the old guide would open Start"

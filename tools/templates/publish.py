@@ -436,6 +436,42 @@ def _pdf_text(path: Path) -> tuple[str, str | None]:
     return r.stdout.decode("utf-8", errors="replace"), None
 
 
+_PDF_STREAM = re.compile(rb"stream\r?\n(.*?)\r?\n?endstream", re.S)
+_PDF_URI_LITERAL = re.compile(rb"/URI\s*\(((?:\\.|[^\\)])*)\)", re.S)
+_PDF_URI_HEX = re.compile(rb"/URI\s*<([0-9A-Fa-f\s]*)>")
+_LOCAL_HOST = re.compile(r"^[a-z][a-z0-9+.-]*://(?:[^/@]*@)?(localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1?\])(?::\d+)?(?:[/?#]|$)", re.I)
+
+
+def pdf_link_targets(data: bytes) -> list[str]:
+    """Every /URI a PDF's link annotations point at, from its plain objects and from its FlateDecode streams (object
+    streams can hold the annotations compressed, out of reach of a byte search)."""
+    import zlib
+
+    chunks = [data]
+    for m in _PDF_STREAM.finditer(data):
+        try:
+            chunks.append(zlib.decompressobj().decompress(m.group(1)))
+        except zlib.error:
+            continue  # not Flate (an image, a font): no annotation lives there
+    out: list[str] = []
+    for c in chunks:
+        for m in _PDF_URI_LITERAL.finditer(c):
+            out.append(re.sub(rb"\\(.)", rb"\1", m.group(1)).decode("latin-1"))
+        for m in _PDF_URI_HEX.finditer(c):
+            try:
+                out.append(bytes.fromhex(re.sub(rb"\s+", b"", m.group(1)).decode()).decode("latin-1"))
+            except ValueError:
+                continue
+    return out
+
+
+def _pdf_link_problems(label, data: bytes) -> list[str]:
+    """A PDF printed from a local server keeps that server in its links: a reader clicking one gets nothing, and the
+    address says how the file was made. Only the host is named."""
+    hosts = sorted({m.group(1).lower() for u in pdf_link_targets(data) if (m := _LOCAL_HOST.match(u.strip()))})
+    return [f"{label}: a link points at a local address ({h}); print the PDF against the public site" for h in hosts]
+
+
 def _content_problems(out: Path, name_patterns: str | None) -> list[str]:
     problems: list[str] = []
     names = None
@@ -461,6 +497,7 @@ def _content_problems(out: Path, name_patterns: str | None) -> list[str]:
             # A PDF holds NUL bytes and compressed text, so the byte scan above cannot see a name or a path in it: read its text.
             text, why = _pdf_text(f)
             problems += [f"{rel}: {why}"] if why else _scan(f"{rel} (text)", text.encode("utf-8"), names)
+            problems += _pdf_link_problems(rel, data)
         if f.suffix in PAYLOAD_SUFFIXES:
             leaves, unreadable = _payload_leaves(rel, data)
             problems += unreadable

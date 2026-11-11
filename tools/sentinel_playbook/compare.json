@@ -12,9 +12,9 @@
   "id": "databahn-setup-values",
   "vendor": "DataBahn",
   "topic": "Azure setup",
-  "kind": "summary",
-  "quote": "The push connector's Deploy creates the tables, the Data Collection Rule and the Entra app; the customer pastes 6 values into DataBahn.",
-  "url": "https://oshezaf.github.io/sentinelninja/Solutions%20Docs/connectors/databahnpush.html",
+  "kind": "count",
+  "quote": "8 values to copy into the DataBahn destination: tenant ID, app ID, app secret, Data Collection Endpoint, Data Collection Rule ID and 3 stream names. The connector's Deploy creates the tables, the Data Collection Rule and the Entra app first.",
+  "url": "https://raw.githubusercontent.com/Azure/Azure-Sentinel/6acbb1dc/Solutions/Databahn/Data%20Connectors/DataBahn_PUSH_CCP/DataBahn_connectorDefinition.json",
   "retrieved": "2026-11-11"
  },
  {
@@ -131,7 +131,7 @@
   "topic": "Tables written",
   "kind": "summary",
   "quote": "The push connector writes databahn_audit_logs_CL, databahn_alerts_CL and databahn_device_inventory_CL.",
-  "url": "https://oshezaf.github.io/sentinelninja/Solutions%20Docs/connectors/databahnpush.html",
+  "url": "https://raw.githubusercontent.com/Azure/Azure-Sentinel/6acbb1dc/Solutions/Databahn/Data%20Connectors/DataBahn_PUSH_CCP/DataBahn_connectorDefinition.json",
   "retrieved": "2026-11-11"
  },
  {

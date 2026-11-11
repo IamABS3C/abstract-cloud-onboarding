@@ -78,6 +78,18 @@
     return out;
   }
 
+  /* What a report's tables say about sources. A table is evidence about a source only when that source alone writes it:
+     CommonSecurityLog, Syslog or ASimWebSessionLogs in a report means one or more of the sources sharing it is present, never
+     which one. Returns [{table, sources: [ids], shared}] for each report table some catalog source writes by default, sorted by
+     table; `sources` is every catalog source on that table, `shared` is true when there is more than one. */
+  function reportMatches(volumes) {
+    var by = {};
+    catalog().forEach(function (s) { (by[s.default_table] = by[s.default_table] || []).push(s.id); });
+    return Object.keys(volumes || {}).filter(function (t) { return by[t]; }).sort().map(function (t) {
+      return { table: t, sources: by[t].slice(), shared: by[t].length > 1 };
+    });
+  }
+
   /* choices: {sourceId: optionIndex}. A stale source id or an index with no option is ignored. */
   function planFromChoices(choices) {
     var lanes = [], asim = [], lake = [], rules = [], unmapped = [], chosenLake = {};
@@ -369,6 +381,7 @@
     planFromParameters: planFromParameters,
     driftCheck: driftCheck,
     loadReport: loadReport,
+    reportMatches: reportMatches,
     planFromChoices: planFromChoices,
     countDataflows: countDataflows,
     conflicts: conflicts,

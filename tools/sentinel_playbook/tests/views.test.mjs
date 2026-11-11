@@ -11,8 +11,12 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "../../..");
 const require = createRequire(import.meta.url);
 
+// PB_DATA ({catalog, lanes} as JSON, written by test_sentinel_playbook_node.py) spares node a Python run; by hand, without it,
+// the data comes from the repo's venv.
 const data = JSON.parse(
-  execFileSync("bash", ["scripts/venv-python.sh", "-c",
+  process.env.PB_DATA
+    ? readFileSync(process.env.PB_DATA, "utf8")
+    : execFileSync("bash", ["scripts/venv-python.sh", "-c",
     "import json; from tools.sentinel_playbook.catalog import catalog_json; from tools.sentinel_playbook.views import load_lanes; " +
     "print(json.dumps({'catalog': catalog_json(), 'lanes': load_lanes()}))"],
     { cwd: ROOT, encoding: "utf8" }),
@@ -126,4 +130,34 @@ test("scope_switches_filter_choices_and_volumes", () => {
   const vols = { CommonSecurityLog: 10, Syslog: 2, OktaV2_CL: 1, AbstractLake_CL: 3 };
   assert.deepEqual(PB.scopedVolumes(vols, { Firewalls: false }), { Syslog: 2, OktaV2_CL: 1, AbstractLake_CL: 3 });
   assert.deepEqual(PB.scopedVolumes(vols, null), vols);
+});
+
+test("report_matches_never_name_one_source_for_a_shared_table", () => {
+  // A report holding only CommonSecurityLog says one or more of the five CEF/ACS firewalls is present, never which.
+  const shared = PB.reportMatches({ CommonSecurityLog: 140 });
+  assert.equal(shared.length, 1);
+  assert.equal(shared[0].table, "CommonSecurityLog");
+  assert.equal(shared[0].shared, true);
+  assert.ok(shared[0].sources.includes("check-point") && shared[0].sources.length > 1);
+  // A table one source alone writes names that source.
+  const own = PB.reportMatches({ OktaV2_CL: 2, CommonSecurityLog: 1, Syslog: 3, NoSuchTable_CL: 1 });
+  assert.deepEqual(own.map((m) => m.table), ["CommonSecurityLog", "OktaV2_CL", "Syslog"]);
+  assert.deepEqual(own.find((m) => m.table === "OktaV2_CL"), { table: "OktaV2_CL", sources: ["okta"], shared: false });
+  assert.equal(own.find((m) => m.table === "Syslog").shared, true);
+  for (const empty of [undefined, null, {}]) assert.deepEqual(PB.reportMatches(empty), []);
+  // Every table shared by more than one catalog source is reported as shared.
+  const counts = {};
+  data.catalog.forEach((s) => { counts[s.default_table] = (counts[s.default_table] || 0) + 1; });
+  const all = Object.fromEntries(Object.keys(counts).map((t) => [t, 1]));
+  for (const m of PB.reportMatches(all)) assert.equal(m.shared, counts[m.table] > 1, m.table);
+});
+
+test("ui_flags_a_shared_table_without_naming_a_source", () => {
+  const ui = readFileSync(path.join(HERE, "../ui.js"), "utf8");
+  assert.ok(ui.includes("One or more of these sources is in your report"));
+  assert.ok(ui.includes("PB.reportMatches(report && report.volumes)"));
+  // The per-source "In your report" flag is only drawn for a table one source alone writes.
+  assert.equal(ui.split('title="In your report"').length - 1, 1);
+  assert.ok(ui.includes(`">table</i>'\n          : '<i class="inrep" title="In your report">report</i>')`));
+  assert.ok(!/report\.sources\.map/.test(ui), "the Discover list names sources from report.sources");
 });

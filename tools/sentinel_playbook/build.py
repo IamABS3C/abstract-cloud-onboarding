@@ -2,7 +2,13 @@
 
 Every tab is a real view (tools/sentinel_playbook/views). Build, Sources, Content and Discover's steps come from the committed
 guide snapshot (guide_parts.json); `--refresh-guide` re-reads the guide folder (GUIDE_DIR) and rewrites it. The page is index.html plus
-shots/, diagrams/ and files/ copied next to it."""
+shots/ and files/ (and diagrams/, when the guide snapshot has any) copied next to it.
+
+The page source is public, so it carries only a projection of proof.json and prices.json (public_proof, public_prices): the
+numbers the page shows, never a run id, an evidence path or an internal note.
+
+The released PDF (files/Abstract-Sentinel-Playbook.pdf) is printed from a served build by
+`python -m tools.sentinel_playbook.print_pdf`, which builds, serves, prints with Chrome and checks the PDF's links."""
 from __future__ import annotations
 
 import argparse
@@ -21,12 +27,36 @@ HERE = Path(__file__).resolve().parent
 ASSET_DIRS = ("shots", "diagrams", "files")
 
 
+# What ui.js reads from a proof.json source entry: the numbers on the card's proof line. `measured_on` names what the lab
+# sent when the source is a schema rather than one product (user changes: Oracle Cloud IAM).
+PUBLIC_PROOF_KEYS = ("table", "rows_sent", "rows_landed", "refused", "measured_on")
+
+
+def public_proof(proof: dict) -> dict:
+    """The part of proof.json the page needs, and nothing else: no run ids, evidence paths or notes, and no facts (the views
+    render those server-side). A note on a source only says why some rows went elsewhere; the page reads that as a flag."""
+    out = {}
+    for sid, src in (proof.get("sources") or {}).items():
+        entry = {k: src[k] for k in PUBLIC_PROOF_KEYS if k in src}
+        if src.get("note"):
+            entry["rest_to_abstract"] = True
+        out[sid] = entry
+    return {"sources": out}
+
+
+def public_prices(prices: dict) -> dict:
+    """prices.json with a neutral source line: where the prices were read, never the internal file they were copied from."""
+    out = {k: v for k, v in prices.items() if k not in ("source",)}
+    out["source"] = f"Azure retail prices API, {prices.get('region', '')}, retrieved {str(prices.get('retrieved_utc', ''))[:10]}"
+    return out
+
+
 def page_data(ctx: Ctx | None = None, edition: Edition | None = None) -> dict:
     ctx = ctx or load_ctx()
     data = {
         "CATALOG": catalog_json(SOURCES),
-        "PRICES": json.loads((HERE / "prices.json").read_text(encoding="utf-8")),
-        "PROOF": ctx.proof,
+        "PRICES": public_prices(json.loads((HERE / "prices.json").read_text(encoding="utf-8"))),
+        "PROOF": public_proof(ctx.proof),
         "LANES": ctx.lanes,
         "EXAMPLE_VOLUMES": EXAMPLE_VOLUMES,
         "FAMILY_COLOURS": FAMILY_COLOURS,
@@ -44,7 +74,8 @@ def build(out_dir: Path, edition: Edition | None = None) -> Path:
     target = out_dir / "index.html"
     target.write_text(page, encoding="utf-8")
     for sub in ASSET_DIRS:  # the guide's screenshots, diagrams and download files, referenced relatively by the page
-        shutil.copytree(HERE / sub, out_dir / sub, dirs_exist_ok=True)
+        if (HERE / sub).is_dir():  # git tracks no empty folder: a fresh checkout has no diagrams/
+            shutil.copytree(HERE / sub, out_dir / sub, dirs_exist_ok=True)
     return target
 
 

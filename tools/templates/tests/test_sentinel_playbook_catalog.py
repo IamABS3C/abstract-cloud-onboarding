@@ -81,7 +81,7 @@ def test_proof_file_shape_and_evidence_paths():
     assert set(PROOF_DATA) == {"sources", "facts"}
     for sid, p in PROOF_DATA["sources"].items():
         assert sid in _by_id(), sid
-        assert set(p) - {"note"} == {"table", "rows_sent", "rows_landed", "refused", "run", "evidence"}, sid
+        assert set(p) - {"note", "measured_on"} == {"table", "rows_sent", "rows_landed", "refused", "run", "evidence"}, sid
         assert 0 < p["rows_landed"] <= p["rows_sent"], sid
         assert p["refused"] == 0, sid
     for k, f in PROOF_DATA["facts"].items():
@@ -89,6 +89,8 @@ def test_proof_file_shape_and_evidence_paths():
     assert PROOF_DATA["facts"]["dataflows"]["value"] == 19
     assert PROOF_DATA["facts"]["asim_tables"]["value"] == 11
     assert PROOF_DATA["facts"]["dcr_log_errors"]["value"] == 0
+    # The user-changes lane was measured on one product only; the card's proof line names it (it is public, so plain words).
+    assert PROOF_DATA["sources"]["user-changes"]["measured_on"] == "Oracle Cloud IAM user changes"
 
 
 def test_no_customer_names_in_catalog_or_proof():

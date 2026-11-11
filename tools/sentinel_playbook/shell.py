@@ -34,10 +34,29 @@ FONTS = ("https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700"
 
 ANNOUNCEMENT = "Microsoft's own rules, workbooks and user behaviour analytics, running on everything Abstract sends you →"
 
+# Links into the guide this page replaced keep working: its tab and section ids that the playbook renamed, mapped to the
+# playbook's view or element id. The guide's source tabs (okta, firewalls, syslog, cloudtrail, crowdstrike, asim, findings,
+# lake) are still element ids on Sources, and content is still a view, so they need no alias. The guide's Troubleshoot tab
+# (fix) has no counterpart; its nearest is Prove.
+ROUTE_ALIASES: dict[str, str] = {
+    "discovery": "discover",
+    "d-steps": "discover-steps",
+    "d-reads": "discover-report",
+    "foundation": "build",
+    "verify": "prove",
+    "v-check": "prove-check",
+    "v-parser": "prove-parser",
+    "v-cutover": "prove-cutover",
+    "fix": "prove",
+    "x-table": "prove",
+}
+
 # The mockup's hash router, extended: a hash may be a view id, the id of an element inside a view
-# (show that view, scroll to the element) or anything else (show Start).
+# (show that view, scroll to the element), an old guide id from ROUTE_ALIASES, or anything else (show Start).
 ROUTER_JS = (
-    'function show(){var h=(location.hash||"#start").slice(1);try{h=decodeURIComponent(h)}catch(e){}var name=null,target=null;'
+    'var ALIASES=' + json.dumps(ROUTE_ALIASES, separators=(",", ":")) + ';'
+    'function show(){var h=(location.hash||"#start").slice(1);try{h=decodeURIComponent(h)}catch(e){}'
+    'if(Object.prototype.hasOwnProperty.call(ALIASES,h))h=ALIASES[h];var name=null,target=null;'
     'document.querySelectorAll(".view").forEach(function(v){if(v.dataset.view===h)name=h});'
     'if(!name){var el=h?document.getElementById(h):null;var host=el&&el.closest(".view");'
     'if(host){name=host.dataset.view;target=el}}'

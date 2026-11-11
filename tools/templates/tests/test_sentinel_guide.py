@@ -1,7 +1,9 @@
 """The Sentinel customer guide (docs/public/sentinel-guide) offers released files for download. Each copy must be
 byte-identical to the template file it copies, or a customer loads an older template than the Deploy button opens.
-The page is built outside this repo (abstract-customer-os report-output, guide/build.py with PUBLIC=1); rebuild it
-after any change to these templates."""
+The page is the Sentinel playbook, built in this repo by tools/sentinel_playbook (python -m tools.sentinel_playbook.build
+--out docs/public/sentinel-guide); its download copies live in tools/sentinel_playbook/files. After any change to these
+templates, refresh both copies of the files and rebuild; the PDF is printed by python -m tools.sentinel_playbook.print_pdf."""
+import re
 from pathlib import Path
 
 import pytest
@@ -64,3 +66,57 @@ def test_allowlist_does_not_reach_below_its_folders():
     assert not ok("sentinel-guide/diagrams/a.webp")                # a folder the page does not use
     assert not ok("sentinel-guide/files/other.pdf")                # a name that is not offered
     assert not ok("sentinel-guide/abstract-sentinel-solution.json")  # offered only under files/
+
+
+def test_committed_page_is_a_fresh_build(tmp_path):
+    """docs/public/sentinel-guide is the build output, never hand-edited: every file a build writes is committed byte for byte."""
+    from tools.sentinel_playbook.build import build
+
+    out = tmp_path / "site"
+    build(out)
+    built = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file())
+    assert built
+    stale = [rel for rel in built if not (GUIDE / rel).is_file() or (GUIDE / rel).read_bytes() != (out / rel).read_bytes()]
+    assert not stale, f"rebuild docs/public/sentinel-guide: {stale}"
+    extra = sorted({p.relative_to(GUIDE).as_posix() for p in GUIDE.rglob("*") if p.is_file()} - set(built)
+                   - {"files/Abstract-Sentinel-Playbook.pdf"})
+    assert not extra, f"in the guide folder but not written by the build: {extra}"
+
+
+def test_released_pdf_links_only_public_addresses():
+    from tools.templates.publish import _LOCAL_HOST, pdf_link_targets
+
+    uris = pdf_link_targets((GUIDE / "files" / "Abstract-Sentinel-Playbook.pdf").read_bytes())
+    assert uris, "the PDF has no links: printed without its anchors?"
+    assert not [u for u in uris if _LOCAL_HOST.match(u.strip())]
+    files = [u for u in uris if "/files/" in u]
+    assert files and all(u.startswith("https://iamabs3c.github.io/abstract-cloud-templates/sentinel-guide/files/") for u in files), files
+
+
+def test_public_page_source_carries_no_internal_record(tmp_path):
+    """The page source is public: proof.json and prices.json reach it as projections, never with run ids, evidence paths or
+    notes. The deny list is read from proof.json itself, so a new run id or path is covered without editing this test."""
+    import json
+
+    proof = json.loads((ROOT / "tools/sentinel_playbook/proof.json").read_text(encoding="utf-8"))
+    deny = {"report-output", "abstract-customer-os", "evidence/", "/Users/", "sentinel-solution/lab"}
+    for group in ("sources", "facts"):
+        for entry in proof[group].values():
+            deny |= {v for k, v in entry.items() if k in ("run", "evidence") and isinstance(v, str)}
+            deny |= set(entry.get("also_evidence", []))
+            deny |= set(re.findall(r"\b[a-z]+-?\d{4,}\b", entry.get("note") or ""))  # run ids named in notes: realfind-1958, prcsol1622
+    deny = {d for d in deny if d}
+    assert {"prc1622", "realfind-1958", "prcsol1622", "mrgsol1505"} <= deny
+    for page in ((GUIDE / "index.html").read_text(encoding="utf-8"),):
+        hits = sorted(d for d in deny if d in page)
+        assert not hits, hits
+    from tools.sentinel_playbook.build import page_data
+
+    pub = page_data()["PROOF"]
+    assert set(pub) == {"sources"}
+    for sid, src in proof["sources"].items():
+        assert {k: pub["sources"][sid][k] for k in ("table", "rows_sent", "rows_landed", "refused")} == \
+            {k: src[k] for k in ("table", "rows_sent", "rows_landed", "refused")}
+    assert pub["sources"]["aws-cloudtrail"]["rest_to_abstract"] is True
+    assert pub["sources"]["user-changes"]["measured_on"] == "Oracle Cloud IAM user changes"
+    assert page_data()["PRICES"]["source"].startswith("Azure retail prices API, eastus, retrieved 20")

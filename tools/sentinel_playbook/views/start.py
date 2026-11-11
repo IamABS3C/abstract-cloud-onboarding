@@ -23,14 +23,14 @@ FACTS = [
 USUAL = [
     ("Which table", "Cribl: one destination per table", "cribl-blog-four-tables"),
     ("Azure setup", "Edge Delta: 41 numbered portal steps", "edgedelta-setup-steps"),
-    ("The IDs", "DataBahn: 6 values pasted into the pipeline", "databahn-setup-values"),
+    ("The IDs", "DataBahn: 8 values copied into its destination", "databahn-setup-values"),
     ("Dropped data", "Bindplane ASIM mode: records with no mapping are dropped", "bindplane-asim-drops"),
-    ("Microsoft content", "Tenzir: custom _CL tables, not mapped to ASIM", "tenzir-no-asim"),
+    ("Microsoft content", "Tenzir: OCSF records not mapped to ASIM automatically", "tenzir-no-asim"),
 ]
 ABSTRACT = [
     ("Which table", "A recommendation per source, with what it lights up and what it costs"),
     ("Azure setup", "One deployment, every step with the role that does it"),
-    ("The IDs", "Filled in by one connect script after the deployment"),
+    ("The IDs", "Read from the deployment's Outputs, each shown with what it looks like"),
     ("Dropped data", "One query that must return nothing"),
     ("Microsoft content", "Runs unchanged, and we say when to keep a source on Microsoft"),
 ]
