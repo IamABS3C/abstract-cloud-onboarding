@@ -146,7 +146,8 @@ test("shared_lane_conflict", () => {
   const both = PB.conflicts({ "check-point": lake("check-point"), "palo-alto": recommended("palo-alto") });
   assert.equal(both.length, 1);
   assert.equal(both[0].source, "check-point");
-  assert.equal(both[0].message, "Check Point events go to CommonSecurityLog instead of the data lake because the CEF route is on for Palo Alto.");
+  assert.equal(both[0].message, "Check Point events go to CommonSecurityLog instead of the data lake because the CEF route is on for Palo Alto. Its data lake choice is left out of the plan.");
+  assert.equal(both[0].table, "CommonSecurityLog");
   assert.deepEqual(PB.conflicts({ "check-point": lake("check-point") }), []);
   // a different lane (csl-acs) does not take Check Point's CEF events
   assert.deepEqual(PB.conflicts({ "check-point": lake("check-point"), "cisco-asa": recommended("cisco-asa") }), []);
@@ -169,4 +170,30 @@ test("no_lake_option_without_a_measured_category", () => {
 
 test("browser_global", () => {
   assert.equal(globalThis.PB, PB);
+});
+
+test("lake_choice_in_conflict_is_left_out_of_the_plan", () => {
+  const lake = (id) => idx(id, (o) => o.where === "Data lake");
+  // Check Point's CEF events are taken by Palo Alto's CEF route, so its lake categories (network, web) must not be exported.
+  const p = PB.planFromChoices({ "check-point": lake("check-point"), "palo-alto": recommended("palo-alto") });
+  assert.deepEqual(p.lakeCategories, []);
+  assert.equal(p.dataflows, 2);
+  // A category another source chose without a conflict stays: Cisco ASA's lake (network) is not overridden here.
+  const q = PB.planFromChoices({ "check-point": lake("check-point"), "palo-alto": recommended("palo-alto"), "cisco-asa": lake("cisco-asa") });
+  assert.deepEqual(q.lakeCategories, ["network"]);
+  // The whole default plan with Check Point moved to the lake exports no lake category at all.
+  const d = { ...PB.defaultChoices(), "check-point": lake("check-point") };
+  assert.deepEqual(PB.planFromChoices(d).lakeCategories, []);
+  // An Abstract-table conflict leaves the plan unchanged and says nothing about the lake.
+  const abs = idx("zscaler", (o) => o.table === "AbstractEventLogs_CL");
+  const z = PB.conflicts({ zscaler: abs, squid: idx("squid", (o) => o.table === "ASimWebSessionLogs") });
+  assert.ok(!/left out of the plan/.test(z[0].message));
+});
+
+test("default_choices_export_no_conflicted_category", () => {
+  const d = PB.defaultChoices();
+  assert.deepEqual(PB.conflicts(d), []);
+  const f = PB.exportParameters(PB.planFromChoices(d)).file.parameters;
+  assert.deepEqual(f.lakeCategories.value, []);
+  assert.equal(f.lakeTableName.value, "");
 });

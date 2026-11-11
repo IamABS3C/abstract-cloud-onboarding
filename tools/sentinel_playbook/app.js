@@ -84,6 +84,10 @@
     var cat = {};
     catalog().forEach(function (s) { cat[s.id] = s; });
     var picked = choices && typeof choices === "object" ? choices : {};
+    // A lake choice another source's route overrides sends nothing to the lake, so its categories stay out of the plan
+    // unless a source without a conflict chose the same category.
+    var overridden = {};
+    conflicts(picked).forEach(function (c) { if (c.lake) overridden[c.source] = true; });
     Object.keys(picked).forEach(function (id) {
       var s = cat[id];
       var i = picked[id];
@@ -94,7 +98,7 @@
         if (ASIM_SCHEMAS[o.table]) asim.push(ASIM_SCHEMAS[o.table]);
         else unmapped.push(s.id + ": " + o.table);
       }
-      if (o.lake_categories && o.lake_categories.length) { lake = lake.concat(o.lake_categories); chosenLake[id] = true; }
+      if (o.lake_categories && o.lake_categories.length && !overridden[id]) { lake = lake.concat(o.lake_categories); chosenLake[id] = true; }
       if (s.id === "abstract-findings" && o.recommended) rules.push("finding");
     });
     // A table moves to the lake only when every catalog source that lands in it has chosen the lake:
@@ -123,7 +127,8 @@
 
   /* Lanes and ASIM routes are per format, not per vendor, and an event a lane or an ASIM route takes never goes to the
      lake or the Abstract table. So when a source picks the lake or Abstract-only, another source's choice can still pull
-     its events elsewhere. Returns [{source, message}] saying where they really go. */
+     its events elsewhere. Returns [{source, message, table, lake}]: where they really go, and whether a lake choice was
+     overridden (planFromChoices then leaves that choice's lake categories out). */
   function conflicts(choices) {
     var out = [];
     var picked = choices && typeof choices === "object" ? choices : {};
@@ -149,7 +154,10 @@
           if (by || other.id === s.id) return;
           if (route.test(chosen(other))) by = other;
         });
-        if (by) out.push({ source: s.id, message: s.name + " events go to " + route.table + " instead of " + stays + " because " + route.label + " is on for " + by.name + "." });
+        var lake = stays === "the data lake";
+        if (by) out.push({ source: s.id, table: route.table, lake: lake,
+          message: s.name + " events go to " + route.table + " instead of " + stays + " because " + route.label + " is on for " + by.name + "." +
+            (lake ? " Its data lake choice is left out of the plan." : "") });
       });
     });
     return out;
