@@ -51,6 +51,10 @@ missing=""
 [ -n "$vendor" ] || missing="$missing --vendor-account"
 if [ -n "$missing" ]; then echo "missing required:$missing" >&2; usage; fi
 api="${api%/}"
+# Take the secrets that came in through the environment into variables, then drop them from the environment so no
+# az or curl child inherits them.
+env_client_secret="${AZURE_CLIENT_SECRET:-}"; env_api_key="${ABSTRACT_API_KEY:-}"
+unset AZURE_CLIENT_SECRET ABSTRACT_API_KEY
 
 die() { echo "error: $*" >&2; exit 1; }
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -95,12 +99,12 @@ done
 # --- 2. secrets (variables only) ----------------------------------------------------------------------------------
 kv() { az keyvault secret show --id "$1" --query value -o tsv; }
 if [ -n "$secret_uri" ]; then client_secret="$(kv "$secret_uri")" || die "could not read the client secret from Key Vault"
-else client_secret="${AZURE_CLIENT_SECRET:-}"; fi
+else client_secret="$env_client_secret"; fi
 [ -n "$client_secret" ] || die "no client secret: pass --client-secret-uri or set AZURE_CLIENT_SECRET"
 if [ -n "$apikey_uri" ]; then api_key="$(kv "$apikey_uri")" || die "could not read the Abstract API key from Key Vault"
-else api_key="${ABSTRACT_API_KEY:-}"; fi
+else api_key="$env_api_key"; fi
 [ -n "$api_key" ] || die "no Abstract API key: pass --api-key-uri or set ABSTRACT_API_KEY"
-export CS_SECRET="$client_secret" AK_SECRET="$api_key"   # for the redaction in error text; set only in this shell
+# Neither secret is exported: az and curl must not inherit them, so only the python helpers get them, per command.
 
 # --- 3. HTTP helper: headers, secrets and form values go in a private config file, never argv ----------------------
 # call METHOD PATH [form-fields-json]   sets $status and $body_file; fields is {"name":"value",...} sent as multipart
@@ -123,12 +127,16 @@ PY
   body_file="$tmp/body"
 }
 ok() { case "$status" in 2??) return 0 ;; *) return 1 ;; esac; }
-fail() {  # fail "what" : prints status and the response with both secrets removed
-  local txt; txt="$(python3 -c '
-import os, sys
+fail() {  # fail "what" : prints status and the response with both secrets removed, in raw, JSON-escaped and URL forms
+  local txt; txt="$(CS_SECRET="$client_secret" AK_SECRET="$api_key" python3 -c '
+import json, os, sys, urllib.parse as u
 t = open(sys.argv[1], errors="replace").read()
 for k in ("CS_SECRET", "AK_SECRET"):
-    if os.environ.get(k): t = t.replace(os.environ[k], "***")
+    v = os.environ.get(k)
+    if v:
+        j = json.dumps(v)[1:-1]   # also twice, for a parameters string echoed inside a JSON error body
+        for f in sorted({v, j, json.dumps(j)[1:-1], u.quote(v, safe=""), u.quote_plus(v)}, key=len, reverse=True):
+            t = t.replace(f, "***")
 print(t[:600])' "$body_file")"
   die "$1 failed: HTTP $status $txt"
 }
@@ -227,5 +235,5 @@ for k in tenant_id client_id data_collection_endpoint data_collection_rule_id lo
   got="$(jget "parameters.$k")"
   [ "$got" = "$want" ] || die "read-back mismatch on $k: the platform holds '$got', expected '$want'"
 done
-echo "read back: tenant_id, client_id, data_collection_endpoint, data_collection_rule_id and log_stream_name match the deployment"
+echo "read back: verified the non-secret parameters (tenant_id, client_id, data_collection_endpoint, data_collection_rule_id, log_stream_name) match the deployment; client_secret is masked by the API, so it cannot be read back"
 echo "configuration id: $cid"

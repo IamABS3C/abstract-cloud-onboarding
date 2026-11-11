@@ -33,6 +33,9 @@ path = up.urlparse(url).path
 code, body = 200, {}
 if os.environ.get("FAIL_ON") == method:
     code, body = 422, {"detail": [{"input": form.get("parameters", "")}]}
+    if os.environ.get("ECHO_FORMS"):
+        sec = json.loads(form["parameters"])["client_secret"]
+        code, body = 422, {"detail": [{"input": form["parameters"]}], "raw": sec, "url": up.quote(sec, safe=""), "plus": up.quote_plus(sec)}
 elif path == "/v2/integrations/versions/":
     body = [{"prefix": "x", "versions": [{"integration_id": "default.azure_sentinel_destination.0_9_9", "is_latest": True}]}]
 elif method == "GET" and path == "/v2/configurations/":
@@ -57,13 +60,14 @@ sys.stdout.write(str(code))
 FAKE_AZ = r'''#!/usr/bin/env python3
 import json, os, sys
 a = " ".join(sys.argv[1:])
+open(os.environ["STATE"] + "/az.env", "a").write(json.dumps(dict(os.environ)) + "\n")
 open(os.environ["STATE"] + "/az.log", "a").write(a + "\n")
 dep = json.load(open(os.environ["STATE"] + "/deployment.json"))
 if a.startswith("deployment group show"): print(json.dumps(dep))
 elif a.startswith("ad sp show"): print("11111111-aaaa-bbbb-cccc-222222222222")
 elif a.startswith("account show"): print("tenant-from-account")
 elif a.startswith("keyvault secret show"):
-    print(os.environ["CLIENT_SECRET"] if "client-secret" in a else os.environ["API_KEY"])
+    print(open(os.environ["STATE"] + ("/kv-client" if "client-secret" in a else "/kv-api")).read())
 else: sys.exit("fake az: unhandled " + a)
 '''
 
@@ -84,8 +88,10 @@ def env(tmp_path):
         (bin_ / n).write_text(body)
         (bin_ / n).chmod((bin_ / n).stat().st_mode | stat.S_IXUSR)
     (tmp_path / "deployment.json").write_text(json.dumps(NEW))
+    (tmp_path / "kv-client").write_text(CLIENT_SECRET)
+    (tmp_path / "kv-api").write_text(API_KEY)
     return {"PATH": f"{bin_}:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path),
-            "STATE": str(tmp_path), "CLIENT_SECRET": CLIENT_SECRET, "API_KEY": API_KEY}
+            "STATE": str(tmp_path)}
 
 
 ARGS = ["--resource-group", "rg", "--deployment", "dep", "--name", "Test Dest", "--vendor-account", "VA1",
@@ -145,11 +151,37 @@ def test_secrets_never_printed_or_put_on_a_command_line(env):
     assert CLIENT_SECRET not in az and API_KEY not in az
 
 
+def test_az_and_curl_do_not_inherit_the_secrets(env):
+    env = {**env, "AZURE_CLIENT_SECRET": "env-secret-1", "ABSTRACT_API_KEY": "env-key-2"}
+    args = [a for a in ARGS if "kv/secrets" not in a and a not in ("--client-secret-uri", "--api-key-uri")]
+    assert run(env, args=args).returncode == 0
+    az_env = (Path(env["STATE"]) / "az.env").read_text()
+    for s in ("env-secret-1", "env-key-2"):
+        assert s not in az_env
+    # secrets read from Key Vault are not in az's environment either
+    assert run(env).returncode == 0
+    az_env = (Path(env["STATE"]) / "az.env").read_text()
+    assert CLIENT_SECRET not in az_env and API_KEY not in az_env
+
+
 def test_error_body_is_redacted_and_exits_nonzero(env):
     r = run({**env, "FAIL_ON": "POST"})
     assert r.returncode == 1
     assert "HTTP 422" in r.stderr
     assert CLIENT_SECRET not in r.stdout + r.stderr
+
+
+def test_error_redacts_json_escaped_and_url_encoded_secrets(env):
+    tricky = 'qu"ote\\back slash&x'
+    (Path(env["STATE"]) / "kv-client").write_text(tricky)
+    env = {**env, "FAIL_ON": "POST", "ECHO_FORMS": "1"}
+    r = run(env)
+    assert r.returncode == 1
+    assert "HTTP 422" in r.stderr
+    import urllib.parse
+    for form in (tricky, json.dumps(tricky)[1:-1], urllib.parse.quote(tricky, safe=""), urllib.parse.quote_plus(tricky)):
+        assert form not in r.stdout + r.stderr
+    assert "ote" not in r.stderr.replace("quote", "")  # nothing of the secret's fragments survives the body
 
 
 def test_dry_run_makes_no_write_call(env):
