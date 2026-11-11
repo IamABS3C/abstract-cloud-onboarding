@@ -54,6 +54,6 @@ output "contentTemplateCount" {
 }
 
 output "abstractDestination" {
-  description = "The three values Abstract's Azure Sentinel Destination needs: Data Collection Rule ID, Data Collection Endpoint and Log Stream Name."
+  description = "Four of the values Abstract's Azure Sentinel Destination needs: tenant ID, Data Collection Endpoint, Data Collection Rule ID and Log Stream Name. The app's client ID and secret come from Entra ID."
   value       = local.outputs["abstractDestination"]
 }

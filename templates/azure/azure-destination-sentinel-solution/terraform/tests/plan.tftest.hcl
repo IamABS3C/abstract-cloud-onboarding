@@ -64,3 +64,36 @@ run "extra_parameters_override" {
     error_message = "principalId must reach the template"
   }
 }
+
+run "extra_parameters_mix_types" {
+  command = plan
+
+  variables {
+    extra_parameters = { enableAsim = true, asimSchemas = ["Authentication", "NetworkSession"], lakeRetentionDays = 180 }
+  }
+
+  assert {
+    condition     = jsondecode(azurerm_resource_group_template_deployment.solution.parameters_content).asimSchemas.value == ["Authentication", "NetworkSession"]
+    error_message = "a list must reach the template next to a bool"
+  }
+
+  assert {
+    condition     = jsondecode(azurerm_resource_group_template_deployment.solution.parameters_content).enableAsim.value == true
+    error_message = "a bool must reach the template next to a list"
+  }
+
+  assert {
+    condition     = jsondecode(azurerm_resource_group_template_deployment.solution.parameters_content).lakeRetentionDays.value == 180
+    error_message = "a number must reach the template"
+  }
+}
+
+run "extra_parameters_must_be_an_object" {
+  command = plan
+
+  variables {
+    extra_parameters = ["enableAsim"]
+  }
+
+  expect_failures = [var.extra_parameters]
+}

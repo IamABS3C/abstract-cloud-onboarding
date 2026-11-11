@@ -370,3 +370,43 @@ def test_no_real_readme_folds_a_multi_line_command_into_a_cell():
         first = str(v["command"]).strip().splitlines()[0].strip()
         assert f"\n{first}\n" in readme, (t.id, v["check"])
         assert f"| {generate._cell(v['check'])} | see below |" in readme, (t.id, v["check"])
+
+
+def test_site_guide_anchor_must_exist_on_the_page(tmp_path):
+    """A README's guide link with a #part that the page lacks opens the page at its start. The anchor must be an element id
+    or a view (data-view) on the built page; an old id the page's router aliases does not count."""
+    import shutil
+
+    import pytest
+
+    real = Path(__file__).resolve().parents[3]
+    src = real / "templates" / "azure" / "azure-destination-sentinel-discovery"
+    folder = tmp_path / "templates" / "azure" / src.name
+    shutil.copytree(src, folder)
+    page = tmp_path / "docs" / "public" / "sentinel-guide" / "index.html"
+    page.parent.mkdir(parents=True)
+    t = load_template(folder)
+    assert t.raw["site_guide"] == "sentinel-guide#discover"
+    page.write_text('<section class="view" data-view="discover"></section>')
+    assert "sentinel-guide/#discover)" in generate._readme(t)
+    page.write_text('<section class="view" data-view="discovery-old"></section><script>var ALIASES={"discover":"x"}</script>')
+    with pytest.raises(ValueError, match="no id or view named 'discover'"):
+        generate._readme(t)
+    assert generate._page_has_anchor('<p id="discover">', "discover")
+    assert not generate._page_has_anchor('<p id="discover-steps">', "discover")
+    assert not generate._page_has_anchor('<p data-id="discover">', "discover")
+
+
+def test_every_site_guide_link_resolves_on_the_committed_page():
+    real = Path(__file__).resolve().parents[3]
+    from tools.templates.model import load_all
+
+    seen = 0
+    for t in load_all(real / "templates"):
+        sg = t.raw.get("site_guide")
+        if sg and "#" in sg:
+            folder, _, anchor = sg.partition("#")
+            page = (real / "docs" / "public" / folder / "index.html").read_text(encoding="utf-8")
+            assert generate._page_has_anchor(page, anchor), f"{t.id}: {sg}"
+            seen += 1
+    assert seen

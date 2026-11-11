@@ -15,6 +15,12 @@ from .params import compile_bicep
 BANNER = "<!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->"
 
 
+def _page_has_anchor(page: str, anchor: str) -> bool:
+    """True when a site guide page has an element with this id or a view (data-view) of this name: the targets its hash router
+    opens. An old-id alias in the router does not count; a README links the real name."""
+    return bool(re.search(rf'(?<![\w-])(?:id|data-view)="{re.escape(anchor)}"', page))
+
+
 def compile_arm(t: Template) -> str:
     return json.dumps(compile_bicep(t.path / "main.bicep"), indent=2) + "\n"
 
@@ -171,8 +177,12 @@ def _readme(t: Template) -> str:
                 f"[the setup guide](https://github.com/{links.MIRROR}/blob/{links.BRANCH}/docs/{t.cloud}/GUIDE.md).", ""]
     if r.get("site_guide"):
         folder, _, tab = r["site_guide"].partition("#")
-        if not (t.path.parents[2] / "docs" / "public" / folder / "index.html").is_file():
+        page = t.path.parents[2] / "docs" / "public" / folder / "index.html"
+        if not page.is_file():
             raise ValueError(f"{t.cloud}/{t.id}: site_guide {r['site_guide']!r} has no docs/public/{folder}/index.html")
+        if tab and not _page_has_anchor(page.read_text(encoding="utf-8"), tab):
+            raise ValueError(f"{t.cloud}/{t.id}: site_guide {r['site_guide']!r}: docs/public/{folder}/index.html has no "
+                             f"id or view named {tab!r}, so the link would open the page at its start")
         owner, repo = links.MIRROR.split("/")
         out += [f"**Step by step, with a screenshot of every screen:** [the setup guide for this template]"
                 f"(https://{owner.lower()}.github.io/{repo}/{folder}/{'#' + tab if tab else ''}).", ""]

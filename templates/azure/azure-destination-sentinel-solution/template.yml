@@ -479,11 +479,12 @@ outputs:
 - contentTemplateCount
 - abstractDestination
 verify:
-- check: The outputs carry the three values the Abstract destination needs (after a portal deploy, use the name shown
+- check: The outputs carry the values the Abstract destination needs (after a portal deploy, use the name shown
     under the resource group's Deployments)
   command: az deployment group show -g <resource-group> -n azure-destination-sentinel-solution --query properties.outputs
-  healthy: dataCollectionRuleImmutableId, dataCollectionEndpointUrl and logStreamName (Custom-AbstractEventLogs_CL)
-    are present; enter them in the Abstract Azure Sentinel Destination with the app's client ID, secret and tenant ID.
+  healthy: abstractDestination holds four of them, tenant_id, data_collection_endpoint, data_collection_rule_id and
+    log_stream_name (Custom-AbstractEventLogs_CL), also present as dataCollectionEndpointUrl, dataCollectionRuleImmutableId
+    and logStreamName; enter them in the Abstract Azure Sentinel Destination with the app's client ID and secret.
 - check: Abstract events are arriving, wherever the routes stored them
   command: ASim_AbstractEvent | where TimeGenerated > ago(1h) | summarize count() by EventVendor, EventProduct
   healthy: A count that matches the event count Abstract reports for the route, less any events sent to the lake table.

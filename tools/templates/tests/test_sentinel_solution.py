@@ -5,6 +5,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
+
 def pytest_main_exit(path):
     return subprocess.run([sys.executable, "-m", "pytest", "-q", str(path)], capture_output=True).returncode
 
@@ -46,3 +49,27 @@ def test_sentinel_discovery_template():
 def test_sentinel_brand_merged():
     tests = Path(__file__).resolve().parents[2] / "sentinel-solution" / "brand" / "tests" / "test_brand_merged.py"
     assert pytest_main_exit(tests) == 0
+
+
+@pytest.mark.tools
+def test_terraform_wrapper_tests_pass(tmp_path):
+    """terraform test (mock provider, no Azure login) on a scratch copy, so .terraform/ never lands in the template folder.
+    Covers extra_parameters mixing bool, list and number values, which map(any) refused."""
+    import shutil
+    import subprocess
+
+    from tools.templates.tests.conftest import need
+
+    need("terraform")
+    sol = Path(__file__).resolve().parents[3] / "templates/azure/azure-destination-sentinel-solution"
+    work = tmp_path / "sol"
+    shutil.copytree(sol / "terraform", work / "terraform")
+    shutil.copy(sol / "azuredeploy.json", work / "azuredeploy.json")
+    tf = work / "terraform"
+    init = subprocess.run(["terraform", "init", "-backend=false", "-input=false", "-no-color"], cwd=tf,
+                          capture_output=True, text=True, timeout=300)
+    assert init.returncode == 0, init.stderr
+    r = subprocess.run(["terraform", "test", "-no-color"], cwd=tf, capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert 'run "extra_parameters_mix_types"... pass' in r.stdout
+    assert 'run "extra_parameters_must_be_an_object"... pass' in r.stdout

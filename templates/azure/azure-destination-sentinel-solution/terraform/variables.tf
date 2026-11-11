@@ -4,9 +4,14 @@ variable "resource_group_name" {
 }
 
 variable "extra_parameters" {
-  type        = map(any)
+  type        = any
   default     = {}
-  description = "Optional. Any parameter of ../azuredeploy.json by its exact name, sent as given and overriding the variable of the same name. Default: none. Example: { enableAsim = true }."
+  description = "Optional. Any parameter of ../azuredeploy.json by its exact name, sent as given and overriding the variable of the same name. Values may mix types. Default: none. Example: { enableAsim = true, asimSchemas = [\"Authentication\"] }."
+
+  validation {
+    condition     = can(keys(var.extra_parameters))
+    error_message = "extra_parameters must be an object of parameter names, for example { enableAsim = true }."
+  }
 }
 
 variable "location" {

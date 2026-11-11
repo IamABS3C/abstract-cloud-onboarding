@@ -291,8 +291,8 @@ output workspaceResourceId string = dataPlane.outputs.workspaceResourceId
 output dataCollectionRuleImmutableId string = dataPlane.outputs.dataCollectionRuleImmutableId
 output dataCollectionEndpointUrl string = dataPlane.outputs.dataCollectionEndpointUrl
 output logStreamName string = dataPlane.outputs.logStreamName
-// One object for scripts/connect-abstract.sh: the values the Abstract destination takes, no secrets. client_id is not
-// here because this template only knows the principal's object id; the script looks the app id up from it.
+// One object with the values the Abstract destination takes, no secrets. client_id is not here because this template
+// only knows the principal's object id; the app id is looked up from it (Entra admin center or `az ad sp show`).
 output abstractDestination object = {
   tenant_id: subscription().tenantId
   data_collection_endpoint: dataPlane.outputs.dataCollectionEndpointUrl
