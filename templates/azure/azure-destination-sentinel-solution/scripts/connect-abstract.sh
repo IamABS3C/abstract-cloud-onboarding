@@ -16,14 +16,21 @@
 #   version marked is_latest.
 # --inactive creates the destination switched off (an instance has a cap on active configurations); an update keeps
 #   whatever state the destination is already in.
-# --dry-run prints the plan (create or update, every parameter that is not a secret) and sends nothing that writes.
+# --dry-run prints the plan (create or update, every parameter that is not a secret) and sends nothing that writes. It
+#   does not read the Entra client secret (the plan shows "(will be read)"); it still needs the Abstract API key, because
+#   the plan looks the destination up by name.
+# --api must be https.
 # An existing destination with the same --name is updated in place; otherwise one is created. Run it twice: still one.
+# The existing one must be an Azure Sentinel Destination (integration default.azure_sentinel_destination.*), and the name
+# must match exactly one configuration across every page of results; otherwise nothing is written.
 # Secrets are held in shell variables and sent through a private temp file (mode 600, removed on exit), never on a
 # command line. Nothing here prints them.
 set -euo pipefail
 umask 077
 
-usage() { sed -n '2,21p' "$0" >&2; exit 2; }
+usage() { sed -n '2,27p' "$0" >&2; exit 2; }
+die() { echo "error: $*" >&2; exit 1; }
+KIND_PREFIX="default.azure_sentinel_destination"
 
 rg=""; dep=""; name=""; api="https://api.abstractsecurity.app"; vendor=""; client_id=""
 secret_uri=""; apikey_uri=""; integration="default.azure_sentinel_destination.0_1_1"; dry=0; new_active="true"
@@ -51,12 +58,15 @@ missing=""
 [ -n "$vendor" ] || missing="$missing --vendor-account"
 if [ -n "$missing" ]; then echo "missing required:$missing" >&2; usage; fi
 api="${api%/}"
+case "$api" in
+  https://?*) ;;
+  *) die "--api must be an https:// address (got '$api'); the API key is sent with every call" ;;
+esac
 # Take the secrets that came in through the environment into variables, then drop them from the environment so no
 # az or curl child inherits them.
 env_client_secret="${AZURE_CLIENT_SECRET:-}"; env_api_key="${ABSTRACT_API_KEY:-}"
 unset AZURE_CLIENT_SECRET ABSTRACT_API_KEY
 
-die() { echo "error: $*" >&2; exit 1; }
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 
 # --- 1. what was deployed -----------------------------------------------------------------------------------------
@@ -98,9 +108,13 @@ done
 
 # --- 2. secrets (variables only) ----------------------------------------------------------------------------------
 kv() { az keyvault secret show --id "$1" --query value -o tsv; }
-if [ -n "$secret_uri" ]; then client_secret="$(kv "$secret_uri")" || die "could not read the client secret from Key Vault"
+# A dry run writes nothing, so it does not need the Entra secret and does not read it.
+client_secret=""; secret_shown="(set, hidden)"
+[ -n "$secret_uri" ] || [ -n "$env_client_secret" ] || die "no client secret: pass --client-secret-uri or set AZURE_CLIENT_SECRET"
+if [ "$dry" -eq 1 ]; then secret_shown="(will be read)"
+elif [ -n "$secret_uri" ]; then client_secret="$(kv "$secret_uri")" || die "could not read the client secret from Key Vault"
 else client_secret="$env_client_secret"; fi
-[ -n "$client_secret" ] || die "no client secret: pass --client-secret-uri or set AZURE_CLIENT_SECRET"
+[ "$dry" -eq 1 ] || [ -n "$client_secret" ] || die "the client secret read from Key Vault is empty"
 if [ -n "$apikey_uri" ]; then api_key="$(kv "$apikey_uri")" || die "could not read the Abstract API key from Key Vault"
 else api_key="$env_api_key"; fi
 [ -n "$api_key" ] || die "no Abstract API key: pass --api-key-uri or set ABSTRACT_API_KEY"
@@ -149,7 +163,7 @@ print("" if d is None else (json.dumps(d) if isinstance(d, (dict, list, bool)) e
 
 # --- 4. integration version -----------------------------------------------------------------------------------------
 if [ "$integration" = "latest" ]; then
-  prefix="${integration_prefix:-default.azure_sentinel_destination}"
+  prefix="$KIND_PREFIX"
   call GET "/v2/integrations/versions/?prefixes=$prefix"
   ok || fail "looking up the latest integration version"
   integration="$(python3 -c '
@@ -162,29 +176,38 @@ for p in json.load(open(sys.argv[1])):
 fi
 
 # --- 5. existing destination with this name ---------------------------------------------------------------------------
+# Every page is read and the exact-name matches are totalled, so a duplicate on a later page is still caught.
 enc="$(python3 -c 'import sys, urllib.parse as u; print(u.quote(sys.argv[1], safe=""))' "$name")"
-cid=""; cur_active="true"; cur_integration=""; page=1
+total=0; cid=""; cur_active="true"; cur_integration=""; page=1
 while :; do
   call GET "/v2/configurations/?name=$enc&page_number=$page&page_size=100"
   ok || fail "listing configurations"
   hit="$(python3 -c '
 import json, sys
 d = json.load(open(sys.argv[1])); n = sys.argv[2]
-m = [i for i in d.get("items", []) if i.get("name") == n]
-more = d.get("page_number", 1) * d.get("page_size", 0) < d.get("total_count", 0)
+items = d.get("items") or []
+m = [i for i in items if i.get("name") == n]
+more = bool(items) and d.get("page_number", 1) * d.get("page_size", 0) < d.get("total_count", 0)
 print(json.dumps({"n": len(m), "id": m[0]["nanoid"] if m else "", "active": m[0].get("active", True) if m else True,
-                  "integration": m[0].get("integration_id", "") if m else "", "more": more}))' "$body_file" "$name")"
+                  "integration": m[0].get("integration_id") or "" if m else "", "more": more}))' "$body_file" "$name")"
   n="$(printf '%s' "$hit" | python3 -c 'import json,sys; print(json.load(sys.stdin)["n"])')"
-  [ "$n" -le 1 ] || die "$n destinations are already named '$name'; refusing to guess which to update"
+  total=$((total + n))
+  [ "$total" -le 1 ] || die "$total configurations are already named '$name'; refusing to guess which to update"
   if [ "$n" -eq 1 ]; then
     cid="$(printf '%s' "$hit" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')"
     cur_active="$(printf '%s' "$hit" | python3 -c 'import json,sys; print(str(json.load(sys.stdin)["active"]).lower())')"
     cur_integration="$(printf '%s' "$hit" | python3 -c 'import json,sys; print(json.load(sys.stdin)["integration"])')"
-    break
   fi
   [ "$(printf '%s' "$hit" | python3 -c 'import json,sys; print(json.load(sys.stdin)["more"])')" = "True" ] || break
   page=$((page + 1))
 done
+# A name is not an identity: refuse to overwrite a configuration of another kind that happens to share it.
+if [ -n "$cid" ]; then
+  case "$cur_integration" in
+    "$KIND_PREFIX".*) ;;
+    *) die "configuration $cid is named '$name' but is not an Azure Sentinel Destination (integration '${cur_integration:-none}'); choose another --name" ;;
+  esac
+fi
 
 action="create"; [ -z "$cid" ] || action="update"
 echo "plan: $action destination '$name' on $api (vendor account $vendor)"
@@ -195,7 +218,7 @@ echo "  integration_id            $integration"
   echo "  note: the existing destination runs $cur_integration; an update does not change the version (upgrade is a separate call)"
 echo "  tenant_id                 $tenant_id"
 echo "  client_id                 $client_id"
-echo "  client_secret             (set, hidden)"
+echo "  client_secret             $secret_shown"
 echo "  data_collection_endpoint  $endpoint"
 echo "  data_collection_rule_id   $rule_id"
 echo "  log_stream_name           $stream"

@@ -39,9 +39,12 @@ if os.environ.get("FAIL_ON") == method:
 elif path == "/v2/integrations/versions/":
     body = [{"prefix": "x", "versions": [{"integration_id": "default.azure_sentinel_destination.0_9_9", "is_latest": True}]}]
 elif method == "GET" and path == "/v2/configurations/":
-    n = up.parse_qs(up.urlparse(url).query).get("name", [""])[0]
-    items = [i for i in st["items"] if i["name"] == n]
-    body = {"total_count": len(items), "page_number": 1, "page_size": 100, "items": items}
+    q = up.parse_qs(up.urlparse(url).query)
+    n = q.get("name", [""])[0]
+    num = int(q.get("page_number", ["1"])[0])
+    size = int(os.environ.get("PAGE_SIZE") or q.get("page_size", ["100"])[0])  # PAGE_SIZE forces small pages
+    items = [i for i in st["items"] if n in i["name"]]  # the API's name filter is not an exact match
+    body = {"total_count": len(items), "page_number": num, "page_size": size, "items": items[(num - 1) * size:num * size]}
 elif method == "POST":
     item = {"nanoid": "cfg%d" % (len(st["items"]) + 1), "name": form["name"], "integration_id": form["integration_id"],
             "active": form["active"] == "true", "parameters": json.loads(form["parameters"])}
@@ -238,3 +241,75 @@ def test_inactive_creates_switched_off_and_update_keeps_state(env):
     assert [c for c in calls(env) if c["method"] == "POST"][0]["form"]["active"] == "false"
     assert run(env).returncode == 0
     assert [c for c in calls(env) if c["method"] == "PATCH"][0]["form"]["active"] == "false"
+
+
+def seed(env, *items):
+    """Configurations already on the instance, as the fake API stores them."""
+    (Path(env["STATE"]) / "state.json").write_text(json.dumps({"items": [
+        {"nanoid": f"pre{i}", "name": n, "integration_id": integ, "active": True, "parameters": {}}
+        for i, (n, integ) in enumerate(items, 1)]}))
+
+
+@pytest.mark.parametrize("dry", [False, True])
+def test_refuses_to_update_a_configuration_of_another_kind(env, dry):
+    seed(env, ("Test Dest", "default.aws_s3_source.1_0_0"))
+    r = run(env, *(["--dry-run"] if dry else []))
+    assert r.returncode == 1
+    assert "pre1" in r.stderr and "not an Azure Sentinel Destination" in r.stderr and "default.aws_s3_source.1_0_0" in r.stderr
+    assert {c["method"] for c in calls(env)} == {"GET"}  # nothing written
+    assert "plan:" not in r.stdout
+
+
+def test_updates_a_sentinel_destination_of_any_version(env):
+    seed(env, ("Test Dest", "default.azure_sentinel_destination.0_0_9"))
+    r = run(env)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert [c["url"] for c in calls(env) if c["method"] == "PATCH"] == ["https://api.example.test/v2/configurations/pre1"]
+
+
+def test_a_name_that_only_contains_this_one_is_not_a_match(env):
+    seed(env, ("Test Dest old", "default.aws_s3_source.1_0_0"))
+    r = run(env)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert [c["method"] for c in calls(env)].count("POST") == 1 and not [c for c in calls(env) if c["method"] == "PATCH"]
+
+
+def test_duplicate_name_on_a_later_page_is_caught(env):
+    seed(env, ("Test Dest", "default.azure_sentinel_destination.0_1_1"), ("Test Dest x", "default.aws_s3_source.1_0_0"),
+         ("Test Dest", "default.azure_sentinel_destination.0_1_1"))
+    r = run({**env, "PAGE_SIZE": "1"})
+    assert r.returncode == 1
+    assert "2 configurations are already named 'Test Dest'" in r.stderr
+    gets = [c["url"] for c in calls(env) if "/v2/configurations/?" in c["url"]]
+    assert any("page_number=3" in u for u in gets)  # it read past the first match
+    assert {c["method"] for c in calls(env)} == {"GET"}
+
+
+@pytest.mark.parametrize("api", ["http://api.example.test", "api.example.test", "ftp://api.example.test"])
+def test_api_must_be_https(env, api):
+    args = list(ARGS)
+    args[args.index("--api") + 1] = api
+    r = run(env, args=args)
+    assert r.returncode == 1
+    assert "--api must be an https:// address" in r.stderr
+    assert calls(env) == [] and not (Path(env["STATE"]) / "az.log").exists()
+
+
+def test_dry_run_does_not_read_the_client_secret(env):
+    r = run(env, "--dry-run")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "client_secret             (will be read)" in r.stdout
+    az = (Path(env["STATE"]) / "az.log").read_text()
+    assert "secrets/client-secret" not in az  # the Entra secret stays in Key Vault
+    assert "secrets/api-key" in az  # the API key is still needed to look the destination up
+    # and a real run does read it
+    r = run(env)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "secrets/client-secret" in (Path(env["STATE"]) / "az.log").read_text()
+    assert "client_secret             (set, hidden)" in r.stdout
+
+
+def test_dry_run_still_needs_a_client_secret_source(env):
+    args = [a for a in ARGS if a not in ("--client-secret-uri", "https://kv/secrets/client-secret")]
+    r = run(env, "--dry-run", args=args)
+    assert r.returncode == 1 and "no client secret" in r.stderr
