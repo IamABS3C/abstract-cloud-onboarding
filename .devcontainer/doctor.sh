@@ -14,7 +14,6 @@ declare -a rows=(
   "cfn-guard $(v cfn-guard --version)"
   "gcloud $(v gcloud version)"
   "shellcheck $(shellcheck --version 2>/dev/null | sed -n 's/^version: //p')"
-  "pdftotext $(pdftotext -v 2>&1 | sed -n 's/^pdftotext version //p')"
   "node $(v node --version)"
   "pnpm $(v pnpm --version)"
   "python $(v python3 --version)"

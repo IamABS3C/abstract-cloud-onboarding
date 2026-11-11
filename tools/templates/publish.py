@@ -427,14 +427,13 @@ def _scan(label, data: bytes, names) -> list[str]:
 
 
 def _pdf_text(path: Path) -> tuple[str, str | None]:
-    """(text, None) from pdftotext, or ("", why) when the text cannot be read, which fails closed."""
-    exe = shutil.which("pdftotext")
-    if not exe:
-        return "", "a PDF cannot be checked for restricted names: pdftotext (poppler) is not installed"
-    r = subprocess.run([exe, "-q", str(path), "-"], capture_output=True)
-    if r.returncode != 0:
-        return "", "pdftotext could not read this PDF"
-    return r.stdout.decode("utf-8", errors="replace"), None
+    """(text, None) read page by page with pypdf, or ("", why) when the text cannot be read, which fails closed."""
+    try:
+        from pypdf import PdfReader
+
+        return "\n".join(page.extract_text() or "" for page in PdfReader(str(path)).pages), None
+    except Exception as e:  # a corrupt, encrypted or unsupported PDF must never pass as clean
+        return "", f"pypdf could not read this PDF ({type(e).__name__})"
 
 
 _PDF_STREAM = re.compile(rb"stream\r?\n(.*?)\r?\n?endstream", re.S)

@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from tools.templates import publish
-from tools.templates.tests.conftest import git, need, track
+from tools.templates.tests.conftest import git, track
 
 # the `repo` fixture (a tmp git repository shaped like the real one, with templates/ generated
 # via a monkeypatched compile_arm and everything staged) lives in conftest.py so test_cli.py can
@@ -734,12 +734,10 @@ def test_a_clean_payload_passes(repo, tmp_path):
 MINI_PDF = (b"%PDF-1.4\n%\x00\x00binary\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
             b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 100]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n"
             b"4 0 obj<</Length 44>>stream\nBT /F1 12 Tf 10 50 Td (%s) Tj ET\nendstream endobj\n"
-            b"5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%%%EOF\n")
+            b"5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\nstartxref\n0\n%%EOF\n")
 
 
-@pytest.mark.tools
 def test_restricted_name_inside_a_pdf_is_caught(repo, tmp_path):
-    need("pdftotext")
     # a PDF holds NUL bytes, which switch the byte scan's name check off: the PDF's own text must be read
     out = _built(repo, tmp_path)
     (out / "docs" / "guide.pdf").write_bytes(MINI_PDF.replace(b"%s", b"zqxsyntheticcorp   "))
@@ -780,5 +778,5 @@ def test_pdf_link_to_a_local_server_is_refused(repo, tmp_path):
 def test_pdf_is_refused_when_its_text_cannot_be_read(repo, tmp_path, monkeypatch):
     out = _built(repo, tmp_path)
     (out / "docs" / "guide.pdf").write_bytes(MINI_PDF.replace(b"%s", b"nothing here      "))
-    monkeypatch.setattr(publish.shutil, "which", lambda name: None)
-    assert any("guide.pdf" in p and "pdftotext" in p for p in publish.check_mirror(out, SYNTHETIC_NAMES))
+    monkeypatch.setattr(publish, "_pdf_text", lambda path: ("", "pypdf could not read this PDF (PdfReadError)"))
+    assert any("guide.pdf" in p and "pypdf" in p for p in publish.check_mirror(out, SYNTHETIC_NAMES))

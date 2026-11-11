@@ -17,8 +17,6 @@ CFN_GUARD_VERSION=3.2.1
 GCLOUD_VERSION=587.0.0-0
 NODE_VERSION=22.23.3-1nodesource1
 SHELLCHECK_VERSION=0.9.0-1
-# poppler-utils: tools.templates publish reads a PDF's text with pdftotext (a PDF's bytes hide names from the leak gate)
-POPPLER_VERSION=22.12.0-2+deb12u2
 arch=$(dpkg --print-architecture)            # amd64 | arm64
 
 # The base devcontainer image ships a pre-existing apt source for Yarn with no valid
@@ -30,7 +28,7 @@ find /etc/apt/sources.list.d -name '*.list' -exec grep -l yarnpkg {} + 2>/dev/nu
 
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends curl unzip git jq ca-certificates gnupg lsb-release
-apt-get install -y -qq --no-install-recommends shellcheck="${SHELLCHECK_VERSION}" poppler-utils="${POPPLER_VERSION}"
+apt-get install -y -qq --no-install-recommends shellcheck="${SHELLCHECK_VERSION}"
 
 # Terraform
 curl -fsSL "https://releases.hashicorp.com/terraform/${TERRAFORM_VERSION}/terraform_${TERRAFORM_VERSION}_linux_${arch}.zip" -o /tmp/tf.zip
