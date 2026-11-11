@@ -1,22 +1,123 @@
 {
   "sources": {
-    "check-point": {"table": "CommonSecurityLog", "rows_sent": 15, "rows_landed": 15, "refused": 0, "run": "prc1622", "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"},
-    "palo-alto": {"table": "CommonSecurityLog", "rows_sent": 5, "rows_landed": 5, "refused": 0, "run": "prc1622", "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"},
-    "fortinet": {"table": "CommonSecurityLog", "rows_sent": 14, "rows_landed": 14, "refused": 0, "run": "prc1622", "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"},
-    "cisco-asa": {"table": "CommonSecurityLog", "rows_sent": 65, "rows_landed": 65, "refused": 0, "run": "prc1622", "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"},
-    "f5-big-ip-asm": {"table": "CommonSecurityLog", "rows_sent": 1, "rows_landed": 1, "refused": 0, "run": "prc1622", "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"},
-    "crowdstrike-hosts": {"table": "CrowdStrikeHostsV2_CL", "rows_sent": 30, "rows_landed": 30, "refused": 0, "run": "prc1622", "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"},
-    "okta": {"table": "OktaV2_CL", "rows_sent": 1, "rows_landed": 1, "refused": 0, "run": "prcsol1622", "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"},
-    "user-changes": {"table": "ASimUserManagementActivityLogs", "rows_sent": 6, "rows_landed": 6, "refused": 0, "run": "prc1622", "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"},
-    "aws-cloudtrail": {"table": "AWSCloudTrail", "rows_sent": 30, "rows_landed": 29, "refused": 0, "run": "prc1622", "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"},
-    "infoblox-dhcp": {"table": "Syslog", "rows_sent": 39, "rows_landed": 39, "refused": 0, "run": "prc1622", "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"},
-    "linux-nutanix": {"table": "Syslog", "rows_sent": 13, "rows_landed": 13, "refused": 0, "run": "prc1622", "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"},
-    "abstract-findings": {"table": "ASimAlertEventLogs", "rows_sent": 28, "rows_landed": 28, "refused": 0, "run": "prc1622", "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"}
+    "check-point": {
+      "table": "CommonSecurityLog",
+      "rows_sent": 15,
+      "rows_landed": 15,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "palo-alto": {
+      "table": "CommonSecurityLog",
+      "rows_sent": 5,
+      "rows_landed": 5,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "fortinet": {
+      "table": "CommonSecurityLog",
+      "rows_sent": 14,
+      "rows_landed": 14,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "cisco-asa": {
+      "table": "CommonSecurityLog",
+      "rows_sent": 65,
+      "rows_landed": 65,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "f5-big-ip-asm": {
+      "table": "CommonSecurityLog",
+      "rows_sent": 1,
+      "rows_landed": 1,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "crowdstrike-hosts": {
+      "table": "CrowdStrikeHostsV2_CL",
+      "rows_sent": 30,
+      "rows_landed": 30,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "okta": {
+      "table": "OktaV2_CL",
+      "rows_sent": 1,
+      "rows_landed": 1,
+      "refused": 0,
+      "run": "mrgsol1505",
+      "evidence": "tools/sentinel-solution/lab/evidence/58-verify-merged.txt"
+    },
+    "user-changes": {
+      "table": "ASimUserManagementActivityLogs",
+      "rows_sent": 6,
+      "rows_landed": 6,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "aws-cloudtrail": {
+      "table": "AWSCloudTrail",
+      "rows_sent": 30,
+      "rows_landed": 29,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt",
+      "note": "1 of the 30 rows matched no lane and landed in AbstractEventLogs_CL (evidence 71, per-lane table: cloudtrail 29 AWSCloudTrail, 1 AbstractEventLogs_CL), so 29 of 30 is explained."
+    },
+    "infoblox-dhcp": {
+      "table": "Syslog",
+      "rows_sent": 39,
+      "rows_landed": 39,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "linux-nutanix": {
+      "table": "Syslog",
+      "rows_sent": 13,
+      "rows_landed": 13,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "abstract-findings": {
+      "table": "ASimAlertEventLogs",
+      "rows_sent": 28,
+      "rows_landed": 28,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    }
   },
   "facts": {
-    "dataflows": {"value": 19, "evidence": "tools/sentinel-solution/lab/evidence/67-dcr-after-precedence.json"},
-    "asim_tables": {"value": 11, "evidence": "tools/sentinel-solution/lab/evidence/58-verify-merged.txt"},
-    "dcr_log_errors": {"value": 0, "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"},
-    "okta_platform_routed": {"value": "800 of 800 Okta events reached the routed table, 0 of 18,700 others did", "evidence": "report-output/sentinel-destination-2026-11-07/plus-011-proof/README.md"}
+    "dataflows": {
+      "value": 19,
+      "evidence": "tools/sentinel-solution/lab/evidence/67-dcr-after-precedence.json"
+    },
+    "asim_tables": {
+      "value": 11,
+      "evidence": "tools/sentinel-solution/lab/evidence/58-verify-merged.txt"
+    },
+    "dcr_log_errors": {
+      "value": 0,
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "okta_platform_routed": {
+      "value": "800 of 800 Okta events reached the routed table, 0 of 18,700 others did",
+      "evidence": "report-output/sentinel-destination-2026-11-07/plus-011-proof/README.md"
+    },
+    "real_findings_landed": {
+      "value": "25/25",
+      "evidence": "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/79b-findings-landed.txt"
+    }
   }
 }

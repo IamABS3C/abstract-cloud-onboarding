@@ -78,7 +78,7 @@ def test_proof_file_shape_and_evidence_paths():
     assert set(PROOF_DATA) == {"sources", "facts"}
     for sid, p in PROOF_DATA["sources"].items():
         assert sid in _by_id(), sid
-        assert set(p) == {"table", "rows_sent", "rows_landed", "refused", "run", "evidence"}, sid
+        assert set(p) - {"note"} == {"table", "rows_sent", "rows_landed", "refused", "run", "evidence"}, sid
         assert 0 < p["rows_landed"] <= p["rows_sent"], sid
         assert p["refused"] == 0, sid
         ev = p["evidence"]
@@ -101,3 +101,16 @@ def test_no_customer_names_in_catalog_or_proof():
 def test_dataflow_fact_matches_the_dcr_evidence():
     dcr = json.loads((REPO / "tools/sentinel-solution/lab/evidence/67-dcr-after-precedence.json").read_text())
     assert len(dcr["dataFlows"]) == PROOF_DATA["facts"]["dataflows"]["value"]
+
+
+def test_proof_evidence_files_exist():
+    import pytest
+    customer_os = Path("/Users/mherbert/Documents/GitHub/abstract-customer-os")
+    entries = [p["evidence"] for p in PROOF_DATA["sources"].values()] + [f["evidence"] for f in PROOF_DATA["facts"].values()]
+    for ev in entries:
+        if ev.startswith("report-output/"):
+            if not customer_os.is_dir():
+                continue
+            assert (customer_os / ev).is_file(), ev
+        else:
+            assert (REPO / ev).is_file(), ev
