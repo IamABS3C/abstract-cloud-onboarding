@@ -1,7 +1,7 @@
 """Automate: deploy the solution from the command line with the plan's parameters file, read the outputs the destination needs,
 and the two other ways in: the Codeless Connector Framework push connector and the Logs Ingestion API directly.
 Facts on the push connector come from tools/sentinel-ccf/ASSESSMENT.md (lab, 2026-11-08). The Terraform section is filled here;
-slot automate-connect stays empty until the connect script's live proof lands."""
+the connect script section is filled here and cites proof.json's connect_script_live (lab, 2026-11-11)."""
 from __future__ import annotations
 
 from html import escape as e
@@ -9,6 +9,7 @@ from html import escape as e
 from ..shell import Edition, View
 from . import Ctx
 from ._html import beside, code, section, shot, steps
+from .build import CONNECT_CMD
 
 C = "var(--mute)"
 NAME = "azure-destination-sentinel-solution"
@@ -91,7 +92,26 @@ def view(edition: Edition, ctx: Ctx) -> View:
     tf = section("automate-terraform", "Automate · Terraform", 'The same deployment, <span class="bar">from Terraform.</span>',
                  "A thin wrapper in the template's <code>terraform</code> folder. Terraform tracks the deployment; the resources are the template's.",
                  beside(tf_steps, tf_code) + tf_proof, C)
-    connect = ctx.slots.get("automate-connect", "")
+    connect_steps = steps([
+        ("Read the outputs", "It runs <code>az deployment group show</code> and takes the Data Collection Endpoint, the Data Collection Rule ID, the log stream name and the tenant ID from the deployment. It finds the app's client ID from the deployment unless you pass <code>--client-id</code>.", None),
+        ("Look the destination up", "It finds an existing destination by name, across every page of results. Two with the same name, or one that is not an Azure Sentinel Destination, stops the run before anything is written.", None),
+        ("Create or update", "No match creates the destination; a match updates it in place, so a second run leaves one. An update keeps whether the destination is switched on or off.", None),
+        ("Verify", "It reads the destination back and checks every value that is not a secret against the deployment. Abstract masks the secret, so that one cannot be read back.", None),
+    ])
+    connect_notes = (
+        '<p class="fine"><b>Secrets.</b> The app\'s secret and the Abstract API key come from Key Vault (<code>--client-secret-uri</code>, <code>--api-key-uri</code>) '
+        'or from the environment (<code>AZURE_CLIENT_SECRET</code>, <code>ABSTRACT_API_KEY</code>). They are held in shell variables and sent through a private '
+        'temporary file that is removed on exit, never on a command line, and the script does not print them. <code>--api</code> must be https. '
+        '<code>--dry-run</code> prints the plan and writes nothing, and it does not read the app\'s secret.</p>'
+        f'<p class="fine"><b>What is proven.</b> {e(str(facts["connect_script_live"]["value"]))}, in Abstract\'s lab on 2026-11-11. '
+        'The offline tests also cover a name that belongs to another kind of destination, an http API, and a duplicate name on a later page. '
+        '<b>Not proven:</b> a customer\'s own tenant, and a Key Vault behind a private endpoint.</p>'
+        '<p><a href="files/connect-abstract.sh" download>Download connect-abstract.sh</a></p>'
+    )
+    connect = section("automate-connect-section", "Automate · connect Abstract", 'Create the destination <span class="bar">from the outputs.</span>',
+                      "One script turns the deployment's outputs into the Sentinel destination in Abstract. It is the alternative to copying the values by hand in "
+                      "<a href=\"#build\">Build</a>, step 11.",
+                      beside(connect_steps, code(CONNECT_CMD, "Shell")) + connect_notes, C)
     body = (
         section("automate-cli", "Automate · command line", 'Deploy your plan <span class="bar">from a shell.</span>',
                 "The solution is one Bicep file, compiled to one ARM template. Your plan's parameters file sets its routes.",
@@ -100,10 +120,10 @@ def view(edition: Edition, ctx: Ctx) -> View:
         + section("automate-outputs", "Automate · outputs", 'The values the destination <span class="bar">needs.</span>', None,
                   beside(dest, shot(ctx.shots.get("ms-deploy-outputs"), "A deployment's outputs page",
                                     "Example Azure tenant · the deployment's Outputs")), C)
-        + f'<div data-hook="automate-connect">{connect}</div>'
+        + f'<div data-hook="automate-connect">{connect}{ctx.slots.get("automate-connect", "")}</div>'
         + section("automate-ways", "Automate · three ways in", 'Choose how Azure <span class="bar">gets built.</span>',
                   "Each way builds a Data Collection Rule that writes each event to its table through the Logs Ingestion API. The figures on the Start tab were measured on the one-deploy solution; the push connector's figures below come from a separate lab run.", ways, C)
     )
     return View("automate", "Automate", C, "Automate", 'Every click, <span class="bar">as code.</span>',
                 "The same deployment from the command line, with the parameters file from your plan, and the other ways to build the Azure side.",
-                [("automate-cli", "Command line"), ("automate-outputs", "Destination values"), ("automate-ways", "Three ways in")], body)
+                [("automate-cli", "Command line"), ("automate-outputs", "Destination values"), ("automate-connect-section", "Connect script"), ("automate-ways", "Three ways in")], body)

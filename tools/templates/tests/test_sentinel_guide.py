@@ -16,6 +16,7 @@ COPIES = {
     "abstract-sentinel-discovery.json": "templates/azure/azure-destination-sentinel-discovery/azuredeploy.json",
     "all_fields.json": "templates/azure/_modules/sentinel/all_fields.json",
     "all_fields.transform.txt": "templates/azure/_modules/sentinel/all_fields.transform.kql",
+    "connect-abstract.sh": "templates/azure/azure-destination-sentinel-solution/scripts/connect-abstract.sh",
 }
 
 
@@ -140,3 +141,18 @@ def test_rest_to_abstract_flag_only_for_a_shortfall_the_evidence_sends_to_the_ab
     assert "rest_to_abstract" not in real["infoblox-dns"] and real["aws-cloudtrail"]["rest_to_abstract"] is True
     for s in ("zscaler", "netskope", "squid"):
         assert real[s]["basis"].startswith("Shared ASIM web route, proven in Abstract's lab on 4 events")
+
+
+def test_connect_script_is_offered_and_proven():
+    """The connect script is a download on the public page, a part of Automate, an alternative to Build step 11 and a line on
+    Start, and the page says it was proven only because proof.json carries a fact that cites the lab record."""
+    import json
+
+    page = (GUIDE / "index.html").read_text(encoding="utf-8")
+    assert 'href="files/connect-abstract.sh"' in page
+    assert "files/connect-abstract.sh" in __import__("tools.templates.publish", fromlist=["x"]).DOCS_SITE_GLOBS["sentinel-guide"]
+    assert "One script fills them in after the deployment" in page
+    assert 'id="build-connect"' in page and "Connect Abstract with one script" in page
+    assert 'data-hook="automate-connect"' in page and "automate-connect-section" in page
+    fact = json.loads((ROOT / "tools/sentinel_playbook/proof.json").read_text())["facts"]["connect_script_live"]
+    assert fact["evidence"].endswith("90-connect-proof.txt") and "201" in fact["value"]

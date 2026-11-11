@@ -30,7 +30,7 @@ USUAL = [
 ABSTRACT = [
     ("Which table", "A recommendation per source, with what it lights up and what it costs"),
     ("Azure setup", "One deployment, every step with the role that does it"),
-    ("The IDs", "Read from the deployment's Outputs, each shown with what it looks like"),
+    ("The IDs", "One script fills them in after the deployment, or read them from Outputs (Build step 11)"),
     ("Dropped data", "One query that must return nothing"),
     ("Microsoft content", "Runs unchanged, and we say when to keep a source on Microsoft"),
 ]

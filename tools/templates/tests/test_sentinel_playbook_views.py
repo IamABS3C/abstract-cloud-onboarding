@@ -70,8 +70,7 @@ def test_start_story_and_panel(views):
     text = re.sub(r"\s+", " ", text)
     assert "Others ship data. We make Sentinel work." in text
     assert "One deployment, every step with the role that does it" in text
-    assert "Read from the deployment's Outputs, each shown with what it looks like" in text
-    assert "connect script" not in text and "connect-abstract" not in text
+    assert "One script fills them in after the deployment, or read them from Outputs (Build step 11)" in text
     assert "One query that must return nothing" in text
     assert "@@MARK@@" in v.body  # the official mark at the centre of the lanes
     assert 'src="data:image/webp;base64,' in v.body
@@ -340,3 +339,20 @@ def test_old_guide_links_land_on_their_part(page):
         assert not resolves(old), f"#{old} is a real id now; drop its alias"
     for tab in OLD_GUIDE_TABS:
         assert resolves(aliases.get(tab, tab)), f"#{tab} from the old guide would open Start"
+
+
+def test_connect_script_is_on_build_and_automate(views):
+    build, auto = views["build"].body, views["automate"].body
+    # the alternative sits right after step 11 and before step 12, and no step is renumbered
+    i11, ialt, i12 = (build.index(x) for x in ('id="foundation-s11"', 'id="build-connect"', 'id="foundation-s12"'))
+    assert i11 < ialt < i12
+    for n in range(1, 15):
+        assert f'id="foundation-s{n}"' in build
+    alt = build[ialt:i12]
+    for want in ("Connect Abstract with one script", "Done when", "read back", "Run it again", 'href="files/connect-abstract.sh"',
+                 "--vendor-account", "--client-secret-uri", "Cloud Shell"):
+        assert want in alt, want
+    assert 'data-hook="automate-connect"' in auto and "automate-connect-section" in auto
+    sec = auto[auto.index("automate-connect-section"):]
+    for want in ("finds an existing destination by name", "Key Vault", "never on a command line", "What is proven", 'href="files/connect-abstract.sh"'):
+        assert want in sec, want

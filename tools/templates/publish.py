@@ -82,6 +82,7 @@ DOCS_SITE_GLOBS = {"sentinel-guide": ["index.html", "shots/*.webp",
                                       "files/abstract-sentinel-solution.createUiDefinition.json",
                                       "files/abstract-sentinel-discovery.json",
                                       "files/all_fields.json", "files/all_fields.transform.txt",
+                                      "files/connect-abstract.sh",
                                       "files/Abstract-Sentinel-Playbook.pdf"]}
 # The one dotfile a template may publish: a Terraform root's committed provider lockfile, at the
 # template's top level only (part 1D Ruling 2: reproducible provider selection for the customer).
