@@ -132,9 +132,12 @@
       "note": "Solution run prcsol1622 (71): the one lake event, prcsol1622-lake, was found in AbstractLake_CL and in no other table. Run mrgsol1505 (59): /search on AbstractLake_CL returned 1 row for mrgsol1505-lake."
     },
     "solution_content_installed": {
-      "value": "3 workbooks, 3 playbooks, 3 hunting queries, 2 analytics rules, 1 parser and 1 data connector",
-      "evidence": "tools/sentinel-solution/lab/evidence/07-content-state.txt",
-      "note": "contentTemplates for the Abstract Security for Microsoft Sentinel package after the solution deployment; the three workbooks are also listed in the resource group."
+      "value": "3 analytics rules, 3 automation rules, 3 workbooks, 3 playbooks, 3 hunting queries, 1 parser and 1 data connector",
+      "evidence": "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/78-fix-two-deploys.txt",
+      "also_evidence": [
+        "tools/sentinel-solution/lab/evidence/07-content-state.txt"
+      ],
+      "note": "78: after two solution deployments on 2026-11-10, the workspace lists 3 Abstract analytics rules (High or Critical event, Repeated auth failures followed by success, Finding) and 3 automation rules (Tag & prioritize, Tune at source, Run ASTRO Verdict). 07: the Abstract package's contentTemplates list the 3 workbooks, 3 playbooks, 3 hunting queries, the parser and the data connector."
     },
     "ccf_push_dataflows": {
       "value": 12,

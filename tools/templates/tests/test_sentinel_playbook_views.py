@@ -246,7 +246,10 @@ def test_new_facts_cite_lab_records():
     f = PROOF["facts"]
     assert f["ccf_push_dataflows"]["value"] == 12 and f["ccf_push_dataflows"]["evidence"] == "tools/sentinel-ccf/ASSESSMENT.md"
     assert f["ccf_push_secret_years"]["value"] == 2 and f["ccf_push_secret_years"]["evidence"] == "tools/sentinel-ccf/ASSESSMENT.md"
-    assert f["solution_content_installed"]["evidence"].startswith("tools/sentinel-solution/lab/evidence/")
+    c = f["solution_content_installed"]
+    assert c["evidence"] == "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/78-fix-two-deploys.txt"
+    assert "tools/sentinel-solution/lab/evidence/07-content-state.txt" in c["also_evidence"]
+    assert "3 analytics rules" in c["value"] and "3 automation rules" in c["value"]
     assert f["lake_row_landed"]["evidence"].startswith("tools/sentinel-solution/lab/evidence/")
 
 
@@ -294,3 +297,11 @@ def test_usual_way_cells_cite_compare_rows(views):
 def test_footer_is_true(page):
     assert "Lab results are measured in Abstract's lab; estimates and examples are labelled; vendor facts link to their source." in page
     assert "every number on this page is measured" not in page
+
+
+def test_usual_way_is_muted_not_struck_through(page):
+    css = "".join((PB / n).read_text(encoding="utf-8") for n in ("theme.css", "views.css", "print.css"))
+    for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        if ".vs .old" in sel or ".old " in sel:
+            assert "line-through" not in body, sel.strip()
+    assert "line-through" not in re.search(r'<div class="col old">.*?</ul></div>', page, re.S).group(0)
