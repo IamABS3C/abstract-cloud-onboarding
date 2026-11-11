@@ -1,0 +1,173 @@
+{
+  "version": "Notebook/1.0",
+  "styleSettings": {},
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "## Abstract Security - Data Health\nRows Abstract wrote into each table, per hour, and what Azure refused. `AWSCloudTrail`, `OktaV2_CL` and `CrowdStrikeHostsV2_CL` also count rows from Microsoft's own connector for that vendor, if it is still on. The `acs_type` filter leaves out the validation record."
+      }
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Time range",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 86400000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 3600000
+                },
+                {
+                  "durationMs": 14400000
+                },
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 259200000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 2592000000
+                }
+              ],
+              "allowCustom": true
+            }
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "union isfuzzy=true DCRLogErrors, (datatable(TimeGenerated:datetime, OperationName:string, InputStreamId:string, Message:string)[])\n| summarize ['Refused rows'] = countif(isnotempty(OperationName))\n| extend Status = iff(['Refused rows'] == 0, 'None refused', 'Rows refused')",
+        "size": 4,
+        "title": "Refused rows (green is none)",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Status",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Refused rows",
+            "formatter": 18,
+            "formatOptions": {
+              "thresholdsOptions": "colors",
+              "thresholdsGrid": [
+                {
+                  "operator": "==",
+                  "thresholdValue": "0",
+                  "representation": "green",
+                  "text": "{0}{1}"
+                },
+                {
+                  "operator": "Default",
+                  "representation": "redBright",
+                  "text": "{0}{1}"
+                }
+              ]
+            }
+          },
+          "showBorder": true
+        }
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "union isfuzzy=true\n (AbstractEventLogs_CL | where isnotempty(acs_type) | summarize Rows = count() by Table = \"AbstractEventLogs_CL\", Hour = bin(TimeGenerated, 1h)),\n (union withsource = Table ASim*Logs | where isnotempty(tostring(AdditionalFields.AbstractEventId)) | summarize Rows = count() by Table, Hour = bin(TimeGenerated, 1h)),\n (CommonSecurityLog | where CollectorHostName == \"Abstract\" | summarize Rows = count() by Table = \"CommonSecurityLog\", Hour = bin(TimeGenerated, 1h)),\n (Syslog | where CollectorHostName == \"Abstract\" | summarize Rows = count() by Table = \"Syslog\", Hour = bin(TimeGenerated, 1h)),\n (AWSCloudTrail | summarize Rows = count() by Table = \"AWSCloudTrail\", Hour = bin(TimeGenerated, 1h)),\n (OktaV2_CL | summarize Rows = count() by Table = \"OktaV2_CL\", Hour = bin(TimeGenerated, 1h)),\n (CrowdStrikeHostsV2_CL | summarize Rows = count() by Table = \"CrowdStrikeHostsV2_CL\", Hour = bin(TimeGenerated, 1h))\n| order by Table asc, Hour asc",
+        "size": 0,
+        "title": "Rows per table per hour",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true
+        }
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "union isfuzzy=true\n (AbstractEventLogs_CL | where isnotempty(acs_type) | summarize Rows = count() by Table = \"AbstractEventLogs_CL\", Hour = bin(TimeGenerated, 1h)),\n (union withsource = Table ASim*Logs | where isnotempty(tostring(AdditionalFields.AbstractEventId)) | summarize Rows = count() by Table, Hour = bin(TimeGenerated, 1h)),\n (CommonSecurityLog | where CollectorHostName == \"Abstract\" | summarize Rows = count() by Table = \"CommonSecurityLog\", Hour = bin(TimeGenerated, 1h)),\n (Syslog | where CollectorHostName == \"Abstract\" | summarize Rows = count() by Table = \"Syslog\", Hour = bin(TimeGenerated, 1h)),\n (AWSCloudTrail | summarize Rows = count() by Table = \"AWSCloudTrail\", Hour = bin(TimeGenerated, 1h)),\n (OktaV2_CL | summarize Rows = count() by Table = \"OktaV2_CL\", Hour = bin(TimeGenerated, 1h)),\n (CrowdStrikeHostsV2_CL | summarize Rows = count() by Table = \"CrowdStrikeHostsV2_CL\", Hour = bin(TimeGenerated, 1h))\n| project Hour, Table, Rows",
+        "size": 0,
+        "title": "Rows per hour, by table",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "timechart"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "union isfuzzy=true\n (AbstractEventLogs_CL | where isnotempty(acs_type) | summarize Rows = count() by Table = \"AbstractEventLogs_CL\", Hour = bin(TimeGenerated, 1h)),\n (union withsource = Table ASim*Logs | where isnotempty(tostring(AdditionalFields.AbstractEventId)) | summarize Rows = count() by Table, Hour = bin(TimeGenerated, 1h)),\n (CommonSecurityLog | where CollectorHostName == \"Abstract\" | summarize Rows = count() by Table = \"CommonSecurityLog\", Hour = bin(TimeGenerated, 1h)),\n (Syslog | where CollectorHostName == \"Abstract\" | summarize Rows = count() by Table = \"Syslog\", Hour = bin(TimeGenerated, 1h)),\n (AWSCloudTrail | summarize Rows = count() by Table = \"AWSCloudTrail\", Hour = bin(TimeGenerated, 1h)),\n (OktaV2_CL | summarize Rows = count() by Table = \"OktaV2_CL\", Hour = bin(TimeGenerated, 1h)),\n (CrowdStrikeHostsV2_CL | summarize Rows = count() by Table = \"CrowdStrikeHostsV2_CL\", Hour = bin(TimeGenerated, 1h))\n| summarize Rows = sum(Rows), LastHour = max(Hour) by Table\n| order by Rows desc",
+        "size": 1,
+        "title": "Rows per table, whole range",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "union isfuzzy=true DCRLogErrors, (datatable(TimeGenerated:datetime, OperationName:string, InputStreamId:string, Message:string)[])\n| where isnotempty(OperationName)\n| summarize Rows = count(), Latest = max(TimeGenerated) by OperationName, InputStreamId, Message\n| order by Rows desc",
+        "size": 1,
+        "title": "Refused by operation and stream",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "noDataMessage": "Nothing refused in this range."
+      }
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "A table that stops growing while Abstract still sends is the first sign of a refused or mis-routed stream: check the last table above against **Refused by operation and stream**."
+      }
+    }
+  ]
+}

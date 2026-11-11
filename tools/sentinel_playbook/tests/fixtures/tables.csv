@@ -1,0 +1,6 @@
+"TableName","HasDataInWindow","BillableGB","FreeGB","BillableGBPerDay","LastUsageRecordUtc","Solutions","Plan","TableType","TableSubType","IngestionPath","RetentionInDays","TotalRetentionInDays","ArchiveRetentionInDays","RetentionInDaysAsDefault","LastPlanModifiedDate","Source"
+"CommonSecurityLog","True","4200.5","0","140.0167","2026-11-10T23:00:00Z","SecurityInsights,LogManagement","Analytics","Microsoft","Classic","","90","90","0","True","",""
+"OktaV2_CL","True","60","0","2","2026-11-10T23:00:00Z","SecurityInsights","Analytics","CustomLog","DataCollectionRuleBased","","90","90","0","True","",""
+"AWSCloudTrail","True","330","0","11","2026-11-10T23:00:00Z","SecurityInsights","Analytics","Microsoft","Any","","90","90","0","True","",""
+"SigninLogs","True","0","120","","2026-11-10T23:00:00Z","","Analytics","Microsoft","Any","","90","90","0","True","",""
+"Contoso_""Quoted""_CL","True","3","0","0.1","","","Analytics","CustomLog","Classic","","30","30","0","False","",""

@@ -1,0 +1,169 @@
+run=prv110909 sent_at=2026-11-11T15:09:27.957Z events=134
+  batch 0: 50 events, HTTP 204
+  batch 1: 50 events, HTTP 204
+  batch 2: 34 events, HTTP 204
+per source sent: {"crowdstrike-process": 12, "zscaler": 1, "netskope": 1, "squid": 2, "infoblox-dns": 29, "everything-else": 89} refused: 0
+[ 0 min] found 62/134 events
+[ 1 min] found 62/134 events
+[ 2 min] found 104/134 events
+[ 3 min] found 104/134 events
+[ 4 min] found 133/134 events
+[ 5 min] found 133/134 events
+[ 7 min] found 133/134 events
+[ 8 min] found 133/134 events
+[ 9 min] found 133/134 events
+[10 min] found 133/134 events
+[11 min] found 133/134 events
+[12 min] found 133/134 events
+[14 min] found 133/134 events
+[15 min] found 133/134 events
+[16 min] found 133/134 events
+[17 min] found 133/134 events
+[18 min] found 133/134 events
+[19 min] found 133/134 events
+[21 min] found 133/134 events
+[22 min] found 133/134 events
+[23 min] found 133/134 events
+[24 min] found 133/134 events
+[25 min] found 133/134 events
+deadline reached with events unaccounted for
+{
+ "run": "prv110909",
+ "sent_at": "2026-11-11T15:09:27.957Z",
+ "workspace": "568ef2d8-31d8-40b8-b671-be68e48d5369",
+ "sources": {
+  "crowdstrike-process": {
+   "sent": 12,
+   "landed": {
+    "AbstractEventLogs_CL": 10,
+    "ASimNetworkSessionLogs": 2
+   },
+   "none": 0,
+   "refused": 0,
+   "by_token": {
+    "csproc": {
+     "AbstractEventLogs_CL": 10,
+     "ASimNetworkSessionLogs": 2
+    }
+   },
+   "categories": {
+    "malware": 10,
+    "network": 2
+   }
+  },
+  "everything-else": {
+   "sent": 89,
+   "landed": {
+    "ASimAuditEventLogs": 10,
+    "AbstractLake_CL": 14,
+    "AbstractEventLogs_CL": 15,
+    "ASimAuthenticationEventLogs": 13,
+    "ASimNetworkSessionLogs": 12,
+    "ASimWebSessionLogs": 2,
+    "ASimDnsActivityLogs": 23
+   },
+   "none": 0,
+   "refused": 0,
+   "by_token": {
+    "else-bind": {
+     "AbstractLake_CL": 7,
+     "ASimNetworkSessionLogs": 8,
+     "ASimDnsActivityLogs": 19
+    },
+    "else-falcon": {
+     "ASimAuditEventLogs": 10,
+     "AbstractLake_CL": 7,
+     "AbstractEventLogs_CL": 14,
+     "ASimAuthenticationEventLogs": 13,
+     "ASimNetworkSessionLogs": 1
+    },
+    "else-umbrella": {
+     "AbstractEventLogs_CL": 1,
+     "ASimWebSessionLogs": 2,
+     "ASimDnsActivityLogs": 4,
+     "ASimNetworkSessionLogs": 3
+    }
+   },
+   "categories": {
+    "iam": 8,
+    "configuration": 6,
+    "network": 47,
+    "authentication": 13,
+    "malware": 9,
+    "threat": 4,
+    "web": 2
+   }
+  },
+  "infoblox-dns": {
+   "sent": 29,
+   "landed": {
+    "Syslog": 28
+   },
+   "none": 1,
+   "refused": 0,
+   "by_token": {
+    "ibdns": {
+     "Syslog": 28
+    }
+   },
+   "categories": {
+    "None": 29
+   }
+  },
+  "netskope": {
+   "sent": 1,
+   "landed": {
+    "ASimWebSessionLogs": 1
+   },
+   "none": 0,
+   "refused": 0,
+   "by_token": {
+    "netskope": {
+     "ASimWebSessionLogs": 1
+    }
+   },
+   "categories": {
+    "web": 1
+   }
+  },
+  "squid": {
+   "sent": 2,
+   "landed": {
+    "ASimWebSessionLogs": 2
+   },
+   "none": 0,
+   "refused": 0,
+   "by_token": {
+    "squid": {
+     "ASimWebSessionLogs": 2
+    }
+   },
+   "categories": {
+    "web": 2
+   }
+  },
+  "zscaler": {
+   "sent": 1,
+   "landed": {
+    "ASimWebSessionLogs": 1
+   },
+   "none": 0,
+   "refused": 0,
+   "by_token": {
+    "zscaler": {
+     "ASimWebSessionLogs": 1
+    }
+   },
+   "categories": {
+    "web": 1
+   }
+  }
+ },
+ "unkeyed_rows_in_window": {
+  "CommonSecurityLog": 1,
+  "Syslog": 28
+ },
+ "syslog_rows_in_window": 28,
+ "dcr_log_errors_since_send": [],
+ "multi": []
+}

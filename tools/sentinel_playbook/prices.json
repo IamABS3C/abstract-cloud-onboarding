@@ -1,0 +1,45 @@
+{
+  "region": "eastus",
+  "currency": "USD",
+  "retrieved_utc": "2026-11-08T10:42:39Z",
+  "days_per_month": 30.4,
+  "source": "Azure Retail Prices API, serviceName 'Sentinel' and 'Log Analytics' (and 'Azure Monitor' for Basic, Auxiliary and Data Archive), armRegionName eastus, priceType Consumption. Copied and trimmed from abstract-customer-os report-output/sentinel-destination-2026-11-07/simulation/evidence/azure-retail-prices-eastus.json and azure-retail-prices-eastus-monitor.json.",
+  "note": "List prices, per GB, before any commitment tier or benefit. Retention is per GB per month, for data kept beyond the included interactive period. A tier's ingest price is the sum of its meters. Abstract's own price is not in this file.",
+  "tiers": {
+    "analytics": {
+      "ingest_per_gb": 4.3,
+      "retention_per_gb_month": 0.1,
+      "meters": [
+        {"name": "Pay-as-you-go Analysis", "service": "Sentinel", "usd": 4.3, "unit": "1 GB", "role": "ingest"},
+        {"name": "Analytics Logs Data Retention", "service": "Log Analytics", "usd": 0.1, "unit": "1 GB/Month", "role": "retention"}
+      ]
+    },
+    "basic": {
+      "ingest_per_gb": 1.5,
+      "retention_per_gb_month": 0.02,
+      "meters": [
+        {"name": "Basic Logs Data Ingestion", "service": "Azure Monitor", "usd": 0.5, "unit": "1 GB", "role": "ingest"},
+        {"name": "Basic Logs Analysis", "service": "Sentinel", "usd": 1.0, "unit": "1 GB", "role": "ingest"},
+        {"name": "Data Archive", "service": "Azure Monitor", "usd": 0.02, "unit": "1 GB/Month", "role": "retention"}
+      ]
+    },
+    "auxiliary": {
+      "ingest_per_gb": 0.1,
+      "retention_per_gb_month": 0.02,
+      "meters": [
+        {"name": "Auxiliary Logs Data Ingestion", "service": "Azure Monitor", "usd": 0.05, "unit": "1 GB", "role": "ingest"},
+        {"name": "Classic Auxiliary Logs Analysis", "service": "Sentinel", "usd": 0.05, "unit": "1 GB", "role": "ingest"},
+        {"name": "Data Archive", "service": "Azure Monitor", "usd": 0.02, "unit": "1 GB/Month", "role": "retention"}
+      ]
+    },
+    "lake": {
+      "ingest_per_gb": 0.15,
+      "retention_per_gb_month": 0.0043,
+      "meters": [
+        {"name": "Data lake ingestion Data Processed", "service": "Sentinel", "usd": 0.05, "unit": "1 GB", "role": "ingest"},
+        {"name": "Data processing Data Processed", "service": "Sentinel", "usd": 0.1, "unit": "1 GB", "role": "ingest"},
+        {"name": "Data lake storage Data Stored", "service": "Sentinel", "usd": 0.026, "unit": "1 GB/Month", "role": "retention", "note": "per compressed GB at a flat 6:1, so about 0.0043 per raw GB"}
+      ]
+    }
+  }
+}

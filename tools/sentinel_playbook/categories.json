@@ -1,0 +1,82 @@
+{
+  "corpus_path": "report-output/sentinel-destination-2026-11-07/simulation/corpus/base/parsed",
+  "measured": "2026-11-11",
+  "field": "event.category",
+  "corpora": {
+    "bind": {
+      "network": 34
+    },
+    "checkpoint": {
+      "network": 12,
+      "web": 3
+    },
+    "cisco-asa": {
+      "network": 300
+    },
+    "cloudtrail": {
+      "null": 50,
+      "iam": 17,
+      "authentication": 7
+    },
+    "entra": {
+      "iam": 85,
+      "threat": 61,
+      "configuration": 8,
+      "authentication": 4
+    },
+    "f5": {
+      "network": 4
+    },
+    "falcon": {
+      "malware": 19,
+      "authentication": 13,
+      "network": 10,
+      "iam": 8,
+      "configuration": 6,
+      "threat": 1
+    },
+    "fortigate": {
+      "threat": 6,
+      "configuration": 5,
+      "network": 3
+    },
+    "infoblox": {
+      "null": 97
+    },
+    "linux": {
+      "host": 8,
+      "null": 2
+    },
+    "m365": {
+      "session": 23
+    },
+    "netskope": {
+      "web": 1
+    },
+    "okta": {
+      "process": 2
+    },
+    "panw": {
+      "network": 3,
+      "threat": 3
+    },
+    "router": {
+      "network": 171,
+      "session": 101
+    },
+    "squid": {
+      "web": 2
+    },
+    "umbrella": {
+      "network": 5,
+      "threat": 3,
+      "web": 2
+    },
+    "vpcflow": {
+      "network": 19
+    },
+    "zscaler": {
+      "web": 1
+    }
+  }
+}

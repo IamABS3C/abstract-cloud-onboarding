@@ -729,3 +729,54 @@ def test_a_clean_payload_passes(repo, tmp_path):
     out = _built(repo, tmp_path)
     _payload_dir(out).joinpath("kit.tgz.b64").write_bytes(_tgz_b64({"run.ps1": b"Write-Output 'inventory'\n"}))
     assert publish.check_mirror(out, SYNTHETIC_NAMES) == []
+
+
+MINI_PDF = (b"%PDF-1.4\n%\x00\x00binary\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
+            b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 100]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n"
+            b"4 0 obj<</Length 44>>stream\nBT /F1 12 Tf 10 50 Td (%s) Tj ET\nendstream endobj\n"
+            b"5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\nstartxref\n0\n%%EOF\n")
+
+
+def test_restricted_name_inside_a_pdf_is_caught(repo, tmp_path):
+    # a PDF holds NUL bytes, which switch the byte scan's name check off: the PDF's own text must be read
+    out = _built(repo, tmp_path)
+    (out / "docs" / "guide.pdf").write_bytes(MINI_PDF.replace(b"%s", b"zqxsyntheticcorp   "))
+    (out / "docs" / "clean.pdf").write_bytes(MINI_PDF.replace(b"%s", b"nothing here      "))
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    assert any("guide.pdf" in p and "restricted" in p for p in problems), problems
+    assert not any("clean.pdf" in p for p in problems), problems
+
+
+def _pdf_with_link(uri: bytes, compressed: bool = False) -> bytes:
+    """MINI_PDF plus a link annotation to `uri`, as a plain object or inside a FlateDecode object stream."""
+    import zlib
+
+    annot = b"<</Type/Annot/Subtype/Link/Rect[0 0 10 10]/A<</S/URI/URI(" + uri + b")>>>>"
+    if compressed:
+        body = zlib.compress(b"6 0 " + annot)
+        extra = b"7 0 obj<</Type/ObjStm/N 1/First 4/Filter/FlateDecode/Length %d>>stream\n" % len(body) + body + b"\nendstream endobj\n"
+    else:
+        extra = b"6 0 obj" + annot + b"endobj\n"
+    return MINI_PDF.replace(b"%s", b"nothing here      ").replace(b"trailer", extra + b"trailer")
+
+
+def test_pdf_link_to_a_local_server_is_refused(repo, tmp_path):
+    out = _built(repo, tmp_path)
+    (out / "docs" / "plain.pdf").write_bytes(_pdf_with_link(b"http://localhost:8791/files/a.json"))
+    (out / "docs" / "packed.pdf").write_bytes(_pdf_with_link(b"http://127.0.0.1:8000/files/b.json", compressed=True))
+    (out / "docs" / "nested.pdf").write_bytes(_pdf_with_link(b"https://x.test/go?to=http://127.0.0.1/a"))
+    (out / "docs" / "public.pdf").write_bytes(
+        _pdf_with_link(b"https://iamabs3c.github.io/abstract-cloud-templates/sentinel-guide/files/a.json", compressed=True))
+    links = [p for p in publish.check_mirror(out, SYNTHETIC_NAMES) if "local address" in p]
+    assert any("plain.pdf" in p and "(localhost)" in p for p in links), links
+    assert any("packed.pdf" in p and "(127.0.0.1)" in p for p in links), links  # found inside the compressed stream
+    assert any("nested.pdf" in p and "(127.0.0.1)" in p for p in links), links  # "never contains", not only the host
+    assert not any("public.pdf" in p for p in links), links
+    assert publish.pdf_link_targets(_pdf_with_link(b"https://x.test/a\\)b", compressed=True)) == ["https://x.test/a)b"]
+
+
+def test_pdf_is_refused_when_its_text_cannot_be_read(repo, tmp_path, monkeypatch):
+    out = _built(repo, tmp_path)
+    (out / "docs" / "guide.pdf").write_bytes(MINI_PDF.replace(b"%s", b"nothing here      "))
+    monkeypatch.setattr(publish, "_pdf_text", lambda path: ("", "pypdf could not read this PDF (PdfReadError)"))
+    assert any("guide.pdf" in p and "pypdf" in p for p in publish.check_mirror(out, SYNTHETIC_NAMES))

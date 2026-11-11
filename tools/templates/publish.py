@@ -75,10 +75,15 @@ SHARED_GLOBS = {"_modules": ["*.bicep", "*.tf", "*.md", "*.sh", "*.kql", "*.json
 DOCS_GLOBS = ["*.md", "*.png", "*.svg", "*.drawio"]
 # The customer guides built as static pages (served by GitHub Pages from the mirror's docs/), by exact folder: the page,
 # its WebP screenshots, and the released files it offers for download (tools/templates/tests/test_sentinel_guide.py
-# keeps each one byte-identical to the template it copies).
-DOCS_SITE_GLOBS = {"sentinel-guide": ["index.html", "*.webp", "abstract-sentinel-solution.json",
-                                      "abstract-sentinel-solution.createUiDefinition.json", "abstract-sentinel-discovery.json",
-                                      "all_fields.json", "all_fields.transform.txt"]}
+# keeps each one byte-identical to the template it copies). Each pattern is a path below the guide's folder and must match
+# at its own depth, so shots/*.webp does not allow a WebP under shots/x/ and a name under files/ is allowed only there.
+DOCS_SITE_GLOBS = {"sentinel-guide": ["index.html", "shots/*.webp",
+                                      "files/abstract-sentinel-solution.json",
+                                      "files/abstract-sentinel-solution.createUiDefinition.json",
+                                      "files/abstract-sentinel-discovery.json",
+                                      "files/all_fields.json", "files/all_fields.transform.txt",
+                                      "files/connect-abstract.sh",
+                                      "files/Abstract-Sentinel-Playbook.pdf"]}
 # The one dotfile a template may publish: a Terraform root's committed provider lockfile, at the
 # template's top level only (part 1D Ruling 2: reproducible provider selection for the customer).
 TEMPLATE_DOTFILES = {"gcp": {".terraform.lock.hcl"}}
@@ -165,12 +170,16 @@ def _under(tracked: list[str], prefix: str) -> list[str]:
 
 
 def _allowed(rel: PurePosixPath, exact: set[str], top_globs: list[str], globs: list[str],
-             extra: set[str], subdirs: dict[str, list[str]] | None = None) -> bool:
+             extra: set[str], subdirs: dict[str, list[str]] | None = None, by_path: bool = False) -> bool:
     if any(part.startswith(".") for part in rel.parts):
         return False
     if str(rel) in extra:
         return True
     name = rel.name
+    if by_path and subdirs and len(rel.parts) >= 2 and rel.parts[0] in subdirs:
+        sub = PurePosixPath(*rel.parts[1:])
+        return any(len(PurePosixPath(g).parts) == len(sub.parts) and fnmatch.fnmatchcase(str(sub), g)
+                   for g in subdirs[rel.parts[0]])
     if subdirs and len(rel.parts) >= 2 and rel.parts[0] in subdirs:
         return any(fnmatch.fnmatchcase(name, g) for g in subdirs[rel.parts[0]])
     if len(rel.parts) == 1 and (name in exact or any(fnmatch.fnmatchcase(name, g) for g in top_globs)):
@@ -257,7 +266,7 @@ def build_mirror(repo_root: Path, out: Path) -> list[str]:
             plan += _plan(repo_root, tracked, prefix, prefix,
                           lambda rel, globs=globs: _allowed(rel, set(), globs, globs, set()), problems)
     plan += _plan(repo_root, tracked, "docs/public", "docs",
-                  lambda rel: _allowed(rel, set(), DOCS_GLOBS, DOCS_GLOBS, set(), DOCS_SITE_GLOBS), problems)
+                  lambda rel: _allowed(rel, set(), DOCS_GLOBS, DOCS_GLOBS, set(), DOCS_SITE_GLOBS, by_path=True), problems)
     for prefix, globs in TOOL_ROOTS.items():
         plan += _plan(repo_root, tracked, prefix, prefix,
                       lambda rel, globs=globs: _allowed(rel, set(), globs, globs, set()), problems)
@@ -417,6 +426,61 @@ def _scan(label, data: bytes, names) -> list[str]:
     return problems
 
 
+def _pdf_text(path: Path) -> tuple[str, str | None]:
+    """(text, None) read page by page with pypdf, or ("", why) when the text cannot be read, which fails closed."""
+    try:
+        from pypdf import PdfReader
+
+        return "\n".join(page.extract_text() or "" for page in PdfReader(str(path)).pages), None
+    except Exception as e:  # a corrupt, encrypted or unsupported PDF must never pass as clean
+        return "", f"pypdf could not read this PDF ({type(e).__name__})"
+
+
+_PDF_STREAM = re.compile(rb"stream\r?\n(.*?)\r?\n?endstream", re.S)
+_PDF_URI_LITERAL = re.compile(rb"/URI\s*\(((?:\\.|[^\\)])*)\)", re.S)
+_PDF_URI_HEX = re.compile(rb"/URI\s*<([0-9A-Fa-f\s]*)>")
+_LOCAL_HOST = re.compile(r"^[a-z][a-z0-9+.-]*://(?:[^/@]*@)?(localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1?\])(?::\d+)?(?:[/?#]|$)", re.I)
+
+
+_LOCAL_ANYWHERE = re.compile(r"localhost|127\.0\.0\.1", re.I)
+
+
+def pdf_link_targets(data: bytes) -> list[str]:
+    """Every /URI a PDF's link annotations point at, from its plain objects and from its FlateDecode streams (object
+    streams can hold the annotations compressed, out of reach of a byte search)."""
+    import zlib
+
+    chunks = [data]
+    for m in _PDF_STREAM.finditer(data):
+        try:
+            chunks.append(zlib.decompressobj().decompress(m.group(1)))
+        except zlib.error:
+            continue  # not Flate (an image, a font): no annotation lives there
+    out: list[str] = []
+    for c in chunks:
+        for m in _PDF_URI_LITERAL.finditer(c):
+            out.append(re.sub(rb"\\(.)", rb"\1", m.group(1)).decode("latin-1"))
+        for m in _PDF_URI_HEX.finditer(c):
+            try:
+                out.append(bytes.fromhex(re.sub(rb"\s+", b"", m.group(1)).decode()).decode("latin-1"))
+            except ValueError:
+                continue
+    return out
+
+
+def _pdf_link_problems(label, data: bytes) -> list[str]:
+    """A PDF printed from a local server keeps that server in its links: a reader clicking one gets nothing, and the
+    address says how the file was made. Only the host is named."""
+    hosts = set()
+    for u in pdf_link_targets(data):
+        if m := _LOCAL_HOST.match(u.strip()):
+            hosts.add(m.group(1).lower())
+        elif m := _LOCAL_ANYWHERE.search(u):  # a local address further in, e.g. a redirect parameter
+            hosts.add(m.group(0).lower())
+    hosts = sorted(hosts)
+    return [f"{label}: a link points at a local address ({h}); print the PDF against the public site" for h in hosts]
+
+
 def _content_problems(out: Path, name_patterns: str | None) -> list[str]:
     problems: list[str] = []
     names = None
@@ -438,6 +502,11 @@ def _content_problems(out: Path, name_patterns: str | None) -> list[str]:
             continue
         data = f.read_bytes()
         problems += _scan(rel, data, names)
+        if f.suffix.lower() == ".pdf":
+            # A PDF holds NUL bytes and compressed text, so the byte scan above cannot see a name or a path in it: read its text.
+            text, why = _pdf_text(f)
+            problems += [f"{rel}: {why}"] if why else _scan(f"{rel} (text)", text.encode("utf-8"), names)
+            problems += _pdf_link_problems(rel, data)
         if f.suffix in PAYLOAD_SUFFIXES:
             leaves, unreadable = _payload_leaves(rel, data)
             problems += unreadable

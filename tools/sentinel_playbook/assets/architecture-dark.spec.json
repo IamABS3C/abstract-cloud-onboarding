@@ -1,0 +1,476 @@
+{
+ "title": "Abstract to Microsoft Sentinel",
+ "theme": "dark",
+ "animate": false,
+ "pages": [
+  {
+   "name": "Architecture",
+   "banner": {
+    "title": "How Abstract delivers to Microsoft Sentinel",
+    "subtitle": "One destination, one data collection rule, each event in the table Microsoft's content reads",
+    "x": 20,
+    "y": 20,
+    "w": 1590,
+    "h": 64
+   },
+   "groups": [
+    {
+     "id": "gsrc",
+     "label": "Your sources",
+     "kind": "plain",
+     "x": 20,
+     "y": 110,
+     "w": 170,
+     "h": 762
+    },
+    {
+     "id": "gabs",
+     "label": "Abstract",
+     "kind": "plain",
+     "x": 220,
+     "y": 110,
+     "w": 240,
+     "h": 762
+    },
+    {
+     "id": "gaz",
+     "label": "Your Azure subscription",
+     "kind": "plain",
+     "x": 490,
+     "y": 110,
+     "w": 760,
+     "h": 762
+    },
+    {
+     "id": "gws",
+     "label": "Log Analytics workspace",
+     "kind": "plain",
+     "parent": "gaz",
+     "x": 360,
+     "y": 50,
+     "w": 380,
+     "h": 642
+    },
+    {
+     "id": "gsen",
+     "label": "Microsoft Sentinel \u00b7 Defender portal",
+     "kind": "plain",
+     "x": 1280,
+     "y": 110,
+     "w": 330,
+     "h": 762
+    }
+   ],
+   "nodes": [
+    {
+     "id": "s0",
+     "label": "Okta",
+     "icon": "img:icons/okta.svg",
+     "parent": "gsrc",
+     "x": 63,
+     "y": 46,
+     "w": 44,
+     "h": 44
+    },
+    {
+     "id": "s1",
+     "label": "CrowdStrike",
+     "icon": "img:icons/crowdstrike.png",
+     "parent": "gsrc",
+     "x": 63,
+     "y": 126,
+     "w": 44,
+     "h": 44
+    },
+    {
+     "id": "s2",
+     "label": "Check Point",
+     "icon": "img:icons/checkpoint.png",
+     "parent": "gsrc",
+     "x": 63,
+     "y": 206,
+     "w": 44,
+     "h": 44
+    },
+    {
+     "id": "s3",
+     "label": "Palo Alto",
+     "icon": "img:icons/paloaltonetworks.svg",
+     "parent": "gsrc",
+     "x": 63,
+     "y": 286,
+     "w": 44,
+     "h": 44
+    },
+    {
+     "id": "s4",
+     "label": "Fortinet",
+     "icon": "img:icons/fortinet.svg",
+     "parent": "gsrc",
+     "x": 63,
+     "y": 366,
+     "w": 44,
+     "h": 44
+    },
+    {
+     "id": "s5",
+     "label": "Cisco",
+     "icon": "img:icons/cisco.svg",
+     "parent": "gsrc",
+     "x": 63,
+     "y": 446,
+     "w": 44,
+     "h": 44
+    },
+    {
+     "id": "s6",
+     "label": "F5",
+     "icon": "img:icons/f5.svg",
+     "parent": "gsrc",
+     "x": 63,
+     "y": 526,
+     "w": 44,
+     "h": 44
+    },
+    {
+     "id": "s7",
+     "label": "AWS",
+     "icon": "img:icons/amazonwebservices.svg",
+     "parent": "gsrc",
+     "x": 63,
+     "y": 606,
+     "w": 44,
+     "h": 44
+    },
+    {
+     "id": "pipe",
+     "label": "Abstract pipeline",
+     "icon": "img:icons/abstract-logo-mark.svg",
+     "parent": "gabs",
+     "x": 85,
+     "y": 60,
+     "w": 70,
+     "h": 70,
+     "sublabel": "ACS \u00b7 reduce \u00b7 enrich"
+    },
+    {
+     "id": "dst",
+     "label": "Sentinel Destination",
+     "parent": "gabs",
+     "x": 25,
+     "y": 330,
+     "w": 190,
+     "h": 70,
+     "sublabel": "one config \u00b7 one stream"
+    },
+    {
+     "id": "app",
+     "label": "Entra app",
+     "icon": "img:icons/App_Registrations.svg",
+     "parent": "gaz",
+     "x": 90,
+     "y": 60,
+     "w": 56,
+     "h": 56,
+     "sublabel": "role on the DCR only"
+    },
+    {
+     "id": "kv",
+     "label": "Key Vault",
+     "icon": "img:icons/Key_Vaults.svg",
+     "parent": "gaz",
+     "x": 200,
+     "y": 60,
+     "w": 56,
+     "h": 56,
+     "sublabel": "app secret"
+    },
+    {
+     "id": "dce",
+     "label": "Data collection endpoint",
+     "icon": "img:icons/Monitor.svg",
+     "parent": "gaz",
+     "x": 60,
+     "y": 330,
+     "w": 56,
+     "h": 56
+    },
+    {
+     "id": "dcr",
+     "label": "Data collection rule",
+     "icon": "img:icons/Data_Collection_Rules.svg",
+     "parent": "gaz",
+     "x": 240,
+     "y": 330,
+     "w": 56,
+     "h": 56,
+     "sublabel": "1 stream in \u00b7 up to 20 flows"
+    },
+    {
+     "id": "law",
+     "label": "",
+     "icon": "img:icons/Log_Analytics_Workspaces.svg",
+     "parent": "gws",
+     "x": 330,
+     "y": 8,
+     "w": 34,
+     "h": 34
+    },
+    {
+     "id": "sen",
+     "label": "",
+     "icon": "img:icons/Azure_Sentinel.svg",
+     "parent": "gsen",
+     "x": 140,
+     "y": 22,
+     "w": 50,
+     "h": 50
+    },
+    {
+     "id": "t1a",
+     "label": "Vendor tables \u00b7 Microsoft's parsing",
+     "sublabel": "OktaV2_CL, CrowdStrikeHostsV2_CL, with Microsoft's own transform",
+     "parent": "gws",
+     "x": 20,
+     "y": 70,
+     "w": 340,
+     "h": 72,
+     "fill": null
+    },
+    {
+     "id": "t1b",
+     "label": "Vendor tables \u00b7 Abstract mapping",
+     "sublabel": "AWSCloudTrail, built from the original record",
+     "parent": "gws",
+     "x": 20,
+     "y": 162,
+     "w": 340,
+     "h": 72,
+     "fill": null
+    },
+    {
+     "id": "t2",
+     "label": "CommonSecurityLog \u00b7 Syslog",
+     "sublabel": "firewalls, Infoblox, Linux and Nutanix",
+     "parent": "gws",
+     "x": 20,
+     "y": 254,
+     "w": 340,
+     "h": 72,
+     "fill": null
+    },
+    {
+     "id": "t3",
+     "label": "ASIM tables (ASim*Logs)",
+     "sublabel": "11 tables \u00b7 read by Microsoft's _Im_ parsers",
+     "parent": "gws",
+     "x": 20,
+     "y": 346,
+     "w": 340,
+     "h": 72,
+     "fill": null
+    },
+    {
+     "id": "t4",
+     "label": "AbstractEventLogs_CL",
+     "sublabel": "Analytics \u00b7 full ACS, minus rows sent above",
+     "parent": "gws",
+     "x": 20,
+     "y": 438,
+     "w": 340,
+     "h": 72,
+     "fill": null
+    },
+    {
+     "id": "t5",
+     "label": "Lake table (Auxiliary)",
+     "sublabel": "bulk logs \u00b7 data lake prices",
+     "parent": "gws",
+     "x": 20,
+     "y": 530,
+     "w": 340,
+     "h": 72,
+     "fill": null
+    },
+    {
+     "id": "c_vendor",
+     "label": "Vendor solutions, UEBA, behaviors",
+     "sublabel": "Content Hub rules run unchanged",
+     "parent": "gsen",
+     "x": 20,
+     "y": 120,
+     "w": 290,
+     "h": 72
+    },
+    {
+     "id": "c_asim",
+     "label": "ASIM rules, hunting, workbooks",
+     "sublabel": "Network Session Essentials and others",
+     "parent": "gsen",
+     "x": 20,
+     "y": 396,
+     "w": 290,
+     "h": 72
+    },
+    {
+     "id": "c_abs",
+     "label": "Abstract solution",
+     "sublabel": "workbooks, rules, hunting, playbooks",
+     "parent": "gsen",
+     "x": 20,
+     "y": 488,
+     "w": 290,
+     "h": 72
+    },
+    {
+     "id": "c_lake",
+     "label": "Data lake KQL and jobs",
+     "sublabel": "search and promote on demand",
+     "parent": "gsen",
+     "x": 20,
+     "y": 580,
+     "w": 290,
+     "h": 72
+    }
+   ],
+   "edges": [
+    {
+     "from": "gsrc",
+     "to": "pipe",
+     "label": "raw events",
+     "exit": [
+      1,
+      0.08
+     ],
+     "entry": [
+      0,
+      0.5
+     ]
+    },
+    {
+     "from": "pipe",
+     "to": "dst",
+     "label": "ACS + event.original",
+     "exit": [
+      0,
+      0.5
+     ],
+     "entry": [
+      0,
+      0.5
+     ]
+    },
+    {
+     "from": "dst",
+     "to": "dce",
+     "label": "Logs Ingestion API"
+    },
+    {
+     "from": "app",
+     "to": "dst",
+     "label": "OAuth token",
+     "tone": "muted",
+     "exit": [
+      0,
+      0.5
+     ],
+     "entry": [
+      1,
+      0.2
+     ],
+     "dashed": true
+    },
+    {
+     "from": "kv",
+     "to": "app",
+     "tone": "muted",
+     "exit": [
+      0,
+      0.5
+     ],
+     "entry": [
+      1,
+      0.5
+     ],
+     "dashed": true
+    },
+    {
+     "from": "dce",
+     "to": "dcr"
+    },
+    {
+     "from": "dcr",
+     "to": "t1a",
+     "dashed": false,
+     "tone": "brand"
+    },
+    {
+     "from": "t1a",
+     "to": "c_vendor",
+     "dashed": false,
+     "tone": "muted"
+    },
+    {
+     "from": "dcr",
+     "to": "t1b",
+     "dashed": false,
+     "tone": "brand"
+    },
+    {
+     "from": "t1b",
+     "to": "c_vendor",
+     "dashed": false,
+     "tone": "muted"
+    },
+    {
+     "from": "dcr",
+     "to": "t2",
+     "dashed": false,
+     "tone": "brand"
+    },
+    {
+     "from": "t2",
+     "to": "c_vendor",
+     "dashed": false,
+     "tone": "muted"
+    },
+    {
+     "from": "dcr",
+     "to": "t3",
+     "dashed": false,
+     "tone": "brand"
+    },
+    {
+     "from": "t3",
+     "to": "c_asim",
+     "dashed": false,
+     "tone": "muted"
+    },
+    {
+     "from": "dcr",
+     "to": "t4",
+     "dashed": false,
+     "tone": "brand"
+    },
+    {
+     "from": "t4",
+     "to": "c_abs",
+     "dashed": false,
+     "tone": "muted"
+    },
+    {
+     "from": "dcr",
+     "to": "t5",
+     "dashed": false,
+     "tone": "brand"
+    },
+    {
+     "from": "t5",
+     "to": "c_lake",
+     "dashed": false,
+     "tone": "muted"
+    }
+   ]
+  }
+ ]
+}

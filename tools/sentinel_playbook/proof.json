@@ -1,0 +1,201 @@
+{
+  "sources": {
+    "check-point": {
+      "table": "CommonSecurityLog",
+      "rows_sent": 15,
+      "rows_landed": 15,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "palo-alto": {
+      "table": "CommonSecurityLog",
+      "rows_sent": 5,
+      "rows_landed": 5,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "fortinet": {
+      "table": "CommonSecurityLog",
+      "rows_sent": 14,
+      "rows_landed": 14,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "cisco-asa": {
+      "table": "CommonSecurityLog",
+      "rows_sent": 65,
+      "rows_landed": 65,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "f5-big-ip-asm": {
+      "table": "CommonSecurityLog",
+      "rows_sent": 1,
+      "rows_landed": 1,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "crowdstrike-hosts": {
+      "table": "CrowdStrikeHostsV2_CL",
+      "rows_sent": 30,
+      "rows_landed": 30,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "okta": {
+      "table": "OktaV2_CL",
+      "rows_sent": 1,
+      "rows_landed": 1,
+      "refused": 0,
+      "run": "mrgsol1505",
+      "evidence": "tools/sentinel-solution/lab/evidence/58-verify-merged.txt"
+    },
+    "user-changes": {
+      "table": "ASimUserManagementActivityLogs",
+      "rows_sent": 6,
+      "rows_landed": 6,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt",
+      "measured_on": "Oracle Cloud IAM user changes",
+      "note": "The proof covers Oracle Cloud IAM rows: all 6 rows sent were Oracle Cloud IAM user changes, so other identity products are not measured."
+    },
+    "aws-cloudtrail": {
+      "table": "AWSCloudTrail",
+      "rows_sent": 30,
+      "rows_landed": 29,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt",
+      "note": "1 of the 30 rows matched no lane and landed in AbstractEventLogs_CL (evidence 71, per-lane table: cloudtrail 29 AWSCloudTrail, 1 AbstractEventLogs_CL), so 29 of 30 is explained."
+    },
+    "infoblox-dhcp": {
+      "table": "Syslog",
+      "rows_sent": 39,
+      "rows_landed": 39,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "linux-nutanix": {
+      "table": "Syslog",
+      "rows_sent": 13,
+      "rows_landed": 13,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "abstract-findings": {
+      "table": "ASimAlertEventLogs",
+      "rows_sent": 28,
+      "rows_landed": 28,
+      "refused": 0,
+      "run": "prc1622",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "zscaler": {
+      "table": "ASimWebSessionLogs",
+      "rows_sent": 1,
+      "rows_landed": 1,
+      "refused": 0,
+      "run": "prv110909",
+      "evidence": "tools/sentinel-solution/lab/evidence/93-prove-lanes.txt",
+      "note": "One shared ASIM web route; the lab sent 4 events in all across the three proxies (1 Zscaler, 1 Netskope, 2 Squid), all landed in ASimWebSessionLogs.",
+      "basis": "Shared ASIM web route, proven in Abstract's lab on 4 events across Zscaler, Netskope and Squid."
+    },
+    "netskope": {
+      "table": "ASimWebSessionLogs",
+      "rows_sent": 1,
+      "rows_landed": 1,
+      "refused": 0,
+      "run": "prv110909",
+      "evidence": "tools/sentinel-solution/lab/evidence/93-prove-lanes.txt",
+      "note": "One shared ASIM web route; the lab sent 4 events in all across the three proxies (1 Zscaler, 1 Netskope, 2 Squid), all landed in ASimWebSessionLogs.",
+      "basis": "Shared ASIM web route, proven in Abstract's lab on 4 events across Zscaler, Netskope and Squid."
+    },
+    "squid": {
+      "table": "ASimWebSessionLogs",
+      "rows_sent": 2,
+      "rows_landed": 2,
+      "refused": 0,
+      "run": "prv110909",
+      "evidence": "tools/sentinel-solution/lab/evidence/93-prove-lanes.txt",
+      "note": "One shared ASIM web route; the lab sent 4 events in all across the three proxies (1 Zscaler, 1 Netskope, 2 Squid), all landed in ASimWebSessionLogs.",
+      "basis": "Shared ASIM web route, proven in Abstract's lab on 4 events across Zscaler, Netskope and Squid."
+    },
+    "infoblox-dns": {
+      "table": "Syslog",
+      "rows_sent": 29,
+      "rows_landed": 28,
+      "refused": 0,
+      "run": "prv110909",
+      "evidence": "tools/sentinel-solution/lab/evidence/93-prove-lanes.txt",
+      "rest_to": "CommonSecurityLog",
+      "note": "1 of the 29 lines is CEF-formatted (an RPZ record) and was taken by the CEF lane into CommonSecurityLog; the other 28 landed in Syslog, none in ASimDnsActivityLogs."
+    }
+  },
+  "facts": {
+    "dataflows": {
+      "value": 19,
+      "evidence": "tools/sentinel-solution/lab/evidence/67-dcr-after-precedence.json"
+    },
+    "asim_tables": {
+      "value": 11,
+      "evidence": "tools/sentinel-solution/lab/evidence/58-verify-merged.txt"
+    },
+    "dcr_log_errors": {
+      "value": 0,
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "okta_platform_routed": {
+      "value": "800 of 800 Okta events reached the routed table, 0 of 18,700 others did",
+      "evidence": "report-output/sentinel-destination-2026-11-07/plus-011-proof/README.md"
+    },
+    "real_findings_landed": {
+      "value": "25/25",
+      "evidence": "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/79b-findings-landed.txt",
+      "also_evidence": [
+        "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/79-findings-replay.txt"
+      ],
+      "note": "Runs realfind-1958 (2026-11-09) and realfind-11101604 (2026-11-10): 25 sent in each (79 records the 11101604 send), 25 in ASimAlertEventLogs each, 0 in the Abstract table (79b)."
+    },
+    "lake_row_landed": {
+      "value": "1/1",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt",
+      "also_evidence": [
+        "tools/sentinel-solution/lab/evidence/59-lake-search.json"
+      ],
+      "note": "Solution run prcsol1622 (71): the one lake event, prcsol1622-lake, was found in AbstractLake_CL and in no other table. Run mrgsol1505 (59): /search on AbstractLake_CL returned 1 row for mrgsol1505-lake."
+    },
+    "solution_content_installed": {
+      "value": "3 analytics rules, 3 automation rules, 5 workbooks, 3 playbooks, 3 hunting queries, 1 parser and 1 data connector",
+      "evidence": "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/92-workbooks-deploy.txt",
+      "also_evidence": [
+        "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/78-fix-two-deploys.txt",
+        "tools/sentinel-solution/lab/evidence/07-content-state.txt"
+      ],
+      "note": "92 (2026-11-11): after two solution deployments the workspace lists 5 Abstract workbooks (Pipeline Overview, Sentinel Discovery, Value & ROI, Cost by Table, Data Health), 3 Abstract analytics rules (High or Critical event, Repeated auth failures followed by success, Finding) and 3 automation rules (Tag & prioritize, Tune at source, Run ASTRO Verdict); 78 (2026-11-10) lists the same 3 analytics and 3 automation rules. 07 (Abstract package contentTemplates, earlier lab run): 3 playbooks, 3 hunting queries, the parser and the data connector."
+    },
+    "ccf_push_dataflows": {
+      "value": 12,
+      "evidence": "tools/sentinel-ccf/ASSESSMENT.md",
+      "note": "One Deploy click on the push connector page created a DCR with 12 dataflows (lab 2026-11-08; ASSESSMENT.md 'Short answer' and the 'Created by the one Deploy' table)."
+    },
+    "ccf_push_secret_years": {
+      "value": 2,
+      "evidence": "tools/sentinel-ccf/ASSESSMENT.md",
+      "note": "The client secret the portal created expires 2028-11-08, two years, set by the portal (ASSESSMENT.md 'Created by the one Deploy' table)."
+    },
+    "connect_script_live": {
+      "value": "Created a destination (HTTP 201) and read it back with every non-secret value equal to the deployment's outputs; a second run took the update path and left exactly one; then the test destination was deleted",
+      "evidence": "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/90-connect-proof.txt",
+      "note": "Lab run 2026-11-11 (rerun at script head 77c82a5): dry run, create (201), update of the same configuration (200), exact-name count 1, read-back equal to the outputs, delete, count 0. The client secret was read from Key Vault. The destination was created switched off (--inactive). Scope, internal only: not run on a customer tenant, and not run with a Key Vault behind a private endpoint."
+    }
+  }
+}

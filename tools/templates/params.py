@@ -67,6 +67,9 @@ def from_cfn(path: Path) -> dict[str, SourceParam]:
     return cfn_params(_cfn_doc(path.read_text(encoding="utf-8")))
 
 
+TF_WRAPPER_VARIABLES = {"resource_group_name", "extra_parameters"}
+
+
 def _tf_type(t: object) -> str:
     s = str(t or "string").replace("${", "").replace("}", "").strip()
     if s.startswith(("list", "set", "tuple")):
@@ -282,7 +285,11 @@ def check(t: Template, arm: dict | None = None) -> list[str]:
         out += _compare(t, from_tf(t.path), "variables.tf")
         out += _compare_outputs(t, tf_outputs(t.path), "outputs.tf")
     if "terraform" in t.formats and t.cloud != "gcp":
-        out += _compare(t, from_tf(t.path / "terraform"), "terraform/variables.tf")
+        # An Azure template's Terraform wraps its ARM template, so it also needs the resource group to deploy into and a
+        # free-form map for parameters a customer adds later. Those two are the wrapper's own, not template parameters.
+        wrapper = TF_WRAPPER_VARIABLES if t.cloud == "azure" else set()
+        out += _compare(t, {n: v for n, v in from_tf(t.path / "terraform").items() if n not in wrapper},
+                        "terraform/variables.tf")
         out += _compare_outputs(t, tf_outputs(t.path / "terraform"), "terraform/outputs.tf")
     for ex in sorted((t.path / "examples").glob("*.parameters.json")):
         try:

@@ -1,0 +1,158 @@
+{
+  "version": "Notebook/1.0",
+  "styleSettings": {},
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "## Abstract Security - Cost by Table\nIngestion volume from the `Usage` table, priced at Azure list prices for East US (retail prices API, before any commitment tier or benefit). **Every dollar figure here is an estimate.** It covers ingestion only: retention beyond the included period is not counted, and Abstract's own price is not in it."
+      }
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "version": "KqlParameterItem/1.0",
+            "name": "TimeRange",
+            "label": "Time range",
+            "type": 4,
+            "isRequired": true,
+            "value": {
+              "durationMs": 86400000
+            },
+            "typeSettings": {
+              "selectableValues": [
+                {
+                  "durationMs": 3600000
+                },
+                {
+                  "durationMs": 14400000
+                },
+                {
+                  "durationMs": 86400000
+                },
+                {
+                  "durationMs": 259200000
+                },
+                {
+                  "durationMs": 604800000
+                },
+                {
+                  "durationMs": 2592000000
+                }
+              ],
+              "allowCustom": true
+            }
+          },
+          {
+            "version": "KqlParameterItem/1.0",
+            "name": "DefaultPlan",
+            "label": "Table plan (estimate)",
+            "type": 2,
+            "isRequired": true,
+            "value": "Analytics",
+            "typeSettings": {
+              "additionalResourceOptions": []
+            },
+            "jsonData": "[{\"value\": \"Analytics\", \"label\": \"Analytics\"}, {\"value\": \"Basic\", \"label\": \"Basic\"}, {\"value\": \"Auxiliary\", \"label\": \"Auxiliary\"}, {\"value\": \"Lake\", \"label\": \"Lake\"}]"
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      }
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "The workbook cannot read a table's plan, so each table is priced on the plan chosen above (Analytics unless you change it). `AbstractLake_CL` is priced as Auxiliary. Change the plan to see the estimate if you moved tables to Basic or Auxiliary. `Usage` counts every row in a shared table such as `Syslog`, not only Abstract's."
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let prices = datatable(Plan:string, UsdPerGb:real)[__PRICE_ROWS__];\nUsage\n| extend Plan = iff(DataType == \"AbstractLake_CL\", \"Auxiliary\", \"{DefaultPlan}\")\n| lookup prices on Plan\n| extend GB = Quantity / 1024.0\n| extend EstimatedUsd = iff(IsBillable, GB * UsdPerGb, 0.0)\n| summarize ['Estimated USD (estimate)'] = round(sum(EstimatedUsd), 2), ['GB billable'] = round(sumif(GB, IsBillable), 2)",
+        "size": 4,
+        "title": "Estimated ingestion cost, all tables (estimate, USD)",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "tiles",
+        "tileSettings": {
+          "titleContent": {
+            "columnMatch": "Estimated USD (estimate)",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "GB billable",
+            "formatter": 12
+          },
+          "showBorder": true
+        }
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let prices = datatable(Plan:string, UsdPerGb:real)[__PRICE_ROWS__];\nUsage\n| extend Plan = iff(DataType == \"AbstractLake_CL\", \"Auxiliary\", \"{DefaultPlan}\")\n| lookup prices on Plan\n| extend GB = Quantity / 1024.0\n| extend EstimatedUsd = iff(IsBillable, GB * UsdPerGb, 0.0)\n| summarize GB = round(sum(GB), 3), ['Estimated USD (estimate)'] = round(sum(EstimatedUsd), 2) by DataType, IsBillable, Plan, ['USD per GB (list)'] = UsdPerGb\n| order by ['Estimated USD (estimate)'] desc, GB desc",
+        "size": 0,
+        "title": "Usage by table and billable (estimate)",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "filter": true
+        }
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let prices = datatable(Plan:string, UsdPerGb:real)[__PRICE_ROWS__];\nUsage\n| where DataType in (dynamic([\"AbstractEventLogs_CL\",\"AbstractLake_CL\",\"CommonSecurityLog\",\"Syslog\",\"AWSCloudTrail\",\"OktaV2_CL\",\"CrowdStrikeHostsV2_CL\"])) or DataType startswith \"ASim\"\n| extend Plan = iff(DataType == \"AbstractLake_CL\", \"Auxiliary\", \"{DefaultPlan}\")\n| lookup prices on Plan\n| extend GB = Quantity / 1024.0\n| extend EstimatedUsd = iff(IsBillable, GB * UsdPerGb, 0.0)\n| summarize GB = round(sum(GB), 3), ['Estimated USD (estimate)'] = round(sum(EstimatedUsd), 2) by DataType, IsBillable, Plan\n| order by ['Estimated USD (estimate)'] desc",
+        "size": 0,
+        "title": "Tables Abstract writes to (estimate)",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table"
+      }
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let prices = datatable(Plan:string, UsdPerGb:real)[__PRICE_ROWS__];\nUsage\n| where DataType in (dynamic([\"AbstractEventLogs_CL\",\"AbstractLake_CL\",\"CommonSecurityLog\",\"Syslog\",\"AWSCloudTrail\",\"OktaV2_CL\",\"CrowdStrikeHostsV2_CL\"])) or DataType startswith \"ASim\"\n| extend Plan = iff(DataType == \"AbstractLake_CL\", \"Auxiliary\", \"{DefaultPlan}\")\n| lookup prices on Plan\n| extend GB = Quantity / 1024.0\n| extend EstimatedUsd = iff(IsBillable, GB * UsdPerGb, 0.0)\n| summarize ['Estimated USD (estimate)'] = sum(EstimatedUsd) by Day = bin(TimeGenerated, 1d), DataType\n| project Day, DataType, ['Estimated USD (estimate)']",
+        "size": 0,
+        "title": "Estimated cost per day, Abstract tables (estimate, USD)",
+        "timeContext": {
+          "durationMs": 86400000
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "barchart"
+      }
+    },
+    {
+      "type": 1,
+      "content": {
+        "json": "Prices: Azure Retail Prices API, region eastus, retrieved __RETRIEVED__. Estimates change with your region, commitment tier and Microsoft's price list."
+      }
+    }
+  ]
+}
