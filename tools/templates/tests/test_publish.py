@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from tools.templates import publish
-from tools.templates.tests.conftest import git, track
+from tools.templates.tests.conftest import git, need, track
 
 # the `repo` fixture (a tmp git repository shaped like the real one, with templates/ generated
 # via a monkeypatched compile_arm and everything staged) lives in conftest.py so test_cli.py can
@@ -737,8 +737,9 @@ MINI_PDF = (b"%PDF-1.4\n%\x00\x00binary\n1 0 obj<</Type/Catalog/Pages 2 0 R>>end
             b"5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%%%EOF\n")
 
 
-@pytest.mark.skipif(shutil.which("pdftotext") is None, reason="poppler's pdftotext is not installed")
+@pytest.mark.tools
 def test_restricted_name_inside_a_pdf_is_caught(repo, tmp_path):
+    need("pdftotext")
     # a PDF holds NUL bytes, which switch the byte scan's name check off: the PDF's own text must be read
     out = _built(repo, tmp_path)
     (out / "docs" / "guide.pdf").write_bytes(MINI_PDF.replace(b"%s", b"zqxsyntheticcorp   "))
