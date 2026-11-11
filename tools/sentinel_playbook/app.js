@@ -326,7 +326,33 @@
     return { ok: !missing.length && !left.length, expected: expected.length, actual: actual.length, missing: missing, extra: left };
   }
 
+  /* Scope switches: one per source family, {family: false} switches a family off; anything else is in scope. */
+  function scopeFamilies() {
+    var out = [];
+    catalog().forEach(function (s) { if (out.indexOf(s.family) < 0) out.push(s.family); });
+    return out;
+  }
+  function inScope(scope, family) { return !(scope && typeof scope === "object" && scope[family] === false); }
+  function scopedChoices(choices, scope) {
+    var out = {}, fam = {};
+    catalog().forEach(function (s) { fam[s.id] = s.family; });
+    Object.keys(choices || {}).forEach(function (id) { if (fam[id] && inScope(scope, fam[id])) out[id] = choices[id]; });
+    return out;
+  }
+  /* A table leaves the estimate only when every catalog source that lands in it is out of scope. */
+  function scopedVolumes(volumes, scope) {
+    var by = {}, out = {};
+    catalog().forEach(function (s) { (by[s.default_table] = by[s.default_table] || []).push(s.family); });
+    Object.keys(volumes || {}).forEach(function (t) {
+      if (!by[t] || by[t].some(function (f) { return inScope(scope, f); })) out[t] = volumes[t];
+    });
+    return out;
+  }
+
   return {
+    scopeFamilies: scopeFamilies,
+    scopedChoices: scopedChoices,
+    scopedVolumes: scopedVolumes,
     parseTablesCsv: parseTablesCsv,
     storeChoices: storeChoices,
     resolveChoices: resolveChoices,

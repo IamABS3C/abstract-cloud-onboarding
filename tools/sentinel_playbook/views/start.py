@@ -14,14 +14,14 @@ LEDE = ("Every source lands where Microsoft's own content expects it. You see wh
 # (proof.json fact key, colour, caption). The number shown is the fact's value, nothing else.
 FACTS = [
     ("dataflows", "var(--amber)", "dataflows on one Data Collection Rule in Abstract's lab, inside Azure's limit of 20"),
-    ("asim_tables", "var(--pink)", "ASIM tables written by that same rule, each read by Microsoft's own parsers and rules"),
+    ("asim_tables", "var(--pink)", "ASIM tables routed by that same rule, each read by Microsoft's own parsers and rules"),
     ("dcr_log_errors", "var(--teal)", "rows in DCRLogErrors after the lab run: nothing Azure refused"),
     ("real_findings_landed", "var(--blue)", "real Abstract findings sent, every one landed in ASimAlertEventLogs"),
 ]
 
 USUAL = [
     ("Which table", "A destination field to fill in"),
-    ("Azure setup", "28 to 41 numbered portal steps in the vendor guides we read"),
+    ("Azure setup", "Up to 41 numbered portal steps in the vendor guides we read"),
     ("The IDs", "Copied from the portal into the pipeline's form"),
     ("Dropped data", "No acceptance query in the vendor guides we read"),
     ("Microsoft content", "Can't read a pipeline's own custom table"),
@@ -113,13 +113,19 @@ def view(edition: Edition, ctx: Ctx) -> View:
     )
     path = ('<section class="blk" id="start-path"><div class="wrap"><p class="kick" style="--c:var(--pink)">The path</p>'
             f'<h2 class="disp">Four moves. <span class="bar">No guesswork.</span></h2><div class="journey">{cards}</div></div></section>')
+    scope = ('<section class="blk" id="start-scope"><div class="wrap"><p class="kick" style="--c:var(--amber)">Your scope</p>'
+             '<h2 class="disp">Switch off what <span class="bar">you don\'t run.</span></h2>'
+             '<p class="lead">Every family starts in scope. Switch one off and the plan, the estimate, the parameters file and the printed '
+             'playbook leave it out. Your switches stay in this browser.</p>'
+             '<div class="scopes" id="scope-switches"><noscript><p>The scope switches need JavaScript.</p></noscript></div></div></section>')
     arch = ('<section class="blk" id="start-arch"><div class="wrap"><p class="kick">Architecture</p>'
             '<h2 class="disp">One stream in. <span class="bar">Every table</span> Microsoft reads.</h2>'
             f'<figure class="fig dark"><img src="{architecture_uri()}" alt="Abstract sends one stream through the Logs Ingestion API to a data collection '
             'endpoint and rule in your subscription; the rule writes vendor tables, CommonSecurityLog and Syslog, the ASIM tables, the Abstract table and '
             'a lake table, each read by the matching Sentinel content"></figure>'
             '<p class="cap">Each route the rule takes and the Sentinel table it writes, as run in Abstract\'s lab.</p></div></section>')
-    body = hero + stats_sec + why + path + arch
+    body = hero + stats_sec + why + path + scope + arch
     return View("start", "Start", "var(--pink)", "Abstract × Microsoft Sentinel", STORY_HTML, LEDE,
-                [("start-facts", "Measured"), ("start-why", "Why it is different"), ("start-path", "The path"), ("start-arch", "Architecture")],
+                [("start-facts", "Measured"), ("start-why", "Why it is different"), ("start-path", "The path"), ("start-scope", "Your scope"),
+                 ("start-arch", "Architecture")],
                 body, head=False)

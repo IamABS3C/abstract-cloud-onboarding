@@ -21,7 +21,7 @@
      "x": 20,
      "y": 110,
      "w": 170,
-     "h": 700
+     "h": 762
     },
     {
      "id": "gabs",
@@ -30,7 +30,7 @@
      "x": 220,
      "y": 110,
      "w": 240,
-     "h": 700
+     "h": 762
     },
     {
      "id": "gaz",
@@ -39,7 +39,7 @@
      "x": 490,
      "y": 110,
      "w": 760,
-     "h": 700
+     "h": 762
     },
     {
      "id": "gws",
@@ -49,7 +49,7 @@
      "x": 360,
      "y": 50,
      "w": 380,
-     "h": 550
+     "h": 642
     },
     {
      "id": "gsen",
@@ -58,7 +58,7 @@
      "x": 1280,
      "y": 110,
      "w": 330,
-     "h": 700
+     "h": 762
     }
    ],
    "nodes": [
@@ -229,10 +229,21 @@
     {
      "id": "t1a",
      "label": "Vendor tables \u00b7 Microsoft's parsing",
-     "sublabel": "OktaV2_CL, CrowdStrikeHostsV2_CL, AWSCloudTrail",
+     "sublabel": "OktaV2_CL, CrowdStrikeHostsV2_CL, with Microsoft's own transform",
      "parent": "gws",
      "x": 20,
      "y": 70,
+     "w": 340,
+     "h": 72,
+     "fill": null
+    },
+    {
+     "id": "t1b",
+     "label": "Vendor tables \u00b7 Abstract mapping",
+     "sublabel": "AWSCloudTrail, built from the original record",
+     "parent": "gws",
+     "x": 20,
+     "y": 162,
      "w": 340,
      "h": 72,
      "fill": null
@@ -243,7 +254,7 @@
      "sublabel": "firewalls, Infoblox, Linux and Nutanix",
      "parent": "gws",
      "x": 20,
-     "y": 162,
+     "y": 254,
      "w": 340,
      "h": 72,
      "fill": null
@@ -254,7 +265,7 @@
      "sublabel": "11 tables \u00b7 read by Microsoft's _Im_ parsers",
      "parent": "gws",
      "x": 20,
-     "y": 254,
+     "y": 346,
      "w": 340,
      "h": 72,
      "fill": null
@@ -265,7 +276,7 @@
      "sublabel": "Analytics \u00b7 full ACS, minus rows sent above",
      "parent": "gws",
      "x": 20,
-     "y": 346,
+     "y": 438,
      "w": 340,
      "h": 72,
      "fill": null
@@ -276,7 +287,7 @@
      "sublabel": "bulk logs \u00b7 data lake prices",
      "parent": "gws",
      "x": 20,
-     "y": 438,
+     "y": 530,
      "w": 340,
      "h": 72,
      "fill": null
@@ -297,7 +308,7 @@
      "sublabel": "Network Session Essentials and others",
      "parent": "gsen",
      "x": 20,
-     "y": 304,
+     "y": 396,
      "w": 290,
      "h": 72
     },
@@ -307,7 +318,7 @@
      "sublabel": "workbooks, rules, hunting, playbooks",
      "parent": "gsen",
      "x": 20,
-     "y": 396,
+     "y": 488,
      "w": 290,
      "h": 72
     },
@@ -317,7 +328,7 @@
      "sublabel": "search and promote on demand",
      "parent": "gsen",
      "x": 20,
-     "y": 488,
+     "y": 580,
      "w": 290,
      "h": 72
     }
@@ -395,6 +406,18 @@
     },
     {
      "from": "t1a",
+     "to": "c_vendor",
+     "dashed": false,
+     "tone": "muted"
+    },
+    {
+     "from": "dcr",
+     "to": "t1b",
+     "dashed": false,
+     "tone": "brand"
+    },
+    {
+     "from": "t1b",
      "to": "c_vendor",
      "dashed": false,
      "tone": "muted"

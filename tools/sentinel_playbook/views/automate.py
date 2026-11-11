@@ -81,7 +81,7 @@ def view(edition: Edition, ctx: Ctx) -> View:
                                     "Example Azure tenant · the deployment's Outputs")), C)
         + f'<div data-hook="automate-connect">{connect}</div>'
         + section("automate-ways", "Automate · three ways in", 'Choose how Azure <span class="bar">gets built.</span>',
-                  "Every way ends in the same place: a Data Collection Rule that writes each event to its table through the Logs Ingestion API.", ways, C)
+                  "Each way builds a Data Collection Rule that writes each event to its table through the Logs Ingestion API. The figures on the Start tab were measured on the one-deploy solution; the push connector's figures below come from a separate lab run.", ways, C)
     )
     return View("automate", "Automate", C, "Automate", 'Every click, <span class="bar">as code.</span>',
                 "The same deployment from the command line, with the parameters file from your plan, and the other ways to build the Azure side.",

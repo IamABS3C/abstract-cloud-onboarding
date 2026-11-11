@@ -108,3 +108,22 @@ test("plan_from_parameters_round_trips_export", () => {
   assert.equal(PB.expectedStreams(back).length, plan.dataflows);
   assert.equal(PB.planFromParameters({}).nativeVendors.length, 0);
 });
+
+test("fixture_keeps_crlf", () => {
+  const raw = readFileSync(path.join(HERE, "fixtures/tables.csv"), "utf8");
+  assert.ok(raw.includes('"\r\n"'), "the kit writes CRLF line ends; the fixture must keep them");
+});
+
+test("scope_switches_filter_choices_and_volumes", () => {
+  const fams = PB.scopeFamilies();
+  assert.deepEqual(fams, [...new Set(data.catalog.map((s) => s.family))]);
+  const all = PB.defaultChoices();
+  assert.deepEqual(PB.scopedChoices(all, {}), all);
+  const noFw = PB.scopedChoices(all, { Firewalls: false });
+  assert.ok(!("check-point" in noFw) && "okta" in noFw);
+  assert.ok(!PB.planFromChoices(noFw).nativeVendors.includes("csl-cef"));
+  // CommonSecurityLog is written only by firewalls, Syslog by Infoblox DHCP and Linux (both Network services).
+  const vols = { CommonSecurityLog: 10, Syslog: 2, OktaV2_CL: 1, AbstractLake_CL: 3 };
+  assert.deepEqual(PB.scopedVolumes(vols, { Firewalls: false }), { Syslog: 2, OktaV2_CL: 1, AbstractLake_CL: 3 });
+  assert.deepEqual(PB.scopedVolumes(vols, null), vols);
+});

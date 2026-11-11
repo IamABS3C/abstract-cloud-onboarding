@@ -117,9 +117,25 @@ a.st:hover{transform:translateY(-3px);border-color:var(--c)}
 .rescard li a:hover{color:#fff;text-decoration:underline;text-decoration-color:var(--pink)}
 .rescard li a:after{content:" ↗";color:var(--dim)}
 .ways .opt{cursor:default}
+section[id],.cmp[id]{scroll-margin-top:130px}
+/* scope switches */
+.scopes{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;align-items:stretch}
+.scope{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--c);color:var(--ink);padding:16px 16px 14px 64px;cursor:pointer;font:inherit}
+.scope .sw{position:absolute;left:16px;top:18px;width:34px;height:18px;border-radius:9px;background:#33333f;transition:background .15s}
+.scope .sw:after{content:"";position:absolute;left:2px;top:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+.scope.on .sw{background:var(--teal)}.scope.on .sw:after{left:18px}
+.scope b{display:block;font:700 18px "Barlow Semi Condensed";text-transform:uppercase;letter-spacing:.03em}
+.scope em{font:500 10px "JetBrains Mono";font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.scope.on em{color:var(--teal)}
+.scope .names{display:block;color:var(--mute);font-size:13px;margin-top:6px}
+.scope:not(.on){opacity:.6}
+.scope:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.scopes .linkbtn{justify-self:start;align-self:center}
+.offnote{grid-column:1/-1}
+[data-family].off{display:none !important}
 /* print-only parts are hidden on screen */
 .print-cover,.print-toc,.print-head,.chapter{display:none}
-@media (max-width:900px){.two,.resgrid{grid-template-columns:1fr}.estnums{grid-template-columns:1fr}}
+@media (max-width:900px){.scopes{grid-template-columns:1fr 1fr}.two,.resgrid{grid-template-columns:1fr}.estnums{grid-template-columns:1fr}}
 @media (max-width:600px){
 .stats,.journey,.choose{grid-template-columns:1fr}
 .vs li{grid-template-columns:1fr;gap:4px}
@@ -127,7 +143,7 @@ a.st:hover{transform:translateY(-3px);border-color:var(--c)}
 .stat .n{font-size:60px}
 .hero{padding:48px 0 24px}
 .topin{gap:12px}.top .for,.topin .cta.ghost{display:none}.cta{font-size:15px;padding:9px 12px;white-space:nowrap}
-.srcgrid{grid-template-columns:1fr}
+.srcgrid,.scopes{grid-template-columns:1fr}
 .rule>div{min-width:0;flex:1 1 100%}
 .tbl tbody th{white-space:normal}
 .cmpt col.c1{width:96px}.cmpt col.c3{width:84px}.cmpt{min-width:520px}

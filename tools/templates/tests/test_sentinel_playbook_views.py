@@ -75,6 +75,9 @@ def test_start_story_and_panel(views):
     assert 'src="data:image/webp;base64,' in v.body
     for stage in ("Discover", "Plan", "Build", "Prove"):
         assert f"<h4>{stage}</h4>" in v.body
+    # The scope switches: one per source family, filled by ui.js, and a hook every later tab can use (data-family).
+    assert 'id="start-scope"' in v.body and 'id="scope-switches"' in v.body
+    assert ("start-scope", "Your scope") in v.toc
 
 
 def test_architecture_image_is_committed():
@@ -125,6 +128,11 @@ def test_no_banned_words(page):
     rows = json.loads((PB / "compare.json").read_text(encoding="utf-8"))
     assert _banned_hits(" ".join(r["quote"] + " " + r["vendor"] + " " + r["topic"] for r in rows)) == []
     assert _banned_hits((PB / "ui.js").read_text(encoding="utf-8")) == []
+
+
+def test_scope_switches_drive_the_page():
+    ui = (PB / "ui.js").read_text(encoding="utf-8")
+    assert "PB.scopedChoices(" in ui and "PB.scopedVolumes(" in ui and "[data-family]" in ui and "pb.scope.v1" in ui
 
 
 def test_banned_list_copied_from_guide():

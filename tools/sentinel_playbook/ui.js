@@ -9,7 +9,7 @@
   var PRICES = window.PRICES || {};
   var COLOURS = window.FAMILY_COLOURS || {};
   var EXAMPLE = window.EXAMPLE_VOLUMES || {};
-  var K_CHOICES = "pb.choices.v1", K_REPORT = "pb.report.v1", K_SEL = "pb.selected.v1";
+  var K_CHOICES = "pb.choices.v1", K_REPORT = "pb.report.v1", K_SEL = "pb.selected.v1", K_SCOPE = "pb.scope.v1";
 
   function load(k) { try { var v = window.localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
   function save(k, v) {
@@ -36,11 +36,37 @@
     report = load(K_REPORT);
     if (!report || typeof report.volumes !== "object") report = null;
   }
+  var scope = load(K_SCOPE);
+  if (!scope || typeof scope !== "object") scope = {};
+  function inScope(f) { return scope[f] !== false; }
   var selected = load(K_SEL);
-  if (!byId[selected]) selected = CAT.length ? CAT[0].id : null;
+  function fixSelected() {
+    if (!byId[selected] || !inScope(byId[selected].family)) {
+      var first = CAT.filter(function (s) { return inScope(s.family); })[0];
+      selected = first ? first.id : null;
+    }
+  }
+  fixSelected();
 
-  function plan() { return PB.planFromChoices(choices); }
-  function conflicts() { return PB.conflicts(choices); }
+  function scoped() { return PB.scopedChoices(choices, scope); }
+  function plan() { return PB.planFromChoices(scoped()); }
+  function conflicts() { return PB.conflicts(scoped()); }
+
+  /* ---- Start: scope switches. Any element with data-family="<family>" hides when that family is off. ---- */
+  function renderScope() {
+    var host = $("scope-switches");
+    if (host) {
+      host.innerHTML = PB.scopeFamilies().map(function (f) {
+        var on = inScope(f), names = CAT.filter(function (s) { return s.family === f; }).map(function (s) { return s.name; });
+        return '<button type="button" class="scope' + (on ? " on" : "") + '" role="switch" aria-checked="' + on + '" data-scope="' + esc(f) +
+          '" style="--c:' + (COLOURS[f] || "var(--pink)") + '"><span class="sw"></span><b>' + esc(f) + '</b><em>' + (on ? "In scope" : "Not in scope") +
+          "</em><span class=\"names\">" + esc(names.join(", ")) + "</span></button>";
+      }).join("") + '<button type="button" class="linkbtn" data-scope-all>Include everything</button>';
+    }
+    Array.prototype.forEach.call(document.querySelectorAll("[data-family]"), function (el) {
+      el.classList.toggle("off", !inScope(el.getAttribute("data-family")));
+    });
+  }
 
   /* ---- copy and print ---- */
   function copyText(text, done) {
@@ -84,8 +110,10 @@
     conflicts().forEach(function (c) { hit[c.source] = (hit[c.source] || []).concat(c.message); });
     var inRep = {};
     ((report && report.sources) || []).forEach(function (id) { inRep[id] = true; });
+    var off = fams.filter(function (f) { return !inScope(f); });
     grid.innerHTML = fams.map(function (f) {
       var c = COLOURS[f] || "var(--pink)";
+      if (!inScope(f)) return "";
       return '<div class="cat"><p class="cl" style="--c:' + c + '">' + esc(f) + "</p>" + groups[f].map(function (s) {
         var cls = "src" + (s.keep_on_microsoft ? " keep" : "") + (s.id === selected ? " on" : "") + (hit[s.id] ? " conf" : "");
         var flags = (inRep[s.id] ? '<i class="inrep" title="In your report">report</i>' : "") +
@@ -93,7 +121,8 @@
         return '<button type="button" class="' + cls + '" data-s="' + esc(s.id) + '" style="--c:' + c + '" aria-pressed="' + (s.id === selected) + '">' +
           "<b>" + esc(s.name) + "</b>" + flags + "<span>" + esc(tileLabel(s)) + "</span></button>";
       }).join("") + "</div>";
-    }).join("");
+    }).join("") + (off.length ? '<p class="fine offnote">' + off.length + " famil" + (off.length === 1 ? "y is" : "ies are") +
+      ' switched off: ' + esc(off.join(", ")) + '. <a href="#start-scope">Change your scope</a>.</p>' : "");
   }
 
   /* ---- Plan: option cards ---- */
@@ -107,7 +136,12 @@
   function renderCards() {
     var s = byId[selected];
     var cards = $("plan-cards");
-    if (!s || !cards) return;
+    if (!cards) return;
+    if (!s) {
+      $("plan-selh").innerHTML = 'Nothing <span class="bar">in scope.</span>';
+      cards.innerHTML = ""; $("plan-keep").hidden = true; $("plan-nolake").hidden = true; $("plan-conflicts").innerHTML = "";
+      return;
+    }
     $("plan-selh").innerHTML = 'Where should <span class="bar">' + esc(s.name) + "</span> land?";
     var keep = $("plan-keep");
     keep.hidden = !s.keep_on_microsoft;
@@ -139,7 +173,7 @@
     var box = $("plan-est");
     if (!box) return;
     var vol = volumes();
-    var est = PB.estimate(vol.v, plan(), PRICES);
+    var est = PB.estimate(PB.scopedVolumes(vol.v, scope), plan(), PRICES);
     var tag = vol.mine ? '<span class="chip rep">from your report</span>' : '<span class="chip ex">example volumes</span>';
     var saved = est.before - est.after;
     var rows = est.perTable.map(function (t) {
@@ -210,7 +244,7 @@
       : "<p>No report loaded. The plan shows example volumes, labelled example.</p>";
   }
 
-  function renderPlan() { renderGrid(); renderCards(); renderEstimate(); renderFlows(); renderReportState(); }
+  function renderPlan() { renderScope(); renderGrid(); renderCards(); renderEstimate(); renderFlows(); renderReportState(); }
 
   document.addEventListener("click", function (ev) {
     if (!ev.target.closest) return;
@@ -219,7 +253,10 @@
     var card = ev.target.closest("#plan-cards .opt");
     if (card) { choose(Number(card.getAttribute("data-i"))); return; }
     if (ev.target.closest("#plan-reset")) { choices = PB.defaultChoices(); save(K_CHOICES, null); renderPlan(); return; }
-    if (ev.target.closest("[data-clear-report]")) { report = null; save(K_REPORT, null); renderPlan(); }
+    if (ev.target.closest("[data-clear-report]")) { report = null; save(K_REPORT, null); renderPlan(); return; }
+    var sw = ev.target.closest("[data-scope]");
+    if (sw) { var f = sw.getAttribute("data-scope"); scope[f] = !inScope(f); if (scope[f]) delete scope[f]; save(K_SCOPE, scope); fixSelected(); renderPlan(); return; }
+    if (ev.target.closest("[data-scope-all]")) { scope = {}; save(K_SCOPE, null); fixSelected(); renderPlan(); }
   });
   document.addEventListener("keydown", function (ev) {
     if ((ev.key === "Enter" || ev.key === " ") && ev.target.closest && ev.target.closest("#plan-cards .opt")) {

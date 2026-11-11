@@ -47,6 +47,7 @@ h1,h2,h3,h4,.disp,.stat .n,.estn b,.rule .eq,.flowtxt b,.steps b,.drop b,.card h
 .opt:hover,a.st:hover{transform:none}
 .fig.dark{border:0}
 .isowrap{max-width:110mm;margin:0 auto}
+.scope{background:#fff !important;color:#111114 !important}.scope b{color:#111114}.scopes .linkbtn{display:none}
 .view[data-view="start"] .chapter p{display:none}
 .stats,.vs .col,.journey,.estnums,.rule,.shotfig,.code{break-inside:avoid}
 .lead a,.fine a,.steps a,.status a,.cmpt td.cite a{color:#C2004C !important}

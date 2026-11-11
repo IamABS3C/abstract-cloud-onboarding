@@ -5,7 +5,8 @@ spec = importlib.util.spec_from_file_location("gs", src / "gen_specs.py")
 gs = importlib.util.module_from_spec(spec)
 import os; cwd = os.getcwd(); os.chdir(src); spec.loader.exec_module(gs); os.chdir(cwd)
 gs.LANES = [
-    ("t1a", "Vendor tables · Microsoft's parsing", "OktaV2_CL, CrowdStrikeHostsV2_CL, AWSCloudTrail", "c_vendor", True, True),
+    ("t1a", "Vendor tables · Microsoft's parsing", "OktaV2_CL, CrowdStrikeHostsV2_CL, with Microsoft's own transform", "c_vendor", True, True),
+    ("t1b", "Vendor tables · Abstract mapping", "AWSCloudTrail, built from the original record", "c_vendor", True, True),
     ("t2", "CommonSecurityLog · Syslog", "firewalls, Infoblox, Linux and Nutanix", "c_vendor", True, True),
     ("t3", "ASIM tables (ASim*Logs)", "11 tables · read by Microsoft's _Im_ parsers", "c_asim", True, True),
     ("t4", "AbstractEventLogs_CL", "Analytics · full ACS, minus rows sent above", "c_abs", True, True),
