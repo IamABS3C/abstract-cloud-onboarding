@@ -120,3 +120,23 @@ def test_public_page_source_carries_no_internal_record(tmp_path):
     assert pub["sources"]["aws-cloudtrail"]["rest_to_abstract"] is True
     assert pub["sources"]["user-changes"]["measured_on"] == "Oracle Cloud IAM user changes"
     assert page_data()["PRICES"]["source"].startswith("Azure retail prices API, eastus, retrieved 20")
+
+
+def test_rest_to_abstract_flag_only_for_a_shortfall_the_evidence_sends_to_the_abstract_table():
+    import json
+
+    from tools.sentinel_playbook.build import public_proof
+
+    pub = public_proof({"sources": {
+        "a": {"rows_sent": 30, "rows_landed": 29, "note": "1 of the 30 landed in AbstractEventLogs_CL"},
+        "b": {"rows_sent": 29, "rows_landed": 28, "rest_to": "CommonSecurityLog", "note": "1 line went to CommonSecurityLog; AbstractEventLogs_CL none"},
+        "c": {"rows_sent": 6, "rows_landed": 6, "note": "covers Oracle Cloud IAM rows, AbstractEventLogs_CL not involved"},
+        "d": {"rows_sent": 4, "rows_landed": 3},
+    }})["sources"]
+    assert pub["a"]["rest_to_abstract"] is True
+    assert not any("rest_to_abstract" in pub[k] for k in "bcd")
+    assert pub["b"]["rest_to"] == "CommonSecurityLog"
+    real = public_proof(json.loads((ROOT / "tools/sentinel_playbook/proof.json").read_text()))["sources"]
+    assert "rest_to_abstract" not in real["infoblox-dns"] and real["aws-cloudtrail"]["rest_to_abstract"] is True
+    for s in ("zscaler", "netskope", "squid"):
+        assert real[s]["basis"].startswith("Shared ASIM web route, proven in Abstract's lab on 4 events")

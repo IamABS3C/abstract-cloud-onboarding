@@ -29,7 +29,7 @@ ASSET_DIRS = ("shots", "diagrams", "files")
 
 # What ui.js reads from a proof.json source entry: the numbers on the card's proof line. `measured_on` names what the lab
 # sent when the source is a schema rather than one product (user changes: Oracle Cloud IAM).
-PUBLIC_PROOF_KEYS = ("table", "rows_sent", "rows_landed", "refused", "measured_on", "rest_to")
+PUBLIC_PROOF_KEYS = ("table", "rows_sent", "rows_landed", "refused", "measured_on", "rest_to", "basis")
 
 
 def public_proof(proof: dict) -> dict:
@@ -38,7 +38,8 @@ def public_proof(proof: dict) -> dict:
     out = {}
     for sid, src in (proof.get("sources") or {}).items():
         entry = {k: src[k] for k in PUBLIC_PROOF_KEYS if k in src}
-        if src.get("note"):
+        # Flag "the rest landed in the Abstract table" only for a shortfall with no named table whose evidence says so.
+        if src["rows_landed"] < src["rows_sent"] and not src.get("rest_to") and "AbstractEventLogs_CL" in (src.get("note") or ""):
             entry["rest_to_abstract"] = True
         out[sid] = entry
     return {"sources": out}

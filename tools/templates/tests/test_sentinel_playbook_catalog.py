@@ -81,7 +81,7 @@ def test_proof_file_shape_and_evidence_paths():
     assert set(PROOF_DATA) == {"sources", "facts"}
     for sid, p in PROOF_DATA["sources"].items():
         assert sid in _by_id(), sid
-        assert set(p) - {"note", "measured_on", "rest_to"} == {"table", "rows_sent", "rows_landed", "refused", "run", "evidence"}, sid
+        assert set(p) - {"note", "measured_on", "rest_to", "basis"} == {"table", "rows_sent", "rows_landed", "refused", "run", "evidence"}, sid
         assert 0 < p["rows_landed"] <= p["rows_sent"], sid
         assert p["refused"] == 0, sid
     for k, f in PROOF_DATA["facts"].items():

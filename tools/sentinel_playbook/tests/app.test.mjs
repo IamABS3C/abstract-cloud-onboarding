@@ -197,3 +197,29 @@ test("default_choices_export_no_conflicted_category", () => {
   assert.deepEqual(f.lakeCategories.value, []);
   assert.equal(f.lakeTableName.value, "");
 });
+
+// The proof line is built inside ui.js's IIFE; pull proofLine out and run it against the real public projection.
+function loadProofLine() {
+  const src = readFileSync(path.join(ROOT, "tools/sentinel_playbook/ui.js"), "utf8");
+  const fn = src.slice(src.indexOf("function proofLine"), src.indexOf("function renderCards"));
+  const proof = JSON.parse(execFileSync("bash", ["scripts/venv-python.sh", "-c",
+    "import json; from tools.sentinel_playbook.build import page_data; print(json.dumps(page_data()['PROOF']))"], { cwd: ROOT, encoding: "utf8" }));
+  const esc = (x) => String(x);
+  return new Function("PROOF", "esc", fn + "; return proofLine;")(proof, esc);
+}
+
+test("web_proxy_cards_show_the_shared_route_basis", () => {
+  const proofLine = loadProofLine();
+  for (const id of ["zscaler", "netskope", "squid"]) {
+    const o = byId[id].options.find((x) => x.recommended);
+    assert.match(proofLine(byId[id], o), /Shared ASIM web route, proven in Abstract's lab on 4 events across Zscaler, Netskope and Squid\./, id);
+  }
+});
+
+test("infoblox_dns_card_names_where_the_rest_landed_not_the_abstract_table", () => {
+  const proofLine = loadProofLine();
+  const o = byId["infoblox-dns"].options.find((x) => x.recommended);
+  const line = proofLine(byId["infoblox-dns"], o);
+  assert.match(line, /the other 1 landed in CommonSecurityLog/);
+  assert.doesNotMatch(line, /Abstract table/);
+});

@@ -105,7 +105,9 @@
       "rows_landed": 1,
       "refused": 0,
       "run": "prv110909",
-      "evidence": "tools/sentinel-solution/lab/evidence/93-prove-lanes.txt"
+      "evidence": "tools/sentinel-solution/lab/evidence/93-prove-lanes.txt",
+      "note": "One shared ASIM web route; the lab sent 4 events in all across the three proxies (1 Zscaler, 1 Netskope, 2 Squid), all landed in ASimWebSessionLogs.",
+      "basis": "Shared ASIM web route, proven in Abstract's lab on 4 events across Zscaler, Netskope and Squid."
     },
     "netskope": {
       "table": "ASimWebSessionLogs",
@@ -113,7 +115,9 @@
       "rows_landed": 1,
       "refused": 0,
       "run": "prv110909",
-      "evidence": "tools/sentinel-solution/lab/evidence/93-prove-lanes.txt"
+      "evidence": "tools/sentinel-solution/lab/evidence/93-prove-lanes.txt",
+      "note": "One shared ASIM web route; the lab sent 4 events in all across the three proxies (1 Zscaler, 1 Netskope, 2 Squid), all landed in ASimWebSessionLogs.",
+      "basis": "Shared ASIM web route, proven in Abstract's lab on 4 events across Zscaler, Netskope and Squid."
     },
     "squid": {
       "table": "ASimWebSessionLogs",
@@ -121,7 +125,9 @@
       "rows_landed": 2,
       "refused": 0,
       "run": "prv110909",
-      "evidence": "tools/sentinel-solution/lab/evidence/93-prove-lanes.txt"
+      "evidence": "tools/sentinel-solution/lab/evidence/93-prove-lanes.txt",
+      "note": "One shared ASIM web route; the lab sent 4 events in all across the three proxies (1 Zscaler, 1 Netskope, 2 Squid), all landed in ASimWebSessionLogs.",
+      "basis": "Shared ASIM web route, proven in Abstract's lab on 4 events across Zscaler, Netskope and Squid."
     },
     "infoblox-dns": {
       "table": "Syslog",
