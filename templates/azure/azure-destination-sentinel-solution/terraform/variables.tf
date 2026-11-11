@@ -168,7 +168,7 @@ variable "deployHuntingQueries" {
 variable "deployWorkbooks" {
   type        = bool
   default     = true
-  description = "Install the workbooks Pipeline Overview and Value & ROI. Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened."
+  description = "Install the workbooks Pipeline Overview, Value & ROI, Data Health and Cost by Table (the Sentinel Discovery workbook has its own switch). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened."
 }
 
 variable "deployDiscovery" {

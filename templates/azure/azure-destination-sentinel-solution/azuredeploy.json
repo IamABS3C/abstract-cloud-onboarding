@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "12222738075867240258"
+      "templateHash": "6848930558439233350"
     }
   },
   "parameters": {
@@ -209,7 +209,7 @@
       "type": "bool",
       "defaultValue": true,
       "metadata": {
-        "description": "Install the workbooks Pipeline Overview and Value & ROI. Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened."
+        "description": "Install the workbooks Pipeline Overview, Value & ROI, Data Health and Cost by Table (the Sentinel Discovery workbook has its own switch). Find them: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: true. They query only when opened."
       }
     },
     "deployDiscoveryWorkbook": {
