@@ -222,3 +222,75 @@ def test_build_page_works(page):
     assert "window.LANES = " in page and "window.EXAMPLE_VOLUMES = " in page
     assert page.count("@@") == 0
 
+
+
+# ---- fix round 1 ----
+PROOF = json.loads((PB / "proof.json").read_text(encoding="utf-8"))
+DIAGRAM_SOURCES = {"Okta": "okta", "CrowdStrike": "crowdstrike-hosts", "Palo Alto": "palo-alto", "Fortinet": "fortinet",
+                   "Cisco": "cisco-asa", "AWS": "aws-cloudtrail", "Check Point": "check-point", "F5": "f5-big-ip-asm"}
+
+
+def test_diagram_shows_only_proven_sources():
+    spec = json.loads((PB / "assets/architecture-dark.spec.json").read_text())
+    nodes = [n for p in spec["pages"] for n in p["nodes"] if n.get("parent") == "gsrc"]
+    assert nodes
+    for n in nodes:
+        assert n["label"] in DIAGRAM_SOURCES, f"{n['label']} has no proof.json source entry"
+        assert DIAGRAM_SOURCES[n["label"]] in PROOF["sources"], n["label"]
+    labels = {n["label"] for n in nodes}
+    assert not labels & {"Zscaler", "Google Cloud"}
+    assert "lake_row_landed" in PROOF["facts"]  # the lake lane in the diagram is measured
+
+
+def test_new_facts_cite_lab_records():
+    f = PROOF["facts"]
+    assert f["ccf_push_dataflows"]["value"] == 12 and f["ccf_push_dataflows"]["evidence"] == "tools/sentinel-ccf/ASSESSMENT.md"
+    assert f["ccf_push_secret_years"]["value"] == 2 and f["ccf_push_secret_years"]["evidence"] == "tools/sentinel-ccf/ASSESSMENT.md"
+    assert f["solution_content_installed"]["evidence"].startswith("tools/sentinel-solution/lab/evidence/")
+    assert f["lake_row_landed"]["evidence"].startswith("tools/sentinel-solution/lab/evidence/")
+
+
+def test_ccf_and_content_figures_read_from_proof(views):
+    src = (PB / "views/automate.py").read_text()
+    assert "12 dataflows" not in src and "two years" not in src
+    f = PROOF["facts"]
+    body = views["automate"].body
+    assert f"{f['ccf_push_dataflows']['value']} dataflows" in body
+    assert f"{f['ccf_push_secret_years']['value']} years" in body
+    assert f["solution_content_installed"]["value"] in views["compare"].body
+
+
+def test_compare_rows_have_a_kind_and_never_dress_a_paraphrase_as_a_quote(views):
+    rows = json.loads((PB / "compare.json").read_text(encoding="utf-8"))
+    ids = [r["id"] for r in rows]
+    assert len(ids) == len(set(ids))
+    for r in rows:
+        assert r["kind"] in {"quote", "summary", "count"}, r
+        if r["kind"] == "quote":
+            assert not re.search(r"[“”\"]", r["quote"]), "a quote row holds only the vendor's words; the page adds the marks"
+    body = views["compare"].body
+    from html import escape
+
+    for label in ("Quote", "Summary of the vendor's page", "Counted by Abstract from the vendor's page"):
+        assert escape(label) in body, label
+    for r in rows:
+        assert f'id="cmp-{r["id"]}"' in body
+    css = (PB / "print.css").read_text()
+    assert re.search(r'a\.cite::after\s*\{\s*content:\s*" \(" attr\(href\) "\)"', css)
+
+
+def test_usual_way_cells_cite_compare_rows(views):
+    start = views["start"].body
+    old = re.search(r'<div class="col old">(.*?)</ul></div>', start, re.S).group(1)
+    cells = re.findall(r"<li>(.*?)</li>", old, re.S)
+    assert len(cells) == 5
+    rows = {r["id"] for r in json.loads((PB / "compare.json").read_text(encoding="utf-8"))}
+    for c in cells:
+        m = re.search(r'href="#cmp-([a-z0-9-]+)"', c)
+        assert m and m.group(1) in rows, c
+    assert "No acceptance query" not in start
+
+
+def test_footer_is_true(page):
+    assert "Lab results are measured in Abstract's lab; estimates and examples are labelled; vendor facts link to their source." in page
+    assert "every number on this page is measured" not in page

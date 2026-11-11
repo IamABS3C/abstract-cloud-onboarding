@@ -23,8 +23,8 @@
   }
   function usd(n) { return "$" + Math.round(n).toLocaleString("en-US"); }
   function gb(n) { return n < 1 ? n.toFixed(2) : n < 10 ? n.toFixed(1) : Math.round(n).toLocaleString("en-US"); }
-  var byId = {};
-  CAT.forEach(function (s) { byId[s.id] = s; });
+  var byId = {}, KNOWN = {};
+  CAT.forEach(function (s) { byId[s.id] = s; KNOWN[s.default_table] = true; s.options.forEach(function (o) { KNOWN[o.table] = true; }); });
 
   /* ---- state ---- */
   var choices = Object.assign({}, PB.defaultChoices(), PB.resolveChoices(load(K_CHOICES)));
@@ -96,7 +96,8 @@
   });
 
   /* ---- Plan: grid ---- */
-  function tileLabel(s) {
+  function tileLabel(s, goes) {
+    if (goes) return goes; // a route chosen for another source takes these events: show where they really land
     var o = s.options[choices[s.id]];
     if (!o) return s.default_table;
     return s.keep_on_microsoft && o.table !== "AbstractEventLogs_CL" && o.where.indexOf("Keep") === 0 ? s.default_table : o.table;
@@ -106,8 +107,8 @@
     if (!grid) return;
     var fams = [], groups = {};
     CAT.forEach(function (s) { if (!groups[s.family]) { groups[s.family] = []; fams.push(s.family); } groups[s.family].push(s); });
-    var hit = {};
-    conflicts().forEach(function (c) { hit[c.source] = (hit[c.source] || []).concat(c.message); });
+    var hit = {}, goes = {};
+    conflicts().forEach(function (c) { hit[c.source] = (hit[c.source] || []).concat(c.message); if (!goes[c.source]) goes[c.source] = c.table; });
     var inRep = {};
     ((report && report.sources) || []).forEach(function (id) { inRep[id] = true; });
     var off = fams.filter(function (f) { return !inScope(f); });
@@ -119,7 +120,7 @@
         var flags = (inRep[s.id] ? '<i class="inrep" title="In your report">report</i>' : "") +
           (hit[s.id] ? '<i class="warn" title="' + esc(hit[s.id].join(" ")) + '">check</i>' : "");
         return '<button type="button" class="' + cls + '" data-s="' + esc(s.id) + '" style="--c:' + c + '" aria-pressed="' + (s.id === selected) + '">' +
-          "<b>" + esc(s.name) + "</b>" + flags + "<span>" + esc(tileLabel(s)) + "</span></button>";
+          "<b>" + esc(s.name) + "</b>" + flags + "<span>" + esc(tileLabel(s, goes[s.id])) + "</span></button>";
       }).join("") + "</div>";
     }).join("") + (off.length ? '<p class="fine offnote">' + off.length + " famil" + (off.length === 1 ? "y is" : "ies are") +
       ' switched off: ' + esc(off.join(", ")) + '. <a href="#start-scope">Change your scope</a>.</p>' : "");
@@ -147,7 +148,8 @@
     keep.hidden = !s.keep_on_microsoft;
     keep.innerHTML = s.keep_on_microsoft ? "<b>Keep it on Microsoft.</b> " + esc(s.reason) : "";
     cards.innerHTML = s.options.map(function (o, i) {
-      var rec = o.recommended && PROOF.sources && PROOF.sources[s.id];
+      var p = PROOF.sources && PROOF.sources[s.id];
+      var rec = o.recommended && p && p.table === o.table;
       var picked = choices[s.id] === i;
       return '<div class="opt' + (rec ? " rec" : "") + (picked ? " picked" : "") + '" role="button" tabindex="0" aria-pressed="' + picked + '" data-i="' + i + '">' +
         (rec ? '<span class="badge">Recommended</span>' : "") + (picked ? '<span class="mine">Your choice</span>' : "") +
@@ -180,9 +182,14 @@
       return "<tr><th scope=\"row\"><code>" + esc(t.table) + "</code></th><td>" + gb(t.gbDay) + "</td><td>" + (t.tier === "lake" ? "Data lake" : "Analytics") +
         "</td><td>" + usd(t.usdMonth) + "</td></tr>";
     }).join("");
-    var unknown = vol.mine && report.unknown && report.unknown.length
-      ? '<p class="fine">' + report.unknown.length + " table" + (report.unknown.length === 1 ? " in your report is" : "s in your report are") +
-        " outside this playbook's sources and left out of the estimate.</p>" : "";
+    // report.unknown holds both tables outside the catalog and catalog tables with no usable volume (an empty BillableGBPerDay).
+    var listed = vol.mine && report.unknown ? report.unknown : [];
+    var noVol = listed.filter(function (t) { return KNOWN[t]; }), outside = listed.filter(function (t) { return !KNOWN[t]; });
+    var plural = function (n, one, many) { return n + " table" + (n === 1 ? one : many); };
+    var unknown = (noVol.length ? '<p class="fine">' + plural(noVol.length, " in your report has", "s in your report have") +
+        " no billable volume: " + esc(noVol.join(", ")) + ".</p>" : "") +
+      (outside.length ? '<p class="fine">' + plural(outside.length, " in your report is", "s in your report are") +
+        " outside this playbook's sources and left out of the estimate.</p>" : "");
     var hint = saved > 0 ? "" : '<p class="fine">No table in this plan moves to the data lake yet. Choose a Data lake option on a source, such as AWS CloudTrail, to see the difference.</p>';
     box.innerHTML =
       '<div class="esthead">' + tag + '<span class="chip">estimate</span></div>' +

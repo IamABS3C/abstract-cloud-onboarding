@@ -49,6 +49,8 @@ def view(edition: Edition, ctx: Ctx) -> View:
             f'<tbody>{dest_rows}</tbody></table></div>'
             '<p class="fine">The Abstract app needs <b>Monitoring Metrics Publisher</b> on the Data Collection Rule only: all the Logs Ingestion API needs. '
             'It cannot read data or change the rule. The deployment grants it when <code>principalId</code> is set.</p>')
+    facts = ctx.proof["facts"]
+    flows, years = facts["ccf_push_dataflows"]["value"], facts["ccf_push_secret_years"]["value"]
     ways = (
         '<div class="choose ways">'
         '<div class="opt rec"><span class="badge">Default</span><h4>One-deploy solution</h4><code>azuredeploy.json · main.bicep</code>'
@@ -58,9 +60,9 @@ def view(edition: Edition, ctx: Ctx) -> View:
         '<div class="lights"><span>Bicep</span><span>ARM</span><span>az CLI</span></div></div>'
         '<div class="opt"><h4>Codeless Connector push</h4><code>Content hub data connector</code>'
         '<div class="gc"><div class="g"><b>Gives you</b>One Deploy click on the connector page. In Abstract\'s lab it created the Entra app and secret, '
-        'the endpoint, a rule with 12 dataflows, the tables and the role.</div>'
+        f'the endpoint, a rule with {e(str(flows))} dataflows, the tables and the role.</div>'
         '<div class="c"><b>Costs you</b>Preview, deployed from Microsoft Sentinel in the Azure portal. The routes are set when the package is built, '
-        'not at Deploy, and the secret lasts two years.</div></div>'
+        f'not at Deploy, and the secret the portal creates lasts {e(str(years))} years.</div></div>'
         '<div class="lights"><span>Azure portal</span><span>Preview</span></div></div>'
         '<div class="opt"><h4>Logs Ingestion API</h4><code>DCE · DCR · stream</code>'
         '<div class="gc"><div class="g"><b>Gives you</b>The API the Abstract destination sends with: one endpoint, one rule, one stream, '

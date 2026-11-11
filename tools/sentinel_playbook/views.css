@@ -7,6 +7,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.86em;color:var(--teal)}
 .isowrap .script{left:4%;top:-4%}
 .fig{margin:0}
 .fig.dark{background:#060608;padding:0;border-color:var(--line)}
+.vs .old li a.src-link{color:inherit;text-decoration:none}.vs .old li a.src-link:hover{color:#fff}
 a.st{display:block;text-decoration:none;color:inherit;transition:transform .15s,border-color .15s}
 a.st:hover{transform:translateY(-3px);border-color:var(--c)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
@@ -100,10 +101,11 @@ a.st:hover{transform:translateY(-3px);border-color:var(--c)}
 /* compare */
 .cmp{margin:0 0 34px}
 .cmp h3{font:800 28px/1 "Barlow Semi Condensed";text-transform:uppercase;margin:0 0 12px;letter-spacing:.02em}
-.cmpt{table-layout:fixed}.cmpt col.c1{width:230px}.cmpt col.c3{width:130px}
+.cmpt{table-layout:fixed}.cmpt col.c1{width:230px}.cmpt col.c3{width:170px}
 .cmpt td.cite{font:500 12px "JetBrains Mono"}
 .cmpt td.cite a{color:var(--teal);text-decoration:none;display:block}
 .cmpt td.cite span{color:var(--dim)}
+.cmpt td.cite span{display:block}.cmpt td.cite .kind{color:var(--mute);font:500 10px/1.35 "JetBrains Mono";margin:2px 0}
 .cmpt tr.abs{background:linear-gradient(90deg,rgba(255,33,107,.14),rgba(255,33,107,.02))}
 .cmpt tr.abs th{color:var(--pink)}
 .cmpt tr.abs td{color:#fff}

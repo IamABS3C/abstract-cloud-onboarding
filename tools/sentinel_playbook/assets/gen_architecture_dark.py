@@ -4,6 +4,10 @@ src = pathlib.Path(sys.argv[1])
 spec = importlib.util.spec_from_file_location("gs", src / "gen_specs.py")
 gs = importlib.util.module_from_spec(spec)
 import os; cwd = os.getcwd(); os.chdir(src); spec.loader.exec_module(gs); os.chdir(cwd)
+# Only sources with a proof.json source entry (tools/sentinel_playbook/proof.json "sources").
+gs.SOURCES = [("Okta", "okta.svg"), ("CrowdStrike", "crowdstrike.png"), ("Check Point", "checkpoint.png"), ("Palo Alto", "paloaltonetworks.svg"),
+              ("Fortinet", "fortinet.svg"), ("Cisco", "cisco.svg"), ("F5", "f5.svg"), ("AWS", "amazonwebservices.svg")]
+# Every lane below has a measured landing: proof.json sources, facts asim_tables and lake_row_landed.
 gs.LANES = [
     ("t1a", "Vendor tables · Microsoft's parsing", "OktaV2_CL, CrowdStrikeHostsV2_CL, with Microsoft's own transform", "c_vendor", True, True),
     ("t1b", "Vendor tables · Abstract mapping", "AWSCloudTrail, built from the original record", "c_vendor", True, True),

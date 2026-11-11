@@ -19,12 +19,13 @@ FACTS = [
     ("real_findings_landed", "var(--blue)", "real Abstract findings sent, every one landed in ASimAlertEventLogs"),
 ]
 
+# Each cell is a documented fact from compare.json, linked to its row on the How others do it tab.
 USUAL = [
-    ("Which table", "A destination field to fill in"),
-    ("Azure setup", "Up to 41 numbered portal steps in the vendor guides we read"),
-    ("The IDs", "Copied from the portal into the pipeline's form"),
-    ("Dropped data", "No acceptance query in the vendor guides we read"),
-    ("Microsoft content", "Can't read a pipeline's own custom table"),
+    ("Which table", "Cribl: one destination per table", "cribl-blog-four-tables"),
+    ("Azure setup", "Edge Delta: 41 numbered portal steps", "edgedelta-setup-steps"),
+    ("The IDs", "DataBahn: 6 values pasted into the pipeline", "databahn-setup-values"),
+    ("Dropped data", "Bindplane ASIM mode: records with no mapping are dropped", "bindplane-asim-drops"),
+    ("Microsoft content", "Tenzir: custom _CL tables, not mapped to ASIM", "tenzir-no-asim"),
 ]
 ABSTRACT = [
     ("Which table", "A recommendation per source, with what it lights up and what it costs"),
@@ -97,13 +98,14 @@ def view(edition: Edition, ctx: Ctx) -> View:
     stats_sec = (f'<section class="blk" id="start-facts"><div class="wrap"><p class="kick" style="--c:var(--pink)">Measured in Abstract\'s lab</p>'
                  f'<div class="stats">{stats}</div>\n</div></section>')
     li = lambda rows: "".join(f"<li><b>{e(k)}</b><span>{e(v)}</span></li>" for k, v in rows)
+    cited = "".join(f'<li><b>{e(k)}</b><span><a class="src-link" href="#cmp-{e(ref)}">{e(v)}</a></span></li>' for k, v, ref in USUAL)
     why = (
         '<section class="blk" id="start-why"><div class="wrap"><p class="kick">Why this is different</p>'
         '<h2 class="disp">Most guides hand you a destination field.<br>This one hands you <span class="bar">the reasons.</span></h2>'
         '<p class="lead">We read the public Sentinel documentation of the pipeline vendors on the '
         '<a href="#compare">How others do it</a> tab. Each documents where the data goes. This playbook adds why: what each table gives you, '
         'what it costs, who does each step, and the query that proves nothing was lost.</p>'
-        f'<div class="vs"><div class="col old"><h3>The usual way</h3><ul>{li(USUAL)}</ul></div>'
+        f'<div class="vs"><div class="col old"><h3>The usual way</h3><ul>{cited}</ul></div>'
         f'<div class="col new"><h3>The Abstract way</h3><ul>{li(ABSTRACT)}</ul></div></div></div></section>'
     )
     cards = "".join(

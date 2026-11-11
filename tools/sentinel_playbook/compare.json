@@ -1,281 +1,361 @@
 [
  {
+  "id": "cribl-setup-steps",
   "vendor": "Cribl",
   "topic": "Azure setup",
+  "kind": "count",
   "quote": "The manual Azure path is 28 portal steps, plus 8 when a Data Collection Endpoint is used, with 5 screenshots. The customer then fills in the destination form in Cribl.",
   "url": "https://docs.cribl.io/stream/usecase-azure-workspace/",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "databahn-setup-values",
   "vendor": "DataBahn",
   "topic": "Azure setup",
+  "kind": "summary",
   "quote": "The push connector's Deploy creates the tables, the Data Collection Rule and the Entra app; the customer pastes 6 values into DataBahn.",
   "url": "https://oshezaf.github.io/sentinelninja/Solutions%20Docs/connectors/databahnpush.html",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "bindplane-basic-steps",
   "vendor": "Bindplane",
   "topic": "Azure setup",
+  "kind": "count",
   "quote": "Basic mode is about 8 steps.",
   "url": "https://docs.bindplane.com/integrations/destinations/microsoft-sentinel",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "bindplane-asim-setup",
   "vendor": "Bindplane",
   "topic": "Azure setup",
+  "kind": "summary",
   "quote": "ASIM mode: a wizard generates an ARM template, the customer deploys it, then uploads the deployment output, which fills in the endpoint, rule ID and tenant.",
   "url": "https://bindplane.com/blog/native-asim-ingestion-for-microsoft-sentinel-now-in-bindplane",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "tenzir-setup-steps",
   "vendor": "Tenzir",
   "topic": "Azure setup",
+  "kind": "count",
   "quote": "6 prerequisite steps, each pointing to a Microsoft guide, with no screenshots.",
   "url": "https://tenzir.com/integrations/microsoft/azure-log-analytics",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "edgedelta-setup-steps",
   "vendor": "Edge Delta",
   "topic": "Azure setup",
+  "kind": "count",
   "quote": "41 numbered portal steps and one diagram.",
   "url": "https://docs.edgedelta.com/how-to-sentinel/",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "virtualmetric-setup",
   "vendor": "VirtualMetric",
   "topic": "Azure setup",
+  "kind": "summary",
   "quote": "Install the solution from the Content hub, then add the target.",
   "url": "https://virtualmetric-docs.pages.dev/configuration/targets/azure/microsoft-sentinel",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "datadog-setup-steps",
   "vendor": "Datadog Observability Pipelines",
   "topic": "Azure setup",
+  "kind": "count",
   "quote": "About 6 prerequisites. The native-table path uses the az CLI; the custom-table path is 8 portal steps. No screenshots.",
   "url": "https://docs.datadoghq.com/observability_pipelines/destinations/microsoft_sentinel/",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "cribl-admin",
   "vendor": "Cribl",
   "topic": "Roles named",
-  "quote": "The app registration step says “Sign in as an Administrator”.",
+  "kind": "quote",
+  "quote": "Sign in as an Administrator",
   "url": "https://docs.cribl.io/stream/usecase-azure-workspace/",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "virtualmetric-roles",
   "vendor": "VirtualMetric",
   "topic": "Roles named",
+  "kind": "summary",
   "quote": "Monitoring Metrics Publisher and Monitoring Reader; a managed identity is recommended.",
   "url": "https://virtualmetric-docs.pages.dev/configuration/targets/azure/microsoft-sentinel",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "cribl-native-tables",
   "vendor": "Cribl",
   "topic": "Tables written",
-  "quote": "The documentation says “some native tables”.",
+  "kind": "quote",
+  "quote": "some native tables",
   "url": "https://docs.cribl.io/stream/usecase-azure-sentinel/",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "cribl-blog-four-tables",
   "vendor": "Cribl",
   "topic": "Tables written",
+  "kind": "summary",
   "quote": "A 2024 blog lists four: CommonSecurityLog, SecurityEvent, Syslog and WindowsEvent, with one destination per table.",
   "url": "https://cribl.io/blog/integrating-cribl-stream-with-the-built-in-tables-of-microsoft-sentinel/",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "cribl-repo-templates",
   "vendor": "Cribl",
   "topic": "Tables written",
+  "kind": "count",
   "quote": "The Cribl-Microsoft repository holds 100 ARM templates covering 50 native tables. Custom _CL tables are also supported.",
   "url": "https://github.com/criblio/Cribl-Microsoft",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "databahn-table-formats",
   "vendor": "DataBahn",
   "topic": "Tables written",
-  "quote": "“standard or custom Sentinel table formats”, aligned to ASIM.",
+  "kind": "quote",
+  "quote": "standard or custom Sentinel table formats",
   "url": "https://techcommunity.microsoft.com/t5/microsoft-sentinel-blog/microsoft-partners-with-databahn-to-accelerate-enterprise/ba-p/4501055",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "databahn-own-tables",
   "vendor": "DataBahn",
   "topic": "Tables written",
+  "kind": "summary",
   "quote": "The push connector writes databahn_audit_logs_CL, databahn_alerts_CL and databahn_device_inventory_CL.",
   "url": "https://oshezaf.github.io/sentinelninja/Solutions%20Docs/connectors/databahnpush.html",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "bindplane-asim-tables",
   "vendor": "Bindplane",
   "topic": "Tables written",
-  "quote": "Basic mode writes Custom- streams. ASIM mode writes “ten native ASIM tables”, routed per record.",
+  "kind": "summary",
+  "quote": "Basic mode writes Custom- streams. ASIM mode writes ten native ASIM tables, routed per record.",
   "url": "https://bindplane.com/blog/native-asim-ingestion-for-microsoft-sentinel-now-in-bindplane",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "bindplane-asim-drops",
   "vendor": "Bindplane",
   "topic": "Tables written",
+  "kind": "summary",
   "quote": "Bindplane's ASIM mode drops records with no mapping.",
   "url": "https://docs.bindplane.com/integrations/processors/asim-standardization",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "tenzir-no-asim",
   "vendor": "Tenzir",
   "topic": "Tables written",
-  "quote": "Custom _CL tables only: “ingestion does not automatically map OCSF records to ASIM”.",
+  "kind": "quote",
+  "quote": "ingestion does not automatically map OCSF records to ASIM",
   "url": "https://tenzir.com/integrations/microsoft/sentinel",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "edgedelta-csl",
   "vendor": "Edge Delta",
   "topic": "Tables written",
+  "kind": "summary",
   "quote": "CommonSecurityLog, through its CEF and Sentinel packs.",
   "url": "https://docs.edgedelta.com/how-to-sentinel/",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "virtualmetric-tables",
   "vendor": "VirtualMetric",
   "topic": "Tables written",
+  "kind": "summary",
   "quote": "WindowsEvent, SecurityEvent, Syslog and CommonSecurityLog, chosen by input type, plus ASIM and custom tables.",
   "url": "https://virtualmetric-docs.pages.dev/configuration/targets/azure/microsoft-sentinel",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "cribl-dcr-templates",
   "vendor": "Cribl",
   "topic": "Azure automation",
-  "quote": "Data Collection Rule ARM templates, deployed by hand with “Deploy a custom template”.",
+  "kind": "summary",
+  "quote": "Data Collection Rule ARM templates, deployed by hand with Deploy a custom template.",
   "url": "https://docs.cribl.io/stream/usecase-azure-workspace/",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "cribl-toolkit",
   "vendor": "Cribl",
   "topic": "Azure automation",
-  "quote": "A “SOC Optimization Toolkit” app deploys the rules, the destination and a generated pack, and creates _CL tables on deploy.",
+  "kind": "summary",
+  "quote": "A SOC Optimization Toolkit app deploys the rules, the destination and a generated pack, and creates _CL tables on deploy.",
   "url": "https://github.com/criblio/Cribl-Microsoft",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "databahn-automation",
   "vendor": "DataBahn",
   "topic": "Azure automation",
-  "quote": "“Automated table and DCR management” and a “single-screen workflow”.",
+  "kind": "quote",
+  "quote": "Automated table and DCR management",
   "url": "https://techcommunity.microsoft.com/t5/microsoft-sentinel-blog/microsoft-partners-with-databahn-to-accelerate-enterprise/ba-p/4501055",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "bindplane-arm",
   "vendor": "Bindplane",
   "topic": "Azure automation",
+  "kind": "summary",
   "quote": "An ARM template creates one consolidated Data Collection Rule plus the role assignment.",
   "url": "https://bindplane.com/blog/native-asim-ingestion-for-microsoft-sentinel-now-in-bindplane",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "tenzir-automation",
   "vendor": "Tenzir",
   "topic": "Azure automation",
+  "kind": "summary",
   "quote": "The setup page describes no Azure automation.",
   "url": "https://tenzir.com/integrations/microsoft/azure-log-analytics",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "edgedelta-dcr-template",
   "vendor": "Edge Delta",
   "topic": "Azure automation",
+  "kind": "summary",
   "quote": "A Data Collection Rule template, deployed by hand.",
   "url": "https://docs.edgedelta.com/how-to-sentinel/",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "virtualmetric-dcrs",
   "vendor": "VirtualMetric",
   "topic": "Azure automation",
+  "kind": "summary",
   "quote": "The Content hub solution creates one Data Collection Endpoint and two Data Collection Rules; streams are rediscovered every 300 seconds.",
   "url": "https://virtualmetric-docs.pages.dev/configuration/targets/azure/microsoft-sentinel",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "virtualmetric-lake",
   "vendor": "VirtualMetric",
   "topic": "Azure automation",
+  "kind": "summary",
   "quote": "A Microsoft Sentinel data lake target.",
   "url": "https://virtualmetric-docs.pages.dev/configuration/targets/azure/microsoft-sentinel-data-lake",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "cribl-toolkit-inventory",
   "vendor": "Cribl",
   "topic": "Discovery",
+  "kind": "summary",
   "quote": "The toolkit inventories Data Collection Rules, previews schema drift, and checks analytic-rule and workbook coverage.",
   "url": "https://github.com/criblio/Cribl-Microsoft",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "cribl-migration-analyzer",
   "vendor": "Cribl",
   "topic": "Discovery",
-  "quote": "A SIEM migration analyzer is “in development”.",
+  "kind": "quote",
+  "quote": "in development",
   "url": "https://github.com/criblio/Cribl-Microsoft",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "databahn-clashes",
   "vendor": "DataBahn",
   "topic": "Discovery",
-  "quote": "Names “detection-dependency clashes” and schema drift.",
+  "kind": "quote",
+  "quote": "detection-dependency clashes",
   "url": "https://techcommunity.microsoft.com/t5/microsoft-sentinel-blog/microsoft-partners-with-databahn-to-accelerate-enterprise/ba-p/4501055",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "cribl-solution",
   "vendor": "Cribl",
   "topic": "Sentinel content",
-  "quote": "Content hub solution “Cribl”, version 3.0.1 (August 2025).",
+  "kind": "summary",
+  "quote": "Content hub solution Cribl, version 3.0.1 (August 2025).",
   "url": "https://github.com/Azure/Azure-Sentinel/tree/master/Solutions/Cribl",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "cribl-pack-map",
   "vendor": "Cribl",
   "topic": "Sentinel content",
+  "kind": "summary",
   "quote": "The Sentinel pack maps Palo Alto, Syslog, Windows, Fortinet and CEF.",
   "url": "https://cribl.io/blog/integrating-cribl-stream-with-the-built-in-tables-of-microsoft-sentinel/",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "databahn-solution",
   "vendor": "DataBahn",
   "topic": "Sentinel content",
+  "kind": "summary",
   "quote": "The Content hub solution holds one item: the push connector.",
   "url": "https://github.com/Azure/Azure-Sentinel/tree/master/Solutions/Databahn",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "datadog-packs",
   "vendor": "Datadog Observability Pipelines",
   "topic": "Sentinel content",
+  "kind": "summary",
   "quote": "Packs map Palo Alto, Fortinet and Cisco ASA to CommonSecurityLog, and Meraki to Syslog.",
   "url": "https://www.datadoghq.com/blog/observability-pipelines-microsoft-sentinel-packs/",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "ms-azure-portal-date",
   "vendor": "Microsoft",
   "topic": "What Microsoft offers natively",
+  "kind": "summary",
   "quote": "Microsoft Sentinel in the Azure portal is supported until 31 March 2027.",
   "url": "https://learn.microsoft.com/en-us/azure/sentinel/microsoft-sentinel-defender-portal",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "ms-push-cl",
   "vendor": "Microsoft",
   "topic": "What Microsoft offers natively",
-  "quote": "Codeless Connector Framework push connectors (preview): the table “must end with _CL”, and deployment requires the Microsoft Sentinel experience in the Azure portal.",
+  "kind": "summary",
+  "quote": "Codeless Connector Framework push connectors are in preview; the table must end with _CL, and deployment requires the Microsoft Sentinel experience in the Azure portal.",
   "url": "https://learn.microsoft.com/en-us/azure/sentinel/create-push-codeless-connector",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "ms-data-connectors",
   "vendor": "Microsoft",
   "topic": "What Microsoft offers natively",
+  "kind": "summary",
   "quote": "Data and connectors in the Defender portal (preview): ingestion per table by tier, an estimated cost, and Filter and Split transformations.",
   "url": "https://learn.microsoft.com/en-us/azure/sentinel/manage-data-overview",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "ms-lake-mirror",
   "vendor": "Microsoft",
   "topic": "What Microsoft offers natively",
+  "kind": "summary",
   "quote": "Analytics-tier data is mirrored to the data lake at no extra cost; lake-only is a switch per table.",
   "url": "https://learn.microsoft.com/en-us/azure/sentinel/datalake/sentinel-lake-connectors",
   "retrieved": "2026-11-11"
  },
  {
+  "id": "ms-lake-fit",
   "vendor": "Microsoft",
   "topic": "What Microsoft offers natively",
-  "quote": "Lake-only data runs no analytics rules. Microsoft's own table rates firewall traffic “Suitable” for the lake and firewall threat or IPS logs a “Poor fit”.",
+  "kind": "summary",
+  "quote": "Lake-only data runs no analytics rules. Microsoft's own table rates firewall traffic Suitable for the lake and firewall threat or IPS logs a Poor fit.",
   "url": "https://learn.microsoft.com/en-us/azure/sentinel/datalake/sentinel-lake-log-ingestion-guidance",
   "retrieved": "2026-11-11"
  }

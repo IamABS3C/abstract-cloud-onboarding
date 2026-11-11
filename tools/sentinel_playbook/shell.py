@@ -212,7 +212,7 @@ def render(views: list[View], edition: Edition, data: dict | None = None, cover_
 <main>
 {body}
 </main>
-<footer><div class="wrap">Abstract Security · Microsoft Sentinel playbook · {for_label}{who} · every number on this page is measured in Abstract's lab or labelled an example</div></footer>
+<footer><div class="wrap">Abstract Security · Microsoft Sentinel playbook · {for_label}{who} · Lab results are measured in Abstract's lab; estimates and examples are labelled; vendor facts link to their source.</div></footer>
 {_data_script(data)}{_app_script()}<script>
 {ROUTER_JS}</script>
 </body></html>

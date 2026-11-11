@@ -18,16 +18,24 @@ ABSTRACT = {
     "Tables written": ("A recommendation per source, into the table Microsoft's content reads, with what each option gives and costs.", "plan"),
     "Azure automation": ("Bicep or ARM, with a parameters file exported from your plan.", "automate"),
     "Discovery": ("A read-only report from inside your subscription, loaded straight into the plan.", "discover"),
-    "Sentinel content": ("Microsoft's content reads the native tables unchanged; Abstract's own rules, workbooks and playbooks install with the deployment.", "content"),
+    "Sentinel content": ("Microsoft's content reads the native tables unchanged, and Abstract's own content installs with the deployment: in Abstract's lab, "
+                         "{solution_content_installed}.", "content"),
 }
+
+# How each row was taken from its source, labelled on the page so a summary is never read as a quote.
+KIND_LABEL = {"quote": "Quote", "summary": "Summary of the vendor's page", "count": "Counted by Abstract from the vendor's page"}
 
 
 def _rows(rows: list[dict]) -> str:
     out = []
     for r in rows:
-        out.append(f'<tr><th scope="row">{e(r["vendor"])}</th><td>{e(r["quote"])}</td>'
-                   f'<td class="cite"><a href="{e(r["url"])}" target="_blank" rel="noopener">[docs]</a>'
-                   f'<span>{e(r["retrieved"])}</span></td></tr>')
+        text = f"\u201c{e(r['quote'])}\u201d" if r["kind"] == "quote" else e(r["quote"])
+        label = KIND_LABEL[r["kind"]]
+        if r["vendor"] == "Microsoft" and r["kind"] == "summary":
+            label = "Summary of Microsoft's page"
+        out.append(f'<tr id="cmp-{e(r["id"])}" class="k-{e(r["kind"])}"><th scope="row">{e(r["vendor"])}</th><td>{text}</td>'
+                   f'<td class="cite"><a class="cite" href="{e(r["url"])}" target="_blank" rel="noopener">[docs]</a>'
+                   f'<span class="kind">{e(label)}</span><span>{e(r["retrieved"])}</span></td></tr>')
     return "".join(out)
 
 
@@ -43,6 +51,7 @@ def view(edition: Edition, ctx: Ctx) -> View:
         abs_row = ""
         if topic in ABSTRACT:
             text, tab = ABSTRACT[topic]
+            text = text.format(**{k: f["value"] for k, f in ctx.proof["facts"].items()})
             abs_row = (f'<tr class="abs"><th scope="row">Abstract</th><td>{e(text)}</td>'
                        f'<td class="cite"><a href="#{tab}">{e(TAB_LABEL[tab])} tab</a></td></tr>')
         sid = f"compare-{i + 1}"

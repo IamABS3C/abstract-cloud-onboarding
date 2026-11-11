@@ -122,6 +122,29 @@
         "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/79-findings-replay.txt"
       ],
       "note": "Runs realfind-1958 (2026-11-09) and realfind-11101604 (2026-11-10): 25 sent in each (79 records the 11101604 send), 25 in ASimAlertEventLogs each, 0 in the Abstract table (79b)."
+    },
+    "lake_row_landed": {
+      "value": "1/1",
+      "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt",
+      "also_evidence": [
+        "tools/sentinel-solution/lab/evidence/59-lake-search.json"
+      ],
+      "note": "Solution run prcsol1622 (71): the one lake event, prcsol1622-lake, was found in AbstractLake_CL and in no other table. Run mrgsol1505 (59): /search on AbstractLake_CL returned 1 row for mrgsol1505-lake."
+    },
+    "solution_content_installed": {
+      "value": "3 workbooks, 3 playbooks, 3 hunting queries, 2 analytics rules, 1 parser and 1 data connector",
+      "evidence": "tools/sentinel-solution/lab/evidence/07-content-state.txt",
+      "note": "contentTemplates for the Abstract Security for Microsoft Sentinel package after the solution deployment; the three workbooks are also listed in the resource group."
+    },
+    "ccf_push_dataflows": {
+      "value": 12,
+      "evidence": "tools/sentinel-ccf/ASSESSMENT.md",
+      "note": "One Deploy click on the push connector page created a DCR with 12 dataflows (lab 2026-11-08; ASSESSMENT.md 'Short answer' and the 'Created by the one Deploy' table)."
+    },
+    "ccf_push_secret_years": {
+      "value": 2,
+      "evidence": "tools/sentinel-ccf/ASSESSMENT.md",
+      "note": "The client secret the portal created expires 2028-11-08, two years, set by the portal (ASSESSMENT.md 'Created by the one Deploy' table)."
     }
   }
 }
