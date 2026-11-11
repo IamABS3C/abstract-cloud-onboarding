@@ -210,6 +210,15 @@
         "report-output/sentinel-destination-2026-11-07/playbook/ccf-proof/evidence/11-send-test-event-pwsh.txt"
       ],
       "note": "Only the five placeholder values were filled in. The PowerShell run read the secret from an environment variable, because Read-Host cannot read a pipe; every other line is the page's snippet."
+    },
+    "ccf_push_destination_call": {
+      "value": "On 2026-11-11 the Abstract destination's own send call, run outside Abstract against the package's rule, was accepted for its validation message and for one record per lane, and the rows landed in the Abstract table, three ASIM tables, CommonSecurityLog and OktaV2_CL",
+      "evidence": "report-output/sentinel-destination-2026-11-07/playbook/ccf-proof/evidence/21-lanes.txt",
+      "also_evidence": [
+        "report-output/sentinel-destination-2026-11-07/playbook/ccf-proof/evidence/20-destination-call.txt",
+        "report-output/sentinel-destination-2026-11-07/playbook/ccf-proof/tools/destination_call.py"
+      ],
+      "note": "azure-monitor-ingestion 1.0.4 LogsIngestionClient.upload exactly as microsoft/azure_sentinel_destination/main.py (a38e0acbd). The rule was the package's DCR.json deployed by ARM, not by the portal click (proven 2026-11-08). The lake record was sent; the Auxiliary table was not read back (a plain query returns 0 on Auxiliary; the 2026-11-08 run read it with /search). Not run through a QA1 destination: QA1 is at 50/50 active configurations."
     }
   }
 }

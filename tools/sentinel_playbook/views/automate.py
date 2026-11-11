@@ -192,7 +192,8 @@ def view(edition: Edition, ctx: Ctx) -> View:
                "After Deploy · the values, secret masked")
         + '</div>' + push_values
         + f'<div class="keepnote"><b>Before you choose it</b><ul class="limits">{limit_rows}</ul></div>'
-        + f'<p class="fine"><b>What is proven.</b> {e(str(facts["ccf_push_first_click"]["value"]))}</p>'
+        + f'<p class="fine"><b>What is proven.</b> {e(str(facts["ccf_push_first_click"]["value"]))} '
+          f'{e(str(facts["ccf_push_destination_call"]["value"]))}.</p>'
     )
     push = section("automate-ccf", "Automate · Codeless Connector push", 'One click <span class="bar">on the connector page.</span>',
                    "A Microsoft Sentinel data connector that builds the Azure side for you, app included. It writes the same stream the Abstract destination "

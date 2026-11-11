@@ -397,6 +397,7 @@ def test_push_connector_section(views, ctx):
     for want in ("Deploy Abstract Security push connector resources", "DCR Immutable ID", "Log Stream Name", "31 March 2027",
                  "stored twice", "DCRLogErrors", PROOF["facts"]["ccf_push_first_click"]["value"].split(",")[0]):
         assert html.escape(want) in sec or want in sec, want
+    assert html.escape(PROOF["facts"]["ccf_push_destination_call"]["value"]) in sec
     assert 'href="#foundation-s13"' in sec and 'href="#automate-api-test"' in sec
 
 
