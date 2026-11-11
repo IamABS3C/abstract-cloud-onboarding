@@ -766,11 +766,13 @@ def test_pdf_link_to_a_local_server_is_refused(repo, tmp_path):
     out = _built(repo, tmp_path)
     (out / "docs" / "plain.pdf").write_bytes(_pdf_with_link(b"http://localhost:8791/files/a.json"))
     (out / "docs" / "packed.pdf").write_bytes(_pdf_with_link(b"http://127.0.0.1:8000/files/b.json", compressed=True))
+    (out / "docs" / "nested.pdf").write_bytes(_pdf_with_link(b"https://x.test/go?to=http://127.0.0.1/a"))
     (out / "docs" / "public.pdf").write_bytes(
         _pdf_with_link(b"https://iamabs3c.github.io/abstract-cloud-templates/sentinel-guide/files/a.json", compressed=True))
     links = [p for p in publish.check_mirror(out, SYNTHETIC_NAMES) if "local address" in p]
     assert any("plain.pdf" in p and "(localhost)" in p for p in links), links
     assert any("packed.pdf" in p and "(127.0.0.1)" in p for p in links), links  # found inside the compressed stream
+    assert any("nested.pdf" in p and "(127.0.0.1)" in p for p in links), links  # "never contains", not only the host
     assert not any("public.pdf" in p for p in links), links
     assert publish.pdf_link_targets(_pdf_with_link(b"https://x.test/a\\)b", compressed=True)) == ["https://x.test/a)b"]
 

@@ -88,7 +88,7 @@ def test_released_pdf_links_only_public_addresses():
 
     uris = pdf_link_targets((GUIDE / "files" / "Abstract-Sentinel-Playbook.pdf").read_bytes())
     assert uris, "the PDF has no links: printed without its anchors?"
-    assert not [u for u in uris if _LOCAL_HOST.match(u.strip())]
+    assert not [u for u in uris if _LOCAL_HOST.match(u.strip()) or "localhost" in u.lower() or "127.0.0.1" in u]
     files = [u for u in uris if "/files/" in u]
     assert files and all(u.startswith("https://iamabs3c.github.io/abstract-cloud-templates/sentinel-guide/files/") for u in files), files
 

@@ -161,3 +161,10 @@ test("ui_flags_a_shared_table_without_naming_a_source", () => {
   assert.ok(ui.includes(`">table</i>'\n          : '<i class="inrep" title="In your report">report</i>')`));
   assert.ok(!/report\.sources\.map/.test(ui), "the Discover list names sources from report.sources");
 });
+
+test("family_note_names_the_sources_that_share_the_table", () => {
+  const ui = readFileSync(path.join(HERE, "../ui.js"), "utf8");
+  // The note names the sharing sources, so "these" never takes in a source on another table in the same family.
+  assert.ok(ui.includes("m.sources.map(function (id) { return byId[id] ? byId[id].name : id; })"));
+  assert.ok(ui.includes('", the table they share, is in it.</p>"'));
+});

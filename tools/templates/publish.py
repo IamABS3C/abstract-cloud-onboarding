@@ -442,6 +442,9 @@ _PDF_URI_HEX = re.compile(rb"/URI\s*<([0-9A-Fa-f\s]*)>")
 _LOCAL_HOST = re.compile(r"^[a-z][a-z0-9+.-]*://(?:[^/@]*@)?(localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1?\])(?::\d+)?(?:[/?#]|$)", re.I)
 
 
+_LOCAL_ANYWHERE = re.compile(r"localhost|127\.0\.0\.1", re.I)
+
+
 def pdf_link_targets(data: bytes) -> list[str]:
     """Every /URI a PDF's link annotations point at, from its plain objects and from its FlateDecode streams (object
     streams can hold the annotations compressed, out of reach of a byte search)."""
@@ -468,7 +471,13 @@ def pdf_link_targets(data: bytes) -> list[str]:
 def _pdf_link_problems(label, data: bytes) -> list[str]:
     """A PDF printed from a local server keeps that server in its links: a reader clicking one gets nothing, and the
     address says how the file was made. Only the host is named."""
-    hosts = sorted({m.group(1).lower() for u in pdf_link_targets(data) if (m := _LOCAL_HOST.match(u.strip()))})
+    hosts = set()
+    for u in pdf_link_targets(data):
+        if m := _LOCAL_HOST.match(u.strip()):
+            hosts.add(m.group(1).lower())
+        elif m := _LOCAL_ANYWHERE.search(u):  # a local address further in, e.g. a redirect parameter
+            hosts.add(m.group(0).lower())
+    hosts = sorted(hosts)
     return [f"{label}: a link points at a local address ({h}); print the PDF against the public site" for h in hosts]
 
 

@@ -113,21 +113,21 @@
     // family says which shared table was found. A table only one source writes marks that source.
     var inRep = {}, famShared = {};
     PB.reportMatches(report && report.volumes).forEach(function (m) {
-      m.sources.forEach(function (id) {
-        inRep[id] = m;
-        if (m.shared && byId[id]) {
-          var f = byId[id].family;
-          famShared[f] = famShared[f] || [];
-          if (famShared[f].indexOf(m.table) < 0) famShared[f].push(m.table);
-        }
-      });
+      m.sources.forEach(function (id) { inRep[id] = m; });
+      if (!m.shared || !byId[m.sources[0]]) return;
+      var f = byId[m.sources[0]].family;
+      (famShared[f] = famShared[f] || []).push(m);
     });
     var off = fams.filter(function (f) { return !inScope(f); });
     grid.innerHTML = fams.map(function (f) {
       var c = COLOURS[f] || "var(--pink)";
       if (!inScope(f)) return "";
-      var shared = famShared[f] ? '<p class="fine famrep">One or more of these sources is in your report: ' +
-        esc(famShared[f].join(" and ")) + (famShared[f].length > 1 ? ", which they share, are" : ", which they share, is") + " in it.</p>" : "";
+      // Named, because a family can also hold sources on other tables (Infoblox DNS sits beside the two Syslog sources).
+      var shared = (famShared[f] || []).map(function (m) {
+        return '<p class="fine famrep">One or more of these sources is in your report: ' +
+          esc(m.sources.map(function (id) { return byId[id] ? byId[id].name : id; }).join(", ")) + ". " + esc(m.table) +
+          ", the table they share, is in it.</p>";
+      }).join("");
       return '<div class="cat"><p class="cl" style="--c:' + c + '">' + esc(f) + "</p>" + shared + groups[f].map(function (s) {
         var cls = "src" + (s.keep_on_microsoft ? " keep" : "") + (s.id === selected ? " on" : "") + (hit[s.id] ? " conf" : "");
         var m = inRep[s.id];
