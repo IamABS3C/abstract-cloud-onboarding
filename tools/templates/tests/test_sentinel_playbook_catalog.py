@@ -117,11 +117,31 @@ def test_proof_evidence_files_exist():
         assert (root / ev).is_file(), ev
 
 
-def test_every_lake_option_has_a_category():
-    lake = [(s.id, o) for s in SOURCES for o in s.options if o.where == "Data lake"]
-    assert len(lake) >= 15
-    assert all(o.lake_category and o.lake_category.islower() for _, o in lake)
-    assert all(o.lake_category is None for s in SOURCES for o in s.options if o.where != "Data lake")
+CATEGORIES = json.loads((REPO / "tools/sentinel_playbook/categories.json").read_text())
+NEVER_LAKE = {"threat", "malware"}  # feed rules; Microsoft rates threat/IPS a poor lake fit
+
+
+def test_every_lake_option_has_measured_categories():
+    lake = [(s, o) for s in SOURCES for o in s.options if o.where == "Data lake"]
+    assert len(lake) == 11
+    for s, o in lake:
+        assert s.corpus in CATEGORIES["corpora"], f"{s.id}: no measured corpus"
+        measured = CATEGORIES["corpora"][s.corpus]
+        assert o.lake_categories, s.id
+        for c in o.lake_categories:
+            assert c in measured, f"{s.id}: {c!r} not in {s.corpus} {measured}"
+            assert c not in NEVER_LAKE, f"{s.id}: {c} must stay out of the lake"
+    assert all(not o.lake_categories for s in SOURCES for o in s.options if o.where != "Data lake")
+
+
+def test_no_lake_option_where_nothing_would_match():
+    for s in SOURCES:
+        if s.corpus is None or set(CATEGORIES["corpora"].get(s.corpus, {})) <= {"null"}:
+            assert not any(o.where == "Data lake" for o in s.options), s.id
+
+
+def test_categories_file_records_its_corpus():
+    assert CATEGORIES["corpus_path"].endswith("corpus/base/parsed") and CATEGORIES["measured"].startswith("2026-")
 
 
 def test_catalog_json_round_trips_every_field():
@@ -131,7 +151,7 @@ def test_catalog_json_round_trips_every_field():
     assert [d["id"] for d in data] == [s.id for s in SOURCES]
     okta = next(d for d in data if d["id"] == "okta")
     assert okta["options"][0]["lane"] == "okta" and okta["options"][0]["recommended"] is True
-    assert okta["options"][2]["lake_category"]
+    assert okta["options"][2]["lake_categories"] == ["process"]
 
 
 def test_app_asim_table_map_matches_the_template_routes():

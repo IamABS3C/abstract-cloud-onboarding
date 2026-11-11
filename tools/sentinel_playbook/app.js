@@ -94,7 +94,7 @@
         if (ASIM_SCHEMAS[o.table]) asim.push(ASIM_SCHEMAS[o.table]);
         else unmapped.push(s.id + ": " + o.table);
       }
-      if (o.lake_category) { lake.push(o.lake_category); chosenLake[id] = true; }
+      if (o.lake_categories && o.lake_categories.length) { lake = lake.concat(o.lake_categories); chosenLake[id] = true; }
       if (s.id === "abstract-findings" && o.recommended) rules.push("finding");
     });
     // A table moves to the lake only when every catalog source that lands in it has chosen the lake:
@@ -152,12 +152,12 @@
   }
 
   /* List-price estimate in USD per month: 30.4 x GB per day x ingest price per GB of the tier.
-     `before` puts every table on Analytics; `after` moves the plan's lakeTables to the lake. Retention is not included. */
+     `estimate: true` marks the result as an estimate for the UI. `before` puts every table on Analytics; `after` moves the plan's lakeTables to the lake. Retention is not included. */
   function estimate(volumes, plan, prices) {
     var tiers = (prices && prices.tiers) || {};
     var price = function (tier) { return (tiers[tier] && num(tiers[tier].ingest_per_gb)) || 0; };
     var lakeTables = (plan && plan.lakeTables) || [];
-    var out = { before: 0, after: 0, perTable: [] };
+    var out = { estimate: true, before: 0, after: 0, perTable: [] };
     Object.keys(volumes || {}).sort().forEach(function (t) {
       var gb = num(volumes[t]);
       if (gb === null) return;

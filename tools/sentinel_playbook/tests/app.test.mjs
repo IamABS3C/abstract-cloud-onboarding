@@ -65,7 +65,7 @@ test("plan_maps_asim_and_lake", () => {
     "check-point": idx("check-point", (o) => o.where === "Data lake"),
   });
   assert.deepEqual(p.asimSchemas, ["Dns", "WebSession"]);
-  assert.deepEqual(p.lakeCategories, ["network", "web"]);
+  assert.deepEqual(p.lakeCategories, ["network", "web"]); // check-point carries both; squid adds web
   assert.deepEqual(p.nativeVendors, []);
   assert.equal(p.dataflows, 1 + 2 + 1 + 0);
   // an ASIM table reached through a lane goes through nativeVendors, never asimSchemas
@@ -131,15 +131,24 @@ test("estimate_math", () => {
   assert.ok(Math.abs(moved.after - 304 * 0.15) < 1e-9);
   assert.ok(Math.abs(moved.before - 304 * P) < 1e-9);
   assert.equal(moved.perTable[0].tier, "lake");
-  assert.deepEqual(PB.estimate({}, { lakeTables: [] }, prices), { before: 0, after: 0, perTable: [] });
+  assert.deepEqual(PB.estimate({}, { lakeTables: [] }, prices), { estimate: true, before: 0, after: 0, perTable: [] });
+  assert.equal(e.estimate, true);
 });
 
 test("plan_lake_tables_only_when_every_source_on_the_table_moves", () => {
   const lake = (id) => idx(id, (o) => o.where === "Data lake");
   const all = Object.fromEntries(catalog.filter((s) => s.default_table === "CommonSecurityLog").map((s) => [s.id, lake(s.id)]));
+  assert.ok(Object.values(all).every((i) => i >= 0));
   assert.deepEqual(PB.planFromChoices(all).lakeTables, ["CommonSecurityLog"]);
   const some = { "check-point": lake("check-point") };
   assert.deepEqual(PB.planFromChoices(some).lakeTables, []);
+});
+
+test("no_lake_option_without_a_measured_category", () => {
+  for (const id of ["infoblox-dns", "infoblox-dhcp", "crowdstrike-hosts", "crowdstrike-process", "user-changes", "everything-else"]) {
+    assert.equal(idx(id, (o) => o.where === "Data lake"), -1, id);
+  }
+  assert.deepEqual(PB.planFromChoices({ okta: idx("okta", (o) => o.where === "Data lake") }).lakeCategories, ["process"]);
 });
 
 test("browser_global", () => {
