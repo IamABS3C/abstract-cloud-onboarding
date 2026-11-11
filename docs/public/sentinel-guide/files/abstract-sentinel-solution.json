@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "2515068958386355003"
+      "templateHash": "14413604762185748237"
     }
   },
   "parameters": {
@@ -7766,6 +7766,15 @@
     "logStreamName": {
       "type": "string",
       "value": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.logStreamName.value]"
+    },
+    "abstractDestination": {
+      "type": "object",
+      "value": {
+        "tenant_id": "[subscription().tenantId]",
+        "data_collection_endpoint": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionEndpointUrl.value]",
+        "data_collection_rule_id": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionRuleImmutableId.value]",
+        "log_stream_name": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.logStreamName.value]"
+      }
     },
     "rbacAssigned": {
       "type": "bool",

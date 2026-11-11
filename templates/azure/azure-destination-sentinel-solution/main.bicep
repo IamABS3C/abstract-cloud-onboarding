@@ -291,6 +291,14 @@ output workspaceResourceId string = dataPlane.outputs.workspaceResourceId
 output dataCollectionRuleImmutableId string = dataPlane.outputs.dataCollectionRuleImmutableId
 output dataCollectionEndpointUrl string = dataPlane.outputs.dataCollectionEndpointUrl
 output logStreamName string = dataPlane.outputs.logStreamName
+// One object for scripts/connect-abstract.sh: the values the Abstract destination takes, no secrets. client_id is not
+// here because this template only knows the principal's object id; the script looks the app id up from it.
+output abstractDestination object = {
+  tenant_id: subscription().tenantId
+  data_collection_endpoint: dataPlane.outputs.dataCollectionEndpointUrl
+  data_collection_rule_id: dataPlane.outputs.dataCollectionRuleImmutableId
+  log_stream_name: dataPlane.outputs.logStreamName
+}
 output rbacAssigned bool = dataPlane.outputs.rbacAssigned
 output dataFlowCount int = dataPlane.outputs.dataFlowCount
 output nativeVendorTables array = map(filter(enabledNative, vendor => contains(vendor, 'table')), vendor => vendor.table.name)
