@@ -1,0 +1,3 @@
+AbstractEventLogs_CL
+| where TimeGenerated > ago(30m) and vendor == "abstract" and product == "test"
+| project TimeGenerated, message, acs_type

@@ -16,7 +16,8 @@ HERE = Path(__file__).resolve().parent.parent
 REPO = HERE.parents[1]
 CONTENT = REPO / "templates/azure/azure-destination-sentinel-solution/content"
 SHOTS = HERE / "shots"  # the playbook source; docs/public/sentinel-guide is the build output
-SHOT_NAMES = ("ms-logs-abstract", "ms-logs-errors", "ms-dcr-json", "ms-deploy-outputs", "wb-data-health", "wb-cost-by-table", "discover-report")
+SHOT_NAMES = ("ms-logs-abstract", "ms-logs-errors", "ms-dcr-json", "ms-deploy-outputs", "wb-data-health", "wb-cost-by-table", "discover-report",
+              "ccf-gallery", "ccf-connector", "ccf-confirm", "ccf-values")
 
 
 @dataclass

@@ -356,3 +356,79 @@ def test_connect_script_is_on_build_and_automate(views):
     sec = auto[auto.index("automate-connect-section"):]
     for want in ("finds an existing destination by name", "Key Vault", "never on a command line", "What is proven", 'href="files/connect-abstract.sh"'):
         assert want in sec, want
+
+
+# ---- Automate: the push connector and Logs Ingestion API ways, with working buttons ----
+def _ways_cards(body):
+    ways = body[body.index('id="automate-ways"'):body.index('id="automate-cli"')]
+    return re.findall(r'<div class="opt[^"]*">(.*?)(?=<div class="opt|</div></div></section>|$)', ways, re.S)
+
+
+def test_every_way_has_buttons_that_resolve(views, page):
+    from urllib.parse import unquote
+
+    body = views["automate"].body
+    cards = _ways_cards(body)
+    assert len(cards) == 3
+    ids = set(re.findall(r'id="([^"]+)"', page))
+    mirror = {"docs/sentinel-guide/": "docs/public/sentinel-guide/", "templates/": "templates/"}
+    for card in cards:
+        acts = re.search(r'<div class="acts">(.*?)</div>', card, re.S)
+        assert acts, card[:80]
+        hrefs = [html.unescape(h) for h in re.findall(r'href="([^"]+)"', acts.group(1))]
+        assert len(hrefs) == 2, hrefs
+        for h in hrefs:
+            if h.startswith("#"):
+                assert h[1:] in ids, h
+                continue
+            assert h.startswith("https://portal.azure.com/#create/Microsoft.Template/uri/"), h
+            for raw in re.findall(r"https%3A%2F%2Fraw\.githubusercontent\.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2F[^/]+", h):
+                rel = unquote(raw).split("/main/", 1)[1]
+                local = next(v + rel[len(k):] for k, v in mirror.items() if rel.startswith(k))
+                assert (REPO / local).is_file(), local
+
+
+def test_push_connector_section(views, ctx):
+    body = views["automate"].body
+    sec = body[body.index('id="automate-ccf"'):body.index('id="automate-api"')]
+    assert 'href="files/abstract-sentinel-push-connector.json" download' in sec
+    for name in ("ccf-gallery", "ccf-connector", "ccf-confirm", "ccf-values"):
+        assert ctx.shots.get(name) and ctx.shots[name] in sec, name
+    for want in ("Deploy Abstract Security push connector resources", "DCR Immutable ID", "Log Stream Name", "31 March 2027",
+                 "stored twice", "DCRLogErrors", PROOF["facts"]["ccf_push_first_click"]["value"].split(",")[0]):
+        assert html.escape(want) in sec or want in sec, want
+    assert html.escape(PROOF["facts"]["ccf_push_destination_call"]["value"]) in sec
+    assert 'href="#foundation-s13"' in sec and 'href="#automate-api-test"' in sec
+
+
+def test_ingestion_api_section_carries_the_tested_snippets(views):
+    body = views["automate"].body
+    sec = body[body.index('id="automate-api"'):]
+    for f in ("send-test-event.sh", "send-test-event.ps1", "check-test-event.kql"):
+        assert html.escape((PB / "snippets" / f).read_text(encoding="utf-8")) in sec, f
+    assert 'href="#f-hand"' in sec and 'href="files/all_fields.json" download' in sec
+    assert PROOF["facts"]["ingestion_api_test_event"]["evidence"].endswith("12-check-test-event.json")
+    assert html.escape(PROOF["facts"]["ingestion_api_test_event"]["value"]) in sec
+    # the secret is read at a prompt, never written into the snippet
+    for f in ("send-test-event.sh", "send-test-event.ps1"):
+        src = (PB / "snippets" / f).read_text(encoding="utf-8")
+        assert "read -rsp" in src or "-AsSecureString" in src
+        assert "client_secret=\"$CLIENT_SECRET\"" not in src
+
+
+def test_refresh_keeps_assets_the_views_own(tmp_path):
+    from tools.sentinel_playbook.guide_bridge import VIEW_FILES, VIEW_SHOTS, _copy_set
+    from tools.sentinel_playbook.views import SHOT_NAMES
+
+    for n in SHOT_NAMES:
+        assert (PB / "shots" / f"{n}.webp").is_file(), n
+    for f in VIEW_FILES:
+        assert (PB / "files" / f).is_file(), f
+    src, dest = tmp_path / "src", tmp_path / "dest"
+    src.mkdir(); dest.mkdir()
+    (src / "guide.webp").write_bytes(b"g")
+    for n in [*VIEW_SHOTS, "stale.webp"]:
+        (dest / n).write_bytes(b"v")
+    _copy_set({"guide.webp"}, [src], dest, VIEW_SHOTS)
+    left = {p.name for p in dest.iterdir()}
+    assert left == {"guide.webp", *VIEW_SHOTS}, "a refresh deleted a view's asset, or kept a stale one"
