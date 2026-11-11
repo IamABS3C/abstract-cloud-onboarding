@@ -14,6 +14,8 @@ import shutil
 import sys
 from pathlib import Path
 
+from .views import SHOT_NAMES
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 DEFAULT_GUIDE_DIR = Path.home() / "Documents/GitHub/abstract-customer-os/report-output/sentinel-destination-2026-11-07/guide"
@@ -38,10 +40,15 @@ def _load_guide(guide_dir: Path):
     return mod
 
 
-def _copy_set(names: set[str], src_dirs: list[Path], dest: Path) -> None:
+# Assets the views own, not the guide: a refresh copies the guide's set and must not delete these (they are in no guide part).
+VIEW_SHOTS = frozenset(f"{n}.webp" for n in SHOT_NAMES)
+VIEW_FILES = frozenset({"connect-abstract.sh", "abstract-sentinel-push-connector.json"})
+
+
+def _copy_set(names: set[str], src_dirs: list[Path], dest: Path, keep: frozenset[str] = frozenset()) -> None:
     dest.mkdir(parents=True, exist_ok=True)
     for old in dest.iterdir():
-        if old.name not in names:
+        if old.name not in names and old.name not in keep:
             old.unlink()
     for n in sorted(names):
         src = next((d / n for d in src_dirs if (d / n).is_file()), None)
@@ -65,9 +72,9 @@ def refresh(guide_dir: Path | str = DEFAULT_GUIDE_DIR, dest: Path | str = HERE) 
     diagrams = {Path(r).name for r in re.findall(r'(?:src|data-src)="diagrams/([^"]+)"', blob)}
     files = {Path(r).name for r in re.findall(r'href="files/([^"]+)"', blob)}
     dest.mkdir(parents=True, exist_ok=True)
-    _copy_set(shots, [guide_dir / "dist/shots", guide_dir / "dist-public/shots"], dest / "shots")
+    _copy_set(shots, [guide_dir / "dist/shots", guide_dir / "dist-public/shots"], dest / "shots", VIEW_SHOTS)
     _copy_set(diagrams, [guide_dir / "dist/diagrams", guide_dir / "dist-public/diagrams"], dest / "diagrams")
-    _copy_set(files, [guide_dir / "dist-public/files"], dest / "files")
+    _copy_set(files, [guide_dir / "dist-public/files"], dest / "files", VIEW_FILES)
     (dest / SNAPSHOT).write_text(json.dumps(parts, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     return parts
 

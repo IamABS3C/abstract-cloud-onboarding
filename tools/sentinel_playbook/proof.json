@@ -196,6 +196,20 @@
       "value": "Created a destination (HTTP 201) and read it back with every non-secret value equal to the deployment's outputs; a second run took the update path and left exactly one; then the test destination was deleted",
       "evidence": "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/90-connect-proof.txt",
       "note": "Lab run 2026-11-11 (rerun at script head 77c82a5): dry run, create (201), update of the same configuration (200), exact-name count 1, read-back equal to the outputs, delete, count 0. The client secret was read from Key Vault. The destination was created switched off (--inactive). Scope, internal only: not run on a customer tenant, and not run with a Key Vault behind a private endpoint."
+    },
+    "ccf_push_first_click": {
+      "value": "In Abstract's lab on 2026-11-08, one Deploy click on a clean workspace created the app, its secret, the endpoint, a rule with 12 dataflows, the tables and the role, with no error. Test events sent with those credentials landed in each of the 7 tables they were routed to.",
+      "evidence": "tools/sentinel-ccf/ASSESSMENT.md",
+      "note": "ASSESSMENT.md 'Limits found' (14-fresh-workspace-first-click.txt) and the test-event lane table (05, 08, 10). The package on main differs from the lab package only in its logo, description and support strings; DCR.json and tables.json are byte-identical (diff 2026-11-11, report-output/sentinel-destination-2026-11-07/playbook/ccf-proof/)."
+    },
+    "ingestion_api_test_event": {
+      "value": "Run against Abstract's lab rule on 2026-11-11, the Bash and the PowerShell snippet each returned HTTP 204, and the query returned both events within a minute",
+      "evidence": "report-output/sentinel-destination-2026-11-07/playbook/ccf-proof/evidence/12-check-test-event.json",
+      "also_evidence": [
+        "report-output/sentinel-destination-2026-11-07/playbook/ccf-proof/evidence/10-send-test-event-bash.txt",
+        "report-output/sentinel-destination-2026-11-07/playbook/ccf-proof/evidence/11-send-test-event-pwsh.txt"
+      ],
+      "note": "Only the five placeholder values were filled in. The PowerShell run read the secret from an environment variable, because Read-Host cannot read a pipe; every other line is the page's snippet."
     }
   }
 }

@@ -1,15 +1,54 @@
 """Automate: deploy the solution from the command line with the plan's parameters file, read the outputs the destination needs,
 and the two other ways in: the Codeless Connector Framework push connector and the Logs Ingestion API directly.
 Facts on the push connector come from tools/sentinel-ccf/ASSESSMENT.md (lab, 2026-11-08). The Terraform section is filled here;
-the connect script section is filled here and cites proof.json's connect_script_live (lab, 2026-11-11)."""
+the connect script section is filled here and cites proof.json's connect_script_live (lab, 2026-11-11).
+The push connector section shows the package's own connector page (shots ccf-*, lab 2026-11-08, scrubbed) and installs the package that
+files/abstract-sentinel-push-connector.json ships, byte for byte tools/sentinel-ccf/push/mainTemplate.json. The Logs Ingestion API
+section's test snippets are snippets/send-test-event.{sh,ps1}, run against the lab on 2026-11-11 (proof.json ingestion_api_test_event)."""
 from __future__ import annotations
 
 from html import escape as e
 
+from pathlib import Path
+from urllib.parse import quote
+
+from ..guide_content import DEPLOY_SOLUTION
 from ..shell import Edition, View
 from . import Ctx
 from ._html import beside, code, section, shot, steps
 from .build import CONNECT_CMD
+
+SNIPPETS = Path(__file__).resolve().parent.parent / "snippets"
+RAW = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/"
+PUSH_FILE = "abstract-sentinel-push-connector.json"
+# The push connector package, served by the public mirror next to the guide (docs/sentinel-guide/files/), opened in the portal's
+# custom deployment. It has no createUiDefinition: Basics asks for the workspace's name and region.
+DEPLOY_PUSH = "https://portal.azure.com/#create/Microsoft.Template/uri/" + quote(RAW + "docs/sentinel-guide/files/" + PUSH_FILE, safe="")
+# The data-plane-only template (endpoint, rule, table, role), exactly as its README generates the link.
+DEPLOY_DATA_PLANE = ("https://portal.azure.com/#create/Microsoft.Template/uri/" + quote(RAW + "templates/azure/azure-destination-sentinel/azuredeploy.json", safe="")
+                     + "/createUIDefinitionUri/" + quote(RAW + "templates/azure/azure-destination-sentinel/createUiDefinition.json", safe=""))
+INGEST_URL = "POST {dataCollectionEndpointUrl}/dataCollectionRules/{dataCollectionRuleImmutableId}/streams/Custom-AbstractEventLogs_CL?api-version=2023-01-01"
+TUTORIAL = "https://learn.microsoft.com/azure/azure-monitor/logs/tutorial-logs-ingestion-code#troubleshooting"
+
+# Connector page field -> Abstract destination field. The connector page names are as captured (shot ccf-values).
+PUSH_VALUES = [
+    ("Tenant ID (Directory ID)", "tenant_id"),
+    ("Client ID (Entra application ID)", "client_id"),
+    ("Client secret", "client_secret: shown once, copy it before you leave the page"),
+    ("Data Collection Endpoint URI", "data_collection_endpoint"),
+    ("DCR Immutable ID", "data_collection_rule_id"),
+    ("Log Stream Name", "log_stream_name: Custom-AbstractEventLogs_CL"),
+]
+# What the push path does not give you, from tools/sentinel-ccf/ASSESSMENT.md (lab, 2026-11-08) and Microsoft's push connector page.
+PUSH_LIMITS = [
+    ("Preview, Azure portal only", "Microsoft documents that the Deploy step needs the Microsoft Sentinel experience in the Azure portal, "
+     "and that experience is supported until 31 March 2027. Abstract has not run it from the Defender portal."),
+    ("Routes fixed in the package", "Deploy takes no parameters. Every lane in the package is created, and every event that goes to an ASIM, "
+     "Okta or CEF table is also kept in the Abstract table, so it is stored twice. The one-deploy solution has a switch for each."),
+    ("One secret, no rotation", "The portal creates the secret with an expiry it sets. Rotate it in Entra and enter the new one in Abstract."),
+    ("No DCR error log", "The portal creates the rule without the diagnostic setting the one-deploy solution adds, so rows Azure refuses are not "
+     "recorded in DCRLogErrors."),
+]
 
 C = "var(--mute)"
 NAME = "azure-destination-sentinel-solution"
@@ -63,18 +102,24 @@ def view(edition: Edition, ctx: Ctx) -> View:
         '<div class="gc"><div class="g"><b>Gives you</b>The data plane and the Abstract content in one deployment, every route a parameter, '
         'from the portal form or the command line, with DCR error logging on.</div>'
         '<div class="c"><b>Costs you</b>An Entra app for Abstract, created by you or by the app template.</div></div>'
-        '<div class="lights"><span>Bicep</span><span>ARM</span><span>az CLI</span></div></div>'
+        '<div class="lights"><span>Bicep</span><span>ARM</span><span>az CLI</span></div>'
+        f'<div class="acts"><a class="cta" href="{e(DEPLOY_SOLUTION)}" target="_blank" rel="noopener">Deploy to Azure <i>→</i></a>'
+        '<a class="cta ghost" href="#automate-cli">Command line <i>↓</i></a></div></div>'
         '<div class="opt"><h4>Codeless Connector push</h4><code>Content hub data connector</code>'
         '<div class="gc"><div class="g"><b>Gives you</b>One Deploy click on the connector page. In Abstract\'s lab it created the Entra app and secret, '
         f'the endpoint, a rule with {e(str(flows))} dataflows, the tables and the role.</div>'
         '<div class="c"><b>Costs you</b>Preview, deployed from Microsoft Sentinel in the Azure portal. The routes are set when the package is built, '
         f'not at Deploy, and the secret the portal creates lasts {e(str(years))} years.</div></div>'
-        '<div class="lights"><span>Azure portal</span><span>Preview</span></div></div>'
+        '<div class="lights"><span>Azure portal</span><span>Preview</span></div>'
+        f'<div class="acts"><a class="cta" href="{e(DEPLOY_PUSH)}" target="_blank" rel="noopener">Install the connector <i>→</i></a>'
+        '<a class="cta ghost" href="#automate-ccf">Steps <i>↓</i></a></div></div>'
         '<div class="opt"><h4>Logs Ingestion API</h4><code>DCE · DCR · stream</code>'
         '<div class="gc"><div class="g"><b>Gives you</b>The API the Abstract destination sends with: one endpoint, one rule, one stream, '
         'and the rule\'s dataflows decide each table.</div>'
         '<div class="c"><b>Costs you</b>You create and keep the endpoint, rule, tables and role yourself.</div></div>'
-        '<div class="lights"><span>REST</span><span>Monitoring Metrics Publisher</span></div></div>'
+        '<div class="lights"><span>REST</span><span>Monitoring Metrics Publisher</span></div>'
+        f'<div class="acts"><a class="cta" href="{e(DEPLOY_DATA_PLANE)}" target="_blank" rel="noopener">Deploy the data plane <i>→</i></a>'
+        '<a class="cta ghost" href="#automate-api">Steps <i>↓</i></a></div></div>'
         '</div>'
     )
     tf_steps = steps([
@@ -111,8 +156,96 @@ def view(edition: Edition, ctx: Ctx) -> View:
                       "One script turns the deployment's outputs into the Sentinel destination in Abstract. It is the alternative to copying the values by hand in "
                       "<a href=\"#build\">Build</a>, step 11.",
                       beside(connect_steps, code(CONNECT_CMD, "Shell")) + connect_notes, C)
+    push_steps = steps([
+        ("Install the package", 'Select <b>Install the connector</b>. On <b>Basics</b>, pick the workspace\'s subscription and resource group, type the '
+         'workspace\'s name in <b>Workspace</b> and its region in <b>Workspace-location</b>, then <b>Review + create</b> and <b>Create</b>. '
+         'It adds the connector, its content and the lake table. It sends nothing and creates no app. '
+         f'Or download <a href="files/{PUSH_FILE}" download>{PUSH_FILE}</a> and load it in <b>Deploy a custom template</b> › '
+         '<b>Build your own template in the editor</b> › <b>Load file</b>.', "Deploy to Azure › Basics › Review + create"),
+        ("Open the connector page", "Microsoft Sentinel in the Azure portal, then <b>Data connectors</b>. Select "
+         "<b>Abstract Security (Push, one-click lanes)</b> and <b>Open connector page</b>.",
+         "Azure portal › Microsoft Sentinel › Configuration › Data connectors"),
+        ("Deploy", "The person who clicks needs Application Developer in Entra ID, to create the app, and Owner or User Access Administrator, to grant "
+         "its role on the rule. Select <b>Deploy Abstract Security push connector resources</b>, then <b>OK</b>. "
+         "Close the notifications pane first: while it is open, the click does not raise the confirmation.", "Connector page › Configuration › 1"),
+        ("Copy the values", "The page fills in the tenant, the new app\'s client ID and secret, the endpoint and the rule. "
+         "Copy the secret now: the page shows it once.", "Connector page › Configuration › 2"),
+        ("Create the destination in Abstract", 'Paste them into the Azure Sentinel destination, as in <a href="#foundation-s13">Build, step 13</a>. '
+         'Then send one test event, <a href="#automate-api-test">below</a>, to see it land.', None),
+    ])
+    value_rows = "".join(f"<tr><th scope=\"row\">{e(k)}</th><td><code>{e(v.split(':')[0])}</code>{e(v[len(v.split(':')[0]):])}</td></tr>"
+                         for k, v in PUSH_VALUES)
+    push_values = (f'<div class="tblwrap"><table class="tbl"><thead><tr><th>On the connector page</th><th>In the Abstract destination</th></tr></thead>'
+                   f'<tbody>{value_rows}</tbody></table></div>')
+    limit_rows = "".join(f"<li><b>{e(k)}.</b> {e(v)}</li>" for k, v in PUSH_LIMITS)
+    push_body = (
+        f'<div class="acts"><a class="cta" href="{e(DEPLOY_PUSH)}" target="_blank" rel="noopener">Install the connector <i>→</i></a>'
+        f'<a class="cta ghost" href="files/{PUSH_FILE}" download>Download the package <i>↓</i></a></div>'
+        + beside(push_steps, shot(ctx.shots.get("ccf-connector"), "The Abstract push connector page before Deploy: prerequisites, the Deploy button and empty connection fields",
+                                  "Example Azure tenant · the connector page before Deploy"))
+        + '<div class="shots3">'
+        + shot(ctx.shots.get("ccf-gallery"), "Microsoft Sentinel Data connectors with Abstract Security (Push, one-click lanes) listed",
+               "Data connectors · the installed connector")
+        + shot(ctx.shots.get("ccf-confirm"), "Microsoft's confirmation after Deploy: it creates a data collection endpoint if none exists",
+               "Deploy › Microsoft's confirmation")
+        + shot(ctx.shots.get("ccf-values"), "The connector page after Deploy: tenant ID, client ID and a masked secret filled in, with the secret's expiry date",
+               "After Deploy · the values, secret masked")
+        + '</div>' + push_values
+        + f'<div class="keepnote"><b>Before you choose it</b><ul class="limits">{limit_rows}</ul></div>'
+        + f'<p class="fine"><b>What is proven.</b> {e(str(facts["ccf_push_first_click"]["value"]))}</p>'
+    )
+    push = section("automate-ccf", "Automate · Codeless Connector push", 'One click <span class="bar">on the connector page.</span>',
+                   "A Microsoft Sentinel data connector that builds the Azure side for you, app included. It writes the same stream the Abstract destination "
+                   "sends, so nothing changes in Abstract.", push_body, C)
+
+    send_sh = (SNIPPETS / "send-test-event.sh").read_text(encoding="utf-8")
+    send_ps = (SNIPPETS / "send-test-event.ps1").read_text(encoding="utf-8")
+    check = (SNIPPETS / "check-test-event.kql").read_text(encoding="utf-8")
+    api_steps = steps([
+        ("Create the endpoint, table and rule", 'Deploy the data plane on its own with <b>Deploy the data plane</b>, or build it by hand in the portal: '
+         '<a href="#f-hand">Build › Without a template</a>. The table\'s columns come from '
+         '<a href="files/all_fields.json" download>all_fields.json</a> and its transformation from '
+         '<a href="files/all_fields.transform.txt" download>all_fields.transform.txt</a>.', None),
+        ("Grant the role", "<b>Monitoring Metrics Publisher</b> on the rule, for the Abstract app. It is the only role sending needs. "
+         "Azure can take up to 30 minutes to apply it.", "Data collection rule › Access control (IAM)"),
+        ("Send one test event", "With the snippet below, as the Abstract app. <b>HTTP 204</b> means Azure accepted it.", None),
+        ("See it land", "Run the query in the workspace\'s <b>Logs</b>. The first rows in a new table can take up to 15 minutes.", "Workspace › Logs"),
+    ])
+    api_ref = (f'<div class="tblwrap"><table class="tbl"><tbody>'
+               f'<tr><th scope="row">Request</th><td><code class="brk">{e(INGEST_URL)}</code></td></tr>'
+               '<tr><th scope="row">Token</th><td>Client credentials for the Abstract app, scope <code>https://monitor.azure.com/.default</code></td></tr>'
+               '<tr><th scope="row">Body</th><td>A JSON array of records, at most 1 MB per call</td></tr>'
+               '<tr><th scope="row">Success</th><td><code>204</code>, no body</td></tr>'
+               '</tbody></table></div>')
+    errors = [("403", "The app has no Monitoring Metrics Publisher on this rule yet, or the role has not applied. Wait up to 30 minutes."),
+              ("413", "The call is over 1 MB. Send fewer records per call."),
+              ("429", "Over the rule's limits. Wait for the time in the Retry-After header."),
+              ("AADSTS7000215", "The secret is wrong. Often the secret's ID was pasted instead of its value."),
+              ("No rows", "The first rows in a new table can take up to 15 minutes.")]
+    err_rows = "".join(f'<tr><th scope="row"><code>{e(k)}</code></th><td>{e(v)}</td></tr>' for k, v in errors)
+    api_test = (
+        '<div id="automate-api-test">'
+        + code(send_sh, "Bash · Azure Cloud Shell") + code(send_ps, "PowerShell · Azure Cloud Shell") + code(check, "KQL · the workspace's Logs")
+        + f'<p class="fine"><b>What is proven.</b> {e(str(facts["ingestion_api_test_event"]["value"]))}.</p>'
+        + f'<div class="tblwrap"><table class="tbl"><thead><tr><th>You see</th><th>What it means</th></tr></thead><tbody>{err_rows}</tbody></table></div>'
+        + f'<p class="fine">Codes and limits as Microsoft documents them: <a href="{e(TUTORIAL)}" target="_blank" rel="noopener">Logs Ingestion API troubleshooting</a>. '
+          'The secret is read at a prompt, so it is not in the shell history.</p></div>'
+    )
+    api_body = (
+        f'<div class="acts"><a class="cta" href="{e(DEPLOY_DATA_PLANE)}" target="_blank" rel="noopener">Deploy the data plane <i>→</i></a>'
+        '<a class="cta ghost" href="#f-hand">Build it by hand <i>→</i></a>'
+        '<a class="cta ghost" href="files/all_fields.json" download>all_fields.json <i>↓</i></a></div>'
+        + beside(api_steps, api_ref) + api_test
+    )
+    api = section("automate-api", "Automate · Logs Ingestion API", 'Build it yourself, <span class="bar">then test it.</span>',
+                  "The API underneath every way in. The Abstract destination sends to one stream on one rule; the rule decides each table. "
+                  "This path builds the Abstract table alone, so the ASIM, vendor and lake routes need the one-deploy solution or the connector.", api_body, C)
+
     body = (
-        section("automate-cli", "Automate · command line", 'Deploy your plan <span class="bar">from a shell.</span>',
+        section("automate-ways", "Automate · three ways in", 'Choose how Azure <span class="bar">gets built.</span>',
+                "Each way builds a Data Collection Rule that writes each event to its table through the Logs Ingestion API. The figures on the Start tab "
+                "were measured on the one-deploy solution; the push connector's figures come from a separate lab run.", ways, C)
+        + section("automate-cli", "Automate · command line", 'Deploy your plan <span class="bar">from a shell.</span>',
                 "The solution is one Bicep file, compiled to one ARM template. Your plan's parameters file sets its routes.",
                 beside(cli, cmds) + script, C)
         + f'<div data-hook="automate-terraform">{tf}{ctx.slots.get("automate-terraform", "")}</div>'
@@ -120,9 +253,10 @@ def view(edition: Edition, ctx: Ctx) -> View:
                   beside(dest, shot(ctx.shots.get("ms-deploy-outputs"), "A deployment's outputs page",
                                     "Example Azure tenant · the deployment's Outputs")), C)
         + f'<div data-hook="automate-connect">{connect}{ctx.slots.get("automate-connect", "")}</div>'
-        + section("automate-ways", "Automate · three ways in", 'Choose how Azure <span class="bar">gets built.</span>',
-                  "Each way builds a Data Collection Rule that writes each event to its table through the Logs Ingestion API. The figures on the Start tab were measured on the one-deploy solution; the push connector's figures below come from a separate lab run.", ways, C)
+        + push + api
     )
     return View("automate", "Automate", C, "Automate", 'Every click, <span class="bar">as code.</span>',
-                "The same deployment from the command line, with the parameters file from your plan, and the other ways to build the Azure side.",
-                [("automate-cli", "Command line"), ("automate-outputs", "Destination values"), ("automate-connect-section", "Connect script"), ("automate-ways", "Three ways in")], body)
+                "Three ways to build the Azure side, each with its own steps: the one-deploy solution from the command line, the Codeless Connector push "
+                "connector, and the Logs Ingestion API directly.",
+                [("automate-ways", "Three ways in"), ("automate-cli", "Command line"), ("automate-outputs", "Destination values"),
+                 ("automate-connect-section", "Connect script"), ("automate-ccf", "Codeless Connector push"), ("automate-api", "Logs Ingestion API")], body)
