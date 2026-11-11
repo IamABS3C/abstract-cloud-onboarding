@@ -26,7 +26,7 @@ def _rows(rows: list[dict]) -> str:
     out = []
     for r in rows:
         out.append(f'<tr><th scope="row">{e(r["vendor"])}</th><td>{e(r["quote"])}</td>'
-                   f'<td class="src"><a href="{e(r["url"])}" target="_blank" rel="noopener">[docs]</a>'
+                   f'<td class="cite"><a href="{e(r["url"])}" target="_blank" rel="noopener">[docs]</a>'
                    f'<span>{e(r["retrieved"])}</span></td></tr>')
     return "".join(out)
 
@@ -44,14 +44,14 @@ def view(edition: Edition, ctx: Ctx) -> View:
         if topic in ABSTRACT:
             text, tab = ABSTRACT[topic]
             abs_row = (f'<tr class="abs"><th scope="row">Abstract</th><td>{e(text)}</td>'
-                       f'<td class="src"><a href="#{tab}">{e(TAB_LABEL[tab])} tab</a></td></tr>')
+                       f'<td class="cite"><a href="#{tab}">{e(TAB_LABEL[tab])} tab</a></td></tr>')
         sid = f"compare-{i + 1}"
         toc.append((sid, topic))
         groups.append(f'<div class="cmp" id="{sid}"><h3>{e(topic)}</h3><div class="tblwrap"><table class="tbl cmpt">'
-                      f'<thead><tr><th>Vendor</th><th>What the documentation says</th><th>Source</th></tr></thead>'
+                      f'<colgroup><col class="c1"><col><col class="c3"></colgroup><thead><tr><th>Vendor</th><th>What the documentation says</th><th>Source</th></tr></thead>'
                       f'<tbody>{_rows(rows)}{abs_row}</tbody></table></div></div>')
     native = [r for r in ctx.compare if r["topic"] == NATIVE]
-    native_html = (f'<div class="cmp"><h3>{e(NATIVE)}</h3><div class="tblwrap"><table class="tbl cmpt"><thead><tr><th>From</th><th>What the documentation says</th><th>Source</th></tr></thead>'
+    native_html = (f'<div class="cmp"><h3>{e(NATIVE)}</h3><div class="tblwrap"><table class="tbl cmpt"><colgroup><col class="c1"><col><col class="c3"></colgroup><thead><tr><th>From</th><th>What the documentation says</th><th>Source</th></tr></thead>'
                    f'<tbody>{_rows(native)}</tbody></table></div></div>')
     body = (
         section("compare-vendors", "How others do it", 'What each vendor\'s <span class="bar">documentation says.</span>',

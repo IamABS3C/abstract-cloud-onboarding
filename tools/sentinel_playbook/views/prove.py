@@ -31,7 +31,7 @@ def view(edition: Edition, ctx: Ctx) -> View:
     ])
     note = ('<p class="fine"><code>AWSCloudTrail</code>, <code>OktaV2_CL</code> and <code>CrowdStrikeHostsV2_CL</code> also count rows from '
             "Microsoft's own connector for that vendor, if it is still on. The <code>isnotempty(acs_type)</code> filter leaves out the validation record.</p>")
-    accept = beside(how, shot(ctx.shots.get("ms-logs-abstract"), "Logs showing Abstract rows per table", "Example Azure tenant · Logs, rows per table")
+    accept = beside(how, shot(ctx.shots.get("ms-logs-abstract"), "Logs in KQL mode with Abstract rows in AbstractEventLogs_CL", "Example Azure tenant · Logs in KQL mode, Abstract rows")
                     + shot(ctx.shots.get("ms-logs-errors"), "Logs showing an empty DCRLogErrors result", "Example Azure tenant · DCRLogErrors, no rows"))
     drift_how = steps([
         ("Read the live rule", "Run the command with your resource group and rule name. It prints the rule's dataflows.", None),

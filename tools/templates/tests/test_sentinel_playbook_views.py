@@ -137,7 +137,8 @@ def test_banned_list_copied_from_guide():
 def test_print_includes_all_views(page):
     css = (PB / "print.css").read_text(encoding="utf-8")
     assert re.search(r"@media\s+print\s*\{[^@]*\.view\[hidden\]\s*\{\s*display\s*:\s*block", css)
-    assert ".print-cover" in css and ".print-toc" in css and ".print-head" in css
+    assert ".print-cover" in css and ".print-toc" in css and "@top-right" in css
+    assert re.search(r'@top-left\{content:url\("data:image/svg\+xml;base64,', page)  # running header logo
     assert css.strip() in page
     assert page.index("--pink:#FF216B") < page.index(css.strip()[:40])  # after theme.css, so it wins
     cover = re.search(r'<div class="print-cover">(.*?)</div>\s*<nav class="print-toc"', page, re.S).group(1)

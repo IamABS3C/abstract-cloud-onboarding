@@ -30,11 +30,11 @@ def steps(items: list[tuple[str, str, str | None]]) -> str:
 def shot(uri: str | None, alt: str, caption: str) -> str:
     if not uri:
         return ""
-    return f'<figure class="shotfig"><img src="{uri}" alt="{e(alt)}" loading="lazy"><figcaption class="cap">{e(caption)}</figcaption></figure>'
+    return f'<figure class="shotfig"><img src="{uri}" alt="{e(alt)}"><figcaption class="cap">{e(caption)}</figcaption></figure>'
 
 
 def beside(left_html: str, right_html: str) -> str:
-    return f'<div class="shot">{left_html}<div>{right_html}</div></div>' if right_html else left_html
+    return f'<div class="shot"><div>{left_html}</div><div>{right_html}</div></div>' if right_html else left_html
 
 
 def table(head: list[str], rows: list[list[str]], cls: str = "") -> str:

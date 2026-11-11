@@ -134,8 +134,21 @@ def _print_front(edition: Edition, cover_image: str | None) -> str:
     items = "".join(f'<li><a href="#{tid}"><b>{i:02d}</b>{escape(label)}</a></li>' for i, (tid, label, _) in enumerate(TABS))
     return (f'<div class="print-cover">{logo_svg()}<h1 class="disp">Abstract to Microsoft Sentinel</h1>'
             f'<p class="sub">The playbook · {escape(edition.name)}</p>{who}{img}</div>\n'
-            f'<nav class="print-toc"><h2 class="disp">Contents</h2><ol>{items}</ol></nav>\n'
-            f'<div class="print-head">{logo_svg()}<span>Microsoft Sentinel playbook</span></div>\n')
+            f'<nav class="print-toc"><h2 class="disp">Contents</h2><ol>{items}</ol></nav>\n')
+
+
+def print_head_css() -> str:
+    """The logo half of the running header: the official lockup with its wordmark in ink, in the top-left page margin box."""
+    import base64
+
+    svg = LOGO_PATH.read_text()
+    head, rest = svg.split("</mask>", 1)
+    body, defs = rest.split("<defs>", 1)
+    svg = head + "</mask>" + body.replace('fill="white"', 'fill="#060608"') + "<defs>" + defs  # wordmark only
+    svg = re.sub(r'<svg width="\d+" height="\d+"', '<svg width="106" height="20"', svg, count=1)
+    uri = "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode("ascii")
+    return ('@media print{@page{@top-left{content:url("' + uri + '");vertical-align:bottom;padding-bottom:4mm;width:40%;'
+            'border-bottom:.3mm solid #dcdce2}}@page:first{@top-left{content:none;border:0}}}')
 
 
 def _rail() -> str:
@@ -186,7 +199,8 @@ def render(views: list[View], edition: Edition, data: dict | None = None, cover_
 {robots}<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="{FONTS}">
 <style>
-{css}</style></head>
+{css}</style>
+<style>{print_head_css()}</style></head>
 <body>
 {_print_front(edition, cover_image)}<div class="ann">{ANNOUNCEMENT}</div>
 <header class="top">

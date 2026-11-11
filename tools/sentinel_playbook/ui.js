@@ -134,6 +134,7 @@
     if (report && report.volumes && Object.keys(report.volumes).length) return { v: report.volumes, mine: true };
     return { v: EXAMPLE, mine: false };
   }
+  function price(tier) { var t = PRICES.tiers && PRICES.tiers[tier]; return t ? Number(t.ingest_per_gb).toFixed(2) : "?"; }
   function renderEstimate() {
     var box = $("plan-est");
     if (!box) return;
@@ -148,6 +149,7 @@
     var unknown = vol.mine && report.unknown && report.unknown.length
       ? '<p class="fine">' + report.unknown.length + " table" + (report.unknown.length === 1 ? " in your report is" : "s in your report are") +
         " outside this playbook's sources and left out of the estimate.</p>" : "";
+    var hint = saved > 0 ? "" : '<p class="fine">No table in this plan moves to the data lake yet. Choose a Data lake option on a source, such as AWS CloudTrail, to see the difference.</p>';
     box.innerHTML =
       '<div class="esthead">' + tag + '<span class="chip">estimate</span></div>' +
       '<div class="estnums">' +
@@ -155,10 +157,9 @@
       '<div class="estn"><small>With your plan · estimate</small><b>' + usd(est.after) + "</b><span>per month</span></div>" +
       '<div class="estn hi"><small>Difference · estimate</small><b>' + usd(saved) + "</b><span>per month</span></div></div>" +
       '<div class="tblwrap"><table class="tbl"><thead><tr><th>Table</th><th>GB per day' + (vol.mine ? "" : " (example)") +
-      "</th><th>Tier</th><th>USD per month (estimate)</th></tr></thead><tbody>" + rows + "</tbody></table></div>" + unknown +
+      "</th><th>Tier</th><th>USD per month (estimate)</th></tr></thead><tbody>" + rows + "</tbody></table></div>" + hint + unknown +
       '<p class="fine">List prices for ' + esc(PRICES.region || "") + ", read " + esc(String(PRICES.retrieved_utc || "").slice(0, 10)) +
-      " from the Azure Retail Prices API: Analytics $" + esc(PRICES.tiers && PRICES.tiers.analytics ? PRICES.tiers.analytics.ingest_per_gb : "") +
-      " and data lake $" + esc(PRICES.tiers && PRICES.tiers.lake ? PRICES.tiers.lake.ingest_per_gb : "") +
+      " from the Azure Retail Prices API: Analytics $" + price("analytics") + " and data lake $" + price("lake") +
       " per GB ingested, " + (PRICES.days_per_month || 30.4) + " days a month. Retention, commitment tiers and benefits are left out.</p>";
   }
 

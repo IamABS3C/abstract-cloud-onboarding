@@ -5,6 +5,7 @@ code{font-family:"JetBrains Mono",monospace;font-size:.86em;color:var(--teal)}
 .hero h1{overflow-wrap:anywhere}
 .isowrap{position:relative}
 .isowrap .script{left:4%;top:-4%}
+.fig{margin:0}
 .fig.dark{background:#060608;padding:0;border-color:var(--line)}
 a.st{display:block;text-decoration:none;color:inherit;transition:transform .15s,border-color .15s}
 a.st:hover{transform:translateY(-3px);border-color:var(--c)}
@@ -12,11 +13,14 @@ a.st:hover{transform:translateY(-3px);border-color:var(--c)}
 .card{background:var(--panel);border:1px solid var(--line);padding:24px}
 .card h3{font:800 26px/1 "Barlow Semi Condensed";text-transform:uppercase;margin:4px 0 12px}
 .card p{color:#c9c9d3;margin:0 0 18px}
+.card .cl{color:var(--c);margin-bottom:8px}
+.two>.card{height:100%}
 .cl{font:500 11px "JetBrains Mono";letter-spacing:.14em;text-transform:uppercase;color:var(--c);margin:0 0 8px}
 .cl a{text-decoration:none;color:inherit}
 .who{margin:18px 0 0;color:var(--mute);font-size:15px;border-left:3px solid var(--teal);padding:8px 14px;background:rgba(1,230,157,.04)}
 .who b{font:500 11px "JetBrains Mono";letter-spacing:.14em;text-transform:uppercase;color:var(--teal);margin-right:10px}
 .fine{color:var(--mute);font-size:14px;max-width:880px;margin:14px 0 0}
+#plan-report{margin:0 0 22px}
 .status{margin:14px 0 0;color:#d9d9e0;font-size:15px}
 .status p{margin:0 0 6px}
 .status .good,.status.good{color:var(--teal)}.status .bad,.status.bad{color:var(--amber)}
@@ -36,7 +40,7 @@ a.st:hover{transform:translateY(-3px);border-color:var(--c)}
 .code-h{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);font:500 11px "JetBrains Mono";letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .copy{background:transparent;border:1px solid #3a3a46;color:var(--mute);font:500 11px "JetBrains Mono";padding:4px 9px;cursor:pointer}
 .copy:hover{color:#fff;border-color:var(--pink)}
-.code pre{margin:0;padding:14px 16px;overflow-x:auto;font:400 13px/1.55 "JetBrains Mono",monospace;color:#e6e6ee}
+.code pre{font-variant-ligatures:none;margin:0;padding:14px 16px;overflow-x:auto;font:400 13px/1.55 "JetBrains Mono",monospace;color:#e6e6ee}
 .code pre code{color:inherit;font-size:inherit;background:none;padding:0}
 /* steps beside a screenshot */
 .shot{align-items:start}
@@ -44,6 +48,8 @@ a.st:hover{transform:translateY(-3px);border-color:var(--c)}
 .shotfig{margin:0 0 18px}
 .shotfig img{width:100%;border:1px solid var(--line);display:block}
 .steps span{display:block}
+.steps span b{display:inline;font:inherit;font-weight:700;text-transform:none;letter-spacing:0;color:#e6e6ee}
+.steps .path{color:var(--teal);font-size:12px}
 /* discover loader */
 .loader{max-width:760px}
 .drop{display:block;border:1px dashed #4a4a58;background:var(--panel);padding:22px 24px;cursor:pointer}
@@ -94,13 +100,14 @@ a.st:hover{transform:translateY(-3px);border-color:var(--c)}
 /* compare */
 .cmp{margin:0 0 34px}
 .cmp h3{font:800 28px/1 "Barlow Semi Condensed";text-transform:uppercase;margin:0 0 12px;letter-spacing:.02em}
-.cmpt td.src{white-space:nowrap;font:500 12px "JetBrains Mono"}
-.cmpt td.src a{color:var(--teal);text-decoration:none;margin-right:8px}
-.cmpt td.src span{color:var(--dim)}
+.cmpt{table-layout:fixed}.cmpt col.c1{width:230px}.cmpt col.c3{width:130px}
+.cmpt td.cite{font:500 12px "JetBrains Mono"}
+.cmpt td.cite a{color:var(--teal);text-decoration:none;display:block}
+.cmpt td.cite span{color:var(--dim)}
 .cmpt tr.abs{background:linear-gradient(90deg,rgba(255,33,107,.14),rgba(255,33,107,.02))}
 .cmpt tr.abs th{color:var(--pink)}
 .cmpt tr.abs td{color:#fff}
-.cmpt tr.abs td.src a{color:#fff;border-bottom:1px solid var(--pink)}
+.cmpt tr.abs td.cite a{color:#fff;border-bottom:1px solid var(--pink)}
 /* resources */
 .resgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
 .rescard{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--c);padding:20px 22px}
@@ -119,8 +126,9 @@ a.st:hover{transform:translateY(-3px);border-color:var(--c)}
 .vs .col{padding:22px 18px}
 .stat .n{font-size:60px}
 .hero{padding:48px 0 24px}
-.topin{gap:12px}.top .for{display:none}.cta{font-size:15px;padding:9px 12px}
+.topin{gap:12px}.top .for,.topin .cta.ghost{display:none}.cta{font-size:15px;padding:9px 12px;white-space:nowrap}
 .srcgrid{grid-template-columns:1fr}
 .rule>div{min-width:0;flex:1 1 100%}
 .tbl tbody th{white-space:normal}
+.cmpt col.c1{width:96px}.cmpt col.c3{width:84px}.cmpt{min-width:520px}
 }

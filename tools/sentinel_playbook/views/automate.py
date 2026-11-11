@@ -72,7 +72,7 @@ def view(edition: Edition, ctx: Ctx) -> View:
     tf = ctx.slots.get("automate-terraform", "")
     connect = ctx.slots.get("automate-connect", "")
     body = (
-        section("automate-cli", "Automate · command line", 'Deploy your plan <span class="bar">as code.</span>',
+        section("automate-cli", "Automate · command line", 'Deploy your plan <span class="bar">from a shell.</span>',
                 "The solution is one Bicep file, compiled to one ARM template. Your plan's parameters file sets its routes.",
                 beside(cli, cmds) + script, C)
         + f'<div data-hook="automate-terraform">{tf}</div>'

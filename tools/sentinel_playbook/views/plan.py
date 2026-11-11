@@ -49,7 +49,7 @@ def view(edition: Edition, ctx: Ctx) -> View:
     body = (
         section("plan-sources", "02 · Plan · your sources", 'Every source. <span class="bar">Its right table.</span>',
                 "Each tile shows where the source lands now. Select one to see every option, with what it gives and what it costs. "
-                "Teal tiles stay on Microsoft's own connectors, and we say why.", grid, C)
+                "Tiles that read Left on Microsoft stay on Microsoft's own connectors, and we say why.", grid, C)
         + section("plan-choose", "02 · Plan", '<span id="plan-selh">Where should it land?</span>', None, choose, C)
         + section("plan-estimate", "02 · Plan · estimate", 'What it <span class="bar">costs.</span>',
                   "Microsoft's list prices for ingestion, per month, before and after your plan. Retention and commitment tiers are left out.", estimate, C)
