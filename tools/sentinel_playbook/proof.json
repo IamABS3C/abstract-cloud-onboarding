@@ -63,7 +63,8 @@
       "refused": 0,
       "run": "prc1622",
       "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt",
-      "measured_on": "Oracle Cloud IAM user changes"
+      "measured_on": "Oracle Cloud IAM user changes",
+      "note": "The proof covers Oracle Cloud IAM rows: all 6 rows sent were Oracle Cloud IAM user changes, so other identity products are not measured."
     },
     "aws-cloudtrail": {
       "table": "AWSCloudTrail",
@@ -97,6 +98,40 @@
       "refused": 0,
       "run": "prc1622",
       "evidence": "tools/sentinel-solution/lab/evidence/71-precedence-after-prc1622.txt"
+    },
+    "zscaler": {
+      "table": "ASimWebSessionLogs",
+      "rows_sent": 1,
+      "rows_landed": 1,
+      "refused": 0,
+      "run": "prv110909",
+      "evidence": "tools/sentinel-solution/lab/evidence/93-prove-lanes.txt"
+    },
+    "netskope": {
+      "table": "ASimWebSessionLogs",
+      "rows_sent": 1,
+      "rows_landed": 1,
+      "refused": 0,
+      "run": "prv110909",
+      "evidence": "tools/sentinel-solution/lab/evidence/93-prove-lanes.txt"
+    },
+    "squid": {
+      "table": "ASimWebSessionLogs",
+      "rows_sent": 2,
+      "rows_landed": 2,
+      "refused": 0,
+      "run": "prv110909",
+      "evidence": "tools/sentinel-solution/lab/evidence/93-prove-lanes.txt"
+    },
+    "infoblox-dns": {
+      "table": "Syslog",
+      "rows_sent": 29,
+      "rows_landed": 28,
+      "refused": 0,
+      "run": "prv110909",
+      "evidence": "tools/sentinel-solution/lab/evidence/93-prove-lanes.txt",
+      "rest_to": "CommonSecurityLog",
+      "note": "1 of the 29 lines is CEF-formatted (an RPZ record) and was taken by the CEF lane into CommonSecurityLog; the other 28 landed in Syslog, none in ASimDnsActivityLogs."
     }
   },
   "facts": {

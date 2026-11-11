@@ -57,7 +57,7 @@ def _csl(rec_gives: str, lane: str, lights: list[str], lake_gives: str, lake_cos
 
 def _web(name: str) -> list[Option]:
     return [
-        Option("ASIM web sessions", "ASimWebSessionLogs", f"{name} rows next to every other proxy, in one table the ASIM web rules read", ANALYTICS, ["ASIM rules"]),
+        Option("ASIM web sessions", "ASimWebSessionLogs", f"{name} rows next to every other proxy, in one table the ASIM web rules read", ANALYTICS, ["ASIM rules"], True),
         Option("Abstract table only", ABS, f"{name} next to every other source, with Abstract's own rules", "Microsoft's ASIM web rules can't read it", ["Abstract rules"]),
         _lake(["web"], f"{name} is high volume: about 1/50th of the price for lookback"),
     ]
@@ -118,9 +118,9 @@ SOURCES: list[Source] = [
                Option("Keep Microsoft's connector", "AzureActivity", "The subscription activity log at no ingestion cost, with Microsoft's Azure rules", "Abstract doesn't reduce this source; Abstract can still take a copy for cross-source detection", ["Free ingestion", "Azure content"]),
                Option("Through Abstract", ABS, "Azure activity next to your other cloud sources, with Abstract's own rules", "You pay for data Microsoft would have ingested free", ["Abstract rules"]),
            ]),
-    Source("infoblox-dns", "Infoblox DNS", "Network services", "ASimDnsActivityLogs", options=[
-        Option("ASIM DNS activity", "ASimDnsActivityLogs", "Every ASIM DNS rule and hunting query, across all your DNS servers", ANALYTICS, ["ASIM DNS rules"]),
-        Option("Syslog", "Syslog", "The raw line, as Microsoft's Infoblox connector stores it", "Needs the Infoblox parser for every query", ["Infoblox parser"], False, "syslog"),
+    Source("infoblox-dns", "Infoblox DNS", "Network services", "Syslog", options=[
+        Option("Syslog", "Syslog", "The raw line, as Microsoft's Infoblox connector stores it", "Needs the Infoblox parser for every query", ["Infoblox parser"], True, "syslog"),
+        Option("ASIM DNS activity", "ASimDnsActivityLogs", "Every ASIM DNS rule and hunting query, across your other DNS servers", ANALYTICS, ["ASIM DNS rules"]),
     ]),
     Source("infoblox-dhcp", "Infoblox DHCP", "Network services", "Syslog", options=[
         Option("Syslog", "Syslog", "The raw lease line, as Microsoft's Infoblox connector stores it", "Needs the Infoblox parser for every query", ["Infoblox parser"], True, "syslog"),

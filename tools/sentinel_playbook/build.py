@@ -29,7 +29,7 @@ ASSET_DIRS = ("shots", "diagrams", "files")
 
 # What ui.js reads from a proof.json source entry: the numbers on the card's proof line. `measured_on` names what the lab
 # sent when the source is a schema rather than one product (user changes: Oracle Cloud IAM).
-PUBLIC_PROOF_KEYS = ("table", "rows_sent", "rows_landed", "refused", "measured_on")
+PUBLIC_PROOF_KEYS = ("table", "rows_sent", "rows_landed", "refused", "measured_on", "rest_to")
 
 
 def public_proof(proof: dict) -> dict:

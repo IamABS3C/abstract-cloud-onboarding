@@ -81,7 +81,7 @@ def test_proof_file_shape_and_evidence_paths():
     assert set(PROOF_DATA) == {"sources", "facts"}
     for sid, p in PROOF_DATA["sources"].items():
         assert sid in _by_id(), sid
-        assert set(p) - {"note", "measured_on"} == {"table", "rows_sent", "rows_landed", "refused", "run", "evidence"}, sid
+        assert set(p) - {"note", "measured_on", "rest_to"} == {"table", "rows_sent", "rows_landed", "refused", "run", "evidence"}, sid
         assert 0 < p["rows_landed"] <= p["rows_sent"], sid
         assert p["refused"] == 0, sid
     for k, f in PROOF_DATA["facts"].items():
@@ -195,3 +195,25 @@ def test_prices_file_is_dated_and_has_every_tier():
         ingest = sum(m["usd"] for m in tier["meters"] if m["role"] == "ingest")
         assert abs(ingest - tier["ingest_per_gb"]) < 1e-9
         assert tier["retention_per_gb_month"] > 0
+
+
+def test_proof_entries_complete():
+    """Task 8: every recommended option has a measured landing in ITS table, and the badges follow the measured tables."""
+    by = _by_id()
+    for s in SOURCES:
+        for o in s.options:
+            if o.recommended:
+                p = PROOF_DATA["sources"][s.id]
+                assert p["table"] == o.table and p["rows_landed"] > 0 and p["refused"] == 0, s.id
+                assert p["rows_landed"] == p["rows_sent"] or p.get("note"), f"{s.id}: a partial landing must say where the rest went"
+    for sid in ("zscaler", "netskope", "squid"):
+        assert [o.table for o in by[sid].options if o.recommended] == ["ASimWebSessionLogs"], sid
+    # Measured: Infoblox DNS lines are taken by the Syslog lane before ASIM DNS (precedence), so Syslog is what lands.
+    assert [o.table for o in by["infoblox-dns"].options if o.recommended] == ["Syslog"]
+    assert by["infoblox-dns"].default_table == "Syslog"
+    assert PROOF_DATA["sources"]["infoblox-dns"]["rest_to"] == "CommonSecurityLog"
+    # Measured: none of the CrowdStrike process-field events reached ASimProcessEventLogs; Everything else lands in seven tables.
+    for sid in ("crowdstrike-process", "everything-else"):
+        assert not any(o.recommended for o in by[sid].options), sid
+        assert sid not in PROOF_DATA["sources"], sid
+    assert "Oracle Cloud IAM" in PROOF_DATA["sources"]["user-changes"]["note"]

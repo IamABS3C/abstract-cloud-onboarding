@@ -147,7 +147,8 @@
     var p = PROOF.sources && PROOF.sources[s.id];
     if (!p || p.table !== o.table) return "";
     var rest = p.rows_sent - p.rows_landed;
-    var tail = rest > 0 && p.rest_to_abstract ? "; the other " + rest + " matched no route and landed in the Abstract table" : "";
+    var tail = rest > 0 && p.rest_to ? "; the other " + rest + " landed in " + esc(p.rest_to) :
+      rest > 0 && p.rest_to_abstract ? "; the other " + rest + " matched no route and landed in the Abstract table" : "";
     var on = p.measured_on ? ", measured on " + esc(p.measured_on) : "";
     return '<p class="proof">Lab run' + on + ': ' + p.rows_landed + " of " + p.rows_sent + " rows landed in " + esc(p.table) + ", " + p.refused + " refused" + tail + ".</p>";
   }
