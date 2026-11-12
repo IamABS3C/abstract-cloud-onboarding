@@ -17,6 +17,9 @@ from . import routes as R
 
 SCHEMA = "abstract-sentinel-wizards/1"
 RAW = f"https://raw.githubusercontent.com/{links.MIRROR}/{links.BRANCH}/"
+# The repository itself, for the builder's git clone. Not the raw root: a raw link that names no file fails the mirror's
+# link check (publish.check_mirror), and a ".git" suffix reads there as another repository.
+REPO_URL = f"https://github.com/{links.MIRROR}"
 PORTAL = "https://portal.azure.com/#create/Microsoft.Template/uri/"
 SOLUTION_DIR = f"templates/azure/{F.SOLUTION}"
 # The push connector package and its form, as the guide publishes them on the mirror (docs/sentinel-guide/files/).
@@ -90,7 +93,7 @@ def _route(r: model.Route) -> dict:
 def dashboard_data() -> dict:
     return json.loads(json.dumps({
         "schema": SCHEMA,
-        "mirror": {"raw": RAW},
+        "mirror": {"repo": REPO_URL},
         "groups": R.GROUPS,
         "routes": [_route(r) for r in model.routes()],
     }, sort_keys=True))

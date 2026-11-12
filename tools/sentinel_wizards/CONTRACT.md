@@ -49,7 +49,7 @@ superlatives, no percentages or savings claims.
 ```json
 {
   "schema": "abstract-sentinel-wizards/1",
-  "mirror": {"raw": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/"},
+  "mirror": {"repo": "https://github.com/IamABS3C/abstract-cloud-templates"},   // for git clone; never a raw root
   "groups": [
     {"id": "solution", "label": "One-deploy solution", "intro": "..."},
     {"id": "standalone", "label": "Standalone templates", "intro": "..."}

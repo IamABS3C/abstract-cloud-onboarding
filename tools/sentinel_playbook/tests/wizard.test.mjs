@@ -298,8 +298,9 @@ test("hcl_and_shell_escaping", () => {
 
 test("clone_url_comes_from_the_mirror", () => {
   const c = WZ.cloneUrl(DATA.mirror);
-  assert.ok(c && /^https:\/\/[a-z.]+\/[^/]+\/[^/]+\.git$/.test(c.url), JSON.stringify(c));
-  assert.equal(WZ.cloneUrl({ raw: "https://example.com/x/" }), null);
+  assert.deepEqual(c, { url: DATA.mirror.repo, dir: DATA.mirror.repo.split("/").pop() });
+  assert.ok(!/\.git$/.test(c.url), "a .git suffix reads as another repository to the mirror link check");
+  assert.equal(WZ.cloneUrl({ repo: "https://example.com/x/" }), null);
 });
 
 // requiredIf: required only while other fields hold given values. Generator logic, on a contract-shaped route.

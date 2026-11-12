@@ -202,7 +202,7 @@ def test_forms_ask_for_the_new_vault_name_and_refuse_a_taken_one():
         assert exists and "In an existing Key Vault" in exists[0]["message"], name   # 5: steer to Existing
         info = els["kvExistsHere" if ctl == "kvNameNew" else "keyVaultExistsHere"]
         assert info["type"] == "Microsoft.Common.InfoBox" and "reopen" in info["options"]["text"], name
-        assert doc["parameters"]["outputs"]["keyVaultNameSuffix"] == "['']", name
+        assert doc["parameters"]["outputs"]["keyVaultNameSuffix"] == "", name     # a bare [''] is sent as text
 
 
 # ------------------------------------------------------------------------------------------------ 6 Terraform state

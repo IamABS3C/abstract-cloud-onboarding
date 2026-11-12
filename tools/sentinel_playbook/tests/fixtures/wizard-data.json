@@ -12,7 +12,7 @@
     }
   ],
   "mirror": {
-    "raw": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/"
+    "repo": "https://github.com/IamABS3C/abstract-cloud-templates"
   },
   "routes": [
     {

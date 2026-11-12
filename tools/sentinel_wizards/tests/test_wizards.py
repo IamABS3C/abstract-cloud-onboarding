@@ -360,7 +360,7 @@ def test_dashboard_data_is_deterministic():
 def test_dashboard_data_matches_the_contract():
     d = export.dashboard_data()
     assert set(d) == {"schema", "mirror", "groups", "routes"} and d["schema"] == "abstract-sentinel-wizards/1"
-    assert d["mirror"]["raw"] == "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/"
+    assert d["mirror"] == {"repo": "https://github.com/IamABS3C/abstract-cloud-templates"}
     assert [g["id"] for g in d["groups"]] == ["solution", "standalone"]
     for r in d["routes"]:
         assert set(r) == ROUTE_KEYS, r["id"]
@@ -753,3 +753,14 @@ def test_no_form_output_is_a_bare_empty_string_expression():
         outs = doc.get("parameters", {}).get("outputs") or doc.get("view", {}).get("outputs", {}).get("parameters", {}) or {}
         bad += [f"{path.relative_to(model.REPO)}:{k}" for k, v in outs.items() if isinstance(v, str) and v.replace(" ", "") == "['']"]
     assert not bad, bad
+
+
+def test_built_mirror_passes_the_publish_link_check(tmp_path):
+    """CI's catalog step runs publish.check_mirror over the built mirror, and the guide page carries the builder's data. A
+    raw link that names no file (the bare mirror root) failed it there on PR 68 while every local test passed. The
+    restricted-name gate needs the private list, so it gets a pattern that matches nothing; CI runs the real list."""
+    from pathlib import Path
+    from tools.templates import publish
+    out = tmp_path / "mirror"
+    publish.build_mirror(Path(model.REPO).resolve(), out)
+    assert publish.check_mirror(out, name_patterns="zz-no-such-name-zz") == []

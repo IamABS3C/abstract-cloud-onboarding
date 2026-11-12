@@ -214,8 +214,8 @@
     return readLines(d.secrets).concat(lines, block).join("\n");
   }
   function cloneUrl(mirror) {
-    var m = /^https:\/\/raw\.([a-z0-9.-]+?)usercontent\.com\/([^/]+)\/([^/]+)\//.exec((mirror && mirror.raw) || "");
-    return m ? { url: "https://" + m[1] + ".com/" + m[2] + "/" + m[3] + ".git", dir: m[3] } : null;
+    var m = /^https:\/\/[a-z0-9.-]+\/[^/]+\/([^/]+)$/.exec((mirror && mirror.repo) || "");
+    return m ? { url: mirror.repo, dir: m[1] } : null;
   }
   function cliCommand(route, d, rg, mirror) {
     var repo = cloneUrl(mirror);
