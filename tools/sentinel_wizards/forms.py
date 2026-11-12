@@ -315,6 +315,11 @@ KEY_VAULT_SECRETS_USER = "4633458b-17de-408a-b874-0445c86b69e6"
 PLAYBOOKS = [("enrich", "Abstract-Enrich-Incident"), ("verdict", "Abstract-Verdict"), ("tune", "Abstract-Tune-At-Source")]
 
 
+# This resource group's id from its name, as build_forms.RGID: resourceGroup().id has no value while Basics creates a new
+# resource group (pk_api_key_vault), whereas a GET under a group that does not exist yet answers empty.
+RGID = "concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name)"
+
+
 def dig(expr: str, path: list[str]) -> str:
     """expr.a.b with every level coalesced to a filled-in object, so a missing member never stops the form."""
     out = expr
@@ -944,7 +949,7 @@ class Form:
         """The three Logic Apps, read live: their managed identities and the secret URI they read now. A first install has
         none, and each read then comes back empty."""
         for k, name in PLAYBOOKS:
-            self.share(st, api_get(f"pb_{k}", f"concat(resourceGroup().id, '/providers/Microsoft.Logic/workflows/{name}"
+            self.share(st, api_get(f"pb_{k}", f"concat({RGID}, '/providers/Microsoft.Logic/workflows/{name}"
                                               f"?api-version=2019-05-01')"))
 
     def _current_uri(self, st: str) -> str:
@@ -976,13 +981,13 @@ class Form:
         return self._own(f, els), f"empty({held})"
 
     def pk_grant_responder(self, f, path):
-        ws = f"concat(resourceGroup().id, '/providers/Microsoft.OperationalInsights/workspaces/', {self.ref('workspace')})"
+        ws = f"concat({RGID}, '/providers/Microsoft.OperationalInsights/workspaces/', {self.ref('workspace')})"
         return self._grant(f, path, "raWsApi", f"empty({self.ref('workspace')})", ws, SENTINEL_RESPONDER,
                            "Microsoft Sentinel Responder", "the workspace")
 
     def pk_grant_secrets_user(self, f, path):
         kv = self.ref("keyVaultName")
-        secret = (f"concat(resourceGroup().id, '/providers/Microsoft.KeyVault/vaults/', {kv}, '/secrets/', "
+        secret = (f"concat({RGID}, '/providers/Microsoft.KeyVault/vaults/', {kv}, '/secrets/', "
                   f"{self.ref('keyVaultSecretName')})")
         return self._grant(f, path, "raSecretApi", f"or(equals({self.ref('keyVaultMode')}, 'None'), empty({kv}))", secret,
                            KEY_VAULT_SECRETS_USER, "Key Vault Secrets User", "the secret")

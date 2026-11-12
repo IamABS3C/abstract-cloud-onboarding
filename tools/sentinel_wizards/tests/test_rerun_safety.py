@@ -214,3 +214,11 @@ def test_terraform_users_are_told_the_key_lands_in_the_state():
     assert "parameters_content" in block and "existing-secret path" in block
     assert {"keyVaultNameSuffix", "grantPlaybookResponder", "grantPlaybookSecretsUser"} <= set(
         re.findall(r'^variable "(\w+)"', tf, re.M))
+
+
+def test_content_pack_lookups_never_read_the_resource_group_id():
+    """resourceGroup().id has no value while Basics creates a new resource group (forms.pk_api_key_vault), so the new
+    lookups build the id from the group's name, as the solution form's RGID does."""
+    for e in _els(PACK_FORM).values():
+        if e["type"] == "Microsoft.Solutions.ArmApiControl" and e["request"].get("method") == "GET":
+            assert "resourceGroup().id" not in e["request"]["path"], e["name"]
