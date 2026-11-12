@@ -73,9 +73,12 @@ guide, so the wizard feels like the product, not a parameter list.
   not by reading the template diff.
 - Every output in the form is written `if(<choice uses it>, <control>, <literal default>)`, so the payload is right by
   construction whatever the portal does with hidden controls.
-- Hiding: fields are hidden with `visible` expressions on elements and sections. Whether a whole tab can be hidden
-  (`visible` on a step) is not documented, so it is measured in the Create UI definition sandbox first; if it does not
-  work, each unused tab shows one line ("Not used by Discovery only") and nothing else.
+- Hiding (measured in the sandbox 2026-11-11, evidence `abstract-customer-os/report-output/sentinel-destination-2026-11-07/wizards/spike/`):
+  `visible` on a whole tab is ignored, so the menu wizard keeps every tab. Each tab's fields sit in a Section that the
+  menu hides, and an unused tab shows one line ("Not used by Discovery only. Go to Review + create."). A required field
+  inside a hidden Section does not block Create (measured).
+- To get a wizard with truly fewer tabs, each menu choice is also generated as its own preset form containing only
+  its tabs. The dashboard's Deploy buttons open these.
 - Every hidden field's output still sends a valid value (its default), so a hidden field can never block Create.
 - The known "Review + create hangs if a tab was never opened" defect (measured on the Template Spec form) is retested on
   the Deploy to Azure link with tabs hidden.
