@@ -1,0 +1,397 @@
+"""The Sentinel wizards: routes, help text, generated portal forms and dashboard_data().
+
+What each group catches:
+  - a route field or fixed switch that is not a parameter of its template (the deployment would ignore it);
+  - a parameter with no help, help too thin to act on, or no example where a typed value needs one;
+  - a generated form that is stale, unbranded, outputs a name the template lacks, misses a required parameter, reads a
+    control that does not exist, or uses a form-language shape that stops the portal (measured, see build_forms.py);
+  - the createUiDefinition rules arm-ttk checks (its CreateUIDefinition group). arm-ttk itself is not installed here and
+    lint.py runs it on azuredeploy.json only, so these are Python restatements of those rules, not arm-ttk;
+  - the builder and the portal disagreeing on which fields a route has;
+  - dashboard_data() drifting from CONTRACT.md or from one run to the next.
+"""
+from __future__ import annotations
+
+import json
+import re
+
+import pytest
+
+from tools.sentinel_wizards import export, fields as F, forms, model, routes as R
+from tools.templates import params as tparams
+from tools.templates.model import load_template
+
+BRAND = json.loads((forms.BRAND_DIR / "brand.json").read_text())
+ALL_TEMPLATES = [F.DATAPLANE, F.APP_BY_SCRIPT, F.CONTENT_PACK, F.DISCOVERY, F.SOLUTION, F.PUSH]
+ROUTES = model.routes()
+ARM_ROUTES = [r for r in ROUTES if r.kind == "arm"]
+FORM_ROUTES = [model.route(i) for i in forms.ROUTE_IDS]
+
+# https://learn.microsoft.com/azure/azure-resource-manager/managed-applications/create-uidefinition-functions, as listed in
+# tools/sentinel-solution/form/tests/test_forms.py
+KNOWN = {"add", "and", "basics", "bool", "coalesce", "concat", "contains", "decodeBase64", "decodeUriComponent", "div", "empty",
+         "encodeBase64", "encodeUriComponent", "endsWith", "equals", "filter", "first", "float", "greater", "greaterOrEquals",
+         "guid", "if", "indexOf", "int", "last", "lastIndexOf", "length", "less", "lessOrEquals", "location", "map", "max", "min",
+         "mod", "mul", "not", "or", "parse", "replace", "resourceGroup", "skip", "split", "startsWith", "steps", "string", "sub",
+         "subscription", "substring", "take", "toLower", "toUpper", "utcNow"}
+VALUE_LESS = {"Microsoft.Common.InfoBox", "Microsoft.Common.TextBlock", "Microsoft.Common.Section",
+              "Microsoft.Solutions.ArmApiControl"}
+
+
+# ------------------------------------------------------------------------------------------------ routes and help
+def test_route_ids_and_menu_order():
+    assert [r.id for r in ROUTES[:6]] == [m["id"] for m in R.MENU]
+    assert [r.id for r in ROUTES[6:]] == ["discovery", "dataplane-own-app", "app-by-script", "content-pack",
+                                          "push-connector", "app-by-graph", "ingestion-api"]
+    assert [r.id for r in ROUTES if r.recommended] == ["dataplane-content"]
+
+
+@pytest.mark.parametrize("route", ARM_ROUTES, ids=lambda r: r.id)
+def test_every_route_field_and_switch_is_a_template_parameter(route):
+    have = set(model.arm(route.template)["parameters"])
+    assert set(route.fields) <= have
+    assert set(route.fixed) <= have
+    assert not set(route.fields) & set(route.fixed)
+    assert sum(len(s.fields) for s in route.steps) == len(route.fields)
+
+
+def test_menu_switches_match_the_spec():
+    fixed = {m["id"]: m["fixed"] for m in R.MENU}
+    assert fixed["discovery-only"] == {"deployDataPlane": False, "deployContent": False, "deployDiscovery": True,
+                                       "createWorkspace": False}
+    assert fixed["dataplane"] == {"deployContent": False, "deployDiscovery": False}
+    assert fixed["content"] == {"deployDataPlane": False, "deployDiscovery": False, "createWorkspace": False}
+    assert fixed["dataplane-content"] == {"deployDiscovery": False}
+    assert fixed["everything"] == {"deployDiscovery": True}
+    assert fixed["custom"] == {}
+    custom = model.route("custom")
+    assert {"deployDataPlane", "deployContent", "deployDiscovery"} <= set(custom.fields)
+
+
+def test_a_route_naming_a_missing_parameter_raises(monkeypatch):
+    bad = dict(R.ROUTES[7], steps=[{"id": "x", "label": "X", "intro": "", "fields": ["noSuchParameter"]}])
+    with pytest.raises(model.RouteError, match="noSuchParameter"):
+        model.build_route(bad)
+    with pytest.raises(model.RouteError, match="fixed parameter"):
+        model.build_route(dict(R.ROUTES[7], fixed={"noSuchSwitch": True}))
+
+
+@pytest.mark.parametrize("template", ALL_TEMPLATES)
+def test_help_covers_every_parameter_of_every_template(template):
+    missing = [p for p in model.arm(template)["parameters"] if p not in F.HELP]
+    assert not missing
+
+
+BANNED = re.compile(r"%|\bUSD\b|\$[0-9]|\bsav(e|es|ing|ings)\b|cheaper|cheapest|\bbest\b|world's|reduc|\bcost-", re.I)
+NAMES = ("Daily value & reduction summary",)     # a hunting query's real name, quoted, not a claim
+
+
+@pytest.mark.parametrize("route", ARM_ROUTES, ids=lambda r: r.id)
+def test_help_is_actionable(route):
+    for name, f in route.fields.items():
+        assert f.label[:1].isupper() and not f.label.endswith("."), (name, f.label)
+        text = f.help + " " + (f.example or "")
+        for n in NAMES:
+            text = text.replace(n, "")
+        assert not BANNED.search(text), (name, BANNED.search(text).group(0))
+        for marker in ("Find it:", "Default:", "Example:"):
+            assert marker not in f.help, (name, f"{marker} belongs in its own key")
+        if not f.advanced:
+            assert len(f.help) >= 120, (name, len(f.help))
+        if f.type in ("string", "int", "array") and not f.secret:
+            assert f.example, (name, "needs an example")
+
+
+@pytest.mark.parametrize("route", ARM_ROUTES, ids=lambda r: r.id)
+def test_examples_are_valid_values(route):
+    for name, f in route.fields.items():
+        if not f.example:
+            continue
+        if f.type == "int":
+            v = int(f.example)
+            assert (f.min is None or v >= f.min) and (f.max is None or v <= f.max), (name, v)
+        if f.type in ("array", "object"):
+            parsed = json.loads(f.example)
+            assert isinstance(parsed, list if f.type == "array" else dict), name
+            if f.allowed and f.type == "array":
+                assert set(parsed) <= {a["value"] for a in f.allowed}, name
+        if f.allowed and f.type in ("string", "int"):
+            assert (int(f.example) if f.type == "int" else f.example) in [a["value"] for a in f.allowed], name
+
+
+def test_offer_and_catalog_lists_are_real():
+    dp = model.route("dataplane-own-app").fields
+    assert [a["value"] for a in dp["workspaceSku"].allowed] == ["PerGB2018"]
+    assert [a["value"] for a in dp["asimSchemas"].allowed] == sorted(p.stem for p in model.ASIM_DIR.glob("*.kql"))
+    ev = model.route("everything").fields
+    assert [a["value"] for a in ev["enabledAnalyticsRules"].allowed] == ["finding", "high-or-critical", "repeated-auth-failures"]
+    assert "okta" in [a["value"] for a in ev["nativeVendors"].allowed]
+
+
+def test_tooltip_format():
+    f = model.route("everything").fields["dataCollectionRuleName"]
+    tip = f.tooltip()
+    assert tip.startswith(f.help) and "Find it: Azure portal > Monitor" in tip
+    assert tip.index("Find it:") < tip.index("Example:") < tip.index("Default: abstract-dcr.")
+    loc = model.route("discovery").fields["location"]
+    assert loc.default == "the resource group's region" and loc.expression_default
+
+
+def test_discovery_pass_through_help_matches_the_discovery_template():
+    for name, src in F.DISCOVERY_PASS_THROUGH.items():
+        sol, disc = F.help_for(F.SOLUTION, name), F.help_for(F.DISCOVERY, src)
+        assert sol["label"] == disc["label"], name
+        assert sol["help"].startswith(disc["help"]) or name in F.DISCOVERY_PASS_THROUGH_OVERRIDES, name
+        sp, dp = model.arm(F.SOLUTION)["parameters"][name], model.arm(F.DISCOVERY)["parameters"][src]
+        assert sp["type"] == dp["type"], name
+        if name != "discoveryDeployWorkbook":
+            assert sp.get("defaultValue") == dp.get("defaultValue"), name
+    assert model.arm(F.SOLUTION)["parameters"]["discoveryDeployWorkbook"]["defaultValue"] is False
+
+
+# ------------------------------------------------------------------------------------------------ generated forms
+def test_generated_forms_are_current():
+    assert forms.main(check=True) == 0, "run python3 -m tools.sentinel_wizards.forms"
+
+
+def test_push_form_copies_are_byte_identical():
+    paths = forms.outputs_path("push-connector")
+    assert len({p.read_bytes() for p in paths}) == 1
+
+
+def _form(route):
+    return json.loads(forms.outputs_path(route.id)[0].read_text(encoding="utf-8"))
+
+
+def _elements(els, prefix):
+    """(path, element) for every control, with the Section name in the path of the controls inside it."""
+    for e in els:
+        if e["type"] == "Microsoft.Common.Section":
+            yield from _elements(e["elements"], f"{prefix}.{e['name']}")
+        yield f"{prefix}.{e['name']}", e
+
+
+def _controls(doc):
+    p = doc["parameters"]
+    out = dict(_elements(p["basics"], "basics"))
+    for st in p["steps"]:
+        out.update(_elements(st["elements"], f"steps('{st['name']}')"))
+    return out
+
+
+def _exprs(node):
+    if isinstance(node, dict):
+        for v in node.values():
+            yield from _exprs(v)
+    elif isinstance(node, list):
+        for v in node:
+            yield from _exprs(v)
+    elif isinstance(node, str) and node.startswith("[") and node.endswith("]"):
+        yield node[1:-1]
+
+
+def _code(expr):
+    return re.sub(r"'(?:[^']|'')*'", "''", expr)
+
+
+@pytest.mark.parametrize("route", FORM_ROUTES, ids=lambda r: r.id)
+def test_form_brand_header_and_support(route):
+    doc = _form(route)
+    entry = BRAND["forms"]["templates"][route.template]
+    desc = doc["parameters"]["config"]["basics"]["description"]
+    folder = entry.get("logoFolder", route.template)
+    assert desc.startswith(f'<img src="{BRAND["hosting"]["rawBase"]}{folder}/{BRAND["hosting"]["logoFile"]}"')
+    assert f"**{entry['title']}**" in desc and entry["description"] in desc and route.pitch in desc
+    if route.template != F.PUSH:
+        assert entry["title"] == model.template_yml(route.template)["title"]
+    assert [e["name"] for e in doc["parameters"]["basics"]][-1] == BRAND["forms"]["support"]["name"]
+
+
+@pytest.mark.parametrize("route", FORM_ROUTES, ids=lambda r: r.id)
+def test_form_outputs_are_template_parameters_and_cover_the_required_ones(route):
+    doc = _form(route)
+    params = model.arm(route.template)["parameters"]
+    outs = doc["parameters"]["outputs"]
+    assert set(outs) <= set(params)
+    assert {n for n, p in params.items() if "defaultValue" not in p} <= set(outs)
+    if "location" in params:                               # arm-ttk: Location Should Be In Outputs
+        assert outs["location"] == "[location()]"
+
+
+@pytest.mark.parametrize("route", FORM_ROUTES, ids=lambda r: r.id)
+def test_every_reference_names_a_control_that_exists(route):
+    doc = _form(route)
+    controls = _controls(doc)
+    names = {p.rsplit(".", 1)[1] for p in controls}
+    for expr in _exprs(doc):
+        code = _code(expr)
+        for step, rest in re.findall(r"steps\('(\w+)'\)((?:\.\w+)+)", expr):
+            parts = rest.strip(".").split(".")
+            path = f"steps('{step}')." + parts[0]
+            if parts[0] == forms.SECTION:
+                path += "." + parts[1]
+            assert path in controls, (route.id, path)
+        for name in re.findall(r"basics\('(\w+)'\)", code + expr):
+            assert f"basics.{name}" in controls or name in names, (route.id, name)
+
+
+@pytest.mark.parametrize("route", FORM_ROUTES, ids=lambda r: r.id)
+def test_form_language_shapes_that_stop_the_portal(route):
+    code = [_code(e) for e in _exprs(_form(route))]
+    called = {m for c in code for m in re.findall(r"([A-Za-z_][A-Za-z0-9_]*)\s*\(", c)}
+    assert called <= KNOWN, called - KNOWN
+    assert not [c for c in code if re.search(r"[\)\w]\[", c)], "bracket indexing"
+    assert not [c for c in code if re.search(r"parse\((substring|replace|coalesce\(steps)\(", c)], "parse of cut-up text"
+    assert not [c for c in code if c.count("first(filter(") != c.count("coalesce(first(filter(")], "unguarded first()"
+    tc = _form(route)["parameters"]["outputs"].get("tableColumns")
+    if tc:
+        assert tc.startswith("[parse(if("), "parse() must sit outside if()"
+
+
+@pytest.mark.parametrize("route", FORM_ROUTES, ids=lambda r: r.id)
+def test_every_control_with_a_value_has_a_tooltip(route):
+    for path, e in _controls(_form(route)).items():
+        if e["type"] in VALUE_LESS:
+            continue
+        tip = e.get("toolTip")
+        if isinstance(tip, dict):
+            tip = " ".join(tip.values())
+        assert tip and len(tip) >= 60, (route.id, path)
+
+
+@pytest.mark.parametrize("route", FORM_ROUTES, ids=lambda r: r.id)
+def test_arm_ttk_createuidefinition_rules(route):
+    doc = _form(route)
+    assert doc["handler"] == "Microsoft.Azure.CreateUIDef"
+    assert doc["$schema"].endswith("CreateUIDefinition.MultiVm.json#")
+    params = model.arm(route.template)["parameters"]
+    controls = _controls(doc)
+    for path, e in controls.items():
+        if e["type"] == "Microsoft.Common.TextBox":         # Textboxes Are Well Formed, Validations Must Have Message
+            c = e.get("constraints", {})
+            rules = c.get("validations") or ([{"regex": c["regex"], "message": c.get("validationMessage")}] if c.get("regex") else [])
+            assert rules, (route.id, path, "no validation")
+            assert all(r.get("message") for r in rules), (route.id, path)
+        if e["type"] == "Microsoft.Common.PasswordBox":
+            assert e["constraints"].get("regex") and e["constraints"].get("validationMessage"), path
+            assert e["options"].get("hideConfirmation") is False, path
+        if e["type"] in ("Microsoft.Common.DropDown", "Microsoft.Common.OptionsGroup") and "defaultValue" in e:
+            allowed = e["constraints"]["allowedValues"]
+            if isinstance(allowed, list) and not e.get("multiselect"):
+                assert e["defaultValue"] in [a["label"] for a in allowed], (route.id, path)
+    # Password Textboxes Must Be Used For Password Parameters
+    for name, value in doc["parameters"]["outputs"].items():
+        if params[name]["type"].lower() == "securestring":
+            types = {controls[f"steps('{s}').{n}"]["type"] for s, n in re.findall(r"steps\('(\w+)'\)\.(\w+)", value)}
+            assert "Microsoft.Common.PasswordBox" in types and "Microsoft.Common.TextBox" not in types, name
+    # Allowed Values Should Actually Be Allowed: a control that feeds a parameter directly offers only allowed values.
+    for name, value in doc["parameters"]["outputs"].items():
+        allowed = params[name].get("allowedValues")
+        if not allowed:
+            continue
+        for s, n in set(re.findall(r"steps\('(\w+)'\)\.(?:advanced\.)?(\w+)", value)):
+            if n != name:
+                continue                                   # a condition, not the value
+            el = controls.get(f"steps('{s}').{n}") or controls.get(f"steps('{s}').advanced.{n}")
+            if el and isinstance(el.get("constraints", {}).get("allowedValues"), list):
+                assert {a["value"] for a in el["constraints"]["allowedValues"]} <= set(allowed), (route.id, name)
+
+
+def test_advanced_fields_sit_in_sections_shown_only_on_every_setting():
+    for route in FORM_ROUTES:
+        doc = _form(route)
+        for st in doc["parameters"]["steps"]:
+            for e in st["elements"]:
+                if e["type"] == "Microsoft.Common.Section":
+                    assert e["visible"] == f"[{forms.ALL}]"
+                    assert all(route.fields[c["name"]].advanced for c in e["elements"])
+        for name, value in doc["parameters"]["outputs"].items():
+            f = route.fields.get(name)
+            if f and f.advanced and name != "location":      # location is the Basics region, always sent
+                assert value.startswith("[if(") or value.startswith("[parse(if("), (route.id, name)
+
+
+def test_builder_and_portal_show_the_same_fields():
+    for route in FORM_ROUTES:
+        outs = set(_form(route)["parameters"]["outputs"]) - set(forms.FORM_CONSTANTS.get(route.template, {})) - {"location"}
+        params = model.arm(route.template)["parameters"]
+        shown = {n for n in route.fields if n != "location" and str(params[n].get("defaultValue")) not in forms.NO_LITERAL}
+        assert outs == shown, (route.id, sorted(outs ^ shown))
+
+
+def test_discovery_picks_any_resource_group_and_reads_the_row():
+    doc = _form(model.route("discovery"))
+    api = next(e for e in doc["parameters"]["steps"][0]["elements"] if e["name"] == "wsApi")
+    assert "resourceGroup =~" not in api["request"]["body"]["query"]
+    outs = doc["parameters"]["outputs"]
+    assert ".resourceGroup," in outs["workspaceResourceGroup"] and ".subscriptionId," in outs["workspaceSubscriptionId"]
+    assert "forceUpdateTag" not in outs
+    assert "portal-ui" in load_template(model.AZURE / F.DISCOVERY).formats
+
+
+def test_push_form_replaces_typed_name_and_region_with_the_picker():
+    doc = _form(model.route("push-connector"))
+    outs = doc["parameters"]["outputs"]
+    assert set(outs) == {"location", "workspace", "workspace-location"}
+    assert "wsApi.data" in outs["workspace-location"]
+    text = json.dumps(doc)
+    assert "31 March 2027" in text and "stored twice" in text
+
+
+@pytest.mark.parametrize("template", [F.DATAPLANE, F.APP_BY_SCRIPT])
+def test_asim_list_matches_the_mappings(template):
+    assert tparams.asim_problems(load_template(model.AZURE / template)) == []
+
+
+# ------------------------------------------------------------------------------------------------ dashboard_data()
+ROUTE_KEYS = {"id", "group", "label", "pitch", "recommended", "kind", "template", "templateUri", "portalUrl", "scope",
+              "terraform", "fixed", "creates", "neverTouches", "permissions", "steps", "fields", "next"}
+FIELD_KEYS = {"label", "type", "default", "allowed", "min", "max", "help", "findIt", "example", "advanced", "required",
+              "secret", "showIf"}
+
+
+def test_dashboard_data_is_deterministic():
+    assert export.to_text() == export.to_text()
+    assert json.loads(export.to_text()) == export.dashboard_data()
+
+
+def test_dashboard_data_matches_the_contract():
+    d = export.dashboard_data()
+    assert set(d) == {"schema", "mirror", "groups", "routes"} and d["schema"] == "abstract-sentinel-wizards/1"
+    assert d["mirror"]["raw"] == "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/"
+    assert [g["id"] for g in d["groups"]] == ["solution", "standalone"]
+    for r in d["routes"]:
+        assert set(r) == ROUTE_KEYS, r["id"]
+        assert r["kind"] in ("arm", "cli", "steps")
+        assert r["group"] in ("solution", "standalone")
+        for s in r["steps"]:
+            assert set(s) == {"id", "label", "intro", "fields"} and set(s["fields"]) <= set(r["fields"])
+        for name, f in r["fields"].items():
+            assert set(f) <= FIELD_KEYS and {"label", "type", "help", "advanced", "required", "secret"} <= set(f), name
+            assert f["type"] in ("string", "int", "bool", "array", "object", "securestring")
+            for k in f.get("showIf", {}):
+                assert k in r["fields"], (r["id"], name, k)
+            if f["secret"]:
+                assert f["default"] in ("", None)
+        if r["kind"] == "arm":
+            assert r["portalUrl"].startswith("https://portal.azure.com/#create/Microsoft.Template/uri/")
+            assert "createUIDefinitionUri" in r["portalUrl"], r["id"]
+        else:
+            assert r["portalUrl"] is None and not r["fields"]
+
+
+def test_dashboard_portal_links():
+    d = {r["id"]: r for r in export.dashboard_data()["routes"]}
+    assert d["dataplane-content"]["portalUrl"].endswith("forms%2FcreateUiDefinition.dataplane-content.json")
+    assert d["custom"]["portalUrl"].endswith("azure-destination-sentinel-solution%2FcreateUiDefinition.json")
+    assert d["push-connector"]["templateUri"].endswith("docs/sentinel-guide/files/abstract-sentinel-push-connector.json")
+    assert d["push-connector"]["portalUrl"].endswith("abstract-sentinel-push-connector.form.json")
+    assert d["discovery"]["portalUrl"].endswith("azure-destination-sentinel-discovery%2FcreateUiDefinition.json")
+    assert d["ingestion-api"]["next"] == [{"label": "The steps", "href": "#automate-api"},
+                                          {"label": "Send a test event", "href": "#automate-api-test"}]
+    assert d["dataplane-content"]["terraform"] is True and d["discovery"]["terraform"] is False
+
+
+def test_write_json(tmp_path):
+    p = export.write_json(tmp_path / "x" / "wizard.json")
+    assert json.loads(p.read_text()) == export.dashboard_data()
