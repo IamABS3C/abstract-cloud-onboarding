@@ -1,0 +1,664 @@
+"""Label and help text of every parameter the Sentinel routes show, shared by the portal forms and the playbook builder.
+
+Every statement here is taken from the template code: the Bicep @description of the parameter, the main.bicep logic, the
+deployment scripts, or the template.yml. Types, defaults, allowed values, min and max are never written here: model.py
+reads them from the compiled template. Two presentation keys sit beside the text:
+
+  labels   display labels for allowed values (the values themselves come from the template)
+  offer    a subset of the template's allowed values that the forms and the builder offer (only where the others fail)
+
+HELP holds one entry per parameter name; HELP_BY_TEMPLATE overrides an entry, key by key, where one name means something
+else in another template. The tooltip is rendered as help, "Find it: ...", "Example: ...", then "Default: ..." (model.py).
+"""
+from __future__ import annotations
+
+DATAPLANE = "azure-destination-sentinel"
+APP_BY_SCRIPT = "azure-destination-sentinel-app-by-script"
+CONTENT_PACK = "azure-destination-sentinel-content-pack"
+DISCOVERY = "azure-destination-sentinel-discovery"
+SOLUTION = "azure-destination-sentinel-solution"
+PUSH = "sentinel-ccf-push"           # tools/sentinel-ccf/push/mainTemplate.json, a Content hub package with no template.yml
+
+H = dict  # an entry: label, help, find_it, example, advanced (+ labels, offer)
+
+HELP: dict[str, dict] = {
+    # ------------------------------------------------------------------------------------------------ placement
+    "location": H(
+        label="Region",
+        help="The Azure region of a new workspace and of the Data Collection Endpoint and Rule. Change it only when the "
+             "resource group's region is not where the data should live. Every Abstract resource must sit in the "
+             "workspace's region, and moving it later means a new workspace.",
+        find_it="Azure portal > Resource groups > your group > Overview > Location",
+        example="eastus", advanced=True),
+    "tags": H(
+        label="Tags",
+        help="Tags put on every resource the deployment creates that supports tags. Set them when your policy requires "
+             "tags such as owner or cost centre, because Azure Policy can refuse an untagged deployment. An existing "
+             "workspace keeps its own tags.",
+        find_it="Azure portal > Policy > Assignments, for the tags your subscription requires",
+        example='{"owner": "secops"}', advanced=True),
+    "tagsByResource": H(
+        label="Tags per resource type",
+        help="Tags for one kind of resource only, keyed by the full Azure resource type, added to the tags every created "
+             "resource gets. Use it when the workspace, the endpoint and the rule need different tags.",
+        find_it="Azure portal > each created resource > Tags",
+        example='{"Microsoft.Insights/dataCollectionRules": {"owner": "secops"}}', advanced=True),
+
+    # ------------------------------------------------------------------------------------------------ workspace
+    "createWorkspace": H(
+        label="Create a new workspace",
+        help="On creates a Log Analytics workspace and switches Microsoft Sentinel on. Off uses a workspace that already "
+             "runs Microsoft Sentinel in this resource group, and nothing about that workspace (pricing tier, "
+             "retention, daily cap, network) is changed. A new workspace is a new billable resource, and pointing "
+             "Abstract at a second workspace splits your data.",
+        find_it="Azure portal > Microsoft Sentinel, which lists every workspace that runs it with its resource group",
+        example=None, advanced=False),
+    "workspaceName": H(
+        label="Workspace name",
+        help="The Log Analytics workspace Abstract writes to. For a new workspace, leave it empty to generate "
+             "abstract-sentinel-<suffix>, or give 4 to 63 letters, digits and hyphens; the name cannot be changed "
+             "later. For an existing workspace, its exact name: it must be in this resource group, or the deployment "
+             "fails.",
+        find_it="Azure portal > Log Analytics workspaces > Name",
+        example="sentinel-prod", advanced=False),
+    "workspaceRetentionDays": H(
+        label="Retention of a new workspace",
+        help="How many days a new workspace keeps data searchable, 7 to 730. Used only when the deployment creates the "
+             "workspace; an existing workspace is never changed. The Abstract table's own retention is a separate "
+             "setting.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Usage and estimated costs > Data retention",
+        example="180", advanced=True),
+    "workspaceSku": H(
+        label="Pricing tier of a new workspace",
+        help="The pricing tier the deployment gives a new workspace. PerGB2018 is the standard pay-as-you-go tier, and "
+             "the only one offered here, as in the earlier form: the template sets no capacity reservation level. "
+             "An existing workspace keeps its tier.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Usage and estimated costs",
+        example="PerGB2018", advanced=True,
+        labels={"PerGB2018": "Pay-as-you-go (PerGB2018)"}, offer=["PerGB2018"]),
+    "enableSentinel": H(
+        label="Switch Microsoft Sentinel on",
+        help="Switches Microsoft Sentinel on for a new workspace. Used only when the deployment creates the workspace; an "
+             "existing workspace is assumed to run Microsoft Sentinel already. Turned off, the ASIM tables and every "
+             "Microsoft Sentinel feature are missing from the new workspace.",
+        find_it="Azure portal > Microsoft Sentinel > the workspace",
+        example=None, advanced=True),
+    "existingWorkspaceLocation": H(
+        label="Region of the existing workspace",
+        help="The region of the existing workspace, when it differs from the deployment's region. The Data Collection "
+             "Endpoint and Rule must be in the workspace's region, and a mismatch fails the deployment. Leave it empty "
+             "for a new workspace, or when the workspace is in the deployment's region.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Overview > Location",
+        example="eastus2", advanced=False),
+
+    # ------------------------------------------------------------------------------------------------ data collection
+    "dataCollectionEndpointName": H(
+        label="Data Collection Endpoint name",
+        help="The name of the endpoint Abstract sends to; its URL is a deployment output you enter in Abstract. Change it "
+             "when a resource of that name already exists in the resource group for something else, because a "
+             "same-named endpoint is updated in place.",
+        find_it="Azure portal > Monitor > Settings > Data Collection Endpoints",
+        example="abstract-dce-prod", advanced=True),
+    "dataCollectionRuleName": H(
+        label="Data Collection Rule name",
+        help="The name of the rule that routes Abstract's stream into the tables. Keep it across redeploys: the rule then "
+             "keeps its immutable ID and Abstract keeps sending. A new name creates a second rule with a new ID, which "
+             "the Abstract destination must then be changed to, and a same-named rule made for something else is "
+             "replaced.",
+        find_it="Azure portal > Monitor > Settings > Data Collection Rules",
+        example="abstract-dcr-prod", advanced=True),
+    "customTableName": H(
+        label="Abstract table name",
+        help="The custom table that receives every Abstract event. It must end in _CL. The log stream name you enter in "
+             "Abstract is Custom-<this name>, so changing it means changing the destination in Abstract too.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Tables",
+        example="AbstractEventLogs_CL", advanced=True),
+    "tableColumns": H(
+        label="Table columns (JSON)",
+        help="Leave it empty to use the generated Abstract Common Schema: one column per top-level key of the event "
+             "Abstract sends, with a rule transformation that sets TimeGenerated. Supply columns only for a custom "
+             "payload shape; the rule then uses these columns and the transformation below, and the ASIM routes need "
+             "the generated schema.",
+        find_it=None,
+        example='[{"name": "TimeGenerated", "type": "datetime"}, {"name": "Message", "type": "string"}]', advanced=True),
+    "transformKql": H(
+        label="Transformation for custom columns",
+        help="The rule's KQL transformation, used only when table columns are supplied. The generated schema carries its "
+             "own transformation, so leave it at source unless you supplied columns.",
+        find_it="Azure portal > Monitor > Data Collection Rules > the rule > Data sources",
+        example="source | extend TimeGenerated = now()", advanced=True),
+    "enableDcrErrorLogs": H(
+        label="Record ingestion errors in DCRLogErrors",
+        help="Sends the rule's ingestion errors (refused requests, malformed rows, transformation and limit errors) to "
+             "the DCRLogErrors table. Leave it on: the ingestion API answers before it validates, so without it data "
+             "Azure drops is invisible to you and to Abstract. Turn it off only if another diagnostic setting already "
+             "collects these errors.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Logs > DCRLogErrors",
+        example=None, advanced=True),
+    "customTablePlan": H(
+        label="Plan of the Abstract table",
+        help="The table plan of the Abstract table. Keep leaves an existing table's plan alone and creates a new table as "
+             "Analytics, so a redeploy never changes it by accident. Analytics runs analytics rules and the Abstract "
+             "content; Basic has limited queries; Auxiliary is the data lake tier, with no analytics rules or alerts. "
+             "A plan set here applies to the whole table.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Tables > the Abstract table > Plan",
+        example="Analytics", advanced=True,
+        labels={"Keep": "Keep (a new table starts on Analytics)", "Analytics": "Analytics", "Basic": "Basic",
+                "Auxiliary": "Auxiliary (data lake)"}),
+    "customTableRetentionDays": H(
+        label="Total retention of the Abstract table",
+        help="Total retention of the Abstract table in days. 0 sends no retention: an existing table keeps its own and a "
+             "new one takes the workspace's. Shortening it deletes data older than the new value.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Tables > the Abstract table > Total retention",
+        example="365", advanced=True),
+
+    # ------------------------------------------------------------------------------------------------ ASIM and lake
+    "enableAsim": H(
+        label="Also write Microsoft's ASIM tables",
+        help="Also writes each event into the Microsoft ASim table for its schema (ASimAuthenticationEventLogs, "
+             "ASimNetworkSessionLogs and the others), mapped from the Abstract Common Schema, so Microsoft's ASIM "
+             "analytics rules, hunting queries and workbooks see Abstract data. Expect new alerts, and duplicates "
+             "where a Microsoft connector already collects the same vendor. Needs Microsoft Sentinel on the workspace.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Tables, the ASim tables",
+        example=None, advanced=False),
+    "asimSchemas": H(
+        label="ASIM schemas",
+        help="The ASIM schemas to write when ASIM is on, one ASim table each: AuditEvent, Authentication, Dns, FileEvent, "
+             "NetworkSession, ProcessEvent, RegistryEvent and WebSession. Narrow the list to bring ASIM in one schema "
+             "at a time. Each schema is one dataflow of the 20 a rule allows.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Tables, the ASim tables",
+        example='["Authentication", "NetworkSession"]', advanced=False),
+    "excludeAsimFromAbstractTable": H(
+        label="Store ASIM events once",
+        help="With ASIM on, an event an ASIM route takes is not also written to the Abstract table, so it is stored once, "
+             "in its ASim table, instead of twice. Turn it on once your content reads the ASim tables. Queries of your "
+             "own that read only the Abstract table stop seeing those events.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Logs, query the Abstract table",
+        example=None, advanced=False),
+    "asimExcludeKql": H(
+        label="Events another dataflow stores",
+        help="A KQL condition selecting events that one of the extra dataflows stores. Those events skip the ASIM routes "
+             "and the lake, so each is stored once. It must match exactly what that dataflow takes, or events are lost "
+             "or stored twice. The one-deploy solution sets it; leave it empty when deploying this template on its own.",
+        find_it=None,
+        example="tostring(event.category) has 'iam'", advanced=True),
+    "lakeTableName": H(
+        label="Lake table name",
+        help="A second custom table on the Auxiliary (data lake) plan, for events nothing in Microsoft Sentinel needs to "
+             "alert on. Set it together with the lake categories; empty turns the lake route off. Analytics rules, ASIM "
+             "parsers and the Abstract content do not run on lake rows. It must end in _CL, and an existing table must "
+             "already be on the Auxiliary plan.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Tables",
+        example="AbstractLake_CL", advanced=True),
+    "lakeCategories": H(
+        label="Event categories for the lake",
+        help="The Abstract event categories sent to the lake table instead of the Abstract table. An event matches when "
+             "its event.category contains one of them, so network also takes network_traffic. Events an ASIM route "
+             "takes never go to the lake. Empty turns the lake route off.",
+        find_it="Abstract > your pipeline, the event.category field of the events you route",
+        example='["network", "dns"]', advanced=True),
+    "lakeRetentionDays": H(
+        label="Total retention of the lake table",
+        help="Total retention of the lake table in days, 30 to 4383. Used only when the lake route is on.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Tables > the lake table > Manage table",
+        example="730", advanced=True),
+    "additionalTables": H(
+        label="Extra tables",
+        help="Extra tables to create before the rule, for the extra dataflows, each {name, columns}. The one-deploy "
+             "solution sets it for the vendor tables; leave it empty when deploying this template on its own.",
+        find_it=None, example='[{"name": "OktaV2_CL", "columns": []}]', advanced=True),
+    "additionalDataFlows": H(
+        label="Extra dataflows",
+        help="Extra dataflows on the Abstract stream, each {transformKql, outputStream}. Azure allows 20 dataflows per "
+             "rule, counting the catch-all, the ASIM routes and the lake route. The one-deploy solution sets it; leave "
+             "it empty when deploying this template on its own.",
+        find_it=None, example='[{"transformKql": "source", "outputStream": "Custom-OktaV2_CL"}]', advanced=True),
+
+    # ------------------------------------------------------------------------------------------------ access
+    "principalId": H(
+        label="Abstract app's service principal Object ID",
+        help="The Object ID of the service principal Abstract signs in as. It gets Monitoring Metrics Publisher on the "
+             "Data Collection Rule only, which is all the Logs Ingestion API needs. Not the Application (client) ID, "
+             "which fails with PrincipalNotFound or grants nothing. Empty skips the grant, and Abstract gets HTTP 403 "
+             "until someone grants the role.",
+        find_it="Microsoft Entra ID > Enterprise applications > the Abstract app > Overview > Object ID",
+        example="00000000-0000-0000-0000-000000000000", advanced=False),
+    "principalType": H(
+        label="Principal type",
+        help="The kind of principal the role is granted to. ServicePrincipal avoids a PrincipalNotFound error on an app "
+             "created minutes earlier. Change it only to grant the role to a user or a group.",
+        find_it=None, example="ServicePrincipal", advanced=True),
+    "grantMonitoringContributor": H(
+        label="Also grant Monitoring Contributor on the rule",
+        help="Off by default: sending data needs only Monitoring Metrics Publisher, which is always granted. Monitoring "
+             "Contributor would let a leaked Abstract credential rewrite or delete the rule and its error-log setting. "
+             "Turn it on only if your Abstract setup asks for it.",
+        find_it="Azure portal > Monitor > Data Collection Rules > the rule > Access control (IAM)",
+        example=None, advanced=True),
+
+    # ------------------------------------------------------------------------------------------------ app by script
+    "managedIdentityResourceId": H(
+        label="Provisioning identity",
+        help="The full resource ID of the user-assigned managed identity the deployment script runs as to create the "
+             "Abstract app. It can be in another resource group or subscription. Before the deployment a Global "
+             "Administrator must grant it Microsoft Graph Application.ReadWrite.All with admin consent, once per tenant, "
+             "or the script cannot create the app.",
+        find_it="Azure portal > Managed Identities > the identity > Properties > Id",
+        example="/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-identity/providers/"
+                "Microsoft.ManagedIdentity/userAssignedIdentities/abstract-deployer",
+        advanced=False),
+    "appDisplayName": H(
+        label="App registration name",
+        help="The display name of the Entra app the script creates for Abstract. A redeploy reuses an app only when it is "
+             "the only one with this name and carries the abstract:sentinel-destination tag; otherwise the script stops. "
+             "Keep the default unless your naming standard needs another name.",
+        find_it="Microsoft Entra ID > App registrations",
+        example="Abstract-Sentinel-App", advanced=True),
+    "secretValidityYears": H(
+        label="Client secret validity",
+        help="How many years the client secret the script creates stays valid, when a Key Vault holds it. A re-run of "
+             "this template creates a new secret once the existing one expires within 30 days; enter the new value "
+             "in Abstract.",
+        find_it="Microsoft Entra ID > App registrations > the app > Certificates & secrets",
+        example="1", advanced=True, labels={"1": "1 year", "2": "2 years"}),
+    "secretReaderObjectId": H(
+        label="Who may read the secret",
+        help="The Object ID of a user or group that gets Key Vault Secrets User on the vault, so they can read the client "
+             "secret and paste it into Abstract. Empty grants no one. Used only when a Key Vault holds the secret.",
+        find_it="Microsoft Entra ID > Users or Groups > the user or group > Overview > Object ID",
+        example="11111111-1111-1111-1111-111111111111", advanced=False),
+    "azCliVersion": H(
+        label="Azure CLI version of the script",
+        help="The Azure CLI image the deployment script runs in. Check the version is available before changing it, or "
+             "the script cannot start.",
+        find_it=None, example="2.60.0", advanced=True),
+    "secretName": H(
+        label="Secret name",
+        help="The name of the Key Vault secret that holds the client secret. Used only when a Key Vault holds it. A "
+             "redeploy reads this name to decide whether a valid secret already exists.",
+        find_it="Azure portal > Key vaults > the vault > Objects > Secrets",
+        example="abstract-sentinel-client-secret", advanced=True),
+    "forceSecretRotation": H(
+        label="Create a new client secret now",
+        help="Leave it off. The script creates a secret only when none exists or the existing one expires within 30 days, "
+             "so a re-run is safe. On creates a new secret on this run: Abstract keeps using the old one until you "
+             "enter the new value in Abstract.",
+        find_it="Microsoft Entra ID > App registrations > the app > Certificates & secrets",
+        example=None, advanced=True),
+    "keyVaultMode": H(
+        label="Where the client secret is kept",
+        help="Create makes a new Key Vault and stores the client secret in it; Existing stores it in a vault you name; "
+             "None creates no secret, and you create one in Entra after the deployment and copy its value once.",
+        find_it="Azure portal > Key vaults",
+        example="Create", advanced=False,
+        labels={"Create": "Create a new Key Vault", "Existing": "Use an existing Key Vault",
+                "None": "No Key Vault: create the secret in Entra afterwards"}),
+    "keyVaultName": H(
+        label="New Key Vault name",
+        help="The name of the new Key Vault, 3 to 24 lowercase letters, digits and hyphens, unique across Azure. Leave it "
+             "empty to generate abskv-<suffix>. Used only when the deployment creates the vault.",
+        find_it="Azure portal > Key vaults",
+        example="abskv-secops", advanced=False),
+    "existingKeyVaultResourceId": H(
+        label="Existing Key Vault",
+        help="The full resource ID of the vault that will hold the client secret. Used only with an existing vault. The "
+             "provisioning identity gets Key Vault Secrets Officer on it, to store the secret.",
+        find_it="Azure portal > Key vaults > the vault > Properties > Resource ID",
+        example="/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-secops/providers/"
+                "Microsoft.KeyVault/vaults/kv-secops",
+        advanced=False),
+
+    # ------------------------------------------------------------------------------------------------ content
+    "workspace": H(
+        label="Microsoft Sentinel workspace",
+        help="The workspace the content is installed into. It must already run Microsoft Sentinel and be in this resource "
+             "group, because every item is created under it. Nothing it already has is changed; the content only adds "
+             "its own items.",
+        find_it="Azure portal > Microsoft Sentinel, the workspace name",
+        example="sentinel-prod", advanced=False),
+    "workspaceLocation": H(
+        label="Region of the workspace",
+        help="The region of the workspace, given to the content package, the connector definitions and the other "
+             "items this template creates under the workspace. The form reads it from the workspace you pick, so it "
+             "always matches.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Overview > Location",
+        example="eastus", advanced=False),
+    "logoUrl": H(
+        label="Connector tile logo",
+        help="The logo shown on the connector tile. The default is the Abstract Security mark embedded in the template, "
+             "so nothing is loaded from the internet. Leave it.",
+        find_it="Azure portal > Microsoft Sentinel > Data connectors", example=None, advanced=True),
+    "deployDataConnectors": H(
+        label="Data connector tile",
+        help="Installs the data connector tile Abstract Security (Security Data Pipeline). Its status counts Abstract "
+             "rows in the Abstract table and the ASim tables. It has no effect on data; turn it off only if you do not "
+             "want the tile.",
+        find_it="Azure portal > Microsoft Sentinel > Data connectors", example=None, advanced=True),
+    "deployParsers": H(
+        label="ASim_AbstractEvent parser",
+        help="Installs the workspace function ASim_AbstractEvent, which reads every Abstract event wherever the routes "
+             "stored it and gives it ASIM column names. The hunting queries and the Pipeline Overview and Value & ROI "
+             "workbooks read it, so turning it off breaks them.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Logs > Functions", example=None, advanced=True),
+    "deployAnalyticsRules": H(
+        label="Analytics rules",
+        help="Installs the analytics rules Abstract Security - Finding, Abstract Security - High or Critical event and "
+             "Abstract - Repeated auth failures followed by success. Each is on or off as the next setting says.",
+        find_it="Azure portal > Microsoft Sentinel > Analytics", example=None, advanced=True),
+    "enabledAnalyticsRules": H(
+        label="Analytics rules to turn on",
+        help="The analytics rules that run: finding (one incident per Abstract finding), high-or-critical (high or "
+             "critical Abstract events) and repeated-auth-failures (failed sign-ins followed by a success). Every "
+             "deployment sets each rule on or off from this list, so choose them here rather than in Microsoft "
+             "Sentinel, or the next deployment turns them off. An enabled rule runs every hour and can create incidents.",
+        find_it="Azure portal > Microsoft Sentinel > Analytics",
+        example='["finding"]', advanced=False,
+        labels={"finding": "Abstract finding: one incident per Abstract finding",
+                "high-or-critical": "High or critical Abstract event",
+                "repeated-auth-failures": "Repeated sign-in failures followed by a success"}),
+    "deployHuntingQueries": H(
+        label="Hunting queries",
+        help="Installs the hunting queries Rare or newly-seen product activity, High cumulative-risk identities and Daily "
+             "value & reduction summary. They run only when someone runs them.",
+        find_it="Azure portal > Microsoft Sentinel > Hunting > Queries", example=None, advanced=True),
+    "deployWorkbooks": H(
+        label="Workbooks",
+        help="Installs the workbooks Pipeline Overview, Value & ROI, Data Health and Cost by Table. They query only when "
+             "opened. The Sentinel Discovery workbook has its own switch.",
+        find_it="Azure portal > Microsoft Sentinel > Workbooks > My workbooks", example=None, advanced=True),
+    "deployDiscoveryWorkbook": H(
+        label="Sentinel Discovery workbook",
+        help="Installs the Sentinel Discovery workbook, which inventories the workspace's tables, connectors, rules and "
+             "ingestion. It queries only when opened.",
+        find_it="Azure portal > Microsoft Sentinel > Workbooks > My workbooks", example=None, advanced=True),
+    "deployAutomationRules": H(
+        label="Automation rule",
+        help="Installs the automation rule Tag & prioritize Abstract-originated incidents, which labels incidents from "
+             "this solution's rules. It is on or off as the next setting says.",
+        find_it="Azure portal > Microsoft Sentinel > Automation", example=None, advanced=True),
+    "enableAutomationRules": H(
+        label="Turn the automation rules on",
+        help="Turns on the automation rules the deployment installs: Tag & prioritize Abstract-originated incidents and, "
+             "with the playbook rules, Run ASTRO Verdict and Tune at source. Every deployment sets them on or off from "
+             "this value, so set it here rather than in Microsoft Sentinel, or the next deployment turns them off.",
+        find_it="Azure portal > Microsoft Sentinel > Automation", example=None, advanced=False),
+    "deployPlaybooks": H(
+        label="Playbooks",
+        help="Installs the playbooks Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source, Logic Apps "
+             "that call the Abstract API with the key in Key Vault. Afterwards grant each playbook's managed identity "
+             "Key Vault Secrets User on the secret and Microsoft Sentinel Responder on the workspace, or its runs fail.",
+        find_it="Azure portal > Microsoft Sentinel > Automation > Active playbooks", example=None, advanced=False),
+    "deployPlaybookAutomationRules": H(
+        label="Automation rules that run the playbooks",
+        help="Installs the automation rules Run ASTRO Verdict and Tune at source. The deployment fails unless Azure "
+             "Security Insights (app ID 98785600-1bb7-4fb9-b9fa-19afe2c8a360) holds Microsoft Sentinel Automation "
+             "Contributor on this resource group, granted about 10 minutes earlier.",
+        find_it="Azure portal > Resource groups > this group > Access control (IAM) > Role assignments",
+        example=None, advanced=True),
+    "abstractBaseUrl": H(
+        label="Abstract API base URL",
+        help="The Abstract API the playbooks call. Change it only for a non-production Abstract environment, as Abstract "
+             "tells you. A wrong URL makes every playbook call fail.",
+        find_it="The address of your Abstract API, as given by Abstract",
+        example="https://api.abstractsecurity.app", advanced=True),
+    "abstractVendorAccountId": H(
+        label="Abstract vendor account ID",
+        help="Your Abstract tenant's vendor account ID, which the playbooks send as x-as-vendor-account-id to select your "
+             "tenant. Leave it empty to set it later in each playbook's parameters; until then the playbooks' "
+             "Abstract calls fail.",
+        find_it="Abstract > your account settings, or ask Abstract",
+        example="AbCdEf1234", advanced=False),
+    "keyVaultSecretUri": H(
+        label="Key Vault secret holding the Abstract API key",
+        help="The URI of the Key Vault secret that holds the Abstract API key. The playbooks read it at run time, so the "
+             "key itself never enters the deployment or its history. Leave it empty to set it later; until then the "
+             "playbooks' Abstract calls fail.",
+        find_it="Azure portal > Key vaults > the vault > Objects > Secrets > the secret > Secret Identifier",
+        example="https://myvault.vault.azure.net/secrets/abstract-api-key", advanced=False),
+    "lookbackHours": H(
+        label="Enrich-incident lookback",
+        help="How many hours of Abstract data the Abstract-Enrich-Incident playbook reads around an incident. Raise it "
+             "for slow-moving investigations; a longer window makes each run slower.",
+        find_it="Azure portal > Logic apps > Abstract-Enrich-Incident > Parameters",
+        example="72", advanced=True),
+
+    # ------------------------------------------------------------------------------------------------ solution
+    "nativeVendors": H(
+        label="Vendor tables",
+        help="Vendors and Microsoft tables the rule also writes to, one dataflow each, so Microsoft's own Content hub "
+             "content works on Abstract-delivered data: okta, crowdstrike-hosts, csl-cef, csl-acs, syslog, "
+             "aws-cloudtrail, asim-alert, asim-dhcp and asim-user-management. Use an entry instead of, not as well "
+             "as, Microsoft's own connector for that vendor, or every event arrives twice. An unsupported name stops "
+             "the deployment before any change.",
+        find_it="Azure portal > Microsoft Sentinel > Content hub, the vendor's solution",
+        example='["okta", "csl-cef"]', advanced=False),
+    "oktaDomain": H(
+        label="Okta domain",
+        help="Your Okta org domain, written to the DomainName column of OktaV2_CL as Microsoft's own Okta connector does. "
+             "Used only with okta in the vendor tables. Microsoft's Okta content does not filter on it, so empty "
+             "works, but the column is then empty.",
+        find_it="The address you sign in to Okta with, without https://",
+        example="example.okta.com", advanced=False),
+    "excludeNativeVendorsFromAsim": H(
+        label="Store each vendor event once",
+        help="An event a vendor table takes is not also written to the ASim tables or the lake, and, with ASIM events "
+             "stored once, not to the Abstract table either. Turn it off only if you need that vendor in Microsoft's "
+             "ASIM content as well as in the vendor's own solution; the same event is then stored and billed twice.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Logs, query the vendor table",
+        example=None, advanced=True),
+    "deployDiscovery": H(
+        label="Run Sentinel discovery",
+        help="Also runs the read-only Sentinel discovery inventory against the workspace: a managed identity with "
+             "read-only roles, a storage account for the report, and two short deployment scripts. It adds roles and "
+             "runs for 5 to 15 minutes, so it is off unless you want the report from this deployment.",
+        find_it="Azure portal > Storage accounts > the discovery account > Containers > sentinel-discovery",
+        example=None, advanced=False),
+    "deployDataPlane": H(
+        label="Deploy the data plane",
+        help="Builds what Abstract sends to: the workspace (new or existing), Microsoft Sentinel on a new workspace, the "
+             "Data Collection Endpoint, the Abstract table, the Data Collection Rule and its role for the Abstract app. "
+             "Turn it off only to install content or run discovery against a workspace that already has it. Off needs "
+             "an existing workspace in this resource group, or the deployment fails.",
+        find_it="Azure portal > Monitor > Settings > Data Collection Rules",
+        example=None, advanced=False),
+    "deployContent": H(
+        label="Deploy the content",
+        help="Installs the Microsoft Sentinel content: the data connector page, the ASim_AbstractEvent parser, analytics "
+             "rules, hunting queries, workbooks, automation rules and playbooks, each behind its own switch. The "
+             "analytics rules query the Abstract table, so content needs the data plane in the same workspace, from "
+             "this deployment or an earlier one.",
+        find_it="Azure portal > Microsoft Sentinel > Content hub > Installed",
+        example=None, advanced=False),
+
+    # ------------------------------------------------------------------------------------------------ discovery
+    "workspaceResourceGroup": H(
+        label="Workspace resource group",
+        help="The resource group of the workspace to read. It can differ from the resource group the discovery "
+             "resources go in; the discovery identity gets Reader, Microsoft Sentinel Reader and Log Analytics Reader "
+             "there, so you need the rights to assign roles in it.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Overview > Resource group",
+        example="rg-sentinel", advanced=False),
+    "workspaceSubscriptionId": H(
+        label="Workspace subscription",
+        help="The subscription of the workspace to read. It can differ from the deployment's subscription; you need the "
+             "rights to assign roles there when the identity gets Reader on it.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Overview > Subscription ID",
+        example="00000000-0000-0000-0000-000000000000", advanced=False),
+    "assignSubscriptionReader": H(
+        label="Reader on the workspace's subscription",
+        help="Gives the discovery identity Reader on the workspace's subscription, which it needs to list data "
+             "collection rules, endpoints, Microsoft Sentinel workbooks and playbooks. Off: those areas are recorded "
+             "as not read, and you need no rights on the subscription.",
+        find_it="Azure portal > Subscriptions > the subscription > Access control (IAM)",
+        example=None, advanced=False),
+    "storageAccountName": H(
+        label="Report storage account name",
+        help="The storage account the report is written to, 3 to 24 lowercase letters and digits, unique across Azure. "
+             "Empty generates a name. It is created with public blob access and shared-key access off.",
+        find_it="Azure portal > Storage accounts",
+        example="absdiscsecops", advanced=True),
+    "grantDeployerBlobRead": H(
+        label="Let me open the report",
+        help="Gives the person deploying Storage Blob Data Reader on the report container, so they can open the report. "
+             "Shared keys are off on the account, so the Owner role alone cannot read the files.",
+        find_it="Azure portal > Storage accounts > the account > Containers > sentinel-discovery",
+        example=None, advanced=False),
+    "days": H(
+        label="Look-back window",
+        help="How many days back the inventory reads volume, health, agents and rules, 1 to 90. A longer window gives a "
+             "steadier picture of ingestion and takes longer to read.",
+        find_it=None, example="30", advanced=False),
+    "deviceDays": H(
+        label="Sender breakdown window",
+        help="How many days of CommonSecurityLog and Syslog the inventory scans for the sender breakdowns, 1 to 7. These "
+             "read the raw tables, so leave it at 1.",
+        find_it=None, example="1", advanced=True),
+    "profileTopTables": H(
+        label="Tables to profile",
+        help="How many of the largest Analytics-plan tables are broken down by two columns, 0 to 50. 0 turns the "
+             "breakdown off.",
+        find_it=None, example="15", advanced=True),
+    "skipRuleQueryText": H(
+        label="Leave out analytics rule KQL",
+        help="Leaves the KQL text of analytics rules out of the output. The rule-to-table mapping is still produced. "
+             "Turn it on if the queries must not leave the workspace in the report.",
+        find_it=None, example=None, advanced=False),
+    "skipContentQueryText": H(
+        label="Leave out function and hunting KQL",
+        help="Leaves the KQL text of functions, hunting queries and saved searches out of the output. The "
+             "content-to-table mapping is still produced.",
+        find_it=None, example=None, advanced=False),
+    "deployWorkbook": H(
+        label="Install the inventory workbook",
+        help="Installs the Sentinel inventory workbook for the workspace, attached to it; the workbook resource goes in "
+             "this resource group. It queries only when opened.",
+        find_it="Azure portal > Microsoft Sentinel > Workbooks > My workbooks", example=None, advanced=False),
+    "sendToAbstract": H(
+        label="Send a copy to Abstract",
+        help="Off by default, and then nothing leaves your tenant. On sends exactly two files over HTTPS to the SAS URL "
+             "Abstract gave you: inventory.zip (the CSVs and summary.json, with resource names and IDs, table volumes, "
+             "computer names and IP addresses from Heartbeat, device vendors and products, and rule and function KQL "
+             "unless left out) and report.html. No log records, watchlist items or credentials are in either file.",
+        find_it=None, example=None, advanced=False),
+    "abstractSasUrl": H(
+        label="Abstract SAS URL",
+        help="The HTTPS SAS URL of the container Abstract gave you, used only when sending a copy to Abstract. It needs "
+             "write permission on that container only. The template takes it as a secure string, so the deployment's "
+             "history does not show it.",
+        find_it="The URL Abstract sent you", example=None, advanced=False),
+    "scriptRetention": H(
+        label="Keep script logs for",
+        help="How long Azure keeps the deployment script resources and their logs after a run, as an ISO 8601 duration "
+             "of 1 to 26 hours. The report in your storage account is not affected.",
+        find_it="Azure portal > Resource groups > this group > Deployment scripts", example="PT26H", advanced=True),
+    "rbacWaitMinutes": H(
+        label="Wait for role assignments",
+        help="Minutes to wait for the role assignments to take effect before the deployment fails, 1 to 45. Raise it if "
+             "a run fails because a new role has not reached the identity yet.",
+        find_it=None, example="30", advanced=True),
+    "forceUpdateTag": H(
+        label="Run again tag",
+        help="Change this value to run the discovery again on a redeploy. The default, the deployment time, runs it on "
+             "every deployment.",
+        find_it=None, example="run-2", advanced=True),
+
+    # ------------------------------------------------------------------------------------------------ push connector
+    "workspace-location": H(
+        label="Region of the workspace",
+        help="The region of the workspace, given to the connector's content and the lake table the package creates "
+             "under the workspace. The form reads it from the workspace you pick, so it always matches.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Overview > Location",
+        example="eastus", advanced=False),
+    "resourceGroupName": H(
+        label="Resource group of the workspace",
+        help="The resource group of the workspace. The package sets it to the deployment's resource group, which is "
+             "where the workspace must be.",
+        find_it=None, example="rg-sentinel", advanced=True),
+    "subscription": H(
+        label="Subscription of the workspace",
+        help="The subscription of the workspace. The package sets it to the deployment's subscription.",
+        find_it=None, example="00000000-0000-0000-0000-000000000000", advanced=True),
+}
+
+HELP_BY_TEMPLATE: dict[str, dict[str, dict]] = {
+    DATAPLANE: {
+        "principalId": dict(
+            help="The Object ID of the service principal Abstract signs in as. It gets Monitoring Metrics Publisher on the "
+                 "Data Collection Rule, which is all the Logs Ingestion API needs. Not the Application (client) ID, "
+                 "which fails with PrincipalNotFound or grants nothing. Empty skips the role assignments, and Abstract "
+                 "gets HTTP 403 until someone grants the role."),
+    },
+    APP_BY_SCRIPT: {
+        "location": dict(help="The Azure region of the workspace, the Data Collection Endpoint and Rule, the Key Vault and "
+                              "the deployment script. The endpoint and rule must sit in the workspace's region."),
+    },
+    CONTENT_PACK: {
+        "customTableName": dict(
+            label="Abstract table read by the content",
+            help="The custom table the Abstract destination writes to, which the connector tile, the parser and the "
+                 "workbooks read. Change it only if the data plane was deployed with another table name; a wrong name "
+                 "leaves the content reading an empty table."),
+        "workspaceLocation": dict(advanced=False),
+    },
+    DISCOVERY: {
+        "location": dict(help="The region of the resources this template creates: the identity, the storage account and "
+                              "the deployment scripts. The workspace it reads can be in any region."),
+        "workspaceName": dict(
+            label="Workspace to read",
+            help="The Log Analytics workspace with Microsoft Sentinel to inventory. It is only read: no setting, table, "
+                 "rule or data in it changes. The form lists every workspace that runs Microsoft Sentinel in the "
+                 "subscription, in any resource group.",
+            find_it="Azure portal > Microsoft Sentinel, the workspace name"),
+        "tags": dict(help="Tags put on the resources this template creates: the identity, the storage account, the "
+                          "deployment scripts and the workbook. Set them when your policy requires tags; Azure Policy "
+                          "can refuse an untagged deployment."),
+    },
+    PUSH: {
+        "location": dict(label="Region (not used)",
+                         help="Not used by the package: the workspace's region is. It stays at the resource group's region."),
+        "workspace": dict(
+            help="The workspace the push connector is installed into. It must run Microsoft Sentinel and be in this "
+                 "resource group, because the connector, its content and the lake table are created under it. The form "
+                 "lists the workspaces that run Microsoft Sentinel in this resource group."),
+    },
+}
+
+# The one-deploy solution passes these through to its discovery module: same meaning and default as the discovery
+# template's parameter of the same name without the prefix, except where DISCOVERY_PASS_THROUGH_OVERRIDES says.
+DISCOVERY_PASS_THROUGH = {
+    "discoveryDays": "days", "discoveryDeviceDays": "deviceDays", "discoveryProfileTopTables": "profileTopTables",
+    "discoverySkipRuleQueryText": "skipRuleQueryText", "discoverySkipContentQueryText": "skipContentQueryText",
+    "discoveryDeployWorkbook": "deployWorkbook", "discoverySendToAbstract": "sendToAbstract",
+    "discoveryAbstractSasUrl": "abstractSasUrl", "discoveryStorageAccountName": "storageAccountName",
+    "discoveryAssignSubscriptionReader": "assignSubscriptionReader",
+    "discoveryGrantDeployerBlobRead": "grantDeployerBlobRead", "discoveryRbacWaitMinutes": "rbacWaitMinutes",
+}
+DISCOVERY_PASS_THROUGH_OVERRIDES = {
+    "discoveryDeployWorkbook": dict(
+        help="Installs the discovery run's own Sentinel inventory workbook for the workspace. Off by default here, "
+             "because the solution's content already installs the Sentinel Discovery workbook. It queries only when "
+             "opened.", advanced=True),
+}
+
+
+def _merge(base: dict, over: dict | None) -> dict:
+    out = dict(base)
+    out.update(over or {})
+    return out
+
+
+def _pass_through() -> dict[str, dict]:
+    out = {}
+    for name, src in DISCOVERY_PASS_THROUGH.items():
+        entry = _merge(HELP[src], HELP_BY_TEMPLATE[DISCOVERY].get(src))
+        entry = _merge(entry, {"help": entry["help"] + " Used only when the Sentinel discovery run is on."})
+        out[name] = _merge(entry, DISCOVERY_PASS_THROUGH_OVERRIDES.get(name))
+    return out
+
+
+HELP.update(_pass_through())
+
+
+def help_for(template: str, name: str) -> dict:
+    """The entry for one parameter of one template, overrides applied. KeyError when the name has no entry."""
+    return _merge(HELP[name], HELP_BY_TEMPLATE.get(template, {}).get(name))
