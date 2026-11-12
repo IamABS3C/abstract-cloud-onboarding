@@ -31,3 +31,4 @@ app/web/.deploy.zip
 
 # Material that must never ship publicly (competitive and pricing claims): kept for reference only.
 tools/sentinel-solution/private/
+tools/sentinel_playbook/tests/out/

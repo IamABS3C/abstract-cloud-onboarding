@@ -8,7 +8,7 @@ from tools.sentinel_playbook.shell import TABS, Edition, View, render
 REPO = Path(__file__).resolve().parents[3]
 LOGO = (REPO / "docs/public/brand/abstract-logo-white.svg").read_text()
 
-EXPECTED = ["start", "discover", "plan", "build", "sources", "content", "prove", "compare", "automate", "resources"]
+EXPECTED = ["start", "discover", "plan", "builder", "build", "sources", "content", "prove", "compare", "automate", "resources"]
 
 
 def _views():

@@ -136,7 +136,13 @@ def test_ids_are_unique_across_views(page):
 def test_every_internal_link_resolves(page, views):
     body = _no_svg(page)
     ids = set(re.findall(r'\bid="([^"]+)"', body)) | set(views)
-    bad = sorted({h for h in re.findall(r'href="#([^"]*)"', body) if h not in ids})
+    # "#<view>/<more>" opens that view and its script reads the rest: the Builder's "#builder/<route id>".
+    from tools.sentinel_playbook.wizard_data import load
+
+    routes = {r["id"] for r in load()["routes"]}
+    deep = {h for h in re.findall(r'href="#([^"]*)"', body) if "/" in h}
+    assert all(h.split("/", 1)[0] == "builder" and h.split("/", 1)[1] in routes for h in deep), sorted(deep)
+    bad = sorted({h for h in re.findall(r'href="#([^"]*)"', body) if h not in ids and h not in deep})
     assert not bad, bad
     # The guide's own tab names were rewritten to the playbook's.
     assert 'href="#foundation"' not in body and 'href="#discovery"' not in body and 'href="#verify"' not in body

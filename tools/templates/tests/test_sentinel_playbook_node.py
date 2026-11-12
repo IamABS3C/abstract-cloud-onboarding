@@ -29,6 +29,12 @@ def test_node_app_tests_pass(tmp_path):
     files = sorted(str(p.relative_to(REPO)) for p in (REPO / "tools/sentinel_playbook/tests").glob("*.test.mjs"))
     assert files, "no node test files found"
     env = {**os.environ, "PB_CATALOG": str(catalog), "PB_DATA": str(data)}
+    from tools.sentinel_playbook import wizard_data
+
+    if wizard_data.source() == "export":  # the Builder's generators run on the real routes; without the package, on the fixture
+        wizard = tmp_path / "wizard.json"
+        wizard.write_text(json.dumps(wizard_data.load()), encoding="utf-8")
+        env["PB_WIZARD"] = str(wizard)
     r = subprocess.run(["node", "--test", *files], cwd=REPO, capture_output=True, text=True, env=env)
     assert r.returncode == 0, r.stdout + r.stderr
 

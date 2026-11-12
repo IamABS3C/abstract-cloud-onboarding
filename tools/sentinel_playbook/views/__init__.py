@@ -28,6 +28,7 @@ class Ctx:
     evidence: dict[str, str]
     compare: list[dict] = field(default_factory=list)
     slots: dict[str, str] = field(default_factory=dict)
+    wizard: dict = field(default_factory=dict)  # tools.sentinel_wizards.export.dashboard_data(), rendered by the Builder tab
 
 
 def data_uri(path: Path, mime: str) -> str:
@@ -47,12 +48,14 @@ def load_ctx(slots: dict[str, str] | None = None) -> Ctx:
     shots = {n: data_uri(SHOTS / f"{n}.webp", "image/webp") for n in SHOT_NAMES if (SHOTS / f"{n}.webp").is_file()}
     compare = json.loads((HERE / "compare.json").read_text(encoding="utf-8"))
     from ..guide_bridge import discovery_steps
+    from ..wizard_data import load as load_wizard
 
-    return Ctx(proof, load_lanes(), shots, evidence, compare, {"discover-steps": discovery_steps(), **(slots or {})})
+    return Ctx(proof, load_lanes(), shots, evidence, compare, {"discover-steps": discovery_steps(), **(slots or {})}, load_wizard())
 
 
 def all_views(edition: Edition, ctx: Ctx) -> list[View]:
-    from . import automate, build, compare, content, discover, plan, prove, resources, sources, start
+    from . import automate, build, compare, content, discover, plan, prove, resources, sources, start, wizard
 
     real = {m.__name__.rsplit(".", 1)[1]: m for m in (start, discover, plan, build, sources, content, prove, compare, automate, resources)}
+    real["builder"] = wizard  # the Builder tab; the module keeps the name tools/sentinel_wizards/CONTRACT.md gives it
     return [real[tab_id].view(edition, ctx) for tab_id, _, _ in TABS]

@@ -13,12 +13,14 @@ LOGO_PATH = REPO / "docs/public/brand/abstract-logo-white.svg"
 APP_JS = HERE / "app.js"
 UI_JS = HERE / "ui.js"
 GUIDE_UI_JS = HERE / "guide_ui.js"
+WIZARD_JS = HERE / "wizard.js"
 
 # (id, label, colour var). Stage colours: Discover teal, Plan amber, Build pink, Prove blue.
 TABS: list[tuple[str, str, str]] = [
     ("start", "Start", "var(--pink)"),
     ("discover", "Discover", "var(--teal)"),
     ("plan", "Plan", "var(--amber)"),
+    ("builder", "Builder", "var(--pink)"),
     ("build", "Build", "var(--pink)"),
     ("sources", "Sources", "var(--pink)"),
     ("content", "Content", "var(--amber)"),
@@ -52,11 +54,13 @@ ROUTE_ALIASES: dict[str, str] = {
 }
 
 # The mockup's hash router, extended: a hash may be a view id, the id of an element inside a view
-# (show that view, scroll to the element), an old guide id from ROUTE_ALIASES, or anything else (show Start).
+# (show that view, scroll to the element), an old guide id from ROUTE_ALIASES, "<view>/<more>" (show that view; its own script
+# reads the rest, as #builder/<route-id> does), or anything else (show Start).
 ROUTER_JS = (
     'var ALIASES=' + json.dumps(ROUTE_ALIASES, separators=(",", ":")) + ';'
     'function show(){var h=(location.hash||"#start").slice(1);try{h=decodeURIComponent(h)}catch(e){}'
     'if(Object.prototype.hasOwnProperty.call(ALIASES,h))h=ALIASES[h];var name=null,target=null;'
+    'var sl=h.indexOf("/");if(sl>0){var pre=h.slice(0,sl);document.querySelectorAll(".view").forEach(function(v){if(v.dataset.view===pre)h=pre})}'
     'document.querySelectorAll(".view").forEach(function(v){if(v.dataset.view===h)name=h});'
     'if(!name){var el=h?document.getElementById(h):null;var host=el&&el.closest(".view");'
     'if(host){name=host.dataset.view;target=el}}'
@@ -127,7 +131,7 @@ def _app_script() -> str:
     """The client logic (window.PB), inlined after the data script that sets window.CATALOG and window.PRICES, then the
     page script (ui.js) that wires the views to it."""
     out = ""
-    for path in (APP_JS, UI_JS, GUIDE_UI_JS):
+    for path in (APP_JS, UI_JS, GUIDE_UI_JS, WIZARD_JS):
         if path.is_file():
             js = path.read_text(encoding="utf-8").strip().replace("</script", "<\\/script")
             out += f"<script>\n{js}\n</script>\n"

@@ -1,0 +1,567 @@
+{
+  "groups": [
+    {
+      "id": "solution",
+      "intro": "One template, one deployment. Pick the parts you want.",
+      "label": "One-deploy solution"
+    },
+    {
+      "id": "standalone",
+      "intro": "One part on its own, or another way in.",
+      "label": "Standalone templates"
+    }
+  ],
+  "mirror": {
+    "raw": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/"
+  },
+  "routes": [
+    {
+      "creates": [
+        "Data Collection Endpoint and Data Collection Rule",
+        "AbstractEventLogs_CL table",
+        "Monitoring Metrics Publisher for the Abstract app on the rule",
+        "Analytics rules, workbooks and playbooks"
+      ],
+      "fields": {
+        "createWorkspace": {
+          "advanced": false,
+          "default": true,
+          "example": null,
+          "findIt": null,
+          "help": "On: the deployment creates a Log Analytics workspace with Microsoft Sentinel. Off: it uses a workspace you already have, which must be in this resource group.",
+          "label": "Create a new workspace",
+          "required": false,
+          "secret": false,
+          "type": "bool"
+        },
+        "customTablePlan": {
+          "advanced": true,
+          "allowed": [
+            {
+              "label": "Keep",
+              "value": "Keep"
+            },
+            {
+              "label": "Analytics",
+              "value": "Analytics"
+            },
+            {
+              "label": "Basic",
+              "value": "Basic"
+            },
+            {
+              "label": "Auxiliary",
+              "value": "Auxiliary"
+            }
+          ],
+          "default": "Keep",
+          "example": null,
+          "findIt": null,
+          "help": "The plan of the Abstract table. Keep leaves an existing table's plan as it is.",
+          "label": "Abstract table plan",
+          "required": false,
+          "secret": false,
+          "type": "string"
+        },
+        "enableAsim": {
+          "advanced": false,
+          "default": false,
+          "example": null,
+          "findIt": null,
+          "help": "On: events that map to an ASIM schema also land in its ASIM table, where Microsoft's parsers and rules read them.",
+          "label": "Route to ASIM tables",
+          "required": false,
+          "secret": false,
+          "type": "bool"
+        },
+        "existingWorkspaceLocation": {
+          "advanced": false,
+          "default": "",
+          "example": "eastus",
+          "findIt": "Azure portal > Log Analytics workspaces > Overview > Location",
+          "help": "The region of the workspace you already have. Empty uses the resource group's region, and the deployment fails if they differ.",
+          "label": "Existing workspace region",
+          "required": false,
+          "secret": false,
+          "showIf": {
+            "createWorkspace": false
+          },
+          "type": "string"
+        },
+        "nativeVendors": {
+          "advanced": false,
+          "default": [],
+          "example": "[\"okta\"]",
+          "findIt": null,
+          "help": "Vendors whose events go to Microsoft's own table for that vendor, as a JSON list.",
+          "label": "Vendor tables",
+          "required": false,
+          "secret": false,
+          "type": "array"
+        },
+        "principalId": {
+          "advanced": false,
+          "default": "",
+          "example": "00000000-0000-0000-0000-000000000000",
+          "findIt": "Microsoft Entra ID > Enterprise applications > the Abstract app > Object ID",
+          "help": "The object ID of the Abstract app's service principal. The deployment grants it Monitoring Metrics Publisher on the rule. Empty skips the grant.",
+          "label": "Abstract app object ID",
+          "required": false,
+          "secret": false,
+          "type": "string"
+        },
+        "tags": {
+          "advanced": true,
+          "default": {},
+          "example": "{\"env\": \"prod\"}",
+          "findIt": null,
+          "help": "Tags on every resource the deployment creates, as a JSON object.",
+          "label": "Tags",
+          "required": false,
+          "secret": false,
+          "type": "object"
+        },
+        "workspaceName": {
+          "advanced": false,
+          "default": "",
+          "example": "sentinel-prod",
+          "findIt": "Azure portal > Log Analytics workspaces > Name",
+          "help": "The Log Analytics workspace the rule writes to. With a new workspace, empty names it from the resource group. With an existing one, type its exact name.",
+          "label": "Workspace name",
+          "required": false,
+          "secret": false,
+          "type": "string"
+        },
+        "workspaceRetentionDays": {
+          "advanced": true,
+          "default": 90,
+          "example": "90",
+          "findIt": null,
+          "help": "How long the new workspace keeps data on the Analytics tier. Longer retention is charged.",
+          "label": "Workspace retention (days)",
+          "max": 730,
+          "min": 7,
+          "required": false,
+          "secret": false,
+          "showIf": {
+            "createWorkspace": true
+          },
+          "type": "int"
+        }
+      },
+      "fixed": {
+        "deployContent": true,
+        "deployDataPlane": true,
+        "deployDiscovery": false
+      },
+      "group": "solution",
+      "id": "dataplane-content",
+      "kind": "arm",
+      "label": "Data plane + content",
+      "neverTouches": [
+        "Existing tables and their data",
+        "Microsoft's own data connectors"
+      ],
+      "next": [
+        {
+          "href": "#build-connect",
+          "label": "Connect Abstract"
+        },
+        {
+          "href": "#prove",
+          "label": "Prove nothing was lost"
+        }
+      ],
+      "permissions": [
+        {
+          "role": "Contributor",
+          "where": "Resource group",
+          "why": "Creates the endpoint, rule, table and content."
+        },
+        {
+          "role": "User Access Administrator",
+          "where": "Data Collection Rule",
+          "why": "Grants the Abstract app its sending role."
+        }
+      ],
+      "pitch": "The endpoint, rule, tables and role for the Abstract app, then Abstract's rules, workbooks and playbooks in the same deployment.",
+      "portalUrl": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-solution%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-solution%2FcreateUiDefinition.dataplane-content.json",
+      "recommended": true,
+      "scope": "resource-group",
+      "steps": [
+        {
+          "fields": [
+            "createWorkspace",
+            "workspaceName",
+            "existingWorkspaceLocation",
+            "workspaceRetentionDays"
+          ],
+          "id": "workspace",
+          "intro": "Where the data lands.",
+          "label": "Workspace"
+        },
+        {
+          "fields": [
+            "principalId"
+          ],
+          "id": "app",
+          "intro": "The app Abstract signs in as.",
+          "label": "Abstract app"
+        },
+        {
+          "fields": [
+            "enableAsim",
+            "nativeVendors",
+            "customTablePlan",
+            "tags"
+          ],
+          "id": "routes",
+          "intro": "Which tables each event can reach.",
+          "label": "Routes"
+        }
+      ],
+      "template": "azure-destination-sentinel-solution",
+      "templateUri": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+      "terraform": true
+    },
+    {
+      "creates": [
+        "A storage account for the report",
+        "A deployment script that runs the scan once"
+      ],
+      "fields": {
+        "discoveryAbstractSasUrl": {
+          "advanced": false,
+          "default": "",
+          "example": null,
+          "findIt": null,
+          "help": "The upload link Abstract sends you. It is a secret: anyone with it can write to the folder.",
+          "label": "Abstract upload link",
+          "required": false,
+          "secret": true,
+          "showIf": {
+            "discoverySendToAbstract": true
+          },
+          "type": "securestring"
+        },
+        "discoveryDays": {
+          "advanced": false,
+          "default": 30,
+          "example": "30",
+          "findIt": null,
+          "help": "How many days of usage the scan reads.",
+          "label": "Days to read",
+          "max": 90,
+          "min": 1,
+          "required": false,
+          "secret": false,
+          "type": "int"
+        },
+        "discoveryRbacWaitMinutes": {
+          "advanced": true,
+          "default": 20,
+          "example": null,
+          "findIt": null,
+          "help": "How long the scan waits for its reader role to apply.",
+          "label": "Role wait (minutes)",
+          "max": 45,
+          "min": 1,
+          "required": false,
+          "secret": false,
+          "type": "int"
+        },
+        "discoverySendToAbstract": {
+          "advanced": false,
+          "default": false,
+          "example": null,
+          "findIt": null,
+          "help": "On: the report is also copied to the upload link Abstract gives you.",
+          "label": "Send the report to Abstract",
+          "required": false,
+          "secret": false,
+          "type": "bool"
+        },
+        "workspaceName": {
+          "advanced": false,
+          "default": null,
+          "example": "sentinel-prod",
+          "findIt": "Azure portal > Log Analytics workspaces > Name",
+          "help": "The existing workspace to read. Type its exact name.",
+          "label": "Workspace name",
+          "required": true,
+          "secret": false,
+          "type": "string"
+        }
+      },
+      "fixed": {
+        "deployContent": false,
+        "deployDataPlane": false,
+        "deployDiscovery": true
+      },
+      "group": "solution",
+      "id": "discovery-only",
+      "kind": "arm",
+      "label": "Discovery only",
+      "neverTouches": [
+        "The workspace's tables, rules and settings"
+      ],
+      "next": [
+        {
+          "href": "#discover-load",
+          "label": "Load the report"
+        }
+      ],
+      "permissions": [
+        {
+          "role": "Contributor",
+          "where": "Resource group",
+          "why": "Creates the storage account and the script."
+        },
+        {
+          "role": "Reader",
+          "where": "Subscription",
+          "why": "Lets the scan read the workspace."
+        }
+      ],
+      "pitch": "A read-only scan of an existing workspace: tables, volumes, connectors, rules and cost.",
+      "portalUrl": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-solution%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-solution%2FcreateUiDefinition.discovery-only.json",
+      "recommended": false,
+      "scope": "resource-group",
+      "steps": [
+        {
+          "fields": [
+            "workspaceName",
+            "discoveryDays"
+          ],
+          "id": "workspace",
+          "intro": "The workspace to read.",
+          "label": "Workspace"
+        },
+        {
+          "fields": [
+            "discoverySendToAbstract",
+            "discoveryAbstractSasUrl",
+            "discoveryRbacWaitMinutes"
+          ],
+          "id": "send",
+          "intro": "Optional.",
+          "label": "Share with Abstract"
+        }
+      ],
+      "template": "azure-destination-sentinel-solution",
+      "templateUri": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+      "terraform": true
+    },
+    {
+      "creates": [
+        "Entra app registration and service principal",
+        "The data plane"
+      ],
+      "fields": {
+        "appDisplayName": {
+          "advanced": false,
+          "default": "Abstract-Sentinel-Destination",
+          "example": "Abstract-Sentinel-Destination",
+          "findIt": null,
+          "help": "The name of the app registration in Entra ID.",
+          "label": "App display name",
+          "required": false,
+          "secret": false,
+          "type": "string"
+        },
+        "automateSecret": {
+          "advanced": false,
+          "default": false,
+          "example": null,
+          "findIt": null,
+          "help": "On: a managed identity creates the secret and stores it in a new Key Vault.",
+          "label": "Create the client secret",
+          "required": false,
+          "secret": false,
+          "type": "bool"
+        },
+        "keyVaultName": {
+          "advanced": true,
+          "default": "",
+          "example": "abskv-prod",
+          "findIt": null,
+          "help": "The Key Vault to create for the secret. Empty generates a name.",
+          "label": "Key Vault name",
+          "required": false,
+          "secret": false,
+          "showIf": {
+            "automateSecret": true
+          },
+          "type": "string"
+        }
+      },
+      "fixed": {},
+      "group": "standalone",
+      "id": "app-by-graph",
+      "kind": "cli",
+      "label": "App registration by Graph",
+      "neverTouches": [
+        "Other app registrations"
+      ],
+      "next": [
+        {
+          "href": "#build-connect",
+          "label": "Connect Abstract"
+        }
+      ],
+      "permissions": [
+        {
+          "role": "Application Developer",
+          "where": "Microsoft Entra ID",
+          "why": "Creates the app registration."
+        }
+      ],
+      "pitch": "Creates the Entra app Abstract signs in as, then the data plane, from a shell.",
+      "portalUrl": null,
+      "recommended": false,
+      "scope": "resource-group",
+      "steps": [
+        {
+          "fields": [
+            "appDisplayName",
+            "automateSecret",
+            "keyVaultName"
+          ],
+          "id": "app",
+          "intro": "The app registration.",
+          "label": "App"
+        }
+      ],
+      "template": "azure-destination-sentinel-app-by-graph",
+      "templateUri": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-app-by-graph/main.bicep",
+      "terraform": false
+    },
+    {
+      "creates": [
+        "The connector, its content and the lake table"
+      ],
+      "fields": {
+        "workspace": {
+          "advanced": false,
+          "default": null,
+          "example": "sentinel-prod",
+          "findIt": "Azure portal > Microsoft Sentinel > Name",
+          "help": "The name of the Microsoft Sentinel workspace.",
+          "label": "Workspace",
+          "required": true,
+          "secret": false,
+          "type": "string"
+        },
+        "workspace-location": {
+          "advanced": false,
+          "default": "",
+          "example": "eastus",
+          "findIt": null,
+          "help": "The workspace's region.",
+          "label": "Workspace region",
+          "required": false,
+          "secret": false,
+          "type": "string"
+        }
+      },
+      "fixed": {},
+      "group": "standalone",
+      "id": "push-connector",
+      "kind": "arm",
+      "label": "Push connector",
+      "neverTouches": [
+        "Existing connectors"
+      ],
+      "next": [
+        {
+          "href": "#automate-ccf",
+          "label": "Open the connector page"
+        }
+      ],
+      "permissions": [
+        {
+          "role": "Microsoft Sentinel Contributor",
+          "where": "Workspace",
+          "why": "Installs the connector."
+        }
+      ],
+      "pitch": "A Microsoft Sentinel data connector that builds the Azure side from its connector page.",
+      "portalUrl": "https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Fdocs%2Fsentinel-guide%2Ffiles%2Fabstract-sentinel-push-connector.json",
+      "recommended": false,
+      "scope": "resource-group",
+      "steps": [
+        {
+          "fields": [
+            "workspace",
+            "workspace-location"
+          ],
+          "id": "workspace",
+          "intro": "The workspace to install into.",
+          "label": "Workspace"
+        }
+      ],
+      "template": "azure-destination-sentinel-push",
+      "templateUri": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/docs/sentinel-guide/files/abstract-sentinel-push-connector.json",
+      "terraform": false
+    },
+    {
+      "creates": [
+        "Whatever you create by hand"
+      ],
+      "fields": {},
+      "fixed": {},
+      "group": "standalone",
+      "id": "ingestion-api",
+      "kind": "steps",
+      "label": "Logs Ingestion API by hand",
+      "neverTouches": [
+        "Anything you do not create"
+      ],
+      "next": [
+        {
+          "href": "#f-hand",
+          "label": "Build it by hand"
+        },
+        {
+          "href": "#automate-api-test",
+          "label": "Send a test event"
+        }
+      ],
+      "permissions": [
+        {
+          "role": "Monitoring Metrics Publisher",
+          "where": "Data Collection Rule",
+          "why": "The only role sending needs."
+        }
+      ],
+      "pitch": "Build the endpoint, table, rule and role yourself in the portal, then send a test event.",
+      "portalUrl": null,
+      "recommended": false,
+      "scope": "resource-group",
+      "steps": [
+        {
+          "fields": [],
+          "id": "build",
+          "intro": "In the portal, as Build shows.",
+          "label": "Create the endpoint, table and rule"
+        },
+        {
+          "fields": [],
+          "id": "role",
+          "intro": "Monitoring Metrics Publisher on the rule, for the Abstract app.",
+          "label": "Grant the role"
+        },
+        {
+          "fields": [],
+          "id": "test",
+          "intro": "HTTP 204 means Azure accepted it.",
+          "label": "Send one test event"
+        }
+      ],
+      "template": null,
+      "templateUri": null,
+      "terraform": false
+    }
+  ],
+  "schema": "abstract-sentinel-wizards/1"
+}
