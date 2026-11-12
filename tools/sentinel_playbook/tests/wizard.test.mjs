@@ -229,7 +229,9 @@ test("bash_quoting_round_trips", { skip: !has("bash") }, () => {
     for (const [n, f] of fieldsOf(r)) values[n] = f.secret ? true : changed(f);
     const o = WZ.outputs(r, values, "all", "rg it's", DATA.mirror);
     const d = o.deployment;
-    const script = "az(){ printf '%s\\n' \"$@\"; }\n" + o.az;
+    // The trailing cat drains stdin: a route with no secrets never reads it, and bash exiting before node finished writing
+    // the input failed this test with spawnSync EPIPE in CI (PR 68).
+    const script = "az(){ printf '%s\\n' \"$@\"; }\n" + o.az + "\ncat >/dev/null";
     const input = d.secrets.map(() => "typed-at-prompt").join("\n") + "\n";
     const args = execFileSync("bash", ["-c", script], { input, encoding: "utf8" }).split("\n");
     assert.ok(args.includes("rg it's"), r.id);
