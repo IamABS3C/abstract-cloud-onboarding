@@ -99,7 +99,7 @@ ADVANCED = {"workspaceRetentionDays", "tags", "customTablePlan", "customTableRet
             "deployHuntingQueries", "deployWorkbooks", "deployDiscoveryWorkbook", "deployAutomationRules", "baseUrlChoice",
             "lookbackHours", "discoveryDeviceDays", "discoveryProfileTopTables", "discoverySkipRuleQueryText",
             "discoverySkipContentQueryText", "discoveryDeployWorkbook", "discoveryStorageAccountName",
-            "discoveryAssignSubscriptionReader", "discoveryGrantDeployerBlobRead", "discoveryRbacWaitMinutes"}
+            "discoveryAssignSubscriptionReader", "discoveryGrantDeployerBlobRead", "discoveryRbacWaitMinutes", "apiKeySecretName"}
 # Output -> the advanced control it reads (outputs that read only advanced controls fall back to the template default).
 ADVANCED_OUTPUTS = {"workspaceRetentionDays", "tags", "customTablePlan", "customTableRetentionDays", "enableDcrErrorLogs",
                     "lakeRetentionDays", "excludeNativeVendorsFromAsim", "deployDataConnectors", "deployParsers",
@@ -107,7 +107,7 @@ ADVANCED_OUTPUTS = {"workspaceRetentionDays", "tags", "customTablePlan", "custom
                     "abstractBaseUrl", "lookbackHours", "discoveryDeviceDays", "discoveryProfileTopTables",
                     "discoverySkipRuleQueryText", "discoverySkipContentQueryText", "discoveryDeployWorkbook",
                     "discoveryStorageAccountName", "discoveryAssignSubscriptionReader", "discoveryGrantDeployerBlobRead",
-                    "discoveryRbacWaitMinutes"}
+                    "discoveryRbacWaitMinutes", "keyVaultSecretName"}
 
 IS_NEW_WS = f"and({DP_ON}, equals({B('workspaceMode')}, 'new'))"
 WS_NAME = f"if({IS_NEW_WS}, {B('workspaceNameNew')}, {B('workspaceExisting')})"
@@ -280,7 +280,7 @@ TOOLTIP_SUFFIX = {
     "baseUrlChoice": "Consequence: a wrong URL makes every playbook call fail. Portal: the URL you sign in to Abstract with.",
     "baseUrlOther": "What: the Abstract API base URL for the playbooks. When: only if Abstract gave you another environment. Consequence: every playbook call goes to this URL. Portal: Logic app > Parameters.",
     "abstractVendorAccountId": "Consequence: the Abstract API refuses calls without it, so the playbooks fail until it is set.",
-    "kvMode": "Portal: Key vaults > the vault > Objects > Secrets.",
+    "kvMode": "When: you chose 'I already have a secret' above. Portal: Key vaults > the vault > Objects > Secrets.",
     "kvSelector": "When: keep the API key in one vault you control. Portal: Key vaults.",
     "kvSecret": "When: pick the secret that holds the Abstract API key. Portal: Key vault > Objects > Secrets.",
     "kvUriManual": "When: the vault cannot be listed from this form. Consequence: a wrong URI fails at the first Abstract call of each playbook.",
@@ -752,6 +752,15 @@ def build() -> tuple[list, list, dict, str]:
                     f"'\",\"value\":\"', s.properties.secretUri, '\"}}'))))]")
     ra_rows = "coalesce(steps('playbooks').raApi.value, parse('[]'))"
     has_auto = f"not(empty(filter({ra_rows}, (a) => contains(toLower(a.properties.roleDefinitionId), '{SENTINEL_AUTOMATION_CONTRIBUTOR}'))))"
+    # Storing the key: a vault in this resource group (new, or picked from a live list), the key as a secret, and the grants.
+    key_stored = "or(equals(steps('playbooks').apiKeyMode, 'create'), equals(steps('playbooks').apiKeyMode, 'existing'))"
+    vaults = "coalesce(steps('playbooks').kvListApi.value, parse('[]'))"
+    kv_items = (f"[if(empty({vaults}), parse('[{{\"label\":\"No Key Vault in this resource group\",\"value\":\"\"}}]'), "
+                f"map({vaults}, (v) => parse(concat('{{\"label\":\"', v.name, '\",\"description\":\"', v.location, ', ', "
+                f"if(coalesce(v.properties.enableRbacAuthorization, bool('false')), 'Azure RBAC permissions', "
+                f"'access policies: the role grant does not apply'), '\",\"value\":\"', v.name, '\"}}'))))]")
+    kv_row = SAFE(f"first(filter({vaults}, (v) => equals(toLower(v.name), toLower(coalesce(steps('playbooks').kvExisting, '')))))")
+    kv_rbac = f"coalesce({kv_row}.properties.enableRbacAuthorization, bool('false'))"
     playbooks = [
         checkbox("deployPlaybooks", "Install the playbooks (Enrich incident, Verdict, Tune at source)",
                  "What: three Logic Apps that call the Abstract API from an incident: add Abstract context, ask for a "
@@ -771,37 +780,100 @@ def build() -> tuple[list, list, dict, str]:
                 "What: your Abstract tenant's vendor account ID, sent as x-as-vendor-account-id. When: leave empty to "
                 "set it later on each playbook (Logic app > Parameters). Find it in Abstract under your account settings.",
                 placeholder="Leave empty to set it later", visible=f"[{pb_on}]"),
-        options("kvMode", "Abstract API key in Key Vault",
-                "What: where the playbooks read the Abstract API key at run time. The key itself never enters this "
-                "deployment. When: 'Pick a secret' lists vaults and their secrets; 'Enter the URI' for a vault you "
-                "cannot list; 'Set later' leaves it empty. Consequence: until a secret is set, the playbooks fail at "
-                "their first Abstract call.",
-                [("Pick a secret", "pick"), ("Enter the URI", "manual"), ("Set later", "later")], "Pick a secret",
-                visible=f"[{pb_on}]"),
-        {"name": "kvSelector", "type": "Microsoft.Solutions.ResourceSelector", "label": "Key Vault",
+        options("apiKeyMode", "Store my Abstract API key now",
+                "What: where the playbooks read the Abstract API key at run time. 'In a new Key Vault' creates a vault in this "
+                "resource group and writes the key you enter below into it; 'In an existing Key Vault' writes it into a vault "
+                "in this resource group; 'I already have a secret' points the playbooks at a secret you made yourself; 'Later' "
+                "leaves it empty. When: choose one of the first two unless your key already sits in a vault. Consequence: "
+                "with the first two the deployment also grants each playbook the two roles it needs (switch below), and the "
+                "key travels only as a secure parameter, never in the outputs or the deployment history; until a secret is "
+                "set, the playbooks fail at their first Abstract call. Portal: Key vaults > the vault > Objects > Secrets.",
+                [("In a new Key Vault", "create"), ("In an existing Key Vault (pick it)", "existing"),
+                 ("I already have a secret", "secret"), ("Later", "later")], "In a new Key Vault", visible=f"[{pb_on}]"),
+        {"name": "apiKey", "type": "Microsoft.Common.PasswordBox",
+         "label": {"password": "Abstract API key", "confirmPassword": "Confirm the Abstract API key"},
+         "toolTip": "What: the Abstract API key the playbooks send to Abstract. It is written as a Key Vault secret and sent "
+                    "to the template as a secure parameter only. When: have the key Abstract issued for your tenant to hand; "
+                    "choose 'Later' if you do not. Consequence: anyone who can read the secret can call the Abstract API as "
+                    "your tenant; a later run that stores the key again writes a new version. Portal: Key vaults > the vault > "
+                    "Objects > Secrets > the secret.",
+         "constraints": {"required": True, "regex": "^\\S+$", "validationMessage": "The key as Abstract gave it, with no spaces."},
+         "options": {"hideConfirmation": False}, "visible": f"[and({pb_on}, {key_stored})]"},
+        textbox("kvNameNew", "New Key Vault name",
+                "What: the name of the vault this deployment creates, with RBAC authorization, soft delete (7 days) and "
+                "purge protection on. When: leave empty to generate abskvs-<suffix>, or follow your naming standard. "
+                "Consequence: the name is unique across Azure and cannot be changed; purge protection keeps a deleted "
+                "vault's name reserved for 7 days. The form checks the name with Azure as you type. Portal: Key vaults.",
+                placeholder="Leave empty to generate abskvs-<suffix>",
+                visible=f"[and({pb_on}, equals(steps('playbooks').apiKeyMode, 'create'))]",
+                validations=[
+                    {"regex": "^$|^[A-Za-z](?!.*--)[A-Za-z0-9-]{1,22}[A-Za-z0-9]$",
+                     "message": "3 to 24 letters, digits and hyphens, starting with a letter, ending with a letter or digit, no two hyphens in a row."},
+                    {"isValid": f"[or(empty(coalesce(steps('playbooks').kvNameNew, '')), coalesce(steps('playbooks').kvNameApi.nameAvailable, bool('true')))]",
+                     "message": "Azure says this Key Vault name is taken (a vault anywhere in Azure, possibly one an earlier run "
+                                "created here). Pick another name, or choose 'In an existing Key Vault' to reuse a vault in this "
+                                "resource group."},
+                ]),
+        api("kvNameApi", {"method": "POST",
+                          "path": "[concat('/subscriptions/', @SUB@, '/providers/Microsoft.KeyVault/checkNameAvailability?api-version=2023-07-01')]",
+                          "body": {"name": "[coalesce(steps('playbooks').kvNameNew, 'abskvs-placeholder')]", "type": "Microsoft.KeyVault/vaults"}}),
+        api("kvListApi", {"method": "GET", "path": f"[concat({RGID}, '/providers/Microsoft.KeyVault/vaults?api-version=2023-07-01')]"}),
+        dropdown("kvExisting", "Existing Key Vault in this resource group",
+                 "What: the Key Vaults in this resource group, read live, each marked with its permission model. When: pick the "
+                 "vault your team keeps integration secrets in. Consequence: the key is written into it as a new secret (or a "
+                 "new version of it); nothing else in the vault changes. Portal: Key vaults, filtered to this resource group.",
+                 kv_items, visible=f"[and({pb_on}, equals(steps('playbooks').apiKeyMode, 'existing'))]", filter_=True),
+        blocker("noKvBlock", "Key Vault required", "There is no Key Vault in this resource group. Choose 'In a new Key Vault'.",
+                f"[and({pb_on}, equals(steps('playbooks').apiKeyMode, 'existing'), empty({vaults}))]"),
+        info("kvAccessPolicies",
+             "This vault uses access policies, not Azure RBAC, so the Key Vault Secrets User grant has no effect there. After "
+             "the deployment, add an access policy with the Get secret permission for each playbook (Key vaults > the vault > "
+             "Access policies), or pick a vault that uses Azure role-based access control.",
+             icon="Warning", visible=f"[and({pb_on}, equals(steps('playbooks').apiKeyMode, 'existing'), "
+                                    f"not(empty(coalesce(steps('playbooks').kvExisting, ''))), not({kv_rbac}))]"),
+        textbox("apiKeySecretName", "Secret name",
+                "What: the name of the secret that holds the key. When: keep abstract-api-key unless your naming standard says "
+                "otherwise. Consequence: a secret of that name already in the vault gets a new version, and the playbooks read "
+                "the latest version. Portal: Key vaults > the vault > Objects > Secrets.",
+                default="abstract-api-key", required=True, visible=f"[and({pb_on}, {key_stored})]",
+                validations=[{"regex": "^[0-9A-Za-z-]{1,127}$", "message": "1 to 127 letters, digits and hyphens."}]),
+        checkbox("grantPlaybookRoles", "Grant the playbooks their roles",
+                 "What: gives each playbook's managed identity Key Vault Secrets User on this secret only (not the vault) and "
+                 "Microsoft Sentinel Responder on the workspace. When: keep on; clear it only if your team grants roles "
+                 "through another process. Consequence: needs Owner or User Access Administrator on this resource group, or "
+                 "the deployment fails; cleared, the playbooks fail until someone grants both roles. Portal: the secret > "
+                 "Access control (IAM), and the workspace > Access control (IAM).",
+                 default=True, visible=f"[and({pb_on}, {key_stored})]"),
+        options("kvMode", "Your Abstract API key secret",
+                "What: how to find the secret you made yourself. The key itself never enters this deployment. When: 'Pick a "
+                "secret' lists vaults and their secrets; 'Enter the URI' for a vault you cannot list. Consequence: a wrong "
+                "secret fails each playbook at its first Abstract call.",
+                [("Pick a secret", "pick"), ("Enter the URI", "manual")], "Pick a secret",
+                visible=f"[and({pb_on}, equals(steps('playbooks').apiKeyMode, 'secret'))]"),
+    {"name": "kvSelector", "type": "Microsoft.Solutions.ResourceSelector", "label": "Key Vault",
          "resourceType": "Microsoft.KeyVault/vaults",
          "toolTip": "What: the vaults in your subscriptions that you can see. Pick the one that holds (or will hold) the "
                     "Abstract API key. Consequence: none on the vault; the deployment does not change it.",
          "options": {"filter": {"subscription": "onBasics"}},
-         "visible": f"[and({pb_on}, equals(steps('playbooks').kvMode, 'pick'))]"},
+         "visible": f"[and({pb_on}, equals(steps('playbooks').apiKeyMode, 'secret'), equals(steps('playbooks').kvMode, 'pick'))]"},
         api("secretsApi", {"method": "GET", "path": f"[if(empty(coalesce({kv}.id, '')), {NOOP_GET}, concat({kv}.id, '/secrets?api-version=2023-07-01'))]"}),
         dropdown("kvSecret", "Secret holding the Abstract API key",
                  "What: the vault's secrets, listed through Azure Resource Manager (names and URIs only; values are never "
                  "read). Consequence: the playbooks read the latest version of this secret on every run, so rotating the "
                  "key needs no redeploy.",
-                 secret_items, visible=f"[and({pb_on}, equals(steps('playbooks').kvMode, 'pick'), not(empty(coalesce({kv}.id, ''))))]"),
+                 secret_items, visible=f"[and({pb_on}, equals(steps('playbooks').apiKeyMode, 'secret'), equals(steps('playbooks').kvMode, 'pick'), not(empty(coalesce({kv}.id, ''))))]"),
         textbox("kvUriManual", "Secret URI",
                 "What: the secret's URI with the Key Vault API version, as the playbooks call it. Find it: Key vault > "
                 "Objects > Secrets > the secret > Secret Identifier, then add ?api-version=7.4.",
                 placeholder="https://<vault>.vault.azure.net/secrets/abstract-api-key?api-version=7.4", required=True,
-                visible=f"[and({pb_on}, equals(steps('playbooks').kvMode, 'manual'))]",
+                visible=f"[and({pb_on}, equals(steps('playbooks').apiKeyMode, 'secret'), equals(steps('playbooks').kvMode, 'manual'))]",
                 validations=[{"regex": "^https://[A-Za-z0-9-]+\\.vault\\.azure\\.net/secrets/[A-Za-z0-9-]+(/[0-9a-f]{32})?\\?api-version=[0-9.]+(-preview)?$",
                               "message": "https://<vault>.vault.azure.net/secrets/<name>?api-version=7.4"}]),
         info("kvRbac",
              "After the deployment, give each playbook's managed identity 'Key Vault Secrets User' on the secret (Key "
              "vault > Objects > Secrets > the secret > Access control (IAM)) and 'Microsoft Sentinel Responder' on the "
-             "workspace. The template creates no role assignments for the playbooks.",
-             visible=f"[and({pb_on}, not(equals(steps('playbooks').kvMode, 'later')))]"),
+             "workspace. The deployment grants them only when it stores the key.",
+             visible=f"[and({pb_on}, or(equals(steps('playbooks').apiKeyMode, 'secret'), and({key_stored}, not(steps('playbooks').grantPlaybookRoles))))]"),
         dropdown("lookbackHours", "Enrich-incident lookback",
                  "What: how far back the Enrich-incident playbook searches Abstract for related events. Consequence: a "
                  "longer window finds more context and takes longer to run.",
@@ -896,10 +968,18 @@ def build() -> tuple[list, list, dict, str]:
         "abstractBaseUrl": "[if(equals(steps('playbooks').baseUrlChoice, 'other'), steps('playbooks').baseUrlOther, "
                            "coalesce(steps('playbooks').baseUrlChoice, 'https://api.abstractsecurity.app'))]",
         "abstractVendorAccountId": "[coalesce(steps('playbooks').abstractVendorAccountId, '')]",
-        "keyVaultSecretUri": f"[if(not({pb_on}), '', if(equals(steps('playbooks').kvMode, 'pick'), if(empty(coalesce(steps('playbooks').kvSecret, '')), '', "
+        "keyVaultSecretUri": f"[if(not(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'secret'))), '', if(equals(steps('playbooks').kvMode, 'pick'), if(empty(coalesce(steps('playbooks').kvSecret, '')), '', "
                              f"concat(steps('playbooks').kvSecret, '?api-version=7.4')), if(equals(steps('playbooks').kvMode, 'manual'), "
                              f"steps('playbooks').kvUriManual, '')))]",
         "lookbackHours": "[coalesce(steps('playbooks').lookbackHours, 24)]",
+        # A hidden control's output is omitted, so each of these is written as if(shown, control, default).
+        "keyVaultMode": f"[if(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'create')), 'Create', "
+                        f"if(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'existing')), 'Existing', 'None'))]",
+        "abstractApiKey": f"[if(and({pb_on}, {key_stored}), steps('playbooks').apiKey, '')]",
+        "keyVaultName": f"[if(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'create')), coalesce(steps('playbooks').kvNameNew, ''), "
+                        f"if(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'existing')), coalesce(steps('playbooks').kvExisting, ''), ''))]",
+        "keyVaultSecretName": f"[if(and({pb_on}, {key_stored}), coalesce(steps('playbooks').apiKeySecretName, 'abstract-api-key'), 'abstract-api-key')]",
+        "grantPlaybookRoles": f"[if(and({pb_on}, {key_stored}), steps('playbooks').grantPlaybookRoles, bool('true'))]",
     }
     # Second sentences so every control answers what, when, consequence and where, without repeating a phrase already there.
     for el in [e for group in [basics] + [st["elements"] for st in steps] for e in group]:
@@ -1189,7 +1269,7 @@ def render() -> tuple[dict, dict]:
                 "description": description,
                 "subscription": {"resourceProviders": ["Microsoft.OperationalInsights", "Microsoft.Insights",
                                                        "Microsoft.SecurityInsights", "Microsoft.OperationsManagement",
-                                                       "Microsoft.Logic", "Microsoft.Web"]},
+                                                       "Microsoft.Logic", "Microsoft.Web", "Microsoft.KeyVault"]},
                 "resourceGroup": {"allowExisting": True},
                 "location": {"label": "Region",
                              "toolTip": "What: the region of a new workspace and of the Data Collection Endpoint and Rule. "
@@ -1204,7 +1284,7 @@ def render() -> tuple[dict, dict]:
     scope_el = {"name": "resourceScope", "type": "Microsoft.Common.ResourceScope",
                 "subscription": {"resourceProviders": ["Microsoft.OperationalInsights", "Microsoft.Insights",
                                                        "Microsoft.SecurityInsights", "Microsoft.OperationsManagement",
-                                                       "Microsoft.Logic", "Microsoft.Web"]},
+                                                       "Microsoft.Logic", "Microsoft.Web", "Microsoft.KeyVault"]},
                 "resourceGroup": {"allowExisting": True},
                 "location": {"label": "Region",
                              "toolTip": "What: the region of a new workspace and of the Data Collection Endpoint and Rule. "

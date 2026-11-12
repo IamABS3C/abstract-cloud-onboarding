@@ -14,7 +14,8 @@
             "Microsoft.SecurityInsights",
             "Microsoft.OperationsManagement",
             "Microsoft.Logic",
-            "Microsoft.Web"
+            "Microsoft.Web",
+            "Microsoft.KeyVault"
           ]
         },
         "resourceGroup": {

@@ -119,10 +119,16 @@
       "value": "<abstract-vendor-account-id>"
     },
     "keyVaultSecretUri": {
-      "value": "https://<vault-name>.vault.azure.net/secrets/<secret-name>"
+      "value": "https://<vault-name>.vault.azure.net/secrets/<secret-name>?api-version=7.4"
     },
     "lookbackHours": {
       "value": 72
+    },
+    "keyVaultSecretName": {
+      "value": "abstract-api-key"
+    },
+    "grantPlaybookRoles": {
+      "value": true
     },
     "deployDataPlane": {
       "value": false

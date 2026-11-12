@@ -203,7 +203,7 @@ variable "enableAutomationRules" {
 variable "deployPlaybooks" {
   type        = bool
   default     = true
-  description = "Install the playbooks Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source (Logic Apps with a Sentinel API connection). They call the Abstract API with the key in keyVaultSecretUri. After deployment grant each playbook's managed identity Key Vault Secrets User on that secret and Microsoft Sentinel Responder on the workspace, or runs fail. Find them: Microsoft Sentinel > Automation > Active playbooks. Default: true. Example: true. Logic App runs are billed per action."
+  description = "Install the playbooks Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source (Logic Apps with a Sentinel API connection). They call the Abstract API with the key in the secret keyVaultMode stores, or in keyVaultSecretUri. Each playbook's managed identity needs Key Vault Secrets User on that secret and Microsoft Sentinel Responder on the workspace, or runs fail: the deployment grants both when it stores the key (keyVaultMode Create or Existing, grantPlaybookRoles); otherwise grant them after deployment. Find them: Microsoft Sentinel > Automation > Active playbooks. Default: true. Example: true. Logic App runs are billed per action."
 }
 
 variable "deployPlaybookAutomationRules" {
@@ -227,13 +227,49 @@ variable "abstractVendorAccountId" {
 variable "keyVaultSecretUri" {
   type        = string
   default     = ""
-  description = "URI of the Key Vault secret holding the Abstract API key. The playbooks read it at run time, so the key is never stored in the deployment or its history. Find it: Key vaults > the vault > Secrets > the secret > Secret Identifier. Default: empty, to set later; until then the playbooks' Abstract calls fail. Example: https://myvault.vault.azure.net/secrets/abstract-api-key."
+  description = "URI of the Key Vault secret holding the Abstract API key, with ?api-version, as the playbooks GET it at run time. Used only when keyVaultMode is None, the default; with Create or Existing the deployment points the playbooks at the secret it stored. Find it: Key vaults > the vault > Secrets > the secret > Secret Identifier, then add ?api-version=7.4. Default: empty, to set later; until then the playbooks' Abstract calls fail. Example: https://myvault.vault.azure.net/secrets/abstract-api-key?api-version=7.4."
 }
 
 variable "lookbackHours" {
   type        = number
   default     = 24
   description = "How many hours of Abstract data the Abstract-Enrich-Incident playbook reads around an incident. Raise it for slow-moving investigations; a longer window makes each run slower. Default: 24. Example: 72."
+}
+
+variable "keyVaultMode" {
+  type        = string
+  default     = "None"
+  description = "Where this deployment stores the Abstract API key the playbooks call Abstract with. None, the default, stores nothing: the playbooks read the secret keyVaultSecretUri names, and you grant their roles yourself. Create makes a Key Vault in this resource group (RBAC authorization, soft delete with 7-day retention, purge protection on, public network access enabled) and writes abstractApiKey into it. Existing writes abstractApiKey into the vault keyVaultName names, which must be in this resource group and use RBAC authorization for the role grants to apply. With Create or Existing, keyVaultSecretUri is ignored. Find existing vaults: Azure portal > Key vaults, filtered to this resource group. Default: None. Example: Create."
+
+  validation {
+    condition     = contains(["None", "Create", "Existing"], var.keyVaultMode)
+    error_message = "keyVaultMode must be None, Create or Existing."
+  }
+}
+
+variable "abstractApiKey" {
+  type        = string
+  default     = ""
+  sensitive   = true
+  description = "The Abstract API key, written as a Key Vault secret when keyVaultMode is Create or Existing, and required then. A secure parameter: it never appears in the deployment's inputs, outputs or history. A rerun with Create or Existing needs the key again and writes it as a new version of the secret. Find it: the API key Abstract issued for your tenant, or ask Abstract. Default: empty. Terraform marks it sensitive, which hides it in plan output, but it is still written in plain text to the Terraform state through the deployment's parameters, so keep the state encrypted and access-controlled, or create the secret outside Terraform and use keyVaultMode None with keyVaultSecretUri."
+}
+
+variable "keyVaultName" {
+  type        = string
+  default     = ""
+  description = "Name of the Key Vault. Create: 3 to 24 letters, digits and hyphens, unique in Azure; empty generates abskvs-<hash> from this resource group. Existing: the exact name of a vault in this resource group. Used only when keyVaultMode is Create or Existing. Purge protection keeps a deleted vault's name reserved for its 7-day retention. Find it: Azure portal > Key vaults > Name. Default: empty. Example: abstract-sentinel-kv."
+}
+
+variable "keyVaultSecretName" {
+  type        = string
+  default     = "abstract-api-key"
+  description = "Name of the secret that holds the Abstract API key, 1 to 127 letters, digits and hyphens. Used only when keyVaultMode is Create or Existing; a secret of that name already in the vault gets a new version. Find it: Key vaults > the vault > Objects > Secrets. Default: abstract-api-key. Example: abstract-api-key."
+}
+
+variable "grantPlaybookRoles" {
+  type        = bool
+  default     = true
+  description = "Grant each playbook's managed identity Key Vault Secrets User on the stored secret (the secret only, not the vault) and Microsoft Sentinel Responder on the workspace, the two roles the playbooks need to run. Applies only when this deployment stores the key (keyVaultMode Create or Existing) and installs the playbooks; with keyVaultMode None nothing is granted. Needs Owner, or User Access Administrator, on this resource group. Find the grants: Key vaults > the vault > Objects > Secrets > the secret > Access control (IAM), and the workspace > Access control (IAM). Default: true. Example: true."
 }
 
 variable "deployDataPlane" {

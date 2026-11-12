@@ -58,6 +58,11 @@ locals {
     abstractVendorAccountId           = var.abstractVendorAccountId
     keyVaultSecretUri                 = var.keyVaultSecretUri
     lookbackHours                     = var.lookbackHours
+    keyVaultMode                      = var.keyVaultMode
+    abstractApiKey                    = var.abstractApiKey
+    keyVaultName                      = var.keyVaultName
+    keyVaultSecretName                = var.keyVaultSecretName
+    grantPlaybookRoles                = var.grantPlaybookRoles
     deployDataPlane                   = var.deployDataPlane
     deployContent                     = var.deployContent
     discoveryDays                     = var.discoveryDays

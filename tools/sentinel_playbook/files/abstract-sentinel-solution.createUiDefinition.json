@@ -14,7 +14,8 @@
             "Microsoft.SecurityInsights",
             "Microsoft.OperationsManagement",
             "Microsoft.Logic",
-            "Microsoft.Web"
+            "Microsoft.Web",
+            "Microsoft.KeyVault"
           ]
         },
         "resourceGroup": {
@@ -1539,11 +1540,164 @@
                 "placeholder": "Leave empty to set it later"
               },
               {
+                "name": "apiKeyMode",
+                "type": "Microsoft.Common.OptionsGroup",
+                "label": "Store my Abstract API key now",
+                "defaultValue": "In a new Key Vault",
+                "toolTip": "What: where the playbooks read the Abstract API key at run time. 'In a new Key Vault' creates a vault in this resource group and writes the key you enter below into it; 'In an existing Key Vault' writes it into a vault in this resource group; 'I already have a secret' points the playbooks at a secret you made yourself; 'Later' leaves it empty. When: choose one of the first two unless your key already sits in a vault. Consequence: with the first two the deployment also grants each playbook the two roles it needs (switch below), and the key travels only as a secure parameter, never in the outputs or the deployment history; until a secret is set, the playbooks fail at their first Abstract call. Portal: Key vaults > the vault > Objects > Secrets.",
+                "constraints": {
+                  "allowedValues": [
+                    {
+                      "label": "In a new Key Vault",
+                      "value": "create"
+                    },
+                    {
+                      "label": "In an existing Key Vault (pick it)",
+                      "value": "existing"
+                    },
+                    {
+                      "label": "I already have a secret",
+                      "value": "secret"
+                    },
+                    {
+                      "label": "Later",
+                      "value": "later"
+                    }
+                  ],
+                  "required": true
+                },
+                "visible": "[steps('playbooks').on_playbooks.deployPlaybooks]"
+              },
+              {
+                "name": "apiKey",
+                "type": "Microsoft.Common.PasswordBox",
+                "label": {
+                  "password": "Abstract API key",
+                  "confirmPassword": "Confirm the Abstract API key"
+                },
+                "toolTip": "What: the Abstract API key the playbooks send to Abstract. It is written as a Key Vault secret and sent to the template as a secure parameter only. When: have the key Abstract issued for your tenant to hand; choose 'Later' if you do not. Consequence: anyone who can read the secret can call the Abstract API as your tenant; a later run that stores the key again writes a new version. Portal: Key vaults > the vault > Objects > Secrets > the secret.",
+                "constraints": {
+                  "required": true,
+                  "regex": "^\\S+$",
+                  "validationMessage": "The key as Abstract gave it, with no spaces."
+                },
+                "options": {
+                  "hideConfirmation": false
+                },
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))]"
+              },
+              {
+                "name": "kvNameNew",
+                "type": "Microsoft.Common.TextBox",
+                "label": "New Key Vault name",
+                "toolTip": "What: the name of the vault this deployment creates, with RBAC authorization, soft delete (7 days) and purge protection on. When: leave empty to generate abskvs-<suffix>, or follow your naming standard. Consequence: the name is unique across Azure and cannot be changed; purge protection keeps a deleted vault's name reserved for 7 days. The form checks the name with Azure as you type. Portal: Key vaults.",
+                "constraints": {
+                  "required": false,
+                  "validations": [
+                    {
+                      "regex": "^$|^[A-Za-z](?!.*--)[A-Za-z0-9-]{1,22}[A-Za-z0-9]$",
+                      "message": "3 to 24 letters, digits and hyphens, starting with a letter, ending with a letter or digit, no two hyphens in a row."
+                    },
+                    {
+                      "isValid": "[or(empty(coalesce(steps('playbooks').on_playbooks.kvNameNew, '')), coalesce(steps('playbooks').on_playbooks.kvNameApi.nameAvailable, bool('true')))]",
+                      "message": "Azure says this Key Vault name is taken (a vault anywhere in Azure, possibly one an earlier run created here). Pick another name, or choose 'In an existing Key Vault' to reuse a vault in this resource group."
+                    }
+                  ]
+                },
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'))]",
+                "placeholder": "Leave empty to generate abskvs-<suffix>"
+              },
+              {
+                "name": "kvNameApi",
+                "type": "Microsoft.Solutions.ArmApiControl",
+                "request": {
+                  "method": "POST",
+                  "path": "[concat('/subscriptions/', subscription().subscriptionId, '/providers/Microsoft.KeyVault/checkNameAvailability?api-version=2023-07-01')]",
+                  "body": {
+                    "name": "[coalesce(steps('playbooks').on_playbooks.kvNameNew, 'abskvs-placeholder')]",
+                    "type": "Microsoft.KeyVault/vaults"
+                  }
+                }
+              },
+              {
+                "name": "kvListApi",
+                "type": "Microsoft.Solutions.ArmApiControl",
+                "request": {
+                  "method": "GET",
+                  "path": "[concat(concat('/subscriptions/', subscription().subscriptionId, '/resourceGroups/', resourceGroup().name), '/providers/Microsoft.KeyVault/vaults?api-version=2023-07-01')]"
+                }
+              },
+              {
+                "name": "kvExisting",
+                "type": "Microsoft.Common.DropDown",
+                "label": "Existing Key Vault in this resource group",
+                "toolTip": "What: the Key Vaults in this resource group, read live, each marked with its permission model. When: pick the vault your team keeps integration secrets in. Consequence: the key is written into it as a new secret (or a new version of it); nothing else in the vault changes. Portal: Key vaults, filtered to this resource group.",
+                "multiLine": true,
+                "constraints": {
+                  "allowedValues": "[if(empty(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]'))), parse('[{\"label\":\"No Key Vault in this resource group\",\"value\":\"\"}]'), map(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]')), (v) => parse(concat('{\"label\":\"', v.name, '\",\"description\":\"', v.location, ', ', if(coalesce(v.properties.enableRbacAuthorization, bool('false')), 'Azure RBAC permissions', 'access policies: the role grant does not apply'), '\",\"value\":\"', v.name, '\"}'))))]",
+                  "required": true
+                },
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))]",
+                "filter": true,
+                "filterPlaceholder": "Filter by name"
+              },
+              {
+                "name": "noKvBlock",
+                "type": "Microsoft.Common.TextBox",
+                "label": "Key Vault required",
+                "toolTip": "There is no Key Vault in this resource group. Choose 'In a new Key Vault'.",
+                "placeholder": "Nothing to select in this resource group. Choose Create new, or start again with another resource group.",
+                "constraints": {
+                  "required": true,
+                  "validations": [
+                    {
+                      "isValid": "[equals(1, 2)]",
+                      "message": "There is no Key Vault in this resource group. Choose 'In a new Key Vault'."
+                    }
+                  ]
+                },
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), empty(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]'))))]"
+              },
+              {
+                "name": "kvAccessPolicies",
+                "type": "Microsoft.Common.InfoBox",
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'), not(empty(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))), not(coalesce(coalesce(first(filter(coalesce(steps('playbooks').on_playbooks.kvListApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower(coalesce(steps('playbooks').on_playbooks.kvExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).properties.enableRbacAuthorization, bool('false'))))]",
+                "options": {
+                  "icon": "Warning",
+                  "text": "This vault uses access policies, not Azure RBAC, so the Key Vault Secrets User grant has no effect there. After the deployment, add an access policy with the Get secret permission for each playbook (Key vaults > the vault > Access policies), or pick a vault that uses Azure role-based access control."
+                }
+              },
+              {
+                "name": "apiKeySecretName",
+                "type": "Microsoft.Common.TextBox",
+                "label": "Secret name",
+                "toolTip": "What: the name of the secret that holds the key. When: keep abstract-api-key unless your naming standard says otherwise. Consequence: a secret of that name already in the vault gets a new version, and the playbooks read the latest version. Portal: Key vaults > the vault > Objects > Secrets.",
+                "constraints": {
+                  "required": true,
+                  "validations": [
+                    {
+                      "regex": "^[0-9A-Za-z-]{1,127}$",
+                      "message": "1 to 127 letters, digits and hyphens."
+                    }
+                  ]
+                },
+                "visible": "[and(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), equals(basics('depth'), 'all'))]",
+                "defaultValue": "abstract-api-key"
+              },
+              {
+                "name": "grantPlaybookRoles",
+                "type": "Microsoft.Common.CheckBox",
+                "label": "Grant the playbooks their roles",
+                "defaultValue": true,
+                "toolTip": "What: gives each playbook's managed identity Key Vault Secrets User on this secret only (not the vault) and Microsoft Sentinel Responder on the workspace. When: keep on; clear it only if your team grants roles through another process. Consequence: needs Owner or User Access Administrator on this resource group, or the deployment fails; cleared, the playbooks fail until someone grants both roles. Portal: the secret > Access control (IAM), and the workspace > Access control (IAM).",
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')))]"
+              },
+              {
                 "name": "kvMode",
                 "type": "Microsoft.Common.OptionsGroup",
-                "label": "Abstract API key in Key Vault",
+                "label": "Your Abstract API key secret",
                 "defaultValue": "Pick a secret",
-                "toolTip": "What: where the playbooks read the Abstract API key at run time. The key itself never enters this deployment. When: 'Pick a secret' lists vaults and their secrets; 'Enter the URI' for a vault you cannot list; 'Set later' leaves it empty. Consequence: until a secret is set, the playbooks fail at their first Abstract call. Portal: Key vaults > the vault > Objects > Secrets.",
+                "toolTip": "What: how to find the secret you made yourself. The key itself never enters this deployment. When: 'Pick a secret' lists vaults and their secrets; 'Enter the URI' for a vault you cannot list. Consequence: a wrong secret fails each playbook at its first Abstract call. When: you chose 'I already have a secret' above. Portal: Key vaults > the vault > Objects > Secrets.",
                 "constraints": {
                   "allowedValues": [
                     {
@@ -1553,15 +1707,11 @@
                     {
                       "label": "Enter the URI",
                       "value": "manual"
-                    },
-                    {
-                      "label": "Set later",
-                      "value": "later"
                     }
                   ],
                   "required": true
                 },
-                "visible": "[steps('playbooks').on_playbooks.deployPlaybooks]"
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'))]"
               },
               {
                 "name": "kvSelector",
@@ -1574,7 +1724,7 @@
                     "subscription": "onBasics"
                   }
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.kvMode, 'pick'))]"
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'), equals(steps('playbooks').on_playbooks.kvMode, 'pick'))]"
               },
               {
                 "name": "secretsApi",
@@ -1594,7 +1744,7 @@
                   "allowedValues": "[if(empty(coalesce(steps('playbooks').on_playbooks.secretsApi.value, parse('[]'))), parse('[{\"label\":\"No secrets in this vault (or no permission to list them)\",\"value\":\"\"}]'), map(coalesce(steps('playbooks').on_playbooks.secretsApi.value, parse('[]')), (s) => parse(concat('{\"label\":\"', s.name, '\",\"description\":\"', s.properties.secretUri, '\",\"value\":\"', s.properties.secretUri, '\"}'))))]",
                   "required": true
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.kvMode, 'pick'), not(empty(coalesce(steps('playbooks').on_playbooks.kvSelector.id, ''))))]"
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'), equals(steps('playbooks').on_playbooks.kvMode, 'pick'), not(empty(coalesce(steps('playbooks').on_playbooks.kvSelector.id, ''))))]"
               },
               {
                 "name": "kvUriManual",
@@ -1610,16 +1760,16 @@
                     }
                   ]
                 },
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.kvMode, 'manual'))]",
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'), equals(steps('playbooks').on_playbooks.kvMode, 'manual'))]",
                 "placeholder": "https://<vault>.vault.azure.net/secrets/abstract-api-key?api-version=7.4"
               },
               {
                 "name": "kvRbac",
                 "type": "Microsoft.Common.InfoBox",
-                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, not(equals(steps('playbooks').on_playbooks.kvMode, 'later')))]",
+                "visible": "[and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'), and(or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), not(steps('playbooks').on_playbooks.grantPlaybookRoles))))]",
                 "options": {
                   "icon": "Info",
-                  "text": "After the deployment, give each playbook's managed identity 'Key Vault Secrets User' on the secret (Key vault > Objects > Secrets > the secret > Access control (IAM)) and 'Microsoft Sentinel Responder' on the workspace. The template creates no role assignments for the playbooks."
+                  "text": "After the deployment, give each playbook's managed identity 'Key Vault Secrets User' on the secret (Key vault > Objects > Secrets > the secret > Access control (IAM)) and 'Microsoft Sentinel Responder' on the workspace. The deployment grants them only when it stores the key."
                 }
               },
               {
@@ -1909,8 +2059,13 @@
       "deployPlaybookAutomationRules": "[and(steps('playbooks').on_playbooks.deployPlaybooks, steps('playbooks').on_playbooks.deployPlaybookAutomationRules)]",
       "abstractBaseUrl": "[if(equals(basics('depth'), 'all'), if(equals(steps('playbooks').on_playbooks.baseUrlChoice, 'other'), steps('playbooks').on_playbooks.baseUrlOther, coalesce(steps('playbooks').on_playbooks.baseUrlChoice, 'https://api.abstractsecurity.app')), 'https://api.abstractsecurity.app')]",
       "abstractVendorAccountId": "[coalesce(steps('playbooks').on_playbooks.abstractVendorAccountId, '')]",
-      "keyVaultSecretUri": "[if(not(steps('playbooks').on_playbooks.deployPlaybooks), '', if(equals(steps('playbooks').on_playbooks.kvMode, 'pick'), if(empty(coalesce(steps('playbooks').on_playbooks.kvSecret, '')), '', concat(steps('playbooks').on_playbooks.kvSecret, '?api-version=7.4')), if(equals(steps('playbooks').on_playbooks.kvMode, 'manual'), steps('playbooks').on_playbooks.kvUriManual, '')))]",
+      "keyVaultSecretUri": "[if(not(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'secret'))), '', if(equals(steps('playbooks').on_playbooks.kvMode, 'pick'), if(empty(coalesce(steps('playbooks').on_playbooks.kvSecret, '')), '', concat(steps('playbooks').on_playbooks.kvSecret, '?api-version=7.4')), if(equals(steps('playbooks').on_playbooks.kvMode, 'manual'), steps('playbooks').on_playbooks.kvUriManual, '')))]",
       "lookbackHours": "[if(equals(basics('depth'), 'all'), coalesce(steps('playbooks').on_playbooks.lookbackHours, 24), 24)]",
+      "keyVaultMode": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'create')), 'Create', if(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), 'Existing', 'None'))]",
+      "abstractApiKey": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), steps('playbooks').on_playbooks.apiKey, '')]",
+      "keyVaultName": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'create')), coalesce(steps('playbooks').on_playbooks.kvNameNew, ''), if(and(steps('playbooks').on_playbooks.deployPlaybooks, equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing')), coalesce(steps('playbooks').on_playbooks.kvExisting, ''), ''))]",
+      "keyVaultSecretName": "[if(equals(basics('depth'), 'all'), if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), coalesce(steps('playbooks').on_playbooks.apiKeySecretName, 'abstract-api-key'), 'abstract-api-key'), 'abstract-api-key')]",
+      "grantPlaybookRoles": "[if(and(steps('playbooks').on_playbooks.deployPlaybooks, or(equals(steps('playbooks').on_playbooks.apiKeyMode, 'create'), equals(steps('playbooks').on_playbooks.apiKeyMode, 'existing'))), steps('playbooks').on_playbooks.grantPlaybookRoles, bool('true'))]",
       "deployDataPlane": "[or(or(equals(basics('choice'), 'dataplane'), equals(basics('choice'), 'dataplane-content'), equals(basics('choice'), 'everything')), and(equals(basics('choice'), 'custom'), basics('partDataPlane')))]",
       "deployContent": "[or(or(equals(basics('choice'), 'content'), equals(basics('choice'), 'dataplane-content'), equals(basics('choice'), 'everything')), and(equals(basics('choice'), 'custom'), basics('partContent')))]",
       "deployDiscovery": "[or(or(equals(basics('choice'), 'discovery-only'), equals(basics('choice'), 'everything')), and(equals(basics('choice'), 'custom'), basics('partDiscovery')))]",
