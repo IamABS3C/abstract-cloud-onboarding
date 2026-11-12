@@ -11,7 +11,7 @@ from tools.sentinel_playbook.shell import TABS, Edition, render
 
 REPO = Path(__file__).resolve().parents[3]
 PB = REPO / "tools/sentinel_playbook"
-REAL = ["start", "discover", "plan", "build", "sources", "content", "prove", "compare", "automate", "resources"]
+REAL = ["start", "discover", "plan", "builder", "build", "sources", "content", "prove", "compare", "automate", "resources"]
 PUBLIC = Edition("Public edition", None, None, True)
 
 

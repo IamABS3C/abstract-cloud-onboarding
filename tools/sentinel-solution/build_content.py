@@ -240,9 +240,20 @@ def rewrite_connector(res):
     return res
 
 
+# The content pack's own key storage: its Key Vault, the secret and the nested deployment that grants the playbooks their
+# roles. The solution does the same in main.bicep (playbook-grants.bicep), so none of it is copied into content.json.
+KEY_STORAGE_TYPES = {"Microsoft.KeyVault/vaults", "Microsoft.KeyVault/vaults/secrets"}
+KEY_STORAGE_DEPLOYMENTS = {"abstract-playbook-grants"}
+
+
+def is_key_storage(resource):
+    return resource["type"] in KEY_STORAGE_TYPES or (
+        resource["type"] == "Microsoft.Resources/deployments" and resource["name"] in KEY_STORAGE_DEPLOYMENTS)
+
+
 def build():
     pack = json.loads(PACK.read_text())
-    res = pack["resources"]
+    res = [r for r in pack["resources"] if not is_key_storage(r)]
     logo = pack["parameters"]["logoUrl"]["defaultValue"]
     package = next(r for r in res if r["type"].endswith("contentPackages"))
     by_parent = {}
@@ -250,7 +261,7 @@ def build():
         if r["type"].endswith("/metadata"):
             by_parent[r["properties"]["contentId"]] = r
 
-    out_res, templates, criteria = [], [], []
+    out_res, templates, criteria, playbook_names = [], [], [], []
 
     def add_item(kind, content_id, display, live, live_meta_name, parent_id, live_condition, ct_resources,
                  ct_params=None, ct_vars=None):
@@ -340,6 +351,9 @@ def build():
             p = r["properties"]
             p["template"] = place_playbook(p["template"])
             p["parameters"]["location"] = {"value": "[parameters('location')]"}
+            # The pack points its playbooks at the secret it stored, or at keyVaultSecretUri; main.bicep makes that choice
+            # for the solution and passes the result in as keyVaultSecretUri.
+            p["parameters"]["keyVaultSecretUri"] = {"value": "[parameters('keyVaultSecretUri')]"}
             inner = copy.deepcopy(p["template"])
             pb_name = inner["parameters"]["PlaybookName"]["defaultValue"]
             pid = f"[resourceId('Microsoft.Logic/workflows', '{pb_name}')]"
@@ -354,6 +368,7 @@ def build():
             pb_meta = esc(metadata("Playbook", cid, "[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]",
                                    f"Playbook-{cid}"))
             pb_meta["location"] = "[[parameters('location')]"
+            playbook_names.append(pb_name)
             add_item("Playbook", cid, pb_name, [live], f"Playbook-{cid}", pid,
                      "[parameters('deployPlaybooks')]", esc(inner["resources"]) + [pb_meta], ct_params,
                      esc(inner.get("variables", {})))
@@ -489,9 +504,19 @@ def build():
                       **{v: (HERE / "content" / "rules" / RULE_QUERIES[c]).read_text() for c, v in RULE_VARS.items()}},
         "resources": [pkg] + templates + out_res,
         "outputs": {"contentTemplateCount": {"type": "int", "value": len(templates)},
-                    "packageId": {"type": "string", "value": PACKAGE_ID}},
+                    "packageId": {"type": "string", "value": PACKAGE_ID},
+                    # Each playbook's system-assigned identity, for main.bicep's role grants. if() evaluates only the branch
+                    # its start-time condition picks, so with deployPlaybooks false no playbook is referenced.
+                    "playbookPrincipalIds": {"type": "array", "value": playbook_principals(playbook_names)}},
     }
     return json.dumps(template, indent=2) + "\n"
+
+
+def playbook_principals(names):
+    """[{name, principalId}] for each playbook, empty when deployPlaybooks is false."""
+    rows = ", ".join(f"createObject('name', '{n}', 'principalId', reference(resourceId('Microsoft.Logic/workflows', '{n}'), "
+                     f"'2019-05-01', 'full').identity.principalId)" for n in names)
+    return f"[if(parameters('deployPlaybooks'), createArray({rows}), createArray())]"
 
 
 def _brand_text(text):

@@ -61,6 +61,7 @@ def page_data(ctx: Ctx | None = None, edition: Edition | None = None) -> dict:
         "LANES": ctx.lanes,
         "EXAMPLE_VOLUMES": EXAMPLE_VOLUMES,
         "FAMILY_COLOURS": FAMILY_COLOURS,
+        "WIZARD": ctx.wizard,
     }
     if edition is not None and edition.report:
         data["REPORT"] = edition.report

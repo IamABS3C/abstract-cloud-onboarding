@@ -262,6 +262,11 @@
       "uri": "https://www.abstract.security/contact-us"
     },
     "templates": {
+      "sentinel-ccf-push": {
+        "title": "Push connector for Microsoft Sentinel (preview)",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Installs the Abstract Security push connector into a Microsoft Sentinel workspace: the connector page, its content and the lake table. Deploy on the connector page then creates the Entra app and secret, the data collection rule, the tables and the app's role on the rule.",
+        "logoFolder": "azure-destination-sentinel-solution"
+      },
       "azure-access-app-registration-logic-app": {
         "title": "Abstract access to new subscriptions: app registrations by Logic App",
         "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. The recommended path for per-subscription app registrations: one Logic App in one resource group, running as one pre-consented identity, calls Microsoft Graph directly when a subscription is created or tagged. Same outcome as the policy path with one identity to audit, no per-subscription compute and a single run history."
@@ -285,6 +290,10 @@
       "azure-destination-sentinel-content-pack": {
         "title": "Sentinel content for Abstract data: rules and workbooks",
         "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. A self-contained approximation of the Abstract Microsoft Sentinel solution that installs connector tiles, an ASIM parser function, analytics and automation rules, hunting queries, workbooks and playbooks into an existing Sentinel workspace. Sufficient for a lab or private install; not a substitute for the certified Content Hub package."
+      },
+      "azure-destination-sentinel-discovery": {
+        "title": "Sentinel discovery: read-only inventory run from your own subscription",
+        "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. One Azure deployment that runs the read-only Sentinel inventory kit against one workspace from inside your subscription and writes the output to a storage account you own: a zip, one CSV per area, a self-contained HTML report and, optionally, the inventory workbook."
       },
       "azure-destination-sentinel-solution": {
         "title": "Abstract Security for Microsoft Sentinel: one-deploy solution",

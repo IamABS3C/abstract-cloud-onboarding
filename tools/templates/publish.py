@@ -68,6 +68,8 @@ TEMPLATE_GLOBS = ["*.tf", "*.bicep", "*.md", "*.drawio", "*.png", "*.svg",
 # the template globs.
 SUBDIR_GLOBS = {"examples": ["*.parameters.json"], "content": ["*.yaml", "*.yml", "*.json", "*.kql", "ReleaseNotes.md"],
                 "scripts": ["*.sh"],
+                # The Sentinel solution's preset forms, one per menu choice (the Builder's Deploy to Azure links open them).
+                "forms": ["createUiDefinition.*.json"],
                 # The discovery template's embedded kit: compiled into azuredeploy.json from these files.
                 "payload": ["*.b64", "*.ps1", "manifest.json", "workbook.json"]}
 SHARED_GLOBS = {"_modules": ["*.bicep", "*.tf", "*.md", "*.sh", "*.kql", "*.json"],  # azure snippets, gcp modules
@@ -84,6 +86,7 @@ DOCS_SITE_GLOBS = {"sentinel-guide": ["index.html", "shots/*.webp",
                                       "files/all_fields.json", "files/all_fields.transform.txt",
                                       "files/connect-abstract.sh",
                                       "files/abstract-sentinel-push-connector.json",
+                                      "files/abstract-sentinel-push-connector.form.json",
                                       "files/Abstract-Sentinel-Playbook.pdf"]}
 # The one dotfile a template may publish: a Terraform root's committed provider lockfile, at the
 # template's top level only (part 1D Ruling 2: reproducible provider selection for the customer).

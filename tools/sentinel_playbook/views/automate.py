@@ -21,9 +21,11 @@ from .build import CONNECT_CMD
 SNIPPETS = Path(__file__).resolve().parent.parent / "snippets"
 RAW = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/"
 PUSH_FILE = "abstract-sentinel-push-connector.json"
-# The push connector package, served by the public mirror next to the guide (docs/sentinel-guide/files/), opened in the portal's
-# custom deployment. It has no createUiDefinition: Basics asks for the workspace's name and region.
-DEPLOY_PUSH = "https://portal.azure.com/#create/Microsoft.Template/uri/" + quote(RAW + "docs/sentinel-guide/files/" + PUSH_FILE, safe="")
+# The push connector package, served by the public mirror next to the guide (docs/sentinel-guide/files/), opened in the portal
+# with its generated form (tools/sentinel_wizards/forms.py): a live list of the Sentinel workspaces, region read from the pick.
+PUSH_FORM = "abstract-sentinel-push-connector.form.json"
+DEPLOY_PUSH = ("https://portal.azure.com/#create/Microsoft.Template/uri/" + quote(RAW + "docs/sentinel-guide/files/" + PUSH_FILE, safe="")
+               + "/createUIDefinitionUri/" + quote(RAW + "docs/sentinel-guide/files/" + PUSH_FORM, safe=""))
 # The data-plane-only template (endpoint, rule, table, role), exactly as its README generates the link.
 DEPLOY_DATA_PLANE = ("https://portal.azure.com/#create/Microsoft.Template/uri/" + quote(RAW + "templates/azure/azure-destination-sentinel/azuredeploy.json", safe="")
                      + "/createUIDefinitionUri/" + quote(RAW + "templates/azure/azure-destination-sentinel/createUiDefinition.json", safe=""))
@@ -157,11 +159,12 @@ def view(edition: Edition, ctx: Ctx) -> View:
                       "<a href=\"#build\">Build</a>, step 11.",
                       beside(connect_steps, code(CONNECT_CMD, "Shell")) + connect_notes, C)
     push_steps = steps([
-        ("Install the package", 'Select <b>Install the connector</b>. On <b>Basics</b>, pick the workspace\'s subscription and resource group, type the '
-         'workspace\'s name in <b>Workspace</b> and its region in <b>Workspace-location</b>, then <b>Review + create</b> and <b>Create</b>. '
+        ("Install the package", 'Select <b>Install the connector</b>. On <b>Basics</b>, pick the workspace\'s subscription and resource group. On '
+         '<b>Workspace</b>, pick it from the list, which shows only the workspaces in that group that run Microsoft Sentinel; its region is '
+         'read from the pick. Then <b>Review + create</b> and <b>Create</b>. '
          'It adds the connector, its content and the lake table. It sends nothing and creates no app. '
          f'Or download <a href="files/{PUSH_FILE}" download>{PUSH_FILE}</a> and load it in <b>Deploy a custom template</b> › '
-         '<b>Build your own template in the editor</b> › <b>Load file</b>.', "Deploy to Azure › Basics › Review + create"),
+         '<b>Build your own template in the editor</b> › <b>Load file</b>.', "Deploy to Azure › Basics › Workspace › Review + create"),
         ("Open the connector page", "Microsoft Sentinel in the Azure portal, then <b>Data connectors</b>. Select "
          "<b>Abstract Security (Push, one-click lanes)</b> and <b>Open connector page</b>.",
          "Azure portal › Microsoft Sentinel › Configuration › Data connectors"),

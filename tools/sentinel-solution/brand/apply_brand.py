@@ -96,7 +96,9 @@ class Ctx:
         self.mark_uri = "data:image/svg+xml;base64," + base64.b64encode(svg).decode()
         # The mark as published in this template's own folder on the public mirror (None when no template is named).
         self.template = template
-        self.hosted_logo = hosted_logo_url(brand, template) if template else None
+        # A form with no template folder of its own (the CCF push package) names the folder whose published lockup it loads.
+        logo_folder = ((brand.get("forms") or {}).get("templates", {}).get(template) or {}).get("logoFolder", template)
+        self.hosted_logo = hosted_logo_url(brand, logo_folder) if template else None
         src = brand["marketplace"]["logoUrl"] if profile == "marketplace" else self.mark_uri
         self.icon_img = f'<img src="{src}" width="75px" height="75px">'
         # Content hub puts contentPackages.icon straight into an <img src>: an HTML <img> string there is a broken

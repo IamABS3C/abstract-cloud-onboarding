@@ -18,8 +18,9 @@ FORMS = sorted([*AZURE.glob("*/createUiDefinition.json"), *AZURE.glob("*/uiFormD
 
 
 def test_every_azure_form_is_listed():
-    # 9 createUiDefinition.json, 4 uiFormDefinition.json at wider scopes, and the solution's Template Spec form.
-    assert len(FORMS) == 14, [str(f.relative_to(AZURE)) for f in FORMS]
+    # 10 createUiDefinition.json (the discovery template gained one with the Sentinel wizards), 4 uiFormDefinition.json
+    # at wider scopes, and the solution's Template Spec form.
+    assert len(FORMS) == 15, [str(f.relative_to(AZURE)) for f in FORMS]
 
 
 def _basics(doc):

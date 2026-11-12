@@ -23,6 +23,12 @@ LINKS: dict[str, list[tuple[str, str]]] = {
         ("Plan costs and understand billing", "azure/sentinel/billing"),
         ("Reduce costs", "azure/sentinel/billing-reduce-costs"),
     ],
+    "builder": [
+        ("Deploy with Azure CLI and ARM templates", "azure/azure-resource-manager/templates/deploy-cli"),
+        ("Deploy with Azure PowerShell and ARM templates", "azure/azure-resource-manager/templates/deploy-powershell"),
+        ("Create a parameters file", "azure/azure-resource-manager/templates/parameter-files"),
+        ("The Deploy to Azure button", "azure/azure-resource-manager/templates/deploy-to-azure-button"),
+    ],
     "plan": [
         ("Ingest-time normalization (ASIM tables)", "azure/sentinel/normalization-ingest-time"),
         ("Which logs to send to the data lake", "azure/sentinel/datalake/sentinel-lake-log-ingestion-guidance"),

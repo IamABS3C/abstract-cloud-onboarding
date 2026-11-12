@@ -5,6 +5,10 @@ from pathlib import Path
 
 import pytest
 
+# The playbook's Builder tab renders tools.sentinel_wizards.export.dashboard_data(). Until that package exists, tests may use the
+# contract-shaped fixture (tools/sentinel_playbook/tests/fixtures/wizard-data.json); a real build never does.
+os.environ.setdefault("PB_WIZARD_FIXTURE", "1")
+
 from tools.templates import generate
 
 FIXTURES = Path(__file__).parent / "fixtures" / "templates"

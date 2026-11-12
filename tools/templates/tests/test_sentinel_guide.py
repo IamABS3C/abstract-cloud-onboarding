@@ -18,6 +18,7 @@ COPIES = {
     "all_fields.transform.txt": "templates/azure/_modules/sentinel/all_fields.transform.kql",
     "connect-abstract.sh": "templates/azure/azure-destination-sentinel-solution/scripts/connect-abstract.sh",
     "abstract-sentinel-push-connector.json": "tools/sentinel-ccf/push/mainTemplate.json",
+    "abstract-sentinel-push-connector.form.json": "tools/sentinel-ccf/push/createUiDefinition.json",
 }
 
 
