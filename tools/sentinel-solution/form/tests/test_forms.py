@@ -69,6 +69,43 @@ def main() -> int:
     check("uiFormDefinition is kind ResourceGroup with scope outputs", form["view"]["outputs"].get("kind") == "ResourceGroup"
           and "resourceGroupId" in form["view"]["outputs"] and "location" in form["view"]["outputs"])
 
+    # Every control a reference names exists, through its Section (a missing name stops the form, measured).
+    def refs_ok(doc) -> list:
+        p = doc["parameters"]
+        steps = {st["name"]: st["elements"] for st in p["steps"]}
+        bad = []
+        def walk_path(elements, path):
+            el = next((e for e in elements if e["name"] == path[0]), None)
+            if el is None:
+                return False
+            if el["type"] == "Microsoft.Common.Section" and len(path) > 1:
+                return walk_path(el["elements"], path[1:])
+            return True
+        for e in expressions(doc):
+            for m in re.finditer(r"steps\('(\w+)'\)((?:\.[\w-]+)+)", e):
+                path = m.group(2).strip(".").split(".")
+                if m.group(1) not in steps or not walk_path(steps[m.group(1)], path):
+                    bad.append(m.group(0))
+            for m in re.finditer(r"basics\('(\w+)'\)", e):
+                if not any(b["name"] == m.group(1) for b in p["basics"]):
+                    bad.append(m.group(0))
+        return sorted(set(bad))
+    bad = refs_ok(cuid)
+    check("every steps()/basics() reference names a real control", not bad, f"bad={bad[:8]}")
+    presets = sorted((CUID.parent / "forms").glob("createUiDefinition.*.json"))
+    check("five preset forms, one per fixed menu choice", len(presets) == 5, f"{[p.name for p in presets]}")
+    for pf in presets:
+        doc = json.loads(pf.read_text())
+        outs = set(doc["parameters"]["outputs"])
+        bad = refs_ok(doc)
+        text = pf.read_text()
+        check(f"{pf.name}: outputs are template parameters, references resolve, the menu is fixed",
+              outs <= template and not bad and "basics('choice')" not in text
+              and {"deployDataPlane", "deployContent", "deployDiscovery"} <= outs,
+              f"unknown={sorted(outs - template)} bad={bad[:5]}")
+        called_p = {m for c in (strip_strings(e) for e in expressions(doc)) for m in re.findall(r"([A-Za-z_][A-Za-z0-9_]*)\s*\(", c)}
+        check(f"{pf.name}: only documented form functions", called_p <= KNOWN, f"unknown={sorted(called_p - KNOWN)}")
+
     exprs = list(expressions(cuid)) + list(expressions(form))
     code = [strip_strings(e) for e in exprs]
     called = {m for c in code for m in re.findall(r"([A-Za-z_][A-Za-z0-9_]*)\s*\(", c)}
@@ -83,7 +120,13 @@ def main() -> int:
     # What, when, consequence and portal path on every control a customer fills in. The selector's tips are per sub-field.
     skip_types = {"Microsoft.Solutions.ArmApiControl", "Microsoft.Common.TextBlock", "Microsoft.Common.InfoBox", "Microsoft.Common.ServicePrincipalSelector"}
     missing = []
-    for el in cuid["parameters"]["basics"] + [e for st in cuid["parameters"]["steps"] for e in st["elements"]]:
+    def flat(els):
+        for el in els:
+            if el["type"] == "Microsoft.Common.Section":
+                yield from flat(el["elements"])
+            else:
+                yield el
+    for el in flat(cuid["parameters"]["basics"] + [e for st in cuid["parameters"]["steps"] for e in st["elements"]]):
         if el["type"] in skip_types or (el["name"].startswith("no") and el["name"].endswith("Block")):
             continue
         tip = (el.get("toolTip") or "").lower()

@@ -36,6 +36,7 @@ def _brand(doc):
     import apply_brand
     return apply_brand.brand_document(doc, template=SOLUTION.name)
 TEMPLATE_SPEC = SOLUTION / "content" / "template-spec"
+PRESETS = SOLUTION / "forms"  # one form per menu choice, the choice fixed and its unused tabs left out
 
 # ---------------------------------------------------------------------------------------------------------------
 # Placeholders, resolved per format by render():
@@ -46,7 +47,69 @@ B = lambda name: f"@B:{name}@"  # noqa: E731
 RGID = "concat('/subscriptions/', @SUB@, '/resourceGroups/', @RGNAME@)"
 WS_ROWS = f"coalesce({B('wsApi')}.data, parse('[]'))"
 SENTINEL_ROWS = f"filter({WS_ROWS}, (w) => equals(w.sentinel, 'yes'))"
-IS_NEW_WS = f"equals({B('workspaceMode')}, 'new')"
+# ---------------------------------------------------------------------------------------------------------------
+# The setup menu on Basics. Each choice turns parts of the solution on; the tabs of a part that is off show one line
+# and nothing else, because `visible` on a whole step is ignored by the portal (measured in the sandbox 2026-11-11).
+# A preset form (forms/createUiDefinition.<choice>.json) fixes the choice and leaves out the tabs it does not use.
+# ---------------------------------------------------------------------------------------------------------------
+CHOICES = [  # (value, label, what it deploys)
+    ("discovery-only", "Discovery only",
+     "Runs the read-only Sentinel discovery inventory against a workspace in this resource group and writes the report to a "
+     "storage account you own. It creates a managed identity with read-only roles, a storage account and two short "
+     "deployment scripts, and changes nothing in the workspace. It takes 5 to 15 minutes."),
+    ("dataplane", "Data plane only",
+     "Creates the ingestion path Abstract sends to: the workspace (new or yours), the Data Collection Endpoint, the "
+     "AbstractEventLogs_CL table, the Data Collection Rule, and Monitoring Metrics Publisher for the Abstract app on that "
+     "rule only. Optional routes into the Microsoft ASIM tables, a data-lake table and vendor tables."),
+    ("content", "Content only",
+     "Installs the Abstract content into a workspace that already has the data plane from an earlier deployment: the data "
+     "connector page, the ASim_AbstractEvent parser, analytics rules (installed disabled), hunting queries, workbooks, "
+     "playbooks and automation rules."),
+    ("dataplane-content", "Data plane + content (recommended)",
+     "The data plane and the content in one deployment. The usual first install."),
+    ("everything", "Everything",
+     "The data plane, the content, and the read-only discovery inventory of the workspace, in one deployment."),
+    ("custom", "Custom",
+     "Tick the parts to deploy below."),
+]
+CHOICE_LABEL = {v: l for v, l, _ in CHOICES}
+CHOICE_TEXT = {v: t for v, _, t in CHOICES}
+DEFAULT_CHOICE = "dataplane-content"
+CH = B("choice")
+
+
+def _is(*values: str) -> str:
+    return "or(" + ", ".join(f"equals({CH}, '{v}')" for v in values) + ")" if len(values) > 1 else f"equals({CH}, '{values[0]}')"
+
+
+DP_ON = f"or({_is('dataplane', 'dataplane-content', 'everything')}, and({_is('custom')}, {B('partDataPlane')}))"
+CT_ON = f"or({_is('content', 'dataplane-content', 'everything')}, and({_is('custom')}, {B('partContent')}))"
+DS_ON = f"or({_is('discovery-only', 'everything')}, and({_is('custom')}, {B('partDiscovery')}))"
+ADV_ON = f"equals({B('depth')}, 'all')"
+# Which part each tab belongs to, and which choices switch that part on (for the preset forms).
+PART_OF_STEP = {"app": "dp", "collection": "dp", "asim": "dp", "lake": "dp", "vendors": "dp",
+                "content": "ct", "playbooks": "ct", "discovery": "ds"}
+PART_EXPR = {"dp": DP_ON, "ct": CT_ON, "ds": DS_ON}
+PARTS_BY_CHOICE = {"discovery-only": {"ds"}, "dataplane": {"dp"}, "content": {"ct"}, "dataplane-content": {"dp", "ct"},
+                   "everything": {"dp", "ct", "ds"}}
+# Controls hidden until "Show every setting": tuning a first install does not need. Each output that reads one is sent as
+# the template default while it is hidden, so a hidden control can never change what is deployed.
+ADVANCED = {"workspaceRetentionDays", "tags", "customTablePlan", "customTableRetentionDays", "enableDcrErrorLogs",
+            "lakeRetentionDays", "excludeNativeVendorsFromAsim", "deployDataConnectors", "deployParsers",
+            "deployHuntingQueries", "deployWorkbooks", "deployDiscoveryWorkbook", "deployAutomationRules", "baseUrlChoice",
+            "lookbackHours", "discoveryDeviceDays", "discoveryProfileTopTables", "discoverySkipRuleQueryText",
+            "discoverySkipContentQueryText", "discoveryDeployWorkbook", "discoveryStorageAccountName",
+            "discoveryAssignSubscriptionReader", "discoveryGrantDeployerBlobRead", "discoveryRbacWaitMinutes"}
+# Output -> the advanced control it reads (outputs that read only advanced controls fall back to the template default).
+ADVANCED_OUTPUTS = {"workspaceRetentionDays", "tags", "customTablePlan", "customTableRetentionDays", "enableDcrErrorLogs",
+                    "lakeRetentionDays", "excludeNativeVendorsFromAsim", "deployDataConnectors", "deployParsers",
+                    "deployHuntingQueries", "deployWorkbooks", "deployDiscoveryWorkbook", "deployAutomationRules",
+                    "abstractBaseUrl", "lookbackHours", "discoveryDeviceDays", "discoveryProfileTopTables",
+                    "discoverySkipRuleQueryText", "discoverySkipContentQueryText", "discoveryDeployWorkbook",
+                    "discoveryStorageAccountName", "discoveryAssignSubscriptionReader", "discoveryGrantDeployerBlobRead",
+                    "discoveryRbacWaitMinutes"}
+
+IS_NEW_WS = f"and({DP_ON}, equals({B('workspaceMode')}, 'new'))"
 WS_NAME = f"if({IS_NEW_WS}, {B('workspaceNameNew')}, {B('workspaceExisting')})"
 # first() of an empty array is null, and a member of null stops the whole form ("Root object is null in path reference"),
 # measured in the sandbox 2026-11-08. Every looked-up row is therefore coalesced to an empty object.
@@ -251,13 +314,13 @@ def build() -> tuple[list, list, dict, str]:
     )
     basics = [
         textblock("intro",
-                  "One deployment sets up everything Abstract needs to deliver data into Microsoft Sentinel: the Log "
-                  "Analytics workspace (new or yours), the Data Collection Endpoint and Rule Abstract sends to, the "
-                  "AbstractEventLogs_CL table, optional routes into Microsoft's ASIM tables, a data-lake table and "
-                  "vendor tables, and the Abstract content package (data connector tile, parser, analytics rules, "
-                  "hunting queries, workbooks, playbooks and automation rules). Have ready: Contributor and User Access "
-                  "Administrator (or Owner) on the resource group, and the Abstract app registration if Abstract has "
-                  "already given you one."),
+                  "Pick what to set up below, and the form shows only the tabs and fields that choice needs. The full set "
+                  "is the Log Analytics workspace (new or yours), the Data Collection Endpoint and Rule Abstract sends to, "
+                  "the AbstractEventLogs_CL table, optional routes into the Microsoft ASIM tables, a data-lake table and "
+                  "vendor tables, the Abstract content (data connector page, parser, analytics rules, hunting queries, "
+                  "workbooks, playbooks and automation rules) and the read-only discovery inventory. Have ready: "
+                  "Contributor and User Access Administrator (or Owner) on the resource group, and the Abstract app "
+                  "registration if Abstract has already given you one."),
         api("wsApi", arg_post(ws_query)),
         options("workspaceMode", "Log Analytics workspace",
                 "What: the Microsoft Sentinel workspace Abstract writes to. When: choose 'Create new' for a fresh "
@@ -265,7 +328,7 @@ def build() -> tuple[list, list, dict, str]:
                 "that already runs Microsoft Sentinel. Consequence: an existing workspace is never modified (its "
                 "retention, pricing tier and other tables are left alone). It must be in the resource group chosen "
                 "above. Find yours: Azure portal > Microsoft Sentinel > the workspace > Overview > Resource group.",
-                [("Create new", "new"), ("Use existing", "existing")], "Create new"),
+                [("Create new", "new"), ("Use existing", "existing")], "Create new", visible=f"[{DP_ON}]"),
         textbox("workspaceNameNew", "New workspace name",
                 "What: the name of the new Log Analytics workspace. When: leave empty and the deployment names it "
                 "abstract-sentinel-<unique suffix>. Consequence: the name cannot be changed later. 4 to 63 letters, "
@@ -413,7 +476,7 @@ def build() -> tuple[list, list, dict, str]:
                 "existing' to re-run over the endpoint an earlier run created. Consequence: choosing an existing "
                 "endpoint re-applies this template's settings to it (public network access Enabled, these tags); "
                 "other rules that use it keep working. Portal: Monitor > Settings > Data Collection Endpoints.",
-                [("Create new", "new"), ("Use existing", "existing")], "Create new"),
+                [("Create new", "new"), ("Use existing", "existing")], "Create new", visible=f"[{DP_ON}]"),
         textbox("dceNameNew", "New endpoint name",
                 "What: the name of the new Data Collection Endpoint. Consequence: the endpoint's URL, which you enter in "
                 "Abstract, is derived from it. 3 to 44 letters, digits and hyphens.",
@@ -440,7 +503,7 @@ def build() -> tuple[list, list, dict, str]:
                 "solution created. Consequence: deploying REPLACES the rule's stream declarations, destinations and "
                 "dataflows with this solution's, and keeps its immutable ID, so Abstract keeps sending without a change. "
                 "Portal: Monitor > Settings > Data Collection Rules.",
-                [("Create new", "new"), ("Use existing", "existing")], "Create new"),
+                [("Create new", "new"), ("Use existing", "existing")], "Create new", visible=f"[{DP_ON}]"),
         textbox("dcrNameNew", "New rule name",
                 "What: the name of the new Data Collection Rule. Consequence: its immutable ID (an output of the "
                 "deployment) is what you enter in Abstract as Data Collection Rule ID. 3 to 64 characters.",
@@ -630,8 +693,11 @@ def build() -> tuple[list, list, dict, str]:
     ]
 
     # -------------------------------------------------------------------------------------------- Content
-    abstract_pkg = SAFE(f"first(filter({pkgs}, (p) => equals(p.properties.displayName, '{ABSTRACT_PACKAGE_NAME}')))")
+    # The Content tab reads the package list itself, so a preset form without the Vendor tables tab still works.
+    pkgs_ct = "coalesce(steps('content').pkgApi.value, parse('[]'))"
+    abstract_pkg = SAFE(f"first(filter({pkgs_ct}, (p) => equals(p.properties.displayName, '{ABSTRACT_PACKAGE_NAME}')))")
     content = [
+        api("pkgApi", {"method": "GET", "path": pkg_get}),
         textblock("contentInfo",
                   "The deployment always registers the Abstract package and its content templates, so Content hub lists "
                   "them under 'Abstract Security for Microsoft Sentinel'. Choose which items to install now, and which analytics "
@@ -670,11 +736,6 @@ def build() -> tuple[list, list, dict, str]:
         checkbox("deployDiscoveryWorkbook", "Workbook: Sentinel Discovery",
                  "What: a workbook that inventories the workspace's tables, connectors and ingestion so you can see "
                  "what Abstract could take over. Portal: Microsoft Sentinel > Workbooks > My workbooks."),
-        checkbox("deployDiscovery", "Sentinel Discovery run (optional)",
-                 "What: runs the read-only Sentinel inventory against this workspace from a managed identity and writes a report to a "
-                 "storage account in this resource group. When: turn it on if you want the report now; it adds read-only roles and "
-                 "runs for 5 to 15 minutes. Consequence: a new identity, storage account and two short container runs. Portal: Storage "
-                 "accounts > the absdisc account > Containers > sentinel-discovery.", default=False),
         checkbox("deployAutomationRules", "Automation rule: tag and prioritise Abstract incidents",
                  "What: labels incidents raised by this solution's rules. Consequence: none until it is turned on below."),
         checkbox("enableAutomationRules", "Turn the automation rules on",
@@ -827,7 +888,6 @@ def build() -> tuple[list, list, dict, str]:
         "deployHuntingQueries": "[steps('content').deployHuntingQueries]",
         "deployWorkbooks": "[steps('content').deployWorkbooks]",
         "deployDiscoveryWorkbook": "[steps('content').deployDiscoveryWorkbook]",
-        "deployDiscovery": "[steps('content').deployDiscovery]",
         "deployAutomationRules": "[steps('content').deployAutomationRules]",
         "enabledAnalyticsRules": "[if(steps('content').deployAnalyticsRules, coalesce(steps('content').enabledAnalyticsRules, parse('[]')), parse('[]'))]",
         "enableAutomationRules": "[steps('content').enableAutomationRules]",
@@ -854,6 +914,242 @@ def build() -> tuple[list, list, dict, str]:
 
 
 # ---------------------------------------------------------------------------------------------------------------
+# The setup menu, the setup depth, the discovery tab, and the preset forms
+# ---------------------------------------------------------------------------------------------------------------
+def _template_params() -> dict:
+    return json.loads((SOLUTION / "azuredeploy.json").read_text())["parameters"]
+
+
+def _literal(value) -> str:
+    """A template default written as a form expression."""
+    if isinstance(value, bool):
+        return "bool('true')" if value else "bool('false')"
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, (dict, list)):
+        return "parse('" + json.dumps(value, separators=(",", ":")) + "')"
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+def slider(name, label, sub, lo, hi, default, tip, visible=True):
+    return {"name": name, "type": "Microsoft.Common.Slider", "label": label, "subLabel": sub, "min": lo, "max": hi,
+            "defaultValue": default, "showStepMarkers": False, "toolTip": tip, "visible": visible}
+
+
+DISC_TIP = {  # what, when, consequence and portal path, the form's tooltip standard
+    "discoveryDays": "What: how many days back discovery reads table volume, ingestion health, agents and rule activity, 1 to 90. "
+                     "When: 30 days evens out weekly patterns; use 7 to 14 on a very busy workspace. Consequence: a longer window "
+                     "makes the queries slower and scans more data. Portal: the report's header states the window it used.",
+    "discoveryDeviceDays": "What: the window for the CEF and Syslog sender breakdowns, 1 to 7 days. When: leave at 1 unless "
+                           "senders vary by weekday. Consequence: these scan the raw CommonSecurityLog and Syslog tables, so each "
+                           "extra day adds query time and cost on a busy workspace. Portal: Log Analytics workspace > Tables "
+                           "shows those tables' size.",
+    "discoveryProfileTopTables": "What: how many of the largest Analytics-plan tables discovery breaks down by two columns, 0 to "
+                                 "50. When: raise it to profile more of a long tail of tables; 0 turns the breakdown off. "
+                                 "Consequence: each table adds one query. Portal: Log Analytics workspace > Tables, sorted by size.",
+    "discoverySkipRuleQueryText": "What: leaves the KQL text of analytics rules out of the output; which rule reads which table "
+                                  "is still recorded. When: your policy does not allow detection logic in a file, even in your "
+                                  "own storage account. Consequence: the report cannot show rule logic. Portal: Microsoft "
+                                  "Sentinel > Analytics lists the rules.",
+    "discoverySkipContentQueryText": "What: leaves the KQL text of functions, hunting queries and saved searches out of the "
+                                     "output; which content reads which table is still recorded. When: the same policy as for "
+                                     "rule text. Consequence: the report cannot show that logic. Portal: Microsoft Sentinel > "
+                                     "Hunting, and Logs > Functions.",
+    "discoveryDeployWorkbook": "What: installs the discovery template's own inventory workbook as well. When: leave off; the "
+                               "Content tab already installs the Sentinel Discovery workbook. Consequence: on, you get two "
+                               "workbooks showing the same inventory. Portal: Microsoft Sentinel > Workbooks > My workbooks.",
+    "discoveryAssignSubscriptionReader": "What: gives the discovery identity Reader on this subscription, so it can list data "
+                                         "collection rules, endpoints, Sentinel workbooks and playbooks. When: keep on unless "
+                                         "policy forbids subscription-wide Reader. Consequence: off, those areas are recorded as "
+                                         "not read and the report has gaps. Portal: Subscriptions > the subscription > Access "
+                                         "control (IAM).",
+    "discoveryGrantDeployerBlobRead": "What: gives you, the person deploying, Storage Blob Data Reader on the report container. "
+                                      "When: keep on. Consequence: shared keys are off on the storage account, so without it even "
+                                      "an Owner cannot open the report until someone grants a data role. Portal: Storage accounts "
+                                      "> the account > Access control (IAM).",
+    "discoveryStorageAccountName": "What: the storage account the report is written to, 3 to 24 lowercase letters and digits, "
+                                   "unique in Azure. When: set it to follow a naming standard; empty generates one. Consequence: "
+                                   "the account is created with public blob access and shared-key access off. Portal: Storage "
+                                   "accounts > the account > Containers > sentinel-discovery. Example: abstractdiscovery01.",
+    "discoveryRbacWaitMinutes": "What: how long discovery waits for its new role assignments to take effect before failing, 1 to "
+                                "45 minutes. When: raise it if a run failed with an authorization error right after the roles "
+                                "were granted. Consequence: the wait only lasts until the roles work. Portal: Resource groups > "
+                                "this group > Deployments shows the run.",
+    "discoverySendToAbstract": "What: sends a copy of the output to Abstract. Exactly two files leave your tenant over HTTPS: "
+                               "inventory.zip and report.html. When: only when Abstract asked for it and gave you a SAS URL. "
+                               "Consequence: off keeps everything in your storage account. Portal: the copy goes to the "
+                               "container the SAS URL names.",
+    "discoveryAbstractSasUrl": "What: the HTTPS SAS URL of the container Abstract gave you, with write permission on that "
+                               "container only. When: only with the copy to Abstract turned on. Consequence: a wrong or expired "
+                               "URL fails the upload at the end of the run; the report in your account is still written. "
+                               "Portal: none; Abstract sends it to you.",
+}
+
+
+def discovery_step() -> list:
+    p = _template_params()
+    d = lambda n: p[n]["defaultValue"]  # noqa: E731
+    return [
+        info("discoveryInfo",
+             "Discovery is read-only. It reads the workspace's tables, ingestion volume, connectors, data collection rules, "
+             "analytics rules, hunting queries, workbooks and playbooks, and writes a zip, one CSV per area and a "
+             "self-contained HTML report to a storage account in this resource group. It creates a user-assigned managed "
+             "identity with read-only roles (Log Analytics Reader on the workspace, Reader on the subscription unless you "
+             "turn that off), the storage account and two short deployment scripts, and runs for 5 to 15 minutes. Nothing "
+             "in the workspace changes. Find the report afterwards: Storage accounts > the account > Containers > "
+             "sentinel-discovery."),
+        slider("discoveryDays", "Look-back window", "days", 1, 90, d("discoveryDays"), DISC_TIP["discoveryDays"]),
+        slider("discoveryDeviceDays", "Sender breakdown window", "days", 1, 7, d("discoveryDeviceDays"), DISC_TIP["discoveryDeviceDays"]),
+        slider("discoveryProfileTopTables", "Largest tables to profile", "tables", 0, 50, d("discoveryProfileTopTables"),
+               DISC_TIP["discoveryProfileTopTables"]),
+        checkbox("discoverySkipRuleQueryText", "Leave analytics rule KQL out of the output", DISC_TIP["discoverySkipRuleQueryText"],
+                 default=d("discoverySkipRuleQueryText")),
+        checkbox("discoverySkipContentQueryText", "Leave function, hunting and saved-search KQL out of the output",
+                 DISC_TIP["discoverySkipContentQueryText"], default=d("discoverySkipContentQueryText")),
+        checkbox("discoveryDeployWorkbook", "Also install the discovery template's inventory workbook",
+                 DISC_TIP["discoveryDeployWorkbook"], default=d("discoveryDeployWorkbook")),
+        checkbox("discoveryAssignSubscriptionReader", "Grant the discovery identity Reader on this subscription",
+                 DISC_TIP["discoveryAssignSubscriptionReader"], default=d("discoveryAssignSubscriptionReader")),
+        checkbox("discoveryGrantDeployerBlobRead", "Let me open the report (Storage Blob Data Reader for the deployer)",
+                 DISC_TIP["discoveryGrantDeployerBlobRead"], default=d("discoveryGrantDeployerBlobRead")),
+        textbox("discoveryStorageAccountName", "Report storage account name", DISC_TIP["discoveryStorageAccountName"],
+                placeholder="Leave empty to generate a name",
+                validations=[{"regex": "^$|^[a-z0-9]{3,24}$", "message": "3 to 24 lowercase letters and digits, or empty."}]),
+        slider("discoveryRbacWaitMinutes", "Wait for new roles", "minutes", 1, 45, d("discoveryRbacWaitMinutes"),
+               DISC_TIP["discoveryRbacWaitMinutes"]),
+        checkbox("discoverySendToAbstract", "Send a copy of the output to Abstract", DISC_TIP["discoverySendToAbstract"],
+                 default=d("discoverySendToAbstract")),
+        {"name": "discoveryAbstractSasUrl", "type": "Microsoft.Common.PasswordBox",
+         "label": {"password": "SAS URL from Abstract", "confirmPassword": "Confirm the SAS URL"},
+         "toolTip": DISC_TIP["discoveryAbstractSasUrl"] + " It is a secret: anyone holding it can write to that container until it expires.",
+         "constraints": {"required": True, "regex": "^https://", "validationMessage": "An https:// SAS URL, as Abstract gave it."},
+         "options": {"hideConfirmation": False}, "visible": "[steps('discovery').discoverySendToAbstract]"},
+    ]
+
+
+def _and_visible(el: dict, cond: str) -> None:
+    v = el.get("visible", True)
+    if v is True:
+        el["visible"] = f"[{cond}]"
+    elif v is False:
+        return
+    else:
+        el["visible"] = f"[and({v[1:-1]}, {cond})]"
+
+
+def apply_menu(basics: list, steps: list, outputs: dict) -> tuple[list, list, dict]:
+    """Put the setup menu and depth on Basics, wrap each tab in a Section its part shows, hide advanced controls, and send
+    template defaults for anything hidden."""
+    params = _template_params()
+    p_default = {k: v.get("defaultValue") for k, v in params.items()}
+
+    # An escaped quote ('') inside a Basics expression stops the sandbox before the form opens
+    # ("convertBasicsLocSubRGFunctions", measured 2026-11-12), so the menu texts must not contain an apostrophe.
+    assert not [v for v, _, t in CHOICES if "'" in t], "CHOICES text must not contain an apostrophe"
+    menu_text = "[" + "".join(f"if({_is(v)}, '{t.replace(chr(39), chr(39) * 2)}', " for v, _, t in CHOICES[:-1]) + \
+        f"'{CHOICES[-1][2]}'" + ")" * (len(CHOICES) - 1) + "]"
+    menu = [
+        options("choice", "What do you want to set up?",
+                "What: picks the parts of Abstract Security for Microsoft Sentinel this deployment sets up. Every tab and field "
+                "the choice does not use is hidden, and its part is not deployed. When: 'Data plane + content' is the usual "
+                "first install; 'Discovery only' inventories an existing workspace without changing it; 'Content only' adds "
+                "the content to a workspace whose data plane an earlier deployment created; 'Custom' lets you tick the parts. "
+                "Consequence: you can run the deployment again later with another choice; parts already deployed are kept. "
+                "Portal: Resource groups > this group > Deployments lists each run.",
+                [(l, v) for v, l, _ in CHOICES], CHOICE_LABEL[DEFAULT_CHOICE]),
+        info("choiceInfo", menu_text),
+        checkbox("partDataPlane", "Data plane (workspace, endpoint, rule, tables, role for the Abstract app)",
+                 "What: the ingestion path Abstract sends to. When: on for a first install. Consequence: off, the workspace "
+                 "must already exist in this resource group. Portal: Monitor > Data Collection Rules.",
+                 default=True, visible=f"[{_is('custom')}]"),
+        checkbox("partContent", "Content (connector page, parser, rules, hunting queries, workbooks, playbooks)",
+                 "What: the Microsoft Sentinel content for Abstract data. When: on unless you only want the data plane. "
+                 "Consequence: its analytics rules read AbstractEventLogs_CL, so the data plane must exist in the workspace. "
+                 "Portal: Microsoft Sentinel > Content hub.", default=True, visible=f"[{_is('custom')}]"),
+        checkbox("partDiscovery", "Discovery inventory (read-only, 5 to 15 minutes)",
+                 "What: the read-only inventory of the workspace, written to a storage account you own. When: on to get the "
+                 "report with this deployment. Consequence: adds read-only roles and runs for 5 to 15 minutes. Portal: "
+                 "Storage accounts > the account > Containers > sentinel-discovery.", default=False,
+                 visible=f"[{_is('custom')}]"),
+        blocker("noPartBlock", "Pick at least one part", "Tick at least one part, or choose another option above.",
+                f"[and({_is('custom')}, not(or({B('partDataPlane')}, {B('partContent')}, {B('partDiscovery')})))]"),
+        options("depth", "How much to show",
+                "What: 'Recommended settings' shows only what a first install needs and uses Abstract's defaults for the "
+                "rest; 'Show every setting' shows every option (retention, table plans, individual content switches, "
+                "discovery tuning). When: keep the recommended view unless you have a reason to tune. Consequence: a hidden "
+                "setting always sends its default, so switching back never deploys a value you set by mistake. Portal: every "
+                "setting is also described in the template's README.",
+                [("Recommended settings", "recommended"), ("Show every setting", "all")], "Recommended settings"),
+    ]
+    basics = basics[:1] + menu + basics[1:]
+    for el in basics:
+        if el["name"] in ADVANCED:
+            _and_visible(el, ADV_ON)
+
+    steps = steps + [{"name": "discovery", "label": "Discovery", "elements": discovery_step()}]
+    wrapped = []
+    for st in steps:
+        for el in st["elements"]:
+            if el["name"] in ADVANCED:
+                _and_visible(el, ADV_ON)
+        part = PART_EXPR[PART_OF_STEP[st["name"]]]
+        section = {"name": f"on_{st['name']}", "type": "Microsoft.Common.Section", "label": st["label"],
+                   "elements": st["elements"], "visible": f"[{part}]"}
+        note = textblock(f"off_{st['name']}",
+                         f"Not used by what you chose on Basics, so nothing on this tab is deployed. Go to Review + create, "
+                         f"or go back to Basics and change the choice.", visible=f"[not({part})]")
+        wrapped.append({"name": st["name"], "label": st["label"], "elements": [section, note]})
+
+    outputs = dict(outputs)
+    outputs["deployDataPlane"] = f"[{DP_ON}]"
+    outputs["deployContent"] = f"[{CT_ON}]"
+    outputs["deployDiscovery"] = f"[{DS_ON}]"
+    for name in ("discoveryDays", "discoveryDeviceDays", "discoveryProfileTopTables", "discoverySkipRuleQueryText",
+                 "discoverySkipContentQueryText", "discoveryDeployWorkbook", "discoveryAssignSubscriptionReader",
+                 "discoveryGrantDeployerBlobRead", "discoveryRbacWaitMinutes", "discoverySendToAbstract"):
+        outputs[name] = f"[steps('discovery').{name}]"
+    outputs["discoveryStorageAccountName"] = "[coalesce(steps('discovery').discoveryStorageAccountName, '')]"
+    outputs["discoveryAbstractSasUrl"] = "[if(steps('discovery').discoverySendToAbstract, steps('discovery').discoveryAbstractSasUrl, '')]"
+    for name in ADVANCED_OUTPUTS:
+        inner = outputs[name][1:-1]
+        outputs[name] = f"[if({ADV_ON}, {inner}, {_literal(p_default[name])})]"
+
+    # Every reference to a tab's control now goes through its Section.
+    names = "|".join(PART_OF_STEP)
+    rx = re.compile(r"steps\('(" + names + r")'\)\.(?!on_)")
+    fix = lambda node: rx.sub(lambda m: f"steps('{m.group(1)}').on_{m.group(1)}.", node)  # noqa: E731
+
+    def walk(node):
+        if isinstance(node, dict):
+            return {k: walk(v) for k, v in node.items()}
+        if isinstance(node, list):
+            return [walk(v) for v in node]
+        return fix(node) if isinstance(node, str) else node
+
+    return walk(basics), walk(wrapped), walk(outputs)
+
+
+def preset(cuid: dict, choice: str) -> dict:
+    """The form with the menu fixed to one choice and the tabs that choice does not use left out."""
+    doc = json.loads(json.dumps(cuid))
+    parts = PARTS_BY_CHOICE[choice]
+    p = doc["parameters"]
+    drop_steps = {name for name, part in PART_OF_STEP.items() if part not in parts}
+    menu_names = {"choice", "choiceInfo", "partDataPlane", "partContent", "partDiscovery", "noPartBlock"}
+    at = next(i for i, e in enumerate(p["basics"]) if e["name"] == "choice")
+    p["basics"] = [e for e in p["basics"] if e["name"] not in menu_names]
+    p["basics"].insert(at, info("choiceInfo", f"This wizard sets up: {CHOICE_LABEL[choice]}. {CHOICE_TEXT[choice]}"))
+    p["steps"] = [st for st in p["steps"] if st["name"] not in drop_steps]
+    p["outputs"] = {k: v for k, v in p["outputs"].items()
+                    if not any(f"steps('{n}')" in v for n in drop_steps)}
+    text = json.dumps(doc, ensure_ascii=False)
+    text = text.replace("basics('choice')", f"'{choice}'")
+    for part in ("partDataPlane", "partContent", "partDiscovery"):
+        text = text.replace(f"basics('{part}')", "bool('false')")
+    return json.loads(text)
+
+
+# ---------------------------------------------------------------------------------------------------------------
 # Rendering per format
 # ---------------------------------------------------------------------------------------------------------------
 SCOPE = {
@@ -874,7 +1170,7 @@ def resolve(obj, fmt: str):
             obj = obj.replace(k, v)
         obj = re.sub(r"@B:(\w+)@", (lambda m: f"basics('{m.group(1)}')") if fmt == "cuid" else (lambda m: f"steps('basics').{m.group(1)}"), obj)
         # A lookup answered by the no-op path has no properties, so every properties read gets a filled-in fallback (defensive).
-        obj = re.sub(r"(steps\('\w+'\)\.(?:tableApi|lakeApi|tbl_\w+))\.properties\.",
+        obj = re.sub(r"(steps\('\w+'\)\.(?:on_\w+\.)?(?:tableApi|lakeApi|tbl_\w+))\.properties\.",
                      lambda m: f"coalesce({m.group(1)}.properties, parse('{{\"plan\":\"\",\"retentionInDays\":0,\"totalRetentionInDays\":0}}')).", obj)
         return obj
     return obj
@@ -882,6 +1178,7 @@ def resolve(obj, fmt: str):
 
 def render() -> tuple[dict, dict]:
     basics, steps, outputs, description = build()
+    basics, steps, outputs = apply_menu(basics, steps, outputs)
     cuid = {
         "$schema": "https://schema.management.azure.com/schemas/0.1.2-preview/CreateUIDefinition.MultiVm.json#",
         "handler": "Microsoft.Azure.CreateUIDef",
@@ -967,8 +1264,9 @@ def installer(form: dict) -> dict:
 
 def main(check: bool = False) -> int:
     cuid, form = render()
-    docs = ((SOLUTION / "createUiDefinition.json", cuid), (TEMPLATE_SPEC / "uiFormDefinition.json", form),
-            (TEMPLATE_SPEC / "templateSpec.installer.json", installer(form)))
+    docs = [(SOLUTION / "createUiDefinition.json", cuid), (TEMPLATE_SPEC / "uiFormDefinition.json", form),
+            (TEMPLATE_SPEC / "templateSpec.installer.json", installer(form))]
+    docs += [(PRESETS / f"createUiDefinition.{c}.json", preset(cuid, c)) for c in PARTS_BY_CHOICE]
     stale = 0
     for path, doc in docs:
         text = json.dumps(_brand(doc), indent=2, ensure_ascii=False) + "\n"
