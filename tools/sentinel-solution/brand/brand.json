@@ -252,7 +252,12 @@
     "logoFile": "abstract-logo-white.svg",
     "logoAsset": "assets/abstract-logo-white.svg",
     "plateStyle": "background:#060608;padding:8px 12px;border-radius:6px",
-    "note": "Wordmark surfaces (form Basics headers, workbook headers) load the official white lockup, published byte for byte in each Azure template folder, on a #060608 plate set by CSS, so it reads on the portal's light and dark themes (inline style measured to survive in forms and workbooks, 2026-11-08). Square icon slots (Content hub icon, connector tile logo) keep the mark as a data URI. tools.templates.links MIRROR and BRANCH must match rawBase (tested)."
+    "note": "Wordmark surfaces (form Basics headers, workbook headers) load the official white lockup, published byte for byte in each Azure template folder, on a #060608 plate set by CSS, so it reads on the portal's light and dark themes (inline style measured to survive in forms and workbooks, 2026-11-08). Square icon slots (Content hub icon, connector tile logo) keep the mark as a data URI. tools.templates.links MIRROR and BRANCH must match rawBase (tested).",
+    "formLogoFile": "abstract-logo-black.svg",
+    "formLogoAsset": "assets/abstract-logo-black.svg",
+    "formLogoHeight": 64,
+    "formPlateStyle": "background:#FFFFFF;padding:10px 16px;border-radius:6px",
+    "formNote": "Azure portal forms (Deploy to Azure) open with the official lockup for light backgrounds on a white plate at 64 px (Matt, 2026-11-12: the white-background logo, larger). The plate keeps it legible in the portal's dark theme. Workbook headers keep the white lockup on the dark plate."
   },
   "forms": {
     "note": "Every Azure portal form (createUiDefinition.json, uiFormDefinition.json, and the Template Spec form) opens its Basics step with the hosted mark, this title and this paragraph, and ends it with the support InfoBox. title is the template.yml title (tested); description is the brand tagline and the template.yml summary, both already factual. apply_brand.py --forms <templates/azure> rebrands the authored forms; build_forms.py does the generated ones.",

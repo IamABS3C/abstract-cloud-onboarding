@@ -99,6 +99,8 @@ class Ctx:
         # A form with no template folder of its own (the CCF push package) names the folder whose published lockup it loads.
         logo_folder = ((brand.get("forms") or {}).get("templates", {}).get(template) or {}).get("logoFolder", template)
         self.hosted_logo = hosted_logo_url(brand, logo_folder) if template else None
+        # Portal forms load the lockup for light backgrounds from the same folder (hosting.formLogoFile).
+        self.form_logo_url = hosted_logo_url(brand, logo_folder, brand["hosting"]["formLogoFile"]) if template else None
         src = brand["marketplace"]["logoUrl"] if profile == "marketplace" else self.mark_uri
         self.icon_img = f'<img src="{src}" width="75px" height="75px">'
         # Content hub puts contentPackages.icon straight into an <img src>: an HTML <img> string there is a broken
@@ -116,8 +118,8 @@ class Ctx:
         self.skips.append((sid, str(file), why))
 
 
-def hosted_logo_url(brand, template):
-    return brand["hosting"]["rawBase"] + template + "/" + brand["hosting"]["logoFile"]
+def hosted_logo_url(brand, template, file=None):
+    return brand["hosting"]["rawBase"] + template + "/" + (file or brand["hosting"]["logoFile"])
 
 
 def wordmark_img(brand, url):
@@ -313,7 +315,11 @@ LEGACY_FORM_LINES = re.compile(r'(?m)^(?:\*\*Abstract Security\*\* — the Secur
 
 
 def form_logo(ctx):
-    return wordmark_img(ctx.b, ctx.hosted_logo)
+    """Portal forms: the lockup for light backgrounds on a white plate, larger than the workbook wordmark (brand.json
+    hosting.form*). The plate keeps it legible on the portal's dark theme."""
+    h = ctx.b["hosting"]
+    return (f'<img src="{ctx.form_logo_url}" height="{h["formLogoHeight"]}" alt="{ctx.b["product"]["shortName"]}" '
+            f'style="{h["formPlateStyle"]}">')
 
 
 def _form_details(text, entry):
@@ -499,16 +505,18 @@ def logo_folders(azure):
 
 
 def sync_logos(azure, check=False):
-    """Copy the hosted lockup (hosting.logoAsset) byte for byte into each folder as hosting.logoFile. Returns the folders that differed."""
+    """Copy the hosted lockups (hosting.logoAsset as logoFile, hosting.formLogoAsset as formLogoFile) byte for byte into each folder. Returns the folders that differed."""
     brand = json.loads((HERE / "brand.json").read_text())
-    logo = (HERE / brand["hosting"]["logoAsset"]).read_bytes()
+    h = brand["hosting"]
+    logos = {h["logoFile"]: (HERE / h["logoAsset"]).read_bytes(), h["formLogoFile"]: (HERE / h["formLogoAsset"]).read_bytes()}
     stale = []
     for folder in logo_folders(azure):
-        dest = folder / brand["hosting"]["logoFile"]
-        if not dest.is_file() or dest.read_bytes() != logo:
-            stale.append(folder)
-            if not check:
-                dest.write_bytes(logo)
+        for name, logo in logos.items():
+            dest = folder / name
+            if not dest.is_file() or dest.read_bytes() != logo:
+                stale.append(folder)
+                if not check:
+                    dest.write_bytes(logo)
         old = folder / "abstract-mark.svg"          # the icon-only copy the wordmark replaced
         if old.is_file():
             stale.append(folder)
