@@ -142,7 +142,7 @@ def main() -> int:
         # The one allowed: the official mark the Basics description loads from the solution folder on the public mirror
         # (a data: URI there renders blank, measured 2026-11-08).
         text = re.sub(r"https://raw\.githubusercontent\.com/IamABS3C/abstract-cloud-templates/main/templates/azure/"
-                      r"azure-destination-sentinel-solution/abstract-logo-white\.svg", "", path.read_text())
+                      r"azure-destination-sentinel-solution/abstract-logo-(?:white|black)\.svg", "", path.read_text())
         check(f"{path.name} has no repository or lab reference except the hosted mark", not re.search(r"github|iamabs3c|aliensfault", text, re.I))
 
     inst = json.loads(INSTALLER.read_text())

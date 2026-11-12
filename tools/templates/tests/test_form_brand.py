@@ -38,10 +38,16 @@ def test_form_carries_logo_title_paragraph_and_support(form):
     entry = BRAND["forms"]["templates"][template]
     assert entry["title"] == yaml.safe_load((AZURE / template / "template.yml").read_text())["title"]
     desc, elements, view_title = _basics(json.loads(form.read_text(encoding="utf-8")))
-    logo = BRAND["hosting"]["rawBase"] + template + "/" + BRAND["hosting"]["logoFile"]
-    assert desc.startswith(f'<img src="{logo}" height="36" alt="Abstract Security" style="{BRAND["hosting"]["plateStyle"]}">'), "full logo"
+    h = BRAND["hosting"]
+    folder = entry.get("logoFolder", template)
+    logo = h["rawBase"] + folder + "/" + h["formLogoFile"]
+    assert h["formLogoFile"] == "abstract-logo-black.svg" and h["formPlateStyle"].startswith("background:#FFFFFF"), \
+        "forms: the lockup for light backgrounds on a white plate (Matt, 2026-11-12)"
+    assert h["formLogoHeight"] > 36, "larger than the 36 px workbook wordmark"
+    assert desc.startswith(f'<img src="{logo}" height="{h["formLogoHeight"]}" alt="Abstract Security" style="{h["formPlateStyle"]}">'), "full logo"
     assert "abstract-mark" not in desc, "a wordmark surface must not carry the mark alone"
-    assert (AZURE / template / BRAND["hosting"]["logoFile"]).is_file(), "the logo file the form loads"
+    assert (AZURE / folder / h["formLogoFile"]).read_bytes() == (BRAND_DIR / h["formLogoAsset"]).read_bytes(), \
+        "the logo file the form loads, byte for byte the official lockup"
     assert f'**{entry["title"]}**' in desc, "title"
     assert entry["description"] in desc and entry["description"].startswith("Abstract Security: "), "paragraph"
     assert "data:image" not in desc, "a data URI renders blank in a form description"

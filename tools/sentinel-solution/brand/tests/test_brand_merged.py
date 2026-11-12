@@ -28,9 +28,10 @@ def test_content_package_is_branded():
 def test_connector_tile_and_form_carry_the_mark():
     tile = next(r for r in CONTENT["resources"] if r["type"].endswith("dataConnectorDefinitions"))
     assert CONTENT["variables"]["logo"].startswith("data:image/svg+xml;base64,") or "data:image/svg" in json.dumps(tile)
-    # The form description loads the hosted mark: a data URI there renders blank (measured 2026-11-08).
+    # The form description loads the hosted lockup for light backgrounds: a data URI there renders blank (measured
+    # 2026-11-08); the white-background logo, larger, since 2026-11-12.
     cui = json.loads((SOL / "createUiDefinition.json").read_text())
-    hosted = BRAND["hosting"]["rawBase"] + SOL.name + "/" + BRAND["hosting"]["logoFile"]
+    hosted = BRAND["hosting"]["rawBase"] + SOL.name + "/" + BRAND["hosting"]["formLogoFile"]
     assert cui["parameters"]["config"]["basics"]["description"].startswith(f'<img src="{hosted}"')
 
 
@@ -55,8 +56,10 @@ def test_every_hosted_logo_file_is_a_byte_copy_of_the_official_lockup():
     folders = apply_brand.logo_folders(azure)
     assert len(folders) >= 14
     logo = (HERE / BRAND["hosting"]["logoAsset"]).read_bytes()
+    form_logo = (HERE / BRAND["hosting"]["formLogoAsset"]).read_bytes()
     for f in folders:
         assert (f / BRAND["hosting"]["logoFile"]).read_bytes() == logo, f.name
+        assert (f / BRAND["hosting"]["formLogoFile"]).read_bytes() == form_logo, f.name
         assert not (f / "abstract-mark.svg").exists(), f.name
 
 
