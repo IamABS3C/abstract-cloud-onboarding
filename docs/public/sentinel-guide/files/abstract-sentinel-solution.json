@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "6848930558439233350"
+      "templateHash": "11919187762569656857"
     }
   },
   "parameters": {
@@ -238,6 +238,113 @@
       "defaultValue": false,
       "metadata": {
         "description": "Also run the Sentinel discovery inventory against this workspace (template azure-destination-sentinel-discovery as a module): a managed identity with read-only roles, a storage account for the report, and two short deployment scripts. Off by default because it adds roles and runs for 5 to 15 minutes. Turn it on to get the report as part of this deployment. Find the output: the storage account in this resource group, container sentinel-discovery. Default: false. Example: false."
+      }
+    },
+    "deployDataPlane": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Deploy the data plane: the workspace (new or existing), Microsoft Sentinel on a new workspace, the Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule and its role for the Abstract app. Turn it off only to install content or run discovery against a workspace that already has it, for example a second run after the data plane was deployed once. Off needs createWorkspace false and workspaceName set to that workspace in this resource group, or the deployment fails. Find what exists: Azure portal > Monitor > Data Collection Rules. Default: true. Example: false."
+      }
+    },
+    "deployContent": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Install the Microsoft Sentinel content: the data connector page, the ASim_AbstractEvent parser, analytics rules, hunting queries, workbooks, automation rules and playbooks, each behind its own switch. Turn it off for a data-plane-only or discovery-only deployment. The analytics rules query AbstractEventLogs_CL, so content needs the data plane in the same workspace, from this deployment or an earlier one. Find it after deployment: Microsoft Sentinel > Content hub > Installed. Default: true. Example: false."
+      }
+    },
+    "discoveryDays": {
+      "type": "int",
+      "defaultValue": 30,
+      "minValue": 1,
+      "maxValue": 90,
+      "metadata": {
+        "description": "Discovery: look-back window in days for table volume, ingestion health, agents and rule activity, 1 to 90. A longer window evens out weekly patterns and makes the run slower. Used only when deployDiscovery is true. Default: 30. Example: 14."
+      }
+    },
+    "discoveryDeviceDays": {
+      "type": "int",
+      "defaultValue": 1,
+      "minValue": 1,
+      "maxValue": 7,
+      "metadata": {
+        "description": "Discovery: window in days for the CEF and Syslog sender breakdowns, 1 to 7. These scan the raw tables, so each extra day adds query time and cost on a busy workspace; leave it at 1 unless the senders vary by day. Used only when deployDiscovery is true. Default: 1. Example: 1."
+      }
+    },
+    "discoveryProfileTopTables": {
+      "type": "int",
+      "defaultValue": 15,
+      "minValue": 0,
+      "maxValue": 50,
+      "metadata": {
+        "description": "Discovery: how many of the largest Analytics-plan tables to break down by two columns, 0 to 50. 0 turns the breakdown off. Used only when deployDiscovery is true. Default: 15. Example: 25."
+      }
+    },
+    "discoverySkipRuleQueryText": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Discovery: leave the KQL text of analytics rules out of the output; the rule-to-table mapping is still produced. Turn it on when rule logic must not leave the workspace, even into your own storage account. Used only when deployDiscovery is true. Default: false. Example: true."
+      }
+    },
+    "discoverySkipContentQueryText": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Discovery: leave the KQL text of functions, hunting queries and saved searches out of the output; the content-to-table mapping is still produced. Used only when deployDiscovery is true. Default: false. Example: true."
+      }
+    },
+    "discoveryDeployWorkbook": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Discovery: also install the discovery template's inventory workbook. Off by default here because the content already installs the Sentinel Discovery workbook (deployDiscoveryWorkbook). Used only when deployDiscovery is true. Default: false. Example: false."
+      }
+    },
+    "discoverySendToAbstract": {
+      "type": "bool",
+      "defaultValue": false,
+      "metadata": {
+        "description": "Discovery: send a copy of the output to Abstract. When on, exactly two files leave your tenant over HTTPS to discoveryAbstractSasUrl: inventory.zip and report.html. Off keeps everything in your storage account. Used only when deployDiscovery is true. Default: false. Example: false."
+      }
+    },
+    "discoveryAbstractSasUrl": {
+      "type": "securestring",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Discovery: the HTTPS SAS URL of the container Abstract gave you, with write permission on that container only. Used only when deployDiscovery and discoverySendToAbstract are true. Find it: from Abstract, with the request to send a copy. Default: empty."
+      }
+    },
+    "discoveryStorageAccountName": {
+      "type": "string",
+      "defaultValue": "",
+      "maxLength": 24,
+      "metadata": {
+        "description": "Discovery: name of the storage account the report is written to, 3 to 24 lowercase letters and digits, unique in Azure. Empty generates one. Created with public blob access and shared-key access off. Used only when deployDiscovery is true. Find it after the run: Storage accounts > the account > Containers > sentinel-discovery. Default: empty. Example: abstractdiscovery01."
+      }
+    },
+    "discoveryAssignSubscriptionReader": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Discovery: grant the discovery identity Reader on the workspace subscription, so it can list data collection rules, endpoints, Sentinel workbooks and playbooks. Off: those areas are recorded as not read. Used only when deployDiscovery is true. Default: true. Example: true."
+      }
+    },
+    "discoveryGrantDeployerBlobRead": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "Discovery: give the person deploying Storage Blob Data Reader on the report container. Shared keys are off, so without it even an Owner cannot open the report. Used only when deployDiscovery is true. Default: true. Example: true."
+      }
+    },
+    "discoveryRbacWaitMinutes": {
+      "type": "int",
+      "defaultValue": 20,
+      "minValue": 1,
+      "maxValue": 45,
+      "metadata": {
+        "description": "Discovery: minutes to wait for the new role assignments to take effect before failing, 1 to 45. Raise it when a run fails with an authorization error right after the roles were granted. Used only when deployDiscovery is true. Default: 20. Example: 30."
       }
     },
     "deployPlaybooks": {
@@ -1202,10 +1309,12 @@
     "checkedNativeFlows": "[if(variables('oktaDomainUnsafe'), fail('oktaDomain must be a domain name such as example.okta.com, with no quotes, spaces, backslashes, | or ;.'), if(greater(length(variables('unknownVendors')), 0), fail(format('nativeVendors has unsupported values {0}. Supported: {1}.', string(variables('unknownVendors')), string(map(variables('nativeCatalog'), lambda('c', lambdaVariables('c').name))))), if(greater(variables('dataFlowCount'), 20), fail(format('The Data Collection Rule would have {0} dataflows; Azure allows 20. Remove ASIM schemas or entries from nativeVendors.', variables('dataFlowCount'))), variables('nativeFlows'))))]",
     "parserReadsAsim": "[and(and(parameters('enableAsim'), parameters('excludeAsimFromAbstractTable')), greater(variables('asimFlowCount'), 0))]",
     "parserNativeVendors": "[if(and(variables('parserReadsAsim'), parameters('excludeNativeVendorsFromAsim')), map(variables('enabledNative'), lambda('vendor', lambdaVariables('vendor').name)), createArray())]",
+    "noWorkspaceTarget": "[and(not(parameters('deployDataPlane')), or(parameters('createWorkspace'), empty(parameters('workspaceName'))))]",
     "workspaceLocation": "[if(parameters('createWorkspace'), parameters('location'), if(empty(parameters('existingWorkspaceLocation')), parameters('location'), parameters('existingWorkspaceLocation')))]"
   },
   "resources": [
     {
+      "condition": "[parameters('deployDataPlane')]",
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2025-04-01",
       "name": "abstract-sentinel-data-plane",
@@ -2588,6 +2697,7 @@
       }
     },
     {
+      "condition": "[parameters('deployContent')]",
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2025-04-01",
       "name": "abstract-sentinel-content",
@@ -2597,9 +2707,7 @@
         },
         "mode": "Incremental",
         "parameters": {
-          "workspace": {
-            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.workspaceName.value]"
-          },
+          "workspace": "[if(variables('noWorkspaceTarget'), createObject('value', fail('deployDataPlane false needs createWorkspace false and workspaceName set to an existing workspace in this resource group.')), if(parameters('deployDataPlane'), createObject('value', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.workspaceName.value), createObject('value', parameters('workspaceName'))))]",
           "workspaceLocation": {
             "value": "[variables('workspaceLocation')]"
           },
@@ -7397,11 +7505,45 @@
           "location": {
             "value": "[variables('workspaceLocation')]"
           },
-          "workspaceName": {
-            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.workspaceName.value]"
-          },
+          "workspaceName": "[if(variables('noWorkspaceTarget'), createObject('value', fail('deployDataPlane false needs createWorkspace false and workspaceName set to an existing workspace in this resource group.')), if(parameters('deployDataPlane'), createObject('value', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.workspaceName.value), createObject('value', parameters('workspaceName'))))]",
           "tags": {
             "value": "[parameters('tags')]"
+          },
+          "days": {
+            "value": "[parameters('discoveryDays')]"
+          },
+          "deviceDays": {
+            "value": "[parameters('discoveryDeviceDays')]"
+          },
+          "profileTopTables": {
+            "value": "[parameters('discoveryProfileTopTables')]"
+          },
+          "skipRuleQueryText": {
+            "value": "[parameters('discoverySkipRuleQueryText')]"
+          },
+          "skipContentQueryText": {
+            "value": "[parameters('discoverySkipContentQueryText')]"
+          },
+          "deployWorkbook": {
+            "value": "[parameters('discoveryDeployWorkbook')]"
+          },
+          "sendToAbstract": {
+            "value": "[parameters('discoverySendToAbstract')]"
+          },
+          "abstractSasUrl": {
+            "value": "[parameters('discoveryAbstractSasUrl')]"
+          },
+          "storageAccountName": {
+            "value": "[parameters('discoveryStorageAccountName')]"
+          },
+          "assignSubscriptionReader": {
+            "value": "[parameters('discoveryAssignSubscriptionReader')]"
+          },
+          "grantDeployerBlobRead": {
+            "value": "[parameters('discoveryGrantDeployerBlobRead')]"
+          },
+          "rbacWaitMinutes": {
+            "value": "[parameters('discoveryRbacWaitMinutes')]"
           }
         },
         "template": {
@@ -7995,40 +8137,35 @@
   "outputs": {
     "workspaceName": {
       "type": "string",
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.workspaceName.value]"
+      "value": "[if(variables('noWorkspaceTarget'), fail('deployDataPlane false needs createWorkspace false and workspaceName set to an existing workspace in this resource group.'), if(parameters('deployDataPlane'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.workspaceName.value, parameters('workspaceName')))]"
     },
     "workspaceResourceId": {
       "type": "string",
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.workspaceResourceId.value]"
+      "value": "[resourceId('Microsoft.OperationalInsights/workspaces', if(variables('noWorkspaceTarget'), fail('deployDataPlane false needs createWorkspace false and workspaceName set to an existing workspace in this resource group.'), if(parameters('deployDataPlane'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.workspaceName.value, parameters('workspaceName'))))]"
     },
     "dataCollectionRuleImmutableId": {
       "type": "string",
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionRuleImmutableId.value]"
+      "value": "[if(parameters('deployDataPlane'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionRuleImmutableId.value, '')]"
     },
     "dataCollectionEndpointUrl": {
       "type": "string",
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionEndpointUrl.value]"
+      "value": "[if(parameters('deployDataPlane'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionEndpointUrl.value, '')]"
     },
     "logStreamName": {
       "type": "string",
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.logStreamName.value]"
+      "value": "[if(parameters('deployDataPlane'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.logStreamName.value, '')]"
     },
     "abstractDestination": {
       "type": "object",
-      "value": {
-        "tenant_id": "[subscription().tenantId]",
-        "data_collection_endpoint": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionEndpointUrl.value]",
-        "data_collection_rule_id": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionRuleImmutableId.value]",
-        "log_stream_name": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.logStreamName.value]"
-      }
+      "value": "[if(parameters('deployDataPlane'), createObject('tenant_id', subscription().tenantId, 'data_collection_endpoint', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionEndpointUrl.value, 'data_collection_rule_id', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionRuleImmutableId.value, 'log_stream_name', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.logStreamName.value), createObject())]"
     },
     "rbacAssigned": {
       "type": "bool",
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.rbacAssigned.value]"
+      "value": "[if(parameters('deployDataPlane'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.rbacAssigned.value, false())]"
     },
     "dataFlowCount": {
       "type": "int",
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataFlowCount.value]"
+      "value": "[if(parameters('deployDataPlane'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataFlowCount.value, 0)]"
     },
     "nativeVendorTables": {
       "type": "array",
@@ -8036,7 +8173,7 @@
     },
     "contentTemplateCount": {
       "type": "int",
-      "value": "[reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-content'), '2025-04-01').outputs.contentTemplateCount.value]"
+      "value": "[if(parameters('deployContent'), reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-content'), '2025-04-01').outputs.contentTemplateCount.value, 0)]"
     },
     "discoveryReportBlobUrl": {
       "type": "string",
