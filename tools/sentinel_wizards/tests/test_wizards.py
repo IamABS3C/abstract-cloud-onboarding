@@ -144,9 +144,7 @@ def test_discovery_pass_through_help_matches_the_discovery_template():
         assert sol["help"].startswith(disc["help"]) or name in F.DISCOVERY_PASS_THROUGH_OVERRIDES, name
         sp, dp = model.arm(F.SOLUTION)["parameters"][name], model.arm(F.DISCOVERY)["parameters"][src]
         assert sp["type"] == dp["type"], name
-        if name != "discoveryDeployWorkbook":
-            assert sp.get("defaultValue") == dp.get("defaultValue"), name
-    assert model.arm(F.SOLUTION)["parameters"]["discoveryDeployWorkbook"]["defaultValue"] is False
+        assert sp.get("defaultValue") == dp.get("defaultValue"), name
 
 
 # ------------------------------------------------------------------------------------------------ generated forms

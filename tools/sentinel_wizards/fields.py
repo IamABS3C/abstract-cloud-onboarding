@@ -753,10 +753,9 @@ DISCOVERY_PASS_THROUGH = {
     "discoveryGrantDeployerBlobRead": "grantDeployerBlobRead", "discoveryRbacWaitMinutes": "rbacWaitMinutes",
 }
 DISCOVERY_PASS_THROUGH_OVERRIDES = {
-    "discoveryDeployWorkbook": dict(
-        help="Installs the discovery run's own Sentinel inventory workbook for the workspace. Off by default here, "
-             "because the solution's content already installs the Sentinel Discovery workbook. It queries only when "
-             "opened.", advanced=True),
+    # Same default as the discovery template since the solution's 44bf877; hidden until Show every setting, as in the
+    # solution form (build_forms.ADVANCED).
+    "discoveryDeployWorkbook": dict(advanced=True),
 }
 
 
