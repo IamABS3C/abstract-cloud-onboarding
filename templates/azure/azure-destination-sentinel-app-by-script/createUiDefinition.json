@@ -1052,9 +1052,9 @@
       "tableColumns": "[parse(if(equals(basics('depth'), 'all'), if(empty(coalesce(steps('ingestion').advanced.tableColumns, '')), '[]', steps('ingestion').advanced.tableColumns), '[]'))]",
       "customTablePlan": "[if(equals(basics('depth'), 'all'), steps('ingestion').advanced.customTablePlan, 'Keep')]",
       "customTableRetentionDays": "[if(equals(basics('depth'), 'all'), coalesce(steps('ingestion').advanced.customTableRetentionDays, 0), 0)]",
-      "enableDcrErrorLogs": "[if(equals(basics('depth'), 'all'), steps('ingestion').advanced.enableDcrErrorLogs, true)]",
+      "enableDcrErrorLogs": "[if(equals(basics('depth'), 'all'), steps('ingestion').advanced.enableDcrErrorLogs, bool('true'))]",
       "tagsByResource": "[if(equals(basics('depth'), 'all'), steps('ingestion').advanced.tagsByResource, parse('{}'))]",
-      "grantMonitoringContributor": "[if(equals(basics('depth'), 'all'), steps('ingestion').advanced.grantMonitoringContributor, false)]",
+      "grantMonitoringContributor": "[if(equals(basics('depth'), 'all'), steps('ingestion').advanced.grantMonitoringContributor, bool('false'))]",
       "enableAsim": "[steps('asim').enableAsim]",
       "asimSchemas": "[if(steps('asim').enableAsim, coalesce(steps('asim').asimSchemas, parse('[]')), parse('[\"*\"]'))]",
       "managedIdentityResourceId": "[if(equals(steps('appreg').managedIdentityResourceIdMode, 'pick'), coalesce(coalesce(steps('appreg').managedIdentityResourceIdPick, parse('{\"id\":\"\",\"name\":\"\",\"location\":\"\"}')).id, ''), coalesce(steps('appreg').managedIdentityResourceIdManual, ''))]",
@@ -1064,7 +1064,7 @@
       "secretName": "[if(and(equals(basics('depth'), 'all'), not(equals(steps('appreg').keyVaultMode, 'None'))), coalesce(steps('appreg').advanced.secretName, ''), 'abstract-sentinel-client-secret')]",
       "secretReaderObjectId": "[if(not(equals(steps('appreg').keyVaultMode, 'None')), if(equals(steps('appreg').secretReaderObjectIdMode, 'manual'), coalesce(steps('appreg').secretReaderObjectIdManual, ''), if(and(equals(steps('appreg').secretReaderObjectIdMode, 'picker'), equals(coalesce(steps('appreg').secretReaderObjectIdApp, parse('{\"newOrExisting\":\"new\",\"appId\":\"\",\"objectId\":[]}')).newOrExisting, 'existing')), coalesce(first(coalesce(steps('appreg').secretReaderObjectIdApp, parse('{\"newOrExisting\":\"new\",\"appId\":\"\",\"objectId\":[]}')).objectId), ''), '')), '')]",
       "secretValidityYears": "[if(and(equals(basics('depth'), 'all'), not(equals(steps('appreg').keyVaultMode, 'None'))), coalesce(steps('appreg').advanced.secretValidityYears, 1), 1)]",
-      "forceSecretRotation": "[if(and(equals(basics('depth'), 'all'), not(equals(steps('appreg').keyVaultMode, 'None'))), steps('appreg').advanced.forceSecretRotation, false)]",
+      "forceSecretRotation": "[if(and(equals(basics('depth'), 'all'), not(equals(steps('appreg').keyVaultMode, 'None'))), steps('appreg').advanced.forceSecretRotation, bool('false'))]",
       "appDisplayName": "[if(equals(basics('depth'), 'all'), coalesce(steps('appreg').advanced.appDisplayName, ''), 'Abstract-Sentinel-App')]",
       "azCliVersion": "[if(equals(basics('depth'), 'all'), coalesce(steps('appreg').advanced.azCliVersion, ''), '2.60.0')]"
     }

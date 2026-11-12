@@ -957,16 +957,16 @@
       "tableColumns": "[parse(if(equals(basics('depth'), 'all'), if(empty(coalesce(steps('ingestion').advanced.tableColumns, '')), '[]', steps('ingestion').advanced.tableColumns), '[]'))]",
       "customTablePlan": "[if(equals(basics('depth'), 'all'), steps('ingestion').advanced.customTablePlan, 'Keep')]",
       "customTableRetentionDays": "[if(equals(basics('depth'), 'all'), coalesce(steps('ingestion').advanced.customTableRetentionDays, 0), 0)]",
-      "enableDcrErrorLogs": "[if(equals(basics('depth'), 'all'), steps('ingestion').advanced.enableDcrErrorLogs, true)]",
+      "enableDcrErrorLogs": "[if(equals(basics('depth'), 'all'), steps('ingestion').advanced.enableDcrErrorLogs, bool('true'))]",
       "tagsByResource": "[if(equals(basics('depth'), 'all'), steps('ingestion').advanced.tagsByResource, parse('{}'))]",
       "enableAsim": "[steps('asim').enableAsim]",
       "asimSchemas": "[if(steps('asim').enableAsim, coalesce(steps('asim').asimSchemas, parse('[]')), parse('[\"*\"]'))]",
-      "excludeAsimFromAbstractTable": "[if(steps('asim').enableAsim, steps('asim').excludeAsimFromAbstractTable, false)]",
+      "excludeAsimFromAbstractTable": "[if(steps('asim').enableAsim, steps('asim').excludeAsimFromAbstractTable, bool('false'))]",
       "lakeTableName": "[if(equals(basics('depth'), 'all'), coalesce(steps('lake').advanced.lakeTableName, ''), '')]",
       "lakeCategories": "[if(equals(basics('depth'), 'all'), if(not(empty(if(equals(basics('depth'), 'all'), coalesce(steps('lake').advanced.lakeTableName, ''), ''))), parse(if(empty(filter(split(replace(coalesce(steps('lake').advanced.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c)))), string(coalesce(steps('lake').advanced.lakeCategories, parse('[]'))), if(empty(coalesce(steps('lake').advanced.lakeCategories, parse('[]'))), string(filter(split(replace(coalesce(steps('lake').advanced.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c)))), replace(concat(string(coalesce(steps('lake').advanced.lakeCategories, parse('[]'))), string(filter(split(replace(coalesce(steps('lake').advanced.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c))))), '][', ',')))), parse('[]')), parse('[]'))]",
       "lakeRetentionDays": "[if(equals(basics('depth'), 'all'), coalesce(steps('lake').advanced.lakeRetentionDays, 365), 365)]",
       "principalId": "[if(equals(steps('access').principalIdMode, 'manual'), coalesce(steps('access').principalIdManual, ''), if(and(equals(steps('access').principalIdMode, 'picker'), equals(coalesce(steps('access').principalIdApp, parse('{\"newOrExisting\":\"new\",\"appId\":\"\",\"objectId\":[]}')).newOrExisting, 'existing')), coalesce(first(coalesce(steps('access').principalIdApp, parse('{\"newOrExisting\":\"new\",\"appId\":\"\",\"objectId\":[]}')).objectId), ''), ''))]",
-      "grantMonitoringContributor": "[if(equals(basics('depth'), 'all'), steps('access').advanced.grantMonitoringContributor, false)]",
+      "grantMonitoringContributor": "[if(equals(basics('depth'), 'all'), steps('access').advanced.grantMonitoringContributor, bool('false'))]",
       "principalType": "ServicePrincipal"
     }
   }

@@ -77,7 +77,8 @@ superlatives, no percentages or savings claims.
           "default": "...", "allowed": [{"value": "x", "label": "X"}], "min": 0, "max": 1,
           "help": "...", "findIt": "...", "example": "...",
           "advanced": false, "required": false, "secret": false,
-          "showIf": {"createWorkspace": false}      // shown only when every listed field equals the value
+          "showIf": {"createWorkspace": false}      // shown only when every listed field equals the value; a list
+                                                    // value means any of its values ({"keyVaultMode": ["Create", "Existing"]})
         }
       },
       "next": [{"label": "Connect Abstract", "href": "#build-connect"}]

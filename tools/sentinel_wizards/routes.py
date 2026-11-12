@@ -1,8 +1,8 @@
 """Every Sentinel deployment route, in menu order, and the one-deploy solution's menu.
 
 A route names its template and lists the fields it shows, grouped into steps. A field is a parameter name, or a tuple
-(name, {"showIf": {...}}) when it is shown only while other fields hold given values, or (name, {"required": True}) when
-the route needs a value the template's default leaves empty. Labels, help and the advanced flag
+(name, {"showIf": {...}}) when it is shown only while other fields hold given values (a list: any of them), or
+(name, {"required": True}) when the route needs a value the template's default leaves empty. Labels, help and the advanced flag
 come from fields.py; type, default and allowed values from the template (model.py). Parameters a route sets itself are
 in "fixed" and are never shown.
 """
@@ -52,6 +52,13 @@ def _when(cond: dict, *names):
             for n in names]
 
 
+# The Abstract API key of the playbooks (solution and content pack): stored by the deployment in a new or existing Key
+# Vault, or read from a secret URI you give (keyVaultMode None). A list in showIf means any of these values.
+KEY_STORED = {"keyVaultMode": ["Create", "Existing"]}
+API_KEY_FIELDS = ["keyVaultMode", *_when(KEY_STORED, "abstractApiKey", "keyVaultName", "keyVaultSecretName",
+                                         "grantPlaybookRoles"),
+                  *_when({"keyVaultMode": "None"}, "keyVaultSecretUri")]
+
 NEW_WS = {"createWorkspace": True}
 OLD_WS = {"createWorkspace": False}
 
@@ -90,10 +97,11 @@ S_CONTENT = {"id": "content", "label": "Content",
                         "deployHuntingQueries", "deployWorkbooks", "deployDiscoveryWorkbook", "deployAutomationRules",
                         "enableAutomationRules"]}
 S_PLAYBOOKS = {"id": "playbooks", "label": "Playbooks",
-               "intro": "Three Logic Apps that call the Abstract API from an incident.",
+               "intro": "Three Logic Apps that call the Abstract API from an incident, and where the Abstract API key they "
+                        "read is kept.",
                "fields": ["deployPlaybooks",
                           *_when({"deployPlaybooks": True}, "abstractBaseUrl", "abstractVendorAccountId",
-                                 "keyVaultSecretUri", "lookbackHours", "deployPlaybookAutomationRules")]}
+                                 *API_KEY_FIELDS, "lookbackHours", "deployPlaybookAutomationRules")]}
 S_DISCOVERY = {"id": "discovery", "label": "Discovery",
                "intro": "The read-only inventory of the workspace, written to a storage account in this resource group.",
                "fields": ["discoveryDays", "discoveryDeviceDays", "discoveryProfileTopTables",
@@ -165,8 +173,9 @@ CP_WORKSPACE = {"id": "workspace", "label": "Workspace",
                 "intro": "The workspace that already runs Microsoft Sentinel and receives Abstract data.",
                 "fields": ["workspace", "workspaceLocation", "customTableName"]}
 CP_PLAYBOOKS = {"id": "automation", "label": "Playbooks",
-                "intro": "The Abstract API settings the three playbooks use. Leave them empty to set them later.",
-                "fields": ["abstractVendorAccountId", "keyVaultSecretUri", "abstractBaseUrl", "lookbackHours"]}
+                "intro": "The Abstract API settings the three playbooks use, and where the Abstract API key they read is "
+                         "kept. Leave them empty to set them later.",
+                "fields": ["abstractVendorAccountId", *API_KEY_FIELDS, "abstractBaseUrl", "lookbackHours"]}
 
 DISC_WORKSPACE = {"id": "workspace", "label": "Workspace",
                   "intro": "The workspace to read. It can be in any resource group.",

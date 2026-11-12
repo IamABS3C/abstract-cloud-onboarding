@@ -75,7 +75,7 @@ def q(text: str) -> str:
 def literal(value) -> str:
     """A template default as a form-language expression."""
     if isinstance(value, bool):
-        return "true" if value else "false"
+        return "bool('true')" if value else "bool('false')"     # as the solution form writes them (build_forms._literal)
     if isinstance(value, (int, float)):
         return str(value)
     if isinstance(value, str):
@@ -221,8 +221,11 @@ TEXT_RULES = {
     "azCliVersion": ("^[0-9]+\\.[0-9]+\\.[0-9]+$", "A version such as 2.60.0."),
     "abstractBaseUrl": ("^https://[A-Za-z0-9.-]+(:[0-9]+)?$", "An https:// URL with no path or trailing slash."),
     "abstractVendorAccountId": ("^$|^[^\\s'\"]+$", "No spaces or quotes, or empty to set it later."),
-    "keyVaultSecretUri": ("^$|^https://[A-Za-z0-9.-]+/secrets/[A-Za-z0-9-]+(/[A-Za-z0-9]+)?$",
-                          "A Key Vault secret URI such as https://<vault>.vault.azure.net/secrets/<name>, or empty."),
+    # With ?api-version, as the playbooks GET it (the template's description of keyVaultSecretUri).
+    "keyVaultSecretUri": ("^$|^https://[A-Za-z0-9.-]+/secrets/[A-Za-z0-9-]+(/[0-9a-fA-F]{32})?\\?api-version=[0-9.]+(-preview)?$",
+                          "A Key Vault secret URI with the API version, such as "
+                          "https://<vault>.vault.azure.net/secrets/<name>?api-version=7.4, or empty."),
+    "keyVaultSecretName": ("^[0-9A-Za-z-]{1,127}$", "1 to 127 letters, digits and hyphens."),
     "customTableName@" + F.CONTENT_PACK: ("^[A-Za-z][A-Za-z0-9_]{0,43}_CL$",
                                           "Letters, digits and underscores, starting with a letter and ending in _CL."),
     "lakeTableName": ("^$|^[A-Za-z][A-Za-z0-9_]{0,40}_CL$", "A table name ending in _CL, such as AbstractLake_CL, or empty."),
@@ -238,7 +241,10 @@ PLACEHOLDER = {"principalId": "00000000-0000-0000-0000-000000000000",
                "keyVaultName": "Leave empty to generate abskv-<suffix>", "storageAccountName": "Leave empty to generate one",
                "lakeTableName": "AbstractLake_CL", "lakeCategories": "network, dns",
                "abstractVendorAccountId": "Leave empty to set it later",
-               "keyVaultSecretUri": "https://<vault>.vault.azure.net/secrets/abstract-api-key"}
+               "keyVaultSecretUri": "https://<vault>.vault.azure.net/secrets/abstract-api-key?api-version=7.4"}
+# Secure fields: the PasswordBox rule and the confirmation label (default: an https:// URL, the discovery SAS URL).
+SECRET_RULES = {"abstractApiKey": ("^\\S+$", "The key as Abstract gave it, with no spaces.")}
+CONFIRM_LABEL = {"abstractApiKey": "Confirm the Abstract API key"}
 
 
 def _days(values, zero_label=None):
@@ -288,6 +294,11 @@ PICKERS = {
     "existingKeyVaultResourceId": ({F.APP_BY_SCRIPT}, "pk_key_vault", []),
     "secretReaderObjectId": ({F.APP_BY_SCRIPT}, "pk_secret_reader", []),
     "storageAccountName": ({F.DISCOVERY}, "pk_storage", []),
+    # The content pack's Abstract API key, as the solution form's Playbooks tab offers it: Later, a new or an existing Key
+    # Vault in this resource group (the key in a PasswordBox), or a secret you already have (picked, or its URI typed).
+    "keyVaultMode": ({F.CONTENT_PACK}, "pk_api_key_mode", []),
+    "keyVaultName": ({F.CONTENT_PACK}, "pk_api_key_vault", []),
+    "keyVaultSecretUri": ({F.CONTENT_PACK}, "pk_api_key_secret", ["grantPlaybookRoles"]),
 }
 
 # Extra visibility the form adds beyond showIf (the builder shows these fields always; the help says when they apply).
@@ -347,10 +358,11 @@ STEP_INFO = {
              "tile and workbooks read what it creates.")],
     (F.CONTENT_PACK, "automation"): [info(
         "autoInfo",
-        "The API key itself is never entered in this form and never stored in the template. Store it as a secret in "
-        "Azure Key Vault, give the secret's URI here, and grant each playbook's managed identity Key Vault Secrets User "
-        "on it and Microsoft Sentinel Responder on the workspace. With the URI empty the playbooks install but fail until "
-        "it is set. After the install, authorize each playbook's Microsoft Sentinel API connection.")],
+        "The playbooks read the Abstract API key from a Key Vault secret at run time. Later installs them without one: "
+        "they fail at their first Abstract call until a secret is set. In a new or an existing Key Vault, the key you "
+        "enter is sent only as a secure parameter, never in the outputs or the deployment history, and the deployment "
+        "can grant each playbook its two roles. After the install, authorize each playbook's Microsoft Sentinel API "
+        "connection.")],
 }
 STEP_INFO[(F.APP_BY_SCRIPT, "ingestion")] = STEP_INFO[(F.DATAPLANE, "ingestion")]
 # Where the regions come from on the app-by-script form: main.bicep puts the Key Vault and the script in location, the
@@ -420,6 +432,10 @@ class Form:
     def show_parts(self, f: model.Field) -> list[str]:
         parts = []
         for k, v in f.show_if.items():
+            if isinstance(v, list):          # any of the values (model.build_route allows it on string enums only)
+                parts.append(f"or({', '.join(f'equals({self.ref(k)}, {literal(x)})' for x in v)})" if len(v) > 1
+                             else f"equals({self.ref(k)}, {literal(v[0])})")
+                continue
             parts.append(self.ref(k) if v is True else f"not({self.ref(k)})" if v is False else f"equals({self.ref(k)}, {literal(v)})")
         extra = FORM_SHOW.get(self.t, {}).get(f.name)
         if extra:
@@ -463,8 +479,9 @@ class Form:
             el.update(type="Microsoft.Common.CheckBox", defaultValue=bool(default))
             return el, path
         if f.secret:
-            regex, msg = ("^$|^https://.+$", "An https:// URL.")
-            el.update(type="Microsoft.Common.PasswordBox", label={"password": label, "confirmPassword": f"Confirm {label[0].lower()}{label[1:]}"},
+            regex, msg = SECRET_RULES.get(n, ("^$|^https://.+$", "An https:// URL."))
+            confirm = CONFIRM_LABEL.get(n, f"Confirm {label[0].lower()}{label[1:]}")
+            el.update(type="Microsoft.Common.PasswordBox", label={"password": label, "confirmPassword": confirm},
                       constraints={"required": True, "regex": regex, "validationMessage": msg}, options={"hideConfirmation": False})
             return el, f"coalesce({path}, '')"
         if f.allowed is not None and f.type in ("string", "int"):
@@ -757,6 +774,115 @@ class Form:
                         "A storage account with this name is already in this resource group. The deployment updates it in "
                         "place: public blob access and shared-key access are turned off, and the sentinel-discovery "
                         "container is added.", icon="Warning", visible=self.vis(f, f"not(empty({box}))", in_rg))]
+        return self._own(f, els), value
+
+    # ------------------------------------------------------------------ the content pack's Abstract API key
+    def pk_api_key_mode(self, f, path):
+        """keyVaultMode: the solution form's Store my Abstract API key now. Later (the default) and I already have a secret
+        both send None; the secret URI picker reads this control to tell them apart."""
+        mode = f"{self._pre(path)}.apiKeyMode"
+        els = [options("apiKeyMode", [("Later", "later"), ("In a new Key Vault", "create"),
+                                      ("In an existing Key Vault in this resource group", "existing"),
+                                      ("I already have a secret", "secret")], self.vis(f))]
+        return self._own(f, els), f"if(equals({mode}, 'create'), 'Create', if(equals({mode}, 'existing'), 'Existing', 'None'))"
+
+    def pk_api_key_vault(self, f, path):
+        """keyVaultName: a new vault's name, checked with Microsoft.KeyVault checkNameAvailability, or a vault of this
+        resource group from a live Resource Graph list (the template reads Existing in this resource group only). Resource
+        Graph rather than an ARM GET under resourceGroup().id, which fails while Basics creates a new resource group."""
+        pre, st = self._pre(path), self._step(path)
+        kvm = self.ref("keyVaultMode")
+        create, existing = f"equals({kvm}, 'Create')", f"equals({kvm}, 'Existing')"
+        new, ex = f"{pre}.keyVaultNameNew", f"{pre}.keyVaultNameExisting"
+        self.share(st, {"name": "kvApi", "type": "Microsoft.Solutions.ArmApiControl", "request": arg_post(
+            "concat('resources | where subscriptionId =~ \"', subscription().subscriptionId, '\" and resourceGroup =~ \"', "
+            "resourceGroup().name, '\" and type =~ \"microsoft.keyvault/vaults\" | project name, location, rbac = "
+            "iff(tobool(properties.enableRbacAuthorization), \"yes\", \"no\") | order by name asc')")})
+        self.share(st, {"name": "kvNameCheck", "type": "Microsoft.Solutions.ArmApiControl", "request": {
+            "method": "POST",
+            "path": "[concat(subscription().id, '/providers/Microsoft.KeyVault/checkNameAvailability?api-version=2023-07-01')]",
+            "body": {"name": f"[coalesce({new}, 'abskvs-placeholder')]", "type": "Microsoft.KeyVault/vaults"}}})
+        rows = f"coalesce(steps('{st}').kvApi.data, parse('[]'))"
+        row = SAFE(f"first(filter({rows}, (v) => equals(toLower(v.name), toLower(coalesce({ex}, '')))))",
+                   '{"location":"","name":"","rbac":"yes"}')
+        items = (f"[if(empty({rows}), parse('[{{\"label\":\"No Key Vault in this resource group\",\"value\":\"\"}}]'), "
+                 f"map({rows}, (v) => parse(concat('{{\"label\":\"', v.name, '\",\"description\":\"', v.location, ', ', "
+                 f"if(equals(v.rbac, 'yes'), 'Azure RBAC permissions', 'access policies: the role grant does not apply'), "
+                 f"'\",\"value\":\"', v.name, '\"}}'))))]")
+        els = [{"name": "keyVaultNameNew", "type": "Microsoft.Common.TextBox", "label": clabel("keyVaultNameNew"),
+                "toolTip": ctip("keyVaultNameNew"), "placeholder": "Leave empty to generate abskvs-<suffix>",
+                "visible": self.vis(f, create),
+                "constraints": {"required": False, "validations": [
+                    {"regex": "^$|^[A-Za-z](?!.*--)[A-Za-z0-9-]{1,22}[A-Za-z0-9]$",
+                     "message": "3 to 24 letters, digits and hyphens, starting with a letter, ending with a letter or "
+                                "digit, no two hyphens in a row."},
+                    {"isValid": f"[or(empty(coalesce({new}, '')), coalesce(steps('{st}').kvNameCheck.nameAvailable, "
+                                f"bool('true')))]",
+                     "message": "Azure says this Key Vault name is taken (a vault anywhere in Azure, possibly one an earlier "
+                                "run created here). Pick another name, or choose In an existing Key Vault to reuse a vault "
+                                "in this resource group."}]}},
+               {"name": "keyVaultNameExisting", "type": "Microsoft.Common.DropDown",
+                "label": clabel("keyVaultNameExisting"), "toolTip": ctip("keyVaultNameExisting"), "multiLine": True,
+                "filter": True, "filterPlaceholder": "Filter by name", "visible": self.vis(f, existing),
+                "constraints": {"required": True, "allowedValues": items}},
+               blocker("noKeyVaultBlock", "Key Vault required",
+                       "There is no Key Vault in this resource group. Choose In a new Key Vault, or I already have a secret.",
+                       self.vis(f, existing, f"empty({rows})")),
+               info("keyVaultAccessPolicies",
+                    "This vault uses access policies, not Azure RBAC permissions, so the Key Vault Secrets User grant has "
+                    "no effect there. After the deployment, add an access policy with the Get secret permission for each "
+                    "playbook (Key vaults > the vault > Access policies), or pick a vault that uses Azure role-based "
+                    "access control.", icon="Warning",
+                    visible=self.vis(f, existing, f"not(empty(coalesce({ex}, '')))", f"not(equals({row}.rbac, 'yes'))"))]
+        return self._own(f, els), f"if({create}, coalesce({new}, ''), if({existing}, coalesce({ex}, ''), ''))"
+
+    def pk_api_key_secret(self, f, path):
+        """keyVaultSecretUri: shown for I already have a secret. Pick a vault (ResourceSelector, every subscription) and one
+        of its secrets (names and URIs through Azure Resource Manager, values never read), or type the URI. Sent with
+        ?api-version=7.4, as the playbooks GET it. Also says who grants the playbooks their roles when the deployment does
+        not (the solution form's kvRbac)."""
+        pre, st, n = self._pre(path), self._step(path), f.name
+        mode = f"{pre}.apiKeyMode"
+        secret = f"equals({mode}, 'secret')"
+        how = f"{pre}.{n}Mode"
+        pick = f"equals({how}, 'pick')"
+        sel = SEL_SAFE(f"{pre}.{n}Pick")
+        picked = f"coalesce({sel}.id, '')"
+        self.share(st, api_get("secretsApi", f"if(empty({picked}), {NOOP_GET}, concat({picked}, "
+                                             f"'/secrets?api-version=2023-07-01'))"))
+        secrets = f"if(empty({picked}), parse('[]'), coalesce(steps('{st}').secretsApi.value, parse('[]')))"
+        chosen = f"coalesce({pre}.{n}Secret, '')"
+        items = (f"[if(empty({secrets}), parse('[{{\"label\":\"No secrets in this vault, or no permission to list "
+                 f"them\",\"value\":\"\"}}]'), map({secrets}, (x) => parse(concat('{{\"label\":\"', x.name, "
+                 f"'\",\"description\":\"', x.properties.secretUri, '\",\"value\":\"', x.properties.secretUri, '\"}}'))))]")
+        regex, msg = TEXT_RULES[n]
+        stored = f"or(equals({mode}, 'create'), equals({mode}, 'existing'))"
+        els = [options(f"{n}Mode", [("Pick a secret", "pick"), ("Enter the URI", "manual")], self.vis(f, secret)),
+               {"name": f"{n}Pick", "type": "Microsoft.Solutions.ResourceSelector", "label": clabel(f"{n}Pick"),
+                "toolTip": ctip(f"{n}Pick"), "resourceType": "Microsoft.KeyVault/vaults",
+                "options": {"filter": {"subscription": "all", "location": "all"}}, "visible": self.vis(f, secret, pick)},
+               blocker(f"{n}Block", "Selection required",
+                       "Select the Key Vault that holds the secret in the list above, or choose Enter the URI instead.",
+                       self.vis(f, secret, pick, f"empty({picked})"), placeholder="Select the Key Vault above."),
+               {"name": f"{n}Secret", "type": "Microsoft.Common.DropDown", "label": clabel(f"{n}Secret"),
+                "toolTip": ctip(f"{n}Secret"), "multiLine": True, "filter": True, "filterPlaceholder": "Filter by name",
+                "visible": self.vis(f, secret, pick, f"not(empty({picked}))"),
+                "constraints": {"required": True, "allowedValues": items}},
+               blocker("noSecretBlock", "Secret required",
+                       "No secret could be listed in this vault: it has none, or you may not list them. Choose Enter the "
+                       "URI, or pick another vault.",
+                       self.vis(f, secret, pick, f"not(empty({picked}))", f"empty({secrets})")),
+               {"name": f"{n}Manual", "type": "Microsoft.Common.TextBox", "label": f.label, "toolTip": f.tooltip(),
+                "placeholder": PLACEHOLDER[n], "visible": self.vis(f, secret, f"not({pick})"),
+                "constraints": {"required": True, "validations": [{"regex": regex, "message": msg}]}},
+               info("playbookRoles",
+                    "The deployment grants the playbooks their roles only when it stores the key and Grant the playbooks "
+                    "their roles is on. Otherwise, after the deployment, give each playbook's managed identity Key Vault "
+                    "Secrets User on the secret (Key vaults > the vault > Objects > Secrets > the secret > Access control "
+                    "(IAM)) and Microsoft Sentinel Responder on the workspace.",
+                    visible=f"[or(not({stored}), not({self.ref('grantPlaybookRoles')}))]")]
+        value = (f"if(not({secret}), '', if({pick}, if(or(empty({picked}), empty({chosen})), '', "
+                 f"concat({chosen}, '?api-version=7.4')), coalesce({pre}.{n}Manual, '')))")
         return self._own(f, els), value
 
     # ------------------------------------------------------------------ workspace widgets

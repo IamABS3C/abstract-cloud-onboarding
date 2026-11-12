@@ -138,13 +138,30 @@ test("hidden_fields_are_left_out", () => {
   }
 });
 
+test("a_list_in_showIf_means_any_of_its_values", () => {
+  const r = {
+    id: "any-of", fixed: {}, steps: [{ id: "s", fields: ["mode", "key"] }],
+    fields: {
+      mode: { label: "Mode", type: "string", default: "None", allowed: [{ value: "None" }, { value: "Create" }, { value: "Existing" }], advanced: false, required: false, secret: false },
+      key: { label: "Key", type: "securestring", default: "", advanced: false, required: false, secret: true, showIf: { mode: ["Create", "Existing"] } },
+    },
+  };
+  const values = WZ.initialValues(r);
+  assert.equal(values.key, true, "a secret behind showIf is asked for once shown");
+  for (const [mode, shown] of [["None", false], ["Create", true], ["Existing", true]]) {
+    values.mode = mode;
+    assert.equal(WZ.visible(r, "key", values, "all"), shown, mode);
+    assert.equal(WZ.deployment(r, values, "all").secrets.some((s) => s.name === "key"), shown, mode);
+  }
+});
+
 test("a_secret_is_never_written", () => {
   let checked = 0;
   for (const r of ROUTES.filter((x) => x.kind !== "steps")) {
     const values = WZ.initialValues(r);
     for (const [n, f] of fieldsOf(r)) values[n] = f.secret ? SECRET : changed(f);
     // make every showIf true so each secret is visible
-    for (const [, f] of fieldsOf(r)) for (const [k, v] of Object.entries(f.showIf || {})) if (k in r.fields && !r.fields[k].secret) values[k] = typeof v === "boolean" ? v : String(v);
+    for (const [, f] of fieldsOf(r)) for (const [k, v] of Object.entries(f.showIf || {})) if (k in r.fields && !r.fields[k].secret) values[k] = typeof v === "boolean" ? v : String(Array.isArray(v) ? v[0] : v);
     const text = allOutputs(r, values, "all");
     assert.ok(!text.includes("S3cr3t-SENTINEL"), `${r.id}: a secret value reached the output`);
     const secrets = fieldsOf(r).filter(([n, f]) => f.secret && WZ.visible(r, n, values, "all"));

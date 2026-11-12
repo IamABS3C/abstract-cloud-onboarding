@@ -211,8 +211,15 @@ def build_route(r: dict) -> Route:
                 continue
             show_if = {}
             for k, v in extra.get("showIf", {}).items():
+                if isinstance(v, list):
+                    # Any of the listed values: only on a string field with allowed values, so it can never be read as an
+                    # array field's value.
+                    allowed = params.get(k, {}).get("allowedValues")
+                    if params.get(k, {}).get("type", "").lower() != "string" or not allowed or not set(v) <= set(allowed):
+                        raise RouteError(f"route {r['id']}: {name} is shown for any of {v} of {k}, which needs a string "
+                                         f"parameter whose allowed values include them")
                 if k in fixed:
-                    if fixed[k] != v:
+                    if fixed[k] not in (v if isinstance(v, list) else [v]):
                         raise RouteError(f"route {r['id']}: {name} is shown only when {k}={v}, which the route fixes to {fixed[k]}")
                     continue
                 show_if[k] = v

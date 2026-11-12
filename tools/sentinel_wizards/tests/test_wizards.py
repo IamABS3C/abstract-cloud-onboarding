@@ -470,6 +470,16 @@ PICKED = {
                       "secretReaderObjectIdApp": "Microsoft.Common.ServicePrincipalSelector",
                       "secretReaderObjectIdManual": "Microsoft.Common.TextBox",
                       "regionInfo": "Microsoft.Common.InfoBox", "existingRegion": "Microsoft.Common.InfoBox"},
+    "content-pack": {"apiKeyMode": "Microsoft.Common.OptionsGroup", "abstractApiKey": "Microsoft.Common.PasswordBox",
+                     "kvApi": "Microsoft.Solutions.ArmApiControl", "kvNameCheck": "Microsoft.Solutions.ArmApiControl",
+                     "keyVaultNameNew": "Microsoft.Common.TextBox", "keyVaultNameExisting": "Microsoft.Common.DropDown",
+                     "noKeyVaultBlock": "Microsoft.Common.TextBox", "keyVaultAccessPolicies": "Microsoft.Common.InfoBox",
+                     "grantPlaybookRoles": "Microsoft.Common.CheckBox",
+                     "keyVaultSecretUriMode": "Microsoft.Common.OptionsGroup",
+                     "keyVaultSecretUriPick": "Microsoft.Solutions.ResourceSelector",
+                     "keyVaultSecretUriBlock": "Microsoft.Common.TextBox", "secretsApi": "Microsoft.Solutions.ArmApiControl",
+                     "keyVaultSecretUriSecret": "Microsoft.Common.DropDown", "noSecretBlock": "Microsoft.Common.TextBox",
+                     "keyVaultSecretUriManual": "Microsoft.Common.TextBox", "playbookRoles": "Microsoft.Common.InfoBox"},
     "discovery": {"workspacePicked": "Microsoft.Common.DropDown",
                   "workspaceSubscriptionManual": "Microsoft.Common.DropDown",
                   "workspaceResourceGroupManual": "Microsoft.Common.DropDown",
@@ -488,7 +498,7 @@ def test_upgraded_controls_exist(route_id):
 
 
 def test_untouched_forms_have_no_pickers():
-    for rid in ("content-pack", "push-connector"):
+    for rid in ("push-connector",):
         types = {e["type"] for e in _by_name(_form(model.route(rid))).values()}
         assert not types & {"Microsoft.Solutions.ResourceSelector", "Microsoft.Common.ServicePrincipalSelector"}, rid
 
@@ -643,3 +653,65 @@ def test_regions_are_stated_where_a_template_splits_them():
     assert "The Key Vault this deployment creates and the deployment script go in" in texts["app-by-script"]
     for rid in ("dataplane-own-app", "app-by-script"):
         assert "are created in this region, whatever region is selected on Basics" in texts[rid]
+
+
+# ------------------------------------------------------------------------------------------------ the Abstract API key
+KEY_FIELDS = ("abstractApiKey", "keyVaultName", "keyVaultSecretName", "grantPlaybookRoles")
+
+
+def test_key_fields_show_only_when_the_deployment_stores_the_key():
+    """Solution routes with content, and the content pack: the key and vault fields need keyVaultMode Create or Existing,
+    the secret URI needs None. The key is a secret, so the builder asks for it at run time and never writes it."""
+    for rid in ("content", "dataplane-content", "everything", "custom", "content-pack"):
+        r = model.route(rid)
+        for n in KEY_FIELDS:
+            assert r.fields[n].show_if["keyVaultMode"] == ["Create", "Existing"], (rid, n)
+        assert r.fields["keyVaultSecretUri"].show_if["keyVaultMode"] == "None", rid
+        assert r.fields["abstractApiKey"].secret and r.fields["abstractApiKey"].example is None, rid
+        step = next(s for s in r.steps if "keyVaultMode" in s.fields)
+        assert step.label == "Playbooks" and set(KEY_FIELDS) <= set(step.fields), rid
+        if r.template == F.SOLUTION:
+            assert r.fields["keyVaultMode"].show_if["deployPlaybooks"] is True, rid
+    for rid in ("discovery-only", "dataplane"):
+        assert "keyVaultMode" not in model.route(rid).fields, rid
+    # the app-by-script vault keeps its own meaning and labels
+    assert model.route("app-by-script").fields["keyVaultMode"].label == "Where the client secret is kept"
+    assert model.route("content-pack").fields["keyVaultMode"].label == "Store the Abstract API key"
+
+
+def test_a_list_in_show_if_needs_a_string_enum():
+    bad = {**next(r for r in R.ROUTES if r["id"] == "content-pack"), "id": "bad-any-of",
+           "steps": [{"id": "s", "label": "S", "intro": "", "fields": [
+               "workspace", ("customTableName", {"showIf": {"workspace": ["a", "b"]}})]}]}
+    with pytest.raises(model.RouteError, match="allowed values"):
+        model.build_route(bad)
+    ok = {**bad, "steps": [{"id": "s", "label": "S", "intro": "", "fields": [
+        "keyVaultMode", ("keyVaultName", {"showIf": {"keyVaultMode": ["Create", "Existing"]}})]}]}
+    assert model.build_route(ok).fields["keyVaultName"].show_if == {"keyVaultMode": ["Create", "Existing"]}
+    with pytest.raises(model.RouteError, match="allowed values"):
+        model.build_route({**ok, "steps": [{"id": "s", "label": "S", "intro": "", "fields": [
+            "keyVaultMode", ("keyVaultName", {"showIf": {"keyVaultMode": ["Create", "Sometimes"]}})]}]})
+
+
+def test_content_pack_key_choice_mirrors_the_solution_playbooks_tab():
+    doc = _form(model.route("content-pack"))
+    els, outs = _by_name(doc), doc["parameters"]["outputs"]
+    mode = els["apiKeyMode"]
+    assert mode["defaultValue"] == "Later"
+    assert [a["value"] for a in mode["constraints"]["allowedValues"]] == ["later", "create", "existing", "secret"]
+    key = els["abstractApiKey"]
+    assert key["label"] == {"password": "Abstract API key", "confirmPassword": "Confirm the Abstract API key"}
+    assert key["options"]["hideConfirmation"] is False and key["constraints"]["required"] is True
+    # hidden controls send the template defaults, so Later deploys exactly as before
+    assert outs["keyVaultMode"].endswith("'Existing', 'None'))]")
+    assert outs["abstractApiKey"].endswith(", coalesce(steps('automation').abstractApiKey, ''), '')]")
+    assert outs["keyVaultSecretName"].endswith(", 'abstract-api-key')]")
+    assert outs["grantPlaybookRoles"].endswith(", bool('true'))]")
+    assert outs["keyVaultName"].endswith(", '')]")
+    assert "'?api-version=7.4'" in outs["keyVaultSecretUri"]
+    # a new vault's name is checked with Azure; an existing one comes from this resource group only
+    assert "Microsoft.KeyVault/checkNameAvailability" in els["kvNameCheck"]["request"]["path"]
+    assert "resourceGroup =~" in els["kvApi"]["request"]["body"]["query"]
+    assert re.match(forms.TEXT_RULES["keyVaultSecretUri"][0],
+                    "https://myvault.vault.azure.net/secrets/abstract-api-key?api-version=7.4")
+    assert not re.match(forms.TEXT_RULES["keyVaultSecretUri"][0], "https://myvault.vault.azure.net/secrets/abstract-api-key")

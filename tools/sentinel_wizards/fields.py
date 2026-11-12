@@ -385,8 +385,10 @@ HELP: dict[str, dict] = {
     "deployPlaybooks": H(
         label="Playbooks",
         help="Installs the playbooks Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source, Logic Apps "
-             "that call the Abstract API with the key in Key Vault. Afterwards grant each playbook's managed identity "
-             "Key Vault Secrets User on the secret and Microsoft Sentinel Responder on the workspace, or its runs fail.",
+             "that call the Abstract API with the key in Key Vault. Each playbook's managed identity needs Key Vault "
+             "Secrets User on the secret and Microsoft Sentinel Responder on the workspace, or its runs fail. The "
+             "deployment grants both when it stores the key in a Key Vault and the grant setting is on; otherwise grant "
+             "them after the deployment.",
         find_it="Azure portal > Microsoft Sentinel > Automation > Active playbooks", example=None, advanced=False),
     "deployPlaybookAutomationRules": H(
         label="Automation rules that run the playbooks",
@@ -410,11 +412,40 @@ HELP: dict[str, dict] = {
         example="AbCdEf1234", advanced=False),
     "keyVaultSecretUri": H(
         label="Key Vault secret holding the Abstract API key",
-        help="The URI of the Key Vault secret that holds the Abstract API key. The playbooks read it at run time, so the "
-             "key itself never enters the deployment or its history. Leave it empty to set it later; until then the "
-             "playbooks' Abstract calls fail.",
-        find_it="Azure portal > Key vaults > the vault > Objects > Secrets > the secret > Secret Identifier",
-        example="https://myvault.vault.azure.net/secrets/abstract-api-key", advanced=False),
+        help="The URI of a Key Vault secret you already hold the Abstract API key in, with ?api-version, as the "
+             "playbooks call it at run time. Used only when the deployment does not store the key itself (Store the "
+             "Abstract API key: None); when it stores the key, it points the playbooks at that secret instead. Leave it "
+             "empty to set it later; until then the playbooks' Abstract calls fail.",
+        find_it="Azure portal > Key vaults > the vault > Objects > Secrets > the secret > Secret Identifier, then add "
+                "?api-version=7.4",
+        example="https://myvault.vault.azure.net/secrets/abstract-api-key?api-version=7.4", advanced=False),
+    "abstractApiKey": H(
+        label="Abstract API key",
+        help="The API key Abstract issued for your tenant. The deployment writes it into the Key Vault as a secret, which "
+             "the playbooks read at run time. Required when the key is stored in a new or existing Key Vault, and not "
+             "used otherwise. It is a secure parameter: it never appears in the deployment's inputs, outputs or history. "
+             "A rerun that stores the key needs it again and writes a new version of the secret. Anyone who can read the "
+             "secret can call the Abstract API as your tenant.",
+        find_it="The API key Abstract issued for your tenant, or ask Abstract",
+        example=None, advanced=False),
+    "keyVaultSecretName": H(
+        label="Secret name",
+        help="The name of the Key Vault secret that holds the Abstract API key, 1 to 127 letters, digits and hyphens. "
+             "Used only when the deployment stores the key. A secret of that name already in the vault gets a new "
+             "version, and the playbooks read the latest version. Keep the default unless your naming standard says "
+             "otherwise.",
+        find_it="Azure portal > Key vaults > the vault > Objects > Secrets",
+        example="abstract-api-key", advanced=True),
+    "grantPlaybookRoles": H(
+        label="Grant the playbooks their roles",
+        help="Gives each playbook's managed identity Key Vault Secrets User on the stored secret only (not the vault) and "
+             "Microsoft Sentinel Responder on the workspace, the two roles the playbooks need to run. Applies only when "
+             "the deployment stores the key; with no Key Vault, nothing is granted. Needs Owner, or User Access "
+             "Administrator, on this resource group, or the deployment fails. Turn it off only if your team grants roles "
+             "another way; until both roles are granted, the playbooks fail.",
+        find_it="Azure portal > Key vaults > the vault > Objects > Secrets > the secret > Access control (IAM), and the "
+                "workspace > Access control (IAM)",
+        example=None, advanced=False),
     "lookbackHours": H(
         label="Enrich-incident lookback",
         help="How many hours of Abstract data the Abstract-Enrich-Incident playbook reads around an incident. Raise it "
@@ -580,6 +611,33 @@ HELP: dict[str, dict] = {
         find_it=None, example="00000000-0000-0000-0000-000000000000", advanced=True),
 }
 
+# keyVaultMode and keyVaultName of the solution and the content pack: the vault that stores the Abstract API key for the
+# playbooks (main.bicep / mainTemplate keyVaultMode). The same names on app-by-script mean the vault of the Entra app's client
+# secret, so these replace every key of that entry, labels included.
+_API_KEY_VAULT = {
+    "keyVaultMode": dict(
+        label="Store the Abstract API key",
+        help="Where this deployment stores the Abstract API key the playbooks call Abstract with. None stores nothing: "
+             "the playbooks read the secret the Key Vault secret URI names, or nothing until you set it, and you grant "
+             "their roles yourself. Create makes a Key Vault in this resource group (Azure RBAC permissions, soft delete "
+             "with 7-day retention, purge protection on, public network access enabled) and writes the key into it. "
+             "Existing writes the key into a vault in this resource group, which must use Azure RBAC permissions for "
+             "the role grants to apply. With Create or Existing the secret URI is ignored.",
+        find_it="Azure portal > Key vaults, filtered to this resource group",
+        example="Create", advanced=False,
+        labels={"None": "Not now: use a secret URI, or set it later", "Create": "In a new Key Vault",
+                "Existing": "In an existing Key Vault in this resource group"}),
+    "keyVaultName": dict(
+        label="Key Vault name",
+        help="With Create, the name of the new vault: 3 to 24 letters, digits and hyphens, unique across Azure; leave it "
+             "empty to generate abskvs-<suffix> from this resource group. With Existing, the exact name of a vault in "
+             "this resource group, which the deployment then needs. Used only when the deployment stores the key. Purge "
+             "protection keeps a deleted vault's name reserved for its 7-day retention, so the name cannot be reused "
+             "at once.",
+        find_it="Azure portal > Key vaults > Name",
+        example="abstract-sentinel-kv", advanced=False),
+}
+
 HELP_BY_TEMPLATE: dict[str, dict[str, dict]] = {
     DATAPLANE: {
         "principalId": dict(
@@ -606,7 +664,9 @@ HELP_BY_TEMPLATE: dict[str, dict[str, dict]] = {
                  "workbooks read. Change it only if the data plane was deployed with another table name; a wrong name "
                  "leaves the content reading an empty table."),
         "workspaceLocation": dict(advanced=False),
+        **{k: dict(v) for k, v in _API_KEY_VAULT.items()},
     },
+    SOLUTION: {k: dict(v) for k, v in _API_KEY_VAULT.items()},
     DISCOVERY: {
         "location": dict(help="The region of the resources this template creates: the identity, the storage account and "
                               "the deployment scripts. The workspace it reads can be in any region."),
@@ -723,6 +783,49 @@ CONTROLS: dict[str, dict] = {
         help="The selector always asks for a credential. This template does not read it and does not store it. The "
              "deployment grants Key Vault Secrets User on the vault to the selected app's service principal.",
         find_it="Microsoft Entra ID > App registrations", example=None),
+    # The content pack's Abstract API key (forms.pk_api_key_*), mirroring the solution form's Playbooks tab.
+    "apiKeyMode": H(
+        label="Store my Abstract API key now",
+        help="Where the playbooks read the Abstract API key at run time. Later stores nothing and asks for nothing, so the "
+             "deployment never waits on a key; the playbooks fail at their first Abstract call until a secret is set. In "
+             "a new Key Vault creates a vault in this resource group and writes the key you enter into it; in an "
+             "existing Key Vault writes it into a vault in this resource group. With either, the key travels only as a "
+             "secure parameter, never in the outputs or the deployment history, and the deployment can grant each "
+             "playbook the two roles it needs. I already have a secret points the playbooks at a secret you made "
+             "yourself, and you grant their roles.",
+        find_it="Azure portal > Key vaults > the vault > Objects > Secrets", example=None, default="Later"),
+    "keyVaultNameNew": H(
+        label="New Key Vault name",
+        help="The name of the vault this deployment creates in this resource group, in the resource group's region, with "
+             "Azure RBAC permissions, soft delete (7 days) and purge protection on. Leave it empty to generate "
+             "abskvs-<suffix>. Key Vault names are unique across Azure and cannot be changed, and purge protection keeps "
+             "a deleted vault's name reserved for 7 days. The form checks the name with Azure as you type.",
+        find_it="Azure portal > Key vaults", example="abstract-sentinel-kv"),
+    "keyVaultNameExisting": H(
+        label="Existing Key Vault in this resource group",
+        help="The Key Vaults in this resource group, read live from Azure Resource Graph, each with its region and "
+             "permission model. The key is written into the vault you pick as a new secret, or a new version of it; "
+             "nothing else in the vault changes. A vault that uses access policies instead of Azure RBAC permissions does "
+             "not take the role grants.",
+        find_it="Azure portal > Key vaults, filtered to this resource group", example="abstract-sentinel-kv"),
+    "keyVaultSecretUriMode": H(
+        label="How to find your secret",
+        help="Pick a secret lists the Key Vaults you can see, in every subscription, and the secrets of the one you "
+             "choose. Enter the URI is for a vault the list does not show, or a secret you cannot list. The key itself "
+             "never enters this deployment: the playbooks read the secret at run time.",
+        find_it="Azure portal > Key vaults > the vault > Objects > Secrets", example=None, default="Pick a secret"),
+    "keyVaultSecretUriPick": H(
+        label="Key Vault holding the secret",
+        help="The vault that holds the Abstract API key secret. The deployment does not change it. Each playbook's "
+             "managed identity needs Key Vault Secrets User on the secret to read it, which you grant after the "
+             "deployment.",
+        find_it="Azure portal > Key vaults", example="kv-secops"),
+    "keyVaultSecretUriSecret": H(
+        label="Secret holding the Abstract API key",
+        help="The secrets of the chosen vault, listed through Azure Resource Manager: names and URIs only, values are "
+             "never read. The playbooks read the latest version of the secret you pick on every run, so rotating the key "
+             "needs no redeploy.",
+        find_it="Azure portal > Key vaults > the vault > Objects > Secrets", example="abstract-api-key"),
     "workspaceSubscriptionManual": H(
         label="Workspace subscription",
         help="The subscriptions you can see, read live from Azure Resource Manager. The discovery identity gets Reader on "

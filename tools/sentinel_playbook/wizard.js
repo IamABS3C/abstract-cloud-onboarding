@@ -133,7 +133,11 @@
     if (!f) return false;
     if (f.advanced && mode !== "all") return false;
     if (f.showIf) {
-      return Object.keys(f.showIf).every(function (k) { return same(effective(route, k, values, mode, depth), f.showIf[k]); });
+      // A list in showIf means any of its values (the field it reads is a string with allowed values, never an array).
+      return Object.keys(f.showIf).every(function (k) {
+        var want = f.showIf[k], have = effective(route, k, values, mode, depth);
+        return Array.isArray(want) ? want.some(function (w) { return same(have, w); }) : same(have, want);
+      });
     }
     return true;
   }
