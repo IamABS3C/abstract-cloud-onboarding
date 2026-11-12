@@ -146,6 +146,61 @@ param enableAutomationRules bool = false
 @description('Also run the Sentinel discovery inventory against this workspace (template azure-destination-sentinel-discovery as a module): a managed identity with read-only roles, a storage account for the report, and two short deployment scripts. Off by default because it adds roles and runs for 5 to 15 minutes. Turn it on to get the report as part of this deployment. Find the output: the storage account in this resource group, container sentinel-discovery. Default: false. Example: false.')
 param deployDiscovery bool = false
 
+@description('Deploy the data plane: the workspace (new or existing), Microsoft Sentinel on a new workspace, the Data Collection Endpoint, the AbstractEventLogs_CL table, the Data Collection Rule and its role for the Abstract app. Turn it off only to install content or run discovery against a workspace that already has it, for example a second run after the data plane was deployed once. Off needs createWorkspace false and workspaceName set to that workspace in this resource group, or the deployment fails. Find what exists: Azure portal > Monitor > Data Collection Rules. Default: true. Example: false.')
+param deployDataPlane bool = true
+
+@description('Install the Microsoft Sentinel content: the data connector page, the ASim_AbstractEvent parser, analytics rules, hunting queries, workbooks, automation rules and playbooks, each behind its own switch. Turn it off for a data-plane-only or discovery-only deployment. The analytics rules query AbstractEventLogs_CL, so content needs the data plane in the same workspace, from this deployment or an earlier one. Find it after deployment: Microsoft Sentinel > Content hub > Installed. Default: true. Example: false.')
+param deployContent bool = true
+
+// ---------------------------------------------------------------------------
+// Discovery settings, passed to the discovery module when deployDiscovery is true
+// ---------------------------------------------------------------------------
+@description('Discovery: look-back window in days for table volume, ingestion health, agents and rule activity, 1 to 90. A longer window evens out weekly patterns and makes the run slower. Used only when deployDiscovery is true. Default: 30. Example: 14.')
+@minValue(1)
+@maxValue(90)
+param discoveryDays int = 30
+
+@description('Discovery: window in days for the CEF and Syslog sender breakdowns, 1 to 7. These scan the raw tables, so each extra day adds query time and cost on a busy workspace; leave it at 1 unless the senders vary by day. Used only when deployDiscovery is true. Default: 1. Example: 1.')
+@minValue(1)
+@maxValue(7)
+param discoveryDeviceDays int = 1
+
+@description('Discovery: how many of the largest Analytics-plan tables to break down by two columns, 0 to 50. 0 turns the breakdown off. Used only when deployDiscovery is true. Default: 15. Example: 25.')
+@minValue(0)
+@maxValue(50)
+param discoveryProfileTopTables int = 15
+
+@description('Discovery: leave the KQL text of analytics rules out of the output; the rule-to-table mapping is still produced. Turn it on when rule logic must not leave the workspace, even into your own storage account. Used only when deployDiscovery is true. Default: false. Example: true.')
+param discoverySkipRuleQueryText bool = false
+
+@description('Discovery: leave the KQL text of functions, hunting queries and saved searches out of the output; the content-to-table mapping is still produced. Used only when deployDiscovery is true. Default: false. Example: true.')
+param discoverySkipContentQueryText bool = false
+
+@description('Discovery: also install the discovery template\'s inventory workbook. Off by default here because the content already installs the Sentinel Discovery workbook (deployDiscoveryWorkbook). Used only when deployDiscovery is true. Default: false. Example: false.')
+param discoveryDeployWorkbook bool = false
+
+@description('Discovery: send a copy of the output to Abstract. When on, exactly two files leave your tenant over HTTPS to discoveryAbstractSasUrl: inventory.zip and report.html. Off keeps everything in your storage account. Used only when deployDiscovery is true. Default: false. Example: false.')
+param discoverySendToAbstract bool = false
+
+@description('Discovery: the HTTPS SAS URL of the container Abstract gave you, with write permission on that container only. Used only when deployDiscovery and discoverySendToAbstract are true. Find it: from Abstract, with the request to send a copy. Default: empty.')
+@secure()
+param discoveryAbstractSasUrl string = ''
+
+@description('Discovery: name of the storage account the report is written to, 3 to 24 lowercase letters and digits, unique in Azure. Empty generates one. Created with public blob access and shared-key access off. Used only when deployDiscovery is true. Find it after the run: Storage accounts > the account > Containers > sentinel-discovery. Default: empty. Example: abstractdiscovery01.')
+@maxLength(24)
+param discoveryStorageAccountName string = ''
+
+@description('Discovery: grant the discovery identity Reader on the workspace subscription, so it can list data collection rules, endpoints, Sentinel workbooks and playbooks. Off: those areas are recorded as not read. Used only when deployDiscovery is true. Default: true. Example: true.')
+param discoveryAssignSubscriptionReader bool = true
+
+@description('Discovery: give the person deploying Storage Blob Data Reader on the report container. Shared keys are off, so without it even an Owner cannot open the report. Used only when deployDiscovery is true. Default: true. Example: true.')
+param discoveryGrantDeployerBlobRead bool = true
+
+@description('Discovery: minutes to wait for the new role assignments to take effect before failing, 1 to 45. Raise it when a run fails with an authorization error right after the roles were granted. Used only when deployDiscovery is true. Default: 20. Example: 30.')
+@minValue(1)
+@maxValue(45)
+param discoveryRbacWaitMinutes int = 20
+
 // ---------------------------------------------------------------------------
 // Playbooks
 // ---------------------------------------------------------------------------
@@ -206,12 +261,16 @@ var checkedNativeFlows = oktaDomainUnsafe ? fail('oktaDomain must be a domain na
 var parserReadsAsim = enableAsim && excludeAsimFromAbstractTable && asimFlowCount > 0
 var parserNativeVendors = (parserReadsAsim && excludeNativeVendorsFromAsim) ? map(enabledNative, vendor => vendor.name) : []
 
+// With the data plane off, content and discovery target an existing workspace in this resource group, named by workspaceName.
+var noWorkspaceTarget = !deployDataPlane && (createWorkspace || empty(workspaceName))
+#disable-next-line BCP318
+var targetWorkspaceName = noWorkspaceTarget ? fail('deployDataPlane false needs createWorkspace false and workspaceName set to an existing workspace in this resource group.') : (deployDataPlane ? dataPlane.outputs.workspaceName : workspaceName)
 var workspaceLocation = createWorkspace ? location : (empty(existingWorkspaceLocation) ? location : existingWorkspaceLocation)
 
 // ---------------------------------------------------------------------------
 // 1 + 2. Data plane and vendor lanes (the Azure Sentinel Destination template)
 // ---------------------------------------------------------------------------
-module dataPlane '../azure-destination-sentinel/main.bicep' = {
+module dataPlane '../azure-destination-sentinel/main.bicep' = if (deployDataPlane) {
   name: 'abstract-sentinel-data-plane'
   params: {
     location: location
@@ -245,10 +304,10 @@ module dataPlane '../azure-destination-sentinel/main.bicep' = {
 // ---------------------------------------------------------------------------
 // 3. Content package
 // ---------------------------------------------------------------------------
-module content 'content/content.json' = {
+module content 'content/content.json' = if (deployContent) {
   name: 'abstract-sentinel-content'
   params: {
-    workspace: dataPlane.outputs.workspaceName
+    workspace: targetWorkspaceName
     workspaceLocation: workspaceLocation
     location: location
     abstractBaseUrl: abstractBaseUrl
@@ -278,30 +337,53 @@ module discovery '../azure-destination-sentinel-discovery/main.bicep' = if (depl
   name: 'abstract-sentinel-discovery'
   params: {
     location: workspaceLocation
-    workspaceName: dataPlane.outputs.workspaceName
+    workspaceName: targetWorkspaceName
     tags: tags
+    days: discoveryDays
+    deviceDays: discoveryDeviceDays
+    profileTopTables: discoveryProfileTopTables
+    skipRuleQueryText: discoverySkipRuleQueryText
+    skipContentQueryText: discoverySkipContentQueryText
+    deployWorkbook: discoveryDeployWorkbook
+    sendToAbstract: discoverySendToAbstract
+    abstractSasUrl: discoveryAbstractSasUrl
+    storageAccountName: discoveryStorageAccountName
+    assignSubscriptionReader: discoveryAssignSubscriptionReader
+    grantDeployerBlobRead: discoveryGrantDeployerBlobRead
+    rbacWaitMinutes: discoveryRbacWaitMinutes
   }
 }
 
 // ---------------------------------------------------------------------------
 // Outputs: the three values the Abstract Azure Sentinel Destination needs, and what was deployed
 // ---------------------------------------------------------------------------
-output workspaceName string = dataPlane.outputs.workspaceName
-output workspaceResourceId string = dataPlane.outputs.workspaceResourceId
-output dataCollectionRuleImmutableId string = dataPlane.outputs.dataCollectionRuleImmutableId
-output dataCollectionEndpointUrl string = dataPlane.outputs.dataCollectionEndpointUrl
-output logStreamName string = dataPlane.outputs.logStreamName
+output workspaceName string = targetWorkspaceName
+output workspaceResourceId string = resourceId('Microsoft.OperationalInsights/workspaces', targetWorkspaceName)
+#disable-next-line BCP318
+output dataCollectionRuleImmutableId string = deployDataPlane ? dataPlane.outputs.dataCollectionRuleImmutableId : ''
+#disable-next-line BCP318
+output dataCollectionEndpointUrl string = deployDataPlane ? dataPlane.outputs.dataCollectionEndpointUrl : ''
+#disable-next-line BCP318
+output logStreamName string = deployDataPlane ? dataPlane.outputs.logStreamName : ''
 // One object with the values the Abstract destination takes, no secrets. client_id is not here because this template
 // only knows the principal's object id; the app id is looked up from it (Entra admin center or `az ad sp show`).
-output abstractDestination object = {
+// Empty values when the data plane was not deployed by this run.
+#disable-next-line BCP318
+output abstractDestination object = deployDataPlane ? {
   tenant_id: subscription().tenantId
+  #disable-next-line BCP318
   data_collection_endpoint: dataPlane.outputs.dataCollectionEndpointUrl
+  #disable-next-line BCP318
   data_collection_rule_id: dataPlane.outputs.dataCollectionRuleImmutableId
+  #disable-next-line BCP318
   log_stream_name: dataPlane.outputs.logStreamName
-}
-output rbacAssigned bool = dataPlane.outputs.rbacAssigned
-output dataFlowCount int = dataPlane.outputs.dataFlowCount
+} : {}
+#disable-next-line BCP318
+output rbacAssigned bool = deployDataPlane ? dataPlane.outputs.rbacAssigned : false
+#disable-next-line BCP318
+output dataFlowCount int = deployDataPlane ? dataPlane.outputs.dataFlowCount : 0
 output nativeVendorTables array = map(filter(enabledNative, vendor => contains(vendor, 'table')), vendor => vendor.table.name)
-output contentTemplateCount int = content.outputs.contentTemplateCount
+#disable-next-line BCP318
+output contentTemplateCount int = deployContent ? content.outputs.contentTemplateCount : 0
 #disable-next-line BCP318
 output discoveryReportBlobUrl string = deployDiscovery ? discovery.outputs.reportBlobUrl : ''
