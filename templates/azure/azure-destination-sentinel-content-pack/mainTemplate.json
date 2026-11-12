@@ -2182,7 +2182,7 @@
       }
     },
     {
-      "condition": "[and(equals(parameters('keyVaultMode'), 'Create'), variables('apiKeyGiven'))]",
+      "condition": "[equals(parameters('keyVaultMode'), 'Create')]",
       "type": "Microsoft.KeyVault/vaults",
       "apiVersion": "2026-02-01",
       "name": "[variables('checkedApiKeyVaultName')]",

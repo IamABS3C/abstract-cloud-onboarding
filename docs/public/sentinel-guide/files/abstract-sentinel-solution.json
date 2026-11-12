@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "15640400123998495411"
+      "templateHash": "3249118610329037435"
     }
   },
   "parameters": {
@@ -1362,7 +1362,7 @@
   },
   "resources": [
     {
-      "condition": "[and(equals(parameters('keyVaultMode'), 'Create'), variables('apiKeyGiven'))]",
+      "condition": "[equals(parameters('keyVaultMode'), 'Create')]",
       "type": "Microsoft.KeyVault/vaults",
       "apiVersion": "2026-02-01",
       "name": "[variables('checkedApiKeyVaultName')]",

@@ -784,12 +784,13 @@ def build() -> tuple[list, list, dict, str]:
                 "What: where the playbooks read the Abstract API key at run time. 'In a new Key Vault' creates a vault in this "
                 "resource group and writes the key you enter below into it; 'In an existing Key Vault' writes it into a vault "
                 "in this resource group; 'I already have a secret' points the playbooks at a secret you made yourself; 'Later' "
-                "leaves it empty. When: choose one of the first two unless your key already sits in a vault. Consequence: "
+                "leaves it empty and asks for nothing, so the deployment never waits on a key. When: choose one of the first two "
+                "when you have the key to hand, the third if it already sits in a vault. Consequence: "
                 "with the first two the deployment also grants each playbook the two roles it needs (switch below), and the "
                 "key travels only as a secure parameter, never in the outputs or the deployment history; until a secret is "
                 "set, the playbooks fail at their first Abstract call. Portal: Key vaults > the vault > Objects > Secrets.",
                 [("In a new Key Vault", "create"), ("In an existing Key Vault (pick it)", "existing"),
-                 ("I already have a secret", "secret"), ("Later", "later")], "In a new Key Vault", visible=f"[{pb_on}]"),
+                 ("I already have a secret", "secret"), ("Later", "later")], "Later", visible=f"[{pb_on}]"),
         {"name": "apiKey", "type": "Microsoft.Common.PasswordBox",
          "label": {"password": "Abstract API key", "confirmPassword": "Confirm the Abstract API key"},
          "toolTip": "What: the Abstract API key the playbooks send to Abstract. It is written as a Key Vault secret and sent "

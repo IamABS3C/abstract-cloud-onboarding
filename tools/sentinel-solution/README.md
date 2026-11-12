@@ -143,7 +143,7 @@ The largest possible today is 19. The template counts the dataflows before it ch
 
 - The deployer needs **Contributor** and **User Access Administrator** (or **Owner**) on the resource group. User Access Administrator or Owner is needed only for the DCR role grant when `principalId` is set.
 - The Abstract app needs **Monitoring Metrics Publisher** on the DCR. The deployment grants it.
-- Each playbook's managed identity needs **Key Vault Secrets User** on the API-key secret and **Microsoft Sentinel Responder** on the workspace. Grant these separately; the template creates no role assignments for the playbooks.
+- Each playbook's managed identity needs **Key Vault Secrets User** on the API-key secret and **Microsoft Sentinel Responder** on the workspace. The deployment grants both when it stores the key (keyVaultMode Create or Existing, with grantPlaybookRoles on, the default); with keyVaultMode None (the CLI default) grant them yourself.
 - With `deployPlaybookAutomationRules` on: before the deployment, grant **Microsoft Sentinel Automation Contributor** on this resource group to *Azure Security Insights* (`98785600-1bb7-4fb9-b9fa-19afe2c8a360`, the same in every tenant). Then wait about 10 minutes, or the deployment fails with "Missing required permissions for Microsoft Sentinel on the playbook resource".
 
 ## Never touches

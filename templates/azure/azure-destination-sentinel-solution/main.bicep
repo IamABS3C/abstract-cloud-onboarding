@@ -302,7 +302,8 @@ var apiKeyVaultName = keyVaultMode == 'Create' ? (empty(keyVaultName) ? 'abskvs-
 // The name does not read abstractApiKey, so what-if can resolve it; the key itself is checked where it is written.
 var checkedApiKeyVaultName = keyVaultMode == 'Existing' && empty(keyVaultName) ? fail('keyVaultMode Existing needs keyVaultName: the name of a Key Vault in this resource group.') : apiKeyVaultName
 // The URI the playbooks GET, with the Key Vault API version they call. environment() gives the cloud's vault DNS suffix.
-// Checked in the conditions of the vault and the secret, which Azure evaluates before it changes anything.
+// Checked in the secret's condition: Azure evaluates it while validating, before it creates anything (measured with
+// az deployment group validate). The vault's condition leaves it out so what-if can still show the vault.
 var apiKeyGiven = !storeApiKey || !empty(abstractApiKey) || fail('keyVaultMode ${keyVaultMode} writes abstractApiKey into a Key Vault, so abstractApiKey is required. Give the key, or use keyVaultMode None with keyVaultSecretUri')
 var storedApiKeySecretUri = 'https://${checkedApiKeyVaultName}${environment().suffixes.keyvaultDns}/secrets/${keyVaultSecretName}?api-version=7.4'
 var playbookSecretUri = storeApiKey ? storedApiKeySecretUri : keyVaultSecretUri
@@ -374,7 +375,7 @@ module content 'content/content.json' = if (deployContent) {
 // ---------------------------------------------------------------------------
 // 3a. Optional: the Abstract API key in Key Vault, and the playbooks' roles
 // ---------------------------------------------------------------------------
-resource apiKeyVaultNew 'Microsoft.KeyVault/vaults@2026-02-01' = if (keyVaultMode == 'Create' && apiKeyGiven) {
+resource apiKeyVaultNew 'Microsoft.KeyVault/vaults@2026-02-01' = if (keyVaultMode == 'Create') {
   name: checkedApiKeyVaultName
   location: location
   tags: tags
