@@ -300,11 +300,14 @@ def test_arm_ttk_createuidefinition_rules(route):
 def test_advanced_fields_sit_in_sections_shown_only_on_every_setting():
     for route in FORM_ROUTES:
         doc = _form(route)
+        form = forms.Form(route)
+        form.build()
         for st in doc["parameters"]["steps"]:
             for e in st["elements"]:
                 if e["type"] == "Microsoft.Common.Section":
                     assert e["visible"] == f"[{forms.ALL}]"
-                    assert all(route.fields[c["name"]].advanced for c in e["elements"])
+                    # every control in the Section sets an advanced field, a picker's sub-controls included
+                    assert all(route.fields[form.owner[c["name"]]].advanced for c in e["elements"]), route.id
         for name, value in doc["parameters"]["outputs"].items():
             f = route.fields.get(name)
             if f and f.advanced and name != "location":      # location is the Basics region, always sent
@@ -426,3 +429,203 @@ def test_enable_sentinel_is_false_for_an_existing_workspace():
 def test_write_json(tmp_path):
     p = export.write_json(tmp_path / "x" / "wizard.json")
     assert json.loads(p.read_text()) == export.dashboard_data()
+
+
+# ------------------------------------------------------------------------------------------------ pickers
+# The documented properties of the selector elements (Microsoft Learn, createUiDefinition elements reference). Neither
+# documents constraints for ResourceSelector, so it cannot be made required: a blocker does that.
+RESOURCE_SELECTOR_KEYS = {"name", "type", "label", "toolTip", "resourceType", "options", "visible"}
+SP_SELECTOR_KEYS = {"name", "type", "label", "toolTip", "defaultValue", "constraints", "options", "visible"}
+
+
+def _flat(doc):
+    for path, e in _controls(doc).items():
+        yield path, e
+
+
+def _by_name(doc):
+    return {p.rsplit(".", 1)[1]: e for p, e in _controls(doc).items()}
+
+
+PICKED = {
+    "dataplane-own-app": {"principalIdMode": "Microsoft.Common.OptionsGroup",
+                          "principalIdApp": "Microsoft.Common.ServicePrincipalSelector",
+                          "principalIdManual": "Microsoft.Common.TextBox",
+                          "dcApi": "Microsoft.Solutions.ArmApiControl",
+                          "dceMode": "Microsoft.Common.OptionsGroup", "dceNameNew": "Microsoft.Common.TextBox",
+                          "dceExisting": "Microsoft.Common.DropDown", "noDceBlock": "Microsoft.Common.TextBox",
+                          "dcrMode": "Microsoft.Common.OptionsGroup", "dcrNameNew": "Microsoft.Common.TextBox",
+                          "dcrExisting": "Microsoft.Common.DropDown", "noDcrBlock": "Microsoft.Common.TextBox",
+                          "dcrForeign": "Microsoft.Common.InfoBox",
+                          "lakeCategories": "Microsoft.Common.DropDown", "lakeCategoriesOther": "Microsoft.Common.TextBox",
+                          "existingRegion": "Microsoft.Common.InfoBox", "newRegion": "Microsoft.Common.InfoBox"},
+    "app-by-script": {"dceMode": "Microsoft.Common.OptionsGroup", "dceExisting": "Microsoft.Common.DropDown",
+                      "dcrMode": "Microsoft.Common.OptionsGroup", "dcrExisting": "Microsoft.Common.DropDown",
+                      "managedIdentityResourceIdMode": "Microsoft.Common.OptionsGroup",
+                      "managedIdentityResourceIdPick": "Microsoft.Solutions.ResourceSelector",
+                      "managedIdentityResourceIdBlock": "Microsoft.Common.TextBox",
+                      "managedIdentityResourceIdManual": "Microsoft.Common.TextBox",
+                      "existingKeyVaultResourceIdMode": "Microsoft.Common.OptionsGroup",
+                      "existingKeyVaultResourceIdPick": "Microsoft.Solutions.ResourceSelector",
+                      "existingKeyVaultResourceIdManual": "Microsoft.Common.TextBox",
+                      "secretReaderObjectIdMode": "Microsoft.Common.OptionsGroup",
+                      "secretReaderObjectIdApp": "Microsoft.Common.ServicePrincipalSelector",
+                      "secretReaderObjectIdManual": "Microsoft.Common.TextBox",
+                      "regionInfo": "Microsoft.Common.InfoBox", "existingRegion": "Microsoft.Common.InfoBox"},
+    "discovery": {"workspacePicked": "Microsoft.Common.DropDown",
+                  "workspaceSubscriptionManual": "Microsoft.Common.DropDown",
+                  "workspaceResourceGroupManual": "Microsoft.Common.DropDown",
+                  "workspaceNameManual": "Microsoft.Common.DropDown",
+                  "subsApi": "Microsoft.Solutions.ArmApiControl", "rgApi": "Microsoft.Solutions.ArmApiControl",
+                  "wsListApi": "Microsoft.Solutions.ArmApiControl", "storageNameCheck": "Microsoft.Solutions.ArmApiControl",
+                  "storageInGroup": "Microsoft.Solutions.ArmApiControl", "regionInfo": "Microsoft.Common.InfoBox"},
+}
+
+
+@pytest.mark.parametrize("route_id", sorted(PICKED))
+def test_upgraded_controls_exist(route_id):
+    els = _by_name(_form(model.route(route_id)))
+    for name, typ in PICKED[route_id].items():
+        assert name in els and els[name]["type"] == typ, (route_id, name)
+
+
+def test_untouched_forms_have_no_pickers():
+    for rid in ("content-pack", "push-connector"):
+        types = {e["type"] for e in _by_name(_form(model.route(rid))).values()}
+        assert not types & {"Microsoft.Solutions.ResourceSelector", "Microsoft.Common.ServicePrincipalSelector"}, rid
+
+
+@pytest.mark.parametrize("route", FORM_ROUTES, ids=lambda r: r.id)
+def test_selectors_use_only_documented_properties(route):
+    for path, e in _flat(_form(route)):
+        if e["type"] == "Microsoft.Solutions.ResourceSelector":
+            assert set(e) <= RESOURCE_SELECTOR_KEYS, (path, set(e) - RESOURCE_SELECTOR_KEYS)
+            assert set(e["options"]["filter"]) <= {"subscription", "location"}
+            assert set(e["options"]["filter"].values()) <= {"all", "onBasics"}
+        if e["type"] == "Microsoft.Common.ServicePrincipalSelector":
+            assert set(e) <= SP_SELECTOR_KEYS, (path, set(e) - SP_SELECTOR_KEYS)
+            assert set(e["label"]) == {"password", "certificateThumbprint", "authenticationType", "sectionHeader"}
+            assert e["options"] == {"hideCertificate": True}
+
+
+@pytest.mark.parametrize("route", FORM_ROUTES, ids=lambda r: r.id)
+def test_every_resource_selector_has_a_blocker_and_a_typed_fallback(route):
+    els = _by_name(_form(route))
+    outs = _form(route)["parameters"]["outputs"]
+    for name, e in els.items():
+        if e["type"] != "Microsoft.Solutions.ResourceSelector":
+            continue
+        param = name[:-len("Pick")]
+        block = els[f"{param}Block"]
+        assert block["constraints"]["validations"][0]["isValid"] == "[equals(1, 2)]"
+        assert f"empty(coalesce(coalesce(" in block["visible"] and f".{name}, " in block["visible"]
+        assert f".{param}Manual" in outs[param] and f".{name}, " in outs[param], param
+
+
+def test_principal_pickers_send_the_service_principal_object_id():
+    for rid, param in (("dataplane-own-app", "principalId"), ("app-by-script", "secretReaderObjectId")):
+        out = _form(model.route(rid))["parameters"]["outputs"][param]
+        assert f"first(coalesce(steps('" in out and f".{param}App, " in out and ".objectId)" in out, (rid, out)
+        assert f".{param}Manual, ''" in out
+
+
+def test_data_collection_pickers_check_collisions_region_and_ownership():
+    for rid in ("dataplane-own-app", "app-by-script"):
+        doc = _form(model.route(rid))
+        els = _by_name(doc)
+        api = els["dcApi"]["request"]
+        assert api["method"] == "POST" and "resourceGroup =~" in api["body"]["query"]
+        # the Abstract-rule test reads the table name the form sends, not a fixed name
+        assert "properties.streamDeclarations" in api["body"]["query"] and "customTableName" in api["body"]["query"]
+        for kind in ("dce", "dcr"):
+            rules = els[f"{kind}NameNew"]["constraints"]["validations"]
+            assert any("isValid" in r and "dcApi.data" in r["isValid"] for r in rules), (rid, kind)
+            assert "coalesce(first(filter(" in els[f"{kind}RegionBad"]["visible"], (rid, kind)
+            assert not model.route(rid).fields["dataCollectionEndpointName" if kind == "dce" else
+                                                "dataCollectionRuleName"].advanced
+        assert "isAbstract" in els["dcrForeign"]["visible"]
+        outs = doc["parameters"]["outputs"]
+        assert outs["dataCollectionEndpointName"].startswith("[if(equals(steps('ingestion').dceMode, 'new')")
+
+
+def test_lake_categories_match_the_solution_form():
+    import importlib.util
+    path = model.REPO / "tools" / "sentinel-solution" / "form" / "build_forms.py"
+    spec = importlib.util.spec_from_file_location("_solution_build_forms", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert forms.LAKE_CATEGORIES == mod.LAKE_CATEGORIES
+    el = _by_name(_form(model.route("dataplane-own-app")))["lakeCategories"]
+    assert el["multiselect"] is True and all(a.get("description") for a in el["constraints"]["allowedValues"])
+    out = _form(model.route("dataplane-own-app"))["parameters"]["outputs"]["lakeCategories"]
+    assert "lakeCategoriesOther" in out and "split(" in out and out.endswith(", parse('[]'))]")
+
+
+def test_discovery_lists_subscriptions_and_resource_groups_instead_of_typing():
+    doc = _form(model.route("discovery"))
+    els = _by_name(doc)
+    assert not [n for n, e in els.items() if e["type"] == "Microsoft.Common.TextBox" and n.startswith("workspace")]
+    assert "/subscriptions?api-version=" in els["subsApi"]["request"]["path"]
+    assert "/resourcegroups?api-version=" in els["rgApi"]["request"]["path"]
+    check = els["storageNameCheck"]["request"]
+    assert check["method"] == "POST" and "Microsoft.Storage/checkNameAvailability" in check["path"]
+    assert check["body"]["type"] == "Microsoft.Storage/storageAccounts"
+    rules = els["storageAccountName"]["constraints"]["validations"]
+    assert any("storageNameCheck.nameAvailable" in r.get("isValid", "") for r in rules)
+    # The template always creates the account (no existing choice), so the form offers none.
+    assert "existing" not in (model.AZURE / F.DISCOVERY / "main.bicep").read_text().split("resource storage ")[1].split("{")[0]
+
+
+@pytest.mark.parametrize("route", FORM_ROUTES, ids=lambda r: r.id)
+def test_lists_that_can_fall_back_to_the_no_op_path_gate_their_rows(route):
+    """The no-op GET answers with the operations list, so its value[] must never reach a dropdown."""
+    doc = _form(route)
+    text = json.dumps(doc)
+    for path, e in _flat(doc):
+        if e["type"] != "Microsoft.Solutions.ArmApiControl" or forms.NOOP_GET.strip("'") not in e["request"]["path"]:
+            continue
+        step, name = re.match(r"steps\('(\w+)'\)\.(\w+)", path).groups()
+        ref = f"coalesce(steps('{step}').{name}.value"
+        assert text.count(ref) == text.count("parse('[]'), " + ref) > 0, (route.id, name)
+
+
+@pytest.mark.parametrize("route", FORM_ROUTES, ids=lambda r: r.id)
+def test_basics_expressions_have_no_escaped_quote(route):
+    """An escaped quote inside an expression on Basics stops the sandbox (convertBasicsLocSubRGFunctions, measured)."""
+    for e in _form(route)["parameters"]["basics"]:
+        for expr in _exprs(e):
+            assert not re.search(r"\w''\w", expr), (route.id, e["name"])
+
+
+@pytest.mark.parametrize("route", FORM_ROUTES, ids=lambda r: r.id)
+def test_form_only_controls_take_label_and_tooltip_from_fields(route):
+    for path, e in _flat(_form(route)):
+        n = path.rsplit(".", 1)[1]
+        if n not in F.CONTROLS:
+            continue
+        tip = e["toolTip"]["password"] if isinstance(e["toolTip"], dict) else e["toolTip"]
+        assert tip == forms.ctip(n), (route.id, n)
+        if e["type"] == "Microsoft.Common.ServicePrincipalSelector":
+            assert e["label"]["sectionHeader"] == F.CONTROLS[n]["label"], n
+        else:
+            assert e["label"] == F.CONTROLS[n]["label"], (route.id, n)
+
+
+def test_form_only_controls_are_used_and_never_reach_the_builder():
+    used = set()
+    for route in FORM_ROUTES:
+        used |= set(_by_name(_form(route)))
+    assert set(F.CONTROLS) <= used, set(F.CONTROLS) - used
+    for r in export.dashboard_data()["routes"]:
+        assert not set(r["fields"]) & set(F.CONTROLS), r["id"]
+    for name, e in F.CONTROLS.items():
+        assert e["label"][:1].isupper() and len(e["help"]) >= 80, name
+        assert not BANNED.search(e["help"]), name
+
+
+def test_regions_are_stated_where_a_template_splits_them():
+    texts = {rid: json.dumps(_form(model.route(rid))) for rid in ("dataplane-own-app", "app-by-script", "discovery")}
+    assert "the region chosen on Basics" in texts["discovery"]
+    assert "The Key Vault this deployment creates and the deployment script go in" in texts["app-by-script"]
+    for rid in ("dataplane-own-app", "app-by-script"):
+        assert "are created in this region, whatever region is selected on Basics" in texts[rid]

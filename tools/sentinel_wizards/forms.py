@@ -19,11 +19,20 @@ The existing workspace is picked from a live Azure Resource Graph list of the wo
 and its region is read from the picked row. The patterns (arg_post, SAFE, blocker, the TagsByResource cut) are the
 measured ones from tools/sentinel-solution/form/build_forms.py.
 
+Where a parameter names something that may already exist, the form offers it as a choice instead of a typed value
+(PICKERS): the Data Collection Endpoint and Rule as new-or-existing with live lists and the solution's collision checks,
+the Abstract app and the secret reader through Microsoft.Common.ServicePrincipalSelector, the provisioning identity and
+an existing Key Vault through Microsoft.Solutions.ResourceSelector, the lake categories as a multi-select with an "other"
+box, and the discovery storage account name checked with Microsoft.Storage checkNameAvailability (the template always
+creates the account, so there is no "existing" choice). Every picker keeps a typed fallback, and every value a picker
+sends goes to the same template parameter the builder shows as a plain input.
+
 Run: python3 -m tools.sentinel_wizards.forms [--check]   (--check exits 1 when a generated file is stale)
 """
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -86,13 +95,25 @@ def arg_post(query_expr: str) -> dict:
                      "options": {"resultFormat": "objectArray"}}}
 
 
+def api_get(name: str, path_expr: str) -> dict:
+    return {"name": name, "type": "Microsoft.Solutions.ArmApiControl", "request": {"method": "GET", "path": f"[{path_expr}]"}}
+
+
+# A path that always answers 200 (build_forms.NOOP_GET). Its value[] is the operations list, not empty, so every list read
+# through an api_get that can fall back to it gates its rows on the same condition.
+NOOP_GET = "'/providers/Microsoft.OperationalInsights/operations?api-version=2022-10-01'"
+
+
 FALLBACK_ROW = '{"location":"","name":"","id":"","resourceGroup":"","subscriptionId":""}'
 
 
-def SAFE(row: str) -> str:
+def SAFE(row: str, fallback: str = FALLBACK_ROW) -> str:
     # first() of an empty array is null and a member of null stops the form (measured 2026-11-08), so every looked-up row
     # is coalesced to an object that carries the members the form reads.
-    return "coalesce(" + row + ", parse('" + FALLBACK_ROW + "'))"
+    return "coalesce(" + row + ", parse('" + fallback + "'))"
+
+
+DC_FALLBACK_ROW = '{"location":"","name":"","isAbstract":"no","flows":0}'
 
 
 def info(name, text, icon="Info", visible=True):
@@ -103,13 +124,64 @@ def textblock(name, text, visible=True):
     return {"name": name, "type": "Microsoft.Common.TextBlock", "visible": visible, "options": {"text": text}}
 
 
-def blocker(name, label, message, visible):
+def blocker(name, label, message, visible, placeholder="Nothing to select here. See the message above."):
     """Stops the form when a pick list came back empty: its dropdown then holds only a placeholder whose value is empty,
-    which a required dropdown accepts, so without this the form would send an empty name to the template."""
+    which a required dropdown accepts, so without this the form would send an empty name to the template. Also used
+    while a ResourceSelector holds no selection: the element documents no constraints, so it cannot be made required."""
     return {"name": name, "type": "Microsoft.Common.TextBox", "label": label, "toolTip": message,
-            "placeholder": "Nothing to select here. See the message above.",
+            "placeholder": placeholder,
             "constraints": {"required": True, "validations": [{"isValid": "[equals(1, 2)]", "message": message}]},
             "visible": visible}
+
+
+def ctip(name: str) -> str:
+    """The tooltip of a form-only control (fields.CONTROLS), in the HELP format: help, Find it, Example, Default."""
+    e = F.CONTROLS[name]
+    parts = [e["help"].rstrip()]
+    for key, value in (("Find it", e.get("find_it")), ("Example", e.get("example")), ("Default", e.get("default"))):
+        if value not in (None, ""):
+            text = str(value).rstrip()
+            parts.append(f"{key}: {text}" + ("" if text.endswith(".") else "."))
+    return " ".join(parts)
+
+
+def clabel(name: str) -> str:
+    return F.CONTROLS[name]["label"]
+
+
+def options(name: str, items: list[tuple[str, str]], visible) -> dict:
+    """An OptionsGroup whose label and tooltip come from fields.CONTROLS; the first item is the default."""
+    return {"name": name, "type": "Microsoft.Common.OptionsGroup", "label": clabel(name), "toolTip": ctip(name),
+            "defaultValue": items[0][0], "visible": visible,
+            "constraints": {"required": True, "allowedValues": [{"label": l, "value": v} for l, v in items]}}
+
+
+def and_(*parts) -> str:
+    parts = [p for p in parts if p]
+    return parts[0] if len(parts) == 1 else f"and({', '.join(parts)})"
+
+
+def sp_selector(name: str, section_header: str, visible) -> dict:
+    """Microsoft.Common.ServicePrincipalSelector as the solution form uses it: the credential it always asks for is not
+    sent anywhere, so it is optional and the certificate option is hidden."""
+    return {"name": name, "type": "Microsoft.Common.ServicePrincipalSelector",
+            "label": {"password": "Client secret (not used by this deployment)",
+                      "certificateThumbprint": "Certificate thumbprint (not used)",
+                      "authenticationType": "Authentication type", "sectionHeader": section_header},
+            "toolTip": {"password": ctip(name), "certificateThumbprint": "Not used by this template.",
+                        "authenticationType": "Not used by this template; leave Password."},
+            "defaultValue": {"principalId": "<default guid>", "name": "(no app selected)"},
+            "constraints": {"required": False}, "options": {"hideCertificate": True}, "visible": visible}
+
+
+def SP_SAFE(sp: str) -> str:
+    # The selector's output read defensively, as every looked-up row is: objectId is an array of service principal IDs.
+    return f"coalesce({sp}, parse('{{\"newOrExisting\":\"new\",\"appId\":\"\",\"objectId\":[]}}'))"
+
+
+def SEL_SAFE(sel: str) -> str:
+    # A ResourceSelector's output ({id, location, name}) while nothing is selected.
+    return f"coalesce({sel}, parse('{{\"id\":\"\",\"name\":\"\",\"location\":\"\"}}'))"
 
 
 def ws_query(rg_only: bool) -> str:
@@ -191,6 +263,33 @@ INT_CHOICES = {
     "lookbackHours": [{"label": f"{h} hours" if h < 48 else f"{h // 24} days", "value": h} for h in (1, 4, 12, 24, 48, 72, 168)],
 }
 
+# The solution form's lake categories (build_forms.LAKE_CATEGORIES, owned by the solution), copied here so this package
+# does not import a file other engineers edit; tests/test_wizards.py fails when the two lists differ.
+LAKE_CATEGORIES = [
+    ("network", "Firewall, flow and connection events. The usual lake candidate: high volume, rarely alerted on."),
+    ("web", "Proxy and web-gateway traffic."),
+    ("file", "File activity."),
+    ("process", "Process activity."),
+    ("authentication", "Sign-ins and logons. Usually kept in Analytics for detections, not sent to the lake."),
+    ("configuration", "Configuration and change events."),
+    ("iam", "Identity and access management changes."),
+    ("session", "Session start and end events."),
+]
+
+# Parameters the form offers through a picker instead of one plain control: name -> (templates, method, extra outputs the
+# picker reads). The method returns (elements, the value when shown); output_for then applies the setup depth, showIf and
+# the template default exactly as for a plain control.
+PICKERS = {
+    "principalId": ({F.DATAPLANE}, "pk_principal", []),
+    "dataCollectionEndpointName": ({F.DATAPLANE, F.APP_BY_SCRIPT}, "pk_dce", []),
+    "dataCollectionRuleName": ({F.DATAPLANE, F.APP_BY_SCRIPT}, "pk_dcr", ["customTableName"]),
+    "lakeCategories": ({F.DATAPLANE}, "pk_lake_categories", ["lakeTableName"]),
+    "managedIdentityResourceId": ({F.APP_BY_SCRIPT}, "pk_identity", []),
+    "existingKeyVaultResourceId": ({F.APP_BY_SCRIPT}, "pk_key_vault", []),
+    "secretReaderObjectId": ({F.APP_BY_SCRIPT}, "pk_secret_reader", []),
+    "storageAccountName": ({F.DISCOVERY}, "pk_storage", []),
+}
+
 # Extra visibility the form adds beyond showIf (the builder shows these fields always; the help says when they apply).
 KV_ON = "not(equals({keyVaultMode}, 'None'))"
 FORM_SHOW = {F.APP_BY_SCRIPT: {"secretName": KV_ON, "secretReaderObjectId": KV_ON, "secretValidityYears": KV_ON,
@@ -228,9 +327,9 @@ STEP_INFO = {
     (F.DATAPLANE, "access"): [info(
         "authInfo",
         "Abstract authenticates to Azure Monitor with an Entra app registration. ARM cannot create app registrations, so "
-        "create the app and its client secret first. Enter the app's service principal Object ID below and the "
-        "deployment grants it Monitoring Metrics Publisher on the Data Collection Rule. The client ID, client secret and "
-        "tenant ID go into the Abstract destination, not here.")],
+        "create the app and its client secret first. Pick the app below, or enter its service principal Object ID, and "
+        "the deployment grants it Monitoring Metrics Publisher on the Data Collection Rule. The client ID, client secret "
+        "and tenant ID go into the Abstract destination, not here.")],
     (F.APP_BY_SCRIPT, "appreg"): [info(
         "appRegInfo",
         "The user-assigned identity you supply runs the provisioning script; it is separate from Abstract's runtime app. "
@@ -254,6 +353,20 @@ STEP_INFO = {
         "it is set. After the install, authorize each playbook's Microsoft Sentinel API connection.")],
 }
 STEP_INFO[(F.APP_BY_SCRIPT, "ingestion")] = STEP_INFO[(F.DATAPLANE, "ingestion")]
+# Where the regions come from on the app-by-script form: main.bicep puts the Key Vault and the script in location, the
+# endpoint and rule in the workspace's region (effectiveLocation), and reads an existing vault and the identity in place.
+STEP_INFO[(F.APP_BY_SCRIPT, "appreg")].append(info(
+    "regionInfo",
+    "[concat('The Key Vault this deployment creates and the deployment script go in ', location(), ', the region "
+    "chosen on Basics. The Data Collection Endpoint and Rule go in the workspace region. An existing Key Vault and the "
+    "provisioning identity stay where they are, in any region or subscription.')]"))
+
+# Discovery creates its identity, storage account, scripts and workbook in location; the workspace it reads can be in any
+# region (main.bicep).
+STEP_INFO[(F.DISCOVERY, "workspace")] = [info(
+    "regionInfo",
+    "[concat('The identity, storage account, deployment scripts and workbook this template creates go in ', location(), "
+    "', the region chosen on Basics. The workspace is read wherever it is.')]")]
 
 DISCOVERY_INFO = info(
     "readOnly",
@@ -284,6 +397,8 @@ class Form:
         self.has_advanced = any(f.advanced for f in route.fields.values())
         self.out: dict[str, str] = {}          # param -> output expression (without brackets)
         self.claimed: set[str] = set()         # params a workspace widget sets
+        self.owner: dict[str, str] = {}        # control name -> the parameter it sets (plain controls and pickers)
+        self.shared: dict[str, list] = {}      # step id -> elements several pickers read (ArmApiControls), placed first
 
     # ------------------------------------------------------------------ helpers
     def raw_default(self, name):
@@ -315,9 +430,32 @@ class Form:
         parts = self.show_parts(f)
         return True if not parts else "[" + (parts[0] if len(parts) == 1 else f"and({', '.join(parts)})") + "]"
 
+    def vis(self, f: model.Field, *extra: str):
+        """The field's own visibility (showIf, form extras) and'ed with the picker's conditions. The setup depth is the
+        Section's job."""
+        parts = self.show_parts(f) + [e for e in extra if e]
+        return True if not parts else f"[{and_(*parts)}]"
+
+    def share(self, step: str, element: dict) -> None:
+        els = self.shared.setdefault(step, [])
+        if element["name"] not in [e["name"] for e in els]:
+            els.append(element)
+
+    def ws_region(self) -> str:
+        """The region of the workspace the data plane writes to: main.bicep's effectiveLocation."""
+        cw, ewl = self.out["createWorkspace"], self.out["existingWorkspaceLocation"]
+        return f"if({cw}, location(), if(empty({ewl}), location(), {ewl}))"
+
     # ------------------------------------------------------------------ controls
-    def control(self, f: model.Field, path: str) -> tuple[dict, str]:
-        """(element, expression of its value when shown)."""
+    def picker(self, name: str):
+        entry = PICKERS.get(name)
+        return entry if entry and self.t in entry[0] else None
+
+    def control(self, f: model.Field, path: str, plain: bool = False) -> tuple[dict | list, str]:
+        """(element, or the elements of a picker, and the expression of its value when shown)."""
+        pk = None if plain else self.picker(f.name)
+        if pk:
+            return getattr(self, pk[1])(f, path)
         n, tip, label = f.name, f.tooltip(), f.label
         default = self.raw_default(n)
         el = {"name": n, "label": label, "toolTip": tip, "visible": self.visible(f)}
@@ -383,7 +521,7 @@ class Form:
         n = f.name
         if n == "tableColumns":       # parse() stays outside if(): if() evaluates both branches (measured)
             return f"parse(if({c}, {value}, '[]'))" if c else f"parse({value})"
-        if n == "lakeCategories":
+        if n == "lakeCategories" and not self.picker(n):      # the comma-separated text box (the picker sends an array)
             arr = f"filter(split(replace({value}, ' ', ''), ','), (x) => not(empty(x)))"
             return f"if({c}, {arr}, parse('[]'))" if c else arr
         if n == "tags":
@@ -402,6 +540,220 @@ class Form:
         has = f"contains({safe}, {q(rtype)})" + (f", {c}" if c else "")
         has = f"and({has})" if c else has
         return f"parse(if({has}, substring({text}, {len(prefix)}, sub(length({text}), {len(prefix) + 1})), '{{}}'))"
+
+    # ------------------------------------------------------------------ pickers (PICKERS)
+    @staticmethod
+    def _pre(path: str) -> str:
+        return path.rsplit(".", 1)[0]
+
+    @staticmethod
+    def _step(path: str) -> str:
+        return re.match(r"steps\('(\w+)'\)", path).group(1)
+
+    def _own(self, f: model.Field, els: list) -> list:
+        for e in els:
+            self.owner[e["name"]] = f.name
+        return els
+
+    def _principal(self, f, path, mode_name, app_name, manual_name, modes, header, chosen_text, none_text, skip_text,
+                   manual_label):
+        """principalId / secretReaderObjectId: pick an app with ServicePrincipalSelector (its service principal Object
+        ID, first(objectId), as the solution form sends it), type an Object ID, or send none."""
+        pre = self._pre(path)
+        mode, man = f"{pre}.{mode_name}", f"{pre}.{manual_name}"
+        sp = SP_SAFE(f"{pre}.{app_name}")
+        picker, manual, skip = (f"equals({mode}, {q(v)})" for v in ("picker", "manual", "none"))
+        chosen = f"equals({sp}.newOrExisting, 'existing')"
+        els = [options(mode_name, modes, self.vis(f)),
+               sp_selector(app_name, header, self.vis(f, picker)),
+               info(f"{app_name}None", none_text, icon="Warning", visible=self.vis(f, picker, f"not({chosen})")),
+               info(f"{app_name}Chosen", f"[concat('Selected app: Application (client) ID ', coalesce({sp}.appId, ''), "
+                                         f"', service principal Object ID ', coalesce(first({sp}.objectId), ''), "
+                                         f"{q(chosen_text)})]", visible=self.vis(f, picker, chosen)),
+               {"name": manual_name, "type": "Microsoft.Common.TextBox", "label": manual_label, "toolTip": f.tooltip(),
+                "placeholder": "00000000-0000-0000-0000-000000000000", "visible": self.vis(f, manual),
+                "constraints": {"required": True, "validations": [
+                    {"regex": GUID, "message": "A GUID such as 00000000-0000-0000-0000-000000000000."}]}}]
+        if skip_text:
+            els.append(info(f"{mode_name}Skipped", skip_text, icon="Warning", visible=self.vis(f, skip)))
+        value = (f"if({manual}, coalesce({man}, ''), if(and({picker}, {chosen}), coalesce(first({sp}.objectId), ''), ''))")
+        return self._own(f, els), value
+
+    def pk_principal(self, f, path):
+        return self._principal(
+            f, path, "principalIdMode", "principalIdApp", "principalIdManual",
+            [("Pick the app", "picker"), ("Enter the Object ID", "manual"), ("Skip: grant the role later", "none")],
+            "Abstract app registration",
+            ". The deployment grants Monitoring Metrics Publisher on the Data Collection Rule to this Object ID. Enter "
+            "the Application (client) ID in Abstract.",
+            "No app is selected yet. Select Change selection to search your app registrations or register a new one. "
+            "If you continue without one, the deployment skips the role grant.",
+            "No role is granted. Abstract gets HTTP 403 until someone grants Monitoring Metrics Publisher on the Data "
+            "Collection Rule to the app.",
+            f.label)
+
+    def pk_secret_reader(self, f, path):
+        return self._principal(
+            f, path, "secretReaderObjectIdMode", "secretReaderObjectIdApp", "secretReaderObjectIdManual",
+            [("Nobody for now", "none"), ("Enter the Object ID of a user or group", "manual"), ("Pick an app", "picker")],
+            "App that may read the secret",
+            ". The deployment grants it Key Vault Secrets User on the vault.",
+            "No app is selected yet. Select Change selection to search your app registrations. If you continue without "
+            "one, no one is granted access to the secret.",
+            None,
+            "Object ID of the user or group")
+
+    def _resource(self, f, path, rtype: str, what: str):
+        """managedIdentityResourceId / existingKeyVaultResourceId: a ResourceSelector over every subscription (the template
+        reads the resource where it is), or the full resource ID typed in. The selector documents no constraints, so a
+        blocker stops the form while nothing is selected."""
+        pre, n = self._pre(path), f.name
+        mode_name, pick_name, manual_name = f"{n}Mode", f"{n}Pick", f"{n}Manual"
+        mode = f"{pre}.{mode_name}"
+        sel = SEL_SAFE(f"{pre}.{pick_name}")
+        pick = f"equals({mode}, 'pick')"
+        picked = f"coalesce({sel}.id, '')"
+        regex, msg = TEXT_RULES[n]
+        els = [options(mode_name, [("Pick from a list", "pick"), ("Enter the resource ID", "manual")], self.vis(f)),
+               {"name": pick_name, "type": "Microsoft.Solutions.ResourceSelector", "label": clabel(pick_name),
+                "toolTip": ctip(pick_name), "resourceType": rtype,
+                "options": {"filter": {"subscription": "all", "location": "all"}}, "visible": self.vis(f, pick)},
+               info(f"{pick_name}Chosen", f"[concat('Resource ID: ', {picked})]",
+                    visible=self.vis(f, pick, f"not(empty({picked}))")),
+               blocker(f"{n}Block", "Selection required",
+                       f"Select the {what} in the list above, or choose Enter the resource ID instead.",
+                       self.vis(f, pick, f"empty({picked})"), placeholder=f"Select the {what} above."),
+               {"name": manual_name, "type": "Microsoft.Common.TextBox", "label": f.label, "toolTip": f.tooltip(),
+                "placeholder": PLACEHOLDER[n], "visible": self.vis(f, f"not({pick})"),
+                "constraints": {"required": True, "validations": [{"regex": regex, "message": msg}]}}]
+        return self._own(f, els), f"if({pick}, {picked}, coalesce({pre}.{manual_name}, ''))"
+
+    def pk_identity(self, f, path):
+        return self._resource(f, path, "Microsoft.ManagedIdentity/userAssignedIdentities", "provisioning identity")
+
+    def pk_key_vault(self, f, path):
+        return self._resource(f, path, "Microsoft.KeyVault/vaults", "Key Vault")
+
+    def _dc_rows(self, path: str) -> str:
+        """The Data Collection Endpoints and Rules of this resource group, one Resource Graph query shared by both pickers
+        (the solution form's query). A rule is an Abstract rule when it declares the Abstract table's stream."""
+        st = self._step(path)
+        table = self.out.get("customTableName", q("AbstractEventLogs_CL"))
+        query = ("concat('resources | where subscriptionId =~ \"', subscription().subscriptionId, '\" and resourceGroup =~ "
+                 "\"', resourceGroup().name, '\" and type in~ (\"microsoft.insights/datacollectionendpoints\", "
+                 "\"microsoft.insights/datacollectionrules\") | project name, location, dcKind = iff(type =~ "
+                 "\"microsoft.insights/datacollectionendpoints\", \"dce\", \"dcr\"), isAbstract = "
+                 "iff(isnotnull(properties.streamDeclarations[\"Custom-', " + table + ", '\"]), \"yes\", \"no\"), "
+                 "flows = coalesce(array_length(properties.dataFlows), 0) | order by name asc')")
+        self.share(st, {"name": "dcApi", "type": "Microsoft.Solutions.ArmApiControl", "request": arg_post(query)})
+        return f"coalesce(steps('{st}').dcApi.data, parse('[]'))"
+
+    def _dc(self, f, path, kind: str):
+        pre = self._pre(path)
+        rows = self._dc_rows(path)
+        listed = f"filter({rows}, (r) => equals(r.dcKind, {q(kind)}))"
+        mode, new, ex = f"{pre}.{kind}Mode", f"{pre}.{kind}NameNew", f"{pre}.{kind}Existing"
+        is_new = f"equals({mode}, 'new')"
+        row = SAFE(f"first(filter({listed}, (r) => equals(toLower(r.name), toLower(coalesce({ex}, '')))))", DC_FALLBACK_ROW)
+        region = self.ws_region()
+        what = "Data Collection Endpoint" if kind == "dce" else "Data Collection Rule"
+        same = f"if(equals(r.location, {region}), 'same region as the workspace', 'another region than the workspace: cannot be used')"
+        if kind == "dce":
+            desc = f"r.location, ', ', {same}"
+        else:
+            desc = (f"r.location, ', ', {same}, ', ', string(r.flows), ' dataflows, ', if(equals(r.isAbstract, 'yes'), "
+                    f"'an Abstract rule from an earlier run', 'not an Abstract rule: its streams, destinations and "
+                    f"dataflows would be replaced')")
+        items = (f"[if(empty({listed}), parse('[{{\"label\":\"No {what} in this resource group\",\"value\":\"\"}}]'), "
+                 f"map({listed}, (r) => parse(concat('{{\"label\":\"', r.name, '\",\"description\":\"', {desc}, "
+                 f"'\",\"value\":\"', r.name, '\"}}'))))]")
+        regex, msg = TEXT_RULES[f.name]
+        default = self.raw_default(f.name)
+        els = [options(f"{kind}Mode", [("Create new", "new"), ("Use existing", "existing")], self.vis(f)),
+               {"name": f"{kind}NameNew", "type": "Microsoft.Common.TextBox", "label": clabel(f"{kind}NameNew"),
+                "toolTip": ctip(f"{kind}NameNew"), "defaultValue": default, "visible": self.vis(f, is_new),
+                "constraints": {"required": True, "validations": [
+                    {"regex": regex, "message": msg},
+                    {"isValid": f"[empty(filter({listed}, (r) => equals(toLower(r.name), toLower(coalesce({new}, '')))))]",
+                     "message": f"A {what} with this name is already in this resource group, and deploying would "
+                                + ("overwrite its settings." if kind == "dce" else
+                                   "replace its streams, destinations and dataflows.")
+                                + " Choose Use existing to do that on purpose, or pick another name."}]}},
+               {"name": f"{kind}Existing", "type": "Microsoft.Common.DropDown", "label": clabel(f"{kind}Existing"),
+                "toolTip": ctip(f"{kind}Existing"), "multiLine": True, "filter": True,
+                "filterPlaceholder": "Filter by name", "visible": self.vis(f, f"not({is_new})"),
+                "constraints": {"required": True, "allowedValues": items}},
+               blocker(f"no{kind.capitalize()}Block", f"{'Endpoint' if kind == 'dce' else 'Rule'} required",
+                       f"There is no {what} in this resource group. Choose Create new.",
+                       self.vis(f, f"not({is_new})", f"empty({listed})")),
+               info(f"{kind}RegionBad",
+                    f"This {what.split()[-1].lower()} is not in the workspace region. "
+                    + ("Azure refuses a Data Collection Rule whose endpoint is in another region. "
+                       if kind == "dce" else "A Data Collection Rule must be in its workspace region; deploying would fail. ")
+                    + f"Pick another {what.split()[-1].lower()} or create a new one.",
+                    icon="Error", visible=self.vis(f, f"not({is_new})", f"not(empty(coalesce({ex}, '')))",
+                                               f"not(equals(coalesce({row}.location, ''), {region}))"))]
+        if kind == "dcr":
+            els.append(info("dcrForeign",
+                            "This rule was not created by this template or the solution. Deploying replaces all of its "
+                            "streams, destinations and dataflows, and whatever it collects today stops. Choose Create new "
+                            "unless you mean to take it over.",
+                            icon="Error", visible=self.vis(f, f"not({is_new})", f"not(empty(coalesce({ex}, '')))",
+                                                           f"not(equals(coalesce({row}.isAbstract, 'no'), 'yes'))")))
+        return self._own(f, els), f"if({is_new}, coalesce({new}, ''), coalesce({ex}, ''))"
+
+    def pk_dce(self, f, path):
+        return self._dc(f, path, "dce")
+
+    def pk_dcr(self, f, path):
+        return self._dc(f, path, "dcr")
+
+    def pk_lake_categories(self, f, path):
+        """The solution form's lake categories: a multi-select of the common Abstract categories with descriptions, and an
+        "other" box, joined as JSON text (there is no union() in the form language, measured in the solution form).
+        Shown once a lake table name is set; the template turns the lake route on only with both."""
+        pre = self._pre(path)
+        sel, other = f"{pre}.lakeCategories", f"{pre}.lakeCategoriesOther"
+        on = f"not(empty({self.ref('lakeTableName')}))"
+        cats_sel = f"coalesce({sel}, parse('[]'))"
+        cats_other = f"filter(split(replace(coalesce({other}, ''), ' ', ''), ','), (c) => not(empty(c)))"
+        cats = (f"parse(if(empty({cats_other}), string({cats_sel}), if(empty({cats_sel}), string({cats_other}), "
+                f"replace(concat(string({cats_sel}), string({cats_other})), '][', ','))))")
+        regex, msg = TEXT_RULES["lakeCategories"]
+        els = [{"name": "lakeCategories", "type": "Microsoft.Common.DropDown", "label": f.label, "toolTip": f.tooltip(),
+                "multiselect": True, "selectAll": True, "multiLine": True, "defaultValue": [{"value": "network"}],
+                "visible": self.vis(f, on),
+                "constraints": {"required": False, "allowedValues": [{"label": c, "description": d, "value": c}
+                                                                     for c, d in LAKE_CATEGORIES]}},
+               {"name": "lakeCategoriesOther", "type": "Microsoft.Common.TextBox", "label": clabel("lakeCategoriesOther"),
+                "toolTip": ctip("lakeCategoriesOther"), "placeholder": "dns, endpoint", "visible": self.vis(f, on),
+                "constraints": {"required": False, "validations": [{"regex": regex, "message": msg}]}}]
+        return self._own(f, els), f"if({on}, {cats}, parse('[]'))"
+
+    def pk_storage(self, f, path):
+        """The discovery report's storage account. main.bicep always creates it (no existing choice), so the name is
+        checked with Microsoft.Storage checkNameAvailability (the Microsoft.Common.TextBox example on Microsoft Learn). A
+        name already used in this resource group passes, with a warning, because the deployment then updates it."""
+        st = self._step(path)
+        el, value = self.control(f, path, plain=True)
+        box = f"coalesce({path}, '')"
+        check, mine = f"steps('{st}').storageNameCheck", f"steps('{st}').storageInGroup"
+        self.share(st, {"name": "storageNameCheck", "type": "Microsoft.Solutions.ArmApiControl", "request": {
+            "method": "POST",
+            "path": "[concat(subscription().id, '/providers/Microsoft.Storage/checkNameAvailability?api-version=2023-05-01')]",
+            "body": {"name": f"[{box}]", "type": "Microsoft.Storage/storageAccounts"}}})
+        self.share(st, api_get("storageInGroup",
+                               "concat(resourceGroup().id, '/providers/Microsoft.Storage/storageAccounts?api-version=2023-05-01')"))
+        in_rg = (f"not(empty(filter(coalesce({mine}.value, parse('[]')), (a) => equals(toLower(a.name), toLower({box})))))")
+        el["constraints"]["validations"].append(
+            {"isValid": f"[or(empty({box}), coalesce({check}.nameAvailable, bool('true')), {in_rg})]",
+             "message": "This name is taken by a storage account outside this resource group. Storage account names are "
+                        "unique across Azure: choose another, or leave it empty to generate one."})
+        els = [el, info("storageAccountNameInGroup",
+                        "A storage account with this name is already in this resource group. The deployment updates it in "
+                        "place: public blob access and shared-key access are turned off, and the sentinel-discovery "
+                        "container is added.", icon="Warning", visible=self.vis(f, f"not(empty({box}))", in_rg))]
+        return self._own(f, els), value
 
     # ------------------------------------------------------------------ workspace widgets
     def ws_rg(self, step: str) -> list:
@@ -442,6 +794,8 @@ class Form:
             blocker("noWorkspaceBlock", "Workspace required",
                     "No workspace in this resource group runs Microsoft Sentinel. Choose Create new, or start again with "
                     "the resource group that holds it.", f"[and(not({is_new}), empty({sentinel}))]"),
+            info("newRegion", "[concat('The new workspace and the Data Collection Endpoint and Rule are created in ', "
+                              "location(), ', the region chosen on Basics.')]", visible=f"[{is_new}]"),
             info("existingRegion", f"[concat('Region of ', coalesce({s}.workspaceExisting, ''), ': ', "
                                    f"coalesce({row}.location, 'unknown'), '. The Data Collection Endpoint and Rule are "
                                    f"created in this region, whatever region is selected on Basics.')]",
@@ -484,53 +838,86 @@ class Form:
 
     def ws_any(self, step: str) -> list:
         """workspaceName + workspaceResourceGroup + workspaceSubscriptionId: any workspace that runs Microsoft Sentinel in
-        the chosen subscription, in any resource group, or typed by hand for another subscription (discovery)."""
+        the chosen subscription, in any resource group (Azure Resource Graph), or, for another subscription, the
+        subscription, resource group and workspace chosen from live Azure Resource Manager lists (discovery)."""
         s = f"steps('{step}')"
         rows = f"coalesce({s}.wsApi.data, parse('[]'))"
         sentinel = f"filter({rows}, (w) => equals(w.sentinel, 'yes'))"
         pick = f"equals({s}.workspaceMode, 'pick')"
         row = SAFE(f"first(filter({sentinel}, (w) => equals(w.id, coalesce({s}.workspacePicked, ''))))")
-        wn, rg, sub = (self.r.fields[n] for n in ("workspaceName", "workspaceResourceGroup", "workspaceSubscriptionId"))
+        wn = self.r.fields["workspaceName"]
         items = (f"[if(empty({sentinel}), parse('[{{\"label\":\"No workspace in this subscription runs Microsoft Sentinel\","
                  f"\"value\":\"\"}}]'), map({sentinel}, (w) => parse(concat('{{\"label\":\"', w.name, '\",\"description\":\"', "
                  f"'resource group ', w.resourceGroup, ', ', w.location, '\",\"value\":\"', w.id, '\"}}'))))]")
+        # The other-subscription lists. Each api_get falls back to NOOP_GET until the choice above it is made, and its rows
+        # are gated on the same condition, because the no-op path answers with a non-empty value[].
+        sub_sel = f"coalesce({s}.workspaceSubscriptionManual, '')"
+        rg_sel = f"coalesce({s}.workspaceResourceGroupManual, '')"
+        subs = f"if({pick}, parse('[]'), coalesce({s}.subsApi.value, parse('[]')))"
+        rgs = f"if(or({pick}, empty({sub_sel})), parse('[]'), coalesce({s}.rgApi.value, parse('[]')))"
+        wss = f"if(or({pick}, empty({sub_sel}), empty({rg_sel})), parse('[]'), coalesce({s}.wsListApi.value, parse('[]')))"
+
+        def listing(rows_expr, empty_label, label, desc, value):
+            # Subscription display names are free text: a double quote would break the parsed JSON, so it is removed.
+            return (f"[if(empty({rows_expr}), parse('[{{\"label\":\"{empty_label}\",\"value\":\"\"}}]'), "
+                    f"map({rows_expr}, (x) => parse(concat('{{\"label\":\"', {label}, '\",\"description\":\"', {desc}, "
+                    f"'\",\"value\":\"', {value}, '\"}}'))))]")
+
+        def dropdown(name, items_expr):
+            return {"name": name, "type": "Microsoft.Common.DropDown", "label": clabel(name), "toolTip": ctip(name),
+                    "multiLine": True, "filter": True, "filterPlaceholder": "Filter by name", "visible": f"[not({pick})]",
+                    "constraints": {"required": True, "allowedValues": items_expr}}
+
         els = [
             {"name": "wsApi", "type": "Microsoft.Solutions.ArmApiControl", "request": arg_post(ws_query(False))},
+            api_get("subsApi", f"if({pick}, {NOOP_GET}, '/subscriptions?api-version=2022-12-01')"),
+            api_get("rgApi", f"if(or({pick}, empty({sub_sel})), {NOOP_GET}, concat('/subscriptions/', {sub_sel}, "
+                             f"'/resourcegroups?api-version=2021-04-01'))"),
+            api_get("wsListApi", f"if(or({pick}, empty({sub_sel}), empty({rg_sel})), {NOOP_GET}, concat('/subscriptions/', "
+                                 f"{sub_sel}, '/resourceGroups/', {rg_sel}, "
+                                 f"'/providers/Microsoft.OperationalInsights/workspaces?api-version=2022-10-01'))"),
             {"name": "workspaceMode", "type": "Microsoft.Common.OptionsGroup", "label": "How to choose the workspace",
-             "toolTip": "Pick lists every workspace that runs Microsoft Sentinel in the subscription chosen on Basics, in "
-                        "any resource group, read live from Azure Resource Graph. Type it in for a workspace in another "
-                        "subscription. The discovery identity gets read-only roles on the workspace's resource group, so "
-                        "you need the rights to assign roles there.",
+             "toolTip": "Pick from this subscription lists every workspace that runs Microsoft Sentinel in the subscription "
+                        "chosen on Basics, in any resource group, read live from Azure Resource Graph. Another "
+                        "subscription lists the subscriptions, resource groups and workspaces you can see, read live from "
+                        "Azure Resource Manager. The discovery identity gets read-only roles on the workspace's resource "
+                        "group, so you need the rights to assign roles there. Default: Pick from this subscription.",
              "defaultValue": "Pick from this subscription", "visible": True,
              "constraints": {"required": True, "allowedValues": [{"label": "Pick from this subscription", "value": "pick"},
-                                                                 {"label": "Type it in", "value": "manual"}]}},
+                                                                 {"label": "Another subscription", "value": "manual"}]}},
             {"name": "workspacePicked", "type": "Microsoft.Common.DropDown", "label": wn.label,
              "toolTip": wn.tooltip(), "multiLine": True, "filter": True, "filterPlaceholder": "Filter by name",
              "visible": f"[{pick}]", "constraints": {"required": True, "allowedValues": items}},
             info("noSentinel", "No workspace in this subscription runs Microsoft Sentinel. Choose another subscription on "
-                               "Basics, or type the workspace in.", icon="Warning",
+                               "Basics, or choose Another subscription above.", icon="Warning",
                  visible=f"[and({pick}, empty({sentinel}))]"),
             blocker("noWorkspaceBlock", "Workspace required",
-                    "No workspace in this subscription runs Microsoft Sentinel. Type it in, or choose another subscription.",
+                    "No workspace in this subscription runs Microsoft Sentinel. Choose Another subscription, or choose "
+                    "another subscription on Basics.",
                     f"[and({pick}, empty({sentinel}))]"),
             info("pickedWhere", f"[concat('Workspace ', {row}.name, ' in resource group ', {row}.resourceGroup, ', region ', "
                                 f"{row}.location, '. It is only read.')]",
                  visible=f"[and({pick}, not(empty(coalesce({s}.workspacePicked, ''))))]"),
-            {"name": "workspaceNameManual", "type": "Microsoft.Common.TextBox", "label": wn.label, "toolTip": wn.tooltip(),
-             "visible": f"[not({pick})]",
-             "constraints": {"required": True, "validations": [
-                 {"regex": "^[A-Za-z0-9][A-Za-z0-9-]{2,61}[A-Za-z0-9]$", "message": "4 to 63 letters, digits and hyphens."}]}},
-            {"name": "workspaceResourceGroupManual", "type": "Microsoft.Common.TextBox", "label": rg.label,
-             "toolTip": rg.tooltip(), "visible": f"[not({pick})]",
-             "constraints": {"required": True, "validations": [
-                 {"regex": "^[-\\w\\._\\(\\)]{1,90}$", "message": "A resource group name, 1 to 90 characters."}]}},
-            {"name": "workspaceSubscriptionManual", "type": "Microsoft.Common.TextBox", "label": sub.label,
-             "toolTip": sub.tooltip(), "visible": f"[not({pick})]",
-             "constraints": {"required": True, "validations": [{"regex": GUID, "message": "A subscription ID (a GUID)."}]}},
+            dropdown("workspaceSubscriptionManual",
+                     listing(subs, "No subscription could be listed", "replace(x.displayName, '\"', '')",
+                             "x.subscriptionId", "x.subscriptionId")),
+            blocker("noSubscriptionBlock", "Subscription required",
+                    "No subscription could be listed with your sign-in. Choose Pick from this subscription, or ask for "
+                    "Reader on the workspace subscription.", f"[and(not({pick}), empty({subs}))]"),
+            dropdown("workspaceResourceGroupManual",
+                     listing(rgs, "No resource group in this subscription", "x.name", "x.location", "x.name")),
+            blocker("noResourceGroupBlock", "Resource group required",
+                    "No resource group of the chosen subscription could be listed. Choose another subscription.",
+                    f"[and(not({pick}), not(empty({sub_sel})), empty({rgs}))]"),
+            dropdown("workspaceNameManual",
+                     listing(wss, "No Log Analytics workspace in this resource group", "x.name", "x.location", "x.name")),
+            blocker("noWorkspaceManualBlock", "Workspace required",
+                    "No Log Analytics workspace is in the chosen resource group. Choose another resource group.",
+                    f"[and(not({pick}), not(empty({rg_sel})), empty({wss}))]"),
         ]
         self.out["workspaceName"] = f"if({pick}, {row}.name, coalesce({s}.workspaceNameManual, ''))"
-        self.out["workspaceResourceGroup"] = f"if({pick}, {row}.resourceGroup, coalesce({s}.workspaceResourceGroupManual, ''))"
-        self.out["workspaceSubscriptionId"] = f"if({pick}, {row}.subscriptionId, coalesce({s}.workspaceSubscriptionManual, ''))"
+        self.out["workspaceResourceGroup"] = f"if({pick}, {row}.resourceGroup, {rg_sel})"
+        self.out["workspaceSubscriptionId"] = f"if({pick}, {row}.subscriptionId, {sub_sel})"
         self.claimed |= {"workspaceName", "workspaceResourceGroup", "workspaceSubscriptionId"}
         return els
 
@@ -565,15 +952,17 @@ class Form:
         built = {}
         for f in self._order(todo):
             el, value = self.control(f, paths[f.name])
-            built[f.name] = el
+            built[f.name] = el if isinstance(el, list) else [el]
+            if not isinstance(el, list):
+                self.owner[el["name"]] = f.name
             out = self.output_for(f, value)
             if out is not None:
                 self.out[f.name] = out
         for st, rst in zip(steps, r.steps):
             names = [n for n in rst.fields if n in built]
-            plain = [built[n] for n in names if not (r.fields[n].advanced and self.has_advanced)]
-            adv = [built[n] for n in names if r.fields[n].advanced and self.has_advanced]
-            st["elements"] += plain
+            plain = [e for n in names if not (r.fields[n].advanced and self.has_advanced) for e in built[n]]
+            adv = [e for n in names if r.fields[n].advanced and self.has_advanced for e in built[n]]
+            st["elements"] = self.shared.get(st["name"], []) + st["elements"] + plain
             if adv:
                 if not plain and not [e for e in st["elements"] if e["type"] != "Microsoft.Solutions.ArmApiControl"]:
                     st["elements"].append(textblock("defaultsNote", "Every setting on this tab keeps its default. Choose "
@@ -589,6 +978,8 @@ class Form:
             for f in list(todo):
                 deps = set(f.show_if) | {k for k in self.r.fields if "{" + k + "}" in FORM_SHOW.get(self.t, {}).get(f.name, "")
                                          + FORM_FALLBACK.get(f.name, "")}
+                pk = self.picker(f.name)
+                deps |= {k for k in (pk[2] if pk else []) if k in self.r.fields}
                 if deps <= done:
                     out.append(f)
                     done.add(f.name)

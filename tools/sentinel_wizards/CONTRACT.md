@@ -17,10 +17,10 @@ reads the menu choices (`MENU`) and the advanced flags from this package.
 
 | File | Holds |
 |---|---|
-| `fields.py` | `HELP`: help per parameter name, shared across templates, with per-template overrides. |
+| `fields.py` | `HELP`: help per parameter name, shared across templates, with per-template overrides. `CONTROLS`: label and help of the form-only controls the portal forms use to pick a parameter's value (never in `dashboard_data()`). |
 | `routes.py` | `ROUTES` (every route, in menu order), `MENU` (the solution's menu choices and the switches each sets). |
 | `model.py` | Loads each template's compiled `azuredeploy.json` (or the CCF `mainTemplate.json`) and `template.yml`, merges `HELP`, and returns `Route` / `Field` objects. Type, default, allowed values, min and max come from the template, never from `HELP`. |
-| `forms.py` | Generates the standalone forms. `python3 -m tools.sentinel_wizards.forms [--check]`. |
+| `forms.py` | Generates the standalone forms. `python3 -m tools.sentinel_wizards.forms [--check]`. `PICKERS` names the parameters offered as new-or-existing, live lists or selectors (each with a typed fallback); they send the same template parameter the builder shows as a plain input. |
 | `export.py` | `dashboard_data() -> dict`, the JSON below. Deterministic: sorted keys and no timestamps. |
 | `tests/` | The tests. |
 

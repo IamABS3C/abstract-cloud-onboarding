@@ -159,6 +159,15 @@
             "visible": "[and(not(equals(steps('workspace').workspaceMode, 'new')), empty(filter(coalesce(steps('workspace').wsApi.data, parse('[]')), (w) => equals(w.sentinel, 'yes'))))]"
           },
           {
+            "name": "newRegion",
+            "type": "Microsoft.Common.InfoBox",
+            "visible": "[equals(steps('workspace').workspaceMode, 'new')]",
+            "options": {
+              "icon": "Info",
+              "text": "[concat('The new workspace and the Data Collection Endpoint and Rule are created in ', location(), ', the region chosen on Basics.')]"
+            }
+          },
+          {
             "name": "existingRegion",
             "type": "Microsoft.Common.InfoBox",
             "visible": "[and(not(equals(steps('workspace').workspaceMode, 'new')), not(empty(coalesce(steps('workspace').workspaceExisting, ''))))]",
@@ -218,12 +227,202 @@
         "label": "Data collection",
         "elements": [
           {
+            "name": "dcApi",
+            "type": "Microsoft.Solutions.ArmApiControl",
+            "request": {
+              "method": "POST",
+              "path": "/providers/Microsoft.ResourceGraph/resources?api-version=2022-10-01",
+              "body": {
+                "subscriptions": [
+                  "[subscription().subscriptionId]"
+                ],
+                "query": "[concat('resources | where subscriptionId =~ \"', subscription().subscriptionId, '\" and resourceGroup =~ \"', resourceGroup().name, '\" and type in~ (\"microsoft.insights/datacollectionendpoints\", \"microsoft.insights/datacollectionrules\") | project name, location, dcKind = iff(type =~ \"microsoft.insights/datacollectionendpoints\", \"dce\", \"dcr\"), isAbstract = iff(isnotnull(properties.streamDeclarations[\"Custom-', if(equals(basics('depth'), 'all'), coalesce(steps('ingestion').advanced.customTableName, ''), 'AbstractEventLogs_CL'), '\"]), \"yes\", \"no\"), flows = coalesce(array_length(properties.dataFlows), 0) | order by name asc')]",
+                "options": {
+                  "resultFormat": "objectArray"
+                }
+              }
+            }
+          },
+          {
             "name": "ingestionInfo",
             "type": "Microsoft.Common.InfoBox",
             "visible": true,
             "options": {
               "icon": "Info",
               "text": "Abstract sends every event to one Data Collection Rule through one Data Collection Endpoint, into the Abstract table. The table has one column per top-level key of the Abstract Common Schema event, which is how the Abstract Azure Sentinel Destination sends it. The log stream name you enter in Abstract is Custom-<table name>."
+            }
+          },
+          {
+            "name": "dceMode",
+            "type": "Microsoft.Common.OptionsGroup",
+            "label": "Data Collection Endpoint",
+            "toolTip": "Create new for a first install. Use existing to run again over the endpoint an earlier run created: the deployment re-applies this template's settings to it (public network access on, these tags), and other rules that use it keep working. The endpoint must be in the workspace's region. Find it: Azure portal > Monitor > Settings > Data Collection Endpoints. Default: Create new.",
+            "defaultValue": "Create new",
+            "visible": true,
+            "constraints": {
+              "required": true,
+              "allowedValues": [
+                {
+                  "label": "Create new",
+                  "value": "new"
+                },
+                {
+                  "label": "Use existing",
+                  "value": "existing"
+                }
+              ]
+            }
+          },
+          {
+            "name": "dceNameNew",
+            "type": "Microsoft.Common.TextBox",
+            "label": "New endpoint name",
+            "toolTip": "The name of the new Data Collection Endpoint. Its URL, a deployment output you enter in Abstract, is derived from it. The form refuses a name already used by an endpoint in this resource group. Find it: Azure portal > Monitor > Settings > Data Collection Endpoints. Example: abstract-dce-prod. Default: abstract-dce.",
+            "defaultValue": "abstract-dce",
+            "visible": "[equals(steps('ingestion').dceMode, 'new')]",
+            "constraints": {
+              "required": true,
+              "validations": [
+                {
+                  "regex": "^[A-Za-z0-9][A-Za-z0-9-_.]{2,43}[A-Za-z0-9]$",
+                  "message": "3 to 44 letters, digits, hyphens, underscores and periods."
+                },
+                {
+                  "isValid": "[empty(filter(filter(coalesce(steps('ingestion').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dce')), (r) => equals(toLower(r.name), toLower(coalesce(steps('ingestion').dceNameNew, '')))))]",
+                  "message": "A Data Collection Endpoint with this name is already in this resource group, and deploying would overwrite its settings. Choose Use existing to do that on purpose, or pick another name."
+                }
+              ]
+            }
+          },
+          {
+            "name": "dceExisting",
+            "type": "Microsoft.Common.DropDown",
+            "label": "Existing endpoint",
+            "toolTip": "The Data Collection Endpoints in this resource group, read live from Azure Resource Graph, each with its region. The deployment re-applies its settings and keeps its URL. One in another region than the workspace cannot be used. Find it: Azure portal > Monitor > Settings > Data Collection Endpoints. Example: abstract-dce.",
+            "multiLine": true,
+            "filter": true,
+            "filterPlaceholder": "Filter by name",
+            "visible": "[not(equals(steps('ingestion').dceMode, 'new'))]",
+            "constraints": {
+              "required": true,
+              "allowedValues": "[if(empty(filter(coalesce(steps('ingestion').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dce'))), parse('[{\"label\":\"No Data Collection Endpoint in this resource group\",\"value\":\"\"}]'), map(filter(coalesce(steps('ingestion').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dce')), (r) => parse(concat('{\"label\":\"', r.name, '\",\"description\":\"', r.location, ', ', if(equals(r.location, if(equals(steps('workspace').workspaceMode, 'new'), location(), if(empty(if(equals(steps('workspace').workspaceMode, 'new'), '', coalesce(coalesce(first(filter(filter(coalesce(steps('workspace').wsApi.data, parse('[]')), (w) => equals(w.sentinel, 'yes')), (w) => equals(toLower(w.name), toLower(coalesce(steps('workspace').workspaceExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"id\":\"\",\"resourceGroup\":\"\",\"subscriptionId\":\"\"}')).location, ''))), location(), if(equals(steps('workspace').workspaceMode, 'new'), '', coalesce(coalesce(first(filter(filter(coalesce(steps('workspace').wsApi.data, parse('[]')), (w) => equals(w.sentinel, 'yes')), (w) => equals(toLower(w.name), toLower(coalesce(steps('workspace').workspaceExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"id\":\"\",\"resourceGroup\":\"\",\"subscriptionId\":\"\"}')).location, ''))))), 'same region as the workspace', 'another region than the workspace: cannot be used'), '\",\"value\":\"', r.name, '\"}'))))]"
+            }
+          },
+          {
+            "name": "noDceBlock",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Endpoint required",
+            "toolTip": "There is no Data Collection Endpoint in this resource group. Choose Create new.",
+            "placeholder": "Nothing to select here. See the message above.",
+            "constraints": {
+              "required": true,
+              "validations": [
+                {
+                  "isValid": "[equals(1, 2)]",
+                  "message": "There is no Data Collection Endpoint in this resource group. Choose Create new."
+                }
+              ]
+            },
+            "visible": "[and(not(equals(steps('ingestion').dceMode, 'new')), empty(filter(coalesce(steps('ingestion').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dce'))))]"
+          },
+          {
+            "name": "dceRegionBad",
+            "type": "Microsoft.Common.InfoBox",
+            "visible": "[and(not(equals(steps('ingestion').dceMode, 'new')), not(empty(coalesce(steps('ingestion').dceExisting, ''))), not(equals(coalesce(coalesce(first(filter(filter(coalesce(steps('ingestion').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dce')), (r) => equals(toLower(r.name), toLower(coalesce(steps('ingestion').dceExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"flows\":0}')).location, ''), if(equals(steps('workspace').workspaceMode, 'new'), location(), if(empty(if(equals(steps('workspace').workspaceMode, 'new'), '', coalesce(coalesce(first(filter(filter(coalesce(steps('workspace').wsApi.data, parse('[]')), (w) => equals(w.sentinel, 'yes')), (w) => equals(toLower(w.name), toLower(coalesce(steps('workspace').workspaceExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"id\":\"\",\"resourceGroup\":\"\",\"subscriptionId\":\"\"}')).location, ''))), location(), if(equals(steps('workspace').workspaceMode, 'new'), '', coalesce(coalesce(first(filter(filter(coalesce(steps('workspace').wsApi.data, parse('[]')), (w) => equals(w.sentinel, 'yes')), (w) => equals(toLower(w.name), toLower(coalesce(steps('workspace').workspaceExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"id\":\"\",\"resourceGroup\":\"\",\"subscriptionId\":\"\"}')).location, '')))))))]",
+            "options": {
+              "icon": "Error",
+              "text": "This endpoint is not in the workspace region. Azure refuses a Data Collection Rule whose endpoint is in another region. Pick another endpoint or create a new one."
+            }
+          },
+          {
+            "name": "dcrMode",
+            "type": "Microsoft.Common.OptionsGroup",
+            "label": "Data Collection Rule",
+            "toolTip": "Create new for a first install. Use existing only for a rule an earlier run of this template or the solution created: the deployment replaces the rule's stream declarations, destinations and dataflows, and keeps its immutable ID, so Abstract keeps sending without a change. Find it: Azure portal > Monitor > Settings > Data Collection Rules. Default: Create new.",
+            "defaultValue": "Create new",
+            "visible": true,
+            "constraints": {
+              "required": true,
+              "allowedValues": [
+                {
+                  "label": "Create new",
+                  "value": "new"
+                },
+                {
+                  "label": "Use existing",
+                  "value": "existing"
+                }
+              ]
+            }
+          },
+          {
+            "name": "dcrNameNew",
+            "type": "Microsoft.Common.TextBox",
+            "label": "New rule name",
+            "toolTip": "The name of the new Data Collection Rule. Its immutable ID, a deployment output, is what you enter in Abstract. The form refuses a name already used by a rule in this resource group. Find it: Azure portal > Monitor > Settings > Data Collection Rules. Example: abstract-dcr-prod. Default: abstract-dcr.",
+            "defaultValue": "abstract-dcr",
+            "visible": "[equals(steps('ingestion').dcrMode, 'new')]",
+            "constraints": {
+              "required": true,
+              "validations": [
+                {
+                  "regex": "^[A-Za-z0-9][A-Za-z0-9-_.]{2,63}[A-Za-z0-9]$",
+                  "message": "3 to 64 letters, digits, hyphens, underscores and periods."
+                },
+                {
+                  "isValid": "[empty(filter(filter(coalesce(steps('ingestion').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dcr')), (r) => equals(toLower(r.name), toLower(coalesce(steps('ingestion').dcrNameNew, '')))))]",
+                  "message": "A Data Collection Rule with this name is already in this resource group, and deploying would replace its streams, destinations and dataflows. Choose Use existing to do that on purpose, or pick another name."
+                }
+              ]
+            }
+          },
+          {
+            "name": "dcrExisting",
+            "type": "Microsoft.Common.DropDown",
+            "label": "Existing rule",
+            "toolTip": "The Data Collection Rules in this resource group, read live from Azure Resource Graph, each marked as an Abstract rule (it declares the Abstract table's stream) or not. Deploying replaces the rule's definition and keeps its immutable ID; whatever a rule that is not an Abstract rule collects today stops. Find it: Azure portal > Monitor > Settings > Data Collection Rules. Example: abstract-dcr.",
+            "multiLine": true,
+            "filter": true,
+            "filterPlaceholder": "Filter by name",
+            "visible": "[not(equals(steps('ingestion').dcrMode, 'new'))]",
+            "constraints": {
+              "required": true,
+              "allowedValues": "[if(empty(filter(coalesce(steps('ingestion').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dcr'))), parse('[{\"label\":\"No Data Collection Rule in this resource group\",\"value\":\"\"}]'), map(filter(coalesce(steps('ingestion').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dcr')), (r) => parse(concat('{\"label\":\"', r.name, '\",\"description\":\"', r.location, ', ', if(equals(r.location, if(equals(steps('workspace').workspaceMode, 'new'), location(), if(empty(if(equals(steps('workspace').workspaceMode, 'new'), '', coalesce(coalesce(first(filter(filter(coalesce(steps('workspace').wsApi.data, parse('[]')), (w) => equals(w.sentinel, 'yes')), (w) => equals(toLower(w.name), toLower(coalesce(steps('workspace').workspaceExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"id\":\"\",\"resourceGroup\":\"\",\"subscriptionId\":\"\"}')).location, ''))), location(), if(equals(steps('workspace').workspaceMode, 'new'), '', coalesce(coalesce(first(filter(filter(coalesce(steps('workspace').wsApi.data, parse('[]')), (w) => equals(w.sentinel, 'yes')), (w) => equals(toLower(w.name), toLower(coalesce(steps('workspace').workspaceExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"id\":\"\",\"resourceGroup\":\"\",\"subscriptionId\":\"\"}')).location, ''))))), 'same region as the workspace', 'another region than the workspace: cannot be used'), ', ', string(r.flows), ' dataflows, ', if(equals(r.isAbstract, 'yes'), 'an Abstract rule from an earlier run', 'not an Abstract rule: its streams, destinations and dataflows would be replaced'), '\",\"value\":\"', r.name, '\"}'))))]"
+            }
+          },
+          {
+            "name": "noDcrBlock",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Rule required",
+            "toolTip": "There is no Data Collection Rule in this resource group. Choose Create new.",
+            "placeholder": "Nothing to select here. See the message above.",
+            "constraints": {
+              "required": true,
+              "validations": [
+                {
+                  "isValid": "[equals(1, 2)]",
+                  "message": "There is no Data Collection Rule in this resource group. Choose Create new."
+                }
+              ]
+            },
+            "visible": "[and(not(equals(steps('ingestion').dcrMode, 'new')), empty(filter(coalesce(steps('ingestion').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dcr'))))]"
+          },
+          {
+            "name": "dcrRegionBad",
+            "type": "Microsoft.Common.InfoBox",
+            "visible": "[and(not(equals(steps('ingestion').dcrMode, 'new')), not(empty(coalesce(steps('ingestion').dcrExisting, ''))), not(equals(coalesce(coalesce(first(filter(filter(coalesce(steps('ingestion').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dcr')), (r) => equals(toLower(r.name), toLower(coalesce(steps('ingestion').dcrExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"flows\":0}')).location, ''), if(equals(steps('workspace').workspaceMode, 'new'), location(), if(empty(if(equals(steps('workspace').workspaceMode, 'new'), '', coalesce(coalesce(first(filter(filter(coalesce(steps('workspace').wsApi.data, parse('[]')), (w) => equals(w.sentinel, 'yes')), (w) => equals(toLower(w.name), toLower(coalesce(steps('workspace').workspaceExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"id\":\"\",\"resourceGroup\":\"\",\"subscriptionId\":\"\"}')).location, ''))), location(), if(equals(steps('workspace').workspaceMode, 'new'), '', coalesce(coalesce(first(filter(filter(coalesce(steps('workspace').wsApi.data, parse('[]')), (w) => equals(w.sentinel, 'yes')), (w) => equals(toLower(w.name), toLower(coalesce(steps('workspace').workspaceExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"id\":\"\",\"resourceGroup\":\"\",\"subscriptionId\":\"\"}')).location, '')))))))]",
+            "options": {
+              "icon": "Error",
+              "text": "This rule is not in the workspace region. A Data Collection Rule must be in its workspace region; deploying would fail. Pick another rule or create a new one."
+            }
+          },
+          {
+            "name": "dcrForeign",
+            "type": "Microsoft.Common.InfoBox",
+            "visible": "[and(not(equals(steps('ingestion').dcrMode, 'new')), not(empty(coalesce(steps('ingestion').dcrExisting, ''))), not(equals(coalesce(coalesce(first(filter(filter(coalesce(steps('ingestion').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dcr')), (r) => equals(toLower(r.name), toLower(coalesce(steps('ingestion').dcrExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"flows\":0}')).isAbstract, 'no'), 'yes')))]",
+            "options": {
+              "icon": "Error",
+              "text": "This rule was not created by this template or the solution. Deploying replaces all of its streams, destinations and dataflows, and whatever it collects today stops. Choose Create new unless you mean to take it over."
             }
           },
           {
@@ -244,40 +443,6 @@
                     {
                       "regex": "^[A-Za-z][A-Za-z0-9_]{0,43}_CL$",
                       "message": "Letters, digits and underscores, starting with a letter and ending in _CL."
-                    }
-                  ]
-                }
-              },
-              {
-                "name": "dataCollectionEndpointName",
-                "label": "Data Collection Endpoint name",
-                "toolTip": "The name of the endpoint Abstract sends to; its URL is a deployment output you enter in Abstract. Change it when a resource of that name already exists in the resource group for something else, because a same-named endpoint is updated in place. Find it: Azure portal > Monitor > Settings > Data Collection Endpoints. Example: abstract-dce-prod. Default: abstract-dce.",
-                "visible": true,
-                "type": "Microsoft.Common.TextBox",
-                "defaultValue": "abstract-dce",
-                "constraints": {
-                  "required": true,
-                  "validations": [
-                    {
-                      "regex": "^[A-Za-z0-9][A-Za-z0-9-_.]{2,43}[A-Za-z0-9]$",
-                      "message": "3 to 44 letters, digits, hyphens, underscores and periods."
-                    }
-                  ]
-                }
-              },
-              {
-                "name": "dataCollectionRuleName",
-                "label": "Data Collection Rule name",
-                "toolTip": "The name of the rule that routes Abstract's stream into the tables. Keep it across redeploys: the rule then keeps its immutable ID and Abstract keeps sending. A new name creates a second rule with a new ID, which the Abstract destination must then be changed to, and a same-named rule made for something else is replaced. Find it: Azure portal > Monitor > Settings > Data Collection Rules. Example: abstract-dcr-prod. Default: abstract-dcr.",
-                "visible": true,
-                "type": "Microsoft.Common.TextBox",
-                "defaultValue": "abstract-dcr",
-                "constraints": {
-                  "required": true,
-                  "validations": [
-                    {
-                      "regex": "^[A-Za-z0-9][A-Za-z0-9-_.]{2,63}[A-Za-z0-9]$",
-                      "message": "3 to 64 letters, digits, hyphens, underscores and periods."
                     }
                   ]
                 }
@@ -499,12 +664,82 @@
             }
           },
           {
-            "name": "managedIdentityResourceId",
+            "name": "regionInfo",
+            "type": "Microsoft.Common.InfoBox",
+            "visible": true,
+            "options": {
+              "icon": "Info",
+              "text": "[concat('The Key Vault this deployment creates and the deployment script go in ', location(), ', the region chosen on Basics. The Data Collection Endpoint and Rule go in the workspace region. An existing Key Vault and the provisioning identity stay where they are, in any region or subscription.')]"
+            }
+          },
+          {
+            "name": "managedIdentityResourceIdMode",
+            "type": "Microsoft.Common.OptionsGroup",
+            "label": "How to choose the provisioning identity",
+            "toolTip": "Pick lists the user-assigned managed identities you can see, in every subscription. Enter the resource ID is for an identity the list does not show, such as one in a subscription you cannot browse. Find it: Azure portal > Managed Identities. Default: Pick from a list.",
+            "defaultValue": "Pick from a list",
+            "visible": true,
+            "constraints": {
+              "required": true,
+              "allowedValues": [
+                {
+                  "label": "Pick from a list",
+                  "value": "pick"
+                },
+                {
+                  "label": "Enter the resource ID",
+                  "value": "manual"
+                }
+              ]
+            }
+          },
+          {
+            "name": "managedIdentityResourceIdPick",
+            "type": "Microsoft.Solutions.ResourceSelector",
+            "label": "Provisioning identity",
+            "toolTip": "The user-assigned managed identity the deployment script runs as. A Global Administrator must have granted it Microsoft Graph Application.ReadWrite.All with admin consent, once per tenant, or the script cannot create the app. The list does not show whether that grant exists. Find it: Azure portal > Managed Identities > the identity > Properties > Id. Example: abstract-deployer.",
+            "resourceType": "Microsoft.ManagedIdentity/userAssignedIdentities",
+            "options": {
+              "filter": {
+                "subscription": "all",
+                "location": "all"
+              }
+            },
+            "visible": "[equals(steps('appreg').managedIdentityResourceIdMode, 'pick')]"
+          },
+          {
+            "name": "managedIdentityResourceIdPickChosen",
+            "type": "Microsoft.Common.InfoBox",
+            "visible": "[and(equals(steps('appreg').managedIdentityResourceIdMode, 'pick'), not(empty(coalesce(coalesce(steps('appreg').managedIdentityResourceIdPick, parse('{\"id\":\"\",\"name\":\"\",\"location\":\"\"}')).id, ''))))]",
+            "options": {
+              "icon": "Info",
+              "text": "[concat('Resource ID: ', coalesce(coalesce(steps('appreg').managedIdentityResourceIdPick, parse('{\"id\":\"\",\"name\":\"\",\"location\":\"\"}')).id, ''))]"
+            }
+          },
+          {
+            "name": "managedIdentityResourceIdBlock",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Selection required",
+            "toolTip": "Select the provisioning identity in the list above, or choose Enter the resource ID instead.",
+            "placeholder": "Select the provisioning identity above.",
+            "constraints": {
+              "required": true,
+              "validations": [
+                {
+                  "isValid": "[equals(1, 2)]",
+                  "message": "Select the provisioning identity in the list above, or choose Enter the resource ID instead."
+                }
+              ]
+            },
+            "visible": "[and(equals(steps('appreg').managedIdentityResourceIdMode, 'pick'), empty(coalesce(coalesce(steps('appreg').managedIdentityResourceIdPick, parse('{\"id\":\"\",\"name\":\"\",\"location\":\"\"}')).id, '')))]"
+          },
+          {
+            "name": "managedIdentityResourceIdManual",
+            "type": "Microsoft.Common.TextBox",
             "label": "Provisioning identity",
             "toolTip": "The full resource ID of the user-assigned managed identity the deployment script runs as to create the Abstract app. It can be in another resource group or subscription. Before the deployment a Global Administrator must grant it Microsoft Graph Application.ReadWrite.All with admin consent, once per tenant, or the script cannot create the app. Find it: Azure portal > Managed Identities > the identity > Properties > Id. Example: /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-identity/providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-deployer.",
-            "visible": true,
-            "type": "Microsoft.Common.TextBox",
-            "defaultValue": "",
+            "placeholder": "/subscriptions/.../resourceGroups/.../providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-deployer",
+            "visible": "[not(equals(steps('appreg').managedIdentityResourceIdMode, 'pick'))]",
             "constraints": {
               "required": true,
               "validations": [
@@ -513,8 +748,7 @@
                   "message": "The full resource ID of a user-assigned managed identity."
                 }
               ]
-            },
-            "placeholder": "/subscriptions/.../resourceGroups/.../providers/Microsoft.ManagedIdentity/userAssignedIdentities/abstract-deployer"
+            }
           },
           {
             "name": "keyVaultMode",
@@ -560,40 +794,168 @@
             "placeholder": "Leave empty to generate abskv-<suffix>"
           },
           {
-            "name": "existingKeyVaultResourceId",
+            "name": "existingKeyVaultResourceIdMode",
+            "type": "Microsoft.Common.OptionsGroup",
+            "label": "How to choose the Key Vault",
+            "toolTip": "Pick lists the Key Vaults you can see, in every subscription. Enter the resource ID is for a vault the list does not show. The provisioning identity gets Key Vault Secrets Officer on the vault you choose. Find it: Azure portal > Key vaults. Default: Pick from a list.",
+            "defaultValue": "Pick from a list",
+            "visible": "[equals(steps('appreg').keyVaultMode, 'Existing')]",
+            "constraints": {
+              "required": true,
+              "allowedValues": [
+                {
+                  "label": "Pick from a list",
+                  "value": "pick"
+                },
+                {
+                  "label": "Enter the resource ID",
+                  "value": "manual"
+                }
+              ]
+            }
+          },
+          {
+            "name": "existingKeyVaultResourceIdPick",
+            "type": "Microsoft.Solutions.ResourceSelector",
+            "label": "Existing Key Vault",
+            "toolTip": "The vault that will hold the client secret. It must use Azure role-based access control for its data plane, because the deployment grants Key Vault Secrets Officer on it, and the deployment does not change its other settings. Find it: Azure portal > Key vaults > the vault > Properties > Resource ID. Example: kv-secops.",
+            "resourceType": "Microsoft.KeyVault/vaults",
+            "options": {
+              "filter": {
+                "subscription": "all",
+                "location": "all"
+              }
+            },
+            "visible": "[and(equals(steps('appreg').keyVaultMode, 'Existing'), equals(steps('appreg').existingKeyVaultResourceIdMode, 'pick'))]"
+          },
+          {
+            "name": "existingKeyVaultResourceIdPickChosen",
+            "type": "Microsoft.Common.InfoBox",
+            "visible": "[and(equals(steps('appreg').keyVaultMode, 'Existing'), equals(steps('appreg').existingKeyVaultResourceIdMode, 'pick'), not(empty(coalesce(coalesce(steps('appreg').existingKeyVaultResourceIdPick, parse('{\"id\":\"\",\"name\":\"\",\"location\":\"\"}')).id, ''))))]",
+            "options": {
+              "icon": "Info",
+              "text": "[concat('Resource ID: ', coalesce(coalesce(steps('appreg').existingKeyVaultResourceIdPick, parse('{\"id\":\"\",\"name\":\"\",\"location\":\"\"}')).id, ''))]"
+            }
+          },
+          {
+            "name": "existingKeyVaultResourceIdBlock",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Selection required",
+            "toolTip": "Select the Key Vault in the list above, or choose Enter the resource ID instead.",
+            "placeholder": "Select the Key Vault above.",
+            "constraints": {
+              "required": true,
+              "validations": [
+                {
+                  "isValid": "[equals(1, 2)]",
+                  "message": "Select the Key Vault in the list above, or choose Enter the resource ID instead."
+                }
+              ]
+            },
+            "visible": "[and(equals(steps('appreg').keyVaultMode, 'Existing'), equals(steps('appreg').existingKeyVaultResourceIdMode, 'pick'), empty(coalesce(coalesce(steps('appreg').existingKeyVaultResourceIdPick, parse('{\"id\":\"\",\"name\":\"\",\"location\":\"\"}')).id, '')))]"
+          },
+          {
+            "name": "existingKeyVaultResourceIdManual",
+            "type": "Microsoft.Common.TextBox",
             "label": "Existing Key Vault",
             "toolTip": "The full resource ID of the vault that will hold the client secret. Used only with an existing vault. The provisioning identity gets Key Vault Secrets Officer on it, to store the secret. Find it: Azure portal > Key vaults > the vault > Properties > Resource ID. Example: /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-secops/providers/Microsoft.KeyVault/vaults/kv-secops. Default: this resource group.",
-            "visible": "[equals(steps('appreg').keyVaultMode, 'Existing')]",
-            "type": "Microsoft.Common.TextBox",
-            "defaultValue": "",
+            "placeholder": "/subscriptions/.../resourceGroups/.../providers/Microsoft.KeyVault/vaults/...",
+            "visible": "[and(equals(steps('appreg').keyVaultMode, 'Existing'), not(equals(steps('appreg').existingKeyVaultResourceIdMode, 'pick')))]",
             "constraints": {
-              "required": false,
+              "required": true,
               "validations": [
                 {
                   "regex": "^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft\\.KeyVault/vaults/[^/]+$",
                   "message": "The full resource ID of an existing Key Vault."
                 }
               ]
-            },
-            "placeholder": "/subscriptions/.../resourceGroups/.../providers/Microsoft.KeyVault/vaults/..."
+            }
           },
           {
-            "name": "secretReaderObjectId",
-            "label": "Who may read the secret",
-            "toolTip": "The Object ID of a user or group that gets Key Vault Secrets User on the vault, so they can read the client secret and paste it into Abstract. Empty grants no one. Used only when a Key Vault holds the secret. Find it: Microsoft Entra ID > Users or Groups > the user or group > Overview > Object ID. Example: 11111111-1111-1111-1111-111111111111.",
+            "name": "secretReaderObjectIdMode",
+            "type": "Microsoft.Common.OptionsGroup",
+            "label": "How to choose who may read the secret",
+            "toolTip": "Nobody for now grants no one, and you grant Key Vault Secrets User later. Enter the Object ID is for a user or a group, the usual choice: no documented form control lists users or groups, so type the ID. Pick an app is for an app registration (service principal) that reads the secret, such as an automation account. Find it: Microsoft Entra ID > Users or Groups > the user or group > Overview > Object ID, or in Cloud Shell: az ad signed-in-user show --query id -o tsv. Default: Nobody for now.",
+            "defaultValue": "Nobody for now",
             "visible": "[not(equals(steps('appreg').keyVaultMode, 'None'))]",
-            "type": "Microsoft.Common.TextBox",
-            "defaultValue": "",
             "constraints": {
-              "required": false,
-              "validations": [
+              "required": true,
+              "allowedValues": [
                 {
-                  "regex": "^$|^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
-                  "message": "A GUID (the user's or group's Object ID), or empty."
+                  "label": "Nobody for now",
+                  "value": "none"
+                },
+                {
+                  "label": "Enter the Object ID of a user or group",
+                  "value": "manual"
+                },
+                {
+                  "label": "Pick an app",
+                  "value": "picker"
                 }
               ]
+            }
+          },
+          {
+            "name": "secretReaderObjectIdApp",
+            "type": "Microsoft.Common.ServicePrincipalSelector",
+            "label": {
+              "password": "Client secret (not used by this deployment)",
+              "certificateThumbprint": "Certificate thumbprint (not used)",
+              "authenticationType": "Authentication type",
+              "sectionHeader": "App that may read the secret"
             },
-            "placeholder": "00000000-0000-0000-0000-000000000000"
+            "toolTip": {
+              "password": "The selector always asks for a credential. This template does not read it and does not store it. The deployment grants Key Vault Secrets User on the vault to the selected app's service principal. Find it: Microsoft Entra ID > App registrations.",
+              "certificateThumbprint": "Not used by this template.",
+              "authenticationType": "Not used by this template; leave Password."
+            },
+            "defaultValue": {
+              "principalId": "<default guid>",
+              "name": "(no app selected)"
+            },
+            "constraints": {
+              "required": false
+            },
+            "options": {
+              "hideCertificate": true
+            },
+            "visible": "[and(not(equals(steps('appreg').keyVaultMode, 'None')), equals(steps('appreg').secretReaderObjectIdMode, 'picker'))]"
+          },
+          {
+            "name": "secretReaderObjectIdAppNone",
+            "type": "Microsoft.Common.InfoBox",
+            "visible": "[and(not(equals(steps('appreg').keyVaultMode, 'None')), equals(steps('appreg').secretReaderObjectIdMode, 'picker'), not(equals(coalesce(steps('appreg').secretReaderObjectIdApp, parse('{\"newOrExisting\":\"new\",\"appId\":\"\",\"objectId\":[]}')).newOrExisting, 'existing')))]",
+            "options": {
+              "icon": "Warning",
+              "text": "No app is selected yet. Select Change selection to search your app registrations. If you continue without one, no one is granted access to the secret."
+            }
+          },
+          {
+            "name": "secretReaderObjectIdAppChosen",
+            "type": "Microsoft.Common.InfoBox",
+            "visible": "[and(not(equals(steps('appreg').keyVaultMode, 'None')), equals(steps('appreg').secretReaderObjectIdMode, 'picker'), equals(coalesce(steps('appreg').secretReaderObjectIdApp, parse('{\"newOrExisting\":\"new\",\"appId\":\"\",\"objectId\":[]}')).newOrExisting, 'existing'))]",
+            "options": {
+              "icon": "Info",
+              "text": "[concat('Selected app: Application (client) ID ', coalesce(coalesce(steps('appreg').secretReaderObjectIdApp, parse('{\"newOrExisting\":\"new\",\"appId\":\"\",\"objectId\":[]}')).appId, ''), ', service principal Object ID ', coalesce(first(coalesce(steps('appreg').secretReaderObjectIdApp, parse('{\"newOrExisting\":\"new\",\"appId\":\"\",\"objectId\":[]}')).objectId), ''), '. The deployment grants it Key Vault Secrets User on the vault.')]"
+            }
+          },
+          {
+            "name": "secretReaderObjectIdManual",
+            "type": "Microsoft.Common.TextBox",
+            "label": "Object ID of the user or group",
+            "toolTip": "The Object ID of a user or group that gets Key Vault Secrets User on the vault, so they can read the client secret and paste it into Abstract. Empty grants no one. Used only when a Key Vault holds the secret. Find it: Microsoft Entra ID > Users or Groups > the user or group > Overview > Object ID. Example: 11111111-1111-1111-1111-111111111111.",
+            "placeholder": "00000000-0000-0000-0000-000000000000",
+            "visible": "[and(not(equals(steps('appreg').keyVaultMode, 'None')), equals(steps('appreg').secretReaderObjectIdMode, 'manual'))]",
+            "constraints": {
+              "required": true,
+              "validations": [
+                {
+                  "regex": "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$",
+                  "message": "A GUID such as 00000000-0000-0000-0000-000000000000."
+                }
+              ]
+            }
           },
           {
             "name": "advanced",
@@ -685,8 +1047,8 @@
       "workspaceSku": "[if(and(equals(basics('depth'), 'all'), equals(steps('workspace').workspaceMode, 'new')), steps('workspace').advanced.workspaceSku, 'PerGB2018')]",
       "enableSentinel": "[if(and(equals(basics('depth'), 'all'), equals(steps('workspace').workspaceMode, 'new')), steps('workspace').advanced.enableSentinel, equals(steps('workspace').workspaceMode, 'new'))]",
       "customTableName": "[if(equals(basics('depth'), 'all'), coalesce(steps('ingestion').advanced.customTableName, ''), 'AbstractEventLogs_CL')]",
-      "dataCollectionEndpointName": "[if(equals(basics('depth'), 'all'), coalesce(steps('ingestion').advanced.dataCollectionEndpointName, ''), 'abstract-dce')]",
-      "dataCollectionRuleName": "[if(equals(basics('depth'), 'all'), coalesce(steps('ingestion').advanced.dataCollectionRuleName, ''), 'abstract-dcr')]",
+      "dataCollectionEndpointName": "[if(equals(steps('ingestion').dceMode, 'new'), coalesce(steps('ingestion').dceNameNew, ''), coalesce(steps('ingestion').dceExisting, ''))]",
+      "dataCollectionRuleName": "[if(equals(steps('ingestion').dcrMode, 'new'), coalesce(steps('ingestion').dcrNameNew, ''), coalesce(steps('ingestion').dcrExisting, ''))]",
       "tableColumns": "[parse(if(equals(basics('depth'), 'all'), if(empty(coalesce(steps('ingestion').advanced.tableColumns, '')), '[]', steps('ingestion').advanced.tableColumns), '[]'))]",
       "customTablePlan": "[if(equals(basics('depth'), 'all'), steps('ingestion').advanced.customTablePlan, 'Keep')]",
       "customTableRetentionDays": "[if(equals(basics('depth'), 'all'), coalesce(steps('ingestion').advanced.customTableRetentionDays, 0), 0)]",
@@ -695,12 +1057,12 @@
       "grantMonitoringContributor": "[if(equals(basics('depth'), 'all'), steps('ingestion').advanced.grantMonitoringContributor, false)]",
       "enableAsim": "[steps('asim').enableAsim]",
       "asimSchemas": "[if(steps('asim').enableAsim, coalesce(steps('asim').asimSchemas, parse('[]')), parse('[\"*\"]'))]",
-      "managedIdentityResourceId": "[coalesce(steps('appreg').managedIdentityResourceId, '')]",
+      "managedIdentityResourceId": "[if(equals(steps('appreg').managedIdentityResourceIdMode, 'pick'), coalesce(coalesce(steps('appreg').managedIdentityResourceIdPick, parse('{\"id\":\"\",\"name\":\"\",\"location\":\"\"}')).id, ''), coalesce(steps('appreg').managedIdentityResourceIdManual, ''))]",
       "keyVaultMode": "[steps('appreg').keyVaultMode]",
       "keyVaultName": "[if(equals(steps('appreg').keyVaultMode, 'Create'), coalesce(steps('appreg').keyVaultName, ''), '')]",
-      "existingKeyVaultResourceId": "[if(equals(steps('appreg').keyVaultMode, 'Existing'), coalesce(steps('appreg').existingKeyVaultResourceId, ''), resourceGroup().id)]",
+      "existingKeyVaultResourceId": "[if(equals(steps('appreg').keyVaultMode, 'Existing'), if(equals(steps('appreg').existingKeyVaultResourceIdMode, 'pick'), coalesce(coalesce(steps('appreg').existingKeyVaultResourceIdPick, parse('{\"id\":\"\",\"name\":\"\",\"location\":\"\"}')).id, ''), coalesce(steps('appreg').existingKeyVaultResourceIdManual, '')), resourceGroup().id)]",
       "secretName": "[if(and(equals(basics('depth'), 'all'), not(equals(steps('appreg').keyVaultMode, 'None'))), coalesce(steps('appreg').advanced.secretName, ''), 'abstract-sentinel-client-secret')]",
-      "secretReaderObjectId": "[if(not(equals(steps('appreg').keyVaultMode, 'None')), coalesce(steps('appreg').secretReaderObjectId, ''), '')]",
+      "secretReaderObjectId": "[if(not(equals(steps('appreg').keyVaultMode, 'None')), if(equals(steps('appreg').secretReaderObjectIdMode, 'manual'), coalesce(steps('appreg').secretReaderObjectIdManual, ''), if(and(equals(steps('appreg').secretReaderObjectIdMode, 'picker'), equals(coalesce(steps('appreg').secretReaderObjectIdApp, parse('{\"newOrExisting\":\"new\",\"appId\":\"\",\"objectId\":[]}')).newOrExisting, 'existing')), coalesce(first(coalesce(steps('appreg').secretReaderObjectIdApp, parse('{\"newOrExisting\":\"new\",\"appId\":\"\",\"objectId\":[]}')).objectId), ''), '')), '')]",
       "secretValidityYears": "[if(and(equals(basics('depth'), 'all'), not(equals(steps('appreg').keyVaultMode, 'None'))), coalesce(steps('appreg').advanced.secretValidityYears, 1), 1)]",
       "forceSecretRotation": "[if(and(equals(basics('depth'), 'all'), not(equals(steps('appreg').keyVaultMode, 'None'))), steps('appreg').advanced.forceSecretRotation, false)]",
       "appDisplayName": "[if(equals(basics('depth'), 'all'), coalesce(steps('appreg').advanced.appDisplayName, ''), 'Abstract-Sentinel-App')]",

@@ -587,10 +587,17 @@ HELP_BY_TEMPLATE: dict[str, dict[str, dict]] = {
                  "Data Collection Rule, which is all the Logs Ingestion API needs. Not the Application (client) ID, "
                  "which fails with PrincipalNotFound or grants nothing. Empty skips the role assignments, and Abstract "
                  "gets HTTP 403 until someone grants the role."),
+        # The form offers the endpoint and rule as new-or-existing with a collision check on every setup depth, as the
+        # solution's form does: hidden behind Show every setting, a same-named rule made for something else would be
+        # replaced with no warning.
+        "dataCollectionEndpointName": dict(advanced=False),
+        "dataCollectionRuleName": dict(advanced=False),
     },
     APP_BY_SCRIPT: {
         "location": dict(help="The Azure region of the workspace, the Data Collection Endpoint and Rule, the Key Vault and "
                               "the deployment script. The endpoint and rule must sit in the workspace's region."),
+        "dataCollectionEndpointName": dict(advanced=False),
+        "dataCollectionRuleName": dict(advanced=False),
     },
     CONTENT_PACK: {
         "customTableName": dict(
@@ -622,6 +629,118 @@ HELP_BY_TEMPLATE: dict[str, dict[str, dict]] = {
                  "lists the workspaces that run Microsoft Sentinel in this resource group."),
     },
 }
+
+# Form-only controls: the portal forms use them to pick a parameter's value (new or existing, a live list, a picker, or a
+# typed fallback). They are not template parameters, so the builder never shows them; the parameter they feed keeps its
+# HELP entry. Same keys and tooltip format as HELP (help, then Find it, Example and Default).
+CONTROLS: dict[str, dict] = {
+    "principalIdMode": H(
+        label="How to identify the Abstract app",
+        help="Pick the app searches your app registrations (or registers a new one) and sends its service principal "
+             "Object ID. Enter the Object ID is for an app you cannot search for, such as a multitenant app Abstract "
+             "provides. Skip deploys everything except the role grant, and Abstract gets HTTP 403 until someone grants "
+             "Monitoring Metrics Publisher on the Data Collection Rule.",
+        find_it="Microsoft Entra ID > Enterprise applications", example=None, default="Pick the app"),
+    "principalIdApp": H(
+        label="Abstract app registration",
+        help="The selector always asks for a credential. This template does not read it and does not store it. Create the "
+             "app's client secret in Microsoft Entra ID > App registrations > the app > Certificates & secrets, and "
+             "enter it in Abstract, not here.",
+        find_it="Microsoft Entra ID > App registrations", example=None),
+    "dceMode": H(
+        label="Data Collection Endpoint",
+        help="Create new for a first install. Use existing to run again over the endpoint an earlier run created: the "
+             "deployment re-applies this template's settings to it (public network access on, these tags), and other "
+             "rules that use it keep working. The endpoint must be in the workspace's region.",
+        find_it="Azure portal > Monitor > Settings > Data Collection Endpoints", example=None, default="Create new"),
+    "dceNameNew": H(
+        label="New endpoint name",
+        help="The name of the new Data Collection Endpoint. Its URL, a deployment output you enter in Abstract, is derived "
+             "from it. The form refuses a name already used by an endpoint in this resource group.",
+        find_it="Azure portal > Monitor > Settings > Data Collection Endpoints", example="abstract-dce-prod",
+        default="abstract-dce"),
+    "dceExisting": H(
+        label="Existing endpoint",
+        help="The Data Collection Endpoints in this resource group, read live from Azure Resource Graph, each with its "
+             "region. The deployment re-applies its settings and keeps its URL. One in another region than the "
+             "workspace cannot be used.",
+        find_it="Azure portal > Monitor > Settings > Data Collection Endpoints", example="abstract-dce"),
+    "dcrMode": H(
+        label="Data Collection Rule",
+        help="Create new for a first install. Use existing only for a rule an earlier run of this template or the "
+             "solution created: the deployment replaces the rule's stream declarations, destinations and dataflows, and "
+             "keeps its immutable ID, so Abstract keeps sending without a change.",
+        find_it="Azure portal > Monitor > Settings > Data Collection Rules", example=None, default="Create new"),
+    "dcrNameNew": H(
+        label="New rule name",
+        help="The name of the new Data Collection Rule. Its immutable ID, a deployment output, is what you enter in "
+             "Abstract. The form refuses a name already used by a rule in this resource group.",
+        find_it="Azure portal > Monitor > Settings > Data Collection Rules", example="abstract-dcr-prod",
+        default="abstract-dcr"),
+    "dcrExisting": H(
+        label="Existing rule",
+        help="The Data Collection Rules in this resource group, read live from Azure Resource Graph, each marked as an "
+             "Abstract rule (it declares the Abstract table's stream) or not. Deploying replaces the rule's definition and "
+             "keeps its immutable ID; whatever a rule that is not an Abstract rule collects today stops.",
+        find_it="Azure portal > Monitor > Settings > Data Collection Rules", example="abstract-dcr"),
+    "lakeCategoriesOther": H(
+        label="Other lake categories",
+        help="Further event categories, separated by commas, for values the list does not have. Leave it empty unless "
+             "your Abstract pipelines set their own event.category values. A category nothing sets matches no events.",
+        find_it="Abstract > your pipeline, the event.category field of the events you route", example="dns, endpoint"),
+    "managedIdentityResourceIdMode": H(
+        label="How to choose the provisioning identity",
+        help="Pick lists the user-assigned managed identities you can see, in every subscription. Enter the resource ID "
+             "is for an identity the list does not show, such as one in a subscription you cannot browse.",
+        find_it="Azure portal > Managed Identities", example=None, default="Pick from a list"),
+    "managedIdentityResourceIdPick": H(
+        label="Provisioning identity",
+        help="The user-assigned managed identity the deployment script runs as. A Global Administrator must have granted "
+             "it Microsoft Graph Application.ReadWrite.All with admin consent, once per tenant, or the script cannot "
+             "create the app. The list does not show whether that grant exists.",
+        find_it="Azure portal > Managed Identities > the identity > Properties > Id", example="abstract-deployer"),
+    "existingKeyVaultResourceIdMode": H(
+        label="How to choose the Key Vault",
+        help="Pick lists the Key Vaults you can see, in every subscription. Enter the resource ID is for a vault the list "
+             "does not show. The provisioning identity gets Key Vault Secrets Officer on the vault you choose.",
+        find_it="Azure portal > Key vaults", example=None, default="Pick from a list"),
+    "existingKeyVaultResourceIdPick": H(
+        label="Existing Key Vault",
+        help="The vault that will hold the client secret. It must use Azure role-based access control for its data plane, "
+             "because the deployment grants Key Vault Secrets Officer on it, and the deployment does not change its other "
+             "settings.",
+        find_it="Azure portal > Key vaults > the vault > Properties > Resource ID", example="kv-secops"),
+    "secretReaderObjectIdMode": H(
+        label="How to choose who may read the secret",
+        help="Nobody for now grants no one, and you grant Key Vault Secrets User later. Enter the Object ID is for a user "
+             "or a group, the usual choice: no documented form control lists users or groups, so type the ID. Pick an "
+             "app is for an app registration (service principal) that reads the secret, such as an automation account.",
+        find_it="Microsoft Entra ID > Users or Groups > the user or group > Overview > Object ID, or in Cloud Shell: "
+                "az ad signed-in-user show --query id -o tsv",
+        example=None, default="Nobody for now"),
+    "secretReaderObjectIdApp": H(
+        label="App that may read the secret",
+        help="The selector always asks for a credential. This template does not read it and does not store it. The "
+             "deployment grants Key Vault Secrets User on the vault to the selected app's service principal.",
+        find_it="Microsoft Entra ID > App registrations", example=None),
+    "workspaceSubscriptionManual": H(
+        label="Workspace subscription",
+        help="The subscriptions you can see, read live from Azure Resource Manager. The discovery identity gets Reader on "
+             "the one you choose when Reader on the workspace subscription is on, so you need the rights to assign roles "
+             "there.",
+        find_it="Azure portal > Subscriptions", example="00000000-0000-0000-0000-000000000000"),
+    "workspaceResourceGroupManual": H(
+        label="Workspace resource group",
+        help="The resource groups of the chosen subscription, read live from Azure Resource Manager. The discovery "
+             "identity gets Reader, Microsoft Sentinel Reader and Log Analytics Reader on the one you choose.",
+        find_it="Azure portal > Log Analytics workspaces > the workspace > Overview > Resource group", example="rg-sentinel"),
+    "workspaceNameManual": H(
+        label="Workspace to read",
+        help="The Log Analytics workspaces in the chosen resource group, read live from Azure Resource Manager. Choose "
+             "the one that runs Microsoft Sentinel. It is only read.",
+        find_it="Azure portal > Microsoft Sentinel, the workspace name", example="sentinel-prod"),
+}
+
 
 # The one-deploy solution passes these through to its discovery module: same meaning and default as the discovery
 # template's parameter of the same name without the prefix, except where DISCOVERY_PASS_THROUGH_OVERRIDES says.
