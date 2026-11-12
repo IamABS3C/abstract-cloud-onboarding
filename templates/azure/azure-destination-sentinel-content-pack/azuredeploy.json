@@ -2262,7 +2262,7 @@
             "value": "[parameters('keyVaultSecretName')]"
           },
           "playbooks": {
-            "value": "[createArray(createObject('name', 'Abstract-Enrich-Incident', 'principalId', reference(resourceId('Microsoft.Logic/workflows', 'Abstract-Enrich-Incident'), '2017-07-01', 'full').identity.principalId), createObject('name', 'Abstract-Verdict', 'principalId', reference(resourceId('Microsoft.Logic/workflows', 'Abstract-Verdict'), '2017-07-01', 'full').identity.principalId), createObject('name', 'Abstract-Tune-At-Source', 'principalId', reference(resourceId('Microsoft.Logic/workflows', 'Abstract-Tune-At-Source'), '2017-07-01', 'full').identity.principalId))]"
+            "value": "[createArray(createObject('name', 'Abstract-Enrich-Incident', 'principalId', reference(resourceId('Microsoft.Logic/workflows', 'Abstract-Enrich-Incident'), '2019-05-01', 'full').identity.principalId), createObject('name', 'Abstract-Verdict', 'principalId', reference(resourceId('Microsoft.Logic/workflows', 'Abstract-Verdict'), '2019-05-01', 'full').identity.principalId), createObject('name', 'Abstract-Tune-At-Source', 'principalId', reference(resourceId('Microsoft.Logic/workflows', 'Abstract-Tune-At-Source'), '2019-05-01', 'full').identity.principalId))]"
           },
           "grantResponder": {
             "value": "[parameters('grantPlaybookResponder')]"
@@ -2370,7 +2370,7 @@
     "apiKeyVaultName": "[if(equals(parameters('keyVaultMode'), 'Create'), if(empty(parameters('keyVaultName')), concat('abskvs-', if(empty(parameters('keyVaultNameSuffix')), uniqueString(resourceGroup().id, 'abstract-sentinel-api-key'), uniqueString(resourceGroup().id, 'abstract-sentinel-api-key', parameters('keyVaultNameSuffix')))), parameters('keyVaultName')), if(variables('storeApiKey'), parameters('keyVaultName'), 'unused-key-vault'))]",
     "checkedApiKeyVaultName": "[if(and(equals(parameters('keyVaultMode'), 'Existing'), empty(parameters('keyVaultName'))), fail('keyVaultMode Existing needs keyVaultName: the name of a Key Vault in this resource group.'), variables('apiKeyVaultName'))]",
     "apiKeyGiven": "[or(not(variables('storeApiKey')), not(empty(parameters('abstractApiKey'))), fail(format('keyVaultMode {0} writes abstractApiKey into a Key Vault, so abstractApiKey is required. Give the key, or use keyVaultMode None with keyVaultSecretUri', parameters('keyVaultMode'))))]",
-    "playbookSecretUri": "[if(variables('storeApiKey'), format('https://{0}{1}/secrets/{2}?api-version=7.4', variables('checkedApiKeyVaultName'), environment().suffixes.keyvaultDns, parameters('keyVaultSecretName')), parameters('keyVaultSecretUri'))]",
+    "playbookSecretUri": "[if(variables('storeApiKey'), uri(format('https://{0}{1}/', variables('checkedApiKeyVaultName'), environment().suffixes.keyvaultDns), format('secrets/{0}?api-version=7.4', parameters('keyVaultSecretName'))), parameters('keyVaultSecretUri'))]",
     "grantPlaybooks": "[and(variables('storeApiKey'), parameters('grantPlaybookRoles'), or(parameters('grantPlaybookResponder'), parameters('grantPlaybookSecretsUser')))]"
   },
   "outputs": {

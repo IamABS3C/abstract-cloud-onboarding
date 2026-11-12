@@ -515,7 +515,7 @@ def build():
 def playbook_principals(names):
     """[{name, principalId}] for each playbook, empty when deployPlaybooks is false."""
     rows = ", ".join(f"createObject('name', '{n}', 'principalId', reference(resourceId('Microsoft.Logic/workflows', '{n}'), "
-                     f"'2017-07-01', 'full').identity.principalId)" for n in names)
+                     f"'2019-05-01', 'full').identity.principalId)" for n in names)
     return f"[if(parameters('deployPlaybooks'), createArray({rows}), createArray())]"
 
 

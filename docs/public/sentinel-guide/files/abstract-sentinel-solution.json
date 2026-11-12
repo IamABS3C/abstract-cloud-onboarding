@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "15139596119668194657"
+      "templateHash": "9415517909230864767"
     }
   },
   "parameters": {
@@ -1378,7 +1378,7 @@
     "apiKeyVaultName": "[if(equals(parameters('keyVaultMode'), 'Create'), if(empty(parameters('keyVaultName')), format('abskvs-{0}', if(empty(parameters('keyVaultNameSuffix')), uniqueString(resourceGroup().id, 'abstract-sentinel-api-key'), uniqueString(resourceGroup().id, 'abstract-sentinel-api-key', parameters('keyVaultNameSuffix')))), parameters('keyVaultName')), if(variables('storeApiKey'), parameters('keyVaultName'), 'unused-key-vault'))]",
     "checkedApiKeyVaultName": "[if(and(equals(parameters('keyVaultMode'), 'Existing'), empty(parameters('keyVaultName'))), fail('keyVaultMode Existing needs keyVaultName: the name of a Key Vault in this resource group.'), variables('apiKeyVaultName'))]",
     "apiKeyGiven": "[or(or(not(variables('storeApiKey')), not(empty(parameters('abstractApiKey')))), fail(format('keyVaultMode {0} writes abstractApiKey into a Key Vault, so abstractApiKey is required. Give the key, or use keyVaultMode None with keyVaultSecretUri', parameters('keyVaultMode'))))]",
-    "storedApiKeySecretUri": "[format('https://{0}{1}/secrets/{2}?api-version=7.4', variables('checkedApiKeyVaultName'), environment().suffixes.keyvaultDns, parameters('keyVaultSecretName'))]",
+    "storedApiKeySecretUri": "[uri(format('https://{0}{1}/', variables('checkedApiKeyVaultName'), environment().suffixes.keyvaultDns), format('secrets/{0}?api-version=7.4', parameters('keyVaultSecretName')))]",
     "playbookSecretUri": "[if(variables('storeApiKey'), variables('storedApiKeySecretUri'), parameters('keyVaultSecretUri'))]",
     "grantPlaybooks": "[and(and(and(and(variables('storeApiKey'), parameters('grantPlaybookRoles')), parameters('deployContent')), parameters('deployPlaybooks')), or(parameters('grantPlaybookResponder'), parameters('grantPlaybookSecretsUser')))]"
   },
@@ -7589,7 +7589,7 @@
             },
             "playbookPrincipalIds": {
               "type": "array",
-              "value": "[if(parameters('deployPlaybooks'), createArray(createObject('name', 'Abstract-Enrich-Incident', 'principalId', reference(resourceId('Microsoft.Logic/workflows', 'Abstract-Enrich-Incident'), '2017-07-01', 'full').identity.principalId), createObject('name', 'Abstract-Verdict', 'principalId', reference(resourceId('Microsoft.Logic/workflows', 'Abstract-Verdict'), '2017-07-01', 'full').identity.principalId), createObject('name', 'Abstract-Tune-At-Source', 'principalId', reference(resourceId('Microsoft.Logic/workflows', 'Abstract-Tune-At-Source'), '2017-07-01', 'full').identity.principalId)), createArray())]"
+              "value": "[if(parameters('deployPlaybooks'), createArray(createObject('name', 'Abstract-Enrich-Incident', 'principalId', reference(resourceId('Microsoft.Logic/workflows', 'Abstract-Enrich-Incident'), '2019-05-01', 'full').identity.principalId), createObject('name', 'Abstract-Verdict', 'principalId', reference(resourceId('Microsoft.Logic/workflows', 'Abstract-Verdict'), '2019-05-01', 'full').identity.principalId), createObject('name', 'Abstract-Tune-At-Source', 'principalId', reference(resourceId('Microsoft.Logic/workflows', 'Abstract-Tune-At-Source'), '2019-05-01', 'full').identity.principalId)), createArray())]"
             }
           }
         }

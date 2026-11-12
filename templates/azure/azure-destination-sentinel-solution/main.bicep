@@ -315,7 +315,9 @@ var checkedApiKeyVaultName = keyVaultMode == 'Existing' && empty(keyVaultName) ?
 // Checked in the secret's condition: Azure evaluates it while validating, before it creates anything (measured with
 // az deployment group validate). The vault's condition leaves it out so what-if can still show the vault.
 var apiKeyGiven = !storeApiKey || !empty(abstractApiKey) || fail('keyVaultMode ${keyVaultMode} writes abstractApiKey into a Key Vault, so abstractApiKey is required. Give the key, or use keyVaultMode None with keyVaultSecretUri')
-var storedApiKeySecretUri = 'https://${checkedApiKeyVaultName}${environment().suffixes.keyvaultDns}/secrets/${keyVaultSecretName}?api-version=7.4'
+// uri() before any format(): arm-ttk's URIs Should Be Properly Constructed. The base ends in '/', or uri() appends the
+// relative part straight onto the host name.
+var storedApiKeySecretUri = uri('https://${checkedApiKeyVaultName}${environment().suffixes.keyvaultDns}/', 'secrets/${keyVaultSecretName}?api-version=7.4')
 var playbookSecretUri = storeApiKey ? storedApiKeySecretUri : keyVaultSecretUri
 var grantPlaybooks = storeApiKey && grantPlaybookRoles && deployContent && deployPlaybooks && (grantPlaybookResponder || grantPlaybookSecretsUser)
 
