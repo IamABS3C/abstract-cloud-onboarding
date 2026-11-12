@@ -11,7 +11,9 @@ DEPLOY_SOLUTION = ("https://portal.azure.com/#create/Microsoft.Template/uri/http
 
 # The Deploy to Azure link exactly as the discovery template's README generates it.
 DEPLOY_DISCOVERY = ("https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2F"
-                    "abstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-discovery%2Fazuredeploy.json")
+                    "abstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-discovery%2Fazuredeploy.json/"
+                    "createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2F"
+                    "templates%2Fazure%2Fazure-destination-sentinel-discovery%2FcreateUiDefinition.json")
 
 VERIFY_KQL = ("// Abstract rows that arrived in the last hour, in every table the routes write\n"
               "let since = ago(1h);\nunion isfuzzy=true\n"
