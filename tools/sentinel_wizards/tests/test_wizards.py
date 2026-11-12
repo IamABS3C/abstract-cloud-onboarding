@@ -198,7 +198,7 @@ def test_form_brand_header_and_support(route):
     entry = BRAND["forms"]["templates"][route.template]
     desc = doc["parameters"]["config"]["basics"]["description"]
     folder = entry.get("logoFolder", route.template)
-    assert desc.startswith(f'<img src="{BRAND["hosting"]["rawBase"]}{folder}/{BRAND["hosting"]["logoFile"]}"')
+    assert desc.startswith(f'<img src="{BRAND["hosting"]["rawBase"]}{folder}/{BRAND["hosting"]["formLogoFile"]}"')
     assert f"**{entry['title']}**" in desc and entry["description"] in desc and route.pitch in desc
     if route.template != F.PUSH:
         assert entry["title"] == model.template_yml(route.template)["title"]
