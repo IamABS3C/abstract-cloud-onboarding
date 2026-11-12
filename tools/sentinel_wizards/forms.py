@@ -197,6 +197,9 @@ FORM_SHOW = {F.APP_BY_SCRIPT: {"secretName": KV_ON, "secretReaderObjectId": KV_O
                                "forceSecretRotation": KV_ON}}
 # Parameters the form sends as a fixed value without showing them (the forms these replace did the same).
 FORM_CONSTANTS = {F.DATAPLANE: {"principalType": "ServicePrincipal"}}
+# A hidden field whose fallback is another output rather than the template default, to send what the replaced forms sent:
+# enableSentinel false for an existing workspace (main.bicep: "the portal sends enableSentinel=false for it").
+FORM_FALLBACK = {"enableSentinel": "{createWorkspace}"}
 # Resource types the TagsByResource controls offer.
 TAG_TYPES = {"tagsByResource": ["Microsoft.OperationalInsights/workspaces", "Microsoft.Insights/dataCollectionEndpoints",
                                 "Microsoft.Insights/dataCollectionRules"],
@@ -385,7 +388,9 @@ class Form:
             return f"if({c}, {arr}, parse('[]'))" if c else arr
         if n == "tags":
             return self.tags_output(value, c)
-        return f"if({c}, {value}, {literal(raw)})" if c else value
+        fallback = FORM_FALLBACK.get(n)
+        fallback = fallback.format(**{k: self.ref(k) for k in self.r.fields if "{" + k + "}" in fallback}) if fallback else literal(raw)
+        return f"if({c}, {value}, {fallback})" if c else value
 
     def tags_output(self, value: str, c: str | None) -> str:
         # TagsByResource outputs {"<type>": {tags}}. Bracket indexing is not in the form language and parse('') stops the
@@ -582,7 +587,8 @@ class Form:
         while todo:
             progressed = False
             for f in list(todo):
-                deps = set(f.show_if) | {k for k in self.r.fields if "{" + k + "}" in FORM_SHOW.get(self.t, {}).get(f.name, "")}
+                deps = set(f.show_if) | {k for k in self.r.fields if "{" + k + "}" in FORM_SHOW.get(self.t, {}).get(f.name, "")
+                                         + FORM_FALLBACK.get(f.name, "")}
                 if deps <= done:
                     out.append(f)
                     done.add(f.name)

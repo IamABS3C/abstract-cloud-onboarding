@@ -219,6 +219,8 @@ def build_route(r: dict) -> Route:
             if name in out:
                 raise RouteError(f"route {r['id']}: field {name!r} is listed twice")
             out[name] = make_field(template, name, params[name], show_if)
+            if extra.get("required"):
+                out[name].required = True
             names.append(name)
         steps.append(Step(st["id"], st["label"], st["intro"], names))
     for f in out.values():

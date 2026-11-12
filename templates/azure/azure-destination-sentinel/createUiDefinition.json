@@ -653,7 +653,7 @@
       "existingWorkspaceLocation": "[if(equals(steps('workspace').workspaceMode, 'new'), '', coalesce(coalesce(first(filter(filter(coalesce(steps('workspace').wsApi.data, parse('[]')), (w) => equals(w.sentinel, 'yes')), (w) => equals(toLower(w.name), toLower(coalesce(steps('workspace').workspaceExisting, ''))))), parse('{\"location\":\"\",\"name\":\"\",\"id\":\"\",\"resourceGroup\":\"\",\"subscriptionId\":\"\"}')).location, ''))]",
       "workspaceRetentionDays": "[if(and(equals(basics('depth'), 'all'), equals(steps('workspace').workspaceMode, 'new')), coalesce(steps('workspace').advanced.workspaceRetentionDays, 90), 90)]",
       "workspaceSku": "[if(and(equals(basics('depth'), 'all'), equals(steps('workspace').workspaceMode, 'new')), steps('workspace').advanced.workspaceSku, 'PerGB2018')]",
-      "enableSentinel": "[if(and(equals(basics('depth'), 'all'), equals(steps('workspace').workspaceMode, 'new')), steps('workspace').advanced.enableSentinel, true)]",
+      "enableSentinel": "[if(and(equals(basics('depth'), 'all'), equals(steps('workspace').workspaceMode, 'new')), steps('workspace').advanced.enableSentinel, equals(steps('workspace').workspaceMode, 'new'))]",
       "customTableName": "[if(equals(basics('depth'), 'all'), coalesce(steps('ingestion').advanced.customTableName, ''), 'AbstractEventLogs_CL')]",
       "dataCollectionEndpointName": "[if(equals(basics('depth'), 'all'), coalesce(steps('ingestion').advanced.dataCollectionEndpointName, ''), 'abstract-dce')]",
       "dataCollectionRuleName": "[if(equals(basics('depth'), 'all'), coalesce(steps('ingestion').advanced.dataCollectionRuleName, ''), 'abstract-dcr')]",

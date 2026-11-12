@@ -1,7 +1,8 @@
 """Every Sentinel deployment route, in menu order, and the one-deploy solution's menu.
 
 A route names its template and lists the fields it shows, grouped into steps. A field is a parameter name, or a tuple
-(name, {"showIf": {...}}) when it is shown only while other fields hold given values. Labels, help and the advanced flag
+(name, {"showIf": {...}}) when it is shown only while other fields hold given values, or (name, {"required": True}) when
+the route needs a value the template's default leaves empty. Labels, help and the advanced flag
 come from fields.py; type, default and allowed values from the template (model.py). Parameters a route sets itself are
 in "fixed" and are never shown.
 """
@@ -63,7 +64,9 @@ S_WORKSPACE = {"id": "workspace", "label": "Workspace",
                           *_when(OLD_WS, "existingWorkspaceLocation"), "location", "tags"]}
 S_WORKSPACE_EXISTING = {"id": "workspace", "label": "Workspace",
                         "intro": "The workspace that already runs Microsoft Sentinel.",
-                        "fields": ["workspaceName", "existingWorkspaceLocation", "location", "tags"]}
+                        # With the data plane off the template needs the workspace's name (deployDataPlane's description),
+                        # though its default is empty: required here, so a builder never leaves it out.
+                        "fields": [("workspaceName", {"required": True}), "existingWorkspaceLocation", "location", "tags"]}
 S_APP = {"id": "app", "label": "Abstract app",
          "intro": "The Entra app Abstract signs in as. It gets one role, on the Data Collection Rule only.",
          "fields": ["principalId"]}
