@@ -412,6 +412,21 @@ def test_portal_and_template_links_point_at_files_in_this_repository():
             assert u.startswith(export.RAW) and _repo_file(u).is_file(), (r["id"], u)
 
 
+def test_portal_and_template_links_are_in_the_publish_plan(tmp_path):
+    """A file in this repository is not enough: the mirror carries only what publish's allowlist lets through, and a link to
+    a file it refuses opens a 404 in the portal. Builds the mirror of this repository with publish's own planner."""
+    from pathlib import Path
+    from urllib.parse import unquote
+    from tools.templates import publish
+    files = set(publish.build_mirror(Path(model.REPO).resolve(), tmp_path / "mirror"))
+    for r in export.dashboard_data()["routes"]:
+        urls = [r["templateUri"]] if r["templateUri"] else []
+        if r["portalUrl"]:
+            urls += [unquote(u) for u in r["portalUrl"][len(export.PORTAL):].split("/createUIDefinitionUri/")]
+        for u in urls:
+            assert u.startswith(export.RAW) and u[len(export.RAW):] in files, (r["id"], u)
+
+
 def test_routes_with_the_data_plane_off_require_the_workspace_name():
     for r in ROUTES:
         if r.fixed.get("deployDataPlane") is False:
