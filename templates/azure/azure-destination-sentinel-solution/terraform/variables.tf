@@ -280,8 +280,8 @@ variable "discoverySkipContentQueryText" {
 
 variable "discoveryDeployWorkbook" {
   type        = bool
-  default     = false
-  description = "Discovery: also install the discovery template's inventory workbook. Off by default here because the content already installs the Sentinel Discovery workbook (deployDiscoveryWorkbook). Used only when deployDiscovery is true. Default: false. Example: false."
+  default     = true
+  description = "Discovery: also install the discovery template's own inventory workbook, Sentinel inventory (<workspace>). On by default, so this deployment and the standalone discovery template install the same resources. The content installs its own Sentinel Discovery workbook (deployDiscoveryWorkbook) as well, so both are installed by default; turn this off to keep only the content's workbook. Used only when deployDiscovery is true. Find it: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: false."
 }
 
 variable "discoverySendToAbstract" {

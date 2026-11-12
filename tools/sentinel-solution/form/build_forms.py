@@ -955,9 +955,10 @@ DISC_TIP = {  # what, when, consequence and portal path, the form's tooltip stan
                                      "output; which content reads which table is still recorded. When: the same policy as for "
                                      "rule text. Consequence: the report cannot show that logic. Portal: Microsoft Sentinel > "
                                      "Hunting, and Logs > Functions.",
-    "discoveryDeployWorkbook": "What: installs the discovery template's own inventory workbook as well. When: leave off; the "
-                               "Content tab already installs the Sentinel Discovery workbook. Consequence: on, you get two "
-                               "workbooks showing the same inventory. Portal: Microsoft Sentinel > Workbooks > My workbooks.",
+    "discoveryDeployWorkbook": "What: installs the discovery template's own inventory workbook, Sentinel inventory (<workspace>), "
+                               "as the standalone discovery template does. When: on by default; clear it to keep only the "
+                               "Sentinel Discovery workbook the Content tab installs. Consequence: on, both workbooks are "
+                               "installed and show much the same inventory. Portal: Microsoft Sentinel > Workbooks > My workbooks.",
     "discoveryAssignSubscriptionReader": "What: gives the discovery identity Reader on this subscription, so it can list data "
                                          "collection rules, endpoints, Sentinel workbooks and playbooks. When: keep on unless "
                                          "policy forbids subscription-wide Reader. Consequence: off, those areas are recorded as "

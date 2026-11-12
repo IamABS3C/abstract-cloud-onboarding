@@ -176,8 +176,8 @@ param discoverySkipRuleQueryText bool = false
 @description('Discovery: leave the KQL text of functions, hunting queries and saved searches out of the output; the content-to-table mapping is still produced. Used only when deployDiscovery is true. Default: false. Example: true.')
 param discoverySkipContentQueryText bool = false
 
-@description('Discovery: also install the discovery template\'s inventory workbook. Off by default here because the content already installs the Sentinel Discovery workbook (deployDiscoveryWorkbook). Used only when deployDiscovery is true. Default: false. Example: false.')
-param discoveryDeployWorkbook bool = false
+@description('Discovery: also install the discovery template\'s own inventory workbook, Sentinel inventory (<workspace>). On by default, so this deployment and the standalone discovery template install the same resources. The content installs its own Sentinel Discovery workbook (deployDiscoveryWorkbook) as well, so both are installed by default; turn this off to keep only the content\'s workbook. Used only when deployDiscovery is true. Find it: Microsoft Sentinel > Workbooks > My workbooks. Default: true. Example: false.')
+param discoveryDeployWorkbook bool = true
 
 @description('Discovery: send a copy of the output to Abstract. When on, exactly two files leave your tenant over HTTPS to discoveryAbstractSasUrl: inventory.zip and report.html. Off keeps everything in your storage account. Used only when deployDiscovery is true. Default: false. Example: false.')
 param discoverySendToAbstract bool = false

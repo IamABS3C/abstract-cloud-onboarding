@@ -283,8 +283,8 @@
                 "name": "discoveryDeployWorkbook",
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Also install the discovery template's inventory workbook",
-                "defaultValue": false,
-                "toolTip": "What: installs the discovery template's own inventory workbook as well. When: leave off; the Content tab already installs the Sentinel Discovery workbook. Consequence: on, you get two workbooks showing the same inventory. Portal: Microsoft Sentinel > Workbooks > My workbooks.",
+                "defaultValue": true,
+                "toolTip": "What: installs the discovery template's own inventory workbook, Sentinel inventory (<workspace>), as the standalone discovery template does. When: on by default; clear it to keep only the Sentinel Discovery workbook the Content tab installs. Consequence: on, both workbooks are installed and show much the same inventory. Portal: Microsoft Sentinel > Workbooks > My workbooks.",
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {
@@ -387,7 +387,7 @@
       "discoveryProfileTopTables": "[if(equals(basics('depth'), 'all'), steps('discovery').on_discovery.discoveryProfileTopTables, 15)]",
       "discoverySkipRuleQueryText": "[if(equals(basics('depth'), 'all'), steps('discovery').on_discovery.discoverySkipRuleQueryText, bool('false'))]",
       "discoverySkipContentQueryText": "[if(equals(basics('depth'), 'all'), steps('discovery').on_discovery.discoverySkipContentQueryText, bool('false'))]",
-      "discoveryDeployWorkbook": "[if(equals(basics('depth'), 'all'), steps('discovery').on_discovery.discoveryDeployWorkbook, bool('false'))]",
+      "discoveryDeployWorkbook": "[if(equals(basics('depth'), 'all'), steps('discovery').on_discovery.discoveryDeployWorkbook, bool('true'))]",
       "discoveryAssignSubscriptionReader": "[if(equals(basics('depth'), 'all'), steps('discovery').on_discovery.discoveryAssignSubscriptionReader, bool('true'))]",
       "discoveryGrantDeployerBlobRead": "[if(equals(basics('depth'), 'all'), steps('discovery').on_discovery.discoveryGrantDeployerBlobRead, bool('true'))]",
       "discoveryRbacWaitMinutes": "[if(equals(basics('depth'), 'all'), steps('discovery').on_discovery.discoveryRbacWaitMinutes, 20)]",
