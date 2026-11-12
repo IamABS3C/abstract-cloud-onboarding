@@ -1277,7 +1277,7 @@
       "lakeCategories": "[if(steps('lake').on_lake.enableLake, parse(if(empty(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c)))), string(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), if(empty(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), string(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c)))), replace(concat(string(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), string(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c))))), '][', ',')))), parse('[]'))]",
       "lakeRetentionDays": "[if(equals(basics('depth'), 'all'), coalesce(steps('lake').on_lake.lakeRetentionDays, 365), 365)]",
       "oktaDomain": "[coalesce(steps('vendors').on_vendors.oktaDomain, '')]",
-      "keyVaultNameSuffix": "['']",
+      "keyVaultNameSuffix": "",
       "deployDataPlane": "[or(or(equals('dataplane', 'dataplane'), equals('dataplane', 'dataplane-content'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false')))]",
       "deployContent": "[or(or(equals('dataplane', 'content'), equals('dataplane', 'dataplane-content'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false')))]",
       "deployDiscovery": "[or(or(equals('dataplane', 'discovery-only'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false')))]"

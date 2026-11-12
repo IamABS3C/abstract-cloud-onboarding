@@ -1247,7 +1247,8 @@ class Form:
             outputs["location"] = "[location()]"
         for name in self.r.fields:
             if name in self.out:
-                outputs[name] = f"[{self.out[name]}]"
+                # The portal does not evaluate a bare ['']: it sends that text (sandbox, 2026-11-12). Send "" itself.
+                outputs[name] = "" if self.out[name] == "''" else f"[{self.out[name]}]"
         for name, value in FORM_CONSTANTS.get(t, {}).items():
             outputs[name] = value
         basics_cfg = {"description": r.pitch}

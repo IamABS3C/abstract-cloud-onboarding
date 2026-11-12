@@ -1191,7 +1191,8 @@ def build() -> tuple[list, list, dict, str]:
         "grantPlaybookResponder": f"[if(and({pb_on}, {key_stored}), empty({responder_held}), bool('true'))]",
         "grantPlaybookSecretsUser": f"[if(and({pb_on}, {key_stored}), empty({secrets_user_held}), bool('true'))]",
         # The form asks for the new vault's name, so the generated name and its suffix are never used.
-        "keyVaultNameSuffix": "['']",
+        # A plain "", because the portal does not evaluate a bare [''] and sends that text (sandbox, 2026-11-12).
+        "keyVaultNameSuffix": "",
     }
     # Second sentences so every control answers what, when, consequence and where, without repeating a phrase already there.
     for el in [e for group in [basics] + [st["elements"] for st in steps] for e in group]:

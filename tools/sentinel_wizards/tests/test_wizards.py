@@ -731,3 +731,25 @@ def test_content_pack_key_choice_mirrors_the_solution_playbooks_tab():
     assert re.match(forms.TEXT_RULES["keyVaultSecretUri"][0],
                     "https://myvault.vault.azure.net/secrets/abstract-api-key?api-version=7.4")
     assert not re.match(forms.TEXT_RULES["keyVaultSecretUri"][0], "https://myvault.vault.azure.net/secrets/abstract-api-key")
+
+
+def _all_form_files():
+    """Every portal form in the repo: the generated standalone forms, the solution form, its presets and Template Spec form,
+    and the copies the playbook site publishes."""
+    root = model.REPO
+    pats = ["templates/**/createUiDefinition*.json", "templates/**/uiFormDefinition.json", "tools/**/*createUiDefinition*.json",
+            "tools/**/*.form.json", "docs/public/**/*createUiDefinition*.json", "docs/public/**/*.form.json"]
+    return sorted({p for pat in pats for p in root.glob(pat)})
+
+
+def test_no_form_output_is_a_bare_empty_string_expression():
+    # The portal does not evaluate "['']": it sends the four characters ['']. Measured in the sandbox 2026-11-12 on
+    # keyVaultNameSuffix. An empty output is written as "" instead.
+    files = _all_form_files()
+    assert len(files) >= 10, files
+    bad = []
+    for path in files:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        outs = doc.get("parameters", {}).get("outputs") or doc.get("view", {}).get("outputs", {}).get("parameters", {}) or {}
+        bad += [f"{path.relative_to(model.REPO)}:{k}" for k, v in outs.items() if isinstance(v, str) and v.replace(" ", "") == "['']"]
+    assert not bad, bad
