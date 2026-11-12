@@ -559,6 +559,22 @@ def test_lake_categories_match_the_solution_form():
     assert el["multiselect"] is True and all(a.get("description") for a in el["constraints"]["allowedValues"])
     out = _form(model.route("dataplane-own-app"))["parameters"]["outputs"]["lakeCategories"]
     assert "lakeCategoriesOther" in out and "split(" in out and out.endswith(", parse('[]'))]")
+    # With no interaction the portal sends what the builder sends: the template default (no category preselected).
+    assert el.get("defaultValue", []) == model.arm(F.DATAPLANE)["parameters"]["lakeCategories"]["defaultValue"] == []
+
+
+def test_picker_defaults_match_the_template_defaults():
+    """A picker's starting value is what the builder sends for the same untouched field: the template default."""
+    for rid, kind, param in (("dataplane-own-app", "dce", "dataCollectionEndpointName"),
+                             ("dataplane-own-app", "dcr", "dataCollectionRuleName"),
+                             ("app-by-script", "dce", "dataCollectionEndpointName"),
+                             ("app-by-script", "dcr", "dataCollectionRuleName")):
+        els = _by_name(_form(model.route(rid)))
+        assert els[f"{kind}Mode"]["defaultValue"] == "Create new"
+        assert els[f"{kind}NameNew"]["defaultValue"] == model.arm(model.route(rid).template)["parameters"][param]["defaultValue"]
+    sr = _by_name(_form(model.route("app-by-script")))["secretReaderObjectIdMode"]
+    assert sr["defaultValue"] == "Nobody for now"          # sends '', the template default
+    assert model.arm(F.APP_BY_SCRIPT)["parameters"]["secretReaderObjectId"]["defaultValue"] == ""
 
 
 def test_discovery_lists_subscriptions_and_resource_groups_instead_of_typing():

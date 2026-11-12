@@ -366,8 +366,17 @@
             "name": "storageInGroup",
             "type": "Microsoft.Solutions.ArmApiControl",
             "request": {
-              "method": "GET",
-              "path": "[concat(resourceGroup().id, '/providers/Microsoft.Storage/storageAccounts?api-version=2023-05-01')]"
+              "method": "POST",
+              "path": "/providers/Microsoft.ResourceGraph/resources?api-version=2022-10-01",
+              "body": {
+                "subscriptions": [
+                  "[subscription().subscriptionId]"
+                ],
+                "query": "[concat('resources | where subscriptionId =~ \"', subscription().subscriptionId, '\" and resourceGroup =~ \"', resourceGroup().name, '\" and type =~ \"microsoft.storage/storageaccounts\" | project name')]",
+                "options": {
+                  "resultFormat": "objectArray"
+                }
+              }
             }
           },
           {
@@ -440,7 +449,7 @@
                       "message": "3 to 24 lowercase letters and digits, or empty to generate one."
                     },
                     {
-                      "isValid": "[or(empty(coalesce(steps('output').advanced.storageAccountName, '')), coalesce(steps('output').storageNameCheck.nameAvailable, bool('true')), not(empty(filter(coalesce(steps('output').storageInGroup.value, parse('[]')), (a) => equals(toLower(a.name), toLower(coalesce(steps('output').advanced.storageAccountName, '')))))))]",
+                      "isValid": "[or(empty(coalesce(steps('output').advanced.storageAccountName, '')), coalesce(steps('output').storageNameCheck.nameAvailable, bool('true')), not(empty(filter(coalesce(steps('output').storageInGroup.data, parse('[]')), (a) => equals(toLower(a.name), toLower(coalesce(steps('output').advanced.storageAccountName, '')))))))]",
                       "message": "This name is taken by a storage account outside this resource group. Storage account names are unique across Azure: choose another, or leave it empty to generate one."
                     }
                   ]
@@ -450,7 +459,7 @@
               {
                 "name": "storageAccountNameInGroup",
                 "type": "Microsoft.Common.InfoBox",
-                "visible": "[and(not(empty(coalesce(steps('output').advanced.storageAccountName, ''))), not(empty(filter(coalesce(steps('output').storageInGroup.value, parse('[]')), (a) => equals(toLower(a.name), toLower(coalesce(steps('output').advanced.storageAccountName, '')))))))]",
+                "visible": "[and(not(empty(coalesce(steps('output').advanced.storageAccountName, ''))), not(empty(filter(coalesce(steps('output').storageInGroup.data, parse('[]')), (a) => equals(toLower(a.name), toLower(coalesce(steps('output').advanced.storageAccountName, '')))))))]",
                 "options": {
                   "icon": "Warning",
                   "text": "A storage account with this name is already in this resource group. The deployment updates it in place: public blob access and shared-key access are turned off, and the sentinel-discovery container is added."

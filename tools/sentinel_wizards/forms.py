@@ -202,10 +202,10 @@ GUID = "^[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}$"
 TEXT_RULES = {
     "customTableName": ("^[A-Za-z][A-Za-z0-9_]{0,43}_CL$",
                         "Letters, digits and underscores, starting with a letter and ending in _CL."),
-    "dataCollectionEndpointName": ("^[A-Za-z0-9][A-Za-z0-9-_.]{2,43}[A-Za-z0-9]$",
-                                   "3 to 44 letters, digits, hyphens, underscores and periods."),
-    "dataCollectionRuleName": ("^[A-Za-z0-9][A-Za-z0-9-_.]{2,63}[A-Za-z0-9]$",
-                               "3 to 64 letters, digits, hyphens, underscores and periods."),
+    # The solution form's name rules (build_forms.py, dceNameNew and dcrNameNew).
+    "dataCollectionEndpointName": ("^[A-Za-z0-9][A-Za-z0-9-]{1,42}[A-Za-z0-9]$", "3 to 44 letters, digits and hyphens."),
+    "dataCollectionRuleName": ("^[A-Za-z0-9][A-Za-z0-9._-]{1,62}[A-Za-z0-9_]$",
+                               "3 to 64 letters, digits, periods, underscores and hyphens."),
     "tableColumns": ("^\\s*\\[[\\s\\S]*\\]\\s*$", "A JSON array of columns, or [] for the generated schema."),
     "principalId": ("^$|" + GUID, "A GUID (the service principal's Object ID), or empty to grant the role later."),
     "managedIdentityResourceId": ("^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft.ManagedIdentity/"
@@ -711,7 +711,9 @@ class Form:
     def pk_lake_categories(self, f, path):
         """The solution form's lake categories: a multi-select of the common Abstract categories with descriptions, and an
         "other" box, joined as JSON text (there is no union() in the form language, measured in the solution form).
-        Shown once a lake table name is set; the template turns the lake route on only with both."""
+        Shown once a lake table name is set; the template turns the lake route on only with both. Nothing is preselected
+        (the solution form preselects network), so a table name alone sends the template default [] here and in the
+        builder alike."""
         pre = self._pre(path)
         sel, other = f"{pre}.lakeCategories", f"{pre}.lakeCategoriesOther"
         on = f"not(empty({self.ref('lakeTableName')}))"
@@ -721,7 +723,7 @@ class Form:
                 f"replace(concat(string({cats_sel}), string({cats_other})), '][', ','))))")
         regex, msg = TEXT_RULES["lakeCategories"]
         els = [{"name": "lakeCategories", "type": "Microsoft.Common.DropDown", "label": f.label, "toolTip": f.tooltip(),
-                "multiselect": True, "selectAll": True, "multiLine": True, "defaultValue": [{"value": "network"}],
+                "multiselect": True, "selectAll": True, "multiLine": True, "defaultValue": [],
                 "visible": self.vis(f, on),
                 "constraints": {"required": False, "allowedValues": [{"label": c, "description": d, "value": c}
                                                                      for c, d in LAKE_CATEGORIES]}},
@@ -742,9 +744,11 @@ class Form:
             "method": "POST",
             "path": "[concat(subscription().id, '/providers/Microsoft.Storage/checkNameAvailability?api-version=2023-05-01')]",
             "body": {"name": f"[{box}]", "type": "Microsoft.Storage/storageAccounts"}}})
-        self.share(st, api_get("storageInGroup",
-                               "concat(resourceGroup().id, '/providers/Microsoft.Storage/storageAccounts?api-version=2023-05-01')"))
-        in_rg = (f"not(empty(filter(coalesce({mine}.value, parse('[]')), (a) => equals(toLower(a.name), toLower({box})))))")
+        # Resource Graph, not an ARM GET under resourceGroup().id, which fails while Basics creates a new resource group.
+        self.share(st, {"name": "storageInGroup", "type": "Microsoft.Solutions.ArmApiControl", "request": arg_post(
+            "concat('resources | where subscriptionId =~ \"', subscription().subscriptionId, '\" and resourceGroup =~ \"', "
+            "resourceGroup().name, '\" and type =~ \"microsoft.storage/storageaccounts\" | project name')")})
+        in_rg = (f"not(empty(filter(coalesce({mine}.data, parse('[]')), (a) => equals(toLower(a.name), toLower({box})))))")
         el["constraints"]["validations"].append(
             {"isValid": f"[or(empty({box}), coalesce({check}.nameAvailable, bool('true')), {in_rg})]",
              "message": "This name is taken by a storage account outside this resource group. Storage account names are "

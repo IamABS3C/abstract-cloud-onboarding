@@ -284,8 +284,8 @@
               "required": true,
               "validations": [
                 {
-                  "regex": "^[A-Za-z0-9][A-Za-z0-9-_.]{2,43}[A-Za-z0-9]$",
-                  "message": "3 to 44 letters, digits, hyphens, underscores and periods."
+                  "regex": "^[A-Za-z0-9][A-Za-z0-9-]{1,42}[A-Za-z0-9]$",
+                  "message": "3 to 44 letters, digits and hyphens."
                 },
                 {
                   "isValid": "[empty(filter(filter(coalesce(steps('ingestion').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dce')), (r) => equals(toLower(r.name), toLower(coalesce(steps('ingestion').dceNameNew, '')))))]",
@@ -366,8 +366,8 @@
               "required": true,
               "validations": [
                 {
-                  "regex": "^[A-Za-z0-9][A-Za-z0-9-_.]{2,63}[A-Za-z0-9]$",
-                  "message": "3 to 64 letters, digits, hyphens, underscores and periods."
+                  "regex": "^[A-Za-z0-9][A-Za-z0-9._-]{1,62}[A-Za-z0-9_]$",
+                  "message": "3 to 64 letters, digits, periods, underscores and hyphens."
                 },
                 {
                   "isValid": "[empty(filter(filter(coalesce(steps('ingestion').dcApi.data, parse('[]')), (r) => equals(r.dcKind, 'dcr')), (r) => equals(toLower(r.name), toLower(coalesce(steps('ingestion').dcrNameNew, '')))))]",
@@ -693,11 +693,7 @@
                 "multiselect": true,
                 "selectAll": true,
                 "multiLine": true,
-                "defaultValue": [
-                  {
-                    "value": "network"
-                  }
-                ],
+                "defaultValue": [],
                 "visible": "[not(empty(if(equals(basics('depth'), 'all'), coalesce(steps('lake').advanced.lakeTableName, ''), '')))]",
                 "constraints": {
                   "required": false,
