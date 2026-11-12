@@ -415,7 +415,9 @@ HELP: dict[str, dict] = {
         help="The URI of a Key Vault secret you already hold the Abstract API key in, with ?api-version, as the "
              "playbooks call it at run time. Used only when the deployment does not store the key itself (Store the "
              "Abstract API key: None); when it stores the key, it points the playbooks at that secret instead. Leave it "
-             "empty to set it later; until then the playbooks' Abstract calls fail.",
+             "empty to set it later; until then the playbooks' Abstract calls fail. On a rerun that installs the "
+             "playbooks again, give the URI the playbooks use now (the abstractApiKeySecretUri output of the earlier "
+             "deployment): a rerun that neither stores the key nor gives a URI sets the playbooks' secret URI to empty.",
         find_it="Azure portal > Key vaults > the vault > Objects > Secrets > the secret > Secret Identifier, then add "
                 "?api-version=7.4",
         example="https://myvault.vault.azure.net/secrets/abstract-api-key?api-version=7.4", advanced=False),
@@ -442,10 +444,36 @@ HELP: dict[str, dict] = {
              "Microsoft Sentinel Responder on the workspace, the two roles the playbooks need to run. Applies only when "
              "the deployment stores the key; with no Key Vault, nothing is granted. Needs Owner, or User Access "
              "Administrator, on this resource group, or the deployment fails. Turn it off only if your team grants roles "
-             "another way; until both roles are granted, the playbooks fail.",
+             "another way; until both roles are granted, the playbooks fail. It is the master switch: the two switches "
+             "below leave out one role each.",
         find_it="Azure portal > Key vaults > the vault > Objects > Secrets > the secret > Access control (IAM), and the "
                 "workspace > Access control (IAM)",
         example=None, advanced=False),
+    "grantPlaybookResponder": H(
+        label="Grant Microsoft Sentinel Responder",
+        help="With the playbooks' roles granted, gives each playbook Microsoft Sentinel Responder on the workspace. Turn it "
+             "off when the playbooks already hold that role from an assignment made outside this deployment: Azure refuses "
+             "a second assignment of the same role to the same identity on the same scope (RoleAssignmentExists) and the "
+             "deployment fails. It applies to all three playbooks, so if only some of them hold the role, grant it to the "
+             "others yourself and turn this off.",
+        find_it="Azure portal > the workspace > Access control (IAM) > Role assignments",
+        example=None, advanced=False),
+    "grantPlaybookSecretsUser": H(
+        label="Grant Key Vault Secrets User",
+        help="With the playbooks' roles granted, gives each playbook Key Vault Secrets User on the stored secret. Turn it "
+             "off when the playbooks already hold that role on the secret from an assignment made outside this "
+             "deployment, which would otherwise fail with RoleAssignmentExists. It applies to all three playbooks, so if "
+             "only some of them hold the role, grant it to the others yourself and turn this off.",
+        find_it="Azure portal > Key vaults > the vault > Objects > Secrets > the secret > Access control (IAM)",
+        example=None, advanced=False),
+    "keyVaultNameSuffix": H(
+        label="Key Vault name suffix",
+        help="Text mixed into the generated Key Vault name when the deployment creates the vault and no name is given, so "
+             "a redeploy gets a new name. Set it after deleting the resource group or the vault: purge protection keeps a "
+             "deleted vault, and its name, for 7 days, and the same generated name then fails with VaultAlreadyExists. "
+             "Empty keeps the name earlier runs generated.",
+        find_it="Azure portal > Key vaults > Manage deleted vaults",
+        example="2", advanced=True),
     "lookbackHours": H(
         label="Enrich-incident lookback",
         help="How many hours of Abstract data the Abstract-Enrich-Incident playbook reads around an incident. Raise it "
@@ -622,7 +650,10 @@ _API_KEY_VAULT = {
              "their roles yourself. Create makes a Key Vault in this resource group (Azure RBAC permissions, soft delete "
              "with 7-day retention, purge protection on, public network access enabled) and writes the key into it. "
              "Existing writes the key into a vault in this resource group, which must use Azure RBAC permissions for "
-             "the role grants to apply. With Create or Existing the secret URI is ignored.",
+             "the role grants to apply. With Create or Existing the secret URI is ignored. A rerun with None and no "
+             "secret URI clears the secret URI of the playbooks it installs again, so on a rerun store the key again or "
+             "give the URI the playbooks use now. A rerun with Create applies the new-vault settings to the vault again "
+             "and so reopens a vault you locked down; once the vault exists, use Existing.",
         find_it="Azure portal > Key vaults, filtered to this resource group",
         example="Create", advanced=False,
         labels={"None": "Not now: use a secret URI, or set it later", "Create": "In a new Key Vault",
@@ -630,7 +661,8 @@ _API_KEY_VAULT = {
     "keyVaultName": dict(
         label="Key Vault name",
         help="With Create, the name of the new vault: 3 to 24 letters, digits and hyphens, unique across Azure; leave it "
-             "empty to generate abskvs-<suffix> from this resource group. With Existing, the exact name of a vault in "
+             "empty to generate abskvs-<suffix> from this resource group and the name suffix. With Existing, the "
+             "exact name of a vault in "
              "this resource group, which the deployment then needs. Used only when the deployment stores the key. Purge "
              "protection keeps a deleted vault's name reserved for its 7-day retention, so the name cannot be reused "
              "at once.",
@@ -797,10 +829,12 @@ CONTROLS: dict[str, dict] = {
     "keyVaultNameNew": H(
         label="New Key Vault name",
         help="The name of the vault this deployment creates in this resource group, in the resource group's region, with "
-             "Azure RBAC permissions, soft delete (7 days) and purge protection on. Leave it empty to generate "
-             "abskvs-<suffix>. Key Vault names are unique across Azure and cannot be changed, and purge protection keeps "
-             "a deleted vault's name reserved for 7 days. The form checks the name with Azure as you type.",
-        find_it="Azure portal > Key vaults", example="abstract-sentinel-kv"),
+             "Azure RBAC permissions, soft delete (7 days) and purge protection on. Key Vault names are unique across Azure "
+             "and cannot be changed. Purge protection keeps a deleted vault, and its name, for 7 days: after a resource "
+             "group or vault is deleted the same name fails until then, so pick another. A vault already in this resource "
+             "group is refused: creating it again would reset its network settings, so choose In an existing Key Vault. "
+             "The form checks the name with Azure, and against the deleted vaults of this subscription, as you type.",
+        find_it="Azure portal > Key vaults, and Key vaults > Manage deleted vaults", example="abstract-sentinel-kv"),
     "keyVaultNameExisting": H(
         label="Existing Key Vault in this resource group",
         help="The Key Vaults in this resource group, read live from Azure Resource Graph, each with its region and "

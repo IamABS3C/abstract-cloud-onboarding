@@ -4,7 +4,8 @@
 //  after the content module ran; inside this module it is a parameter, so every assignment name is a deterministic guid
 //  of scope, principal and role, and a rerun is a no-op.
 //
-//  Each playbook's system-assigned identity gets:
+//  Each playbook's system-assigned identity gets (each grant behind its own switch, because Azure refuses a second
+//  assignment of a role an identity already holds on that scope under another name: RoleAssignmentExists):
 //    - Key Vault Secrets User on the one secret that holds the Abstract API key (not the vault), so the playbooks read
 //      that secret and nothing else in the vault. Microsoft Learn: "Azure RBAC for Key Vault allows roles assignment at
 //      ... Individual key, secret, and certificate" (key-vault/general/rbac-migration).
@@ -25,6 +26,12 @@ param secretName string
 @description('The playbooks, as the content module outputs them: [{ name, principalId }]. An empty principalId is skipped.')
 param playbooks array
 
+@description('Grant Microsoft Sentinel Responder on the workspace. Off when the playbooks already hold it from another assignment.')
+param grantResponder bool = true
+
+@description('Grant Key Vault Secrets User on the secret. Off when the playbooks already hold it from another assignment.')
+param grantSecretsUser bool = true
+
 // Built-in role definition ids (az role definition list --name "<role>" --query "[].name", read 2026-11-12).
 var keyVaultSecretsUserRoleId = '4633458b-17de-408a-b874-0445c86b69e6'
 var sentinelResponderRoleId = '3e150937-b8fe-4cfb-8069-0eaf05ecd056'
@@ -43,7 +50,7 @@ resource secret 'Microsoft.KeyVault/vaults/secrets@2026-02-01' existing = {
   name: secretName
 }
 
-resource secretReaders 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for p in grantees: {
+resource secretReaders 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for p in grantees: if (grantSecretsUser) {
   name: guid(secret.id, p.principalId, keyVaultSecretsUserRoleId)
   scope: secret
   properties: {
@@ -56,7 +63,7 @@ resource secretReaders 'Microsoft.Authorization/roleAssignments@2022-04-01' = [f
   }
 }]
 
-resource sentinelResponders 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for p in grantees: {
+resource sentinelResponders 'Microsoft.Authorization/roleAssignments@2022-04-01' = [for p in grantees: if (grantResponder) {
   name: guid(workspace.id, p.principalId, sentinelResponderRoleId)
   scope: workspace
   properties: {

@@ -60,6 +60,7 @@ class Field:
     required: bool
     secret: bool
     show_if: dict = field(default_factory=dict)
+    required_if: dict = field(default_factory=dict)   # required only while every listed field equals the value
 
     def default_text(self) -> str:
         """The default as a tooltip shows it, or '' when the default is empty."""
@@ -226,12 +227,28 @@ def build_route(r: dict) -> Route:
             if name in out:
                 raise RouteError(f"route {r['id']}: field {name!r} is listed twice")
             out[name] = make_field(template, name, params[name], show_if)
-            if extra.get("required"):
+            req = extra.get("required")
+            if isinstance(req, dict):          # required only while the listed fields hold these values
+                for k, v in req.items():
+                    if k in fixed and fixed[k] != v:
+                        req = None             # never required on this route
+                        break
+                if req:
+                    out[name].required_if = {k: v for k, v in req.items() if k not in fixed}
+                    if not out[name].required_if:
+                        out[name].required = True
+            elif req:
                 out[name].required = True
+            # A route can say more than the shared help (what the field means on this route) and show a field the
+            # shared entry hides behind Show every setting.
+            if "help" in extra:
+                out[name].help = extra["help"]
+            if "advanced" in extra:
+                out[name].advanced = bool(extra["advanced"])
             names.append(name)
         steps.append(Step(st["id"], st["label"], st["intro"], names))
     for f in out.values():
-        for k in f.show_if:
+        for k in [*f.show_if, *f.required_if]:
             if k not in out:
                 raise RouteError(f"route {r['id']}: {f.name} depends on {k}, which the route does not show")
     y = template_yml(template) if template else {}

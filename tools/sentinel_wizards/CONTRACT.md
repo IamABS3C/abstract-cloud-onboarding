@@ -79,6 +79,8 @@ superlatives, no percentages or savings claims.
           "advanced": false, "required": false, "secret": false,
           "showIf": {"createWorkspace": false}      // shown only when every listed field equals the value; a list
                                                     // value means any of its values ({"keyVaultMode": ["Create", "Existing"]})
+          "requiredIf": {"deployDataPlane": false}  // only on a field required some of the time: required while every
+                                                    // listed field equals the value ("required" is then false)
         }
       },
       "next": [{"label": "Connect Abstract", "href": "#build-connect"}]
@@ -91,3 +93,5 @@ Rules every consumer relies on:
 - Every field a route shows is a real parameter of its template. `fixed` parameters are real too.
 - A field whose value equals the template default is left out of generated commands and parameter files.
 - `secret` fields are never written into a generated command; the command prompts for them instead.
+- A route can give a field its own `help` (what it means on that route) and `advanced` flag; the generated forms and the
+  builder both read the route's field, so they still agree.

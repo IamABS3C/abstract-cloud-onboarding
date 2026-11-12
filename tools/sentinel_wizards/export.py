@@ -70,6 +70,8 @@ def _field(f: model.Field) -> dict:
         out["max"] = f.max
     if f.show_if:
         out["showIf"] = f.show_if
+    if f.required_if:
+        out["requiredIf"] = f.required_if
     return out
 
 

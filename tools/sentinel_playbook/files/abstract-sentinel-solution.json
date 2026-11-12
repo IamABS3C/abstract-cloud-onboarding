@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "3249118610329037435"
+      "templateHash": "15139596119668194657"
     }
   },
   "parameters": {
@@ -398,7 +398,7 @@
         "Existing"
       ],
       "metadata": {
-        "description": "Where this deployment stores the Abstract API key the playbooks call Abstract with. None, the default, stores nothing: the playbooks read the secret keyVaultSecretUri names, and you grant their roles yourself. Create makes a Key Vault in this resource group (RBAC authorization, soft delete with 7-day retention, purge protection on, public network access enabled) and writes abstractApiKey into it. Existing writes abstractApiKey into the vault keyVaultName names, which must be in this resource group and use RBAC authorization for the role grants to apply. With Create or Existing, keyVaultSecretUri is ignored. Find existing vaults: Azure portal > Key vaults, filtered to this resource group. Default: None. Example: Create."
+        "description": "Where this deployment stores the Abstract API key the playbooks call Abstract with. None, the default, stores nothing: the playbooks read the secret keyVaultSecretUri names, and you grant their roles yourself. Create makes a Key Vault in this resource group (RBAC authorization, soft delete with 7-day retention, purge protection on, public network access enabled, no network rules) and writes abstractApiKey into it. A rerun with Create applies those settings to the vault again, so a vault you locked down afterwards (firewall, private endpoint) is opened again: once the vault exists, rerun with Existing. Existing writes abstractApiKey into the vault keyVaultName names, which must be in this resource group and use RBAC authorization for the role grants to apply. With Create or Existing, keyVaultSecretUri is ignored. Find existing vaults: Azure portal > Key vaults, filtered to this resource group. Default: None. Example: Create."
       }
     },
     "abstractApiKey": {
@@ -413,7 +413,15 @@
       "defaultValue": "",
       "maxLength": 24,
       "metadata": {
-        "description": "Name of the Key Vault. Create: 3 to 24 letters, digits and hyphens, unique in Azure; empty generates abskvs-<hash> from this resource group. Existing: the exact name of a vault in this resource group. Used only when keyVaultMode is Create or Existing. Purge protection keeps a deleted vault's name reserved for its 7-day retention. Find it: Azure portal > Key vaults > Name. Default: empty. Example: abstract-sentinel-kv."
+        "description": "Name of the Key Vault. Create: 3 to 24 letters, digits and hyphens, unique in Azure; empty generates abskvs-<hash> from this resource group and keyVaultNameSuffix. Existing: the exact name of a vault in this resource group. Used only when keyVaultMode is Create or Existing. Purge protection keeps a deleted vault's name reserved for its 7-day retention. Find it: Azure portal > Key vaults > Name. Default: empty. Example: abstract-sentinel-kv."
+      }
+    },
+    "keyVaultNameSuffix": {
+      "type": "string",
+      "defaultValue": "",
+      "maxLength": 24,
+      "metadata": {
+        "description": "Text mixed into the generated Key Vault name (keyVaultMode Create with keyVaultName empty), so a redeploy gets a new name. Set it after you deleted the resource group or the vault: purge protection keeps the deleted vault, and its name, for 7 days, and the same generated name then fails with VaultAlreadyExists. Empty, the default, keeps the name earlier runs generated. Find deleted vaults: Azure portal > Key vaults > Manage deleted vaults. Default: empty. Example: 2."
       }
     },
     "keyVaultSecretName": {
@@ -427,7 +435,21 @@
       "type": "bool",
       "defaultValue": true,
       "metadata": {
-        "description": "Grant each playbook's managed identity Key Vault Secrets User on the stored secret (the secret only, not the vault) and Microsoft Sentinel Responder on the workspace, the two roles the playbooks need to run. Applies only when this deployment stores the key (keyVaultMode Create or Existing) and installs the playbooks; with keyVaultMode None nothing is granted. Needs Owner, or User Access Administrator, on this resource group. Find the grants: Key vaults > the vault > Objects > Secrets > the secret > Access control (IAM), and the workspace > Access control (IAM). Default: true. Example: true."
+        "description": "Grant each playbook's managed identity Key Vault Secrets User on the stored secret (the secret only, not the vault) and Microsoft Sentinel Responder on the workspace, the two roles the playbooks need to run. Applies only when this deployment stores the key (keyVaultMode Create or Existing) and installs the playbooks; with keyVaultMode None nothing is granted. Needs Owner, or User Access Administrator, on this resource group. Find the grants: Key vaults > the vault > Objects > Secrets > the secret > Access control (IAM), and the workspace > Access control (IAM). It is the master switch: grantPlaybookResponder and grantPlaybookSecretsUser leave out one role each, for playbooks that already hold it. Default: true. Example: true."
+      }
+    },
+    "grantPlaybookResponder": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "With grantPlaybookRoles, grant Microsoft Sentinel Responder on the workspace to each playbook. Turn it off when the playbooks already hold that role from an assignment made outside this deployment: Azure refuses a second assignment of the same role to the same identity on the same scope (RoleAssignmentExists), which fails the deployment. It applies to all three playbooks, so if only some hold the role, grant it to the others yourself and turn this off. Find the grants: the workspace > Access control (IAM) > Role assignments. Default: true. Example: false."
+      }
+    },
+    "grantPlaybookSecretsUser": {
+      "type": "bool",
+      "defaultValue": true,
+      "metadata": {
+        "description": "With grantPlaybookRoles, grant Key Vault Secrets User on the stored secret to each playbook. Turn it off when the playbooks already hold that role on the secret from an assignment made outside this deployment, which would otherwise fail with RoleAssignmentExists. It applies to all three playbooks, so if only some hold the role, grant it to the others yourself and turn this off. Find the grants: Key vaults > the vault > Objects > Secrets > the secret > Access control (IAM). Default: true. Example: false."
       }
     }
   },
@@ -1353,12 +1375,12 @@
     "noWorkspaceTarget": "[and(not(parameters('deployDataPlane')), or(parameters('createWorkspace'), empty(parameters('workspaceName'))))]",
     "workspaceLocation": "[if(parameters('createWorkspace'), parameters('location'), if(empty(parameters('existingWorkspaceLocation')), parameters('location'), parameters('existingWorkspaceLocation')))]",
     "storeApiKey": "[not(equals(parameters('keyVaultMode'), 'None'))]",
-    "apiKeyVaultName": "[if(equals(parameters('keyVaultMode'), 'Create'), if(empty(parameters('keyVaultName')), format('abskvs-{0}', uniqueString(resourceGroup().id, 'abstract-sentinel-api-key')), parameters('keyVaultName')), if(variables('storeApiKey'), parameters('keyVaultName'), 'unused-key-vault'))]",
+    "apiKeyVaultName": "[if(equals(parameters('keyVaultMode'), 'Create'), if(empty(parameters('keyVaultName')), format('abskvs-{0}', if(empty(parameters('keyVaultNameSuffix')), uniqueString(resourceGroup().id, 'abstract-sentinel-api-key'), uniqueString(resourceGroup().id, 'abstract-sentinel-api-key', parameters('keyVaultNameSuffix')))), parameters('keyVaultName')), if(variables('storeApiKey'), parameters('keyVaultName'), 'unused-key-vault'))]",
     "checkedApiKeyVaultName": "[if(and(equals(parameters('keyVaultMode'), 'Existing'), empty(parameters('keyVaultName'))), fail('keyVaultMode Existing needs keyVaultName: the name of a Key Vault in this resource group.'), variables('apiKeyVaultName'))]",
     "apiKeyGiven": "[or(or(not(variables('storeApiKey')), not(empty(parameters('abstractApiKey')))), fail(format('keyVaultMode {0} writes abstractApiKey into a Key Vault, so abstractApiKey is required. Give the key, or use keyVaultMode None with keyVaultSecretUri', parameters('keyVaultMode'))))]",
     "storedApiKeySecretUri": "[format('https://{0}{1}/secrets/{2}?api-version=7.4', variables('checkedApiKeyVaultName'), environment().suffixes.keyvaultDns, parameters('keyVaultSecretName'))]",
     "playbookSecretUri": "[if(variables('storeApiKey'), variables('storedApiKeySecretUri'), parameters('keyVaultSecretUri'))]",
-    "grantPlaybooks": "[and(and(and(variables('storeApiKey'), parameters('grantPlaybookRoles')), parameters('deployContent')), parameters('deployPlaybooks'))]"
+    "grantPlaybooks": "[and(and(and(and(variables('storeApiKey'), parameters('grantPlaybookRoles')), parameters('deployContent')), parameters('deployPlaybooks')), or(parameters('grantPlaybookResponder'), parameters('grantPlaybookSecretsUser')))]"
   },
   "resources": [
     {
@@ -7594,6 +7616,12 @@
           "secretName": {
             "value": "[parameters('keyVaultSecretName')]"
           },
+          "grantResponder": {
+            "value": "[parameters('grantPlaybookResponder')]"
+          },
+          "grantSecretsUser": {
+            "value": "[parameters('grantPlaybookSecretsUser')]"
+          },
           "playbooks": "[if(parameters('deployContent'), createObject('value', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-content'), '2025-04-01').outputs.playbookPrincipalIds.value), createObject('value', createArray()))]"
         },
         "template": {
@@ -7603,7 +7631,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.47.16.16243",
-              "templateHash": "6043649447759357602"
+              "templateHash": "4549361718229842914"
             }
           },
           "parameters": {
@@ -7630,6 +7658,20 @@
               "metadata": {
                 "description": "The playbooks, as the content module outputs them: [{ name, principalId }]. An empty principalId is skipped."
               }
+            },
+            "grantResponder": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Grant Microsoft Sentinel Responder on the workspace. Off when the playbooks already hold it from another assignment."
+              }
+            },
+            "grantSecretsUser": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Grant Key Vault Secrets User on the secret. Off when the playbooks already hold it from another assignment."
+              }
             }
           },
           "variables": {
@@ -7643,6 +7685,7 @@
                 "name": "secretReaders",
                 "count": "[length(variables('grantees'))]"
               },
+              "condition": "[parameters('grantSecretsUser')]",
               "type": "Microsoft.Authorization/roleAssignments",
               "apiVersion": "2022-04-01",
               "scope": "[resourceId('Microsoft.KeyVault/vaults/secrets', parameters('keyVaultName'), parameters('secretName'))]",
@@ -7659,6 +7702,7 @@
                 "name": "sentinelResponders",
                 "count": "[length(variables('grantees'))]"
               },
+              "condition": "[parameters('grantResponder')]",
               "type": "Microsoft.Authorization/roleAssignments",
               "apiVersion": "2022-04-01",
               "scope": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]",

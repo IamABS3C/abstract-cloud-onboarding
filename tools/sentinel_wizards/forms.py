@@ -299,7 +299,32 @@ PICKERS = {
     "keyVaultMode": ({F.CONTENT_PACK}, "pk_api_key_mode", []),
     "keyVaultName": ({F.CONTENT_PACK}, "pk_api_key_vault", []),
     "keyVaultSecretUri": ({F.CONTENT_PACK}, "pk_api_key_secret", ["grantPlaybookRoles"]),
+    # Each grant is switched off when a playbook already holds the role from an assignment made outside this deployment,
+    # read live (a second assignment fails with RoleAssignmentExists).
+    "grantPlaybookResponder": ({F.CONTENT_PACK}, "pk_grant_responder", ["workspace", "keyVaultMode"]),
+    "grantPlaybookSecretsUser": ({F.CONTENT_PACK}, "pk_grant_secrets_user",
+                                 ["keyVaultMode", "keyVaultName", "keyVaultSecretName"]),
 }
+# Parameters the form sends as a fixed expression because another control makes them moot: the form asks for a new
+# vault's name, so the generated name's suffix is never used.
+FORM_SENDS = {F.CONTENT_PACK: {"keyVaultNameSuffix": "''"}}
+# The playbooks' two roles (az role definition list, read 2026-11-12, as playbook-grants.bicep) and the Logic Apps the
+# content installs (content/content.json playbookPrincipalIds; the content pack's mainTemplate.json).
+SENTINEL_RESPONDER = "3e150937-b8fe-4cfb-8069-0eaf05ecd056"
+KEY_VAULT_SECRETS_USER = "4633458b-17de-408a-b874-0445c86b69e6"
+PLAYBOOKS = [("enrich", "Abstract-Enrich-Incident"), ("verdict", "Abstract-Verdict"), ("tune", "Abstract-Tune-At-Source")]
+
+
+def dig(expr: str, path: list[str]) -> str:
+    """expr.a.b with every level coalesced to a filled-in object, so a missing member never stops the form."""
+    out = expr
+    for i, key in enumerate(path):
+        rest = path[i + 1:]
+        fallback = '""'
+        for k in reversed(rest):
+            fallback = "{" + json.dumps(k) + ":" + fallback + "}"
+        out = f"coalesce({out}.{key}, {f'parse({q(fallback)})' if rest else q('')})"
+    return out
 
 # Extra visibility the form adds beyond showIf (the builder shows these fields always; the help says when they apply).
 KV_ON = "not(equals({keyVaultMode}, 'None'))"
@@ -411,6 +436,10 @@ class Form:
         self.claimed: set[str] = set()         # params a workspace widget sets
         self.owner: dict[str, str] = {}        # control name -> the parameter it sets (plain controls and pickers)
         self.shared: dict[str, list] = {}      # step id -> elements several pickers read (ArmApiControls), placed first
+        for name, value in FORM_SENDS.get(self.t, {}).items():
+            if name in route.fields:
+                self.out[name] = value
+                self.claimed.add(name)
 
     # ------------------------------------------------------------------ helpers
     def raw_default(self, name):
@@ -802,25 +831,42 @@ class Form:
             "method": "POST",
             "path": "[concat(subscription().id, '/providers/Microsoft.KeyVault/checkNameAvailability?api-version=2023-07-01')]",
             "body": {"name": f"[coalesce({new}, 'abskvs-placeholder')]", "type": "Microsoft.KeyVault/vaults"}}})
+        # Deleted vaults of this subscription: Microsoft Learn does not say checkNameAvailability reports a soft-deleted
+        # name (rest/api/keyvault/keyvault/vaults/check-name-availability, read 2026-11-12).
+        self.share(st, api_get("kvDeletedApi", "concat(subscription().id, '/providers/Microsoft.KeyVault/deletedVaults?api-version=2023-07-01')"))
         rows = f"coalesce(steps('{st}').kvApi.data, parse('[]'))"
         row = SAFE(f"first(filter({rows}, (v) => equals(toLower(v.name), toLower(coalesce({ex}, '')))))",
                    '{"location":"","name":"","rbac":"yes"}')
+        typed = f"coalesce({new}, '')"
+        here = f"filter({rows}, (v) => equals(toLower(v.name), toLower({typed})))"
+        deleted = f"filter(coalesce(steps('{st}').kvDeletedApi.value, parse('[]')), (v) => equals(toLower(v.name), toLower({typed})))"
         items = (f"[if(empty({rows}), parse('[{{\"label\":\"No Key Vault in this resource group\",\"value\":\"\"}}]'), "
                  f"map({rows}, (v) => parse(concat('{{\"label\":\"', v.name, '\",\"description\":\"', v.location, ', ', "
                  f"if(equals(v.rbac, 'yes'), 'Azure RBAC permissions', 'access policies: the role grant does not apply'), "
                  f"'\",\"value\":\"', v.name, '\"}}'))))]")
         els = [{"name": "keyVaultNameNew", "type": "Microsoft.Common.TextBox", "label": clabel("keyVaultNameNew"),
-                "toolTip": ctip("keyVaultNameNew"), "placeholder": "Leave empty to generate abskvs-<suffix>",
+                "toolTip": ctip("keyVaultNameNew"), "placeholder": "abstract-sentinel-kv",
                 "visible": self.vis(f, create),
-                "constraints": {"required": False, "validations": [
-                    {"regex": "^$|^[A-Za-z](?!.*--)[A-Za-z0-9-]{1,22}[A-Za-z0-9]$",
+                "constraints": {"required": True, "validations": [
+                    {"regex": "^[A-Za-z](?!.*--)[A-Za-z0-9-]{1,22}[A-Za-z0-9]$",
                      "message": "3 to 24 letters, digits and hyphens, starting with a letter, ending with a letter or "
                                 "digit, no two hyphens in a row."},
+                    {"isValid": f"[empty({here})]",
+                     "message": "A Key Vault with this name is already in this resource group. Choose In an existing Key "
+                                "Vault and pick it: creating it again would reset its network settings to public access."},
+                    {"isValid": f"[empty({deleted})]",
+                     "message": "A deleted Key Vault with this name is still held under purge protection (up to 7 days "
+                                "after it was deleted), so Azure refuses the name. Pick another name, or recover that vault "
+                                "and choose In an existing Key Vault."},
                     {"isValid": f"[or(empty(coalesce({new}, '')), coalesce(steps('{st}').kvNameCheck.nameAvailable, "
                                 f"bool('true')))]",
                      "message": "Azure says this Key Vault name is taken (a vault anywhere in Azure, possibly one an earlier "
                                 "run created here). Pick another name, or choose In an existing Key Vault to reuse a vault "
                                 "in this resource group."}]}},
+               info("keyVaultExistsHere",
+                    f"[concat('Key Vault ', {typed}, ' is already in this resource group. Choose In an existing Key Vault "
+                    f"and pick it: Create new would apply the new-vault settings to it again and reopen a vault you locked "
+                    f"down.')]", icon="Warning", visible=self.vis(f, create, f"not(empty({here}))")),
                {"name": "keyVaultNameExisting", "type": "Microsoft.Common.DropDown",
                 "label": clabel("keyVaultNameExisting"), "toolTip": ctip("keyVaultNameExisting"), "multiLine": True,
                 "filter": True, "filterPlaceholder": "Filter by name", "visible": self.vis(f, existing),
@@ -857,6 +903,8 @@ class Form:
                  f"'\",\"description\":\"', x.properties.secretUri, '\",\"value\":\"', x.properties.secretUri, '\"}}'))))]")
         regex, msg = TEXT_RULES[n]
         stored = f"or(equals({mode}, 'create'), equals({mode}, 'existing'))"
+        later = f"equals({mode}, 'later')"
+        current = self._current_uri(st)
         els = [options(f"{n}Mode", [("Pick a secret", "pick"), ("Enter the URI", "manual")], self.vis(f, secret)),
                {"name": f"{n}Pick", "type": "Microsoft.Solutions.ResourceSelector", "label": clabel(f"{n}Pick"),
                 "toolTip": ctip(f"{n}Pick"), "resourceType": "Microsoft.KeyVault/vaults",
@@ -880,10 +928,64 @@ class Form:
                     "their roles is on. Otherwise, after the deployment, give each playbook's managed identity Key Vault "
                     "Secrets User on the secret (Key vaults > the vault > Objects > Secrets > the secret > Access control "
                     "(IAM)) and Microsoft Sentinel Responder on the workspace.",
-                    visible=f"[or(not({stored}), not({self.ref('grantPlaybookRoles')}))]")]
-        value = (f"if(not({secret}), '', if({pick}, if(or(empty({picked}), empty({chosen})), '', "
-                 f"concat({chosen}, '?api-version=7.4')), coalesce({pre}.{n}Manual, '')))")
+                    visible=f"[or(not({stored}), not({self.ref('grantPlaybookRoles')}))]"),
+               info("keepSecret",
+                    f"[concat('The installed playbooks read the Abstract API key from ', {current}, '. Later keeps that "
+                    f"secret: this deployment gives the same URI to the playbooks it installs again.')]",
+                    visible=self.vis(f, later, f"not(empty({current}))"))]
+        # Later on a rerun keeps the URI the installed playbooks read now: the playbooks are installed again with this
+        # value, so an empty one would clear it.
+        value = (f"if({later}, {current}, if(not({secret}), '', if({pick}, if(or(empty({picked}), empty({chosen})), '', "
+                 f"concat({chosen}, '?api-version=7.4')), coalesce({pre}.{n}Manual, ''))))")
         return self._own(f, els), value
+
+    # ------------------------------------------------------------------ the playbooks a rerun installs again
+    def _playbook_apis(self, st: str) -> None:
+        """The three Logic Apps, read live: their managed identities and the secret URI they read now. A first install has
+        none, and each read then comes back empty."""
+        for k, name in PLAYBOOKS:
+            self.share(st, api_get(f"pb_{k}", f"concat(resourceGroup().id, '/providers/Microsoft.Logic/workflows/{name}"
+                                              f"?api-version=2019-05-01')"))
+
+    def _current_uri(self, st: str) -> str:
+        self._playbook_apis(st)
+        return dig(f"steps('{st}').pb_enrich", ["properties", "parameters", "keyVaultSecretUri", "value"])
+
+    def _held(self, st: str, api: str, gate: str, role: str, scope: str) -> str:
+        """Assignments of role on scope to one of the playbooks, made outside this deployment: the deployment's own carry
+        the description 'Abstract playbook ...' and are re-applied in place. The rows are gated like every list that can
+        fall back to the no-op path."""
+        self._playbook_apis(st)
+        mine = ", ".join(f"equals(coalesce(a.properties.principalId, ''), {dig(f'steps({q(st)}).pb_{k}', ['identity', 'principalId'])})"
+                         for k, _ in PLAYBOOKS)
+        rows = f"if({gate}, parse('[]'), coalesce(steps('{st}').{api}.value, parse('[]')))"
+        return (f"filter({rows}, (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '{role}'), "
+                f"equals(toLower(coalesce(a.properties.scope, '')), toLower({scope})), "
+                f"not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or({mine})))")
+
+    def _grant(self, f, path, api: str, gate: str, scope: str, role: str, role_name: str, where: str):
+        st = self._step(path)
+        ra = "'/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&$filter=atScope()'"
+        self.share(st, api_get(api, f"if({gate}, {NOOP_GET}, concat({scope}, {ra}))"))
+        held = self._held(st, api, gate, role, scope)
+        els = [info(f"{f.name}Skipped",
+                    f"[concat('{role_name} on {where} is already assigned to ', string(length({held})), ' of the three "
+                    f"Abstract playbooks by an assignment made outside this deployment, so the deployment does not grant it: "
+                    f"a second assignment fails with RoleAssignmentExists. Grant it yourself to any playbook that lacks it: "
+                    f"{where} > Access control (IAM).')]", visible=self.vis(f, f"not(empty({held}))"))]
+        return self._own(f, els), f"empty({held})"
+
+    def pk_grant_responder(self, f, path):
+        ws = f"concat(resourceGroup().id, '/providers/Microsoft.OperationalInsights/workspaces/', {self.ref('workspace')})"
+        return self._grant(f, path, "raWsApi", f"empty({self.ref('workspace')})", ws, SENTINEL_RESPONDER,
+                           "Microsoft Sentinel Responder", "the workspace")
+
+    def pk_grant_secrets_user(self, f, path):
+        kv = self.ref("keyVaultName")
+        secret = (f"concat(resourceGroup().id, '/providers/Microsoft.KeyVault/vaults/', {kv}, '/secrets/', "
+                  f"{self.ref('keyVaultSecretName')})")
+        return self._grant(f, path, "raSecretApi", f"or(equals({self.ref('keyVaultMode')}, 'None'), empty({kv}))", secret,
+                           KEY_VAULT_SECRETS_USER, "Key Vault Secrets User", "the secret")
 
     # ------------------------------------------------------------------ workspace widgets
     def ws_rg(self, step: str) -> list:

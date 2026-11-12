@@ -61,8 +61,11 @@ locals {
     keyVaultMode                      = var.keyVaultMode
     abstractApiKey                    = var.abstractApiKey
     keyVaultName                      = var.keyVaultName
+    keyVaultNameSuffix                = var.keyVaultNameSuffix
     keyVaultSecretName                = var.keyVaultSecretName
     grantPlaybookRoles                = var.grantPlaybookRoles
+    grantPlaybookResponder            = var.grantPlaybookResponder
+    grantPlaybookSecretsUser          = var.grantPlaybookSecretsUser
     deployDataPlane                   = var.deployDataPlane
     deployContent                     = var.deployContent
     discoveryDays                     = var.discoveryDays

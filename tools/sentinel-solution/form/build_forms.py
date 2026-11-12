@@ -102,7 +102,7 @@ ADVANCED = {"workspaceRetentionDays", "tags", "customTablePlan", "customTableRet
             "discoveryAssignSubscriptionReader", "discoveryGrantDeployerBlobRead", "discoveryRbacWaitMinutes", "apiKeySecretName"}
 # Output -> the advanced control it reads (outputs that read only advanced controls fall back to the template default).
 ADVANCED_OUTPUTS = {"workspaceRetentionDays", "tags", "customTablePlan", "customTableRetentionDays", "enableDcrErrorLogs",
-                    "lakeRetentionDays", "excludeNativeVendorsFromAsim", "deployDataConnectors", "deployParsers",
+                    "lakeRetentionDays", "deployDataConnectors", "deployParsers",
                     "deployHuntingQueries", "deployWorkbooks", "deployDiscoveryWorkbook", "deployAutomationRules",
                     "abstractBaseUrl", "lookbackHours", "discoveryDeviceDays", "discoveryProfileTopTables",
                     "discoverySkipRuleQueryText", "discoverySkipContentQueryText", "discoveryDeployWorkbook",
@@ -248,6 +248,28 @@ LAKE_CATEGORIES = [  # common Abstract event.category values (the ASIM route sel
     ("session", "Session start and end events."),
 ]
 SENTINEL_AUTOMATION_CONTRIBUTOR = "f4c81013-99ee-4d62-a7ee-b3f1f648599a"  # az role definition list, measured 2026-11-08
+# The playbooks' two roles (az role definition list --name "<role>" --query "[].name", read 2026-11-12, as playbook-grants.bicep).
+SENTINEL_RESPONDER = "3e150937-b8fe-4cfb-8069-0eaf05ecd056"
+KEY_VAULT_SECRETS_USER = "4633458b-17de-408a-b874-0445c86b69e6"
+# The three Logic Apps the content installs (content/content.json, playbookPrincipalIds).
+PLAYBOOKS = [("enrich", "Abstract-Enrich-Incident"), ("verdict", "Abstract-Verdict"), ("tune", "Abstract-Tune-At-Source")]
+# The ASIM routes' and the vendor lanes' output streams, and how a lane's dataflow is told apart from another lane's that
+# writes the same table: csl-acs is the CommonSecurityLog lane whose transformation names Cisco (its own selection);
+# csl-cef's never does, because only lanes after it in lane-precedence.json repeat csl-acs's selection.
+LANE_MARKER = {"csl-acs": "cisco"}
+
+
+def dig(expr: str, path: list[str], leaf: str = "''") -> str:
+    """expr.a.b.c with every level coalesced to a filled-in object, so a missing member never stops the form."""
+    out = expr
+    for i, key in enumerate(path):
+        rest = path[i + 1:]
+        fallback = leaf
+        for k in reversed(rest):
+            fallback = "{" + json.dumps(k) + ":" + (fallback if fallback.startswith("{") else '""') + "}"
+        fb = f"parse('{fallback}')" if rest else leaf
+        out = f"coalesce({out}.{key}, {fb})"
+    return out
 
 
 TOOLTIP_SUFFIX = {
@@ -287,6 +309,11 @@ TOOLTIP_SUFFIX = {
     "lookbackHours": "When: 24 hours suits most SOCs. Portal: Logic app > Parameters.",
     "deployPlaybookAutomationRules": "When: only after the role above has been granted. Portal: Microsoft Sentinel > Automation.",
 }
+
+
+# Outputs with one value when this run deploys the data plane and another when it does not: name -> (data plane tabs,
+# existing data plane). Filled by build(); preset() keeps the branch its tabs have.
+DUAL: dict[str, tuple[str, str]] = {}
 
 
 def build() -> tuple[list, list, dict, str]:
@@ -743,6 +770,117 @@ def build() -> tuple[list, list, dict, str]:
                  "and Tune at source. Consequence: they act on new incidents from this solution's rules.", default=False),
     ]
 
+    # -------------------------------------------------------------------------------------------- Existing data plane
+    # Content without the data plane: main.bicep builds the ASim_AbstractEvent parser from enableAsim,
+    # excludeAsimFromAbstractTable, nativeVendors and excludeNativeVendorsFromAsim (parserReadsAsim, parserNativeVendors).
+    # Sent as their defaults, a content-only rerun would install a parser that no longer reads the ASim and vendor tables
+    # the data plane stores events in. So this Section reads them from the existing Data Collection Rule, with the four
+    # questions as the fallback. A Section of its own on the Content tab, shown only with content on and the data plane off.
+    X = "steps('content').on_existingDataPlane"
+    dp_query = (
+        "concat('resources | where subscriptionId =~ \"', @SUB@, '\" and resourceGroup =~ \"', @RGNAME@, '\" and type =~ "
+        "\"microsoft.insights/datacollectionrules\" and isnotnull(properties.streamDeclarations[\"Custom-AbstractEventLogs_CL\"]) "
+        "| project name, location | order by name asc')")
+    dp_rows = f"coalesce({X}.dpListApi.data, parse('[]'))"
+    manual_item = '{"label":"None of these, or not readable: answer the questions below","value":"manual"}'
+    dp_items = (f"[parse(if(empty({dp_rows}), '[{manual_item}]', replace(concat(string(map({dp_rows}, (r) => "
+                f"parse(concat('{{\"label\":\"', r.name, '\",\"description\":\"', r.location, ', an Abstract rule in this "
+                f"resource group\",\"value\":\"', r.name, '\"}}')))), '[{manual_item}]'), '][', ',')))]")
+    picked = f"and(not(empty(coalesce({X}.dpRule, ''))), not(equals(coalesce({X}.dpRule, ''), 'manual')))"
+    flows = f"if({picked}, coalesce(coalesce({X}.dpRuleApi.properties, parse('{{\"dataFlows\":[]}}')).dataFlows, parse('[]')), parse('[]'))"
+    derived = f"and({picked}, not(empty({flows})))"
+    asim_streams = [r["outputStream"] for r in sorted(routes, key=lambda r: r["name"])]
+    is_asim = "or(" + ", ".join(f"equals(coalesce(f.outputStream, ''), '{st}')" for st in asim_streams) + ")"
+    d_asim = f"not(empty(filter({flows}, (f) => {is_asim})))"
+    # Store-once: the catch-all dataflow then drops what the ASIM routes take, `| where not((_sel_...` (data plane main.bicep).
+    d_once = (f"and({d_asim}, not(empty(filter({flows}, (f) => and(equals(coalesce(f.outputStream, ''), "
+              f"'Custom-AbstractEventLogs_CL'), contains(coalesce(f.transformKql, ''), 'where not((_sel_'))))))")
+    order = json.loads((SOLUTION / "content" / "lane-precedence.json").read_text())["order"]
+    stream_of = {v["name"]: v["outputStream"] for v in vendors}
+
+    def lane_on(name: str) -> str:
+        same = [n for n in order if stream_of[n] == stream_of[name] and n != name]
+        cond = f"equals(coalesce(f.outputStream, ''), '{stream_of[name]}')"
+        if same:   # two lanes write this table: tell them apart by the marker one of them carries
+            marker = LANE_MARKER.get(name) or LANE_MARKER[same[0]]
+            has = f"contains(toLower(coalesce(f.transformKql, '')), '{marker}')"
+            cond = f"and({cond}, {has if name in LANE_MARKER else f'not({has})'})"
+        return f"not(empty(filter({flows}, (f) => {cond})))"
+    # Built as JSON text, so no lambda sits inside another (nested lambdas are not measured in the portal).
+    d_vendors = ("filter(parse(concat('[', " + ", ".join(f"if({lane_on(n)}, '\"{n}\",', '')" for n in order)
+                 + ", '\"_end\"]')), (v) => not(equals(v, '_end')))")
+    # Vendor events kept out of ASIM: the ASIM dataflows then start with `| where not(<the lanes' selection>)`. With no ASIM
+    # dataflow the setting changes nothing the parser reads, so its default is kept.
+    d_excl = (f"if({d_asim}, not(empty(filter({flows}, (f) => and({is_asim}, contains(coalesce(f.transformKql, ''), "
+              f"'| where not('))))), bool('true'))")
+    yes_no = lambda e: f"if({e}, 'on', 'off')"  # noqa: E731
+    existing_dp = [
+        info("dpInfo",
+             "This deployment installs the content without the data plane. The ASim_AbstractEvent parser it installs reads "
+             "exactly the tables the existing data plane stores events in, so it needs four settings of the deployment that "
+             "built that data plane: ASIM tables, store-once, vendor tables and vendor events kept out of ASIM. Pick that "
+             "deployment's Data Collection Rule and the form reads them from it. Nothing in the data plane changes."),
+        api("dpListApi", arg_post(dp_query)),
+        dropdown("dpRule", "Data Collection Rule of the existing data plane",
+                 "What: the Abstract Data Collection Rules in this resource group (rules that declare "
+                 "Custom-AbstractEventLogs_CL), read live from Azure Resource Graph. When: pick the rule the earlier "
+                 "deployment created (abstract-dcr unless it was renamed). Consequence: the form reads the rule's dataflows "
+                 "and sends the ASIM, store-once and vendor settings they show, so the parser reads the same tables; pick "
+                 "the last entry to answer the questions yourself. Portal: Monitor > Settings > Data Collection Rules.",
+                 dp_items, filter_=True),
+        api("dpRuleApi", {"method": "GET", "path": f"[if({picked}, concat({RGID}, '/providers/Microsoft.Insights/dataCollectionRules/', "
+                                                   f"{X}.dpRule, '?api-version=2023-03-11'), {NOOP_GET})]"}),
+        info("dpDerived",
+             f"[concat('Read from ', coalesce({X}.dpRule, ''), ': ASIM tables ', {yes_no(d_asim)}, ', store-once ', "
+             f"{yes_no(d_once)}, ', vendor tables ', if(empty({d_vendors}), 'none', replace(replace(replace(string({d_vendors}), "
+             f"'[', ''), ']', ''), '\"', '')), ', vendor events kept out of ASIM ', {yes_no(d_excl)}, '. The parser this "
+             f"deployment installs reads exactly these tables.')]",
+             visible=f"[{derived}]"),
+        info("dpUnreadable",
+             "The rule's dataflows could not be read (no permission, or it has none). Answer the questions below with what "
+             "the earlier deployment set.", icon="Warning", visible=f"[and({picked}, not({derived}))]"),
+        checkbox("ctEnableAsim", "The existing data plane writes Microsoft's ASIM tables",
+                 "What: whether the deployment that built the data plane turned on ASIM (enableAsim). It must describe what "
+                 "that deployment set: the parser reads exactly the tables these answers name. When: answer it when the form "
+                 "could not read the rule. Consequence: a wrong answer makes the parser miss, or count twice, the events in "
+                 "the ASim tables. Portal: Log Analytics workspace > Tables, the ASim tables.",
+                 default=False, visible=f"[not({derived})]"),
+        checkbox("ctExcludeAsim", "It stores ASIM events once (kept out of AbstractEventLogs_CL)",
+                 "What: whether that deployment kept ASIM-mapped events out of AbstractEventLogs_CL "
+                 "(excludeAsimFromAbstractTable). It must describe what that deployment set: the parser reads the ASim tables "
+                 "only with it on. When: answer it when the form could not read the rule. Consequence: a wrong answer makes the "
+                 "parser miss those events or count them twice. Portal: Log Analytics workspace > Logs, query "
+                 "AbstractEventLogs_CL.",
+                 default=False, visible=f"[and(not({derived}), {X}.ctEnableAsim)]"),
+        dropdown("ctNativeVendors", "Vendor tables it writes",
+                 "What: the vendor tables that deployment fills (nativeVendors). It must describe what that deployment set: "
+                 "the parser reads exactly these tables. When: answer it when the form could not read the rule. Consequence: "
+                 "a vendor left out makes the parser miss its events; one that is not there changes nothing. Portal: Log "
+                 "Analytics workspace > Tables, the vendor tables.",
+                 vendor_values, default=[], multiselect=True, required=False, visible=f"[not({derived})]"),
+        checkbox("ctExcludeNative", "It keeps vendor events out of the ASIM tables",
+                 "What: whether that deployment stored each vendor event once (excludeNativeVendorsFromAsim). It must "
+                 "describe what that deployment set: the parser reads the vendor tables only when it is on. When: answer it "
+                 "when the form could not read the rule; keep on unless that deployment turned it off. Consequence: a wrong "
+                 "answer makes the parser miss vendor events or count them twice. Portal: Log Analytics workspace > Tables.",
+                 default=True, visible=f"[not({derived})]"),
+    ]
+    existing_dp_section = {"name": "on_existingDataPlane", "type": "Microsoft.Common.Section", "label": "Your existing data plane",
+                           "elements": existing_dp, "visible": f"[and({CT_ON}, not({DP_ON}))]"}
+    # The four outputs: the data plane's tabs when this run deploys it, else the existing data plane's (derived, or the
+    # answers). The preset forms keep the branch their tabs have (DUAL, see preset()).
+    ct = f"steps('content').on_existingDataPlane"
+    DUAL.clear()
+    DUAL.update({
+        "enableAsim": ("steps('asim').enableAsim", f"if({derived}, {d_asim}, {ct}.ctEnableAsim)"),
+        "excludeAsimFromAbstractTable": ("and(steps('asim').enableAsim, steps('asim').excludeAsimFromAbstractTable)",
+                                         f"if({derived}, {d_once}, and({ct}.ctEnableAsim, {ct}.ctExcludeAsim))"),
+        "nativeVendors": ("coalesce(steps('vendors').nativeVendors, parse('[]'))",
+                          f"if({derived}, {d_vendors}, coalesce({ct}.ctNativeVendors, parse('[]')))"),
+        "excludeNativeVendorsFromAsim": (f"if({ADV_ON}, steps('vendors').excludeNativeVendorsFromAsim, bool('true'))",
+                                         f"if({derived}, {d_excl}, {ct}.ctExcludeNative)"),
+    })
+
     # -------------------------------------------------------------------------------------------- Playbooks
     pb_on = "steps('playbooks').deployPlaybooks"
     kv = "steps('playbooks').kvSelector"
@@ -761,6 +899,33 @@ def build() -> tuple[list, list, dict, str]:
                 f"'access policies: the role grant does not apply'), '\",\"value\":\"', v.name, '\"}}'))))]")
     kv_row = SAFE(f"first(filter({vaults}, (v) => equals(toLower(v.name), toLower(coalesce(steps('playbooks').kvExisting, '')))))")
     kv_rbac = f"coalesce({kv_row}.properties.enableRbacAuthorization, bool('false'))"
+    kv_new = "coalesce(steps('playbooks').kvNameNew, '')"
+    kv_here = f"filter({vaults}, (v) => equals(toLower(v.name), toLower({kv_new})))"
+    # Deleted vaults of this subscription. Microsoft Learn does not say checkNameAvailability reports a soft-deleted name
+    # (rest/api/keyvault/keyvault/vaults/check-name-availability, read 2026-11-12), so the form also lists them.
+    deleted = "coalesce(steps('playbooks').kvDeletedApi.value, parse('[]'))"
+    kv_deleted = f"filter({deleted}, (v) => equals(toLower(v.name), toLower({kv_new})))"
+    # The playbooks a rerun installs again: their managed identities and the secret URI they read now.
+    pb = {k: f"steps('playbooks').pb_{k}" for k, _ in PLAYBOOKS}
+    pb_principals = [dig(pb[k], ["identity", "principalId"]) for k, _ in PLAYBOOKS]
+    current_uri = dig(pb["enrich"], ["properties", "parameters", "keyVaultSecretUri", "value"])
+    # Role assignments made outside this deployment, which would make its own grant fail with RoleAssignmentExists. The
+    # deployment's own (an earlier run's) carry the description 'Abstract playbook ...' and are re-applied in place.
+    target_kv = ("if(equals(steps('playbooks').apiKeyMode, 'create'), " + kv_new + ", if(equals(steps('playbooks').apiKeyMode, "
+                 "'existing'), coalesce(steps('playbooks').kvExisting, ''), ''))")
+    secret_id = (f"concat({RGID}, '/providers/Microsoft.KeyVault/vaults/', {target_kv}, '/secrets/', "
+                 f"coalesce(steps('playbooks').apiKeySecretName, 'abstract-api-key'))")
+    no_secret = f"or(not({key_stored}), empty({target_kv}))"
+    ws_ra = f"if({IS_NEW_WS}, parse('[]'), coalesce(steps('playbooks').raWsApi.value, parse('[]')))"
+    sec_ra = f"if({no_secret}, parse('[]'), coalesce(steps('playbooks').raSecretApi.value, parse('[]')))"
+
+    def held(rows: str, role: str, scope: str) -> str:
+        mine = ", ".join(f"equals(coalesce(a.properties.principalId, ''), {p})" for p in pb_principals)
+        return (f"filter({rows}, (a) => and(contains(toLower(coalesce(a.properties.roleDefinitionId, '')), '{role}'), "
+                f"equals(toLower(coalesce(a.properties.scope, '')), toLower({scope})), "
+                f"not(startsWith(coalesce(a.properties.description, ''), 'Abstract playbook ')), or({mine})))")
+    responder_held = held(ws_ra, SENTINEL_RESPONDER, WS_ID)
+    secrets_user_held = held(sec_ra, KEY_VAULT_SECRETS_USER, secret_id)
     playbooks = [
         checkbox("deployPlaybooks", "Install the playbooks (Enrich incident, Verdict, Tune at source)",
                  "What: three Logic Apps that call the Abstract API from an incident: add Abstract context, ask for a "
@@ -788,7 +953,9 @@ def build() -> tuple[list, list, dict, str]:
                 "when you have the key to hand, the third if it already sits in a vault. Consequence: "
                 "with the first two the deployment also grants each playbook the two roles it needs (switch below), and the "
                 "key travels only as a secure parameter, never in the outputs or the deployment history; until a secret is "
-                "set, the playbooks fail at their first Abstract call. Portal: Key vaults > the vault > Objects > Secrets.",
+                "set, the playbooks fail at their first Abstract call. On a rerun, Later keeps the secret the installed "
+                "playbooks read now (the form reads it from Abstract-Enrich-Incident). Portal: Key vaults > the vault > "
+                "Objects > Secrets.",
                 [("In a new Key Vault", "create"), ("In an existing Key Vault (pick it)", "existing"),
                  ("I already have a secret", "secret"), ("Later", "later")], "Later", visible=f"[{pb_on}]"),
         {"name": "apiKey", "type": "Microsoft.Common.PasswordBox",
@@ -802,19 +969,35 @@ def build() -> tuple[list, list, dict, str]:
          "options": {"hideConfirmation": False}, "visible": f"[and({pb_on}, {key_stored})]"},
         textbox("kvNameNew", "New Key Vault name",
                 "What: the name of the vault this deployment creates, with RBAC authorization, soft delete (7 days) and "
-                "purge protection on. When: leave empty to generate abskvs-<suffix>, or follow your naming standard. "
-                "Consequence: the name is unique across Azure and cannot be changed; purge protection keeps a deleted "
-                "vault's name reserved for 7 days. The form checks the name with Azure as you type. Portal: Key vaults.",
-                placeholder="Leave empty to generate abskvs-<suffix>",
+                "purge protection on. When: a first install; follow your naming standard. Consequence: the name is unique "
+                "across Azure and cannot be changed. Purge protection keeps a deleted vault, and its name, for 7 days: after "
+                "a resource group or vault is deleted, the same name fails until then, so pick another. A vault already in "
+                "this resource group is refused here: creating it again would reset its network settings, so choose 'In an "
+                "existing Key Vault'. The form checks the name with Azure and against the deleted vaults of this "
+                "subscription as you type. Portal: Key vaults, and Key vaults > Manage deleted vaults.",
+                placeholder="abstract-sentinel-kv", required=True,
                 visible=f"[and({pb_on}, equals(steps('playbooks').apiKeyMode, 'create'))]",
                 validations=[
-                    {"regex": "^$|^[A-Za-z](?!.*--)[A-Za-z0-9-]{1,22}[A-Za-z0-9]$",
+                    {"regex": "^[A-Za-z](?!.*--)[A-Za-z0-9-]{1,22}[A-Za-z0-9]$",
                      "message": "3 to 24 letters, digits and hyphens, starting with a letter, ending with a letter or digit, no two hyphens in a row."},
-                    {"isValid": f"[or(empty(coalesce(steps('playbooks').kvNameNew, '')), coalesce(steps('playbooks').kvNameApi.nameAvailable, bool('true')))]",
+                    {"isValid": f"[empty({kv_here})]",
+                     "message": "A Key Vault with this name is already in this resource group. Choose 'In an existing Key Vault' "
+                                "and pick it: creating it again would reset its network settings to public access."},
+                    {"isValid": f"[empty({kv_deleted})]",
+                     "message": "A deleted Key Vault with this name is still held under purge protection (up to 7 days after "
+                                "it was deleted), so Azure refuses the name. Pick another name, or recover that vault and "
+                                "choose 'In an existing Key Vault'."},
+                    {"isValid": f"[or(empty({kv_new}), coalesce(steps('playbooks').kvNameApi.nameAvailable, bool('true')))]",
                      "message": "Azure says this Key Vault name is taken (a vault anywhere in Azure, possibly one an earlier run "
                                 "created here). Pick another name, or choose 'In an existing Key Vault' to reuse a vault in this "
                                 "resource group."},
                 ]),
+        info("kvExistsHere",
+             f"[concat('Key Vault ', {kv_new}, ' is already in this resource group. Choose In an existing Key Vault and pick "
+             f"it: Create new would apply the new-vault settings to it again and reopen a vault you locked down.')]",
+             icon="Warning", visible=f"[and({pb_on}, equals(steps('playbooks').apiKeyMode, 'create'), not(empty({kv_here})))]"),
+        api("kvDeletedApi", {"method": "GET",
+                             "path": "[concat('/subscriptions/', @SUB@, '/providers/Microsoft.KeyVault/deletedVaults?api-version=2023-07-01')]"}),
         api("kvNameApi", {"method": "POST",
                           "path": "[concat('/subscriptions/', @SUB@, '/providers/Microsoft.KeyVault/checkNameAvailability?api-version=2023-07-01')]",
                           "body": {"name": "[coalesce(steps('playbooks').kvNameNew, 'abskvs-placeholder')]", "type": "Microsoft.KeyVault/vaults"}}),
@@ -842,9 +1025,33 @@ def build() -> tuple[list, list, dict, str]:
                  "What: gives each playbook's managed identity Key Vault Secrets User on this secret only (not the vault) and "
                  "Microsoft Sentinel Responder on the workspace. When: keep on; clear it only if your team grants roles "
                  "through another process. Consequence: needs Owner or User Access Administrator on this resource group, or "
-                 "the deployment fails; cleared, the playbooks fail until someone grants both roles. Portal: the secret > "
-                 "Access control (IAM), and the workspace > Access control (IAM).",
+                 "the deployment fails; cleared, the playbooks fail until someone grants both roles. A role a playbook "
+                 "already holds from an assignment made outside this deployment is skipped (the form checks below), because "
+                 "a second assignment fails with RoleAssignmentExists. The skip covers all three playbooks: if only some "
+                 "hold the role, grant it to the others yourself. Portal: the secret > Access control (IAM), and the "
+                 "workspace > Access control (IAM).",
                  default=True, visible=f"[and({pb_on}, {key_stored})]"),
+        *[api(f"pb_{k}", {"method": "GET", "path": f"[concat({RGID}, '/providers/Microsoft.Logic/workflows/{name}?api-version=2019-05-01')]"})
+          for k, name in PLAYBOOKS],
+        api("raWsApi", {"method": "GET", "path": ws_get("/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&$filter=atScope()")}),
+        api("raSecretApi", {"method": "GET", "path": f"[if({no_secret}, {NOOP_GET}, concat({secret_id}, "
+                                                     f"'/providers/Microsoft.Authorization/roleAssignments?api-version=2022-04-01&$filter=atScope()'))]"}),
+        info("skipResponder",
+             f"[concat('Microsoft Sentinel Responder on this workspace is already assigned to ', string(length({responder_held})), "
+             f"' of the three Abstract playbooks by an assignment made outside this deployment, so the deployment does not grant "
+             f"it: a second assignment fails with RoleAssignmentExists. Grant it yourself to any playbook that lacks it: the "
+             f"workspace > Access control (IAM).')]",
+             visible=f"[and({pb_on}, {key_stored}, steps('playbooks').grantPlaybookRoles, not(empty({responder_held})))]"),
+        info("skipSecretsUser",
+             f"[concat('Key Vault Secrets User on the secret is already assigned to ', string(length({secrets_user_held})), "
+             f"' of the three Abstract playbooks by an assignment made outside this deployment, so the deployment does not grant "
+             f"it: a second assignment fails with RoleAssignmentExists. Grant it yourself to any playbook that lacks it: the "
+             f"secret > Access control (IAM).')]",
+             visible=f"[and({pb_on}, {key_stored}, steps('playbooks').grantPlaybookRoles, not(empty({secrets_user_held})))]"),
+        info("keepSecret",
+             f"[concat('The installed playbooks read the Abstract API key from ', {current_uri}, '. Later keeps that secret: "
+             f"this deployment gives the same URI to the playbooks it installs again.')]",
+             visible=f"[and({pb_on}, equals(steps('playbooks').apiKeyMode, 'later'), not(empty({current_uri})))]"),
         options("kvMode", "Your Abstract API key secret",
                 "What: how to find the secret you made yourself. The key itself never enters this deployment. When: 'Pick a "
                 "secret' lists vaults and their secrets; 'Enter the URI' for a vault you cannot list. Consequence: a wrong "
@@ -916,7 +1123,7 @@ def build() -> tuple[list, list, dict, str]:
         {"name": "asim", "label": "ASIM", "elements": asim},
         {"name": "lake", "label": "Data lake", "elements": lake},
         {"name": "vendors", "label": "Vendor tables", "elements": vendors_step},
-        {"name": "content", "label": "Content", "elements": content},
+        {"name": "content", "label": "Content", "elements": content, "after": [existing_dp_section]},
         {"name": "playbooks", "label": "Playbooks", "elements": playbooks},
     ]
 
@@ -946,14 +1153,11 @@ def build() -> tuple[list, list, dict, str]:
         "customTablePlan": "[steps('collection').customTablePlan]",
         "customTableRetentionDays": "[steps('collection').customTableRetentionDays]",
         "enableDcrErrorLogs": "[steps('collection').enableDcrErrorLogs]",
-        "enableAsim": "[steps('asim').enableAsim]",
+        **{n: f"[if({DP_ON}, {x}, {y})]" for n, (x, y) in DUAL.items()},
         "asimSchemas": "[if(steps('asim').enableAsim, steps('asim').asimSchemas, parse('[\"*\"]'))]",
-        "excludeAsimFromAbstractTable": "[and(steps('asim').enableAsim, steps('asim').excludeAsimFromAbstractTable)]",
         "lakeTableName": f"[if({lake_on}, steps('lake').lakeTableName, '')]",
         "lakeCategories": f"[if({lake_on}, {lake_cats}, parse('[]'))]",
         "lakeRetentionDays": "[coalesce(steps('lake').lakeRetentionDays, 365)]",
-        "nativeVendors": "[coalesce(steps('vendors').nativeVendors, parse('[]'))]",
-        "excludeNativeVendorsFromAsim": "[steps('vendors').excludeNativeVendorsFromAsim]",
         "oktaDomain": "[coalesce(steps('vendors').oktaDomain, '')]",
         "deployDataConnectors": "[steps('content').deployDataConnectors]",
         "deployParsers": "[steps('content').deployParsers]",
@@ -969,9 +1173,11 @@ def build() -> tuple[list, list, dict, str]:
         "abstractBaseUrl": "[if(equals(steps('playbooks').baseUrlChoice, 'other'), steps('playbooks').baseUrlOther, "
                            "coalesce(steps('playbooks').baseUrlChoice, 'https://api.abstractsecurity.app'))]",
         "abstractVendorAccountId": "[coalesce(steps('playbooks').abstractVendorAccountId, '')]",
-        "keyVaultSecretUri": f"[if(not(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'secret'))), '', if(equals(steps('playbooks').kvMode, 'pick'), if(empty(coalesce(steps('playbooks').kvSecret, '')), '', "
+        # Later on a rerun keeps the URI the installed playbooks read now, or the rerun would clear it.
+        "keyVaultSecretUri": f"[if(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'later')), {current_uri}, "
+                             f"if(not(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'secret'))), '', if(equals(steps('playbooks').kvMode, 'pick'), if(empty(coalesce(steps('playbooks').kvSecret, '')), '', "
                              f"concat(steps('playbooks').kvSecret, '?api-version=7.4')), if(equals(steps('playbooks').kvMode, 'manual'), "
-                             f"steps('playbooks').kvUriManual, '')))]",
+                             f"steps('playbooks').kvUriManual, ''))))]",
         "lookbackHours": "[coalesce(steps('playbooks').lookbackHours, 24)]",
         # A hidden control's output is omitted, so each of these is written as if(shown, control, default).
         "keyVaultMode": f"[if(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'create')), 'Create', "
@@ -981,6 +1187,11 @@ def build() -> tuple[list, list, dict, str]:
                         f"if(and({pb_on}, equals(steps('playbooks').apiKeyMode, 'existing')), coalesce(steps('playbooks').kvExisting, ''), ''))]",
         "keyVaultSecretName": f"[if(and({pb_on}, {key_stored}), coalesce(steps('playbooks').apiKeySecretName, 'abstract-api-key'), 'abstract-api-key')]",
         "grantPlaybookRoles": f"[if(and({pb_on}, {key_stored}), steps('playbooks').grantPlaybookRoles, bool('true'))]",
+        # Off when a playbook already holds the role from an assignment made outside this deployment (RoleAssignmentExists).
+        "grantPlaybookResponder": f"[if(and({pb_on}, {key_stored}), empty({responder_held}), bool('true'))]",
+        "grantPlaybookSecretsUser": f"[if(and({pb_on}, {key_stored}), empty({secrets_user_held}), bool('true'))]",
+        # The form asks for the new vault's name, so the generated name and its suffix are never used.
+        "keyVaultNameSuffix": "['']",
     }
     # Second sentences so every control answers what, when, consequence and where, without repeating a phrase already there.
     for el in [e for group in [basics] + [st["elements"] for st in steps] for e in group]:
@@ -1180,7 +1391,7 @@ def apply_menu(basics: list, steps: list, outputs: dict) -> tuple[list, list, di
         note = textblock(f"off_{st['name']}",
                          f"Not used by what you chose on Basics, so nothing on this tab is deployed. Go to Review + create, "
                          f"or go back to Basics and change the choice.", visible=f"[not({part})]")
-        wrapped.append({"name": st["name"], "label": st["label"], "elements": [section, note]})
+        wrapped.append({"name": st["name"], "label": st["label"], "elements": [section, *st.get("after", []), note]})
 
     outputs = dict(outputs)
     outputs["deployDataPlane"] = f"[{DP_ON}]"
@@ -1196,19 +1407,18 @@ def apply_menu(basics: list, steps: list, outputs: dict) -> tuple[list, list, di
         inner = outputs[name][1:-1]
         outputs[name] = f"[if({ADV_ON}, {inner}, {_literal(p_default[name])})]"
 
-    # Every reference to a tab's control now goes through its Section.
-    names = "|".join(PART_OF_STEP)
-    rx = re.compile(r"steps\('(" + names + r")'\)\.(?!on_)")
-    fix = lambda node: rx.sub(lambda m: f"steps('{m.group(1)}').on_{m.group(1)}.", node)  # noqa: E731
+    return sectioned(basics), sectioned(wrapped), sectioned(outputs)
 
-    def walk(node):
-        if isinstance(node, dict):
-            return {k: walk(v) for k, v in node.items()}
-        if isinstance(node, list):
-            return [walk(v) for v in node]
-        return fix(node) if isinstance(node, str) else node
 
-    return walk(basics), walk(wrapped), walk(outputs)
+def sectioned(node):
+    """Every reference to a tab's control, rewritten to go through the tab's Section (on_<tab>). A reference that already
+    names a Section of the tab (on_...) is left alone."""
+    rx = re.compile(r"steps\('(" + "|".join(PART_OF_STEP) + r")'\)\.(?!on_)")
+    if isinstance(node, dict):
+        return {k: sectioned(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [sectioned(v) for v in node]
+    return rx.sub(lambda m: f"steps('{m.group(1)}').on_{m.group(1)}.", node) if isinstance(node, str) else node
 
 
 def preset(cuid: dict, choice: str) -> dict:
@@ -1222,6 +1432,10 @@ def preset(cuid: dict, choice: str) -> dict:
     p["basics"] = [e for e in p["basics"] if e["name"] not in menu_names]
     p["basics"].insert(at, info("choiceInfo", f"This wizard sets up: {CHOICE_LABEL[choice]}. {CHOICE_TEXT[choice]}"))
     p["steps"] = [st for st in p["steps"] if st["name"] not in drop_steps]
+    # An output that depends on whether the data plane is deployed takes the branch this preset's tabs have.
+    for name, (x, y) in DUAL.items():
+        if ("dp" in parts) != ("ct" in parts):
+            p["outputs"][name] = "[" + resolve(sectioned(x if "dp" in parts else y), "cuid") + "]"
     p["outputs"] = {k: v for k, v in p["outputs"].items()
                     if not any(f"steps('{n}')" in v for n in drop_steps)}
     text = json.dumps(doc, ensure_ascii=False)

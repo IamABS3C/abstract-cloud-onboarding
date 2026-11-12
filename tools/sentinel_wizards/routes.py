@@ -48,15 +48,20 @@ MENU = [
 
 
 def _when(cond: dict, *names):
-    return [(n, {"showIf": dict(cond)}) if isinstance(n, str) else (n[0], {"showIf": {**cond, **n[1]["showIf"]}})
-            for n in names]
+    """Each field also shown only while cond holds. A field's other keys (required, help, advanced) are kept."""
+    return [(n, {"showIf": dict(cond)}) if isinstance(n, str)
+            else (n[0], {**n[1], "showIf": {**cond, **n[1].get("showIf", {})}}) for n in names]
 
 
 # The Abstract API key of the playbooks (solution and content pack): stored by the deployment in a new or existing Key
 # Vault, or read from a secret URI you give (keyVaultMode None). A list in showIf means any of these values.
 KEY_STORED = {"keyVaultMode": ["Create", "Existing"]}
-API_KEY_FIELDS = ["keyVaultMode", *_when(KEY_STORED, "abstractApiKey", "keyVaultName", "keyVaultSecretName",
-                                         "grantPlaybookRoles"),
+# The key is required whenever the deployment stores it (main.bicep fails without it), and only then: it is shown only then.
+API_KEY_FIELDS = ["keyVaultMode", *_when(KEY_STORED, ("abstractApiKey", {"required": True}), "keyVaultName",
+                                         *_when({"keyVaultMode": "Create"}, "keyVaultNameSuffix"),
+                                         "keyVaultSecretName", "grantPlaybookRoles",
+                                         *_when({"grantPlaybookRoles": True}, "grantPlaybookResponder",
+                                                "grantPlaybookSecretsUser")),
                   *_when({"keyVaultMode": "None"}, "keyVaultSecretUri")]
 
 NEW_WS = {"createWorkspace": True}
@@ -74,6 +79,9 @@ S_WORKSPACE_EXISTING = {"id": "workspace", "label": "Workspace",
                         # With the data plane off the template needs the workspace's name (deployDataPlane's description),
                         # though its default is empty: required here, so a builder never leaves it out.
                         "fields": [("workspaceName", {"required": True}), "existingWorkspaceLocation", "location", "tags"]}
+# Custom: the workspace's name is needed whenever the data plane is off (main.bicep noWorkspaceTarget), not otherwise.
+S_WORKSPACE_CUSTOM = {**S_WORKSPACE, "fields": [("workspaceName", {"required": {"deployDataPlane": False}})
+                                               if f == "workspaceName" else f for f in S_WORKSPACE["fields"]]}
 S_APP = {"id": "app", "label": "Abstract app",
          "intro": "The Entra app Abstract signs in as. It gets one role, on the Data Collection Rule only.",
          "fields": ["principalId"]}
@@ -111,26 +119,57 @@ S_DISCOVERY = {"id": "discovery", "label": "Discovery",
                           *_when({"discoverySendToAbstract": True}, "discoveryAbstractSasUrl"),
                           "discoveryRbacWaitMinutes"]}
 
+# Content without the data plane: the ASim_AbstractEvent parser and the content that reads vendor tables are built from
+# these four settings (main.bicep parserReadsAsim, parserNativeVendors), so a content-only run must repeat what the
+# deployment that built the data plane set, or the parser stops reading the ASim and vendor tables those events are in.
+EXISTING_DP_NOTE = ("Describe the existing data plane: give the value the deployment that built it used, because the "
+                    "ASim_AbstractEvent parser reads exactly the tables these settings name. A value that differs from "
+                    "that deployment makes the parser miss, or double count, the events stored in the ASim and vendor "
+                    "tables. Nothing in the data plane changes.")
+EXISTING_DP_FIELDS = ["enableAsim", "excludeAsimFromAbstractTable", "nativeVendors", "excludeNativeVendorsFromAsim"]
+
+
+def _existing_dp(name: str, extra: dict | None = None):
+    from .fields import help_for
+    return (name, {"help": f"{help_for(SOLUTION, name)['help']} {EXISTING_DP_NOTE}", "advanced": False, **(extra or {})})
+
+
+S_EXISTING_DP = {"id": "existing", "label": "Existing data plane",
+                 "intro": "Describe the data plane an earlier deployment built in this workspace. The parser this run "
+                          "installs reads exactly the tables these settings name.",
+                 "fields": [_existing_dp("enableAsim"),
+                            _existing_dp("excludeAsimFromAbstractTable", {"showIf": {"enableAsim": True}}),
+                            _existing_dp("nativeVendors"), _existing_dp("excludeNativeVendorsFromAsim")]}
+CUSTOM_DP_NOTE = (" With Data plane off and Content on, describe the existing data plane instead: give the value the "
+                  "deployment that built it used, because the ASim_AbstractEvent parser reads exactly the tables these "
+                  "settings name.")
+
 DATAPLANE_STEPS = [S_APP, S_COLLECTION, S_ASIM, S_LAKE, S_VENDORS]
 CONTENT_STEPS = [S_CONTENT, S_PLAYBOOKS]
 
 
-def _gate(step: dict, cond: dict) -> dict:
-    """The step with every field also shown only while cond holds (the Custom route's part switches)."""
+def _gate(step: dict, cond: dict, keep: tuple = ()) -> dict:
+    """The step with every field also shown only while cond holds (the Custom route's part switches). A field's other keys
+    (required, help, advanced) are kept. Fields in keep are not gated: Custom also needs them with the part off."""
     out = []
     for f in step["fields"]:
         name, extra = (f, {}) if isinstance(f, str) else f
-        out.append((name, {"showIf": {**cond, **extra.get("showIf", {})}}))
+        if name in keep:
+            from .fields import help_for
+            out.append((name, {**extra, "help": help_for(SOLUTION, name)["help"] + CUSTOM_DP_NOTE, "advanced": False}))
+            continue
+        out.append((name, {**extra, "showIf": {**cond, **extra.get("showIf", {})}}))
     return {**step, "fields": out}
 
 
 SOLUTION_STEPS = {
     "discovery-only": [S_WORKSPACE_EXISTING, S_DISCOVERY],
     "dataplane": [S_WORKSPACE, *DATAPLANE_STEPS],
-    "content": [S_WORKSPACE_EXISTING, *CONTENT_STEPS],
+    "content": [S_WORKSPACE_EXISTING, S_EXISTING_DP, *CONTENT_STEPS],
     "dataplane-content": [S_WORKSPACE, *DATAPLANE_STEPS, *CONTENT_STEPS],
     "everything": [S_WORKSPACE, *DATAPLANE_STEPS, *CONTENT_STEPS, S_DISCOVERY],
-    "custom": [S_SWITCHES, S_WORKSPACE, *[_gate(s, {"deployDataPlane": True}) for s in DATAPLANE_STEPS],
+    "custom": [S_SWITCHES, S_WORKSPACE_CUSTOM,
+               *[_gate(s, {"deployDataPlane": True}, keep=tuple(EXISTING_DP_FIELDS)) for s in DATAPLANE_STEPS],
                *[_gate(s, {"deployContent": True}) for s in CONTENT_STEPS], _gate(S_DISCOVERY, {"deployDiscovery": True})],
 }
 # Where each route's creates / never touches / permissions lists come from (template.yml of these templates, in order).

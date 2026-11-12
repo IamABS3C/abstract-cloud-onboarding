@@ -78,6 +78,10 @@ def _flags(route: dict, name: str, f: dict) -> str:
     notes = []
     if f.get("required"):
         notes.append("Required")
+    elif f.get("requiredIf"):
+        when = " and ".join(f'{(route.get("fields") or {}).get(k, {}).get("label", k)} is '
+                            f'{("on" if v else "off") if isinstance(v, bool) else v}' for k, v in f["requiredIf"].items())
+        notes.append(f"Required when {when}")
     if f.get("secret"):
         notes.append("Secret: asked for when the command runs")
     if f.get("advanced"):

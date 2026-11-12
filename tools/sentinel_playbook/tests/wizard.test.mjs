@@ -301,3 +301,51 @@ test("clone_url_comes_from_the_mirror", () => {
   assert.ok(c && /^https:\/\/[a-z.]+\/[^/]+\/[^/]+\.git$/.test(c.url), JSON.stringify(c));
   assert.equal(WZ.cloneUrl({ raw: "https://example.com/x/" }), null);
 });
+
+// requiredIf: required only while other fields hold given values. Generator logic, on a contract-shaped route.
+test("required_if_follows_the_other_fields", () => {
+  const route = {
+    id: "t", kind: "arm", fixed: {}, steps: [{ id: "s", label: "S", fields: ["deployDataPlane", "workspaceName", "keyVaultMode", "abstractApiKey"] }],
+    fields: {
+      deployDataPlane: { label: "Data plane", type: "bool", default: true },
+      workspaceName: { label: "Workspace name", type: "string", default: "", requiredIf: { deployDataPlane: false } },
+      keyVaultMode: { label: "Store the key", type: "string", default: "None", allowed: [{ value: "None" }, { value: "Create" }, { value: "Existing" }] },
+      abstractApiKey: { label: "Abstract API key", type: "securestring", secret: true, required: true, showIf: { keyVaultMode: ["Create", "Existing"] } },
+    },
+  };
+  const v = WZ.initialValues(route);
+  assert.ok(!WZ.deployment(route, v, "all").missing.includes("Workspace name"), "not required with the data plane on");
+  v.deployDataPlane = false;
+  assert.ok(WZ.deployment(route, v, "all").missing.includes("Workspace name"), "required with the data plane off");
+  v.workspaceName = "sentinel-prod";
+  assert.ok(!WZ.deployment(route, v, "all").missing.includes("Workspace name"));
+  // the key: hidden (so never missing) with None; with Create, a key the command will not ask for is missing
+  v.abstractApiKey = false;
+  assert.ok(!WZ.deployment(route, v, "all").missing.includes("Abstract API key"));
+  for (const mode of ["Create", "Existing"]) {
+    v.keyVaultMode = mode;
+    const d = WZ.deployment(route, v, "all");
+    assert.ok(d.missing.includes("Abstract API key"), mode);
+    assert.ok(d.errors.abstractApiKey, mode);
+  }
+  v.abstractApiKey = true;
+  assert.ok(!WZ.deployment(route, v, "all").missing.includes("Abstract API key"));
+  assert.ok(WZ.fieldHtml(route, "workspaceName", "").includes("Required when Data plane is off"));
+});
+
+// The real routes (PB_WIZARD from the export; the fixture has none of these).
+const BY = Object.fromEntries(ROUTES.map((r) => [r.id, r]));
+test("the_stored_key_and_the_custom_workspace_are_required_on_the_real_routes", { skip: !BY.custom }, () => {
+  for (const r of ROUTES.filter((x) => x.fields.abstractApiKey && x.fields.keyVaultMode && x.fields.keyVaultMode.allowed.some((a) => a.value === "Create"))) {
+    const v = WZ.initialValues(r);
+    v.keyVaultMode = "Create";
+    v.abstractApiKey = false;
+    assert.ok(WZ.deployment(r, v, "all").missing.includes(r.fields.abstractApiKey.label), `${r.id}: the key is not required with Create`);
+  }
+  const c = BY.custom, v = WZ.initialValues(c);
+  assert.deepEqual(c.fields.workspaceName.requiredIf, { deployDataPlane: false });
+  assert.ok(!WZ.deployment(c, v, "all").missing.includes(c.fields.workspaceName.label));
+  v.deployDataPlane = false;
+  v.createWorkspace = false;
+  assert.ok(WZ.deployment(c, v, "all").missing.includes(c.fields.workspaceName.label), "custom: workspace name not required with the data plane off");
+});

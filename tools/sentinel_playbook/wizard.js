@@ -142,6 +142,21 @@
     return true;
   }
 
+  // required, or requiredIf: required only while every listed field holds that value (as showIf reads them).
+  function isRequired(route, name, values, mode) {
+    var f = route.fields[name];
+    if (!f) return false;
+    if (f.required) return true;
+    if (!f.requiredIf) return false;
+    return Object.keys(f.requiredIf).every(function (k) { return same(effective(route, k, values, mode), f.requiredIf[k]); });
+  }
+  function conditionWords(route, cond) {
+    return Object.keys(cond).map(function (k) {
+      var other = (route.fields[k] && route.fields[k].label) || k, v = cond[k];
+      return other + " is " + (typeof v === "boolean" ? (v ? "on" : "off") : String(v));
+    }).join(" and ");
+  }
+
   /* ---- the deployment the inputs describe ---- */
   // {params: [{name, value, fixed}], secrets: [{name, label, envVar, psVar}], errors: {name: text}, missing: [label]}
   function deployment(route, values, mode) {
@@ -152,14 +167,15 @@
       if (Object.prototype.hasOwnProperty.call(fixed, n)) return;
       var f = route.fields[n];
       if (!visible(route, n, values, mode)) return;
+      var req = isRequired(route, n, values, mode);
       if (f.secret) {
         if (values[n]) out.secrets.push({ name: n, label: f.label || n, envVar: envName(n), psVar: psName(n) });
-        else if (f.required) out.missing.push(f.label || n);
+        else if (req) { out.missing.push(f.label || n); out.errors[n] = "Required: tick it so the command asks for it."; }
         return;
       }
       var p = parse(f, values[n]);
       if (p.error) { out.errors[n] = p.error; return; }
-      if (p.empty) { if (f.required) { out.missing.push(f.label || n); out.errors[n] = "Required."; } return; }
+      if (p.empty) { if (req) { out.missing.push(f.label || n); out.errors[n] = "Required."; } return; }
       if (same(p.value, f.default)) return;
       out.params.push({ name: n, value: p.value, fixed: false });
     });
@@ -283,7 +299,8 @@
   function fieldHtml(route, name, value) {
     var f = route.fields[name], id = fieldId(route, name), hid = id + "-help", mid = id + "-msg";
     var label = esc(f.label || name);
-    var flags = (f.required ? '<i class="req">Required</i>' : "") + (f.advanced ? '<i class="adv">Tuning</i>' : "") +
+    var flags = (f.required ? '<i class="req">Required</i>' : f.requiredIf ? '<i class="req">Required when ' +
+      esc(conditionWords(route, f.requiredIf)) + "</i>" : "") + (f.advanced ? '<i class="adv">Tuning</i>' : "") +
       (f.secret ? '<i class="sec">Secret</i>' : "");
     var desc = 'aria-describedby="' + mid + '"';
     var input;
@@ -424,7 +441,7 @@
   var api = {
     EXPR_WORDS: EXPR_WORDS, PARAMS_SCHEMA: PARAMS_SCHEMA,
     fieldOrder: fieldOrder, badges: badges, initialValue: initialValue, initialValues: initialValues, exampleValue: exampleValue,
-    parse: parse, visible: visible, deployment: deployment, outputs: outputs, azCommand: azCommand, psCommand: psCommand,
+    parse: parse, visible: visible, isRequired: isRequired, deployment: deployment, outputs: outputs, azCommand: azCommand, psCommand: psCommand,
     cliCommand: cliCommand, parametersFile: parametersFile, tfvars: tfvars, fieldHtml: fieldHtml, formHtml: formHtml,
     panelHtml: panelHtml, fieldId: fieldId, defaultWords: defaultWords, sq: sq, psLit: psLit, hcl: hcl, cloneUrl: cloneUrl,
   };

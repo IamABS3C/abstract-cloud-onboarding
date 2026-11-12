@@ -308,7 +308,8 @@ def test_advanced_fields_sit_in_sections_shown_only_on_every_setting():
                     assert all(route.fields[form.owner[c["name"]]].advanced for c in e["elements"]), route.id
         for name, value in doc["parameters"]["outputs"].items():
             f = route.fields.get(name)
-            if f and f.advanced and name != "location":      # location is the Basics region, always sent
+            # location is the Basics region, always sent; FORM_SENDS are fixed values another control makes moot
+            if f and f.advanced and name != "location" and name not in forms.FORM_SENDS.get(route.template, {}):
                 assert value.startswith("[if(") or value.startswith("[parse(if("), (route.id, name)
 
 
@@ -348,7 +349,7 @@ def test_asim_list_matches_the_mappings(template):
 ROUTE_KEYS = {"id", "group", "label", "pitch", "recommended", "kind", "template", "templateUri", "portalUrl", "scope",
               "terraform", "fixed", "creates", "neverTouches", "permissions", "steps", "fields", "next"}
 FIELD_KEYS = {"label", "type", "default", "allowed", "min", "max", "help", "findIt", "example", "advanced", "required",
-              "secret", "showIf"}
+              "secret", "showIf", "requiredIf"}
 
 
 def test_dashboard_data_is_deterministic():

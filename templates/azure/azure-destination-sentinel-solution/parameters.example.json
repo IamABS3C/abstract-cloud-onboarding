@@ -124,11 +124,20 @@
     "lookbackHours": {
       "value": 72
     },
+    "keyVaultNameSuffix": {
+      "value": "2"
+    },
     "keyVaultSecretName": {
       "value": "abstract-api-key"
     },
     "grantPlaybookRoles": {
       "value": true
+    },
+    "grantPlaybookResponder": {
+      "value": false
+    },
+    "grantPlaybookSecretsUser": {
+      "value": false
     },
     "deployDataPlane": {
       "value": false
