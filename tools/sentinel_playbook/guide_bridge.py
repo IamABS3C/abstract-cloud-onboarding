@@ -42,7 +42,8 @@ def _load_guide(guide_dir: Path):
 
 # Assets the views own, not the guide: a refresh copies the guide's set and must not delete these (they are in no guide part).
 VIEW_SHOTS = frozenset(f"{n}.webp" for n in SHOT_NAMES)
-VIEW_FILES = frozenset({"connect-abstract.sh", "abstract-sentinel-push-connector.json"})
+# The push connector form is written by tools/sentinel_wizards/forms.py, not by the guide: a refresh must keep it.
+VIEW_FILES = frozenset({"connect-abstract.sh", "abstract-sentinel-push-connector.json", "abstract-sentinel-push-connector.form.json"})
 
 
 def _copy_set(names: set[str], src_dirs: list[Path], dest: Path, keep: frozenset[str] = frozenset()) -> None:

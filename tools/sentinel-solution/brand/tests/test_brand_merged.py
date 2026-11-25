@@ -35,14 +35,23 @@ def test_connector_tile_and_form_carry_the_mark():
     assert cui["parameters"]["config"]["basics"]["description"].startswith(f'<img src="{hosted}"')
 
 
+def _workbook_json(doc, resource):
+    """A workbook's JSON: serializedData itself, or the template variable a short expression reads it from (the tabbed
+    workbook is longer than one ARM expression may be)."""
+    s = resource["properties"]["serializedData"]
+    if s.startswith("[") and "variables('" in s:
+        return doc["variables"][s.split("variables('")[1].split("'")[0]]
+    return s
+
+
 def test_workbook_headers_load_the_hosted_mark_not_a_data_uri():
     # The portal renders a data: URI in a workbook text item as a broken image (measured 2026-11-08), so the header loads
-    # the official mark published in the solution folder on the public mirror.
-    hosted = BRAND["hosting"]["rawBase"] + SOL.name + "/" + BRAND["hosting"]["logoFile"]
+    # the official lockup for light backgrounds published in the solution folder on the public mirror (since 2026-11-25).
+    hosted = BRAND["hosting"]["rawBase"] + SOL.name + "/" + BRAND["hosting"]["formLogoFile"]
     books = [r for r in CONTENT["resources"] if r["type"] == "Microsoft.Insights/workbooks" and "condition" in r]
     assert books
     for b in books:
-        data = json.loads(b["properties"]["serializedData"])
+        data = json.loads(_workbook_json(CONTENT, b))
         head = json.dumps(data["items"][0])
         assert "data:image" not in head, b["properties"]["displayName"]
         assert hosted in data["items"][0]["content"]["json"], b["properties"]["displayName"]
@@ -97,7 +106,7 @@ def test_wordmark_surfaces_carry_the_lockup_never_the_mark_alone():
     headers = []
     for doc_path in [SOL / "content" / "content.json", azure / "azure-destination-sentinel-content-pack" / "mainTemplate.json"]:
         doc = json.loads(doc_path.read_text())
-        headers += [(doc_path.name, r["properties"]["displayName"], _header_text(r["properties"]["serializedData"]))
+        headers += [(doc_path.name, r["properties"]["displayName"], _header_text(_workbook_json(doc, r)))
                     for r in doc["resources"] if r["type"] == "Microsoft.Insights/workbooks"]
     headers.append(("workbook.json", "discovery", json.dumps(json.loads((azure / "azure-destination-sentinel-discovery" / "payload" / "workbook.json").read_text())["items"][0])))
     forms = sorted([*azure.glob("*/createUiDefinition.json"), *azure.glob("*/uiFormDefinition.json"), *azure.glob("*/content/template-spec/uiFormDefinition.json")])
