@@ -35,27 +35,40 @@ BASE_ALL = """ASim_AbstractEvent
          Ingested = ingestion_time()
 | extend Source = strcat(Vendor, ' / ', Product),
          SrcIp = iff(SrcIpAddr matches regex @'^\\d{1,3}(\\.\\d{1,3}){3}:\\d+$', tostring(split(SrcIpAddr, ':')[0]), SrcIpAddr),
-         DstIp = iff(DstIpAddr matches regex @'^\\d{1,3}(\\.\\d{1,3}){3}:\\d+$', tostring(split(DstIpAddr, ':')[0]), DstIpAddr)"""
+         DstIp = iff(DstIpAddr matches regex @'^\\d{1,3}(\\.\\d{1,3}){3}:\\d+$', tostring(split(DstIpAddr, ':')[0]), DstIpAddr),
+         Category = tostring(AbstractEvent.event.category),
+         Outcome = tostring(AbstractEvent.event.outcome)
+| extend Result = case(EventResult in~ ('Failure', 'Failed', 'Fail', 'Deny', 'Denied', 'Drop', 'Block', 'Blocked') or Outcome =~ 'failure', 'Failure',
+                       EventResult =~ 'Success' or Outcome =~ 'success', 'Success', 'Not reported')"""
 FILTERS = """
 | where "*" in ({Vendor}) or Vendor in ({Vendor})
 | where "*" in ({Table}) or Table in ({Table})
 | where "*" in ({Dataset}) or Dataset in ({Dataset})"""
 BASE = BASE_ALL + FILTERS
-# Rows that record a result Microsoft's ASIM calls a failure (failed sign-in, denied or blocked connection, failed call).
-FAILED = "EventResult in~ ('Failure', 'Failed', 'Fail', 'Deny', 'Denied', 'Drop', 'Block', 'Blocked')"
+# A failure in ASIM terms (failed sign-in, denied or blocked connection, failed call), or event.outcome failure on rows kept
+# in AbstractEventLogs_CL, whose EventResult carries the ACS action instead.
+FAILED = "Result == 'Failure'"
 # Identity placeholders that are not a person or an account: Windows null SIDs, dashes, vendor empties.
 REAL_USER = ("isnotempty(ActorUsername) and ActorUsername !in~ ('-', 'S-1-0-0', 'NULL SID', 'N/A', 'NA', 'unknown', '(null)', 'null', "
              "'ANONYMOUS LOGON')")
-AUTH = "(Table in ('ASimAuthenticationEventLogs', 'OktaV2_CL') or EventType in~ ('Logon', 'Logoff', 'Elevate'))"
-ADMIN = "Table in ('ASimAuditEventLogs', 'ASimUserManagementActivityLogs')"
-NET = "Table in ('ASimNetworkSessionLogs', 'CommonSecurityLog')"
+# By ASIM table where the solution routes events there, and by ACS event.category where they stay in AbstractEventLogs_CL.
+AUTH = ("(Table in ('ASimAuthenticationEventLogs', 'OktaV2_CL') or EventType in~ ('Logon', 'Logoff', 'Elevate') "
+        "or Category has 'authentication')")
+ADMIN = "(Table in ('ASimAuditEventLogs', 'ASimUserManagementActivityLogs') or Category has_any ('iam', 'configuration'))"
+# A session is any row with both addresses and a destination port: firewall records kept in AbstractEventLogs_CL are often
+# categorised 'threat' or 'web', not 'network' (measured 2026-11-25 on FortiGate).
+NET = ("(Table in ('ASimNetworkSessionLogs', 'CommonSecurityLog') or Category has 'network' "
+       "or (isnotnull(DstPortNumber) and isnotempty(SrcIp) and isnotempty(DstIp)))")
 # Addresses that have no real location: private (RFC 1918 and others) and documentation ranges (RFC 5737). Never mapped.
 LOCATABLE = ("isnotempty(SrcIp) and ipv4_is_match(SrcIp, SrcIp) and not(ipv4_is_private(SrcIp)) "
              "and not(ipv4_is_in_any_range(SrcIp, '192.0.2.0/24', '198.51.100.0/24', '203.0.113.0/24', '127.0.0.0/8', '169.254.0.0/16', '100.64.0.0/10'))")
+# Errors the Data Collection Rule logged for the Abstract stream. Azure can fold repeated errors into one record, so these
+# count error records, not rows.
 DCR_ERRORS = ("union isfuzzy=true DCRLogErrors, "
-              "(datatable(TimeGenerated:datetime, OperationName:string, InputStreamId:string, Message:string)[])")
+              "(datatable(TimeGenerated:datetime, OperationName:string, InputStreamId:string, Message:string)[])\n"
+              "| where InputStreamId has 'Abstract'")
 ABSTRACT_INCIDENTS = """SecurityIncident
-| summarize arg_max(TimeGenerated, *) by IncidentNumber
+| summarize arg_max(TimeGenerated, *) by IncidentNumber, TenantId
 | where Title has 'Abstract' or tostring(AdditionalData) has 'Abstract'"""
 ASIM_TABLES = ["ASimAuthenticationEventLogs", "ASimAuditEventLogs", "ASimUserManagementActivityLogs", "ASimNetworkSessionLogs",
                "ASimDnsActivityLogs", "ASimWebSessionLogs", "ASimFileEventLogs", "ASimProcessEventLogs", "ASimRegistryEventLogs",
@@ -87,6 +100,8 @@ def kql(name, title, query, viz, nodata, size=0, width=None, extra=None, visible
          "noDataMessageStyle": 3, "timeContextFromParameter": "TimeRange", "queryType": 0, "resourceType": RES,
          "crossComponentResources": ["{Workspace}"], "visualization": viz}
     c.update(extra or {})
+    for ep in c.get("exportedParameters", [])[:1]:
+        c["query"] += f"\n| extend _key = base64_encode_tostring(tostring(['{ep['fieldName']}']))"
     item = {"type": 3, "content": c, "name": name}
     if width:
         item["customWidth"] = str(width)
@@ -101,7 +116,7 @@ def group(name, tab, items):
 
 
 def selected(param):
-    return {"parameterName": param, "comparison": "isNotEqualTo", "value": "All"}
+    return {"parameterName": param + "Key", "comparison": "isNotEqualTo", "value": "All"}
 
 
 def series(*pairs):
@@ -155,7 +170,11 @@ def grid(formatters=None, export=None, filter_=True, sort=None, labels=None):
         g["gridSettings"]["labelSettings"] = [{"columnId": k, "label": v} for k, v in labels.items()]
     if export:
         field, param = export
-        g.update({"exportFieldName": field, "exportParameterName": param, "exportDefaultValue": "All"})
+        # The display value for titles, and a base64 key for queries: base64 has no quote, so a clicked value cannot
+        # change the drill-down's KQL however the sender spelled it.
+        g["exportedParameters"] = [{"fieldName": field, "parameterName": param, "defaultValue": "All"},
+                                   {"fieldName": "_key", "parameterName": param + "Key", "defaultValue": "All"}]
+        g["gridSettings"]["formatters"].append(hidden("_key"))
     return g
 
 
@@ -233,7 +252,7 @@ union (b | summarize Value = todouble(count()) | extend Order = 1, Metric = 'Eve
       (b | where isnotempty(SrcIp) | summarize Value = todouble(dcount(SrcIp)) | extend Order = 5, Metric = 'Source IPs', Detail = 'distinct'),
       (b | where {FAILED} | summarize Value = todouble(count()) | extend Order = 6, Metric = 'Failed or denied', Detail = 'events'),
       (incidents | project Value = todouble(Open) | extend Order = 7, Metric = 'Open Abstract incidents', Detail = 'not closed'),
-      (refused | project Value = todouble(Refused) | extend Order = 8, Metric = 'Refused rows', Detail = 'by the Data Collection Rule')
+      (refused | project Value = todouble(Refused) | extend Order = 8, Metric = 'DCR error records', Detail = 'on the Abstract stream')
 | order by Order asc
 | project Metric, Value, Detail""", "tiles",
         "No Abstract events in this time range for these filters. Widen the time range or set the filters to All.", size=3,
@@ -253,11 +272,11 @@ b
                     dict(bar("Share %", "pink", 100, "28%"), numberFormat={"unit": 0, "options": {"style": "decimal", "maximumFractionDigits": 1}})],
                    export=("Source", "SelectedSource"), filter_=False)),
     kql("ov-drill", "Latest events from {SelectedSource}",
-        f"{BASE}\n| where Source == '{{SelectedSource}}'\n| top 50 by TimeGenerated desc\n"
+        f"{BASE}\n| where base64_encode_tostring(Source) == '{{SelectedSourceKey}}'\n| top 50 by TimeGenerated desc\n"
         "| project TimeGenerated, Table, EventType, EventResult, ActorUsername, SrcIp, DstIp, EventMessage, AbstractEventId",
         "table", "No events from this source in the time range.", visible=selected("SelectedSource"), extra=grid()),
     kql("ov-results", "Results over time",
-        f"{BASE}\n| extend Result = case({FAILED}, 'Failed or denied', isempty(EventResult) or EventResult =~ 'NA', 'Not reported', 'Succeeded or allowed')\n"
+        f"{BASE}\n| extend Result = case(Result == 'Failure', 'Failed or denied', Result == 'Success', 'Succeeded or allowed', 'Not reported')\n"
         f"| summarize Events = count() by bin(TimeGenerated, {{TimeRange:grain}}), Result", "timechart",
         "No events in this time range.", width=50,
         extra=series(("Succeeded or allowed", TEAL), ("Failed or denied", RED), ("Not reported", GRAY))),
@@ -290,12 +309,15 @@ b
                     bar("% with result", "turquoise", 100), bar("% with severity", "turquoise", 100)],
                    export=("Source", "SelectedSource"), sort="Events")),
     kql("src-drill", "Latest events from {SelectedSource}",
-        f"{BASE}\n| where Source == '{{SelectedSource}}'\n| top 200 by TimeGenerated desc\n"
+        f"{BASE}\n| where base64_encode_tostring(Source) == '{{SelectedSourceKey}}'\n| top 200 by TimeGenerated desc\n"
         "| project TimeGenerated, Table, EventType, EventResult, EventSeverity, ActorUsername, SrcIp, DstIp, DstPortNumber, EventMessage, AbstractEventId",
         "table", "No events from this source in the time range.", visible=selected("SelectedSource"), extra=grid()),
     kql("src-asim", "Microsoft ASIM schemas: which carry Abstract events", f"""let schemas = datatable(Table:string){json.dumps(ASIM_TABLES).replace('"', "'")};
-let seen = {BASE}
-| where Table startswith 'ASim'
+let seen = union withsource = Table isfuzzy=true {", ".join(ASIM_TABLES)}, (datatable(TimeGenerated:datetime)[])
+| extend _af = column_ifexists('AdditionalFields', dynamic(null))
+| where isnotempty(tostring(_af.AbstractEventId))
+| extend Vendor = iff(isempty(tostring(column_ifexists('EventVendor', ''))), 'Unknown', tostring(column_ifexists('EventVendor', ''))),
+         Dataset = tostring(_af.AbstractDataset){FILTERS}
 | summarize Events = count(), Vendors = dcount(Vendor), ['Vendors seen'] = strcat_array(make_set(Vendor, 8), ', '), LastSeen = max(TimeGenerated) by Table;
 schemas
 | join kind=leftouter seen on Table
@@ -309,7 +331,8 @@ schemas
         f"{BASE}\n| where isnotempty(Dataset)\n| summarize Events = count(), Sources = dcount(Source), LastSeen = max(TimeGenerated) by ['Abstract source'] = Dataset\n| order by Events desc",
         "table", "No event in this time range carries an Abstract source name: vendor tables such as CommonSecurityLog do not keep it.",
         width=50, extra=grid([bar("Events")])),
-    kql("src-quality", "Normalization gaps by source", f"""{BASE}
+    kql("src-quality", "Normalization gaps by source (ASIM and vendor tables)", f"""{BASE}
+| where Table != 'AbstractEventLogs_CL'
 | summarize Events = count(),
             ['Severity outside ASIM'] = countif(isnotempty(EventSeverity) and EventSeverity !in ('Informational', 'Low', 'Medium', 'High')),
             ['Result outside ASIM'] = countif(isnotempty(EventResult) and EventResult !in ('Success', 'Failure', 'Partial', 'NA')),
@@ -327,12 +350,12 @@ schemas
 
 # -------------------------------------------------------------------------------------------------------- data health
 HEALTH = group("tab-health", "health", [
-    guide("**Data health.** *Refused rows* are rows the Data Collection Rule rejected (they never reached a table). *Delay* is the time "
+    guide("**Data health.** *DCR error records* are errors the Data Collection Rule logged for the Abstract stream: rows it rejected never reach a table, and Azure can fold repeated errors into one record. *Delay* is the time "
           "from the event's own timestamp to when Sentinel stored it. A source marked *Silent* sent events earlier in the range but "
-          "nothing in the last hour; *Dropping* sent less than half as much in the last 24 hours as in the 24 hours before.", "g-health", "health"),
+          "nothing in the last hour; *Dropping* sent less than half as much in the second half of the time range as in the first.", "g-health", "health"),
     kql("h-kpi", "", f"""let refused = {DCR_ERRORS}
 | where isnotempty(OperationName)
-| summarize Value = todouble(count()) | extend Order = 1, Metric = 'Refused rows', Detail = 'by the Data Collection Rule';
+| summarize Value = todouble(count()) | extend Order = 1, Metric = 'DCR error records', Detail = 'on the Abstract stream';
 let b = materialize({BASE});
 let status = b
 | summarize LastSeen = max(TimeGenerated) by Source
@@ -347,12 +370,15 @@ union refused, status,
 | order by Order asc
 | project Metric, Value, Detail""", "tiles", "No events in this time range, so there is nothing to measure.", size=3,
         extra=tiles(palette=TEAL)),
-    kql("h-sources", "Sources: flowing, dropping or silent", f"""{BASE}
-| summarize LastSeen = max(TimeGenerated), ['Last 24 h'] = countif(TimeGenerated > ago(1d)),
-            ['Previous 24 h'] = countif(TimeGenerated between (ago(2d) .. ago(1d))), Events = count() by Source
-| extend ['Change %'] = iff(['Previous 24 h'] == 0, real(null), round(100.0 * (['Last 24 h'] - ['Previous 24 h']) / ['Previous 24 h'], 0))
+    kql("h-sources", "Sources: flowing, dropping or silent", f"""let rangeStart = {{TimeRange:start}};
+let rangeEnd = {{TimeRange:end}};
+let mid = rangeStart + (rangeEnd - rangeStart) / 2;
+{BASE}
+| summarize LastSeen = max(TimeGenerated), ['Second half'] = countif(TimeGenerated >= mid),
+            ['First half'] = countif(TimeGenerated < mid), Events = count() by Source
+| extend ['Change %'] = iff(['First half'] == 0, real(null), round(100.0 * (['Second half'] - ['First half']) / ['First half'], 0))
 | extend Status = case(LastSeen < ago(1h), 'Silent', isnotnull(['Change %']) and ['Change %'] < -50, 'Dropping', 'Flowing')
-| project Status, Source, LastSeen, ['Last 24 h'], ['Previous 24 h'], ['Change %'], Events
+| project Status, Source, LastSeen, ['First half'], ['Second half'], ['Change %'], Events
 | order by Status desc, Events desc""", "table", "No events in this time range.", width=60,
         extra=grid([thresholds("Status", STATUS_ICONS), bar("Events", "turquoise")], export=("Source", "SelectedSource"))),
     kql("h-delay", "Delay from event to stored, by table (minutes)", f"""{BASE}
@@ -364,11 +390,11 @@ union refused, status,
     kql("h-rows", "Rows stored per table, over time",
         f"{BASE}\n| summarize Rows = count() by bin(TimeGenerated, {{TimeRange:grain}}), Table", "timechart",
         "No events in this time range."),
-    kql("h-refused", "Refused rows: operation, stream and message", f"""{DCR_ERRORS}
+    kql("h-refused", "Data Collection Rule errors on the Abstract stream: operation and message", f"""{DCR_ERRORS}
 | where isnotempty(OperationName)
 | summarize Rows = count(), Latest = max(TimeGenerated) by OperationName, InputStreamId, Message
 | order by Latest desc""", "table",
-        "Nothing was refused in this time range. (Refused rows are recorded only when the Data Collection Rule's diagnostic setting "
+        "No Data Collection Rule error on the Abstract stream in this time range. (Errors are recorded only when the rule's diagnostic setting "
         "sends DCRLogErrors to this workspace; the solution sets that up.)", width=50, extra=grid()),
     kql("h-duplicates", "Events stored more than once in the same table", f"""{BASE}
 | where isnotempty(AbstractEventId)
@@ -412,12 +438,12 @@ ACTIVITY = group("tab-activity", "activity", [
 | top 50 by Failed desc""", "table", "No failed sign-in recorded a source address in this time range.", width=50,
         extra=grid([bar("Failed", "red")], export=("Source IP", "SelectedIp"))),
     kql("a-user-drill", "Events for user {SelectedUser}", f"""{BASE}
-| where ActorUsername == '{{SelectedUser}}' or TargetUsername == '{{SelectedUser}}'
+| where base64_encode_tostring(ActorUsername) == '{{SelectedUserKey}}' or base64_encode_tostring(TargetUsername) == '{{SelectedUserKey}}'
 | top 200 by TimeGenerated desc
 | project TimeGenerated, Source, Table, EventType, EventResult, SrcIp, DstIp, EventMessage, AbstractEventId""", "table",
         "No events for this user in the time range.", visible=selected("SelectedUser"), extra=grid()),
     kql("a-ip-drill", "Events from address {SelectedIp}", f"""{BASE}
-| where SrcIp == '{{SelectedIp}}' or DstIp == '{{SelectedIp}}'
+| where base64_encode_tostring(SrcIp) == '{{SelectedIpKey}}' or base64_encode_tostring(DstIp) == '{{SelectedIpKey}}'
 | top 200 by TimeGenerated desc
 | project TimeGenerated, Source, Table, EventType, EventResult, ActorUsername, SrcIp, DstIp, DstPortNumber, EventMessage""", "table",
         "No events for this address in the time range.", visible=selected("SelectedIp"), extra=grid()),
@@ -442,22 +468,19 @@ ACTIVITY = group("tab-activity", "activity", [
 | top 50 by Sessions desc""", "table", "No network session in this time range had both addresses.", width=50,
         extra=grid([bar("Sessions", "turquoise"), bar("Denied", "red")], export=("Source IP", "SelectedIp"))),
     text("### DNS and web", "h-dns"),
-    kql("a-dns", "Most queried domains", """union isfuzzy=true
-  (ASimDnsActivityLogs | where isnotempty(tostring(AdditionalFields.AbstractEventId)) | project TimeGenerated, EventVendor, Domain = tostring(column_ifexists('DnsQuery', '')), EventResult),
-  (datatable(TimeGenerated:datetime, EventVendor:string, Domain:string, EventResult:string)[])
-| where "*" in ({Vendor}) or EventVendor in ({Vendor})
+    kql("a-dns", "Most queried domains", f"""{BASE}
+| extend Domain = coalesce(tostring(AbstractEvent.DnsQuery), tostring(AbstractEvent.dns.question.name))
 | where isnotempty(Domain)
-| summarize Queries = count(), Failed = countif(EventResult =~ 'Failure'), Vendors = strcat_array(make_set(EventVendor, 4), ', ') by Domain
+| summarize Queries = count(), Failed = countif({FAILED}), Sources = strcat_array(make_set(Source, 4), ', ') by Domain
 | top 25 by Queries desc""", "table", "No DNS events from Abstract in this time range.", width=50,
         extra=grid([bar("Queries", "turquoise"), bar("Failed", "red")])),
-    kql("a-web", "Web requests by site", """union isfuzzy=true
-  (ASimWebSessionLogs | where isnotempty(tostring(AdditionalFields.AbstractEventId))
-     | project TimeGenerated, EventVendor, Site = coalesce(tostring(column_ifexists('UrlHostname', '')), tostring(parse_url(tostring(column_ifexists('Url', ''))).Host)),
-               Action = tostring(column_ifexists('DvcAction', '')), EventResult),
-  (datatable(TimeGenerated:datetime, EventVendor:string, Site:string, Action:string, EventResult:string)[])
-| where "*" in ({Vendor}) or EventVendor in ({Vendor})
+    kql("a-web", "Web requests by site", f"""{BASE}
+| extend Site = coalesce(tostring(AbstractEvent.UrlHostname), tostring(parse_url(tostring(AbstractEvent.Url)).Host),
+                         tostring(AbstractEvent.url.domain), tostring(AbstractEvent.destination.domain),
+                         tostring(parse_url(tostring(AbstractEvent.url.full)).Host), tostring(parse_url(tostring(AbstractEvent.url.original)).Host))
 | where isnotempty(Site)
-| summarize Requests = count(), Blocked = countif(Action in~ ('Deny', 'Block', 'Drop') or EventResult =~ 'Failure'), Vendors = strcat_array(make_set(EventVendor, 4), ', ') by Site
+| summarize Requests = count(), Blocked = countif({FAILED} or tostring(AbstractEvent.DvcAction) in~ ('Deny', 'Block', 'Drop')),
+            Sources = strcat_array(make_set(Source, 4), ', ') by Site
 | top 25 by Requests desc""", "table", "No web events from Abstract in this time range.", width=50,
         extra=grid([bar("Requests", "blue"), bar("Blocked", "red")])),
 ])
@@ -537,7 +560,7 @@ COST = group("tab-cost", "cost", [
     PLAN_PARAM,
     kql("c-kpi", "", f"""{PRICES_LET}
 let u = materialize({USAGE_ROWS});
-let days = toscalar(u | summarize max_of(1.0, (max(TimeGenerated) - min(TimeGenerated)) / 1d));
+let days = max_of(1.0, ({{TimeRange:end}} - {{TimeRange:start}}) / 1d);
 union (u | summarize Value = round(sum(GB), 2) | extend Order = 1, Metric = 'Billable GB', Detail = 'all tables'),
       (u | summarize Value = round(sum(Usd), 2) | extend Order = 2, Metric = 'Estimated USD', Detail = 'all tables, list price'),
       (u | summarize Value = round(sum(Usd) / days * 30.4, 2) | extend Order = 3, Metric = 'Estimated USD a month', Detail = 'at this range\\'s daily rate'),

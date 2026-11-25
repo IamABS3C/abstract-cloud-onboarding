@@ -8,7 +8,7 @@ nothing because nothing is the good outcome (no refused rows, no duplicates); it
 The click-through parameters get a real value found in the workspace, so the drill-down grids are run too.
 Needs `az login` with read access to the workspace. Reads only.
 """
-import argparse, datetime as dt, json, re, subprocess, sys, time
+import argparse, base64, datetime as dt, json, re, subprocess, sys, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -19,7 +19,7 @@ sys.path.insert(0, str(HERE))
 import hub  # noqa: E402
 
 EXPECTED_EMPTY = {
-    "h-refused": "nothing refused by the Data Collection Rule is the healthy result",
+    "h-refused": "no Data Collection Rule error on the Abstract stream is the healthy result",
     "h-duplicates": "no event stored twice in one table is the healthy result",
     "d-tune": "empty until someone closes an Abstract incident as a false or benign positive",
     "d-upstream": "empty until a route from the Abstract Findings source delivers findings to this workspace (none in the lab: "
@@ -53,11 +53,14 @@ def price_rows():
     return ", ".join(f'"{t.capitalize()}", {v["ingest_per_gb"]}' for t, v in prices["tiers"].items())
 
 
+TABLE = "'*'"   # --table: the Table filter's value, to run the gate as a workspace on the default route would see it
+
+
 def fill(q, values, days):
     end = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
     start = end - dt.timedelta(days=days)
     grain = "1h" if days <= 7 else "1d"
-    subs = {"{Vendor}": "'*'", "{Table}": "'*'", "{Dataset}": "'*'", "{DefaultPlan}": "Analytics",
+    subs = {"{Vendor}": "'*'", "{Table}": TABLE, "{Dataset}": "'*'", "{DefaultPlan}": "Analytics",
             "{TimeRange:grain}": grain, "{TimeRange:start}": f"datetime({start.isoformat()})",
             "{TimeRange:end}": f"datetime({end.isoformat()})", "__PRICE_ROWS__": price_rows()}
     subs.update({"{" + k + "}": v for k, v in values.items()})
@@ -80,12 +83,20 @@ def main():
     ap.add_argument("--workspace", required=True)
     ap.add_argument("--days", type=int, default=7)
     ap.add_argument("--out")
+    ap.add_argument("--table", help="run with the Table filter set to this one table (for example AbstractEventLogs_CL)")
     a = ap.parse_args()
+    global TABLE
+    if a.table:
+        TABLE = f"'{a.table}'"
+    if a.table == "AbstractEventLogs_CL":
+        EXPECTED_EMPTY["src-quality"] = "ASIM normalization does not apply to ACS rows kept in AbstractEventLogs_CL"
     wb = json.loads(WB.read_text())
     values = {}
     for name, tail in PROBES.items():
-        rows, err, _ = az_query(a.workspace, hub.BASE_ALL + "\n| " + tail, a.days)
+        q, _ = fill(hub.BASE + "\n| " + tail, {}, a.days)      # the same filters the tiles get
+        rows, err, _ = az_query(a.workspace, q, a.days)
         values[name] = (rows[0]["v"] if rows else "none-found").replace("'", "\\'")
+        values[name + "Key"] = base64.b64encode((rows[0]["v"] if rows else "none-found").encode()).decode()   # as base64_encode_tostring
     results, failures = [], []
     for it in walk(wb["items"]):
         c = it.get("content", {})

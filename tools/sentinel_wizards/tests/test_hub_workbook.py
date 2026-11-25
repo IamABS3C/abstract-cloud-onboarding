@@ -38,7 +38,7 @@ def walk(items):
 TILES = [it for it in walk(WB["items"]) if it.get("type") == 3]
 # Tiles that read a table directly, by design: the ASIM tables for fields the function does not carry (DNS query, URL,
 # alert name), Sentinel's own incident and alert tables, the Usage table, and DCRLogErrors.
-DIRECT = {"a-dns", "a-web", "d-alerts", "d-upstream", "d-incidents", "d-tune", "d-alerts-time", "c-per-day", "c-share", "h-refused"}
+DIRECT = {"src-asim", "d-alerts", "d-upstream", "d-incidents", "d-tune", "d-alerts-time", "c-per-day", "c-share", "h-refused"}
 
 
 def test_every_tile_says_what_an_empty_result_means():
@@ -59,18 +59,33 @@ def test_event_tiles_read_the_shared_function_and_follow_the_workspace_filter():
 def test_filters_apply_to_every_function_tile():
     for t in TILES:
         q = t["content"]["query"]
-        if "ASim_AbstractEvent" in q:
+        if "ASim_AbstractEvent" in q or t["name"] == "src-asim":
             assert all(f"{{{p}}}" in q for p in ("Vendor", "Table", "Dataset")), t["name"]
 
 
-def test_drill_downs_open_only_after_a_click():
-    exports = {it["content"].get("exportParameterName") for it in TILES if it["content"].get("exportParameterName")}
-    assert exports == {"SelectedSource", "SelectedUser", "SelectedIp"}
+def test_drill_downs_open_only_after_a_click_and_never_put_a_clicked_value_in_kql():
+    exports = {e["parameterName"] for it in TILES for e in it["content"].get("exportedParameters", [])}
+    assert exports == {"SelectedSource", "SelectedUser", "SelectedIp", "SelectedSourceKey", "SelectedUserKey", "SelectedIpKey"}
     for t in TILES:
-        used = set(re.findall(r"\{(Selected\w+)\}", t["content"]["query"]))
+        q = t["content"]["query"]
+        # a clicked value reaches a query only as a base64 key, which has no quote to break out of
+        assert not re.search(r"\{Selected(Source|User|Ip)\}", q), t["name"]
+        used = set(re.findall(r"\{(Selected\w+Key)\}", q))
         if used:
             cond = t.get("conditionalVisibility", {})
             assert cond.get("comparison") == "isNotEqualTo" and cond.get("value") == "All" and cond["parameterName"] in used, t["name"]
+        if t["content"].get("exportedParameters"):
+            assert "base64_encode_tostring" in q and "_key" in q, t["name"]
+
+
+def test_activity_tiles_work_where_events_stay_in_the_abstract_table():
+    # By ASIM table and by ACS event.category, so sign-ins, admin and network show on the default route too.
+    hub = _hub()
+    assert "Category has 'authentication'" in hub.AUTH and "Category has_any ('iam', 'configuration')" in hub.ADMIN
+    assert "Category has 'network'" in hub.NET and "Outcome =~ 'failure'" in hub.BASE_ALL and hub.FAILED == "Result == 'Failure'"
+    for name in ("a-dns", "a-web"):
+        q = next(t for t in TILES if t["name"] == name)["content"]["query"]
+        assert q.startswith("ASim_AbstractEvent") and "AbstractEvent." in q, name
 
 
 def test_tabs_and_groups_match():
