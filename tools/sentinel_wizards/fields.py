@@ -337,8 +337,8 @@ HELP: dict[str, dict] = {
     "deployParsers": H(
         label="ASim_AbstractEvent parser",
         help="Installs the workspace function ASim_AbstractEvent, which reads every Abstract event wherever the routes "
-             "stored it and gives it ASIM column names. The hunting queries and the Pipeline Overview and Value & ROI "
-             "workbooks read it, so turning it off breaks them.",
+             "stored it and gives it ASIM column names. The hunting queries and the Abstract Security for Microsoft "
+             "Sentinel workbook read it, so turning it off breaks them.",
         find_it="Azure portal > Log Analytics workspaces > the workspace > Logs > Functions", example=None, advanced=True),
     "deployAnalyticsRules": H(
         label="Analytics rules",
@@ -362,8 +362,8 @@ HELP: dict[str, dict] = {
              "value & reduction summary. They run only when someone runs them.",
         find_it="Azure portal > Microsoft Sentinel > Hunting > Queries", example=None, advanced=True),
     "deployWorkbooks": H(
-        label="Workbooks",
-        help="Installs the workbooks Pipeline Overview, Value & ROI, Data Health and Cost by Table. They query only when "
+        label="Workbook",
+        help="Installs the workbook Abstract Security for Microsoft Sentinel, with tabs for " + "overview, sources and coverage, data health, security activity, detections and response, and cost and volume. It queries only when "
              "opened. The Sentinel Discovery workbook has its own switch.",
         find_it="Azure portal > Microsoft Sentinel > Workbooks > My workbooks", example=None, advanced=True),
     "deployDiscoveryWorkbook": H(

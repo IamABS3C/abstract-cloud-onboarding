@@ -21,6 +21,27 @@ for m in re.finditer(r'^// @query (\S+) (\S+) engine=(\w+)\n(.*?)^// @end', src,
     blocks[qid] = {'name': name, 'engine': engine, 'kql': '\n'.join(lines).strip()}
 
 DAY_MS = 86400000
+HEALTH = 'Turn it on in Microsoft Sentinel > Settings > Auditing and health monitoring.'
+# What an empty grid means, per query, so no tile is a blank box (2026-11-25: 7 of 17 were blank in a lab workspace).
+NODATA = {
+    'A1': 'No ingestion recorded in the last 30 complete days.',
+    'A3': 'No ingestion recorded in the last 30 complete days.',
+    'A4': 'No SentinelHealth rows: health monitoring is off or covers none of these connectors. ' + HEALTH,
+    'A2': 'No ingestion recorded in the last 31 days.',
+    'B1': 'No data collection rule with a dataflow in the selected subscriptions, or this account cannot read them.',
+    'B2': 'No machine is associated with a data collection rule in the selected subscriptions. Agentless and API-based collection have none.',
+    'B3': 'No data collection endpoint in the selected subscriptions.',
+    'B4': 'No Microsoft Sentinel workspace in the selected subscriptions.',
+    'A6': 'No agent sent a heartbeat in 31 days: no Azure Monitor Agent or legacy agent reports to this workspace.',
+    'A7': 'CommonSecurityLog received nothing yesterday: no CEF sender reports to this workspace.',
+    'A8': 'Syslog received nothing yesterday: no Syslog sender reports to this workspace.',
+    'A5': 'No SentinelHealth rows for analytics rules: health monitoring is off. ' + HEALTH,
+    'A10': 'No billable ingestion in the last 30 complete days.',
+    'A9': 'No data ingestion benefit was applied in the last 31 days (none is recorded in the Operation table).',
+    'B6': 'No Microsoft Sentinel workbook in the selected subscriptions.',
+    'B7': 'No playbook triggered by Microsoft Sentinel in the selected subscriptions.',
+    'B5': 'The Microsoft Sentinel data lake is not onboarded in the selected subscriptions.',
+}
 
 
 def text(md, tab=None, name=None, style=None):
@@ -38,7 +59,8 @@ def la(qid, title, tab, days):
     return {'type': 3, 'content': {'version': 'KqlItem/1.0', 'query': b['kql'], 'size': 0, 'title': title,
                                    'timeContext': {'durationMs': days * DAY_MS},
                                    'showExportToExcel': True, 'queryType': 0, 'resourceType': 'microsoft.operationalinsights/workspaces',
-                                   'visualization': 'table', 'gridSettings': {'filter': True}},
+                                   'visualization': 'table', 'gridSettings': {'filter': True},
+                                   'noDataMessage': NODATA[qid], 'noDataMessageStyle': 3},
             'conditionalVisibility': {'parameterName': 'selectedTab', 'comparison': 'isEqualTo', 'value': tab},
             'name': f'{qid} {b["name"]}'}
 
@@ -48,7 +70,8 @@ def arg(qid, title, tab):
     assert b['engine'] == 'arg', qid
     return {'type': 3, 'content': {'version': 'KqlItem/1.0', 'query': b['kql'], 'size': 0, 'title': title,
                                    'showExportToExcel': True, 'queryType': 1, 'resourceType': 'microsoft.resourcegraph/resources',
-                                   'crossComponentResources': ['{Subscription}'], 'visualization': 'table', 'gridSettings': {'filter': True}},
+                                   'crossComponentResources': ['{Subscription}'], 'visualization': 'table', 'gridSettings': {'filter': True},
+                                   'noDataMessage': NODATA[qid], 'noDataMessageStyle': 3},
             'conditionalVisibility': {'parameterName': 'selectedTab', 'comparison': 'isEqualTo', 'value': tab},
             'name': f'{qid} {b["name"]}'}
 

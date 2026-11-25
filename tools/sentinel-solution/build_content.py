@@ -40,8 +40,14 @@ VERSION = "4.0.0"
 NAME = "Abstract Security for Microsoft Sentinel"
 NS = uuid.UUID("6f0b6b8e-5d2a-4c1e-9a55-2f0c5e1b7a10")      # namespace for the new content ids
 DISCOVERY_WB_ID = str(uuid.uuid5(NS, "workbook/sentinel-discovery"))
-HEALTH_WB_ID = str(uuid.uuid5(NS, "workbook/abstract-data-health"))
-COST_WB_ID = str(uuid.uuid5(NS, "workbook/abstract-cost-by-table"))
+# One tabbed workbook (content/workbooks/hub.py) replaces Pipeline Overview, Value & ROI, Data Health and Cost by Table.
+HUB_WB_ID = str(uuid.uuid5(NS, "workbook/abstract-sentinel"))
+HUB_TITLE = "Abstract Security for Microsoft Sentinel"
+# The workbook JSON is far longer than one ARM expression may be (24,576 characters), so it is a variable and the
+# expression only fills in this deployment's workspace and subscription (the workbook's default Workspace).
+HUB_DATA = ("[replace(replace(variables('hubWorkbook'), '__WORKSPACE_ID__', "
+            "resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace'))), "
+            "'__SUBSCRIPTION_ID__', subscription().subscriptionId)]")
 CONNECTOR_ID = "a05f654e-4beb-537f-bc76-a086be9a1df8"
 
 DROP_CONNECTOR = "AbstractSecurityInsightsAPI"
@@ -327,22 +333,7 @@ def build():
                                      f"[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '{cid}')]",
                                      f"AnalyticsRule-{cid}")])
         elif t == "Microsoft.Insights/workbooks":
-            cid = r["name"].split("'")[-2]
-            pid = f"[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'{cid}'))]"
-            r = copy.deepcopy(r)
-            data = json.loads(r["properties"]["serializedData"])
-            data.pop("$schema", None)     # a schema URL on a public repository; the portal does not need it
-            # The pack's header loads the pack folder's mark; drop it so the brand pass points at this folder's copy.
-            head = data["items"][0].get("content", {})
-            if isinstance(head.get("json"), str):
-                head["json"] = re.sub(r'^<img src="https://raw\.githubusercontent\.com/IamABS3C/[^"]*/abstract-(?:mark|logo-white)\.svg"[^>]*>\n+', "", head["json"])
-            for tile in walk(data):
-                if isinstance(tile.get("query"), str):
-                    tile["query"] = read_parser(tile["query"])
-            r["properties"]["serializedData"] = json.dumps(data)
-            live = copy.deepcopy(r)
-            add_item("Workbook", cid, r["properties"]["displayName"], [live], f"Workbook-{cid}", pid,
-                     "[parameters('deployWorkbooks')]", [copy.deepcopy(r), metadata("Workbook", cid, pid, f"Workbook-{cid}")])
+            continue      # the pack's Pipeline Overview and Value & ROI: replaced by the tabbed workbook below
         elif t == "Microsoft.Resources/deployments":
             meta = next(m for m in by_parent.values() if m["properties"]["kind"] == "Playbook"
                         and r["name"] in json.dumps(m))
@@ -442,18 +433,15 @@ def build():
              f"Workbook-{DISCOVERY_WB_ID}", pid, "[parameters('deployDiscoveryWorkbook')]",
              [wb_res, metadata("Workbook", DISCOVERY_WB_ID, pid, f"Workbook-{DISCOVERY_WB_ID}")])
 
-    # The data health and cost workbooks (new content, behind deployWorkbooks like the pack's own).
-    for wid, fname, title in [(HEALTH_WB_ID, "abstract-data-health.json", "Abstract Security - Data Health"),
-                              (COST_WB_ID, "abstract-cost-by-table.json", "Abstract Security - Cost by Table")]:
-        w_res = {"type": "Microsoft.Insights/workbooks", "apiVersion": "2022-04-01",
-                 "name": f"[guid(parameters('workspace'),'{wid}')]",
-                 "location": "[parameters('workspaceLocation')]", "kind": "shared",
-                 "properties": {"displayName": title, "serializedData": json.dumps(own_workbook(fname)), "version": "1.0",
-                                "category": "sentinel",
-                                "sourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace'))]"}}
-        w_pid = f"[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'{wid}'))]"
-        add_item("Workbook", wid, title, [copy.deepcopy(w_res)], f"Workbook-{wid}", w_pid, "[parameters('deployWorkbooks')]",
-                 [w_res, metadata("Workbook", wid, w_pid, f"Workbook-{wid}")])
+    # The tabbed workbook (new content, behind deployWorkbooks).
+    w_res = {"type": "Microsoft.Insights/workbooks", "apiVersion": "2022-04-01",
+             "name": f"[guid(parameters('workspace'),'{HUB_WB_ID}')]",
+             "location": "[parameters('workspaceLocation')]", "kind": "shared",
+             "properties": {"displayName": HUB_TITLE, "serializedData": HUB_DATA, "version": "1.0", "category": "sentinel",
+                            "sourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace'))]"}}
+    w_pid = f"[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'{HUB_WB_ID}'))]"
+    add_item("Workbook", HUB_WB_ID, HUB_TITLE, [copy.deepcopy(w_res)], f"Workbook-{HUB_WB_ID}", w_pid, "[parameters('deployWorkbooks')]",
+             [w_res, metadata("Workbook", HUB_WB_ID, w_pid, f"Workbook-{HUB_WB_ID}")])
 
     # The package record.
     pkg = copy.deepcopy(package)
@@ -470,8 +458,9 @@ def build():
                    "AbstractEventLogs_CL, optional ASIM routes, lake table and vendor-native tables) is created by the "
                    "same deployment. Content: a data connector tile whose status reads the Abstract table and the ASim "
                    "tables, the ASim_AbstractEvent parser, two analytics rules that read the tables directly and call no "
-                   "workspace function (Defender custom detections cannot call one), a third rule that turns Abstract findings in ASimAlertEventLogs into incidents, three hunting queries, five workbooks (Pipeline "
-                   "Overview, Value &amp; ROI, Sentinel Discovery, Data Health, Cost by Table), three playbooks and three automation rules.</p>"),
+                   "workspace function (Defender custom detections cannot call one), a third rule that turns Abstract findings in ASimAlertEventLogs into incidents, three hunting queries, two workbooks (Abstract "
+                   "Security for Microsoft Sentinel, with tabs for overview, sources and coverage, data health, security activity, detections "
+                   "and response, and cost and volume; and Sentinel Discovery), three playbooks and three automation rules.</p>"),
                "dependencies": {"operator": "AND", "criteria": criteria}})
     pkg["properties"] = pp
 
@@ -497,6 +486,7 @@ def build():
             "parserNativeVendors": {"type": "array", "defaultValue": []},
         },
         "variables": {"solutionId": SOLUTION_ID, "logo": logo, "parserQuery": PARSER_KQL.read_text(),
+                      "hubWorkbook": json.dumps(own_workbook("abstract-sentinel.json")),
                       "connectorBase": ABSTRACT_ROWS,
                       "connectorLast": ABSTRACT_ROWS + "\n| summarize Time = max(TimeGenerated)\n| where isnotempty(Time)",
                       "connectorConnected": ABSTRACT_ROWS + "\n| where TimeGenerated > ago(7d)\n| summarize LastLogReceived = max(TimeGenerated)"

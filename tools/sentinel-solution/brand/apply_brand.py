@@ -23,7 +23,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 SKIP_DIRS = {"lab", "internal", "tests", "evidence", "fixtures", "dist", "__pycache__", ".git", "node_modules", "brand", ".work"}
 IMG_RE = re.compile(r'<img\s[^>]*src="(?:data:image/svg\+xml;base64,[^"]*|https://raw\.githubusercontent\.com/(?:Azure/Azure-Sentinel|IamABS3C/abstract-cloud-templates)/[^"]*)"[^>]*>\s*')
-MIRROR_IMG_RE = re.compile(r'<img src="https://raw\.githubusercontent\.com/IamABS3C/abstract-cloud-templates/main/templates/azure/[a-z0-9-]+/abstract-logo-white\.svg"[^>]*>\n+')
+MIRROR_IMG_RE = re.compile(r'<img src="https://raw\.githubusercontent\.com/IamABS3C/abstract-cloud-templates/main/templates/azure/(?P<folder>[a-z0-9-]+)/abstract-logo-(?:white|black)\.svg"[^>]*>\n+')
 CLAIM_LINE = re.compile(r"(?i)cost|reduc|\broi\b|dollars")
 
 S = collections.namedtuple("S", "id label requirement source fix mode")
@@ -106,8 +106,9 @@ class Ctx:
         # Content hub puts contentPackages.icon straight into an <img src>: an HTML <img> string there is a broken
         # image (measured 2026-11-08), a bare data URI renders. Microsoft's packaging tool wants the <img> form.
         self.package_icon = self.icon_img if profile == "marketplace" else self.mark_uri
-        # Workbook text items show a data: URI as a broken image (measured 2026-11-08), so the header uses an https mark.
-        self.header_logo = brand["marketplace"]["logoUrl"] if profile == "marketplace" else self.hosted_logo
+        # Workbook text items show a data: URI as a broken image (measured 2026-11-08), so the header uses an https mark:
+        # the white-background lockup from the template folder (private), or the Logos URL (marketplace).
+        self.header_logo = brand["marketplace"]["logoUrl"] if profile == "marketplace" else self.form_logo_url
         self.report = collections.Counter()
         self.skips = []
 
@@ -171,7 +172,14 @@ def apply_workbook_text(ctx, serialized, file, name):
         lines[1] = lead
     # Measured 2026-11-08 in the Azure portal: a workbook text item shows a data: URI image as a broken image with its alt
     # text. Only an https mark is put in the header: the template folder's published copy, or the Logos URL (marketplace).
-    img = kept.group(0) if kept else (wordmark_img(ctx.b, ctx.header_logo) + "\n\n" if ctx.header_logo else "")
+    if kept:      # keep the folder the header already loads from, in the current logo and plate
+        img = light_logo_img(ctx.b, hosted_logo_url(ctx.b, kept.group("folder"), ctx.b["hosting"]["formLogoFile"])) + "\n\n"
+    elif not ctx.header_logo:
+        img = ""
+    elif ctx.profile == "marketplace":
+        img = wordmark_img(ctx.b, ctx.header_logo) + "\n\n"
+    else:
+        img = light_logo_img(ctx.b, ctx.header_logo) + "\n\n"
     first["content"]["json"] = img + "\n".join(lines)
     ctx.hit("workbook.header", file)
     return json.dumps(wb, **style) + tail
@@ -314,12 +322,15 @@ LEGACY_FORM_HEADER = re.compile(r'^# ABSTRACT SECURITY\n.*?\n---\n+', re.S)
 LEGACY_FORM_LINES = re.compile(r'(?m)^(?:\*\*Abstract Security\*\* — the Security Data Pipeline Platform\.|This Microsoft Sentinel solution makes .*|\[Abstract Security\]\(https://abstract\.security\) · \[Documentation\]\([^)]*\))\n*')
 
 
+def light_logo_img(brand, url):
+    """The lockup for light backgrounds on a white plate (brand.json hosting.form*), for portal forms and workbook headers.
+    The plate keeps it legible on the portal's dark theme; a workbook cannot follow the portal theme."""
+    h = brand["hosting"]
+    return f'<img src="{url}" height="{h["formLogoHeight"]}" alt="{brand["product"]["shortName"]}" style="{h["formPlateStyle"]}">'
+
+
 def form_logo(ctx):
-    """Portal forms: the lockup for light backgrounds on a white plate, larger than the workbook wordmark (brand.json
-    hosting.form*). The plate keeps it legible on the portal's dark theme."""
-    h = ctx.b["hosting"]
-    return (f'<img src="{ctx.form_logo_url}" height="{h["formLogoHeight"]}" alt="{ctx.b["product"]["shortName"]}" '
-            f'style="{h["formPlateStyle"]}">')
+    return light_logo_img(ctx.b, ctx.form_logo_url)
 
 
 def _form_details(text, entry):

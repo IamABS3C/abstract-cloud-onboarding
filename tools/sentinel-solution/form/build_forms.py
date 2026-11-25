@@ -757,7 +757,7 @@ def build() -> tuple[list, list, dict, str]:
         checkbox("deployHuntingQueries", "Hunting queries (3)",
                  "What: 'Rare or newly-seen product', 'High cumulative-risk identities' and 'Daily value & reduction "
                  "summary'. Portal: Microsoft Sentinel > Hunting > Queries."),
-        checkbox("deployWorkbooks", "Workbooks: Pipeline Overview, Value & ROI",
+        checkbox("deployWorkbooks", "Workbook: Abstract Security for Microsoft Sentinel",
                  "What: two workbooks on Abstract's pipeline volume, reduction and cost. Portal: Microsoft Sentinel > "
                  "Workbooks > My workbooks."),
         checkbox("deployDiscoveryWorkbook", "Workbook: Sentinel Discovery",

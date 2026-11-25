@@ -31,7 +31,7 @@ One Azure Resource Manager deployment sets up everything needed to receive Abstr
 | Analytics rule *Abstract - Repeated auth failures followed by success* | Disabled. Reads `AbstractEventLogs_CL` and `ASimAuthenticationEventLogs` directly |
 | Analytics rule *Abstract Security - Finding* | Disabled. Reads Abstract findings in `ASimAlertEventLogs` (asim-alert lane), one alert per finding |
 | Hunting queries *Rare or newly-seen product*, *High cumulative-risk identities*, *Daily value & reduction summary* | Saved searches |
-| Workbooks *Pipeline Overview*, *Value & ROI*, *Sentinel Discovery* | Shared workbooks |
+| Workbooks *Abstract Security for Microsoft Sentinel* (tabbed) and *Sentinel Discovery* | Shared workbooks |
 | Playbooks *Abstract-Enrich-Incident*, *Abstract-Verdict*, *Abstract-Tune-At-Source* | Logic Apps with a Sentinel API connection |
 | Automation rule *Tag & prioritize Abstract-originated incidents* | Disabled |
 | Automation rules *Run ASTRO Verdict* and *Tune at source* | Disabled, and off unless `deployPlaybookAutomationRules` is true |
@@ -109,7 +109,7 @@ This is a documented rerun, not a wait built into the template. A wait would nee
 | `deployParsers` | bool | `true` | Install `ASim_AbstractEvent` |
 | `deployAnalyticsRules` | bool | `true` | Install the two analytics rules (disabled) |
 | `deployHuntingQueries` | bool | `true` | Install the three hunting queries |
-| `deployWorkbooks` | bool | `true` | Install Pipeline Overview and Value & ROI |
+| `deployWorkbooks` | bool | `true` | Install the tabbed workbook Abstract Security for Microsoft Sentinel |
 | `deployDiscoveryWorkbook` | bool | `true` | Install Sentinel Discovery |
 | `deployAutomationRules` | bool | `true` | Install the incident-labelling automation rule (disabled) |
 | `deployPlaybooks` | bool | `true` | Install the three playbooks |
