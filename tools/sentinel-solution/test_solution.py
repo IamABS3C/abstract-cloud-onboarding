@@ -194,24 +194,21 @@ def main():
     check("Competitive & TCO workbook excluded", "f2a3b4c5-6d7e-5f8a-9b0c-1d2e3f4a5b6c" not in text
           and "TCO Command Center" not in text)
 
-    # 6b. The data health and cost workbooks, and the Terraform wrapper.
+    # 6b. The tabbed workbook (replaced Pipeline Overview, Value & ROI, Data Health and Cost by Table), and the Terraform wrapper.
     prices = json.loads((REPO / "tools" / "sentinel_playbook" / "prices.json").read_text())["tiers"]
     wbs = {r["properties"]["displayName"]: r for r in content["resources"] if r["type"] == "Microsoft.Insights/workbooks"}
-    names = ["Abstract Security - Data Health", "Abstract Security - Cost by Table"]
-    check("data health and cost workbooks installed",
-          all(n in wbs and wbs[n].get("condition") == "[parameters('deployWorkbooks')]" for n in names)
-          and all(sum(1 for r in content["resources"] if r["type"].endswith("contentTemplates")
-                      and r["properties"]["displayName"] == n) == 1 for n in names), str(sorted(wbs)))
-    if all(n in wbs for n in names):
-        health = wbs[names[0]]["properties"]["serializedData"]
-        cost = wbs[names[1]]["properties"]["serializedData"]
-        check("data health workbook reads every Abstract-written table, DCRLogErrors and a refused-rows tile",
-              all(t in health for t in ["AbstractEventLogs_CL", "ASim*Logs", "AbstractEventId", "CollectorHostName", "AWSCloudTrail",
-                                        "OktaV2_CL", "CrowdStrikeHostsV2_CL", "DCRLogErrors", "OperationName", "InputStreamId", "Refused rows"])
-              and '"redBright"' in health and '"green"' in health)
-        check("cost workbook uses Usage, every tier's price from prices.json and says estimate",
-              "Usage" in cost and "IsBillable" in cost and all(str(v["ingest_per_gb"]) in cost for v in prices.values())
-              and cost.lower().count("estimate") >= 3)
+    hub_name = "Abstract Security for Microsoft Sentinel"
+    retired = ["Abstract Security - Pipeline Overview", "Abstract Security - Value & ROI", "Abstract Security - Data Health",
+               "Abstract Security - Cost by Table"]
+    check("one tabbed workbook installed behind deployWorkbooks, with one Content hub template; the four old ones gone",
+          hub_name in wbs and wbs[hub_name].get("condition") == "[parameters('deployWorkbooks')]"
+          and sum(1 for r in content["resources"] if r["type"].endswith("contentTemplates")
+                  and r["properties"]["displayName"] == hub_name) == 1
+          and not any(n in wbs for n in retired), str(sorted(wbs)))
+    hub = content.get("variables", {}).get("hubWorkbook", "")
+    check("tabbed workbook reads ASim_AbstractEvent, DCRLogErrors and Usage, prices every tier from prices.json and says estimate",
+          all(s in hub for s in ["ASim_AbstractEvent", "DCRLogErrors", "Usage", "IsBillable", "SecurityIncident", "__WORKSPACE_ID__"])
+          and all(str(v["ingest_per_gb"]) in hub for v in prices.values()) and hub.lower().count("estimate") >= 3)
     tfd = HERE / "terraform"
     tf_ok = all((tfd / f).is_file() for f in ["main.tf", "variables.tf", "outputs.tf", "tests/plan.tftest.hcl"])
     tf_text = "".join((tfd / f).read_text() for f in ["main.tf", "variables.tf", "outputs.tf"]) if tf_ok else ""

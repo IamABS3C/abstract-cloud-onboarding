@@ -257,7 +257,7 @@
     "formLogoAsset": "assets/abstract-logo-black.svg",
     "formLogoHeight": 64,
     "formPlateStyle": "background:#FFFFFF;padding:10px 16px;border-radius:6px",
-    "formNote": "Azure portal forms (Deploy to Azure) open with the official lockup for light backgrounds on a white plate at 64 px (Matt, 2026-11-12: the white-background logo, larger). The plate keeps it legible in the portal's dark theme. Workbook headers keep the white lockup on the dark plate."
+    "formNote": "Azure portal forms (Deploy to Azure) and workbook headers open with the official lockup for light backgrounds on a white plate at 64 px (Matt, 2026-11-12 for forms, 2026-11-25 for workbooks: the white-background logo, larger). The plate keeps it legible in the portal's dark theme; a workbook cannot follow the portal theme."
   },
   "forms": {
     "note": "Every Azure portal form (createUiDefinition.json, uiFormDefinition.json, and the Template Spec form) opens its Basics step with the hosted mark, this title and this paragraph, and ends it with the support InfoBox. title is the template.yml title (tested); description is the brand tagline and the template.yml summary, both already factual. apply_brand.py --forms <templates/azure> rebrands the authored forms; build_forms.py does the generated ones.",

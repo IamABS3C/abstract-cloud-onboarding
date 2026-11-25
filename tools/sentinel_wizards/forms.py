@@ -380,8 +380,8 @@ STEP_INFO = {
     (F.CONTENT_PACK, "workspace"): [
         textblock("contentText",
                   "Installs the Abstract Security data connector tiles, the ASim_AbstractEvent parser, two analytics rules "
-                  "and three automation rules (all installed disabled), three hunting queries, the Pipeline Overview and "
-                  "Value & ROI workbooks, and three playbooks. Your own rules, workbooks and playbooks are not touched."),
+                  "and three automation rules (all installed disabled), three hunting queries, the Abstract Security for "
+                  "Microsoft Sentinel workbook, and three playbooks. Your own rules, workbooks and playbooks are not touched."),
         info("ingestionText",
              "This template installs content only. Deploy the Abstract data plane (Data Collection Endpoint, Data "
              "Collection Rule and AbstractEventLogs_CL) separately with the Sentinel destination template; the connector "
