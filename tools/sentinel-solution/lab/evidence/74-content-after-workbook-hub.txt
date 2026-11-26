@@ -1,0 +1,24 @@
+# Abstract content installed in the solution lab workspace after the tabbed-workbook deployment
+# measured 2026-11-26T03:29:06Z by az rest / az resource list, read-only
+## analytics rules (displayName, enabled; two were enabled in the lab on 2026-11-25, installed disabled)
+Abstract Security - High or Critical event	True
+Abstract - Repeated auth failures followed by success	True
+Abstract Security - Finding	True
+## automation rules
+Abstract - Tag & prioritize Abstract-originated incidents
+Abstract - Tune at source on closed Abstract incidents
+Abstract - Run ASTRO Verdict on Abstract incidents
+## workbooks in the resource group (hidden-title tag; az resource list does not return properties)
+Abstract Security - Sentinel Discovery
+Abstract Security for Microsoft Sentinel
+## playbooks (Logic Apps)
+Abstract-Tune-At-Source
+Abstract-Enrich-Incident
+Abstract-Verdict
+## saved searches (hunting queries and parser)
+Hunting Queries	Abstract - Daily value & reduction summary
+Hunting Queries	Abstract - High cumulative-risk identities
+Hunting Queries	Abstract - Rare or newly-seen product activity
+ASIM	ASim_AbstractEvent
+## data connector definitions
+AbstractSecurityConnector	Customizable

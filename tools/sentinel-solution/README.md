@@ -107,7 +107,7 @@ This is a documented rerun, not a wait built into the template. A wait would nee
 | `deployDiscovery` | bool | `false` | Also run the Sentinel discovery template as a module |
 | `deployDataConnectors` | bool | `true` | Install the data connector tile |
 | `deployParsers` | bool | `true` | Install `ASim_AbstractEvent` |
-| `deployAnalyticsRules` | bool | `true` | Install the two analytics rules (disabled) |
+| `deployAnalyticsRules` | bool | `true` | Install the three analytics rules (disabled) |
 | `deployHuntingQueries` | bool | `true` | Install the three hunting queries |
 | `deployWorkbooks` | bool | `true` | Install the tabbed workbook Abstract Security for Microsoft Sentinel |
 | `deployDiscoveryWorkbook` | bool | `true` | Install Sentinel Discovery |

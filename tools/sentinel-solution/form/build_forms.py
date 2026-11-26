@@ -758,8 +758,8 @@ def build() -> tuple[list, list, dict, str]:
                  "What: 'Rare or newly-seen product', 'High cumulative-risk identities' and 'Daily value & reduction "
                  "summary'. Portal: Microsoft Sentinel > Hunting > Queries."),
         checkbox("deployWorkbooks", "Workbook: Abstract Security for Microsoft Sentinel",
-                 "What: two workbooks on Abstract's pipeline volume, reduction and cost. Portal: Microsoft Sentinel > "
-                 "Workbooks > My workbooks."),
+                 "What: one workbook with tabs for overview, sources and coverage, data health, security activity, "
+                 "detections and response, and cost and volume. Portal: Microsoft Sentinel > Workbooks > My workbooks."),
         checkbox("deployDiscoveryWorkbook", "Workbook: Sentinel Discovery",
                  "What: a workbook that inventories the workspace's tables, connectors and ingestion so you can see "
                  "what Abstract could take over. Portal: Microsoft Sentinel > Workbooks > My workbooks."),
