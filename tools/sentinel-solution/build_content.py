@@ -36,7 +36,7 @@ PRICES = REPO / "tools" / "sentinel_playbook" / "prices.json"
 
 PACKAGE_ID = "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"        # same package id as the content pack: this supersedes it
 SOLUTION_ID = "abstractsecurity.abstract-security-sentinel"
-VERSION = "4.0.0"
+VERSION = "4.1.0"
 NAME = "Abstract Security for Microsoft Sentinel"
 NS = uuid.UUID("6f0b6b8e-5d2a-4c1e-9a55-2f0c5e1b7a10")      # namespace for the new content ids
 DISCOVERY_WB_ID = str(uuid.uuid5(NS, "workbook/sentinel-discovery"))
@@ -63,6 +63,50 @@ RULE_KEYS = {"c0543ccb-b53d-5e56-917f-9210def2c413": "high-or-critical", "7918c3
              FINDING_RULE_ID: "finding"}
 PLAYBOOK_AUTOMATION = {"e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80", "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091"}
 
+# Health rules (new content, built from the High or Critical rule like the finding rule). They watch the pipeline, not
+# threats, so they stay out of RULE_QUERIES: the tag, Verdict and Tune-at-source automation rules never act on them.
+# "prefix" puts the shared AbstractRows function (content/rules/_abstract-rows.kql) in front of the rule's KQL.
+HEALTH_RULES = [
+    {"id": str(uuid.uuid5(NS, "rule/abstract-data-stopped")), "key": "data-stopped", "var": "ruleDataStopped",
+     "file": "data-stopped-arriving.kql", "prefix": True,
+     "props": {"displayName": "Abstract Security - Data stopped arriving", "severity": "Medium", "queryPeriod": "P2D",
+               "description": "One alert per source (vendor and product) and table that sent at least 20 events in the last two days "
+                              "and has been quiet for 3 to 4 hours, so each silence alerts once. Microsoft's SentinelHealth table "
+                              "covers connectors that poll, not data that Abstract sends.",
+               "alertDetailsOverride": {"alertDisplayNameFormat": "Abstract data stopped arriving: {{Source}} in {{SourceTable}}",
+                                        "alertDescriptionFormat": "No events from {{Source}} in {{SourceTable}} for {{QuietHours}} "
+                                                                  "hours. Events in the two days before: see the Events detail."},
+               "customDetails": {"Source": "Source", "SourceTable": "SourceTable", "Events": "Events", "QuietHours": "QuietHours"}}},
+    {"id": str(uuid.uuid5(NS, "rule/abstract-new-source")), "key": "new-source", "var": "ruleNewSource",
+     "file": "new-source-seen.kql", "prefix": True,
+     "props": {"displayName": "Abstract Security - New source seen", "severity": "Informational", "queryPeriod": "P14D",
+               "description": "One alert per source (vendor and product) whose first Abstract event in 14 days arrived in the last "
+                              "hour: a new integration, a changed route or a newly enabled product. On a new workspace every source "
+                              "is new once.",
+               "alertDetailsOverride": {"alertDisplayNameFormat": "New Abstract source: {{Source}}",
+                                        "alertDescriptionFormat": "First events from {{Source}} in 14 days ({{Events}} in the last "
+                                                                  "hour), stored in {{Tables}}."},
+               "customDetails": {"Source": "Source", "Tables": "Tables", "Events": "Events"}}},
+    {"id": str(uuid.uuid5(NS, "rule/abstract-ingestion-errors")), "key": "ingestion-errors", "var": "ruleIngestionErrors",
+     "file": "ingestion-errors.kql", "prefix": False,
+     "props": {"displayName": "Abstract Security - Ingestion errors", "severity": "Medium", "queryPeriod": "PT1H",
+               "description": "One alert per data collection rule, stream and operation that logged errors on the Abstract stream in "
+                              "the last hour (DCRLogErrors): events Azure refused because of their schema, size or transformation.",
+               "alertDetailsOverride": {"alertDisplayNameFormat": "Azure refused Abstract events: {{OperationName}} on {{DcrName}}",
+                                        "alertDescriptionFormat": "{{Errors}} errors on {{InputStreamId}}. Example: {{SampleMessage}}"},
+               "customDetails": {"DcrName": "DcrName", "InputStreamId": "InputStreamId", "Errors": "Errors"},
+               "entityMappings": [{"entityType": "AzureResource",
+                                   "fieldMappings": [{"identifier": "ResourceId", "columnName": "DcrResourceId"}]}]}},
+]
+RULE_VARS.update({r["id"]: r["var"] for r in HEALTH_RULES})
+RULE_KEYS.update({r["id"]: r["key"] for r in HEALTH_RULES})
+
+
+def rule_text(rule):
+    """A health rule's KQL as deployed: the shared AbstractRows function first when the rule calls it."""
+    body = (HERE / "content" / "rules" / rule["file"]).read_text()
+    return ((HERE / "content" / "rules" / "_abstract-rows.kql").read_text() + "\n" + body) if rule["prefix"] else body
+
 # The parser reads where the deployment stored events: main.bicep passes parserReadsAsim and parserNativeVendors.
 PARSER_KQL = HERE / "content" / "parsers" / "ASim_AbstractEvent.kql"
 PARSER_QUERY = ("[replace(replace(variables('parserQuery'), '__ABSTRACT_READ_ASIM__', if(parameters('parserReadsAsim'), 'true', 'false')), "
@@ -74,6 +118,12 @@ NATIVE_VENDORS = "__ABSTRACT_NATIVE_VENDORS__"
 def native_expr(variable):
     """An ARM expression: the KQL in that variable, with the deployment's vendor-table list filled in."""
     return f"[replace(variables('{variable}'), '{NATIVE_VENDORS}', string(parameters('parserNativeVendors')))]"
+
+
+def health_expr(variable):
+    """Like native_expr, but with every enabled vendor lane: the health rules and the mapping query must see a vendor table
+    even when the deployment also keeps the event in the Abstract or ASIM tables (parserNativeVendors is empty then)."""
+    return f"[replace(variables('{variable}'), '{NATIVE_VENDORS}', string(parameters('enabledNativeVendors')))]"
 
 
 # Tiles that counted only AbstractEventLogs_CL now read the parser, so events the store-once routes moved are counted.
@@ -420,6 +470,47 @@ def build():
              [ftmpl, metadata("AnalyticsRule", FINDING_RULE_ID, f"[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '{FINDING_RULE_ID}')]",
                               f"AnalyticsRule-{FINDING_RULE_ID}")])
 
+    # The health rules, built from the same base rule.
+    for hr in HEALTH_RULES:
+        rr = copy.deepcopy(base)
+        rr["name"] = base["name"].replace("c0543ccb-b53d-5e56-917f-9210def2c413", hr["id"])
+        rp = rr["properties"]
+        rp.update({"enabled": False, "query": health_expr(hr["var"]), "tactics": [], "entityMappings": [],
+                   "queryFrequency": "PT1H", "triggerOperator": "GreaterThan", "triggerThreshold": 0, **copy.deepcopy(hr["props"])})
+        if not rp["entityMappings"]:
+            del rp["entityMappings"]
+        rp["incidentConfiguration"]["groupingConfiguration"] = {
+            "enabled": False, "reopenClosedIncident": False, "lookbackDuration": "PT5H", "matchingMethod": "AllEntities",
+            "groupByEntities": [], "groupByAlertDetails": [], "groupByCustomDetails": []}
+        hpid = (f"[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'),"
+                f" 'Microsoft.SecurityInsights', '{hr['id']}')]")
+        htmpl = {"type": "Microsoft.SecurityInsights/AlertRuleTemplates", "name": hr["id"], "apiVersion": "2023-02-01-preview",
+                 "kind": "Scheduled", "location": "[parameters('workspaceLocation')]", "properties": copy.deepcopy(rp)}
+        hr_live = copy.deepcopy(rr)
+        hr_live["properties"]["enabled"] = f"[contains(parameters('enabledAnalyticsRules'), '{hr['key']}')]"
+        add_item("AnalyticsRule", hr["id"], rp["displayName"], [hr_live], f"AnalyticsRule-{hr['id']}", hpid,
+                 "[parameters('deployAnalyticsRules')]",
+                 [htmpl, metadata("AnalyticsRule", hr["id"], f"[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '{hr['id']}')]",
+                                  f"AnalyticsRule-{hr['id']}")])
+
+    # Hunting query: sources stored only in the Abstract table (a mapping check; a rule cannot know which routes a customer
+    # chose, so this is a query someone runs, not an alert).
+    hq_id = str(uuid.uuid5(NS, "hunting/abstract-sources-only-in-abstract-table"))
+    hq_name = "Abstract_SourcesOnlyInAbstractTable"
+    hq = {"type": "Microsoft.OperationalInsights/workspaces/savedSearches", "apiVersion": "2022-10-01",
+          "name": f"[concat(parameters('workspace'),'/{hq_name}')]",
+          "dependsOn": ["[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'),'ASim_AbstractEvent')]"],
+          "properties": {"etag": "*", "displayName": "Abstract - Sources stored only in the Abstract table",
+                         "category": "Hunting Queries", "version": 2,
+                         "query": health_expr("huntTableOnly"),
+                         "tags": [{"name": "description",
+                                   "value": "Sources whose Abstract events in the last day were stored only in AbstractEventLogs_CL, "
+                                            "with the ASIM table their event category points to: no route is enabled for that "
+                                            "schema, or the route's selection does not match these events."}]}}
+    hq_pid = f"[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), '{hq_name}')]"
+    add_item("HuntingQuery", hq_id, hq["properties"]["displayName"], [copy.deepcopy(hq)], f"HuntingQuery-{hq_id}", hq_pid,
+             "[parameters('deployHuntingQueries')]", [copy.deepcopy(hq), metadata("HuntingQuery", hq_id, hq_pid, f"HuntingQuery-{hq_id}")])
+
     # The discovery workbook (new content).
     wb = discovery_workbook()
     wb_res = {"type": "Microsoft.Insights/workbooks", "apiVersion": "2022-04-01",
@@ -457,8 +548,10 @@ def build():
                    "data, deployed together. The data plane (Data Collection Endpoint, Data Collection Rule, "
                    "AbstractEventLogs_CL, optional ASIM routes, lake table and vendor-native tables) is created by the "
                    "same deployment. Content: a data connector tile whose status reads the Abstract table and the ASim "
-                   "tables, the ASim_AbstractEvent parser, two analytics rules that read the tables directly and call no "
-                   "workspace function (Defender custom detections cannot call one), a third rule that turns Abstract findings in ASimAlertEventLogs into incidents, three hunting queries, two workbooks (Abstract "
+                   "tables, the ASim_AbstractEvent parser, six analytics rules that read the tables directly and call no "
+                   "workspace function (Defender custom detections cannot call one): high or critical events, repeated sign-in failures followed by a success, "
+                   "Abstract findings, and three health rules (data stopped arriving, new source seen, ingestion errors); "
+                   "four hunting queries, two workbooks (Abstract "
                    "Security for Microsoft Sentinel, with tabs for overview, sources and coverage, data health, security activity, detections "
                    "and response, and cost and volume; and Sentinel Discovery), three playbooks and three automation rules.</p>"),
                "dependencies": {"operator": "AND", "criteria": criteria}})
@@ -484,6 +577,7 @@ def build():
             "enableAutomationRules": {"type": "bool", "defaultValue": False},
             "parserReadsAsim": {"type": "bool", "defaultValue": False},
             "parserNativeVendors": {"type": "array", "defaultValue": []},
+            "enabledNativeVendors": {"type": "array", "defaultValue": []},
         },
         "variables": {"solutionId": SOLUTION_ID, "logo": logo, "parserQuery": PARSER_KQL.read_text(),
                       "hubWorkbook": json.dumps(own_workbook("abstract-sentinel.json")),
@@ -491,7 +585,10 @@ def build():
                       "connectorLast": ABSTRACT_ROWS + "\n| summarize Time = max(TimeGenerated)\n| where isnotempty(Time)",
                       "connectorConnected": ABSTRACT_ROWS + "\n| where TimeGenerated > ago(7d)\n| summarize LastLogReceived = max(TimeGenerated)"
                                                              "\n| project IsConnected = LastLogReceived > ago(3d)",
-                      **{v: (HERE / "content" / "rules" / RULE_QUERIES[c]).read_text() for c, v in RULE_VARS.items()}},
+                      **{v: (HERE / "content" / "rules" / RULE_QUERIES[c]).read_text() for c, v in RULE_VARS.items() if c in RULE_QUERIES},
+                      **{hr["var"]: rule_text(hr) for hr in HEALTH_RULES},
+                      "huntTableOnly": (HERE / "content" / "rules" / "_abstract-rows.kql").read_text() + "\n"
+                                       + (HERE / "content" / "hunting" / "sources-only-in-abstract-table.kql").read_text()},
         "resources": [pkg] + templates + out_res,
         "outputs": {"contentTemplateCount": {"type": "int", "value": len(templates)},
                     "packageId": {"type": "string", "value": PACKAGE_ID},

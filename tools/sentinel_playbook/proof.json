@@ -174,14 +174,14 @@
       "note": "Solution run prcsol1622 (71): the one lake event, prcsol1622-lake, was found in AbstractLake_CL and in no other table. Run mrgsol1505 (59): /search on AbstractLake_CL returned 1 row for mrgsol1505-lake."
     },
     "solution_content_installed": {
-      "value": "3 analytics rules, 3 automation rules, 2 workbooks, 3 playbooks, 3 hunting queries, 1 parser and 1 data connector",
-      "evidence": "tools/sentinel-solution/lab/evidence/74-content-after-workbook-hub.txt",
+      "value": "6 analytics rules, 3 automation rules, 2 workbooks, 3 playbooks, 4 hunting queries, 1 parser and 1 data connector",
+      "evidence": "tools/sentinel-solution/lab/evidence/76-content-after-health-rules.txt",
       "also_evidence": [
+        "tools/sentinel-solution/lab/evidence/74-content-after-workbook-hub.txt",
         "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/92-workbooks-deploy.txt",
-        "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/78-fix-two-deploys.txt",
         "tools/sentinel-solution/lab/evidence/07-content-state.txt"
       ],
-      "note": "74 (2026-11-26, read-only az rest): after the tabbed workbook replaced Pipeline Overview, Value & ROI, Cost by Table and Data Health, the lab lists 2 Abstract workbooks (Abstract Security for Microsoft Sentinel, Sentinel Discovery), 3 analytics rules (High or Critical event, Repeated auth failures followed by success, Finding), 3 automation rules, 3 playbooks (Enrich-Incident, Verdict, Tune-At-Source), 3 hunting queries, the ASim_AbstractEvent parser and 1 data connector definition. 92 (2026-11-11) recorded the earlier 5 workbooks."
+      "note": "76 (2026-11-27, read-only az rest, after deployment rules-health-2): the lab lists 6 Abstract analytics rules (High or Critical event, Repeated auth failures followed by success, Finding, and the health rules Data stopped arriving, New source seen and Ingestion errors, every one projecting SentinelScope_CF), 3 automation rules, 2 workbooks, 3 playbooks, 4 hunting queries (with Sources stored only in the Abstract table), the ASim_AbstractEvent parser, 1 data connector definition and content package 4.1.0. 74 (2026-11-26) recorded 3 rules and 3 hunting queries before the health rules."
     },
     "ccf_push_dataflows": {
       "value": 12,

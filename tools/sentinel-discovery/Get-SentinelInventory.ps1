@@ -69,7 +69,7 @@ Set-StrictMode -Version 1.0
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
-$KitVersion = '1.2.1 (2026-11-02)'
+$KitVersion = '1.3.0 (2026-11-27)'
 
 # ---------------------------------------------------------------------------------------------
 # Pinned API versions. Each one was checked on Microsoft Learn on 2026-10-25 (see SOURCES.md).
@@ -86,6 +86,11 @@ $Api = [ordered]@{
     PrivateLinkScopes       = '2021-07-01-preview'  # Microsoft.Insights/privateLinkScopes/scopedResources
     Workbooks               = '2023-06-01'          # Microsoft.Insights/workbooks (canFetchContent)
     Subscriptions           = '2022-12-01'
+    # Kit 1.3 (SOURCES.md, "Kit 1.3 coverage reads")
+    DiagnosticSettings      = '2021-05-01-preview'  # Microsoft.Insights/diagnosticSettings on a DCR and on Microsoft Sentinel
+    Clusters                = '2022-10-01'          # Microsoft.OperationalInsights/clusters
+    ManagedServices         = '2022-10-01'          # Microsoft.ManagedServices/registrationAssignments (Azure Lighthouse)
+    WorkspaceManager        = '2023-05-01-preview'  # Microsoft.SecurityInsights/workspaceManagerConfigurations and Members
 }
 $LaHost = 'https://api.loganalytics.io'
 
@@ -107,6 +112,10 @@ $script:Calls    = 0
 $script:tableRows = @()
 $script:ruleItems = @()
 $script:summaryRuleItems = @()
+$script:tableItems = @()
+$script:tablesListStatus = 'skipped'
+$script:dcrErrorRows = @()
+$script:dcrErrorStatus = 'skipped'
 $script:TempDir  = Join-Path ([System.IO.Path]::GetTempPath()) ('sentinv-' + [guid]::NewGuid().ToString('N'))
 $script:UseUrlParamFile = [bool]$IsWindows -or ($env:SENTINV_FORCE_URLPARAMS -eq '1')
 $script:HasDateKind = (Get-Command ConvertFrom-Json).Parameters.ContainsKey('DateKind')
@@ -177,6 +186,31 @@ function Write-InventoryCsv {
 function Set-Area {
     param([string]$Name, [string]$Status, [int]$Rows = 0, [string]$File = '', [string]$Note = '')
     $script:Areas[$Name] = [ordered]@{ status = $Status; rows = $Rows; file = $File; note = $Note }
+}
+
+# One row that says why a file has no data rows (none / not enabled / not readable), so an empty file never stands for "none".
+function New-StateRow([string[]]$Columns, [string]$State, [string]$Note) {
+    $o = [ordered]@{}
+    foreach ($c in $Columns) { $o[$c] = $null }
+    $o['State'] = $State
+    $o['Note'] = $Note
+    return [pscustomobject]$o
+}
+
+# Where an enabled diagnostic log category goes, over every diagnostic setting of one resource. A category counts when it is
+# enabled by name or through the allLogs category group.
+function Get-DiagRoute($Settings, [string[]]$Categories) {
+    $names = @(); $other = @(); $here = $false
+    foreach ($s in @($Settings)) {
+        if ($null -eq $s) { continue }
+        $on = @(@(Get-Prop $s 'properties.logs') | Where-Object { $null -ne $_ -and (Get-Prop $_ 'enabled') -eq $true -and ((Get-Prop $_ 'category') -in $Categories -or (Get-Prop $_ 'categoryGroup') -eq 'allLogs') })
+        if ($on.Count -eq 0) { continue }
+        $names += [string](Get-Prop $s 'name')
+        $w = [string](Get-Prop $s 'properties.workspaceId')
+        if ($w -and $w.ToLowerInvariant() -eq $WsId.ToLowerInvariant()) { $here = $true } elseif ($w) { $other += "workspace $w" }
+        foreach ($f in 'storageAccountId', 'eventHubAuthorizationRuleId', 'marketplacePartnerId') { $v = [string](Get-Prop $s "properties.$f"); if ($v) { $other += "$f $v" } }
+    }
+    return [pscustomobject]@{ Names = $names; ToThisWorkspace = $here; Elsewhere = $other }
 }
 
 function Get-FailureClass([string]$Text) {
@@ -516,6 +550,20 @@ Operation
 | parse OperationKey with "Benefit type used: " BenefitType
 | summarize BenefitGB = sum(todouble(BenefitUsedGB)), DaysWithBenefit = dcount(startofday(TimeGenerated)), LastUtc = max(TimeGenerated) by BenefitType
 '@
+$Kql.SentinelAudit = @'
+SentinelAudit
+| where TimeGenerated > ago(7d)
+| summarize Events = count(), Resources = dcount(SentinelResourceId), FirstEventUtc = min(TimeGenerated), LastEventUtc = max(TimeGenerated)
+            by OperationName, SentinelResourceType, Status
+| order by Events desc
+'@
+$Kql.DcrLogErrors = @'
+DCRLogErrors
+| where TimeGenerated > ago(7d)
+| summarize Errors = count(), FirstErrorUtc = min(TimeGenerated), LastErrorUtc = max(TimeGenerated)
+            by DcrResourceId = tolower(_ResourceId), InputStreamId, OperationName
+| order by Errors desc
+'@
 
 function Expand-Kql([string]$Text) {
     return $Text.Replace('{DAYS1}', [string]($Days + 1)).Replace('{DAYS}', [string]$Days).Replace('{DEVDAYS}', [string]$DeviceDays)
@@ -676,6 +724,8 @@ $tableNames = [System.Collections.Generic.HashSet[string]]::new([System.StringCo
 $usageLastSeen = @{}
 Invoke-Area 'tables' {
     $l = Get-ArmList -Url "$Arm$WsPath/tables?api-version=$($Api.OperationalInsights)" -Area 'tables' -Role $RoleHint.Workspace
+    # Kept whole for kit 1.3: the list response carries each table's schema columns (Sentinel scoping) as well as its plan.
+    $script:tableItems = @($l.Items); $script:tablesListStatus = $l.Status
     $u = Invoke-LaQuery -Area 'usage_by_table' -Kql (Expand-Kql $Kql.UsageByTable) -TimespanDays ($Days + 2)
     $ls = Invoke-LaQuery -Area 'usage_last_seen' -Kql (Expand-Kql $Kql.UsageLastSeen) -TimespanDays ($Days + 1)
     foreach ($row in $ls.Rows) { $script:usageLastSeen[[string]$row.DataType] = $row.LastUsageRecordUtc }
@@ -1234,7 +1284,7 @@ resources
     $g = Invoke-Graph -Area 'playbooks' -Query $q -Subscriptions $graphSubs
     $rows = foreach ($x in $g.Rows) { [pscustomobject][ordered]@{ Name = Get-Prop $x 'name'; State = Get-Prop $x 'state'; SubscriptionId = Get-Prop $x 'subscriptionId'; ResourceGroup = Get-Prop $x 'resourceGroup'; Location = Get-Prop $x 'location'; Id = Get-Prop $x 'id' } }
     $n = Write-InventoryCsv 'playbooks.csv' @('Name', 'State', 'SubscriptionId', 'ResourceGroup', 'Location', 'Id') $rows
-    Set-Area 'playbooks' $g.Status $n 'playbooks.csv' "Logic Apps (Consumption) triggered by Microsoft Sentinel in the searched subscriptions. Standard Logic Apps are not listed. $($g.Note)"
+    Set-Area 'playbooks' $g.Status $n 'playbooks.csv' "Logic Apps (Consumption) triggered by Microsoft Sentinel in the searched subscriptions. Standard Logic Apps are in logic_apps_standard.csv. $($g.Note)"
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -1555,6 +1605,410 @@ Invoke-Area 'automation_rules' {
     }
     $n = Write-InventoryCsv 'automation_rules.csv' @('DisplayName', 'Order', 'Enabled', 'TriggersOn', 'TriggersWhen', 'ConditionCount', 'ActionTypes', 'PlaybookIds', 'LastModifiedTimeUtc', 'Id') $rows
     Set-Area 'automation_rules' $l.Status $n 'automation_rules.csv' 'Automation rules and the playbooks they run.'
+}
+
+# ---------------------------------------------------------------------------------------------
+# 10e. Kit 1.3: what the earlier reads missed. Sentinel auditing, DCR error logging, the dedicated cluster,
+#      workspace transformations and split tables, Sentinel scoping, Azure Lighthouse, workspace manager and
+#      Standard Logic Apps. Each file carries a State column, and a read that returns nothing writes one row that
+#      says why (none / not enabled / not readable), so an empty file never stands in for "none".
+# ---------------------------------------------------------------------------------------------
+Invoke-Area 'sentinel_audit' {
+    $cols = 'State', 'OperationName', 'SentinelResourceType', 'Status', 'Events', 'Resources', 'FirstEventUtc', 'LastEventUtc', 'AuditSetting', 'Note'
+    # Auditing is a diagnostic setting on Microsoft Sentinel's SentinelHealth settings resource (the list is empty when it is off,
+    # measured 2026-11-27). The SentinelAudit table can exist with no rows, so the setting is what tells "off" from "quiet".
+    $ds = Get-ArmList -Url "$SiPath/settings/SentinelHealth/providers/Microsoft.Insights/diagnosticSettings?api-version=$($Api.DiagnosticSettings)" -Area 'sentinel_audit (setting)' -Role $RoleHint.Sentinel
+    $route = Get-DiagRoute $ds.Items @('Analytics')
+    if ($ds.Status -ne 'ok') { $setting = "not readable ($($ds.Class))" }
+    elseif ($route.ToThisWorkspace) { $setting = 'on, to this workspace: ' + ($route.Names -join ';') }
+    elseif ($route.Names.Count -gt 0) { $setting = 'on, to another destination only: ' + ($route.Elsewhere -join ';') }
+    elseif (@($ds.Items).Count -gt 0) { $setting = 'a diagnostic setting exists, but the Analytics category is off' }
+    else { $setting = 'off: no diagnostic setting on Microsoft Sentinel' }
+    $q = Invoke-LaQuery -Area 'sentinel_audit' -Kql (Expand-Kql $Kql.SentinelAudit) -TimespanDays 8
+    $rows = @(foreach ($x in $q.Rows) {
+        [pscustomobject][ordered]@{ State = 'found'; OperationName = $x.OperationName; SentinelResourceType = $x.SentinelResourceType; Status = $x.Status
+            Events = $x.Events; Resources = $x.Resources; FirstEventUtc = $x.FirstEventUtc; LastEventUtc = $x.LastEventUtc; AuditSetting = $setting; Note = '' }
+    })
+    $real = $rows.Count
+    if ($real -eq 0) {
+        $absent = ($q.Status -eq 'table-absent')
+        if ($q.Status -in @('failed', 'skipped')) { $state = 'not readable'; $note = "SentinelAudit could not be queried ($($q.Class)); see read_errors.csv." }
+        elseif ($ds.Status -eq 'ok' -and -not $route.ToThisWorkspace) {
+            $state = 'not enabled'
+            $note = 'Auditing is off for this workspace: no diagnostic setting on Microsoft Sentinel sends the Analytics category (or allLogs) here, ' + $(if ($absent) { 'and the SentinelAudit table does not exist.' } else { 'and the SentinelAudit table holds no row from the last 7 days.' })
+        }
+        elseif ($ds.Status -eq 'ok') { $state = 'none'; $note = 'Auditing is on and nothing was audited in the last 7 days. Microsoft audits analytics rules only' + $(if ($absent) { '; the table is created at the first audited change.' } else { '.' }) }
+        else { $state = $(if ($absent) { 'not enabled' } else { 'none' }); $note = 'No SentinelAudit row in the last 7 days' + $(if ($absent) { ' (the table does not exist)' } else { '' }) + '; whether auditing is on could not be read.' }
+        $r = New-StateRow $cols $state $note
+        $r.AuditSetting = $setting
+        $rows = @($r)
+    }
+    [void](Write-InventoryCsv 'sentinel_audit.csv' $cols $rows)
+    $st = $q.Status
+    if ($st -eq 'ok' -and $ds.Status -ne 'ok') { $st = 'partial' }
+    Set-Area 'sentinel_audit' $st $real 'sentinel_audit.csv' ("Audited changes in the last 7 days by operation, resource type and status. Auditing setting: $setting. State: {0}." -f $rows[0].State)
+}
+
+Invoke-Area 'dcr_log_errors' {
+    $cols = 'State', 'DcrName', 'InputStreamId', 'OperationName', 'Errors', 'FirstErrorUtc', 'LastErrorUtc', 'DcrVisible', 'DcrResourceId', 'Note'
+    $q = Invoke-LaQuery -Area 'dcr_log_errors' -Kql (Expand-Kql $Kql.DcrLogErrors) -TimespanDays 8
+    $script:dcrErrorRows = @($q.Rows); $script:dcrErrorStatus = $q.Status
+    $rows = @(foreach ($x in $q.Rows) {
+        $id = [string]$x.DcrResourceId
+        [pscustomobject][ordered]@{ State = 'found'; DcrName = $id.Split('/')[-1]; InputStreamId = $x.InputStreamId; OperationName = $x.OperationName; Errors = $x.Errors
+            FirstErrorUtc = $x.FirstErrorUtc; LastErrorUtc = $x.LastErrorUtc; DcrVisible = $script:dcrById.ContainsKey($id); DcrResourceId = $id; Note = '' }
+    })
+    $real = $rows.Count
+    if ($real -eq 0) {
+        if ($q.Status -eq 'table-absent') { $rows = @(New-StateRow $cols 'not enabled' 'The DCRLogErrors table does not exist in this workspace: no data collection rule has sent error logs here. dcr_error_logging.csv shows each rule''s setting.') }
+        elseif ($q.Status -in @('failed', 'skipped')) { $rows = @(New-StateRow $cols 'not readable' "DCRLogErrors could not be queried ($($q.Class)); see read_errors.csv.") }
+        else { $rows = @(New-StateRow $cols 'none' 'No data collection rule error was logged in this workspace in the last 7 days. Only rules whose diagnostic setting sends Log Errors here are covered: see dcr_error_logging.csv.') }
+    }
+    [void](Write-InventoryCsv 'dcr_log_errors.csv' $cols $rows)
+    Set-Area 'dcr_log_errors' $q.Status $real 'dcr_log_errors.csv' ("DCRLogErrors in the last 7 days by rule, input stream and operation (Ingestion or Transformation); messages are not written. State: {0}." -f $rows[0].State)
+}
+
+Invoke-Area 'dcr_error_logging' {
+    $cols = 'State', 'DcrName', 'DcrKind', 'SendsDataToThisWorkspace', 'ErrorLogsToThisWorkspace', 'ErrorLogsElsewhere', 'DiagnosticSettings', 'ErrorsLast7Days', 'LastErrorUtc', 'SubscriptionId', 'ResourceGroup', 'DcrId', 'Note'
+    $wsLower = $WsId.ToLowerInvariant()
+    $errBy = @{}
+    foreach ($e in $script:dcrErrorRows) {
+        $k = [string]$e.DcrResourceId
+        if (-not $errBy.ContainsKey($k)) { $errBy[$k] = @{ n = [int64]0; last = '' } }
+        $errBy[$k]['n'] += [int64]$e.Errors
+        if ([string]$e.LastErrorUtc -gt [string]$errBy[$k]['last']) { $errBy[$k]['last'] = [string]$e.LastErrorUtc }
+    }
+    $errorsKnown = ($script:dcrErrorStatus -in @('ok', 'partial', 'table-absent'))
+    $sendsHere = { param($d) [bool](@(@(Get-Prop $d 'properties.destinations.logAnalytics') | Where-Object { $null -ne $_ -and ([string](Get-Prop $_ 'workspaceResourceId')).ToLowerInvariant() -eq $wsLower }).Count) }
+    # Rules that send to this workspace first, so a cap never drops the ones that matter most.
+    $dcrs = @($script:dcrById.Values | Sort-Object @{ Expression = { -not (& $sendsHere $_) } }, @{ Expression = { [string](Get-Prop $_ 'name') } })
+    $cap = 500; $i = 0; $st = @(); $notChecked = 0
+    $rows = [System.Collections.Generic.List[object]]::new()
+    foreach ($d in $dcrs) {
+        $i++
+        $id = [string](Get-Prop $d 'id'); $k = $id.ToLowerInvariant()
+        $row = [ordered]@{ State = ''; DcrName = Get-Prop $d 'name'; DcrKind = Get-Prop $d 'kind'; SendsDataToThisWorkspace = (& $sendsHere $d)
+            ErrorLogsToThisWorkspace = $null; ErrorLogsElsewhere = ''; DiagnosticSettings = ''
+            ErrorsLast7Days = $(if ($errBy.ContainsKey($k)) { $errBy[$k]['n'] } else { $null })
+            LastErrorUtc = $(if ($errBy.ContainsKey($k)) { $errBy[$k]['last'] } else { '' })
+            SubscriptionId = Get-Prop $d 'subscriptionId'; ResourceGroup = Get-Prop $d 'resourceGroup'; DcrId = $id; Note = '' }
+        if ($i -gt $cap) {
+            $notChecked++
+            $row['State'] = 'not checked'; $row['Note'] = "Only the first $cap rules are checked (the rules that send to this workspace come first)."
+            $rows.Add([pscustomobject]$row); continue
+        }
+        $l = Get-ArmList -Url "$Arm$($id)/providers/Microsoft.Insights/diagnosticSettings?api-version=$($Api.DiagnosticSettings)" -Area 'dcr_error_logging' -Role $RoleHint.Graph
+        $st += $l.Status
+        if ($l.Status -eq 'failed') {
+            $row['State'] = 'not readable'; $row['Note'] = "The rule's diagnostic settings could not be read ($($l.Class)); see read_errors.csv."
+        } else {
+            $route = Get-DiagRoute $l.Items @('LogErrors')
+            $row['ErrorLogsToThisWorkspace'] = $route.ToThisWorkspace
+            $row['ErrorLogsElsewhere'] = ($route.Elsewhere -join ';')
+            $row['DiagnosticSettings'] = ($route.Names -join ';')
+            if ($route.ToThisWorkspace) {
+                $row['State'] = 'to this workspace'; $row['Note'] = 'Errors for this rule are written to DCRLogErrors in this workspace.'
+                # A 0 is written only where it is a measurement: the errors land here and DCRLogErrors could be read.
+                if ($errorsKnown -and $null -eq $row['ErrorsLast7Days']) { $row['ErrorsLast7Days'] = 0 }
+            }
+            elseif ($route.Names.Count -gt 0) { $row['State'] = 'elsewhere'; $row['Note'] = 'Error logs are on but go to another destination, so they never appear in this workspace.' }
+            else { $row['State'] = 'not enabled'; $row['Note'] = 'No diagnostic setting sends this rule''s Log Errors anywhere: its ingestion and transformation errors are not recorded.' }
+        }
+        $rows.Add([pscustomobject]$row)
+    }
+    $real = $rows.Count
+    $dst = [string]$script:Areas['dcrs'].status
+    if ($real -eq 0) {
+        if ($dst -ne 'ok') { $rows.Add((New-StateRow $cols 'not readable' "The data collection rule list could not be read (dcrs: $dst), so no rule's error logging was checked.")) }
+        else { $rows.Add((New-StateRow $cols 'none' 'No data collection rule is visible in the searched subscriptions.')) }
+    }
+    $status = $(if ($real -eq 0) { $(if ($dst -eq 'ok') { 'ok' } else { 'failed' }) } elseif ($st -notcontains 'ok' -and $st -notcontains 'partial') { 'failed' } elseif ($st -contains 'failed' -or $st -contains 'partial' -or $dst -ne 'ok') { 'partial' } else { 'ok' })
+    [void](Write-InventoryCsv 'dcr_error_logging.csv' $cols $rows)
+    $toHere = @($rows | Where-Object { $_.State -eq 'to this workspace' }).Count
+    Set-Area 'dcr_error_logging' $status $real 'dcr_error_logging.csv' ("Error-log diagnostic setting (category LogErrors, or allLogs) of every data collection rule listed: {0} of {1} send error logs to this workspace; {2} not checked (cap {3}). ErrorsLast7Days counts DCRLogErrors rows in this workspace; it is blank where the rule's errors are not sent here, so a blank is unknown, not 0." -f $toHere, $real, $notChecked, $cap)
+}
+
+Invoke-Area 'dedicated_clusters' {
+    $cols = 'State', 'ClusterName', 'LinkedToThisWorkspace', 'Source', 'SkuName', 'CommitmentGBPerDay', 'BillingType', 'CustomerManagedKey', 'AvailabilityZones', 'AssociatedWorkspaceCount', 'AssociatedWorkspaces', 'ProvisioningState', 'Location', 'SubscriptionId', 'ResourceGroup', 'ClusterId', 'Note'
+    $link = [string](Get-Prop $ws 'properties.features.clusterResourceId')
+    $q = @'
+resources
+| where type =~ 'microsoft.operationalinsights/clusters'
+| project id, name, subscriptionId, resourceGroup, location,
+          skuName = tostring(sku.name), capacity = tostring(sku.capacity),
+          billingType = tostring(properties.billingType),
+          customerManagedKey = isnotempty(tostring(properties.keyVaultProperties.keyVaultUri)),
+          availabilityZones = tostring(properties.isAvailabilityZonesEnabled),
+          associatedWorkspaces = properties.associatedWorkspaces,
+          provisioningState = tostring(properties.provisioningState)
+'@
+    $g = Invoke-Graph -Area 'dedicated_clusters' -Query $q -Subscriptions $graphSubs
+    $found = [ordered]@{}
+    foreach ($c in $g.Rows) {
+        $found[([string](Get-Prop $c 'id')).ToLowerInvariant()] = @{ Id = Get-Prop $c 'id'; Name = Get-Prop $c 'name'; Location = Get-Prop $c 'location'; Sku = Get-Prop $c 'skuName'
+            Capacity = Get-Prop $c 'capacity'; Billing = Get-Prop $c 'billingType'; Cmk = Get-Prop $c 'customerManagedKey'; Az = Get-Prop $c 'availabilityZones'
+            Assoc = @(Get-Prop $c 'associatedWorkspaces'); Prov = Get-Prop $c 'provisioningState'; Source = 'Resource Graph'; State = 'found'; Note = '' }
+    }
+    $armStatus = 'ok'
+    if ($link) {
+        $k = $link.ToLowerInvariant()
+        $r = Get-ArmObject -Url "$Arm$($link)?api-version=$($Api.Clusters)" -Area 'dedicated_clusters' -Role $RoleHint.Workspace
+        if ($r.Status -eq 'ok') {
+            $x = $r.Item
+            $found[$k] = @{ Id = Get-Prop $x 'id'; Name = Get-Prop $x 'name'; Location = Get-Prop $x 'location'; Sku = Get-Prop $x 'sku.name'; Capacity = Get-Prop $x 'sku.capacity'
+                Billing = Get-Prop $x 'properties.billingType'; Cmk = [bool](Get-Prop $x 'properties.keyVaultProperties.keyVaultUri'); Az = Get-Prop $x 'properties.isAvailabilityZonesEnabled'
+                Assoc = @(Get-Prop $x 'properties.associatedWorkspaces'); Prov = Get-Prop $x 'properties.provisioningState'
+                Source = $(if ($found.Contains($k)) { 'workspace link; Resource Graph' } else { 'workspace link' }); State = 'found'; Note = '' }
+        } else {
+            $armStatus = 'failed'
+            if ($found.Contains($k)) { $found[$k]['Source'] = 'workspace link; Resource Graph'; $found[$k]['Note'] = "Values from Resource Graph: the cluster GET failed ($($r.Class))." }
+            else {
+                $found[$k] = @{ Id = $link; Name = $link.Split('/')[-1]; Assoc = @(); Source = 'workspace link'; State = 'not readable'
+                    Note = "The workspace is linked to this cluster (features.clusterResourceId), but the cluster could not be read ($($r.Class)); see read_errors.csv." }
+            }
+        }
+    }
+    $wsLower = $WsId.ToLowerInvariant()
+    $rows = [System.Collections.Generic.List[object]]::new()
+    foreach ($e in $found.Values) {
+        $assoc = @($e['Assoc'] | Where-Object { $null -ne $_ })
+        $assocIds = @($assoc | ForEach-Object { ([string](Get-Prop $_ 'resourceId')).ToLowerInvariant() })
+        $cid = [string]$e['Id']; $parts = $cid.Split('/')
+        $rows.Add([pscustomobject][ordered]@{
+            State = $e['State']; ClusterName = $e['Name']
+            LinkedToThisWorkspace = [bool](($link -and $link.ToLowerInvariant() -eq $cid.ToLowerInvariant()) -or ($assocIds -contains $wsLower))
+            Source = $e['Source']; SkuName = $e['Sku']; CommitmentGBPerDay = $e['Capacity']; BillingType = $e['Billing']; CustomerManagedKey = $e['Cmk']
+            AvailabilityZones = $e['Az']; AssociatedWorkspaceCount = $(if ($e['State'] -eq 'found') { $assoc.Count } else { $null })
+            AssociatedWorkspaces = (@($assoc | ForEach-Object { $n = Get-Prop $_ 'workspaceName'; if ($n) { $n } else { Get-Prop $_ 'resourceId' } }) -join ';')
+            ProvisioningState = $e['Prov']; Location = $e['Location']
+            SubscriptionId = $(if ($parts.Count -ge 3) { $parts[2] } else { '' }); ResourceGroup = $(if ($parts.Count -ge 5) { $parts[4] } else { '' })
+            ClusterId = $cid; Note = $e['Note']
+        })
+    }
+    $real = @($rows | Where-Object { $_.State -eq 'found' }).Count
+    if ($rows.Count -eq 0) {
+        if ($g.Status -eq 'failed') { $rows.Add((New-StateRow $cols 'not readable' "Resource Graph could not be read ($($g.Class)) and the workspace names no cluster, so whether a cluster exists is unknown.")) }
+        elseif ($script:wsStatus -ne 'ok') { $rows.Add((New-StateRow $cols 'not readable' 'The workspace could not be read, so its cluster link is unknown. No cluster is visible in Resource Graph in the searched subscriptions.')) }
+        else { $rows.Add((New-StateRow $cols 'none' 'This workspace is not linked to a dedicated cluster (features.clusterResourceId is empty), and no cluster is visible in the searched subscriptions.')) }
+    }
+    $sts = @($g.Status)
+    if ($link) { $sts += $armStatus }
+    $status = $(if ($sts -notcontains 'ok' -and $sts -notcontains 'partial') { 'failed' } elseif ($sts -contains 'failed' -or $sts -contains 'partial') { 'partial' } else { 'ok' })
+    [void](Write-InventoryCsv 'dedicated_clusters.csv' $cols $rows)
+    Set-Area 'dedicated_clusters' $status $real 'dedicated_clusters.csv' ("Log Analytics dedicated clusters: the one this workspace links to ({0}) read by GET, and every cluster Resource Graph shows. CommitmentGBPerDay is sku.capacity; CustomerManagedKey is whether keyVaultProperties are set (the key itself is not written). {1}" -f $(if ($link) { $link.Split('/')[-1] } else { 'none' }), $g.Note)
+}
+
+Invoke-Area 'workspace_transforms' {
+    $cols = 'State', 'DcrName', 'TableName', 'InputStream', 'OutputStream', 'HasTransform', 'TransformKql', 'DestinationIsThisWorkspace', 'IsWorkspaceDefaultDcr', 'Location', 'DcrId', 'Note'
+    $q = @'
+resources
+| where type =~ 'microsoft.insights/datacollectionrules' and kind =~ 'WorkspaceTransforms'
+| project id, name, subscriptionId, resourceGroup, location, kind, properties
+'@
+    $g = Invoke-Graph -Area 'workspace_transforms' -Query $q -Subscriptions $graphSubs
+    $wsLower = $WsId.ToLowerInvariant()
+    $defaultId = [string](Get-Prop $ws 'properties.defaultDataCollectionRuleResourceId')
+    $rows = [System.Collections.Generic.List[object]]::new()
+    $other = 0; $defaultSeen = $false
+    foreach ($d in $g.Rows) {
+        if ([string](Get-Prop $d 'kind') -ne 'WorkspaceTransforms') { continue }   # the query filters on kind already; this keeps the file right if it did not
+        $id = [string](Get-Prop $d 'id')
+        $p = Get-Prop $d 'properties'
+        $dests = @(@(Get-Prop $p 'destinations.logAnalytics') | Where-Object { $null -ne $_ } | ForEach-Object { ([string](Get-Prop $_ 'workspaceResourceId')).ToLowerInvariant() })
+        $toHere = ($dests -contains $wsLower)
+        $isDefault = [bool]($defaultId -and $id.ToLowerInvariant() -eq $defaultId.ToLowerInvariant())
+        if ($isDefault) { $defaultSeen = $true }
+        if (-not $toHere -and -not $isDefault) { $other++; continue }
+        $n = 0
+        foreach ($f in @(Get-Prop $p 'dataFlows')) {
+            if ($null -eq $f) { continue }
+            $out = [string](Get-Prop $f 'outputStream'); $tk = [string](Get-Prop $f 'transformKql')
+            foreach ($s in @(Get-Prop $f 'streams')) {
+                if ($null -eq $s) { continue }
+                $n++
+                $rows.Add([pscustomobject][ordered]@{ State = 'found'; DcrName = Get-Prop $d 'name'; TableName = (Get-TableFromStream $(if ($out) { $out } else { [string]$s }))
+                    InputStream = $s; OutputStream = $out; HasTransform = [bool]($tk -and $tk.Trim() -ne 'source'); TransformKql = $tk
+                    DestinationIsThisWorkspace = $toHere; IsWorkspaceDefaultDcr = $isDefault; Location = Get-Prop $d 'location'; DcrId = $id; Note = '' })
+            }
+        }
+        if ($n -eq 0) {
+            $r = New-StateRow $cols 'found' 'This workspace transformation DCR has no dataflows.'
+            $r.DcrName = Get-Prop $d 'name'; $r.DestinationIsThisWorkspace = $toHere; $r.IsWorkspaceDefaultDcr = $isDefault; $r.DcrId = $id
+            $rows.Add($r)
+        }
+    }
+    $real = $rows.Count
+    $status = $g.Status
+    if ($defaultId -and -not $defaultSeen) {
+        $r = New-StateRow $cols 'not readable' 'The workspace names this DCR as its workspace transformation DCR (defaultDataCollectionRuleResourceId), but Resource Graph did not return it: it is in a subscription that was not searched, or this identity cannot read it.'
+        $r.DcrId = $defaultId; $r.IsWorkspaceDefaultDcr = $true
+        $rows.Add($r)
+        if ($status -eq 'ok') { $status = 'partial' }
+    }
+    if ($rows.Count -eq 0) {
+        if ($g.Status -eq 'failed') { $rows.Add((New-StateRow $cols 'not readable' "Resource Graph could not be read ($($g.Class)); see read_errors.csv.")) }
+        else { $rows.Add((New-StateRow $cols 'none' ("No workspace transformation DCR targets this workspace, and the workspace names none (defaultDataCollectionRuleResourceId is empty). {0} visible for other workspaces." -f $other))) }
+    }
+    [void](Write-InventoryCsv 'workspace_transforms.csv' $cols $rows)
+    Set-Area 'workspace_transforms' $status $real 'workspace_transforms.csv' ("Workspace transformation DCRs (kind WorkspaceTransforms) whose destination is this workspace or that the workspace names as its default, one row per table they transform; {0} more target other workspaces. $($g.Note)" -f $other)
+}
+
+Invoke-Area 'split_tables' {
+    $cols = 'State', 'TableName', 'SourceTable', 'SourceTableListed', 'Plan', 'HasDataInWindow', 'BillableGB', 'LastUsageRecordUtc', 'Note'
+    $listed = @{}
+    foreach ($t in $script:tableRows) { $listed[[string]$t.TableName] = $true }
+    $rows = @(foreach ($t in $script:tableRows) {
+        $n = [string]$t.TableName
+        if ($n -notlike '*_SPLT') { continue }
+        $src = $n.Substring(0, $n.Length - 5)
+        [pscustomobject][ordered]@{ State = 'found'; TableName = $n; SourceTable = $src; SourceTableListed = $listed.ContainsKey($src); Plan = $t.Plan
+            HasDataInWindow = $t.HasDataInWindow; BillableGB = $t.BillableGB; LastUsageRecordUtc = $t.LastUsageRecordUtc; Note = '' }
+    })
+    $real = $rows.Count
+    $lst = [string]$script:tablesListStatus
+    if ($real -eq 0) {
+        if ($lst -ne 'ok') { $rows = @(New-StateRow $cols 'not readable' "The table list could not be read completely (Tables API: $lst), so a split table may be missing from this file.") }
+        else { $rows = @(New-StateRow $cols 'none' 'No table name ends in _SPLT: no Microsoft Sentinel split rule has created a data lake table in this workspace.') }
+    }
+    [void](Write-InventoryCsv 'split_tables.csv' $cols $rows)
+    Set-Area 'split_tables' $(if ($lst -eq 'ok') { 'ok' } elseif ($real -gt 0) { 'partial' } else { 'failed' }) $real 'split_tables.csv' 'Tables whose name ends in _SPLT: the data lake half of a Microsoft Sentinel split rule. Rules and queries that name the original table do not see these rows.'
+}
+
+Invoke-Area 'sentinel_scope_tables' {
+    $cols = 'State', 'TableName', 'Plan', 'TableSubType', 'HasDataInWindow', 'ColumnType', 'ColumnSource', 'Note'
+    $hasData = @{}
+    foreach ($t in $script:tableRows) { $hasData[[string]$t.TableName] = [bool]$t.HasDataInWindow }
+    $rows = [System.Collections.Generic.List[object]]::new()
+    $fromList = 0; $fromGet = 0; $getFailed = 0; $skipped = 0; $cap = 100
+    foreach ($t in $script:tableItems) {
+        $name = [string](Get-Prop $t 'name')
+        $schema = Get-Prop $t 'properties.schema'
+        $colsIn = @(@(Get-Prop $schema 'columns') + @(Get-Prop $schema 'standardColumns') | Where-Object { $null -ne $_ })
+        $src = 'Tables - List'
+        if ($colsIn.Count -eq 0) {
+            # The list response carries each table's columns; only a table it returned without any is read on its own.
+            if (-not $hasData[$name] -or $fromGet -ge $cap) { $skipped++; continue }
+            $fromGet++
+            $r = Get-ArmObject -Url "$Arm$WsPath/tables/$($name)?api-version=$($Api.OperationalInsights)" -Area 'sentinel_scope_tables' -Role $RoleHint.Workspace
+            if ($r.Status -ne 'ok') { $getFailed++; continue }
+            $schema = Get-Prop $r.Item 'properties.schema'
+            $colsIn = @(@(Get-Prop $schema 'columns') + @(Get-Prop $schema 'standardColumns') | Where-Object { $null -ne $_ })
+            $src = 'Tables - Get'
+        } else { $fromList++ }
+        $hit = @($colsIn | Where-Object { [string](Get-Prop $_ 'name') -eq 'SentinelScope_CF' })
+        if ($hit.Count -gt 0) {
+            $rows.Add([pscustomobject][ordered]@{ State = 'found'; TableName = $name; Plan = Get-Prop $t 'properties.plan'; TableSubType = Get-Prop $schema 'tableSubType'
+                HasDataInWindow = [bool]$hasData[$name]; ColumnType = Get-Prop $hit[0] 'type'; ColumnSource = $src; Note = '' })
+        }
+    }
+    $real = $rows.Count
+    $lst = [string]$script:tablesListStatus
+    $how = "Checked {0} tables from the Tables list response (it carries each table's columns), {1} with a per-table GET ({2} failed); {3} returned without columns and without data in the window were not checked." -f $fromList, $fromGet, $getFailed, $skipped
+    if ($real -eq 0) {
+        if ($lst -ne 'ok' -and $fromList -eq 0) { $rows.Add((New-StateRow $cols 'not readable' "The table list could not be read (Tables API: $lst), so no table schema was checked.")) }
+        else { $rows.Add((New-StateRow $cols 'none' "No table has a SentinelScope_CF column, so no table is set up for Microsoft Sentinel scoping (row-level access in the Defender portal). $how")) }
+    }
+    [void](Write-InventoryCsv 'sentinel_scope_tables.csv' $cols $rows)
+    $status = $(if ($lst -eq 'failed' -and $fromList -eq 0) { 'failed' } elseif ($lst -ne 'ok' -or $getFailed -gt 0) { 'partial' } else { 'ok' })
+    Set-Area 'sentinel_scope_tables' $status $real 'sentinel_scope_tables.csv' "Tables whose schema has the SentinelScope_CF column that Microsoft Sentinel scoping tags rows with. $how"
+}
+
+Invoke-Area 'lighthouse' {
+    $cols = 'State', 'SubscriptionId', 'ManagedByTenantId', 'ManagedByTenantName', 'OfferName', 'Roles', 'EligibleRoles', 'ProvisioningState', 'AssignmentId', 'Note'
+    $rows = [System.Collections.Generic.List[object]]::new(); $st = @(); $real = 0
+    $roleNames = @{}
+    $roleName = {
+        param($sub, $guid)
+        $k = ([string]$guid).ToLowerInvariant()
+        if (-not $k) { return '' }
+        if (-not $roleNames.ContainsKey($k)) {
+            $r = Get-ArmObject -Url "$Arm/subscriptions/$sub/providers/Microsoft.Authorization/roleDefinitions/$($k)?api-version=$($Api.Authorization)" -Area 'lighthouse (role names)' -Role $RoleHint.Subs
+            $roleNames[$k] = $(if ($r.Status -eq 'ok' -and (Get-Prop $r.Item 'properties.roleName')) { [string](Get-Prop $r.Item 'properties.roleName') } else { $k })
+        }
+        return $roleNames[$k]
+    }
+    $roleText = {
+        param($sub, $auths)
+        $names = @(foreach ($a in @($auths)) { if ($null -ne $a) { & $roleName $sub (Get-Prop $a 'roleDefinitionId') } })
+        return (@($names | Where-Object { $_ } | Group-Object | Sort-Object Name | ForEach-Object { if ($_.Count -gt 1) { '{0} x{1}' -f $_.Name, $_.Count } else { $_.Name } }) -join '; ')
+    }
+    $subs = @($graphSubs | Select-Object -First 50)
+    foreach ($sub in $subs) {
+        $l = Get-ArmList -Url "$Arm/subscriptions/$sub/providers/Microsoft.ManagedServices/registrationAssignments?api-version=$($Api.ManagedServices)&`$expandRegistrationDefinition=true" -Area 'lighthouse' -Role $RoleHint.Subs
+        $st += $l.Status
+        if ($l.Status -eq 'failed') { $r = New-StateRow $cols 'not readable' "Delegations could not be listed ($($l.Class)); see read_errors.csv."; $r.SubscriptionId = $sub; $rows.Add($r); continue }
+        if ($l.Items.Count -eq 0) { $r = New-StateRow $cols 'none' 'No Azure Lighthouse delegation on this subscription.'; $r.SubscriptionId = $sub; $rows.Add($r); continue }
+        foreach ($a in $l.Items) {
+            $d = Get-Prop $a 'properties.registrationDefinition.properties'
+            $rows.Add([pscustomobject][ordered]@{
+                State = 'delegated'; SubscriptionId = $sub; ManagedByTenantId = Get-Prop $d 'managedByTenantId'; ManagedByTenantName = Get-Prop $d 'managedByTenantName'
+                OfferName = Get-Prop $d 'registrationDefinitionName'; Roles = (& $roleText $sub (Get-Prop $d 'authorizations')); EligibleRoles = (& $roleText $sub (Get-Prop $d 'eligibleAuthorizations'))
+                ProvisioningState = Get-Prop $a 'properties.provisioningState'; AssignmentId = Get-Prop $a 'id'
+                Note = $(if ($d) { '' } else { 'The registration definition was not expanded, so the managing tenant and roles are unknown.' })
+            })
+            $real++
+        }
+    }
+    if ($subs.Count -eq 0) { $rows.Add((New-StateRow $cols 'not readable' 'No subscription to search.')) }
+    $status = $(if ($st.Count -eq 0 -or ($st -notcontains 'ok' -and $st -notcontains 'partial')) { 'failed' } elseif ($st -contains 'failed' -or $st -contains 'partial') { 'partial' } else { 'ok' })
+    [void](Write-InventoryCsv 'lighthouse.csv' $cols $rows)
+    Set-Area 'lighthouse' $status $real 'lighthouse.csv' 'Azure Lighthouse delegations on each searched subscription (first 50): the managing tenant and the roles it holds (by role name where the role definition could be read). Principal names are not written. Read at subscription scope; whether delegations of a single resource group appear there could not be verified.'
+}
+
+Invoke-Area 'workspace_manager' {
+    $cols = 'State', 'ConfigurationName', 'Mode', 'MemberName', 'TargetWorkspaceResourceId', 'TargetWorkspaceTenantId', 'Note'
+    $portal = 'Workspace manager is an Azure portal feature in preview. For a workspace onboarded to the Microsoft Defender portal, Microsoft points to Microsoft Defender multitenant management instead.'
+    $errBefore = $script:Errors.Count
+    $l = Get-ArmList -Url "$SiPath/workspaceManagerConfigurations?api-version=$($Api.WorkspaceManager)" -Area 'workspace_manager' -Role $RoleHint.Sentinel
+    $status = $l.Status
+    if ($l.Status -eq 'failed' -and $l.Class -eq '404') {
+        # Not found here means no workspace manager on this workspace, not a failed read: drop the error just recorded.
+        for ($i = $script:Errors.Count - 1; $i -ge $errBefore; $i--) { if ($script:Errors[$i].Area -eq 'workspace_manager') { $script:Errors.RemoveAt($i) } }
+        $status = 'ok'
+    }
+    $rows = [System.Collections.Generic.List[object]]::new(); $real = 0
+    foreach ($c in $l.Items) {
+        $rows.Add([pscustomobject][ordered]@{ State = 'configured'; ConfigurationName = Get-Prop $c 'name'; Mode = Get-Prop $c 'properties.mode'; MemberName = ''
+            TargetWorkspaceResourceId = ''; TargetWorkspaceTenantId = ''; Note = $portal })
+        $real++
+    }
+    # Members answer 400 ("not enabled") when no configuration is on, so they are read only for an enabled one.
+    if (@($l.Items | Where-Object { [string](Get-Prop $_ 'properties.mode') -eq 'Enabled' }).Count -gt 0) {
+        $m = Get-ArmList -Url "$SiPath/workspaceManagerMembers?api-version=$($Api.WorkspaceManager)" -Area 'workspace_manager (members)' -Role $RoleHint.Sentinel
+        if ($m.Status -ne 'ok') { $status = 'partial' }
+        foreach ($x in $m.Items) {
+            $rows.Add([pscustomobject][ordered]@{ State = 'member'; ConfigurationName = ''; Mode = ''; MemberName = Get-Prop $x 'name'
+                TargetWorkspaceResourceId = Get-Prop $x 'properties.targetWorkspaceResourceId'; TargetWorkspaceTenantId = Get-Prop $x 'properties.targetWorkspaceTenantId'; Note = '' })
+            $real++
+        }
+    }
+    if ($real -eq 0) {
+        if ($status -eq 'failed') { $rows.Add((New-StateRow $cols 'not readable' "Workspace manager could not be read ($($l.Class)); see read_errors.csv. $portal")) }
+        else { $rows.Add((New-StateRow $cols 'none' "No workspace manager configuration on this workspace: it is not a workspace manager parent. Whether another workspace manages this one is not visible from here. $portal")) }
+    }
+    [void](Write-InventoryCsv 'workspace_manager.csv' $cols $rows)
+    Set-Area 'workspace_manager' $status $real 'workspace_manager.csv' "Workspace manager configured on this workspace, and its member workspaces. $portal"
+}
+
+Invoke-Area 'logic_apps_standard' {
+    $cols = 'State', 'Name', 'Kind', 'AppState', 'SubscriptionId', 'ResourceGroup', 'Location', 'Id', 'Note'
+    $q = @'
+resources
+| where type =~ 'microsoft.web/sites' and kind contains 'workflowapp'
+| project id, name, kind, state = tostring(properties.state), subscriptionId, resourceGroup, location
+'@
+    $g = Invoke-Graph -Area 'logic_apps_standard' -Query $q -Subscriptions $graphSubs
+    $rows = @(foreach ($x in $g.Rows) {
+        [pscustomobject][ordered]@{ State = 'found'; Name = Get-Prop $x 'name'; Kind = Get-Prop $x 'kind'; AppState = Get-Prop $x 'state'; SubscriptionId = Get-Prop $x 'subscriptionId'
+            ResourceGroup = Get-Prop $x 'resourceGroup'; Location = Get-Prop $x 'location'; Id = Get-Prop $x 'id'; Note = '' }
+    })
+    $real = $rows.Count
+    if ($real -eq 0) {
+        if ($g.Status -eq 'failed') { $rows = @(New-StateRow $cols 'not readable' "Resource Graph could not be read ($($g.Class)); see read_errors.csv.") }
+        else { $rows = @(New-StateRow $cols 'none' 'No Standard (single-tenant) Logic App in the searched subscriptions.') }
+    }
+    [void](Write-InventoryCsv 'logic_apps_standard.csv' $cols $rows)
+    Set-Area 'logic_apps_standard' $g.Status $real 'logic_apps_standard.csv' "Standard (single-tenant) Logic Apps in the searched subscriptions, beside the Consumption playbooks in playbooks.csv. Every Standard app is listed: their workflows and triggers are not read, so this does not say which ones Microsoft Sentinel runs. $($g.Note)"
 }
 
 # ---------------------------------------------------------------------------------------------

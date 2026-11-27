@@ -1,0 +1,373 @@
+{
+  "workspace_customer_id_prefix": "568ef2d8",
+  "native": [
+    "okta",
+    "crowdstrike-hosts",
+    "csl-cef",
+    "csl-acs",
+    "syslog",
+    "aws-cloudtrail",
+    "asim-alert",
+    "asim-dhcp",
+    "asim-user-management"
+  ],
+  "cases": [
+    {
+      "rule": "data-stopped",
+      "pinned_now": "2026-11-23T14:53:30Z",
+      "expect": "positive",
+      "ok": true,
+      "rows": 4,
+      "sample": [
+        {
+          "Events": "5833",
+          "LastSeen": "2026-11-23T11:24:26.7774214Z",
+          "Product": "Cloudtrail",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "AWS / Cloudtrail",
+          "SourceTable": "AbstractEventLogs_CL",
+          "Vendor": "AWS"
+        },
+        {
+          "Events": "11861",
+          "LastSeen": "2026-11-23T11:24:26.1376132Z",
+          "Product": "Cloudtrail",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "AWS / Cloudtrail",
+          "SourceTable": "ASimAuthenticationEventLogs",
+          "Vendor": "AWS"
+        },
+        {
+          "Events": "136036",
+          "LastSeen": "2026-11-23T11:24:31.1957938Z",
+          "Product": "Cloudtrail",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "AWS / Cloudtrail",
+          "SourceTable": "ASimAuditEventLogs",
+          "Vendor": "AWS"
+        },
+        {
+          "Events": "5913",
+          "LastSeen": "2026-11-23T11:24:26.3467464Z",
+          "Product": "Cloudtrail",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "AWS / Cloudtrail",
+          "SourceTable": "ASimUserManagementActivityLogs",
+          "Vendor": "AWS"
+        }
+      ],
+      "error": ""
+    },
+    {
+      "rule": "data-stopped",
+      "pinned_now": "2026-11-26T04:35:00Z",
+      "expect": "positive",
+      "ok": true,
+      "rows": 47,
+      "sample": [
+        {
+          "Events": "501",
+          "LastSeen": "2026-11-26T01:03:50.8261674Z",
+          "Product": "Graph API",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "Microsoft / Graph API",
+          "SourceTable": "AbstractEventLogs_CL",
+          "Vendor": "Microsoft"
+        },
+        {
+          "Events": "3619",
+          "LastSeen": "2026-11-26T01:03:50.8262725Z",
+          "Product": "Windows",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "Microsoft / Windows",
+          "SourceTable": "AbstractEventLogs_CL",
+          "Vendor": "Microsoft"
+        },
+        {
+          "Events": "733",
+          "LastSeen": "2026-11-26T01:03:50.8262725Z",
+          "Product": "Router",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "Cisco / Router",
+          "SourceTable": "AbstractEventLogs_CL",
+          "Vendor": "Cisco"
+        },
+        {
+          "Events": "134",
+          "LastSeen": "2026-11-26T01:03:50.8261674Z",
+          "Product": "Falcon Data Replicator",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "Crowdstrike / Falcon Data Replicator",
+          "SourceTable": "AbstractEventLogs_CL",
+          "Vendor": "Crowdstrike"
+        },
+        {
+          "Events": "32",
+          "LastSeen": "2026-11-26T01:03:50.8261674Z",
+          "Product": "Umbrella",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "Cisco / Umbrella",
+          "SourceTable": "AbstractEventLogs_CL",
+          "Vendor": "Cisco"
+        },
+        {
+          "Events": "261",
+          "LastSeen": "2026-11-26T01:03:50.8262725Z",
+          "Product": "Falcon",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "Crowdstrike / Falcon",
+          "SourceTable": "AbstractEventLogs_CL",
+          "Vendor": "Crowdstrike"
+        },
+        {
+          "Events": "148",
+          "LastSeen": "2026-11-26T01:03:50.8262725Z",
+          "Product": "Office 365",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "Microsoft / Office 365",
+          "SourceTable": "AbstractEventLogs_CL",
+          "Vendor": "Microsoft"
+        },
+        {
+          "Events": "1588",
+          "LastSeen": "2026-11-26T01:03:53.7007617Z",
+          "Product": "sshd",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "Syslog / sshd",
+          "SourceTable": "Syslog",
+          "Vendor": "Syslog"
+        }
+      ],
+      "error": ""
+    },
+    {
+      "rule": "data-stopped",
+      "pinned_now": "2026-11-25T23:00:00Z",
+      "expect": "any",
+      "ok": true,
+      "rows": 4,
+      "sample": [
+        {
+          "Events": "56",
+          "LastSeen": "2026-11-25T19:18:41.6135078Z",
+          "Product": "Fortigate",
+          "QuietHours": "3.7",
+          "SentinelScope_CF": "",
+          "Source": "Fortinet / Fortigate",
+          "SourceTable": "AbstractEventLogs_CL",
+          "Vendor": "Fortinet"
+        },
+        {
+          "Events": "40",
+          "LastSeen": "2026-11-25T19:18:41.6135078Z",
+          "Product": "NIOS",
+          "QuietHours": "3.7",
+          "SentinelScope_CF": "",
+          "Source": "Infoblox / NIOS",
+          "SourceTable": "AbstractEventLogs_CL",
+          "Vendor": "Infoblox"
+        },
+        {
+          "Events": "20",
+          "LastSeen": "2026-11-25T19:18:41.6135078Z",
+          "Product": "Squid Proxy",
+          "QuietHours": "3.7",
+          "SentinelScope_CF": "",
+          "Source": "Squid / Squid Proxy",
+          "SourceTable": "AbstractEventLogs_CL",
+          "Vendor": "Squid"
+        },
+        {
+          "Events": "40",
+          "LastSeen": "2026-11-25T19:18:41.6135078Z",
+          "Product": "Syslog",
+          "QuietHours": "3.7",
+          "SentinelScope_CF": "",
+          "Source": "Linux / Syslog",
+          "SourceTable": "AbstractEventLogs_CL",
+          "Vendor": "Linux"
+        }
+      ],
+      "error": ""
+    },
+    {
+      "rule": "data-stopped",
+      "pinned_now": "2026-11-25T21:00:00Z",
+      "expect": "negative",
+      "ok": true,
+      "rows": 0,
+      "sample": [],
+      "error": ""
+    },
+    {
+      "rule": "data-stopped",
+      "pinned_now": "2026-11-26T06:30:00Z",
+      "expect": "negative",
+      "ok": true,
+      "rows": 0,
+      "sample": [],
+      "error": ""
+    },
+    {
+      "rule": "data-stopped",
+      "pinned_now": "now",
+      "expect": "negative",
+      "ok": true,
+      "rows": 0,
+      "sample": [],
+      "error": ""
+    },
+    {
+      "rule": "new-source",
+      "pinned_now": "2026-11-25T19:48:00Z",
+      "expect": "positive",
+      "ok": true,
+      "rows": 35,
+      "sample": [
+        {
+          "Events": "2087",
+          "FirstArrived": "2026-11-25T19:16:40.5351827Z",
+          "Product": "Okta",
+          "SentinelScope_CF": "",
+          "Source": "Okta / Okta",
+          "Tables": "OktaV2_CL",
+          "Vendor": "Okta"
+        },
+        {
+          "Events": "1296",
+          "FirstArrived": "2026-11-25T19:16:40.5970748Z",
+          "Product": "Graph API",
+          "SentinelScope_CF": "",
+          "Source": "Microsoft / Graph API",
+          "Tables": "AbstractEventLogs_CL, ASimAuthenticationEventLogs, ASimAuditEventLogs",
+          "Vendor": "Microsoft"
+        },
+        {
+          "Events": "5730",
+          "FirstArrived": "2026-11-25T19:16:40.5970748Z",
+          "Product": "Windows",
+          "SentinelScope_CF": "",
+          "Source": "Microsoft / Windows",
+          "Tables": "AbstractEventLogs_CL, ASimProcessEventLogs, ASimAuthenticationEventLogs",
+          "Vendor": "Microsoft"
+        },
+        {
+          "Events": "1543",
+          "FirstArrived": "2026-11-25T19:16:40.4985055Z",
+          "Product": "Router",
+          "SentinelScope_CF": "",
+          "Source": "Cisco / Router",
+          "Tables": "AbstractEventLogs_CL, ASimNetworkSessionLogs",
+          "Vendor": "Cisco"
+        },
+        {
+          "Events": "2084",
+          "FirstArrived": "2026-11-25T19:16:40.5970748Z",
+          "Product": "Falcon Data Replicator",
+          "SentinelScope_CF": "",
+          "Source": "Crowdstrike / Falcon Data Replicator",
+          "Tables": "AbstractEventLogs_CL, ASimProcessEventLogs, ASimAuthenticationEventLogs",
+          "Vendor": "Crowdstrike"
+        },
+        {
+          "Events": "771",
+          "FirstArrived": "2026-11-25T19:16:40.4985055Z",
+          "Product": "Umbrella",
+          "SentinelScope_CF": "",
+          "Source": "Cisco / Umbrella",
+          "Tables": "AbstractEventLogs_CL, ASimDnsActivityLogs, ASimNetworkSessionLogs, ASimWebSessionLogs",
+          "Vendor": "Cisco"
+        },
+        {
+          "Events": "450",
+          "FirstArrived": "2026-11-25T19:16:40.5970748Z",
+          "Product": "Falcon",
+          "SentinelScope_CF": "",
+          "Source": "Crowdstrike / Falcon",
+          "Tables": "AbstractEventLogs_CL, ASimNetworkSessionLogs, ASimAuthenticationEventLogs, ASimAuditEventLogs",
+          "Vendor": "Crowdstrike"
+        },
+        {
+          "Events": "2085",
+          "FirstArrived": "2026-11-25T19:16:40.5970748Z",
+          "Product": "Office 365",
+          "SentinelScope_CF": "",
+          "Source": "Microsoft / Office 365",
+          "Tables": "AbstractEventLogs_CL, ASimAuthenticationEventLogs",
+          "Vendor": "Microsoft"
+        }
+      ],
+      "error": ""
+    },
+    {
+      "rule": "new-source",
+      "pinned_now": "2026-11-25T23:00:00Z",
+      "expect": "negative",
+      "ok": true,
+      "rows": 0,
+      "sample": [],
+      "error": ""
+    },
+    {
+      "rule": "new-source",
+      "pinned_now": "now",
+      "expect": "negative",
+      "ok": true,
+      "rows": 0,
+      "sample": [],
+      "error": ""
+    },
+    {
+      "rule": "ingestion-errors",
+      "pinned_now": "now",
+      "expect": "any",
+      "ok": true,
+      "rows": 0,
+      "sample": [],
+      "error": ""
+    },
+    {
+      "rule": "table-only",
+      "pinned_now": "2026-11-26T01:10:00Z",
+      "expect": "any",
+      "ok": true,
+      "rows": 3,
+      "sample": [
+        {
+          "Categories": "host",
+          "Events": "40",
+          "LikelyAsimTable": "no ASIM table suggested",
+          "Product": "Syslog",
+          "Vendor": "Linux"
+        },
+        {
+          "Categories": "threat",
+          "Events": "7",
+          "LikelyAsimTable": "no ASIM table suggested",
+          "Product": "Firewall",
+          "Vendor": "PaloAltoNetworks"
+        },
+        {
+          "Categories": "web",
+          "Events": "2",
+          "LikelyAsimTable": "ASimWebSessionLogs",
+          "Product": "Check Point",
+          "Vendor": "Check Point"
+        }
+      ],
+      "error": ""
+    }
+  ]
+}

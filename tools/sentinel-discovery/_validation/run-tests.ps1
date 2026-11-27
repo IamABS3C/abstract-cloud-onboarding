@@ -24,7 +24,10 @@ $expectedFiles = 'workspace.csv', 'subscriptions_in_scope.csv', 'workspaces_visi
     'data_connectors.csv', 'data_connector_definitions.csv', 'data_connector_templates.csv', 'connector_health.csv', 'content_hub_solutions.csv',
     'dcr_dataflows.csv', 'dcr_datasources.csv', 'dces.csv', 'dcr_associations.csv', 'agents.csv', 'cef_senders.csv', 'syslog_senders.csv',
     'analytic_rules.csv', 'rule_table_map.csv', 'analytic_rule_health.csv', 'read_errors.csv', 'summary.json',
-    'workspace_functions.csv', 'content_table_map.csv', 'sentinel_settings.csv', 'data_exports.csv', 'watchlists.csv', 'automation_rules.csv', 'table_profile.csv', 'benefits_used.csv', 'soc_recommendations.csv', 'summary_rules.csv', 'workbooks.csv', 'playbooks.csv', 'licenses.csv', 'tenant_settings.csv', 'caller_permissions.csv', 'locks.csv', 'defender_plans.csv', 'private_link_scopes.csv', 'policy_assignments.csv', 'key_vaults.csv'
+    'workspace_functions.csv', 'content_table_map.csv', 'sentinel_settings.csv', 'data_exports.csv', 'watchlists.csv', 'automation_rules.csv', 'table_profile.csv', 'benefits_used.csv', 'soc_recommendations.csv', 'summary_rules.csv', 'workbooks.csv', 'playbooks.csv', 'licenses.csv', 'tenant_settings.csv', 'caller_permissions.csv', 'locks.csv', 'defender_plans.csv', 'private_link_scopes.csv', 'policy_assignments.csv', 'key_vaults.csv',
+    'sentinel_audit.csv', 'dcr_log_errors.csv', 'dcr_error_logging.csv', 'dedicated_clusters.csv', 'workspace_transforms.csv', 'split_tables.csv',
+    'sentinel_scope_tables.csv', 'lighthouse.csv', 'workspace_manager.csv', 'logic_apps_standard.csv'
+$files13 = $expectedFiles | Where-Object { $_ -in @('sentinel_audit.csv', 'dcr_log_errors.csv', 'dcr_error_logging.csv', 'dedicated_clusters.csv', 'workspace_transforms.csv', 'split_tables.csv', 'sentinel_scope_tables.csv', 'lighthouse.csv', 'workspace_manager.csv', 'logic_apps_standard.csv') }
 
 foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     $lines.Add("== scenario: $scenario")
@@ -180,6 +183,60 @@ foreach ($scenario in 'happy', 'happy-urlparams', 'denied') {
     Check (($cef | Where-Object DeviceVendor -eq 'Fortinet').BilledGB -eq '180.123456789') 'CEF: numbers written with invariant culture'
     Check ((Csv $out 'syslog_senders.csv').ProcessNames -eq 'urls;flows') 'Syslog: dynamic arrays flattened with ;'
     Check (((Csv $out 'agents.csv') | Where-Object AgentType -eq 'AMA').Computer -eq 'cef-collector-01') 'agents: AMA identified'
+
+    # 1.3.0 areas: every file has a State column and is never empty, so a zero always says why
+    foreach ($f in $files13) {
+        Check ((Header $out $f) -like '"State",*') "1.3: $f starts with a State column"
+        Check (@(Csv $out $f).Count -ge 1) "1.3: $f is never empty (a read that finds nothing writes a State row)"
+    }
+    $del = @(Csv $out 'dcr_error_logging.csv'); $cl = @(Csv $out 'dedicated_clusters.csv'); $lh = @(Csv $out 'lighthouse.csv'); $wm = @(Csv $out 'workspace_manager.csv')
+    if ($scenario -eq 'denied') {
+        Check ((Csv $out 'sentinel_audit.csv').State -eq 'not enabled') 'audit: no diagnostic setting and no SentinelAudit table = not enabled'
+        Check ((Csv $out 'dcr_log_errors.csv').State -eq 'not readable') 'DCR errors: a refused query = not readable, never none'
+        $cef = $del | Where-Object DcrName -eq 'dcr-cef'
+        Check ($cef.State -eq 'not readable' -and $cef.ErrorsLast7Days -eq '') 'DCR error logging: refused rule = not readable, and its error count is unknown, not 0'
+        Check (($del | Where-Object DcrName -eq 'ws-transforms').State -eq 'not enabled') 'DCR error logging: no diagnostic setting = not enabled'
+        Check ($cl.Count -eq 1 -and $cl[0].State -eq 'not readable' -and $cl[0].LinkedToThisWorkspace -eq 'true' -and $cl[0].AssociatedWorkspaceCount -eq '') 'cluster: the linked cluster refused = not readable, still named, workspace count blank'
+        Check ($lh.Count -ge 1 -and -not ($lh | Where-Object State -ne 'not readable')) 'Lighthouse: refused on every subscription = not readable, never none'
+        Check ($wm.Count -eq 1 -and $wm[0].State -eq 'not readable') 'workspace manager: 403 = not readable'
+        Check ([bool](Csv $out 'read_errors.csv' | Where-Object { $_.Area -eq 'lighthouse' -and $_.FailureClass -eq '403' })) 'denied: Lighthouse 403 recorded in read_errors.csv'
+    } else {
+        $au = @(Csv $out 'sentinel_audit.csv')
+        Check ($au.Count -eq 2 -and -not ($au | Where-Object State -ne 'found') -and $au[0].AuditSetting -like 'on, to this workspace*') 'audit: audited changes listed, auditing setting read as on'
+        $le = @(Csv $out 'dcr_log_errors.csv')
+        Check ($le.Count -eq 1 -and $le[0].State -eq 'found' -and $le[0].DcrName -eq 'dcr-cef' -and $le[0].DcrVisible -eq 'true' -and $le[0].Errors -eq '12') 'DCR errors: rows joined to a listed rule'
+        $cef = $del | Where-Object DcrName -eq 'dcr-cef'
+        Check ($cef.State -eq 'to this workspace' -and $cef.ErrorsLast7Days -eq '12' -and $cef.DiagnosticSettings -eq 'dcr-errors') 'DCR error logging: LogErrors to this workspace, error count joined'
+        $wtr = $del | Where-Object DcrName -eq 'ws-transforms'
+        Check ($wtr.State -eq 'not enabled' -and $wtr.ErrorsLast7Days -eq '') 'DCR error logging: no setting = not enabled, error count blank (unknown), never 0'
+        $mcr = $del | Where-Object DcrName -eq 'myCollectionRule'
+        Check ($mcr.State -eq 'elsewhere' -and $mcr.ErrorsLast7Days -eq '') 'DCR error logging: allLogs to another workspace = elsewhere, error count blank (unknown), never 0'
+        Check ((($del | Where-Object DcrName -eq 'herCollectionRule').ErrorLogsElsewhere) -like 'storageAccountId *') 'DCR error logging: a storage-only setting = elsewhere'
+        Check ((($del | Select-Object -First 2).DcrName -join ',') -eq 'dcr-cef,ws-transforms') 'DCR error logging: the rules that send to this workspace come first'
+        $lk = @($cl | Where-Object LinkedToThisWorkspace -eq 'true')
+        Check ($lk.Count -eq 1 -and $lk[0].Source -eq 'workspace link; Resource Graph' -and $lk[0].CommitmentGBPerDay -eq '1000' -and $lk[0].BillingType -eq 'Cluster' -and $lk[0].CustomerManagedKey -eq 'true' -and $lk[0].AvailabilityZones -eq 'true' -and $lk[0].AssociatedWorkspaceCount -eq '2') 'cluster: linked cluster read by GET (tier, billing, key, zones, workspaces)'
+        Check ([bool]($cl | Where-Object { $_.ClusterName -eq 'cl-other' -and $_.LinkedToThisWorkspace -eq 'false' -and $_.CustomerManagedKey -eq 'false' })) 'cluster: another visible cluster listed, not linked'
+        $wt = @(Csv $out 'workspace_transforms.csv')
+        Check ((($wt | ForEach-Object { $_.TableName }) -join ',') -eq 'LAQueryLogs,Event' -and -not ($wt | Where-Object DcrName -ne 'ws-transforms') -and $wt[0].IsWorkspaceDefaultDcr -eq 'true' -and $wt[0].HasTransform -eq 'true') 'workspace transforms: only the WorkspaceTransforms DCR, one row per table, workspace default flagged'
+        $sp = @(Csv $out 'split_tables.csv')
+        Check ($sp.Count -eq 1 -and $sp[0].TableName -eq 'CommonSecurityLog_SPLT' -and $sp[0].SourceTable -eq 'CommonSecurityLog' -and $sp[0].SourceTableListed -eq 'true') 'split tables: _SPLT table and its source table'
+        $sc = @(Csv $out 'sentinel_scope_tables.csv')
+        Check ([bool]($sc | Where-Object { $_.TableName -eq 'OfficeActivity' -and $_.ColumnSource -eq 'Tables - List' -and $_.ColumnType -eq 'string' })) 'scope: SentinelScope_CF found in the list response'
+        Check ([bool]($sc | Where-Object { $_.TableName -eq 'Syslog' -and $_.ColumnSource -eq 'Tables - Get' })) 'scope: a table the list returned without columns is read by GET'
+        Check (-not ($rest | Where-Object { $_.url -match '/tables/(OfficeActivity|Operation)\?' })) 'scope: no per-table GET for a table with columns in the list, or without data'
+        $dg = @($lh | Where-Object State -eq 'delegated')
+        Check ($dg.Count -eq 1 -and $dg[0].ManagedByTenantId -eq '83abe5cd-bcc3-441a-bd86-e6a75360cecc' -and $dg[0].Roles -eq 'Reader; User Access Administrator' -and $dg[0].EligibleRoles -eq 'Owner') 'Lighthouse: managing tenant and role names'
+        Check (-not (Select-String -Path (Join-Path $out 'lighthouse.csv') -Pattern 'Support User' -Quiet)) 'Lighthouse: principal names are not written'
+        Check ([bool]($lh | Where-Object State -eq 'none')) 'Lighthouse: a subscription with no delegation says none'
+        Check (-not ($rest | Where-Object { $_.url -match 'registrationAssignments' -and $_.url -notmatch 'expandRegistrationDefinition=true' })) 'Lighthouse: registration definitions expanded on every call'
+        if ($scenario -eq 'happy-urlparams') {
+            Check ($wm.Count -eq 1 -and $wm[0].State -eq 'none') 'workspace manager: Not Found = none (and no read error, checked below)'
+        } else {
+            Check ([bool]($wm | Where-Object { $_.State -eq 'configured' -and $_.Mode -eq 'Enabled' }) -and [bool]($wm | Where-Object { $_.State -eq 'member' -and $_.TargetWorkspaceTenantId -eq 'f676d436-8d16-42db-81b7-ab578e110ccd' })) 'workspace manager: configuration and its members'
+        }
+        $std = @(Csv $out 'logic_apps_standard.csv')
+        Check ($std.Count -eq 1 -and $std[0].State -eq 'found' -and $std[0].Kind -eq 'functionapp,workflowapp') 'Standard Logic Apps listed'
+    }
 
     $errs = Csv $out 'read_errors.csv'
     if ($scenario -eq 'denied') {

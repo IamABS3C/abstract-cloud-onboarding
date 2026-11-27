@@ -30,13 +30,18 @@ One Azure Resource Manager deployment sets up everything needed to receive Abstr
 | Analytics rule *Abstract Security - High or Critical event* | Disabled. Reads `AbstractEventLogs_CL` and the ASim tables directly |
 | Analytics rule *Abstract - Repeated auth failures followed by success* | Disabled. Reads `AbstractEventLogs_CL` and `ASimAuthenticationEventLogs` directly |
 | Analytics rule *Abstract Security - Finding* | Disabled. Reads Abstract findings in `ASimAlertEventLogs` (asim-alert lane), one alert per finding |
-| Hunting queries *Rare or newly-seen product*, *High cumulative-risk identities*, *Daily value & reduction summary* | Saved searches |
+| Health rule *Abstract Security - Data stopped arriving* | Disabled. One alert per source and table that sent at least 20 events in two days and has been quiet 3 to 4 hours, so each silence alerts once. Proven on the lab's real silences: `lab/evidence/75-health-rules.json` |
+| Health rule *Abstract Security - New source seen* | Disabled, Informational. One alert per source whose first event in 14 days arrived in the last hour |
+| Health rule *Abstract Security - Ingestion errors* | Disabled. Reads `DCRLogErrors` for the Abstract stream; one alert per rule, stream and operation with errors in the last hour |
+| Hunting queries *Rare or newly-seen product*, *High cumulative-risk identities*, *Daily value & reduction summary*, *Sources stored only in the Abstract table* | Saved searches |
 | Workbooks *Abstract Security for Microsoft Sentinel* (tabbed) and *Sentinel Discovery* | Shared workbooks |
 | Playbooks *Abstract-Enrich-Incident*, *Abstract-Verdict*, *Abstract-Tune-At-Source* | Logic Apps with a Sentinel API connection |
 | Automation rule *Tag & prioritize Abstract-originated incidents* | Disabled |
 | Automation rules *Run ASTRO Verdict* and *Tune at source* | Disabled, and off unless `deployPlaybookAutomationRules` is true |
 
 The analytics rules call no workspace function: not `ASim_AbstractEvent`, `_Im_*` or the `im*` parsers. Defender custom detections cannot call workspace functions, so this removes that blocker; running them as Defender custom detections has not been tested. Each rule reads both the Abstract table and the ASim tables, because with one copy on, ASIM-mapped events are only in the ASim tables. Abstract rows in the ASim tables carry `AdditionalFields.AbstractEventId`.
+
+Every rule projects `SentinelScope_CF` (with `column_ifexists`), so with Sentinel scoping (row-level access control in the Defender portal) an alert keeps its rows' scope and scoped analysts can see it. Microsoft: https://learn.microsoft.com/defender-xdr/scoping. The health rules share one table list, `content/rules/_abstract-rows.kql`, which the build puts in front of each of them.
 
 Not included:
 - The Competitive & TCO workbook. It is no longer in the content pack either; the only copy is `tools/sentinel-solution/private/` (gitignored, never published).
@@ -107,8 +112,8 @@ This is a documented rerun, not a wait built into the template. A wait would nee
 | `deployDiscovery` | bool | `false` | Also run the Sentinel discovery template as a module |
 | `deployDataConnectors` | bool | `true` | Install the data connector tile |
 | `deployParsers` | bool | `true` | Install `ASim_AbstractEvent` |
-| `deployAnalyticsRules` | bool | `true` | Install the three analytics rules (disabled) |
-| `deployHuntingQueries` | bool | `true` | Install the three hunting queries |
+| `deployAnalyticsRules` | bool | `true` | Install the six analytics rules (disabled): three on events, three on pipeline health |
+| `deployHuntingQueries` | bool | `true` | Install the four hunting queries |
 | `deployWorkbooks` | bool | `true` | Install the tabbed workbook Abstract Security for Microsoft Sentinel |
 | `deployDiscoveryWorkbook` | bool | `true` | Install Sentinel Discovery |
 | `deployAutomationRules` | bool | `true` | Install the incident-labelling automation rule (disabled) |

@@ -1,0 +1,29 @@
+# Abstract content in the solution lab after the health-rules deployment (rules-health-2), read-only, 2026-11-27T07:20:30Z
+## analytics rules (displayName, enabled, queryPeriod, projects SentinelScope_CF)
+Abstract Security - High or Critical event	True	PT1H	True
+Abstract - Repeated auth failures followed by success	True	PT1H	True
+Abstract Security - Finding	True	PT1H	True
+Abstract Security - New source seen	True	P14D	True
+Abstract Security - Ingestion errors	True	PT1H	True
+Abstract Security - Data stopped arriving	True	P2D	True
+## automation rules
+Abstract - Tag & prioritize Abstract-originated incidents
+Abstract - Tune at source on closed Abstract incidents
+Abstract - Run ASTRO Verdict on Abstract incidents
+## workbooks in the resource group (hidden-title tag)
+Abstract Security - Sentinel Discovery
+Abstract Security for Microsoft Sentinel
+## playbooks (Logic Apps)
+Abstract-Tune-At-Source
+Abstract-Enrich-Incident
+Abstract-Verdict
+## saved searches (hunting queries and parser)
+Hunting Queries	Abstract - Daily value & reduction summary
+Hunting Queries	Abstract - High cumulative-risk identities
+Hunting Queries	Abstract - Rare or newly-seen product activity
+Hunting Queries	Abstract - Sources stored only in the Abstract table
+ASIM	ASim_AbstractEvent
+## data connector definitions
+AbstractSecurityConnector	Customizable
+## content package
+Abstract Security for Microsoft Sentinel	4.1.0

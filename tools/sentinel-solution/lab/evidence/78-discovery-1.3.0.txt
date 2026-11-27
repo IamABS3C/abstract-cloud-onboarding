@@ -1,0 +1,224 @@
+Sentinel discovery kit 1.3.0: lab proof, 2026-11-27
+====================================================
+Lab only: subscription AliensFault (507fb9e4-adf6-4813-aee4-793198e23390), resource group abstract-sentinel-solution-lab,
+workspace abstract-sentinel-rdkarswaom2d2 (customerId 568ef2d8-31d8-40b8-b671-be68e48d5369). No customer tenant was read.
+Code under test: commit fd51142 (kit 1.3.0; kit bundle sha256 0ee0621fd750e562...).
+No secret, token or SAS URL is in this file. sendToAbstract was off (the default), so nothing left the lab tenant.
+
+Two runs. disc-130-1 (commit 93366fd, 2026-11-27T09:07:49Z to 2026-11-27T09:16:28Z) succeeded with the same results, except
+that dcr_error_logging.csv wrote ErrorsLast7Days 0 for the 15 rules whose error logs do not reach this workspace: a zero
+the kit had not measured. fd51142 leaves that cell blank unless the errors land here, and disc-130-2 below is the proof.
+
+1. Deployment (disc-130-2)
+--------------------------
+Template: templates/azure/azure-destination-sentinel-discovery/azuredeploy.json (standalone; the solution embeds the same module).
+tools/sentinel-solution/lab/evidence/disc-module.parameters.json does not exist, so the parameters were the template's
+parameters.example.json value plus the lab tag; every other parameter kept its default (assignSubscriptionReader true,
+grantDeployerBlobRead true, deployWorkbook true, days 30, deviceDays 1, profileTopTables 15, sendToAbstract false):
+  az deployment group create -g abstract-sentinel-solution-lab -n disc-130-2 \
+    --template-file templates/azure/azure-destination-sentinel-discovery/azuredeploy.json \
+    --parameters workspaceName=abstract-sentinel-rdkarswaom2d2 'tags={"purpose":"abstract-sentinel-solution-lab"}'
+Started 2026-11-27T09:30:27Z, finished 2026-11-27T09:38:34Z. Result:
+  state: Succeeded  correlationId: c9f9ff26-cd55-4caa-ab8a-a63c573c2da8
+  areasRead: 52 of 54
+  readErrors: 0
+  readsRefused: 0
+  runPrefix: runs/abstract-sentinel-rdkarswaom2d2/20261127T093156Z
+  storageAccountName: absdiscrdkarswaom2d2
+  containerName: sentinel-discovery
+  sentToAbstract: False
+  reportBlobUrl: https://absdiscrdkarswaom2d2.blob.core.windows.net/sentinel-discovery/runs/abstract-sentinel-rdkarswaom2d2/20261127T093156Z/report.html
+
+The output was downloaded with az storage blob download-batch --auth-mode login (shared keys are off on the account) from
+container sentinel-discovery, prefix runs/abstract-sentinel-rdkarswaom2d2/20261127T093156Z/: 58 files; inventory.zip holds
+53, including all 10 new CSVs. From the run transcript (inventory.log):
+  Kit bundle verified (sha256 0ee0621fd750e562e79a08b526f6a3b8026882a758b846682f537377c48d2510).
+  Roles in effect: 3 clean rounds in a row, after 3 round(s).
+  Inventory done: 52 of 54 areas read completely, 0 read error(s), 0 refused.
+  The kit ran once (no 403 or auth failure, so no second run). The transcript has no error, exception or warning line.
+
+2. The kit's own summary and every new file, verbatim (empty cells dropped)
+--------------------------------------------------------------------------
+kitVersion: 1.3.0 (2026-11-27)
+runner: {"identityType": "servicePrincipal", "azureCliVersion": "deployment-script az shim 1.0 (az rest over Invoke-WebRequest; Azure CLI not installed)", "powershell": "7.4.22", "os": "Ubuntu 24.04.5 LTS"}
+azCalls: 84  readErrorCount: 0
+areas: 52 of 54 ok
+  not ok: licenses = skipped (Turned off with -SkipEntra.)
+  not ok: tenant_settings = skipped (Turned off with -SkipEntra.)
+
+== sentinel_audit.csv   summary status=ok rows=0
+   note: Audited changes in the last 7 days by operation, resource type and status. Auditing setting: off: no diagnostic setting on Microsoft Sentinel. State: not enabled.
+   columns: State,OperationName,SentinelResourceType,Status,Events,Resources,FirstEventUtc,LastEventUtc,AuditSetting,Note
+    {"State": "not enabled", "AuditSetting": "off: no diagnostic setting on Microsoft Sentinel", "Note": "Auditing is off for this workspace: no diagnostic setting on Microsoft Sentinel sends the Analytics category (or allLogs) here, and the SentinelAudit table holds no row from the last 7 days."}
+
+== dcr_log_errors.csv   summary status=ok rows=0
+   note: DCRLogErrors in the last 7 days by rule, input stream and operation (Ingestion or Transformation); messages are not written. State: none.
+   columns: State,DcrName,InputStreamId,OperationName,Errors,FirstErrorUtc,LastErrorUtc,DcrVisible,DcrResourceId,Note
+    {"State": "none", "Note": "No data collection rule error was logged in this workspace in the last 7 days. Only rules whose diagnostic setting sends Log Errors here are covered: see dcr_error_logging.csv."}
+
+== dcr_error_logging.csv   summary status=ok rows=16
+   note: Error-log diagnostic setting (category LogErrors, or allLogs) of every data collection rule listed: 1 of 16 send error logs to this workspace; 0 not checked (cap 500). ErrorsLast7Days counts DCRLogErrors rows in this workspace; it is blank where the rule's errors are not sent here, so a blank is unknown, not 0.
+   columns: State,DcrName,DcrKind,SendsDataToThisWorkspace,ErrorLogsToThisWorkspace,ErrorLogsElsewhere,DiagnosticSettings,ErrorsLast7Days,LastErrorUtc,SubscriptionId,ResourceGroup,DcrId,Note
+    {"State": "to this workspace", "DcrName": "abstract-dcr", "SendsDataToThisWorkspace": "true", "ErrorLogsToThisWorkspace": "true", "DiagnosticSettings": "abstract-dcr-errors", "ErrorsLast7Days": "0", "SubscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390", "ResourceGroup": "abstract-sentinel-solution-lab", "DcrId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr", "Note": "Errors for this rule are written to DCRLogErrors in this workspace."}
+    {"State": "not enabled", "DcrName": "abs-kit-dcr-ama", "DcrKind": "Linux", "SendsDataToThisWorkspace": "false", "ErrorLogsToThisWorkspace": "false", "SubscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390", "ResourceGroup": "abs-kit-test", "DcrId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.Insights/dataCollectionRules/abs-kit-dcr-ama", "Note": "No diagnostic setting sends this rule's Log Errors anywhere: its ingestion and transformation errors are not recorded."}
+    {"State": "not enabled", "DcrName": "abs-kit-dcr-backfill", "SendsDataToThisWorkspace": "false", "ErrorLogsToThisWorkspace": "false", "SubscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390", "ResourceGroup": "abs-kit-test", "DcrId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.Insights/dataCollectionRules/abs-kit-dcr-backfill", "Note": "No diagnostic setting sends this rule's Log Errors anywhere: its ingestion and transformation errors are not recorded."}
+    {"State": "elsewhere", "DcrName": "abs-kit-dcr-seed", "SendsDataToThisWorkspace": "false", "ErrorLogsToThisWorkspace": "false", "ErrorLogsElsewhere": "workspace /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.OperationalInsights/workspaces/abs-kit-ws", "DiagnosticSettings": "abs-kit-dcr-seed-errors", "SubscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390", "ResourceGroup": "abs-kit-test", "DcrId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.Insights/dataCollectionRules/abs-kit-dcr-seed", "Note": "Error logs are on but go to another destination, so they never appear in this workspace.
+    {"State": "not enabled", "DcrName": "abs-lab-insights-dcr", "SendsDataToThisWorkspace": "false", "ErrorLogsToThisWorkspace": "false", "SubscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390", "ResourceGroup": "abs-onb-test-std", "DcrId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.Insights/dataCollectionRules/abs-lab-insights-dcr", "Note": "No diagnostic setting sends this rule's Log Errors anywhere: its ingestion and transformation errors are not recorded."}
+    {"State": "elsewhere", "DcrName": "abs-onb-dcr-existing", "SendsDataToThisWorkspace": "false", "ErrorLogsToThisWorkspace": "false", "ErrorLogsElsewhere": "workspace /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-kjtihlwyfsaz2", "DiagnosticSettings": "abstract-dcr-errors", "SubscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390", "ResourceGroup": "abs-onb-test-std", "DcrId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.Insights/dataCollectionRules/abs-onb-dcr-existing", "Note": "Error logs are on but go to another destination, so
+    {"State": "not enabled", "DcrName": "abstract-dcr", "SendsDataToThisWorkspace": "false", "ErrorLogsToThisWorkspace": "false", "SubscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390", "ResourceGroup": "abstract-labs", "DcrId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-labs/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr", "Note": "No diagnostic setting sends this rule's Log Errors anywhere: its ingestion and transformation errors are not recorded."}
+    {"State": "elsewhere", "DcrName": "abstract-dcr", "SendsDataToThisWorkspace": "false", "ErrorLogsToThisWorkspace": "false", "ErrorLogsElsewhere": "workspace /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-kjtihlwyfsaz2", "DiagnosticSettings": "abstract-dcr-errors", "SubscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390", "ResourceGroup": "abs-onb-test-std", "DcrId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-std/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr", "Note": "Error logs are on but go to another destination, so they never appe
+    {"State": "elsewhere", "DcrName": "abstract-dcr", "SendsDataToThisWorkspace": "false", "ErrorLogsToThisWorkspace": "false", "ErrorLogsElsewhere": "workspace /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-graph/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rmqzt4fsvj32y", "DiagnosticSettings": "abstract-dcr-errors", "SubscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390", "ResourceGroup": "abs-onb-test-graph", "DcrId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-graph/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr", "Note": "Error logs are on but go to another destination, so they neve
+    {"State": "elsewhere", "DcrName": "abstract-dcr", "SendsDataToThisWorkspace": "false", "ErrorLogsToThisWorkspace": "false", "ErrorLogsElsewhere": "workspace /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-destplus-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-pcqs2jloy2b7q", "DiagnosticSettings": "abstract-dcr-errors", "SubscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390", "ResourceGroup": "abstract-sentinel-destplus-lab", "DcrId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-destplus-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr", "Note": "Error logs are on but go 
+    {"State": "elsewhere", "DcrName": "abstract-dcr", "SendsDataToThisWorkspace": "false", "ErrorLogsToThisWorkspace": "false", "ErrorLogsElsewhere": "workspace /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-wizards-lab/providers/Microsoft.OperationalInsights/workspaces/abswizlab", "DiagnosticSettings": "abstract-dcr-errors", "SubscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390", "ResourceGroup": "abstract-wizards-lab", "DcrId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-wizards-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr", "Note": "Error logs are on but go to another destination, so they never appear in this
+    {"State": "elsewhere", "DcrName": "abstract-dcr", "SendsDataToThisWorkspace": "false", "ErrorLogsToThisWorkspace": "false", "ErrorLogsElsewhere": "workspace /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-script/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-2tojpjmtaebxm", "DiagnosticSettings": "abstract-dcr-errors", "SubscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390", "ResourceGroup": "abs-onb-test-script", "DcrId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-onb-test-script/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr", "Note": "Error logs are on but go to another destination, so they n
+    {"State": "elsewhere", "DcrName": "abstract-dcr", "SendsDataToThisWorkspace": "false", "ErrorLogsToThisWorkspace": "false", "ErrorLogsElsewhere": "workspace /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-qa1-e2e/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-yr4evyzpwalha", "DiagnosticSettings": "abstract-dcr-errors", "SubscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390", "ResourceGroup": "abstract-sentinel-qa1-e2e", "DcrId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-qa1-e2e/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr", "Note": "Error logs are on but go to another dest
+    {"State": "elsewhere", "DcrName": "abstract-dcr-123", "SendsDataToThisWorkspace": "false", "ErrorLogsToThisWorkspace": "false", "ErrorLogsElsewhere": "workspace /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.OperationalInsights/workspaces/abs-kit-ws", "DiagnosticSettings": "abstract-dcr-errors", "SubscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390", "ResourceGroup": "abs-kit-test", "DcrId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-123", "Note": "Error logs are on but go to another destination, so they never appear in this workspace."}
+    {"State": "elsewhere", "DcrName": "abstract-dcr-probe", "SendsDataToThisWorkspace": "false", "ErrorLogsToThisWorkspace": "false", "ErrorLogsElsewhere": "workspace /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-destplus-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-pcqs2jloy2b7q", "DiagnosticSettings": "probe-errors", "SubscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390", "ResourceGroup": "abstract-sentinel-destplus-lab", "DcrId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-destplus-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-probe", "Note": "Error logs are on bu
+    {"State": "elsewhere", "DcrName": "abstract-dcr-routed", "SendsDataToThisWorkspace": "false", "ErrorLogsToThisWorkspace": "false", "ErrorLogsElsewhere": "workspace /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-destplus-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-pcqs2jloy2b7q", "DiagnosticSettings": "probe-errors", "SubscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390", "ResourceGroup": "abstract-sentinel-destplus-lab", "DcrId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-destplus-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-routed", "Note": "Error logs are on 
+
+== dedicated_clusters.csv   summary status=ok rows=0
+   note: Log Analytics dedicated clusters: the one this workspace links to (none) read by GET, and every cluster Resource Graph shows. CommitmentGBPerDay is sku.capacity; CustomerManagedKey is whether keyVaultProperties are set (the key itself is not written). 
+   columns: State,ClusterName,LinkedToThisWorkspace,Source,SkuName,CommitmentGBPerDay,BillingType,CustomerManagedKey,AvailabilityZones,AssociatedWorkspaceCount,AssociatedWorkspaces,ProvisioningState,Location,SubscriptionId,ResourceGroup,ClusterId,Note
+    {"State": "none", "Note": "This workspace is not linked to a dedicated cluster (features.clusterResourceId is empty), and no cluster is visible in the searched subscriptions."}
+
+== workspace_transforms.csv   summary status=ok rows=0
+   note: Workspace transformation DCRs (kind WorkspaceTransforms) whose destination is this workspace or that the workspace names as its default, one row per table they transform; 0 more target other workspaces. 
+   columns: State,DcrName,TableName,InputStream,OutputStream,HasTransform,TransformKql,DestinationIsThisWorkspace,IsWorkspaceDefaultDcr,Location,DcrId,Note
+    {"State": "none", "Note": "No workspace transformation DCR targets this workspace, and the workspace names none (defaultDataCollectionRuleResourceId is empty). 0 visible for other workspaces."}
+
+== split_tables.csv   summary status=ok rows=0
+   note: Tables whose name ends in _SPLT: the data lake half of a Microsoft Sentinel split rule. Rules and queries that name the original table do not see these rows.
+   columns: State,TableName,SourceTable,SourceTableListed,Plan,HasDataInWindow,BillableGB,LastUsageRecordUtc,Note
+    {"State": "none", "Note": "No table name ends in _SPLT: no Microsoft Sentinel split rule has created a data lake table in this workspace."}
+
+== sentinel_scope_tables.csv   summary status=ok rows=0
+   note: Tables whose schema has the SentinelScope_CF column that Microsoft Sentinel scoping tags rows with. Checked 865 tables from the Tables list response (it carries each table's columns), 0 with a per-table GET (0 failed); 0 returned without columns and without data in the window were not checked.
+   columns: State,TableName,Plan,TableSubType,HasDataInWindow,ColumnType,ColumnSource,Note
+    {"State": "none", "Note": "No table has a SentinelScope_CF column, so no table is set up for Microsoft Sentinel scoping (row-level access in the Defender portal). Checked 865 tables from the Tables list response (it carries each table's columns), 0 with a per-table GET (0 failed); 0 returned without columns and without data in the window were not checked."}
+
+== lighthouse.csv   summary status=ok rows=0
+   note: Azure Lighthouse delegations on each searched subscription (first 50): the managing tenant and the roles it holds (by role name where the role definition could be read). Principal names are not written. Read at subscription scope; whether delegations of a single resource group appear there could not be verified.
+   columns: State,SubscriptionId,ManagedByTenantId,ManagedByTenantName,OfferName,Roles,EligibleRoles,ProvisioningState,AssignmentId,Note
+    {"State": "none", "SubscriptionId": "507fb9e4-adf6-4813-aee4-793198e23390", "Note": "No Azure Lighthouse delegation on this subscription."}
+
+== workspace_manager.csv   summary status=ok rows=0
+   note: Workspace manager configured on this workspace, and its member workspaces. Workspace manager is an Azure portal feature in preview. For a workspace onboarded to the Microsoft Defender portal, Microsoft points to Microsoft Defender multitenant management instead.
+   columns: State,ConfigurationName,Mode,MemberName,TargetWorkspaceResourceId,TargetWorkspaceTenantId,Note
+    {"State": "none", "Note": "No workspace manager configuration on this workspace: it is not a workspace manager parent. Whether another workspace manages this one is not visible from here. Workspace manager is an Azure portal feature in preview. For a workspace onboarded to the Microsoft Defender portal, Microsoft points to Microsoft Defender multitenant management instead."}
+
+== logic_apps_standard.csv   summary status=ok rows=0
+   note: Standard (single-tenant) Logic Apps in the searched subscriptions, beside the Consumption playbooks in playbooks.csv. Every Standard app is listed: their workflows and triggers are not read, so this does not say which ones Microsoft Sentinel runs. 
+   columns: State,Name,Kind,AppState,SubscriptionId,ResourceGroup,Location,Id,Note
+    {"State": "none", "Note": "No Standard (single-tenant) Logic App in the searched subscriptions."}
+
+== read_errors.csv
+   rows: 0
+
+What each new file shows, and why that is right for this lab:
+  sentinel_audit.csv          one row, State "not enabled": no diagnostic setting on Microsoft Sentinel (C3) and no SentinelAudit row in
+                              90 days (C2). Not "none": the setting says auditing is off, so an empty table proves nothing.
+  dcr_log_errors.csv          one row, State "none": DCRLogErrors exists and the 7-day query ran with no row. The same query over 30 days
+                              returns the lab DCR's one Ingestion error of 2026-11-11 (C1), so the zero is the window, not a broken query.
+  dcr_error_logging.csv       16 rows, one per DCR Resource Graph shows (16 of 16, C6). abstract-dcr is "to this workspace" through setting
+                              abstract-dcr-errors, category LogErrors (C4), with ErrorsLast7Days 0 (measured) and is listed first.
+                              11 rules send error logs to other lab workspaces ("elsewhere") and 4 have no setting ("not enabled");
+                              for those 15 ErrorsLast7Days is blank, because this workspace cannot see their errors.
+  dedicated_clusters.csv      one row, State "none": features.clusterResourceId is empty (C5) and Resource Graph shows 0 clusters (C6).
+  workspace_transforms.csv    one row, State "none": defaultDataCollectionRuleResourceId is empty (C5), 0 WorkspaceTransforms DCRs (C6).
+  split_tables.csv            one row, State "none": 0 of 865 table names end in _SPLT (C9).
+  sentinel_scope_tables.csv   one row, State "none": 0 of 865 tables carry SentinelScope_CF; the list response carried columns for 865 of
+                              865 tables, so no per-table GET ran (C9).
+  lighthouse.csv              one row for the one searched subscription, State "none": registrationAssignments is an empty list (C7).
+  workspace_manager.csv       one row, State "none": configurations is an empty list, so members were not read. Members would answer
+                              400 "Workspace Manager is not enabled on this workspace" (C8), which the kit never triggers.
+  logic_apps_standard.csv     one row, State "none": Resource Graph shows 0 microsoft.web/sites of any kind (C6).
+  read_errors.csv             0 rows: all 84 Azure calls succeeded, so there is no read error to explain. The two areas not "ok" in
+                              summary.json, licenses and tenant_settings, are "skipped" because the deployment script runs the kit with
+                              -SkipEntra (its identity cannot hold Entra Global Reader). They are not read errors.
+
+3. Controls, run read-only from the operator's az CLI after disc-130-2
+----------------------------------------------------------------------
+### C1 DCRLogErrors, same query as A12 but 30 days (window control for the 7-day zero)
+[
+  {
+    "DcrResourceId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourcegroups/abstract-sentinel-solution-lab/providers/microsoft.insights/datacollectionrules/abstract-dcr",
+    "Errors": "1",
+    "FirstErrorUtc": "2026-11-11T21:30:46.7742907Z",
+    "InputStreamId": "Custom-AbstractEventLogs_CL",
+    "LastErrorUtc": "2026-11-11T21:30:46.7742907Z",
+    "OperationName": "Ingestion",
+    "TableName": "PrimaryResult"
+  }
+]
+### C2 SentinelAudit, 90 days
+[
+  {
+    "Latest": "None",
+    "Rows": "0",
+    "TableName": "PrimaryResult"
+  }
+]
+### C3 Microsoft Sentinel auditing diagnostic setting (GET)
+{
+  "value": []
+}
+### C4 lab DCR error-log setting (GET): name, log categories and workspace only
+[
+  {
+    "logs": [
+      {
+        "category": "LogErrors",
+        "categoryGroup": null,
+        "enabled": true
+      }
+    ],
+    "name": "abstract-dcr-errors",
+    "workspaceId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2"
+  }
+]
+### C5 workspace cluster link and default DCR (GET)
+{
+  "clusterResourceId": null,
+  "defaultDataCollectionRuleResourceId": null
+}
+### C6 Resource Graph counts
+resources | where type =~ 'microsoft.operationalinsights/clusters' | count => 0
+resources | where type =~ 'microsoft.insights/datacollectionrules' and kind =~ 'WorkspaceTransforms' | count => 0
+resources | where type =~ 'microsoft.web/sites' | count => 0
+resources | where type =~ 'microsoft.insights/datacollectionrules' | count => 16
+### C7 Lighthouse (GET)
+{
+  "value": []
+}
+### C8 workspace manager configurations (GET), then members (GET)
+{
+  "value": []
+}
+    ERROR: Bad Request({"error":{"code":"BadRequest","message":"Encountered an error, Workspace Manager is not enabled on this workspace.","details":[]}})
+### C9 tables list: count, with SentinelScope_CF, ending _SPLT, with standardColumns
+{
+  "splt": [],
+  "tables": 865,
+  "withScopeColumn": 0,
+  "withStandardColumns": 865
+}
+
+4. Offline and static checks on commit fd51142
+----------------------------------------------
+  tools/sentinel-discovery/_validation/run-tests.ps1 (stub az, Learn samples plus labelled synthetic data; scenarios happy,
+    happy-urlparams, denied), run in mcr.microsoft.com/powershell:7.4-ubuntu-22.04 (PowerShell 7.4.6, --network none) because
+    PowerShell 7.6.2 on the build Mac does not start: passed=531 failed=0. It covers what this lab cannot reach: rows found in
+    all 10 new files (a linked cluster with a customer-managed key and zones, a Lighthouse delegation with role names and no
+    principal names, an enabled workspace manager with a member, a WorkspaceTransforms DCR, a _SPLT table, SentinelScope_CF from
+    the list and from a per-table GET, audit rows, DCR errors joined to their rule), a 404 on workspace manager read as none with
+    no read error, every 403 written as "not readable" and never "none", and blank (not 0) counts that were not measured.
+  tools/sentinel-discovery/_validation/check_kql.py: passed=229 failed=0.
+  PowerShell parser (same container): Get-SentinelInventory.ps1 parses with 0 errors.
+
+5. Not proven here
+------------------
+  - The "found" rows of the new files ran only against the offline stub: this lab has no cluster, delegation, workspace manager,
+    transformation DCR, split table, scoped table, Standard Logic App, audited change, or DCR error in the last 7 days.
+  - Standard Logic Apps are filtered on kind containing "workflowapp"; that value is not on a Learn page re-read, and no real
+    Standard app was available to test it against.
+  - Whether a delegation of a single resource group appears in the subscription-scope Lighthouse list could not be verified.

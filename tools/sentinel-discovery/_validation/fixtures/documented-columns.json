@@ -1,5 +1,5 @@
 {
- "_source": "Microsoft Learn Azure Monitor table reference pages, columns table, retrieved 2026-10-25; profile tables added 2026-11-02",
+ "_source": "Microsoft Learn Azure Monitor table reference pages, columns table, retrieved 2026-10-25; profile tables added 2026-11-02; SentinelAudit and DCRLogErrors added 2026-11-27 (kit 1.3)",
  "tables": {
   "Usage": {
    "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/usage",
@@ -1771,6 +1771,47 @@
     "_IsBillable",
     "_ResourceId",
     "_SubscriptionId"
+   ]
+  },
+  "SentinelAudit": {
+   "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/sentinelaudit",
+   "retrieved": "2026-11-27",
+   "columns": [
+    "_BilledSize",
+    "CorrelationId",
+    "Description",
+    "ExtendedProperties",
+    "_IsBillable",
+    "OperationName",
+    "SentinelResourceId",
+    "SentinelResourceKind",
+    "SentinelResourceName",
+    "SentinelResourceType",
+    "SourceSystem",
+    "Status",
+    "TenantId",
+    "TimeGenerated",
+    "Type",
+    "WorkspaceId"
+   ]
+  },
+  "DCRLogErrors": {
+   "url": "https://learn.microsoft.com/en-us/azure/azure-monitor/reference/tables/dcrlogerrors",
+   "retrieved": "2026-11-27",
+   "columns": [
+    "_BilledSize",
+    "ClientRequestId",
+    "CorrelationId",
+    "InputStreamId",
+    "_IsBillable",
+    "Message",
+    "OperationName",
+    "_ResourceId",
+    "SourceSystem",
+    "_SubscriptionId",
+    "TenantId",
+    "TimeGenerated",
+    "Type"
    ]
   }
  },

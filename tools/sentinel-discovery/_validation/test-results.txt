@@ -44,6 +44,16 @@ PASS  file present: defender_plans.csv
 PASS  file present: private_link_scopes.csv
 PASS  file present: policy_assignments.csv
 PASS  file present: key_vaults.csv
+PASS  file present: sentinel_audit.csv
+PASS  file present: dcr_log_errors.csv
+PASS  file present: dcr_error_logging.csv
+PASS  file present: dedicated_clusters.csv
+PASS  file present: workspace_transforms.csv
+PASS  file present: split_tables.csv
+PASS  file present: sentinel_scope_tables.csv
+PASS  file present: lighthouse.csv
+PASS  file present: workspace_manager.csv
+PASS  file present: logic_apps_standard.csv
 PASS  only az account show / version / rest were invoked
 PASS  rest methods are only get/post
 PASS  every GET goes to management.azure.com, or is one of the two allowed Graph reads
@@ -127,6 +137,46 @@ PASS  workspace: LA sku and Sentinel solution sku both captured
 PASS  CEF: numbers written with invariant culture
 PASS  Syslog: dynamic arrays flattened with ;
 PASS  agents: AMA identified
+PASS  1.3: sentinel_audit.csv starts with a State column
+PASS  1.3: sentinel_audit.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: dcr_log_errors.csv starts with a State column
+PASS  1.3: dcr_log_errors.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: dcr_error_logging.csv starts with a State column
+PASS  1.3: dcr_error_logging.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: dedicated_clusters.csv starts with a State column
+PASS  1.3: dedicated_clusters.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: workspace_transforms.csv starts with a State column
+PASS  1.3: workspace_transforms.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: split_tables.csv starts with a State column
+PASS  1.3: split_tables.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: sentinel_scope_tables.csv starts with a State column
+PASS  1.3: sentinel_scope_tables.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: lighthouse.csv starts with a State column
+PASS  1.3: lighthouse.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: workspace_manager.csv starts with a State column
+PASS  1.3: workspace_manager.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: logic_apps_standard.csv starts with a State column
+PASS  1.3: logic_apps_standard.csv is never empty (a read that finds nothing writes a State row)
+PASS  audit: audited changes listed, auditing setting read as on
+PASS  DCR errors: rows joined to a listed rule
+PASS  DCR error logging: LogErrors to this workspace, error count joined
+PASS  DCR error logging: no setting = not enabled, error count blank (unknown), never 0
+PASS  DCR error logging: allLogs to another workspace = elsewhere, error count blank (unknown), never 0
+PASS  DCR error logging: a storage-only setting = elsewhere
+PASS  DCR error logging: the rules that send to this workspace come first
+PASS  cluster: linked cluster read by GET (tier, billing, key, zones, workspaces)
+PASS  cluster: another visible cluster listed, not linked
+PASS  workspace transforms: only the WorkspaceTransforms DCR, one row per table, workspace default flagged
+PASS  split tables: _SPLT table and its source table
+PASS  scope: SentinelScope_CF found in the list response
+PASS  scope: a table the list returned without columns is read by GET
+PASS  scope: no per-table GET for a table with columns in the list, or without data
+PASS  Lighthouse: managing tenant and role names
+PASS  Lighthouse: principal names are not written
+PASS  Lighthouse: a subscription with no delegation says none
+PASS  Lighthouse: registration definitions expanded on every call
+PASS  workspace manager: configuration and its members
+PASS  Standard Logic Apps listed
 PASS  no read errors in happy (got 0)
 PASS  connector health read
 == scenario: happy-urlparams
@@ -175,6 +225,16 @@ PASS  file present: defender_plans.csv
 PASS  file present: private_link_scopes.csv
 PASS  file present: policy_assignments.csv
 PASS  file present: key_vaults.csv
+PASS  file present: sentinel_audit.csv
+PASS  file present: dcr_log_errors.csv
+PASS  file present: dcr_error_logging.csv
+PASS  file present: dedicated_clusters.csv
+PASS  file present: workspace_transforms.csv
+PASS  file present: split_tables.csv
+PASS  file present: sentinel_scope_tables.csv
+PASS  file present: lighthouse.csv
+PASS  file present: workspace_manager.csv
+PASS  file present: logic_apps_standard.csv
 PASS  only az account show / version / rest were invoked
 PASS  rest methods are only get/post
 PASS  every GET goes to management.azure.com, or is one of the two allowed Graph reads
@@ -259,6 +319,46 @@ PASS  workspace: LA sku and Sentinel solution sku both captured
 PASS  CEF: numbers written with invariant culture
 PASS  Syslog: dynamic arrays flattened with ;
 PASS  agents: AMA identified
+PASS  1.3: sentinel_audit.csv starts with a State column
+PASS  1.3: sentinel_audit.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: dcr_log_errors.csv starts with a State column
+PASS  1.3: dcr_log_errors.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: dcr_error_logging.csv starts with a State column
+PASS  1.3: dcr_error_logging.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: dedicated_clusters.csv starts with a State column
+PASS  1.3: dedicated_clusters.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: workspace_transforms.csv starts with a State column
+PASS  1.3: workspace_transforms.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: split_tables.csv starts with a State column
+PASS  1.3: split_tables.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: sentinel_scope_tables.csv starts with a State column
+PASS  1.3: sentinel_scope_tables.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: lighthouse.csv starts with a State column
+PASS  1.3: lighthouse.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: workspace_manager.csv starts with a State column
+PASS  1.3: workspace_manager.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: logic_apps_standard.csv starts with a State column
+PASS  1.3: logic_apps_standard.csv is never empty (a read that finds nothing writes a State row)
+PASS  audit: audited changes listed, auditing setting read as on
+PASS  DCR errors: rows joined to a listed rule
+PASS  DCR error logging: LogErrors to this workspace, error count joined
+PASS  DCR error logging: no setting = not enabled, error count blank (unknown), never 0
+PASS  DCR error logging: allLogs to another workspace = elsewhere, error count blank (unknown), never 0
+PASS  DCR error logging: a storage-only setting = elsewhere
+PASS  DCR error logging: the rules that send to this workspace come first
+PASS  cluster: linked cluster read by GET (tier, billing, key, zones, workspaces)
+PASS  cluster: another visible cluster listed, not linked
+PASS  workspace transforms: only the WorkspaceTransforms DCR, one row per table, workspace default flagged
+PASS  split tables: _SPLT table and its source table
+PASS  scope: SentinelScope_CF found in the list response
+PASS  scope: a table the list returned without columns is read by GET
+PASS  scope: no per-table GET for a table with columns in the list, or without data
+PASS  Lighthouse: managing tenant and role names
+PASS  Lighthouse: principal names are not written
+PASS  Lighthouse: a subscription with no delegation says none
+PASS  Lighthouse: registration definitions expanded on every call
+PASS  workspace manager: Not Found = none (and no read error, checked below)
+PASS  Standard Logic Apps listed
 PASS  no read errors in happy-urlparams (got 0)
 PASS  connector health read
 == scenario: denied
@@ -307,6 +407,16 @@ PASS  file present: defender_plans.csv
 PASS  file present: private_link_scopes.csv
 PASS  file present: policy_assignments.csv
 PASS  file present: key_vaults.csv
+PASS  file present: sentinel_audit.csv
+PASS  file present: dcr_log_errors.csv
+PASS  file present: dcr_error_logging.csv
+PASS  file present: dedicated_clusters.csv
+PASS  file present: workspace_transforms.csv
+PASS  file present: split_tables.csv
+PASS  file present: sentinel_scope_tables.csv
+PASS  file present: lighthouse.csv
+PASS  file present: workspace_manager.csv
+PASS  file present: logic_apps_standard.csv
 PASS  only az account show / version / rest were invoked
 PASS  rest methods are only get/post
 PASS  every GET goes to management.azure.com, or is one of the two allowed Graph reads
@@ -387,6 +497,34 @@ PASS  workspace: LA sku and Sentinel solution sku both captured
 PASS  CEF: numbers written with invariant culture
 PASS  Syslog: dynamic arrays flattened with ;
 PASS  agents: AMA identified
+PASS  1.3: sentinel_audit.csv starts with a State column
+PASS  1.3: sentinel_audit.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: dcr_log_errors.csv starts with a State column
+PASS  1.3: dcr_log_errors.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: dcr_error_logging.csv starts with a State column
+PASS  1.3: dcr_error_logging.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: dedicated_clusters.csv starts with a State column
+PASS  1.3: dedicated_clusters.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: workspace_transforms.csv starts with a State column
+PASS  1.3: workspace_transforms.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: split_tables.csv starts with a State column
+PASS  1.3: split_tables.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: sentinel_scope_tables.csv starts with a State column
+PASS  1.3: sentinel_scope_tables.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: lighthouse.csv starts with a State column
+PASS  1.3: lighthouse.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: workspace_manager.csv starts with a State column
+PASS  1.3: workspace_manager.csv is never empty (a read that finds nothing writes a State row)
+PASS  1.3: logic_apps_standard.csv starts with a State column
+PASS  1.3: logic_apps_standard.csv is never empty (a read that finds nothing writes a State row)
+PASS  audit: no diagnostic setting and no SentinelAudit table = not enabled
+PASS  DCR errors: a refused query = not readable, never none
+PASS  DCR error logging: refused rule = not readable, and its error count is unknown, not 0
+PASS  DCR error logging: no diagnostic setting = not enabled
+PASS  cluster: the linked cluster refused = not readable, still named, workspace count blank
+PASS  Lighthouse: refused on every subscription = not readable, never none
+PASS  workspace manager: 403 = not readable
+PASS  denied: Lighthouse 403 recorded in read_errors.csv
 PASS  denied: 403 recorded with the role to grant
 PASS  denied: missing SentinelHealth = table-absent, not failure
 PASS  denied: 200 with error property = partial
@@ -395,4 +533,4 @@ PASS  denied: superseded error for the first table spelling removed
 PASS  denied: console lists what could not be read
 PASS  denied: workspace area still reported
 
-passed=393 failed=0
+passed=531 failed=0

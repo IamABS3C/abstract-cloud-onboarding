@@ -155,8 +155,13 @@ def main():
         m = re.search(r"variables\('(\w+)'\)", q)
         return content["variables"][m.group(1)] if q.startswith("[") and m else q
     bad = [(r["properties"]["displayName"], m.group(0)) for r in rules for m in [FUNCTION_CALL.search(rule_kql(r["properties"]["query"]))] if m]
-    check("every rule query carries the vendor-table placeholder",
-          all("__ABSTRACT_NATIVE_VENDORS__" in rule_kql(r["properties"]["query"]) for r in rules), f"{len(rules)} rule objects")
+    # A rule that reads a vendor table must take the deployment's vendor list (the ingestion-errors rule reads only
+    # DCRLogErrors, so it has none to take).
+    vendor_tables = ("OktaV2_CL", "CommonSecurityLog", "Syslog", "AWSCloudTrail", "CrowdStrikeHostsV2_CL")
+    readers = [r for r in rules if any(t in rule_kql(r["properties"]["query"]) for t in vendor_tables)]
+    check("every rule query that reads a vendor table carries the vendor-table placeholder",
+          len(readers) >= 4 and all("__ABSTRACT_NATIVE_VENDORS__" in rule_kql(r["properties"]["query"]) for r in readers),
+          f"{len(readers)} of {len(rules)} rule objects read a vendor table")
     check("no rule query calls a workspace function (ASim_AbstractEvent, _Im_*, im*/ASim* parsers)",
           bool(rules) and not bad, f"{len(rules)} rule objects checked; offenders={bad}")
 
@@ -165,7 +170,7 @@ def main():
     live_rules = [r for r in content["resources"] if isinstance(r.get("type"), str) and r["type"].endswith("/alertRules")]
     tmpl_rules = [r for r in walk(content) if r.get("type") == "Microsoft.SecurityInsights/AlertRuleTemplates"]
     check("every live analytics rule takes enabled from enabledAnalyticsRules",
-          len(live_rules) == 3 and all(str(r["properties"]["enabled"]).startswith("[contains(parameters('enabledAnalyticsRules'), '")
+          len(live_rules) == 6 and all(str(r["properties"]["enabled"]).startswith("[contains(parameters('enabledAnalyticsRules'), '")
                                        for r in live_rules), f"{len(live_rules)} live rules")
     check("the rule templates stay disabled", bool(tmpl_rules) and all(r["properties"]["enabled"] is False for r in tmpl_rules),
           f"{len(tmpl_rules)} templates")
