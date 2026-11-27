@@ -232,6 +232,19 @@ VENDOR_SOLUTIONS = {
     "csl-acs": {"label": "Cisco ASA, FortiGate and F5 ASM", "solution": "Common Event Format", "contentId": "azuresentinel.azure-sentinel-solution-commoneventformat"},
     "syslog": {"label": "Syslog (Linux, Nutanix, Infoblox)", "solution": "Syslog", "contentId": "azuresentinel.azure-sentinel-solution-syslog"},
     "aws-cloudtrail": {"label": "AWS CloudTrail", "solution": "Amazon Web Services", "contentId": "azuresentinel.azure-sentinel-solution-amazonwebservices"},
+    # Lanes added with lane families (2026-11-27). contentIds read from the lab workspace's contentProductPackages the same
+    # day; Cisco Umbrella and AWS VPC Flow Logs have no Content hub package there, so the form shows no install status.
+    "windows-securityevent": {"label": "Windows Security events", "solution": "Windows Security Events",
+                              "contentId": "azuresentinel.azure-sentinel-solution-securityevents"},
+    "crowdstrike-fdr": {"label": "CrowdStrike FDR (8 ASim tables)", "solution": "CrowdStrike Falcon Endpoint Protection",
+                        "contentId": "azuresentinel.azure-sentinel-solution-crowdstrikefalconep",
+                        "tables": "ASimAuthenticationEventLogs, ASimProcessEventLogs and 6 more ASim tables"},
+    "aws-vpcflow": {"label": "AWS VPC Flow Logs", "solution": "AWS VPC Flow Logs", "contentId": ""},
+    "zscaler-nss-web": {"label": "Zscaler NSS web logs", "solution": "Zscaler Internet Access CCF", "contentId": "zscaler.zscaler_zia"},
+    "syslog-appliances": {"label": "Syslog (ISC BIND, Sophos XG, Veeam)", "solution": "ISC Bind, Sophos XG Firewall, Veeam App",
+                          "contentId": "azuresentinel.azure-sentinel-solution-iscbind"},
+    "cisco-umbrella": {"label": "Cisco Umbrella (web, DNS, firewall)", "solution": "CiscoUmbrella", "contentId": "",
+                       "tables": "CiscoUmbrellaWebTraffic_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaCloudFirewall_CL"},
     "asim-alert": {"label": "ASIM Alert (Abstract findings)", "solution": "", "contentId": ""},
     "asim-dhcp": {"label": "ASIM DHCP", "solution": "", "contentId": ""},
     "asim-user-management": {"label": "ASIM User Management", "solution": "", "contentId": ""},
@@ -672,13 +685,11 @@ def build() -> tuple[list, list, dict, str]:
         seen_options.add(option)
         meta = VENDOR_SOLUTIONS[option]
         v = dict(v, name=option)
-        if meta.get("tables"):
-            v["outputStream"] = "Microsoft-" + meta["tables"]
-        if not meta["contentId"]:      # An ASIM schema: Microsoft's table and parsers are built in, there is no solution to read.
+        if not meta["solution"]:       # An ASIM schema: Microsoft's table and parsers are built in, there is no solution to read.
             vendor_values.append({"label": f"{meta['label']}: {v['outputStream'].split('-', 1)[1]}", "value": v["name"],
                                   "description": f"Writes {v['outputStream'].split('-', 1)[1]}, read by Microsoft's built-in ASIM parser."})
             continue
-        table = v["table"]["name"] if "table" in v else v["outputStream"].split("-", 1)[1]
+        table = meta.get("tables") or (v["table"]["name"] if "table" in v else v["outputStream"].split("-", 1)[1])
         note = ""
         if v.get("family", "main") != "main":
             note += f" Lane family {v['family']}" + (": needs that family in Lane families." if v.get("familyOnly") else ".")
@@ -690,6 +701,8 @@ def build() -> tuple[list, list, dict, str]:
                               "description": f"Fills {table}, the table Microsoft's {meta['solution']} solution reads"
                                              + (", with Microsoft's own connector transformation." if str(v.get("provenance", {}).get("kind", "")).startswith("microsoft")
                                                 or v["name"] == "okta" else ".") + note})
+        if not meta["contentId"] or meta.get("tables"):
+            continue                   # no Content hub package to look up, or several tables: no live status line
         pkg = SAFE(f"first(filter({pkgs}, (p) => equals(p.properties.contentId, '{meta['contentId']}')))")
         tget = ws_get(f"/tables/{table}?api-version=2022-10-01")
         vendor_status += [
@@ -714,9 +727,10 @@ def build() -> tuple[list, list, dict, str]:
              "vendor's table; install the vendor's solution from Content hub afterwards.", visible=f"[{IS_NEW_WS}]"),
         dropdown("nativeVendors", "Vendor tables",
                  "What: the vendors whose own Sentinel table this rule also fills. When: pick a vendor whose Microsoft "
-                 "solution you use, or plan to. Consequence: one dataflow per vendor, and each event lands in exactly one "
-                 "vendor table: when several selected vendors match it, the first in this order takes it: "
-                 f"{', '.join(json.loads((SOLUTION / 'content' / 'lane-precedence.json').read_text())['order'])}. "
+                 "solution you use, or plan to. Consequence: one dataflow per lane (CrowdStrike FDR has nine), and each event "
+                 "lands in exactly one table of the rule it is sent to: when several selected vendors on one rule match it, the "
+                 "first in this order takes it: "
+                 f"{', '.join(dict.fromkeys(next((v.get('option', v['name']) for v in vendors if v['name'] == n), n) for n in json.loads((SOLUTION / 'content' / 'lane-precedence.json').read_text())['order']))}. "
                  "With store-once on (One copy, and Store each vendor event once), AbstractEventLogs_CL keeps only the "
                  "events no vendor table, ASIM route or lake table takes; with it off, it also keeps every vendor event.",
                  vendor_values, default=[], multiselect=True, required=False),
@@ -825,7 +839,10 @@ def build() -> tuple[list, list, dict, str]:
     # Store-once: the catch-all dataflow then drops what the ASIM routes take, `| where not((_sel_...` (data plane main.bicep).
     d_once = (f"and({d_asim}, not(empty(filter({flows}, (f) => and(equals(coalesce(f.outputStream, ''), "
               f"'Custom-AbstractEventLogs_CL'), contains(coalesce(f.transformKql, ''), 'where not((_sel_'))))))")
-    order = json.loads((SOLUTION / "content" / "lane-precedence.json").read_text())["order"]
+    # Only lanes that can run on the main rule: the existing rule read here is the main one, and a lane that runs only on
+    # a family rule (familyOnly) is never in it.
+    main_capable = {v["name"] for v in vendors if not v.get("familyOnly")}
+    order = [n for n in json.loads((SOLUTION / "content" / "lane-precedence.json").read_text())["order"] if n in main_capable]
     stream_of = {v["name"]: v["outputStream"] for v in vendors}
 
     def lane_on(name: str) -> str:

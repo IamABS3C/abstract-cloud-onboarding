@@ -1,0 +1,29 @@
+Key overlap of the captured records against each lane's input, 2026-11-27. Microsoft's input columns are the
+streamDeclarations of the connector rule at Azure-Sentinel 3aadb1e4e (provenance.rawColumns in native-lanes.generated.json).
+
+CrowdStrike FDR (QA1 capture, 100 records), per Microsoft schema (EventsToTableMapping.json):
+  Additional  11 records -> no ASim lane (crowdstrike-fdr-other, AbstractEventLogs_CL)
+  Auth        77 records, 39 distinct raw keys, 28 input columns: 24 raw keys are input columns (62% of the raw keys; 86% of the columns filled by some record)
+             input columns no record carries: ['LogoffTime', 'RemoteAddressIP6', 'TargetProcessId']
+  Process     12 records, 42 distinct raw keys, 33 input columns: 22 raw keys are input columns (52% of the raw keys; 67% of the columns filled by some record)
+             input columns no record carries: ['ConHostProcessId', 'ContextTimeStamp', 'CreateProcessType', 'InjecteeImageFileName', 'InjectorImageFileName', 'OriginalFilename', 'TargetFileName', 'WritingProcessCommandLine', 'WritingProcessId', 'WritingProcessImageFileName']
+
+Windows Security (QA1 capture, 63 records): EventData names against SecurityEvent columns
+  shapes: {'Event XML': 49, 'Event XML inside an OpenTelemetry body': 8, 'structured OpenTelemetry body, no Event XML (left out by the lane)': 6}
+  37 distinct EventData names; 37 are SecurityEvent columns; 37 are mapped by the lane
+
+AWS VPC Flow (simulation corpus, 19 records): fields per line against Microsoft's 65 input columns
+  {('Transit Gateway Flow Logs', 36): 3, ('VPC Flow Logs', 14): 16}; the lane maps the 14 default version-2 fields by position (version account-id interface-id srcaddr dstaddr
+  srcport dstport protocol packets bytes start end action log-status), checked against the parser's ACS values for every
+  version-2 record; Transit Gateway records (36 fields, another order) are left out by the selection.
+
+Cisco Umbrella (simulation corpus, 10 records): quoted fields per line against Microsoft's input columns
+  fields per line: {23: 3, 13: 4, 14: 3}; input columns: {'cisco-umbrella-web': 56, 'cisco-umbrella-dns': 16, 'cisco-umbrella-firewall': 39}
+  web: 23 fields fill the first 23 of 56 columns; DNS: 13 of 16; cloud firewall: 14 of 39 (the S3 log formats are the
+  leading columns of Microsoft's streams, in order; positions checked against the parser's ACS values).
+
+Zscaler NSS web (1 record) and the syslog appliances map from Abstract's parsed fields and the raw line; no Microsoft input stream.
+
+Position checks, every record (measured): VPC version 2, 16 of 16 agree with the parser's ACS values on srcaddr, dstaddr,
+account-id, srcport, dstport and bytes; Umbrella, 10 of 10 agree (web: Internal_Client_IP, Destination_IP, URL; DNS:
+Internal_IP, Domain, Response_Code; cloud firewall: Source_IP, Source_Port, Destination_IP, Destination_Port, Rule_ID).

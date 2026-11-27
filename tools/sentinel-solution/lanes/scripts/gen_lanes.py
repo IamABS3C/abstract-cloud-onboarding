@@ -170,7 +170,7 @@ def split_prefix(lane, cols):
         default = lane.get("defaults", {}).get(c["name"], "")
         if default is None:
             continue
-        projected.append(f"['{c['name']}'] = " + (default if default else ("dynamic(null)" if c["type"].lower() == "dynamic" else f"{CAST.get(c['type'].lower(), 'tostring')}('')")))
+        projected.append(f"['{c['name']}'] = " + (default if default else ("parse_json('null')" if c["type"].lower() == "dynamic" else f"{CAST.get(c['type'].lower(), 'tostring')}('')")))
     return f"| extend _f = {tokens}\n| project " + ", ".join(projected)
 
 

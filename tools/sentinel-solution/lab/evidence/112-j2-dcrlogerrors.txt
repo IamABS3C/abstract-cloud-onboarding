@@ -1,0 +1,4 @@
+DCRLogErrors since 2026-11-27T17:08:34Z (5 minutes before the first J2 send), every rule, read three times (no positive control for an error):
+read 1 at 18:13:52Z (verify_j2.py, evidence 111): []
+read 2 at 18:30:05Z: []
+read 3 at 18:43:02Z: []

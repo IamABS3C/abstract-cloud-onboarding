@@ -490,11 +490,12 @@ HELP: dict[str, dict] = {
     # ------------------------------------------------------------------------------------------------ solution
     "nativeVendors": H(
         label="Vendor tables",
-        help="Vendors and Microsoft tables the rule also writes to, one dataflow each, so Microsoft's own Content hub "
-             "content works on Abstract-delivered data: okta, crowdstrike-hosts, csl-cef, csl-acs, syslog, "
-             "aws-cloudtrail, asim-alert, asim-dhcp and asim-user-management. Use an entry instead of, not as well "
-             "as, Microsoft's own connector for that vendor, or every event arrives twice. An unsupported name stops "
-             "the deployment before any change.",
+        help="Vendors and Microsoft tables the solution also writes to, one dataflow per lane, so Microsoft's own Content "
+             "hub content works on Abstract-delivered data: okta, crowdstrike-hosts (not a default), csl-cef, csl-acs, syslog, "
+             "aws-cloudtrail, asim-alert, asim-dhcp and asim-user-management on the main rule or their family's rule; and, "
+             "only with their family in Lane families, windows-securityevent (opt-in), crowdstrike-fdr, aws-vpcflow, "
+             "zscaler-nss-web, syslog-appliances and cisco-umbrella. Use an entry instead of, not as well as, Microsoft's own "
+             "connector for that vendor, or every event arrives twice. An unsupported name stops the deployment before any change.",
         find_it="Azure portal > Microsoft Sentinel > Content hub, the vendor's solution",
         example='["okta", "csl-cef"]', advanced=False),
     "laneFamilies": H(

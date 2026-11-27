@@ -10,7 +10,8 @@ Each rule is (name, the raw field it rewrites, the lanes that read it, a detecto
 tools/sentinel-solution/lanes/tests/test_lanes.py fails if a lane's transform reads a raw time that no rule covers.
 
   retime_event(event, now)   a copy of the ACS event with event.original retimed; now is a UTC datetime
-  RAW_TIME_FIELDS            lane -> the raw fields it reads a time from (what the coverage test checks against)
+  RAW_TIME_FIELDS            lane -> the raw fields it reads a time from (what the coverage test checks against); a
+                             line record's field is its position, #<n> from 0
 """
 import datetime as dt
 import json
@@ -55,6 +56,62 @@ RULES = [
     ("okta-published", "published", ["okta"],
      lambda raw: _json_shape(raw, "uuid", "eventType", "published"),
      lambda raw, now: _OKTA_TIME.sub(lambda m: m.group(1) + _iso_millis(now) + m.group(2), raw, count=1)),
+]
+
+def _fdr(raw):
+    if not _json_shape(raw, "event_simpleName", "timestamp"):
+        return False
+    return bool(re.search(r'"timestamp"\s*:\s*"\d{13}"', raw))
+
+
+def _fdr_rewrite(raw, now):
+    """CrowdStrike FDR: timestamp is epoch milliseconds; ContextTimeStamp and the other *Time fields are epoch seconds.
+    Every one moves by the same amount, so their order and gaps stay as captured."""
+    old_ms = int(re.search(r'"timestamp"\s*:\s*"(\d{13})"', raw).group(1))
+    delta = int(now.timestamp() * 1000) - old_ms
+    raw = re.sub(r'("timestamp"\s*:\s*")\d{13}(")', lambda m: m.group(1) + str(old_ms + delta) + m.group(2), raw, count=1)
+
+    def shift(m):
+        value = float(m.group(2))
+        if value < 1e9:                               # not an epoch time (a zero or a duration)
+            return m.group(0)
+        new = value + delta / 1000
+        text = f"{new:.3f}" if "." in m.group(2) else str(int(new))
+        return m.group(1) + text + m.group(3)
+    return re.sub(r'("(?:ContextTimeStamp|LogonTime|LogoffTime|ProcessStartTime|ProcessEndTime)"\s*:\s*")(\d+(?:\.\d+)?)(")', shift, raw)
+
+
+def _windows(raw):
+    return "SystemTime=" in raw and ("<Event" in raw or "\\u003cEvent" in raw or "windows-event-log" in raw)
+
+
+def _windows_rewrite(raw, now):
+    stamp = now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond:06d}0Z"
+    return re.sub(r"(SystemTime=(['\"]))[^'\"]*(\2)", lambda m: m.group(1) + stamp + m.group(3), raw, count=1)
+
+
+_VPC = re.compile(r"^2 \S+ eni-\S+(?: \S+){11}$")
+
+
+def _vpc_rewrite(raw, now):
+    """AWS VPC Flow, default version 2 line: start (field 11) and end (field 12) are epoch seconds; the flow keeps its length."""
+    f = raw.split(" ")
+    if f[10].isdigit() and f[11].isdigit():
+        length = int(f[11]) - int(f[10])
+        f[10] = str(int(now.timestamp()) - length)
+        f[11] = str(int(now.timestamp()))
+    return " ".join(f)
+
+
+_UMBRELLA = re.compile(r'^"(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)"')
+
+RULES += [
+    ("fdr-timestamp", "timestamp", ["crowdstrike-fdr-" + s for s in ("audit", "file", "network", "process", "auth", "dns", "registry", "user")],
+     _fdr, _fdr_rewrite),
+    ("windows-SystemTime", "SystemTime", ["windows-securityevent"], _windows, _windows_rewrite),
+    ("vpcflow-start-end", "#10", ["aws-vpcflow"], lambda raw: bool(_VPC.match(raw)), _vpc_rewrite),
+    ("umbrella-timestamp", "#0", ["cisco-umbrella-web", "cisco-umbrella-dns", "cisco-umbrella-firewall"],
+     lambda raw: bool(_UMBRELLA.match(raw)), lambda raw, now: _UMBRELLA.sub('"' + now.strftime("%Y-%m-%d %H:%M:%S") + '"', raw, count=1)),
 ]
 
 RAW_TIME_FIELDS = {}

@@ -73,8 +73,10 @@ def test_content_only_reads_the_existing_data_plane():
     out = SOL_FORMS["content"]["parameters"]["outputs"]
     assert "Microsoft-ASimAuditEventLogs" in out["enableAsim"]
     assert "where not((_sel_" in out["excludeAsimFromAbstractTable"]
-    lanes = json.loads((SOL / "content" / "lane-precedence.json").read_text())["order"]
-    assert all(f'"{n}",' in out["nativeVendors"] for n in lanes)
+    # lanes that can run on the main rule (the rule the form reads); a familyOnly lane is never on it
+    family_only = {v["name"] for v in json.loads((SOL / "content" / "native-lanes.generated.json").read_text())["lanes"] if v.get("familyOnly")}
+    lanes = [n for n in json.loads((SOL / "content" / "lane-precedence.json").read_text())["order"] if n not in family_only]
+    assert lanes and all(f'"{n}",' in out["nativeVendors"] for n in lanes)
 
 
 def test_derivation_markers_match_the_catalogs():
@@ -83,8 +85,11 @@ def test_derivation_markers_match_the_catalogs():
     lanes = (json.loads((SOL / "content" / "native-vendors.json").read_text())["vendors"]
              + json.loads((SOL / "content" / "native-lanes.generated.json").read_text())["lanes"])
     by = {v["name"]: v for v in lanes}
+    # Only lanes that can run on the main rule share it with csl-cef and the ASIM routes; a familyOnly lane (for example a
+    # CrowdStrike FDR lane writing an ASim table) runs only on its family's own rule.
+    lanes = [v for v in lanes if not v.get("familyOnly")]
     assert "cisco" in by["csl-acs"]["transformKql"].lower() and "cisco" not in by["csl-cef"]["transformKql"].lower()
-    order = json.loads((SOL / "content" / "lane-precedence.json").read_text())["order"]
+    order = [n for n in json.loads((SOL / "content" / "lane-precedence.json").read_text())["order"] if not by[n].get("familyOnly")]
     # every lane before csl-cef that could be spliced into its not() clause leaves out 'cisco'
     for n in order[:order.index("csl-cef")]:
         assert "cisco" not in by[n]["selectKql"].lower(), n

@@ -190,6 +190,10 @@ def test_raw_time_detector_is_not_vacuous():
     by = {lane["name"]: lane for lane in ALL_LANES}
     assert raw_time_fields(by["aws-cloudtrail"]["transformKql"]) == {"eventTime"}
     assert raw_time_fields(by["okta"]["transformKql"]) == {"published"}
+    assert raw_time_fields(by["aws-vpcflow"]["transformKql"]) == {"#10"}
+    assert raw_time_fields(by["crowdstrike-fdr-auth"]["transformKql"]) == {"timestamp"}
+    assert raw_time_fields(by["windows-securityevent"]["transformKql"]) == {"SystemTime"}
+    assert raw_time_fields(by["cisco-umbrella-dns"]["transformKql"]) == {"#0"}
 
 
 def test_every_raw_time_a_lane_reads_is_retimed():
@@ -221,3 +225,28 @@ def test_prove_lanes_retimes_and_keeps_a_control():
     sets = prove_lanes.SETS
     assert [p[3] for p in sets["cloudtrail"]] == [True] and [p[3] for p in sets["cloudtrail-raw-time-kept"]] == [False]
     assert "retime.retime_event(e, when)" in (LAB / "prove_lanes.py").read_text()
+
+
+def test_parameterised_connector_table_names(tmp_path):
+    """A CCF connector whose table name is a template parameter: the lane's tableNames gives the name its solution installs,
+    substituted in the rule and the table file before either is read (gen_lanes.py connector_json)."""
+    sys_path = str(HERE / "scripts")
+    if sys_path not in _sys.path:
+        _sys.path.insert(0, sys_path)
+    import gen_lanes
+    folder = tmp_path / "Solutions" / "Vendor X" / "Data Connectors"
+    folder.mkdir(parents=True)
+    (folder / "DCR.json").write_text(json.dumps({"resources": [{"properties": {
+        "streamDeclarations": {"Custom-VendorXInput": {"columns": [{"name": "a", "type": "string"}, {"name": "b", "type": "dynamic"}]}},
+        "dataFlows": [{"streams": ["Custom-VendorXInput"], "outputStream": "[concat('Custom-', parameters('tableName'))]",
+                       "transformKql": "source | project TimeGenerated = now(), A = a, B = b"}]}}]}))
+    (folder / "table.json").write_text(json.dumps({"properties": {"schema": {"name": "[parameters('tableName')]",
+                                                                            "columns": [{"name": "TimeGenerated", "type": "datetime"}, {"name": "A", "type": "string"}]}}}))
+    lane = {"name": "vendor-x", "kind": "microsoft", "outputStream": "Custom-VendorX_CL", "match": "tostring(vendor) =~ 'x'",
+            "connector": {"dcr": "Solutions/Vendor X/Data Connectors/DCR.json", "tables": "Solutions/Vendor X/Data Connectors/table.json"},
+            "tableNames": {"[concat('Custom-', parameters('tableName'))]": "Custom-VendorX_CL", "[parameters('tableName')]": "VendorX_CL"}}
+    transform, table, provenance = gen_lanes.microsoft_route(lane, "ref", str(tmp_path))
+    assert table == {"name": "VendorX_CL", "columns": [{"name": "TimeGenerated", "type": "datetime"}, {"name": "A", "type": "string"}]}
+    assert transform.startswith("let abstractSource = source\n| where tostring(vendor) =~ 'x'\n")
+    assert "['a'] = tostring(r['a']), ['b'] = r['b'];\nabstractSource | project" in transform
+    assert provenance["inputStream"] == "Custom-VendorXInput"

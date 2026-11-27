@@ -89,17 +89,7 @@ def main():
     check("main.bicep gives each lane family in laneFamilies its own rule (family-dcr.bicep) and outputs it",
           "param laneFamilies array = []" in bicep and "module familyDcr 'family-dcr.bicep'" in bicep and "output laneDataCollectionRules array" in bicep
           and (HERE / "family-dcr.bicep").is_file())
-    by_name = {v["name"]: v for v in vendors}
-    effective = []
-    for i, name in enumerate(order):
-        v = by_name[name]
-        earlier = " or ".join(f"({by_name[n]['selectKql']})" for n in order[:i])
-        t = v["transformKql"] if not earlier else v["transformKql"].replace(
-            f"| where {v['selectKql']}\n", f"| where ({v['selectKql']}) and not({earlier})\n")
-        effective.append((len(t), name))
-    worst_lane = max(effective)
-    check(f"every lane transformKql with every earlier lane excluded <= {TRANSFORM_LIMIT} chars", worst_lane[0] <= TRANSFORM_LIMIT,
-          f"longest {worst_lane[1]} = {worst_lane[0]}")
+    # Each lane minus the earlier lanes of its own rule: covered exactly by the per-rule worst cases above (dcr_model.py).
     # The ASIM exclusion is the lane's own selection: if they drift, events are lost or stored twice.
     for v in vendors:
         check(f"{v['name']}: selectKql is the lane's own where clause",
@@ -116,9 +106,9 @@ def main():
     nv = main_t["parameters"]["nativeVendors"]
     desc = nv.get("metadata", {}).get("description", "")
     # No allowedValues: with an empty default the portal form marks the field required. Unknown names fail in bicep instead.
-    check("nativeVendors has no allowedValues, names every catalog vendor, and rejects unknown names",
-          "allowedValues" not in nv and all(v["name"] in desc for v in vendors) and "unknownVendors" in bicep and "nativeVendors has unsupported values" in bicep,
-          f"vendors={[v['name'] for v in vendors]}")
+    check("nativeVendors has no allowedValues, names every catalog option, and rejects unknown names",
+          "allowedValues" not in nv and all(v.get("option", v["name"]) in desc for v in vendors) and "unknownVendors" in bicep
+          and "nativeVendors has unsupported values" in bicep, f"options={sorted({v.get('option', v['name']) for v in vendors})}")
 
     # The parser is filled in from what the deployment stored; every placeholder must be substituted.
     kql = (HERE / "content" / "parsers" / "ASim_AbstractEvent.kql").read_text()

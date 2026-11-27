@@ -1,0 +1,10 @@
+Lab restore after the J2 proof, read 2026-11-27T18:46:49Z
+abstract-dcr (immutableId dcr-1fb66e6e85a24c0fb9dab053624adf0c, unchanged: True): 19 dataflows; every dataflow string-identical to the rule after J0 (evidence 96-dcr-after-j0.json): True
+Data Collection Rules in the resource group: ['abstract-dcr']
+CiscoUmbrella* tables left: []
+Role assignment scopes for the lab app's principal: ['Microsoft.Insights/dataCollectionRules/abstract-dcr', 'Microsoft.Insights/dataCollectionRules/abstract-dcr', 'Microsoft.Insights/dataCollectionRules/abstract-dcr-routed', 'Microsoft.Insights/dataCollectionRules/abstract-dcr-probe']
+  abstract-sentinel-solution-lab / abstract-dcr  (created 2026-11-08)
+  abstract-sentinel-destplus-lab / abstract-dcr  (created 2026-11-08)
+  abstract-sentinel-destplus-lab / abstract-dcr-routed  (created 2026-11-08)
+  abstract-sentinel-destplus-lab / abstract-dcr-probe  (created 2026-11-08)
+none scoped to an abstract-dcr-<family> rule: True

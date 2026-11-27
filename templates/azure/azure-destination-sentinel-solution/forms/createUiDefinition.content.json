@@ -490,6 +490,36 @@
                       "label": "ASIM User Management: ASimUserManagementActivityLogs",
                       "value": "asim-user-management",
                       "description": "Writes ASimUserManagementActivityLogs, read by Microsoft's built-in ASIM parser."
+                    },
+                    {
+                      "label": "Windows Security events: SecurityEvent",
+                      "value": "windows-securityevent",
+                      "description": "Fills SecurityEvent, the table Microsoft's Windows Security Events solution reads. Lane family windows: needs that family in Lane families. Opt-in: SecurityEvent rows are billed as Analytics data and feed the Windows Security Events rules, which can raise new incidents; the Defender for Servers Plan 2 allowance of 500 MB a day per server is documented for data the Azure Monitor Agent collects, so Abstract-delivered rows should be assumed to count in full. Not a default: pick it only if you use its table."
+                    },
+                    {
+                      "label": "CrowdStrike FDR (8 ASim tables): ASimAuthenticationEventLogs, ASimProcessEventLogs and 6 more ASim tables",
+                      "value": "crowdstrike-fdr",
+                      "description": "Fills ASimAuthenticationEventLogs, ASimProcessEventLogs and 6 more ASim tables, the table Microsoft's CrowdStrike Falcon Endpoint Protection solution reads, with Microsoft's own connector transformation. Lane family endpoint: needs that family in Lane families."
+                    },
+                    {
+                      "label": "AWS VPC Flow Logs: AWSVPCFlow",
+                      "value": "aws-vpcflow",
+                      "description": "Fills AWSVPCFlow, the table Microsoft's AWS VPC Flow Logs solution reads, with Microsoft's own connector transformation. Lane family cloud: needs that family in Lane families."
+                    },
+                    {
+                      "label": "Zscaler NSS web logs: CommonSecurityLog",
+                      "value": "zscaler-nss-web",
+                      "description": "Fills CommonSecurityLog, the table Microsoft's Zscaler Internet Access CCF solution reads. Lane family csl: needs that family in Lane families."
+                    },
+                    {
+                      "label": "Syslog (ISC BIND, Sophos XG, Veeam): Syslog",
+                      "value": "syslog-appliances",
+                      "description": "Fills Syslog, the table Microsoft's ISC Bind, Sophos XG Firewall, Veeam App solution reads. Lane family syslog: needs that family in Lane families."
+                    },
+                    {
+                      "label": "Cisco Umbrella (web, DNS, firewall): CiscoUmbrellaWebTraffic_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaCloudFirewall_CL",
+                      "value": "cisco-umbrella",
+                      "description": "Fills CiscoUmbrellaWebTraffic_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaCloudFirewall_CL, the table Microsoft's CiscoUmbrella solution reads, with Microsoft's own connector transformation. Lane family saas: needs that family in Lane families."
                     }
                   ],
                   "required": false

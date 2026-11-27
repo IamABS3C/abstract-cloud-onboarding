@@ -1,0 +1,38 @@
+// outputStream: Microsoft-CommonSecurityLog
+// Zscaler Internet Access web transactions (Cloud NSS feed) into CommonSecurityLog, mapped from the fields Abstract's
+// Zscaler parser already wrote, with the exact strings Microsoft's Zscaler content matches (case-sensitive ==):
+// DeviceVendor "Zscaler", DeviceProduct "NSSWeblog". Columns follow Microsoft's own Cloud NSS web log connector
+// (Solutions/Zscaler Internet Access/Data Connectors/CloudNSSWebLogs_ccp/DCR.json). Abstract's raw record is the NSS
+// CSV line, whose field order is set per feed, so the columns come from the parsed fields, not the line.
+source
+| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding'
+| extend _time = case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now())
+| where _time > ago(2d)
+| extend _l = parse_json(tostring(labels))
+| extend _action = tostring(_l.action)
+| project
+    TimeGenerated = _time,
+    DeviceVendor = 'Zscaler',
+    DeviceProduct = 'NSSWeblog',
+    DeviceAction = _action,
+    SimplifiedDeviceAction = case(_action =~ 'Blocked', 'Deny', _action =~ 'Allowed', 'Allow', _action),
+    Activity = tostring(_l.activity),
+    ApplicationProtocol = tostring(network.protocol),
+    DestinationHostName = tostring(destination.domain),
+    DestinationIP = case(isnotempty(dest_ipv4), dest_ipv4, dest_address),
+    DestinationPort = toint(dest_port),
+    SourceIP = case(isnotempty(source_ipv4), source_ipv4, source_address),
+    SourcePort = toint(source_port),
+    SourceTranslatedAddress = case(isnotempty(host_ipv4), host_ipv4, host_address),
+    SentBytes = tolong(http.request.bytes),
+    ReceivedBytes = tolong(http.response.bytes),
+    RequestURL = tostring(url.original),
+    RequestMethod = tostring(_l.http_method),
+    RequestClientApplication = tostring(user_agent),
+    SourceUserName = case(isnotempty(tostring(user.email)), tostring(user.email), user_name),
+    ExtID = tostring(ext.recordid),
+    FileType = tostring(_l.file_type),
+    FileName = tostring(_l.file_name),
+    Message = tostring(_l.message),
+    AdditionalExtensions = strcat('datacenter=', tostring(ext.datacenter), ';datacentercity=', tostring(ext.datacentercity), ';datacentercountry=', tostring(ext.datacentercountry), ';location=', tostring(ext.location), ';ssldecrypted=', tostring(ext.ssldecrypted)),
+    CollectorHostName = '{{collectorHostName}}'
