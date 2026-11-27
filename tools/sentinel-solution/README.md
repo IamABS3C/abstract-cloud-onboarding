@@ -108,6 +108,7 @@ This is a documented rerun, not a wait built into the template. A wait would nee
 | `lakeCategories` | array | `[]` | Event categories sent to the lake table instead, for example `['network']`. ASIM routes take precedence |
 | `lakeRetentionDays` | int | `365` | Total retention of the lake table |
 | `nativeVendors` | array | `[]` | Lanes into vendor and Microsoft tables: `okta`, `crowdstrike-hosts`, `csl-cef`, `csl-acs`, `syslog`, `aws-cloudtrail`, `asim-alert`, `asim-dhcp`, `asim-user-management` |
+| `laneFamilies` | array | `[]` | Lane families that get their own Data Collection Rule on the same endpoint: `csl`, `syslog`, `windows`, `cloud`, `endpoint`, `saas`. Empty keeps every lane on the main rule, as before |
 | `oktaDomain` | string | `''` | Okta org domain written to `OktaV2_CL.DomainName` (was always empty before) |
 | `deployDiscovery` | bool | `false` | Also run the Sentinel discovery template as a module |
 | `deployDataConnectors` | bool | `true` | Install the data connector tile |
@@ -134,15 +135,17 @@ Two lanes can select the same event: Infoblox DHCP lines match both `syslog` and
 
 What moves: Infoblox DHCP lines stay in Syslog only, so `_Im_DhcpEvent`, which reads ASimDhcpEventLogs only, no longer counts them; `asim-dhcp` still takes DHCP events from vendors with no lane of their own. CloudTrail IAM user changes stay in AWSCloudTrail and Okta user lifecycle events in OktaV2_CL. A disabled lane excludes nothing, so turning one off hands its events to the next lane that selects them. The union of the lanes is unchanged, so the catch-all transform, which carries that union once as `_lane`, does not grow; only each lane's own transform does (longest with every lane on: csl-cef, 11,539 of 15,360 characters).
 
-### The 20-dataflow limit
+### Two Azure limits per rule, and lane families
 
-Azure allows at most 20 dataflows per Data Collection Rule (Azure Monitor service limits). This solution's rule uses:
+Azure allows at most 20 dataflows per Data Collection Rule and 15,360 characters per transformation (Azure Monitor service limits). The transformation length binds first: every lane's selection is spliced into the catch-all, the lake, the eight ASIM routes and every later lane, so it grows with the square of the lane count. The main rule uses:
 - 1 for the catch-all;
 - 1 per ASIM schema, up to 8;
 - 1 for the lake;
-- 1 per entry in `nativeVendors` (9 lanes).
+- 1 per lane in `nativeVendors` that runs on the main rule.
 
-The largest possible today is 19. The template counts the dataflows before it changes anything, and if your choices would exceed 20 it stops with `The Data Collection Rule would have N dataflows; Azure allows 20`. The output `dataFlowCount` reports the number deployed.
+Each lane has a family (`main`, `csl`, `syslog`, `windows`, `cloud`, `endpoint`, `saas`). A family listed in `laneFamilies` gets its own rule, `<dataCollectionRuleName>-<family>`, on the same endpoint and stream, with Monitoring Metrics Publisher for the Abstract app and its own DCRLogErrors setting; its lanes leave the main rule. The main rule always keeps the catch-all, the ASIM routes, the lake, `asim-alert`, `asim-dhcp` and `asim-user-management`. With `laneFamilies` empty the main rule is byte for byte what it was before families existed (`lanes/tests/test_families.py` compares the compiled template's main rule with the J0 template's for six parameter sets, and with the rule the lab stored). A family rule has no catch-all: it keeps what its lanes select and drops the rest, and the main rule does not exclude a family's vendors. One table per event across rules therefore depends on Abstract sending each source to one rule only, through one Sentinel destination per rule (`laneDataCollectionRules` gives the values). Within one rule, lane precedence still applies.
+
+`lanes/scripts/gen_lanes.py` prints each rule's worst case (every lane of the family on; for the main rule also every ASIM schema, store-once and the lake) and exits 1, writing nothing, when one breaks either limit. The template counts again before it changes anything and stops with `The Data Collection Rule would have N dataflows; Azure allows 20` or `A lane family rule would have more than 20 dataflows`. The output `dataFlowCount` reports the main rule's number, and `laneDataCollectionRules` each family rule's.
 
 ## Permissions
 

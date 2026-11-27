@@ -7,7 +7,7 @@ HERE = Path(__file__).resolve().parent.parent
 GENERATED = HERE.parents[2] / "templates" / "azure" / "azure-destination-sentinel-solution" / "content" / "native-lanes.generated.json"
 CATALOG = json.loads(GENERATED.read_text())["lanes"]
 LIMIT = 15360
-TABLE_OF = {"Microsoft-CommonSecurityLog": "CommonSecurityLog", "Microsoft-Syslog": "Syslog",
+TABLE_OF = {"Microsoft-CommonSecurityLog": "CommonSecurityLog", "Microsoft-Syslog": "Syslog", "Microsoft-SecurityEvent": "SecurityEvent",
             "Microsoft-AWSCloudTrail": "AWSCloudTrail", "Microsoft-ASimAlertEventLogs": "ASimAlertEventLogs",
             "Microsoft-ASimDhcpEventLogs": "ASimDhcpEventLogs",
             "Microsoft-ASimUserManagementActivityLogs": "ASimUserManagementActivityLogs"}
@@ -62,8 +62,8 @@ def test_only_supported_kql():
 def test_columns_exist_with_no_duplicates():
     for lane in CATALOG:
         table = TABLE_OF.get(lane["outputStream"])
-        if table is None:
-            continue
+        if table is None or lane["provenance"]["kind"].startswith("microsoft"):
+            continue                    # Microsoft's own transformation, unchanged: Azure drops a column the table lacks
         columns = {c["name"] for c in json.loads((HERE / "src/tables" / f"{table}.json").read_text())["columns"]}
         names = project_columns(lane["transformKql"])
         assert names, lane["name"]
@@ -73,12 +73,11 @@ def test_columns_exist_with_no_duplicates():
 
 
 def test_findings_routing():
-    raw = {"csl-cef", "csl-acs", "syslog", "aws-cloudtrail", "crowdstrike-hosts"}
     for lane in CATALOG:
         kql = lane["transformKql"]
         if lane["name"] == "asim-alert":
             assert "_kind == 'finding'" in kql
-        elif lane["name"] in raw:
+        elif not lane["name"].startswith("asim-"):
             # A vendor's own alert (a Palo Alto THREAT log has ACS type alert) must still reach its raw-record table.
             assert "!= 'finding'" in kql and "'alert'" not in kql.split("| project")[0], lane["name"]
         else:
@@ -87,6 +86,9 @@ def test_findings_routing():
 
 def test_a_table_is_only_supplied_for_a_custom_table():
     for lane in CATALOG:
+        if lane["outputStream"] == "Custom-AbstractEventLogs_CL":
+            assert "table" not in lane and lane["provenance"]["kind"] == "abstract", lane["name"]   # the data plane makes it
+            continue
         assert ("table" in lane) == lane["outputStream"].startswith("Custom-"), lane["name"]
         if "table" in lane:
             assert lane["table"]["name"] == lane["outputStream"][len("Custom-"):]
@@ -122,7 +124,14 @@ VENDORS = json.loads((HERE.parents[2] / "templates" / "azure" / "azure-destinati
                       / "native-vendors.json").read_text())["vendors"]
 ALL_LANES = VENDORS + CATALOG
 FIXTURES = HERE / "tests" / "fixtures"
-RAW_REF = re.compile(r"parse_json\(tostring\(event\.original\)\)\.(\w+)|\br\.(\w+)|\br\['(\w+)'\]")
+RAW_REF = re.compile(r"parse_json\(tostring\(event\.original\)\)\.(\w+)|\br\.(\w+)|\br\['(\w+)'\]|\['@(\w+)'\]|\b_f\[(\d+)\]")
+
+
+def _raw_name(m):
+    """A raw reference's field: a JSON key, an XML attribute, or a line position (#n)."""
+    if m.group(5) is not None:
+        return f"#{m.group(5)}"
+    return next(g for g in m.groups()[:4] if g)
 
 
 def raw_keys_required(select):
@@ -156,9 +165,12 @@ def _time_exprs(kql):
 
 def raw_time_fields(kql):
     """The raw (event.original) fields a transform reads a time from: what TimeGenerated or a two-day filter depends on,
-    followed through let/extend variables and through the projected input columns of a Microsoft transform."""
+    followed through let/extend variables and through the input columns a Microsoft transform's prefix projects from
+    the raw record (a JSON key, or a position of a split line)."""
     defs = {}
-    for m in re.finditer(r"(?:extend|,)\s*(_\w+)\s*=\s*([^\n]+)", kql):
+    for m in re.finditer(r"(?:extend|,|\|)\s*([A-Za-z_]\w*)\s*=\s*([^\n]+)", kql):
+        defs.setdefault(m.group(1), m.group(2))
+    for m in re.finditer(r"\['([\w-]+)'\]\s*=\s*([^,\n]*?(?:r\['[\w-]+'\]|_f\[\d+\])[^,\n]*)", kql):
         defs.setdefault(m.group(1), m.group(2))
     for m in re.finditer(r"(\w+)\s*=\s*todatetime\(r\['(\w+)'\]\)", kql):
         defs.setdefault(m.group(1), f"r['{m.group(2)}']")
@@ -166,7 +178,7 @@ def raw_time_fields(kql):
     while todo:
         expr = todo.pop()
         for m in RAW_REF.finditer(expr):
-            fields.add(next(g for g in m.groups() if g))
+            fields.add(_raw_name(m))
         for ident in re.findall(r"\b([A-Za-z_]\w*)\b", RAW_REF.sub(" ", expr)):
             if ident in defs and ident not in seen:
                 seen.add(ident)

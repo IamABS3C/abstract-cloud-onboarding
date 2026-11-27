@@ -97,7 +97,7 @@ S_LAKE = {"id": "lake", "label": "Data lake",
           "fields": ["lakeTableName", "lakeCategories", "lakeRetentionDays"]}
 S_VENDORS = {"id": "vendors", "label": "Vendor tables",
              "intro": "Optional routes into the tables Microsoft's own vendor solutions read.",
-             "fields": ["nativeVendors", "oktaDomain", "excludeNativeVendorsFromAsim"]}
+             "fields": ["nativeVendors", "laneFamilies", "oktaDomain", "excludeNativeVendorsFromAsim"]}
 S_CONTENT = {"id": "content", "label": "Content",
              "intro": "The Abstract content package: which items to install and which rules to turn on.",
              "fields": ["deployDataConnectors", "deployParsers", "deployAnalyticsRules",

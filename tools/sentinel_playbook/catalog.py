@@ -85,7 +85,9 @@ SOURCES: list[Source] = [
         "csl-acs", ["F5 solution"],
         "Allowed requests at about 1/50th of the price, for lookback")),
     Source("crowdstrike-hosts", "CrowdStrike hosts", "Endpoint", "CrowdStrikeHostsV2_CL", options=[
-        Option("Microsoft's CrowdStrike hosts table", "CrowdStrikeHostsV2_CL", "The host inventory table Microsoft's CrowdStrike connector fills, so its hunting queries and workbook work unchanged", ANALYTICS, ["CrowdStrike solution", "Workbook"], True, "crowdstrike-hosts"),
+        # Not a default since 2026-11-27: no rule or workbook of Microsoft's CrowdStrike solution reads CrowdStrikeHostsV2_CL,
+        # only its CrowdStrike union parser does (research/sentinel-table-coverage-market.md, section 4.3).
+        Option("Microsoft's CrowdStrike hosts table", "CrowdStrikeHostsV2_CL", "The host inventory table Microsoft's CrowdStrike connector fills; only the solution's CrowdStrike parser reads it, no rule or workbook does", ANALYTICS, ["CrowdStrike parser"], False, "crowdstrike-hosts"),
         Option("Abstract table only", ABS, "Hosts next to every other source, with Abstract's own rules", "Microsoft's CrowdStrike content can't read it", ["Abstract rules"]),
     ]),
     Source("crowdstrike-process", "CrowdStrike process", "Endpoint", "ASimProcessEventLogs", options=[

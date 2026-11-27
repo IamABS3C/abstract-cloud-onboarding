@@ -128,6 +128,12 @@ variable "nativeVendors" {
   description = "Vendors and Microsoft tables the rule also writes to, one dataflow each of the 20 a rule allows, so Microsoft's own Content hub content works unchanged on Abstract-delivered data. Supported: okta (OktaV2_CL, created if missing), crowdstrike-hosts (CrowdStrikeHostsV2_CL, created if missing), csl-cef (CEF lines into CommonSecurityLog), csl-acs (Cisco ASA, Fortinet FortiGate and F5 ASM into CommonSecurityLog), syslog (Linux, Nutanix and Infoblox lines into Syslog), aws-cloudtrail (AWSCloudTrail), and the ASIM schemas asim-alert (Abstract findings into ASimAlertEventLogs), asim-dhcp (ASimDhcpEventLogs) and asim-user-management (ASimUserManagementActivityLogs). Use a vendor entry instead of, not as well as, Microsoft's own connector for that vendor, or every event arrives twice. When two entries select the same event it goes to one table only, the first in this order: asim-alert, okta, crowdstrike-hosts, aws-cloudtrail, csl-cef, csl-acs, syslog, asim-dhcp, asim-user-management. So Infoblox DHCP lines stay in Syslog, and CloudTrail and Okta user changes stay in AWSCloudTrail and OktaV2_CL. An unsupported name stops the deployment before any change. Default: none. Example: ['okta', 'csl-cef']."
 }
 
+variable "laneFamilies" {
+  type        = list(string)
+  default     = []
+  description = "Lane families that get a Data Collection Rule of their own on the same endpoint: csl, syslog, windows, cloud, endpoint, saas. A listed family's lanes run on <main rule>-<family> instead of the main rule; each family rule needs its own Abstract Sentinel destination (output laneDataCollectionRules). Empty keeps every lane on the main rule, as before. Default: none. Example: [\"endpoint\", \"cloud\"]."
+}
+
 variable "oktaDomain" {
   type        = string
   default     = ""

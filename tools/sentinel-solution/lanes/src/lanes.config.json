@@ -1,5 +1,5 @@
 {
-  "description": "Inputs of scripts/gen_lanes.py. Each lane is one DCR dataflow on the Abstract stream. status is what the lab measured; see internal/evidence.",
+  "description": "Inputs of scripts/gen_lanes.py. Each lane is one DCR dataflow on the Abstract stream. family names the rule the lane runs on when that family is in laneFamilies (main.bicep); with its family off a lane runs on the main rule, as before families existed, unless familyOnly is set (a lane added with families, which never fits on the main rule). option is the nativeVendors name that turns the lane on (default: name). optIn marks a lane no preset turns on, with its trade-off; default false keeps a lane out of the recommended choices. status is what the lab measured; see lab/evidence.",
   "collectorHostName": "Abstract",
   "microsoftRef": "c0c2dc267d7b5840299e76e195b0407f3f9c92c8",
   "syslogVendors": [
@@ -7,13 +7,23 @@
     "nutanix",
     "infoblox"
   ],
+  "families": {
+    "main": "The main rule: the catch-all into AbstractEventLogs_CL, the ASIM routes, the lake, Abstract findings and the ASIM DHCP and user-management lanes. Always deployed.",
+    "csl": "CommonSecurityLog lanes (CEF lines, ACS-mapped firewalls, Zscaler NSS).",
+    "syslog": "Syslog lanes.",
+    "windows": "Windows event lanes (SecurityEvent).",
+    "cloud": "AWS and other cloud provider tables (AWSCloudTrail, AWSVPCFlow).",
+    "endpoint": "Endpoint tables (CrowdStrike FDR into the ASim tables, CrowdStrike hosts).",
+    "saas": "SaaS vendor tables (Okta, Cisco Umbrella, Netskope)."
+  },
   "lanes": [
     {
       "name": "csl-cef",
       "group": "commonsecuritylog",
       "kind": "cef",
       "outputStream": "Microsoft-CommonSecurityLog",
-      "table": "CommonSecurityLog"
+      "table": "CommonSecurityLog",
+      "family": "csl"
     },
     {
       "name": "csl-acs",
@@ -21,7 +31,8 @@
       "kind": "kql",
       "source": "CommonSecurityLogAcs.kql",
       "outputStream": "Microsoft-CommonSecurityLog",
-      "table": "CommonSecurityLog"
+      "table": "CommonSecurityLog",
+      "family": "csl"
     },
     {
       "name": "syslog",
@@ -29,7 +40,8 @@
       "kind": "kql",
       "source": "Syslog.kql",
       "outputStream": "Microsoft-Syslog",
-      "table": "Syslog"
+      "table": "Syslog",
+      "family": "syslog"
     },
     {
       "name": "aws-cloudtrail",
@@ -37,7 +49,8 @@
       "kind": "kql",
       "source": "AWSCloudTrail.kql",
       "outputStream": "Microsoft-AWSCloudTrail",
-      "table": "AWSCloudTrail"
+      "table": "AWSCloudTrail",
+      "family": "cloud"
     },
     {
       "name": "crowdstrike-hosts",
@@ -52,7 +65,9 @@
       "match": "tostring(vendor) =~ 'crowdstrike' and tostring(product) =~ 'falcon' and tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(event.original) has 'device_id' and tostring(event.original) has 'agent_version'",
       "defaults": {
         "TimeGenerated": null
-      }
+      },
+      "family": "endpoint",
+      "default": false
     },
     {
       "name": "asim-alert",
@@ -60,7 +75,8 @@
       "kind": "kql",
       "source": "ASimAlertEvent.kql",
       "outputStream": "Microsoft-ASimAlertEventLogs",
-      "table": "ASimAlertEventLogs"
+      "table": "ASimAlertEventLogs",
+      "family": "main"
     },
     {
       "name": "asim-dhcp",
@@ -68,7 +84,8 @@
       "kind": "kql",
       "source": "ASimDhcp.kql",
       "outputStream": "Microsoft-ASimDhcpEventLogs",
-      "table": "ASimDhcpEventLogs"
+      "table": "ASimDhcpEventLogs",
+      "family": "main"
     },
     {
       "name": "asim-user-management",
@@ -76,7 +93,8 @@
       "kind": "kql",
       "source": "ASimUserManagement.kql",
       "outputStream": "Microsoft-ASimUserManagementActivityLogs",
-      "table": "ASimUserManagementActivityLogs"
+      "table": "ASimUserManagementActivityLogs",
+      "family": "main"
     }
   ],
   "select": {

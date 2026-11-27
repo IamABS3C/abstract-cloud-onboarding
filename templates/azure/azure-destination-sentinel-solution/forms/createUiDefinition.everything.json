@@ -1156,32 +1156,32 @@
                     {
                       "label": "Okta: OktaV2_CL",
                       "value": "okta",
-                      "description": "Fills OktaV2_CL, the table Microsoft's Okta Single Sign-On solution reads, with Microsoft's own connector transformation."
+                      "description": "Fills OktaV2_CL, the table Microsoft's Okta Single Sign-On solution reads, with Microsoft's own connector transformation. Lane family saas."
                     },
                     {
                       "label": "CEF sources: CommonSecurityLog",
                       "value": "csl-cef",
-                      "description": "Fills CommonSecurityLog, the table Microsoft's Common Event Format solution reads."
+                      "description": "Fills CommonSecurityLog, the table Microsoft's Common Event Format solution reads. Lane family csl."
                     },
                     {
                       "label": "Cisco ASA, FortiGate and F5 ASM: CommonSecurityLog",
                       "value": "csl-acs",
-                      "description": "Fills CommonSecurityLog, the table Microsoft's Common Event Format solution reads."
+                      "description": "Fills CommonSecurityLog, the table Microsoft's Common Event Format solution reads. Lane family csl."
                     },
                     {
                       "label": "Syslog (Linux, Nutanix, Infoblox): Syslog",
                       "value": "syslog",
-                      "description": "Fills Syslog, the table Microsoft's Syslog solution reads."
+                      "description": "Fills Syslog, the table Microsoft's Syslog solution reads. Lane family syslog."
                     },
                     {
                       "label": "AWS CloudTrail: AWSCloudTrail",
                       "value": "aws-cloudtrail",
-                      "description": "Fills AWSCloudTrail, the table Microsoft's Amazon Web Services solution reads."
+                      "description": "Fills AWSCloudTrail, the table Microsoft's Amazon Web Services solution reads. Lane family cloud."
                     },
                     {
                       "label": "CrowdStrike Falcon hosts: CrowdStrikeHostsV2_CL",
                       "value": "crowdstrike-hosts",
-                      "description": "Fills CrowdStrikeHostsV2_CL, the table Microsoft's CrowdStrike Falcon Endpoint Protection solution reads."
+                      "description": "Fills CrowdStrikeHostsV2_CL, the table Microsoft's CrowdStrike Falcon Endpoint Protection solution reads, with Microsoft's own connector transformation. Lane family endpoint. Not a default: pick it only if you use its table."
                     },
                     {
                       "label": "ASIM Alert (Abstract findings): ASimAlertEventLogs",
@@ -1197,6 +1197,52 @@
                       "label": "ASIM User Management: ASimUserManagementActivityLogs",
                       "value": "asim-user-management",
                       "description": "Writes ASimUserManagementActivityLogs, read by Microsoft's built-in ASIM parser."
+                    }
+                  ],
+                  "required": false
+                },
+                "visible": true,
+                "defaultValue": [],
+                "multiselect": true,
+                "selectAll": true
+              },
+              {
+                "name": "laneFamilies",
+                "type": "Microsoft.Common.DropDown",
+                "label": "Lane families with their own rule",
+                "toolTip": "What: the lane families that get a Data Collection Rule of their own, on the same endpoint: csl (CEF lines, ACS-mapped firewalls, Zscaler NSS); syslog (Syslog lanes); windows (SecurityEvent); cloud (AWSCloudTrail, AWSVPCFlow); endpoint (CrowdStrike FDR into the ASim tables, CrowdStrike hosts); saas (Okta, Cisco Umbrella, Netskope). When: list a family to free the main rule's 20 dataflows and 15,360-character transformations, and for every lane marked as needing its family. Consequence: each family rule is a separate Abstract Sentinel destination (deployment output laneDataCollectionRules), and Abstract must send that family's sources to it: a family rule keeps only what its lanes select. Empty keeps every lane on the main rule, as before. Portal: Monitor > Data Collection Rules.",
+                "multiLine": true,
+                "constraints": {
+                  "allowedValues": [
+                    {
+                      "label": "csl",
+                      "value": "csl",
+                      "description": "CommonSecurityLog lanes (CEF lines, ACS-mapped firewalls, Zscaler NSS)."
+                    },
+                    {
+                      "label": "syslog",
+                      "value": "syslog",
+                      "description": "Syslog lanes."
+                    },
+                    {
+                      "label": "windows",
+                      "value": "windows",
+                      "description": "Windows event lanes (SecurityEvent)."
+                    },
+                    {
+                      "label": "cloud",
+                      "value": "cloud",
+                      "description": "AWS and other cloud provider tables (AWSCloudTrail, AWSVPCFlow)."
+                    },
+                    {
+                      "label": "endpoint",
+                      "value": "endpoint",
+                      "description": "Endpoint tables (CrowdStrike FDR into the ASim tables, CrowdStrike hosts)."
+                    },
+                    {
+                      "label": "saas",
+                      "value": "saas",
+                      "description": "SaaS vendor tables (Okta, Cisco Umbrella, Netskope)."
                     }
                   ],
                   "required": false
@@ -1238,7 +1284,7 @@
                 "visible": true,
                 "options": {
                   "icon": "Info",
-                  "text": "[concat('This configuration gives the Data Collection Rule ', string(add(add(add(1, if(steps('asim').on_asim.enableAsim, length(coalesce(steps('asim').on_asim.asimSchemas, parse('[]'))), 0)), if(and(steps('lake').on_lake.enableLake, not(empty(parse(if(empty(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c)))), string(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), if(empty(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), string(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c)))), replace(concat(string(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), string(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c))))), '][', ','))))))), 1, 0)), length(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]'))))), ' of the 20 dataflows Azure allows: 1 for AbstractEventLogs_CL, one per ASIM schema, one for the lake and one per vendor.')]"
+                  "text": "[concat('This configuration gives the main Data Collection Rule ', string(add(add(add(1, if(steps('asim').on_asim.enableAsim, length(coalesce(steps('asim').on_asim.asimSchemas, parse('[]'))), 0)), if(and(steps('lake').on_lake.enableLake, not(empty(parse(if(empty(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c)))), string(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), if(empty(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), string(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c)))), replace(concat(string(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), string(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c))))), '][', ','))))))), 1, 0)), add(add(add(add(add(add(0, length(filter(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), (v) => contains(parse('[\"asim-alert\", \"asim-dhcp\", \"asim-user-management\"]'), v)))), if(contains(coalesce(steps('vendors').on_vendors.laneFamilies, parse('[]')), 'csl'), 0, length(filter(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), (v) => contains(parse('[\"csl-acs\", \"csl-cef\"]'), v))))), if(contains(coalesce(steps('vendors').on_vendors.laneFamilies, parse('[]')), 'syslog'), 0, length(filter(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), (v) => contains(parse('[\"syslog\"]'), v))))), if(contains(coalesce(steps('vendors').on_vendors.laneFamilies, parse('[]')), 'cloud'), 0, length(filter(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), (v) => contains(parse('[\"aws-cloudtrail\"]'), v))))), if(contains(coalesce(steps('vendors').on_vendors.laneFamilies, parse('[]')), 'endpoint'), 0, length(filter(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), (v) => contains(parse('[\"crowdstrike-hosts\"]'), v))))), if(contains(coalesce(steps('vendors').on_vendors.laneFamilies, parse('[]')), 'saas'), 0, length(filter(coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]')), (v) => contains(parse('[\"okta\"]'), v))))))), ' of the 20 dataflows Azure allows: 1 for AbstractEventLogs_CL, one per ASIM schema, one for the lake and one per vendor lane that stays on the main rule. A lane whose family is in Lane families runs on the rule of that family instead.')]"
                 }
               }
             ],
@@ -1493,32 +1539,32 @@
                     {
                       "label": "Okta: OktaV2_CL",
                       "value": "okta",
-                      "description": "Fills OktaV2_CL, the table Microsoft's Okta Single Sign-On solution reads, with Microsoft's own connector transformation."
+                      "description": "Fills OktaV2_CL, the table Microsoft's Okta Single Sign-On solution reads, with Microsoft's own connector transformation. Lane family saas."
                     },
                     {
                       "label": "CEF sources: CommonSecurityLog",
                       "value": "csl-cef",
-                      "description": "Fills CommonSecurityLog, the table Microsoft's Common Event Format solution reads."
+                      "description": "Fills CommonSecurityLog, the table Microsoft's Common Event Format solution reads. Lane family csl."
                     },
                     {
                       "label": "Cisco ASA, FortiGate and F5 ASM: CommonSecurityLog",
                       "value": "csl-acs",
-                      "description": "Fills CommonSecurityLog, the table Microsoft's Common Event Format solution reads."
+                      "description": "Fills CommonSecurityLog, the table Microsoft's Common Event Format solution reads. Lane family csl."
                     },
                     {
                       "label": "Syslog (Linux, Nutanix, Infoblox): Syslog",
                       "value": "syslog",
-                      "description": "Fills Syslog, the table Microsoft's Syslog solution reads."
+                      "description": "Fills Syslog, the table Microsoft's Syslog solution reads. Lane family syslog."
                     },
                     {
                       "label": "AWS CloudTrail: AWSCloudTrail",
                       "value": "aws-cloudtrail",
-                      "description": "Fills AWSCloudTrail, the table Microsoft's Amazon Web Services solution reads."
+                      "description": "Fills AWSCloudTrail, the table Microsoft's Amazon Web Services solution reads. Lane family cloud."
                     },
                     {
                       "label": "CrowdStrike Falcon hosts: CrowdStrikeHostsV2_CL",
                       "value": "crowdstrike-hosts",
-                      "description": "Fills CrowdStrikeHostsV2_CL, the table Microsoft's CrowdStrike Falcon Endpoint Protection solution reads."
+                      "description": "Fills CrowdStrikeHostsV2_CL, the table Microsoft's CrowdStrike Falcon Endpoint Protection solution reads, with Microsoft's own connector transformation. Lane family endpoint. Not a default: pick it only if you use its table."
                     },
                     {
                       "label": "ASIM Alert (Abstract findings): ASimAlertEventLogs",
@@ -2231,6 +2277,7 @@
       "lakeCategories": "[if(steps('lake').on_lake.enableLake, parse(if(empty(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c)))), string(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), if(empty(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), string(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c)))), replace(concat(string(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), string(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c))))), '][', ',')))), parse('[]'))]",
       "lakeRetentionDays": "[if(equals(basics('depth'), 'all'), coalesce(steps('lake').on_lake.lakeRetentionDays, 365), 365)]",
       "oktaDomain": "[coalesce(steps('vendors').on_vendors.oktaDomain, '')]",
+      "laneFamilies": "[if(or(or(equals('everything', 'dataplane'), equals('everything', 'dataplane-content'), equals('everything', 'everything')), and(equals('everything', 'custom'), bool('false'))), coalesce(steps('vendors').on_vendors.laneFamilies, parse('[]')), parse('[]'))]",
       "deployDataConnectors": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployDataConnectors, bool('true'))]",
       "deployParsers": "[if(equals(basics('depth'), 'all'), steps('content').on_content.deployParsers, bool('true'))]",
       "deployAnalyticsRules": "[steps('content').on_content.deployAnalyticsRules]",

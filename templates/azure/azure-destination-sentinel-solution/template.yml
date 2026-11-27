@@ -83,10 +83,17 @@ prerequisites:
   tables a minute or two after it is switched on. Deploy again with the same inputs (in the portal, open the failed
   deployment and select Redeploy). deploy.sh does this by itself: it waits 3 minutes and runs once more. A rerun
   changes nothing that already succeeded, and the rule keeps its immutable ID.'
-- 'Azure allows 20 dataflows per Data Collection Rule. This rule uses 1 catch-all, 1 per ASIM schema (up to 8),
-  1 for the lake and 1 per entry in nativeVendors, so 19 at most today. The template counts them before it changes
-  anything and stops with "The Data Collection Rule would have N dataflows; Azure allows 20"; the output dataFlowCount
-  reports the number deployed.'
+- 'Azure allows 20 dataflows per Data Collection Rule and 15,360 characters per transformation. The main rule uses 1
+  catch-all, 1 per ASIM schema (up to 8), 1 for the lake and 1 per vendor lane that stays on it; a lane whose family
+  is in laneFamilies runs on that family''s own rule instead (laneDataCollectionRules). The template counts each rule
+  before it changes anything and stops with "The Data Collection Rule would have N dataflows; Azure allows 20" or "A
+  lane family rule would have more than 20 dataflows"; the output dataFlowCount reports the main rule''s number, and
+  laneDataCollectionRules each family rule''s. tools/sentinel-solution/lanes/scripts/gen_lanes.py prints each rule''s
+  worst case and refuses a catalog that breaks either limit.'
+- 'A lane family rule keeps only what its lanes select: Abstract needs one Sentinel destination per rule, sending that
+  family''s sources to it (the values are in laneDataCollectionRules). Events Abstract sends to a family rule that no
+  lane selects are dropped there, and the main rule does not exclude a family''s vendors, so a source sent to both
+  rules is stored twice.'
 - 'With deployPlaybookAutomationRules: grant Microsoft Sentinel Automation Contributor on this resource group to
   Azure Security Insights (98785600-1bb7-4fb9-b9fa-19afe2c8a360, the same app in every tenant) about 10 minutes before,
   or the deployment fails with "Missing required permissions for Microsoft Sentinel on the playbook resource".'
@@ -303,6 +310,21 @@ parameters:
   - okta
   find_it: 'Azure portal > Microsoft Sentinel > Content hub, the vendor solutions you run. Supported: okta, csl-cef,
     csl-acs, syslog, aws-cloudtrail, crowdstrike-hosts, asim-alert, asim-dhcp and asim-user-management'
+- name: laneFamilies
+  type: array
+  required: false
+  description: 'Lane families that get a Data Collection Rule of their own, on the same Data Collection Endpoint: csl,
+    syslog, windows, cloud, endpoint, saas. The main rule keeps the catch-all, the ASIM routes, the lake, Abstract
+    findings and the asim-dhcp and asim-user-management lanes. A lane whose family is listed runs on <main rule>-<family>
+    (for example abstract-dcr-endpoint) instead of the main rule. Each family rule gets Monitoring Metrics Publisher for
+    the Abstract app and its own DCRLogErrors setting, and is output in laneDataCollectionRules: Abstract needs one
+    Sentinel destination per rule, routing only that family''s sources to it. Lanes added with families run only on
+    their family''s rule, so their family must be listed. Empty keeps every lane on the main rule, exactly as before
+    families existed. Default: none. Example: [''endpoint'', ''cloud''].'
+  default: []
+  example:
+  - endpoint
+  find_it: 'Azure portal > Monitor > Data Collection Rules'
 - name: oktaDomain
   type: string
   required: false

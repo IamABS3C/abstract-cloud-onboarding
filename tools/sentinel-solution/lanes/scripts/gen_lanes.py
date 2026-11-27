@@ -9,6 +9,16 @@ native and ASim tables already exist.
   scripts/gen_lanes.py --check          exit 1 if the committed catalog is stale, or Microsoft's source has drifted
   scripts/gen_lanes.py --repo <clone>   read Azure-Sentinel from a local clone instead of GitHub at the pinned ref
 
+Both exit 1, and write nothing, when a rule's worst case breaks an Azure limit (dcr_model.py): more than 20 dataflows on a
+rule, or a transformation over 15,360 characters once main.bicep has spliced in the earlier lanes' selections. The worst
+case of a family rule is every lane of that family on; of the main rule, every ASIM schema, store-once, the lake and
+every lane that may run on the main rule.
+
+Lane kinds: cef (generated from Microsoft's CEF map), kql (authored, kql/*.kql), microsoft (Microsoft's connector
+transformation unchanged, behind a prefix that unpacks the JSON record in event.original into its input columns) and
+microsoft+split (the same, for a CSV or space-separated line: the prefix splits the line into the input columns by
+position). A Microsoft connector whose table name is a template parameter takes it from the lane's tableNames.
+
 Each lane carries selectKql: the one condition over the Abstract stream that says which events the lane takes (it is the
 first `where` of the transform). main.bicep passes it to the data plane so the same event is not also written to the ASim
 routes, the lake or, with store-once on, the Abstract table (excludeNativeVendorsFromAsim).
@@ -23,6 +33,9 @@ import sys
 import urllib.parse
 import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import dcr_model  # noqa: E402
 
 HERE = Path(__file__).resolve().parent.parent
 TARGET = HERE.parents[2] / "templates" / "azure" / "azure-destination-sentinel-solution" / "content" / "native-lanes.generated.json"
@@ -118,30 +131,101 @@ def cef_transform(collector):
     ]) + "\n"
 
 
+def connector_json(lane, ref, path, repo):
+    """A connector file at the pinned ref, with the lane's tableNames substituted first: a CCF connector whose table name
+    is a template parameter or variable (for example [parameters('tableName')]) gets the name its solution installs."""
+    text = fetch(ref, path, repo)
+    for placeholder, name in lane.get("tableNames", {}).items():
+        text = text.replace(placeholder, name)
+    return json.loads(text)
+
+
+def split_prefix(lane, cols):
+    """For a line record: event.original cut into Microsoft's input columns by position (microsoft+split).
+
+    tokenizer "split" splits on a delimiter; "quoted" takes every double-quoted value of a CSV line in order
+    (extract_all), so a comma inside a quoted field stays in its field. A column with no position is projected empty,
+    so Microsoft's transform still resolves it."""
+    spec = lane["split"]
+    kinds = {c["name"]: c["type"].lower() for c in cols}
+    raw = "tostring(event.original)"
+    if spec.get("tokenizer", "split") == "quoted":
+        tokens = f"extract_all(@'\"([^\"]*)\"', {raw})"
+    else:
+        tokens = f"split({raw}, '{spec['delimiter']}')"
+    projected, placed = [], set()
+    for i, name in enumerate(spec["columns"]):
+        if name is None:
+            continue
+        if name not in kinds:
+            raise ValueError(f"{lane['name']}: split column {name} is not an input column of Microsoft's stream")
+        placed.add(name)
+        value = f"tostring(_f[{i}])"
+        if spec.get("dash_is_null"):                  # VPC Flow writes - for a field it has no value for
+            value = f"iif(tostring(_f[{i}]) == '-', '', tostring(_f[{i}]))"
+        projected.append(f"['{name}'] = {value}" if kinds[name] in ("string", "dynamic") else f"['{name}'] = {CAST[kinds[name]]}({value})")
+    for c in cols:
+        if c["name"] in placed:
+            continue
+        default = lane.get("defaults", {}).get(c["name"], "")
+        if default is None:
+            continue
+        projected.append(f"['{c['name']}'] = " + (default if default else ("dynamic(null)" if c["type"].lower() == "dynamic" else f"{CAST.get(c['type'].lower(), 'tostring')}('')")))
+    return f"| extend _f = {tokens}\n| project " + ", ".join(projected)
+
+
+def event_names(lane, ref, repo):
+    """The event names Microsoft's connector routes to this lane's stream (for example the CrowdStrike FDR Replicator's
+    EventsToTableMapping.json), as a KQL list for the lane's match."""
+    spec = lane["eventMap"]
+    mapping = json.loads(fetch(lane.get("ref", ref), spec["path"], repo))
+    names = sorted(k for k, v in mapping.items() if v == spec["schema"])
+    if not names:
+        raise ValueError(f"{lane['name']}: no event routed to {spec['schema']} in {spec['path']}")
+    return "(" + ", ".join(f"'{n}'" for n in names) + ")"
+
+
 def microsoft_route(lane, ref, repo):
-    dcr = find(json.loads(fetch(ref, lane["connector"]["dcr"], repo)), lambda o: "streamDeclarations" in o and "dataFlows" in o)
-    flow = next(f for f in dcr["dataFlows"] if f.get("outputStream") == lane["outputStream"])
+    ref = lane.get("ref", ref)
+    dcr = find(connector_json(lane, ref, lane["connector"]["dcr"], repo), lambda o: "streamDeclarations" in o and "dataFlows" in o
+               and any(f.get("outputStream") == lane["outputStream"] for f in o["dataFlows"]))
+    flows = [f for f in dcr["dataFlows"] if f.get("outputStream") == lane["outputStream"]
+             and (not lane.get("inputStream") or f["streams"][0] == lane["inputStream"])]
+    if len(flows) != 1:
+        raise ValueError(f"{lane['name']}: {len(flows)} dataflows of Microsoft's rule write {lane['outputStream']}; set inputStream")
+    flow = flows[0]
     stream = flow["streams"][0]
     cols = dcr["streamDeclarations"][stream]["columns"]
     published = flow.get("transformKql") or "source"
     defaults = lane.get("defaults", {})
-    projected = []
-    for col in cols:
-        name, kind = col["name"], col["type"].lower()
-        if name in defaults and defaults[name] is None:
-            continue                                  # a column Microsoft's poller sets and the transform ignores
-        projected.append(f"['{name}'] = r['{name}']" if kind == "dynamic" else f"['{name}'] = {CAST.get(kind, 'tostring')}(r['{name}'])")
+    if lane["kind"] == "microsoft+split":
+        prefix = split_prefix(lane, cols)
+    else:
+        projected = []
+        for col in cols:
+            name, kind = col["name"], col["type"].lower()
+            if name in defaults and defaults[name] is None:
+                continue                                  # a column Microsoft's poller sets and the transform ignores
+            if name in defaults:
+                projected.append(f"['{name}'] = {defaults[name]}")
+                continue
+            projected.append(f"['{name}'] = r['{name}']" if kind == "dynamic" else f"['{name}'] = {CAST.get(kind, 'tostring')}(r['{name}'])")
+        prefix = "| extend r = parse_json(tostring(event.original))\n| project " + ", ".join(projected)
     if len(SOURCE_REF.findall(published)) != 1:
         raise ValueError(f"{lane['name']}: expected one reference to `source` in Microsoft's transform")
     body = SOURCE_REF.sub(lambda m: m.group(1) + "abstractSource", published, count=1)
-    transform = ("let abstractSource = source\n| where " + lane["match"] + "\n| extend r = parse_json(tostring(event.original))\n"
-                 "| project " + ", ".join(projected) + ";\n" + body)
-    schema = find(json.loads(fetch(ref, lane["connector"]["tables"], repo)),
-                  lambda o: isinstance(o.get("schema"), dict) and "columns" in o["schema"])
-    table_name = lane["outputStream"][len("Custom-"):]
-    return transform, {"name": table_name, "columns": [{"name": c["name"], "type": c["type"]} for c in schema["schema"]["columns"]]}, \
-        {"repository": "Azure/Azure-Sentinel", "ref": ref, "dcr": lane["connector"]["dcr"], "tables": lane["connector"]["tables"],
-         "inputStream": stream, "rawColumns": [c["name"] for c in cols]}
+    transform = "let abstractSource = source\n| where " + lane["match"] + "\n" + prefix + ";\n" + body.replace("\r\n", "\n")
+    table = None
+    if lane["outputStream"].startswith("Custom-"):
+        schema = find(connector_json(lane, ref, lane["connector"]["tables"], repo),
+                      lambda o: isinstance(o.get("schema"), dict) and "columns" in o["schema"]
+                      and o["schema"].get("name", lane["outputStream"][len("Custom-"):]) == lane["outputStream"][len("Custom-"):])
+        table = {"name": lane["outputStream"][len("Custom-"):], "columns": [{"name": c["name"], "type": c["type"]} for c in schema["schema"]["columns"]]}
+    provenance = {"repository": "Azure/Azure-Sentinel", "ref": ref, "dcr": lane["connector"]["dcr"], "inputStream": stream,
+                  "rawColumns": [c["name"] for c in cols]}
+    if lane["connector"].get("tables"):
+        provenance["tables"] = lane["connector"]["tables"]
+    return transform, table, provenance
 
 
 def with_select(transform, select):
@@ -151,22 +235,43 @@ def with_select(transform, select):
     return f"source\n| where {select}\n" + transform[len("source\n"):]
 
 
+LANE_FIELDS = ("family", "option", "familyOnly", "optIn", "default")
+
+
 def build(config, repo):
     out = []
     collector = config["collectorHostName"]
     syslog = "tolower(vendor) in (" + ", ".join(f"'{v}'" for v in config["syslogVendors"]) + ")"
+    families = config["families"]
     for lane in config["lanes"]:
+        if "eventMap" in lane:
+            lane = dict(lane, match=lane["match"].replace("{{eventNames}}", event_names(lane, config["microsoftRef"], repo)))
+        if lane.get("family") not in families:
+            raise ValueError(f"{lane['name']}: family {lane.get('family')!r} is not one of {sorted(families)}")
         entry = {"name": lane["name"], "group": lane["group"], "outputStream": lane["outputStream"]}
+        entry.update({k: lane[k] for k in LANE_FIELDS if k in lane})
+        entry.setdefault("option", lane["name"])
         if lane["kind"] == "cef":
             transform = cef_transform(collector)
             entry["provenance"] = {"kind": "generated", "map": "src/cef-to-commonsecuritylog.json", "columns": "src/tables/CommonSecurityLog.json"}
         elif lane["kind"] == "kql":
-            transform = strip_comments((HERE / "kql" / lane["source"]).read_text()).replace("{{collectorHostName}}", collector).replace("{{syslogMatch}}", syslog)
+            transform = strip_comments((HERE / "kql" / lane["source"]).read_text()).replace("{{collectorHostName}}", collector).replace("{{syslogMatch}}", lane.get("syslogMatch", syslog))
             entry["provenance"] = {"kind": "authored", "source": f"kql/{lane['source']}", "columns": f"src/tables/{lane['table']}.json"}
+        elif lane["kind"] == "abstract":
+            # The Abstract table's own transformation (the generated ACS schema): a family rule's remainder, so an event of
+            # the family that no table of its own takes still lands once, in AbstractEventLogs_CL.
+            schema = json.loads((dcr_model.MODULES / "sentinel-destination.schema.json").read_text())
+            transform = schema["transformKql"]
+            entry["provenance"] = {"kind": "abstract", "source": "templates/azure/_modules/sentinel/sentinel-destination.schema.json"}
+        elif lane["kind"] in ("microsoft", "microsoft+split"):
+            transform, table, entry["provenance"] = microsoft_route(lane, config["microsoftRef"], repo)
+            entry["provenance"]["kind"] = lane["kind"]
+            if table:
+                entry["table"] = table
         else:
-            transform, entry["table"], entry["provenance"] = microsoft_route(lane, config["microsoftRef"], repo)
-        select = (lane.get("match") or config["select"][lane["name"]]).replace("{{syslogMatch}}", syslog)
-        if lane["kind"] != "microsoft":
+            raise ValueError(f"{lane['name']}: unknown kind {lane['kind']}")
+        select = (lane.get("match") or config["select"][lane["name"]]).replace("{{syslogMatch}}", lane.get("syslogMatch", syslog))
+        if not lane["kind"].startswith("microsoft"):
             transform = with_select(transform, select)
         entry["selectKql"] = select
         if "{{" in transform:
@@ -179,6 +284,17 @@ def build(config, repo):
     return out
 
 
+def limit_problems(lanes):
+    """The worst case of every rule (dcr_model.py) with this catalog in place of the committed one."""
+    _, order, routes, schema = dcr_model.load()
+    vendors = json.loads((dcr_model.SOLUTION / "content" / "native-vendors.json").read_text())["vendors"]
+    catalog = vendors + lanes
+    missing = [l["name"] for l in catalog if l["name"] not in order]
+    if missing:
+        return [f"lanes missing from content/lane-precedence.json: {missing}"]
+    return dcr_model.problems(catalog, order, routes, schema)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
@@ -186,18 +302,34 @@ def main():
     args = parser.parse_args()
     config = json.loads((HERE / "src/lanes.config.json").read_text())
     lanes = build(config, args.repo)
+    problems = limit_problems(lanes)
+    if problems:
+        print("the lane catalog breaks an Azure limit; nothing written:", file=sys.stderr)
+        for p in problems:
+            print(f"  {p}", file=sys.stderr)
+        sys.exit(1)
     text = json.dumps({"description": "Generated by scripts/gen_lanes.py. One entry per DCR dataflow on the Abstract stream. Do not edit by hand.",
-                       "ref": config["microsoftRef"], "lanes": lanes}, indent=2) + "\n"
+                       "ref": config["microsoftRef"], "families": config["families"], "lanes": lanes}, indent=2) + "\n"
     target = TARGET
     if args.check:
         if not target.is_file() or target.read_text() != text:
             print(f"stale or drifted: {target}", file=sys.stderr)
             sys.exit(1)
         print(f"lane catalog current: {len(lanes)} lanes")
+        report()
         return
     target.write_text(text)
     for lane in lanes:
-        print(f"{lane['name']}: -> {lane['outputStream']} ({lane['transformChars']} chars)")
+        print(f"{lane['name']}: -> {lane['outputStream']} ({lane['transformChars']} chars, family {lane['family']})")
+    report()
+
+
+def report():
+    """Each rule's worst case, as the counts to quote (never type them)."""
+    catalog, order, routes, schema = dcr_model.load()
+    for rule, (count, lengths) in dcr_model.worst_cases(catalog, order, routes, schema).items():
+        longest = max(lengths) if lengths else (0, "")
+        print(f"worst case {rule}: {count} dataflows, longest transformation {longest[0]} characters ({longest[1]})")
 
 
 if __name__ == "__main__":

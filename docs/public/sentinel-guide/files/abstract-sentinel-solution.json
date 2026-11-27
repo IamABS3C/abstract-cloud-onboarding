@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "9580898424951446719"
+      "templateHash": "11734881468582193701"
     }
   },
   "parameters": {
@@ -154,6 +154,13 @@
       "defaultValue": [],
       "metadata": {
         "description": "Vendors and Microsoft tables the rule also writes to, one dataflow each of the 20 a rule allows, so Microsoft's own Content hub content works unchanged on Abstract-delivered data. Supported: okta (OktaV2_CL, created if missing), crowdstrike-hosts (CrowdStrikeHostsV2_CL, created if missing), csl-cef (CEF lines into CommonSecurityLog), csl-acs (Cisco ASA, Fortinet FortiGate and F5 ASM into CommonSecurityLog), syslog (Linux, Nutanix and Infoblox lines into Syslog), aws-cloudtrail (AWSCloudTrail), and the ASIM schemas asim-alert (Abstract findings into ASimAlertEventLogs), asim-dhcp (ASimDhcpEventLogs) and asim-user-management (ASimUserManagementActivityLogs). Use a vendor entry instead of, not as well as, Microsoft's own connector for that vendor, or every event arrives twice. When two entries select the same event it goes to one table only, the first in this order: asim-alert, okta, crowdstrike-hosts, aws-cloudtrail, csl-cef, csl-acs, syslog, asim-dhcp, asim-user-management. So Infoblox DHCP lines stay in Syslog, and CloudTrail and Okta user changes stay in AWSCloudTrail and OktaV2_CL. An unsupported name stops the deployment before any change. Default: none. Example: ['okta', 'csl-cef']."
+      }
+    },
+    "laneFamilies": {
+      "type": "array",
+      "defaultValue": [],
+      "metadata": {
+        "description": "Lane families that get a Data Collection Rule of their own, on the same Data Collection Endpoint: csl, syslog, windows, cloud, endpoint, saas. The main rule keeps the catch-all, the ASIM routes, the lake, Abstract findings and the asim-dhcp and asim-user-management lanes. A lane whose family is listed runs on <main rule>-<family> (for example abstract-dcr-endpoint) instead of the main rule, so it no longer counts against the main rule's 20 dataflows and 15,360 characters per transformation. Each family rule gets Monitoring Metrics Publisher for the Abstract app and its own DCRLogErrors setting, and is output in laneDataCollectionRules and abstractDestinations: Abstract needs one Sentinel destination per rule, routing only that family's sources to it, because a family rule keeps only what its lanes select and drops the rest. Lanes added with families (for example windows-securityevent and crowdstrike-fdr) run only on their family's rule, so their family must be listed. Empty keeps every lane on the main rule, exactly as before families existed. Find what each rule holds: Azure portal > Monitor > Data Collection Rules. Default: none. Example: ['endpoint', 'cloud']."
       }
     },
     "oktaDomain": {
@@ -457,10 +464,10 @@
     "copy": [
       {
         "name": "nativeFlows",
-        "count": "[length(variables('enabledNative'))]",
+        "count": "[length(variables('mainNative'))]",
         "input": {
-          "transformKql": "[replace(if(equals(copyIndex('nativeFlows'), 0), variables('enabledNative')[copyIndex('nativeFlows')].transformKql, replace(variables('enabledNative')[copyIndex('nativeFlows')].transformKql, format('| where {0}\n', variables('enabledNative')[copyIndex('nativeFlows')].selectKql), format('| where ({0}) and not({1})\n', variables('enabledNative')[copyIndex('nativeFlows')].selectKql, join(map(take(variables('enabledNative'), copyIndex('nativeFlows')), lambda('earlier', format('({0})', lambdaVariables('earlier').selectKql))), ' or ')))), 'DomainName = \"\"', format('DomainName = \"{0}\"', parameters('oktaDomain')))]",
-          "outputStream": "[variables('enabledNative')[copyIndex('nativeFlows')].outputStream]"
+          "transformKql": "[replace(if(equals(copyIndex('nativeFlows'), 0), variables('mainNative')[copyIndex('nativeFlows')].transformKql, replace(variables('mainNative')[copyIndex('nativeFlows')].transformKql, format('| where {0}\n', variables('mainNative')[copyIndex('nativeFlows')].selectKql), format('| where ({0}) and not({1})\n', variables('mainNative')[copyIndex('nativeFlows')].selectKql, join(map(take(variables('mainNative'), copyIndex('nativeFlows')), lambda('earlier', format('({0})', lambdaVariables('earlier').selectKql))), ' or ')))), 'DomainName = \"\"', format('DomainName = \"{0}\"', parameters('oktaDomain')))]",
+          "outputStream": "[variables('mainNative')[copyIndex('nativeFlows')].outputStream]"
         }
       }
     ],
@@ -470,6 +477,8 @@
       "vendors": [
         {
           "name": "okta",
+          "family": "saas",
+          "option": "okta",
           "outputStream": "Custom-OktaV2_CL",
           "transformKql": "let abstractSource = source\n| where tostring(vendor) =~ 'okta' and isnotempty(tostring(parse_json(tostring(event.original)).uuid)) and isnotempty(tostring(parse_json(tostring(event.original)).eventType))\n| extend r = parse_json(tostring(event.original))\n| project uuid = tostring(r['uuid']), DomainName = \"\", published = todatetime(r['published']), eventType = tostring(r['eventType']), version = tostring(r['version']), severity = tostring(r['severity']), legacyEventType = tostring(r['legacyEventType']), displayMessage = tostring(r['displayMessage']), actor = r['actor'], client = r['client'], outcome = r['outcome'], target = r['target'], transaction = r['transaction'], debugContext = r['debugContext'], authenticationContext = r['authenticationContext'], securityContext = r['securityContext'], request = r['request'];\nlet OktaASIMSev = parse_json('{\"DEBUG\": \"Informational\",\"INFO\": \"Informational\",\"WARN\": \"Medium\", \"ERROR\": \"High\"}');\nlet OktaASIMEventResult = parse_json('{\"SUCCESS\": \"Success\",\"ALLOW\": \"Success\",\"DENY\": \"Failure\", \"SKIPPED\": \"Failure\",\"FAILURE\": \"Failure\",\"CHALLENGE\": \"Partial\", \"UNKNOWN\": \"NA\"}');\nlet OktaDvcAction = parse_json('{\"SUCCESS\": \"\",\"ALLOW\": \"Allow\",\"DENY\": \"Deny\", \"SKIPPED\": \"Drop\",\"FAILURE\": \"\",\"CHALLENGE\": \"\", \"UNKNOWN\": \"\"}');\nlet OktaActorUserType = parse_json('{\"SystemPrincipal\": \"System Principal\",\"PublicClientApp\": \"Application\",\"User\": \"Regular\"}');\nabstractSource | extend userId = iff((tostring(actor.id) == \"unknown\"), \"\", tostring(actor.id)),username = iff((tostring(actor.alternateId) contains \"@\"),tostring(actor.alternateId),\"\") | project TimeGenerated = todatetime(published), DomainName, ActorDetailEntry = actor.detailEntry,ActorDisplayName = tostring(actor.displayName),OriginalUserId = tostring(actor.id),OriginalActorAlternateId = tostring(actor.alternateId),ActorUserId = userId,ActorUserIdType = iff(isempty(userId),\"\", \"OktaId\"),ActorUsername = username,ActorUsernameType = iff(isempty(username), \"\", \"UPN\"),ActorUserType = tostring(OktaActorUserType[tostring(actor.type)]),OriginalUserType = tostring(actor.type),AuthenticationContextAuthenticationProvider = tostring(authenticationContext.authenticationProvider),AuthenticationContextAuthenticationStep = toint(authenticationContext.authenticationStep),AuthenticationContextCredentialProvider = tostring(authenticationContext.credentialProvider),LogonMethod = tostring(authenticationContext.credentialType),ActorSessionId = tostring(authenticationContext.externalSessionId),AuthenticationContextInterface = tostring(authenticationContext.interface),AuthenticationContextIssuerId = tostring(authenticationContext.issuer.id),AuthenticationContextIssuerType = tostring(authenticationContext.issuer.type),OriginalClientDevice = tostring(client.device),SrcDeviceType = iff(tostring(client.device) == \"Computer\", \"Computer\", \"\"),SrcGeoCity = tostring(client.geographicalContext.city),SrcGeoCountry = tostring(client.geographicalContext.country),SrcGeoLatitude = toreal(client.geographicalContext.geolocation.lat), SrcGeoLongtitude = toreal(client.geographicalContext.geolocation.lon),  SrcGeoPostalCode = tostring(client.geographicalContext.postalCode), SrcGeoRegion = tostring(client.geographicalContext.state),  SrcDvcIdType = iff(isempty(client.id),\"\", \"OktaId\"),SrcDvcId = tostring(client.id),SrcIpAddr = tostring(client.ipAddress), ActingAppName = tostring(client.userAgent.browser),ActingAppType = \"Browser\",SrcDvcOs = tostring(client.userAgent.os), HttpUserAgent = tostring(client.userAgent.rawUserAgent),  SrcZone = tostring(client.zone), DebugData = debugContext.debugData, EventMessage = displayMessage,EventOriginalType = eventType,LegacyEventType = legacyEventType,EventOriginalUid = uuid,EventOriginalResultDetails = tostring(outcome.reason), EventResult = tostring(OktaASIMEventResult[tostring(outcome.result)]),  OriginalOutcomeResult = tostring(outcome.result),Request = request,SecurityContextAsNumber = toint(securityContext.asNumber), SecurityContextAsOrg = tostring(securityContext.asOrg),SecurityContextDomain = tostring(securityContext.domain),SrcIsp = tostring(securityContext.isp),  SecurityContextIsProxy = tobool(securityContext.isProxy),EventSeverity = tostring(OktaASIMSev[severity]),OriginalSeverity = severity,OriginalTarget = target,Version = version,TransactionType = tostring(transaction.type), TransactionId = tostring(transaction.id), TransactionDetail = transaction.detail,DvcAction = tostring(OktaDvcAction[tostring(outcome.result)]) \n",
           "table": {
@@ -742,11 +751,22 @@
     "$fxv#1": {
       "description": "Generated by scripts/gen_lanes.py. One entry per DCR dataflow on the Abstract stream. Do not edit by hand.",
       "ref": "c0c2dc267d7b5840299e76e195b0407f3f9c92c8",
+      "families": {
+        "main": "The main rule: the catch-all into AbstractEventLogs_CL, the ASIM routes, the lake, Abstract findings and the ASIM DHCP and user-management lanes. Always deployed.",
+        "csl": "CommonSecurityLog lanes (CEF lines, ACS-mapped firewalls, Zscaler NSS).",
+        "syslog": "Syslog lanes.",
+        "windows": "Windows event lanes (SecurityEvent).",
+        "cloud": "AWS and other cloud provider tables (AWSCloudTrail, AWSVPCFlow).",
+        "endpoint": "Endpoint tables (CrowdStrike FDR into the ASim tables, CrowdStrike hosts).",
+        "saas": "SaaS vendor tables (Okta, Cisco Umbrella, Netskope)."
+      },
       "lanes": [
         {
           "name": "csl-cef",
           "group": "commonsecuritylog",
           "outputStream": "Microsoft-CommonSecurityLog",
+          "family": "csl",
+          "option": "csl-cef",
           "provenance": {
             "kind": "generated",
             "map": "src/cef-to-commonsecuritylog.json",
@@ -760,6 +780,8 @@
           "name": "csl-acs",
           "group": "commonsecuritylog",
           "outputStream": "Microsoft-CommonSecurityLog",
+          "family": "csl",
+          "option": "csl-acs",
           "provenance": {
             "kind": "authored",
             "source": "kql/CommonSecurityLogAcs.kql",
@@ -773,6 +795,8 @@
           "name": "syslog",
           "group": "syslog",
           "outputStream": "Microsoft-Syslog",
+          "family": "syslog",
+          "option": "syslog",
           "provenance": {
             "kind": "authored",
             "source": "kql/Syslog.kql",
@@ -786,6 +810,8 @@
           "name": "aws-cloudtrail",
           "group": "aws",
           "outputStream": "Microsoft-AWSCloudTrail",
+          "family": "cloud",
+          "option": "aws-cloudtrail",
           "provenance": {
             "kind": "authored",
             "source": "kql/AWSCloudTrail.kql",
@@ -799,6 +825,113 @@
           "name": "crowdstrike-hosts",
           "group": "crowdstrike-falcon-api",
           "outputStream": "Custom-CrowdStrikeHostsV2_CL",
+          "family": "endpoint",
+          "default": false,
+          "option": "crowdstrike-hosts",
+          "provenance": {
+            "repository": "Azure/Azure-Sentinel",
+            "ref": "c0c2dc267d7b5840299e76e195b0407f3f9c92c8",
+            "dcr": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdStrikeAPI_ccp/CrowdStrikeAPI_DCR.json",
+            "inputStream": "Custom-CrowdStrikeHostsV2_CL",
+            "rawColumns": [
+              "agent_load_flags",
+              "agent_local_time",
+              "agent_version",
+              "base_image_version",
+              "bios_manufacturer",
+              "bios_version",
+              "build_number",
+              "chassis_type",
+              "chassis_type_desc",
+              "cid",
+              "config_id_base",
+              "config_id_build",
+              "config_id_platform",
+              "connection_ip",
+              "connection_mac_address",
+              "cpu_signature",
+              "cpu_vendor",
+              "default_gateway_ip",
+              "deployment_type",
+              "detection_suppression_status",
+              "device_id",
+              "device_policies",
+              "email",
+              "external_ip",
+              "filesystem_containment_status",
+              "first_login_timestamp",
+              "first_seen",
+              "group_hash",
+              "groups",
+              "host_hidden_status",
+              "host_utc_offset",
+              "hostname",
+              "instance_id",
+              "internet_exposure",
+              "k8s_cluster_git_version",
+              "k8s_cluster_id",
+              "k8s_cluster_version",
+              "kernel_version",
+              "last_login_timestamp",
+              "last_login_uid",
+              "last_login_user",
+              "last_login_user_sid",
+              "last_reboot",
+              "last_seen",
+              "linux_sensor_mode",
+              "local_ip",
+              "mac_address",
+              "machine_domain",
+              "major_version",
+              "managed_apps",
+              "meta",
+              "migration_completed_time",
+              "minor_version",
+              "modified_timestamp",
+              "notes",
+              "os_build",
+              "os_product_name",
+              "os_version",
+              "ou",
+              "platform_id",
+              "platform_name",
+              "pod_annotations",
+              "pod_host_ip4",
+              "pod_host_ip6",
+              "pod_hostname",
+              "pod_id",
+              "pod_ip4",
+              "pod_ip6",
+              "pod_labels",
+              "pod_name",
+              "pod_namespace",
+              "pod_service_account_name",
+              "pointer_size",
+              "policies",
+              "product_type",
+              "product_type_desc",
+              "provision_status",
+              "reduced_functionality_mode",
+              "release_group",
+              "rtr_state",
+              "serial_number",
+              "service_pack_major",
+              "service_pack_minor",
+              "service_provider",
+              "service_provider_account_id",
+              "site_name",
+              "status",
+              "system_manufacturer",
+              "system_product_name",
+              "tags",
+              "first_login_user",
+              "slow_changing_modified_timestamp",
+              "zone_group",
+              "crowdStrikeDomain"
+            ],
+            "tables": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdStrikeAPI_ccp/CrowdStrikeAPI_CrowdStrikeHostsV2_table.json",
+            "kind": "microsoft"
+          },
           "table": {
             "name": "CrowdStrikeHostsV2_CL",
             "columns": [
@@ -1184,109 +1317,6 @@
               }
             ]
           },
-          "provenance": {
-            "repository": "Azure/Azure-Sentinel",
-            "ref": "c0c2dc267d7b5840299e76e195b0407f3f9c92c8",
-            "dcr": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdStrikeAPI_ccp/CrowdStrikeAPI_DCR.json",
-            "tables": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdStrikeAPI_ccp/CrowdStrikeAPI_CrowdStrikeHostsV2_table.json",
-            "inputStream": "Custom-CrowdStrikeHostsV2_CL",
-            "rawColumns": [
-              "agent_load_flags",
-              "agent_local_time",
-              "agent_version",
-              "base_image_version",
-              "bios_manufacturer",
-              "bios_version",
-              "build_number",
-              "chassis_type",
-              "chassis_type_desc",
-              "cid",
-              "config_id_base",
-              "config_id_build",
-              "config_id_platform",
-              "connection_ip",
-              "connection_mac_address",
-              "cpu_signature",
-              "cpu_vendor",
-              "default_gateway_ip",
-              "deployment_type",
-              "detection_suppression_status",
-              "device_id",
-              "device_policies",
-              "email",
-              "external_ip",
-              "filesystem_containment_status",
-              "first_login_timestamp",
-              "first_seen",
-              "group_hash",
-              "groups",
-              "host_hidden_status",
-              "host_utc_offset",
-              "hostname",
-              "instance_id",
-              "internet_exposure",
-              "k8s_cluster_git_version",
-              "k8s_cluster_id",
-              "k8s_cluster_version",
-              "kernel_version",
-              "last_login_timestamp",
-              "last_login_uid",
-              "last_login_user",
-              "last_login_user_sid",
-              "last_reboot",
-              "last_seen",
-              "linux_sensor_mode",
-              "local_ip",
-              "mac_address",
-              "machine_domain",
-              "major_version",
-              "managed_apps",
-              "meta",
-              "migration_completed_time",
-              "minor_version",
-              "modified_timestamp",
-              "notes",
-              "os_build",
-              "os_product_name",
-              "os_version",
-              "ou",
-              "platform_id",
-              "platform_name",
-              "pod_annotations",
-              "pod_host_ip4",
-              "pod_host_ip6",
-              "pod_hostname",
-              "pod_id",
-              "pod_ip4",
-              "pod_ip6",
-              "pod_labels",
-              "pod_name",
-              "pod_namespace",
-              "pod_service_account_name",
-              "pointer_size",
-              "policies",
-              "product_type",
-              "product_type_desc",
-              "provision_status",
-              "reduced_functionality_mode",
-              "release_group",
-              "rtr_state",
-              "serial_number",
-              "service_pack_major",
-              "service_pack_minor",
-              "service_provider",
-              "service_provider_account_id",
-              "site_name",
-              "status",
-              "system_manufacturer",
-              "system_product_name",
-              "tags",
-              "first_login_user",
-              "slow_changing_modified_timestamp",
-              "zone_group",
-              "crowdStrikeDomain"
-            ]
-          },
           "selectKql": "tostring(vendor) =~ 'crowdstrike' and tostring(product) =~ 'falcon' and tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(event.original) has 'device_id' and tostring(event.original) has 'agent_version'",
           "transformKql": "let abstractSource = source\n| where tostring(vendor) =~ 'crowdstrike' and tostring(product) =~ 'falcon' and tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(event.original) has 'device_id' and tostring(event.original) has 'agent_version'\n| extend r = parse_json(tostring(event.original))\n| project ['agent_load_flags'] = tostring(r['agent_load_flags']), ['agent_local_time'] = tostring(r['agent_local_time']), ['agent_version'] = tostring(r['agent_version']), ['base_image_version'] = tostring(r['base_image_version']), ['bios_manufacturer'] = tostring(r['bios_manufacturer']), ['bios_version'] = tostring(r['bios_version']), ['build_number'] = tostring(r['build_number']), ['chassis_type'] = tostring(r['chassis_type']), ['chassis_type_desc'] = tostring(r['chassis_type_desc']), ['cid'] = tostring(r['cid']), ['config_id_base'] = tostring(r['config_id_base']), ['config_id_build'] = tostring(r['config_id_build']), ['config_id_platform'] = tostring(r['config_id_platform']), ['connection_ip'] = tostring(r['connection_ip']), ['connection_mac_address'] = tostring(r['connection_mac_address']), ['cpu_signature'] = tostring(r['cpu_signature']), ['cpu_vendor'] = tostring(r['cpu_vendor']), ['default_gateway_ip'] = tostring(r['default_gateway_ip']), ['deployment_type'] = tostring(r['deployment_type']), ['detection_suppression_status'] = tostring(r['detection_suppression_status']), ['device_id'] = tostring(r['device_id']), ['device_policies'] = r['device_policies'], ['email'] = tostring(r['email']), ['external_ip'] = tostring(r['external_ip']), ['filesystem_containment_status'] = tostring(r['filesystem_containment_status']), ['first_login_timestamp'] = tostring(r['first_login_timestamp']), ['first_seen'] = tostring(r['first_seen']), ['group_hash'] = tostring(r['group_hash']), ['groups'] = r['groups'], ['host_hidden_status'] = tostring(r['host_hidden_status']), ['host_utc_offset'] = tostring(r['host_utc_offset']), ['hostname'] = tostring(r['hostname']), ['instance_id'] = tostring(r['instance_id']), ['internet_exposure'] = tostring(r['internet_exposure']), ['k8s_cluster_git_version'] = tostring(r['k8s_cluster_git_version']), ['k8s_cluster_id'] = tostring(r['k8s_cluster_id']), ['k8s_cluster_version'] = tostring(r['k8s_cluster_version']), ['kernel_version'] = tostring(r['kernel_version']), ['last_login_timestamp'] = tostring(r['last_login_timestamp']), ['last_login_uid'] = tostring(r['last_login_uid']), ['last_login_user'] = tostring(r['last_login_user']), ['last_login_user_sid'] = tostring(r['last_login_user_sid']), ['last_reboot'] = tostring(r['last_reboot']), ['last_seen'] = tostring(r['last_seen']), ['linux_sensor_mode'] = tostring(r['linux_sensor_mode']), ['local_ip'] = tostring(r['local_ip']), ['mac_address'] = tostring(r['mac_address']), ['machine_domain'] = tostring(r['machine_domain']), ['major_version'] = tostring(r['major_version']), ['managed_apps'] = r['managed_apps'], ['meta'] = r['meta'], ['migration_completed_time'] = tostring(r['migration_completed_time']), ['minor_version'] = tostring(r['minor_version']), ['modified_timestamp'] = tostring(r['modified_timestamp']), ['notes'] = r['notes'], ['os_build'] = tostring(r['os_build']), ['os_product_name'] = tostring(r['os_product_name']), ['os_version'] = tostring(r['os_version']), ['ou'] = r['ou'], ['platform_id'] = tostring(r['platform_id']), ['platform_name'] = tostring(r['platform_name']), ['pod_annotations'] = r['pod_annotations'], ['pod_host_ip4'] = tostring(r['pod_host_ip4']), ['pod_host_ip6'] = tostring(r['pod_host_ip6']), ['pod_hostname'] = tostring(r['pod_hostname']), ['pod_id'] = tostring(r['pod_id']), ['pod_ip4'] = tostring(r['pod_ip4']), ['pod_ip6'] = tostring(r['pod_ip6']), ['pod_labels'] = r['pod_labels'], ['pod_name'] = tostring(r['pod_name']), ['pod_namespace'] = tostring(r['pod_namespace']), ['pod_service_account_name'] = tostring(r['pod_service_account_name']), ['pointer_size'] = tostring(r['pointer_size']), ['policies'] = r['policies'], ['product_type'] = tostring(r['product_type']), ['product_type_desc'] = tostring(r['product_type_desc']), ['provision_status'] = tostring(r['provision_status']), ['reduced_functionality_mode'] = tostring(r['reduced_functionality_mode']), ['release_group'] = tostring(r['release_group']), ['rtr_state'] = tostring(r['rtr_state']), ['serial_number'] = tostring(r['serial_number']), ['service_pack_major'] = tostring(r['service_pack_major']), ['service_pack_minor'] = tostring(r['service_pack_minor']), ['service_provider'] = tostring(r['service_provider']), ['service_provider_account_id'] = tostring(r['service_provider_account_id']), ['site_name'] = tostring(r['site_name']), ['status'] = tostring(r['status']), ['system_manufacturer'] = tostring(r['system_manufacturer']), ['system_product_name'] = tostring(r['system_product_name']), ['tags'] = r['tags'], ['first_login_user'] = tostring(r['first_login_user']), ['slow_changing_modified_timestamp'] = tostring(r['slow_changing_modified_timestamp']), ['zone_group'] = tostring(r['zone_group']), ['crowdStrikeDomain'] = tostring(r['crowdStrikeDomain']);\nabstractSource  | project TimeGenerated=now(),AgentLoadFlags=tostring(agent_load_flags),AgentLocalTime=tostring(agent_local_time),AgentVersion=tostring(agent_version),BaseImageVersion=tostring(base_image_version),BiosManufacturer=tostring(bios_manufacturer),BiosVersion=tostring(bios_version),BuildNumber=tostring(build_number),ChassisType=tostring(chassis_type),ChassisTypeDesc=tostring(chassis_type_desc),Cid=tostring(cid),ConfigIdBase=tostring(config_id_base),ConfigIdBuild=tostring(config_id_build),ConfigIdPlatform=tostring(config_id_platform),ConnectionIp=tostring(connection_ip),ConnectionMacAddress=tostring(connection_mac_address),CpuSignature=tostring(cpu_signature),CpuVendor=tostring(cpu_vendor),DefaultGatewayIp=tostring(default_gateway_ip),DeploymentType=tostring(deployment_type),DetectionSuppressionStatus=tostring(detection_suppression_status),DeviceId=tostring(device_id),DevicePolicies=todynamic(device_policies),Email=tostring(email),ExternalIp=tostring(external_ip),FilesystemContainmentStatus=tostring(filesystem_containment_status),FirstLoginTimestamp=tostring(first_login_timestamp),FirstSeen=tostring(first_seen),GroupHash=tostring(group_hash),Groups=todynamic(groups),HostHiddenStatus=tostring(host_hidden_status),HostUtcOffset=tostring(host_utc_offset),Hostname=tostring(hostname),InstanceId=tostring(instance_id),InternetExposure=tostring(internet_exposure),K8sClusterGitVersion=tostring(k8s_cluster_git_version),K8sClusterId=tostring(k8s_cluster_id),K8sClusterVersion=tostring(k8s_cluster_version),KernelVersion=tostring(kernel_version),LastLoginTimestamp=tostring(last_login_timestamp),LastLoginUid=tostring(last_login_uid),LastLoginUser=tostring(last_login_user),LastLoginUserSid=tostring(last_login_user_sid),LastReboot=tostring(last_reboot),LastSeen=tostring(last_seen),LinuxSensorMode=tostring(linux_sensor_mode),LocalIp=tostring(local_ip),MacAddress=tostring(mac_address),MachineDomain=tostring(machine_domain),MajorVersion=tostring(major_version),ManagedApps=todynamic(managed_apps),Meta=todynamic(meta),MigrationCompletedTime=tostring(migration_completed_time),MinorVersion=tostring(minor_version),ModifiedTimestamp=tostring(modified_timestamp),Notes=todynamic(notes),OsBuild=tostring(os_build),OsProductName=tostring(os_product_name),OsVersion=tostring(os_version),Ou=todynamic(ou),PlatformId=tostring(platform_id),PlatformName=tostring(platform_name),PodAnnotations=todynamic(pod_annotations),PodHostIp4=tostring(pod_host_ip4),PodHostIp6=tostring(pod_host_ip6),PodHostname=tostring(pod_hostname),PodId=tostring(pod_id),PodIp4=tostring(pod_ip4),PodIp6=tostring(pod_ip6),PodLabels=todynamic(pod_labels),PodName=tostring(pod_name),PodNamespace=tostring(pod_namespace),PodServiceAccountName=tostring(pod_service_account_name),PointerSize=tostring(pointer_size),Policies=todynamic(policies),ProductType=tostring(product_type),ProductTypeDesc=tostring(product_type_desc),ProvisionStatus=tostring(provision_status),ReducedFunctionalityMode=tostring(reduced_functionality_mode),ReleaseGroup=tostring(release_group),RtrState=tostring(rtr_state),SerialNumber=tostring(serial_number),ServicePackMajor=tostring(service_pack_major),ServicePackMinor=tostring(service_pack_minor),ServiceProvider=tostring(service_provider),ServiceProviderAccountId=tostring(service_provider_account_id),SiteName=tostring(site_name),Status=tostring(status),SystemManufacturer=tostring(system_manufacturer),SystemProductName=tostring(system_product_name),Tags=todynamic(tags),FirstLoginUser=tostring(first_login_user),SlowChangingModifiedTimestamp=tostring(slow_changing_modified_timestamp),ZoneGroup=tostring(zone_group),CrowdStrikeDomain=tostring(crowdStrikeDomain)",
           "transformChars": 8781
@@ -1295,6 +1325,8 @@
           "name": "asim-alert",
           "group": "asim-extra",
           "outputStream": "Microsoft-ASimAlertEventLogs",
+          "family": "main",
+          "option": "asim-alert",
           "provenance": {
             "kind": "authored",
             "source": "kql/ASimAlertEvent.kql",
@@ -1308,6 +1340,8 @@
           "name": "asim-dhcp",
           "group": "asim-extra",
           "outputStream": "Microsoft-ASimDhcpEventLogs",
+          "family": "main",
+          "option": "asim-dhcp",
           "provenance": {
             "kind": "authored",
             "source": "kql/ASimDhcp.kql",
@@ -1321,6 +1355,8 @@
           "name": "asim-user-management",
           "group": "asim-extra",
           "outputStream": "Microsoft-ASimUserManagementActivityLogs",
+          "family": "main",
+          "option": "asim-user-management",
           "provenance": {
             "kind": "authored",
             "source": "kql/ASimUserManagement.kql",
@@ -1356,10 +1392,620 @@
       "RegistryEvent",
       "WebSession"
     ],
+    "$fxv#4": {
+      "description": "Generated by gen-sentinel-schema.py from the ACS field catalog (acs-fields.json). One column per top-level ACS key; nested objects and lists are dynamic. The DCR transformation sets TimeGenerated and renames the reserved id and type keys.",
+      "tableColumns": [
+        {
+          "name": "TimeGenerated",
+          "type": "datetime"
+        },
+        {
+          "name": "action",
+          "type": "string"
+        },
+        {
+          "name": "agent",
+          "type": "dynamic"
+        },
+        {
+          "name": "aggregation_count",
+          "type": "real"
+        },
+        {
+          "name": "aggregation_end",
+          "type": "datetime"
+        },
+        {
+          "name": "aggregation_start",
+          "type": "datetime"
+        },
+        {
+          "name": "cloud",
+          "type": "dynamic"
+        },
+        {
+          "name": "container",
+          "type": "dynamic"
+        },
+        {
+          "name": "correlated_count",
+          "type": "real"
+        },
+        {
+          "name": "customer_id",
+          "type": "string"
+        },
+        {
+          "name": "customer_name",
+          "type": "string"
+        },
+        {
+          "name": "data_stream",
+          "type": "dynamic"
+        },
+        {
+          "name": "dest_address",
+          "type": "string"
+        },
+        {
+          "name": "dest_ipv4",
+          "type": "string"
+        },
+        {
+          "name": "dest_ipv6",
+          "type": "string"
+        },
+        {
+          "name": "dest_port",
+          "type": "real"
+        },
+        {
+          "name": "destination",
+          "type": "dynamic"
+        },
+        {
+          "name": "device",
+          "type": "dynamic"
+        },
+        {
+          "name": "dns",
+          "type": "dynamic"
+        },
+        {
+          "name": "email",
+          "type": "dynamic"
+        },
+        {
+          "name": "error",
+          "type": "dynamic"
+        },
+        {
+          "name": "event",
+          "type": "dynamic"
+        },
+        {
+          "name": "ext",
+          "type": "dynamic"
+        },
+        {
+          "name": "file",
+          "type": "dynamic"
+        },
+        {
+          "name": "group",
+          "type": "dynamic"
+        },
+        {
+          "name": "host",
+          "type": "dynamic"
+        },
+        {
+          "name": "host_address",
+          "type": "string"
+        },
+        {
+          "name": "host_ipv4",
+          "type": "string"
+        },
+        {
+          "name": "host_ipv6",
+          "type": "string"
+        },
+        {
+          "name": "host_name",
+          "type": "string"
+        },
+        {
+          "name": "http",
+          "type": "dynamic"
+        },
+        {
+          "name": "acs_id",
+          "type": "string"
+        },
+        {
+          "name": "identity",
+          "type": "string"
+        },
+        {
+          "name": "ingested_time",
+          "type": "datetime"
+        },
+        {
+          "name": "insertion_time",
+          "type": "datetime"
+        },
+        {
+          "name": "labels",
+          "type": "string"
+        },
+        {
+          "name": "log",
+          "type": "dynamic"
+        },
+        {
+          "name": "matched_rules",
+          "type": "dynamic"
+        },
+        {
+          "name": "message",
+          "type": "string"
+        },
+        {
+          "name": "network",
+          "type": "dynamic"
+        },
+        {
+          "name": "organization",
+          "type": "dynamic"
+        },
+        {
+          "name": "process",
+          "type": "dynamic"
+        },
+        {
+          "name": "product",
+          "type": "string"
+        },
+        {
+          "name": "registry",
+          "type": "dynamic"
+        },
+        {
+          "name": "related",
+          "type": "dynamic"
+        },
+        {
+          "name": "related_events",
+          "type": "dynamic"
+        },
+        {
+          "name": "resource",
+          "type": "dynamic"
+        },
+        {
+          "name": "risk_score",
+          "type": "real"
+        },
+        {
+          "name": "rule",
+          "type": "dynamic"
+        },
+        {
+          "name": "service",
+          "type": "dynamic"
+        },
+        {
+          "name": "severity",
+          "type": "string"
+        },
+        {
+          "name": "source",
+          "type": "dynamic"
+        },
+        {
+          "name": "source_address",
+          "type": "string"
+        },
+        {
+          "name": "source_ipv4",
+          "type": "string"
+        },
+        {
+          "name": "source_ipv6",
+          "type": "string"
+        },
+        {
+          "name": "source_port",
+          "type": "real"
+        },
+        {
+          "name": "span_id",
+          "type": "string"
+        },
+        {
+          "name": "tags",
+          "type": "dynamic"
+        },
+        {
+          "name": "threat",
+          "type": "dynamic"
+        },
+        {
+          "name": "tls",
+          "type": "dynamic"
+        },
+        {
+          "name": "trace_id",
+          "type": "string"
+        },
+        {
+          "name": "transaction_id",
+          "type": "string"
+        },
+        {
+          "name": "acs_type",
+          "type": "string"
+        },
+        {
+          "name": "url",
+          "type": "dynamic"
+        },
+        {
+          "name": "user",
+          "type": "dynamic"
+        },
+        {
+          "name": "user_agent",
+          "type": "string"
+        },
+        {
+          "name": "user_id",
+          "type": "string"
+        },
+        {
+          "name": "user_name",
+          "type": "string"
+        },
+        {
+          "name": "vendor",
+          "type": "string"
+        },
+        {
+          "name": "vulnerability_id",
+          "type": "string"
+        },
+        {
+          "name": "timestamp",
+          "type": "datetime"
+        },
+        {
+          "name": "acs_resource_id",
+          "type": "string"
+        },
+        {
+          "name": "acs_resource_name",
+          "type": "string"
+        },
+        {
+          "name": "acs_resource_type",
+          "type": "string"
+        },
+        {
+          "name": "resource_additional_data",
+          "type": "string"
+        }
+      ],
+      "streamColumns": [
+        {
+          "name": "action",
+          "type": "string"
+        },
+        {
+          "name": "agent",
+          "type": "dynamic"
+        },
+        {
+          "name": "aggregation_count",
+          "type": "real"
+        },
+        {
+          "name": "aggregation_end",
+          "type": "datetime"
+        },
+        {
+          "name": "aggregation_start",
+          "type": "datetime"
+        },
+        {
+          "name": "cloud",
+          "type": "dynamic"
+        },
+        {
+          "name": "container",
+          "type": "dynamic"
+        },
+        {
+          "name": "correlated_count",
+          "type": "real"
+        },
+        {
+          "name": "customer_id",
+          "type": "string"
+        },
+        {
+          "name": "customer_name",
+          "type": "string"
+        },
+        {
+          "name": "data_stream",
+          "type": "dynamic"
+        },
+        {
+          "name": "dest_address",
+          "type": "string"
+        },
+        {
+          "name": "dest_ipv4",
+          "type": "string"
+        },
+        {
+          "name": "dest_ipv6",
+          "type": "string"
+        },
+        {
+          "name": "dest_port",
+          "type": "real"
+        },
+        {
+          "name": "destination",
+          "type": "dynamic"
+        },
+        {
+          "name": "device",
+          "type": "dynamic"
+        },
+        {
+          "name": "dns",
+          "type": "dynamic"
+        },
+        {
+          "name": "email",
+          "type": "dynamic"
+        },
+        {
+          "name": "error",
+          "type": "dynamic"
+        },
+        {
+          "name": "event",
+          "type": "dynamic"
+        },
+        {
+          "name": "ext",
+          "type": "dynamic"
+        },
+        {
+          "name": "file",
+          "type": "dynamic"
+        },
+        {
+          "name": "group",
+          "type": "dynamic"
+        },
+        {
+          "name": "host",
+          "type": "dynamic"
+        },
+        {
+          "name": "host_address",
+          "type": "string"
+        },
+        {
+          "name": "host_ipv4",
+          "type": "string"
+        },
+        {
+          "name": "host_ipv6",
+          "type": "string"
+        },
+        {
+          "name": "host_name",
+          "type": "string"
+        },
+        {
+          "name": "http",
+          "type": "dynamic"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "identity",
+          "type": "string"
+        },
+        {
+          "name": "ingested_time",
+          "type": "datetime"
+        },
+        {
+          "name": "insertion_time",
+          "type": "datetime"
+        },
+        {
+          "name": "labels",
+          "type": "string"
+        },
+        {
+          "name": "log",
+          "type": "dynamic"
+        },
+        {
+          "name": "matched_rules",
+          "type": "dynamic"
+        },
+        {
+          "name": "message",
+          "type": "string"
+        },
+        {
+          "name": "network",
+          "type": "dynamic"
+        },
+        {
+          "name": "organization",
+          "type": "dynamic"
+        },
+        {
+          "name": "process",
+          "type": "dynamic"
+        },
+        {
+          "name": "product",
+          "type": "string"
+        },
+        {
+          "name": "registry",
+          "type": "dynamic"
+        },
+        {
+          "name": "related",
+          "type": "dynamic"
+        },
+        {
+          "name": "related_events",
+          "type": "dynamic"
+        },
+        {
+          "name": "resource",
+          "type": "dynamic"
+        },
+        {
+          "name": "risk_score",
+          "type": "real"
+        },
+        {
+          "name": "rule",
+          "type": "dynamic"
+        },
+        {
+          "name": "service",
+          "type": "dynamic"
+        },
+        {
+          "name": "severity",
+          "type": "string"
+        },
+        {
+          "name": "source",
+          "type": "dynamic"
+        },
+        {
+          "name": "source_address",
+          "type": "string"
+        },
+        {
+          "name": "source_ipv4",
+          "type": "string"
+        },
+        {
+          "name": "source_ipv6",
+          "type": "string"
+        },
+        {
+          "name": "source_port",
+          "type": "real"
+        },
+        {
+          "name": "span_id",
+          "type": "string"
+        },
+        {
+          "name": "tags",
+          "type": "dynamic"
+        },
+        {
+          "name": "threat",
+          "type": "dynamic"
+        },
+        {
+          "name": "tls",
+          "type": "dynamic"
+        },
+        {
+          "name": "trace_id",
+          "type": "string"
+        },
+        {
+          "name": "transaction_id",
+          "type": "string"
+        },
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "url",
+          "type": "dynamic"
+        },
+        {
+          "name": "user",
+          "type": "dynamic"
+        },
+        {
+          "name": "user_agent",
+          "type": "string"
+        },
+        {
+          "name": "user_id",
+          "type": "string"
+        },
+        {
+          "name": "user_name",
+          "type": "string"
+        },
+        {
+          "name": "vendor",
+          "type": "string"
+        },
+        {
+          "name": "vulnerability_id",
+          "type": "string"
+        },
+        {
+          "name": "timestamp",
+          "type": "datetime"
+        },
+        {
+          "name": "acs_type",
+          "type": "string"
+        },
+        {
+          "name": "acs_resource_id",
+          "type": "string"
+        },
+        {
+          "name": "acs_resource_name",
+          "type": "string"
+        },
+        {
+          "name": "acs_resource_type",
+          "type": "string"
+        },
+        {
+          "name": "resource_additional_data",
+          "type": "string"
+        }
+      ],
+      "transformKql": "source\n| extend TimeGenerated = case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now())\n| extend acs_id = tostring(['id']), acs_type = iif(isnotempty(acs_type), acs_type, tostring(['type']))\n| project-away ['id'], ['type']\n"
+    },
     "nativeCatalog": "[concat(variables('$fxv#0').vendors, variables('$fxv#1').lanes)]",
     "lanePrecedence": "[variables('$fxv#2').order]",
-    "enabledNative": "[flatten(map(variables('lanePrecedence'), lambda('name', filter(variables('nativeCatalog'), lambda('vendor', and(equals(lambdaVariables('vendor').name, lambdaVariables('name')), contains(parameters('nativeVendors'), lambdaVariables('name'))))))))]",
-    "nativeTables": "[map(filter(variables('enabledNative'), lambda('vendor', contains(lambdaVariables('vendor'), 'table'))), lambda('vendor', lambdaVariables('vendor').table))]",
+    "enabledNative": "[flatten(map(variables('lanePrecedence'), lambda('name', filter(variables('nativeCatalog'), lambda('vendor', and(equals(lambdaVariables('vendor').name, lambdaVariables('name')), contains(parameters('nativeVendors'), lambdaVariables('vendor').option)))))))]",
+    "mainNative": "[filter(variables('enabledNative'), lambda('vendor', not(contains(parameters('laneFamilies'), lambdaVariables('vendor').family))))]",
+    "familyNative": "[filter(variables('enabledNative'), lambda('vendor', contains(parameters('laneFamilies'), lambdaVariables('vendor').family)))]",
+    "nativeTables": "[map(filter(variables('mainNative'), lambda('vendor', contains(lambdaVariables('vendor'), 'table'))), lambda('vendor', lambdaVariables('vendor').table))]",
     "oktaDomainUnsafe": "[not(empty(filter(createArray('\"', '''', '\\', ' ', '\n', '\r', '|', ';'), lambda('c', contains(parameters('oktaDomain'), lambdaVariables('c'))))))]",
     "asimRouteNames": "[variables('$fxv#3')]",
     "asimFlowCount": "[if(parameters('enableAsim'), length(filter(variables('asimRouteNames'), lambda('name', or(contains(parameters('asimSchemas'), '*'), contains(parameters('asimSchemas'), lambdaVariables('name')))))), 0)]",
@@ -1367,11 +2013,26 @@
     "dataFlowCount": "[add(add(add(1, variables('asimFlowCount')), variables('lakeFlowCount')), length(variables('nativeFlows')))]",
     "unknownRules": "[filter(parameters('enabledAnalyticsRules'), lambda('r', not(contains(createArray('finding', 'high-or-critical', 'repeated-auth-failures', 'data-stopped', 'new-source', 'ingestion-errors'), lambdaVariables('r')))))]",
     "checkedEnabledAnalyticsRules": "[if(greater(length(variables('unknownRules')), 0), fail(format('enabledAnalyticsRules has unsupported values {0}. Supported: finding, high-or-critical, repeated-auth-failures, data-stopped, new-source, ingestion-errors.', string(variables('unknownRules')))), parameters('enabledAnalyticsRules'))]",
-    "unknownVendors": "[filter(parameters('nativeVendors'), lambda('v', not(contains(map(variables('nativeCatalog'), lambda('c', lambdaVariables('c').name)), lambdaVariables('v')))))]",
-    "nativeSelection": "[if(and(parameters('excludeNativeVendorsFromAsim'), not(empty(variables('enabledNative')))), join(map(variables('enabledNative'), lambda('vendor', format('({0})', lambdaVariables('vendor').selectKql))), ' or '), '')]",
-    "checkedNativeFlows": "[if(variables('oktaDomainUnsafe'), fail('oktaDomain must be a domain name such as example.okta.com, with no quotes, spaces, backslashes, | or ;.'), if(greater(length(variables('unknownVendors')), 0), fail(format('nativeVendors has unsupported values {0}. Supported: {1}.', string(variables('unknownVendors')), string(map(variables('nativeCatalog'), lambda('c', lambdaVariables('c').name))))), if(greater(variables('dataFlowCount'), 20), fail(format('The Data Collection Rule would have {0} dataflows; Azure allows 20. Remove ASIM schemas or entries from nativeVendors.', variables('dataFlowCount'))), variables('nativeFlows'))))]",
+    "unknownVendors": "[filter(parameters('nativeVendors'), lambda('v', not(contains(map(variables('nativeCatalog'), lambda('c', lambdaVariables('c').option)), lambdaVariables('v')))))]",
+    "nativeSelection": "[if(and(parameters('excludeNativeVendorsFromAsim'), not(empty(variables('mainNative')))), join(map(variables('mainNative'), lambda('vendor', format('({0})', lambdaVariables('vendor').selectKql))), ' or '), '')]",
+    "checkedNativeFlows": "[if(variables('oktaDomainUnsafe'), fail('oktaDomain must be a domain name such as example.okta.com, with no quotes, spaces, backslashes, | or ;.'), if(not(empty(variables('unknownFamilies'))), fail(format('laneFamilies has unsupported values {0}. Supported: {1}.', string(variables('unknownFamilies')), string(variables('laneFamilyOrder')))), if(not(empty(variables('familyOnlyOff'))), fail(format('These nativeVendors run only on their family''s own Data Collection Rule; add the family to laneFamilies: {0}.', string(variables('familyOnlyOff')))), if(greater(length(variables('unknownVendors')), 0), fail(format('nativeVendors has unsupported values {0}. Supported: {1}.', string(variables('unknownVendors')), string(map(variables('nativeCatalog'), lambda('c', lambdaVariables('c').option))))), if(greater(variables('dataFlowCount'), 20), fail(format('The Data Collection Rule would have {0} dataflows; Azure allows 20. Remove ASIM schemas or entries from nativeVendors.', variables('dataFlowCount'))), variables('nativeFlows'))))))]",
+    "laneFamilyOrder": [
+      "csl",
+      "syslog",
+      "windows",
+      "cloud",
+      "endpoint",
+      "saas"
+    ],
+    "unknownFamilies": "[filter(parameters('laneFamilies'), lambda('f', not(contains(variables('laneFamilyOrder'), lambdaVariables('f')))))]",
+    "familyOnlyOff": "[map(filter(variables('enabledNative'), lambda('vendor', and(coalesce(tryGet(lambdaVariables('vendor'), 'familyOnly'), false()), not(contains(parameters('laneFamilies'), lambdaVariables('vendor').family))))), lambda('vendor', format('{0} (family {1})', lambdaVariables('vendor').option, lambdaVariables('vendor').family)))]",
+    "familyPlan": "[filter(map(variables('laneFamilyOrder'), lambda('f', createObject('family', lambdaVariables('f'), 'lanes', filter(variables('familyNative'), lambda('vendor', equals(lambdaVariables('vendor').family, lambdaVariables('f'))))))), lambda('plan', not(empty(lambdaVariables('plan').lanes))))]",
+    "familyFlows": "[map(variables('familyPlan'), lambda('plan', map(range(0, length(lambdaVariables('plan').lanes)), lambda('i', createObject('transformKql', replace(if(equals(lambdaVariables('i'), 0), lambdaVariables('plan').lanes[lambdaVariables('i')].transformKql, replace(lambdaVariables('plan').lanes[lambdaVariables('i')].transformKql, format('| where {0}\n', lambdaVariables('plan').lanes[lambdaVariables('i')].selectKql), format('| where ({0}) and not({1})\n', lambdaVariables('plan').lanes[lambdaVariables('i')].selectKql, join(map(take(lambdaVariables('plan').lanes, lambdaVariables('i')), lambda('earlier', format('({0})', lambdaVariables('earlier').selectKql))), ' or ')))), 'DomainName = \"\"', format('DomainName = \"{0}\"', parameters('oktaDomain'))), 'outputStream', lambdaVariables('plan').lanes[lambdaVariables('i')].outputStream)))))]",
+    "oversizedFamilies": "[map(filter(range(0, length(variables('familyPlan'))), lambda('k', greater(length(variables('familyFlows')[lambdaVariables('k')]), 20))), lambda('k', format('{0} ({1})', variables('familyPlan')[lambdaVariables('k')].family, length(variables('familyFlows')[lambdaVariables('k')]))))]",
+    "checkedFamilyFlows": "[if(not(empty(variables('oversizedFamilies'))), fail(format('A lane family rule would have more than 20 dataflows: {0}.', string(variables('oversizedFamilies')))), variables('familyFlows'))]",
+    "streamColumns": "[variables('$fxv#4').streamColumns]",
     "parserReadsAsim": "[and(and(parameters('enableAsim'), parameters('excludeAsimFromAbstractTable')), greater(variables('asimFlowCount'), 0))]",
-    "parserNativeVendors": "[if(and(variables('parserReadsAsim'), parameters('excludeNativeVendorsFromAsim')), map(variables('enabledNative'), lambda('vendor', lambdaVariables('vendor').name)), createArray())]",
+    "parserNativeVendors": "[union(if(and(variables('parserReadsAsim'), parameters('excludeNativeVendorsFromAsim')), map(variables('mainNative'), lambda('vendor', lambdaVariables('vendor').name)), createArray()), map(variables('familyNative'), lambda('vendor', lambdaVariables('vendor').name)))]",
     "noWorkspaceTarget": "[and(not(parameters('deployDataPlane')), or(parameters('createWorkspace'), empty(parameters('workspaceName'))))]",
     "workspaceLocation": "[if(parameters('createWorkspace'), parameters('location'), if(empty(parameters('existingWorkspaceLocation')), parameters('location'), parameters('existingWorkspaceLocation')))]",
     "storeApiKey": "[not(equals(parameters('keyVaultMode'), 'None'))]",
@@ -2798,6 +3459,274 @@
           }
         }
       }
+    },
+    {
+      "copy": {
+        "name": "familyDcr",
+        "count": "[length(variables('familyPlan'))]"
+      },
+      "condition": "[parameters('deployDataPlane')]",
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex()].family)]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "name": {
+            "value": "[format('{0}-{1}', parameters('dataCollectionRuleName'), variables('familyPlan')[copyIndex()].family)]"
+          },
+          "location": {
+            "value": "[variables('workspaceLocation')]"
+          },
+          "tags": {
+            "value": "[parameters('tags')]"
+          },
+          "family": {
+            "value": "[variables('familyPlan')[copyIndex()].family]"
+          },
+          "dataCollectionEndpointName": {
+            "value": "[parameters('dataCollectionEndpointName')]"
+          },
+          "workspaceName": "[if(variables('noWorkspaceTarget'), createObject('value', fail('deployDataPlane false needs createWorkspace false and workspaceName set to an existing workspace in this resource group.')), if(parameters('deployDataPlane'), createObject('value', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.workspaceName.value), createObject('value', parameters('workspaceName'))))]",
+          "streamColumns": {
+            "value": "[variables('streamColumns')]"
+          },
+          "flows": {
+            "value": "[variables('checkedFamilyFlows')[copyIndex()]]"
+          },
+          "tables": {
+            "value": "[map(filter(variables('familyPlan')[copyIndex()].lanes, lambda('vendor', contains(lambdaVariables('vendor'), 'table'))), lambda('vendor', lambdaVariables('vendor').table))]"
+          },
+          "principalId": {
+            "value": "[parameters('principalId')]"
+          },
+          "enableDcrErrorLogs": {
+            "value": "[parameters('enableDcrErrorLogs')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.47.16.16243",
+              "templateHash": "1432038702337791743"
+            }
+          },
+          "parameters": {
+            "name": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of this rule: the main rule's name and the family, for example abstract-dcr-endpoint."
+              }
+            },
+            "location": {
+              "type": "string",
+              "metadata": {
+                "description": "Region of the workspace, where the endpoint and the main rule already are."
+              }
+            },
+            "tags": {
+              "type": "object",
+              "defaultValue": {},
+              "metadata": {
+                "description": "Tags on the rule and the tables it creates."
+              }
+            },
+            "family": {
+              "type": "string",
+              "metadata": {
+                "description": "The lane family this rule holds, for example endpoint."
+              }
+            },
+            "dataCollectionEndpointName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the Data Collection Endpoint the main rule uses, in this resource group."
+              }
+            },
+            "workspaceName": {
+              "type": "string",
+              "metadata": {
+                "description": "Name of the Log Analytics workspace, in this resource group."
+              }
+            },
+            "streamColumns": {
+              "type": "array",
+              "metadata": {
+                "description": "The Abstract stream's columns: the same declaration as the main rule, so one Abstract payload fits every rule."
+              }
+            },
+            "flows": {
+              "type": "array",
+              "metadata": {
+                "description": "The family's dataflows in precedence order, each {transformKql, outputStream}; at most 20."
+              }
+            },
+            "tables": {
+              "type": "array",
+              "defaultValue": [],
+              "metadata": {
+                "description": "Vendor tables the family's lanes write and that must exist first, each {name, columns}."
+              }
+            },
+            "principalId": {
+              "type": "string",
+              "defaultValue": "",
+              "metadata": {
+                "description": "Object ID of the Abstract app's service principal; empty skips the grant."
+              }
+            },
+            "enableDcrErrorLogs": {
+              "type": "bool",
+              "defaultValue": true,
+              "metadata": {
+                "description": "Send the rule's ingestion errors to DCRLogErrors."
+              }
+            }
+          },
+          "variables": {
+            "streamName": "Custom-AbstractEventLogs_CL",
+            "destinationName": "abstractSentinelWorkspace",
+            "monitoringMetricsPublisherRoleId": "3913510d-42f4-4e42-8a64-420c390055eb"
+          },
+          "resources": [
+            {
+              "copy": {
+                "name": "familyTable",
+                "count": "[length(parameters('tables'))]"
+              },
+              "type": "Microsoft.OperationalInsights/workspaces/tables",
+              "apiVersion": "2026-03-01",
+              "name": "[format('{0}/{1}', parameters('workspaceName'), parameters('tables')[copyIndex()].name)]",
+              "properties": {
+                "schema": {
+                  "name": "[parameters('tables')[copyIndex()].name]",
+                  "columns": "[parameters('tables')[copyIndex()].columns]"
+                }
+              }
+            },
+            {
+              "type": "Microsoft.Insights/dataCollectionRules",
+              "apiVersion": "2024-03-11",
+              "name": "[parameters('name')]",
+              "location": "[parameters('location')]",
+              "tags": "[union(parameters('tags'), createObject('abstract-lane-family', parameters('family')))]",
+              "properties": {
+                "copy": [
+                  {
+                    "name": "dataFlows",
+                    "count": "[length(parameters('flows'))]",
+                    "input": {
+                      "streams": [
+                        "[variables('streamName')]"
+                      ],
+                      "destinations": [
+                        "[variables('destinationName')]"
+                      ],
+                      "transformKql": "[parameters('flows')[copyIndex('dataFlows')].transformKql]",
+                      "outputStream": "[parameters('flows')[copyIndex('dataFlows')].outputStream]"
+                    }
+                  }
+                ],
+                "dataCollectionEndpointId": "[resourceId('Microsoft.Insights/dataCollectionEndpoints', parameters('dataCollectionEndpointName'))]",
+                "streamDeclarations": {
+                  "[format('{0}', variables('streamName'))]": {
+                    "copy": [
+                      {
+                        "name": "columns",
+                        "count": "[length(parameters('streamColumns'))]",
+                        "input": {
+                          "name": "[parameters('streamColumns')[copyIndex('columns')].name]",
+                          "type": "[toLower(string(parameters('streamColumns')[copyIndex('columns')].type))]"
+                        }
+                      }
+                    ]
+                  }
+                },
+                "destinations": {
+                  "logAnalytics": [
+                    {
+                      "workspaceResourceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]",
+                      "name": "[variables('destinationName')]"
+                    }
+                  ]
+                }
+              },
+              "dependsOn": [
+                "familyTable"
+              ]
+            },
+            {
+              "condition": "[parameters('enableDcrErrorLogs')]",
+              "type": "Microsoft.Insights/diagnosticSettings",
+              "apiVersion": "2021-05-01-preview",
+              "scope": "[resourceId('Microsoft.Insights/dataCollectionRules', parameters('name'))]",
+              "name": "abstract-dcr-errors",
+              "properties": {
+                "workspaceId": "[resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspaceName'))]",
+                "logs": [
+                  {
+                    "category": "LogErrors",
+                    "enabled": true
+                  }
+                ]
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Insights/dataCollectionRules', parameters('name'))]"
+              ]
+            },
+            {
+              "condition": "[not(empty(parameters('principalId')))]",
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[resourceId('Microsoft.Insights/dataCollectionRules', parameters('name'))]",
+              "name": "[guid(resourceId('Microsoft.Insights/dataCollectionRules', parameters('name')), parameters('principalId'), variables('monitoringMetricsPublisherRoleId'))]",
+              "properties": {
+                "principalId": "[parameters('principalId')]",
+                "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', variables('monitoringMetricsPublisherRoleId'))]",
+                "principalType": "ServicePrincipal"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.Insights/dataCollectionRules', parameters('name'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "family": {
+              "type": "string",
+              "value": "[parameters('family')]"
+            },
+            "dataCollectionRuleName": {
+              "type": "string",
+              "value": "[parameters('name')]"
+            },
+            "dataCollectionRuleImmutableId": {
+              "type": "string",
+              "value": "[reference(resourceId('Microsoft.Insights/dataCollectionRules', parameters('name')), '2024-03-11').immutableId]"
+            },
+            "logStreamName": {
+              "type": "string",
+              "value": "[variables('streamName')]"
+            },
+            "dataFlowCount": {
+              "type": "int",
+              "value": "[length(parameters('flows'))]"
+            },
+            "outputStreams": {
+              "type": "array",
+              "value": "[map(parameters('flows'), lambda('flow', lambdaVariables('flow').outputStream))]"
+            }
+          }
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane')]"
+      ]
     },
     {
       "condition": "[parameters('deployContent')]",
@@ -8767,6 +9696,13 @@
     "nativeVendorTables": {
       "type": "array",
       "value": "[map(filter(variables('enabledNative'), lambda('vendor', contains(lambdaVariables('vendor'), 'table'))), lambda('vendor', lambdaVariables('vendor').table.name))]"
+    },
+    "laneDataCollectionRules": {
+      "type": "array",
+      "copy": {
+        "count": "[length(variables('familyPlan'))]",
+        "input": "[if(parameters('deployDataPlane'), createObject('family', variables('familyPlan')[copyIndex()].family, 'data_collection_rule_name', reference(resourceId('Microsoft.Resources/deployments', format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex()].family)), '2025-04-01').outputs.dataCollectionRuleName.value, 'tenant_id', subscription().tenantId, 'data_collection_endpoint', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-data-plane'), '2025-04-01').outputs.dataCollectionEndpointUrl.value, 'data_collection_rule_id', reference(resourceId('Microsoft.Resources/deployments', format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex()].family)), '2025-04-01').outputs.dataCollectionRuleImmutableId.value, 'log_stream_name', reference(resourceId('Microsoft.Resources/deployments', format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex()].family)), '2025-04-01').outputs.logStreamName.value, 'dataFlowCount', reference(resourceId('Microsoft.Resources/deployments', format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex()].family)), '2025-04-01').outputs.dataFlowCount.value, 'outputStreams', reference(resourceId('Microsoft.Resources/deployments', format('abstract-sentinel-dcr-{0}', variables('familyPlan')[copyIndex()].family)), '2025-04-01').outputs.outputStreams.value), createObject())]"
+      }
     },
     "contentTemplateCount": {
       "type": "int",

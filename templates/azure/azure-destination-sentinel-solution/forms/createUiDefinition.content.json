@@ -449,32 +449,32 @@
                     {
                       "label": "Okta: OktaV2_CL",
                       "value": "okta",
-                      "description": "Fills OktaV2_CL, the table Microsoft's Okta Single Sign-On solution reads, with Microsoft's own connector transformation."
+                      "description": "Fills OktaV2_CL, the table Microsoft's Okta Single Sign-On solution reads, with Microsoft's own connector transformation. Lane family saas."
                     },
                     {
                       "label": "CEF sources: CommonSecurityLog",
                       "value": "csl-cef",
-                      "description": "Fills CommonSecurityLog, the table Microsoft's Common Event Format solution reads."
+                      "description": "Fills CommonSecurityLog, the table Microsoft's Common Event Format solution reads. Lane family csl."
                     },
                     {
                       "label": "Cisco ASA, FortiGate and F5 ASM: CommonSecurityLog",
                       "value": "csl-acs",
-                      "description": "Fills CommonSecurityLog, the table Microsoft's Common Event Format solution reads."
+                      "description": "Fills CommonSecurityLog, the table Microsoft's Common Event Format solution reads. Lane family csl."
                     },
                     {
                       "label": "Syslog (Linux, Nutanix, Infoblox): Syslog",
                       "value": "syslog",
-                      "description": "Fills Syslog, the table Microsoft's Syslog solution reads."
+                      "description": "Fills Syslog, the table Microsoft's Syslog solution reads. Lane family syslog."
                     },
                     {
                       "label": "AWS CloudTrail: AWSCloudTrail",
                       "value": "aws-cloudtrail",
-                      "description": "Fills AWSCloudTrail, the table Microsoft's Amazon Web Services solution reads."
+                      "description": "Fills AWSCloudTrail, the table Microsoft's Amazon Web Services solution reads. Lane family cloud."
                     },
                     {
                       "label": "CrowdStrike Falcon hosts: CrowdStrikeHostsV2_CL",
                       "value": "crowdstrike-hosts",
-                      "description": "Fills CrowdStrikeHostsV2_CL, the table Microsoft's CrowdStrike Falcon Endpoint Protection solution reads."
+                      "description": "Fills CrowdStrikeHostsV2_CL, the table Microsoft's CrowdStrike Falcon Endpoint Protection solution reads, with Microsoft's own connector transformation. Lane family endpoint. Not a default: pick it only if you use its table."
                     },
                     {
                       "label": "ASIM Alert (Abstract findings): ASimAlertEventLogs",
