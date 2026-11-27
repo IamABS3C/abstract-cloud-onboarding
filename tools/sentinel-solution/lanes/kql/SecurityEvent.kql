@@ -1,10 +1,12 @@
 // outputStream: Microsoft-SecurityEvent
-// Windows Security channel events from the raw Event XML in event.original, as Abstract's Windows forwarder and its
+// Windows Security channel events (every provider that writes the Security channel, so 1102 from
+// Microsoft-Windows-Eventlog too) from the raw Event XML in event.original, as Abstract's Windows forwarder and its
 // OpenTelemetry Windows collector keep it (the OpenTelemetry record carries the XML in body). Opt-in: SecurityEvent is
 // the table the Windows Security Events solution and its rules read, and an event here is billed as Analytics data; the
 // Defender for Servers P2 500 MB daily allowance is documented for data the Azure Monitor Agent collects only.
 // System values come from parse_xml; each EventData value is pulled by its Name with extract(), because a transformation
-// has no mv-expand to pivot the Data array. Account, SubjectAccount, TargetAccount and AccountType follow the agent's
+// has no mv-expand to pivot the Data array. An event that carries UserData instead of EventData (1102, audit log cleared)
+// names its values as plain elements (<SubjectUserName>), so the subject and target values accept both forms. Account, SubjectAccount, TargetAccount and AccountType follow the agent's
 // DOMAIN\user form (inferred from the table's documentation, not measured against an agent row). EventOriginId carries the
 // Abstract event id, as AdditionalFields.AbstractEventId does on the ASIM routes.
 source
@@ -16,8 +18,8 @@ source
 | extend _time = todatetime(tostring(_sys.TimeCreated['@SystemTime']))
 | where _time > ago(2d)
 | extend _eid = toint(iif(isnotempty(tostring(_sys.EventID['#text'])), tostring(_sys.EventID['#text']), tostring(_sys.EventID)))
-| extend _tu = extract(@"<Data Name=['""]TargetUserName['""]>([^<]*)</Data>", 1, _xml), _td = extract(@"<Data Name=['""]TargetDomainName['""]>([^<]*)</Data>", 1, _xml)
-| extend _su = extract(@"<Data Name=['""]SubjectUserName['""]>([^<]*)</Data>", 1, _xml), _sd = extract(@"<Data Name=['""]SubjectDomainName['""]>([^<]*)</Data>", 1, _xml)
+| extend _tu = extract(@"<(?:Data Name=['""]TargetUserName['""]|TargetUserName)>([^<]*)<", 1, _xml), _td = extract(@"<(?:Data Name=['""]TargetDomainName['""]|TargetDomainName)>([^<]*)<", 1, _xml)
+| extend _su = extract(@"<(?:Data Name=['""]SubjectUserName['""]|SubjectUserName)>([^<]*)<", 1, _xml), _sd = extract(@"<(?:Data Name=['""]SubjectDomainName['""]|SubjectDomainName)>([^<]*)<", 1, _xml)
 | extend _target = iif(_tu in ('', '-'), '', iif(_td in ('', '-'), _tu, strcat(_td, @'\', _tu))), _subject = iif(_su in ('', '-'), '', iif(_sd in ('', '-'), _su, strcat(_sd, @'\', _su)))
 | extend _account = iif(_target != '', _target, _subject)
 | extend _proc = extract(@"<Data Name=['""](?:NewProcessName|ProcessName)['""]>([^<]*)</Data>", 1, _xml)
@@ -30,7 +32,7 @@ source
     EventSourceName = tostring(_sys.Provider['@Name']),
     Level = tostring(_sys.Level),
     Task = toint(_sys.Task),
-    EventData = extract(@'(<EventData>.*</EventData>)', 1, _xml),
+    EventData = extract(@'(<EventData>.*</EventData>|<UserData>.*</UserData>)', 1, _xml),
     Account = _account,
     AccountType = iif(_account endswith '$', 'Machine', 'User'),
     SubjectAccount = _subject,
@@ -60,16 +62,16 @@ source
     RestrictedAdminMode = extract(@"<Data Name=['""]RestrictedAdminMode['""]>([^<]*)</Data>", 1, _xml),
     Status = extract(@"<Data Name=['""]Status['""]>([^<]*)</Data>", 1, _xml),
     SubStatus = extract(@"<Data Name=['""]SubStatus['""]>([^<]*)</Data>", 1, _xml),
-    SubjectDomainName = extract(@"<Data Name=['""]SubjectDomainName['""]>([^<]*)</Data>", 1, _xml),
-    SubjectLogonId = extract(@"<Data Name=['""]SubjectLogonId['""]>([^<]*)</Data>", 1, _xml),
-    SubjectUserName = extract(@"<Data Name=['""]SubjectUserName['""]>([^<]*)</Data>", 1, _xml),
-    SubjectUserSid = extract(@"<Data Name=['""]SubjectUserSid['""]>([^<]*)</Data>", 1, _xml),
-    TargetDomainName = extract(@"<Data Name=['""]TargetDomainName['""]>([^<]*)</Data>", 1, _xml),
+    SubjectDomainName = extract(@"<(?:Data Name=['""]SubjectDomainName['""]|SubjectDomainName)>([^<]*)<", 1, _xml),
+    SubjectLogonId = extract(@"<(?:Data Name=['""]SubjectLogonId['""]|SubjectLogonId)>([^<]*)<", 1, _xml),
+    SubjectUserName = extract(@"<(?:Data Name=['""]SubjectUserName['""]|SubjectUserName)>([^<]*)<", 1, _xml),
+    SubjectUserSid = extract(@"<(?:Data Name=['""]SubjectUserSid['""]|SubjectUserSid)>([^<]*)<", 1, _xml),
+    TargetDomainName = extract(@"<(?:Data Name=['""]TargetDomainName['""]|TargetDomainName)>([^<]*)<", 1, _xml),
     TargetLinkedLogonId = extract(@"<Data Name=['""]TargetLinkedLogonId['""]>([^<]*)</Data>", 1, _xml),
     TargetLogonId = extract(@"<Data Name=['""]TargetLogonId['""]>([^<]*)</Data>", 1, _xml),
     TargetOutboundDomainName = extract(@"<Data Name=['""]TargetOutboundDomainName['""]>([^<]*)</Data>", 1, _xml),
     TargetOutboundUserName = extract(@"<Data Name=['""]TargetOutboundUserName['""]>([^<]*)</Data>", 1, _xml),
-    TargetUserName = extract(@"<Data Name=['""]TargetUserName['""]>([^<]*)</Data>", 1, _xml),
+    TargetUserName = extract(@"<(?:Data Name=['""]TargetUserName['""]|TargetUserName)>([^<]*)<", 1, _xml),
     TargetUserSid = extract(@"<Data Name=['""]TargetUserSid['""]>([^<]*)</Data>", 1, _xml),
     TokenElevationType = extract(@"<Data Name=['""]TokenElevationType['""]>([^<]*)</Data>", 1, _xml),
     TransmittedServices = extract(@"<Data Name=['""]TransmittedServices['""]>([^<]*)</Data>", 1, _xml),

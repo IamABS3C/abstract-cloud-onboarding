@@ -170,8 +170,10 @@ def raw_time_fields(kql):
     defs = {}
     for m in re.finditer(r"(?:extend|,|\|)\s*([A-Za-z_]\w*)\s*=\s*([^\n]+)", kql):
         defs.setdefault(m.group(1), m.group(2))
-    for m in re.finditer(r"\['([\w-]+)'\]\s*=\s*([^,\n]*?(?:r\['[\w-]+'\]|_f\[\d+\])[^,\n]*)", kql):
-        defs.setdefault(m.group(1), m.group(2))
+    # a prefix column: ['col'] = <value up to the next projected column>, kept when the value reads the raw record
+    for m in re.finditer(r"\['([\w-]+)'\]\s*=\s*(.*?)(?=, \['|;?$)", kql, re.M):
+        if re.search(r"r\['[\w-]+'\]|_f\[\d+\]", m.group(2)):
+            defs.setdefault(m.group(1), m.group(2))
     for m in re.finditer(r"(\w+)\s*=\s*todatetime\(r\['(\w+)'\]\)", kql):
         defs.setdefault(m.group(1), f"r['{m.group(2)}']")
     fields, seen, todo = set(), set(), _time_exprs(kql)
@@ -250,3 +252,45 @@ def test_parameterised_connector_table_names(tmp_path):
     assert transform.startswith("let abstractSource = source\n| where tostring(vendor) =~ 'x'\n")
     assert "['a'] = tostring(r['a']), ['b'] = r['b'];\nabstractSource | project" in transform
     assert provenance["inputStream"] == "Custom-VendorXInput"
+
+
+# --- PR #76 review: RFC 4180 quoting in the Umbrella lanes, and every Security-channel event (1102) in the Windows lane ---
+
+def _kql_verbatim_regex(kql_literal):
+    """A KQL verbatim string literal @'...' as a Python regex (RE2 and Python agree on the constructs used here)."""
+    assert kql_literal.startswith("@'") and kql_literal.endswith("'")
+    return kql_literal[2:-1]
+
+
+def test_quoted_tokenizer_reads_rfc4180_doubled_quotes():
+    """RFC 4180 section 2.7's own example: a doubled quote inside a quoted field is one quote, and the field does not split."""
+    if str(HERE / "scripts") not in _sys.path:
+        _sys.path.insert(0, str(HERE / "scripts"))
+    import gen_lanes
+    rx = re.compile(_kql_verbatim_regex(gen_lanes.QUOTED_FIELD))
+    tokens = [t.replace('""', '"') for t in rx.findall('"aaa","b""bb","ccc"')]
+    assert tokens == ["aaa", 'b"bb', "ccc"]
+    assert [t for t in rx.findall('"","x"')] == ["", "x"]
+    for lane in (l for l in CATALOG if l["name"].startswith("cisco-umbrella-")):
+        kql = lane["transformKql"]
+        assert f"extract_all({gen_lanes.QUOTED_FIELD}, tostring(event.original))" in kql
+        assert "replace(@'\"\"', @'\"', tostring(_f[0]))" in kql            # each field is unescaped before use
+        sig = re.search(r"matches regex @'(.*?)'(?: and|$)", lane["selectKql"]).group(1)
+        assert '"[^"]*"' not in sig and gen_lanes.QUOTED_SKIP in sig, lane["name"]   # the type signature skips "" too
+        # the signature still tells the type of the captured lines apart when the leading fields hold a doubled quote
+        assert re.match(sig, '"a""b",' * 7 + '"https://x/"') or lane["name"] != "cisco-umbrella-web"
+
+
+def test_windows_lane_takes_every_security_channel_event():
+    """1102 (audit log cleared) is written by Microsoft-Windows-Eventlog, not Microsoft-Windows-Security-Auditing: the lane
+    selects on the Security channel. Microsoft's documented 1102 sample (lab/fixtures/windows-event-1102.learn.json)."""
+    lane = next(l for l in CATALOG if l["name"] == "windows-securityevent")
+    sel, kql = lane["selectKql"], lane["transformKql"]
+    assert "Security-Auditing" not in sel and "'<Channel>Security</Channel>'" in sel and r"@'\u003cChannel\u003eSecurity\u003c/Channel\u003e'" in sel
+    xml = json.loads((LAB / "fixtures" / "windows-event-1102.learn.json").read_text())["xml"]
+    assert xml.startswith("<Event") and "<Channel>Security</Channel>" in xml and "Microsoft-Windows-Eventlog" in xml
+    # the subject of a UserData event is read by the same extract the transform uses
+    m = re.search(r"_su = extract\(@\"(.*?)\", 1, _xml\)", kql)
+    rx = m.group(1).replace("''", "'").replace('""', '"')
+    assert re.search(rx, xml).group(1) == "dadmin"
+    assert "<UserData>.*</UserData>" in kql and "\"1102\": \"The audit log was cleared.\"" in kql

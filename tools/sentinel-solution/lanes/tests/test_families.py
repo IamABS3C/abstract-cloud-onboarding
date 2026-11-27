@@ -6,6 +6,7 @@ tools/templates/armeval.py, which reproduces the lab's stored rule exactly (test
 import hashlib
 import itertools
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -153,3 +154,44 @@ def record(old_template_path):
 
 if __name__ == "__main__" and len(sys.argv) == 3 and sys.argv[1] == "--record":
     record(sys.argv[2])
+
+
+def test_family_rules_carry_the_owner_tags():
+    """The two tags deploy.sh and the form read to tell this deployment's family rule from someone else's rule."""
+    bicep = (SOLUTION / "family-dcr.bicep").read_text()
+    assert "'abstract-lane-family': family" in bicep and "'abstract-main-rule': mainRuleName" in bicep
+    assert "mainRuleName: dataCollectionRuleName" in (SOLUTION / "main.bicep").read_text()
+    module = next(r for r in TEMPLATE["resources"] if r.get("name", "").startswith("[format('abstract-sentinel-dcr-"))
+    dcr = next(r for r in module["properties"]["template"]["resources"] if r["type"] == "Microsoft.Insights/dataCollectionRules")
+    assert "abstract-lane-family" in dcr["tags"] and "abstract-main-rule" in dcr["tags"]
+
+
+def _deploy_sh_family_rules(*params):
+    """Run the family_rules() python of deploy.sh, as deploy.sh runs it, on these --parameters."""
+    script = (SOLUTION / "deploy.sh").read_text()
+    body = script.split("python3 - \"$@\" <<'PY'\n", 1)[1].split("\nPY\n", 1)[0]
+    out = subprocess.run([sys.executable, "-c", body, "--parameters", *params], cwd=SOLUTION, capture_output=True, text=True, check=True)
+    return out.stdout.split("\n")[:-1]
+
+
+def test_deploy_sh_lists_every_family_rule_it_would_create():
+    """deploy.sh checks each family rule these parameters would create before the preview and the deployment (exit 3 on
+    a rule of that name it did not make). The names it checks are the ones the template creates."""
+    params = ['laneFamilies=["windows","saas","cloud"]', 'nativeVendors=["windows-securityevent","okta","cisco-umbrella","syslog"]']
+    got = _deploy_sh_family_rules(*params, "dataCollectionRuleName=my-dcr")
+    assert got == ["my-dcr-saas saas my-dcr", "my-dcr-windows windows my-dcr"]            # cloud: no lane of it chosen
+    want = [n for n in rules({"nativeVendors": ["windows-securityevent", "okta", "cisco-umbrella", "syslog"],
+                              "laneFamilies": ["windows", "saas", "cloud"], "dataCollectionRuleName": "my-dcr"}) if n != "my-dcr"]
+    assert sorted(g.split()[0] for g in got) == sorted(want)
+    assert _deploy_sh_family_rules('nativeVendors=["okta"]') == []                        # no family: nothing to check
+    script = (SOLUTION / "deploy.sh").read_text()
+    assert script.index("preflight || exit 3") < script.index('if [ "$yes" -eq 0 ]; then')   # before the preview too
+    assert 't.get("abstract-lane-family")==sys.argv[2] and t.get("abstract-main-rule")==sys.argv[3]' in script
+
+
+def test_portal_form_refuses_a_foreign_rule_of_a_family_name():
+    form = json.loads((SOLUTION / "createUiDefinition.json").read_text())
+    text = json.dumps(form)
+    assert "familyRuleCollisionBlock" in text and "abstract-lane-family" in text and "abstract-main-rule" in text
+    for family in ("csl", "syslog", "windows", "cloud", "endpoint", "saas"):
+        assert f"-{family}'" in text, family

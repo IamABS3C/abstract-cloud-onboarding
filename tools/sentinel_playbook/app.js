@@ -176,12 +176,35 @@
     return out;
   }
 
-  /* Counted as main.bicep does: 1 + asimFlowCount + lakeFlowCount + number of native lanes. */
+  /* root.LANES: lane name -> {outputStream, family, familyOnly, option} (an older build gave only the stream). */
+  function laneInfo(name) {
+    var l = (root.LANES || {})[name];
+    if (typeof l === "string") return { outputStream: l, family: "main", familyOnly: false, option: name };
+    return l || null;
+  }
+  /* The output streams of the lanes a plan turns on, for one rule, as main.bicep splits them: a lane is on when
+     nativeVendors names it or its option; it runs on its family's own rule when that family is in laneFamilies, or always
+     when it is familyOnly, and on the main rule otherwise. A name no lane answers to stays on the main rule as "lane:<name>"
+     (the template refuses it, and it still counts). family: "main" (default) or a family name. */
+  function laneStreams(plan, family) {
+    var p = plan || {}, chosen = p.nativeVendors || [], fams = p.laneFamilies || [], rule = family || "main";
+    var out = [], answered = {};
+    Object.keys(root.LANES || {}).forEach(function (n) {
+      var l = laneInfo(n);
+      if (chosen.indexOf(n) < 0 && chosen.indexOf(l.option) < 0) return;
+      answered[n] = answered[l.option] = true;
+      var own = l.familyOnly || fams.indexOf(l.family) >= 0 ? l.family : "main";
+      if (own === rule) out.push(l.outputStream);
+    });
+    if (rule === "main") chosen.forEach(function (v) { if (!answered[v]) out.push("lane:" + v); });
+    return out;
+  }
+  /* Counted as main.bicep does for the main rule: 1 + asimFlowCount + lakeFlowCount + the lanes that run on it. */
   function countDataflows(plan) {
     var p = plan || {};
     var asim = (p.asimSchemas || []).length;
     var lake = (p.lakeCategories || []).length > 0 ? 1 : 0;
-    return 1 + asim + lake + (p.nativeVendors || []).length;
+    return 1 + asim + lake + laneStreams(p, "main").length;
   }
 
   /* The deployment-parameters file for the solution template, or ok:false with the reason. */
@@ -194,7 +217,7 @@
     var asim = (p.asimSchemas || []).slice();
     var lake = (p.lakeCategories || []).slice();
     var v = function (value) { return { value: value }; };
-    return {
+    var out = {
       ok: true,
       file: {
         $schema: SCHEMA,
@@ -209,6 +232,8 @@
         },
       },
     };
+    if ((p.laneFamilies || []).length) out.file.parameters.laneFamilies = v(p.laneFamilies.slice());
+    return out;
   }
 
   /* List-price estimate in USD per month: 30.4 x GB per day x ingest price per GB of the tier.
@@ -306,16 +331,17 @@
     return out;
   }
 
-  /* The output streams the Data Collection Rule should carry for a plan, counted as main.bicep builds them: the catch-all,
-     one per ASIM schema, one for the lake, one per native lane. root.LANES maps a lane name to its output stream. */
-  function expectedStreams(plan) {
-    var p = plan || {}, lanes = root.LANES || {}, out = ["Custom-AbstractEventLogs_CL"];
-    var bySchema = {};
+  /* The output streams a Data Collection Rule should carry for a plan, as main.bicep builds them. The main rule (family
+     omitted or "main"): the catch-all, one per ASIM schema, one for the lake, one per lane that runs on it. A family rule
+     (family "endpoint", ...): one per lane that runs on that family's rule, and nothing else. */
+  function expectedStreams(plan, family) {
+    var p = plan || {};
+    if (family && family !== "main") return laneStreams(p, family).sort();
+    var out = ["Custom-AbstractEventLogs_CL"], bySchema = {};
     Object.keys(ASIM_SCHEMAS).forEach(function (t) { bySchema[ASIM_SCHEMAS[t]] = t; });
     (p.asimSchemas || []).forEach(function (s) { out.push(bySchema[s] ? "Microsoft-" + bySchema[s] : "Microsoft-ASim" + s + "Logs"); });
     if ((p.lakeCategories || []).length) out.push("Custom-" + (p.lakeTableName || LAKE_TABLE));
-    (p.nativeVendors || []).forEach(function (v) { out.push(lanes[v] || "lane:" + v); });
-    return out.sort();
+    return out.concat(laneStreams(p, "main")).sort();
   }
   /* A plan read back from an exported parameters file. */
   function planFromParameters(file) {
@@ -324,6 +350,7 @@
     var arr = function (k) { var v = val(k, []); return Array.isArray(v) ? v.slice() : []; };
     var plan = {
       nativeVendors: arr("nativeVendors"),
+      laneFamilies: arr("laneFamilies"),
       asimSchemas: val("enableAsim", true) === false ? [] : arr("asimSchemas"),
       lakeCategories: val("lakeTableName", "") ? arr("lakeCategories") : [],
       lakeTableName: val("lakeTableName", ""),
@@ -334,9 +361,9 @@
   }
   /* Compare a DCR's dataFlows (the array, or the whole `az monitor data-collection rule show` object) with a plan, as a
      multiset of output streams: CommonSecurityLog legitimately appears once per CEF lane. */
-  function driftCheck(dcr, plan) {
+  function driftCheck(dcr, plan, family) {
     var flows = Array.isArray(dcr) ? dcr : dcr && typeof dcr === "object" ? (dcr.dataFlows || (dcr.properties && dcr.properties.dataFlows)) : null;
-    var expected = expectedStreams(plan);
+    var expected = expectedStreams(plan, family);
     if (!Array.isArray(flows)) return { ok: false, error: "No dataFlows found. Paste the output of the az command above.", expected: expected.length, actual: 0, missing: [], extra: [] };
     var actual = flows.map(function (f) { return f && f.outputStream; }).filter(function (s) { return typeof s === "string"; }).sort();
     var left = actual.slice(), missing = [];

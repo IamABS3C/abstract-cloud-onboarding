@@ -5,7 +5,9 @@
 //  Endpoint, and holds only that family's lanes: no catch-all, no ASIM routes, no lake. An event the family's lanes do
 //  not select is dropped here, so Abstract sends a family rule only the sources its lanes are for (one Abstract
 //  destination per rule). Each rule gets the Abstract app's Monitoring Metrics Publisher role and its own DCRLogErrors
-//  diagnostic setting.
+//  diagnostic setting. Two tags mark the rule as this deployment's own (abstract-lane-family and abstract-main-rule);
+//  deploy.sh and the portal form refuse to deploy over a rule of the same name that does not carry both, because Azure
+//  would replace that rule's streams, destinations and dataflows.
 // =============================================================================
 
 @description('Name of this rule: the main rule\'s name and the family, for example abstract-dcr-endpoint.')
@@ -19,6 +21,9 @@ param tags object = {}
 
 @description('The lane family this rule holds, for example endpoint.')
 param family string
+
+@description('Name of the main Data Collection Rule this family rule belongs to; written as the abstract-main-rule tag.')
+param mainRuleName string
 
 @description('Name of the Data Collection Endpoint the main rule uses, in this resource group.')
 param dataCollectionEndpointName string
@@ -67,7 +72,10 @@ resource familyTable 'Microsoft.OperationalInsights/workspaces/tables@2026-03-01
 resource dcr 'Microsoft.Insights/dataCollectionRules@2024-03-11' = {
   name: name
   location: location
-  tags: union(tags, { 'abstract-lane-family': family })
+  tags: union(tags, {
+    'abstract-lane-family': family
+    'abstract-main-rule': mainRuleName
+  })
   properties: {
     dataCollectionEndpointId: dce.id
     streamDeclarations: {

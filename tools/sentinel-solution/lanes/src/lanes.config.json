@@ -371,7 +371,7 @@
         "tables": "Solutions/CiscoUmbrella/Data Connectors/CiscoUmbrella_CCP/CiscoUmbrellaWebTraffic_table.json"
       },
       "outputStream": "Custom-CiscoUmbrellaWebTraffic_CL",
-      "match": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'cisco' and tostring(product) =~ 'umbrella' and tostring(event.original) matches regex @'^\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"[a-zA-Z][a-zA-Z0-9+.-]*://'",
+      "match": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'cisco' and tostring(product) =~ 'umbrella' and tostring(event.original) matches regex @'^\"(?:[^\"]|\"\")*\",\"(?:[^\"]|\"\")*\",\"(?:[^\"]|\"\")*\",\"(?:[^\"]|\"\")*\",\"(?:[^\"]|\"\")*\",\"(?:[^\"]|\"\")*\",\"(?:[^\"]|\"\")*\",\"[a-zA-Z][a-zA-Z0-9+.-]*://'",
       "split": {
         "tokenizer": "quoted",
         "columns": [
@@ -415,7 +415,7 @@
         "tables": "Solutions/CiscoUmbrella/Data Connectors/CiscoUmbrella_CCP/CiscoUmbrellaDNS_table.json"
       },
       "outputStream": "Custom-CiscoUmbrellaDNS_CL",
-      "match": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'cisco' and tostring(product) =~ 'umbrella' and tostring(event.original) matches regex @'^\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"\\d+ \\('",
+      "match": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'cisco' and tostring(product) =~ 'umbrella' and tostring(event.original) matches regex @'^\"(?:[^\"]|\"\")*\",\"(?:[^\"]|\"\")*\",\"(?:[^\"]|\"\")*\",\"(?:[^\"]|\"\")*\",\"(?:[^\"]|\"\")*\",\"(?:[^\"]|\"\")*\",\"\\d+ \\('",
       "split": {
         "tokenizer": "quoted",
         "columns": [
@@ -452,7 +452,7 @@
         "tables": "Solutions/CiscoUmbrella/Data Connectors/CiscoUmbrella_CCP/CiscoUmbrellaCloudFirewall_table.json"
       },
       "outputStream": "Custom-CiscoUmbrellaCloudFirewall_CL",
-      "match": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'cisco' and tostring(product) =~ 'umbrella' and tostring(event.original) matches regex @'^\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"(?:OUTBOUND|INBOUND|BOTH)\",'",
+      "match": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'cisco' and tostring(product) =~ 'umbrella' and tostring(event.original) matches regex @'^\"(?:[^\"]|\"\")*\",\"(?:[^\"]|\"\")*\",\"(?:[^\"]|\"\")*\",\"(?:[^\"]|\"\")*\",\"(?:OUTBOUND|INBOUND|BOTH)\",'",
       "split": {
         "tokenizer": "quoted",
         "columns": [
@@ -485,6 +485,6 @@
     "crowdstrike-fdr-other": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'crowdstrike' and tostring(product) =~ 'falcon data replicator'",
     "zscaler-nss-web": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tolower(vendor) == 'zscaler' and tolower(product) == 'cloud nss feed' and isnotempty(tostring(url.original)) and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)",
     "syslog-appliances": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and {{syslogMatch}} and isnotempty(tostring(event.original)) and tostring(event.original) !contains 'CEF:0|' and tostring(event.original) !contains 'CEF:1|' and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)",
-    "windows-securityevent": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'microsoft' and tostring(product) =~ 'windows' and tostring(event.original) contains 'Microsoft-Windows-Security-Auditing' and (tostring(event.original) startswith '<Event' or tostring(event.original) contains @'\"body\":\"\\u003cEvent')"
+    "windows-securityevent": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'microsoft' and tostring(product) =~ 'windows' and ((tostring(event.original) startswith '<Event' and tostring(event.original) contains '<Channel>Security</Channel>') or tostring(event.original) contains @'\\u003cChannel\\u003eSecurity\\u003c/Channel\\u003e')"
   }
 }

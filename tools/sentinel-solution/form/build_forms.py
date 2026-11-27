@@ -473,7 +473,8 @@ def build() -> tuple[list, list, dict, str]:
         "concat('resources | where subscriptionId =~ \"', @SUB@, '\" and resourceGroup =~ \"', @RGNAME@, '\" and type in~ (\"microsoft.insights/datacollectionendpoints\", "
         "\"microsoft.insights/datacollectionrules\") | project name, location, dcKind = iff(type =~ "
         "\"microsoft.insights/datacollectionendpoints\", \"dce\", \"dcr\"), isAbstract = iff(isnotnull(properties.streamDeclarations[\"Custom-AbstractEventLogs_CL\"]), \"yes\", \"no\"), "
-        "flows = coalesce(array_length(properties.dataFlows), 0) | order by name asc')"
+        "flows = coalesce(array_length(properties.dataFlows), 0), laneFamily = tostring(tags[\"abstract-lane-family\"]), "
+        "mainRule = tostring(tags[\"abstract-main-rule\"]) | order by name asc')"
     )
     dc_rows = "coalesce(steps('collection').dcApi.data, parse('[]'))"
     dces = f"filter({dc_rows}, (r) => equals(r.dcKind, 'dce'))"
@@ -714,6 +715,18 @@ def build() -> tuple[list, list, dict, str]:
                  f"concat('installed, version ', {pkg}.properties.version, '.')))]",
                  visible=f"[not({IS_NEW_WS})]"),
         ]
+    collision = {}
+    for fam in [f for f in families if f != "main"]:
+        opts = sorted({v.get("option", v["name"]) for v in vendors if v.get("family") == fam})
+        if not opts:
+            continue
+        derived = f"toLower(concat({dcr_name}, '-{fam}'))"
+        chosen = f"greater(length(filter(coalesce(steps('vendors').nativeVendors, parse('[]')), (v) => contains(parse('{json.dumps(opts)}'), v))), 0)"
+        foreign = (f"not(empty(filter({dcrs}, (r) => and(equals(toLower(r.name), {derived}), "
+                   f"not(and(equals(coalesce(r.laneFamily, ''), '{fam}'), equals(toLower(coalesce(r.mainRule, '')), toLower({dcr_name}))))))))")
+        collision[fam] = f"and(contains(coalesce(steps('vendors').laneFamilies, parse('[]')), '{fam}'), {chosen}, {foreign})"
+    collision_any = "or(" + ", ".join(collision.values()) + ")" if len(collision) > 1 else next(iter(collision.values()))
+    collision_names = "concat(" + ", ".join(f"if({c}, concat({dcr_name}, '-{f} '), '')" for f, c in collision.items()) + ")"
     vendors_step = [
         info("vendorInfo",
              "For each entry selected, the rule also writes the matching Abstract events into a Microsoft table: the "
@@ -744,6 +757,20 @@ def build() -> tuple[list, list, dict, str]:
                  "Monitor > Data Collection Rules.",
                  [{"label": f, "value": f, "description": d} for f, d in families.items() if f != "main"],
                  default=[], multiselect=True, required=False),
+        # A family rule is named <main rule>-<family>, and Azure replaces a rule that already has that name. Each family the
+        # choices would create a rule for is checked against the rules in this resource group: a rule of that name is
+        # accepted only when it carries this deployment's tags (made by an earlier run). Unrolled per family, so no lambda
+        # sits inside another (nested lambdas are not measured in the portal).
+        info("familyRuleCollision",
+             f"[concat('A Data Collection Rule named like a lane family rule this deployment would create is already in this "
+             f"resource group and was not made by this deployment: ', {collision_names}, '. Deploying would replace its streams, "
+             f"destinations and dataflows. Rename or remove that rule, choose another rule name on the Data collection tab, or "
+             f"leave the family out.')]", icon="Error", visible=f"[{collision_any}]"),
+        blocker("familyRuleCollisionBlock", "Family rule name in use",
+                "What: a lane family rule this deployment would create has the name of a Data Collection Rule it did not make. "
+                "When: shown only then. Consequence: deploying would replace that rule's streams, destinations and dataflows, "
+                "so the form stops here. Portal: Monitor > Settings > Data Collection Rules.",
+                f"[{collision_any}]"),
         textbox("oktaDomain", "Okta domain",
                 "What: your Okta org domain, written to the DomainName column of OktaV2_CL as Microsoft's own Okta connector does. "
                 "When: set it when Okta is selected; empty leaves the column empty. Consequence: Microsoft's Okta content does not "

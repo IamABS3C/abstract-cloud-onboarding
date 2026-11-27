@@ -140,17 +140,25 @@ def connector_json(lane, ref, path, repo):
     return json.loads(text)
 
 
+# One RFC 4180 quoted field: an opening quote, any run of non-quotes or doubled quotes, a closing quote (KQL verbatim string).
+QUOTED_FIELD = "@'\"((?:[^\"]|\"\")*)\"'"
+# The same field inside a selection signature, for a field that is not captured.
+QUOTED_SKIP = '"(?:[^"]|"")*",'
+
+
 def split_prefix(lane, cols):
     """For a line record: event.original cut into Microsoft's input columns by position (microsoft+split).
 
-    tokenizer "split" splits on a delimiter; "quoted" takes every double-quoted value of a CSV line in order
-    (extract_all), so a comma inside a quoted field stays in its field. A column with no position is projected empty,
+    tokenizer "split" splits on a delimiter; "quoted" reads a CSV line whose every field is quoted, as RFC 4180 writes it:
+    extract_all takes each quoted field in order, a doubled quote ("") inside a field is part of the field and becomes one
+    quote, and a comma inside a field stays in it. Transformations have no parse_csv (Microsoft Learn, "Supported KQL
+    features in Azure Monitor transformations", read 2026-11-28), hence the regex. A column with no position is projected empty,
     so Microsoft's transform still resolves it."""
     spec = lane["split"]
     kinds = {c["name"]: c["type"].lower() for c in cols}
     raw = "tostring(event.original)"
     if spec.get("tokenizer", "split") == "quoted":
-        tokens = f"extract_all(@'\"([^\"]*)\"', {raw})"
+        tokens = f"extract_all({QUOTED_FIELD}, {raw})"
     else:
         tokens = f"split({raw}, '{spec['delimiter']}')"
     projected, placed = [], set()
@@ -161,6 +169,8 @@ def split_prefix(lane, cols):
             raise ValueError(f"{lane['name']}: split column {name} is not an input column of Microsoft's stream")
         placed.add(name)
         value = f"tostring(_f[{i}])"
+        if spec.get("tokenizer") == "quoted":       # RFC 4180: "" inside a quoted field is one quote
+            value = f"replace(@'\"\"', @'\"', tostring(_f[{i}]))"
         if spec.get("dash_is_null"):                  # VPC Flow writes - for a field it has no value for
             value = f"iif(tostring(_f[{i}]) == '-', '', tostring(_f[{i}]))"
         projected.append(f"['{name}'] = {value}" if kinds[name] in ("string", "dynamic") else f"['{name}'] = {CAST[kinds[name]]}({value})")

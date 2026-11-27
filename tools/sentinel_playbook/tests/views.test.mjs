@@ -102,6 +102,23 @@ test("drift_check_reproduces_the_lab_dcr", () => {
   assert.equal(PB.driftCheck("nonsense", full).ok, false);
 });
 
+test("drift_check_splits_lanes_by_family", () => {
+  // A lane whose family is in laneFamilies leaves the main rule for its family's rule; a familyOnly lane is never on the
+  // main rule; one option (cisco-umbrella) turns on several lanes.
+  const plan = { nativeVendors: ["okta", "cisco-umbrella", "syslog"], laneFamilies: ["saas"], asimSchemas: [], lakeCategories: [] };
+  const umbrella = Object.keys(data.lanes).filter((n) => data.lanes[n].option === "cisco-umbrella").map((n) => data.lanes[n].outputStream);
+  assert.equal(umbrella.length, 3);
+  assert.deepEqual(PB.expectedStreams(plan, "saas"), ["Custom-OktaV2_CL", ...umbrella].sort());
+  assert.deepEqual(PB.expectedStreams(plan), ["Custom-AbstractEventLogs_CL", "Microsoft-Syslog"]);
+  assert.equal(PB.countDataflows(plan), 2);
+  // without the family, okta is back on the main rule and the Umbrella lanes (familyOnly) are on no rule this plan makes
+  const plain = { ...plan, laneFamilies: [] };
+  assert.deepEqual(PB.expectedStreams(plain), ["Custom-AbstractEventLogs_CL", "Custom-OktaV2_CL", "Microsoft-Syslog"]);
+  const exp = PB.exportParameters(plan);
+  assert.deepEqual(exp.file.parameters.laneFamilies, { value: ["saas"] });
+  assert.equal(PB.exportParameters(plain).file.parameters.laneFamilies, undefined);
+});
+
 test("plan_from_parameters_round_trips_export", () => {
   const plan = PB.planFromChoices(PB.defaultChoices());
   const exp = PB.exportParameters(plan);

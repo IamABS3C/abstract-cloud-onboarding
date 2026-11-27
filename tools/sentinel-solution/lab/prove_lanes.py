@@ -85,6 +85,15 @@ def qa1(*names):
     return lambda: [json.loads(l) for n in names for l in open(os.path.join(base, n + ".jsonl"), encoding="utf-8") if l.strip()]
 
 
+LEARN = "Microsoft Learn documented sample, not a capture (envelope: vendor, product and type only)"
+
+
+def learn_sample(name, **envelope):
+    """A vendor-documented sample record kept in fixtures/ with its source, wrapped in the smallest Abstract envelope."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", name)
+    return lambda: [dict(envelope, type="event", event={"original": json.load(open(path))["xml"]})]
+
+
 def first(loader, n):
     return lambda: loader()[:n]
 
@@ -131,8 +140,10 @@ SETS.update({
                           ("sophos", first(org_repo("sophos_firewall"), 40), ALL, True, ORG),
                           ("veeam", first(org_repo("veeam_backup"), 40), _vendor("veeam"), True, ORG)],
     "umbrella": [("umb", corpus("umbrella"), ALL, True, CORPUS)],
+    # No captured 1102 exists; Microsoft's documented sample (fixtures/windows-event-1102.learn.json) stands in, labelled so.
+    "windows-1102": [("w1102", learn_sample("windows-event-1102.learn.json", vendor="Microsoft", product="Windows"), ALL, True, LEARN)],
 })
-FAMILY_OF = {"fdr": "endpoint", "windows": "windows", "vpcflow": "cloud", "cloudtrail": "cloud", "zscaler-web": "csl",
+FAMILY_OF = {"fdr": "endpoint", "windows": "windows", "windows-1102": "windows", "vpcflow": "cloud", "cloudtrail": "cloud", "zscaler-web": "csl",
              "syslog-appliances": "syslog", "umbrella": "saas", "okta-system-log": "saas"}
 DEFAULT_SETS = ["crowdstrike-process", "zscaler", "netskope", "squid", "infoblox-dns", "everything-else"]
 
@@ -318,7 +329,8 @@ def locate(ws, man):
 
 
 def _tokens(raw):
-    return re.findall(r'"([^"]*)"', raw)
+    """The fields of a quoted CSV line, RFC 4180: a doubled quote inside a field is one quote."""
+    return [t.replace('""', '"') for t in re.findall(r'"((?:[^"]|"")*)"', raw)]
 
 
 def _vpc_key(m):
@@ -361,7 +373,7 @@ ASIM_ALL = "ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs
 # matched to one sent event by a value of the record itself, so a row from any other source can never be counted.
 KEYED = [
     ("SecurityEvent", lambda after, run, w: f"SecurityEvent {after} | where EventOriginId startswith '{run}-' | summarize n = count() by k = EventOriginId",
-     lambda m: m["id"] if m["token"] == "win" else None),     # EventOriginId carries the Abstract event id
+     lambda m: m["id"] if m["token"] in ("win", "w1102") else None),     # EventOriginId carries the Abstract event id
     ("ASim (CrowdStrike FDR)", lambda after, run, w: f"union isfuzzy=true {ASIM_ALL} {after} | where tolower(tostring(EventOriginalUid)) in ("
      + ", ".join("'" + str(k).lower() + "'" for k in set(w.values())) + ") and isempty(tostring(AdditionalFields.AbstractEventId)) "
      "| summarize n = count() by k = tolower(tostring(EventOriginalUid)), Type",
