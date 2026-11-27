@@ -742,21 +742,25 @@ def build() -> tuple[list, list, dict, str]:
                  "What: a workspace function that presents AbstractEventLogs_CL in ASIM shape. The hunting queries use "
                  "it. Consequence: without it the hunting queries fail. Portal: Log Analytics workspace > Logs > "
                  "Functions."),
-        checkbox("deployAnalyticsRules", "Analytics rules (3)",
+        checkbox("deployAnalyticsRules", "Analytics rules (6)",
                  "What: 'Abstract Security - High or Critical event', 'Abstract - Repeated auth failures followed by "
-                 "success' and 'Abstract Security - Finding' (findings from the asim-alert lane). They read AbstractEventLogs_CL and the ASim tables directly. Consequence: "
-                 "none until you turn one on below."),
+                 "success' and 'Abstract Security - Finding' (findings from the asim-alert lane), and three health rules: "
+                 "'Data stopped arriving', 'New source seen' and 'Ingestion errors'. They read AbstractEventLogs_CL and the "
+                 "ASim tables directly. Consequence: none until you turn one on below."),
         dropdown("enabledAnalyticsRules", "Turn these rules on",
                  "What: the analytics rules that run. Each runs every hour and can create incidents. When: choose Abstract finding if "
                  "Abstract findings reach Sentinel (the asim-alert vendor table), and the High or critical rule only if findings do not, or "
                  "the same event raises two incidents. Consequence: a rule left out is installed but off.",
                  [{"label": "Abstract finding: one incident per Abstract finding", "value": "finding"},
                   {"label": "High or critical Abstract event", "value": "high-or-critical"},
-                  {"label": "Repeated sign-in failures followed by a success", "value": "repeated-auth-failures"}],
+                  {"label": "Repeated sign-in failures followed by a success", "value": "repeated-auth-failures"},
+                  {"label": "Health: a source stopped sending for 3 hours", "value": "data-stopped"},
+                  {"label": "Health: a new source appeared", "value": "new-source"},
+                  {"label": "Health: Azure refused Abstract events", "value": "ingestion-errors"}],
                  default=[], multiselect=True, required=False, visible="[steps('content').deployAnalyticsRules]"),
-        checkbox("deployHuntingQueries", "Hunting queries (3)",
-                 "What: 'Rare or newly-seen product', 'High cumulative-risk identities' and 'Daily value & reduction "
-                 "summary'. Portal: Microsoft Sentinel > Hunting > Queries."),
+        checkbox("deployHuntingQueries", "Hunting queries (4)",
+                 "What: 'Rare or newly-seen product', 'High cumulative-risk identities', 'Daily value & reduction "
+                 "summary' and 'Sources stored only in the Abstract table'. Portal: Microsoft Sentinel > Hunting > Queries."),
         checkbox("deployWorkbooks", "Workbook: Abstract Security for Microsoft Sentinel",
                  "What: one workbook with tabs for overview, sources and coverage, data health, security activity, "
                  "detections and response, and cost and volume. Portal: Microsoft Sentinel > Workbooks > My workbooks."),

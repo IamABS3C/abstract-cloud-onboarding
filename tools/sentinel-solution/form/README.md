@@ -82,7 +82,7 @@ Portal: Template specs > `abstract-sentinel-solution` > Deploy, then **Create**,
 - The deployment's `principalId` input was `7bb52b0a-56e9-4664-beb4-a2cae6028991`, the service principal's object ID from `az ad sp list`, not the app's object ID.
 - DCR `abstract-dcr` (`dcr-3e0db84b6f5f4617af51e5a33e14dabb`): 10 dataflows, as the form predicted: `Custom-AbstractEventLogs_CL`, eight `Microsoft-ASim*`, `Custom-AbstractLake_CL`.
 - Role on the DCR: **Monitoring Metrics Publisher** for that service principal, scoped to the DCR only.
-- `contentPackages`: *Abstract Security for Microsoft Sentinel* 4.0.0; `contentTemplateCount` 13.
+- `contentPackages`: *Abstract Security for Microsoft Sentinel* 4.1.0; `contentTemplateCount` 17.
 - Tables: `AbstractEventLogs_CL` Analytics; `AbstractLake_CL` Auxiliary, 365 days total; `ASimAuthenticationEventLogs` present.
 - Created: workspace with Sentinel, DCE, DCR, three workbooks, three Logic App playbooks and three API connections.
 

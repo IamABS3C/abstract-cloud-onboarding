@@ -1,0 +1,22 @@
+// Abstract - Sources stored only in the Abstract table.
+// Sources whose Abstract events in the last day were stored only in AbstractEventLogs_CL, with the ASIM schema their
+// event category points to. Either no route is enabled for that schema or the route's selection does not match these
+// events, so Microsoft's ASIM content does not see them. Reads ASim_AbstractEvent, which this solution installs.
+ASim_AbstractEvent
+| where TimeGenerated > ago(1d)
+| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')),
+    Category = tolower(tostring(column_ifexists('AbstractEvent', dynamic(null)).event.category))
+| summarize Events = count(), Tables = make_set(Table, 10), Categories = make_set(Category, 5) by EventVendor, EventProduct
+| where array_length(Tables) == 1 and tostring(Tables[0]) == "AbstractEventLogs_CL"
+| extend Categories = strcat_array(Categories, ", ")
+| extend LikelyAsimTable = case(
+    Categories has "authentication", "ASimAuthenticationEventLogs",
+    Categories has "network", "ASimNetworkSessionLogs",
+    Categories has "web", "ASimWebSessionLogs",
+    Categories has "process", "ASimProcessEventLogs",
+    Categories has "file", "ASimFileEventLogs",
+    Categories has "registry", "ASimRegistryEventLogs",
+    Categories has_any ("iam", "configuration"), "ASimAuditEventLogs",
+    "no ASIM table suggested")
+| project EventVendor, EventProduct, Events, Categories, LikelyAsimTable
+| sort by Events desc

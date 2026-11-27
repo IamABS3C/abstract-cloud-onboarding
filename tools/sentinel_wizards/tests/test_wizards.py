@@ -124,7 +124,8 @@ def test_offer_and_catalog_lists_are_real():
     assert [a["value"] for a in dp["workspaceSku"].allowed] == ["PerGB2018"]
     assert [a["value"] for a in dp["asimSchemas"].allowed] == sorted(p.stem for p in model.ASIM_DIR.glob("*.kql"))
     ev = model.route("everything").fields
-    assert [a["value"] for a in ev["enabledAnalyticsRules"].allowed] == ["finding", "high-or-critical", "repeated-auth-failures"]
+    assert [a["value"] for a in ev["enabledAnalyticsRules"].allowed] == ["finding", "high-or-critical", "repeated-auth-failures",
+                                                                          "data-stopped", "new-source", "ingestion-errors"]
     assert "okta" in [a["value"] for a in ev["nativeVendors"].allowed]
 
 

@@ -343,23 +343,29 @@ HELP: dict[str, dict] = {
     "deployAnalyticsRules": H(
         label="Analytics rules",
         help="Installs the analytics rules Abstract Security - Finding, Abstract Security - High or Critical event and "
-             "Abstract - Repeated auth failures followed by success. Each is on or off as the next setting says.",
+             "Abstract - Repeated auth failures followed by success, and the health rules Data stopped arriving, New source "
+             "seen and Ingestion errors. Each is on or off as the next setting says.",
         find_it="Azure portal > Microsoft Sentinel > Analytics", example=None, advanced=True),
     "enabledAnalyticsRules": H(
         label="Analytics rules to turn on",
         help="The analytics rules that run: finding (one incident per Abstract finding), high-or-critical (high or "
-             "critical Abstract events) and repeated-auth-failures (failed sign-ins followed by a success). Every "
+             "critical Abstract events), repeated-auth-failures (failed sign-ins followed by a success), data-stopped (a "
+             "source quiet for 3 hours), new-source (a source seen for the first time in 14 days) and ingestion-errors "
+             "(events Azure refused). Every "
              "deployment sets each rule on or off from this list, so choose them here rather than in Microsoft "
              "Sentinel, or the next deployment turns them off. An enabled rule runs every hour and can create incidents.",
         find_it="Azure portal > Microsoft Sentinel > Analytics",
         example='["finding"]', advanced=False,
         labels={"finding": "Abstract finding: one incident per Abstract finding",
                 "high-or-critical": "High or critical Abstract event",
-                "repeated-auth-failures": "Repeated sign-in failures followed by a success"}),
+                "repeated-auth-failures": "Repeated sign-in failures followed by a success",
+                "data-stopped": "Health: a source stopped sending for 3 hours",
+                "new-source": "Health: a new source appeared",
+                "ingestion-errors": "Health: Azure refused Abstract events"}),
     "deployHuntingQueries": H(
         label="Hunting queries",
-        help="Installs the hunting queries Rare or newly-seen product activity, High cumulative-risk identities and Daily "
-             "value & reduction summary. They run only when someone runs them.",
+        help="Installs the hunting queries Rare or newly-seen product activity, High cumulative-risk identities, Daily "
+             "value & reduction summary and Sources stored only in the Abstract table. They run only when someone runs them.",
         find_it="Azure portal > Microsoft Sentinel > Hunting > Queries", example=None, advanced=True),
     "deployWorkbooks": H(
         label="Workbook",

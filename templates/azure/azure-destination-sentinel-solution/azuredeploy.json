@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "12335824902235760087"
+      "templateHash": "3463740028135080948"
     }
   },
   "parameters": {
@@ -188,21 +188,21 @@
       "type": "bool",
       "defaultValue": true,
       "metadata": {
-        "description": "Install the analytics rules Abstract Security - Finding, Abstract Security - High or Critical event and Abstract - Repeated auth failures followed by success. Each is on or off as enabledAnalyticsRules says. They read the tables directly and call no workspace function. Find them: Microsoft Sentinel > Analytics. Default: true. Example: true."
+        "description": "Install the analytics rules Abstract Security - Finding, Abstract Security - High or Critical event and Abstract - Repeated auth failures followed by success, and the health rules Abstract Security - Data stopped arriving, Abstract Security - New source seen and Abstract Security - Ingestion errors. Each is on or off as enabledAnalyticsRules says. They read the tables directly and call no workspace function. Find them: Microsoft Sentinel > Analytics. Default: true. Example: true."
       }
     },
     "enabledAnalyticsRules": {
       "type": "array",
       "defaultValue": [],
       "metadata": {
-        "description": "The analytics rules to turn on: finding (one incident per Abstract finding), high-or-critical (high or critical Abstract events) and repeated-auth-failures (failed sign-ins followed by a success). Every deployment sets each rule on or off from this list, so choose the rules here rather than in Microsoft Sentinel > Analytics, or the next deployment turns them off. An enabled rule runs every hour and can create incidents. Default: none. Example: ['finding']."
+        "description": "The analytics rules to turn on: finding (one incident per Abstract finding), high-or-critical (high or critical Abstract events), repeated-auth-failures (failed sign-ins followed by a success), data-stopped (a source that sent events has been quiet for 3 hours), new-source (a source seen for the first time in 14 days) and ingestion-errors (events Azure refused, from DCRLogErrors). Every deployment sets each rule on or off from this list, so choose the rules here rather than in Microsoft Sentinel > Analytics, or the next deployment turns them off. An enabled rule runs every hour and can create incidents. Default: none. Example: ['finding']."
       }
     },
     "deployHuntingQueries": {
       "type": "bool",
       "defaultValue": true,
       "metadata": {
-        "description": "Install the hunting queries Rare or newly-seen product activity, High cumulative-risk identities and Daily value & reduction summary. Find them: Microsoft Sentinel > Hunting > Queries. Default: true. Example: true. They run only when someone runs them."
+        "description": "Install the hunting queries Rare or newly-seen product activity, High cumulative-risk identities, Daily value & reduction summary and Sources stored only in the Abstract table. Find them: Microsoft Sentinel > Hunting > Queries. Default: true. Example: true. They run only when someone runs them."
       }
     },
     "deployWorkbooks": {
@@ -1365,8 +1365,8 @@
     "asimFlowCount": "[if(parameters('enableAsim'), length(filter(variables('asimRouteNames'), lambda('name', or(contains(parameters('asimSchemas'), '*'), contains(parameters('asimSchemas'), lambdaVariables('name')))))), 0)]",
     "lakeFlowCount": "[if(and(not(empty(parameters('lakeTableName'))), not(empty(parameters('lakeCategories')))), 1, 0)]",
     "dataFlowCount": "[add(add(add(1, variables('asimFlowCount')), variables('lakeFlowCount')), length(variables('nativeFlows')))]",
-    "unknownRules": "[filter(parameters('enabledAnalyticsRules'), lambda('r', not(contains(createArray('finding', 'high-or-critical', 'repeated-auth-failures'), lambdaVariables('r')))))]",
-    "checkedEnabledAnalyticsRules": "[if(greater(length(variables('unknownRules')), 0), fail(format('enabledAnalyticsRules has unsupported values {0}. Supported: finding, high-or-critical, repeated-auth-failures.', string(variables('unknownRules')))), parameters('enabledAnalyticsRules'))]",
+    "unknownRules": "[filter(parameters('enabledAnalyticsRules'), lambda('r', not(contains(createArray('finding', 'high-or-critical', 'repeated-auth-failures', 'data-stopped', 'new-source', 'ingestion-errors'), lambdaVariables('r')))))]",
+    "checkedEnabledAnalyticsRules": "[if(greater(length(variables('unknownRules')), 0), fail(format('enabledAnalyticsRules has unsupported values {0}. Supported: finding, high-or-critical, repeated-auth-failures, data-stopped, new-source, ingestion-errors.', string(variables('unknownRules')))), parameters('enabledAnalyticsRules'))]",
     "unknownVendors": "[filter(parameters('nativeVendors'), lambda('v', not(contains(map(variables('nativeCatalog'), lambda('c', lambdaVariables('c').name)), lambdaVariables('v')))))]",
     "nativeSelection": "[if(and(parameters('excludeNativeVendorsFromAsim'), not(empty(variables('enabledNative')))), join(map(variables('enabledNative'), lambda('vendor', format('({0})', lambdaVariables('vendor').selectKql))), ' or '), '')]",
     "checkedNativeFlows": "[if(variables('oktaDomainUnsafe'), fail('oktaDomain must be a domain name such as example.okta.com, with no quotes, spaces, backslashes, | or ;.'), if(greater(length(variables('unknownVendors')), 0), fail(format('nativeVendors has unsupported values {0}. Supported: {1}.', string(variables('unknownVendors')), string(map(variables('nativeCatalog'), lambda('c', lambdaVariables('c').name))))), if(greater(variables('dataFlowCount'), 20), fail(format('The Data Collection Rule would have {0} dataflows; Azure allows 20. Remove ASIM schemas or entries from nativeVendors.', variables('dataFlowCount'))), variables('nativeFlows'))))]",
@@ -2974,9 +2974,12 @@
             "connectorBase": "union isfuzzy=true (AbstractEventLogs_CL | project TimeGenerated), (union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs, ASimAlertEventLogs, ASimDhcpEventLogs, ASimUserManagementActivityLogs | where isnotnull(AdditionalFields.AbstractEventId) | project TimeGenerated), (OktaV2_CL | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'okta') | project TimeGenerated), (union isfuzzy=true CommonSecurityLog, Syslog | where CollectorHostName == 'Abstract' | project TimeGenerated), (AWSCloudTrail | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'aws-cloudtrail') | project TimeGenerated), (CrowdStrikeHostsV2_CL | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'crowdstrike-hosts') | project TimeGenerated)",
             "connectorLast": "union isfuzzy=true (AbstractEventLogs_CL | project TimeGenerated), (union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs, ASimAlertEventLogs, ASimDhcpEventLogs, ASimUserManagementActivityLogs | where isnotnull(AdditionalFields.AbstractEventId) | project TimeGenerated), (OktaV2_CL | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'okta') | project TimeGenerated), (union isfuzzy=true CommonSecurityLog, Syslog | where CollectorHostName == 'Abstract' | project TimeGenerated), (AWSCloudTrail | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'aws-cloudtrail') | project TimeGenerated), (CrowdStrikeHostsV2_CL | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'crowdstrike-hosts') | project TimeGenerated)\n| summarize Time = max(TimeGenerated)\n| where isnotempty(Time)",
             "connectorConnected": "union isfuzzy=true (AbstractEventLogs_CL | project TimeGenerated), (union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs, ASimAlertEventLogs, ASimDhcpEventLogs, ASimUserManagementActivityLogs | where isnotnull(AdditionalFields.AbstractEventId) | project TimeGenerated), (OktaV2_CL | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'okta') | project TimeGenerated), (union isfuzzy=true CommonSecurityLog, Syslog | where CollectorHostName == 'Abstract' | project TimeGenerated), (AWSCloudTrail | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'aws-cloudtrail') | project TimeGenerated), (CrowdStrikeHostsV2_CL | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'crowdstrike-hosts') | project TimeGenerated)\n| where TimeGenerated > ago(7d)\n| summarize LastLogReceived = max(TimeGenerated)\n| project IsConnected = LastLogReceived > ago(3d)",
-            "ruleHighOrCritical": "// Abstract Security - High or Critical event.\n// Reads the tables directly and calls no workspace function (Defender custom detections cannot call them).\n// The Abstract table holds what no ASIM dataflow took (findings, alerts and unmapped events); the ASim\n// tables hold the Abstract events the ASIM dataflows took, recognised by AdditionalFields.AbstractEventId.\n// When the deployment stores a lane's events only in that lane's table (excludeNativeVendorsFromAsim), that table is read\n// too: OktaV2_CL, and Abstract rows (CollectorHostName 'Abstract') in CommonSecurityLog and Syslog. Abstract findings on the\n// asim-alert lane are read by the rule \"Abstract Security - Finding\", not here.\nlet lookback = 1h;\nunion isfuzzy=true\n    (AbstractEventLogs_CL\n        | where TimeGenerated > ago(lookback)\n        | extend AbstractSeverity = tolower(coalesce(severity, tostring(event.severity)))\n        | where AbstractSeverity in (\"high\", \"critical\")\n        | project TimeGenerated, AbstractSeverity, EventProduct = product, EventMessage = message,\n            SrcIpAddr = coalesce(source_ipv4, source_ipv6, source_address), ActorUsername = coalesce(user_name, user_id),\n            AbstractInsightId = acs_id, SourceTable = \"AbstractEventLogs_CL\"),\n    (union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs,\n        ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs\n        | where TimeGenerated > ago(lookback)\n        | where isnotnull(AdditionalFields.AbstractEventId) and EventSeverity == \"High\"\n        | project TimeGenerated, AbstractSeverity = \"high\", EventProduct, EventMessage = column_ifexists(\"EventMessage\", \"\"),\n            SrcIpAddr = column_ifexists(\"SrcIpAddr\", \"\"),\n            ActorUsername = coalesce(column_ifexists(\"ActorUsername\", \"\"), column_ifexists(\"TargetUsername\", \"\")),\n            AbstractInsightId = tostring(AdditionalFields.AbstractEventId), SourceTable = Type),\n    (OktaV2_CL\n        | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'okta')\n        | where TimeGenerated > ago(lookback)\n        | where EventSeverity == \"High\"\n        | project TimeGenerated, AbstractSeverity = \"high\", EventProduct = \"Okta\", EventMessage, SrcIpAddr, ActorUsername,\n            AbstractInsightId = EventOriginalUid, SourceTable = \"OktaV2_CL\"),\n    (CommonSecurityLog\n        | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'csl-cef') or set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'csl-acs')\n        | where TimeGenerated > ago(lookback)\n        | where CollectorHostName == \"Abstract\" and (toint(LogSeverity) >= 7 or LogSeverity in~ (\"high\", \"very-high\", \"critical\"))\n        | project TimeGenerated, AbstractSeverity = \"high\", EventProduct = DeviceProduct, EventMessage = Activity, SrcIpAddr = SourceIP,\n            ActorUsername = SourceUserName, AbstractInsightId = \"\", SourceTable = \"CommonSecurityLog\"),\n    (Syslog\n        | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'syslog')\n        | where TimeGenerated > ago(lookback)\n        | where CollectorHostName == \"Abstract\" and SeverityLevel in (\"crit\", \"alert\", \"emerg\")\n        | project TimeGenerated, AbstractSeverity = \"high\", EventProduct = ProcessName, EventMessage = SyslogMessage, SrcIpAddr = HostIP,\n            ActorUsername = \"\", AbstractInsightId = \"\", SourceTable = \"Syslog\")\n| project TimeGenerated, AbstractSeverity, EventProduct, EventMessage, SrcIpAddr, ActorUsername, AbstractInsightId, SourceTable\n",
-            "ruleAuthFailures": "// Abstract - Repeated auth failures followed by success.\n// Reads the tables directly and calls no workspace function (Defender custom detections cannot call them).\n// Authentication events are in ASimAuthenticationEventLogs when the ASIM dataflows are on, and in the\n// Abstract table otherwise (or in both, when the one-copy option is off); one row per Abstract event id.\n// When the deployment stores a vendor's events only in that vendor's table (excludeNativeVendorsFromAsim), that table is read too.\nlet lookback = 1h;\nlet auth = union isfuzzy=true\n    (AbstractEventLogs_CL\n        | where TimeGenerated > ago(lookback)\n        | extend _category = tolower(tostring(event.category)), _outcome = tolower(tostring(event.outcome))\n        | where _category has \"authentication\" or _category has \"session\" or tolower(action) has_any (\"login\", \"logon\", \"auth\")\n        | project TimeGenerated, AbstractEventId = acs_id, SrcIpAddr = coalesce(source_ipv4, source_ipv6, source_address),\n            ActorUsername = coalesce(user_name, user_id), EventProduct = product,\n            EventResult = case(_outcome in (\"success\", \"succeeded\", \"allowed\", \"allow\"), \"Success\",\n                               _outcome in (\"failure\", \"failed\", \"fail\", \"denied\", \"blocked\", \"deny\"), \"Failure\", \"NA\")),\n    (ASimAuthenticationEventLogs\n        | where TimeGenerated > ago(lookback)\n        | where isnotnull(AdditionalFields.AbstractEventId)\n        | project TimeGenerated, AbstractEventId = tostring(AdditionalFields.AbstractEventId), SrcIpAddr,\n            ActorUsername = TargetUsername, EventProduct, EventResult),\n    (OktaV2_CL\n        | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'okta')\n        | where TimeGenerated > ago(lookback)\n        | where EventOriginalType has_any (\"user.session.start\", \"user.authentication\")\n        | project TimeGenerated, AbstractEventId = EventOriginalUid, SrcIpAddr, ActorUsername, EventProduct = \"Okta\", EventResult)\n    | extend _key = iff(isempty(AbstractEventId), strcat(tostring(TimeGenerated), SrcIpAddr, ActorUsername, EventResult), AbstractEventId)\n    | summarize arg_max(TimeGenerated, *) by _key;\nlet failures = auth\n    | where EventResult == \"Failure\"\n    | summarize Failures = count(), FailUsers = make_set(ActorUsername, 25) by SrcIpAddr, bin(TimeGenerated, 10m)\n    | where Failures >= 10;\nlet successes = auth\n    | where EventResult == \"Success\"\n    | project SuccessTime = TimeGenerated, SrcIpAddr, ActorUsername, AbstractInsightId = AbstractEventId, EventProduct;\nfailures\n| join kind=inner successes on SrcIpAddr\n| where SuccessTime between (TimeGenerated .. (TimeGenerated + 10m))\n| where set_has_element(FailUsers, ActorUsername)\n| project SuccessTime, SrcIpAddr, ActorUsername, Failures, EventProduct, AbstractInsightId\n| sort by Failures desc\n",
-            "ruleFinding": "// Abstract Security - Finding.\n// One alert per Abstract finding that the asim-alert lane wrote to ASimAlertEventLogs, Microsoft's ASIM Alert table.\n// Reads the table directly and calls no workspace function (Defender custom detections cannot call them, and the\n// built-in ASIM Alert parser did not yet read ASimAlertEventLogs when this was tested).\n// With store-once and excludeNativeVendorsFromAsim on, findings are only in this table, so this rule is how they become\n// incidents. Without them, findings are also in AbstractEventLogs_CL and \"High or Critical event\" sees the high ones:\n// enable one of the two for findings, not both. The placeholder below keeps the rule's text in step with the deployment.\nlet lookback = 1h;\nlet deployedLanes = dynamic(__ABSTRACT_NATIVE_VENDORS__);\nASimAlertEventLogs\n| where TimeGenerated > ago(lookback)\n| where isnotnull(AdditionalFields.AbstractEventId) and EventVendor == \"Abstract Security\"\n| summarize arg_max(TimeGenerated, *) by AbstractInsightId = tostring(AdditionalFields.AbstractEventId)\n| project TimeGenerated, AbstractInsightId, AlertName, AlertDescription, EventSeverity, AttackTactics, AttackTechniques,\n    Username, DvcHostname, DvcIpAddr, RuleName\n"
+            "ruleHighOrCritical": "// Abstract Security - High or Critical event.\n// Reads the tables directly and calls no workspace function (Defender custom detections cannot call them).\n// The Abstract table holds what no ASIM dataflow took (findings, alerts and unmapped events); the ASim\n// tables hold the Abstract events the ASIM dataflows took, recognised by AdditionalFields.AbstractEventId.\n// When the deployment stores a lane's events only in that lane's table (excludeNativeVendorsFromAsim), that table is read\n// too: OktaV2_CL, and Abstract rows (CollectorHostName 'Abstract') in CommonSecurityLog and Syslog. Abstract findings on the\n// asim-alert lane are read by the rule \"Abstract Security - Finding\", not here.\n// SentinelScope_CF is projected so that, with Sentinel scoping (row-level RBAC) on, alerts keep their rows' scope.\nlet lookback = 1h;\nunion isfuzzy=true\n    (AbstractEventLogs_CL\n        | where TimeGenerated > ago(lookback)\n        | extend AbstractSeverity = tolower(coalesce(severity, tostring(event.severity)))\n        | where AbstractSeverity in (\"high\", \"critical\")\n        | project TimeGenerated, AbstractSeverity, EventProduct = product, EventMessage = message,\n            SrcIpAddr = coalesce(source_ipv4, source_ipv6, source_address), ActorUsername = coalesce(user_name, user_id),\n            AbstractInsightId = acs_id, SourceTable = \"AbstractEventLogs_CL\", SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))),\n    (union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs,\n        ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs\n        | where TimeGenerated > ago(lookback)\n        | where isnotnull(AdditionalFields.AbstractEventId) and EventSeverity == \"High\"\n        | project TimeGenerated, AbstractSeverity = \"high\", EventProduct, EventMessage = column_ifexists(\"EventMessage\", \"\"),\n            SrcIpAddr = column_ifexists(\"SrcIpAddr\", \"\"),\n            ActorUsername = coalesce(column_ifexists(\"ActorUsername\", \"\"), column_ifexists(\"TargetUsername\", \"\")),\n            AbstractInsightId = tostring(AdditionalFields.AbstractEventId), SourceTable = Type, SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))),\n    (OktaV2_CL\n        | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'okta')\n        | where TimeGenerated > ago(lookback)\n        | where EventSeverity == \"High\"\n        | project TimeGenerated, AbstractSeverity = \"high\", EventProduct = \"Okta\", EventMessage, SrcIpAddr, ActorUsername,\n            AbstractInsightId = EventOriginalUid, SourceTable = \"OktaV2_CL\", SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))),\n    (CommonSecurityLog\n        | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'csl-cef') or set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'csl-acs')\n        | where TimeGenerated > ago(lookback)\n        | where CollectorHostName == \"Abstract\" and (toint(LogSeverity) >= 7 or LogSeverity in~ (\"high\", \"very-high\", \"critical\"))\n        | project TimeGenerated, AbstractSeverity = \"high\", EventProduct = DeviceProduct, EventMessage = Activity, SrcIpAddr = SourceIP,\n            ActorUsername = SourceUserName, AbstractInsightId = \"\", SourceTable = \"CommonSecurityLog\", SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))),\n    (Syslog\n        | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'syslog')\n        | where TimeGenerated > ago(lookback)\n        | where CollectorHostName == \"Abstract\" and SeverityLevel in (\"crit\", \"alert\", \"emerg\")\n        | project TimeGenerated, AbstractSeverity = \"high\", EventProduct = ProcessName, EventMessage = SyslogMessage, SrcIpAddr = HostIP,\n            ActorUsername = \"\", AbstractInsightId = \"\", SourceTable = \"Syslog\", SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\")))\n| project TimeGenerated, AbstractSeverity, EventProduct, EventMessage, SrcIpAddr, ActorUsername, AbstractInsightId, SourceTable,\n    SentinelScope_CF\n",
+            "ruleAuthFailures": "// Abstract - Repeated auth failures followed by success.\n// Reads the tables directly and calls no workspace function (Defender custom detections cannot call them).\n// Authentication events are in ASimAuthenticationEventLogs when the ASIM dataflows are on, and in the\n// Abstract table otherwise (or in both, when the one-copy option is off); one row per Abstract event id.\n// When the deployment stores a vendor's events only in that vendor's table (excludeNativeVendorsFromAsim), that table is read too.\nlet lookback = 1h;\nlet auth = union isfuzzy=true\n    (AbstractEventLogs_CL\n        | where TimeGenerated > ago(lookback)\n        | extend _category = tolower(tostring(event.category)), _outcome = tolower(tostring(event.outcome))\n        | where _category has \"authentication\" or _category has \"session\" or tolower(action) has_any (\"login\", \"logon\", \"auth\")\n        | project TimeGenerated, AbstractEventId = acs_id, SrcIpAddr = coalesce(source_ipv4, source_ipv6, source_address),\n            ActorUsername = coalesce(user_name, user_id), EventProduct = product,\n            EventResult = case(_outcome in (\"success\", \"succeeded\", \"allowed\", \"allow\"), \"Success\",\n                               _outcome in (\"failure\", \"failed\", \"fail\", \"denied\", \"blocked\", \"deny\"), \"Failure\", \"NA\"),\n            SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))),\n    (ASimAuthenticationEventLogs\n        | where TimeGenerated > ago(lookback)\n        | where isnotnull(AdditionalFields.AbstractEventId)\n        | project TimeGenerated, AbstractEventId = tostring(AdditionalFields.AbstractEventId), SrcIpAddr,\n            ActorUsername = TargetUsername, EventProduct, EventResult, SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))),\n    (OktaV2_CL\n        | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'okta')\n        | where TimeGenerated > ago(lookback)\n        | where EventOriginalType has_any (\"user.session.start\", \"user.authentication\")\n        | project TimeGenerated, AbstractEventId = EventOriginalUid, SrcIpAddr, ActorUsername, EventProduct = \"Okta\", EventResult, SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\")))\n    | extend _key = iff(isempty(AbstractEventId), strcat(tostring(TimeGenerated), SrcIpAddr, ActorUsername, EventResult), AbstractEventId)\n    | summarize arg_max(TimeGenerated, *) by _key;\nlet failures = auth\n    | where EventResult == \"Failure\"\n    | summarize Failures = count(), FailUsers = make_set(ActorUsername, 25) by SrcIpAddr, bin(TimeGenerated, 10m)\n    | where Failures >= 10;\nlet successes = auth\n    | where EventResult == \"Success\"\n    | project SuccessTime = TimeGenerated, SrcIpAddr, ActorUsername, AbstractInsightId = AbstractEventId, EventProduct, SentinelScope_CF;\nfailures\n| join kind=inner successes on SrcIpAddr\n| where SuccessTime between (TimeGenerated .. (TimeGenerated + 10m))\n| where set_has_element(FailUsers, ActorUsername)\n| project SuccessTime, SrcIpAddr, ActorUsername, Failures, EventProduct, AbstractInsightId, SentinelScope_CF\n| sort by Failures desc\n",
+            "ruleFinding": "// Abstract Security - Finding.\n// One alert per Abstract finding that the asim-alert lane wrote to ASimAlertEventLogs, Microsoft's ASIM Alert table.\n// Reads the table directly and calls no workspace function (Defender custom detections cannot call them, and the\n// built-in ASIM Alert parser did not yet read ASimAlertEventLogs when this was tested).\n// With store-once and excludeNativeVendorsFromAsim on, findings are only in this table, so this rule is how they become\n// incidents. Without them, findings are also in AbstractEventLogs_CL and \"High or Critical event\" sees the high ones:\n// enable one of the two for findings, not both. The placeholder below keeps the rule's text in step with the deployment.\nlet lookback = 1h;\nlet deployedLanes = dynamic(__ABSTRACT_NATIVE_VENDORS__);\nASimAlertEventLogs\n| where TimeGenerated > ago(lookback)\n| where isnotnull(AdditionalFields.AbstractEventId) and EventVendor == \"Abstract Security\"\n| summarize arg_max(TimeGenerated, *) by AbstractInsightId = tostring(AdditionalFields.AbstractEventId)\n| project TimeGenerated, AbstractInsightId, AlertName, AlertDescription, EventSeverity, AttackTactics, AttackTechniques,\n    Username, DvcHostname, DvcIpAddr, RuleName, SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))\n",
+            "ruleDataStopped": "// Shared by the health rules (build_content.py puts it in front of each one). Every Abstract row in a time range, from\n// wherever the deployment stored it, with its source (vendor and product) and table. Reads the tables directly and calls\n// no workspace function (Defender custom detections cannot call them). The same tables the High or Critical rule reads.\nlet AbstractRows = (start: datetime, end: datetime) {\n    union isfuzzy=true\n        (AbstractEventLogs_CL\n            | where TimeGenerated between (start .. end)\n            | project TimeGenerated, Vendor = tostring(vendor), Product = tostring(product), SourceTable = \"AbstractEventLogs_CL\",\n                SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))),\n        (union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs,\n            ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs, ASimAlertEventLogs,\n            ASimDhcpEventLogs, ASimUserManagementActivityLogs\n            | where TimeGenerated between (start .. end)\n            | where isnotnull(AdditionalFields.AbstractEventId)\n            | project TimeGenerated, Vendor = tostring(EventVendor), Product = tostring(EventProduct), SourceTable = Type,\n                SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))),\n        (OktaV2_CL\n            | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'okta')\n            | where TimeGenerated between (start .. end)\n            | project TimeGenerated, Vendor = \"Okta\", Product = \"Okta\", SourceTable = \"OktaV2_CL\",\n                SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))),\n        (CommonSecurityLog\n            | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'csl-cef') or set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'csl-acs')\n            | where TimeGenerated between (start .. end)\n            | where CollectorHostName == \"Abstract\"\n            | project TimeGenerated, Vendor = DeviceVendor, Product = DeviceProduct, SourceTable = \"CommonSecurityLog\",\n                SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))),\n        (Syslog\n            | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'syslog')\n            | where TimeGenerated between (start .. end)\n            | where CollectorHostName == \"Abstract\"\n            | project TimeGenerated, Vendor = \"Syslog\", Product = ProcessName, SourceTable = \"Syslog\",\n                SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))),\n        (AWSCloudTrail\n            | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'aws-cloudtrail')\n            | where TimeGenerated between (start .. end)\n            | project TimeGenerated, Vendor = \"AWS\", Product = \"CloudTrail\", SourceTable = \"AWSCloudTrail\",\n                SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))),\n        (CrowdStrikeHostsV2_CL\n            | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'crowdstrike-hosts')\n            | where TimeGenerated between (start .. end)\n            | project TimeGenerated, Vendor = \"CrowdStrike\", Product = \"Hosts\", SourceTable = \"CrowdStrikeHostsV2_CL\",\n                SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\")))\n    | extend Vendor = iff(isempty(Vendor), \"Unknown\", Vendor), Product = iff(isempty(Product), \"Unknown\", Product)\n};\n\n// Abstract Security - Data stopped arriving.\n// One alert per source (vendor and product) and table that sent at least minEvents events in the last two days and has\n// now been quiet for between `quiet` and `quiet` + 1 hour. The rule runs every hour, so each silence alerts once.\n// `quiet` is 3 hours because delivery from Abstract can lag by more than an hour. Microsoft's SentinelHealth table does\n// not report this: it covers connectors that poll, not data that Abstract sends.\nlet _now = now();\nlet quiet = 3h;\nlet minEvents = 20;\nAbstractRows(_now - 2d, _now)\n| summarize LastSeen = max(TimeGenerated), Events = count(), SentinelScope_CF = take_any(SentinelScope_CF)\n    by Vendor, Product, SourceTable\n| where Events >= minEvents and LastSeen between ((_now - quiet - 1h) .. (_now - quiet))\n| extend Source = strcat(Vendor, \" / \", Product), QuietHours = round((_now - LastSeen) / 1h, 1)\n| project LastSeen, Source, Vendor, Product, SourceTable, Events, QuietHours, SentinelScope_CF\n",
+            "ruleNewSource": "// Shared by the health rules (build_content.py puts it in front of each one). Every Abstract row in a time range, from\n// wherever the deployment stored it, with its source (vendor and product) and table. Reads the tables directly and calls\n// no workspace function (Defender custom detections cannot call them). The same tables the High or Critical rule reads.\nlet AbstractRows = (start: datetime, end: datetime) {\n    union isfuzzy=true\n        (AbstractEventLogs_CL\n            | where TimeGenerated between (start .. end)\n            | project TimeGenerated, Vendor = tostring(vendor), Product = tostring(product), SourceTable = \"AbstractEventLogs_CL\",\n                SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))),\n        (union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs,\n            ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs, ASimAlertEventLogs,\n            ASimDhcpEventLogs, ASimUserManagementActivityLogs\n            | where TimeGenerated between (start .. end)\n            | where isnotnull(AdditionalFields.AbstractEventId)\n            | project TimeGenerated, Vendor = tostring(EventVendor), Product = tostring(EventProduct), SourceTable = Type,\n                SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))),\n        (OktaV2_CL\n            | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'okta')\n            | where TimeGenerated between (start .. end)\n            | project TimeGenerated, Vendor = \"Okta\", Product = \"Okta\", SourceTable = \"OktaV2_CL\",\n                SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))),\n        (CommonSecurityLog\n            | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'csl-cef') or set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'csl-acs')\n            | where TimeGenerated between (start .. end)\n            | where CollectorHostName == \"Abstract\"\n            | project TimeGenerated, Vendor = DeviceVendor, Product = DeviceProduct, SourceTable = \"CommonSecurityLog\",\n                SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))),\n        (Syslog\n            | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'syslog')\n            | where TimeGenerated between (start .. end)\n            | where CollectorHostName == \"Abstract\"\n            | project TimeGenerated, Vendor = \"Syslog\", Product = ProcessName, SourceTable = \"Syslog\",\n                SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))),\n        (AWSCloudTrail\n            | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'aws-cloudtrail')\n            | where TimeGenerated between (start .. end)\n            | project TimeGenerated, Vendor = \"AWS\", Product = \"CloudTrail\", SourceTable = \"AWSCloudTrail\",\n                SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\"))),\n        (CrowdStrikeHostsV2_CL\n            | where set_has_element(dynamic(__ABSTRACT_NATIVE_VENDORS__), 'crowdstrike-hosts')\n            | where TimeGenerated between (start .. end)\n            | project TimeGenerated, Vendor = \"CrowdStrike\", Product = \"Hosts\", SourceTable = \"CrowdStrikeHostsV2_CL\",\n                SentinelScope_CF = tostring(column_ifexists(\"SentinelScope_CF\", \"\")))\n    | extend Vendor = iff(isempty(Vendor), \"Unknown\", Vendor), Product = iff(isempty(Product), \"Unknown\", Product)\n};\n\n// Abstract Security - New source seen.\n// One alert per source (vendor and product) whose first Abstract event in 14 days arrived in the last hour: a new\n// integration, a route that changed, or a product someone turned on. The hunting query \"Rare or newly-seen product\n// activity\" shows the same over three days; this rule raises it as it happens. On a brand-new workspace every source is\n// new once.\nlet _now = now();\nlet recent = 1h;\nAbstractRows(_now - recent, _now)\n| summarize FirstSeen = min(TimeGenerated), Events = count(), Tables = make_set(SourceTable, 10),\n    SentinelScope_CF = take_any(SentinelScope_CF) by Vendor, Product\n| join kind=leftanti (AbstractRows(_now - 14d, _now - recent) | distinct Vendor, Product) on Vendor, Product\n| extend Source = strcat(Vendor, \" / \", Product), Tables = strcat_array(Tables, \", \")\n| project FirstSeen, Source, Vendor, Product, Events, Tables, SentinelScope_CF\n",
+            "ruleIngestionErrors": "// Abstract Security - Ingestion errors.\n// One alert per data collection rule, stream and operation that logged errors on the Abstract stream in the last hour:\n// events Azure refused (schema, size or transformation errors). The data plane turns on DCR error logging, which writes\n// DCRLogErrors; the empty datatable keeps the rule valid in a workspace where that table does not exist yet.\nlet _now = now();\nlet lookback = 1h;\nunion isfuzzy=true DCRLogErrors,\n    (datatable(TimeGenerated: datetime, InputStreamId: string, OperationName: string, Message: string, _ResourceId: string)[])\n| where TimeGenerated > _now - lookback\n| where InputStreamId has \"Abstract\"\n| summarize Errors = count(), FirstError = min(TimeGenerated), LastError = max(TimeGenerated), SampleMessage = take_any(Message)\n    by DcrResourceId = _ResourceId, InputStreamId, OperationName\n| extend DcrName = tostring(split(DcrResourceId, \"/\")[-1]), SentinelScope_CF = \"\"\n| project LastError, DcrName, InputStreamId, OperationName, Errors, FirstError, SampleMessage, DcrResourceId, SentinelScope_CF\n"
           },
           "resources": [
             {
@@ -2985,13 +2988,13 @@
               "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/ffb59bbb-ab7c-5964-8c86-22d7b5df331b')]",
               "location": "[parameters('workspaceLocation')]",
               "properties": {
-                "version": "4.0.0",
+                "version": "4.1.0",
                 "kind": "Solution",
                 "contentSchemaVersion": "3.0.0",
                 "displayName": "Abstract Security for Microsoft Sentinel",
                 "contentId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','sl','-', uniqueString(concat(variables('solutionId'),'-','Solution','-','ffb59bbb-ab7c-5964-8c86-22d7b5df331b','-','4.0.0')))]",
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','sl','-', uniqueString(concat(variables('solutionId'),'-','Solution','-','ffb59bbb-ab7c-5964-8c86-22d7b5df331b','-','4.1.0')))]",
                 "contentKind": "Solution",
                 "descriptionHtml": "<p>A security data pipeline and agentic SIEM in one platform.</p><p><strong>Abstract Security for Microsoft Sentinel</strong> sets up, in one Azure deployment, the Data Collection Endpoint, Data Collection Rule and <code>AbstractEventLogs_CL</code> table that receive Abstract Security events through the Azure Monitor Logs Ingestion API. Optional routes write events into Microsoft's ASIM tables, an Auxiliary-plan lake table and vendor tables.</p><p>It also installs Microsoft Sentinel content for that data: a data connector page that shows whether Abstract rows are arriving, the <code>ASim_AbstractEvent</code> parser, analytics rules installed disabled, hunting queries, workbooks, and playbooks that call the Abstract API from an incident.</p>",
                 "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjguOTQ4IDE0OS45ODEiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iQWJzdHJhY3QiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iNjNhZmI2YzQtNzQxNC01NmJjLTg3OGMtMjUyOTI4NTVjNWMzIiB4MT0iNjYuMDQxNyIgeTE9IjkuMDY3NCIgeDI9IjExMi45OTIiIHkyPSI1OC40NTkxIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agc3RvcC1jb2xvcj0iI0ZGMjE2QiIvPjxzdG9wIG9mZnNldD0iMC42NzE3MDIiIHN0b3AtY29sb3I9IiNFODAwNUQiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cGF0aCBmaWxsPSIjRTgwMDVEIiBkPSJNMTUzLjI3IDE0Ni42MkwxMzMuMjMgMTA5LjYyQzE0Mi4yNSAxMDcuOTggMTUyLjY0IDEwNy44NiAxNjAuOTcgMTEyLjEzQzE2My4xNiAxMTMuMjUgMTY1LjIzIDExNC43MiAxNjYuNTkgMTE2Ljc0QzE3MS4wNiAxMjMuMyAxNjguNTMgMTM0LjM3IDE2NC4wNiAxNDAuMjZDMTYxLjY4IDE0My4zOCAxNTguNCAxNDYuMiAxNTQuMjkgMTQ4LjYzQzE1NC4wNiAxNDguMTkgMTUzLjc1IDE0Ny41NyAxNTMuMjggMTQ2LjYySDE1My4yN1oiLz48cGF0aCBmaWxsPSIjQzIwMDRDIiBkPSJNMTYuNDEgMTE4LjQxQzE1LjU0IDExOC4zMSAxNC42OSAxMTguMDggMTMuOSAxMTcuNjlDMTIuMDkgMTE2Ljc4IDEwLjc5IDExNS4wNyAxMC4wMSAxMTMuMjJDNy4xMSAxMDYuMjMgOS4xNSA5Ny4zIDExLjc3IDkwLjU2QzE0LjI3IDg0LjE4IDE4LjUgNzguMzUgMjIuMDIgNzIuNDlDMjUuNDMgNjUuNzUgMjkuOSA1OS4zNyAzMy43OSA1Mi44OUMzNS45MSA0OS4zNSAzOS4wNiA0Ni42NCA0Mi44OCA0NS4wMkM0Ny4xNyA0My4yMiA1My43IDQxLjA4IDYwLjUxIDQxLjA4QzYwLjUxIDQxLjA4IDYxLjA4IDQxLjA4IDYxLjIyIDQxLjA4SDYxLjU5SDYxLjcySDYyLjA1QzY2LjkzIDQxLjI4IDcxLjYyIDQyLjQ0IDc2LjAyIDQ0LjUyQzc1LjQ2IDQ0LjI2IDY5LjMyIDUyLjI3IDY4Ljc4IDUyLjk1QzY1LjQ1IDU3LjA3IDYyLjMgNjEuMzIgNTkuMjggNjUuNjdDNTMuNzggNzMuNTQgNDguODIgODEuNzcgNDQuMiA5MC4xOEM0MS45OSA5NC4yIDM5LjY1IDk4LjI2IDM3LjY5IDEwMi4zOUMzNS43MiAxMDYuNTMgMzQuNDQgMTEwLjQgMzEuMDEgMTEzLjM4QzI4LjU3IDExNS41IDI1LjUgMTE2LjczIDIyLjM4IDExNy42NEMyMC40NSAxMTguMiAxOC4zNyAxMTguNjQgMTYuNDEgMTE4LjQxWiIvPjxwYXRoIGZpbGw9InVybCgjNjNhZmI2YzQtNzQxNC01NmJjLTg3OGMtMjUyOTI4NTVjNWMzKSIgZD0iTTEwOC40NiA2NC42NkMxMDMuOTIgNTcuNSA5Ni4yOSA0Ny42NSA4NS40NSA0MC45MUw4My4wNiAzOS40OEM3Ni41NiAzNS42MyA2OS40OCAzMy41OCA2Mi4wMyAzMy4zNkM2MS41NyAzMy4zNCA2MS4wNyAzMy4zNCA2MC41OSAzMy4zNEM1NC4yNCAzMy4zNCA0OC41IDM0LjYzIDQzLjc5IDM2LjIyTDQ3LjI3IDMwLjQ0TDQ4LjcyIDI4LjA4TDUwLjg0IDI0LjUzTDUxLjgzIDIyLjg5QzU0LjYxIDE4LjI3IDU3LjcxIDE0LjIzIDYxLjAyIDEwLjg2TDYxLjM3IDEwLjUyQzYyLjA2IDkuODUgNjIuNzQgOS4yIDYzLjQzIDguNkM2NC4yIDcuOTEgNjUuMDMgNy4yNCA2NS44OSA2LjYxQzY2Ljc4IDUuOTQgNjcuNjUgNS4zNCA2OC41MyA0Ljc5QzY4Ljg3IDQuNTYgNjkuMTUgNC4zOCA2OS40MyA0LjI1TDY5Ljg4IDQuMDJMNjkuOTYgMy45NEM3MC4xMyAzLjg0IDcwLjI5IDMuNzQgNzAuNDYgMy42NUw3MC45MiAzLjQyQzcxLjY0IDMuMDQgNzIuNDIgMi42NyA3My4zOCAyLjI1TDczLjUyIDIuMThDNzQuNzEgMS43MSA3NS44IDEuMzMgNzYuODQgMS4wM0w3Ny4wNSAwLjk4Qzc3LjYzIDAuODMgNzguMTYgMC42OCA3OC43NCAwLjU5TDgwLjcgMC4yNEM4MS44IDAuMSA4Mi45MSAwLjAzIDg0LjAxIDAuMDNDODUuMDIgMC4wMyA4Ni4wOSAwLjEgODcuMjEgMC4yM0M4Ny42MSAwLjI4IDg4LjAyIDAuMzQgODguNDIgMC40MUw4OC40NSAwLjQ0TDg5LjQ0IDAuNkM4OS42NCAwLjYzIDg5Ljg0IDAuNjggOTAuMDcgMC43M0M5MC41NSAwLjg1IDkwLjk3IDAuOTYgOTEuMzcgMS4wOUw5MS43NyAxLjJDOTIuMDYgMS4zIDkyLjM4IDEuMzggOTIuNjcgMS41TDkzLjMyIDEuNzNMOTMuOTYgMS45N0M5NC4zNiAyLjEzIDk0Ljc4IDIuMzEgOTUuMjEgMi41MUM5Ni4xIDIuOSA5Ny4wMSAzLjM1IDk3LjkzIDMuODlDOTguODMgNC40IDk5LjcyIDQuOTUgMTAwLjY3IDUuNkMxMDMuMzkgNy41IDEwNi4wNSA5LjkxIDEwOC41NCAxMi43MUMxMDkuODMgMTQuMTYgMTExLjEgMTUuNzkgMTEyLjMzIDE3LjUzQzExMy43NCAxOS41IDExNC45NiAyMS44IDExNS45OCAyNC4zOUMxMTYuNDEgMjUuNDQgMTE2LjcyIDI2LjU1IDExNi45MiAyNy42N0MxMTcuMzMgMjkuOTQgMTE3LjYxIDMxLjc2IDExNy43MSAzMi45M0MxMTcuNzQgMzMuMjkgMTE3Ljc4IDMzLjY1IDExNy43OCAzMy45OVYzNC4xOUMxMTcuODEgMzQuNDMgMTE3LjgzIDM0LjY2IDExNy44MyAzNC45MlYzNS4wOEMxMTcuODYgMzUuNjggMTE3Ljg4IDM2LjMgMTE3Ljg4IDM2Ljk1QzExNy44OCA0Mi43OCAxMTYuOCA0OC40MSAxMTQuNjkgNTMuN0wxMTQuNjMgNTMuODdDMTE0LjU4IDU0IDExNC41MyA1NC4xMSAxMTQuNDggNTQuMjNMMTE0LjQgNTQuNDFMMTE0LjMzIDU0LjU4TDExNC4yNiA1NC43M0wxMTQuMjEgNTQuODhDMTE0LjIxIDU0Ljg4IDExNC4xNSA1NS4wNCAxMTQuMTEgNTUuMTJDMTEyLjY1IDU4LjQ3IDExMC43NSA2MS42OCAxMDguNDQgNjQuNzNMMTA4LjQ2IDY0LjY2WiIvPjxwYXRoIGZpbGw9IiNGRjIxNkIiIGQ9Ik0yOC4yOSAxNDkuOThDMjYuNTYgMTQ5Ljk4IDI0LjgzIDE0OS44MyAyMy4xMyAxNDkuNUMxOS4wMSAxNDguNzIgMTUuMTEgMTQ2Ljk1IDExLjczIDE0NC41MkM4LjM1IDE0Mi4xIDUuMzcgMTM4Ljg5IDMuMjkgMTM1LjIzQzIuODEgMTM0LjQgMi40IDEzMy41MyAyLjAyIDEzMi42NkMxLjQyIDEzMS4yNCAwLjk2IDEyOS43OSAwLjYzIDEyOC4yOUMwLjU1IDEyNy44NyAwLjQ3IDEyNy40NSAwLjM5IDEyNy4wMUwwLjMgMTI2LjU3QzAuMjQgMTI2LjE4IDAuMTkgMTI1LjcyIDAuMTQgMTI1LjI1QzAuMDkgMTI0Ljc0IDAuMDYgMTI0LjIxIDAuMDQgMTIzLjcyVjEyMy4zM0MwLjAxIDEyMi44NiAtMC4wMSAxMjIuNDcgLTAuMDEgMTIyLjA5Qy0wLjAxIDEyMS41MiAwLjA5IDExOS4xMSAwLjE0IDExOC43NUMwLjE0IDExOC43NSAwLjIyIDExNy45MSAwLjI3IDExNy42MUwwLjQyIDExNi41MkMwLjQyIDExNi41MiAwLjU4IDExNS41MyAwLjU4IDExNS41QzAuNTggMTE1LjUgMS4yMyAxMTIuMzIgMS4zMSAxMTIuMDNDMS44MiAxMTUuMTkgMi43OSAxMTcuODYgNC4yMSAxMTkuOTlDNi4zNiAxMjMuMDcgOS40OSAxMjUuMDkgMTMuMTggMTI1Ljg3QzE2LjM4IDEyNi41MyAxOS43MyAxMjYuMjkgMjIuOTIgMTI1LjYxQzI4LjkyIDEyNC4zIDM0LjE4IDEyMS40MSAzOS42MiAxMTguNzRDNDIuNDggMTE3LjM0IDQ1LjI3IDExNS44MiA0OC4wNCAxMTQuMjlDNTYuMDcgMTA5LjkxIDYzLjk5IDEwNS4zMSA3MS44NSAxMDAuNjVDNzguNjcgOTYuNjMgODUuNjYgOTIuNzcgOTIuMjYgODguNDJMOTMuMTUgODcuODdMOTMuNzkgODcuNUw5My44MiA4Ny40NkM5NC4xIDg3LjMgOTQuMzggODcuMTIgOTQuNjcgODYuOTRMOTUuNzIgODYuMzFMOTUuOCA4Ni4yMUMxMDEuNTggODIuNTMgMTA2LjU3IDc4LjQ1IDExMC43IDc0LjAyQzExNS4zMSA2OS4wNSAxMTguOTMgNjMuNTggMTIxLjQyIDU3Ljc0QzEyMy44MSA1Mi4xOSAxMjUuMTkgNDYuMjggMTI1LjU2IDQwLjE0TDEzNC4xMiA1NS4yOEwxMzYuMTMgNTguNzVMMTUyLjE5IDg3LjAxTDE1My4wNCA4OC41MUMxNTQuNDQgOTEgMTU3Ljk5IDk3LjQxIDE2MS4xOSAxMDMuODNDMTYwIDEwMy4zNyAxNTguNzQgMTAyLjk4IDE1Ny4zOSAxMDIuNjJDMTU2LjkzIDEwMi40NyAxNTYuNDcgMTAyLjM2IDE1NS45OSAxMDIuMjVDMTU1LjI2IDEwMi4wOCAxNTQuNTUgMTAxLjkyIDE1My43OSAxMDEuNzlMMTUyLjc0IDEwMS41OUMxNTEuODcgMTAxLjQ1IDE1MC45MyAxMDEuMzIgMTQ5Ljk5IDEwMS4yTDE0OS43NyAxMDEuMTdIMTQ5LjU2QzE0OS4yOSAxMDEuMTIgMTQ5LjAxIDEwMS4wOSAxNDguNzIgMTAxLjA3QzE0OC4zIDEwMS4wMyAxNDcuODkgMTAxLjAxIDE0Ny40OCAxMDAuOThDMTQ2LjE5IDEwMC44OSAxNDUuMDIgMTAwLjg2IDE0My44IDEwMC44NkMxMzguMzEgMTAwLjg2IDEzMi40MiAxMDEuNjQgMTI2LjMyIDEwMy4xN0MxMTcuODkgMTA1LjMyIDEwOC45MiAxMDguOTQgOTkuNiAxMTMuOTdMOTkuMTMgMTE0LjExTDk4Ljk0IDExNC4yOUw5OC44NyAxMTQuMzNMOTguODIgMTE0LjM3Qzk0LjYgMTE2Ljg4IDkwLjM2IDExOS4zOSA4Ni4xNCAxMjEuODlDODIuMTYgMTI0LjI1IDc4LjE5IDEyNi42IDc0LjIxIDEyOC45NEM3MC42IDEzMS4wOCA2Ni45NyAxMzMuMjMgNjMuMzQgMTM1LjM2QzYwLjE4IDEzNy4yMyA1Ny4wMSAxMzkuMDkgNTMuODQgMTQwLjk0QzUwLjM4IDE0Mi45OCA0Ni45NSAxNDUuMDYgNDMuMjQgMTQ2LjY0QzQxLjMxIDE0Ny40NyAzOS4zNCAxNDguMTcgMzcuMzIgMTQ4LjcyQzM0LjM2IDE0OS41MiAzMS4yOSAxNDkuOTkgMjguMjMgMTQ5Ljk4SDI4LjI5WiIvPjwvc3ZnPg==",
@@ -3026,72 +3029,92 @@
                     {
                       "kind": "DataConnector",
                       "contentId": "a05f654e-4beb-537f-bc76-a086be9a1df8",
-                      "version": "4.0.0"
+                      "version": "4.1.0"
                     },
                     {
                       "kind": "Parser",
                       "contentId": "a747a581-030c-585b-b7fe-0d56a851727b",
-                      "version": "4.0.0"
+                      "version": "4.1.0"
                     },
                     {
                       "kind": "AnalyticsRule",
                       "contentId": "c0543ccb-b53d-5e56-917f-9210def2c413",
-                      "version": "4.0.0"
+                      "version": "4.1.0"
                     },
                     {
                       "kind": "AnalyticsRule",
                       "contentId": "7918c399-841e-5466-ade1-8dc5ac08a6c5",
-                      "version": "4.0.0"
+                      "version": "4.1.0"
                     },
                     {
                       "kind": "HuntingQuery",
                       "contentId": "b0622120-583b-52dd-ad91-584ac3d09df4",
-                      "version": "4.0.0"
+                      "version": "4.1.0"
                     },
                     {
                       "kind": "HuntingQuery",
                       "contentId": "880d9fb9-9f9a-532c-b9a2-78ebb936f374",
-                      "version": "4.0.0"
+                      "version": "4.1.0"
                     },
                     {
                       "kind": "Playbook",
                       "contentId": "1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6",
-                      "version": "4.0.0"
+                      "version": "4.1.0"
                     },
                     {
                       "kind": "Playbook",
                       "contentId": "2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607",
-                      "version": "4.0.0"
+                      "version": "4.1.0"
                     },
                     {
                       "kind": "Playbook",
                       "contentId": "3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718",
-                      "version": "4.0.0"
+                      "version": "4.1.0"
                     },
                     {
                       "kind": "HuntingQuery",
                       "contentId": "c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e",
-                      "version": "4.0.0"
+                      "version": "4.1.0"
                     },
                     {
                       "kind": "AnalyticsRule",
                       "contentId": "39247486-937c-5d06-bb48-49211a154781",
-                      "version": "4.0.0"
+                      "version": "4.1.0"
+                    },
+                    {
+                      "kind": "AnalyticsRule",
+                      "contentId": "a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
+                      "version": "4.1.0"
+                    },
+                    {
+                      "kind": "AnalyticsRule",
+                      "contentId": "6126efee-c110-5e32-9653-e66192fc6c77",
+                      "version": "4.1.0"
+                    },
+                    {
+                      "kind": "AnalyticsRule",
+                      "contentId": "8c0dfe7d-54e5-5356-8616-1709a3724040",
+                      "version": "4.1.0"
+                    },
+                    {
+                      "kind": "HuntingQuery",
+                      "contentId": "c787d922-ea2c-587f-9fb4-faa4c898a4fd",
+                      "version": "4.1.0"
                     },
                     {
                       "kind": "Workbook",
                       "contentId": "d07cfab9-8d01-51ae-854f-d42da10b792f",
-                      "version": "4.0.0"
+                      "version": "4.1.0"
                     },
                     {
                       "kind": "Workbook",
                       "contentId": "8035733e-31c0-5561-b0b0-121fafff0c54",
-                      "version": "4.0.0"
+                      "version": "4.1.0"
                     }
                   ]
                 },
                 "publisherDisplayName": "Abstract Security",
-                "id": "[concat(take(variables('solutionId'),50),'-','sl','-', uniqueString(concat(variables('solutionId'),'-','Solution','-','ffb59bbb-ab7c-5964-8c86-22d7b5df331b','-','4.0.0')))]"
+                "id": "[concat(take(variables('solutionId'),50),'-','sl','-', uniqueString(concat(variables('solutionId'),'-','Solution','-','ffb59bbb-ab7c-5964-8c86-22d7b5df331b','-','4.1.0')))]"
               }
             },
             {
@@ -3106,7 +3129,7 @@
                 "description": "Abstract Security (Security Data Pipeline). Data connector page for events Abstract Security delivers to Microsoft Sentinel. Its status reads Abstract rows in the destination tables.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.0.0",
+                  "contentVersion": "4.1.0",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -3209,7 +3232,7 @@
                         "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/dataConnectorDefinitions', parameters('workspace'),'Microsoft.SecurityInsights','AbstractSecurityConnector')]",
                         "contentId": "a05f654e-4beb-537f-bc76-a086be9a1df8",
                         "kind": "DataConnector",
-                        "version": "4.0.0",
+                        "version": "4.1.0",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -3230,16 +3253,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.0.0",
+                "packageVersion": "4.1.0",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "a05f654e-4beb-537f-bc76-a086be9a1df8",
                 "contentKind": "DataConnector",
                 "displayName": "Abstract Security (Security Data Pipeline)",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','dc','-', uniqueString(concat(variables('solutionId'),'-','DataConnector','-','a05f654e-4beb-537f-bc76-a086be9a1df8','-','4.0.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','dc','-', uniqueString(concat(variables('solutionId'),'-','DataConnector','-','a05f654e-4beb-537f-bc76-a086be9a1df8','-','4.0.0')))]",
-                "version": "4.0.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','dc','-', uniqueString(concat(variables('solutionId'),'-','DataConnector','-','a05f654e-4beb-537f-bc76-a086be9a1df8','-','4.1.0')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','dc','-', uniqueString(concat(variables('solutionId'),'-','DataConnector','-','a05f654e-4beb-537f-bc76-a086be9a1df8','-','4.1.0')))]",
+                "version": "4.1.0"
               }
             },
             {
@@ -3254,7 +3277,7 @@
                 "description": "ASim_AbstractEvent. ASIM parser over the tables that hold Abstract Security events.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.0.0",
+                  "contentVersion": "4.1.0",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -3281,7 +3304,7 @@
                         "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'ASim_AbstractEvent')]",
                         "contentId": "a747a581-030c-585b-b7fe-0d56a851727b",
                         "kind": "Parser",
-                        "version": "4.0.0",
+                        "version": "4.1.0",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -3302,16 +3325,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.0.0",
+                "packageVersion": "4.1.0",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "a747a581-030c-585b-b7fe-0d56a851727b",
                 "contentKind": "Parser",
                 "displayName": "ASim_AbstractEvent",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','pr','-', uniqueString(concat(variables('solutionId'),'-','Parser','-','a747a581-030c-585b-b7fe-0d56a851727b','-','4.0.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','pr','-', uniqueString(concat(variables('solutionId'),'-','Parser','-','a747a581-030c-585b-b7fe-0d56a851727b','-','4.0.0')))]",
-                "version": "4.0.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','pr','-', uniqueString(concat(variables('solutionId'),'-','Parser','-','a747a581-030c-585b-b7fe-0d56a851727b','-','4.1.0')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','pr','-', uniqueString(concat(variables('solutionId'),'-','Parser','-','a747a581-030c-585b-b7fe-0d56a851727b','-','4.1.0')))]",
+                "version": "4.1.0"
               }
             },
             {
@@ -3326,7 +3349,7 @@
                 "description": "Abstract Security - High or Critical event. Analytics rule for Abstract Security data. Installed disabled: review it and enable it for your workspace.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.0.0",
+                  "contentVersion": "4.1.0",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -3406,7 +3429,7 @@
                         "parentId": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', 'c0543ccb-b53d-5e56-917f-9210def2c413')]",
                         "contentId": "c0543ccb-b53d-5e56-917f-9210def2c413",
                         "kind": "AnalyticsRule",
-                        "version": "4.0.0",
+                        "version": "4.1.0",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -3427,16 +3450,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.0.0",
+                "packageVersion": "4.1.0",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "c0543ccb-b53d-5e56-917f-9210def2c413",
                 "contentKind": "AnalyticsRule",
                 "displayName": "Abstract Security - High or Critical event",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','c0543ccb-b53d-5e56-917f-9210def2c413','-','4.0.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','c0543ccb-b53d-5e56-917f-9210def2c413','-','4.0.0')))]",
-                "version": "4.0.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','c0543ccb-b53d-5e56-917f-9210def2c413','-','4.1.0')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','c0543ccb-b53d-5e56-917f-9210def2c413','-','4.1.0')))]",
+                "version": "4.1.0"
               }
             },
             {
@@ -3451,7 +3474,7 @@
                 "description": "Abstract - Repeated auth failures followed by success. Analytics rule for Abstract Security data. Installed disabled: review it and enable it for your workspace.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.0.0",
+                  "contentVersion": "4.1.0",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -3532,7 +3555,7 @@
                         "parentId": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '7918c399-841e-5466-ade1-8dc5ac08a6c5')]",
                         "contentId": "7918c399-841e-5466-ade1-8dc5ac08a6c5",
                         "kind": "AnalyticsRule",
-                        "version": "4.0.0",
+                        "version": "4.1.0",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -3553,16 +3576,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.0.0",
+                "packageVersion": "4.1.0",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "7918c399-841e-5466-ade1-8dc5ac08a6c5",
                 "contentKind": "AnalyticsRule",
                 "displayName": "Abstract - Repeated auth failures followed by success",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','7918c399-841e-5466-ade1-8dc5ac08a6c5','-','4.0.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','7918c399-841e-5466-ade1-8dc5ac08a6c5','-','4.0.0')))]",
-                "version": "4.0.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','7918c399-841e-5466-ade1-8dc5ac08a6c5','-','4.1.0')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','7918c399-841e-5466-ade1-8dc5ac08a6c5','-','4.1.0')))]",
+                "version": "4.1.0"
               }
             },
             {
@@ -3577,7 +3600,7 @@
                 "description": "Abstract - Rare or newly-seen product activity. Hunting query over Abstract Security data in Microsoft Sentinel.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.0.0",
+                  "contentVersion": "4.1.0",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -3619,7 +3642,7 @@
                         "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'Abstract_RareProduct')]",
                         "contentId": "b0622120-583b-52dd-ad91-584ac3d09df4",
                         "kind": "HuntingQuery",
-                        "version": "4.0.0",
+                        "version": "4.1.0",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -3640,16 +3663,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.0.0",
+                "packageVersion": "4.1.0",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "b0622120-583b-52dd-ad91-584ac3d09df4",
                 "contentKind": "HuntingQuery",
                 "displayName": "Abstract - Rare or newly-seen product activity",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','b0622120-583b-52dd-ad91-584ac3d09df4','-','4.0.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','b0622120-583b-52dd-ad91-584ac3d09df4','-','4.0.0')))]",
-                "version": "4.0.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','b0622120-583b-52dd-ad91-584ac3d09df4','-','4.1.0')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','b0622120-583b-52dd-ad91-584ac3d09df4','-','4.1.0')))]",
+                "version": "4.1.0"
               }
             },
             {
@@ -3664,7 +3687,7 @@
                 "description": "Abstract - High cumulative-risk identities. Hunting query over Abstract Security data in Microsoft Sentinel.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.0.0",
+                  "contentVersion": "4.1.0",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -3706,7 +3729,7 @@
                         "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'Abstract_HighRiskIdentities')]",
                         "contentId": "880d9fb9-9f9a-532c-b9a2-78ebb936f374",
                         "kind": "HuntingQuery",
-                        "version": "4.0.0",
+                        "version": "4.1.0",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -3727,16 +3750,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.0.0",
+                "packageVersion": "4.1.0",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "880d9fb9-9f9a-532c-b9a2-78ebb936f374",
                 "contentKind": "HuntingQuery",
                 "displayName": "Abstract - High cumulative-risk identities",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','880d9fb9-9f9a-532c-b9a2-78ebb936f374','-','4.0.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','880d9fb9-9f9a-532c-b9a2-78ebb936f374','-','4.0.0')))]",
-                "version": "4.0.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','880d9fb9-9f9a-532c-b9a2-78ebb936f374','-','4.1.0')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','880d9fb9-9f9a-532c-b9a2-78ebb936f374','-','4.1.0')))]",
+                "version": "4.1.0"
               }
             },
             {
@@ -3751,7 +3774,7 @@
                 "description": "Abstract-Enrich-Incident. Playbook that calls the Abstract API from a Microsoft Sentinel incident. Reads the Abstract API key from Azure Key Vault at run time.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.0.0",
+                  "contentVersion": "4.1.0",
                   "parameters": {
                     "PlaybookName": {
                       "type": "string",
@@ -3994,7 +4017,7 @@
                         "parentId": "[[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]",
                         "contentId": "1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6",
                         "kind": "Playbook",
-                        "version": "4.0.0",
+                        "version": "4.1.0",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -4047,16 +4070,16 @@
                   }
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.0.0",
+                "packageVersion": "4.1.0",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6",
                 "contentKind": "Playbook",
                 "displayName": "Abstract-Enrich-Incident",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6','-','4.0.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6','-','4.0.0')))]",
-                "version": "4.0.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6','-','4.1.0')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6','-','4.1.0')))]",
+                "version": "4.1.0"
               }
             },
             {
@@ -4071,7 +4094,7 @@
                 "description": "Abstract-Verdict. Playbook that calls the Abstract API from a Microsoft Sentinel incident. Reads the Abstract API key from Azure Key Vault at run time.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.0.0",
+                  "contentVersion": "4.1.0",
                   "parameters": {
                     "PlaybookName": {
                       "type": "string",
@@ -4396,7 +4419,7 @@
                         "parentId": "[[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]",
                         "contentId": "2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607",
                         "kind": "Playbook",
-                        "version": "4.0.0",
+                        "version": "4.1.0",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -4450,16 +4473,16 @@
                   }
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.0.0",
+                "packageVersion": "4.1.0",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607",
                 "contentKind": "Playbook",
                 "displayName": "Abstract-Verdict",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607','-','4.0.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607','-','4.0.0')))]",
-                "version": "4.0.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607','-','4.1.0')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607','-','4.1.0')))]",
+                "version": "4.1.0"
               }
             },
             {
@@ -4474,7 +4497,7 @@
                 "description": "Abstract-Tune-At-Source. Playbook that calls the Abstract API from a Microsoft Sentinel incident. Reads the Abstract API key from Azure Key Vault at run time.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.0.0",
+                  "contentVersion": "4.1.0",
                   "parameters": {
                     "PlaybookName": {
                       "type": "string",
@@ -4776,7 +4799,7 @@
                         "parentId": "[[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]",
                         "contentId": "3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718",
                         "kind": "Playbook",
-                        "version": "4.0.0",
+                        "version": "4.1.0",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -4829,16 +4852,16 @@
                   }
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.0.0",
+                "packageVersion": "4.1.0",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718",
                 "contentKind": "Playbook",
                 "displayName": "Abstract-Tune-At-Source",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718','-','4.0.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718','-','4.0.0')))]",
-                "version": "4.0.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718','-','4.1.0')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718','-','4.1.0')))]",
+                "version": "4.1.0"
               }
             },
             {
@@ -4853,7 +4876,7 @@
                 "description": "Abstract - Daily value & reduction summary. Hunting query over Abstract Security data in Microsoft Sentinel.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.0.0",
+                  "contentVersion": "4.1.0",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -4884,7 +4907,7 @@
                         "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'Abstract_DailyValueSummary')]",
                         "contentId": "c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e",
                         "kind": "HuntingQuery",
-                        "version": "4.0.0",
+                        "version": "4.1.0",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -4905,16 +4928,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.0.0",
+                "packageVersion": "4.1.0",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e",
                 "contentKind": "HuntingQuery",
                 "displayName": "Abstract - Daily value & reduction summary",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e','-','4.0.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e','-','4.0.0')))]",
-                "version": "4.0.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e','-','4.1.0')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e','-','4.1.0')))]",
+                "version": "4.1.0"
               }
             },
             {
@@ -4929,7 +4952,7 @@
                 "description": "Abstract Security - Finding. Analytics rule for Abstract Security data. Installed disabled: review it and enable it for your workspace.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.0.0",
+                  "contentVersion": "4.1.0",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -5020,7 +5043,7 @@
                         "parentId": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '39247486-937c-5d06-bb48-49211a154781')]",
                         "contentId": "39247486-937c-5d06-bb48-49211a154781",
                         "kind": "AnalyticsRule",
-                        "version": "4.0.0",
+                        "version": "4.1.0",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -5041,16 +5064,416 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.0.0",
+                "packageVersion": "4.1.0",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "39247486-937c-5d06-bb48-49211a154781",
                 "contentKind": "AnalyticsRule",
                 "displayName": "Abstract Security - Finding",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','39247486-937c-5d06-bb48-49211a154781','-','4.0.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','39247486-937c-5d06-bb48-49211a154781','-','4.0.0')))]",
-                "version": "4.0.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','39247486-937c-5d06-bb48-49211a154781','-','4.1.0')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','39247486-937c-5d06-bb48-49211a154781','-','4.1.0')))]",
+                "version": "4.1.0"
+              }
+            },
+            {
+              "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+              "apiVersion": "2023-04-01-preview",
+              "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/ar-a8979ebf-506b-5961-8d6a-14d6c6d04cbb')]",
+              "location": "[parameters('workspaceLocation')]",
+              "dependsOn": [
+                "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', 'ffb59bbb-ab7c-5964-8c86-22d7b5df331b')]"
+              ],
+              "properties": {
+                "description": "Abstract Security - Data stopped arriving. Analytics rule for Abstract Security data. Installed disabled: review it and enable it for your workspace.",
+                "mainTemplate": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "4.1.0",
+                  "parameters": {},
+                  "variables": {},
+                  "resources": [
+                    {
+                      "type": "Microsoft.SecurityInsights/AlertRuleTemplates",
+                      "name": "a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
+                      "apiVersion": "2023-02-01-preview",
+                      "kind": "Scheduled",
+                      "location": "[parameters('workspaceLocation')]",
+                      "properties": {
+                        "displayName": "Abstract Security - Data stopped arriving",
+                        "enabled": false,
+                        "severity": "Medium",
+                        "description": "One alert per source (vendor and product) and table that sent at least 20 events in the last two days and has been quiet for 3 to 4 hours, so each silence alerts once. Microsoft's SentinelHealth table covers connectors that poll, not data that Abstract sends.",
+                        "query": "[replace(variables('ruleDataStopped'), '__ABSTRACT_NATIVE_VENDORS__', string(parameters('parserNativeVendors')))]",
+                        "queryFrequency": "PT1H",
+                        "queryPeriod": "P2D",
+                        "triggerOperator": "GreaterThan",
+                        "triggerThreshold": 0,
+                        "suppressionDuration": "PT1H",
+                        "suppressionEnabled": false,
+                        "tactics": [],
+                        "incidentConfiguration": {
+                          "createIncident": true,
+                          "groupingConfiguration": {
+                            "enabled": false,
+                            "reopenClosedIncident": false,
+                            "lookbackDuration": "PT5H",
+                            "matchingMethod": "AllEntities",
+                            "groupByEntities": [],
+                            "groupByAlertDetails": [],
+                            "groupByCustomDetails": []
+                          }
+                        },
+                        "eventGroupingSettings": {
+                          "aggregationKind": "AlertPerResult"
+                        },
+                        "customDetails": {
+                          "Source": "Source",
+                          "SourceTable": "SourceTable",
+                          "Events": "Events",
+                          "QuietHours": "QuietHours"
+                        },
+                        "alertDetailsOverride": {
+                          "alertDisplayNameFormat": "Abstract data stopped arriving: {{Source}} in {{SourceTable}}",
+                          "alertDescriptionFormat": "No events from {{Source}} in {{SourceTable}} for {{QuietHours}} hours. Events in the two days before: see the Events detail."
+                        }
+                      }
+                    },
+                    {
+                      "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+                      "apiVersion": "2023-04-01-preview",
+                      "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/AnalyticsRule-a8979ebf-506b-5961-8d6a-14d6c6d04cbb')]",
+                      "location": "[parameters('workspaceLocation')]",
+                      "properties": {
+                        "parentId": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', 'a8979ebf-506b-5961-8d6a-14d6c6d04cbb')]",
+                        "contentId": "a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
+                        "kind": "AnalyticsRule",
+                        "version": "4.1.0",
+                        "source": {
+                          "kind": "Solution",
+                          "name": "Abstract Security for Microsoft Sentinel",
+                          "sourceId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"
+                        },
+                        "author": {
+                          "name": "Abstract Security",
+                          "email": "support@abstract.security"
+                        },
+                        "support": {
+                          "name": "Abstract Security",
+                          "email": "support@abstract.security",
+                          "tier": "Partner",
+                          "link": "https://www.abstract.security/contact-us"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "packageKind": "Solution",
+                "packageVersion": "4.1.0",
+                "packageName": "Abstract Security for Microsoft Sentinel",
+                "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
+                "contentSchemaVersion": "3.0.0",
+                "contentId": "a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
+                "contentKind": "AnalyticsRule",
+                "displayName": "Abstract Security - Data stopped arriving",
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','a8979ebf-506b-5961-8d6a-14d6c6d04cbb','-','4.1.0')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','a8979ebf-506b-5961-8d6a-14d6c6d04cbb','-','4.1.0')))]",
+                "version": "4.1.0"
+              }
+            },
+            {
+              "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+              "apiVersion": "2023-04-01-preview",
+              "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/ar-6126efee-c110-5e32-9653-e66192fc6c77')]",
+              "location": "[parameters('workspaceLocation')]",
+              "dependsOn": [
+                "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', 'ffb59bbb-ab7c-5964-8c86-22d7b5df331b')]"
+              ],
+              "properties": {
+                "description": "Abstract Security - New source seen. Analytics rule for Abstract Security data. Installed disabled: review it and enable it for your workspace.",
+                "mainTemplate": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "4.1.0",
+                  "parameters": {},
+                  "variables": {},
+                  "resources": [
+                    {
+                      "type": "Microsoft.SecurityInsights/AlertRuleTemplates",
+                      "name": "6126efee-c110-5e32-9653-e66192fc6c77",
+                      "apiVersion": "2023-02-01-preview",
+                      "kind": "Scheduled",
+                      "location": "[parameters('workspaceLocation')]",
+                      "properties": {
+                        "displayName": "Abstract Security - New source seen",
+                        "enabled": false,
+                        "severity": "Informational",
+                        "description": "One alert per source (vendor and product) whose first Abstract event in 14 days arrived in the last hour: a new integration, a changed route or a newly enabled product. On a new workspace every source is new once.",
+                        "query": "[replace(variables('ruleNewSource'), '__ABSTRACT_NATIVE_VENDORS__', string(parameters('parserNativeVendors')))]",
+                        "queryFrequency": "PT1H",
+                        "queryPeriod": "P14D",
+                        "triggerOperator": "GreaterThan",
+                        "triggerThreshold": 0,
+                        "suppressionDuration": "PT1H",
+                        "suppressionEnabled": false,
+                        "tactics": [],
+                        "incidentConfiguration": {
+                          "createIncident": true,
+                          "groupingConfiguration": {
+                            "enabled": false,
+                            "reopenClosedIncident": false,
+                            "lookbackDuration": "PT5H",
+                            "matchingMethod": "AllEntities",
+                            "groupByEntities": [],
+                            "groupByAlertDetails": [],
+                            "groupByCustomDetails": []
+                          }
+                        },
+                        "eventGroupingSettings": {
+                          "aggregationKind": "AlertPerResult"
+                        },
+                        "customDetails": {
+                          "Source": "Source",
+                          "Tables": "Tables",
+                          "Events": "Events"
+                        },
+                        "alertDetailsOverride": {
+                          "alertDisplayNameFormat": "New Abstract source: {{Source}}",
+                          "alertDescriptionFormat": "First events from {{Source}} in 14 days ({{Events}} in the last hour), stored in {{Tables}}."
+                        }
+                      }
+                    },
+                    {
+                      "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+                      "apiVersion": "2023-04-01-preview",
+                      "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/AnalyticsRule-6126efee-c110-5e32-9653-e66192fc6c77')]",
+                      "location": "[parameters('workspaceLocation')]",
+                      "properties": {
+                        "parentId": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '6126efee-c110-5e32-9653-e66192fc6c77')]",
+                        "contentId": "6126efee-c110-5e32-9653-e66192fc6c77",
+                        "kind": "AnalyticsRule",
+                        "version": "4.1.0",
+                        "source": {
+                          "kind": "Solution",
+                          "name": "Abstract Security for Microsoft Sentinel",
+                          "sourceId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"
+                        },
+                        "author": {
+                          "name": "Abstract Security",
+                          "email": "support@abstract.security"
+                        },
+                        "support": {
+                          "name": "Abstract Security",
+                          "email": "support@abstract.security",
+                          "tier": "Partner",
+                          "link": "https://www.abstract.security/contact-us"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "packageKind": "Solution",
+                "packageVersion": "4.1.0",
+                "packageName": "Abstract Security for Microsoft Sentinel",
+                "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
+                "contentSchemaVersion": "3.0.0",
+                "contentId": "6126efee-c110-5e32-9653-e66192fc6c77",
+                "contentKind": "AnalyticsRule",
+                "displayName": "Abstract Security - New source seen",
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','6126efee-c110-5e32-9653-e66192fc6c77','-','4.1.0')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','6126efee-c110-5e32-9653-e66192fc6c77','-','4.1.0')))]",
+                "version": "4.1.0"
+              }
+            },
+            {
+              "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+              "apiVersion": "2023-04-01-preview",
+              "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/ar-8c0dfe7d-54e5-5356-8616-1709a3724040')]",
+              "location": "[parameters('workspaceLocation')]",
+              "dependsOn": [
+                "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', 'ffb59bbb-ab7c-5964-8c86-22d7b5df331b')]"
+              ],
+              "properties": {
+                "description": "Abstract Security - Ingestion errors. Analytics rule for Abstract Security data. Installed disabled: review it and enable it for your workspace.",
+                "mainTemplate": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "4.1.0",
+                  "parameters": {},
+                  "variables": {},
+                  "resources": [
+                    {
+                      "type": "Microsoft.SecurityInsights/AlertRuleTemplates",
+                      "name": "8c0dfe7d-54e5-5356-8616-1709a3724040",
+                      "apiVersion": "2023-02-01-preview",
+                      "kind": "Scheduled",
+                      "location": "[parameters('workspaceLocation')]",
+                      "properties": {
+                        "displayName": "Abstract Security - Ingestion errors",
+                        "enabled": false,
+                        "severity": "Medium",
+                        "description": "One alert per data collection rule, stream and operation that logged errors on the Abstract stream in the last hour (DCRLogErrors): events Azure refused because of their schema, size or transformation.",
+                        "query": "[replace(variables('ruleIngestionErrors'), '__ABSTRACT_NATIVE_VENDORS__', string(parameters('parserNativeVendors')))]",
+                        "queryFrequency": "PT1H",
+                        "queryPeriod": "PT1H",
+                        "triggerOperator": "GreaterThan",
+                        "triggerThreshold": 0,
+                        "suppressionDuration": "PT1H",
+                        "suppressionEnabled": false,
+                        "tactics": [],
+                        "incidentConfiguration": {
+                          "createIncident": true,
+                          "groupingConfiguration": {
+                            "enabled": false,
+                            "reopenClosedIncident": false,
+                            "lookbackDuration": "PT5H",
+                            "matchingMethod": "AllEntities",
+                            "groupByEntities": [],
+                            "groupByAlertDetails": [],
+                            "groupByCustomDetails": []
+                          }
+                        },
+                        "eventGroupingSettings": {
+                          "aggregationKind": "AlertPerResult"
+                        },
+                        "customDetails": {
+                          "DcrName": "DcrName",
+                          "InputStreamId": "InputStreamId",
+                          "Errors": "Errors"
+                        },
+                        "entityMappings": [
+                          {
+                            "entityType": "AzureResource",
+                            "fieldMappings": [
+                              {
+                                "identifier": "ResourceId",
+                                "columnName": "DcrResourceId"
+                              }
+                            ]
+                          }
+                        ],
+                        "alertDetailsOverride": {
+                          "alertDisplayNameFormat": "Azure refused Abstract events: {{OperationName}} on {{DcrName}}",
+                          "alertDescriptionFormat": "{{Errors}} errors on {{InputStreamId}}. Example: {{SampleMessage}}"
+                        }
+                      }
+                    },
+                    {
+                      "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+                      "apiVersion": "2023-04-01-preview",
+                      "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/AnalyticsRule-8c0dfe7d-54e5-5356-8616-1709a3724040')]",
+                      "location": "[parameters('workspaceLocation')]",
+                      "properties": {
+                        "parentId": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '8c0dfe7d-54e5-5356-8616-1709a3724040')]",
+                        "contentId": "8c0dfe7d-54e5-5356-8616-1709a3724040",
+                        "kind": "AnalyticsRule",
+                        "version": "4.1.0",
+                        "source": {
+                          "kind": "Solution",
+                          "name": "Abstract Security for Microsoft Sentinel",
+                          "sourceId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"
+                        },
+                        "author": {
+                          "name": "Abstract Security",
+                          "email": "support@abstract.security"
+                        },
+                        "support": {
+                          "name": "Abstract Security",
+                          "email": "support@abstract.security",
+                          "tier": "Partner",
+                          "link": "https://www.abstract.security/contact-us"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "packageKind": "Solution",
+                "packageVersion": "4.1.0",
+                "packageName": "Abstract Security for Microsoft Sentinel",
+                "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
+                "contentSchemaVersion": "3.0.0",
+                "contentId": "8c0dfe7d-54e5-5356-8616-1709a3724040",
+                "contentKind": "AnalyticsRule",
+                "displayName": "Abstract Security - Ingestion errors",
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','8c0dfe7d-54e5-5356-8616-1709a3724040','-','4.1.0')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','8c0dfe7d-54e5-5356-8616-1709a3724040','-','4.1.0')))]",
+                "version": "4.1.0"
+              }
+            },
+            {
+              "type": "Microsoft.OperationalInsights/workspaces/providers/contentTemplates",
+              "apiVersion": "2023-04-01-preview",
+              "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/hq-c787d922-ea2c-587f-9fb4-faa4c898a4fd')]",
+              "location": "[parameters('workspaceLocation')]",
+              "dependsOn": [
+                "[extensionResourceId(resourceId('Microsoft.OperationalInsights/workspaces', parameters('workspace')), 'Microsoft.SecurityInsights/contentPackages', 'ffb59bbb-ab7c-5964-8c86-22d7b5df331b')]"
+              ],
+              "properties": {
+                "description": "Abstract - Sources stored only in the Abstract table. Hunting query over Abstract Security data in Microsoft Sentinel.",
+                "mainTemplate": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "4.1.0",
+                  "parameters": {},
+                  "variables": {},
+                  "resources": [
+                    {
+                      "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+                      "apiVersion": "2022-10-01",
+                      "name": "[concat(parameters('workspace'),'/Abstract_SourcesOnlyInAbstractTable')]",
+                      "dependsOn": [
+                        "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'),'ASim_AbstractEvent')]"
+                      ],
+                      "properties": {
+                        "etag": "*",
+                        "displayName": "Abstract - Sources stored only in the Abstract table",
+                        "category": "Hunting Queries",
+                        "version": 2,
+                        "query": "// Abstract - Sources stored only in the Abstract table.\n// Sources whose Abstract events in the last day were stored only in AbstractEventLogs_CL, with the ASIM schema their\n// event category points to. Either no route is enabled for that schema or the route's selection does not match these\n// events, so Microsoft's ASIM content does not see them. Reads ASim_AbstractEvent, which this solution installs.\nASim_AbstractEvent\n| where TimeGenerated > ago(1d)\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')),\n    Category = tolower(tostring(column_ifexists('AbstractEvent', dynamic(null)).event.category))\n| summarize Events = count(), Tables = make_set(Table, 10), Categories = make_set(Category, 5) by EventVendor, EventProduct\n| where array_length(Tables) == 1 and tostring(Tables[0]) == \"AbstractEventLogs_CL\"\n| extend Categories = strcat_array(Categories, \", \")\n| extend LikelyAsimTable = case(\n    Categories has \"authentication\", \"ASimAuthenticationEventLogs\",\n    Categories has \"network\", \"ASimNetworkSessionLogs\",\n    Categories has \"web\", \"ASimWebSessionLogs\",\n    Categories has \"process\", \"ASimProcessEventLogs\",\n    Categories has \"file\", \"ASimFileEventLogs\",\n    Categories has \"registry\", \"ASimRegistryEventLogs\",\n    Categories has_any (\"iam\", \"configuration\"), \"ASimAuditEventLogs\",\n    \"no ASIM table suggested\")\n| project EventVendor, EventProduct, Events, Categories, LikelyAsimTable\n| sort by Events desc\n",
+                        "tags": [
+                          {
+                            "name": "description",
+                            "value": "Sources whose Abstract events in the last day were stored only in AbstractEventLogs_CL, with the ASIM table their event category points to: no route is enabled for that schema, or the route's selection does not match these events."
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+                      "apiVersion": "2023-04-01-preview",
+                      "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/HuntingQuery-c787d922-ea2c-587f-9fb4-faa4c898a4fd')]",
+                      "location": "[parameters('workspaceLocation')]",
+                      "properties": {
+                        "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'Abstract_SourcesOnlyInAbstractTable')]",
+                        "contentId": "c787d922-ea2c-587f-9fb4-faa4c898a4fd",
+                        "kind": "HuntingQuery",
+                        "version": "4.1.0",
+                        "source": {
+                          "kind": "Solution",
+                          "name": "Abstract Security for Microsoft Sentinel",
+                          "sourceId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"
+                        },
+                        "author": {
+                          "name": "Abstract Security",
+                          "email": "support@abstract.security"
+                        },
+                        "support": {
+                          "name": "Abstract Security",
+                          "email": "support@abstract.security",
+                          "tier": "Partner",
+                          "link": "https://www.abstract.security/contact-us"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "packageKind": "Solution",
+                "packageVersion": "4.1.0",
+                "packageName": "Abstract Security for Microsoft Sentinel",
+                "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
+                "contentSchemaVersion": "3.0.0",
+                "contentId": "c787d922-ea2c-587f-9fb4-faa4c898a4fd",
+                "contentKind": "HuntingQuery",
+                "displayName": "Abstract - Sources stored only in the Abstract table",
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','c787d922-ea2c-587f-9fb4-faa4c898a4fd','-','4.1.0')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','c787d922-ea2c-587f-9fb4-faa4c898a4fd','-','4.1.0')))]",
+                "version": "4.1.0"
               }
             },
             {
@@ -5065,7 +5488,7 @@
                 "description": "Abstract Security - Sentinel Discovery. Workbook for Abstract Security data in Microsoft Sentinel.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.0.0",
+                  "contentVersion": "4.1.0",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -5092,7 +5515,7 @@
                         "parentId": "[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'d07cfab9-8d01-51ae-854f-d42da10b792f'))]",
                         "contentId": "d07cfab9-8d01-51ae-854f-d42da10b792f",
                         "kind": "Workbook",
-                        "version": "4.0.0",
+                        "version": "4.1.0",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -5113,16 +5536,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.0.0",
+                "packageVersion": "4.1.0",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "d07cfab9-8d01-51ae-854f-d42da10b792f",
                 "contentKind": "Workbook",
                 "displayName": "Abstract Security - Sentinel Discovery",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','wb','-', uniqueString(concat(variables('solutionId'),'-','Workbook','-','d07cfab9-8d01-51ae-854f-d42da10b792f','-','4.0.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','wb','-', uniqueString(concat(variables('solutionId'),'-','Workbook','-','d07cfab9-8d01-51ae-854f-d42da10b792f','-','4.0.0')))]",
-                "version": "4.0.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','wb','-', uniqueString(concat(variables('solutionId'),'-','Workbook','-','d07cfab9-8d01-51ae-854f-d42da10b792f','-','4.1.0')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','wb','-', uniqueString(concat(variables('solutionId'),'-','Workbook','-','d07cfab9-8d01-51ae-854f-d42da10b792f','-','4.1.0')))]",
+                "version": "4.1.0"
               }
             },
             {
@@ -5137,7 +5560,7 @@
                 "description": "Abstract Security for Microsoft Sentinel. Workbook for Abstract Security data in Microsoft Sentinel.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.0.0",
+                  "contentVersion": "4.1.0",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -5164,7 +5587,7 @@
                         "parentId": "[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'8035733e-31c0-5561-b0b0-121fafff0c54'))]",
                         "contentId": "8035733e-31c0-5561-b0b0-121fafff0c54",
                         "kind": "Workbook",
-                        "version": "4.0.0",
+                        "version": "4.1.0",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -5185,16 +5608,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.0.0",
+                "packageVersion": "4.1.0",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "8035733e-31c0-5561-b0b0-121fafff0c54",
                 "contentKind": "Workbook",
                 "displayName": "Abstract Security for Microsoft Sentinel",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','wb','-', uniqueString(concat(variables('solutionId'),'-','Workbook','-','8035733e-31c0-5561-b0b0-121fafff0c54','-','4.0.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','wb','-', uniqueString(concat(variables('solutionId'),'-','Workbook','-','8035733e-31c0-5561-b0b0-121fafff0c54','-','4.0.0')))]",
-                "version": "4.0.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','wb','-', uniqueString(concat(variables('solutionId'),'-','Workbook','-','8035733e-31c0-5561-b0b0-121fafff0c54','-','4.1.0')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','wb','-', uniqueString(concat(variables('solutionId'),'-','Workbook','-','8035733e-31c0-5561-b0b0-121fafff0c54','-','4.1.0')))]",
+                "version": "4.1.0"
               }
             },
             {
@@ -5297,7 +5720,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/dataConnectorDefinitions', parameters('workspace'),'Microsoft.SecurityInsights','AbstractSecurityConnector')]",
                 "contentId": "a05f654e-4beb-537f-bc76-a086be9a1df8",
                 "kind": "DataConnector",
-                "version": "4.0.0",
+                "version": "4.1.0",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -5343,7 +5766,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'ASim_AbstractEvent')]",
                 "contentId": "a747a581-030c-585b-b7fe-0d56a851727b",
                 "kind": "Parser",
-                "version": "4.0.0",
+                "version": "4.1.0",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -5442,7 +5865,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'c0543ccb-b53d-5e56-917f-9210def2c413')]",
                 "contentId": "c0543ccb-b53d-5e56-917f-9210def2c413",
                 "kind": "AnalyticsRule",
-                "version": "4.0.0",
+                "version": "4.1.0",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -5545,7 +5968,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '7918c399-841e-5466-ade1-8dc5ac08a6c5')]",
                 "contentId": "7918c399-841e-5466-ade1-8dc5ac08a6c5",
                 "kind": "AnalyticsRule",
-                "version": "4.0.0",
+                "version": "4.1.0",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -5606,7 +6029,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'Abstract_RareProduct')]",
                 "contentId": "b0622120-583b-52dd-ad91-584ac3d09df4",
                 "kind": "HuntingQuery",
-                "version": "4.0.0",
+                "version": "4.1.0",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -5667,7 +6090,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'Abstract_HighRiskIdentities')]",
                 "contentId": "880d9fb9-9f9a-532c-b9a2-78ebb936f374",
                 "kind": "HuntingQuery",
-                "version": "4.0.0",
+                "version": "4.1.0",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -5962,7 +6385,7 @@
                 "parentId": "[resourceId('Microsoft.Logic/workflows', 'Abstract-Enrich-Incident')]",
                 "contentId": "1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6",
                 "kind": "Playbook",
-                "version": "4.0.0",
+                "version": "4.1.0",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -6336,7 +6759,7 @@
                 "parentId": "[resourceId('Microsoft.Logic/workflows', 'Abstract-Verdict')]",
                 "contentId": "2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607",
                 "kind": "Playbook",
-                "version": "4.0.0",
+                "version": "4.1.0",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -6687,7 +7110,7 @@
                 "parentId": "[resourceId('Microsoft.Logic/workflows', 'Abstract-Tune-At-Source')]",
                 "contentId": "3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718",
                 "kind": "Playbook",
-                "version": "4.0.0",
+                "version": "4.1.0",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -6737,7 +7160,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'Abstract_DailyValueSummary')]",
                 "contentId": "c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e",
                 "kind": "HuntingQuery",
-                "version": "4.0.0",
+                "version": "4.1.0",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -6816,7 +7239,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'd3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f')]",
                 "contentId": "d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f",
                 "kind": "AutomationRule",
-                "version": "4.0.0",
+                "version": "4.1.0",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -6895,7 +7318,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80')]",
                 "contentId": "e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80",
                 "kind": "AutomationRule",
-                "version": "4.0.0",
+                "version": "4.1.0",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -6985,7 +7408,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091')]",
                 "contentId": "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091",
                 "kind": "AutomationRule",
-                "version": "4.0.0",
+                "version": "4.1.0",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -7095,7 +7518,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '39247486-937c-5d06-bb48-49211a154781')]",
                 "contentId": "39247486-937c-5d06-bb48-49211a154781",
                 "kind": "AnalyticsRule",
-                "version": "4.0.0",
+                "version": "4.1.0",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -7116,6 +7539,302 @@
                 "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '39247486-937c-5d06-bb48-49211a154781')]"
               ],
               "condition": "[parameters('deployAnalyticsRules')]"
+            },
+            {
+              "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+              "apiVersion": "2023-02-01-preview",
+              "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/a8979ebf-506b-5961-8d6a-14d6c6d04cbb')]",
+              "location": "[parameters('workspaceLocation')]",
+              "kind": "Scheduled",
+              "properties": {
+                "displayName": "Abstract Security - Data stopped arriving",
+                "enabled": "[contains(parameters('enabledAnalyticsRules'), 'data-stopped')]",
+                "severity": "Medium",
+                "description": "One alert per source (vendor and product) and table that sent at least 20 events in the last two days and has been quiet for 3 to 4 hours, so each silence alerts once. Microsoft's SentinelHealth table covers connectors that poll, not data that Abstract sends.",
+                "query": "[replace(variables('ruleDataStopped'), '__ABSTRACT_NATIVE_VENDORS__', string(parameters('parserNativeVendors')))]",
+                "queryFrequency": "PT1H",
+                "queryPeriod": "P2D",
+                "triggerOperator": "GreaterThan",
+                "triggerThreshold": 0,
+                "suppressionDuration": "PT1H",
+                "suppressionEnabled": false,
+                "tactics": [],
+                "incidentConfiguration": {
+                  "createIncident": true,
+                  "groupingConfiguration": {
+                    "enabled": false,
+                    "reopenClosedIncident": false,
+                    "lookbackDuration": "PT5H",
+                    "matchingMethod": "AllEntities",
+                    "groupByEntities": [],
+                    "groupByAlertDetails": [],
+                    "groupByCustomDetails": []
+                  }
+                },
+                "eventGroupingSettings": {
+                  "aggregationKind": "AlertPerResult"
+                },
+                "customDetails": {
+                  "Source": "Source",
+                  "SourceTable": "SourceTable",
+                  "Events": "Events",
+                  "QuietHours": "QuietHours"
+                },
+                "alertDetailsOverride": {
+                  "alertDisplayNameFormat": "Abstract data stopped arriving: {{Source}} in {{SourceTable}}",
+                  "alertDescriptionFormat": "No events from {{Source}} in {{SourceTable}} for {{QuietHours}} hours. Events in the two days before: see the Events detail."
+                }
+              },
+              "condition": "[parameters('deployAnalyticsRules')]"
+            },
+            {
+              "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+              "apiVersion": "2023-04-01-preview",
+              "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/AnalyticsRule-a8979ebf-506b-5961-8d6a-14d6c6d04cbb')]",
+              "location": "[parameters('workspaceLocation')]",
+              "properties": {
+                "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'a8979ebf-506b-5961-8d6a-14d6c6d04cbb')]",
+                "contentId": "a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
+                "kind": "AnalyticsRule",
+                "version": "4.1.0",
+                "source": {
+                  "kind": "Solution",
+                  "name": "Abstract Security for Microsoft Sentinel",
+                  "sourceId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"
+                },
+                "author": {
+                  "name": "Abstract Security",
+                  "email": "support@abstract.security"
+                },
+                "support": {
+                  "name": "Abstract Security",
+                  "email": "support@abstract.security",
+                  "tier": "Partner",
+                  "link": "https://www.abstract.security/contact-us"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'a8979ebf-506b-5961-8d6a-14d6c6d04cbb')]"
+              ],
+              "condition": "[parameters('deployAnalyticsRules')]"
+            },
+            {
+              "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+              "apiVersion": "2023-02-01-preview",
+              "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/6126efee-c110-5e32-9653-e66192fc6c77')]",
+              "location": "[parameters('workspaceLocation')]",
+              "kind": "Scheduled",
+              "properties": {
+                "displayName": "Abstract Security - New source seen",
+                "enabled": "[contains(parameters('enabledAnalyticsRules'), 'new-source')]",
+                "severity": "Informational",
+                "description": "One alert per source (vendor and product) whose first Abstract event in 14 days arrived in the last hour: a new integration, a changed route or a newly enabled product. On a new workspace every source is new once.",
+                "query": "[replace(variables('ruleNewSource'), '__ABSTRACT_NATIVE_VENDORS__', string(parameters('parserNativeVendors')))]",
+                "queryFrequency": "PT1H",
+                "queryPeriod": "P14D",
+                "triggerOperator": "GreaterThan",
+                "triggerThreshold": 0,
+                "suppressionDuration": "PT1H",
+                "suppressionEnabled": false,
+                "tactics": [],
+                "incidentConfiguration": {
+                  "createIncident": true,
+                  "groupingConfiguration": {
+                    "enabled": false,
+                    "reopenClosedIncident": false,
+                    "lookbackDuration": "PT5H",
+                    "matchingMethod": "AllEntities",
+                    "groupByEntities": [],
+                    "groupByAlertDetails": [],
+                    "groupByCustomDetails": []
+                  }
+                },
+                "eventGroupingSettings": {
+                  "aggregationKind": "AlertPerResult"
+                },
+                "customDetails": {
+                  "Source": "Source",
+                  "Tables": "Tables",
+                  "Events": "Events"
+                },
+                "alertDetailsOverride": {
+                  "alertDisplayNameFormat": "New Abstract source: {{Source}}",
+                  "alertDescriptionFormat": "First events from {{Source}} in 14 days ({{Events}} in the last hour), stored in {{Tables}}."
+                }
+              },
+              "condition": "[parameters('deployAnalyticsRules')]"
+            },
+            {
+              "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+              "apiVersion": "2023-04-01-preview",
+              "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/AnalyticsRule-6126efee-c110-5e32-9653-e66192fc6c77')]",
+              "location": "[parameters('workspaceLocation')]",
+              "properties": {
+                "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '6126efee-c110-5e32-9653-e66192fc6c77')]",
+                "contentId": "6126efee-c110-5e32-9653-e66192fc6c77",
+                "kind": "AnalyticsRule",
+                "version": "4.1.0",
+                "source": {
+                  "kind": "Solution",
+                  "name": "Abstract Security for Microsoft Sentinel",
+                  "sourceId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"
+                },
+                "author": {
+                  "name": "Abstract Security",
+                  "email": "support@abstract.security"
+                },
+                "support": {
+                  "name": "Abstract Security",
+                  "email": "support@abstract.security",
+                  "tier": "Partner",
+                  "link": "https://www.abstract.security/contact-us"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '6126efee-c110-5e32-9653-e66192fc6c77')]"
+              ],
+              "condition": "[parameters('deployAnalyticsRules')]"
+            },
+            {
+              "type": "Microsoft.OperationalInsights/workspaces/providers/alertRules",
+              "apiVersion": "2023-02-01-preview",
+              "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/8c0dfe7d-54e5-5356-8616-1709a3724040')]",
+              "location": "[parameters('workspaceLocation')]",
+              "kind": "Scheduled",
+              "properties": {
+                "displayName": "Abstract Security - Ingestion errors",
+                "enabled": "[contains(parameters('enabledAnalyticsRules'), 'ingestion-errors')]",
+                "severity": "Medium",
+                "description": "One alert per data collection rule, stream and operation that logged errors on the Abstract stream in the last hour (DCRLogErrors): events Azure refused because of their schema, size or transformation.",
+                "query": "[replace(variables('ruleIngestionErrors'), '__ABSTRACT_NATIVE_VENDORS__', string(parameters('parserNativeVendors')))]",
+                "queryFrequency": "PT1H",
+                "queryPeriod": "PT1H",
+                "triggerOperator": "GreaterThan",
+                "triggerThreshold": 0,
+                "suppressionDuration": "PT1H",
+                "suppressionEnabled": false,
+                "tactics": [],
+                "incidentConfiguration": {
+                  "createIncident": true,
+                  "groupingConfiguration": {
+                    "enabled": false,
+                    "reopenClosedIncident": false,
+                    "lookbackDuration": "PT5H",
+                    "matchingMethod": "AllEntities",
+                    "groupByEntities": [],
+                    "groupByAlertDetails": [],
+                    "groupByCustomDetails": []
+                  }
+                },
+                "eventGroupingSettings": {
+                  "aggregationKind": "AlertPerResult"
+                },
+                "customDetails": {
+                  "DcrName": "DcrName",
+                  "InputStreamId": "InputStreamId",
+                  "Errors": "Errors"
+                },
+                "entityMappings": [
+                  {
+                    "entityType": "AzureResource",
+                    "fieldMappings": [
+                      {
+                        "identifier": "ResourceId",
+                        "columnName": "DcrResourceId"
+                      }
+                    ]
+                  }
+                ],
+                "alertDetailsOverride": {
+                  "alertDisplayNameFormat": "Azure refused Abstract events: {{OperationName}} on {{DcrName}}",
+                  "alertDescriptionFormat": "{{Errors}} errors on {{InputStreamId}}. Example: {{SampleMessage}}"
+                }
+              },
+              "condition": "[parameters('deployAnalyticsRules')]"
+            },
+            {
+              "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+              "apiVersion": "2023-04-01-preview",
+              "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/AnalyticsRule-8c0dfe7d-54e5-5356-8616-1709a3724040')]",
+              "location": "[parameters('workspaceLocation')]",
+              "properties": {
+                "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '8c0dfe7d-54e5-5356-8616-1709a3724040')]",
+                "contentId": "8c0dfe7d-54e5-5356-8616-1709a3724040",
+                "kind": "AnalyticsRule",
+                "version": "4.1.0",
+                "source": {
+                  "kind": "Solution",
+                  "name": "Abstract Security for Microsoft Sentinel",
+                  "sourceId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"
+                },
+                "author": {
+                  "name": "Abstract Security",
+                  "email": "support@abstract.security"
+                },
+                "support": {
+                  "name": "Abstract Security",
+                  "email": "support@abstract.security",
+                  "tier": "Partner",
+                  "link": "https://www.abstract.security/contact-us"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '8c0dfe7d-54e5-5356-8616-1709a3724040')]"
+              ],
+              "condition": "[parameters('deployAnalyticsRules')]"
+            },
+            {
+              "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+              "apiVersion": "2022-10-01",
+              "name": "[concat(parameters('workspace'),'/Abstract_SourcesOnlyInAbstractTable')]",
+              "dependsOn": [
+                "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'),'ASim_AbstractEvent')]"
+              ],
+              "properties": {
+                "etag": "*",
+                "displayName": "Abstract - Sources stored only in the Abstract table",
+                "category": "Hunting Queries",
+                "version": 2,
+                "query": "// Abstract - Sources stored only in the Abstract table.\n// Sources whose Abstract events in the last day were stored only in AbstractEventLogs_CL, with the ASIM schema their\n// event category points to. Either no route is enabled for that schema or the route's selection does not match these\n// events, so Microsoft's ASIM content does not see them. Reads ASim_AbstractEvent, which this solution installs.\nASim_AbstractEvent\n| where TimeGenerated > ago(1d)\n| extend Table = tostring(column_ifexists('AbstractSourceTable', 'AbstractEventLogs_CL')),\n    Category = tolower(tostring(column_ifexists('AbstractEvent', dynamic(null)).event.category))\n| summarize Events = count(), Tables = make_set(Table, 10), Categories = make_set(Category, 5) by EventVendor, EventProduct\n| where array_length(Tables) == 1 and tostring(Tables[0]) == \"AbstractEventLogs_CL\"\n| extend Categories = strcat_array(Categories, \", \")\n| extend LikelyAsimTable = case(\n    Categories has \"authentication\", \"ASimAuthenticationEventLogs\",\n    Categories has \"network\", \"ASimNetworkSessionLogs\",\n    Categories has \"web\", \"ASimWebSessionLogs\",\n    Categories has \"process\", \"ASimProcessEventLogs\",\n    Categories has \"file\", \"ASimFileEventLogs\",\n    Categories has \"registry\", \"ASimRegistryEventLogs\",\n    Categories has_any (\"iam\", \"configuration\"), \"ASimAuditEventLogs\",\n    \"no ASIM table suggested\")\n| project EventVendor, EventProduct, Events, Categories, LikelyAsimTable\n| sort by Events desc\n",
+                "tags": [
+                  {
+                    "name": "description",
+                    "value": "Sources whose Abstract events in the last day were stored only in AbstractEventLogs_CL, with the ASIM table their event category points to: no route is enabled for that schema, or the route's selection does not match these events."
+                  }
+                ]
+              },
+              "condition": "[parameters('deployHuntingQueries')]"
+            },
+            {
+              "type": "Microsoft.OperationalInsights/workspaces/providers/metadata",
+              "apiVersion": "2023-04-01-preview",
+              "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/HuntingQuery-c787d922-ea2c-587f-9fb4-faa4c898a4fd')]",
+              "location": "[parameters('workspaceLocation')]",
+              "properties": {
+                "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'Abstract_SourcesOnlyInAbstractTable')]",
+                "contentId": "c787d922-ea2c-587f-9fb4-faa4c898a4fd",
+                "kind": "HuntingQuery",
+                "version": "4.1.0",
+                "source": {
+                  "kind": "Solution",
+                  "name": "Abstract Security for Microsoft Sentinel",
+                  "sourceId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"
+                },
+                "author": {
+                  "name": "Abstract Security",
+                  "email": "support@abstract.security"
+                },
+                "support": {
+                  "name": "Abstract Security",
+                  "email": "support@abstract.security",
+                  "tier": "Partner",
+                  "link": "https://www.abstract.security/contact-us"
+                }
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'Abstract_SourcesOnlyInAbstractTable')]"
+              ],
+              "condition": "[parameters('deployHuntingQueries')]"
             },
             {
               "type": "Microsoft.Insights/workbooks",
@@ -7141,7 +7860,7 @@
                 "parentId": "[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'d07cfab9-8d01-51ae-854f-d42da10b792f'))]",
                 "contentId": "d07cfab9-8d01-51ae-854f-d42da10b792f",
                 "kind": "Workbook",
-                "version": "4.0.0",
+                "version": "4.1.0",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -7187,7 +7906,7 @@
                 "parentId": "[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'8035733e-31c0-5561-b0b0-121fafff0c54'))]",
                 "contentId": "8035733e-31c0-5561-b0b0-121fafff0c54",
                 "kind": "Workbook",
-                "version": "4.0.0",
+                "version": "4.1.0",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -7213,7 +7932,7 @@
           "outputs": {
             "contentTemplateCount": {
               "type": "int",
-              "value": 13
+              "value": 17
             },
             "packageId": {
               "type": "string",

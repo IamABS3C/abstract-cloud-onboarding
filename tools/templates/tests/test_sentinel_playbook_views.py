@@ -256,11 +256,12 @@ def test_new_facts_cite_lab_records():
     assert f["ccf_push_dataflows"]["value"] == 12 and f["ccf_push_dataflows"]["evidence"] == "tools/sentinel-ccf/ASSESSMENT.md"
     assert f["ccf_push_secret_years"]["value"] == 2 and f["ccf_push_secret_years"]["evidence"] == "tools/sentinel-ccf/ASSESSMENT.md"
     c = f["solution_content_installed"]
-    assert c["evidence"] == "tools/sentinel-solution/lab/evidence/74-content-after-workbook-hub.txt"
+    assert c["evidence"] == "tools/sentinel-solution/lab/evidence/76-content-after-health-rules.txt"
     assert (REPO / c["evidence"]).is_file()
     assert "report-output/sentinel-destination-2026-11-07/finish-2026-11-10/92-workbooks-deploy.txt" in c["also_evidence"]
     assert "tools/sentinel-solution/lab/evidence/07-content-state.txt" in c["also_evidence"]
-    assert "3 analytics rules" in c["value"] and "3 automation rules" in c["value"] and "2 workbooks" in c["value"]
+    assert "6 analytics rules" in c["value"] and "3 automation rules" in c["value"] and "2 workbooks" in c["value"]
+    assert "4 hunting queries" in c["value"]
     assert f["lake_row_landed"]["evidence"].startswith("tools/sentinel-solution/lab/evidence/")
 
 
