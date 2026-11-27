@@ -1,0 +1,169 @@
+{
+ "run": "j0a271630",
+ "sent_at": "2026-11-27T16:30:47.942Z",
+ "workspace": "568ef2d8-31d8-40b8-b671-be68e48d5369",
+ "sources": {
+  "cloudtrail": {
+   "sent": 28,
+   "landed": {
+    "AWSCloudTrail": 28
+   },
+   "none": 0,
+   "refused": 0,
+   "by_token": {
+    "ct": {
+     "AWSCloudTrail": 28
+    }
+   },
+   "categories": {
+    "None": 23,
+    "iam": 4,
+    "authentication": 1
+   },
+   "provenance": [
+    "simulation corpus (QA1 managed parser over captured samples)"
+   ],
+   "retimed": {
+    "cloudtrail-eventTime": 28
+   }
+  },
+  "cloudtrail-findings": {
+   "sent": 46,
+   "landed": {
+    "ASimAlertEventLogs": 46
+   },
+   "none": 0,
+   "refused": 0,
+   "by_token": {
+    "ctfind": {
+     "ASimAlertEventLogs": 46
+    }
+   },
+   "categories": {
+    "None": 27,
+    "authentication": 6,
+    "iam": 13
+   },
+   "provenance": [
+    "simulation corpus (QA1 managed parser over captured samples)"
+   ],
+   "retimed": {
+    "cloudtrail-eventTime": 46
+   }
+  },
+  "cloudtrail-raw-time-kept": {
+   "sent": 28,
+   "landed": {
+    "ASimAuditEventLogs": 27,
+    "ASimAuthenticationEventLogs": 1
+   },
+   "none": 0,
+   "refused": 0,
+   "by_token": {
+    "ctraw": {
+     "ASimAuditEventLogs": 27,
+     "ASimAuthenticationEventLogs": 1
+    }
+   },
+   "categories": {
+    "None": 23,
+    "iam": 4,
+    "authentication": 1
+   },
+   "provenance": [
+    "simulation corpus (QA1 managed parser over captured samples)"
+   ],
+   "retimed": {}
+  },
+  "okta-access-gateway": {
+   "sent": 9,
+   "landed": {
+    "ASimAuthenticationEventLogs": 1,
+    "ASimWebSessionLogs": 2,
+    "ASimAuditEventLogs": 5,
+    "AbstractEventLogs_CL": 1,
+    "AbstractLake_CL": 1
+   },
+   "none": 0,
+   "refused": 0,
+   "by_token": {
+    "oktaoag": {
+     "ASimAuthenticationEventLogs": 1,
+     "ASimWebSessionLogs": 2,
+     "ASimAuditEventLogs": 5,
+     "AbstractEventLogs_CL": 1,
+     "AbstractLake_CL": 1
+    }
+   },
+   "categories": {
+    "authentication": 1,
+    "configuration": 5,
+    "host": 1,
+    "web": 1,
+    "network": 1
+   },
+   "provenance": [
+    "org-repo sample_data through the repo parser (provenance unverified)"
+   ],
+   "retimed": {}
+  },
+  "okta-system-log": {
+   "sent": 1,
+   "landed": {
+    "OktaV2_CL": 1
+   },
+   "none": 0,
+   "refused": 0,
+   "by_token": {
+    "oktasys": {
+     "OktaV2_CL": 1
+    }
+   },
+   "categories": {
+    "process": 1
+   },
+   "provenance": [
+    "simulation corpus (QA1 managed parser over captured samples)"
+   ],
+   "retimed": {
+    "okta-published": 1
+   }
+  },
+  "okta-user": {
+   "sent": 1,
+   "landed": {
+    "ASimAuditEventLogs": 1
+   },
+   "none": 0,
+   "refused": 0,
+   "by_token": {
+    "oktauser": {
+     "ASimAuditEventLogs": 1
+    }
+   },
+   "categories": {
+    "iam": 1
+   },
+   "provenance": [
+    "org-repo sample_data through the repo parser (provenance unverified)"
+   ],
+   "retimed": {}
+  }
+ },
+ "unkeyed_rows_in_window": {
+  "AWSCloudTrail": 28,
+  "OktaV2_CL": 1,
+  "OktaV2_CL rows with no EventOriginalUid": 0
+ },
+ "syslog_rows_in_window": 0,
+ "dcr_log_errors_since_send": [],
+ "multi": [
+  [
+   "j0a271630-oktaoag-1",
+   [
+    "ASimAuditEventLogs",
+    "ASimWebSessionLogs"
+   ]
+  ]
+ ]
+}

@@ -1,0 +1,33 @@
+J0 lab proof, 2026-11-27, workspace 568ef2d8 (abstract-sentinel-solution-lab), main rule abstract-dcr.
+Same six sets of captured records sent twice by prove_lanes.py straight to the rule (Logs Ingestion API):
+  before: run j0b271604 at 2026-11-27T16:04:19.034Z, rule as deployed 2026-11-11 (evidence 94-dcr-before-j0.json)
+  after:  run j0a271630 at 2026-11-27T16:30:47.942Z, 20.6 minutes after deployment j0-okta-select finished 16:10:10Z (evidence 95, 96)
+Keys: AbstractEventLogs_CL, every ASim table and AbstractLake_CL by the Abstract event id; AWSCloudTrail by AwsEventId and
+OktaV2_CL by EventOriginalUid, each at the exact retimed TimeGenerated, so the lab's own feed is never counted.
+Provenance: okta-user and okta-access-gateway are org-repo sample_data run through the repo parser (provenance
+unverified); every other set is the simulation corpus (the QA1 managed parser's output over captured samples).
+
+set                        sent  before                                              after
+cloudtrail                   28  AWSCloudTrail 28                                    AWSCloudTrail 28
+cloudtrail-findings          46  ASimAlertEventLogs 46                               ASimAlertEventLogs 46
+cloudtrail-raw-time-kept     28  ASimAuditEventLogs 27, ASimAuthenticationEventLogs 1  ASimAuditEventLogs 27, ASimAuthenticationEventLogs 1
+okta-access-gateway           9  , no keyed table 9                                  ASimAuditEventLogs 5, ASimAuthenticationEventLogs 1, ASimWebSessionLogs 2, AbstractEventLogs_CL 1, AbstractLake_CL 1
+okta-system-log               1  OktaV2_CL 1                                         OktaV2_CL 1
+okta-user                     1  , no keyed table 1                                  ASimAuditEventLogs 1
+
+OktaV2_CL rows with no uuid after the send: before 10, after 0
+  (the 10 records that are not System Log entries: 1 okta_user + 9 okta_access_gateway; every OktaV2_CL row in the 30 days before
+   has a uuid, 2,948 of 2,948, read 2026-11-27, so these are the run's)
+AWSCloudTrail rows in the send window: before 28, after 28
+DCRLogErrors since each send: before [], after [] (no positive control for an error)
+Events in more than one table: before [], after [['j0a271630-oktaoag-1', ['ASimAuditEventLogs', 'ASimWebSessionLogs']]]
+
+Reading:
+- Okta: before the fix the okta lane took the 10 user and Access Gateway records, kept them out of every other table, and
+  wrote them to OktaV2_CL as rows with no uuid. After it, OktaV2_CL holds only the System Log record (keyed), and the 10 land
+  in the ASim tables, the lake or AbstractEventLogs_CL like any other event.
+- CloudTrail: the same 28 records with eventTime moved to the send time land in AWSCloudTrail (28 of 28, keyed), in both
+  runs; with the raw 2021-2024 eventTime kept (the control) none does: the lane's two-day filter drops them to the ASIM
+  routes. The rule did not change for CloudTrail; the fix is in the sender (retime.py).
+- One okta_access_gateway record lands in both ASimAuditEventLogs and ASimWebSessionLogs after the fix: two ASIM routes
+  select it. That overlap is between the AuditEvent and WebSession ASIM routes, not a lane, and is not changed here.
