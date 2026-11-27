@@ -85,7 +85,7 @@ It needs no PowerShell modules and no Azure CLI extensions. Every read goes thro
 
 ## Time and cost
 
-Expect a few minutes. The longest parts are the table breakdowns and the CEF and Syslog breakdown, because it reads one full day of those tables. On a busy workspace that can take several minutes.
+Expect a few minutes. Kit 1.3 adds one read per data collection rule (up to 500), per subscription searched (up to 50) and per delegated role, so a tenant with many rules takes longer; the lab run made 84 Azure calls. The longest parts are the table breakdowns and the CEF and Syslog breakdown, because it reads one full day of those tables. On a busy workspace that can take several minutes.
 
 Queries against Analytics-plan tables are not charged by data scanned. Queries against Basic or Auxiliary tables are. If CommonSecurityLog or Syslog is on the Basic or Auxiliary plan, the one-day breakdown is charged for the data it reads. Keep `-DeviceDays` at 1.
 

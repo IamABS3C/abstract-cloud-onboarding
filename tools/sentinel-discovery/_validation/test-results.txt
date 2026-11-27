@@ -160,8 +160,8 @@ PASS  1.3: logic_apps_standard.csv is never empty (a read that finds nothing wri
 PASS  audit: audited changes listed, auditing setting read as on
 PASS  DCR errors: rows joined to a listed rule
 PASS  DCR error logging: LogErrors to this workspace, error count joined
-PASS  DCR error logging: no setting = not enabled, 0 errors here
-PASS  DCR error logging: allLogs to another workspace = elsewhere
+PASS  DCR error logging: no setting = not enabled, error count blank (unknown), never 0
+PASS  DCR error logging: allLogs to another workspace = elsewhere, error count blank (unknown), never 0
 PASS  DCR error logging: a storage-only setting = elsewhere
 PASS  DCR error logging: the rules that send to this workspace come first
 PASS  cluster: linked cluster read by GET (tier, billing, key, zones, workspaces)
@@ -342,8 +342,8 @@ PASS  1.3: logic_apps_standard.csv is never empty (a read that finds nothing wri
 PASS  audit: audited changes listed, auditing setting read as on
 PASS  DCR errors: rows joined to a listed rule
 PASS  DCR error logging: LogErrors to this workspace, error count joined
-PASS  DCR error logging: no setting = not enabled, 0 errors here
-PASS  DCR error logging: allLogs to another workspace = elsewhere
+PASS  DCR error logging: no setting = not enabled, error count blank (unknown), never 0
+PASS  DCR error logging: allLogs to another workspace = elsewhere, error count blank (unknown), never 0
 PASS  DCR error logging: a storage-only setting = elsewhere
 PASS  DCR error logging: the rules that send to this workspace come first
 PASS  cluster: linked cluster read by GET (tier, billing, key, zones, workspaces)
@@ -521,7 +521,7 @@ PASS  audit: no diagnostic setting and no SentinelAudit table = not enabled
 PASS  DCR errors: a refused query = not readable, never none
 PASS  DCR error logging: refused rule = not readable, and its error count is unknown, not 0
 PASS  DCR error logging: no diagnostic setting = not enabled
-PASS  cluster: the linked cluster refused = not readable, still named
+PASS  cluster: the linked cluster refused = not readable, still named, workspace count blank
 PASS  Lighthouse: refused on every subscription = not readable, never none
 PASS  workspace manager: 403 = not readable
 PASS  denied: Lighthouse 403 recorded in read_errors.csv

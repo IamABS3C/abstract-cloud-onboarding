@@ -1689,7 +1689,7 @@ Invoke-Area 'dcr_error_logging' {
         $id = [string](Get-Prop $d 'id'); $k = $id.ToLowerInvariant()
         $row = [ordered]@{ State = ''; DcrName = Get-Prop $d 'name'; DcrKind = Get-Prop $d 'kind'; SendsDataToThisWorkspace = (& $sendsHere $d)
             ErrorLogsToThisWorkspace = $null; ErrorLogsElsewhere = ''; DiagnosticSettings = ''
-            ErrorsLast7Days = $(if (-not $errorsKnown) { $null } elseif ($errBy.ContainsKey($k)) { $errBy[$k]['n'] } else { 0 })
+            ErrorsLast7Days = $(if ($errBy.ContainsKey($k)) { $errBy[$k]['n'] } else { $null })
             LastErrorUtc = $(if ($errBy.ContainsKey($k)) { $errBy[$k]['last'] } else { '' })
             SubscriptionId = Get-Prop $d 'subscriptionId'; ResourceGroup = Get-Prop $d 'resourceGroup'; DcrId = $id; Note = '' }
         if ($i -gt $cap) {
@@ -1706,7 +1706,11 @@ Invoke-Area 'dcr_error_logging' {
             $row['ErrorLogsToThisWorkspace'] = $route.ToThisWorkspace
             $row['ErrorLogsElsewhere'] = ($route.Elsewhere -join ';')
             $row['DiagnosticSettings'] = ($route.Names -join ';')
-            if ($route.ToThisWorkspace) { $row['State'] = 'to this workspace'; $row['Note'] = 'Errors for this rule are written to DCRLogErrors in this workspace.' }
+            if ($route.ToThisWorkspace) {
+                $row['State'] = 'to this workspace'; $row['Note'] = 'Errors for this rule are written to DCRLogErrors in this workspace.'
+                # A 0 is written only where it is a measurement: the errors land here and DCRLogErrors could be read.
+                if ($errorsKnown -and $null -eq $row['ErrorsLast7Days']) { $row['ErrorsLast7Days'] = 0 }
+            }
             elseif ($route.Names.Count -gt 0) { $row['State'] = 'elsewhere'; $row['Note'] = 'Error logs are on but go to another destination, so they never appear in this workspace.' }
             else { $row['State'] = 'not enabled'; $row['Note'] = 'No diagnostic setting sends this rule''s Log Errors anywhere: its ingestion and transformation errors are not recorded.' }
         }
@@ -1721,7 +1725,7 @@ Invoke-Area 'dcr_error_logging' {
     $status = $(if ($real -eq 0) { $(if ($dst -eq 'ok') { 'ok' } else { 'failed' }) } elseif ($st -notcontains 'ok' -and $st -notcontains 'partial') { 'failed' } elseif ($st -contains 'failed' -or $st -contains 'partial' -or $dst -ne 'ok') { 'partial' } else { 'ok' })
     [void](Write-InventoryCsv 'dcr_error_logging.csv' $cols $rows)
     $toHere = @($rows | Where-Object { $_.State -eq 'to this workspace' }).Count
-    Set-Area 'dcr_error_logging' $status $real 'dcr_error_logging.csv' ("Error-log diagnostic setting (category LogErrors, or allLogs) of every data collection rule listed: {0} of {1} send error logs to this workspace; {2} not checked (cap {3}). ErrorsLast7Days counts DCRLogErrors rows in this workspace only." -f $toHere, $real, $notChecked, $cap)
+    Set-Area 'dcr_error_logging' $status $real 'dcr_error_logging.csv' ("Error-log diagnostic setting (category LogErrors, or allLogs) of every data collection rule listed: {0} of {1} send error logs to this workspace; {2} not checked (cap {3}). ErrorsLast7Days counts DCRLogErrors rows in this workspace; it is blank where the rule's errors are not sent here, so a blank is unknown, not 0." -f $toHere, $real, $notChecked, $cap)
 }
 
 Invoke-Area 'dedicated_clusters' {
@@ -1774,7 +1778,7 @@ resources
             State = $e['State']; ClusterName = $e['Name']
             LinkedToThisWorkspace = [bool](($link -and $link.ToLowerInvariant() -eq $cid.ToLowerInvariant()) -or ($assocIds -contains $wsLower))
             Source = $e['Source']; SkuName = $e['Sku']; CommitmentGBPerDay = $e['Capacity']; BillingType = $e['Billing']; CustomerManagedKey = $e['Cmk']
-            AvailabilityZones = $e['Az']; AssociatedWorkspaceCount = $assoc.Count
+            AvailabilityZones = $e['Az']; AssociatedWorkspaceCount = $(if ($e['State'] -eq 'found') { $assoc.Count } else { $null })
             AssociatedWorkspaces = (@($assoc | ForEach-Object { $n = Get-Prop $_ 'workspaceName'; if ($n) { $n } else { Get-Prop $_ 'resourceId' } }) -join ';')
             ProvisioningState = $e['Prov']; Location = $e['Location']
             SubscriptionId = $(if ($parts.Count -ge 3) { $parts[2] } else { '' }); ResourceGroup = $(if ($parts.Count -ge 5) { $parts[4] } else { '' })
