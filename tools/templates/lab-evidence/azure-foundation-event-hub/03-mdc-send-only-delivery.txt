@@ -1,0 +1,94 @@
+# Defender for Cloud continuous export delivered through the hub-level Send-only rule, read 2026-11-27T12:04:58+00:00
+# abs-prod-mdc's only rule was abstract-mdc-send, rights [Send] (01-redeploy-mdc-rule.txt); the export was built by the
+# built-in policy's remediation at 11:37 (../azure-source-all-logs-management-group-policy/06-export-built.txt).
+# IncomingMessages on abs-prod-mdc: 2 in the 11:45 bucket. Read back with the namespace Listen rule abstract-access
+# (consumer group $Default, from the start); the key was fetched in-process and never printed.
+events on the hub: 2
+- enqueued 2026-11-27T11:49:16.253000+00:00: type Microsoft.Security/assessments, displayName 'Azure Container Instances should not be publicly exposed', status Healthy, severity High
+- enqueued 2026-11-27T11:49:16.009000+00:00: type Microsoft.Security/assessments, displayName 'Managed identities assigned to Azure Container Instances should follow least privilege', status Healthy, severity High
+
+First record, as exported (lab subscription):
+{
+ "assessmentEventDataEnrichment": {
+  "action": "Insert",
+  "apiVersion": "2019-01-01",
+  "isSnapshot": false
+ },
+ "securityEventDataEnrichment": {
+  "action": "Insert",
+  "apiVersion": "2019-01-01",
+  "isSnapshot": false
+ },
+ "tenantId": "35939e4f-8ad1-41ce-a965-5e49941737bb",
+ "type": "Microsoft.Security/assessments",
+ "kind": null,
+ "location": null,
+ "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.ContainerInstance/containerGroups/r3aiftjma6vpgazscripts/providers/Microsoft.Security/assessments/3b8c6f2a-7d4e-4a9b-8e5f-1c9d3a7b6e4f",
+ "name": "3b8c6f2a-7d4e-4a9b-8e5f-1c9d3a7b6e4f",
+ "tags": null,
+ "properties": {
+  "resourceDetails": {
+   "source": "Azure",
+   "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.ContainerInstance/containerGroups/r3aiftjma6vpgazscripts",
+   "resourceName": "r3aiftjma6vpgazscripts",
+   "resourceType": "microsoft.containerinstance/containergroups",
+   "resourceProvider": "microsoft.containerinstance",
+   "nativeResourceId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.ContainerInstance/containerGroups/r3aiftjma6vpgazscripts",
+   "resourceId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.ContainerInstance/containerGroups/r3aiftjma6vpgazscripts"
+  },
+  "displayName": "Azure Container Instances should not be publicly exposed",
+  "status": {
+   "code": "Healthy",
+   "statusChangeDate": "2026-11-27T11:49:13.9329967Z",
+   "firstEvaluationDate": "2026-11-27T11:49:13.9329967Z"
+  },
+  "statusPerInitiative": [
+   {
+    "assessmentStatus": {
+     "code": "Healthy",
+     "statusChangeDate": "2026-11-27T11:49:13.9329967Z",
+     "firstEvaluationDate": "2026-11-27T11:49:13.9329967Z"
+    },
+    "policyInitiativeId": "305464e4-946b-4986-90b5-551c395249e6",
+    "policyInitiativeName": "Azure CSPM"
+   }
+  ],
+  "additionalData": {
+   "recommendationManagementSources": "MDC",
+   "exemptionManagementSources": ""
+  },
+  "metadata": {
+   "displayName": "Azure Container Instances should not be publicly exposed",
+   "assessmentType": "BuiltIn",
+   "policyDefinitionId": "",
+   "description": "Defender for Cloud detected an Azure Container Instance configured with a public IP address, which makes the application publicly accessible from the internet on the configured ports. Public exposure increases the likelihood of unauthorized access and exploitation of application-level vulnerabilities. Use public IP addresses only when necessary and ensure that applications intended for internal or service-to-service communication do not expose an internet-facing endpoint.",
+   "remediationDescription": "To restrict public access:<br>1. Document the current container instance configuration for reference.<br>2. Delete the public container instance (IP type cannot be modified after deployment).<br>3. Recreate the container instance using Virtual Network integration and assign a private IP address<br>&nbsp;&nbsp;&nbsp;* During resource creation navigate to Networking -> Networking Type -> and select Private<br>&nbsp;&nbsp;&nbsp;* Create new or select an existing virtual network and subnet<br>&nbsp;&nbsp;&nbsp;* Apply the networking configuration<br>4. If external access is required, place the private container instance behind a secure ingress layer such as Azure API Management, Application Gateway (WAF), or Azure Firewall. Apply IP allowlists or authentication controls at that layer.",
+   "categories": [
+    "Compute"
+   ],
+   "severity": "High",
+   "publishDates": {
+    "ga": "07/01/2026",
+    "public": "03/30/2026"
+   },
+   "tactics": [
+    "Persistence",
+    "Impact",
+    "Initial Access"
+   ],
+   "techniques": [],
+   "cloudProviders": [
+    "Azure"
+   ],
+   "managementProvider": "MDC",
+   "securityIssue": "BestPractices",
+   "recommendationCategory": "Unknown",
+   "securityCategories": [
+    "Misconfigurations"
+   ]
+  },
+  "links": {
+   "azurePortal": "portal.azure.com/#blade/Microsoft_Azure_Security/RecommendationsBlade/assessmentKey/3b8c6f2a-7d4e-4a9b-8e5f-1c9d3a7b6e4f/resourceId/%2fsubscriptions%2f507fb9e4-adf6-4813-aee4-793198e23390%2fresourceGroups%2fabstract-sentinel-solution-lab%2fproviders%2fMicrosoft.ContainerInstance%2fcontainerGroups%2fr3aiftjma6vpgazscripts"
+  }
+ }
+}

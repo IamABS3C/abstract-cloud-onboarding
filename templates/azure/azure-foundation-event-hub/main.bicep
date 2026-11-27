@@ -138,8 +138,8 @@ param perHubSasRules bool = false
 // Defender for Cloud continuous export writes with the key of an authorization rule ON THE HUB: its target picker
 // lists only the hub's own rules, and the built-in export policy (cdfcce10) takes a hub-level rule id. The
 // namespace-level abstract-diagnostics-send rule does not qualify, so the export's hub gets a rule of its own.
-// Send only: measured 2026-11-27, the built-in export policy read this rule's key and built its export with a
-// Send-only hub rule; delivery is recorded in tools/templates/lab-evidence/azure-foundation-event-hub.
+// Send only, measured 2026-11-27: the built-in export policy built its export with a Send-only hub rule, and
+// Defender for Cloud assessments arrived on the hub through it (tools/templates/lab-evidence/azure-foundation-event-hub).
 @description('Source whose hub receives Defender for Cloud continuous export (default mdc). When autoHubNaming is on, enableSas is on and this source is in hubSources, its hub gets the hub-level rule defenderForCloudSendRuleName, whose id is the defenderForCloudSendRuleId output (the management-group policy template\'s defenderEventHubAuthorizationRuleId). Empty creates no rule.')
 param defenderForCloudHubSource string = 'mdc'
 
