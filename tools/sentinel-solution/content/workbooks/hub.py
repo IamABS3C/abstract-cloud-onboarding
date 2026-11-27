@@ -110,6 +110,49 @@ def kql(name, title, query, viz, nodata, size=0, width=None, extra=None, visible
     return item
 
 
+ARG = "microsoft.resourcegraph/resources"
+# Every table the solution can write Abstract events to (the lake table's default name; a deployment can rename it).
+ABSTRACT_TABLES = ["AbstractEventLogs_CL", "AbstractLake_CL", "ASimAuditEventLogs", "ASimAuthenticationEventLogs",
+                   "ASimDnsActivityLogs", "ASimFileEventLogs", "ASimNetworkSessionLogs", "ASimProcessEventLogs",
+                   "ASimRegistryEventLogs", "ASimWebSessionLogs", "ASimAlertEventLogs", "ASimDhcpEventLogs",
+                   "ASimUserManagementActivityLogs", "OktaV2_CL", "CrowdStrikeHostsV2_CL", "CommonSecurityLog", "Syslog",
+                   "AWSCloudTrail"]
+TABLES_IN = ", ".join(f"'{t}'" for t in ABSTRACT_TABLES)
+# Abstract rows read from the tables themselves, never through ASim_AbstractEvent: a query over several workspaces that
+# each define that function fails (FunctionNameError, measured 2026-11-26), so the compare tab cannot call it.
+DIRECT_ROWS = (
+    "union isfuzzy=true\n"
+    "    (AbstractEventLogs_CL | project TimeGenerated, TenantId, Table = 'AbstractEventLogs_CL',\n"
+    "        Source = strcat(tostring(column_ifexists('vendor', '')), ' / ', tostring(column_ifexists('product', '')))),\n"
+    "    (union isfuzzy=true " + ", ".join(t for t in ABSTRACT_TABLES if t.startswith("ASim")) + "\n"
+    "        | where isnotnull(AdditionalFields.AbstractEventId)\n"
+    "        | project TimeGenerated, TenantId, Table = Type, Source = strcat(EventVendor, ' / ', EventProduct)),\n"
+    "    (union isfuzzy=true CommonSecurityLog, Syslog\n"
+    "        | where CollectorHostName == 'Abstract'\n"
+    "        | project TimeGenerated, TenantId, Table = Type,\n"
+    "            Source = iff(Type == 'Syslog', strcat('Syslog / ', ProcessName), strcat(DeviceVendor, ' / ', DeviceProduct)))")
+
+
+def arg(name, title, query, viz, nodata, size=0, width=None, extra=None, visible=None):
+    """An Azure Resource Graph tile: reads resources in the selected subscriptions, with no time range."""
+    c = {"version": "KqlItem/1.0", "query": query, "size": size, "title": title, "noDataMessage": nodata,
+         "noDataMessageStyle": 3, "queryType": 1, "resourceType": ARG, "crossComponentResources": ["{Subscription}"],
+         "visualization": viz}
+    c.update(extra or {})
+    item = {"type": 3, "content": c, "name": name}
+    if width:
+        item["customWidth"] = str(width)
+    if visible:
+        item["conditionalVisibility"] = visible
+    return item
+
+
+def compare(name, title, query, viz, nodata, width=None, extra=None):
+    """A compare-tab tile: KQL over every workspace picked in Workspaces to compare."""
+    return kql(name, title, query, viz, nodata, width=width,
+               extra={"crossComponentResources": ["{CompareWorkspaces}"], **(extra or {})})
+
+
 def group(name, tab, items):
     return {"type": 12, "name": name, "conditionalVisibility": {"parameterName": "Tab", "comparison": "isEqualTo", "value": tab},
             "content": {"version": "NotebookGroup/1.0", "groupType": "editable", "items": items}}
@@ -160,6 +203,8 @@ STATUS_ICONS = [{"operator": "==", "thresholdValue": "Flowing", "representation"
                 {"operator": "==", "thresholdValue": "Dropping", "representation": "2", "text": "{0}{1}"},
                 {"operator": "==", "thresholdValue": "Silent", "representation": "4", "text": "{0}{1}"},
                 {"operator": "Default", "representation": "info", "text": "{0}{1}"}]
+ROUTE_ICONS = [{"operator": "==", "thresholdValue": "One rule", "representation": "success", "text": "{0}{1}"},
+               {"operator": "Default", "representation": "2", "text": "{0}{1}"}]
 
 
 def grid(formatters=None, export=None, filter_=True, sort=None, labels=None):
@@ -228,7 +273,7 @@ PARAMS = {"type": 9, "name": "parameters", "content": {"version": "KqlParameterI
 ]}}
 
 TABS = [("overview", "Overview"), ("sources", "Sources & coverage"), ("health", "Data health"), ("activity", "Security activity"),
-        ("detections", "Detections & response"), ("cost", "Cost & volume"), ("help", "How to use")]
+        ("detections", "Detections & response"), ("cost", "Cost & volume"), ("workspaces", "Compare workspaces"), ("help", "How to use")]
 TAB_LINKS = {"type": 11, "name": "tabs", "content": {"version": "LinkItem/1.0", "style": "tabs", "links": [
     {"id": f"tab-{k}", "cellValue": "Tab", "linkTarget": "parameter", "linkLabel": label, "subTarget": k, "style": "link"}
     for k, label in TABS]}}
@@ -406,6 +451,29 @@ let mid = rangeStart + (rangeEnd - rangeStart) / 2;
 | where Copies > 1
 | summarize ['Events stored twice or more'] = count(), ['Extra rows'] = sum(Copies - 1) by Table""", "table",
         "No event was stored twice in the same table in this time range.", width=50, extra=grid()),
+    arg("h-routes", "Data collection rules that write to the Abstract tables in this workspace", f"""resources
+| where type =~ 'microsoft.insights/datacollectionrules'
+| mv-expand dest = properties.destinations.logAnalytics
+| where tolower(tostring(dest.workspaceResourceId)) == tolower('{{Workspace}}')
+| extend RuleKind = iff(isempty(tostring(kind)), 'Standard', tostring(kind)), Rule = name
+| mv-expand df = properties.dataFlows
+| extend Output = tostring(df.outputStream), Streams = strcat_array(df.streams, ', '), Transform = tostring(df.transformKql)
+| extend Table = iff(isnotempty(Output), replace_regex(Output, @'^(Custom|Microsoft)-', ''), replace_regex(Streams, @'^.*Microsoft-Table-', ''))
+| where Table in~ ({TABLES_IN}) or Table endswith '_SPLT'
+| summarize Rules = make_set(Rule), Kinds = make_set(RuleKind), Dataflows = count(),
+            Transformed = countif(isnotempty(Transform) and Transform != 'source') by Table
+| extend RuleCount = array_length(Rules), Rules = strcat_array(Rules, ', '), Kinds = strcat_array(Kinds, ', ')
+| extend Check = iff(Kinds has 'WorkspaceTransforms' or RuleCount > 1,
+                     'More than one rule shapes this table: check their combined effect', 'One rule')
+| project Check, Table, Rules, Kinds, Dataflows, ['With a transformation'] = Transformed
+| order by Check asc, Table asc""", "table",
+        "No data collection rule in the selected subscriptions writes to an Abstract table in this workspace.", width=60,
+        extra=grid([thresholds("Check", ROUTE_ICONS)])),
+    kql("h-split", "Tables split by a Defender portal rule (_SPLT)", """Usage
+| where DataType endswith '_SPLT'
+| summarize GB = round(sum(Quantity) / 1024, 3), LastSeen = max(TimeGenerated) by DataType
+| order by GB desc""", "table",
+        "No split tables in this time range: no Defender portal split rule wrote to this workspace.", width=40, extra=grid()),
 ])
 
 # ---------------------------------------------------------------------------------------------------- security activity
@@ -595,6 +663,57 @@ union (u | summarize Value = round(sum(GB), 2) | extend Order = 1, Metric = 'Bil
         "No events in this time range.", extra=grid()),
     text("Prices: Azure Retail Prices API, region eastus, retrieved __RETRIEVED__. Estimates change with your region, commitment tier "
          "and Microsoft's price list.", "c-prices"),
+    text("**Microsoft Sentinel data lake.** Analytics-tier data mirrored to the data lake with the same retention is not billed "
+         "again. Onboarding to the data lake moves search jobs, Auxiliary logs (the Abstract lake table is one) and long-term "
+         "retention onto data lake meters, which Microsoft says can raise costs. A query cannot see whether this workspace is "
+         "onboarded, so check that in the Defender portal before comparing these figures with your bill. Sources: "
+         "[data lake connectors](https://learn.microsoft.com/azure/sentinel/datalake/sentinel-lake-connectors), "
+         "[data lake onboarding](https://learn.microsoft.com/azure/sentinel/datalake/sentinel-lake-onboarding).", "c-lake", "warning"),
+])
+
+# ------------------------------------------------------------------------------------------------- compare workspaces
+CMP_PARAM = {"type": 9, "name": "cmp-params", "content": {"version": "KqlParameterItem/1.0", "style": "pills", "queryType": 0,
+    "resourceType": RES, "parameters": [
+    {"version": "KqlParameterItem/1.0", "name": "CompareWorkspaces", "label": "Workspaces to compare", "type": 5,
+     "isRequired": True, "multiSelect": True, "quote": "'", "delimiter": ",",
+     "description": "Workspaces to compare side by side. These tiles read the tables directly, so they work across workspaces.",
+     "query": "where type =~ 'microsoft.operationalinsights/workspaces'\n| project id", "crossComponentResources": ["{Subscription}"],
+     "value": ["__WORKSPACE_ID__"],
+     "typeSettings": {"resourceTypeFilter": {RES: True}, "additionalResourceOptions": [], "showDefault": False},
+     "queryType": 1, "resourceType": ARG}]}}
+
+WORKSPACES = group("tab-workspaces", "workspaces", [
+    guide("**Compare workspaces.** Pick several workspaces above this tab's tiles. These tiles read the Abstract tables directly "
+          "rather than `ASim_AbstractEvent`, because Log Analytics refuses a query across workspaces that each define that function. "
+          "The Vendor, Table and Abstract source filters do not apply here. *Workspace ID* is the workspace's customer ID; the first "
+          "grid matches it to a name.", "g-workspaces", "workspaces"),
+    CMP_PARAM,
+    arg("cw-list", "Workspaces picked", """resources
+| where type =~ 'microsoft.operationalinsights/workspaces'
+| where id in~ ({CompareWorkspaces})
+| project Workspace = name, ['Workspace ID'] = tostring(properties.customerId), Region = location,
+          ['Pricing tier'] = tostring(properties.sku.name), ['Retention (days)'] = toint(properties.retentionInDays),
+          ['Dedicated cluster'] = iff(isnotempty(tostring(properties.features.clusterResourceId)), 'Linked', 'None'),
+          ['Resource group'] = resourceGroup""", "table", "Pick at least one workspace above.", extra=grid()),
+    compare("cw-summary", "Abstract events by workspace", f"""{DIRECT_ROWS}
+| summarize Events = count(), Sources = dcount(Source), Tables = dcount(Table), LastEvent = max(TimeGenerated) by ['Workspace ID'] = TenantId
+| extend ['Minutes since last event'] = round((now() - LastEvent) / 1m, 0)
+| order by Events desc""", "table", "No Abstract events in the picked workspaces in this time range.",
+        extra=grid([bar("Events", "pink")])),
+    compare("cw-tables", "Abstract events by workspace and table", f"""{DIRECT_ROWS}
+| summarize Events = count(), LastEvent = max(TimeGenerated) by ['Workspace ID'] = TenantId, Table
+| order by ['Workspace ID'] asc, Events desc""", "table", "No Abstract events in the picked workspaces in this time range.",
+        width=60, extra=grid([bar("Events", "pink")])),
+    compare("cw-billable", "Billable GB in the Abstract tables, by workspace", f"""Usage
+| where DataType in ({TABLES_IN}) or DataType endswith '_SPLT'
+| summarize GB = round(sum(Quantity) / 1024, 3) by ['Workspace ID'] = TenantId, Table = DataType
+| order by GB desc""", "table", "No billable ingestion into the Abstract tables in this time range.", width=40,
+        extra=grid([bar("GB", "yellow")])),
+    compare("cw-errors", "Data Collection Rule errors on the Abstract stream, by workspace", f"""{DCR_ERRORS}
+| where isnotempty(OperationName)
+| summarize Rows = count(), Latest = max(TimeGenerated) by ['Workspace ID'] = TenantId, OperationName
+| order by Latest desc""", "table",
+        "No Data Collection Rule error on the Abstract stream in the picked workspaces in this time range.", extra=grid()),
 ])
 
 # ----------------------------------------------------------------------------------------------------------- how to use
@@ -604,7 +723,7 @@ HELP = group("tab-help", "help", [
 - The **Vendor**, **Table** and **Abstract source** filters apply to every event tile. The cost tiles read the `Usage` table, which has no vendor.
 - **Click a row** in a grid to open its events below the grid. Clear it by clicking the row again.
 - A tile with nothing to show says why, in place of a chart.
-- **One workspace at a time.** Log Analytics refuses a query across two workspaces that both define `ASim_AbstractEvent`, so pick each workspace in turn.
+- **One workspace at a time.** Log Analytics refuses a query across two workspaces that both define `ASim_AbstractEvent`, so pick each workspace in turn. The **Compare workspaces** tab reads the tables directly and takes several at once.
 
 ### Reuse the same data in Logs and hunting
 ```kusto
@@ -637,7 +756,7 @@ Questions or help: email support@abstract.security or use https://www.abstract.s
 ])
 
 WORKBOOK = {"version": "Notebook/1.0", "styleSettings": {"paddingStyle": "wide"},
-            "items": [HEADER, PARAMS, TAB_LINKS, OVERVIEW, SOURCES, HEALTH, ACTIVITY, DETECTIONS, COST, HELP],
+            "items": [HEADER, PARAMS, TAB_LINKS, OVERVIEW, SOURCES, HEALTH, ACTIVITY, DETECTIONS, COST, WORKSPACES, HELP],
             "fallbackResourceIds": ["__WORKSPACE_ID__"],
             "fromTemplateId": "sentinel-AbstractSecurity"}
 

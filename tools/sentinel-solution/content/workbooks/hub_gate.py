@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Live gate for abstract-sentinel.json: run every query tile and every query parameter against a real workspace.
 
-    python3 hub_gate.py --workspace <customerId GUID> [--days 7] [--out gate.json]
+    python3 hub_gate.py --workspace <customerId GUID> --workspace-resource <its resource id> \
+        [--compare-resource <another workspace's resource id> ...] [--days 7] [--out gate.json]
 
 Fails (exit 1) on any query error, and on any empty tile that is not in EXPECTED_EMPTY. A tile in EXPECTED_EMPTY may return
 nothing because nothing is the good outcome (no refused rows, no duplicates); its reason is printed with the result.
 The click-through parameters get a real value found in the workspace, so the drill-down grids are run too.
+Azure Resource Graph tiles run through `az graph query` on the workspace's subscription; the Compare workspaces tiles run
+over --workspace plus every --compare-resource, as the workbook does when several workspaces are picked.
 Needs `az login` with read access to the workspace. Reads only.
 """
 import argparse, base64, datetime as dt, json, re, subprocess, sys, time
@@ -24,6 +27,8 @@ EXPECTED_EMPTY = {
     "d-tune": "empty until someone closes an Abstract incident as a false or benign positive",
     "d-upstream": "empty until a route from the Abstract Findings source delivers findings to this workspace (none in the lab: "
                   "QA1 raises about 37 million findings a day, so an unfiltered route is not safe there)",
+    "h-split": "no Defender portal split rule writes to this workspace (h-routes lists no workspace transformation rule)",
+    "cw-errors": "no Data Collection Rule error on the Abstract stream in any picked workspace is the healthy result",
 }
 # Empty is accepted for these only when the probe, run over the same window, returns 0: the probe proves the reason.
 EXPECTED_EMPTY_IF = {
@@ -37,15 +42,33 @@ PROBES = {
 }
 
 
-def az_query(ws, q, days):
+def az_query(ws, q, days, more=()):
     t = time.time()
-    r = subprocess.run(["az", "monitor", "log-analytics", "query", "-w", ws, "--timespan", f"P{days}D", "--analytics-query", q, "-o", "json"],
-                       capture_output=True, text=True)
+    extra = ["--workspaces", *more] if more else []
+    r = subprocess.run(["az", "monitor", "log-analytics", "query", "-w", ws, *extra, "--timespan", f"P{days}D",
+                        "--analytics-query", q, "-o", "json"], capture_output=True, text=True)
     ms = int((time.time() - t) * 1000)
     if r.returncode:
         m = re.findall(r'"message": "([^"]+)"', r.stderr)
         return None, (m[-1] if m else r.stderr.strip()[-300:]), ms
     return json.loads(r.stdout), None, ms
+
+
+def arg_query(subscription, q):
+    t = time.time()
+    r = subprocess.run(["az", "graph", "query", "-q", q, "--subscriptions", subscription, "--first", "1000", "-o", "json"],
+                       capture_output=True, text=True)
+    ms = int((time.time() - t) * 1000)
+    if r.returncode:
+        m = re.findall(r'"message": "([^"]+)"', r.stderr)
+        return None, (m[-1] if m else r.stderr.strip()[-300:]), ms
+    return json.loads(r.stdout).get("data", []), None, ms
+
+
+def customer_id(resource_id):
+    r = subprocess.run(["az", "monitor", "log-analytics", "workspace", "show", "--ids", resource_id, "--query", "customerId", "-o", "tsv"],
+                       capture_output=True, text=True, check=True)
+    return r.stdout.strip()
 
 
 def price_rows():
@@ -84,14 +107,19 @@ def main():
     ap.add_argument("--days", type=int, default=7)
     ap.add_argument("--out")
     ap.add_argument("--table", help="run with the Table filter set to this one table (for example AbstractEventLogs_CL)")
+    ap.add_argument("--workspace-resource", required=True, help="the --workspace's resource id, for the Resource Graph tiles")
+    ap.add_argument("--compare-resource", action="append", default=[], help="another workspace for the Compare workspaces tiles")
     a = ap.parse_args()
+    subscription = a.workspace_resource.split("/")[2]
+    compare_ids = [customer_id(r) for r in a.compare_resource]
     global TABLE
     if a.table:
         TABLE = f"'{a.table}'"
     if a.table == "AbstractEventLogs_CL":
         EXPECTED_EMPTY["src-quality"] = "ASIM normalization does not apply to ACS rows kept in AbstractEventLogs_CL"
     wb = json.loads(WB.read_text())
-    values = {}
+    values = {"Workspace": a.workspace_resource,
+              "CompareWorkspaces": ",".join(f"'{r}'" for r in [a.workspace_resource, *a.compare_resource])}
     for name, tail in PROBES.items():
         q, _ = fill(hub.BASE + "\n| " + tail, {}, a.days)      # the same filters the tiles get
         rows, err, _ = az_query(a.workspace, q, a.days)
@@ -109,7 +137,12 @@ def main():
         if it.get("type") != 3:
             continue
         q, left = fill(c["query"], values, a.days)
-        rows, err, ms = az_query(a.workspace, q, a.days)
+        if c.get("queryType") == 1:
+            rows, err, ms = arg_query(subscription, q)
+        elif c.get("crossComponentResources") == ["{CompareWorkspaces}"]:
+            rows, err, ms = az_query(a.workspace, q, a.days, compare_ids)
+        else:
+            rows, err, ms = az_query(a.workspace, q, a.days)
         rec = {"name": it["name"], "title": c.get("title", ""), "viz": c.get("visualization"),
                "rows": None if rows is None else len(rows), "error": err or (f"unfilled tokens {left}" if left else None), "ms": ms,
                "sample": (rows or [])[:2]}
@@ -135,6 +168,8 @@ def main():
         else:
             status = f"{r['rows']} rows"
         print(f"{r['name']:22} {r.get('viz') or '':15} {r['ms']:6} ms  {status}")
+        if r["name"].startswith("cw-") and r.get("sample"):
+            r["workspaces_seen"] = sorted({str(x.get("Workspace ID")) for x in r["sample"] if x.get("Workspace ID")})
     print(f"\n{len(results)} queries, {len(failures)} failures; click-through values used: {values}")
     if a.out:
         Path(a.out).write_text(json.dumps({"workspace": a.workspace, "days": a.days, "values": values, "results": results,

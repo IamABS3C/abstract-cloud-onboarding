@@ -262,6 +262,14 @@
             "style": "link"
           },
           {
+            "id": "tab-workspaces",
+            "cellValue": "Tab",
+            "linkTarget": "parameter",
+            "linkLabel": "Compare workspaces",
+            "subTarget": "workspaces",
+            "style": "link"
+          },
+          {
             "id": "tab-help",
             "cellValue": "Tab",
             "linkTarget": "parameter",
@@ -1162,6 +1170,74 @@
             },
             "name": "h-duplicates",
             "customWidth": "50"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\n| where type =~ 'microsoft.insights/datacollectionrules'\n| mv-expand dest = properties.destinations.logAnalytics\n| where tolower(tostring(dest.workspaceResourceId)) == tolower('{Workspace}')\n| extend RuleKind = iff(isempty(tostring(kind)), 'Standard', tostring(kind)), Rule = name\n| mv-expand df = properties.dataFlows\n| extend Output = tostring(df.outputStream), Streams = strcat_array(df.streams, ', '), Transform = tostring(df.transformKql)\n| extend Table = iff(isnotempty(Output), replace_regex(Output, @'^(Custom|Microsoft)-', ''), replace_regex(Streams, @'^.*Microsoft-Table-', ''))\n| where Table in~ ('AbstractEventLogs_CL', 'AbstractLake_CL', 'ASimAuditEventLogs', 'ASimAuthenticationEventLogs', 'ASimDnsActivityLogs', 'ASimFileEventLogs', 'ASimNetworkSessionLogs', 'ASimProcessEventLogs', 'ASimRegistryEventLogs', 'ASimWebSessionLogs', 'ASimAlertEventLogs', 'ASimDhcpEventLogs', 'ASimUserManagementActivityLogs', 'OktaV2_CL', 'CrowdStrikeHostsV2_CL', 'CommonSecurityLog', 'Syslog', 'AWSCloudTrail') or Table endswith '_SPLT'\n| summarize Rules = make_set(Rule), Kinds = make_set(RuleKind), Dataflows = count(),\n            Transformed = countif(isnotempty(Transform) and Transform != 'source') by Table\n| extend RuleCount = array_length(Rules), Rules = strcat_array(Rules, ', '), Kinds = strcat_array(Kinds, ', ')\n| extend Check = iff(Kinds has 'WorkspaceTransforms' or RuleCount > 1,\n                     'More than one rule shapes this table: check their combined effect', 'One rule')\n| project Check, Table, Rules, Kinds, Dataflows, ['With a transformation'] = Transformed\n| order by Check asc, Table asc",
+              "size": 0,
+              "title": "Data collection rules that write to the Abstract tables in this workspace",
+              "noDataMessage": "No data collection rule in the selected subscriptions writes to an Abstract table in this workspace.",
+              "noDataMessageStyle": 3,
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscription}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Check",
+                    "formatter": 18,
+                    "formatOptions": {
+                      "thresholdsOptions": "icons",
+                      "thresholdsGrid": [
+                        {
+                          "operator": "==",
+                          "thresholdValue": "One rule",
+                          "representation": "success",
+                          "text": "{0}{1}"
+                        },
+                        {
+                          "operator": "Default",
+                          "representation": "2",
+                          "text": "{0}{1}"
+                        }
+                      ]
+                    }
+                  }
+                ],
+                "filter": true
+              }
+            },
+            "name": "h-routes",
+            "customWidth": "60"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "Usage\n| where DataType endswith '_SPLT'\n| summarize GB = round(sum(Quantity) / 1024, 3), LastSeen = max(TimeGenerated) by DataType\n| order by GB desc",
+              "size": 0,
+              "title": "Tables split by a Defender portal rule (_SPLT)",
+              "noDataMessage": "No split tables in this time range: no Defender portal split rule wrote to this workspace.",
+              "noDataMessageStyle": 3,
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{Workspace}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [],
+                "filter": true
+              }
+            },
+            "name": "h-split",
+            "customWidth": "40"
           }
         ]
       }
@@ -2246,6 +2322,231 @@
               "json": "Prices: Azure Retail Prices API, region eastus, retrieved __RETRIEVED__. Estimates change with your region, commitment tier and Microsoft's price list."
             },
             "name": "c-prices"
+          },
+          {
+            "type": 1,
+            "content": {
+              "json": "**Microsoft Sentinel data lake.** Analytics-tier data mirrored to the data lake with the same retention is not billed again. Onboarding to the data lake moves search jobs, Auxiliary logs (the Abstract lake table is one) and long-term retention onto data lake meters, which Microsoft says can raise costs. A query cannot see whether this workspace is onboarded, so check that in the Defender portal before comparing these figures with your bill. Sources: [data lake connectors](https://learn.microsoft.com/azure/sentinel/datalake/sentinel-lake-connectors), [data lake onboarding](https://learn.microsoft.com/azure/sentinel/datalake/sentinel-lake-onboarding).",
+              "style": "warning"
+            },
+            "name": "c-lake"
+          }
+        ]
+      }
+    },
+    {
+      "type": 12,
+      "name": "tab-workspaces",
+      "conditionalVisibility": {
+        "parameterName": "Tab",
+        "comparison": "isEqualTo",
+        "value": "workspaces"
+      },
+      "content": {
+        "version": "NotebookGroup/1.0",
+        "groupType": "editable",
+        "items": [
+          {
+            "type": 1,
+            "content": {
+              "json": "**Compare workspaces.** Pick several workspaces above this tab's tiles. These tiles read the Abstract tables directly rather than `ASim_AbstractEvent`, because Log Analytics refuses a query across workspaces that each define that function. The Vendor, Table and Abstract source filters do not apply here. *Workspace ID* is the workspace's customer ID; the first grid matches it to a name.",
+              "style": "info"
+            },
+            "name": "g-workspaces",
+            "conditionalVisibilities": [
+              {
+                "parameterName": "Tab",
+                "comparison": "isEqualTo",
+                "value": "workspaces"
+              },
+              {
+                "parameterName": "Guidance",
+                "comparison": "isEqualTo",
+                "value": "Yes"
+              }
+            ]
+          },
+          {
+            "type": 9,
+            "name": "cmp-params",
+            "content": {
+              "version": "KqlParameterItem/1.0",
+              "style": "pills",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "parameters": [
+                {
+                  "version": "KqlParameterItem/1.0",
+                  "name": "CompareWorkspaces",
+                  "label": "Workspaces to compare",
+                  "type": 5,
+                  "isRequired": true,
+                  "multiSelect": true,
+                  "quote": "'",
+                  "delimiter": ",",
+                  "description": "Workspaces to compare side by side. These tiles read the tables directly, so they work across workspaces.",
+                  "query": "where type =~ 'microsoft.operationalinsights/workspaces'\n| project id",
+                  "crossComponentResources": [
+                    "{Subscription}"
+                  ],
+                  "value": [
+                    "__WORKSPACE_ID__"
+                  ],
+                  "typeSettings": {
+                    "resourceTypeFilter": {
+                      "microsoft.operationalinsights/workspaces": true
+                    },
+                    "additionalResourceOptions": [],
+                    "showDefault": false
+                  },
+                  "queryType": 1,
+                  "resourceType": "microsoft.resourcegraph/resources"
+                }
+              ]
+            }
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "resources\n| where type =~ 'microsoft.operationalinsights/workspaces'\n| where id in~ ({CompareWorkspaces})\n| project Workspace = name, ['Workspace ID'] = tostring(properties.customerId), Region = location,\n          ['Pricing tier'] = tostring(properties.sku.name), ['Retention (days)'] = toint(properties.retentionInDays),\n          ['Dedicated cluster'] = iff(isnotempty(tostring(properties.features.clusterResourceId)), 'Linked', 'None'),\n          ['Resource group'] = resourceGroup",
+              "size": 0,
+              "title": "Workspaces picked",
+              "noDataMessage": "Pick at least one workspace above.",
+              "noDataMessageStyle": 3,
+              "queryType": 1,
+              "resourceType": "microsoft.resourcegraph/resources",
+              "crossComponentResources": [
+                "{Subscription}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [],
+                "filter": true
+              }
+            },
+            "name": "cw-list"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "union isfuzzy=true\n    (AbstractEventLogs_CL | project TimeGenerated, TenantId, Table = 'AbstractEventLogs_CL',\n        Source = strcat(tostring(column_ifexists('vendor', '')), ' / ', tostring(column_ifexists('product', '')))),\n    (union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs, ASimAlertEventLogs, ASimDhcpEventLogs, ASimUserManagementActivityLogs\n        | where isnotnull(AdditionalFields.AbstractEventId)\n        | project TimeGenerated, TenantId, Table = Type, Source = strcat(EventVendor, ' / ', EventProduct)),\n    (union isfuzzy=true CommonSecurityLog, Syslog\n        | where CollectorHostName == 'Abstract'\n        | project TimeGenerated, TenantId, Table = Type,\n            Source = iff(Type == 'Syslog', strcat('Syslog / ', ProcessName), strcat(DeviceVendor, ' / ', DeviceProduct)))\n| summarize Events = count(), Sources = dcount(Source), Tables = dcount(Table), LastEvent = max(TimeGenerated) by ['Workspace ID'] = TenantId\n| extend ['Minutes since last event'] = round((now() - LastEvent) / 1m, 0)\n| order by Events desc",
+              "size": 0,
+              "title": "Abstract events by workspace",
+              "noDataMessage": "No Abstract events in the picked workspaces in this time range.",
+              "noDataMessageStyle": 3,
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{CompareWorkspaces}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Events",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "pink"
+                    }
+                  }
+                ],
+                "filter": true
+              }
+            },
+            "name": "cw-summary"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "union isfuzzy=true\n    (AbstractEventLogs_CL | project TimeGenerated, TenantId, Table = 'AbstractEventLogs_CL',\n        Source = strcat(tostring(column_ifexists('vendor', '')), ' / ', tostring(column_ifexists('product', '')))),\n    (union isfuzzy=true ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs, ASimAlertEventLogs, ASimDhcpEventLogs, ASimUserManagementActivityLogs\n        | where isnotnull(AdditionalFields.AbstractEventId)\n        | project TimeGenerated, TenantId, Table = Type, Source = strcat(EventVendor, ' / ', EventProduct)),\n    (union isfuzzy=true CommonSecurityLog, Syslog\n        | where CollectorHostName == 'Abstract'\n        | project TimeGenerated, TenantId, Table = Type,\n            Source = iff(Type == 'Syslog', strcat('Syslog / ', ProcessName), strcat(DeviceVendor, ' / ', DeviceProduct)))\n| summarize Events = count(), LastEvent = max(TimeGenerated) by ['Workspace ID'] = TenantId, Table\n| order by ['Workspace ID'] asc, Events desc",
+              "size": 0,
+              "title": "Abstract events by workspace and table",
+              "noDataMessage": "No Abstract events in the picked workspaces in this time range.",
+              "noDataMessageStyle": 3,
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{CompareWorkspaces}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "Events",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "pink"
+                    }
+                  }
+                ],
+                "filter": true
+              }
+            },
+            "name": "cw-tables",
+            "customWidth": "60"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "Usage\n| where DataType in ('AbstractEventLogs_CL', 'AbstractLake_CL', 'ASimAuditEventLogs', 'ASimAuthenticationEventLogs', 'ASimDnsActivityLogs', 'ASimFileEventLogs', 'ASimNetworkSessionLogs', 'ASimProcessEventLogs', 'ASimRegistryEventLogs', 'ASimWebSessionLogs', 'ASimAlertEventLogs', 'ASimDhcpEventLogs', 'ASimUserManagementActivityLogs', 'OktaV2_CL', 'CrowdStrikeHostsV2_CL', 'CommonSecurityLog', 'Syslog', 'AWSCloudTrail') or DataType endswith '_SPLT'\n| summarize GB = round(sum(Quantity) / 1024, 3) by ['Workspace ID'] = TenantId, Table = DataType\n| order by GB desc",
+              "size": 0,
+              "title": "Billable GB in the Abstract tables, by workspace",
+              "noDataMessage": "No billable ingestion into the Abstract tables in this time range.",
+              "noDataMessageStyle": 3,
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{CompareWorkspaces}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [
+                  {
+                    "columnMatch": "GB",
+                    "formatter": 3,
+                    "formatOptions": {
+                      "min": 0,
+                      "palette": "yellow"
+                    }
+                  }
+                ],
+                "filter": true
+              }
+            },
+            "name": "cw-billable",
+            "customWidth": "40"
+          },
+          {
+            "type": 3,
+            "content": {
+              "version": "KqlItem/1.0",
+              "query": "union isfuzzy=true DCRLogErrors, (datatable(TimeGenerated:datetime, OperationName:string, InputStreamId:string, Message:string)[])\n| where InputStreamId has 'Abstract'\n| where isnotempty(OperationName)\n| summarize Rows = count(), Latest = max(TimeGenerated) by ['Workspace ID'] = TenantId, OperationName\n| order by Latest desc",
+              "size": 0,
+              "title": "Data Collection Rule errors on the Abstract stream, by workspace",
+              "noDataMessage": "No Data Collection Rule error on the Abstract stream in the picked workspaces in this time range.",
+              "noDataMessageStyle": 3,
+              "timeContextFromParameter": "TimeRange",
+              "queryType": 0,
+              "resourceType": "microsoft.operationalinsights/workspaces",
+              "crossComponentResources": [
+                "{CompareWorkspaces}"
+              ],
+              "visualization": "table",
+              "gridSettings": {
+                "formatters": [],
+                "filter": true
+              }
+            },
+            "name": "cw-errors"
           }
         ]
       }
@@ -2265,7 +2566,7 @@
           {
             "type": 1,
             "content": {
-              "json": "### How this workbook counts\n- Every event tile reads the **`ASim_AbstractEvent`** workspace function, which this solution installs. It returns each Abstract event once, wherever the deployment stored it, with Microsoft ASIM column names, plus `AbstractSourceTable` (the table) and `AbstractDataset` (the Abstract source).\n- The **Vendor**, **Table** and **Abstract source** filters apply to every event tile. The cost tiles read the `Usage` table, which has no vendor.\n- **Click a row** in a grid to open its events below the grid. Clear it by clicking the row again.\n- A tile with nothing to show says why, in place of a chart.\n- **One workspace at a time.** Log Analytics refuses a query across two workspaces that both define `ASim_AbstractEvent`, so pick each workspace in turn.\n\n### Reuse the same data in Logs and hunting\n```kusto\n// Every Abstract event in the last day, by source\nASim_AbstractEvent\n| where TimeGenerated > ago(1d)\n| summarize Events = count() by EventVendor, EventProduct, AbstractSourceTable\n```\n```kusto\n// Failed sign-ins by user, across every source Abstract delivers\nASim_AbstractEvent\n| where TimeGenerated > ago(1d)\n| where EventResult =~ 'Failure' and isnotempty(ActorUsername)\n| summarize Failures = count(), Sources = make_set(EventProduct) by ActorUsername\n| order by Failures desc\n```\n```kusto\n// One Abstract event in full, by its id\nASim_AbstractEvent\n| where AbstractEventId == '<id from any grid>'\n| project TimeGenerated, AbstractSourceTable, AbstractEvent\n```\n\n### What is measured and what is estimated\n- Counts, delays, coverage percentages and aggregation are measured from the stored events.\n- Dollar figures are estimates at Azure list price for East US; they cover ingestion only.\n\n### Help\nQuestions or help: email support@abstract.security or use https://www.abstract.security/contact-us."
+              "json": "### How this workbook counts\n- Every event tile reads the **`ASim_AbstractEvent`** workspace function, which this solution installs. It returns each Abstract event once, wherever the deployment stored it, with Microsoft ASIM column names, plus `AbstractSourceTable` (the table) and `AbstractDataset` (the Abstract source).\n- The **Vendor**, **Table** and **Abstract source** filters apply to every event tile. The cost tiles read the `Usage` table, which has no vendor.\n- **Click a row** in a grid to open its events below the grid. Clear it by clicking the row again.\n- A tile with nothing to show says why, in place of a chart.\n- **One workspace at a time.** Log Analytics refuses a query across two workspaces that both define `ASim_AbstractEvent`, so pick each workspace in turn. The **Compare workspaces** tab reads the tables directly and takes several at once.\n\n### Reuse the same data in Logs and hunting\n```kusto\n// Every Abstract event in the last day, by source\nASim_AbstractEvent\n| where TimeGenerated > ago(1d)\n| summarize Events = count() by EventVendor, EventProduct, AbstractSourceTable\n```\n```kusto\n// Failed sign-ins by user, across every source Abstract delivers\nASim_AbstractEvent\n| where TimeGenerated > ago(1d)\n| where EventResult =~ 'Failure' and isnotempty(ActorUsername)\n| summarize Failures = count(), Sources = make_set(EventProduct) by ActorUsername\n| order by Failures desc\n```\n```kusto\n// One Abstract event in full, by its id\nASim_AbstractEvent\n| where AbstractEventId == '<id from any grid>'\n| project TimeGenerated, AbstractSourceTable, AbstractEvent\n```\n\n### What is measured and what is estimated\n- Counts, delays, coverage percentages and aggregation are measured from the stored events.\n- Dollar figures are estimates at Azure list price for East US; they cover ingestion only.\n\n### Help\nQuestions or help: email support@abstract.security or use https://www.abstract.security/contact-us."
             },
             "name": "help-text"
           }

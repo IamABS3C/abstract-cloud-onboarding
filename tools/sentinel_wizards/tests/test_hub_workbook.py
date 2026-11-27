@@ -47,11 +47,21 @@ def test_every_tile_says_what_an_empty_result_means():
     assert {t["content"]["noDataMessageStyle"] for t in TILES} == {3}, "neutral style: an empty result is not an error"
 
 
+ARG_TILES = {t["name"] for t in TILES if t["content"].get("queryType") == 1}
+COMPARE = {t["name"] for t in TILES if t["content"]["crossComponentResources"] == ["{CompareWorkspaces}"]}
+
+
 def test_event_tiles_read_the_shared_function_and_follow_the_workspace_filter():
+    assert ARG_TILES == {"h-routes", "cw-list"} and COMPARE == {"cw-summary", "cw-tables", "cw-billable", "cw-errors"}
     for t in TILES:
         c = t["content"]
-        assert c["crossComponentResources"] == ["{Workspace}"], t["name"]
+        if t["name"] in ARG_TILES:        # Resource Graph: resources in the picked subscriptions, no time range
+            assert c["crossComponentResources"] == ["{Subscription}"] and "timeContextFromParameter" not in c, t["name"]
+            continue
         assert c["timeContextFromParameter"] == "TimeRange", t["name"]
+        if t["name"] in COMPARE:
+            continue
+        assert c["crossComponentResources"] == ["{Workspace}"], t["name"]
         if t["name"] not in DIRECT:
             assert "ASim_AbstractEvent" in c["query"] or "Usage" in c["query"] or "SecurityIncident" in c["query"], t["name"]
 
@@ -62,6 +72,25 @@ def test_workspace_is_single_select_because_the_function_cannot_span_workspaces(
     ws = next(p for p in params if p["name"] == "Workspace")
     assert ws["multiSelect"] is False and ws["value"] == "__WORKSPACE_ID__"
     assert "One workspace at a time" in ws["description"]
+
+
+def test_compare_tab_reads_tables_directly_across_the_picked_workspaces():
+    # Measured 2026-11-26: a query over several workspaces that each define ASim_AbstractEvent fails (FunctionNameError).
+    tab = next(it for it in WB["items"] if it.get("name") == "tab-workspaces")
+    tiles = [it for it in walk(tab["content"]["items"]) if it.get("type") == 3]
+    assert {t["name"] for t in tiles} == COMPARE | {"cw-list"}
+    for t in tiles:
+        assert "ASim_AbstractEvent" not in t["content"]["query"], t["name"]
+    param = next(p for it in tab["content"]["items"] if it.get("type") == 9 for p in it["content"]["parameters"])
+    assert param["name"] == "CompareWorkspaces" and param["multiSelect"] is True and param["value"] == ["__WORKSPACE_ID__"]
+    assert "id in~ ({CompareWorkspaces})" in next(t for t in tiles if t["name"] == "cw-list")["content"]["query"]
+
+
+def test_routing_check_reads_the_rules_that_write_to_this_workspace():
+    q = next(t for t in TILES if t["name"] == "h-routes")["content"]["query"]
+    assert "tolower('{Workspace}')" in q and "WorkspaceTransforms" in q and "_SPLT" in q
+    for table in ("AbstractEventLogs_CL", "ASimAuthenticationEventLogs", "CommonSecurityLog", "OktaV2_CL"):
+        assert f"'{table}'" in q, table
 
 
 def test_filters_apply_to_every_function_tile():
@@ -102,12 +131,12 @@ def test_tabs_and_groups_match():
     groups = [it for it in WB["items"] if it.get("type") == 12]
     assert [g["conditionalVisibility"]["value"] for g in groups] == keys
     assert [l["linkLabel"] for l in links] == ["Overview", "Sources & coverage", "Data health", "Security activity",
-                                               "Detections & response", "Cost & volume", "How to use"]
+                                               "Detections & response", "Cost & volume", "Compare workspaces", "How to use"]
 
 
 def test_no_python_placeholder_or_retired_wording_reaches_the_workbook():
     text = json.dumps(WB)
-    assert not re.search(r"\{(BASE|FAILED|AUTH|ADMIN|NET|REAL_USER|LOCATABLE|USAGE|PRICES)\}", text)
+    assert not re.search(r"\{(BASE|FAILED|AUTH|ADMIN|NET|REAL_USER|LOCATABLE|USAGE|PRICES|TABLES_IN|DIRECT_ROWS|DCR_ERRORS)\}", text)
     lowered = text.lower()
     for banned in ("astro", "reduction", "savings", "better together", "dedupe at work", "pipeline reduction"):
         assert banned not in lowered, banned
