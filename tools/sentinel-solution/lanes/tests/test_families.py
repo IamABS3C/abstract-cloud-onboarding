@@ -6,7 +6,6 @@ tools/templates/armeval.py, which reproduces the lab's stored rule exactly (test
 import hashlib
 import itertools
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -135,8 +134,12 @@ def test_generator_fails_the_build_over_a_limit():
     found = dcr_model.problems(CATALOG + [huge], ORDER + ["huge"], ROUTES, SCHEMA)
     assert any("characters after precedence splicing" in p for p in found), found
     assert dcr_model.problems(CATALOG, ORDER, ROUTES, SCHEMA) == []
-    gen = subprocess.run([sys.executable, str(HERE / "scripts" / "gen_lanes.py"), "--check"], capture_output=True, text=True)
-    assert gen.returncode == 0, gen.stderr
+    # gen_lanes.main() exits 1 on whatever limit_problems returns; call it directly, so the test needs no network.
+    import gen_lanes
+    lanes = json.loads((SOLUTION / "content" / "native-lanes.generated.json").read_text())["lanes"]
+    assert gen_lanes.limit_problems(lanes) == []
+    assert gen_lanes.limit_problems(lanes + [dict(lane, name="unlisted", option="unlisted")]) == \
+        ["lanes missing from content/lane-precedence.json: ['unlisted']"]
 
 
 def record(old_template_path):

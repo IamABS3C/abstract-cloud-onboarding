@@ -74,8 +74,9 @@ What Microsoft's own content does with these rows (evidence 111, measured 18:14Z
   IpAddress 22/22 logons, NewProcessName 28/28 and CommandLine 24/28 process starts.
 - crowdstrike-fdr: 77 rows in ASimAuthenticationEventLogs and 12 in ASimProcessEventLogs, vendor CrowdStrike, product Falcon
   Data Replicator. Built-in _Im_Authentication reads all 77 and _Im_ProcessEvent all 12; _Im_ProcessCreate reads none of
-  them (it returned only SecurityEvent rows; measured, cause not investigated). ASimDataTester reports no error-level
-  finding for either table (it reads ASimTester.csv from master, which is not pinned). Microsoft's process transform sets
+  them: over 30 days it reads no ASimProcessEventLogs row at all, Abstract's own ASIM process rows included (evidence
+  115). ASimDataTester reports no error-level finding for either table, and its schema did load: with every level kept
+  it returns info and warning rows (evidence 115; it reads ASimTester.csv from master, which is not pinned). Microsoft's process transform sets
   TargetProcessName and ActingProcessName only for ProcessInjection, so they are empty on these 12 ProcessRollup2 rows;
   TargetProcessCommandLine and TargetProcessId are filled 12/12. SrcIpAddr is empty on all 77 logons (the captures carry
   the device address, aip, which the transform writes to DvcIpAddr).
