@@ -182,7 +182,7 @@ def test_no_inventory_area_or_file_disappears():
 
 def test_kit_1_3_areas_never_let_an_empty_file_stand_for_none():
     # A zero is a claim: each 1.3 file writes a State row (none / not enabled / not readable) when a read finds nothing.
-    assert "$KitVersion = '1.3.0" in PS1
+    assert "$KitVersion = '1.3.1" in PS1
     for area, csv in AREAS_1_3.items():
         b = _area_block(area)
         assert b, f'{area}: no Invoke-Area block'

@@ -1,6 +1,6 @@
 // =====================================================================================
 // Sentinel inventory kit: standalone queries (read-only)
-// Version 1.3.0, 2026-11-27 (first written 2026-10-25). Same KQL as Get-SentinelInventory.ps1 with Days=30, DeviceDays=1.
+// Version 1.3.1, 2026-11-27 (first written 2026-10-25). Same KQL as Get-SentinelInventory.ps1 with Days=30, DeviceDays=1.
 //
 // How to use:
 //   Log Analytics queries: Microsoft Sentinel > Logs (or the workspace > Logs). Paste ONE block,
@@ -358,7 +358,7 @@ resources
 // let base = <Table>
 // | where TimeGenerated between (startofday(ago(1d)) .. startofday(now()))
 // | summarize Events = count(), BillableGB = sumif(_BilledSize, tostring(_IsBillable) =~ "true") / 1e9, TotalGB = sum(_BilledSize) / 1e9
-//             by Value1 = tostring(<Column1>), Value2 = tostring(<Column2>);
+//             by Value1 = tostring(column_ifexists('<Column1>', '')), Value2 = tostring(column_ifexists('<Column2>', ''));
 // let total = toscalar(base | summarize sum(TotalGB));
 // base
 // | top 50 by TotalGB desc
