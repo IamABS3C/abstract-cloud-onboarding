@@ -742,6 +742,7 @@ outputs:
 - rbacAssigned
 - dataFlowCount
 - nativeVendorTables
+- laneDataCollectionRules
 - discoveryReportBlobUrl
 - contentTemplateCount
 - abstractDestination

@@ -155,6 +155,7 @@ Ingestion into AbstractEventLogs_CL is charged at its plan (Analytics by default
 - `rbacAssigned`
 - `dataFlowCount`
 - `nativeVendorTables`
+- `laneDataCollectionRules`
 - `discoveryReportBlobUrl`
 - `contentTemplateCount`
 - `abstractDestination`
