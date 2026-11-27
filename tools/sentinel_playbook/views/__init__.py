@@ -35,10 +35,15 @@ def data_uri(path: Path, mime: str) -> str:
     return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode("ascii")
 
 
-def load_lanes() -> dict[str, str]:
-    """Lane name -> the Data Collection Rule output stream it writes, from the solution's lane files."""
-    lanes = {l["name"]: l["outputStream"] for l in json.loads((CONTENT / "native-lanes.generated.json").read_text())["lanes"]}
-    lanes.update({v["name"]: v["outputStream"] for v in json.loads((CONTENT / "native-vendors.json").read_text())["vendors"]})
+def load_lanes() -> dict[str, dict]:
+    """Lane name -> {outputStream, family, familyOnly, option} from the solution's lane files: the stream the lane writes,
+    its lane family (a family in laneFamilies gets its own Data Collection Rule), whether it runs only on that family's
+    rule, and the nativeVendors name that turns it on. app.js computes the main rule and each family rule from it, as
+    main.bicep does."""
+    rows = json.loads((CONTENT / "native-vendors.json").read_text())["vendors"] + \
+        json.loads((CONTENT / "native-lanes.generated.json").read_text())["lanes"]
+    lanes = {l["name"]: {"outputStream": l["outputStream"], "family": l.get("family", "main"),
+                         "familyOnly": bool(l.get("familyOnly")), "option": l.get("option", l["name"])} for l in rows}
     return dict(sorted(lanes.items()))
 
 

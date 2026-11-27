@@ -1,0 +1,51 @@
+Data Collection Rules read back with az after deployment j2-families-2 (evidence 99), 2026-11-27, against what
+tools/templates/armeval.py computes from azuredeploy.json and lab-families.parameters.json. Limits: 20 dataflows, 15,360 characters.
+
+abstract-dcr  immutableId dcr-1fb66e6e85a24c0fb9dab053624adf0c  dataflows 13  stored == computed: True  endpoint abstract-dce: True
+   12191  Custom-AbstractEventLogs_CL
+    6363  Microsoft-ASimAuditEventLogs
+    4319  Microsoft-ASimAuthenticationEventLogs
+    4815  Microsoft-ASimDnsActivityLogs
+    4837  Microsoft-ASimFileEventLogs
+    5291  Microsoft-ASimNetworkSessionLogs
+    5302  Microsoft-ASimProcessEventLogs
+    4295  Microsoft-ASimRegistryEventLogs
+    4809  Microsoft-ASimWebSessionLogs
+   12018  Custom-AbstractLake_CL
+    2377  Microsoft-ASimAlertEventLogs
+    2104  Microsoft-ASimDhcpEventLogs
+    3598  Microsoft-ASimUserManagementActivityLogs
+
+abstract-dcr-csl  immutableId dcr-8731627b646f4a778cb900a9762a07f3  dataflows 3  stored == computed: True  endpoint abstract-dce: True
+   10209  Microsoft-CommonSecurityLog
+    3653  Microsoft-CommonSecurityLog
+    2887  Microsoft-CommonSecurityLog
+
+abstract-dcr-syslog  immutableId dcr-cafa534cc4974d33a559a5026d4b8978  dataflows 2  stored == computed: True  endpoint abstract-dce: True
+    3004  Microsoft-Syslog
+    3733  Microsoft-Syslog
+
+abstract-dcr-windows  immutableId dcr-901e1dbf20d54bf6aded274282960e64  dataflows 1  stored == computed: True  endpoint abstract-dce: True
+   10253  Microsoft-SecurityEvent
+
+abstract-dcr-cloud  immutableId dcr-2a5ab1dc0ad2462bb8fb1ae161a13be4  dataflows 2  stored == computed: True  endpoint abstract-dce: True
+    3673  Microsoft-AWSCloudTrail
+    7407  Microsoft-AWSVPCFlow
+
+abstract-dcr-endpoint  immutableId dcr-89b7d43988924b388a88bf087d225efc  dataflows 10  stored == computed: True  endpoint abstract-dce: True
+    8781  Custom-CrowdStrikeHostsV2_CL
+   13937  Microsoft-ASimAuditEventLogs
+   13237  Microsoft-ASimFileEventLogs
+   12746  Microsoft-ASimNetworkSessionLogs
+   11274  Microsoft-ASimProcessEventLogs
+   10057  Microsoft-ASimAuthenticationEventLogs
+   10090  Microsoft-ASimDnsActivityLogs
+    8731  Microsoft-ASimRegistryEventLogs
+    8398  Microsoft-ASimUserManagementActivityLogs
+    6142  Custom-AbstractEventLogs_CL
+
+abstract-dcr-saas  immutableId dcr-6fadf5de15ec4f979a9e415e73a031ba  dataflows 4  stored == computed: True  endpoint abstract-dce: True
+    4504  Custom-OktaV2_CL
+    5556  Custom-CiscoUmbrellaWebTraffic_CL
+    2199  Custom-CiscoUmbrellaDNS_CL
+    4373  Custom-CiscoUmbrellaCloudFirewall_CL

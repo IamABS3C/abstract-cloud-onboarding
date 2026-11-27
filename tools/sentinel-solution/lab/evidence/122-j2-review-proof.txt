@@ -1,0 +1,41 @@
+PR #76 review fixes, lab proof, 2026-11-27, workspace 568ef2d8. Rules from deploy.sh --yes (evidence 117), read back
+equal to the committed template (evidence 120). Records posted straight to each family rule about 20 minutes after the
+last deployment, every row matched to the record it came from (prove_lanes.py).
+
+rule abstract-dcr-windows, run j2rwin2114 sent 2026-11-27T21:14:47.483Z:
+  windows          sent  63, refused 0, landed: SecurityEvent 57; none 6
+                   expected: SecurityEvent 57 (49 Event XML + 8 in an OpenTelemetry body); 6 structured OpenTelemetry records taken by no lane
+                   provenance: QA1 capture (simulation corpus qa1/, event.original as QA1 stored it)
+  windows-1102     sent   1, refused 0, landed: SecurityEvent 1; none 0
+                   expected: SecurityEvent 1
+                   provenance: Microsoft Learn documented sample, not a capture (envelope: vendor, product and type only)
+  events in more than one table: []; DCRLogErrors at the end of the count: []
+
+rule abstract-dcr-saas, run j2rsaa2114 sent 2026-11-27T21:15:07.690Z:
+  okta-system-log  sent   1, refused 0, landed: OktaV2_CL 1; none 0
+                   expected: OktaV2_CL 1
+                   provenance: simulation corpus (QA1 managed parser over captured samples)
+  umbrella         sent  10, refused 0, landed: CiscoUmbrellaCloudFirewall_CL 3, CiscoUmbrellaDNS_CL 4, CiscoUmbrellaWebTraffic_CL 3; none 0
+                   expected: CiscoUmbrellaWebTraffic_CL 3, CiscoUmbrellaDNS_CL 4, CiscoUmbrellaCloudFirewall_CL 3
+                   provenance: simulation corpus (QA1 managed parser over captured samples)
+  events in more than one table: []; DCRLogErrors at the end of the count: []
+
+Findings fixed and where each is proven:
+1. Playbook drift check (CI, tools/sentinel_playbook): app.js computes the main rule and each family rule from the lane
+   catalog (family, familyOnly, option) as main.bicep does. Offline: node --test tools/sentinel_playbook/tests,
+   drift_check_reproduces_the_lab_dcr and the new drift_check_splits_lanes_by_family pass.
+2. Family rule name collision: 116 (deploy.sh refuses, exit 3, before the preview and before the deployment, while an
+   untagged rule named abstract-dcr-saas exists; that rule is untouched afterwards), 117 (after it is removed: first
+   deployment creates abstract-dcr-windows and abstract-dcr-saas with tags abstract-lane-family and abstract-main-rule;
+   a second deploy.sh --yes over them is allowed and succeeds). The portal form's check is tested offline only (it is in
+   createUiDefinition.json for every family; not exercised in a live portal).
+3. Windows 1102: the lane selects on the Security channel. Microsoft's documented 1102 sample (no capture exists) lands in
+   SecurityEvent (above), and Microsoft's rule "NRT Security Event log cleared" run unchanged returns it with Account
+   CONTOSO\dadmin (121). The 57 captured Security events still land, the same as before (121: 4624 13, 4625 9, 4672 7,
+   4688 28).
+4. Umbrella RFC 4180 quotes: the tokenizer is extract_all of RFC 4180 quoted fields plus replace of "" by ", because
+   transformations have no parse_csv (Microsoft Learn, "Supported KQL features in Azure Monitor transformations", read
+   2026-11-28). In Log Analytics' KQL engine it reads RFC 4180's own example "aaa","b""bb","ccc" as 3 fields with b"bb
+   (120). The 10 captured Umbrella records land as before (above), and Microsoft's Cisco_Umbrella parser reads all 10 (121).
+   No captured Umbrella record holds a doubled quote, so that case is proven by the engine query and the unit test
+   (tests/test_lanes.py), not by a landed row.

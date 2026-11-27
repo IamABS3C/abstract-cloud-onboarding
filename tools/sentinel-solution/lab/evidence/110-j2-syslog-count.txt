@@ -1,0 +1,45 @@
+[ 0 min] found 114/114 events
+{
+ "run": "j2sys21741",
+ "sent_at": "2026-11-27T17:41:07.622Z",
+ "workspace": "568ef2d8-31d8-40b8-b671-be68e48d5369",
+ "sources": {
+  "syslog-appliances": {
+   "sent": 114,
+   "landed": {
+    "Syslog": 114
+   },
+   "none": 0,
+   "refused": 0,
+   "by_token": {
+    "bind": {
+     "Syslog": 34
+    },
+    "sophos": {
+     "Syslog": 40
+    },
+    "veeam": {
+     "Syslog": 40
+    }
+   },
+   "categories": {
+    "network": 73,
+    "intrusion_detection": 2,
+    "other": 37,
+    "process": 2
+   },
+   "provenance": [
+    "org-repo sample_data through the repo parser (provenance unverified)",
+    "simulation corpus (QA1 managed parser over captured samples)"
+   ],
+   "retimed": {}
+  }
+ },
+ "unkeyed_rows_in_window": {
+  "Syslog": 114,
+  "OktaV2_CL rows with no EventOriginalUid": 0
+ },
+ "syslog_rows_in_window": 114,
+ "dcr_log_errors_since_send": [],
+ "multi": []
+}

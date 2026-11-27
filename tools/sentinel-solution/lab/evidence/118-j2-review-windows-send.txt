@@ -1,0 +1,4 @@
+run=j2rwin2114 sent_at=2026-11-27T21:14:47.483Z events=64
+  batch 0: 50 events, HTTP 204
+  batch 1: 14 events, HTTP 204
+per source sent: {"windows": 63, "windows-1102": 1} refused: 0

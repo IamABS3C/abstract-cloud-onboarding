@@ -1,0 +1,19 @@
+Controls for two readings in evidence 111, run 2026-11-27 after the cleanup (the rows stay in the tables).
+
+ASimDataTester (ASIM/dev/ASimTester/Testers/ASimDataTester.yaml at 3aadb1e4e; it reads ASimTester.csv from master, not
+pinned) with every result level kept, over the FDR rows:
+  authentication: [{"level": "(2)", "n": "108"}]                  info findings only
+  process:        [{"level": "(2)", "n": "115"}, {"level": "(1)", "n": "5"}]   info and warning findings, no error
+So its schema lists loaded, and the empty error-level result in 111 is a real "no error", not a failed lookup.
+
+_Im_ProcessCreate (built-in, unchanged) over 30 days, by source table:
+  [{"EventProduct": "Security Events", "Type": "SecurityEvent", "n": "28"}]
+ASimProcessEventLogs over the same 30 days holds 230 Falcon Data Replicator rows and 875 Windows rows (Abstract's own ASIM
+process route). So in this workspace _Im_ProcessCreate reads none of ASimProcessEventLogs, Abstract-routed or FDR alike;
+_Im_ProcessEvent does read it (111). Content that calls _Im_ProcessCreate does not see process rows written to the ASim
+table by any route (measured here; why the built-in parser leaves the table out was not investigated).
+
+The lab ran the committed template: tools/templates/armdiff.py finds the template deployment j2-families-3 used identical to
+the committed azuredeploy.json, and cleanup_families.sh redeployed that template with the old parameters
+(lab-merged.parameters.json, no laneFamilies): the main rule came back string-identical to evidence 96 (evidence 114), a
+live check of the no-family compatibility test.

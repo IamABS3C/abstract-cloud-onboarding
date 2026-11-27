@@ -232,6 +232,19 @@ VENDOR_SOLUTIONS = {
     "csl-acs": {"label": "Cisco ASA, FortiGate and F5 ASM", "solution": "Common Event Format", "contentId": "azuresentinel.azure-sentinel-solution-commoneventformat"},
     "syslog": {"label": "Syslog (Linux, Nutanix, Infoblox)", "solution": "Syslog", "contentId": "azuresentinel.azure-sentinel-solution-syslog"},
     "aws-cloudtrail": {"label": "AWS CloudTrail", "solution": "Amazon Web Services", "contentId": "azuresentinel.azure-sentinel-solution-amazonwebservices"},
+    # Lanes added with lane families (2026-11-27). contentIds read from the lab workspace's contentProductPackages the same
+    # day; Cisco Umbrella and AWS VPC Flow Logs have no Content hub package there, so the form shows no install status.
+    "windows-securityevent": {"label": "Windows Security events", "solution": "Windows Security Events",
+                              "contentId": "azuresentinel.azure-sentinel-solution-securityevents"},
+    "crowdstrike-fdr": {"label": "CrowdStrike FDR (8 ASim tables)", "solution": "CrowdStrike Falcon Endpoint Protection",
+                        "contentId": "azuresentinel.azure-sentinel-solution-crowdstrikefalconep",
+                        "tables": "ASimAuthenticationEventLogs, ASimProcessEventLogs and 6 more ASim tables"},
+    "aws-vpcflow": {"label": "AWS VPC Flow Logs", "solution": "AWS VPC Flow Logs", "contentId": ""},
+    "zscaler-nss-web": {"label": "Zscaler NSS web logs", "solution": "Zscaler Internet Access CCF", "contentId": "zscaler.zscaler_zia"},
+    "syslog-appliances": {"label": "Syslog (ISC BIND, Sophos XG, Veeam)", "solution": "ISC Bind, Sophos XG Firewall, Veeam App",
+                          "contentId": "azuresentinel.azure-sentinel-solution-iscbind"},
+    "cisco-umbrella": {"label": "Cisco Umbrella (web, DNS, firewall)", "solution": "CiscoUmbrella", "contentId": "",
+                       "tables": "CiscoUmbrellaWebTraffic_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaCloudFirewall_CL"},
     "asim-alert": {"label": "ASIM Alert (Abstract findings)", "solution": "", "contentId": ""},
     "asim-dhcp": {"label": "ASIM DHCP", "solution": "", "contentId": ""},
     "asim-user-management": {"label": "ASIM User Management", "solution": "", "contentId": ""},
@@ -321,7 +334,7 @@ def build() -> tuple[list, list, dict, str]:
     vendors = json.loads(VENDORS.read_text())["vendors"] + json.loads((SOLUTION / "content" / "native-lanes.generated.json").read_text())["lanes"]
     missing = sorted(set(r["name"] for r in routes) ^ set(ASIM_TEXT))
     assert not missing, f"ASIM_TEXT is out of step with the generated routes: {missing}"
-    unknown = sorted(set(v["name"] for v in vendors) - set(VENDOR_SOLUTIONS))
+    unknown = sorted(set(v.get("option", v["name"]) for v in vendors) - set(VENDOR_SOLUTIONS))
     assert not unknown, f"VENDOR_SOLUTIONS lacks {unknown}"
 
     # -------------------------------------------------------------------------------------------- Basics
@@ -460,7 +473,8 @@ def build() -> tuple[list, list, dict, str]:
         "concat('resources | where subscriptionId =~ \"', @SUB@, '\" and resourceGroup =~ \"', @RGNAME@, '\" and type in~ (\"microsoft.insights/datacollectionendpoints\", "
         "\"microsoft.insights/datacollectionrules\") | project name, location, dcKind = iff(type =~ "
         "\"microsoft.insights/datacollectionendpoints\", \"dce\", \"dcr\"), isAbstract = iff(isnotnull(properties.streamDeclarations[\"Custom-AbstractEventLogs_CL\"]), \"yes\", \"no\"), "
-        "flows = coalesce(array_length(properties.dataFlows), 0) | order by name asc')"
+        "flows = coalesce(array_length(properties.dataFlows), 0), laneFamily = tostring(tags[\"abstract-lane-family\"]), "
+        "mainRule = tostring(tags[\"abstract-main-rule\"]) | order by name asc')"
     )
     dc_rows = "coalesce(steps('collection').dcApi.data, parse('[]'))"
     dces = f"filter({dc_rows}, (r) => equals(r.dcKind, 'dce'))"
@@ -663,17 +677,33 @@ def build() -> tuple[list, list, dict, str]:
     pkgs = "coalesce(steps('vendors').pkgApi.value, parse('[]'))"
     vendor_values = []
     vendor_status = []
+    seen_options = set()
+    families = json.loads((SOLUTION / "content" / "native-lanes.generated.json").read_text())["families"]
     for v in vendors:
-        meta = VENDOR_SOLUTIONS[v["name"]]
-        if not meta["contentId"]:      # An ASIM schema: Microsoft's table and parsers are built in, there is no solution to read.
+        option = v.get("option", v["name"])
+        if option in seen_options:     # one option, several dataflows (for example the CrowdStrike FDR ASim tables)
+            continue
+        seen_options.add(option)
+        meta = VENDOR_SOLUTIONS[option]
+        v = dict(v, name=option)
+        if not meta["solution"]:       # An ASIM schema: Microsoft's table and parsers are built in, there is no solution to read.
             vendor_values.append({"label": f"{meta['label']}: {v['outputStream'].split('-', 1)[1]}", "value": v["name"],
                                   "description": f"Writes {v['outputStream'].split('-', 1)[1]}, read by Microsoft's built-in ASIM parser."})
             continue
-        table = v["table"]["name"] if "table" in v else v["outputStream"].split("-", 1)[1]
+        table = meta.get("tables") or (v["table"]["name"] if "table" in v else v["outputStream"].split("-", 1)[1])
+        note = ""
+        if v.get("family", "main") != "main":
+            note += f" Lane family {v['family']}" + (": needs that family in Lane families." if v.get("familyOnly") else ".")
+        if v.get("optIn"):
+            note += f" Opt-in: {v['optIn']}"
+        if v.get("default") is False:
+            note += " Not a default: pick it only if you use its table."
         vendor_values.append({"label": f"{meta['label']}: {table}", "value": v["name"],
                               "description": f"Fills {table}, the table Microsoft's {meta['solution']} solution reads"
-                                             + (", with Microsoft's own connector transformation." if v.get("provenance", {}).get("kind") == "microsoft"
-                                                or v["name"] == "okta" else ".")})
+                                             + (", with Microsoft's own connector transformation." if str(v.get("provenance", {}).get("kind", "")).startswith("microsoft")
+                                                or v["name"] == "okta" else ".") + note})
+        if not meta["contentId"] or meta.get("tables"):
+            continue                   # no Content hub package to look up, or several tables: no live status line
         pkg = SAFE(f"first(filter({pkgs}, (p) => equals(p.properties.contentId, '{meta['contentId']}')))")
         tget = ws_get(f"/tables/{table}?api-version=2022-10-01")
         vendor_status += [
@@ -685,6 +715,18 @@ def build() -> tuple[list, list, dict, str]:
                  f"concat('installed, version ', {pkg}.properties.version, '.')))]",
                  visible=f"[not({IS_NEW_WS})]"),
         ]
+    collision = {}
+    for fam in [f for f in families if f != "main"]:
+        opts = sorted({v.get("option", v["name"]) for v in vendors if v.get("family") == fam})
+        if not opts:
+            continue
+        derived = f"toLower(concat({dcr_name}, '-{fam}'))"
+        chosen = f"greater(length(filter(coalesce(steps('vendors').nativeVendors, parse('[]')), (v) => contains(parse('{json.dumps(opts)}'), v))), 0)"
+        foreign = (f"not(empty(filter({dcrs}, (r) => and(equals(toLower(r.name), {derived}), "
+                   f"not(and(equals(coalesce(r.laneFamily, ''), '{fam}'), equals(toLower(coalesce(r.mainRule, '')), toLower({dcr_name}))))))))")
+        collision[fam] = f"and(contains(coalesce(steps('vendors').laneFamilies, parse('[]')), '{fam}'), {chosen}, {foreign})"
+    collision_any = "or(" + ", ".join(collision.values()) + ")" if len(collision) > 1 else next(iter(collision.values()))
+    collision_names = "concat(" + ", ".join(f"if({c}, concat({dcr_name}, '-{f} '), '')" for f, c in collision.items()) + ")"
     vendors_step = [
         info("vendorInfo",
              "For each entry selected, the rule also writes the matching Abstract events into a Microsoft table: the "
@@ -698,12 +740,37 @@ def build() -> tuple[list, list, dict, str]:
              "vendor's table; install the vendor's solution from Content hub afterwards.", visible=f"[{IS_NEW_WS}]"),
         dropdown("nativeVendors", "Vendor tables",
                  "What: the vendors whose own Sentinel table this rule also fills. When: pick a vendor whose Microsoft "
-                 "solution you use, or plan to. Consequence: one dataflow per vendor, and each event lands in exactly one "
-                 "vendor table: when several selected vendors match it, the first in this order takes it: "
-                 f"{', '.join(json.loads((SOLUTION / 'content' / 'lane-precedence.json').read_text())['order'])}. "
+                 "solution you use, or plan to. Consequence: one dataflow per lane (CrowdStrike FDR has nine), and each event "
+                 "lands in exactly one table of the rule it is sent to: when several selected vendors on one rule match it, the "
+                 "first in this order takes it: "
+                 f"{', '.join(dict.fromkeys(next((v.get('option', v['name']) for v in vendors if v['name'] == n), n) for n in json.loads((SOLUTION / 'content' / 'lane-precedence.json').read_text())['order']))}. "
                  "With store-once on (One copy, and Store each vendor event once), AbstractEventLogs_CL keeps only the "
                  "events no vendor table, ASIM route or lake table takes; with it off, it also keeps every vendor event.",
                  vendor_values, default=[], multiselect=True, required=False),
+        dropdown("laneFamilies", "Lane families with their own rule",
+                 "What: the lane families that get a Data Collection Rule of their own, on the same endpoint: "
+                 + "; ".join(f"{f} ({d.split('(')[1].rstrip(').') if '(' in d else d.rstrip('.')})" for f, d in families.items() if f != "main")
+                 + ". When: list a family to free the main rule's 20 dataflows and 15,360-character transformations, and for "
+                 "every lane marked as needing its family. Consequence: each family rule is a separate Abstract Sentinel "
+                 "destination (deployment output laneDataCollectionRules), and Abstract must send that family's sources to it: a "
+                 "family rule keeps only what its lanes select. Empty keeps every lane on the main rule, as before. Portal: "
+                 "Monitor > Data Collection Rules.",
+                 [{"label": f, "value": f, "description": d} for f, d in families.items() if f != "main"],
+                 default=[], multiselect=True, required=False),
+        # A family rule is named <main rule>-<family>, and Azure replaces a rule that already has that name. Each family the
+        # choices would create a rule for is checked against the rules in this resource group: a rule of that name is
+        # accepted only when it carries this deployment's tags (made by an earlier run). Unrolled per family, so no lambda
+        # sits inside another (nested lambdas are not measured in the portal).
+        info("familyRuleCollision",
+             f"[concat('A Data Collection Rule named like a lane family rule this deployment would create is already in this "
+             f"resource group and was not made by this deployment: ', {collision_names}, '. Deploying would replace its streams, "
+             f"destinations and dataflows. Rename or remove that rule, choose another rule name on the Data collection tab, or "
+             f"leave the family out.')]", icon="Error", visible=f"[{collision_any}]"),
+        blocker("familyRuleCollisionBlock", "Family rule name in use",
+                "What: a lane family rule this deployment would create has the name of a Data Collection Rule it did not make. "
+                "When: shown only then. Consequence: deploying would replace that rule's streams, destinations and dataflows, "
+                "so the form stops here. Portal: Monitor > Settings > Data Collection Rules.",
+                f"[{collision_any}]"),
         textbox("oktaDomain", "Okta domain",
                 "What: your Okta org domain, written to the DomainName column of OktaV2_CL as Microsoft's own Okta connector does. "
                 "When: set it when Okta is selected; empty leaves the column empty. Consequence: Microsoft's Okta content does not "
@@ -799,7 +866,10 @@ def build() -> tuple[list, list, dict, str]:
     # Store-once: the catch-all dataflow then drops what the ASIM routes take, `| where not((_sel_...` (data plane main.bicep).
     d_once = (f"and({d_asim}, not(empty(filter({flows}, (f) => and(equals(coalesce(f.outputStream, ''), "
               f"'Custom-AbstractEventLogs_CL'), contains(coalesce(f.transformKql, ''), 'where not((_sel_'))))))")
-    order = json.loads((SOLUTION / "content" / "lane-precedence.json").read_text())["order"]
+    # Only lanes that can run on the main rule: the existing rule read here is the main one, and a lane that runs only on
+    # a family rule (familyOnly) is never in it.
+    main_capable = {v["name"] for v in vendors if not v.get("familyOnly")}
+    order = [n for n in json.loads((SOLUTION / "content" / "lane-precedence.json").read_text())["order"] if n in main_capable]
     stream_of = {v["name"]: v["outputStream"] for v in vendors}
 
     def lane_on(name: str) -> str:
@@ -1115,11 +1185,21 @@ def build() -> tuple[list, list, dict, str]:
     cats_other = "filter(split(replace(coalesce(steps('lake').lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c)))"
     lake_cats = (f"parse(if(empty({cats_other}), string({cats_sel}), if(empty({cats_sel}), string({cats_other}), "
                  f"replace(concat(string({cats_sel}), string({cats_other})), '][', ','))))")
+    sel = "coalesce(steps('vendors').nativeVendors, parse('[]'))"
+    fams_sel = "coalesce(steps('vendors').laneFamilies, parse('[]'))"
+    on_main = "0"
+    for fam in families:
+        opts = sorted({v.get("option", v["name"]) for v in vendors if v.get("family", "main") == fam})
+        if not opts:
+            continue
+        n = f"length(filter({sel}, (v) => contains(parse('{json.dumps(opts)}'), v)))"
+        on_main = f"add({on_main}, {n if fam == 'main' else f"if(contains({fams_sel}, '{fam}'), 0, {n})"})"
     flows = (f"add(add(add(1, if(steps('asim').enableAsim, length(coalesce(steps('asim').asimSchemas, parse('[]'))), 0)), "
-             f"if(and({lake_on}, not(empty({lake_cats}))), 1, 0)), length(coalesce(steps('vendors').nativeVendors, parse('[]'))))")
-    vendors_step.append(info("budget", f"[concat('This configuration gives the Data Collection Rule ', string({flows}), "
+             f"if(and({lake_on}, not(empty({lake_cats}))), 1, 0)), {on_main})")
+    vendors_step.append(info("budget", f"[concat('This configuration gives the main Data Collection Rule ', string({flows}), "
                                        f"' of the 20 dataflows Azure allows: 1 for AbstractEventLogs_CL, one per ASIM schema, one "
-                                       f"for the lake and one per vendor.')]"))
+                                       f"for the lake and one per vendor lane that stays on the main rule. A lane whose family is in "
+                                       f"Lane families runs on the rule of that family instead.')]"))
 
     steps = [
         {"name": "app", "label": "Abstract app", "elements": app},
@@ -1163,6 +1243,7 @@ def build() -> tuple[list, list, dict, str]:
         "lakeCategories": f"[if({lake_on}, {lake_cats}, parse('[]'))]",
         "lakeRetentionDays": "[coalesce(steps('lake').lakeRetentionDays, 365)]",
         "oktaDomain": "[coalesce(steps('vendors').oktaDomain, '')]",
+        "laneFamilies": f"[if({DP_ON}, coalesce(steps('vendors').laneFamilies, parse('[]')), parse('[]'))]",
         "deployDataConnectors": "[steps('content').deployDataConnectors]",
         "deployParsers": "[steps('content').deployParsers]",
         "deployAnalyticsRules": "[steps('content').deployAnalyticsRules]",

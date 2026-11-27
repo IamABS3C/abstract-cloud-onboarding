@@ -1,0 +1,19 @@
+abstract-dcr-csl: role assignment removed
+abstract-dcr-csl: deleted
+abstract-dcr-syslog: role assignment removed
+abstract-dcr-syslog: deleted
+abstract-dcr-windows: role assignment removed
+abstract-dcr-windows: deleted
+abstract-dcr-cloud: role assignment removed
+abstract-dcr-cloud: deleted
+abstract-dcr-endpoint: role assignment removed
+abstract-dcr-endpoint: deleted
+abstract-dcr-saas: role assignment removed
+abstract-dcr-saas: deleted
+CiscoUmbrellaWebTraffic_CL: deleted
+CiscoUmbrellaDNS_CL: deleted
+CiscoUmbrellaCloudFirewall_CL: deleted
+{
+  "mainDataflows": 19,
+  "state": "Succeeded"
+}

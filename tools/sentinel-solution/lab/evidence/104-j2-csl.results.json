@@ -1,0 +1,37 @@
+{
+ "run": "j2csl1713",
+ "sent_at": "2026-11-27T17:13:50.088Z",
+ "workspace": "568ef2d8-31d8-40b8-b671-be68e48d5369",
+ "sources": {
+  "zscaler-web": {
+   "sent": 1,
+   "landed": {
+    "CommonSecurityLog": 1
+   },
+   "none": 0,
+   "refused": 0,
+   "by_token": {
+    "zsweb": {
+     "CommonSecurityLog": 1
+    }
+   },
+   "categories": {
+    "web": 1
+   },
+   "provenance": [
+    "simulation corpus (QA1 managed parser over captured samples)"
+   ],
+   "retimed": {}
+  }
+ },
+ "unkeyed_rows_in_window": {
+  "Syslog": 114,
+  "AWSCloudTrail": 28,
+  "CommonSecurityLog": 1,
+  "OktaV2_CL": 1,
+  "OktaV2_CL rows with no EventOriginalUid": 0
+ },
+ "syslog_rows_in_window": 114,
+ "dcr_log_errors_since_send": [],
+ "multi": []
+}

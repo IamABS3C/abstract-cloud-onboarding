@@ -1,0 +1,19 @@
+abstract-dcr-csl: not present
+abstract-dcr-syslog: not present
+abstract-dcr-windows: role assignment removed
+abstract-dcr-windows: deleted
+abstract-dcr-cloud: not present
+abstract-dcr-endpoint: not present
+abstract-dcr-saas: role assignment removed
+abstract-dcr-saas: deleted
+CiscoUmbrellaWebTraffic_CL: deleted
+CiscoUmbrellaDNS_CL: deleted
+CiscoUmbrellaCloudFirewall_CL: deleted
+{
+  "mainDataflows": 19,
+  "state": "Succeeded"
+}
+
+abstract-dcr after the cleanup: 19 dataflows, every one string-identical to evidence 96 (the J0 rule): True; immutableId kept: True
+Data Collection Rules in the resource group: ['abstract-dcr']
+CiscoUmbrella* tables left: []

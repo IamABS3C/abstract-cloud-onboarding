@@ -1,0 +1,90 @@
+J2 lab proof, 2026-11-27, workspace 568ef2d8, rules from deployment j2-families-2 (evidence 99, 100).
+Each set was posted by prove_lanes.py straight to its family's rule (run_send.py --dcr abstract-dcr-<family>) about 20
+minutes after the deployment finished; every row is matched to the record it came from (prove_lanes.py KEYED), never
+counted by window. 'none' means the record reached no table, which for a family rule means the rule's lanes did not
+select it: the rule has no catch-all. One table per event is claimed within the rule each event was sent to.
+
+rule abstract-dcr-endpoint, run j2end1713 sent 2026-11-27T17:13:34.750Z:
+  fdr                sent 100, refused 0, landed: ASimAuthenticationEventLogs 77, ASimProcessEventLogs 12, AbstractEventLogs_CL 11; none 0
+                     expected: ASimAuthenticationEventLogs 77, ASimProcessEventLogs 12, AbstractEventLogs_CL 11 (no ASim schema)
+                     provenance: QA1 capture (simulation corpus qa1/, event.original as QA1 stored it); retimed: {'fdr-timestamp': 92}
+  events in more than one table: []
+  DCRLogErrors since the send (read at the end of the count): []
+
+rule abstract-dcr-windows, run j2win1713 sent 2026-11-27T17:13:39.151Z:
+  windows            sent  63, refused 0, landed: SecurityEvent 57; none 6
+                     expected: SecurityEvent 57 (49 Event XML + 8 XML in an OpenTelemetry body); 6 structured OpenTelemetry records taken by no lane
+                     provenance: QA1 capture (simulation corpus qa1/, event.original as QA1 stored it); retimed: {'windows-SystemTime': 57}
+  events in more than one table: []
+  DCRLogErrors since the send (read at the end of the count): []
+
+rule abstract-dcr-cloud, run j2clo1713 sent 2026-11-27T17:13:44.750Z:
+  cloudtrail         sent  28, refused 0, landed: AWSCloudTrail 28; none 0
+                     expected: AWSCloudTrail 28
+                     provenance: simulation corpus (QA1 managed parser over captured samples); retimed: {'cloudtrail-eventTime': 28}
+  vpcflow            sent  19, refused 0, landed: AWSVPCFlow 16; none 3
+                     expected: AWSVPCFlow 16; 3 Transit Gateway records taken by no lane
+                     provenance: simulation corpus (QA1 managed parser over captured samples); retimed: {'vpcflow-start-end': 16}
+  events in more than one table: []
+  DCRLogErrors since the send (read at the end of the count): []
+
+rule abstract-dcr-csl, run j2csl1713 sent 2026-11-27T17:13:50.088Z:
+  zscaler-web        sent   1, refused 0, landed: CommonSecurityLog 1; none 0
+                     expected: CommonSecurityLog 1
+                     provenance: simulation corpus (QA1 managed parser over captured samples); retimed: {}
+  events in more than one table: []
+  DCRLogErrors since the send (read at the end of the count): []
+
+rule abstract-dcr-syslog, run j2sys1713 sent 2026-11-27T17:13:53.777Z:
+  syslog-appliances  sent 114, refused 0, landed: Syslog 114; none 0
+                     expected: Syslog 114 (34 BIND + 40 Sophos XG + 40 Veeam B&R)
+                     provenance: org-repo sample_data through the repo parser (provenance unverified); simulation corpus (QA1 managed parser over captured samples); retimed: {}
+  events in more than one table: []
+  DCRLogErrors since the send (read at the end of the count): []
+
+rule abstract-dcr-saas, run j2saa1713 sent 2026-11-27T17:13:58.372Z:
+  okta-system-log    sent   1, refused 0, landed: OktaV2_CL 1; none 0
+                     expected: OktaV2_CL 1
+                     provenance: simulation corpus (QA1 managed parser over captured samples); retimed: {'okta-published': 1}
+  umbrella           sent  10, refused 0, landed: CiscoUmbrellaCloudFirewall_CL 3, CiscoUmbrellaDNS_CL 4, CiscoUmbrellaWebTraffic_CL 3; none 0
+                     expected: CiscoUmbrellaWebTraffic_CL 3, CiscoUmbrellaDNS_CL 4, CiscoUmbrellaCloudFirewall_CL 3
+                     provenance: simulation corpus (QA1 managed parser over captured samples); retimed: {'umbrella-timestamp': 10}
+  events in more than one table: []
+  DCRLogErrors since the send (read at the end of the count): []
+
+Syslog appliances, second run. The first run's rows had HostName '<14>' and no Facility or SeverityLevel for the Veeam
+lines (they put an ISO time in front of <PRI>); the lane got its own transform (kql/SyslogAppliances.kql), redeployed
+(evidence 109, finished 17:20:33Z) and the same 114 records were sent again 20.6 minutes later:
+  run j2sys21741 sent 2026-11-27T17:41:07.622Z: landed {'Syslog': 114}, none 0, refused 0; in more than one table: []
+
+Endpoint, counting note: the FDR captures repeat two ids across event types (one id on 7 CommandHistory events and 1
+ProcessRollup2). The first count keyed every FDR event by id and gave the ASim row to a CommandHistory event (evidence
+101-...-attempt1: 99 of 100, one event in two tables). The key now covers only events Microsoft routes to an ASim table
+(prove_lanes.py FDR_ASIM_NAMES); the recount over the same rows gives 100 of 100, none in two tables.
+
+Microsoft's content, ASimDataTester, row quality and DCRLogErrors: evidence 111-j2-verify.txt (verify_j2.py).
+Key overlap against Microsoft's input columns and the position checks: evidence 107-j2-key-overlap.txt.
+
+What Microsoft's own content does with these rows (evidence 111, measured 18:14Z, content at Azure-Sentinel 3aadb1e4e unchanged):
+- windows-securityevent: 57 SecurityEvent rows (4624 13, 4625 9, 4672 7, 4688 28). Built-in _Im_Authentication reads 22 of the
+  22 logons (13 success, 9 failure; vendor Microsoft, product Security Events) and _Im_ProcessCreate all 28 process starts.
+  The rules "SecurityEvent - Multiple authentication failures followed by a success" and "Excessive Windows Logon Failures"
+  run unchanged and return 0, as the captures predict: no 4624 shares an account, address and computer with the 8 failures,
+  and 9 failures is under the 50-event floor. Row quality: Computer 57/57, Account 53/57, EventData 54/57, LogonType and
+  IpAddress 22/22 logons, NewProcessName 28/28 and CommandLine 24/28 process starts.
+- crowdstrike-fdr: 77 rows in ASimAuthenticationEventLogs and 12 in ASimProcessEventLogs, vendor CrowdStrike, product Falcon
+  Data Replicator. Built-in _Im_Authentication reads all 77 and _Im_ProcessEvent all 12; _Im_ProcessCreate reads none of
+  them: over 30 days it reads no ASimProcessEventLogs row at all, Abstract's own ASIM process rows included (evidence
+  115). ASimDataTester reports no error-level finding for either table, and its schema did load: with every level kept
+  it returns info and warning rows (evidence 115; it reads ASimTester.csv from master, which is not pinned). Microsoft's process transform sets
+  TargetProcessName and ActingProcessName only for ProcessInjection, so they are empty on these 12 ProcessRollup2 rows;
+  TargetProcessCommandLine and TargetProcessId are filled 12/12. SrcIpAddr is empty on all 77 logons (the captures carry
+  the device address, aip, which the transform writes to DvcIpAddr).
+- aws-vpcflow: 16 AWSVPCFlow rows (15 OK, 1 NODATA with no addresses, as captured); built-in _Im_NetworkSession reads the 15
+  with addresses (vendor AWS, product VPC; 13 Deny, 2 Allow).
+- zscaler-nss-web: built-in _Im_WebSession reads the row as vendor Zscaler, product ZIA Proxy.
+- cisco-umbrella: Microsoft's Cisco_Umbrella parser reads all 10 (4 dnslogs, 3 cloudfirewalllogs, 3 proxylogs).
+- syslog-appliances (second run): Microsoft's ISCBind parser returns 3 (the captures hold 2 query lines and 1 cache line);
+  Veeam_GetSecurityEvents returns 5 (5 of the 40 Veeam lines carry an instanceId in its list); SophosXGFirewall returns 0,
+  as expected from its own filter: it keeps Facility local0 from host names the customer edits into it, and these Sophos
+  lines carry <30> (daemon). So Sophos XG lands in Syslog correctly but Microsoft's parser needs local0 and its host list.

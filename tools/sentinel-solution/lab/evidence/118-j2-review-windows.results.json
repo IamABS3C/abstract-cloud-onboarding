@@ -1,0 +1,60 @@
+{
+ "run": "j2rwin2114",
+ "sent_at": "2026-11-27T21:14:47.483Z",
+ "workspace": "568ef2d8-31d8-40b8-b671-be68e48d5369",
+ "sources": {
+  "windows": {
+   "sent": 63,
+   "landed": {
+    "SecurityEvent": 57
+   },
+   "none": 6,
+   "refused": 0,
+   "by_token": {
+    "win": {
+     "SecurityEvent": 57
+    }
+   },
+   "categories": {
+    "authentication": 9,
+    "host": 25,
+    "process": 29
+   },
+   "provenance": [
+    "QA1 capture (simulation corpus qa1/, event.original as QA1 stored it)"
+   ],
+   "retimed": {
+    "windows-SystemTime": 57
+   }
+  },
+  "windows-1102": {
+   "sent": 1,
+   "landed": {
+    "SecurityEvent": 1
+   },
+   "none": 0,
+   "refused": 0,
+   "by_token": {
+    "w1102": {
+     "SecurityEvent": 1
+    }
+   },
+   "categories": {
+    "None": 1
+   },
+   "provenance": [
+    "Microsoft Learn documented sample, not a capture (envelope: vendor, product and type only)"
+   ],
+   "retimed": {
+    "windows-SystemTime": 1
+   }
+  }
+ },
+ "unkeyed_rows_in_window": {
+  "OktaV2_CL": 1,
+  "OktaV2_CL rows with no EventOriginalUid": 0
+ },
+ "syslog_rows_in_window": 0,
+ "dcr_log_errors_since_send": [],
+ "multi": []
+}

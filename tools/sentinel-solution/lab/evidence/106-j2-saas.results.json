@@ -1,0 +1,67 @@
+{
+ "run": "j2saa1713",
+ "sent_at": "2026-11-27T17:13:58.372Z",
+ "workspace": "568ef2d8-31d8-40b8-b671-be68e48d5369",
+ "sources": {
+  "okta-system-log": {
+   "sent": 1,
+   "landed": {
+    "OktaV2_CL": 1
+   },
+   "none": 0,
+   "refused": 0,
+   "by_token": {
+    "oktasys": {
+     "OktaV2_CL": 1
+    }
+   },
+   "categories": {
+    "process": 1
+   },
+   "provenance": [
+    "simulation corpus (QA1 managed parser over captured samples)"
+   ],
+   "retimed": {
+    "okta-published": 1
+   }
+  },
+  "umbrella": {
+   "sent": 10,
+   "landed": {
+    "CiscoUmbrellaWebTraffic_CL": 3,
+    "CiscoUmbrellaDNS_CL": 4,
+    "CiscoUmbrellaCloudFirewall_CL": 3
+   },
+   "none": 0,
+   "refused": 0,
+   "by_token": {
+    "umb": {
+     "CiscoUmbrellaWebTraffic_CL": 3,
+     "CiscoUmbrellaDNS_CL": 4,
+     "CiscoUmbrellaCloudFirewall_CL": 3
+    }
+   },
+   "categories": {
+    "threat": 3,
+    "web": 2,
+    "network": 5
+   },
+   "provenance": [
+    "simulation corpus (QA1 managed parser over captured samples)"
+   ],
+   "retimed": {
+    "umbrella-timestamp": 10
+   }
+  }
+ },
+ "unkeyed_rows_in_window": {
+  "CommonSecurityLog": 1,
+  "AWSCloudTrail": 28,
+  "Syslog": 114,
+  "OktaV2_CL": 1,
+  "OktaV2_CL rows with no EventOriginalUid": 0
+ },
+ "syslog_rows_in_window": 114,
+ "dcr_log_errors_since_send": [],
+ "multi": []
+}

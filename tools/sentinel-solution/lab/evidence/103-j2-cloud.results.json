@@ -1,0 +1,63 @@
+{
+ "run": "j2clo1713",
+ "sent_at": "2026-11-27T17:13:44.750Z",
+ "workspace": "568ef2d8-31d8-40b8-b671-be68e48d5369",
+ "sources": {
+  "cloudtrail": {
+   "sent": 28,
+   "landed": {
+    "AWSCloudTrail": 28
+   },
+   "none": 0,
+   "refused": 0,
+   "by_token": {
+    "ct": {
+     "AWSCloudTrail": 28
+    }
+   },
+   "categories": {
+    "None": 23,
+    "iam": 4,
+    "authentication": 1
+   },
+   "provenance": [
+    "simulation corpus (QA1 managed parser over captured samples)"
+   ],
+   "retimed": {
+    "cloudtrail-eventTime": 28
+   }
+  },
+  "vpcflow": {
+   "sent": 19,
+   "landed": {
+    "AWSVPCFlow": 16
+   },
+   "none": 3,
+   "refused": 0,
+   "by_token": {
+    "vpc": {
+     "AWSVPCFlow": 16
+    }
+   },
+   "categories": {
+    "network": 19
+   },
+   "provenance": [
+    "simulation corpus (QA1 managed parser over captured samples)"
+   ],
+   "retimed": {
+    "vpcflow-start-end": 16
+   }
+  }
+ },
+ "unkeyed_rows_in_window": {
+  "Syslog": 114,
+  "OktaV2_CL": 1,
+  "AWSCloudTrail": 28,
+  "CommonSecurityLog": 1,
+  "OktaV2_CL rows with no EventOriginalUid": 0
+ },
+ "syslog_rows_in_window": 114,
+ "dcr_log_errors_since_send": [],
+ "multi": []
+}

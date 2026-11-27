@@ -1,0 +1,32 @@
+az deployment group what-if on the lab (abstract-sentinel-solution-lab), parameters lab-merged.parameters.json plus deployContent=false
+(laneFamilies not set), 2026-11-27, against the rule the J0 deployment left (evidence 96).
+J0 template = commit e7eebec; J1 template = branch sentinel-lane-families working tree, the azuredeploy.json committed with it.
+
+resource                                                                    J0 template  J1 template  same
+Microsoft.Authorization/roleAssignments/42d3b2f4-dabf-5791-8836-e5069c14fb2 NoChange     NoChange     True
+Microsoft.Insights/dataCollectionEndpoints/abstract-dce                     Modify       Modify       True
+Microsoft.Insights/dataCollectionRules/abstract-dcr                         NoChange     NoChange     True
+Microsoft.Insights/diagnosticSettings/abstract-dcr-errors                   Modify       Modify       True
+Microsoft.Insights/workbooks/4759fee6-18c1-56d9-b7a9-67fdfdefc86e           Ignore       Ignore       True
+Microsoft.Insights/workbooks/83705bce-b38e-55c3-abae-da45f59e01ab           Ignore       Ignore       True
+Microsoft.Insights/workbooks/b8e8a8ea-915a-5986-93df-bb7a8e01238f           Ignore       Ignore       True
+Microsoft.Logic/workflows/Abstract-Enrich-Incident                          Ignore       Ignore       True
+Microsoft.Logic/workflows/Abstract-Tune-At-Source                           Ignore       Ignore       True
+Microsoft.Logic/workflows/Abstract-Verdict                                  Ignore       Ignore       True
+Microsoft.ManagedIdentity/userAssignedIdentities/abstract-sentinel-discover Ignore       Ignore       True
+Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2    NoChange     NoChange     True
+Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/ta Modify       Modify       True
+Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/ta Modify       Modify       True
+Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/ta Modify       Modify       True
+Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/ta Modify       Modify       True
+Microsoft.OperationsManagement/solutions/SecurityInsights(abstract-sentinel Ignore       Ignore       True
+Microsoft.Resources/deploymentScripts/sentinel-discovery-inventory-dd7lpzsm Ignore       Ignore       True
+Microsoft.Resources/deploymentScripts/sentinel-discovery-report-dd7lpzsmnbn Ignore       Ignore       True
+Microsoft.SecurityInsights/onboardingStates/default                         NoChange     NoChange     True
+Microsoft.Storage/storageAccounts/absdiscrdkarswaom2d2                      Ignore       Ignore       True
+Microsoft.Web/connections/azuresentinel-Abstract-Enrich-Incident            Ignore       Ignore       True
+Microsoft.Web/connections/azuresentinel-Abstract-Tune-At-Source             Ignore       Ignore       True
+Microsoft.Web/connections/azuresentinel-Abstract-Verdict                    Ignore       Ignore       True
+
+abstract-dcr under the J1 template: NoChange ; dataflows in the what-if payload: 19
+Data Collection Rules in the J1 what-if: ['abstract-dcr'] (no family rule, because laneFamilies is empty).

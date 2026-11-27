@@ -66,44 +66,30 @@ def main():
         check(f"no GitHub or IamABS3C reference in {f.name} except the hosted mark", count == 0,
               f"count={count}, hosted marks={len(hosted.findall(text))}")
 
-    # 2. dataflows
+    # 2. dataflows, per rule: the main rule and one rule per lane family (laneFamilies), each at its worst case, computed
+    # exactly by lanes/scripts/dcr_model.py (checked against the compiled template by lanes/tests/test_families.py).
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "lanes" / "scripts"))
+    import dcr_model
     asim = json.loads(ASIM.read_text())["routes"]
     vendors = json.loads(VENDORS.read_text())["vendors"] + json.loads(LANES.read_text())["lanes"]
-    worst = 1 + len(asim) + 1 + len(vendors)
-    check(f"worst-case DCR dataflows <= {DCR_FLOW_LIMIT}", worst <= DCR_FLOW_LIMIT,
-          f"1 catch-all + {len(asim)} ASIM + 1 lake + {len(vendors)} vendor = {worst}")
-    longest = max([(len(r["transformKql"]), r["name"]) for r in asim + vendors])
-    check(f"every route transformKql <= {TRANSFORM_LIMIT} chars", longest[0] <= TRANSFORM_LIMIT,
-          f"longest {longest[1]} = {longest[0]}")
-    # With every lane on, the ASIM routes and the catch-all splice in `not(<every lane's selectKql>)`.
-    spliced = " or ".join(f"({v['selectKql']})" for v in vendors)
-    worst_route = max(len(r["transformKql"]) for r in asim) + len(spliced) + 32
-    check(f"longest ASIM route with every lane excluded <= {TRANSFORM_LIMIT} chars", worst_route <= TRANSFORM_LIMIT, f"{worst_route}")
-    # The catch-all carries the generated schema transform, every ASIM selection, the lake flag and the lane selection once
-    # (as _lane). Measured: 17,525 characters when the lane selection was spliced twice, refused by Azure preflight.
-    modules = HERE.parent / "_modules" / "sentinel"
-    schema_t = json.loads((modules / "sentinel-destination.schema.json").read_text()).get("transformKql", "")
-    catch_all = (len(schema_t) + sum(len(r["selectionKql"]) for r in asim) + len(spliced)
-                 + sum(len(c) + 2 for r in asim for c in [r["selectedFlag"]] + r["tempColumns"]) + 2 * sum(len(r["selectedFlag"]) + 4 for r in asim) + 600)
-    check(f"catch-all transform with every route and lane on, estimated <= {TRANSFORM_LIMIT} chars", catch_all <= TRANSFORM_LIMIT, f"{catch_all}")
+    cat, order_, routes_, schema_ = dcr_model.load()
+    for rule, (count, lengths) in dcr_model.worst_cases(cat, order_, routes_, schema_).items():
+        longest = max(lengths)
+        check(f"{rule} rule worst case: at most {DCR_FLOW_LIMIT} dataflows, every transformation at most {TRANSFORM_LIMIT} characters",
+              count <= DCR_FLOW_LIMIT and longest[0] <= TRANSFORM_LIMIT, f"{count} dataflows, longest {longest[1]} = {longest[0]}")
+    check("every catalog lane names a family the template knows", all(v.get("family") in
+          ("main", "csl", "syslog", "windows", "cloud", "endpoint", "saas") for v in vendors), str({v["name"]: v.get("family") for v in vendors}))
     bicep = (HERE / "main.bicep").read_text()
     # Lane precedence: each lane takes only what no earlier enabled lane takes, so an event lands in one lane table.
     order = json.loads((HERE / "content" / "lane-precedence.json").read_text())["order"]
     check("lane-precedence.json lists every catalog lane exactly once", sorted(order) == sorted(v["name"] for v in vendors)
           and len(order) == len(set(order)), f"order={order}")
-    check("main.bicep orders the lanes by lane-precedence.json and excludes earlier lanes from later ones",
-          "loadJsonContent('content/lane-precedence.json').order" in bicep and "take(enabledNative, i)" in bicep)
-    by_name = {v["name"]: v for v in vendors}
-    effective = []
-    for i, name in enumerate(order):
-        v = by_name[name]
-        earlier = " or ".join(f"({by_name[n]['selectKql']})" for n in order[:i])
-        t = v["transformKql"] if not earlier else v["transformKql"].replace(
-            f"| where {v['selectKql']}\n", f"| where ({v['selectKql']}) and not({earlier})\n")
-        effective.append((len(t), name))
-    worst_lane = max(effective)
-    check(f"every lane transformKql with every earlier lane excluded <= {TRANSFORM_LIMIT} chars", worst_lane[0] <= TRANSFORM_LIMIT,
-          f"longest {worst_lane[1]} = {worst_lane[0]}")
+    check("main.bicep orders the lanes by lane-precedence.json and excludes earlier lanes from later ones, on every rule",
+          "loadJsonContent('content/lane-precedence.json').order" in bicep and "take(mainNative, i)" in bicep and "take(plan.lanes, i)" in bicep)
+    check("main.bicep gives each lane family in laneFamilies its own rule (family-dcr.bicep) and outputs it",
+          "param laneFamilies array = []" in bicep and "module familyDcr 'family-dcr.bicep'" in bicep and "output laneDataCollectionRules array" in bicep
+          and (HERE / "family-dcr.bicep").is_file())
+    # Each lane minus the earlier lanes of its own rule: covered exactly by the per-rule worst cases above (dcr_model.py).
     # The ASIM exclusion is the lane's own selection: if they drift, events are lost or stored twice.
     for v in vendors:
         check(f"{v['name']}: selectKql is the lane's own where clause",
@@ -120,9 +106,9 @@ def main():
     nv = main_t["parameters"]["nativeVendors"]
     desc = nv.get("metadata", {}).get("description", "")
     # No allowedValues: with an empty default the portal form marks the field required. Unknown names fail in bicep instead.
-    check("nativeVendors has no allowedValues, names every catalog vendor, and rejects unknown names",
-          "allowedValues" not in nv and all(v["name"] in desc for v in vendors) and "unknownVendors" in bicep and "nativeVendors has unsupported values" in bicep,
-          f"vendors={[v['name'] for v in vendors]}")
+    check("nativeVendors has no allowedValues, names every catalog option, and rejects unknown names",
+          "allowedValues" not in nv and all(v.get("option", v["name"]) in desc for v in vendors) and "unknownVendors" in bicep
+          and "nativeVendors has unsupported values" in bicep, f"options={sorted({v.get('option', v['name']) for v in vendors})}")
 
     # The parser is filled in from what the deployment stored; every placeholder must be substituted.
     kql = (HERE / "content" / "parsers" / "ASim_AbstractEvent.kql").read_text()

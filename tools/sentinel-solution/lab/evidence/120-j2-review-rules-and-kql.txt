@@ -1,0 +1,8 @@
+Rules read back after the review deploys (evidence 117) against tools/templates/armeval.py over the committed template:
+  abstract-dcr: 18 dataflows, stored == computed: True, longest 14324 characters
+  abstract-dcr-windows: 1 dataflows, stored == computed: True, longest 10441 characters
+  abstract-dcr-saas: 4 dataflows, stored == computed: True, longest 6118 characters
+
+The quoted-field tokenizer in Log Analytics' own KQL engine (a print query; no row is written), on RFC 4180 section 2.7's example:
+  query: print line = '"aaa","b""bb","ccc"' | extend f = extract_all(@'"((?:[^"]|"")*)"', line) | extend second = replace(@'""', @'"', tostring(f[1])), n = array_length(f)
+  result: [{"f": "[\"aaa\",\"b\\\"\\\"bb\",\"ccc\"]", "line": "\"aaa\",\"b\"\"bb\",\"ccc\"", "n": "3", "second": "b\"bb"}]

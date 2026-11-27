@@ -1,0 +1,4 @@
+run=j2end1713 sent_at=2026-11-27T17:13:34.750Z events=100
+  batch 0: 50 events, HTTP 204
+  batch 1: 50 events, HTTP 204
+per source sent: {"fdr": 100} refused: 0

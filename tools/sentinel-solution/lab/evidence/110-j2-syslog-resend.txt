@@ -1,0 +1,5 @@
+run=j2sys21741 sent_at=2026-11-27T17:41:07.622Z events=114
+  batch 0: 50 events, HTTP 204
+  batch 1: 50 events, HTTP 204
+  batch 2: 14 events, HTTP 204
+per source sent: {"syslog-appliances": 114} refused: 0

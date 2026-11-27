@@ -1,0 +1,46 @@
+[ 0 min] found 100/100 events
+{
+ "run": "j2end1713",
+ "sent_at": "2026-11-27T17:13:34.750Z",
+ "workspace": "568ef2d8-31d8-40b8-b671-be68e48d5369",
+ "sources": {
+  "fdr": {
+   "sent": 100,
+   "landed": {
+    "AbstractEventLogs_CL": 11,
+    "ASimProcessEventLogs": 12,
+    "ASimAuthenticationEventLogs": 77
+   },
+   "none": 0,
+   "refused": 0,
+   "by_token": {
+    "fdr": {
+     "AbstractEventLogs_CL": 11,
+     "ASimProcessEventLogs": 12,
+     "ASimAuthenticationEventLogs": 77
+    }
+   },
+   "categories": {
+    "process": 19,
+    "authentication": 77,
+    "host": 4
+   },
+   "provenance": [
+    "QA1 capture (simulation corpus qa1/, event.original as QA1 stored it)"
+   ],
+   "retimed": {
+    "fdr-timestamp": 92
+   }
+  }
+ },
+ "unkeyed_rows_in_window": {
+  "CommonSecurityLog": 1,
+  "AWSCloudTrail": 28,
+  "OktaV2_CL": 1,
+  "Syslog": 114,
+  "OktaV2_CL rows with no EventOriginalUid": 0
+ },
+ "syslog_rows_in_window": 114,
+ "dcr_log_errors_since_send": [],
+ "multi": []
+}

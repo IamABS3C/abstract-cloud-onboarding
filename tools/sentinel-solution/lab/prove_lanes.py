@@ -79,6 +79,25 @@ def corpus(name):
     return lambda: [json.loads(l) for l in open(os.path.join(PARSED, name + ".jsonl"), encoding="utf-8") if l.strip()]
 
 
+def qa1(*names):
+    """QA1 captures in the simulation corpus (corpus/base/qa1): events read back from QA1 with event.original kept."""
+    base = os.path.join(os.path.dirname(PARSED), "qa1")
+    return lambda: [json.loads(l) for n in names for l in open(os.path.join(base, n + ".jsonl"), encoding="utf-8") if l.strip()]
+
+
+LEARN = "Microsoft Learn documented sample, not a capture (envelope: vendor, product and type only)"
+
+
+def learn_sample(name, **envelope):
+    """A vendor-documented sample record kept in fixtures/ with its source, wrapped in the smallest Abstract envelope."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", name)
+    return lambda: [dict(envelope, type="event", event={"original": json.load(open(path))["xml"]})]
+
+
+def first(loader, n):
+    return lambda: loader()[:n]
+
+
 def org_repo(integration):
     return lambda: [e for f in sorted(glob.glob(os.path.join(ORG_REPO, integration, "parsed_output", "*"))) for e in _docs(f)]
 
@@ -110,6 +129,22 @@ SETS = {
     "cloudtrail-raw-time-kept": [("ctraw", corpus("cloudtrail"), _vendor("aws"), False, CORPUS)],
     "cloudtrail-findings": [("ctfind", corpus("cloudtrail"), lambda e: not _vendor("aws")(e), True, CORPUS)],
 }
+QA1 = "QA1 capture (simulation corpus qa1/, event.original as QA1 stored it)"
+# J2. Each set is sent to its lane family's own rule (run_send.py --dcr abstract-dcr-<family>): FAMILY_OF says which.
+SETS.update({
+    "fdr": [("fdr", qa1("crowdstrike_fdr"), ALL, True, QA1)],
+    "windows": [("win", qa1("windows_4624", "windows_4625", "windows_4672", "windows_4688"), ALL, True, QA1)],
+    "vpcflow": [("vpc", corpus("vpcflow"), ALL, True, CORPUS)],
+    "zscaler-web": [("zsweb", corpus("zscaler"), ALL, True, CORPUS)],
+    "syslog-appliances": [("bind", corpus("bind"), ALL, True, CORPUS),
+                          ("sophos", first(org_repo("sophos_firewall"), 40), ALL, True, ORG),
+                          ("veeam", first(org_repo("veeam_backup"), 40), _vendor("veeam"), True, ORG)],
+    "umbrella": [("umb", corpus("umbrella"), ALL, True, CORPUS)],
+    # No captured 1102 exists; Microsoft's documented sample (fixtures/windows-event-1102.learn.json) stands in, labelled so.
+    "windows-1102": [("w1102", learn_sample("windows-event-1102.learn.json", vendor="Microsoft", product="Windows"), ALL, True, LEARN)],
+})
+FAMILY_OF = {"fdr": "endpoint", "windows": "windows", "windows-1102": "windows", "vpcflow": "cloud", "cloudtrail": "cloud", "zscaler-web": "csl",
+             "syslog-appliances": "syslog", "umbrella": "saas", "okta-system-log": "saas"}
 DEFAULT_SETS = ["crowdstrike-process", "zscaler", "netskope", "squid", "infoblox-dns", "everything-else"]
 
 
@@ -178,6 +213,7 @@ def cmd_send(run, manifest_path, names=None):
                 s = shape(retime.retime_event(e, when) if move_raw_time else e, run, tok, n, now)
                 events.append(s)
                 meta[s["id"]] = {"source": source, "token": tok, "provenance": provenance, "original": str((s.get("event") or {}).get("original", "")),
+                                 "recordid": str((e.get("ext") or {}).get("recordid", "")),
                                  "retimed": fired, "category": (e.get("event") or {}).get("category"), "vendor": e.get("vendor"),
                                  "product": e.get("product"), "type": e.get("type"), "status": None}
     if skipped:
@@ -264,6 +300,23 @@ def locate(ws, man):
             if key and hits.get(key, 0) > 0 and m.get("retimed"):
                 hits[key] -= 1
                 where[i].add(table)
+    for table, kql, key_of in KEYED:
+        wanted = {i: key_of(dict(m, id=i)) for i, m in ev.items()}
+        wanted = {i: k for i, k in wanted.items() if k}
+        if not wanted:
+            continue
+        rows = query(ws, f"{kql(after, run, wanted)}")
+        if rows is None:
+            errors.append(table)
+        hits = collections.Counter()
+        for r in rows or []:
+            hits[(r.get("Type") or table, str(r["k"]).lower())] += int(r.get("n", 1))
+        for i, k in wanted.items():
+            for (t, key), n in hits.items():
+                if key == str(k).lower() and n > 0:
+                    hits[(t, key)] -= 1
+                    where[i].add(t)
+                    break
     unkeyed = query(ws, f"union isfuzzy=true CommonSecurityLog, AWSCloudTrail, OktaV2_CL, CrowdStrikeHostsV2_CL, Syslog {after} "
                         f"| summarize n = count() by Type") or []
     syslog_rows = sum(int(r["n"]) for r in unkeyed if r["Type"] == "Syslog")
@@ -273,6 +326,69 @@ def locate(ws, man):
     empty = query(ws, f"OktaV2_CL {after} | where isempty(EventOriginalUid) | count")
     counts["OktaV2_CL rows with no EventOriginalUid"] = int(empty[0]["Count"]) if empty else (None if empty is None else 0)
     return where, errors, counts, syslog_rows
+
+
+def _tokens(raw):
+    """The fields of a quoted CSV line, RFC 4180: a doubled quote inside a field is one quote."""
+    return [t.replace('""', '"') for t in re.findall(r'"((?:[^"]|"")*)"', raw)]
+
+
+def _vpc_key(m):
+    f = m["original"].split(" ")
+    if m["token"] != "vpc" or len(f) != 14:
+        return None
+    f = ["" if x == "-" else x for x in f]
+    return "|".join([f[2], f[3], f[4], f[5], f[6], f[9], f[13]])
+
+
+def _umb_key(m, kind):
+    t = _tokens(m["original"])
+    if m["token"] != "umb" or not t:
+        return None
+    if kind == "web" and len(t) >= 23 and re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*://", t[7]):
+        return f"{t[0]}|{t[7]}|{t[2]}"
+    if kind == "dns" and len(t) >= 13 and re.match(r"\d+ \(", t[6]):
+        return f"{t[0]}|{t[8]}|{t[3]}"
+    if kind == "fw" and len(t) >= 14 and t[4] in ("OUTBOUND", "INBOUND", "BOTH"):
+        return f"{t[0]}|{t[7]}|{t[8]}|{t[9]}|{t[10]}"
+    return None
+
+
+def _fdr_asim_names():
+    """The event names the crowdstrike-fdr lanes send to an ASim table (Microsoft's routing, in each lane's selection).
+    The captures repeat some FDR ids across event types, so only these events are keyed by id in the ASim tables."""
+    catalog = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "templates", "azure",
+                           "azure-destination-sentinel-solution", "content", "native-lanes.generated.json")
+    names = set()
+    for lane in json.load(open(catalog))["lanes"]:
+        if lane["name"].startswith("crowdstrike-fdr-") and lane["name"] != "crowdstrike-fdr-other":
+            names |= set(re.findall(r"'([A-Za-z0-9_]+)'", lane["selectKql"].split(" in (", 1)[1]))
+    return names
+
+
+FDR_ASIM_NAMES = _fdr_asim_names()
+ASIM_ALL = "ASimAuditEventLogs, ASimAuthenticationEventLogs, ASimDnsActivityLogs, ASimFileEventLogs, ASimNetworkSessionLogs, " \
+           "ASimProcessEventLogs, ASimRegistryEventLogs, ASimUserManagementActivityLogs"
+# (table, query builder (after, run, {event id: key}), key of a sent event) for the tables the J2 lanes write. Each row is
+# matched to one sent event by a value of the record itself, so a row from any other source can never be counted.
+KEYED = [
+    ("SecurityEvent", lambda after, run, w: f"SecurityEvent {after} | where EventOriginId startswith '{run}-' | summarize n = count() by k = EventOriginId",
+     lambda m: m["id"] if m["token"] in ("win", "w1102") else None),     # EventOriginId carries the Abstract event id
+    ("ASim (CrowdStrike FDR)", lambda after, run, w: f"union isfuzzy=true {ASIM_ALL} {after} | where tolower(tostring(EventOriginalUid)) in ("
+     + ", ".join("'" + str(k).lower() + "'" for k in set(w.values())) + ") and isempty(tostring(AdditionalFields.AbstractEventId)) "
+     "| summarize n = count() by k = tolower(tostring(EventOriginalUid)), Type",
+     lambda m: _raw_json(m["original"]).get("id") if m["token"] == "fdr" and _raw_json(m["original"]).get("event_simpleName") in FDR_ASIM_NAMES else None),
+    ("AWSVPCFlow", lambda after, run, w: f"AWSVPCFlow {after} | summarize n = count() by k = strcat(InterfaceId, '|', SrcAddr, '|', DstAddr, '|', "
+     "tostring(SrcPort), '|', tostring(DstPort), '|', tostring(Bytes), '|', LogStatus)", _vpc_key),
+    ("CommonSecurityLog", lambda after, run, w: f"CommonSecurityLog {after} | where DeviceVendor == 'Zscaler' and DeviceProduct == 'NSSWeblog' "
+     "| summarize n = count() by k = ExtID", lambda m: m.get("recordid") if m["token"] == "zsweb" else None),
+    ("CiscoUmbrellaWebTraffic_CL", lambda after, run, w: f"CiscoUmbrellaWebTraffic_CL {after} | summarize n = count() by k = strcat(Timestamp, '|', Url, '|', InternalClientIp)",
+     lambda m: _umb_key(m, "web")),
+    ("CiscoUmbrellaDNS_CL", lambda after, run, w: f"CiscoUmbrellaDNS_CL {after} | summarize n = count() by k = strcat(Timestamp, '|', Domain, '|', InternalIp)",
+     lambda m: _umb_key(m, "dns")),
+    ("CiscoUmbrellaCloudFirewall_CL", lambda after, run, w: f"CiscoUmbrellaCloudFirewall_CL {after} | summarize n = count() by k = strcat(Timestamp, '|', "
+     "SourceIp, '|', tostring(SourcePort), '|', DestinationIp, '|', tostring(DestinationPort))", lambda m: _umb_key(m, "fw")),
+]
 
 
 def _raw_json(raw):
@@ -300,7 +416,7 @@ def cmd_count(ws, manifest_path, results_path, wait_minutes=25):
         time.sleep(60)
     # A zero is a claim: re-read once more after the last poll so a late row is not reported as absent.
     sent = man["sent_at"]
-    dcr = query(ws, f"DCRLogErrors | where TimeGenerated > datetime({sent}) - 5m | summarize n = count() by OperationName, tostring(Message)")
+    dcr = query(ws, f"DCRLogErrors | where TimeGenerated > datetime({sent}) - 5m | summarize n = count() by OperationName, tostring(Message), rule = tostring(split(_ResourceId, '/')[-1])")
     res = {"run": man["run"], "sent_at": sent, "workspace": ws, "sources": {}, "unkeyed_rows_in_window": unkeyed,
            "syslog_rows_in_window": syslog_rows, "dcr_log_errors_since_send": dcr, "multi": []}
     for source in sorted({m["source"] for m in ev.values()}):

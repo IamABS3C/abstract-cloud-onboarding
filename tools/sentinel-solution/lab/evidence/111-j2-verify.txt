@@ -1,0 +1,78 @@
+verify_j2.py, 6 runs: j2end1713 sent 2026-11-27T17:13:34.750Z, j2win1713 sent 2026-11-27T17:13:39.151Z, j2clo1713 sent 2026-11-27T17:13:44.750Z, j2csl1713 sent 2026-11-27T17:13:50.088Z, j2sys21741 sent 2026-11-27T17:41:07.622Z, j2saa1713 sent 2026-11-27T17:13:58.372Z
+Azure-Sentinel content at 3aadb1e4e481e2254fec50259123955ed04ded96.
+
+== DCRLogErrors since the first send, per rule
+[]
+
+== windows-securityevent: rows by EventID (keyed by EventOriginId)
+[{"Activity": "4624 - An account was successfully logged on.", "EventID": "4624", "n": "13"}, {"Activity": "4625 - An account failed to log on.", "EventID": "4625", "n": "9"}, {"Activity": "4672 - Special privileges assigned to new logon.", "EventID": "4672", "n": "7"}, {"Activity": "4688 - A new process has been created.", "EventID": "4688", "n": "28"}]
+
+== windows-securityevent: row quality
+[{"Account": "53", "CommandLine": "24", "Computer": "57", "EventData": "54", "IpAddress": "22", "LogonType": "22", "NewProcessName": "28", "logons": "22", "processes": "28", "rows": "57"}]
+
+== windows-securityevent: built-in ASIM parser _Im_Authentication, unchanged, over these rows
+[{"EventProduct": "Security Events", "EventResult": "Success", "EventType": "Logon", "EventVendor": "Microsoft", "SrcIpAddr": "13", "TargetUsername": "12", "n": "13"}, {"EventProduct": "Security Events", "EventResult": "Failure", "EventType": "Logon", "EventVendor": "Microsoft", "SrcIpAddr": "9", "TargetUsername": "8", "n": "9"}]
+
+== windows-securityevent: built-in ASIM parser _Im_ProcessCreate, unchanged, over these rows
+[{"EventProduct": "Security Events", "EventType": "ProcessCreated", "EventVendor": "Microsoft", "actor": "27", "cmd": "24", "n": "28"}]
+
+== windows-securityevent: Microsoft rule 'SecurityEvent - Multiple authentication failures followed by a success' (Solutions/Windows Security Events/Analytic Rules/MultipleFailedFollowedBySuccess.yaml @ 3aadb1e4e), query unchanged, rows it returns
+[{"Count": "0"}]
+
+== windows-securityevent: Microsoft rule 'Excessive Windows Logon Failures' (Solutions/Windows Security Events/Analytic Rules/ExcessiveLogonFailures.yaml @ 3aadb1e4e), query unchanged, rows it returns
+[{"Count": "0"}]
+
+== crowdstrike-fdr: rows per ASim table (keyed by EventOriginalUid = FDR id)
+[{"EventResult": "Success", "EventType": "ProcessCreated", "Type": "ASimProcessEventLogs", "n": "12"}, {"EventResult": "Failure", "EventType": "Logon", "Type": "ASimAuthenticationEventLogs", "n": "69"}, {"EventResult": "Success", "EventType": "Logon", "Type": "ASimAuthenticationEventLogs", "n": "8"}]
+
+== crowdstrike-fdr: row quality, authentication
+[{"DvcId": "73", "EventProduct": "[\"Falcon Data Replicator\"]", "EventResult": "77", "EventVendor": "[\"CrowdStrike\"]", "SrcIpAddr": "0", "TargetUsername": "69", "rows": "77"}]
+
+== crowdstrike-fdr: row quality, process
+[{"ActingProcessName": "0", "DvcId": "12", "TargetProcessCommandLine": "12", "TargetProcessId": "12", "TargetProcessName": "0", "rows": "12"}]
+
+== crowdstrike-fdr: built-in ASIM parser _Im_Authentication, unchanged
+[{"EventProduct": "Falcon Data Replicator", "EventResult": "Failure", "EventVendor": "CrowdStrike", "n": "69"}, {"EventProduct": "Falcon Data Replicator", "EventResult": "Success", "EventVendor": "CrowdStrike", "n": "8"}]
+
+== crowdstrike-fdr: built-in ASIM parser _Im_ProcessCreate, unchanged
+[]
+
+== crowdstrike-fdr: built-in ASIM parser _Im_ProcessEvent, unchanged (it reads ASimProcessEventLogs; _Im_ProcessCreate above did not, measured)
+[{"EventProduct": "Falcon Data Replicator", "EventType": "ProcessCreated", "EventVendor": "CrowdStrike", "n": "12"}]
+
+== crowdstrike-fdr: ASimDataTester (ASIM/dev/ASimTester/Testers/ASimDataTester.yaml), authentication rows
+[]
+
+== crowdstrike-fdr: ASimDataTester, process rows
+[]
+
+== aws-vpcflow: row quality (AWSVPCFlow had no other source in the lab)
+[{"AccountId": "15", "Action": "15", "Bytes": "15", "DstPort": "15", "LogStatus": "OK", "SrcAddr": "15", "Version": "[2]", "rows": "15"}, {"AccountId": "1", "Action": "0", "Bytes": "0", "DstPort": "0", "LogStatus": "NODATA", "SrcAddr": "0", "Version": "[2]", "rows": "1"}]
+
+== aws-vpcflow: built-in ASIM parser _Im_NetworkSession, unchanged, rows with the sent addresses
+[{"DvcAction": "Deny", "EventProduct": "VPC", "EventResult": "Failure", "EventVendor": "AWS", "Type": "AWSVPCFlow", "n": "13"}, {"DvcAction": "Allow", "EventProduct": "VPC", "EventResult": "Success", "EventVendor": "AWS", "Type": "AWSVPCFlow", "n": "2"}]
+
+== zscaler-nss-web: row quality
+[{"DestinationIP": "1", "DeviceAction": "[\"Allowed\"]", "RequestURL": "1", "SourceIP": "1", "SourceUserName": "1", "rows": "1"}]
+
+== zscaler-nss-web: built-in ASIM parser _Im_WebSession, unchanged, rows with the sent source address and URL
+[{"DvcAction": "Allow", "EventProduct": "ZIA Proxy", "EventResult": "Success", "EventVendor": "Zscaler", "Type": "CommonSecurityLog", "n": "1"}]
+
+== cisco-umbrella: rows and row quality per table
+[{"Type": "CiscoUmbrellaWebTraffic_CL", "action": "[\"Blocked\",\"Allowed\"]", "domain": "0", "rows": "3", "srcip": "3", "url": "3"}, {"Type": "CiscoUmbrellaCloudFirewall_CL", "action": "[\"Allowed\",\"Blocked\"]", "domain": "0", "rows": "3", "srcip": "3", "url": "0"}, {"Type": "CiscoUmbrellaDNS_CL", "action": "[\"Allowed\",\"Blocked\"]", "domain": "4", "rows": "4", "srcip": "4", "url": "0"}]
+
+== cisco-umbrella: Microsoft's Cisco_Umbrella parser (Solutions/CiscoUmbrella/Parsers/Cisco_Umbrella.yaml), unchanged, over these rows
+[{"DvcAction": "Allowed", "EventType": "dnslogs", "n": "2"}, {"DvcAction": "Blocked", "EventType": "dnslogs", "n": "2"}, {"DvcAction": "Allowed", "EventType": "cloudfirewalllogs", "n": "2"}, {"DvcAction": "Blocked", "EventType": "cloudfirewalllogs", "n": "1"}, {"DvcAction": "Blocked", "EventType": "proxylogs", "n": "1"}, {"DvcAction": "Allowed", "EventType": "proxylogs", "n": "2"}]
+
+== syslog-appliances: row quality by product (rows at the exact send time, CollectorHostName Abstract)
+[{"HostName": "34", "ProcessName": "34", "facilities": "[\"daemon\"]", "hosts": "[\"dns-server-01\",\"dns-server-02\",\"dns-server-03\"]", "message": "1-Oct-2024 00:01:01.600 general: notice: BIND 9.18.24 (Extended Support Version) starting", "processes": "[\"named\"]", "product": "ISC BIND", "rows": "34", "severities": "[\"info\"]"}, {"HostName": "40", "ProcessName": "0", "facilities": "[\"daemon\"]", "hosts": "[\"FW-SITE1-01\"]", "message": "device_name=\"FW-SITE1-01\" timestamp=\"2026-09-15T21:33:45+0300\" device_model=\"SFV6C8\" device_serial_id=\"VHBGKNY7N4D8MGG\" ", "processes": "[\"\"]", "product": "Sophos XG", "rows": "40", "severities": "[\"info\",\"warning\"]"}, {"HostName": "40", "ProcessName": "0", "facilities": "[\"user\"]", "hosts": "[\"vbr-01.example.local\"]", "message": "Veeam_MP [categoryId=0 instanceId=24110 TenantID=\"aaebd83e-3d1f-423e-9204-21f783d1fcfb\" TenantName=\"tenant-01\" VbrHostNa", "processes": "[\"\"]", "product": "Veeam", "rows": "40", "severities": "[\"info\"]"}]
+
+== syslog-appliances: Microsoft's ISCBind parser (Solutions/ISC Bind/Parsers/ISCBind.yaml), unchanged, over these rows
+[{"Count": "3"}]
+
+== syslog-appliances: Microsoft's Veeam_GetSecurityEvents parser (Solutions/Veeam/Parsers/Veeam_GetSecurityEvents.yaml), unchanged, over these rows
+[{"Count": "5"}]
+
+== syslog-appliances: Microsoft's SophosXGFirewall parser (Solutions/Sophos XG Firewall/Parsers/SophosXGFirewall.yaml), unchanged, over these rows
+[{"Count": "0"}]
+

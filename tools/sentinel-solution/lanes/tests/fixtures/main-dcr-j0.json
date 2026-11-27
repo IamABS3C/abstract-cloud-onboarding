@@ -1,0 +1,445 @@
+{
+ "description": "The main Data Collection Rule's dataflows as the J0 template (commit e7eebec, branch sentinel-lanes-fixes) computes them for these parameter sets, by tools/templates/armeval.py (content and discovery off: they hold no rule). tests/test_families.py requires the current template to compute the same dataflows when laneFamilies is empty: a deployment that enables no lane family keeps the old main rule byte for byte. The lab case equals the rule Azure stored after the J0 deployment (lab/evidence/96-dcr-after-j0.json).",
+ "template": "e7eebec",
+ "cases": [
+  {
+   "name": "lab",
+   "params": {
+    "enableAsim": true,
+    "asimSchemas": [
+     "*"
+    ],
+    "excludeAsimFromAbstractTable": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network"
+    ],
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-hosts",
+     "csl-cef",
+     "csl-acs",
+     "syslog",
+     "aws-cloudtrail",
+     "asim-alert",
+     "asim-dhcp",
+     "asim-user-management"
+    ],
+    "excludeNativeVendorsFromAsim": true,
+    "oktaDomain": "example.okta.com"
+   },
+   "dataflows": [
+    {
+     "outputStream": "Custom-AbstractEventLogs_CL",
+     "chars": 14497,
+     "sha256": "c4ca69ea95d96ec90457bea18d188f97c780f8e2e1267b85bee07654b2eeada0"
+    },
+    {
+     "outputStream": "Microsoft-ASimAuditEventLogs",
+     "chars": 8669,
+     "sha256": "475344c4e7c4f6f7cc20c6d0930fbcc78f98568f29a01fe9ccdb4aabb51db708"
+    },
+    {
+     "outputStream": "Microsoft-ASimAuthenticationEventLogs",
+     "chars": 6625,
+     "sha256": "bb1bac57129154393f3a242c7c40c8ab91716ae1547e88907572b0a51a4efcc5"
+    },
+    {
+     "outputStream": "Microsoft-ASimDnsActivityLogs",
+     "chars": 7121,
+     "sha256": "f9950ba85d9b6313e98ffcee0ff3cea72dee79c6de49258a38914451748f3f60"
+    },
+    {
+     "outputStream": "Microsoft-ASimFileEventLogs",
+     "chars": 7143,
+     "sha256": "71ed49a6f9e54b3f30b1afce12fa859418e23840714ccee1ed02f35154ee4a75"
+    },
+    {
+     "outputStream": "Microsoft-ASimNetworkSessionLogs",
+     "chars": 7597,
+     "sha256": "c21f5fd886104585d3196f068a79b9815e7f3a734ef1745ad70a74b6d8146ba3"
+    },
+    {
+     "outputStream": "Microsoft-ASimProcessEventLogs",
+     "chars": 7608,
+     "sha256": "f6f4579a73dedd3b5020f13501448d877ce11db90a47f5d7d6d555bd98608226"
+    },
+    {
+     "outputStream": "Microsoft-ASimRegistryEventLogs",
+     "chars": 6601,
+     "sha256": "0edbd26a094bebb71ef9e4e4f384831a91fd5eed866cbdc994abaf8e2a253ebe"
+    },
+    {
+     "outputStream": "Microsoft-ASimWebSessionLogs",
+     "chars": 7115,
+     "sha256": "436defb3dfd2704a56cbbbd0746301ff5e8257e4f133e525bccfcf158f0fed57"
+    },
+    {
+     "outputStream": "Custom-AbstractLake_CL",
+     "chars": 14324,
+     "sha256": "8a25a1693fd63b8f70f575d69f9e88c1b92be175f6c8bb2ebabf59c0f532f24b"
+    },
+    {
+     "outputStream": "Microsoft-ASimAlertEventLogs",
+     "chars": 2377,
+     "sha256": "24c8e9733e256e043bcdf076da8f63ab8276cba797f3ea517db5d2cb10136c15"
+    },
+    {
+     "outputStream": "Custom-OktaV2_CL",
+     "chars": 4704,
+     "sha256": "6e4d86c92dd047f750b12504bf3704e8b5b9e982f66324f986ecf11913ca555a"
+    },
+    {
+     "outputStream": "Custom-CrowdStrikeHostsV2_CL",
+     "chars": 9154,
+     "sha256": "d5f69590a493e87d066a7589d2f7b86bf3ad0c90310352ad778d5247fe544cc9"
+    },
+    {
+     "outputStream": "Microsoft-AWSCloudTrail",
+     "chars": 4296,
+     "sha256": "c6e9c01ace65711bfc723bf670bff9ee0b1f6155e1ed7005dcf2dc01552b2b31"
+    },
+    {
+     "outputStream": "Microsoft-CommonSecurityLog",
+     "chars": 11539,
+     "sha256": "b673d330efaf77be1fe1bd16e199889fc77c9218c23bdd7bff03aef34e6d5213"
+    },
+    {
+     "outputStream": "Microsoft-CommonSecurityLog",
+     "chars": 4975,
+     "sha256": "0a536f2f9993d367cdb166324382b3169280fcdb699e6a771932a04b16b4890e"
+    },
+    {
+     "outputStream": "Microsoft-Syslog",
+     "chars": 5125,
+     "sha256": "1a32049501734013a9fe50a61b39daa82f95c82b2275f8cdc1a0af76fc86190d"
+    },
+    {
+     "outputStream": "Microsoft-ASimDhcpEventLogs",
+     "chars": 4410,
+     "sha256": "fdb869f834ba652b2ef2b33518bb0dded2644cbf683e5e72df3721f5b377f982"
+    },
+    {
+     "outputStream": "Microsoft-ASimUserManagementActivityLogs",
+     "chars": 5904,
+     "sha256": "4b813d82aee750899008cab8d0fac9467001a20fb9bba517fbbd674247b43bb4"
+    }
+   ]
+  },
+  {
+   "name": "defaults",
+   "params": {},
+   "dataflows": [
+    {
+     "outputStream": "Custom-AbstractEventLogs_CL",
+     "chars": 261,
+     "sha256": "ea47ae303fdbd1cd20ea7117e1c2738b215c9020c6275b5ff2ee02f6c903bb9f"
+    }
+   ]
+  },
+  {
+   "name": "every-lane-asim-off",
+   "params": {
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-hosts",
+     "csl-cef",
+     "csl-acs",
+     "syslog",
+     "aws-cloudtrail",
+     "asim-alert",
+     "asim-dhcp",
+     "asim-user-management"
+    ]
+   },
+   "dataflows": [
+    {
+     "outputStream": "Custom-AbstractEventLogs_CL",
+     "chars": 261,
+     "sha256": "ea47ae303fdbd1cd20ea7117e1c2738b215c9020c6275b5ff2ee02f6c903bb9f"
+    },
+    {
+     "outputStream": "Microsoft-ASimAlertEventLogs",
+     "chars": 2377,
+     "sha256": "24c8e9733e256e043bcdf076da8f63ab8276cba797f3ea517db5d2cb10136c15"
+    },
+    {
+     "outputStream": "Custom-OktaV2_CL",
+     "chars": 4688,
+     "sha256": "499b31e5d1aa32b0330a5aa497e6bf30f2433cbdbd136353618c9c9ac4c57dc3"
+    },
+    {
+     "outputStream": "Custom-CrowdStrikeHostsV2_CL",
+     "chars": 9154,
+     "sha256": "d5f69590a493e87d066a7589d2f7b86bf3ad0c90310352ad778d5247fe544cc9"
+    },
+    {
+     "outputStream": "Microsoft-AWSCloudTrail",
+     "chars": 4296,
+     "sha256": "c6e9c01ace65711bfc723bf670bff9ee0b1f6155e1ed7005dcf2dc01552b2b31"
+    },
+    {
+     "outputStream": "Microsoft-CommonSecurityLog",
+     "chars": 11539,
+     "sha256": "b673d330efaf77be1fe1bd16e199889fc77c9218c23bdd7bff03aef34e6d5213"
+    },
+    {
+     "outputStream": "Microsoft-CommonSecurityLog",
+     "chars": 4975,
+     "sha256": "0a536f2f9993d367cdb166324382b3169280fcdb699e6a771932a04b16b4890e"
+    },
+    {
+     "outputStream": "Microsoft-Syslog",
+     "chars": 5125,
+     "sha256": "1a32049501734013a9fe50a61b39daa82f95c82b2275f8cdc1a0af76fc86190d"
+    },
+    {
+     "outputStream": "Microsoft-ASimDhcpEventLogs",
+     "chars": 4410,
+     "sha256": "fdb869f834ba652b2ef2b33518bb0dded2644cbf683e5e72df3721f5b377f982"
+    },
+    {
+     "outputStream": "Microsoft-ASimUserManagementActivityLogs",
+     "chars": 5904,
+     "sha256": "4b813d82aee750899008cab8d0fac9467001a20fb9bba517fbbd674247b43bb4"
+    }
+   ]
+  },
+  {
+   "name": "every-lane-store-once-lake",
+   "params": {
+    "enableAsim": true,
+    "excludeAsimFromAbstractTable": true,
+    "lakeTableName": "AbstractLake_CL",
+    "lakeCategories": [
+     "network",
+     "dns"
+    ],
+    "nativeVendors": [
+     "okta",
+     "crowdstrike-hosts",
+     "csl-cef",
+     "csl-acs",
+     "syslog",
+     "aws-cloudtrail",
+     "asim-alert",
+     "asim-dhcp",
+     "asim-user-management"
+    ],
+    "oktaDomain": "example.okta.com"
+   },
+   "dataflows": [
+    {
+     "outputStream": "Custom-AbstractEventLogs_CL",
+     "chars": 14525,
+     "sha256": "07450512ccb81f812d8ea52efff960a44814c01e3516bbc2678b443007b6c4ca"
+    },
+    {
+     "outputStream": "Microsoft-ASimAuditEventLogs",
+     "chars": 8669,
+     "sha256": "475344c4e7c4f6f7cc20c6d0930fbcc78f98568f29a01fe9ccdb4aabb51db708"
+    },
+    {
+     "outputStream": "Microsoft-ASimAuthenticationEventLogs",
+     "chars": 6625,
+     "sha256": "bb1bac57129154393f3a242c7c40c8ab91716ae1547e88907572b0a51a4efcc5"
+    },
+    {
+     "outputStream": "Microsoft-ASimDnsActivityLogs",
+     "chars": 7121,
+     "sha256": "f9950ba85d9b6313e98ffcee0ff3cea72dee79c6de49258a38914451748f3f60"
+    },
+    {
+     "outputStream": "Microsoft-ASimFileEventLogs",
+     "chars": 7143,
+     "sha256": "71ed49a6f9e54b3f30b1afce12fa859418e23840714ccee1ed02f35154ee4a75"
+    },
+    {
+     "outputStream": "Microsoft-ASimNetworkSessionLogs",
+     "chars": 7597,
+     "sha256": "c21f5fd886104585d3196f068a79b9815e7f3a734ef1745ad70a74b6d8146ba3"
+    },
+    {
+     "outputStream": "Microsoft-ASimProcessEventLogs",
+     "chars": 7608,
+     "sha256": "f6f4579a73dedd3b5020f13501448d877ce11db90a47f5d7d6d555bd98608226"
+    },
+    {
+     "outputStream": "Microsoft-ASimRegistryEventLogs",
+     "chars": 6601,
+     "sha256": "0edbd26a094bebb71ef9e4e4f384831a91fd5eed866cbdc994abaf8e2a253ebe"
+    },
+    {
+     "outputStream": "Microsoft-ASimWebSessionLogs",
+     "chars": 7115,
+     "sha256": "436defb3dfd2704a56cbbbd0746301ff5e8257e4f133e525bccfcf158f0fed57"
+    },
+    {
+     "outputStream": "Custom-AbstractLake_CL",
+     "chars": 14352,
+     "sha256": "717e0aa12f9a70b229143405001f3bf3d4b3d53939763b41943511363703af2f"
+    },
+    {
+     "outputStream": "Microsoft-ASimAlertEventLogs",
+     "chars": 2377,
+     "sha256": "24c8e9733e256e043bcdf076da8f63ab8276cba797f3ea517db5d2cb10136c15"
+    },
+    {
+     "outputStream": "Custom-OktaV2_CL",
+     "chars": 4704,
+     "sha256": "6e4d86c92dd047f750b12504bf3704e8b5b9e982f66324f986ecf11913ca555a"
+    },
+    {
+     "outputStream": "Custom-CrowdStrikeHostsV2_CL",
+     "chars": 9154,
+     "sha256": "d5f69590a493e87d066a7589d2f7b86bf3ad0c90310352ad778d5247fe544cc9"
+    },
+    {
+     "outputStream": "Microsoft-AWSCloudTrail",
+     "chars": 4296,
+     "sha256": "c6e9c01ace65711bfc723bf670bff9ee0b1f6155e1ed7005dcf2dc01552b2b31"
+    },
+    {
+     "outputStream": "Microsoft-CommonSecurityLog",
+     "chars": 11539,
+     "sha256": "b673d330efaf77be1fe1bd16e199889fc77c9218c23bdd7bff03aef34e6d5213"
+    },
+    {
+     "outputStream": "Microsoft-CommonSecurityLog",
+     "chars": 4975,
+     "sha256": "0a536f2f9993d367cdb166324382b3169280fcdb699e6a771932a04b16b4890e"
+    },
+    {
+     "outputStream": "Microsoft-Syslog",
+     "chars": 5125,
+     "sha256": "1a32049501734013a9fe50a61b39daa82f95c82b2275f8cdc1a0af76fc86190d"
+    },
+    {
+     "outputStream": "Microsoft-ASimDhcpEventLogs",
+     "chars": 4410,
+     "sha256": "fdb869f834ba652b2ef2b33518bb0dded2644cbf683e5e72df3721f5b377f982"
+    },
+    {
+     "outputStream": "Microsoft-ASimUserManagementActivityLogs",
+     "chars": 5904,
+     "sha256": "4b813d82aee750899008cab8d0fac9467001a20fb9bba517fbbd674247b43bb4"
+    }
+   ]
+  },
+  {
+   "name": "okta-only-no-exclusion",
+   "params": {
+    "enableAsim": true,
+    "nativeVendors": [
+     "okta"
+    ],
+    "excludeNativeVendorsFromAsim": false
+   },
+   "dataflows": [
+    {
+     "outputStream": "Custom-AbstractEventLogs_CL",
+     "chars": 261,
+     "sha256": "ea47ae303fdbd1cd20ea7117e1c2738b215c9020c6275b5ff2ee02f6c903bb9f"
+    },
+    {
+     "outputStream": "Microsoft-ASimAuditEventLogs",
+     "chars": 5392,
+     "sha256": "50268991889152e7cedc6fc0121c2ee7f59275cfb91ea457e42c452d659b628d"
+    },
+    {
+     "outputStream": "Microsoft-ASimAuthenticationEventLogs",
+     "chars": 3348,
+     "sha256": "b672ec86669efef2a0844d89ecd26e583744524c0b681c755fbdc1a282c8e05a"
+    },
+    {
+     "outputStream": "Microsoft-ASimDnsActivityLogs",
+     "chars": 3844,
+     "sha256": "85755119e802118076072224ab1af73b572c661e6947fd4e7094834d05ed63c9"
+    },
+    {
+     "outputStream": "Microsoft-ASimFileEventLogs",
+     "chars": 3866,
+     "sha256": "c9c7af12bedbf901773a023812577875cab75713cdd66e7d66cd8bdd4ad72c1b"
+    },
+    {
+     "outputStream": "Microsoft-ASimNetworkSessionLogs",
+     "chars": 4320,
+     "sha256": "475f7f91e06b99b408d7272ac2ffa12eafc70a79df1f6f2069c21d48568684bf"
+    },
+    {
+     "outputStream": "Microsoft-ASimProcessEventLogs",
+     "chars": 4331,
+     "sha256": "522f1bc230cc8372ef258d6e8888a9a2bf7a59f0dc1ae077ee57a60eea97d756"
+    },
+    {
+     "outputStream": "Microsoft-ASimRegistryEventLogs",
+     "chars": 3324,
+     "sha256": "faac4458f6daaefb6d53b41832a9d604b16543528946652761b5823d8ca3050c"
+    },
+    {
+     "outputStream": "Microsoft-ASimWebSessionLogs",
+     "chars": 3838,
+     "sha256": "f75a04d28fd823e93c8fe46f4217dfb23495ea48128092ac1577128955603248"
+    },
+    {
+     "outputStream": "Custom-OktaV2_CL",
+     "chars": 4488,
+     "sha256": "d1396681fa84bf03bc7b13ecb966e9fa5fe457ee4ac8c22b3d951adbbbc744a6"
+    }
+   ]
+  },
+  {
+   "name": "csl-syslog-two-schemas",
+   "params": {
+    "enableAsim": true,
+    "asimSchemas": [
+     "Authentication",
+     "NetworkSession"
+    ],
+    "nativeVendors": [
+     "csl-cef",
+     "csl-acs",
+     "syslog",
+     "asim-dhcp"
+    ]
+   },
+   "dataflows": [
+    {
+     "outputStream": "Custom-AbstractEventLogs_CL",
+     "chars": 261,
+     "sha256": "ea47ae303fdbd1cd20ea7117e1c2738b215c9020c6275b5ff2ee02f6c903bb9f"
+    },
+    {
+     "outputStream": "Microsoft-ASimAuthenticationEventLogs",
+     "chars": 4827,
+     "sha256": "a262d3e3480981c20cbe702bae37671a729bffadbc6c1d176bd87f9b65c26666"
+    },
+    {
+     "outputStream": "Microsoft-ASimNetworkSessionLogs",
+     "chars": 5799,
+     "sha256": "30306db8576e9998489a41be289fd3de80e65058e93626aa5c8b44f0251c139f"
+    },
+    {
+     "outputStream": "Microsoft-CommonSecurityLog",
+     "chars": 10209,
+     "sha256": "c339a942f26e48844991c2a7001603eab157af54de18b3174eb429758d7d090b"
+    },
+    {
+     "outputStream": "Microsoft-CommonSecurityLog",
+     "chars": 3653,
+     "sha256": "f5393e974a1e63d86be27c7f10f5016689aa71ce1e413ec724d5ab65c4f54ff7"
+    },
+    {
+     "outputStream": "Microsoft-Syslog",
+     "chars": 3803,
+     "sha256": "afd24207b56aea3dd4f1957d01b13e39bf910a2b83e4d9f272a3b83e89b243c9"
+    },
+    {
+     "outputStream": "Microsoft-ASimDhcpEventLogs",
+     "chars": 3088,
+     "sha256": "feba4c872bf80017149555b8c50f9f5b2f325837d429bc866bfefd95974755e9"
+    }
+   ]
+  }
+ ]
+}
