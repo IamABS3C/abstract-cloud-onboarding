@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "3863764947308370746"
+      "templateHash": "17044402044225571730"
     }
   },
   "parameters": {
@@ -149,7 +149,7 @@
       "type": "string",
       "defaultValue": "",
       "metadata": {
-        "description": "HUB-level Event Hubs authorization rule with Send rights for the Defender export. Unlike the other policies here this one wants a rule on the hub itself, not the namespace rule: continuous export lists only the hub's own rules. Format: /subscriptions/{sub}/resourceGroups/{rg}/providers/Microsoft.EventHub/namespaces/{ns}/eventhubs/{hub}/authorizationRules/{rule}. The policy reads the rule's key with listKeys, so the assignment identity needs that right on the namespace (the Grant step gives it)."
+        "description": "HUB-level Event Hubs authorization rule with Send rights for the Defender export. Unlike the other policies here this one wants a rule on the hub itself, not the namespace rule: continuous export lists only the hub's own rules. Format: /subscriptions/{sub}/resourceGroups/{rg}/providers/Microsoft.EventHub/namespaces/{ns}/eventhubs/{hub}/authorizationRules/{rule}. The foundation creates it on the mdc hub (abstract-mdc-send, Send) and emits its id as defenderForCloudSendRuleId. The policy reads the rule's key with listKeys, so the assignment identity needs that right on the namespace (the Grant step gives it)."
       }
     },
     "defenderExportedDataTypes": {

@@ -143,7 +143,7 @@ param enableDefenderExport bool = false
 @description('Resource group the Defender continuous-export resource is created in, inside every in-scope subscription.')
 param defenderExportResourceGroup string = 'rg-abstract-defender-export'
 
-@description('HUB-level Event Hubs authorization rule with Send rights for the Defender export. Unlike the other policies here this one wants a rule on the hub itself, not the namespace rule: continuous export lists only the hub\'s own rules. Format: /subscriptions/{sub}/resourceGroups/{rg}/providers/Microsoft.EventHub/namespaces/{ns}/eventhubs/{hub}/authorizationRules/{rule}. The policy reads the rule\'s key with listKeys, so the assignment identity needs that right on the namespace (the Grant step gives it).')
+@description('HUB-level Event Hubs authorization rule with Send rights for the Defender export. Unlike the other policies here this one wants a rule on the hub itself, not the namespace rule: continuous export lists only the hub\'s own rules. Format: /subscriptions/{sub}/resourceGroups/{rg}/providers/Microsoft.EventHub/namespaces/{ns}/eventhubs/{hub}/authorizationRules/{rule}. The foundation creates it on the mdc hub (abstract-mdc-send, Send) and emits its id as defenderForCloudSendRuleId. The policy reads the rule\'s key with listKeys, so the assignment identity needs that right on the namespace (the Grant step gives it).')
 param defenderEventHubAuthorizationRuleId string = ''
 
 @description('Defender for Cloud data types to export, by the built-in policy cdfcce10\'s own names (anything else fails the assignment). The default streams recommendations and alerts; the secure-score, compliance and snapshot types add volume and are opt-in.')

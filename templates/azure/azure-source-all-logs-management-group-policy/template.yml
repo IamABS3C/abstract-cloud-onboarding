@@ -189,10 +189,11 @@ parameters:
   description: 'HUB-level Event Hubs authorization rule with Send rights for the Defender export. Unlike the
     other policies here this one wants a rule on the hub itself, not the namespace rule: continuous export
     lists only the hub''s own rules. Format: /subscriptions/{sub}/resourceGroups/{rg}/providers/Microsoft.EventHub/namespaces/{ns}/eventhubs/{hub}/authorizationRules/{rule}.
+    The foundation creates it on the mdc hub (abstract-mdc-send, Send) and emits its id as defenderForCloudSendRuleId.
     The policy reads the rule''s key with listKeys, so the assignment identity needs that right on the namespace
     (the Grant step gives it).'
   default: ''
-  find_it: az eventhubs eventhub authorization-rule list -g <resource-group> --namespace-name <namespace> --eventhub-name <hub> --query [].id -o tsv
+  find_it: az deployment group show -g <resource-group> -n azure-foundation-event-hub --query properties.outputs.defenderForCloudSendRuleId.value -o tsv
 - name: defenderExportedDataTypes
   type: array
   required: false

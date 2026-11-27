@@ -417,7 +417,7 @@
               "label": "Event Hubs authorization rule ID (Defender \u2014 HUB level, with Send)",
               "visible": "[steps('additional').enableDefenderExport]",
               "placeholder": "/subscriptions/<sub>/resourceGroups/<rg>/providers/Microsoft.EventHub/namespaces/<ns>/eventhubs/<hub>/authorizationRules/<rule>",
-              "toolTip": "Watch the shape \u2014 unlike every other policy in this pack, the Defender built-in wants a rule on the HUB itself, not the namespace rule, because continuous export lists only the hub's own rules. The rule needs Send. Find it with: az eventhubs eventhub authorization-rule list -g <resource-group> --namespace-name <namespace> --eventhub-name <hub> --query [].id -o tsv",
+              "toolTip": "Watch the shape \u2014 unlike every other policy in this pack, the Defender built-in wants a rule on the HUB itself, not the namespace rule, because continuous export lists only the hub's own rules. The foundation template creates one on its mdc hub (abstract-mdc-send, Send) and outputs its id as defenderForCloudSendRuleId: az deployment group show -g <resource-group> -n azure-foundation-event-hub --query properties.outputs.defenderForCloudSendRuleId.value -o tsv",
               "constraints": {
                 "required": "[steps('additional').enableDefenderExport]",
                 "regex": "^/subscriptions/[^/]+/resourceGroups/[^/]+/providers/Microsoft\\.EventHub/namespaces/[^/]+/[Ee]vent[Hh]ubs/[^/]+/[Aa]uthorization[Rr]ules/[^/]+$",
