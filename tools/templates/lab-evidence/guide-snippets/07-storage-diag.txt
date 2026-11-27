@@ -1,0 +1,15 @@
+# Tab 07 Storage commands, lab values (storage account absflowwr75jyvrbegde, namespace aco-lab-1127-eh, eastus), 2026-11-27T12:18:06Z
+$ RULE=$(az eventhubs namespace authorization-rule show -g rg-aco-lab-1127 --namespace-name aco-lab-1127-eh -n abstract-diagnostics-send --query id -o tsv)
+$ az monitor diagnostic-settings create --name abstract-storage --resource /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.Storage/storageAccounts/absflowwr75jyvrbegde/blobServices/default --event-hub abs-prod-resource --event-hub-rule "$RULE" --logs '[{"category":"StorageWrite","enabled":true},{"category":"StorageDelete","enabled":true}]'
+{
+  "hub": "abs-prod-resource",
+  "logs": [
+    "StorageWrite",
+    "StorageDelete"
+  ],
+  "name": "abstract-storage"
+}
+$ az monitor diagnostic-settings list --resource /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.Storage/storageAccounts/absflowwr75jyvrbegde/blobServices/default -o table
+EventHubAuthorizationRuleId                                                                                                                                                              EventHubName       Name              ResourceGroup
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------  -----------------  ----------------  ---------------
+/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/authorizationrules/abstract-diagnostics-send  abs-prod-resource  abstract-storage  rg-aco-lab-1127

@@ -1,0 +1,101 @@
+# Clean-up, started 2026-11-27T12:25:06Z
+## 1. subscription setting abstract-activity-logs
+deleted
+Ab-Act
+## 2. Entra setting abstract-entra-logstream
+deleted
+AbEntra
+AFiles
+## 3. storage diagnostic setting abstract-storage
+deleted
+## 4. remediation acot-defender-remediate
+{
+  "correlationId": "dbfb5d59-c51a-4982-88a7-ffe4b1a10ba0",
+  "createdOn": "2026-11-27T11:23:23.574593+00:00",
+  "deploymentStatus": {
+    "failedDeployments": 0,
+    "successfulDeployments": 1,
+    "totalDeployments": 1
+  },
+  "failureThreshold": null,
+  "filters": null,
+  "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/providers/microsoft.policyinsights/remediations/acot-defender-remediate",
+  "lastUpdatedOn": "2026-11-27T11:37:46.765920+00:00",
+  "name": "acot-defender-remediate",
+  "parallelDeployments": null,
+  "policyAssignmentId": "/providers/microsoft.management/managementgroups/abs-policy-test/providers/microsoft.authorization/policyassignments/acot-defender",
+  "policyDefinitionReferenceId": null,
+  "provisioningState": "Succeeded",
+  "resourceCount": null,
+  "resourceDiscoveryMode": "ReEvaluateCompliance",
+  "statusMessage": null,
+  "systemData": {
+    "createdAt": "2026-11-27T11:23:23.023711+00:00",
+    "createdBy": "iammrherb@aliensfault.com",
+    "createdByType": "User",
+    "lastModifiedAt": "2026-11-27T11:23:23.023711+00:00",
+    "lastModifiedBy": "iammrherb@aliensfault.com",
+    "lastModifiedByType": "User"
+  },
+  "type": "Microsoft.PolicyInsights/remediations"
+}
+deleted
+## 5. role assignment of the acot-defender identity at the management group, then the assignment
+identity: 3bc3fc25-decf-40ca-9c16-205410d0a98c
+Role         Scope
+-----------  ----------------------------------------------------------------
+Contributor  /providers/Microsoft.Management/managementGroups/abs-policy-test
+role assignment deleted
+assignment deleted
+assignments named acot*/acoold* now: 0
+role assignments for that identity now: 
+## 6. resource group rg-abstract-defender-export (holds the export the remediation built)
+exportToEventHub	rg-abstract-defender-export
+group deleted
+exports now: 0
+## 7. management-group deployment records
+deleted mg deployment aco-lab-old-defaults
+deleted mg deployment azure-source-all-logs-management-group-policy
+## 5b. role assignments at abs-policy-test held by the removed identity 3bc3fc25-decf-40ca-9c16-205410d0a98c: 0
+   all role assignments directly at abs-policy-test: 1
+## 8. flow log, with the vnet-flow-logs plan's clean-up commands (tools/guides/azure.yml)
+$ az network watcher flow-log list --location eastus --query "[?starts_with(name, 'abstract-')].name" -o tsv
+abstract-aco-lab-1127-vnet
+$ az network watcher flow-log delete --location eastus --name abstract-aco-lab-1127-vnet
+deleted
+after: []
+NetworkWatcher_eastus (pre-existing) left in place: Succeeded
+## 9. subscription deployment records created by this run
+deleted sub deployment azure-source-activity-log-subscription
+## 10. resource group rg-aco-lab-1127, contents before delete:
+Name
+------------------------------------------------------
+absjcqntwmies7mm
+aco-lab-1127-eh
+aco-lab-1127-vnet
+aco-lab-1127-vmNSG
+aco-lab-1127-vmPublicIP
+aco-lab-1127-vmVMNic
+aco-lab-1127-vm
+aco-lab-1127-vm_disk1_b54540ff09d346a6843e31d72ff9aaee
+absflowwr75jyvrbegde
+abstract-flowlogs-topic
+aco-lab-1127-devops-audit
+aco-lab-1127-ag
+abstract-eh-quota-exceeded
+abstract-eh-throttled
+abstract-eh-consumer-stalled
+abstract-eh-user-errors
+abstract-eh-ingestion-stopped
+group delete returned at 2026-11-27T12:33:25Z
+rg-aco-lab-1127 exists now: false
+## 11. final sweep, 2026-11-27T12:33:51Z
+resource groups named aco or abstract-defender: []
+flow logs in eastus: []
+security exports: 0
+policy assignments at abs-policy-test: 0
+subscription settings: Ab-Act 
+Entra settings: AbEntra AFiles 
+apps named ACO Lab: 0
+role assignments at / : iamsuperadmin@aliensfault.com  (pre-existing since 2024; no grant was made in this run: the elevation was refused)
+Left running: nothing from this run. NetworkWatcher_eastus in NetworkWatcherRG was already there and stays.

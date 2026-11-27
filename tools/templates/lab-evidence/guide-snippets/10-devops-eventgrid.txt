@@ -1,0 +1,23 @@
+# Tab 10 Event Grid CLI, lab values (resource group rg-aco-lab-1127, namespace aco-lab-1127-eh, topic aco-lab-1127-devops-audit). The key-list line was not run: it prints a secret. 2026-11-27T12:10:06Z
++(eval):3> az provider register --namespace Microsoft.EventGrid
++(eval):4> az eventgrid topic create -g rg-aco-lab-1127 -n aco-lab-1127-devops-audit -l eastus --query '{name:name,state:provisioningState,schema:inputSchema}' -o json
+{
+  "name": "aco-lab-1127-devops-audit",
+  "schema": "EventGridSchema",
+  "state": "Succeeded"
+}
++(eval):5> HUB_ID=+(eval):5> az eventhubs eventhub show -g rg-aco-lab-1127 --namespace-name aco-lab-1127-eh -n abs-prod-devops --query id -o tsv
++(eval):5> HUB_ID=/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-devops 
++(eval):6> TOPIC_ID=+(eval):6> az eventgrid topic show -g rg-aco-lab-1127 -n aco-lab-1127-devops-audit --query id -o tsv
++(eval):6> TOPIC_ID=/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventGrid/topics/aco-lab-1127-devops-audit 
++(eval):7> az eventgrid event-subscription create --name abstract-devops-to-hub --source-resource-id /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventGrid/topics/aco-lab-1127-devops-audit --endpoint-type eventhub --endpoint /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-devops --query '{name:name,state:provisioningState,endpointType:destination.endpointType,hub:destination.resourceId,schema:eventDeliverySchema}' -o json
+{
+  "endpointType": "EventHub",
+  "hub": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-devops",
+  "name": "abstract-devops-to-hub",
+  "schema": "EventGridSchema",
+  "state": "Succeeded"
+}
++(eval):9> az eventgrid topic show -g rg-aco-lab-1127 -n aco-lab-1127-devops-audit --query endpoint -o tsv
+https://aco-lab-1127-devops-audit.eastus-1.eventgrid.azure.net/api/events
++(eval):10> set +x

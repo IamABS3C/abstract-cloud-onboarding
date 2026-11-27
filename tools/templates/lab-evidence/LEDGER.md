@@ -19,3 +19,9 @@ absfault-*, the subscription setting Ab-Act, or the Entra settings AbEntra and A
 | 11:53 | create | template 5: storage absflowwr75jyvrbegde, queue, Event Grid topic + subscription in rg-aco-lab-1127; flow log abstract-aco-lab-1127-vnet in NetworkWatcherRG | template 5 proof |
 | 12:11 | create | Event Grid topic aco-lab-1127-devops-audit + subscription abstract-devops-to-hub -> abs-prod-devops, in rg-aco-lab-1127 | guide tab 10 snippet |
 | 12:12 | create | action group aco-lab-1127-ag (no receivers) + 5 abstract-eh alert rules in rg-aco-lab-1127 | guide tab 00 snippet |
+| 12:17 | create | subscription diagnostic setting abstract-activity-logs -> abs-prod-activity | guide tab 06 snippet |
+| 12:18 | create | diagnostic setting abstract-storage on absflowwr75jyvrbegde/blobServices/default -> abs-prod-resource | guide tab 07 snippet |
+| 12:25 | delete | subscription setting abstract-activity-logs; Entra setting abstract-entra-logstream; storage setting abstract-storage | clean-up |
+| 12:27 | delete | remediation, acot-defender assignment and its Contributor role assignment at abs-policy-test, rg-abstract-defender-export with the export, MG deployment records | clean-up |
+| 12:29 | delete | flow log abstract-aco-lab-1127-vnet (NetworkWatcherRG); subscription deployment records | clean-up |
+| 12:34 | delete | resource group rg-aco-lab-1127 and everything in it (namespace, two storage accounts, VM, VNet, Event Grid topics, alerts, action group) | clean-up |

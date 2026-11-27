@@ -1,0 +1,25 @@
+# Tab 01 replacement snippet (Security Administrator only; no root-scope rights), run verbatim with lab names, 2026-11-27T12:18:52Z
+RULE=$(az eventhubs namespace authorization-rule show -g rg-aco-lab-1127 --namespace-name aco-lab-1127-eh -n abstract-diagnostics-send --query id -o tsv)
+CATS="AuditLogs SignInLogs NonInteractiveUserSignInLogs ServicePrincipalSignInLogs ManagedIdentitySignInLogs ProvisioningLogs ADFSSignInLogs RiskyUsers UserRiskEvents RiskyServicePrincipals ServicePrincipalRiskEvents"
+LOGS=$(for c in $CATS; do printf '{"category":"%s","enabled":true},' "$c"; done)
+printf '{"properties":{"eventHubAuthorizationRuleId":"%s","eventHubName":"abs-prod-entra","logs":[%s]}}' "$RULE" "${LOGS%,}" > entra-setting.json
+URL="https://management.azure.com/providers/microsoft.aadiam/diagnosticSettings/abstract-entra-logstream?api-version=2017-04-01"
+az rest --method put --url "$URL" --body @entra-setting.json -o none
+az rest --method get --url "$URL" --query "{hub:properties.eventHubName, categories:properties.logs[?enabled].category}"
+# output:
+{
+  "categories": [
+    "AuditLogs",
+    "SignInLogs",
+    "NonInteractiveUserSignInLogs",
+    "ServicePrincipalSignInLogs",
+    "ManagedIdentitySignInLogs",
+    "ProvisioningLogs",
+    "ADFSSignInLogs",
+    "RiskyUsers",
+    "UserRiskEvents",
+    "RiskyServicePrincipals",
+    "ServicePrincipalRiskEvents"
+  ],
+  "hub": "abs-prod-entra"
+}

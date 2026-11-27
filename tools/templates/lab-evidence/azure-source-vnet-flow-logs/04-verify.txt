@@ -5,3 +5,5 @@ abstract-aco-lab-1127-vnet  True       /subscriptions/507fb9e4-adf6-4813-aee4-79
 blobs: 1
 queue messages peeked: 3
 # The integration's decode path (azure_network_flow 0.1.1 main.py _extract_blob_from_message: base64 -> JSON -> eventType BlobCreated -> data.url) was applied to the real message in 02; the integration itself was not run here.
+27 messages; {'y=2026/m=11/d=27/h=11/m=00/macAddress=70A8A544BD0A/PT1H.json': 7, 'y=2026/m=11/d=27/h=12/m=00/macAddress=70A8A544BD0A/PT1H.json': 20}
+['PutBlockList'] [2721, 4320, 6090, 7342, 8946, 10991, 12617, 1830, 3495, 5842, 7508, 8483, 10112, 11956, 14001, 15602, 17449, 18632, 20544, 22286, 24317, 25741, 27482, 29296, 31175, 32572, 33894]
