@@ -1,0 +1,34 @@
+unrelated abstract-dcr-saas deleted 20:50:04Z
+
+== 3. first deploy: ./deploy.sh abstract-sentinel-solution-lab --yes --parameters @lab-review-j2.parameters.json  (start 20:50:04Z)
+(deploy.sh printed its preflight lines before the deployment JSON; the result, read with az deployment group show:)
+{
+  "correlation": "ce1195ea-bcff-4b76-87bb-70c02afa026e",
+  "families": [
+    {
+      "f": "windows",
+      "flows": 1,
+      "n": "abstract-dcr-windows"
+    },
+    {
+      "f": "saas",
+      "flows": 4,
+      "n": "abstract-dcr-saas"
+    }
+  ],
+  "main": 18,
+  "state": "Succeeded",
+  "ts": "2026-11-27T20:51:40.401978+00:00"
+}
+end 20:51:44Z
+abstract-dcr-windows tags: {"abstract-lane-family":"windows","abstract-main-rule":"abstract-dcr","purpose":"abstract-sentinel-solution-lab"}
+abstract-dcr-saas tags: {"abstract-lane-family":"saas","abstract-main-rule":"abstract-dcr","purpose":"abstract-sentinel-solution-lab"}
+
+== 4. redeploy over this deployment's own family rules: ./deploy.sh abstract-sentinel-solution-lab --yes --parameters @lab-review-j2.parameters.json (start 20:52:05Z)
+state Succeeded correlation bde8e310-c122-49b5-be0d-11873cf35334 main dataflows 18
+  windows abstract-dcr-windows dcr-f62e82c7ea7b42ceac565e26be20e37e 1
+  saas abstract-dcr-saas dcr-873b015e27ac4f4caefc2b6394df8f56 4
+preflight (stderr):
+Family rule abstract-dcr-saas: made by this deployment (tags abstract-lane-family=saas, abstract-main-rule=abstract-dcr), it will be updated in place.
+Family rule abstract-dcr-windows: made by this deployment (tags abstract-lane-family=windows, abstract-main-rule=abstract-dcr), it will be updated in place.
+end 20:53:46Z

@@ -21,7 +21,7 @@ name="azure-destination-sentinel-solution"
 # Family rules (laneFamilies) are named <dataCollectionRuleName>-<family>, and Azure REPLACES a rule that already has that
 # name. Before the preview and before the deployment, each family rule these parameters would create is looked up: it may
 # be missing, or carry this deployment's two tags (abstract-lane-family = <family>, abstract-main-rule = <main rule>);
-# anything else stops here, so an unrelated rule is never overwritten.
+# anything else stops here, so an unrelated rule is never overwritten. Its lines go to stderr; stdout stays the result JSON.
 family_rules() {
   python3 - "$@" <<'PY'
 import json, sys
@@ -59,12 +59,13 @@ preflight() {
   while read -r rule family main; do
     [ -n "$rule" ] || continue
     if ! tags="$(az monitor data-collection rule show --resource-group "$rg" --name "$rule" --query tags -o json 2>/dev/null)"; then
-      echo "Family rule $rule: not in $rg, it will be created."; continue
+      echo "Family rule $rule: not in $rg, it will be created." >&2; continue
     fi
-    if python3 -c 'import json,sys; t=json.loads(sys.argv[1]) or {}; sys.exit(0 if t.get("abstract-lane-family")==sys.argv[2] and t.get("abstract-main-rule")==sys.argv[3] else 1)' "$tags" "$family" "$main"; then
-      echo "Family rule $rule: made by this deployment (tags abstract-lane-family=$family, abstract-main-rule=$main), it will be updated in place."
+    # az prints nothing, not null, for a rule with no tags
+    if python3 -c 'import json,sys; t=json.loads(sys.argv[1] or "null") or {}; sys.exit(0 if t.get("abstract-lane-family")==sys.argv[2] and t.get("abstract-main-rule")==sys.argv[3] else 1)' "$tags" "$family" "$main"; then
+      echo "Family rule $rule: made by this deployment (tags abstract-lane-family=$family, abstract-main-rule=$main), it will be updated in place." >&2
     else
-      echo "Family rule $rule: a Data Collection Rule of this name is already in $rg and was not made by this deployment (its tags: $tags). Deploying would replace its streams, destinations and dataflows. Rename or remove it, choose another dataCollectionRuleName, or leave family $family out of laneFamilies." >&2
+      echo "Family rule $rule: a Data Collection Rule of this name is already in $rg and was not made by this deployment (its tags: ${tags:-none}). Deploying would replace its streams, destinations and dataflows. Rename or remove it, choose another dataCollectionRuleName, or leave family $family out of laneFamilies." >&2
       bad=1
     fi
   done < <(family_rules "${args[@]+"${args[@]}"}")

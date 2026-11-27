@@ -186,7 +186,12 @@ def test_deploy_sh_lists_every_family_rule_it_would_create():
     assert _deploy_sh_family_rules('nativeVendors=["okta"]') == []                        # no family: nothing to check
     script = (SOLUTION / "deploy.sh").read_text()
     assert script.index("preflight || exit 3") < script.index('if [ "$yes" -eq 0 ]; then')   # before the preview too
-    assert 't.get("abstract-lane-family")==sys.argv[2] and t.get("abstract-main-rule")==sys.argv[3]' in script
+    check = script.split("if python3 -c '", 1)[1].split("'", 1)[0]
+    owned = lambda tags, family, main: subprocess.run([sys.executable, "-c", check, tags, family, main]).returncode == 0
+    assert owned('{"abstract-lane-family": "saas", "abstract-main-rule": "abstract-dcr"}', "saas", "abstract-dcr")
+    assert not owned("", "saas", "abstract-dcr")                                   # az prints nothing for no tags
+    assert not owned('{"purpose": "x"}', "saas", "abstract-dcr")
+    assert not owned('{"abstract-lane-family": "saas", "abstract-main-rule": "other-dcr"}', "saas", "abstract-dcr")
 
 
 def test_portal_form_refuses_a_foreign_rule_of_a_family_name():

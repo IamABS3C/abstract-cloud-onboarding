@@ -1,0 +1,33 @@
+verify_j2.py, 2 runs: j2rwin2114 sent 2026-11-27T21:14:47.483Z, j2rsaa2114 sent 2026-11-27T21:15:07.690Z
+Azure-Sentinel content at 3aadb1e4e481e2254fec50259123955ed04ded96.
+
+== DCRLogErrors since the first send, per rule
+[]
+
+== windows-securityevent: rows by EventID (keyed by EventOriginId)
+[{"Activity": "4688 - A new process has been created.", "EventID": "4688", "n": "28"}, {"Activity": "1102 - The audit log was cleared.", "EventID": "1102", "n": "1"}, {"Activity": "4624 - An account was successfully logged on.", "EventID": "4624", "n": "13"}, {"Activity": "4625 - An account failed to log on.", "EventID": "4625", "n": "9"}, {"Activity": "4672 - Special privileges assigned to new logon.", "EventID": "4672", "n": "7"}]
+
+== windows-securityevent: row quality
+[{"Account": "54", "CommandLine": "24", "Computer": "58", "EventData": "55", "IpAddress": "22", "LogonType": "22", "NewProcessName": "28", "logons": "22", "processes": "28", "rows": "58"}]
+
+== windows-securityevent: built-in ASIM parser _Im_Authentication, unchanged, over these rows
+[{"EventProduct": "Security Events", "EventResult": "Success", "EventType": "Logon", "EventVendor": "Microsoft", "SrcIpAddr": "13", "TargetUsername": "12", "n": "13"}, {"EventProduct": "Security Events", "EventResult": "Failure", "EventType": "Logon", "EventVendor": "Microsoft", "SrcIpAddr": "9", "TargetUsername": "8", "n": "9"}]
+
+== windows-securityevent: built-in ASIM parser _Im_ProcessCreate, unchanged, over these rows
+[{"EventProduct": "Security Events", "EventType": "ProcessCreated", "EventVendor": "Microsoft", "actor": "27", "cmd": "24", "n": "28"}]
+
+== windows-securityevent: Microsoft rule 'NRT Security Event log cleared', query unchanged, rows for this run's computers
+[{"Account": "CONTOSO\\dadmin", "AccountNTDomain": "CONTOSO", "AccountName": "dadmin", "Activity": "1102 - The audit log was cleared.", "Computer": "DC01.contoso.local", "DomainIndex": "4", "EndTimeUtc": "2026-11-27T21:14:47.483Z", "EventCount": "1", "EventID": "1102", "HostName": "DC01", "HostNameDomain": "contoso.local", "StartTimeUtc": "2026-11-27T21:14:47.483Z"}]
+
+== windows-securityevent: Microsoft rule 'SecurityEvent - Multiple authentication failures followed by a success' (Solutions/Windows Security Events/Analytic Rules/MultipleFailedFollowedBySuccess.yaml @ 3aadb1e4e), query unchanged, rows it returns
+[{"Count": "0"}]
+
+== windows-securityevent: Microsoft rule 'Excessive Windows Logon Failures' (Solutions/Windows Security Events/Analytic Rules/ExcessiveLogonFailures.yaml @ 3aadb1e4e), query unchanged, rows it returns
+[{"Count": "0"}]
+
+== cisco-umbrella: rows and row quality per table
+[{"Type": "CiscoUmbrellaDNS_CL", "action": "[\"Allowed\",\"Blocked\"]", "domain": "4", "rows": "4", "srcip": "4", "url": "0"}, {"Type": "CiscoUmbrellaCloudFirewall_CL", "action": "[\"Allowed\",\"Blocked\"]", "domain": "0", "rows": "3", "srcip": "3", "url": "0"}, {"Type": "CiscoUmbrellaWebTraffic_CL", "action": "[\"Blocked\",\"Allowed\"]", "domain": "0", "rows": "3", "srcip": "3", "url": "3"}]
+
+== cisco-umbrella: Microsoft's Cisco_Umbrella parser (Solutions/CiscoUmbrella/Parsers/Cisco_Umbrella.yaml), unchanged, over these rows
+[{"DvcAction": "Allowed", "EventType": "cloudfirewalllogs", "n": "2"}, {"DvcAction": "Blocked", "EventType": "cloudfirewalllogs", "n": "1"}, {"DvcAction": "Blocked", "EventType": "proxylogs", "n": "1"}, {"DvcAction": "Allowed", "EventType": "proxylogs", "n": "2"}, {"DvcAction": "Allowed", "EventType": "dnslogs", "n": "2"}, {"DvcAction": "Blocked", "EventType": "dnslogs", "n": "2"}]
+

@@ -75,6 +75,10 @@ def main(ws, manifests):
         checks.append(("windows-securityevent: built-in ASIM parser _Im_ProcessCreate, unchanged, over these rows",
                        f"_Im_ProcessCreate(starttime = datetime({win['sent_at']}) - 1m, endtime = now()) | where TimeGenerated == datetime({win['sent_at']}) "
                        "| summarize n = count(), cmd = countif(isnotempty(CommandLine)), actor = countif(isnotempty(ActorUsername)) by EventVendor, EventProduct, EventType"))
+        rule = yaml.safe_load(fetch("Solutions/Windows Security Events/Analytic Rules/NRT_SecurityEventLogCleared.yaml"))
+        checks.append((f"windows-securityevent: Microsoft rule '{rule['name']}', query unchanged, rows for this run's computers",
+                       f"let sent = SecurityEvent | where {after} | where EventOriginId startswith '{run}-' | distinct Computer;\n"
+                       + rule["query"] + "\n| where Computer in (sent)"))
         for path in ("Solutions/Windows Security Events/Analytic Rules/MultipleFailedFollowedBySuccess.yaml",
                      "Solutions/Windows Security Events/Analytic Rules/ExcessiveLogonFailures.yaml"):
             rule = yaml.safe_load(fetch(path))

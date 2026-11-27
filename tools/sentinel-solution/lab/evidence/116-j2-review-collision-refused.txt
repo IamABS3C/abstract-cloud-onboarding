@@ -1,0 +1,14 @@
+deploy.sh family-rule preflight in the lab (abstract-sentinel-solution-lab), 2026-11-27T20:49:44Z. Parameters: lab-review-j2.parameters.json
+(lab-merged plus laneFamilies [windows, saas] and nativeVendors windows-securityevent and cisco-umbrella, content off).
+An unrelated rule named abstract-dcr-saas (stream Custom-CollisionProbe, no tags) was created first with az monitor data-collection rule create.
+
+== 1. preview: ./deploy.sh abstract-sentinel-solution-lab --parameters @lab-review-j2.parameters.json
+Family rule abstract-dcr-saas: a Data Collection Rule of this name is already in abstract-sentinel-solution-lab and was not made by this deployment (its tags: none). Deploying would replace its streams, destinations and dataflows. Rename or remove it, choose another dataCollectionRuleName, or leave family saas out of laneFamilies.
+Family rule abstract-dcr-windows: not in abstract-sentinel-solution-lab, it will be created.
+exit 3
+
+== 2. deploy: ./deploy.sh abstract-sentinel-solution-lab --yes --parameters @lab-review-j2.parameters.json
+Family rule abstract-dcr-saas: a Data Collection Rule of this name is already in abstract-sentinel-solution-lab and was not made by this deployment (its tags: none). Deploying would replace its streams, destinations and dataflows. Rename or remove it, choose another dataCollectionRuleName, or leave family saas out of laneFamilies.
+Family rule abstract-dcr-windows: not in abstract-sentinel-solution-lab, it will be created.
+exit 3
+abstract-dcr-saas after both: {"flows":1,"stream":"Custom-CollisionProbe","tags":null}
