@@ -56,6 +56,14 @@ def test_event_tiles_read_the_shared_function_and_follow_the_workspace_filter():
             assert "ASim_AbstractEvent" in c["query"] or "Usage" in c["query"] or "SecurityIncident" in c["query"], t["name"]
 
 
+def test_workspace_is_single_select_because_the_function_cannot_span_workspaces():
+    # Measured 2026-11-26: a query over two workspaces that both have ASim_AbstractEvent fails with FunctionNameError.
+    params = next(it for it in WB["items"] if it.get("type") == 9)["content"]["parameters"]
+    ws = next(p for p in params if p["name"] == "Workspace")
+    assert ws["multiSelect"] is False and ws["value"] == "__WORKSPACE_ID__"
+    assert "One workspace at a time" in ws["description"]
+
+
 def test_filters_apply_to_every_function_tile():
     for t in TILES:
         q = t["content"]["query"]

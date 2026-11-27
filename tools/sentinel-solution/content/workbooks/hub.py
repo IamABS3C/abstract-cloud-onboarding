@@ -204,10 +204,14 @@ PARAMS = {"type": 9, "name": "parameters", "content": {"version": "KqlParameterI
      "crossComponentResources": ["value::all"], "value": ["/subscriptions/__SUBSCRIPTION_ID__"],
      "typeSettings": {"additionalResourceOptions": [], "showDefault": False},
      "queryType": 1, "resourceType": "microsoft.resourcegraph/resources"},
-    {"version": "KqlParameterItem/1.0", "name": "Workspace", "type": 5, "isRequired": True, "multiSelect": True, "quote": "'",
-     "delimiter": ",", "description": "Workspaces to read. Each one needs the ASim_AbstractEvent function, which this solution installs.",
+    # One workspace at a time, by measurement: Log Analytics refuses a query across two workspaces that both define
+    # ASim_AbstractEvent ("FunctionNameError: Detected multiple functions with the same name", 2026-11-26, two lab
+    # workspaces with the solution installed), and almost every tile calls that function.
+    {"version": "KqlParameterItem/1.0", "name": "Workspace", "type": 5, "isRequired": True, "multiSelect": False,
+     "description": "The workspace to read. It needs the ASim_AbstractEvent function, which this solution installs. "
+                    "One workspace at a time: Log Analytics refuses a query across two workspaces that both define the function.",
      "query": "where type =~ 'microsoft.operationalinsights/workspaces'\n| project id",
-     "crossComponentResources": ["{Subscription}"], "value": ["__WORKSPACE_ID__"],
+     "crossComponentResources": ["{Subscription}"], "value": "__WORKSPACE_ID__",
      "typeSettings": {"resourceTypeFilter": {RES: True}, "additionalResourceOptions": [], "showDefault": False},
      "queryType": 1, "resourceType": "microsoft.resourcegraph/resources"},
     {"version": "KqlParameterItem/1.0", "name": "TimeRange", "label": "Time range", "type": 4, "isRequired": True,
@@ -600,6 +604,7 @@ HELP = group("tab-help", "help", [
 - The **Vendor**, **Table** and **Abstract source** filters apply to every event tile. The cost tiles read the `Usage` table, which has no vendor.
 - **Click a row** in a grid to open its events below the grid. Clear it by clicking the row again.
 - A tile with nothing to show says why, in place of a chart.
+- **One workspace at a time.** Log Analytics refuses a query across two workspaces that both define `ASim_AbstractEvent`, so pick each workspace in turn.
 
 ### Reuse the same data in Logs and hunting
 ```kusto
