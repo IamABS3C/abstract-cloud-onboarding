@@ -435,3 +435,15 @@ def test_refresh_keeps_assets_the_views_own(tmp_path):
     _copy_set({"guide.webp"}, [src], dest, VIEW_SHOTS)
     left = {p.name for p in dest.iterdir()}
     assert left == {"guide.webp", *VIEW_SHOTS}, "a refresh deleted a view's asset, or kept a stale one"
+
+
+
+def test_report_loader_takes_the_zip_the_folder_or_dropped_files():
+    # Matt, 2026-11-27: the kit writes inventory.zip and a folder; the loader accepted only .csv and .json, so the zip was
+    # greyed out in the picker and a dropped folder did nothing. Proven in a browser with a real kit 1.3.0 report.
+    html = (REPO / "docs/public/sentinel-guide/index.html").read_text()
+    ui = (PB / "ui.js").read_text()
+    assert 'id="report-file" accept=".zip,.csv,.json' in html and 'id="report-folder" webkitdirectory' in html
+    assert 'id="report-drop"' in html and 'id="report-pick-folder"' in html
+    assert 'new DecompressionStream("deflate-raw")' in ui and "webkitGetAsEntry" in ui
+    assert "WANTED = /^(tables\\.csv|summary\\.json)$/i" in ui     # exact names: sentinel_scope_tables.csv is not tables.csv

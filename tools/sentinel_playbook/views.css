@@ -54,7 +54,7 @@ a.st:hover{transform:translateY(-3px);border-color:var(--c)}
 /* discover loader */
 .loader{max-width:760px}
 .drop{display:block;border:1px dashed #4a4a58;background:var(--panel);padding:22px 24px;cursor:pointer}
-.drop:hover{border-color:var(--teal)}
+.drop:hover,.drop.over{border-color:var(--teal)}
 .drop b{display:block;font:800 22px "Barlow Semi Condensed";text-transform:uppercase;color:#fff}
 .drop span{color:var(--mute);font-size:15px}
 .loader input[type=file]{margin-top:12px;color:var(--mute);font:500 13px Barlow;max-width:100%}

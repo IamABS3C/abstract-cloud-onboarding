@@ -30,9 +30,11 @@ def view(edition: Edition, ctx: Ctx) -> View:
     sheets = table(["Report sheet", "What it shows"], [[f"<b>{e(s)}</b>", e(t)] for s, t in REPORT_SHEETS])
     load = (
         '<div class="loader">'
-        '<label class="drop" for="report-file"><b>Choose tables.csv</b><span>From <code>inventory.zip</code> or <code>csv/</code> in the report '
-        'folder. You can add <code>summary.json</code> too.</span></label>'
-        '<input type="file" id="report-file" accept=".csv,.json,text/csv,application/json" multiple>'
+        '<label class="drop" id="report-drop" for="report-file"><b>Load your discovery report</b><span>Drop <code>inventory.zip</code>, the report '
+        'folder, or its <code>tables.csv</code> and <code>summary.json</code> here, or click to choose them.</span></label>'
+        '<input type="file" id="report-file" accept=".zip,.csv,.json,application/zip,text/csv,application/json" multiple>'
+        '<p class="fine"><button type="button" class="linkbtn" id="report-pick-folder">Choose the report folder instead</button></p>'
+        '<input type="file" id="report-folder" webkitdirectory multiple hidden>'
         '<div id="report-status" class="status" aria-live="polite"><p>No report loaded. The plan shows example volumes, labelled example.</p></div>'
         '<p class="fine">The file is read in this browser and kept only in this browser. Nothing is uploaded.</p>'
         '</div>'
