@@ -120,6 +120,12 @@ def native_expr(variable):
     return f"[replace(variables('{variable}'), '{NATIVE_VENDORS}', string(parameters('parserNativeVendors')))]"
 
 
+def health_expr(variable):
+    """Like native_expr, but with every enabled vendor lane: the health rules and the mapping query must see a vendor table
+    even when the deployment also keeps the event in the Abstract or ASIM tables (parserNativeVendors is empty then)."""
+    return f"[replace(variables('{variable}'), '{NATIVE_VENDORS}', string(parameters('enabledNativeVendors')))]"
+
+
 # Tiles that counted only AbstractEventLogs_CL now read the parser, so events the store-once routes moved are counted.
 TABLE_ONLY = re.compile(r"AbstractEventLogs_CL(\s*\|\s*extend AbstractEvent = iff\(isnotnull\(column_ifexists\('AbstractEvent', "
                         r"dynamic\(null\)\)\), column_ifexists\('AbstractEvent', dynamic\(null\)\), pack_all\(\)\), "
@@ -469,7 +475,7 @@ def build():
         rr = copy.deepcopy(base)
         rr["name"] = base["name"].replace("c0543ccb-b53d-5e56-917f-9210def2c413", hr["id"])
         rp = rr["properties"]
-        rp.update({"enabled": False, "query": native_expr(hr["var"]), "tactics": [], "entityMappings": [],
+        rp.update({"enabled": False, "query": health_expr(hr["var"]), "tactics": [], "entityMappings": [],
                    "queryFrequency": "PT1H", "triggerOperator": "GreaterThan", "triggerThreshold": 0, **copy.deepcopy(hr["props"])})
         if not rp["entityMappings"]:
             del rp["entityMappings"]
@@ -496,7 +502,7 @@ def build():
           "dependsOn": ["[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'),'ASim_AbstractEvent')]"],
           "properties": {"etag": "*", "displayName": "Abstract - Sources stored only in the Abstract table",
                          "category": "Hunting Queries", "version": 2,
-                         "query": (HERE / "content" / "hunting" / "sources-only-in-abstract-table.kql").read_text(),
+                         "query": health_expr("huntTableOnly"),
                          "tags": [{"name": "description",
                                    "value": "Sources whose Abstract events in the last day were stored only in AbstractEventLogs_CL, "
                                             "with the ASIM table their event category points to: no route is enabled for that "
@@ -571,6 +577,7 @@ def build():
             "enableAutomationRules": {"type": "bool", "defaultValue": False},
             "parserReadsAsim": {"type": "bool", "defaultValue": False},
             "parserNativeVendors": {"type": "array", "defaultValue": []},
+            "enabledNativeVendors": {"type": "array", "defaultValue": []},
         },
         "variables": {"solutionId": SOLUTION_ID, "logo": logo, "parserQuery": PARSER_KQL.read_text(),
                       "hubWorkbook": json.dumps(own_workbook("abstract-sentinel.json")),
@@ -579,7 +586,9 @@ def build():
                       "connectorConnected": ABSTRACT_ROWS + "\n| where TimeGenerated > ago(7d)\n| summarize LastLogReceived = max(TimeGenerated)"
                                                              "\n| project IsConnected = LastLogReceived > ago(3d)",
                       **{v: (HERE / "content" / "rules" / RULE_QUERIES[c]).read_text() for c, v in RULE_VARS.items() if c in RULE_QUERIES},
-                      **{hr["var"]: rule_text(hr) for hr in HEALTH_RULES}},
+                      **{hr["var"]: rule_text(hr) for hr in HEALTH_RULES},
+                      "huntTableOnly": (HERE / "content" / "rules" / "_abstract-rows.kql").read_text() + "\n"
+                                       + (HERE / "content" / "hunting" / "sources-only-in-abstract-table.kql").read_text()},
         "resources": [pkg] + templates + out_res,
         "outputs": {"contentTemplateCount": {"type": "int", "value": len(templates)},
                     "packageId": {"type": "string", "value": PACKAGE_ID},

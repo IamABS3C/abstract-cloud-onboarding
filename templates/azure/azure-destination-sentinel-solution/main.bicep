@@ -381,6 +381,9 @@ module content 'content/content.json' = if (deployContent) {
     enableAutomationRules: enableAutomationRules
     parserReadsAsim: parserReadsAsim
     parserNativeVendors: parserNativeVendors
+    // Every enabled vendor lane, for the health rules and the mapping hunting query (they must see a vendor table even
+    // when store-once is off and parserNativeVendors is empty).
+    enabledNativeVendors: map(enabledNative, vendor => vendor.name)
   }
 }
 

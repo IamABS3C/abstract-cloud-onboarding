@@ -7,7 +7,9 @@ let lookback = 1h;
 union isfuzzy=true DCRLogErrors,
     (datatable(TimeGenerated: datetime, InputStreamId: string, OperationName: string, Message: string, _ResourceId: string)[])
 | where TimeGenerated > _now - lookback
-| where InputStreamId has "Abstract"
+// contains, not has: as a filter, has matches whole terms only, and "Abstract" is not a whole term of
+// "Custom-AbstractEventLogs_CL" (measured 2026-11-27: `where DataType has 'Abstract'` 0 rows, contains 212).
+| where InputStreamId contains "Abstract"
 | summarize Errors = count(), FirstError = min(TimeGenerated), LastError = max(TimeGenerated), SampleMessage = take_any(Message)
     by DcrResourceId = _ResourceId, InputStreamId, OperationName
 | extend DcrName = tostring(split(DcrResourceId, "/")[-1]), SentinelScope_CF = ""

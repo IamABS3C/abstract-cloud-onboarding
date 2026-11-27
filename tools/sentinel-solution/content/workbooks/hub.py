@@ -66,7 +66,7 @@ LOCATABLE = ("isnotempty(SrcIp) and ipv4_is_match(SrcIp, SrcIp) and not(ipv4_is_
 # count error records, not rows.
 DCR_ERRORS = ("union isfuzzy=true DCRLogErrors, "
               "(datatable(TimeGenerated:datetime, OperationName:string, InputStreamId:string, Message:string)[])\n"
-              "| where InputStreamId has 'Abstract'")
+              "| where InputStreamId contains 'Abstract'")   # has matches whole terms; 'Abstract' is not one in Custom-AbstractEventLogs_CL
 ABSTRACT_INCIDENTS = """SecurityIncident
 | summarize arg_max(TimeGenerated, *) by IncidentNumber, TenantId
 | where Title has 'Abstract' or tostring(AdditionalData) has 'Abstract'"""

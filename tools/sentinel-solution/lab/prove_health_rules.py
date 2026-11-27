@@ -17,7 +17,8 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 RULES = REPO / "templates" / "azure" / "azure-destination-sentinel-solution" / "content" / "rules"
-PREFIXED = {"data-stopped": "data-stopped-arriving.kql", "new-source": "new-source-seen.kql"}
+PREFIXED = {"data-stopped": "data-stopped-arriving.kql", "new-source": "new-source-seen.kql",
+            "table-only": "../hunting/sources-only-in-abstract-table.kql"}
 PLAIN = {"ingestion-errors": "ingestion-errors.kql"}
 
 

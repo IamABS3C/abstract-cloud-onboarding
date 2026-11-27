@@ -92,3 +92,26 @@ def test_alert_formats_stay_within_sentinels_three_field_limit():
         o = r["properties"].get("alertDetailsOverride", {})
         for key in ("alertDisplayNameFormat", "alertDescriptionFormat"):
             assert len(re.findall(r"\{\{\w+\}\}", o.get(key, ""))) <= 3, (r["properties"]["displayName"], key)
+
+
+def test_review_fixes_hold():
+    """Devin Review on PR #72 (2026-11-27), each finding pinned."""
+    v = CONTENT["variables"]
+    # 1. as a filter, `has` matches whole terms only: 'Abstract' never matches Custom-AbstractEventLogs_CL (measured)
+    for text in [v["ruleIngestionErrors"], (REPO / "tools/sentinel-solution/content/workbooks/hub.py").read_text()]:
+        assert not re.search(r"InputStreamId\s+has\b", text)
+        assert re.search(r"InputStreamId\s+contains\s+['\"]Abstract['\"]", text)
+    # 2. arrival is judged by ingestion time, so late or backfilled events cannot hide a new source or fake a silence
+    assert "Ingested = ingestion_time()" in (RULES_DIR / "_abstract-rows.kql").read_text()
+    assert "FirstArrived = min(Ingested)" in v["ruleNewSource"] and "LastSeen = max(Ingested)" in v["ruleDataStopped"]
+    # 3. the mapping query reads the tables directly, so a source also copied to an ASIM or vendor table is never listed
+    hunt = next(r for r in CONTENT["resources"] if r["type"].endswith("savedSearches")
+                and r["properties"]["displayName"] == "Abstract - Sources stored only in the Abstract table")
+    assert "enabledNativeVendors" in hunt["properties"]["query"] and "AbstractRows(" in v["huntTableOnly"]
+    code = "\n".join(l for l in v["huntTableOnly"].splitlines() if not l.strip().startswith("//"))
+    assert "ASim_AbstractEvent" not in code
+    # 4. the health rules see every enabled vendor lane, not the store-once list
+    for r in live_rules():
+        if r["properties"]["displayName"] in HEALTH.values():
+            assert "parameters('enabledNativeVendors')" in r["properties"]["query"], r["properties"]["displayName"]
+    assert "enabledNativeVendors: map(enabledNative, vendor => vendor.name)" in (SOL / "main.bicep").read_text()
