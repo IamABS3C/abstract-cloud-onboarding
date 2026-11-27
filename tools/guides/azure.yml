@@ -958,7 +958,7 @@ plans:
         where: Abstract console, then Cloud Shell
         do: >-
           Delete both integrations in Abstract first, then both apps. Deleting the resource group does not
-          delete them; an app deleted this way can be restored from Entra's deleted applications for 30 days.
+          delete them; an app deleted this way stays in Entra's deleted applications until it is purged.
         commands: |
           az ad app delete --id <m365ClientId>
           az ad app delete --id <graphClientId>
@@ -981,7 +981,8 @@ plans:
           abstract-flowlogs, an Event Grid subscription that announces each flow log write on the queue,
           and one virtual network flow log per network you list. The first command lists the region's
           networks. A network with no running workload writes nothing, so expect files only once traffic
-          flows; in the lab the first message was on the queue 3 minutes after the deploy.
+          flows; in the lab, with a VM already sending traffic, the first message was on the queue 3 minutes
+          after the deploy.
         commands: |
           [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates ~/abstract-cloud-templates
           cd ~/abstract-cloud-templates/templates/azure

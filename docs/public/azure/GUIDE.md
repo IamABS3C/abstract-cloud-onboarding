@@ -1031,7 +1031,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 6. **Clean up.** The same administrator, in Abstract console, then Cloud Shell.
 
-   Delete both integrations in Abstract first, then both apps. Deleting the resource group does not delete them; an app deleted this way can be restored from Entra's deleted applications for 30 days.
+   Delete both integrations in Abstract first, then both apps. Deleting the resource group does not delete them; an app deleted this way stays in Entra's deleted applications until it is purged.
 
    ```bash
    az ad app delete --id <m365ClientId>
@@ -1067,7 +1067,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 2. **Set up.** Cloud admin with Contributor on a resource group in the region and Network Contributor on the networks and NetworkWatcherRG, in Azure Cloud Shell (Bash).
 
-   One deployment per region. It creates a storage account kept for flow logs, the queue abstract-flowlogs, an Event Grid subscription that announces each flow log write on the queue, and one virtual network flow log per network you list. The first command lists the region's networks. A network with no running workload writes nothing, so expect files only once traffic flows; in the lab the first message was on the queue 3 minutes after the deploy.
+   One deployment per region. It creates a storage account kept for flow logs, the queue abstract-flowlogs, an Event Grid subscription that announces each flow log write on the queue, and one virtual network flow log per network you list. The first command lists the region's networks. A network with no running workload writes nothing, so expect files only once traffic flows; in the lab, with a VM already sending traffic, the first message was on the queue 3 minutes after the deploy.
 
    Template: [Virtual network flow logs to Abstract](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-source-vnet-flow-logs)
 
