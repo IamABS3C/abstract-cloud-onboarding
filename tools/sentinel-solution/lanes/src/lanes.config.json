@@ -1,5 +1,5 @@
 {
-  "description": "Inputs of scripts/gen_lanes.py. Each lane is one DCR dataflow on the Abstract stream. status is what the lab measured; see internal/evidence.",
+  "description": "Inputs of scripts/gen_lanes.py. Each lane is one DCR dataflow on the Abstract stream. family names the rule the lane runs on when that family is in laneFamilies (main.bicep); with its family off a lane runs on the main rule, as before families existed, unless familyOnly is set (a lane added with families, which never fits on the main rule). option is the nativeVendors name that turns the lane on (default: name). optIn marks a lane no preset turns on, with its trade-off; default false keeps a lane out of the recommended choices. status is what the lab measured; see lab/evidence.",
   "collectorHostName": "Abstract",
   "microsoftRef": "c0c2dc267d7b5840299e76e195b0407f3f9c92c8",
   "syslogVendors": [
@@ -7,13 +7,23 @@
     "nutanix",
     "infoblox"
   ],
+  "families": {
+    "main": "The main rule: the catch-all into AbstractEventLogs_CL, the ASIM routes, the lake, Abstract findings and the ASIM DHCP and user-management lanes. Always deployed.",
+    "csl": "CommonSecurityLog lanes (CEF lines, ACS-mapped firewalls, Zscaler NSS).",
+    "syslog": "Syslog lanes.",
+    "windows": "Windows event lanes (SecurityEvent).",
+    "cloud": "AWS and other cloud provider tables (AWSCloudTrail, AWSVPCFlow).",
+    "endpoint": "Endpoint tables (CrowdStrike FDR into the ASim tables, CrowdStrike hosts).",
+    "saas": "SaaS vendor tables (Okta, Cisco Umbrella, Netskope)."
+  },
   "lanes": [
     {
       "name": "csl-cef",
       "group": "commonsecuritylog",
       "kind": "cef",
       "outputStream": "Microsoft-CommonSecurityLog",
-      "table": "CommonSecurityLog"
+      "table": "CommonSecurityLog",
+      "family": "csl"
     },
     {
       "name": "csl-acs",
@@ -21,7 +31,8 @@
       "kind": "kql",
       "source": "CommonSecurityLogAcs.kql",
       "outputStream": "Microsoft-CommonSecurityLog",
-      "table": "CommonSecurityLog"
+      "table": "CommonSecurityLog",
+      "family": "csl"
     },
     {
       "name": "syslog",
@@ -29,7 +40,8 @@
       "kind": "kql",
       "source": "Syslog.kql",
       "outputStream": "Microsoft-Syslog",
-      "table": "Syslog"
+      "table": "Syslog",
+      "family": "syslog"
     },
     {
       "name": "aws-cloudtrail",
@@ -37,7 +49,8 @@
       "kind": "kql",
       "source": "AWSCloudTrail.kql",
       "outputStream": "Microsoft-AWSCloudTrail",
-      "table": "AWSCloudTrail"
+      "table": "AWSCloudTrail",
+      "family": "cloud"
     },
     {
       "name": "crowdstrike-hosts",
@@ -52,7 +65,9 @@
       "match": "tostring(vendor) =~ 'crowdstrike' and tostring(product) =~ 'falcon' and tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(event.original) has 'device_id' and tostring(event.original) has 'agent_version'",
       "defaults": {
         "TimeGenerated": null
-      }
+      },
+      "family": "endpoint",
+      "default": false
     },
     {
       "name": "asim-alert",
@@ -60,7 +75,8 @@
       "kind": "kql",
       "source": "ASimAlertEvent.kql",
       "outputStream": "Microsoft-ASimAlertEventLogs",
-      "table": "ASimAlertEventLogs"
+      "table": "ASimAlertEventLogs",
+      "family": "main"
     },
     {
       "name": "asim-dhcp",
@@ -68,7 +84,8 @@
       "kind": "kql",
       "source": "ASimDhcp.kql",
       "outputStream": "Microsoft-ASimDhcpEventLogs",
-      "table": "ASimDhcpEventLogs"
+      "table": "ASimDhcpEventLogs",
+      "family": "main"
     },
     {
       "name": "asim-user-management",
@@ -76,7 +93,385 @@
       "kind": "kql",
       "source": "ASimUserManagement.kql",
       "outputStream": "Microsoft-ASimUserManagementActivityLogs",
-      "table": "ASimUserManagementActivityLogs"
+      "table": "ASimUserManagementActivityLogs",
+      "family": "main"
+    },
+    {
+      "name": "windows-securityevent",
+      "group": "windows",
+      "family": "windows",
+      "familyOnly": true,
+      "default": false,
+      "optIn": "SecurityEvent rows are billed as Analytics data and feed the Windows Security Events rules, which can raise new incidents; the Defender for Servers Plan 2 allowance of 500 MB a day per server is documented for data the Azure Monitor Agent collects, so Abstract-delivered rows should be assumed to count in full.",
+      "kind": "kql",
+      "source": "SecurityEvent.kql",
+      "outputStream": "Microsoft-SecurityEvent",
+      "table": "SecurityEvent"
+    },
+    {
+      "name": "crowdstrike-fdr-audit",
+      "group": "crowdstrike-fdr",
+      "family": "endpoint",
+      "familyOnly": true,
+      "option": "crowdstrike-fdr",
+      "kind": "microsoft",
+      "ref": "3aadb1e4e481e2254fec50259123955ed04ded96",
+      "connector": {
+        "solution": "CrowdStrike Falcon Endpoint Protection",
+        "dcr": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdstrikeReplicatorCLv2/CSFDRv2_Deploymnet/azuredeploy_cdfdrv2_connector.json"
+      },
+      "inputStream": "Custom-CrowdstrikeAudit",
+      "outputStream": "Microsoft-ASimAuditEventLogs",
+      "eventMap": {
+        "path": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdstrikeReplicatorCLv2/CrowdstrikeFalconAPISentinelConn/QueueTriggerCS/EventsToTableMapping.json",
+        "schema": "Audit"
+      },
+      "match": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'crowdstrike' and tostring(product) =~ 'falcon data replicator' and tostring(parse_json(tostring(event.original)).event_simpleName) in {{eventNames}}",
+      "defaults": {
+        "AdditionalFields": "tostring(event.original)"
+      }
+    },
+    {
+      "name": "crowdstrike-fdr-file",
+      "group": "crowdstrike-fdr",
+      "family": "endpoint",
+      "familyOnly": true,
+      "option": "crowdstrike-fdr",
+      "kind": "microsoft",
+      "ref": "3aadb1e4e481e2254fec50259123955ed04ded96",
+      "connector": {
+        "solution": "CrowdStrike Falcon Endpoint Protection",
+        "dcr": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdstrikeReplicatorCLv2/CSFDRv2_Deploymnet/azuredeploy_cdfdrv2_connector.json"
+      },
+      "inputStream": "Custom-CrowdstrikeFile",
+      "outputStream": "Microsoft-ASimFileEventLogs",
+      "eventMap": {
+        "path": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdstrikeReplicatorCLv2/CrowdstrikeFalconAPISentinelConn/QueueTriggerCS/EventsToTableMapping.json",
+        "schema": "File"
+      },
+      "match": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'crowdstrike' and tostring(product) =~ 'falcon data replicator' and tostring(parse_json(tostring(event.original)).event_simpleName) in {{eventNames}}",
+      "defaults": {
+        "AdditionalFields": "tostring(event.original)"
+      }
+    },
+    {
+      "name": "crowdstrike-fdr-network",
+      "group": "crowdstrike-fdr",
+      "family": "endpoint",
+      "familyOnly": true,
+      "option": "crowdstrike-fdr",
+      "kind": "microsoft",
+      "ref": "3aadb1e4e481e2254fec50259123955ed04ded96",
+      "connector": {
+        "solution": "CrowdStrike Falcon Endpoint Protection",
+        "dcr": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdstrikeReplicatorCLv2/CSFDRv2_Deploymnet/azuredeploy_cdfdrv2_connector.json"
+      },
+      "inputStream": "Custom-CrowdstrikeNetwork",
+      "outputStream": "Microsoft-ASimNetworkSessionLogs",
+      "eventMap": {
+        "path": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdstrikeReplicatorCLv2/CrowdstrikeFalconAPISentinelConn/QueueTriggerCS/EventsToTableMapping.json",
+        "schema": "Network"
+      },
+      "match": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'crowdstrike' and tostring(product) =~ 'falcon data replicator' and tostring(parse_json(tostring(event.original)).event_simpleName) in {{eventNames}}",
+      "defaults": {
+        "AdditionalFields": "tostring(event.original)"
+      }
+    },
+    {
+      "name": "crowdstrike-fdr-process",
+      "group": "crowdstrike-fdr",
+      "family": "endpoint",
+      "familyOnly": true,
+      "option": "crowdstrike-fdr",
+      "kind": "microsoft",
+      "ref": "3aadb1e4e481e2254fec50259123955ed04ded96",
+      "connector": {
+        "solution": "CrowdStrike Falcon Endpoint Protection",
+        "dcr": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdstrikeReplicatorCLv2/CSFDRv2_Deploymnet/azuredeploy_cdfdrv2_connector.json"
+      },
+      "inputStream": "Custom-CrowdstrikeProcess",
+      "outputStream": "Microsoft-ASimProcessEventLogs",
+      "eventMap": {
+        "path": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdstrikeReplicatorCLv2/CrowdstrikeFalconAPISentinelConn/QueueTriggerCS/EventsToTableMapping.json",
+        "schema": "Process"
+      },
+      "match": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'crowdstrike' and tostring(product) =~ 'falcon data replicator' and tostring(parse_json(tostring(event.original)).event_simpleName) in {{eventNames}}",
+      "defaults": {
+        "AdditionalFields": "tostring(event.original)"
+      }
+    },
+    {
+      "name": "crowdstrike-fdr-auth",
+      "group": "crowdstrike-fdr",
+      "family": "endpoint",
+      "familyOnly": true,
+      "option": "crowdstrike-fdr",
+      "kind": "microsoft",
+      "ref": "3aadb1e4e481e2254fec50259123955ed04ded96",
+      "connector": {
+        "solution": "CrowdStrike Falcon Endpoint Protection",
+        "dcr": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdstrikeReplicatorCLv2/CSFDRv2_Deploymnet/azuredeploy_cdfdrv2_connector.json"
+      },
+      "inputStream": "Custom-CrowdstrikeAuth",
+      "outputStream": "Microsoft-ASimAuthenticationEventLogs",
+      "eventMap": {
+        "path": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdstrikeReplicatorCLv2/CrowdstrikeFalconAPISentinelConn/QueueTriggerCS/EventsToTableMapping.json",
+        "schema": "Auth"
+      },
+      "match": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'crowdstrike' and tostring(product) =~ 'falcon data replicator' and tostring(parse_json(tostring(event.original)).event_simpleName) in {{eventNames}}",
+      "defaults": {
+        "AdditionalFields": "tostring(event.original)"
+      }
+    },
+    {
+      "name": "crowdstrike-fdr-dns",
+      "group": "crowdstrike-fdr",
+      "family": "endpoint",
+      "familyOnly": true,
+      "option": "crowdstrike-fdr",
+      "kind": "microsoft",
+      "ref": "3aadb1e4e481e2254fec50259123955ed04ded96",
+      "connector": {
+        "solution": "CrowdStrike Falcon Endpoint Protection",
+        "dcr": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdstrikeReplicatorCLv2/CSFDRv2_Deploymnet/azuredeploy_cdfdrv2_connector.json"
+      },
+      "inputStream": "Custom-CrowdstrikeDns",
+      "outputStream": "Microsoft-ASimDnsActivityLogs",
+      "eventMap": {
+        "path": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdstrikeReplicatorCLv2/CrowdstrikeFalconAPISentinelConn/QueueTriggerCS/EventsToTableMapping.json",
+        "schema": "Dns"
+      },
+      "match": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'crowdstrike' and tostring(product) =~ 'falcon data replicator' and tostring(parse_json(tostring(event.original)).event_simpleName) in {{eventNames}}",
+      "defaults": {
+        "AdditionalFields": "tostring(event.original)"
+      }
+    },
+    {
+      "name": "crowdstrike-fdr-registry",
+      "group": "crowdstrike-fdr",
+      "family": "endpoint",
+      "familyOnly": true,
+      "option": "crowdstrike-fdr",
+      "kind": "microsoft",
+      "ref": "3aadb1e4e481e2254fec50259123955ed04ded96",
+      "connector": {
+        "solution": "CrowdStrike Falcon Endpoint Protection",
+        "dcr": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdstrikeReplicatorCLv2/CSFDRv2_Deploymnet/azuredeploy_cdfdrv2_connector.json"
+      },
+      "inputStream": "Custom-CrowdstrikeRegistry",
+      "outputStream": "Microsoft-ASimRegistryEventLogs",
+      "eventMap": {
+        "path": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdstrikeReplicatorCLv2/CrowdstrikeFalconAPISentinelConn/QueueTriggerCS/EventsToTableMapping.json",
+        "schema": "Registry"
+      },
+      "match": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'crowdstrike' and tostring(product) =~ 'falcon data replicator' and tostring(parse_json(tostring(event.original)).event_simpleName) in {{eventNames}}",
+      "defaults": {
+        "AdditionalFields": "tostring(event.original)"
+      }
+    },
+    {
+      "name": "crowdstrike-fdr-user",
+      "group": "crowdstrike-fdr",
+      "family": "endpoint",
+      "familyOnly": true,
+      "option": "crowdstrike-fdr",
+      "kind": "microsoft",
+      "ref": "3aadb1e4e481e2254fec50259123955ed04ded96",
+      "connector": {
+        "solution": "CrowdStrike Falcon Endpoint Protection",
+        "dcr": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdstrikeReplicatorCLv2/CSFDRv2_Deploymnet/azuredeploy_cdfdrv2_connector.json"
+      },
+      "inputStream": "Custom-CrowdstrikeUser",
+      "outputStream": "Microsoft-ASimUserManagementActivityLogs",
+      "eventMap": {
+        "path": "Solutions/CrowdStrike Falcon Endpoint Protection/Data Connectors/CrowdstrikeReplicatorCLv2/CrowdstrikeFalconAPISentinelConn/QueueTriggerCS/EventsToTableMapping.json",
+        "schema": "User"
+      },
+      "match": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'crowdstrike' and tostring(product) =~ 'falcon data replicator' and tostring(parse_json(tostring(event.original)).event_simpleName) in {{eventNames}}",
+      "defaults": {
+        "AdditionalFields": "tostring(event.original)"
+      }
+    },
+    {
+      "name": "crowdstrike-fdr-other",
+      "group": "crowdstrike-fdr",
+      "family": "endpoint",
+      "familyOnly": true,
+      "option": "crowdstrike-fdr",
+      "kind": "abstract",
+      "outputStream": "Custom-AbstractEventLogs_CL"
+    },
+    {
+      "name": "aws-vpcflow",
+      "group": "aws",
+      "family": "cloud",
+      "familyOnly": true,
+      "kind": "microsoft+split",
+      "ref": "3aadb1e4e481e2254fec50259123955ed04ded96",
+      "connector": {
+        "solution": "AWS VPC Flow Logs",
+        "dcr": "Solutions/AWS VPC Flow Logs/Data Connectors/AWSVPCFlowLogs_CCP/AWSVPCFlowLogs_DCR.json"
+      },
+      "outputStream": "Microsoft-AWSVPCFlow",
+      "match": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'aws' and tostring(product) =~ 'vpc flow logs' and tostring(event.original) startswith '2 ' and array_length(split(tostring(event.original), ' ')) == 14",
+      "split": {
+        "tokenizer": "split",
+        "delimiter": " ",
+        "dash_is_null": true,
+        "columns": [
+          "version",
+          "account_id",
+          "interface_id",
+          "srcaddr",
+          "dstaddr",
+          "srcport",
+          "dstport",
+          "protocol",
+          "packets",
+          "bytes",
+          "start",
+          "end",
+          "action",
+          "log_status"
+        ]
+      }
+    },
+    {
+      "name": "zscaler-nss-web",
+      "group": "commonsecuritylog",
+      "family": "csl",
+      "familyOnly": true,
+      "kind": "kql",
+      "source": "ZscalerNssWeb.kql",
+      "outputStream": "Microsoft-CommonSecurityLog",
+      "table": "CommonSecurityLog"
+    },
+    {
+      "name": "syslog-appliances",
+      "group": "syslog",
+      "family": "syslog",
+      "familyOnly": true,
+      "kind": "kql",
+      "source": "Syslog.kql",
+      "outputStream": "Microsoft-Syslog",
+      "table": "Syslog",
+      "syslogMatch": "((tolower(vendor) == 'isc' and tolower(product) == 'bind dns') or (tolower(vendor) == 'sophos' and tolower(product) == 'xg firewall') or (tolower(vendor) == 'veeam' and tolower(product) == 'veeam backup & replication'))"
+    },
+    {
+      "name": "cisco-umbrella-web",
+      "group": "cisco-umbrella",
+      "family": "saas",
+      "familyOnly": true,
+      "option": "cisco-umbrella",
+      "kind": "microsoft+split",
+      "ref": "3aadb1e4e481e2254fec50259123955ed04ded96",
+      "connector": {
+        "solution": "CiscoUmbrella",
+        "dcr": "Solutions/CiscoUmbrella/Data Connectors/CiscoUmbrella_CCP/CiscoUmbrella_DCR.json",
+        "tables": "Solutions/CiscoUmbrella/Data Connectors/CiscoUmbrella_CCP/CiscoUmbrellaWebTraffic_table.json"
+      },
+      "outputStream": "Custom-CiscoUmbrellaWebTraffic_CL",
+      "match": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'cisco' and tostring(product) =~ 'umbrella' and tostring(event.original) matches regex @'^\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"[a-zA-Z][a-zA-Z0-9+.-]*://'",
+      "split": {
+        "tokenizer": "quoted",
+        "columns": [
+          "Timestamp",
+          "Policy_Identity_Label",
+          "Internal_Client_IP",
+          "External_Client_IP",
+          "Destination_IP",
+          "Content_Type",
+          "Action",
+          "URL",
+          "Referer",
+          "User_Agent",
+          "Status_Code",
+          "Request_Size",
+          "Response_Size",
+          "Response_Body_Size",
+          "SHA256_Hash",
+          "Categories",
+          "AV_Detections",
+          "PUAs",
+          "AMP_Disposition",
+          "AMP_Malware_Name",
+          "AMP_Score",
+          "Policy_Identity_Type",
+          "Blocked_Categories"
+        ]
+      }
+    },
+    {
+      "name": "cisco-umbrella-dns",
+      "group": "cisco-umbrella",
+      "family": "saas",
+      "familyOnly": true,
+      "option": "cisco-umbrella",
+      "kind": "microsoft+split",
+      "ref": "3aadb1e4e481e2254fec50259123955ed04ded96",
+      "connector": {
+        "solution": "CiscoUmbrella",
+        "dcr": "Solutions/CiscoUmbrella/Data Connectors/CiscoUmbrella_CCP/CiscoUmbrella_DCR.json",
+        "tables": "Solutions/CiscoUmbrella/Data Connectors/CiscoUmbrella_CCP/CiscoUmbrellaDNS_table.json"
+      },
+      "outputStream": "Custom-CiscoUmbrellaDNS_CL",
+      "match": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'cisco' and tostring(product) =~ 'umbrella' and tostring(event.original) matches regex @'^\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"\\d+ \\('",
+      "split": {
+        "tokenizer": "quoted",
+        "columns": [
+          "Timestamp",
+          "Most_Granular_Identity",
+          "Identities",
+          "Internal_IP",
+          "External_IP",
+          "Action",
+          "Query_Type",
+          "Response_Code",
+          "Domain",
+          "Categories",
+          "Most_Granular_Identity_Type",
+          "Identity_Types",
+          "Blocked_Categories",
+          "Rule_ID",
+          "Destination_Countries",
+          "Organization_ID"
+        ]
+      }
+    },
+    {
+      "name": "cisco-umbrella-firewall",
+      "group": "cisco-umbrella",
+      "family": "saas",
+      "familyOnly": true,
+      "option": "cisco-umbrella",
+      "kind": "microsoft+split",
+      "ref": "3aadb1e4e481e2254fec50259123955ed04ded96",
+      "connector": {
+        "solution": "CiscoUmbrella",
+        "dcr": "Solutions/CiscoUmbrella/Data Connectors/CiscoUmbrella_CCP/CiscoUmbrella_DCR.json",
+        "tables": "Solutions/CiscoUmbrella/Data Connectors/CiscoUmbrella_CCP/CiscoUmbrellaCloudFirewall_table.json"
+      },
+      "outputStream": "Custom-CiscoUmbrellaCloudFirewall_CL",
+      "match": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'cisco' and tostring(product) =~ 'umbrella' and tostring(event.original) matches regex @'^\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"[^\"]*\",\"(?:OUTBOUND|INBOUND|BOTH)\",'",
+      "split": {
+        "tokenizer": "quoted",
+        "columns": [
+          "Timestamp",
+          "Origin_IDs",
+          "Identities",
+          "Identity_Types",
+          "Direction",
+          "Protocol",
+          "Packet_Size",
+          "Source_IP",
+          "Source_Port",
+          "Destination_IP",
+          "Destination_Port",
+          "Data_Center",
+          "Rule_ID",
+          "Action"
+        ]
+      }
     }
   ],
   "select": {
@@ -86,6 +481,10 @@
     "aws-cloudtrail": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(event.original) has 'eventVersion' and tostring(event.original) has 'eventSource' and tostring(event.original) has 'awsRegion' and isnotempty(tostring(parse_json(tostring(event.original)).eventVersion)) and isnotempty(tostring(parse_json(tostring(event.original)).eventSource)) and isnotempty(tostring(parse_json(tostring(event.original)).awsRegion)) and case(isnotnull(todatetime(tostring(parse_json(tostring(event.original)).eventTime))), todatetime(tostring(parse_json(tostring(event.original)).eventTime)), isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)",
     "asim-alert": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) == 'finding' and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)",
     "asim-dhcp": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) !in ('finding', 'alert') and tostring(network.protocol) =~ 'dhcp' and tolower(tostring(action)) startswith 'dhcp' and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)",
-    "asim-user-management": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) !in ('finding', 'alert') and tolower(tostring(event.category)) has 'iam' and tolower(tostring(action)) in ('createuser', 'user.lifecycle.create', 'deleteuser', 'user.lifecycle.delete.initiated', 'addusertogroup', 'group.user_membership.add', 'removeuserfromgroup', 'group.user_membership.remove') and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)"
+    "asim-user-management": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) !in ('finding', 'alert') and tolower(tostring(event.category)) has 'iam' and tolower(tostring(action)) in ('createuser', 'user.lifecycle.create', 'deleteuser', 'user.lifecycle.delete.initiated', 'addusertogroup', 'group.user_membership.add', 'removeuserfromgroup', 'group.user_membership.remove') and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)",
+    "crowdstrike-fdr-other": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'crowdstrike' and tostring(product) =~ 'falcon data replicator'",
+    "zscaler-nss-web": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tolower(vendor) == 'zscaler' and tolower(product) == 'cloud nss feed' and isnotempty(tostring(url.original)) and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)",
+    "syslog-appliances": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and {{syslogMatch}} and isnotempty(tostring(event.original)) and tostring(event.original) !contains 'CEF:0|' and tostring(event.original) !contains 'CEF:1|' and case(isnotnull(['timestamp']), ['timestamp'], isnotnull(ingested_time), ingested_time, now()) > ago(2d)",
+    "windows-securityevent": "tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'microsoft' and tostring(product) =~ 'windows' and tostring(event.original) contains 'Microsoft-Windows-Security-Auditing' and (tostring(event.original) startswith '<Event' or tostring(event.original) contains @'\"body\":\"\\u003cEvent')"
   }
 }
