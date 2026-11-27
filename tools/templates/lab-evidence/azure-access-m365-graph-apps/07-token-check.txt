@@ -1,0 +1,12 @@
+# Functional check, 2026-11-27T11:08:35Z. A temporary client secret per app was created into a shell variable, never printed or written,
+# used for one client-credentials token per app, and removed at the end (credential listing below). Tokens are not printed; only their roles claim is.
+## App 1 (Office 365 Management APIs)
+token issued: yes
+roles claim: ['ActivityFeed.Read', 'ActivityFeed.ReadDlp']
+GET https://manage.office.com/api/v1.0/35939e4f-8ad1-41ce-a965-5e49941737bb/activity/feed/subscriptions/list?PublisherIdentifier=35939e4f-8ad1-41ce-a965-5e49941737bb -> HTTP 200
+credentials left on the app: 0
+## App 2 (Microsoft Graph)
+token issued: yes
+roles claim: ['AiEnterpriseInteraction.Read.All', 'Application.Read.All', 'AuditLog.Read.All', 'Device.Read.All', 'DeviceManagementApps.Read.All', 'DeviceManagementManagedDevices.Read.All', 'Directory.Read.All', 'GroupMember.Read.All', 'IdentityRiskEvent.Read.All', 'IdentityRiskyUser.Read.All', 'Policy.Read.All', 'Reports.Read.All', 'RoleManagement.Read.Directory', 'SecurityAlert.Read.All', 'SecurityEvents.Read.All', 'SecurityIdentitiesHealth.Read.All', 'SecurityIncident.Read.All', 'ServiceHealth.Read.All', 'User.Read.All']
+GET https://graph.microsoft.com/v1.0/auditLogs/directoryAudits?$top=1 -> HTTP 200
+credentials left on the app: 0

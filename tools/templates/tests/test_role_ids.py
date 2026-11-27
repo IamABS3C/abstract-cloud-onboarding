@@ -36,6 +36,7 @@ ROLE_IDS = {
 # GUIDs that are not role definitions. Named so a new one has to be classified, not waved through.
 NON_ROLE_IDS = {
     "00000003-0000-0000-c000-000000000000": "Microsoft Graph application (appId)",
+    "c5393580-f805-4401-95e8-94b7a6ef2fc2": "Office 365 Management APIs application (appId)",
     "98785600-1bb7-4fb9-b9fa-19afe2c8a360": "Azure Security Insights application (appId), the Sentinel automation service principal",
     "85175a36-2f12-419a-96b4-18d5b0096531": "policy set: resource logs, allLogs category group, to Event Hub",
     "1020d527-2764-4230-92cc-7035e4fcf8a7": "policy set: resource logs, audit category group, to Event Hub",

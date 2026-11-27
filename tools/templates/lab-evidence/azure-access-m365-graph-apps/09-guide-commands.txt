@@ -1,0 +1,4 @@
+# Guide plan m365-graph: the tenant-domain command and the clean-up check, 2026-11-27T11:24:08Z
+aliensfault.onmicrosoft.com
+# az ad app show on the deleted App 1:
+ERROR: Resource 'adf3934e-4c70-44e7-bc83-90fcd0382dfc' does not exist or one of its queried reference-property objects are not present.

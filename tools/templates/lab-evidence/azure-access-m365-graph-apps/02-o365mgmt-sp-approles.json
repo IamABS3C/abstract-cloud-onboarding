@@ -1,0 +1,31 @@
+# 2026-11-27T10:55:30Z
+[
+  {
+    "id": "e2cea78f-e743-4d8f-a16a-75b629a038ae",
+    "value": "ServiceHealth.Read"
+  },
+  {
+    "id": "594c1fb6-4f81-4475-ae41-0c394909246c",
+    "value": "ActivityFeed.Read"
+  },
+  {
+    "id": "4807a72c-ad38-4250-94c9-4eabfe26cd55",
+    "value": "ActivityFeed.ReadDlp"
+  },
+  {
+    "id": "17f1c501-83cd-414c-9064-cd10f7aef836",
+    "value": "ThreatIntelligence.Read"
+  },
+  {
+    "id": "b3b78c39-cb1d-4d17-820a-25d9196a800e",
+    "value": "ActivityReports.Read"
+  },
+  {
+    "id": "69784729-33e3-471d-b130-744ce05343e5",
+    "value": "Deprecated_ThreatIntelligence.Read"
+  },
+  {
+    "id": "825c9d21-ba03-4e97-8007-83f020ff8c0f",
+    "value": "Deprecated_ActivityReports.Read"
+  }
+]

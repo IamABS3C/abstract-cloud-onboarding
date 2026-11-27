@@ -1,0 +1,34 @@
+# ./deploy.sh rg-aco-lab-1127 (what-if) with lab app names, 2026-11-27T11:05:49Z
+Note: The result may contain false positive predictions (noise).
+You can help us improve the accuracy of the result by opening an issue here: https://aka.ms/WhatIfIssues
+
+
+Resource changes: no change.
+
+Diagnostics (25): 
+m365App (ExtensibleResourceNotSupported) The v1 extensible resource 'm365App' is not supported for what-if.
+m365AppSp (ExtensibleResourceNotSupported) The v1 extensible resource 'm365AppSp' is not supported for what-if.
+m365Consent[0] (ExtensibleResourceNotSupported) The v1 extensible resource 'm365Consent[0]' is not supported for what-if.
+m365Consent[1] (ExtensibleResourceNotSupported) The v1 extensible resource 'm365Consent[1]' is not supported for what-if.
+graphApp (ExtensibleResourceNotSupported) The v1 extensible resource 'graphApp' is not supported for what-if.
+graphAppSp (ExtensibleResourceNotSupported) The v1 extensible resource 'graphAppSp' is not supported for what-if.
+graphConsent[0] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[0]' is not supported for what-if.
+graphConsent[1] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[1]' is not supported for what-if.
+graphConsent[2] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[2]' is not supported for what-if.
+graphConsent[3] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[3]' is not supported for what-if.
+graphConsent[4] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[4]' is not supported for what-if.
+graphConsent[5] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[5]' is not supported for what-if.
+graphConsent[6] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[6]' is not supported for what-if.
+graphConsent[7] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[7]' is not supported for what-if.
+graphConsent[8] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[8]' is not supported for what-if.
+graphConsent[9] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[9]' is not supported for what-if.
+graphConsent[10] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[10]' is not supported for what-if.
+graphConsent[11] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[11]' is not supported for what-if.
+graphConsent[12] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[12]' is not supported for what-if.
+graphConsent[13] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[13]' is not supported for what-if.
+graphConsent[14] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[14]' is not supported for what-if.
+graphConsent[15] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[15]' is not supported for what-if.
+graphConsent[16] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[16]' is not supported for what-if.
+graphConsent[17] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[17]' is not supported for what-if.
+graphConsent[18] (ExtensibleResourceNotSupported) The v1 extensible resource 'graphConsent[18]' is not supported for what-if.
+

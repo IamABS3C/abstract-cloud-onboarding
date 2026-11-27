@@ -39,6 +39,11 @@ questions:
       - label: Send data out of Abstract, into Microsoft Sentinel or an Event Hub of yours
         help: The other direction. Nothing here collects Azure logs.
         next: send-out
+      - label: Collect Microsoft 365 audit and Microsoft Graph data
+        help: >-
+          The Microsoft 365 API and Microsoft Graph API integrations read their APIs directly, each signed in
+          as its own Entra app registration. No Event Hub is involved.
+        next: plan:m365-graph
       - label: Give Abstract API access in each subscription, with an app registration
         help: >-
           For Abstract integrations that read the Microsoft Graph or Microsoft 365 APIs. Each subscription
@@ -854,6 +859,105 @@ plans:
           ./deploy.sh access Elevate
           ./deploy.sh access Revoke
         verify: The assignment is gone, no Abstract app registration remains, and Revoke ends with "everything recorded is undone".
+  - id: m365-graph
+    title: Collect Microsoft 365 audit and Microsoft Graph data
+    fits: >-
+      You want Exchange, SharePoint, Teams, Purview DLP and Entra audit records from the Office 365 Management
+      Activity API, and sign-ins, alerts, incidents, risk, Intune and the directory from Microsoft Graph.
+    why: >-
+      Two integrations, two app registrations: each app is consented only to the API its own integration
+      calls, so each secret rotates on its own schedule and Entra's sign-in logs name the integration that
+      called.
+    ruled_out:
+      - "One app for both integrations: it would hold both APIs' permissions behind one secret."
+      - "The per-subscription app registration plans: they give an app a role in each subscription, and these APIs are tenant-wide."
+    steps:
+      - stage: source
+        who: A Privileged Role Administrator or Global Administrator, with Contributor on any resource group
+        where: Azure Cloud Shell (Bash)
+        do: >-
+          Create both apps with their permissions and admin consent in one deployment. App 1 gets the Office
+          365 Management APIs permissions ActivityFeed.Read and ActivityFeed.ReadDlp; App 2 gets every
+          Microsoft Graph application permission a Graph API switch uses (19, all read-only). The resource
+          group is only where the deployment runs: nothing is created in it. The preview cannot show
+          Microsoft Graph objects, so it lists no changes; the outputs after --yes are the proof.
+        warning: >-
+          Creates two app registrations and grants tenant-wide admin consent to read-only application
+          permissions. ActivityFeed.ReadDlp can return the sensitive values a DLP policy detected.
+        commands: |
+          [ -d ~/abstract-cloud-templates ] || git clone --depth 1 https://github.com/IamABS3C/abstract-cloud-templates ~/abstract-cloud-templates
+          cd ~/abstract-cloud-templates/templates/azure
+          az group create --name <resource-group> --location <region>   # skip if it exists
+          ./azure-access-m365-graph-apps/deploy.sh <resource-group>
+          ./azure-access-m365-graph-apps/deploy.sh <resource-group> --yes
+        template: azure-access-m365-graph-apps
+        gives: [MicrosoftApps]
+        verify: >-
+          az deployment group show -g <resource-group> -n azure-access-m365-graph-apps --query properties.outputs.abstractOnboarding.value
+          shows a tenant ID and a client ID for each integration, and grantedGraphPermissions lists 19 permissions.
+      - stage: source
+        who: The same administrator
+        where: Microsoft Entra admin center
+        do: >-
+          The template creates no secret. On each app, open App registrations > All applications > the app >
+          Certificates & secrets > New client secret, choose an expiry, and copy the Value straight into the
+          Abstract form in the next steps. Entra shows it once; never paste it into a terminal, chat or ticket.
+        needs: [MicrosoftApps]
+        gives: [MicrosoftSecrets]
+        verify: Each app lists one client secret with the expiry you chose.
+      - stage: verify
+        who: Abstract admin
+        where: Abstract console
+        do: >-
+          Add the Microsoft 365 API integration with App 1's values. Unified audit logging must be on in the
+          Microsoft Purview portal (Audit); a tenant where it was just turned on can take 24 to 48 hours to
+          produce records.
+        commands: |
+          az rest --method get --url https://graph.microsoft.com/v1.0/organization --query "value[0].verifiedDomains[?isInitial].name" -o tsv
+        abstract:
+          integration: Microsoft 365 API
+          fields:
+            - field: Tenant Domain
+              value: The initial *.onmicrosoft.com domain, from the command
+            - field: Tenant ID
+              value: The tenantId output
+            - field: Client ID
+              value: The m365ClientId output
+            - field: Client Secret
+              value: App 1's secret, from the Entra admin center
+            - field: Event Query Delay
+              value: 3, the default; 5 for a busy tenant
+        needs: [MicrosoftSecrets]
+        verify: The integration saves without an authentication or permission error.
+      - stage: verify
+        who: Abstract admin
+        where: Abstract console
+        do: >-
+          Add the Microsoft Graph API integration with App 2's values. Turn on only the switches your
+          licences support: Abstract checks each switch that is on against the API when you save.
+        abstract:
+          integration: Microsoft Graph API
+          fields:
+            - field: Tenant ID
+              value: The tenantId output
+            - field: Client ID
+              value: The graphClientId output
+            - field: Client Secret
+              value: App 2's secret, from the Entra admin center
+            - field: Event Delay
+              value: 5, the default
+        needs: [MicrosoftSecrets]
+        verify: The integration saves without an authentication or permission error.
+      - stage: cleanup
+        who: The same administrator
+        where: Abstract console, then Cloud Shell
+        do: >-
+          Delete both integrations in Abstract first, then both apps. Deleting the resource group does not
+          delete them; an app deleted this way can be restored from Entra's deleted applications for 30 days.
+        commands: |
+          az ad app delete --id <m365ClientId>
+          az ad app delete --id <graphClientId>
+        verify: az ad app show --id <m365ClientId> and az ad app show --id <graphClientId> both report that the app does not exist.
 
 advanced:
   - template: azure-destination-sentinel-solution
