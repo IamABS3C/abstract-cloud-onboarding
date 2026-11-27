@@ -1,0 +1,17 @@
+# Foundation redeploy with the new hub-level rule (tab 00 command, unchanged), 2026-11-27T11:45:20Z
+{
+  "mdcRule": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-mdc/authorizationRules/abstract-mdc-send",
+  "state": "Succeeded"
+}
+# every rule on abs-prod-mdc after the redeploy
+[
+  {
+    "name": "abstract-mdc-send",
+    "rights": [
+      "Send"
+    ]
+  }
+]
+# per-hub rules on the other hubs (none expected with perHubSasRules false)
+abs-prod-activity: 0
+abs-prod-defender: 0
