@@ -1,18 +1,24 @@
 #!/usr/bin/env python3
 """Lab only. Send a parsed vendor corpus to the solution lab's DCR and prove where each event landed, per source.
 
-  python3 run_send.py <resource-group> prove_lanes.py send  <run-id> <manifest.json>      (run_send.py puts the lab credentials in the env)
+  python3 run_send.py <resource-group> prove_lanes.py send  <run-id> <manifest.json> [--sets a,b]  (lab credentials in the env)
   python3 prove_lanes.py count <workspace-customer-id> <manifest.json> <results.json> [--wait-minutes 25]
   python3 prove_lanes.py proof <results.json> <proof.json> <evidence-path>                (merge passing sources into proof.json)
+  python3 prove_lanes.py sets                                                             (list the sets and their provenance)
 
 send   shapes each parsed event the way the managed destination does (timestamp = @timestamp, acs_type = type,
        acs_resource_* from resource), stamps a unique id <run>-<token>-<n> and data_stream.dataset = <run>, sets every
-       time to now (the lanes take only the last 2 days), POSTs in batches and records each event and the HTTP status of
-       its batch in the manifest. Secrets come from the environment and are never printed.
+       envelope time to now and, unless the set is a control, every raw time a lane reads inside event.original
+       (retime.py: CloudTrail eventTime, Okta published; the lanes take only the last 2 days), POSTs in batches and
+       records each event and the HTTP status of its batch in the manifest. Secrets come from the environment and are
+       never printed. --sets picks the sets to send (default: the ones before J0, DEFAULT_SETS).
 count  polls every 60 s (until-loop, at most --wait-minutes) until every sent event is found in some table, then
        prints, per source, where its events landed. Keys: the event id for AbstractEventLogs_CL, every ASim table and
        AbstractLake_CL (Auxiliary plan, read through /search); the raw line for Syslog (SyslogMessage and ProcessName
-       both inside event.original, exact TimeGenerated); CommonSecurityLog, AWSCloudTrail, OktaV2_CL and
+       both inside event.original, exact TimeGenerated); AWSCloudTrail by AwsEventId (the record's eventID) and OktaV2_CL
+       by EventOriginalUid (the record's uuid), each at the exact retimed TimeGenerated, so a live feed into the same
+       table is never counted; OktaV2_CL rows with an empty EventOriginalUid ingested after the send are counted
+       separately (a record that is not an Okta System Log entry has no uuid). CommonSecurityLog and
        CrowdStrikeHostsV2_CL have no per-event key and are counted as rows for the send window. DCRLogErrors since the send.
 proof  writes a proof.json entry for a source only when every event landed in the recommended option's table and none was
        refused; a source that fails is listed and left out.
@@ -21,8 +27,10 @@ What a source is (SETS): the slice of the corpus that is that source. Nothing is
 """
 import collections
 import datetime as dt
+import glob
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -30,9 +38,16 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import retime  # noqa: E402
+
 PARSED = os.path.join(os.environ.get("ABSTRACT_CUSTOMER_OS", os.path.expanduser("~/Documents/GitHub/abstract-customer-os")),
                       "report-output/sentinel-destination-2026-11-07/simulation/corpus/base/parsed")
+# Org-repo sample_data run through the repo's own parser (parsed_output). Read only, at send time, never copied here.
+# Its provenance is unverified (no capture date, no source tenant), so a proof that rests on it says so.
+ORG_REPO = os.environ.get("ABSTRACT_INTEGRATIONS", os.path.expanduser("~/Documents/GitHub/abstract-integrations"))
 STREAM = "Custom-AbstractEventLogs_CL"
+DENY = re.compile(r"caesars|sequoia(?! \(\d)|yum ?brands|oceanfirst|onemain|one main|plains|\bjuul\b|\bbmc\b|north ?american bancard", re.I)
 ASIM = ["ASimAuditEventLogs", "ASimAuthenticationEventLogs", "ASimDnsActivityLogs", "ASimFileEventLogs", "ASimNetworkSessionLogs",
         "ASimProcessEventLogs", "ASimRegistryEventLogs", "ASimWebSessionLogs", "ASimAlertEventLogs", "ASimDhcpEventLogs",
         "ASimUserManagementActivityLogs"]
@@ -47,17 +62,55 @@ def _is_dns(e):
     return str((e.get("network") or {}).get("protocol", "")).lower() == "dns"
 
 
-# source id -> [(token, corpus file, keep)]; the token is part of the event id
+def _docs(path):
+    """Every JSON document in a file: one object, an array, or several concatenated (the org repo's parsed_output)."""
+    text, dec, i, out = open(path, encoding="utf-8").read(), json.JSONDecoder(), 0, []
+    while True:
+        m = re.search(r"\S", text[i:])
+        if not m:
+            return out
+        i += m.start()
+        obj, i = dec.raw_decode(text, i)
+        out += obj if isinstance(obj, list) else [obj]
+
+
+def corpus(name):
+    """The simulation corpus: the QA1 managed parser's output over each vendor's sample, read back from QA1."""
+    return lambda: [json.loads(l) for l in open(os.path.join(PARSED, name + ".jsonl"), encoding="utf-8") if l.strip()]
+
+
+def org_repo(integration):
+    return lambda: [e for f in sorted(glob.glob(os.path.join(ORG_REPO, integration, "parsed_output", "*"))) for e in _docs(f)]
+
+
+def _vendor(name):
+    return lambda e: str(e.get("vendor", "")).lower() == name
+
+
+ALL = lambda e: True  # noqa: E731
+CORPUS = "simulation corpus (QA1 managed parser over captured samples)"
+ORG = "org-repo sample_data through the repo parser (provenance unverified)"
+
+# source id -> [(token, loader, keep, retime raw times, provenance)]; the token is part of the event id
 SETS = {
-    "crowdstrike-process": [("csproc", "falcon", _has_process)],
-    "zscaler": [("zscaler", "zscaler", lambda e: True)],
-    "netskope": [("netskope", "netskope", lambda e: True)],
-    "squid": [("squid", "squid", lambda e: True)],
-    "infoblox-dns": [("ibdns", "infoblox", _is_dns)],
+    "crowdstrike-process": [("csproc", corpus("falcon"), _has_process, True, CORPUS)],
+    "zscaler": [("zscaler", corpus("zscaler"), ALL, True, CORPUS)],
+    "netskope": [("netskope", corpus("netskope"), ALL, True, CORPUS)],
+    "squid": [("squid", corpus("squid"), ALL, True, CORPUS)],
+    "infoblox-dns": [("ibdns", corpus("infoblox"), _is_dns, True, CORPUS)],
     # Every other corpus no Microsoft table was built for: the rest of the CrowdStrike feed, Cisco Umbrella, ISC BIND.
-    "everything-else": [("else-falcon", "falcon", lambda e: not _has_process(e)), ("else-umbrella", "umbrella", lambda e: True),
-                        ("else-bind", "bind", lambda e: True)],
+    "everything-else": [("else-falcon", corpus("falcon"), lambda e: not _has_process(e), True, CORPUS),
+                        ("else-umbrella", corpus("umbrella"), ALL, True, CORPUS), ("else-bind", corpus("bind"), ALL, True, CORPUS)],
+    # J0. The Okta lane must take the System Log record and nothing else Okta sends; the CloudTrail lane must take a
+    # replayed record once its eventTime is moved to the send time, and the control (same records, raw time kept) shows why.
+    "okta-system-log": [("oktasys", corpus("okta"), _vendor("okta"), True, CORPUS)],
+    "okta-user": [("oktauser", org_repo("okta_user"), ALL, True, ORG)],
+    "okta-access-gateway": [("oktaoag", org_repo("okta_access_gateway"), ALL, True, ORG)],
+    "cloudtrail": [("ct", corpus("cloudtrail"), _vendor("aws"), True, CORPUS)],
+    "cloudtrail-raw-time-kept": [("ctraw", corpus("cloudtrail"), _vendor("aws"), False, CORPUS)],
+    "cloudtrail-findings": [("ctfind", corpus("cloudtrail"), lambda e: not _vendor("aws")(e), True, CORPUS)],
 }
+DEFAULT_SETS = ["crowdstrike-process", "zscaler", "netskope", "squid", "infoblox-dns", "everything-else"]
 
 
 def token():
@@ -73,6 +126,8 @@ def shape(e, run, tok, n, now):
     """The managed destination's 6-processor shaping, plus a unique id and the run label."""
     e = json.loads(json.dumps(e))
     res = e.get("resource") or {}
+    if isinstance(res, list):          # some parsers write a list of resources; the columns take the first one
+        res = res[0] if res and isinstance(res[0], dict) else {}
     e["id"] = f"{run}-{tok}-{n}"
     e["data_stream"] = {"dataset": run, "namespace": (e.get("data_stream") or {}).get("namespace", "")}
     for k in ("@timestamp", "ingested_time", "insertion_time", "aggregation_start", "aggregation_end"):
@@ -103,17 +158,30 @@ def post(batch, tok):
     return 403
 
 
-def cmd_send(run, manifest_path):
+def cmd_send(run, manifest_path, names=None):
+    names = names or DEFAULT_SETS
+    unknown = [n for n in names if n not in SETS]
+    if unknown:
+        print(f"unknown sets {unknown}; known: {sorted(SETS)}")
+        return 2
     now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
-    events, meta = [], {}
-    for source, parts in SETS.items():
-        for tok, corpus, keep in parts:
-            rows = [json.loads(l) for l in open(os.path.join(PARSED, corpus + ".jsonl"), encoding="utf-8") if l.strip()]
-            for n, e in enumerate(x for x in rows if keep(x)):
-                s = shape(e, run, tok, n, now)
+    when = retime.parse_now(now)
+    events, meta, skipped = [], {}, collections.Counter()
+    for source in names:
+        for tok, load, keep, move_raw_time, provenance in SETS[source]:
+            for n, e in enumerate(x for x in load() if keep(x)):
+                if DENY.search(json.dumps(e)):
+                    skipped[source] += 1
+                    continue
+                original = str((e.get("event") or {}).get("original", ""))
+                fired = retime.retime_raw(original, when)[1] if move_raw_time else []
+                s = shape(retime.retime_event(e, when) if move_raw_time else e, run, tok, n, now)
                 events.append(s)
-                meta[s["id"]] = {"source": source, "corpus": corpus, "original": str((e.get("event") or {}).get("original", "")),
-                                 "category": (e.get("event") or {}).get("category"), "vendor": e.get("vendor"), "status": None}
+                meta[s["id"]] = {"source": source, "token": tok, "provenance": provenance, "original": str((s.get("event") or {}).get("original", "")),
+                                 "retimed": fired, "category": (e.get("event") or {}).get("category"), "vendor": e.get("vendor"),
+                                 "product": e.get("product"), "type": e.get("type"), "status": None}
+    if skipped:
+        print(f"skipped (customer name in the record): {dict(skipped)}")
     tk = token()
     print(f"run={run} sent_at={now} events={len(events)}")
     for k in range(0, len(events), 50):
@@ -185,10 +253,34 @@ def locate(ws, man):
                 pool[key] -= 1
                 where[i].add("Syslog")
                 break
+    # Vendor tables keyed by the record's own id at the exact retimed time, so the lab's live feed is never counted.
+    for table, column, field, at in (("AWSCloudTrail", "AwsEventId", "eventID", sent[:19] + "Z"), ("OktaV2_CL", "EventOriginalUid", "uuid", sent)):
+        rows = query(ws, f"{table} {after} | where TimeGenerated == datetime({at}) | summarize n = count() by k = tolower(tostring({column}))")
+        if rows is None:
+            errors.append(table)
+        hits = {r["k"]: int(r["n"]) for r in rows or [] if r["k"]}
+        for i, m in ev.items():
+            key = str(_raw_json(m["original"]).get(field, "")).lower()
+            if key and hits.get(key, 0) > 0 and m.get("retimed"):
+                hits[key] -= 1
+                where[i].add(table)
     unkeyed = query(ws, f"union isfuzzy=true CommonSecurityLog, AWSCloudTrail, OktaV2_CL, CrowdStrikeHostsV2_CL, Syslog {after} "
                         f"| summarize n = count() by Type") or []
     syslog_rows = sum(int(r["n"]) for r in unkeyed if r["Type"] == "Syslog")
-    return where, errors, {r["Type"]: int(r["n"]) for r in unkeyed}, syslog_rows
+    counts = {r["Type"]: int(r["n"]) for r in unkeyed}
+    # An OktaV2_CL row with no uuid came from a record that is not an Okta System Log entry. The live feed sends only
+    # System Log records (every OktaV2_CL row before this run has one), so rows like this after the send are this run's.
+    empty = query(ws, f"OktaV2_CL {after} | where isempty(EventOriginalUid) | count")
+    counts["OktaV2_CL rows with no EventOriginalUid"] = int(empty[0]["Count"]) if empty else (None if empty is None else 0)
+    return where, errors, counts, syslog_rows
+
+
+def _raw_json(raw):
+    try:
+        obj = json.loads(raw)
+    except ValueError:
+        return {}
+    return obj if isinstance(obj, dict) else {}
 
 
 def cmd_count(ws, manifest_path, results_path, wait_minutes=25):
@@ -220,6 +312,8 @@ def cmd_count(ws, manifest_path, results_path, wait_minutes=25):
             "by_token": {tok: dict(collections.Counter(t for i in ids if i.startswith(f"{man['run']}-{tok}-") for t in where.get(i, ()) ))
                          for tok in sorted({i[len(man['run']) + 1:].rsplit('-', 1)[0] for i in ids})},
             "categories": dict(collections.Counter(str(ev[i]["category"]) for i in ids)),
+            "provenance": sorted({ev[i].get("provenance", "") for i in ids}),
+            "retimed": dict(collections.Counter(r for i in ids for r in ev[i].get("retimed", []))),
         }
     res["multi"] = [(i, sorted(w)) for i, w in where.items() if len(w) > 1]
     json.dump(res, open(results_path, "w"), indent=1)
@@ -257,7 +351,13 @@ def cmd_proof(results_path, proof_path, evidence):
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a and a[0] == "send":
-        sys.exit(cmd_send(a[1], a[2]))
+        sys.exit(cmd_send(a[1], a[2], a[a.index("--sets") + 1].split(",") if "--sets" in a else None))
+    if a and a[0] == "sets":
+        for name, parts in SETS.items():
+            print(f"{name}{' (default)' if name in DEFAULT_SETS else ''}: " + "; ".join(
+                f"{tok}: {len([x for x in load() if keep(x)])} events, raw time {'moved' if mv else 'kept'}, {prov}"
+                for tok, load, keep, mv, prov in parts))
+        sys.exit(0)
     if a and a[0] == "count":
         w = int(a[a.index("--wait-minutes") + 1]) if "--wait-minutes" in a else 25
         sys.exit(cmd_count(a[1], a[2], a[3], w))
