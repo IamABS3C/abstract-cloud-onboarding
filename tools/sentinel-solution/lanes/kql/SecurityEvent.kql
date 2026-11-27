@@ -1,0 +1,112 @@
+// outputStream: Microsoft-SecurityEvent
+// Windows Security channel events from the raw Event XML in event.original, as Abstract's Windows forwarder and its
+// OpenTelemetry Windows collector keep it (the OpenTelemetry record carries the XML in body). Opt-in: SecurityEvent is
+// the table the Windows Security Events solution and its rules read, and an event here is billed as Analytics data; the
+// Defender for Servers P2 500 MB daily allowance is documented for data the Azure Monitor Agent collects only.
+// System values come from parse_xml; each EventData value is pulled by its Name with extract(), because a transformation
+// has no mv-expand to pivot the Data array. Account, SubjectAccount, TargetAccount and AccountType follow the agent's
+// DOMAIN\user form (inferred from the table's documentation, not measured against an agent row). EventOriginId carries the
+// Abstract event id, as AdditionalFields.AbstractEventId does on the ASIM routes.
+source
+| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding'
+| extend _raw = tostring(event.original)
+| extend _xml = iif(_raw startswith '<', _raw, tostring(parse_json(_raw).ResourceLogs.ScopeLogs.LogRecord.body))
+| where _xml startswith '<Event'
+| extend _sys = parse_xml(_xml).Event.System
+| extend _time = todatetime(tostring(_sys.TimeCreated['@SystemTime']))
+| where _time > ago(2d)
+| extend _eid = toint(iif(isnotempty(tostring(_sys.EventID['#text'])), tostring(_sys.EventID['#text']), tostring(_sys.EventID)))
+| extend _tu = extract(@"<Data Name=['""]TargetUserName['""]>([^<]*)</Data>", 1, _xml), _td = extract(@"<Data Name=['""]TargetDomainName['""]>([^<]*)</Data>", 1, _xml)
+| extend _su = extract(@"<Data Name=['""]SubjectUserName['""]>([^<]*)</Data>", 1, _xml), _sd = extract(@"<Data Name=['""]SubjectDomainName['""]>([^<]*)</Data>", 1, _xml)
+| extend _target = iif(_tu in ('', '-'), '', iif(_td in ('', '-'), _tu, strcat(_td, @'\', _tu))), _subject = iif(_su in ('', '-'), '', iif(_sd in ('', '-'), _su, strcat(_sd, @'\', _su)))
+| extend _account = iif(_target != '', _target, _subject)
+| extend _proc = extract(@"<Data Name=['""](?:NewProcessName|ProcessName)['""]>([^<]*)</Data>", 1, _xml)
+| project
+    TimeGenerated = _time,
+    Computer = tostring(_sys.Computer),
+    EventID = _eid,
+    Activity = strcat(tostring(_eid), ' - ', tostring(parse_json('{"4624": "An account was successfully logged on.", "4625": "An account failed to log on.", "4634": "An account was logged off.", "4647": "User initiated logoff.", "4648": "A logon was attempted using explicit credentials.", "4672": "Special privileges assigned to new logon.", "4688": "A new process has been created.", "4689": "A process has exited.", "4720": "A user account was created.", "4722": "A user account was enabled.", "4723": "An attempt was made to change an account\'s password.", "4724": "An attempt was made to reset an account\'s password.", "4725": "A user account was disabled.", "4726": "A user account was deleted.", "4728": "A member was added to a security-enabled global group.", "4732": "A member was added to a security-enabled local group.", "4738": "A user account was changed.", "4740": "A user account was locked out.", "4756": "A member was added to a security-enabled universal group.", "4768": "A Kerberos authentication ticket (TGT) was requested.", "4769": "A Kerberos service ticket was requested.", "4776": "The computer attempted to validate the credentials for an account.", "1102": "The audit log was cleared.", "4697": "A service was installed in the system.", "7045": "A service was installed in the system.", "4698": "A scheduled task was created."}')[tostring(_eid)])),
+    Channel = tostring(_sys.Channel),
+    EventSourceName = tostring(_sys.Provider['@Name']),
+    Level = tostring(_sys.Level),
+    Task = toint(_sys.Task),
+    EventData = extract(@'(<EventData>.*</EventData>)', 1, _xml),
+    Account = _account,
+    AccountType = iif(_account endswith '$', 'Machine', 'User'),
+    SubjectAccount = _subject,
+    TargetAccount = _target,
+    Process = extract(@'([^\\]*)$', 1, _proc),
+    EventOriginId = tostring(['id']),
+    SourceSystem = 'Abstract',
+    AuthenticationPackageName = extract(@"<Data Name=['""]AuthenticationPackageName['""]>([^<]*)</Data>", 1, _xml),
+    CommandLine = extract(@"<Data Name=['""]CommandLine['""]>([^<]*)</Data>", 1, _xml),
+    ElevatedToken = extract(@"<Data Name=['""]ElevatedToken['""]>([^<]*)</Data>", 1, _xml),
+    FailureReason = extract(@"<Data Name=['""]FailureReason['""]>([^<]*)</Data>", 1, _xml),
+    ImpersonationLevel = extract(@"<Data Name=['""]ImpersonationLevel['""]>([^<]*)</Data>", 1, _xml),
+    IpAddress = extract(@"<Data Name=['""]IpAddress['""]>([^<]*)</Data>", 1, _xml),
+    IpPort = extract(@"<Data Name=['""]IpPort['""]>([^<]*)</Data>", 1, _xml),
+    KeyLength = toint(extract(@"<Data Name=['""]KeyLength['""]>([^<]*)</Data>", 1, _xml)),
+    LmPackageName = extract(@"<Data Name=['""]LmPackageName['""]>([^<]*)</Data>", 1, _xml),
+    LogonGuid = toguid(extract(@"<Data Name=['""]LogonGuid['""]>([^<]*)</Data>", 1, _xml)),
+    LogonProcessName = extract(@"<Data Name=['""]LogonProcessName['""]>([^<]*)</Data>", 1, _xml),
+    LogonType = toint(extract(@"<Data Name=['""]LogonType['""]>([^<]*)</Data>", 1, _xml)),
+    MandatoryLabel = extract(@"<Data Name=['""]MandatoryLabel['""]>([^<]*)</Data>", 1, _xml),
+    NewProcessId = extract(@"<Data Name=['""]NewProcessId['""]>([^<]*)</Data>", 1, _xml),
+    NewProcessName = extract(@"<Data Name=['""]NewProcessName['""]>([^<]*)</Data>", 1, _xml),
+    ParentProcessName = extract(@"<Data Name=['""]ParentProcessName['""]>([^<]*)</Data>", 1, _xml),
+    PrivilegeList = extract(@"<Data Name=['""]PrivilegeList['""]>([^<]*)</Data>", 1, _xml),
+    ProcessId = extract(@"<Data Name=['""]ProcessId['""]>([^<]*)</Data>", 1, _xml),
+    ProcessName = extract(@"<Data Name=['""]ProcessName['""]>([^<]*)</Data>", 1, _xml),
+    RestrictedAdminMode = extract(@"<Data Name=['""]RestrictedAdminMode['""]>([^<]*)</Data>", 1, _xml),
+    Status = extract(@"<Data Name=['""]Status['""]>([^<]*)</Data>", 1, _xml),
+    SubStatus = extract(@"<Data Name=['""]SubStatus['""]>([^<]*)</Data>", 1, _xml),
+    SubjectDomainName = extract(@"<Data Name=['""]SubjectDomainName['""]>([^<]*)</Data>", 1, _xml),
+    SubjectLogonId = extract(@"<Data Name=['""]SubjectLogonId['""]>([^<]*)</Data>", 1, _xml),
+    SubjectUserName = extract(@"<Data Name=['""]SubjectUserName['""]>([^<]*)</Data>", 1, _xml),
+    SubjectUserSid = extract(@"<Data Name=['""]SubjectUserSid['""]>([^<]*)</Data>", 1, _xml),
+    TargetDomainName = extract(@"<Data Name=['""]TargetDomainName['""]>([^<]*)</Data>", 1, _xml),
+    TargetLinkedLogonId = extract(@"<Data Name=['""]TargetLinkedLogonId['""]>([^<]*)</Data>", 1, _xml),
+    TargetLogonId = extract(@"<Data Name=['""]TargetLogonId['""]>([^<]*)</Data>", 1, _xml),
+    TargetOutboundDomainName = extract(@"<Data Name=['""]TargetOutboundDomainName['""]>([^<]*)</Data>", 1, _xml),
+    TargetOutboundUserName = extract(@"<Data Name=['""]TargetOutboundUserName['""]>([^<]*)</Data>", 1, _xml),
+    TargetUserName = extract(@"<Data Name=['""]TargetUserName['""]>([^<]*)</Data>", 1, _xml),
+    TargetUserSid = extract(@"<Data Name=['""]TargetUserSid['""]>([^<]*)</Data>", 1, _xml),
+    TokenElevationType = extract(@"<Data Name=['""]TokenElevationType['""]>([^<]*)</Data>", 1, _xml),
+    TransmittedServices = extract(@"<Data Name=['""]TransmittedServices['""]>([^<]*)</Data>", 1, _xml),
+    VirtualAccount = extract(@"<Data Name=['""]VirtualAccount['""]>([^<]*)</Data>", 1, _xml),
+    WorkstationName = extract(@"<Data Name=['""]WorkstationName['""]>([^<]*)</Data>", 1, _xml),
+    MemberName = extract(@"<Data Name=['""]MemberName['""]>([^<]*)</Data>", 1, _xml),
+    MemberSid = extract(@"<Data Name=['""]MemberSid['""]>([^<]*)</Data>", 1, _xml),
+    ServiceName = extract(@"<Data Name=['""]ServiceName['""]>([^<]*)</Data>", 1, _xml),
+    ServiceFileName = extract(@"<Data Name=['""]ServiceFileName['""]>([^<]*)</Data>", 1, _xml),
+    ServiceType = extract(@"<Data Name=['""]ServiceType['""]>([^<]*)</Data>", 1, _xml),
+    ServiceStartType = toint(extract(@"<Data Name=['""]ServiceStartType['""]>([^<]*)</Data>", 1, _xml)),
+    ServiceAccount = extract(@"<Data Name=['""]ServiceAccount['""]>([^<]*)</Data>", 1, _xml),
+    ObjectName = extract(@"<Data Name=['""]ObjectName['""]>([^<]*)</Data>", 1, _xml),
+    ObjectType = extract(@"<Data Name=['""]ObjectType['""]>([^<]*)</Data>", 1, _xml),
+    ObjectServer = extract(@"<Data Name=['""]ObjectServer['""]>([^<]*)</Data>", 1, _xml),
+    AccessMask = extract(@"<Data Name=['""]AccessMask['""]>([^<]*)</Data>", 1, _xml),
+    AccessList = extract(@"<Data Name=['""]AccessList['""]>([^<]*)</Data>", 1, _xml),
+    HandleId = extract(@"<Data Name=['""]HandleId['""]>([^<]*)</Data>", 1, _xml),
+    ShareName = extract(@"<Data Name=['""]ShareName['""]>([^<]*)</Data>", 1, _xml),
+    ShareLocalPath = extract(@"<Data Name=['""]ShareLocalPath['""]>([^<]*)</Data>", 1, _xml),
+    RelativeTargetName = extract(@"<Data Name=['""]RelativeTargetName['""]>([^<]*)</Data>", 1, _xml),
+    SamAccountName = extract(@"<Data Name=['""]SamAccountName['""]>([^<]*)</Data>", 1, _xml),
+    DisplayName = extract(@"<Data Name=['""]DisplayName['""]>([^<]*)</Data>", 1, _xml),
+    UserPrincipalName = extract(@"<Data Name=['""]UserPrincipalName['""]>([^<]*)</Data>", 1, _xml),
+    TargetSid = extract(@"<Data Name=['""]TargetSid['""]>([^<]*)</Data>", 1, _xml),
+    OldUacValue = extract(@"<Data Name=['""]OldUacValue['""]>([^<]*)</Data>", 1, _xml),
+    NewUacValue = extract(@"<Data Name=['""]NewUacValue['""]>([^<]*)</Data>", 1, _xml),
+    PasswordLastSet = extract(@"<Data Name=['""]PasswordLastSet['""]>([^<]*)</Data>", 1, _xml),
+    PrimaryGroupId = extract(@"<Data Name=['""]PrimaryGroupId['""]>([^<]*)</Data>", 1, _xml),
+    SidHistory = extract(@"<Data Name=['""]SidHistory['""]>([^<]*)</Data>", 1, _xml),
+    CallerProcessName = extract(@"<Data Name=['""]CallerProcessName['""]>([^<]*)</Data>", 1, _xml),
+    CallerProcessId = extract(@"<Data Name=['""]CallerProcessId['""]>([^<]*)</Data>", 1, _xml),
+    TargetServerName = extract(@"<Data Name=['""]TargetServerName['""]>([^<]*)</Data>", 1, _xml),
+    TargetInfo = extract(@"<Data Name=['""]TargetInfo['""]>([^<]*)</Data>", 1, _xml),
+    Properties = extract(@"<Data Name=['""]Properties['""]>([^<]*)</Data>", 1, _xml),
+    OperationType = extract(@"<Data Name=['""]OperationType['""]>([^<]*)</Data>", 1, _xml),
+    SubcategoryGuid = toguid(extract(@"<Data Name=['""]SubcategoryGuid['""]>([^<]*)</Data>", 1, _xml)),
+    AuditPolicyChanges = extract(@"<Data Name=['""]AuditPolicyChanges['""]>([^<]*)</Data>", 1, _xml),
+    CategoryId = extract(@"<Data Name=['""]CategoryId['""]>([^<]*)</Data>", 1, _xml),
+    SubcategoryId = extract(@"<Data Name=['""]SubcategoryId['""]>([^<]*)</Data>", 1, _xml)
