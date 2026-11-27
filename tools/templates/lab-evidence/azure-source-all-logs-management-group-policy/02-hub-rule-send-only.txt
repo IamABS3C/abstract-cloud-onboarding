@@ -1,0 +1,8 @@
+# Tab 05 hub-rule command with --rights Send only (Send-only test), 2026-11-27T11:20:31Z
+created
+{
+  "id": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-mdc/authorizationrules/abstract-mdc-send",
+  "rights": [
+    "Send"
+  ]
+}

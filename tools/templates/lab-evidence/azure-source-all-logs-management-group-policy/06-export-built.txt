@@ -1,0 +1,24 @@
+# Remediation result and the export it built, 2026-11-27T11:39:05Z
+[
+  {
+    "error": null,
+    "status": "Succeeded",
+    "target": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390"
+  }
+]
+[
+  {
+    "actionType": "EventHub",
+    "enabled": true,
+    "hub": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-mdc",
+    "name": "exportToEventHub",
+    "rg": "rg-abstract-defender-export",
+    "sources": [
+      "SubAssessments",
+      "Assessments",
+      "Alerts"
+    ]
+  }
+]
+# IncomingMessages on abs-prod-mdc, last 2 hours, 5-minute totals (non-zero only)
+[]

@@ -1,0 +1,6 @@
+# Remediation at the lab subscription, ReEvaluateCompliance, 2026-11-27T11:23:22Z
+{
+  "mode": "ReEvaluateCompliance",
+  "name": "acot-defender-remediate",
+  "state": "Accepted"
+}

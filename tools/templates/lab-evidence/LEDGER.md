@@ -13,3 +13,5 @@ absfault-*, the subscription setting Ab-Act, or the Entra settings AbEntra and A
 | 11:21 | create | Event Hubs namespace aco-lab-1127-eh (Standard, 7 hubs) + checkpoint storage, in rg-aco-lab-1127 | templates 2-4, guide snippets |
 | 11:23 | create | MG deployment azure-source-all-logs-management-group-policy: assignment acot-defender (DoNotEnforce) + Contributor role assignment at abs-policy-test | template 2 proof |
 | 11:23 | create | remediation acot-defender-remediate (subscription) | template 2 proof |
+| 11:32 | create | Entra diagnostic setting abstract-entra-logstream -> abs-prod-entra (template default body) | template 3 proof |
+| 11:39 | create (by Policy remediation) | resource group rg-abstract-defender-export and security automation in it | template 2 proof |
