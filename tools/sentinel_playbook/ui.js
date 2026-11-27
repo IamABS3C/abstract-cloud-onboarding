@@ -257,12 +257,17 @@
 
   // The numbers say what they are out of: every table in the report, the ones with billable data, and the matches.
   function countLine(r) {
-    var withData = (r.withData || []).length, n = Object.keys(r.volumes).length;
+    if (!Array.isArray(r.withData)) {
+      return Object.keys(r.volumes).length + " of its " + (r.tables || 0) + " tables match this playbook's sources. Load the report again " +
+        "to see how many tables have billable data.";
+    }
+    var withData = r.withData.length, n = Object.keys(r.volumes).length;
     return (r.tables || 0) + " tables, " + withData + " with billable data in the report's window; " + n +
       (n === 1 ? " matches" : " match") + " this playbook's sources.";
   }
   function noMatchLine(r) {
-    var w = r.withData || [];
+    if (!Array.isArray(r.withData)) return "<p>None of its tables match this playbook's sources.</p>";
+    var w = r.withData;
     if (!w.length) return "<p>No table in this report has billable data in its window, so there is nothing to match yet.</p>";
     var shown = w.slice(0, 8).map(esc).join(", ") + (w.length > 8 ? " and " + (w.length - 8) + " more" : "");
     return "<p>The table" + (w.length === 1 ? " with data is " : "s with data are ") + shown +
@@ -316,18 +321,77 @@
   function readFile(f) {
     return f.text ? f.text() : new Promise(function (ok, bad) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = bad; r.readAsText(f); });
   }
-  var input = $("report-file");
-  if (input) input.addEventListener("change", function () {
-    var files = Array.prototype.slice.call(input.files || []);
+  // The plan reads two files from a discovery report: tables.csv (volumes) and summary.json (run context). They arrive as
+  // the kit's inventory.zip, the report folder, or the two files, chosen or dropped.
+  var WANTED = /^(tables\.csv|summary\.json)$/i;
+  function baseName(n) { return String(n || "").split(/[\\/]/).pop(); }
+  function u16(v, o) { return v.getUint16(o, true); }
+  function u32(v, o) { return v.getUint32(o, true); }
+  /* tables.csv and summary.json from a zip, with the browser's own DecompressionStream (deflate-raw); no library. */
+  function readZip(file) {
+    return file.arrayBuffer().then(function (buf) {
+      var v = new DataView(buf), eocd = -1;
+      for (var i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) { if (u32(v, i) === 0x06054b50) { eocd = i; break; } }
+      if (eocd < 0) throw new Error(file.name + " is not a zip file.");
+      var count = u16(v, eocd + 10), off = u32(v, eocd + 16), jobs = [];
+      for (var n = 0; n < count; n++) {
+        if (u32(v, off) !== 0x02014b50) break;
+        var method = u16(v, off + 10), csize = u32(v, off + 20), nlen = u16(v, off + 28), elen = u16(v, off + 30),
+            clen = u16(v, off + 32), local = u32(v, off + 42);
+        var name = new TextDecoder().decode(new Uint8Array(buf, off + 46, nlen));
+        off += 46 + nlen + elen + clen;
+        if (!WANTED.test(baseName(name))) continue;
+        var start = local + 30 + u16(v, local + 26) + u16(v, local + 28), raw = new Uint8Array(buf, start, csize);
+        if (method === 0) { jobs.push(Promise.resolve({ name: baseName(name), text: new TextDecoder().decode(raw) })); continue; }
+        if (method !== 8 || typeof DecompressionStream === "undefined") {
+          throw new Error("This browser cannot open " + file.name + ". Unzip it and choose tables.csv and summary.json.");
+        }
+        jobs.push((function (nm, bytes) {
+          return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()
+            .then(function (t) { return { name: nm, text: t }; });
+        })(baseName(name), raw));
+      }
+      return Promise.all(jobs);
+    });
+  }
+  /* Every file of a dropped folder (two levels deep is enough for the report folder and its csv/ subfolder). */
+  function filesFromEntry(entry, depth) {
+    if (entry.isFile) return new Promise(function (ok) { entry.file(function (f) { ok([f]); }, function () { ok([]); }); });
+    if (!entry.isDirectory || depth > 2) return Promise.resolve([]);
+    var reader = entry.createReader(), all = [];
+    return new Promise(function (ok) {
+      (function batch() {
+        reader.readEntries(function (list) {
+          if (!list.length) { Promise.all(all).then(function (parts) { ok([].concat.apply([], parts)); }); return; }
+          list.forEach(function (e) { all.push(filesFromEntry(e, depth + 1)); });
+          batch();
+        }, function () { ok([]); });
+      })();
+    });
+  }
+  function importFiles(files) {
+    files = Array.prototype.slice.call(files || []);
+    var d0 = $("report-status");
+    if (!files.length) { if (d0) d0.innerHTML = '<p class="bad">No files were chosen.</p>'; return; }
+    var zips = files.filter(function (f) { return /\.zip$/i.test(f.name); });
+    var plain = files.filter(function (f) { return !/\.zip$/i.test(f.name); });
     // A whole kit folder holds about 50 files; the plan reads only tables.csv and summary.json.
-    var skipped = 0, wanted = /^(tables\.csv|summary\.json)$/i;
-    if (files.length > 1) {
-      var keep = files.filter(function (f) { return wanted.test(f.name); });
-      if (keep.length) { skipped = files.length - keep.length; files = keep; }
+    var skipped = 0;
+    if (plain.length > 1 || zips.length) {
+      var keep = plain.filter(function (f) { return WANTED.test(baseName(f.name)); });
+      skipped = plain.length - keep.length;
+      if (keep.length || zips.length) plain = keep;
     }
     var skipNote = skipped ? '<p class="fine">' + skipped + " other kit file" + (skipped === 1 ? " was" : "s were") +
       " not needed here and " + (skipped === 1 ? "was" : "were") + " skipped.</p>" : "";
-    Promise.all(files.map(function (f) { return readFile(f).then(function (t) { return { name: f.name, text: t }; }); })).then(function (all) {
+    Promise.all(plain.map(function (f) { return readFile(f).then(function (t) { return [{ name: baseName(f.name), text: t }]; }); })
+      .concat(zips.map(readZip))).then(function (parts) {
+      var all = [].concat.apply([], parts);
+      if (zips.length && !all.length) {
+        if (d0) d0.innerHTML = '<p class="bad">' + esc(zips.map(function (z) { return z.name; }).join(", ")) +
+          " holds no tables.csv or summary.json. Choose the zip the discovery wrote, inventory.zip.</p>";
+        return;
+      }
       var next = { file: "", volumes: {}, sources: [], unknown: [], withData: [], tables: 0, context: "" };
       var errors = [], names = [];
       all.forEach(function (f) {
@@ -349,7 +413,7 @@
         merge(next, PB.loadReport({ tables: parsed.tables }));
         names.push(f.name);
       });
-      next.file = names.join(" and ");
+      next.file = names.join(" and ") + (zips.length ? " (from " + zips.map(function (z) { return z.name; }).join(", ") + ")" : "");
       if (!Object.keys(next.volumes).length && !next.unknown.length) {
         var d = $("report-status");
         if (d) d.innerHTML = "<p class=\"bad\">" + esc(errors.concat(next.context ? ["summary.json has run totals only. Add tables.csv for volumes per table."] : []).join(" ") ||
@@ -361,8 +425,32 @@
       renderPlan();
       if (errors.length) $("report-status").insertAdjacentHTML("beforeend", '<p class="bad">' + esc(errors.join(" ")) + "</p>");
       if (skipNote) $("report-status").insertAdjacentHTML("beforeend", skipNote);
+    }).catch(function (e) {
+      if (d0) d0.innerHTML = '<p class="bad">' + esc(e && e.message ? e.message : "The files could not be read.") + "</p>";
     });
-  });
+  }
+  var input = $("report-file");
+  if (input) input.addEventListener("change", function () { importFiles(input.files); input.value = ""; });
+  var folderInput = $("report-folder"), folderBtn = $("report-pick-folder");
+  if (folderBtn && folderInput) folderBtn.addEventListener("click", function () { folderInput.click(); });
+  if (folderInput) folderInput.addEventListener("change", function () { importFiles(folderInput.files); folderInput.value = ""; });
+  var dropZone = $("report-drop");
+  if (dropZone) {
+    ["dragenter", "dragover"].forEach(function (t) {
+      dropZone.addEventListener(t, function (ev) { ev.preventDefault(); dropZone.classList.add("over"); });
+    });
+    dropZone.addEventListener("dragleave", function () { dropZone.classList.remove("over"); });
+    dropZone.addEventListener("drop", function (ev) {
+      ev.preventDefault(); dropZone.classList.remove("over");
+      var dt = ev.dataTransfer, items = dt && dt.items ? Array.prototype.slice.call(dt.items) : [];
+      var entries = items.map(function (it) { return it.webkitGetAsEntry ? it.webkitGetAsEntry() : null; }).filter(Boolean);
+      if (entries.length) {
+        Promise.all(entries.map(function (en) { return filesFromEntry(en, 0); })).then(function (parts) { importFiles([].concat.apply([], parts)); });
+      } else {
+        importFiles(dt ? dt.files : []);
+      }
+    });
+  }
   function merge(into, rep) {
     Object.keys(rep.volumes).forEach(function (t) { into.volumes[t] = (into.volumes[t] || 0) + rep.volumes[t]; });
     rep.sources.forEach(function (s) { if (into.sources.indexOf(s) < 0) into.sources.push(s); });
