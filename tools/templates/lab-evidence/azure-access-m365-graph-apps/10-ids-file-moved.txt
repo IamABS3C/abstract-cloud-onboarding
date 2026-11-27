@@ -1,0 +1,2 @@
+After the lab deploy, permission-ids.json moved from the template folder to templates/azure/_modules/microsoft-app-permission-ids.json (the publisher allows shared JSON only in _modules). main.bicep compiled with the old path and the new one, templateHash removed:
+compiled templates identical apart from the hash: True

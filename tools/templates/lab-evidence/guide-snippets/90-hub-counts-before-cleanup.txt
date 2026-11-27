@@ -1,0 +1,7 @@
+# IncomingMessages per hub, last 2 hours (5-minute totals summed), before clean-up, 2026-11-27T12:24:39Z
+abs-prod-entra: 0.0
+abs-prod-activity: 1.0
+abs-prod-resource: 0.0
+abs-prod-mdc: 2.0
+abs-prod-devops: 0.0
+# abs-prod-entra: the Entra setting was created at 11:32; Microsoft documents up to 3 days to first data, so a 0 here is not a failure of the setting.

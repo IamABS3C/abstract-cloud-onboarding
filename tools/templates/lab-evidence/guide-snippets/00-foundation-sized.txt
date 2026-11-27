@@ -1,0 +1,71 @@
+# Guide tab 00 foundation snippet, main region, what-if then --yes, 2026-11-27T11:15:43Z. Lab values: namespace aco-lab-1127-eh, capacity 1, maxThroughputUnits 2, defaultPartitionCount 4
+  + Create
+  + Microsoft.EventHub/namespaces/aco-lab-1127-eh [2024-01-01]
+      id:                                "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh"
+      type:                              "Microsoft.EventHub/namespaces"
+  + Microsoft.EventHub/namespaces/aco-lab-1127-eh/authorizationRules/abstract-access [2024-01-01]
+      id:          "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/authorizationRules/abstract-access"
+      type:        "Microsoft.EventHub/namespaces/authorizationRules"
+  + Microsoft.EventHub/namespaces/aco-lab-1127-eh/authorizationRules/abstract-diagnostics-send [2024-01-01]
+      id:          "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/authorizationRules/abstract-diagnostics-send"
+      type:        "Microsoft.EventHub/namespaces/authorizationRules"
+  + Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-activity [2024-01-01]
+      id:                                "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-activity"
+      type:                              "Microsoft.EventHub/namespaces/eventhubs"
+  + Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-activity/consumergroups/abstract [2024-01-01]
+      id:         "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-activity/consumergroups/abstract"
+      type:       "Microsoft.EventHub/namespaces/eventhubs/consumergroups"
+  + Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-defender [2024-01-01]
+      id:                                "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-defender"
+      type:                              "Microsoft.EventHub/namespaces/eventhubs"
+  + Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-defender/consumergroups/abstract [2024-01-01]
+      id:         "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-defender/consumergroups/abstract"
+      type:       "Microsoft.EventHub/namespaces/eventhubs/consumergroups"
+  + Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-devops [2024-01-01]
+      id:                                "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-devops"
+      type:                              "Microsoft.EventHub/namespaces/eventhubs"
+  + Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-devops/consumergroups/abstract [2024-01-01]
+      id:         "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-devops/consumergroups/abstract"
+      type:       "Microsoft.EventHub/namespaces/eventhubs/consumergroups"
+  + Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-entra [2024-01-01]
+      id:                                "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-entra"
+      type:                              "Microsoft.EventHub/namespaces/eventhubs"
+  + Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-entra/consumergroups/abstract [2024-01-01]
+      id:         "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-entra/consumergroups/abstract"
+      type:       "Microsoft.EventHub/namespaces/eventhubs/consumergroups"
+  + Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-intune [2024-01-01]
+      id:                                "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-intune"
+      type:                              "Microsoft.EventHub/namespaces/eventhubs"
+  + Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-intune/consumergroups/abstract [2024-01-01]
+      id:         "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/eventhubs/abs-prod-intune/consumergroups/abstract"
+      type:       "Microsoft.EventHub/namespaces/eventhubs/consumergroups"
+# --yes
+{
+  "hubs": [
+    "abs-prod-activity",
+    "abs-prod-entra",
+    "abs-prod-defender",
+    "abs-prod-intune",
+    "abs-prod-mdc",
+    "abs-prod-devops",
+    "abs-prod-resource"
+  ],
+  "sendRule": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/authorizationRules/abstract-diagnostics-send",
+  "state": "Succeeded"
+}
+# read back
+{
+  "autoInflate": true,
+  "capacity": 1,
+  "max": 2,
+  "sku": "Standard"
+}
+Hub                Partitions    RetentionHours
+-----------------  ------------  ----------------
+abs-prod-activity  4             168
+abs-prod-defender  4             168
+abs-prod-devops    4             168
+abs-prod-entra     4             168
+abs-prod-intune    4             168
+abs-prod-mdc       4             168
+abs-prod-resource  4             168

@@ -1,0 +1,8 @@
+# Clean-up, 2026-11-27T11:09:16Z
+deleted app adf3934e-4c70-44e7-bc83-90fcd0382dfc (object 03144ca2-86b9-4791-8ab3-f9c902fbce3c)
+permanently deleted 03144ca2-86b9-4791-8ab3-f9c902fbce3c from deletedItems
+deleted app d80eb5db-96a6-4724-93f1-e93cb482eeec (object 33abf6c3-42cd-41b3-b768-3ac49827756f)
+permanently deleted 33abf6c3-42cd-41b3-b768-3ac49827756f from deletedItems
+apps named ACO Lab 1127 now: 0
+service principals named ACO Lab 1127 now: 0
+deleted apps named ACO Lab 1127 still recoverable: 0

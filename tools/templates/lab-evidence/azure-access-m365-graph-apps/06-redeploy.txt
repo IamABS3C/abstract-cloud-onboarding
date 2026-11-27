@@ -1,0 +1,20 @@
+# Redeploy, same parameters, 2026-11-27T11:07:41Z
+{
+  "duration": "PT6.2507299S",
+  "graph": "d80eb5db-96a6-4724-93f1-e93cb482eeec",
+  "m365": "adf3934e-4c70-44e7-bc83-90fcd0382dfc",
+  "state": "Succeeded"
+}
+# apps with these display names after the redeploy:
+[
+  {
+    "appId": "adf3934e-4c70-44e7-bc83-90fcd0382dfc",
+    "name": "ACO Lab 1127 - Microsoft 365"
+  },
+  {
+    "appId": "d80eb5db-96a6-4724-93f1-e93cb482eeec",
+    "name": "ACO Lab 1127 - Microsoft Graph"
+  }
+]
+assignments on 62a5cab1-9274-48bf-9b6d-5e42dd479a8d: 2
+assignments on 89bf3ae9-d8b4-472a-ad9f-d03bc3312ce9: 19

@@ -29,7 +29,7 @@ const recommended = (id) => idx(id, (o) => o.recommended);
 
 test("load_report_unknown_and_empty", () => {
   for (const empty of [{}, null, undefined, { tables: [] }, { tables: "nope" }]) {
-    assert.deepEqual(PB.loadReport(empty), { sources: [], volumes: {}, unknown: [] });
+    assert.deepEqual(PB.loadReport(empty), { sources: [], volumes: {}, unknown: [], withData: [] });
   }
   const r = PB.loadReport({
     tables: [
@@ -46,6 +46,19 @@ test("load_report_unknown_and_empty", () => {
   assert.ok(!("NoSuchTable_CL" in r.volumes));
   // a plain volumes map is accepted too
   assert.equal(PB.loadReport({ volumes: { Syslog: 3 } }).volumes.Syslog, 3);
+  // withData lists every table with billable volume, known or not, so "0 match" can name what does have data
+  assert.deepEqual(r.withData.sort(), ["CommonSecurityLog", "NoSuchTable_CL", "OktaV2_CL"]);
+});
+
+test("load_report_counts_tables_with_data_from_a_real_kit_run", () => {
+  // Shape of a kit 1.3.0 tables.csv (workspace with 869 tables, 2 with billable data, none a playbook source; 2026-11-27)
+  const csv = "TableName,HasDataInWindow,BillableGB,BillableGBPerDay\n" +
+    "UserPeerAnalytics,True,0.14,0.0048\nIdentityInfo,True,0.003,0.0001\nSyslog,False,0,\nCommonSecurityLog,False,0,\n";
+  const parsed = PB.parseTablesCsv(csv);
+  assert.equal(parsed.error, undefined);
+  const r = PB.loadReport({ tables: parsed.tables });
+  assert.deepEqual(r.withData.sort(), ["IdentityInfo", "UserPeerAnalytics"]);
+  assert.deepEqual(Object.keys(r.volumes), []);
 });
 
 test("plan_maps_lanes", () => {

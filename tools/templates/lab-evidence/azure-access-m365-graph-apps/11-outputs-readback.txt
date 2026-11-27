@@ -1,0 +1,15 @@
+# Guide tab 00: read the two apps' values back from deployment history (apps since deleted), 2026-11-27T12:18:37Z
+{
+  "microsoft_365_api": {
+    "clientId": "adf3934e-4c70-44e7-bc83-90fcd0382dfc",
+    "clientSecret": "Entra admin center > App registrations > All applications > ACO Lab 1127 - Microsoft 365 > Certificates & secrets > New client secret. Copy the Value straight into the Client Secret field of the Abstract Microsoft 365 API integration; Entra shows it once.",
+    "tenantDomain": "Your initial *.onmicrosoft.com domain: az rest --method get --url https://graph.microsoft.com/v1.0/organization --query \"value[0].verifiedDomains[?isInitial].name\" -o tsv",
+    "tenantId": "35939e4f-8ad1-41ce-a965-5e49941737bb"
+  },
+  "microsoft_graph_api": {
+    "clientId": "d80eb5db-96a6-4724-93f1-e93cb482eeec",
+    "clientSecret": "Entra admin center > App registrations > All applications > ACO Lab 1127 - Microsoft Graph > Certificates & secrets > New client secret. Copy the Value straight into the Client Secret field of the Abstract Microsoft Graph API integration; Entra shows it once.",
+    "switches": "Turn on only the switches whose permissions are in grantedGraphPermissions.",
+    "tenantId": "35939e4f-8ad1-41ce-a965-5e49941737bb"
+  }
+}

@@ -1,0 +1,21 @@
+# Tab 06 one-subscription commands, lab values, 2026-11-27T12:16:50Z
++(eval):2> az account set --subscription 507fb9e4-adf6-4813-aee4-793198e23390
++(eval):3> RULE=+(eval):3> az eventhubs namespace authorization-rule show -g rg-aco-lab-1127 --namespace-name aco-lab-1127-eh -n abstract-diagnostics-send --query id -o tsv
++(eval):3> RULE=/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/authorizationrules/abstract-diagnostics-send 
++(eval):4> ./deploy.sh eastus --parameters 'eventHubAuthorizationRuleId=/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/authorizationrules/abstract-diagnostics-send' 'eventHubName=abs-prod-activity'
++(eval):4> grep -v 'new Bicep'
++(eval):4> grep -E '^\s*[+~] |Resource changes'
+  + Create
+  + Microsoft.Insights/diagnosticSettings/abstract-activity-logs [2021-05-01-preview]
+Resource changes: 1 to create.
++(eval):5> grep -v 'new Bicep'
++(eval):5> ./deploy.sh eastus --parameters 'eventHubAuthorizationRuleId=/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/authorizationrules/abstract-diagnostics-send' 'eventHubName=abs-prod-activity' --yes --query properties.provisioningState -o tsv
+Succeeded
++(eval):6> az monitor diagnostic-settings subscription list --query 'value[?name=='\''abstract-activity-logs'\''].eventHubName' -o tsv
+abs-prod-activity
++(eval):7> set +x
+# all subscription settings after (Ab-Act untouched):
+Name                    Hub
+----------------------  -----------------
+Ab-Act                  abs-prod-activity
+abstract-activity-logs  abs-prod-activity

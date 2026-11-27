@@ -1,0 +1,17 @@
+# Read back from Microsoft Graph, 2026-11-27T11:07:23+00:00
+
+## App 1 {"displayName": "ACO Lab 1127 - Microsoft 365", "keyCredentials": [], "passwordCredentials": [], "signInAudience": "AzureADMyOrg", "tags": ["abstract:microsoft-365-api"], "uniqueName": "aco-lab-1127-m365"}
+requiredResourceAccess APIs: ['c5393580-f805-4401-95e8-94b7a6ef2fc2']
+listed 2 / consented 2 / expected 2
+listed == expected: True | consented == expected: True
+consented permissions: ['ActivityFeed.Read', 'ActivityFeed.ReadDlp']
+assignments on any other API: []
+
+## App 2 {"displayName": "ACO Lab 1127 - Microsoft Graph", "keyCredentials": [], "passwordCredentials": [], "signInAudience": "AzureADMyOrg", "tags": ["abstract:microsoft-graph-api"], "uniqueName": "aco-lab-1127-graph"}
+requiredResourceAccess APIs: ['00000003-0000-0000-c000-000000000000']
+listed 19 / consented 19 / expected 19
+listed == expected: True | consented == expected: True
+consented permissions: ['AiEnterpriseInteraction.Read.All', 'Application.Read.All', 'AuditLog.Read.All', 'Device.Read.All', 'DeviceManagementApps.Read.All', 'DeviceManagementManagedDevices.Read.All', 'Directory.Read.All', 'GroupMember.Read.All', 'IdentityRiskEvent.Read.All', 'IdentityRiskyUser.Read.All', 'Policy.Read.All', 'Reports.Read.All', 'RoleManagement.Read.Directory', 'SecurityAlert.Read.All', 'SecurityEvents.Read.All', 'SecurityIdentitiesHealth.Read.All', 'SecurityIncident.Read.All', 'ServiceHealth.Read.All', 'User.Read.All']
+assignments on any other API: []
+
+RESULT: PASS

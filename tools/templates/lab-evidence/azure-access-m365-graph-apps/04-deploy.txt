@@ -1,0 +1,83 @@
+# ./deploy.sh rg-aco-lab-1127 --yes with lab app names, started 2026-11-27T11:06:30Z
+{
+  "duration": "PT7.7236085S",
+  "outputs": {
+    "abstractOnboarding": {
+      "type": "Object",
+      "value": {
+        "microsoft_365_api": {
+          "clientId": "adf3934e-4c70-44e7-bc83-90fcd0382dfc",
+          "clientSecret": "Entra admin center > App registrations > All applications > ACO Lab 1127 - Microsoft 365 > Certificates & secrets > New client secret. Copy the Value straight into the Client Secret field of the Abstract Microsoft 365 API integration; Entra shows it once.",
+          "tenantDomain": "Your initial *.onmicrosoft.com domain: az rest --method get --url https://graph.microsoft.com/v1.0/organization --query \"value[0].verifiedDomains[?isInitial].name\" -o tsv",
+          "tenantId": "35939e4f-8ad1-41ce-a965-5e49941737bb"
+        },
+        "microsoft_graph_api": {
+          "clientId": "d80eb5db-96a6-4724-93f1-e93cb482eeec",
+          "clientSecret": "Entra admin center > App registrations > All applications > ACO Lab 1127 - Microsoft Graph > Certificates & secrets > New client secret. Copy the Value straight into the Client Secret field of the Abstract Microsoft Graph API integration; Entra shows it once.",
+          "switches": "Turn on only the switches whose permissions are in grantedGraphPermissions.",
+          "tenantId": "35939e4f-8ad1-41ce-a965-5e49941737bb"
+        }
+      }
+    },
+    "adminConsentUrls": {
+      "type": "Object",
+      "value": {
+        "graph": "https://login.microsoftonline.com/35939e4f-8ad1-41ce-a965-5e49941737bb/adminconsent?client_id=d80eb5db-96a6-4724-93f1-e93cb482eeec",
+        "m365": "https://login.microsoftonline.com/35939e4f-8ad1-41ce-a965-5e49941737bb/adminconsent?client_id=adf3934e-4c70-44e7-bc83-90fcd0382dfc"
+      }
+    },
+    "grantedGraphPermissions": {
+      "type": "Array",
+      "value": [
+        "AuditLog.Read.All",
+        "Policy.Read.All",
+        "Directory.Read.All",
+        "SecurityAlert.Read.All",
+        "SecurityIncident.Read.All",
+        "DeviceManagementApps.Read.All",
+        "DeviceManagementManagedDevices.Read.All",
+        "IdentityRiskEvent.Read.All",
+        "IdentityRiskyUser.Read.All",
+        "ServiceHealth.Read.All",
+        "SecurityIdentitiesHealth.Read.All",
+        "SecurityEvents.Read.All",
+        "Reports.Read.All",
+        "AiEnterpriseInteraction.Read.All",
+        "User.Read.All",
+        "RoleManagement.Read.Directory",
+        "Application.Read.All",
+        "GroupMember.Read.All",
+        "Device.Read.All"
+      ]
+    },
+    "grantedM365Permissions": {
+      "type": "Array",
+      "value": [
+        "ActivityFeed.Read",
+        "ActivityFeed.ReadDlp"
+      ]
+    },
+    "graphClientId": {
+      "type": "String",
+      "value": "d80eb5db-96a6-4724-93f1-e93cb482eeec"
+    },
+    "graphServicePrincipalId": {
+      "type": "String",
+      "value": "89bf3ae9-d8b4-472a-ad9f-d03bc3312ce9"
+    },
+    "m365ClientId": {
+      "type": "String",
+      "value": "adf3934e-4c70-44e7-bc83-90fcd0382dfc"
+    },
+    "m365ServicePrincipalId": {
+      "type": "String",
+      "value": "62a5cab1-9274-48bf-9b6d-5e42dd479a8d"
+    },
+    "tenantId": {
+      "type": "String",
+      "value": "35939e4f-8ad1-41ce-a965-5e49941737bb"
+    }
+  },
+  "state": "Succeeded"
+}
+# ended 2026-11-27T11:07:10Z

@@ -69,7 +69,7 @@ Set-StrictMode -Version 1.0
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 
-$KitVersion = '1.3.0 (2026-11-27)'
+$KitVersion = '1.3.1 (2026-11-27)'
 
 # ---------------------------------------------------------------------------------------------
 # Pinned API versions. Each one was checked on Microsoft Learn on 2026-10-25 (see SOURCES.md).
@@ -2044,7 +2044,8 @@ Invoke-Area 'table_profile' {
     }
     # Unknown plan = unknown cost: never profile a table whose plan did not come back from the Tables API.
     # CommonSecurityLog and Syslog are broken down by sender above; every other Analytics table uses its two named columns,
-    # or the standard _ResourceId and _SubscriptionId columns when it has none.
+    # or the standard _ResourceId and _SubscriptionId columns when it has none, read with column_ifexists because not every
+    # table has them (IdentityInfo has no _ResourceId: 400 SEM0100 on 2026-11-27, kit 1.3.0).
     $billableAnalytics = @($script:tableRows | Where-Object { $_.Plan -eq 'Analytics' -and [double]$_.BillableGB -gt 0 -and $_.TableName -notin @('CommonSecurityLog', 'Syslog') })
     $cands = @($billableAnalytics | Sort-Object @{ Expression = { [double]$_.BillableGB }; Descending = $true } | Select-Object -First $ProfileTopTables)
     $all = [System.Collections.Generic.List[object]]::new()
@@ -2056,7 +2057,7 @@ Invoke-Area 'table_profile' {
 let base = $name
 | where TimeGenerated between (startofday(ago($ProfileDays`d)) .. startofday(now()))
 | summarize Events = count(), BillableGB = sumif(_BilledSize, tostring(_IsBillable) =~ "true") / 1e9, TotalGB = sum(_BilledSize) / 1e9
-            by Value1 = tostring($($d[0])), Value2 = tostring($($d[1]));
+            by Value1 = tostring(column_ifexists('$($d[0])', '')), Value2 = tostring(column_ifexists('$($d[1])', ''));
 let total = toscalar(base | summarize sum(TotalGB));
 base
 | top 50 by TotalGB desc

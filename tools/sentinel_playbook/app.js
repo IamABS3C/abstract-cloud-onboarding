@@ -47,9 +47,9 @@
   /* A discovery report's table volumes. Accepts summary.tables (rows with TableName and BillableGBPerDay,
      as the inventory kit's tables.csv names them, or table / gbPerDay) or summary.volumes ({table: GB/day}).
      Never throws: anything unreadable is skipped, and a table the catalog does not know, or with no usable
-     volume, is listed in `unknown`. */
+     volume, is listed in `unknown`. `withData` lists every table with billable volume above zero, known or not. */
   function loadReport(summary) {
-    var out = { sources: [], volumes: {}, unknown: [] };
+    var out = { sources: [], volumes: {}, unknown: [], withData: [] };
     if (!summary || typeof summary !== "object") return out;
     var rows = [];
     if (Array.isArray(summary.tables)) {
@@ -67,6 +67,7 @@
     var sources = [];
     rows.forEach(function (row) {
       var t = row[0], gb = row[1];
+      if (gb !== null && gb > 0 && out.withData.indexOf(t) < 0) out.withData.push(t);
       if (gb === null || gb < 0 || !known[t]) {
         if (out.unknown.indexOf(t) < 0) out.unknown.push(t);
         return;

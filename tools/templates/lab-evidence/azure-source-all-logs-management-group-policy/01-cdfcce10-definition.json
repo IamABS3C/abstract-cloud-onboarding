@@ -1,0 +1,145 @@
+{
+  "_source": "az policy definition show --name cdfcce10-4578-4ecd-9703-530938e4abcb, lab tenant, 2026-11-27 (parameters and metadata only)",
+  "name": "cdfcce10-4578-4ecd-9703-530938e4abcb",
+  "displayName": "Deploy export to Event Hub for Microsoft Defender for Cloud data",
+  "version": "4.2.0",
+  "parameters": {
+    "alertSeverities": {
+      "allowedValues": [
+        "High",
+        "Medium",
+        "Low"
+      ],
+      "defaultValue": [
+        "High",
+        "Medium",
+        "Low"
+      ],
+      "metadata": {
+        "description": "Applicable only for export of security alerts. Determines alert severities. Example: High;Medium;Low;",
+        "displayName": "Alert severities"
+      },
+      "type": "Array"
+    },
+    "createResourceGroup": {
+      "allowedValues": [
+        true,
+        false
+      ],
+      "defaultValue": true,
+      "metadata": {
+        "description": "If a resource group does not exists in the scope, a new resource group will be created. If the resource group exists and this flag is set to 'true' the policy will re-deploy the resource group. Please note this will reset any Azure Tag on the resource group.",
+        "displayName": "Create resource group"
+      },
+      "type": "Boolean"
+    },
+    "eventHubDetails": {
+      "metadata": {
+        "assignPermissions": true,
+        "description": "The Event Hub details of where the data should be exported to: Subscription, Event Hub Namespace, Event Hub, and Authorizations rules with 'Send' claim.",
+        "displayName": "Event Hub details",
+        "strongType": "Microsoft.EventHub/namespaces/eventhubs/authorizationrules"
+      },
+      "type": "String"
+    },
+    "exportedDataTypes": {
+      "allowedValues": [
+        "Security recommendations",
+        "Security alerts",
+        "Overall secure score",
+        "Secure score controls",
+        "Regulatory compliance",
+        "Overall secure score - snapshot",
+        "Secure score controls - snapshot",
+        "Regulatory compliance - snapshot",
+        "Security recommendations - snapshot",
+        "Security findings - snapshot"
+      ],
+      "defaultValue": [
+        "Security recommendations",
+        "Security alerts",
+        "Overall secure score",
+        "Secure score controls",
+        "Regulatory compliance",
+        "Overall secure score - snapshot",
+        "Secure score controls - snapshot",
+        "Regulatory compliance - snapshot",
+        "Security recommendations - snapshot",
+        "Security findings - snapshot"
+      ],
+      "metadata": {
+        "description": "The data types to be exported. To export a snapshot (preview) of the data once a week, choose the data types which contains 'snapshot', other data types will be sent in real-time streaming.",
+        "displayName": "Exported data types"
+      },
+      "type": "Array"
+    },
+    "isSecurityFindingsEnabled": {
+      "allowedValues": [
+        true,
+        false
+      ],
+      "defaultValue": true,
+      "metadata": {
+        "description": "Security findings are results from vulnerability assessment solutions, and can be thought of as 'sub' recommendations grouped into a 'parent' recommendation.",
+        "displayName": "Include security findings"
+      },
+      "type": "Boolean"
+    },
+    "recommendationNames": {
+      "defaultValue": [],
+      "metadata": {
+        "description": "Applicable only for export of security recommendations. To export all recommendations, leave this empty. To export specific recommendations, enter a list of recommendation IDs separated by semicolons (';'). Recommendation IDs are available through the Assessments API (https://docs.microsoft.com/rest/api/securitycenter/assessments), or Azure Resource Graph Explorer, choose securityresources and microsoft.security/assessments.",
+        "displayName": "Recommendation IDs"
+      },
+      "type": "Array"
+    },
+    "recommendationSeverities": {
+      "allowedValues": [
+        "High",
+        "Medium",
+        "Low"
+      ],
+      "defaultValue": [
+        "High",
+        "Medium",
+        "Low"
+      ],
+      "metadata": {
+        "description": "Applicable only for export of security recommendations. Determines recommendation severities. Example: High;Medium;Low;",
+        "displayName": "Recommendation severities"
+      },
+      "type": "Array"
+    },
+    "regulatoryComplianceStandardsNames": {
+      "defaultValue": [],
+      "metadata": {
+        "description": "Applicable only for export of regulatory compliance. To export all regulatory compliance, leave this empty. To export specific regulatory compliance standards, enter a list of these standards names separated by semicolons (';'). Regulatory compliance standards names are available through the regulatory compliance standards API (https://docs.microsoft.com/rest/api/securitycenter/regulatorycompliancestandards), or Azure Resource Graph Explorer, choose securityresources and microsoft.security/regulatorycompliancestandards.",
+        "displayName": "Regulatory compliance standards names"
+      },
+      "type": "Array"
+    },
+    "resourceGroupLocation": {
+      "metadata": {
+        "description": "The location where the resource group and the export to Event Hub configuration are created.",
+        "displayName": "Resource group location",
+        "strongType": "location"
+      },
+      "type": "String"
+    },
+    "resourceGroupName": {
+      "metadata": {
+        "description": "The resource group name where the export to Event Hub configuration is created. If you enter a name for a resource group that doesn't exist, it'll be created in the subscription. Note that each resource group can only have one export to Event Hub configured.",
+        "displayName": "Resource group name"
+      },
+      "type": "String"
+    },
+    "secureScoreControlsNames": {
+      "defaultValue": [],
+      "metadata": {
+        "description": "Applicable only for export of secure score controls. To export all secure score controls, leave this empty. To export specific secure score controls, enter a list of secure score controls IDs separated by semicolons (';'). Secure score controls IDs are available through the Secure score controls API (https://docs.microsoft.com/rest/api/securitycenter/securescorecontrols), or Azure Resource Graph Explorer, choose securityresources and microsoft.security/securescores/securescorecontrols.",
+        "displayName": "Secure Score Controls IDs"
+      },
+      "type": "Array"
+    }
+  }
+}
