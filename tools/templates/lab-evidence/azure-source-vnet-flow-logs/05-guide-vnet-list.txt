@@ -1,0 +1,8 @@
+# Guide plan vnet-flow-logs: the network list command, 2026-11-27T12:01:19Z
+# az network vnet list without -g fails on az 2.87 (required argument), so the guide and find_it use az resource list:
+$ az resource list --resource-type Microsoft.Network/virtualNetworks --query "[?location=='eastus'].id" -o tsv
+/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-splunk-migrate-lab/providers/Microsoft.Network/virtualNetworks/smws-vnet
+/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aspl-e2e/providers/Microsoft.Network/virtualNetworks/aspl-e2e-vnet
+/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aspl-v023-test/providers/Microsoft.Network/virtualNetworks/aspl-v023-vnet
+/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abs-kit-test/providers/Microsoft.Network/virtualNetworks/abs-kit-cef01VNET
+/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.Network/virtualNetworks/aco-lab-1127-vnet

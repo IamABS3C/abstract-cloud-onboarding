@@ -1,0 +1,11 @@
+# Blob read from container insights-logs-flowlogflowevent, 2026-11-27T11:56:07+00:00
+blob: flowLogResourceID=/507FB9E4-ADF6-4813-AEE4-793198E23390_NETWORKWATCHERRG/NETWORKWATCHER_EASTUS_ABSTRACT-ACO-LAB-1127-VNET/y=2026/m=11/d=27/h=11/m=00/macAddress=70A8A544BD0A/PT1H.json
+records: 2
+record keys: ['category', 'flowLogGUID', 'flowLogResourceID', 'flowLogVersion', 'flowRecords', 'macAddress', 'operationName', 'targetResourceID', 'time']
+operationName: FlowLogFlowEvent | category: FlowLogFlowEvent | flowLogVersion: 4
+flowRecords.flows entries: 2
+flow tuples in the first record: 23
+flow states across the blob (B begin, C continuing, E end, D deny): {'O': 14, 'I': 20}
+first tuple (time,src,dst,sport,dport,proto,dir,state,enc,pkts/bytes...): 1795780405864,10.127.1.4,20.209.52.65,39042,443,6,O,B,NX,0,0,0,0
+correction: field 7 is direction and field 8 the state (the line above counted direction).
+direction counts: {'O': 14, 'I': 20} | state counts (B begin, C continuing, E end, D deny): {'B': 7, 'E': 7, 'D': 20}

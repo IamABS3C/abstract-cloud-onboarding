@@ -1,0 +1,32 @@
+# Peeked from queue abstract-flowlogs (az storage message peek --auth-mode key), 2026-11-27T11:55:53+00:00
+messages peeked: 2
+raw content (first 60 chars, as stored on the queue): eyJ0b3BpYyI6Ii9zdWJzY3JpcHRpb25zLzUwN2ZiOWU0LWFkZjYtNDgxMy1h
+raw content parses as JSON directly: no
+base64-decodes to JSON: yes
+decoded message (the integration's input):
+{
+  "topic": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.Storage/storageAccounts/absflowwr75jyvrbegde",
+  "subject": "/blobServices/default/containers/insights-logs-flowlogflowevent/blobs/flowLogResourceID=/507FB9E4-ADF6-4813-AEE4-793198E23390_NETWORKWATCHERRG/NETWORKWATCHER_EASTUS_ABSTRACT-ACO-LAB-1127-VNET/y=2026/m=11/d=27/h=11/m=00/macAddress=70A8A544BD0A/PT1H.json",
+  "eventType": "Microsoft.Storage.BlobCreated",
+  "id": "d1540a92-d01e-00a5-4d66-7e056f0672a7",
+  "data": {
+    "api": "PutBlockList",
+    "requestId": "d1540a92-d01e-00a5-4d66-7e056f000000",
+    "eTag": "0x8DF4C7D2DF1E0CB",
+    "contentType": "application/octet-stream",
+    "contentLength": 2721,
+    "blobType": "BlockBlob",
+    "accessTier": "Default",
+    "url": "https://absflowwr75jyvrbegde.blob.core.windows.net/insights-logs-flowlogflowevent/flowLogResourceID=/507FB9E4-ADF6-4813-AEE4-793198E23390_NETWORKWATCHERRG/NETWORKWATCHER_EASTUS_ABSTRACT-ACO-LAB-1127-VNET/y=2026/m=11/d=27/h=11/m=00/macAddress=70A8A544BD0A/PT1H.json",
+    "sequencer": "0000000000000000000000000001FB570000000000848001",
+    "storageDiagnostics": {
+      "batchId": "116dfc2e-c006-010f-0066-7edb74000000"
+    }
+  },
+  "dataVersion": "",
+  "metadataVersion": "1",
+  "eventTime": "2026-11-27T11:54:23.5359161Z"
+}
+eventType == Microsoft.Storage.BlobCreated: True
+data.url present: True
+all peeked messages base64 JSON BlobCreated in the flow log container: True

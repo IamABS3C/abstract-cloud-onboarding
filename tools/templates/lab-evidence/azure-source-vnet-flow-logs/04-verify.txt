@@ -1,0 +1,7 @@
+# template.yml verify commands, 2026-11-27T11:56:23Z
+Name                        Enabled    Target
+--------------------------  ---------  ------------------------------------------------------------------------------------------------------------------------------------------------
+abstract-aco-lab-1127-vnet  True       /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.Network/virtualNetworks/aco-lab-1127-vnet
+blobs: 1
+queue messages peeked: 3
+# The integration's decode path (azure_network_flow 0.1.1 main.py _extract_blob_from_message: base64 -> JSON -> eventType BlobCreated -> data.url) was applied to the real message in 02; the integration itself was not run here.

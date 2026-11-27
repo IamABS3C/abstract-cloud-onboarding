@@ -1,0 +1,42 @@
+# ./deploy.sh rg-aco-lab-1127 (what-if), 2026-11-27T11:51:50Z
+  + Create
+  + Microsoft.Network/networkWatchers/NetworkWatcher_eastus/flowLogs/abstract-aco-lab-1127-vnet [2024-05-01]
+  + Microsoft.EventGrid/systemTopics/abstract-flowlogs-topic [2022-06-15]
+  + Microsoft.EventGrid/systemTopics/abstract-flowlogs-topic/eventSubscriptions/abstract-flowlogs [2022-06-15]
+  + Microsoft.Storage/storageAccounts/absflowwr75jyvrbegde [2023-05-01]
+  + Microsoft.Storage/storageAccounts/absflowwr75jyvrbegde/queueServices/default [2023-05-01]
+  + Microsoft.Storage/storageAccounts/absflowwr75jyvrbegde/queueServices/default/queues/abstract-flowlogs [2023-05-01]
+Resource changes: 6 to create, 9 to ignore.
+# --yes, 2026-11-27T11:52:08Z
+{
+  "outputs": {
+    "abstractOnboarding": {
+      "type": "Object",
+      "value": {
+        "containerName": "insights-logs-flowlogflowevent",
+        "integration": "Azure Network Flow Log",
+        "queueName": "abstract-flowlogs",
+        "storageAccountConnectionString": "Portal: Storage accounts > absflowwr75jyvrbegde > Security + networking > Access keys > key1 > Connection string. It is a secret: copy it from the portal straight into Abstract."
+      }
+    },
+    "containerName": {
+      "type": "String",
+      "value": "insights-logs-flowlogflowevent"
+    },
+    "flowLogIds": {
+      "type": "Array",
+      "value": [
+        "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/NetworkWatcherRG/providers/Microsoft.Network/networkWatchers/NetworkWatcher_eastus/flowLogs/abstract-aco-lab-1127-vnet"
+      ]
+    },
+    "queueName": {
+      "type": "String",
+      "value": "abstract-flowlogs"
+    },
+    "storageAccountName": {
+      "type": "String",
+      "value": "absflowwr75jyvrbegde"
+    }
+  },
+  "state": "Succeeded"
+}
