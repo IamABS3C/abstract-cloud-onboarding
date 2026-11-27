@@ -1,0 +1,22 @@
+DCR abstract-dcr read back after deployment j0-okta-select (95), immutableId dcr-1fb66e6e85a24c0fb9dab053624adf0c: 19 dataflows. Limit 15,360.
+chars-before chars-after  carries-okta-signature  outputStream
+       14397       14497  True                    Custom-AbstractEventLogs_CL
+        8569        8669  True                    Microsoft-ASimAuditEventLogs
+        6525        6625  True                    Microsoft-ASimAuthenticationEventLogs
+        7021        7121  True                    Microsoft-ASimDnsActivityLogs
+        7043        7143  True                    Microsoft-ASimFileEventLogs
+        7497        7597  True                    Microsoft-ASimNetworkSessionLogs
+        7508        7608  True                    Microsoft-ASimProcessEventLogs
+        6501        6601  True                    Microsoft-ASimRegistryEventLogs
+        7015        7115  True                    Microsoft-ASimWebSessionLogs
+       14224       14324  True                    Custom-AbstractLake_CL
+        2377        2377  False                   Microsoft-ASimAlertEventLogs
+        4604        4704  True                    Custom-OktaV2_CL
+        9054        9154  True                    Custom-CrowdStrikeHostsV2_CL
+        4196        4296  True                    Microsoft-AWSCloudTrail
+       11439       11539  True                    Microsoft-CommonSecurityLog
+        4875        4975  True                    Microsoft-CommonSecurityLog
+        5025        5125  True                    Microsoft-Syslog
+        4310        4410  True                    Microsoft-ASimDhcpEventLogs
+        5804        5904  True                    Microsoft-ASimUserManagementActivityLogs
+okta lane first where: | where (tostring(vendor) =~ 'okta' and isnotempty(tostring(parse_json(tostring(event.original)).uuid)) and isnotempty(tostring(parse_json(tostring(event.original)).eventType))) and not((tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) == 'fin

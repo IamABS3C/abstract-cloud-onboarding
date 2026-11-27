@@ -19,7 +19,7 @@ One Azure Resource Manager deployment sets up everything needed to receive Abstr
   - Lake: chosen event categories go to an Auxiliary-plan table.
 
 **Vendor tables (`nativeVendors`).** For each vendor you list, the DCR unpacks the vendor's raw record from `event.original`. It then runs the transformation Microsoft publishes for that vendor's Sentinel connector and writes the result to the vendor's own table. Install the vendor's Content hub solution and its parsers, analytics rules and workbooks run unchanged on Abstract-delivered data.
-- `okta`: writes to `OktaV2_CL`, the table of Microsoft's *Okta Single Sign-On* solution. The table is created if missing. The transformation is Microsoft's, unchanged, under MIT licence; see `NOTICE.md`.
+- `okta`: writes to `OktaV2_CL`, the table of Microsoft's *Okta Single Sign-On* solution. The table is created if missing. The transformation is Microsoft's, unchanged, under MIT licence; see `NOTICE.md`. The lane takes an Okta event only when its `event.original` is an Okta System Log record (a `uuid` and an `eventType`): Abstract's Okta user-object and Okta Access Gateway records also carry vendor okta, and before 2026-11-27 they filled OktaV2_CL with empty rows (lab evidence 94 onward).
 
 **Content package.** The package record (`contentPackages`) and one `contentTemplate` per item, so Content hub lists the content under *Abstract Security for Microsoft Sentinel*. Each item below is also installed and linked to the package by metadata. Every item has its own switch.
 
@@ -132,7 +132,7 @@ Two lanes can select the same event: Infoblox DHCP lines match both `syslog` and
 2. The vendor tables: `okta`, `crowdstrike-hosts`, `aws-cloudtrail`, `csl-cef`, `csl-acs`, `syslog`. Microsoft's solution for the vendor reads them, and Microsoft's ASIM parsers read most of them.
 3. The ASIM event tables: `asim-dhcp`, `asim-user-management`. They take what no vendor lane took.
 
-What moves: Infoblox DHCP lines stay in Syslog only, so `_Im_DhcpEvent`, which reads ASimDhcpEventLogs only, no longer counts them; `asim-dhcp` still takes DHCP events from vendors with no lane of their own. CloudTrail IAM user changes stay in AWSCloudTrail and Okta user lifecycle events in OktaV2_CL. A disabled lane excludes nothing, so turning one off hands its events to the next lane that selects them. The union of the lanes is unchanged, so the catch-all transform, which carries that union once as `_lane`, does not grow; only each lane's own transform does (longest with every lane on: csl-cef, 11,439 of 15,360 characters).
+What moves: Infoblox DHCP lines stay in Syslog only, so `_Im_DhcpEvent`, which reads ASimDhcpEventLogs only, no longer counts them; `asim-dhcp` still takes DHCP events from vendors with no lane of their own. CloudTrail IAM user changes stay in AWSCloudTrail and Okta user lifecycle events in OktaV2_CL. A disabled lane excludes nothing, so turning one off hands its events to the next lane that selects them. The union of the lanes is unchanged, so the catch-all transform, which carries that union once as `_lane`, does not grow; only each lane's own transform does (longest with every lane on: csl-cef, 11,539 of 15,360 characters).
 
 ### The 20-dataflow limit
 
@@ -182,6 +182,6 @@ Here (not published):
 
 ## Lab notes
 
-`tools/sentinel-solution/lab/send_test_events.py` posts one tagged batch to the DCR through the Logs Ingestion API. The batch is shaped like the Abstract destination's upload. The Okta event's `event.original` is the Okta System Log sample shipped with Abstract's Okta connector (an Okta developer org record). The only change is `published`, set to the send time.
+`tools/sentinel-solution/lab/send_test_events.py` posts one tagged batch to the DCR through the Logs Ingestion API. The batch is shaped like the Abstract destination's upload. The Okta event's `event.original` is the Okta System Log sample shipped with Abstract's Okta connector (an Okta developer org record). The only change is `published`, set to the send time. `prove_lanes.py` sends whole captured corpora the same way: every raw time a lane reads (CloudTrail `eventTime`, Okta `published`, listed in `lab/retime.py`) is moved to the send time and nothing else in the record changes; `lanes/tests/test_lanes.py` fails if a lane reads a raw time `retime.py` does not move.
 
 `AbstractLake_CL` is on the Auxiliary plan. The `/query` API and `az monitor log-analytics query` return 0 rows for it even when it holds data. Read it through the workspace `/search` API.

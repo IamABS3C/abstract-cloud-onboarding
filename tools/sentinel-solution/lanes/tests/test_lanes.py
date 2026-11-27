@@ -108,3 +108,104 @@ def test_check_point_header_is_repaired_before_parsing():
     cef = next(l for l in CATALOG if l["name"] == "csl-cef")["transformKql"]
     assert "replace(@'^CEF:(\\d+)\\|\\|', @'CEF:\\1|', _cef)" in cef
     assert "SmartDefense" in cef
+
+
+# --- J0: the Okta lane takes only the System Log record, and every raw time a lane reads is retimed by the lab senders ---
+import datetime as _dt
+import sys as _sys
+
+LAB = HERE.parent / "lab"
+_sys.path.insert(0, str(LAB))
+import retime  # noqa: E402
+
+VENDORS = json.loads((HERE.parents[2] / "templates" / "azure" / "azure-destination-sentinel-solution" / "content"
+                      / "native-vendors.json").read_text())["vendors"]
+ALL_LANES = VENDORS + CATALOG
+FIXTURES = HERE / "tests" / "fixtures"
+RAW_REF = re.compile(r"parse_json\(tostring\(event\.original\)\)\.(\w+)|\br\.(\w+)|\br\['(\w+)'\]")
+
+
+def raw_keys_required(select):
+    """The event.original keys a selection requires to be non-empty: isnotempty(tostring(parse_json(...).<key>))."""
+    return set(re.findall(r"isnotempty\(tostring\(parse_json\(tostring\(event\.original\)\)\.(\w+)\)\)", select))
+
+
+def test_okta_selects_the_system_log_shape_only():
+    """okta_user (user objects) and okta_access_gateway (syslog lines) records also carry vendor okta; the lane keys on the
+    System Log record's own keys. The shapes are captured (fixtures/okta-shapes.json, keys only)."""
+    okta = next(v for v in VENDORS if v["name"] == "okta")
+    required = raw_keys_required(okta["selectKql"])
+    assert required == {"uuid", "eventType"}, required
+    assert f"| where {okta['selectKql']}\n" in okta["transformKql"]
+    shapes = json.loads((FIXTURES / "okta-shapes.json").read_text())["shapes"]
+    by = {s: [x for x in shapes if x["shape"] == s] for s in ("system-log", "user", "access-gateway")}
+    assert all(by.values()), {k: len(v) for k, v in by.items()}
+    assert all(required <= set(x["keys"]) for x in by["system-log"])
+    assert not any(required <= set(x["keys"]) for x in by["user"] + by["access-gateway"])
+    # each shape really is vendor okta, so the vendor test alone would have taken it
+    assert all(str(x["vendor"]).lower() == "okta" for x in shapes)
+
+
+def _time_exprs(kql):
+    """Expressions that set TimeGenerated, a time variable, or a two-day filter."""
+    exprs = [m.group(1) for m in re.finditer(r"TimeGenerated\s*=\s*([^,\n]+)", kql)]
+    # the clause of a where line that compares with ago(), not the line's other conditions
+    exprs += [clause for line in kql.splitlines() if "ago(" in line for clause in re.split(r"\s+and\s+", line) if "ago(" in clause]
+    return exprs
+
+
+def raw_time_fields(kql):
+    """The raw (event.original) fields a transform reads a time from: what TimeGenerated or a two-day filter depends on,
+    followed through let/extend variables and through the projected input columns of a Microsoft transform."""
+    defs = {}
+    for m in re.finditer(r"(?:extend|,)\s*(_\w+)\s*=\s*([^\n]+)", kql):
+        defs.setdefault(m.group(1), m.group(2))
+    for m in re.finditer(r"(\w+)\s*=\s*todatetime\(r\['(\w+)'\]\)", kql):
+        defs.setdefault(m.group(1), f"r['{m.group(2)}']")
+    fields, seen, todo = set(), set(), _time_exprs(kql)
+    while todo:
+        expr = todo.pop()
+        for m in RAW_REF.finditer(expr):
+            fields.add(next(g for g in m.groups() if g))
+        for ident in re.findall(r"\b([A-Za-z_]\w*)\b", RAW_REF.sub(" ", expr)):
+            if ident in defs and ident not in seen:
+                seen.add(ident)
+                todo.append(defs[ident])
+    return fields
+
+
+def test_raw_time_detector_is_not_vacuous():
+    by = {lane["name"]: lane for lane in ALL_LANES}
+    assert raw_time_fields(by["aws-cloudtrail"]["transformKql"]) == {"eventTime"}
+    assert raw_time_fields(by["okta"]["transformKql"]) == {"published"}
+
+
+def test_every_raw_time_a_lane_reads_is_retimed():
+    """A replayed capture keeps its vendor time inside event.original; a lane that reads it drops the record after two
+    days (AWSCloudTrail took nothing from the lab feed after 2026-11-08 for this reason). retime.py must cover it."""
+    for lane in ALL_LANES:
+        needed = raw_time_fields(lane["transformKql"])
+        missing = needed - retime.RAW_TIME_FIELDS.get(lane["name"], set())
+        assert not missing, (lane["name"], sorted(missing))
+
+
+def test_retime_moves_only_the_time():
+    now = _dt.datetime(2026, 11, 27, 10, 0, 0, 123000, tzinfo=_dt.timezone.utc)
+    ct = json.loads((FIXTURES / "cloudtrail-record.json").read_text())["original"]
+    new, fired = retime.retime_raw(ct, now)
+    assert fired == ["cloudtrail-eventTime"]
+    assert json.loads(new)["eventTime"] == "2026-11-27T10:00:00Z"
+    assert re.sub(r'"eventTime": "[^"]*"', "", new) == re.sub(r'"eventTime": "[^"]*"', "", ct)
+    okta = (LAB / "fixtures" / "okta-system-log-sample.json").read_text()
+    new, fired = retime.retime_raw(okta, now)
+    assert fired == ["okta-published"] and json.loads(new)["published"] == "2026-11-27T10:00:00.123Z"
+    # a record of another shape is left alone, even when it has a key of the same name
+    other = json.dumps({"published": "2021-01-01T00:00:00Z", "id": "x"})
+    assert retime.retime_raw(other, now) == (other, [])
+
+
+def test_prove_lanes_retimes_and_keeps_a_control():
+    import prove_lanes
+    sets = prove_lanes.SETS
+    assert [p[3] for p in sets["cloudtrail"]] == [True] and [p[3] for p in sets["cloudtrail-raw-time-kept"]] == [False]
+    assert "retime.retime_event(e, when)" in (LAB / "prove_lanes.py").read_text()

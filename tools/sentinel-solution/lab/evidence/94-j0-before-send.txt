@@ -1,0 +1,5 @@
+run=j0b271604 sent_at=2026-11-27T16:04:19.034Z events=113
+  batch 0: 50 events, HTTP 204
+  batch 1: 50 events, HTTP 204
+  batch 2: 13 events, HTTP 204
+per source sent: {"okta-system-log": 1, "okta-user": 1, "okta-access-gateway": 9, "cloudtrail": 28, "cloudtrail-raw-time-kept": 28, "cloudtrail-findings": 46} refused: 0

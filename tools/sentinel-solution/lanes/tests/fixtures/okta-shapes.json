@@ -1,0 +1,124 @@
+{
+ "description": "Captured Okta record shapes, keys only (values left out: the org-repo user sample names a real person). tests/test_lanes.py checks the okta lane's raw-shape signature against them. Regenerate with the snippet in that test's docstring.",
+ "shapes": [
+  {
+   "shape": "system-log",
+   "vendor": "okta",
+   "product": "Audit Logs",
+   "source": "simulation corpus (QA1 managed parser over captured samples); corpus okta.jsonl",
+   "json": true,
+   "keys": [
+    "actor",
+    "authenticationContext",
+    "client",
+    "debugContext",
+    "device",
+    "displayMessage",
+    "eventType",
+    "legacyEventType",
+    "outcome",
+    "published",
+    "request",
+    "securityContext",
+    "severity",
+    "target",
+    "transaction",
+    "uuid",
+    "version"
+   ]
+  },
+  {
+   "shape": "user",
+   "vendor": "Okta",
+   "product": "Identity",
+   "source": "org-repo sample_data through the repo parser (provenance unverified); abstract-integrations okta_user/parsed_output @ a38e0acbd",
+   "json": true,
+   "keys": [
+    "_links",
+    "activated",
+    "created",
+    "credentials",
+    "id",
+    "lastLogin",
+    "lastUpdated",
+    "passwordChanged",
+    "profile",
+    "status",
+    "statusChanged",
+    "type"
+   ]
+  },
+  {
+   "shape": "access-gateway",
+   "vendor": "Okta",
+   "product": "Access Gateway",
+   "source": "org-repo sample_data through the repo parser (provenance unverified); abstract-integrations okta_access_gateway/parsed_output @ a38e0acbd",
+   "json": false,
+   "keys": []
+  },
+  {
+   "shape": "access-gateway",
+   "vendor": "Okta",
+   "product": "Access Gateway",
+   "source": "org-repo sample_data through the repo parser (provenance unverified); abstract-integrations okta_access_gateway/parsed_output @ a38e0acbd",
+   "json": false,
+   "keys": []
+  },
+  {
+   "shape": "access-gateway",
+   "vendor": "Okta",
+   "product": "Access Gateway",
+   "source": "org-repo sample_data through the repo parser (provenance unverified); abstract-integrations okta_access_gateway/parsed_output @ a38e0acbd",
+   "json": false,
+   "keys": []
+  },
+  {
+   "shape": "access-gateway",
+   "vendor": "Okta",
+   "product": "Access Gateway",
+   "source": "org-repo sample_data through the repo parser (provenance unverified); abstract-integrations okta_access_gateway/parsed_output @ a38e0acbd",
+   "json": false,
+   "keys": []
+  },
+  {
+   "shape": "access-gateway",
+   "vendor": "Okta",
+   "product": "Access Gateway",
+   "source": "org-repo sample_data through the repo parser (provenance unverified); abstract-integrations okta_access_gateway/parsed_output @ a38e0acbd",
+   "json": false,
+   "keys": []
+  },
+  {
+   "shape": "access-gateway",
+   "vendor": "Okta",
+   "product": "Access Gateway",
+   "source": "org-repo sample_data through the repo parser (provenance unverified); abstract-integrations okta_access_gateway/parsed_output @ a38e0acbd",
+   "json": false,
+   "keys": []
+  },
+  {
+   "shape": "access-gateway",
+   "vendor": "Okta",
+   "product": "Access Gateway",
+   "source": "org-repo sample_data through the repo parser (provenance unverified); abstract-integrations okta_access_gateway/parsed_output @ a38e0acbd",
+   "json": false,
+   "keys": []
+  },
+  {
+   "shape": "access-gateway",
+   "vendor": "Okta",
+   "product": "Access Gateway",
+   "source": "org-repo sample_data through the repo parser (provenance unverified); abstract-integrations okta_access_gateway/parsed_output @ a38e0acbd",
+   "json": false,
+   "keys": []
+  },
+  {
+   "shape": "access-gateway",
+   "vendor": "Okta",
+   "product": "Access Gateway",
+   "source": "org-repo sample_data through the repo parser (provenance unverified); abstract-integrations okta_access_gateway/parsed_output @ a38e0acbd",
+   "json": false,
+   "keys": []
+  }
+ ]
+}
