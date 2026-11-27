@@ -2,6 +2,8 @@
 import importlib.util
 import json
 import pathlib
+import re
+import subprocess
 import sys
 import urllib.error
 
@@ -120,3 +122,85 @@ def test_tco_scenarios_with_a_tier_a_lake_move_and_a_reduction():
     assert lake['vs_now'] < 0
     cut = T['scenarios'][3]   # 40% off the routed table, lake move kept
     assert round(cut['analytics_gb'], 2) == 54.0 and cut['analytics_label'] == 'pay-as-you-go' and cut['total'] < lake['total']
+
+
+# ---------------------------------------------------------------------------------------------------- the inventory kit itself
+KIT = TOOLS.parent / 'sentinel-discovery'
+PS1 = (KIT / 'Get-SentinelInventory.ps1').read_text(encoding='utf-8')
+
+# Every area the kit reads. Dropping or renaming one fails here, so a release cannot quietly read less than the one before.
+AREAS = ['workspace', 'subscriptions', 'sentinel_solutions', 'workspaces_visible', 'linked_services', 'sentinel_onboarding', 'tables',
+         'usage_daily', 'data_connectors', 'data_connector_definitions', 'data_connector_templates', 'connector_health', 'content_hub',
+         'dcrs', 'dces', 'dcr_associations', 'agents', 'cef_senders', 'syslog_senders', 'analytic_rules', 'analytic_rule_health',
+         'workspace_functions', 'sentinel_data_lake', 'playbooks', 'licenses', 'tenant_settings', 'caller_permissions', 'locks',
+         'defender_plans', 'network', 'policy_assignments', 'key_vaults', 'benefits_used', 'soc_recommendations', 'summary_rules',
+         'workbooks', 'content_table_map', 'sentinel_settings', 'data_exports', 'watchlists', 'automation_rules', 'table_profile',
+         'workspace_settings']
+# Kit 1.3: the areas earlier versions missed, and the file each one writes.
+AREAS_1_3 = {'sentinel_audit': 'sentinel_audit.csv', 'dcr_log_errors': 'dcr_log_errors.csv', 'dcr_error_logging': 'dcr_error_logging.csv',
+             'dedicated_clusters': 'dedicated_clusters.csv', 'workspace_transforms': 'workspace_transforms.csv', 'split_tables': 'split_tables.csv',
+             'sentinel_scope_tables': 'sentinel_scope_tables.csv', 'lighthouse': 'lighthouse.csv', 'workspace_manager': 'workspace_manager.csv',
+             'logic_apps_standard': 'logic_apps_standard.csv'}
+CSVS = ['workspace.csv', 'workspaces_visible.csv', 'subscriptions_in_scope.csv', 'linked_services.csv', 'tables.csv', 'usage_daily.csv',
+        'data_connectors.csv', 'data_connector_definitions.csv', 'data_connector_templates.csv', 'connector_health.csv',
+        'content_hub_solutions.csv', 'dcr_dataflows.csv', 'dcr_datasources.csv', 'dces.csv', 'dcr_associations.csv', 'agents.csv',
+        'cef_senders.csv', 'syslog_senders.csv', 'analytic_rules.csv', 'rule_table_map.csv', 'analytic_rule_health.csv',
+        'workspace_functions.csv', 'content_table_map.csv', 'sentinel_settings.csv', 'data_exports.csv', 'watchlists.csv',
+        'automation_rules.csv', 'table_profile.csv', 'benefits_used.csv', 'soc_recommendations.csv', 'summary_rules.csv', 'workbooks.csv',
+        'playbooks.csv', 'licenses.csv', 'tenant_settings.csv', 'caller_permissions.csv', 'locks.csv', 'defender_plans.csv',
+        'private_link_scopes.csv', 'policy_assignments.csv', 'key_vaults.csv', *AREAS_1_3.values()]
+
+# The only requests the kit may make. Widening this is a decision, not an edit: change it here and in SOURCES.md together.
+ALLOW_LIST = r'''function Test-AllowedRequest([string]$Method, [string]$Url) {
+    if ($Method -ceq 'GET') {
+        if ($Url -match '^https://management\.azure\.com/') { return $true }
+        # Microsoft Graph: exactly two tenant reads (licence counts, the app-registration setting). Nothing else.
+        return ($Url -match '^https://graph\.microsoft\.com/v1\.0/(subscribedSkus|policies/authorizationPolicy)\?\$select=[A-Za-z,]+$')
+    }
+    if ($Method -ceq 'POST') {
+        if ($Url -match '^https://management\.azure\.com/providers/Microsoft\.ResourceGraph/resources\?api-version=[0-9A-Za-z-]+$') { return $true }
+        if ($Url -match '^https://api\.loganalytics\.io/v1/workspaces/[0-9a-fA-F-]{36}/query$') { return $true }
+    }
+    return $false
+}
+'''
+
+
+def _area_block(name):
+    m = re.search(r"^Invoke-Area '%s' \{\n(.*?)^\}\n" % re.escape(name), PS1, re.S | re.M)
+    return m.group(1) if m else ''
+
+
+def test_no_inventory_area_or_file_disappears():
+    missing = sorted((set(AREAS) | set(AREAS_1_3)) - set(re.findall(r"^Invoke-Area '([^']+)'", PS1, re.M)))
+    assert not missing, f'areas no longer read: {missing}'
+    files = set(re.findall(r"Write-InventoryCsv '([^']+)'", PS1))
+    assert not set(CSVS) - files, f'files no longer written: {sorted(set(CSVS) - files)}'
+    readme = (KIT / 'README.md').read_text(encoding='utf-8')
+    assert not [f for f in CSVS if f'`{f}`' not in readme], 'README "What to send back" must list every file'
+
+
+def test_kit_1_3_areas_never_let_an_empty_file_stand_for_none():
+    # A zero is a claim: each 1.3 file writes a State row (none / not enabled / not readable) when a read finds nothing.
+    assert "$KitVersion = '1.3.0" in PS1
+    for area, csv in AREAS_1_3.items():
+        b = _area_block(area)
+        assert b, f'{area}: no Invoke-Area block'
+        assert f"Write-InventoryCsv '{csv}' $cols" in b and f"Set-Area '{area}'" in b, area
+        assert "$cols = 'State'," in b and 'New-StateRow' in b, f'{area}: no State column or state row'
+        assert "'none'" in b and "'not readable'" in b, f'{area}: must tell "none" from "not readable"'
+
+
+def test_the_read_only_allow_list_has_not_grown():
+    m = re.search(r"^function Test-AllowedRequest\(.*?^\}\n", PS1, re.S | re.M)
+    assert m and m.group(0) == ALLOW_LIST
+    assert "[Parameter(Mandatory)][ValidateSet('GET', 'POST')][string]$Method" in PS1
+    assert set(re.findall(r'Invoke-AzRead -Method (\w+)', PS1)) <= {'GET', 'POST'}
+    assert len(re.findall(r'&\s*az\b', PS1)) == 3          # the rest wrapper, account show, version
+    assert 'Invoke-RestMethod' not in PS1 and 'Invoke-WebRequest' not in PS1
+
+
+def test_kit_static_checks_pass():
+    """check_kql.py: same KQL in the script, queries.kql and the workbook; documented columns; Learn-listed Resource Graph types."""
+    r = subprocess.run([sys.executable, '-I', str(KIT / '_validation' / 'check_kql.py')], capture_output=True, text=True)
+    assert r.returncode == 0, '\n'.join(l for l in r.stdout.splitlines() if l.startswith('FAIL')) or r.stdout[-2000:]

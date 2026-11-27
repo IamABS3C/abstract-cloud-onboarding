@@ -64,7 +64,8 @@ ps1 = open(os.path.join(KIT, 'Get-SentinelInventory.ps1'), encoding='utf-8').rea
 script_kql = dict(re.findall(r"^\$Kql\.(\w+) = @'\n(.*?)\n'@", ps1, re.S | re.M))
 expand = lambda s: s.replace('{DAYS1}', '31').replace('{DAYS}', '30').replace('{DEVDAYS}', '1')
 pairs = {'UsageByTable': 'A1', 'UsageLastSeen': 'A2', 'UsageDaily': 'A3', 'ConnectorHealth': 'A4', 'RuleHealth': 'A5',
-         'Agents': 'A6', 'CefSenders': 'A7', 'SyslogSenders': 'A8', 'BenefitsUsed': 'A9'}
+         'Agents': 'A6', 'CefSenders': 'A7', 'SyslogSenders': 'A8', 'BenefitsUsed': 'A9',
+         'SentinelAudit': 'A11', 'DcrLogErrors': 'A12'}
 check(set(script_kql) == set(pairs), 'script defines exactly the expected KQL blocks: %s' % sorted(script_kql))
 for k, qid in pairs.items():
     check(k in script_kql and norm(expand(script_kql[k])) == norm(blocks[qid][1]), 'script %s == queries.kql %s' % (k, qid))
@@ -99,7 +100,8 @@ for qid, (engine, kql) in sorted(blocks.items()):
 ARG_TYPES = {'microsoft.insights/datacollectionrules', 'microsoft.insights/datacollectionendpoints', 'microsoft.insights/datacollectionruleassociations',
              'microsoft.operationalinsights/workspaces', 'microsoft.operationsmanagement/solutions',
              'microsoft.sentinelplatformservices/sentinelplatformservices', 'microsoft.insights/workbooks', 'microsoft.logic/workflows',
-             'microsoft.insights/privatelinkscopes', 'microsoft.keyvault/vaults', 'microsoft.authorization/policyassignments'}  # last one: named by the Sentinel data lake onboarding page, not the ARG list
+             'microsoft.insights/privatelinkscopes', 'microsoft.keyvault/vaults', 'microsoft.authorization/policyassignments',
+             'microsoft.operationalinsights/clusters', 'microsoft.web/sites'}  # kit 1.3: dedicated clusters, Standard Logic Apps  # last one: named by the Sentinel data lake onboarding page, not the ARG list
 arg_queries = [(qid, kql) for qid, (engine, kql) in blocks.items() if engine == 'arg']
 arg_queries += [('ps1-' + str(i), q) for i, q in enumerate(re.findall(r"\$q = @'\n(.*?)\n'@", ps1, re.S))]
 for qid, kql in arg_queries:
