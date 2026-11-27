@@ -1,0 +1,40 @@
+# Tab 00 health alerts, lab values, 2026-11-27T12:11:34Z. Action group with no receivers made for the test.
+action group: /subscriptions/507FB9E4-ADF6-4813-AEE4-793198E23390/resourceGroups/rg-aco-lab-1127/providers/microsoft.insights/actionGroups/aco-lab-1127-ag
+# what-if
+# --yes
+ERROR: {"code": "InvalidTemplateDeployment", "message": "The template deployment 'azure-monitoring-event-hub-health-alerts' is not valid according to the validation procedure. The following resource provider(s) - 'microsoft.insights/metricalerts (2018-03-01)' reported preflight validation errors. Tracking id is 'ba7abb26-cca0-4b46-95ab-b0e9757ddd5e'. See inner errors for details."}
+
+Inner Errors: 
+{"code": "BadRequest", "target": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.Insights/metricAlerts/abstract-eh-ingestion-stopped", "message": "Invalid time span. It must be one of [PT1M, PT5M, PT10M, PT15M, PT30M, PT1H, PT6H, PT12H, P1D]."}
+# the guide's check
+
+# and the log-query rule
+WARNING: The 'cdn' and 'afd' command groups have moved to the 'cdn' CLI extension. Install the latest version with: az extension add --name cdn. The built-in cdn/afd commands in azure-cli core will be removed in a future release.
+WARNING: Preview version of extension is disabled by default for extension installation, enabled for modules without stable versions. 
+WARNING: Please run 'az config set extension.dynamic_install_allow_preview=true or false' to config it specifically. 
+WARNING: The command requires the extension scheduled-query. It will be installed first.
+WARNING: No stable version of 'scheduled-query' to install. Preview versions allowed.
+WARNING: The installed extension 'scheduled-query' is in preview.
+
+# After the window fix (ingestionStoppedWindowMinutes 60 -> PT1H): the tab 00 commands again, 2026-11-27T12:13:42Z
+# what-if
+  + Create
+  + Microsoft.Insights/metricAlerts/abstract-eh-ingestion-stopped [2018-03-01]
+  + Microsoft.Insights/metricAlerts/abstract-eh-quota-exceeded [2018-03-01]
+  + Microsoft.Insights/metricAlerts/abstract-eh-throttled [2018-03-01]
+  + Microsoft.Insights/metricAlerts/abstract-eh-user-errors [2018-03-01]
+  + Microsoft.Insights/scheduledQueryRules/abstract-eh-consumer-stalled [2023-03-15-preview]
+Resource changes: 5 to create, 12 to ignore.
+# --yes
+Succeeded
+# the guide's check
+Name                           Enabled    Window
+-----------------------------  ---------  --------
+abstract-eh-user-errors        True       PT15M
+abstract-eh-throttled          True       PT5M
+abstract-eh-quota-exceeded     True       PT15M
+abstract-eh-ingestion-stopped  True       PT1H
+# and the log-query rule
+Name                          Enabled    Window
+----------------------------  ---------  --------
+abstract-eh-consumer-stalled  True       0:30:00

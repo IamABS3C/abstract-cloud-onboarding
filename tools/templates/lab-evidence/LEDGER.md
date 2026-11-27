@@ -17,3 +17,5 @@ absfault-*, the subscription setting Ab-Act, or the Entra settings AbEntra and A
 | 11:39 | create (by Policy remediation) | resource group rg-abstract-defender-export and security automation in it | template 2 proof |
 | 11:51 | create | VNet aco-lab-1127-vnet (10.127.0.0/16) and VM aco-lab-1127-vm (B1s, public IP, NSG with no inbound rules) in rg-aco-lab-1127 | template 5 traffic |
 | 11:53 | create | template 5: storage absflowwr75jyvrbegde, queue, Event Grid topic + subscription in rg-aco-lab-1127; flow log abstract-aco-lab-1127-vnet in NetworkWatcherRG | template 5 proof |
+| 12:11 | create | Event Grid topic aco-lab-1127-devops-audit + subscription abstract-devops-to-hub -> abs-prod-devops, in rg-aco-lab-1127 | guide tab 10 snippet |
+| 12:12 | create | action group aco-lab-1127-ag (no receivers) + 5 abstract-eh alert rules in rg-aco-lab-1127 | guide tab 00 snippet |
