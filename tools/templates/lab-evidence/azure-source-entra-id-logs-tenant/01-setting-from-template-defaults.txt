@@ -1,0 +1,25 @@
+# Tenant-scope deploy not run: the permission check refused 'access Elevate' (root rights). Instead, the setting body the
+# compiled azuredeploy.json produces with its defaults was PUT with the lab user's Security Administrator role, 2026-11-27T11:32:49Z
+# body:
+{"properties": {"eventHubAuthorizationRuleId": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/authorizationRules/abstract-diagnostics-send", "eventHubName": "abs-prod-entra", "logs": [{"category": "AuditLogs", "enabled": true}, {"category": "SignInLogs", "enabled": true}, {"category": "NonInteractiveUserSignInLogs", "enabled": true}, {"category": "ServicePrincipalSignInLogs", "enabled": true}, {"category": "ManagedIdentitySignInLogs", "enabled": true}, {"category": "ProvisioningLogs", "enabled": true}, {"category": "ADFSSignInLogs", "enabled": true}, {"category": "RiskyUsers", "enabled": true}, {"category": "UserRiskEvents", "enabled": true}, {"category": "RiskyServicePrincipals", "enabled": true}, {"category": "ServicePrincipalRiskEvents", "enabled": true}]}}
+
+PUT ok
+# read back
+{
+  "categories": [
+    "AuditLogs",
+    "SignInLogs",
+    "NonInteractiveUserSignInLogs",
+    "ServicePrincipalSignInLogs",
+    "ManagedIdentitySignInLogs",
+    "ProvisioningLogs",
+    "ADFSSignInLogs",
+    "RiskyUsers",
+    "UserRiskEvents",
+    "RiskyServicePrincipals",
+    "ServicePrincipalRiskEvents"
+  ],
+  "hub": "abs-prod-entra",
+  "name": "abstract-entra-logstream",
+  "rule": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/rg-aco-lab-1127/providers/Microsoft.EventHub/namespaces/aco-lab-1127-eh/authorizationRules/abstract-diagnostics-send"
+}
