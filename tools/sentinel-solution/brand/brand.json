@@ -277,7 +277,7 @@
         "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. The recommended path for per-subscription app registrations: one Logic App in one resource group, running as one pre-consented identity, calls Microsoft Graph directly when a subscription is created or tagged. Same outcome as the policy path with one identity to audit, no per-subscription compute and a single run history."
       },
       "azure-access-app-registration-management-group-policy": {
-        "title": "Abstract access to every subscription: app registrations by Policy",
+        "title": "Abstract access to tagged subscriptions: app registrations by Policy",
         "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Azure Policy cannot create Entra objects, so this policy deploys a deployment script that runs as a pre-consented managed identity and calls Microsoft Graph. Each in-scope subscription gets its own app, credential and subscription-scoped RBAC. The event-driven automation path is safer for most customers."
       },
       "azure-access-key-vault-secrets-reader": {
@@ -297,7 +297,7 @@
         "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. A self-contained approximation of the Abstract Microsoft Sentinel solution that installs connector tiles, an ASIM parser function, analytics and automation rules, hunting queries, workbooks and playbooks into an existing Sentinel workspace. Sufficient for a lab or private install; not a substitute for the certified Content Hub package."
       },
       "azure-destination-sentinel-discovery": {
-        "title": "Sentinel discovery: read-only inventory run from your own subscription",
+        "title": "Sentinel discovery: an inventory run from your own subscription",
         "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. One Azure deployment that runs the read-only Sentinel inventory kit against one workspace from inside your subscription and writes the output to a storage account you own: a zip, one CSV per area, a self-contained HTML report and, optionally, the inventory workbook."
       },
       "azure-destination-sentinel-solution": {
@@ -309,11 +309,11 @@
         "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Prepares Azure for the Abstract Azure Sentinel Destination: a Data Collection Endpoint, a Data Collection Rule and the custom Abstract table, in a new or existing workspace, with Monitoring Metrics Publisher on the DCR for the app you created. Recommended for production; no privileged identity is involved."
       },
       "azure-foundation-event-hub": {
-        "title": "Azure first step: Event Hub that receives all logs",
+        "title": "Azure first step: Event Hub for streamed Azure logs",
         "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Azure Monitor cannot send diagnostic data directly to a third party, so every Azure onboarding starts here: an Event Hubs namespace with one hub per log source, a consumer group Abstract reads from, and a checkpoint storage account. Deploy it first; the Activity Log, Entra ID and policy templates consume its outputs."
       },
       "azure-monitoring-event-hub-health-alerts": {
-        "title": "Azure alerts when the Abstract feed stalls",
+        "title": "Azure alerts on your Event Hubs namespace",
         "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Event Hubs publishes no consumer-lag metric, so when the Abstract consumer stalls, incoming traffic keeps arriving, nothing errors, and retention quietly expires the backlog. These alert rules watch for outgoing traffic collapsing while incoming continues, plus the producer-side and capacity failures."
       },
       "azure-source-activity-log-subscription": {
@@ -321,7 +321,7 @@
         "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. The pilot path: streams one subscription's Activity Log, every ARM create, update and delete and every RBAC change, to the Abstract Event Hub. Use it to prove the pipeline on one subscription, then move to the management-group policy for the estate."
       },
       "azure-source-all-logs-management-group-policy": {
-        "title": "All Azure logs to Abstract: every subscription by Policy",
+        "title": "Activity and resource logs to Abstract: management group, by Policy",
         "description": "Abstract Security: a security data pipeline and agentic SIEM in one platform. Assign once at a management group and every subscription in it, today's and every one added later, streams to the Abstract Event Hub and drifts back into compliance if a setting is removed. Covers the Activity Log, resource logs, Azure SQL auditing and Defender for Cloud export, each a separate Azure mechanism."
       },
       "azure-source-entra-id-logs-tenant": {
