@@ -339,9 +339,10 @@ def _form_details(text, entry):
     for _ in range(3):
         text = IMG_RE.sub("", text, count=1) if IMG_RE.match(text) else MD_IMG_RE.sub("", text, count=1)
         text = text.lstrip()
-        head = f'**{entry["title"]}**\n\n{entry["description"]}'
-        if text.startswith(head):
-            text = text[len(head):].lstrip()
+        # the header under ANY title, so a renamed form keeps one header instead of gaining a second one
+        head = re.match(r"\*\*[^*\n]+\*\*\n\n" + re.escape(entry["description"]), text)
+        if head:
+            text = text[head.end():].lstrip()
         text = LEGACY_FORM_HEADER.sub("", text).lstrip()
         text = LEGACY_FORM_LINES.sub("", text).strip()
     return text

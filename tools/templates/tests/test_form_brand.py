@@ -70,3 +70,25 @@ def test_rebranding_the_forms_changes_nothing():
     sys.path.insert(0, str(BRAND_DIR))
     import apply_brand
     assert apply_brand.brand_forms(AZURE, check=True) == []
+
+
+def test_every_form_carries_one_brand_header():
+    # A renamed template once kept its old header under the new one: the strip matched only the CURRENT title.
+    checked = 0
+    for f in FORMS:
+        entry = BRAND["forms"]["templates"].get(f.relative_to(AZURE).parts[0])
+        if not entry:
+            continue
+        desc, _, _ = _basics(json.loads(f.read_text()))
+        assert desc.count(entry["description"]) == 1, f
+        checked += 1
+    assert checked >= 10
+
+
+def test_a_renamed_form_is_rebranded_with_one_header():
+    sys.path.insert(0, str(BRAND_DIR))
+    import apply_brand
+    entry = {"title": "New title", "description": "Abstract Security: the brand paragraph."}
+    old = "**Old title**\n\nAbstract Security: the brand paragraph.\n\nThe form's own guidance."
+    assert apply_brand._form_details(old, entry) == "The form's own guidance."
+    assert apply_brand._form_details("**New title**\n\nAbstract Security: the brand paragraph.\n\nGuidance.", entry) == "Guidance."
