@@ -1,0 +1,917 @@
+{
+ "run": "j3w1",
+ "sent_at": "2026-11-29T12:08:15.920Z",
+ "collector": "b1JOvVUkM4PGpI536vWzM",
+ "http_status_counts": {
+  "200": 2
+ },
+ "label": "simulated from captured samples",
+ "events": {
+  "j3w1-win-0": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4624",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4624</EventID><Version>2</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>170563</EventRecordID><Correlation ActivityID='{4051c54d-67e6-0003-68c5-5140e667d901}'/><Execution ProcessID='624' ThreadID='672'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NULL SID</Data><Data Name='SubjectDomainName'>-</Data><Data Name='SubjectLogonId'>0x0</Data><Data Name='TargetUserSid'>ATTACKRANGE\\AR-WIN-2$</Data><Data Name='TargetDomainName'>ATTACKRANGE.LOCAL</Data><Data Name='TargetLogonId'>0x29bbac1</Data><Data Name='LogonType'>3</Data><Data Name='LogonProcessName'>Kerberos</Data><Data Name='AuthenticationPackageName'>Kerberos</Data><Data Name='WorkstationName'>-</Data><Data Name='LogonGuid'>{a7630131-24ce-1514-b492-307c15ba2085}</Data><Data Name='TransmittedServices'>-</Data><Data Name='LmPackageName'>-</Data><Data Name='KeyLength'>0</Data><Data Name='ProcessId'>0x0</Data><Data Name='ProcessName'>-</Data><Data Name='IpAddress'>10.0.1.15</Data><Data Name='IpPort'>50055</Data><Data Name='ImpersonationLevel'>%%1840</Data><Data Name='RestrictedAdminMode'>-</Data><Data Name='TargetOutboundUserName'>-</Data><Data Name='TargetOutboundDomainName'>-</Data><Data Name='VirtualAccount'>%%1843</Data><Data Name='TargetLinkedLogonId'>0x0</Data><Data Name='ElevatedToken'>%%1842</Data></EventData></Event>"
+  },
+  "j3w1-win-1": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4624",
+   "has_SystemTime": true,
+   "original": "{\"ResourceLogs\":{\"Resource\":{\"Attributes\":{\"service\":{\"name\":\"windows-event-log\"}}},\"ScopeLogs\":{\"LogRecord\":{\"ObservedTimeUnixNano\":1793891259630404096,\"body\":\"\\u003cEvent xmlns='http://schemas.microsoft.com/win/2004/08/events/event'\\u003e\\u003cSystem\\u003e\\u003cProvider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/\\u003e\\u003cEventID\\u003e4624\\u003c/EventID\\u003e\\u003cVersion\\u003e2\\u003c/Version\\u003e\\u003cLevel\\u003e0\\u003c/Level\\u003e\\u003cTask\\u003e12544\\u003c/Task\\u003e\\u003cOpcode\\u003e0\\u003c/Opcode\\u003e\\u003cKeywords\\u003e0x8020000000000000\\u003c/Keywords\\u003e\\u003cTimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/\\u003e\\u003cEventRecordID\\u003e170563\\u003c/EventRecordID\\u003e\\u003cCorrelation ActivityID='{4051c54d-67e6-0003-68c5-5140e667d901}'/\\u003e\\u003cExecution ProcessID='624' ThreadID='672'/\\u003e\\u003cChannel\\u003eSecurity\\u003c/Channel\\u003e\\u003cComputer\\u003ear-win-dc.attackrange.local\\u003c/Computer\\u003e\\u003cSecurity/\\u003e\\u003c/System\\u003e\\u003cEventData\\u003e\\u003cData Name='SubjectUserSid'\\u003eNULL SID\\u003c/Data\\u003e\\u003cData Name='SubjectUserName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='SubjectDomainName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='SubjectLogonId'\\u003e0x0\\u003c/Data\\u003e\\u003cData Name='TargetUserSid'\\u003eATTACKRANGE\\\\AR-WIN-2$\\u003c/Data\\u003e\\u003cData Name='TargetUserName'\\u003eAR-WIN-2$\\u003c/Data\\u003e\\u003cData Name='TargetDomainName'\\u003eATTACKRANGE.LOCAL\\u003c/Data\\u003e\\u003cData Name='TargetLogonId'\\u003e0x29bbac1\\u003c/Data\\u003e\\u003cData Name='LogonType'\\u003e3\\u003c/Data\\u003e\\u003cData Name='LogonProcessName'\\u003eKerberos\\u003c/Data\\u003e\\u003cData Name='AuthenticationPackageName'\\u003eKerberos\\u003c/Data\\u003e\\u003cData Name='WorkstationName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='LogonGuid'\\u003e{a7630131-24ce-1514-b492-307c15ba2085}\\u003c/Data\\u003e\\u003cData Name='TransmittedServices'\\u003e-\\u003c/Data\\u003e\\u003cData Name='LmPackageName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='KeyLength'\\u003e0\\u003c/Data\\u003e\\u003cData Name='ProcessId'\\u003e0x0\\u003c/Data\\u003e\\u003cData Name='ProcessName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='IpAddress'\\u003e10.0.1.15\\u003c/Data\\u003e\\u003cData Name='IpPort'\\u003e50055\\u003c/Data\\u003e\\u003cData Name='ImpersonationLevel'\\u003e%%1840\\u003c/Data\\u003e\\u003cData Name='RestrictedAdminMode'\\u003e-\\u003c/Data\\u003e\\u003cData Name='TargetOutboundUserName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='TargetOutboundDomainName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='VirtualAccount'\\u003e%%1843\\u003c/Data\\u003e\\u003cData Name='TargetLinkedLogonId'\\u003e0x0\\u003c/Data\\u003e\\u003cData Name='ElevatedToken'\\u003e%%1842\\u003c/Data\\u003e\\u003c/EventData\\u003e\\u003c/Event\\u003e\",\"timeUnixNano\":1793891259630404096},\"Scope\":{\"name\":\"otelcol/windowseventlogreceiver\",\"version\":\"0.145.0\"}}}}"
+  },
+  "j3w1-win-2": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4624",
+   "has_SystemTime": true,
+   "original": "{\"ResourceLogs\":{\"Resource\":{\"Attributes\":{\"service\":{\"name\":\"windows-event-log\"}}},\"ScopeLogs\":{\"LogRecord\":{\"ObservedTimeUnixNano\":1793889157583237120,\"body\":\"\\u003cEvent xmlns='http://schemas.microsoft.com/win/2004/08/events/event'\\u003e\\u003cSystem\\u003e\\u003cProvider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/\\u003e\\u003cEventID\\u003e4624\\u003c/EventID\\u003e\\u003cVersion\\u003e2\\u003c/Version\\u003e\\u003cLevel\\u003e0\\u003c/Level\\u003e\\u003cTask\\u003e12544\\u003c/Task\\u003e\\u003cOpcode\\u003e0\\u003c/Opcode\\u003e\\u003cKeywords\\u003e0x8020000000000000\\u003c/Keywords\\u003e\\u003cTimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/\\u003e\\u003cEventRecordID\\u003e170563\\u003c/EventRecordID\\u003e\\u003cCorrelation ActivityID='{4051c54d-67e6-0003-68c5-5140e667d901}'/\\u003e\\u003cExecution ProcessID='624' ThreadID='672'/\\u003e\\u003cChannel\\u003eSecurity\\u003c/Channel\\u003e\\u003cComputer\\u003ear-win-dc.attackrange.local\\u003c/Computer\\u003e\\u003cSecurity/\\u003e\\u003c/System\\u003e\\u003cEventData\\u003e\\u003cData Name='SubjectUserSid'\\u003eNULL SID\\u003c/Data\\u003e\\u003cData Name='SubjectUserName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='SubjectDomainName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='SubjectLogonId'\\u003e0x0\\u003c/Data\\u003e\\u003cData Name='TargetUserSid'\\u003eATTACKRANGE\\\\AR-WIN-2$\\u003c/Data\\u003e\\u003cData Name='TargetUserName'\\u003eAR-WIN-2$\\u003c/Data\\u003e\\u003cData Name='TargetDomainName'\\u003eATTACKRANGE.LOCAL\\u003c/Data\\u003e\\u003cData Name='TargetLogonId'\\u003e0x29bbac1\\u003c/Data\\u003e\\u003cData Name='LogonType'\\u003e3\\u003c/Data\\u003e\\u003cData Name='LogonProcessName'\\u003eKerberos\\u003c/Data\\u003e\\u003cData Name='AuthenticationPackageName'\\u003eKerberos\\u003c/Data\\u003e\\u003cData Name='WorkstationName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='LogonGuid'\\u003e{a7630131-24ce-1514-b492-307c15ba2085}\\u003c/Data\\u003e\\u003cData Name='TransmittedServices'\\u003e-\\u003c/Data\\u003e\\u003cData Name='LmPackageName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='KeyLength'\\u003e0\\u003c/Data\\u003e\\u003cData Name='ProcessId'\\u003e0x0\\u003c/Data\\u003e\\u003cData Name='ProcessName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='IpAddress'\\u003e10.0.1.15\\u003c/Data\\u003e\\u003cData Name='IpPort'\\u003e50055\\u003c/Data\\u003e\\u003cData Name='ImpersonationLevel'\\u003e%%1840\\u003c/Data\\u003e\\u003cData Name='RestrictedAdminMode'\\u003e-\\u003c/Data\\u003e\\u003cData Name='TargetOutboundUserName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='TargetOutboundDomainName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='VirtualAccount'\\u003e%%1843\\u003c/Data\\u003e\\u003cData Name='TargetLinkedLogonId'\\u003e0x0\\u003c/Data\\u003e\\u003cData Name='ElevatedToken'\\u003e%%1842\\u003c/Data\\u003e\\u003c/EventData\\u003e\\u003c/Event\\u003e\",\"severityNumber\":9,\"severityText\":\"INFO\",\"timeUnixNano\":1793889157583237120},\"Scope\":{\"name\":\"otelcol/windowseventlogreceiver\",\"version\":\"0.145.0\"}}}}"
+  },
+  "j3w1-win-3": {
+   "token": "win",
+   "shape": "structured",
+   "expected_route": "main",
+   "expected_table": "main rule (one table)",
+   "retimed": [],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4624",
+   "has_SystemTime": false,
+   "original": "{\"ResourceLogs\":{\"Resource\":{\"Attributes\":{\"host\":{\"name\":\"WIN-DEMO-01\"},\"service\":{\"name\":\"windows-event-log\"}}},\"ScopeLogs\":{\"LogRecord\":{\"ObservedTimeUnixNano\":1793888479692481024,\"body\":{\"channel\":\"Security\",\"computer\":\"SEOKJOOYOO6749\",\"details\":{\"Additional Context\":[\"This event is generated when a logon session is created. It is generated on the computer that was accessed.\",\"The subject fields indicate the account on the local system which requested the logon. This is most commonly a service such as the Server service, or a local process such as Winlogon.exe or Services.exe.\",\"The logon type field indicates the kind of logon that occurred. The most common types are 2 (interactive) and 3 (network).\",\"The New Logon fields indicate the account for whom the new logon was created, i.e. the account that was logged on.\",\"The network fields indicate where a remote logon request originated. Workstation name is not always available and may be left blank in some cases.\",\"The impersonation level field indicates the extent to which a process in the logon session can impersonate.\",\"The authentication information fields provide detailed information about this specific logon request.\",\"- Logon GUID is a unique identifier that can be used to correlate this event with a KDC event.\",\"- Transited services indicate which intermediate services have participated in this logon request.\",\"- Package name indicates which sub-protocol was used among the NTLM protocols.\",\"- Key length indicates the length of the generated session key. This will be 0 if no session key was requested.\"],\"Detailed Authentication Information\":{\"Authentication Package\":\"Negotiate\",\"Key Length\":\"0\",\"Logon Process\":\"Advapi\",\"Package Name (NTLM only)\":\"-\",\"Transited Services\":\"-\"},\"Impersonation Level\":\"Impersonation\",\"Logon Information\":{\"Elevated Token\":\"Yes\",\"Logon Type\":\"5\",\"Remote Credential Guard\":\"-\",\"Restricted Admin Mode\":\"-\",\"Virtual Account\":\"No\"},\"Network Information\":{\"Source Network Address\":\"-\",\"Source Port\":\"-\",\"Workstation Name\":\"-\"},\"New Logon\":{\"Account Domain\":\"NT AUTHORITY\",\"Account Name\":\"SYSTEM\",\"Linked Logon ID\":\"0x0\",\"Logon GUID\":\"{00000000-0000-0000-0000-000000000000}\",\"Logon ID\":\"0x3E7\",\"Network Account Domain\":\"-\",\"Network Account Name\":\"-\",\"Security ID\":\"S-1-5-18\"},\"Process Information\":{\"Process ID\":\"0x328\",\"Process Name\":\"C:\\\\Windows\\\\System32\\\\services.exe\"},\"Subject\":{\"Account Domain\":\"WORKGROUP\",\"Account Name\":\"SEOKJOOYOO6749$\",\"Logon ID\":\"0x3E7\",\"Security ID\":\"S-1-5-18\"}},\"event_data\":{\"data\":[{\"SubjectUserSid\":\"S-1-5-18\"},{\"SubjectUserName\":\"SEOKJOOYOO6749$\"},{\"SubjectDomainName\":\"WORKGROUP\"},{\"SubjectLogonId\":\"0x3e7\"},{\"TargetUserSid\":\"S-1-5-18\"},{\"TargetUserName\":\"SYSTEM\"},{\"TargetDomainName\":\"NT AUTHORITY\"},{\"TargetLogonId\":\"0x3e7\"},{\"LogonType\":\"5\"},{\"LogonProcessName\":\"Advapi  \"},{\"AuthenticationPackageName\":\"Negotiate\"},{\"WorkstationName\":\"-\"},{\"LogonGuid\":\"{00000000-0000-0000-0000-000000000000}\"},{\"TransmittedServices\":\"-\"},{\"LmPackageName\":\"-\"},{\"KeyLength\":\"0\"},{\"ProcessId\":\"0x328\"},{\"ProcessName\":\"C:\\\\Windows\\\\System32\\\\services.exe\"},{\"IpAddress\":\"-\"},{\"IpPort\":\"-\"},{\"ImpersonationLevel\":\"%%1833\"},{\"RestrictedAdminMode\":\"-\"},{\"RemoteCredentialGuard\":\"-\"},{\"TargetOutboundUserName\":\"-\"},{\"TargetOutboundDomainName\":\"-\"},{\"VirtualAccount\":\"%%1843\"},{\"TargetLinkedLogonId\":\"0x0\"},{\"ElevatedToken\":\"%%1842\"}]},\"event_id\":{\"id\":4624,\"qualifiers\":0},\"execution\":{\"process_id\":836,\"thread_id\":924},\"keywords\":[\"Audit Success\"],\"level\":\"Information\",\"message\":\"An account was successfully logged on.\",\"opcode\":\"Info\",\"provider\":{\"event_source\":\"\",\"guid\":\"{54849625-5478-4994-a5ba-3e3b0328c30d}\",\"name\":\"Microsoft-Windows-Security-Auditing\"},\"record_id\":63242,\"system_time\":\"2026-11-05T14:21:19.000000Z\",\"task\":\"Logon\"},\"severityNumber\":9,\"severityText\":\"INFO\",\"timeUnixNano\":1793888479692481024},\"Scope\":{\"name\":\"otelcol/windowseventlogreceiver\",\"version\":\"0.145.0\"}}}}"
+  },
+  "j3w1-win-4": {
+   "token": "win",
+   "shape": "structured",
+   "expected_route": "main",
+   "expected_table": "main rule (one table)",
+   "retimed": [],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4624",
+   "has_SystemTime": false,
+   "original": "{\"ResourceLogs\":{\"Resource\":{\"Attributes\":{\"host\":{\"name\":\"WIN-DEMO-01\"},\"service\":{\"name\":\"windows-event-log\"}}},\"ScopeLogs\":{\"LogRecord\":{\"ObservedTimeUnixNano\":1793888479692481024,\"body\":{\"channel\":\"Security\",\"computer\":\"adammosesso\",\"details\":{\"Additional Context\":[\"This event is generated when a logon session is created. It is generated on the computer that was accessed.\",\"The subject fields indicate the account on the local system which requested the logon. This is most commonly a service such as the Server service, or a local process such as Winlogon.exe or Services.exe.\",\"The logon type field indicates the kind of logon that occurred. The most common types are 2 (interactive) and 3 (network).\",\"The New Logon fields indicate the account for whom the new logon was created, i.e. the account that was logged on.\",\"The network fields indicate where a remote logon request originated. Workstation name is not always available and may be left blank in some cases.\",\"The impersonation level field indicates the extent to which a process in the logon session can impersonate.\",\"The authentication information fields provide detailed information about this specific logon request.\",\"- Logon GUID is a unique identifier that can be used to correlate this event with a KDC event.\",\"- Transited services indicate which intermediate services have participated in this logon request.\",\"- Package name indicates which sub-protocol was used among the NTLM protocols.\",\"- Key length indicates the length of the generated session key. This will be 0 if no session key was requested.\"],\"Detailed Authentication Information\":{\"Authentication Package\":\"Negotiate\",\"Key Length\":\"0\",\"Logon Process\":\"Advapi\",\"Package Name (NTLM only)\":\"-\",\"Transited Services\":\"-\"},\"Impersonation Level\":\"Impersonation\",\"Logon Information\":{\"Elevated Token\":\"Yes\",\"Logon Type\":\"5\",\"Remote Credential Guard\":\"-\",\"Restricted Admin Mode\":\"-\",\"Virtual Account\":\"No\"},\"Network Information\":{\"Source Network Address\":\"-\",\"Source Port\":\"-\",\"Workstation Name\":\"-\"},\"New Logon\":{\"Account Domain\":\"NT AUTHORITY\",\"Account Name\":\"SYSTEM\",\"Linked Logon ID\":\"0x0\",\"Logon GUID\":\"{00000000-0000-0000-0000-000000000000}\",\"Logon ID\":\"0x3E7\",\"Network Account Domain\":\"-\",\"Network Account Name\":\"-\",\"Security ID\":\"S-1-5-18\"},\"Process Information\":{\"Process ID\":\"0x684\",\"Process Name\":\"C:\\\\Windows\\\\System32\\\\services.exe\"},\"Subject\":{\"Account Domain\":\"WORKGROUP\",\"Account Name\":\"ADAMMOSESSO$\",\"Logon ID\":\"0x3E7\",\"Security ID\":\"S-1-5-18\"}},\"event_data\":{\"data\":[{\"SubjectUserSid\":\"S-1-5-18\"},{\"SubjectUserName\":\"ADAMMOSESSO$\"},{\"SubjectDomainName\":\"WORKGROUP\"},{\"SubjectLogonId\":\"0x3e7\"},{\"TargetUserSid\":\"S-1-5-18\"},{\"TargetUserName\":\"SYSTEM\"},{\"TargetDomainName\":\"NT AUTHORITY\"},{\"TargetLogonId\":\"0x3e7\"},{\"LogonType\":\"5\"},{\"LogonProcessName\":\"Advapi  \"},{\"AuthenticationPackageName\":\"Negotiate\"},{\"WorkstationName\":\"-\"},{\"LogonGuid\":\"{00000000-0000-0000-0000-000000000000}\"},{\"TransmittedServices\":\"-\"},{\"LmPackageName\":\"-\"},{\"KeyLength\":\"0\"},{\"ProcessId\":\"0x684\"},{\"ProcessName\":\"C:\\\\Windows\\\\System32\\\\services.exe\"},{\"IpAddress\":\"-\"},{\"IpPort\":\"-\"},{\"ImpersonationLevel\":\"%%1833\"},{\"RestrictedAdminMode\":\"-\"},{\"RemoteCredentialGuard\":\"-\"},{\"TargetOutboundUserName\":\"-\"},{\"TargetOutboundDomainName\":\"-\"},{\"VirtualAccount\":\"%%1843\"},{\"TargetLinkedLogonId\":\"0x0\"},{\"ElevatedToken\":\"%%1842\"}]},\"event_id\":{\"id\":4624,\"qualifiers\":0},\"execution\":{\"process_id\":1700,\"thread_id\":76076},\"keywords\":[\"Audit Success\"],\"level\":\"Information\",\"message\":\"An account was successfully logged on.\",\"opcode\":\"Info\",\"provider\":{\"event_source\":\"\",\"guid\":\"{54849625-5478-4994-a5ba-3e3b0328c30d}\",\"name\":\"Microsoft-Windows-Security-Auditing\"},\"record_id\":1454996,\"system_time\":\"2026-11-05T14:21:19.000000Z\",\"task\":\"System Integrity\"},\"severityNumber\":9,\"severityText\":\"INFO\",\"timeUnixNano\":1793888479692481024},\"Scope\":{\"name\":\"otelcol/windowseventlogreceiver\",\"version\":\"0.145.0\"}}}}"
+  },
+  "j3w1-win-5": {
+   "token": "win",
+   "shape": "structured",
+   "expected_route": "main",
+   "expected_table": "main rule (one table)",
+   "retimed": [],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4624",
+   "has_SystemTime": false,
+   "original": "{\"ResourceLogs\":{\"Resource\":{\"Attributes\":{\"host\":{\"name\":\"WIN-DEMO-01\"},\"service\":{\"name\":\"windows-event-log\"}}},\"ScopeLogs\":{\"LogRecord\":{\"ObservedTimeUnixNano\":1793888479692481024,\"body\":{\"channel\":\"Security\",\"computer\":\"SEOKJOOYOO6749\",\"details\":{\"Additional Context\":[\"This event is generated when a logon session is created. It is generated on the computer that was accessed.\",\"The subject fields indicate the account on the local system which requested the logon. This is most commonly a service such as the Server service, or a local process such as Winlogon.exe or Services.exe.\",\"The logon type field indicates the kind of logon that occurred. The most common types are 2 (interactive) and 3 (network).\",\"The New Logon fields indicate the account for whom the new logon was created, i.e. the account that was logged on.\",\"The network fields indicate where a remote logon request originated. Workstation name is not always available and may be left blank in some cases.\",\"The impersonation level field indicates the extent to which a process in the logon session can impersonate.\",\"The authentication information fields provide detailed information about this specific logon request.\",\"- Logon GUID is a unique identifier that can be used to correlate this event with a KDC event.\",\"- Transited services indicate which intermediate services have participated in this logon request.\",\"- Package name indicates which sub-protocol was used among the NTLM protocols.\",\"- Key length indicates the length of the generated session key. This will be 0 if no session key was requested.\"],\"Detailed Authentication Information\":{\"Authentication Package\":\"Negotiate\",\"Key Length\":\"0\",\"Logon Process\":\"Advapi\",\"Package Name (NTLM only)\":\"-\",\"Transited Services\":\"-\"},\"Impersonation Level\":\"Impersonation\",\"Logon Information\":{\"Elevated Token\":\"Yes\",\"Logon Type\":\"5\",\"Remote Credential Guard\":\"-\",\"Restricted Admin Mode\":\"-\",\"Virtual Account\":\"No\"},\"Network Information\":{\"Source Network Address\":\"-\",\"Source Port\":\"-\",\"Workstation Name\":\"-\"},\"New Logon\":{\"Account Domain\":\"NT AUTHORITY\",\"Account Name\":\"SYSTEM\",\"Linked Logon ID\":\"0x0\",\"Logon GUID\":\"{00000000-0000-0000-0000-000000000000}\",\"Logon ID\":\"0x3E7\",\"Network Account Domain\":\"-\",\"Network Account Name\":\"-\",\"Security ID\":\"S-1-5-18\"},\"Process Information\":{\"Process ID\":\"0x328\",\"Process Name\":\"C:\\\\Windows\\\\System32\\\\services.exe\"},\"Subject\":{\"Account Domain\":\"WORKGROUP\",\"Account Name\":\"SEOKJOOYOO6749$\",\"Logon ID\":\"0x3E7\",\"Security ID\":\"S-1-5-18\"}},\"event_data\":{\"data\":[{\"SubjectUserSid\":\"S-1-5-18\"},{\"SubjectUserName\":\"SEOKJOOYOO6749$\"},{\"SubjectDomainName\":\"WORKGROUP\"},{\"SubjectLogonId\":\"0x3e7\"},{\"TargetUserSid\":\"S-1-5-18\"},{\"TargetUserName\":\"SYSTEM\"},{\"TargetDomainName\":\"NT AUTHORITY\"},{\"TargetLogonId\":\"0x3e7\"},{\"LogonType\":\"5\"},{\"LogonProcessName\":\"Advapi  \"},{\"AuthenticationPackageName\":\"Negotiate\"},{\"WorkstationName\":\"-\"},{\"LogonGuid\":\"{00000000-0000-0000-0000-000000000000}\"},{\"TransmittedServices\":\"-\"},{\"LmPackageName\":\"-\"},{\"KeyLength\":\"0\"},{\"ProcessId\":\"0x328\"},{\"ProcessName\":\"C:\\\\Windows\\\\System32\\\\services.exe\"},{\"IpAddress\":\"-\"},{\"IpPort\":\"-\"},{\"ImpersonationLevel\":\"%%1833\"},{\"RestrictedAdminMode\":\"-\"},{\"RemoteCredentialGuard\":\"-\"},{\"TargetOutboundUserName\":\"-\"},{\"TargetOutboundDomainName\":\"-\"},{\"VirtualAccount\":\"%%1843\"},{\"TargetLinkedLogonId\":\"0x0\"},{\"ElevatedToken\":\"%%1842\"}]},\"event_id\":{\"id\":4624,\"qualifiers\":0},\"execution\":{\"process_id\":836,\"thread_id\":924},\"keywords\":[\"Audit Success\"],\"level\":\"Information\",\"message\":\"An account was successfully logged on.\",\"opcode\":\"Info\",\"provider\":{\"event_source\":\"\",\"guid\":\"{54849625-5478-4994-a5ba-3e3b0328c30d}\",\"name\":\"Microsoft-Windows-Security-Auditing\"},\"record_id\":63240,\"system_time\":\"2026-11-05T14:21:19.000000Z\",\"task\":\"Logon\"},\"severityNumber\":9,\"severityText\":\"INFO\",\"timeUnixNano\":1793888479692481024},\"Scope\":{\"name\":\"otelcol/windowseventlogreceiver\",\"version\":\"0.145.0\"}}}}"
+  },
+  "j3w1-win-6": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4624",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4624</EventID><Version>2</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>12863</EventRecordID><Correlation ActivityID='{9c3ce572-d29b-0016-dae5-3c9c9bd2da01}'/><Execution ProcessID='1320' ThreadID='6800'/><Channel>Security</Channel><Computer>VICTIM-PC</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-0-0</Data><Data Name='SubjectUserName'>-</Data><Data Name='SubjectDomainName'>-</Data><Data Name='SubjectLogonId'>0x0</Data><Data Name='TargetUserSid'>S-1-5-21-4169047311-3500417063-4159824177-500</Data><Data Name='TargetUserName'>Administrator</Data><Data Name='TargetDomainName'>VICTIM-PC</Data><Data Name='TargetLogonId'>0x13e1d9d2</Data><Data Name='LogonType'>3</Data><Data Name='LogonProcessName'>NtLmSsp</Data><Data Name='AuthenticationPackageName'>NTLM</Data><Data Name='WorkstationName'>ATTACKER</Data><Data Name='LogonGuid'>{00000000-0000-0000-0000-000000000000}</Data><Data Name='TransmittedServices'>-</Data><Data Name='LmPackageName'>NTLM V2</Data><Data Name='KeyLength'>128</Data><Data Name='ProcessId'>0x0</Data><Data Name='ProcessName'>-</Data><Data Name='IpAddress'>ATTACKER</Data><Data Name='IpPort'>0</Data><Data Name='ImpersonationLevel'>%%1833</Data><Data Name='RestrictedAdminMode'>-</Data><Data Name='TargetOutboundUserName'>-</Data><Data Name='TargetOutboundDomainName'>-</Data><Data Name='VirtualAccount'>%%1843</Data><Data Name='TargetLinkedLogonId'>0x0</Data><Data Name='ElevatedToken'>%%1842</Data></EventData></Event>"
+  },
+  "j3w1-win-7": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4624",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4624</EventID><Version>2</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>170563</EventRecordID><Correlation ActivityID='{4051c54d-67e6-0003-68c5-5140e667d901}'/><Execution ProcessID='624' ThreadID='672'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NULL SID</Data><Data Name='SubjectUserName'>-</Data><Data Name='SubjectDomainName'>-</Data><Data Name='SubjectLogonId'>0x0</Data><Data Name='TargetUserSid'>ATTACKRANGE\\AR-WIN-2$</Data><Data Name='TargetUserName'>AR-WIN-2$</Data><Data Name='TargetDomainName'>ATTACKRANGE.LOCAL</Data><Data Name='TargetLogonId'>0x29bbac1</Data><Data Name='LogonType'>3</Data><Data Name='LogonProcessName'>Kerberos</Data><Data Name='AuthenticationPackageName'>Kerberos</Data><Data Name='WorkstationName'>-</Data><Data Name='LogonGuid'>{a7630131-24ce-1514-b492-307c15ba2085}</Data><Data Name='TransmittedServices'>-</Data><Data Name='LmPackageName'>-</Data><Data Name='KeyLength'>0</Data><Data Name='ProcessId'>0x0</Data><Data Name='ProcessName'>-</Data><Data Name='IpAddress'>10.0.1.15</Data><Data Name='IpPort'>50055</Data><Data Name='ImpersonationLevel'>%%1840</Data><Data Name='RestrictedAdminMode'>-</Data><Data Name='TargetOutboundUserName'>-</Data><Data Name='TargetOutboundDomainName'>-</Data><Data Name='VirtualAccount'>%%1843</Data><Data Name='TargetLinkedLogonId'>0x0</Data><Data Name='ElevatedToken'>%%1842</Data></EventData></Event>"
+  },
+  "j3w1-win-8": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4624",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4624</EventID><Version>2</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>170563</EventRecordID><Correlation ActivityID='{4051c54d-67e6-0003-68c5-5140e667d901}'/><Execution ProcessID='624' ThreadID='672'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NULL SID</Data><Data Name='SubjectUserName'>-</Data><Data Name='SubjectDomainName'>-</Data><Data Name='SubjectLogonId'>0x0</Data><Data Name='TargetUserSid'>ATTACKRANGE\\AR-WIN-2$</Data><Data Name='TargetUserName'>AR-WIN-2$</Data><Data Name='TargetDomainName'>ATTACKRANGE.LOCAL</Data><Data Name='TargetLogonId'>0x29bbac1</Data><Data Name='LogonType'>3</Data><Data Name='LogonProcessName'>Kerberos</Data><Data Name='AuthenticationPackageName'>Kerberos</Data><Data Name='WorkstationName'>-</Data><Data Name='LogonGuid'>{a7630131-24ce-1514-b492-307c15ba2085}</Data><Data Name='TransmittedServices'>-</Data><Data Name='LmPackageName'>-</Data><Data Name='KeyLength'>0</Data><Data Name='ProcessId'>0x0</Data><Data Name='ProcessName'>-</Data><Data Name='IpAddress'>10.0.1.15</Data><Data Name='IpPort'>50055</Data><Data Name='ImpersonationLevel'>%%1840</Data><Data Name='RestrictedAdminMode'>-</Data><Data Name='TargetOutboundUserName'>-</Data><Data Name='TargetOutboundDomainName'>-</Data><Data Name='VirtualAccount'>%%1843</Data><Data Name='TargetLinkedLogonId'>0x0</Data><Data Name='ElevatedToken'>%%1842</Data></EventData></Event>"
+  },
+  "j3w1-win-9": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4624",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4624</EventID><Version>2</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>12863</EventRecordID><Correlation ActivityID='{9c3ce572-d29b-0016-dae5-3c9c9bd2da01}'/><Execution ProcessID='1320' ThreadID='6800'/><Channel>Security</Channel><Computer>VICTIM-PC</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-0-0</Data><Data Name='SubjectUserName'>-</Data><Data Name='SubjectDomainName'>-</Data><Data Name='SubjectLogonId'>0x0</Data><Data Name='TargetUserSid'>S-1-5-21-4169047311-3500417063-4159824177-500</Data><Data Name='TargetUserName'>Administrator</Data><Data Name='TargetDomainName'>VICTIM-PC</Data><Data Name='TargetLogonId'>0x13e1d9d2</Data><Data Name='LogonType'>3</Data><Data Name='LogonProcessName'>NtLmSsp</Data><Data Name='AuthenticationPackageName'>NTLM</Data><Data Name='WorkstationName'>ATTACKER</Data><Data Name='LogonGuid'>{00000000-0000-0000-0000-000000000000}</Data><Data Name='TransmittedServices'>-</Data><Data Name='LmPackageName'>NTLM V2</Data><Data Name='KeyLength'>128</Data><Data Name='ProcessId'>0x0</Data><Data Name='ProcessName'>-</Data><Data Name='IpAddress'>ATTACKER</Data><Data Name='IpPort'>0</Data><Data Name='ImpersonationLevel'>%%1833</Data><Data Name='RestrictedAdminMode'>-</Data><Data Name='TargetOutboundUserName'>-</Data><Data Name='TargetOutboundDomainName'>-</Data><Data Name='VirtualAccount'>%%1843</Data><Data Name='TargetLinkedLogonId'>0x0</Data><Data Name='ElevatedToken'>%%1842</Data></EventData></Event>"
+  },
+  "j3w1-win-10": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4624",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4624</EventID><Version>2</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>170563</EventRecordID><Correlation ActivityID='{4051c54d-67e6-0003-68c5-5140e667d901}'/><Execution ProcessID='624' ThreadID='672'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NULL SID</Data><Data Name='SubjectUserName'>-</Data><Data Name='SubjectDomainName'>-</Data><Data Name='SubjectLogonId'>0x0</Data><Data Name='TargetUserSid'>ATTACKRANGE\\AR-WIN-2$</Data><Data Name='TargetUserName'>AR-WIN-2$</Data><Data Name='TargetDomainName'>ATTACKRANGE.LOCAL</Data><Data Name='TargetLogonId'>0x29bbac1</Data><Data Name='LogonType'>3</Data><Data Name='LogonProcessName'>Kerberos</Data><Data Name='AuthenticationPackageName'>Kerberos</Data><Data Name='WorkstationName'>-</Data><Data Name='LogonGuid'>{a7630131-24ce-1514-b492-307c15ba2085}</Data><Data Name='TransmittedServices'>-</Data><Data Name='LmPackageName'>-</Data><Data Name='KeyLength'>0</Data><Data Name='ProcessId'>0x0</Data><Data Name='ProcessName'>-</Data><Data Name='IpAddress'>10.0.1.15</Data><Data Name='IpPort'>50055</Data><Data Name='ImpersonationLevel'>%%1840</Data><Data Name='RestrictedAdminMode'>-</Data><Data Name='TargetOutboundUserName'>-</Data><Data Name='TargetOutboundDomainName'>-</Data><Data Name='VirtualAccount'>%%1843</Data><Data Name='TargetLinkedLogonId'>0x0</Data><Data Name='ElevatedToken'>%%1842</Data></EventData></Event>"
+  },
+  "j3w1-win-11": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4624",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4624</EventID><Version>2</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>12863</EventRecordID><Correlation ActivityID='{9c3ce572-d29b-0016-dae5-3c9c9bd2da01}'/><Execution ProcessID='1320' ThreadID='6800'/><Channel>Security</Channel><Computer>VICTIM-PC</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-0-0</Data><Data Name='SubjectUserName'>-</Data><Data Name='SubjectDomainName'>-</Data><Data Name='SubjectLogonId'>0x0</Data><Data Name='TargetUserSid'>S-1-5-21-4169047311-3500417063-4159824177-500</Data><Data Name='TargetUserName'>Administrator</Data><Data Name='TargetDomainName'>VICTIM-PC</Data><Data Name='TargetLogonId'>0x13e1d9d2</Data><Data Name='LogonType'>3</Data><Data Name='LogonProcessName'>NtLmSsp</Data><Data Name='AuthenticationPackageName'>NTLM</Data><Data Name='WorkstationName'>ATTACKER</Data><Data Name='LogonGuid'>{00000000-0000-0000-0000-000000000000}</Data><Data Name='TransmittedServices'>-</Data><Data Name='LmPackageName'>NTLM V2</Data><Data Name='KeyLength'>128</Data><Data Name='ProcessId'>0x0</Data><Data Name='ProcessName'>-</Data><Data Name='IpAddress'>ATTACKER</Data><Data Name='IpPort'>0</Data><Data Name='ImpersonationLevel'>%%1833</Data><Data Name='RestrictedAdminMode'>-</Data><Data Name='TargetOutboundUserName'>-</Data><Data Name='TargetOutboundDomainName'>-</Data><Data Name='VirtualAccount'>%%1843</Data><Data Name='TargetLinkedLogonId'>0x0</Data><Data Name='ElevatedToken'>%%1842</Data></EventData></Event>"
+  },
+  "j3w1-win-12": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4624",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4624</EventID><Version>2</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>170563</EventRecordID><Correlation ActivityID='{4051c54d-67e6-0003-68c5-5140e667d901}'/><Execution ProcessID='624' ThreadID='672'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NULL SID</Data><Data Name='SubjectUserName'>-</Data><Data Name='SubjectDomainName'>-</Data><Data Name='SubjectLogonId'>0x0</Data><Data Name='TargetUserSid'>ATTACKRANGE\\AR-WIN-2$</Data><Data Name='TargetUserName'>AR-WIN-2$</Data><Data Name='TargetDomainName'>ATTACKRANGE.LOCAL</Data><Data Name='TargetLogonId'>0x29bbac1</Data><Data Name='LogonType'>3</Data><Data Name='LogonProcessName'>Kerberos</Data><Data Name='AuthenticationPackageName'>Kerberos</Data><Data Name='WorkstationName'>-</Data><Data Name='LogonGuid'>{a7630131-24ce-1514-b492-307c15ba2085}</Data><Data Name='TransmittedServices'>-</Data><Data Name='LmPackageName'>-</Data><Data Name='KeyLength'>0</Data><Data Name='ProcessId'>0x0</Data><Data Name='ProcessName'>-</Data><Data Name='IpAddress'>10.0.1.15</Data><Data Name='IpPort'>50055</Data><Data Name='ImpersonationLevel'>%%1840</Data><Data Name='RestrictedAdminMode'>-</Data><Data Name='TargetOutboundUserName'>-</Data><Data Name='TargetOutboundDomainName'>-</Data><Data Name='VirtualAccount'>%%1843</Data><Data Name='TargetLinkedLogonId'>0x0</Data><Data Name='ElevatedToken'>%%1842</Data></EventData></Event>"
+  },
+  "j3w1-win-13": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4624",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4624</EventID><Version>2</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>12863</EventRecordID><Correlation ActivityID='{9c3ce572-d29b-0016-dae5-3c9c9bd2da01}'/><Execution ProcessID='1320' ThreadID='6800'/><Channel>Security</Channel><Computer>VICTIM-PC</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>S-1-0-0</Data><Data Name='SubjectUserName'>-</Data><Data Name='SubjectDomainName'>-</Data><Data Name='SubjectLogonId'>0x0</Data><Data Name='TargetUserSid'>S-1-5-21-4169047311-3500417063-4159824177-500</Data><Data Name='TargetUserName'>Administrator</Data><Data Name='TargetDomainName'>VICTIM-PC</Data><Data Name='TargetLogonId'>0x13e1d9d2</Data><Data Name='LogonType'>3</Data><Data Name='LogonProcessName'>NtLmSsp</Data><Data Name='AuthenticationPackageName'>NTLM</Data><Data Name='WorkstationName'>ATTACKER</Data><Data Name='LogonGuid'>{00000000-0000-0000-0000-000000000000}</Data><Data Name='TransmittedServices'>-</Data><Data Name='LmPackageName'>NTLM V2</Data><Data Name='KeyLength'>128</Data><Data Name='ProcessId'>0x0</Data><Data Name='ProcessName'>-</Data><Data Name='IpAddress'>ATTACKER</Data><Data Name='IpPort'>0</Data><Data Name='ImpersonationLevel'>%%1833</Data><Data Name='RestrictedAdminMode'>-</Data><Data Name='TargetOutboundUserName'>-</Data><Data Name='TargetOutboundDomainName'>-</Data><Data Name='VirtualAccount'>%%1843</Data><Data Name='TargetLinkedLogonId'>0x0</Data><Data Name='ElevatedToken'>%%1842</Data></EventData></Event>"
+  },
+  "j3w1-win-14": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4624",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4624</EventID><Version>2</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>170563</EventRecordID><Correlation ActivityID='{4051c54d-67e6-0003-68c5-5140e667d901}'/><Execution ProcessID='624' ThreadID='672'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NULL SID</Data><Data Name='SubjectUserName'>-</Data><Data Name='SubjectDomainName'>-</Data><Data Name='SubjectLogonId'>0x0</Data><Data Name='TargetUserSid'>ATTACKRANGE\\AR-WIN-2$</Data><Data Name='TargetUserName'>AR-WIN-2$</Data><Data Name='TargetDomainName'>ATTACKRANGE.LOCAL</Data><Data Name='TargetLogonId'>0x29bbac1</Data><Data Name='LogonType'>3</Data><Data Name='LogonProcessName'>Kerberos</Data><Data Name='AuthenticationPackageName'>Kerberos</Data><Data Name='WorkstationName'>-</Data><Data Name='LogonGuid'>{a7630131-24ce-1514-b492-307c15ba2085}</Data><Data Name='TransmittedServices'>-</Data><Data Name='LmPackageName'>-</Data><Data Name='KeyLength'>0</Data><Data Name='ProcessId'>0x0</Data><Data Name='ProcessName'>-</Data><Data Name='IpAddress'>10.0.1.15</Data><Data Name='IpPort'>50055</Data><Data Name='ImpersonationLevel'>%%1840</Data><Data Name='RestrictedAdminMode'>-</Data><Data Name='TargetOutboundUserName'>-</Data><Data Name='TargetOutboundDomainName'>-</Data><Data Name='VirtualAccount'>%%1843</Data><Data Name='TargetLinkedLogonId'>0x0</Data><Data Name='ElevatedToken'>%%1842</Data></EventData></Event>"
+  },
+  "j3w1-win-15": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4624",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4624</EventID><Version>2</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>170563</EventRecordID><Correlation ActivityID='{4051c54d-67e6-0003-68c5-5140e667d901}'/><Execution ProcessID='624' ThreadID='672'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NULL SID</Data><Data Name='SubjectUserName'>-</Data><Data Name='SubjectDomainName'>-</Data><Data Name='SubjectLogonId'>0x0</Data><Data Name='TargetUserSid'>ATTACKRANGE\\AR-WIN-2$</Data><Data Name='TargetUserName'>AR-WIN-2$</Data><Data Name='TargetDomainName'>ATTACKRANGE.LOCAL</Data><Data Name='TargetLogonId'>0x29bbac1</Data><Data Name='LogonType'>3</Data><Data Name='LogonProcessName'>Kerberos</Data><Data Name='AuthenticationPackageName'>Kerberos</Data><Data Name='WorkstationName'>-</Data><Data Name='LogonGuid'>{a7630131-24ce-1514-b492-307c15ba2085}</Data><Data Name='TransmittedServices'>-</Data><Data Name='LmPackageName'>-</Data><Data Name='KeyLength'>0</Data><Data Name='ProcessId'>0x0</Data><Data Name='ProcessName'>-</Data><Data Name='IpAddress'>10.0.1.15</Data><Data Name='IpPort'>50055</Data><Data Name='ImpersonationLevel'>%%1840</Data><Data Name='RestrictedAdminMode'>-</Data><Data Name='TargetOutboundUserName'>-</Data><Data Name='TargetOutboundDomainName'>-</Data><Data Name='VirtualAccount'>%%1843</Data><Data Name='TargetLinkedLogonId'>0x0</Data><Data Name='ElevatedToken'>%%1842</Data></EventData></Event>"
+  },
+  "j3w1-win-16": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4625",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4625</EventID><Version>0</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8010000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>3464460</EventRecordID><Correlation/><Execution ProcessID='604' ThreadID='5180'/><Channel>Security</Channel><Computer>ar-win.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NULL SID</Data><Data Name='SubjectDomainName'>-</Data><Data Name='SubjectLogonId'>0x0</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetDomainName'>attackrange</Data><Data Name='Status'>0xc000006d</Data><Data Name='FailureReason'>%%2313</Data><Data Name='SubStatus'>0xc000006a</Data><Data Name='LogonType'>3</Data><Data Name='LogonProcessName'>NtLmSsp </Data><Data Name='AuthenticationPackageName'>NTLM</Data><Data Name='WorkstationName'>-</Data><Data Name='TransmittedServices'>-</Data><Data Name='LmPackageName'>-</Data><Data Name='KeyLength'>0</Data><Data Name='ProcessId'>0x0</Data><Data Name='ProcessName'>-</Data><Data Name='IpAddress'>79.223.235.171</Data><Data Name='IpPort'>0</Data></EventData></Event>"
+  },
+  "j3w1-win-17": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4625",
+   "has_SystemTime": true,
+   "original": "{\"ResourceLogs\":{\"Resource\":{\"Attributes\":{\"service\":{\"name\":\"windows-event-log\"}}},\"ScopeLogs\":{\"LogRecord\":{\"ObservedTimeUnixNano\":1793891259630404096,\"body\":\"\\u003cEvent xmlns='http://schemas.microsoft.com/win/2004/08/events/event'\\u003e\\u003cSystem\\u003e\\u003cProvider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/\\u003e\\u003cEventID\\u003e4625\\u003c/EventID\\u003e\\u003cVersion\\u003e0\\u003c/Version\\u003e\\u003cLevel\\u003e0\\u003c/Level\\u003e\\u003cTask\\u003e12544\\u003c/Task\\u003e\\u003cOpcode\\u003e0\\u003c/Opcode\\u003e\\u003cKeywords\\u003e0x8010000000000000\\u003c/Keywords\\u003e\\u003cTimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/\\u003e\\u003cEventRecordID\\u003e3464460\\u003c/EventRecordID\\u003e\\u003cCorrelation/\\u003e\\u003cExecution ProcessID='604' ThreadID='5180'/\\u003e\\u003cChannel\\u003eSecurity\\u003c/Channel\\u003e\\u003cComputer\\u003ear-win.attackrange.local\\u003c/Computer\\u003e\\u003cSecurity/\\u003e\\u003c/System\\u003e\\u003cEventData\\u003e\\u003cData Name='SubjectUserSid'\\u003eNULL SID\\u003c/Data\\u003e\\u003cData Name='SubjectUserName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='SubjectDomainName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='SubjectLogonId'\\u003e0x0\\u003c/Data\\u003e\\u003cData Name='TargetUserSid'\\u003eNULL SID\\u003c/Data\\u003e\\u003cData Name='TargetUserName'\\u003etest_svc\\u003c/Data\\u003e\\u003cData Name='TargetDomainName'\\u003eattackrange\\u003c/Data\\u003e\\u003cData Name='Status'\\u003e0xc000006d\\u003c/Data\\u003e\\u003cData Name='FailureReason'\\u003e%%2313\\u003c/Data\\u003e\\u003cData Name='SubStatus'\\u003e0xc000006a\\u003c/Data\\u003e\\u003cData Name='LogonType'\\u003e3\\u003c/Data\\u003e\\u003cData Name='LogonProcessName'\\u003eNtLmSsp \\u003c/Data\\u003e\\u003cData Name='AuthenticationPackageName'\\u003eNTLM\\u003c/Data\\u003e\\u003cData Name='WorkstationName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='TransmittedServices'\\u003e-\\u003c/Data\\u003e\\u003cData Name='LmPackageName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='KeyLength'\\u003e0\\u003c/Data\\u003e\\u003cData Name='ProcessId'\\u003e0x0\\u003c/Data\\u003e\\u003cData Name='ProcessName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='IpAddress'\\u003e79.223.235.171\\u003c/Data\\u003e\\u003cData Name='IpPort'\\u003e0\\u003c/Data\\u003e\\u003c/EventData\\u003e\\u003c/Event\\u003e\",\"timeUnixNano\":1793891259630404096},\"Scope\":{\"name\":\"otelcol/windowseventlogreceiver\",\"version\":\"0.145.0\"}}}}"
+  },
+  "j3w1-win-18": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4625",
+   "has_SystemTime": true,
+   "original": "{\"ResourceLogs\":{\"Resource\":{\"Attributes\":{\"service\":{\"name\":\"windows-event-log\"}}},\"ScopeLogs\":{\"LogRecord\":{\"ObservedTimeUnixNano\":1793889157583237120,\"body\":\"\\u003cEvent xmlns='http://schemas.microsoft.com/win/2004/08/events/event'\\u003e\\u003cSystem\\u003e\\u003cProvider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/\\u003e\\u003cEventID\\u003e4625\\u003c/EventID\\u003e\\u003cVersion\\u003e0\\u003c/Version\\u003e\\u003cLevel\\u003e0\\u003c/Level\\u003e\\u003cTask\\u003e12544\\u003c/Task\\u003e\\u003cOpcode\\u003e0\\u003c/Opcode\\u003e\\u003cKeywords\\u003e0x8010000000000000\\u003c/Keywords\\u003e\\u003cTimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/\\u003e\\u003cEventRecordID\\u003e3464460\\u003c/EventRecordID\\u003e\\u003cCorrelation/\\u003e\\u003cExecution ProcessID='604' ThreadID='5180'/\\u003e\\u003cChannel\\u003eSecurity\\u003c/Channel\\u003e\\u003cComputer\\u003ear-win.attackrange.local\\u003c/Computer\\u003e\\u003cSecurity/\\u003e\\u003c/System\\u003e\\u003cEventData\\u003e\\u003cData Name='SubjectUserSid'\\u003eNULL SID\\u003c/Data\\u003e\\u003cData Name='SubjectUserName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='SubjectDomainName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='SubjectLogonId'\\u003e0x0\\u003c/Data\\u003e\\u003cData Name='TargetUserSid'\\u003eNULL SID\\u003c/Data\\u003e\\u003cData Name='TargetUserName'\\u003etest_svc\\u003c/Data\\u003e\\u003cData Name='TargetDomainName'\\u003eattackrange\\u003c/Data\\u003e\\u003cData Name='Status'\\u003e0xc000006d\\u003c/Data\\u003e\\u003cData Name='FailureReason'\\u003e%%2313\\u003c/Data\\u003e\\u003cData Name='SubStatus'\\u003e0xc000006a\\u003c/Data\\u003e\\u003cData Name='LogonType'\\u003e3\\u003c/Data\\u003e\\u003cData Name='LogonProcessName'\\u003eNtLmSsp \\u003c/Data\\u003e\\u003cData Name='AuthenticationPackageName'\\u003eNTLM\\u003c/Data\\u003e\\u003cData Name='WorkstationName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='TransmittedServices'\\u003e-\\u003c/Data\\u003e\\u003cData Name='LmPackageName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='KeyLength'\\u003e0\\u003c/Data\\u003e\\u003cData Name='ProcessId'\\u003e0x0\\u003c/Data\\u003e\\u003cData Name='ProcessName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='IpAddress'\\u003e79.223.235.171\\u003c/Data\\u003e\\u003cData Name='IpPort'\\u003e0\\u003c/Data\\u003e\\u003c/EventData\\u003e\\u003c/Event\\u003e\",\"severityNumber\":9,\"severityText\":\"INFO\",\"timeUnixNano\":1793889157583237120},\"Scope\":{\"name\":\"otelcol/windowseventlogreceiver\",\"version\":\"0.145.0\"}}}}"
+  },
+  "j3w1-win-19": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4625",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4625</EventID><Version>0</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8010000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>3464460</EventRecordID><Correlation/><Execution ProcessID='604' ThreadID='5180'/><Channel>Security</Channel><Computer>ar-win.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NULL SID</Data><Data Name='SubjectUserName'>-</Data><Data Name='SubjectDomainName'>-</Data><Data Name='SubjectLogonId'>0x0</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>test_svc</Data><Data Name='TargetDomainName'>attackrange</Data><Data Name='Status'>0xc000006d</Data><Data Name='FailureReason'>%%2313</Data><Data Name='SubStatus'>0xc000006a</Data><Data Name='LogonType'>3</Data><Data Name='LogonProcessName'>NtLmSsp </Data><Data Name='AuthenticationPackageName'>NTLM</Data><Data Name='WorkstationName'>-</Data><Data Name='TransmittedServices'>-</Data><Data Name='LmPackageName'>-</Data><Data Name='KeyLength'>0</Data><Data Name='ProcessId'>0x0</Data><Data Name='ProcessName'>-</Data><Data Name='IpAddress'>79.223.235.171</Data><Data Name='IpPort'>0</Data></EventData></Event>"
+  },
+  "j3w1-win-20": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4625",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4625</EventID><Version>0</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8010000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>3464460</EventRecordID><Correlation/><Execution ProcessID='604' ThreadID='5180'/><Channel>Security</Channel><Computer>ar-win.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NULL SID</Data><Data Name='SubjectUserName'>-</Data><Data Name='SubjectDomainName'>-</Data><Data Name='SubjectLogonId'>0x0</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>test_svc</Data><Data Name='TargetDomainName'>attackrange</Data><Data Name='Status'>0xc000006d</Data><Data Name='FailureReason'>%%2313</Data><Data Name='SubStatus'>0xc000006a</Data><Data Name='LogonType'>3</Data><Data Name='LogonProcessName'>NtLmSsp </Data><Data Name='AuthenticationPackageName'>NTLM</Data><Data Name='WorkstationName'>-</Data><Data Name='TransmittedServices'>-</Data><Data Name='LmPackageName'>-</Data><Data Name='KeyLength'>0</Data><Data Name='ProcessId'>0x0</Data><Data Name='ProcessName'>-</Data><Data Name='IpAddress'>79.223.235.171</Data><Data Name='IpPort'>0</Data></EventData></Event>"
+  },
+  "j3w1-win-21": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4625",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4625</EventID><Version>0</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8010000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>3464460</EventRecordID><Correlation/><Execution ProcessID='604' ThreadID='5180'/><Channel>Security</Channel><Computer>ar-win.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NULL SID</Data><Data Name='SubjectUserName'>-</Data><Data Name='SubjectDomainName'>-</Data><Data Name='SubjectLogonId'>0x0</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>test_svc</Data><Data Name='TargetDomainName'>attackrange</Data><Data Name='Status'>0xc000006d</Data><Data Name='FailureReason'>%%2313</Data><Data Name='SubStatus'>0xc000006a</Data><Data Name='LogonType'>3</Data><Data Name='LogonProcessName'>NtLmSsp </Data><Data Name='AuthenticationPackageName'>NTLM</Data><Data Name='WorkstationName'>-</Data><Data Name='TransmittedServices'>-</Data><Data Name='LmPackageName'>-</Data><Data Name='KeyLength'>0</Data><Data Name='ProcessId'>0x0</Data><Data Name='ProcessName'>-</Data><Data Name='IpAddress'>79.223.235.171</Data><Data Name='IpPort'>0</Data></EventData></Event>"
+  },
+  "j3w1-win-22": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4625",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4625</EventID><Version>0</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8010000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>3464460</EventRecordID><Correlation/><Execution ProcessID='604' ThreadID='5180'/><Channel>Security</Channel><Computer>ar-win.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NULL SID</Data><Data Name='SubjectUserName'>-</Data><Data Name='SubjectDomainName'>-</Data><Data Name='SubjectLogonId'>0x0</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>test_svc</Data><Data Name='TargetDomainName'>attackrange</Data><Data Name='Status'>0xc000006d</Data><Data Name='FailureReason'>%%2313</Data><Data Name='SubStatus'>0xc000006a</Data><Data Name='LogonType'>3</Data><Data Name='LogonProcessName'>NtLmSsp </Data><Data Name='AuthenticationPackageName'>NTLM</Data><Data Name='WorkstationName'>-</Data><Data Name='TransmittedServices'>-</Data><Data Name='LmPackageName'>-</Data><Data Name='KeyLength'>0</Data><Data Name='ProcessId'>0x0</Data><Data Name='ProcessName'>-</Data><Data Name='IpAddress'>79.223.235.171</Data><Data Name='IpPort'>0</Data></EventData></Event>"
+  },
+  "j3w1-win-23": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4625",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4625</EventID><Version>0</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8010000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>3464460</EventRecordID><Correlation/><Execution ProcessID='604' ThreadID='5180'/><Channel>Security</Channel><Computer>ar-win.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NULL SID</Data><Data Name='SubjectUserName'>-</Data><Data Name='SubjectDomainName'>-</Data><Data Name='SubjectLogonId'>0x0</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>test_svc</Data><Data Name='TargetDomainName'>attackrange</Data><Data Name='Status'>0xc000006d</Data><Data Name='FailureReason'>%%2313</Data><Data Name='SubStatus'>0xc000006a</Data><Data Name='LogonType'>3</Data><Data Name='LogonProcessName'>NtLmSsp </Data><Data Name='AuthenticationPackageName'>NTLM</Data><Data Name='WorkstationName'>-</Data><Data Name='TransmittedServices'>-</Data><Data Name='LmPackageName'>-</Data><Data Name='KeyLength'>0</Data><Data Name='ProcessId'>0x0</Data><Data Name='ProcessName'>-</Data><Data Name='IpAddress'>79.223.235.171</Data><Data Name='IpPort'>0</Data></EventData></Event>"
+  },
+  "j3w1-win-24": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4625",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4625</EventID><Version>0</Version><Level>0</Level><Task>12544</Task><Opcode>0</Opcode><Keywords>0x8010000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>3464460</EventRecordID><Correlation/><Execution ProcessID='604' ThreadID='5180'/><Channel>Security</Channel><Computer>ar-win.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NULL SID</Data><Data Name='SubjectUserName'>-</Data><Data Name='SubjectDomainName'>-</Data><Data Name='SubjectLogonId'>0x0</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>test_svc</Data><Data Name='TargetDomainName'>attackrange</Data><Data Name='Status'>0xc000006d</Data><Data Name='FailureReason'>%%2313</Data><Data Name='SubStatus'>0xc000006a</Data><Data Name='LogonType'>3</Data><Data Name='LogonProcessName'>NtLmSsp </Data><Data Name='AuthenticationPackageName'>NTLM</Data><Data Name='WorkstationName'>-</Data><Data Name='TransmittedServices'>-</Data><Data Name='LmPackageName'>-</Data><Data Name='KeyLength'>0</Data><Data Name='ProcessId'>0x0</Data><Data Name='ProcessName'>-</Data><Data Name='IpAddress'>79.223.235.171</Data><Data Name='IpPort'>0</Data></EventData></Event>"
+  },
+  "j3w1-win-25": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4672",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4672</EventID><Version>0</Version><Level>0</Level><Task>12548</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>402413</EventRecordID><Correlation ActivityID='{414EB0D9-67E6-0003-E8B0-4E41E667D901}'/><Execution ProcessID='596' ThreadID='2340'/><Channel>Security</Channel><Computer>ar-win-2.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NT AUTHORITY\\SYSTEM</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x247fedc</Data><Data Name='PrivilegeList'>SeSecurityPrivilege\n\t\t\tSeBackupPrivilege\n\t\t\tSeRestorePrivilege\n\t\t\tSeTakeOwnershipPrivilege\n\t\t\tSeDebugPrivilege\n\t\t\tSeSystemEnvironmentPrivilege\n\t\t\tSeLoadDriverPrivilege\n\t\t\tSeImpersonatePrivilege\n\t\t\tSeDelegateSessionUserImpersonatePrivilege</Data></EventData></Event>"
+  },
+  "j3w1-win-26": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4672",
+   "has_SystemTime": true,
+   "original": "{\"ResourceLogs\":{\"Resource\":{\"Attributes\":{\"service\":{\"name\":\"windows-event-log\"}}},\"ScopeLogs\":{\"LogRecord\":{\"ObservedTimeUnixNano\":1793891259630404096,\"body\":\"\\u003cEvent xmlns='http://schemas.microsoft.com/win/2004/08/events/event'\\u003e\\u003cSystem\\u003e\\u003cProvider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/\\u003e\\u003cEventID\\u003e4672\\u003c/EventID\\u003e\\u003cVersion\\u003e0\\u003c/Version\\u003e\\u003cLevel\\u003e0\\u003c/Level\\u003e\\u003cTask\\u003e12548\\u003c/Task\\u003e\\u003cOpcode\\u003e0\\u003c/Opcode\\u003e\\u003cKeywords\\u003e0x8020000000000000\\u003c/Keywords\\u003e\\u003cTimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/\\u003e\\u003cEventRecordID\\u003e402413\\u003c/EventRecordID\\u003e\\u003cCorrelation ActivityID='{414EB0D9-67E6-0003-E8B0-4E41E667D901}'/\\u003e\\u003cExecution ProcessID='596' ThreadID='2340'/\\u003e\\u003cChannel\\u003eSecurity\\u003c/Channel\\u003e\\u003cComputer\\u003ear-win-2.attackrange.local\\u003c/Computer\\u003e\\u003cSecurity/\\u003e\\u003c/System\\u003e\\u003cEventData\\u003e\\u003cData Name='SubjectUserSid'\\u003eNT AUTHORITY\\\\SYSTEM\\u003c/Data\\u003e\\u003cData Name='SubjectUserName'\\u003eAR-WIN-2$\\u003c/Data\\u003e\\u003cData Name='SubjectDomainName'\\u003eATTACKRANGE\\u003c/Data\\u003e\\u003cData Name='SubjectLogonId'\\u003e0x247fedc\\u003c/Data\\u003e\\u003cData Name='PrivilegeList'\\u003eSeSecurityPrivilege\\n\\t\\t\\tSeBackupPrivilege\\n\\t\\t\\tSeRestorePrivilege\\n\\t\\t\\tSeTakeOwnershipPrivilege\\n\\t\\t\\tSeDebugPrivilege\\n\\t\\t\\tSeSystemEnvironmentPrivilege\\n\\t\\t\\tSeLoadDriverPrivilege\\n\\t\\t\\tSeImpersonatePrivilege\\n\\t\\t\\tSeDelegateSessionUserImpersonatePrivilege\\u003c/Data\\u003e\\u003c/EventData\\u003e\\u003c/Event\\u003e\",\"timeUnixNano\":1793891259630404096},\"Scope\":{\"name\":\"otelcol/windowseventlogreceiver\",\"version\":\"0.145.0\"}}}}"
+  },
+  "j3w1-win-27": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4672",
+   "has_SystemTime": true,
+   "original": "{\"ResourceLogs\":{\"Resource\":{\"Attributes\":{\"service\":{\"name\":\"windows-event-log\"}}},\"ScopeLogs\":{\"LogRecord\":{\"ObservedTimeUnixNano\":1793889157583237120,\"body\":\"\\u003cEvent xmlns='http://schemas.microsoft.com/win/2004/08/events/event'\\u003e\\u003cSystem\\u003e\\u003cProvider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/\\u003e\\u003cEventID\\u003e4672\\u003c/EventID\\u003e\\u003cVersion\\u003e0\\u003c/Version\\u003e\\u003cLevel\\u003e0\\u003c/Level\\u003e\\u003cTask\\u003e12548\\u003c/Task\\u003e\\u003cOpcode\\u003e0\\u003c/Opcode\\u003e\\u003cKeywords\\u003e0x8020000000000000\\u003c/Keywords\\u003e\\u003cTimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/\\u003e\\u003cEventRecordID\\u003e402413\\u003c/EventRecordID\\u003e\\u003cCorrelation ActivityID='{414EB0D9-67E6-0003-E8B0-4E41E667D901}'/\\u003e\\u003cExecution ProcessID='596' ThreadID='2340'/\\u003e\\u003cChannel\\u003eSecurity\\u003c/Channel\\u003e\\u003cComputer\\u003ear-win-2.attackrange.local\\u003c/Computer\\u003e\\u003cSecurity/\\u003e\\u003c/System\\u003e\\u003cEventData\\u003e\\u003cData Name='SubjectUserSid'\\u003eNT AUTHORITY\\\\SYSTEM\\u003c/Data\\u003e\\u003cData Name='SubjectUserName'\\u003eAR-WIN-2$\\u003c/Data\\u003e\\u003cData Name='SubjectDomainName'\\u003eATTACKRANGE\\u003c/Data\\u003e\\u003cData Name='SubjectLogonId'\\u003e0x247fedc\\u003c/Data\\u003e\\u003cData Name='PrivilegeList'\\u003eSeSecurityPrivilege\\n\\t\\t\\tSeBackupPrivilege\\n\\t\\t\\tSeRestorePrivilege\\n\\t\\t\\tSeTakeOwnershipPrivilege\\n\\t\\t\\tSeDebugPrivilege\\n\\t\\t\\tSeSystemEnvironmentPrivilege\\n\\t\\t\\tSeLoadDriverPrivilege\\n\\t\\t\\tSeImpersonatePrivilege\\n\\t\\t\\tSeDelegateSessionUserImpersonatePrivilege\\u003c/Data\\u003e\\u003c/EventData\\u003e\\u003c/Event\\u003e\",\"severityNumber\":9,\"severityText\":\"INFO\",\"timeUnixNano\":1793889157583237120},\"Scope\":{\"name\":\"otelcol/windowseventlogreceiver\",\"version\":\"0.145.0\"}}}}"
+  },
+  "j3w1-win-28": {
+   "token": "win",
+   "shape": "structured",
+   "expected_route": "main",
+   "expected_table": "main rule (one table)",
+   "retimed": [],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4672",
+   "has_SystemTime": false,
+   "original": "{\"ResourceLogs\":{\"Resource\":{\"Attributes\":{\"host\":{\"name\":\"WIN-DEMO-01\"},\"service\":{\"name\":\"windows-event-log\"}}},\"ScopeLogs\":{\"LogRecord\":{\"ObservedTimeUnixNano\":1793888479692481024,\"body\":{\"channel\":\"Security\",\"computer\":\"SEOKJOOYOO6749\",\"details\":{\"Privileges\":[\"SeAssignPrimaryTokenPrivilege\",\"SeTcbPrivilege\",\"SeSecurityPrivilege\",\"SeTakeOwnershipPrivilege\",\"SeLoadDriverPrivilege\",\"SeBackupPrivilege\",\"SeRestorePrivilege\",\"SeDebugPrivilege\",\"SeAuditPrivilege\",\"SeSystemEnvironmentPrivilege\",\"SeImpersonatePrivilege\",\"SeDelegateSessionUserImpersonatePrivilege\"],\"Subject\":{\"Account Domain\":\"NT AUTHORITY\",\"Account Name\":\"SYSTEM\",\"Logon ID\":\"0x3E7\",\"Security ID\":\"S-1-5-18\"}},\"event_data\":{\"data\":[{\"SubjectUserSid\":\"S-1-5-18\"},{\"SubjectUserName\":\"SYSTEM\"},{\"SubjectDomainName\":\"NT AUTHORITY\"},{\"SubjectLogonId\":\"0x3e7\"},{\"PrivilegeList\":\"SeAssignPrimaryTokenPrivilege\\n\\t\\t\\tSeTcbPrivilege\\n\\t\\t\\tSeSecurityPrivilege\\n\\t\\t\\tSeTakeOwnershipPrivilege\\n\\t\\t\\tSeLoadDriverPrivilege\\n\\t\\t\\tSeBackupPrivilege\\n\\t\\t\\tSeRestorePrivilege\\n\\t\\t\\tSeDebugPrivilege\\n\\t\\t\\tSeAuditPrivilege\\n\\t\\t\\tSeSystemEnvironmentPrivilege\\n\\t\\t\\tSeImpersonatePrivilege\\n\\t\\t\\tSeDelegateSessionUserImpersonatePrivilege\"}]},\"event_id\":{\"id\":4672,\"qualifiers\":0},\"execution\":{\"process_id\":836,\"thread_id\":924},\"keywords\":[\"Audit Success\"],\"level\":\"Information\",\"message\":\"Special privileges assigned to new logon.\",\"opcode\":\"Info\",\"provider\":{\"event_source\":\"\",\"guid\":\"{54849625-5478-4994-a5ba-3e3b0328c30d}\",\"name\":\"Microsoft-Windows-Security-Auditing\"},\"record_id\":63243,\"system_time\":\"2026-11-05T14:21:19.000000Z\",\"task\":\"Special Logon\"},\"severityNumber\":9,\"severityText\":\"INFO\",\"timeUnixNano\":1793888479692481024},\"Scope\":{\"name\":\"otelcol/windowseventlogreceiver\",\"version\":\"0.145.0\"}}}}"
+  },
+  "j3w1-win-29": {
+   "token": "win",
+   "shape": "structured",
+   "expected_route": "main",
+   "expected_table": "main rule (one table)",
+   "retimed": [],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4672",
+   "has_SystemTime": false,
+   "original": "{\"ResourceLogs\":{\"Resource\":{\"Attributes\":{\"host\":{\"name\":\"WIN-DEMO-01\"},\"service\":{\"name\":\"windows-event-log\"}}},\"ScopeLogs\":{\"LogRecord\":{\"ObservedTimeUnixNano\":1793888479692481024,\"body\":{\"channel\":\"Security\",\"computer\":\"SEOKJOOYOO6749\",\"details\":{\"Privileges\":[\"SeAssignPrimaryTokenPrivilege\",\"SeTcbPrivilege\",\"SeSecurityPrivilege\",\"SeTakeOwnershipPrivilege\",\"SeLoadDriverPrivilege\",\"SeBackupPrivilege\",\"SeRestorePrivilege\",\"SeDebugPrivilege\",\"SeAuditPrivilege\",\"SeSystemEnvironmentPrivilege\",\"SeImpersonatePrivilege\",\"SeDelegateSessionUserImpersonatePrivilege\"],\"Subject\":{\"Account Domain\":\"NT AUTHORITY\",\"Account Name\":\"SYSTEM\",\"Logon ID\":\"0x3E7\",\"Security ID\":\"S-1-5-18\"}},\"event_data\":{\"data\":[{\"SubjectUserSid\":\"S-1-5-18\"},{\"SubjectUserName\":\"SYSTEM\"},{\"SubjectDomainName\":\"NT AUTHORITY\"},{\"SubjectLogonId\":\"0x3e7\"},{\"PrivilegeList\":\"SeAssignPrimaryTokenPrivilege\\n\\t\\t\\tSeTcbPrivilege\\n\\t\\t\\tSeSecurityPrivilege\\n\\t\\t\\tSeTakeOwnershipPrivilege\\n\\t\\t\\tSeLoadDriverPrivilege\\n\\t\\t\\tSeBackupPrivilege\\n\\t\\t\\tSeRestorePrivilege\\n\\t\\t\\tSeDebugPrivilege\\n\\t\\t\\tSeAuditPrivilege\\n\\t\\t\\tSeSystemEnvironmentPrivilege\\n\\t\\t\\tSeImpersonatePrivilege\\n\\t\\t\\tSeDelegateSessionUserImpersonatePrivilege\"}]},\"event_id\":{\"id\":4672,\"qualifiers\":0},\"execution\":{\"process_id\":836,\"thread_id\":924},\"keywords\":[\"Audit Success\"],\"level\":\"Information\",\"message\":\"Special privileges assigned to new logon.\",\"opcode\":\"Info\",\"provider\":{\"event_source\":\"\",\"guid\":\"{54849625-5478-4994-a5ba-3e3b0328c30d}\",\"name\":\"Microsoft-Windows-Security-Auditing\"},\"record_id\":63241,\"system_time\":\"2026-11-05T14:21:19.000000Z\",\"task\":\"Special Logon\"},\"severityNumber\":9,\"severityText\":\"INFO\",\"timeUnixNano\":1793888479692481024},\"Scope\":{\"name\":\"otelcol/windowseventlogreceiver\",\"version\":\"0.145.0\"}}}}"
+  },
+  "j3w1-win-30": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4672",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4672</EventID><Version>0</Version><Level>0</Level><Task>12548</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>402413</EventRecordID><Correlation ActivityID='{414EB0D9-67E6-0003-E8B0-4E41E667D901}'/><Execution ProcessID='596' ThreadID='2340'/><Channel>Security</Channel><Computer>ar-win-2.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NT AUTHORITY\\SYSTEM</Data><Data Name='SubjectUserName'>AR-WIN-2$</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x247fedc</Data><Data Name='PrivilegeList'>SeSecurityPrivilege&#10;\t\t\tSeBackupPrivilege&#10;\t\t\tSeRestorePrivilege&#10;\t\t\tSeTakeOwnershipPrivilege&#10;\t\t\tSeDebugPrivilege&#10;\t\t\tSeSystemEnvironmentPrivilege&#10;\t\t\tSeLoadDriverPrivilege&#10;\t\t\tSeImpersonatePrivilege&#10;\t\t\tSeDelegateSessionUserImpersonatePrivilege</Data></EventData></Event>"
+  },
+  "j3w1-win-31": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4672",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4672</EventID><Version>0</Version><Level>0</Level><Task>12548</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>402413</EventRecordID><Correlation ActivityID='{414EB0D9-67E6-0003-E8B0-4E41E667D901}'/><Execution ProcessID='596' ThreadID='2340'/><Channel>Security</Channel><Computer>ar-win-2.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NT AUTHORITY\\SYSTEM</Data><Data Name='SubjectUserName'>AR-WIN-2$</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x247fedc</Data><Data Name='PrivilegeList'>SeSecurityPrivilege&#10;\t\t\tSeBackupPrivilege&#10;\t\t\tSeRestorePrivilege&#10;\t\t\tSeTakeOwnershipPrivilege&#10;\t\t\tSeDebugPrivilege&#10;\t\t\tSeSystemEnvironmentPrivilege&#10;\t\t\tSeLoadDriverPrivilege&#10;\t\t\tSeImpersonatePrivilege&#10;\t\t\tSeDelegateSessionUserImpersonatePrivilege</Data></EventData></Event>"
+  },
+  "j3w1-win-32": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4672",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4672</EventID><Version>0</Version><Level>0</Level><Task>12548</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>402413</EventRecordID><Correlation ActivityID='{414EB0D9-67E6-0003-E8B0-4E41E667D901}'/><Execution ProcessID='596' ThreadID='2340'/><Channel>Security</Channel><Computer>ar-win-2.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NT AUTHORITY\\SYSTEM</Data><Data Name='SubjectUserName'>AR-WIN-2$</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x247fedc</Data><Data Name='PrivilegeList'>SeSecurityPrivilege&#10;\t\t\tSeBackupPrivilege&#10;\t\t\tSeRestorePrivilege&#10;\t\t\tSeTakeOwnershipPrivilege&#10;\t\t\tSeDebugPrivilege&#10;\t\t\tSeSystemEnvironmentPrivilege&#10;\t\t\tSeLoadDriverPrivilege&#10;\t\t\tSeImpersonatePrivilege&#10;\t\t\tSeDelegateSessionUserImpersonatePrivilege</Data></EventData></Event>"
+  },
+  "j3w1-win-33": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4672",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4672</EventID><Version>0</Version><Level>0</Level><Task>12548</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>402413</EventRecordID><Correlation ActivityID='{414EB0D9-67E6-0003-E8B0-4E41E667D901}'/><Execution ProcessID='596' ThreadID='2340'/><Channel>Security</Channel><Computer>ar-win-2.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NT AUTHORITY\\SYSTEM</Data><Data Name='SubjectUserName'>AR-WIN-2$</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x247fedc</Data><Data Name='PrivilegeList'>SeSecurityPrivilege&#10;\t\t\tSeBackupPrivilege&#10;\t\t\tSeRestorePrivilege&#10;\t\t\tSeTakeOwnershipPrivilege&#10;\t\t\tSeDebugPrivilege&#10;\t\t\tSeSystemEnvironmentPrivilege&#10;\t\t\tSeLoadDriverPrivilege&#10;\t\t\tSeImpersonatePrivilege&#10;\t\t\tSeDelegateSessionUserImpersonatePrivilege</Data></EventData></Event>"
+  },
+  "j3w1-win-34": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>1800361</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='808'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NT AUTHORITY\\SYSTEM</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x3e7</Data><Data Name='NewProcessId'>0xb90</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\Ftp.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0x250</Data><Data Name='CommandLine'>Ftp.exe</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\services.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\System Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-35": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "{\"ResourceLogs\":{\"Resource\":{\"Attributes\":{\"service\":{\"name\":\"windows-event-log\"}}},\"ScopeLogs\":{\"LogRecord\":{\"ObservedTimeUnixNano\":1793891259630404096,\"body\":\"\\u003cEvent xmlns='http://schemas.microsoft.com/win/2004/08/events/event'\\u003e\\u003cSystem\\u003e\\u003cProvider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/\\u003e\\u003cEventID\\u003e4688\\u003c/EventID\\u003e\\u003cVersion\\u003e2\\u003c/Version\\u003e\\u003cLevel\\u003e0\\u003c/Level\\u003e\\u003cTask\\u003e13312\\u003c/Task\\u003e\\u003cOpcode\\u003e0\\u003c/Opcode\\u003e\\u003cKeywords\\u003e0x8020000000000000\\u003c/Keywords\\u003e\\u003cTimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/\\u003e\\u003cEventRecordID\\u003e1800361\\u003c/EventRecordID\\u003e\\u003cCorrelation/\\u003e\\u003cExecution ProcessID='4' ThreadID='808'/\\u003e\\u003cChannel\\u003eSecurity\\u003c/Channel\\u003e\\u003cComputer\\u003ear-win-dc.attackrange.local\\u003c/Computer\\u003e\\u003cSecurity/\\u003e\\u003c/System\\u003e\\u003cEventData\\u003e\\u003cData Name='SubjectUserSid'\\u003eNT AUTHORITY\\\\SYSTEM\\u003c/Data\\u003e\\u003cData Name='SubjectUserName'\\u003eAR-WIN-DC$\\u003c/Data\\u003e\\u003cData Name='SubjectDomainName'\\u003eATTACKRANGE\\u003c/Data\\u003e\\u003cData Name='SubjectLogonId'\\u003e0x3e7\\u003c/Data\\u003e\\u003cData Name='NewProcessId'\\u003e0xb90\\u003c/Data\\u003e\\u003cData Name='NewProcessName'\\u003eC:\\\\Windows\\\\System32\\\\Ftp.exe\\u003c/Data\\u003e\\u003cData Name='TokenElevationType'\\u003e%%1936\\u003c/Data\\u003e\\u003cData Name='ProcessId'\\u003e0x250\\u003c/Data\\u003e\\u003cData Name='CommandLine'\\u003eFtp.exe\\u003c/Data\\u003e\\u003cData Name='TargetUserSid'\\u003eNULL SID\\u003c/Data\\u003e\\u003cData Name='TargetUserName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='TargetDomainName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='TargetLogonId'\\u003e0x0\\u003c/Data\\u003e\\u003cData Name='ParentProcessName'\\u003eC:\\\\Windows\\\\System32\\\\services.exe\\u003c/Data\\u003e\\u003cData Name='MandatoryLabel'\\u003eMandatory Label\\\\System Mandatory Level\\u003c/Data\\u003e\\u003c/EventData\\u003e\\u003c/Event\\u003e\",\"timeUnixNano\":1793891259630404096},\"Scope\":{\"name\":\"otelcol/windowseventlogreceiver\",\"version\":\"0.145.0\"}}}}"
+  },
+  "j3w1-win-36": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "{\"ResourceLogs\":{\"Resource\":{\"Attributes\":{\"service\":{\"name\":\"windows-event-log\"}}},\"ScopeLogs\":{\"LogRecord\":{\"ObservedTimeUnixNano\":1793889157583237120,\"body\":\"\\u003cEvent xmlns='http://schemas.microsoft.com/win/2004/08/events/event'\\u003e\\u003cSystem\\u003e\\u003cProvider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/\\u003e\\u003cEventID\\u003e4688\\u003c/EventID\\u003e\\u003cVersion\\u003e2\\u003c/Version\\u003e\\u003cLevel\\u003e0\\u003c/Level\\u003e\\u003cTask\\u003e13312\\u003c/Task\\u003e\\u003cOpcode\\u003e0\\u003c/Opcode\\u003e\\u003cKeywords\\u003e0x8020000000000000\\u003c/Keywords\\u003e\\u003cTimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/\\u003e\\u003cEventRecordID\\u003e1800361\\u003c/EventRecordID\\u003e\\u003cCorrelation/\\u003e\\u003cExecution ProcessID='4' ThreadID='808'/\\u003e\\u003cChannel\\u003eSecurity\\u003c/Channel\\u003e\\u003cComputer\\u003ear-win-dc.attackrange.local\\u003c/Computer\\u003e\\u003cSecurity/\\u003e\\u003c/System\\u003e\\u003cEventData\\u003e\\u003cData Name='SubjectUserSid'\\u003eNT AUTHORITY\\\\SYSTEM\\u003c/Data\\u003e\\u003cData Name='SubjectUserName'\\u003eAR-WIN-DC$\\u003c/Data\\u003e\\u003cData Name='SubjectDomainName'\\u003eATTACKRANGE\\u003c/Data\\u003e\\u003cData Name='SubjectLogonId'\\u003e0x3e7\\u003c/Data\\u003e\\u003cData Name='NewProcessId'\\u003e0xb90\\u003c/Data\\u003e\\u003cData Name='NewProcessName'\\u003eC:\\\\Windows\\\\System32\\\\Ftp.exe\\u003c/Data\\u003e\\u003cData Name='TokenElevationType'\\u003e%%1936\\u003c/Data\\u003e\\u003cData Name='ProcessId'\\u003e0x250\\u003c/Data\\u003e\\u003cData Name='CommandLine'\\u003eFtp.exe\\u003c/Data\\u003e\\u003cData Name='TargetUserSid'\\u003eNULL SID\\u003c/Data\\u003e\\u003cData Name='TargetUserName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='TargetDomainName'\\u003e-\\u003c/Data\\u003e\\u003cData Name='TargetLogonId'\\u003e0x0\\u003c/Data\\u003e\\u003cData Name='ParentProcessName'\\u003eC:\\\\Windows\\\\System32\\\\services.exe\\u003c/Data\\u003e\\u003cData Name='MandatoryLabel'\\u003eMandatory Label\\\\System Mandatory Level\\u003c/Data\\u003e\\u003c/EventData\\u003e\\u003c/Event\\u003e\",\"severityNumber\":9,\"severityText\":\"INFO\",\"timeUnixNano\":1793889157583237120},\"Scope\":{\"name\":\"otelcol/windowseventlogreceiver\",\"version\":\"0.145.0\"}}}}"
+  },
+  "j3w1-win-37": {
+   "token": "win",
+   "shape": "structured",
+   "expected_route": "main",
+   "expected_table": "main rule (one table)",
+   "retimed": [],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": false,
+   "original": "{\"ResourceLogs\":{\"Resource\":{\"Attributes\":{\"host\":{\"name\":\"WIN-DEMO-01\"},\"service\":{\"name\":\"windows-event-log\"}}},\"ScopeLogs\":{\"LogRecord\":{\"ObservedTimeUnixNano\":1793888479692481024,\"body\":{\"channel\":\"Security\",\"computer\":\"adammosesso\",\"details\":{\"Additional Context\":[\"Token Elevation Type indicates the type of token that was assigned to the new process in accordance with User Account Control policy.\",\"Type 1 is a full token with no privileges removed or groups disabled.  A full token is only used if User Account Control is disabled or if the user is the built-in Administrator account or a service account.\",\"Type 2 is an elevated token with no privileges removed or groups disabled.  An elevated token is used when User Account Control is enabled and the user chooses to start the program using Run as administrator.  An elevated token is also used when an application is configured to always require administrative privilege or to always require maximum privilege, and the user is a member of the Administrators group.\",\"Type 3 is a limited token with administrative privileges removed and administrative groups disabled.  The limited token is used when User Account Control is enabled, the application does not require administrative privilege, and the user does not choose to start the program using Run as administrator.\"],\"Creator Subject\":{\"Account Domain\":\"WORKGROUP\",\"Account Name\":\"ADAMMOSESSO$\",\"Logon ID\":\"0x3E7\",\"Security ID\":\"S-1-5-18\"},\"Process Information\":{\"Creator Process ID\":\"0x768\",\"Creator Process Name\":\"C:\\\\Windows\\\\System32\\\\svchost.exe\",\"Mandatory Label\":\"S-1-16-16384\",\"New Process ID\":\"0x40e8\",\"New Process Name\":\"C:\\\\Windows\\\\System32\\\\dllhost.exe\",\"Process Command Line\":\"C:\\\\WINDOWS\\\\system32\\\\DllHost.exe /Processid:{E1789B51-C801-4DB8-9E35-48E5B29F3316}\",\"Token Elevation Type\":\"TokenElevationTypeDefault (1)\"},\"Target Subject\":{\"Account Domain\":\"-\",\"Account Name\":\"-\",\"Logon ID\":\"0x0\",\"Security ID\":\"S-1-0-0\"}},\"event_data\":{\"data\":[{\"SubjectUserSid\":\"S-1-5-18\"},{\"SubjectUserName\":\"ADAMMOSESSO$\"},{\"SubjectDomainName\":\"WORKGROUP\"},{\"SubjectLogonId\":\"0x3e7\"},{\"NewProcessId\":\"0x40e8\"},{\"NewProcessName\":\"C:\\\\Windows\\\\System32\\\\dllhost.exe\"},{\"TokenElevationType\":\"%%1936\"},{\"ProcessId\":\"0x768\"},{\"CommandLine\":\"C:\\\\WINDOWS\\\\system32\\\\DllHost.exe /Processid:{E1789B51-C801-4DB8-9E35-48E5B29F3316}\"},{\"TargetUserSid\":\"S-1-0-0\"},{\"TargetUserName\":\"-\"},{\"TargetDomainName\":\"-\"},{\"TargetLogonId\":\"0x0\"},{\"ParentProcessName\":\"C:\\\\Windows\\\\System32\\\\svchost.exe\"},{\"MandatoryLabel\":\"S-1-16-16384\"}]},\"event_id\":{\"id\":4688,\"qualifiers\":0},\"execution\":{\"process_id\":4,\"thread_id\":69032},\"keywords\":[\"Audit Success\"],\"level\":\"Information\",\"message\":\"A new process has been created.\",\"opcode\":\"Info\",\"provider\":{\"event_source\":\"\",\"guid\":\"{54849625-5478-4994-a5ba-3e3b0328c30d}\",\"name\":\"Microsoft-Windows-Security-Auditing\"},\"record_id\":1331743,\"system_time\":\"2026-11-05T14:21:19.000000Z\",\"task\":\"System Integrity\"},\"severityNumber\":9,\"severityText\":\"INFO\",\"timeUnixNano\":1793888479692481024},\"Scope\":{\"name\":\"otelcol/windowseventlogreceiver\",\"version\":\"0.145.0\"}}}}"
+  },
+  "j3w1-win-38": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>202090</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='6036'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKRANGE\\Administrator</Data><Data Name='SubjectUserName'>Administrator</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x11d0a1c</Data><Data Name='NewProcessId'>0x1acc</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\wbem\\WMIC.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0x950</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\cmd.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\High Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-39": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>202090</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='6036'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKRANGE\\Administrator</Data><Data Name='SubjectUserName'>Administrator</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x11d0a1c</Data><Data Name='NewProcessId'>0x1acc</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\wbem\\WMIC.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0x950</Data><Data Name='CommandLine'>wmic.exe  shadowcopy delete</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\cmd.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\High Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-40": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>1482361</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='1964'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NT AUTHORITY\\SYSTEM</Data><Data Name='SubjectUserName'>AR-WIN-DC$</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x3e7</Data><Data Name='NewProcessId'>0xde8</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\reg.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0xd08</Data><Data Name='CommandLine'>C:\\Windows\\system32\\reg.exe  query hklm\\software\\microsoft\\windows\\softwareinventorylogging /v collectionstate /reg:64</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\Ftp.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\System Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-41": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>15422</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='6912'/><Channel>Security</Channel><Computer>AttackBox-Win10</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKBOX-WIN10\\attacker</Data><Data Name='SubjectUserName'>attacker</Data><Data Name='SubjectDomainName'>ATTACKBOX-WIN10</Data><Data Name='SubjectLogonId'>0x2024b</Data><Data Name='NewProcessId'>0x1274</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe</Data><Data Name='TokenElevationType'>%%1938</Data><Data Name='ProcessId'>0x1ec8</Data><Data Name='CommandLine'>powershell  \"copy C:\\Windows\\system32\\cmd.exe C:\\temp\\cmd.exe; copy C:\\Windows\\system32\\cmd.exe C:\\temp\\cmdrenamed.exe; start-process C:\\temp\\cmd.exe; start-process C:\\temp\\cmdrenamed.exe\"</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\cmd.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\Medium Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-42": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>1800360</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='1884'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKRANGE\\Administrator</Data><Data Name='SubjectUserName'>Administrator</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x34a3a27</Data><Data Name='NewProcessId'>0x1184</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\sc.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0x1288</Data><Data Name='CommandLine'>\"C:\\Windows\\system32\\sc.exe\" create MockService binPath= Ftp.exe start= auto</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\High Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-43": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>202090</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='6036'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKRANGE\\Administrator</Data><Data Name='SubjectUserName'>Administrator</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x11d0a1c</Data><Data Name='NewProcessId'>0x1acc</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\wbem\\WMIC.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0x950</Data><Data Name='CommandLine'>wmic.exe  shadowcopy delete</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\cmd.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\High Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-44": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>202090</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='6036'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKRANGE\\Administrator</Data><Data Name='SubjectUserName'>Administrator</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x11d0a1c</Data><Data Name='NewProcessId'>0x1acc</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\wbem\\WMIC.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0x950</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\cmd.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\High Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-45": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>1482361</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='1964'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NT AUTHORITY\\SYSTEM</Data><Data Name='SubjectUserName'>AR-WIN-DC$</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x3e7</Data><Data Name='NewProcessId'>0xde8</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\reg.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0xd08</Data><Data Name='CommandLine'>C:\\Windows\\system32\\reg.exe  query hklm\\software\\microsoft\\windows\\softwareinventorylogging /v collectionstate /reg:64</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\Ftp.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\System Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-46": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>15422</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='6912'/><Channel>Security</Channel><Computer>AttackBox-Win10</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKBOX-WIN10\\attacker</Data><Data Name='SubjectUserName'>attacker</Data><Data Name='SubjectDomainName'>ATTACKBOX-WIN10</Data><Data Name='SubjectLogonId'>0x2024b</Data><Data Name='NewProcessId'>0x1274</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe</Data><Data Name='TokenElevationType'>%%1938</Data><Data Name='ProcessId'>0x1ec8</Data><Data Name='CommandLine'>powershell  \"copy C:\\Windows\\system32\\cmd.exe C:\\temp\\cmd.exe; copy C:\\Windows\\system32\\cmd.exe C:\\temp\\cmdrenamed.exe; start-process C:\\temp\\cmd.exe; start-process C:\\temp\\cmdrenamed.exe\"</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\cmd.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\Medium Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-47": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>1800360</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='1884'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKRANGE\\Administrator</Data><Data Name='SubjectUserName'>Administrator</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x34a3a27</Data><Data Name='NewProcessId'>0x1184</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\sc.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0x1288</Data><Data Name='CommandLine'>\"C:\\Windows\\system32\\sc.exe\" create MockService binPath= Ftp.exe start= auto</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\High Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-48": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>202090</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='6036'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKRANGE\\Administrator</Data><Data Name='SubjectUserName'>Administrator</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x11d0a1c</Data><Data Name='NewProcessId'>0x1acc</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\wbem\\WMIC.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0x950</Data><Data Name='CommandLine'>wmic.exe  shadowcopy delete</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\cmd.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\High Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-49": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>202090</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='6036'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKRANGE\\Administrator</Data><Data Name='SubjectUserName'>Administrator</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x11d0a1c</Data><Data Name='NewProcessId'>0x1acc</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\wbem\\WMIC.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0x950</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\cmd.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\High Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-50": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>1482361</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='1964'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NT AUTHORITY\\SYSTEM</Data><Data Name='SubjectUserName'>AR-WIN-DC$</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x3e7</Data><Data Name='NewProcessId'>0xde8</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\reg.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0xd08</Data><Data Name='CommandLine'>C:\\Windows\\system32\\reg.exe  query hklm\\software\\microsoft\\windows\\softwareinventorylogging /v collectionstate /reg:64</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\Ftp.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\System Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-51": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>15422</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='6912'/><Channel>Security</Channel><Computer>AttackBox-Win10</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKBOX-WIN10\\attacker</Data><Data Name='SubjectUserName'>attacker</Data><Data Name='SubjectDomainName'>ATTACKBOX-WIN10</Data><Data Name='SubjectLogonId'>0x2024b</Data><Data Name='NewProcessId'>0x1274</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe</Data><Data Name='TokenElevationType'>%%1938</Data><Data Name='ProcessId'>0x1ec8</Data><Data Name='CommandLine'>powershell  \"copy C:\\Windows\\system32\\cmd.exe C:\\temp\\cmd.exe; copy C:\\Windows\\system32\\cmd.exe C:\\temp\\cmdrenamed.exe; start-process C:\\temp\\cmd.exe; start-process C:\\temp\\cmdrenamed.exe\"</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\cmd.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\Medium Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-52": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>1800360</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='1884'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKRANGE\\Administrator</Data><Data Name='SubjectUserName'>Administrator</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x34a3a27</Data><Data Name='NewProcessId'>0x1184</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\sc.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0x1288</Data><Data Name='CommandLine'>\"C:\\Windows\\system32\\sc.exe\" create MockService binPath= Ftp.exe start= auto</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\High Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-53": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>202090</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='6036'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKRANGE\\Administrator</Data><Data Name='SubjectUserName'>Administrator</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x11d0a1c</Data><Data Name='NewProcessId'>0x1acc</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\wbem\\WMIC.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0x950</Data><Data Name='CommandLine'>wmic.exe  shadowcopy delete</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\cmd.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\High Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-54": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>202090</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='6036'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKRANGE\\Administrator</Data><Data Name='SubjectUserName'>Administrator</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x11d0a1c</Data><Data Name='NewProcessId'>0x1acc</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\wbem\\WMIC.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0x950</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\cmd.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\High Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-55": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>1482361</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='1964'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NT AUTHORITY\\SYSTEM</Data><Data Name='SubjectUserName'>AR-WIN-DC$</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x3e7</Data><Data Name='NewProcessId'>0xde8</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\reg.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0xd08</Data><Data Name='CommandLine'>C:\\Windows\\system32\\reg.exe  query hklm\\software\\microsoft\\windows\\softwareinventorylogging /v collectionstate /reg:64</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\Ftp.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\System Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-56": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>15422</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='6912'/><Channel>Security</Channel><Computer>AttackBox-Win10</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKBOX-WIN10\\attacker</Data><Data Name='SubjectUserName'>attacker</Data><Data Name='SubjectDomainName'>ATTACKBOX-WIN10</Data><Data Name='SubjectLogonId'>0x2024b</Data><Data Name='NewProcessId'>0x1274</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe</Data><Data Name='TokenElevationType'>%%1938</Data><Data Name='ProcessId'>0x1ec8</Data><Data Name='CommandLine'>powershell  \"copy C:\\Windows\\system32\\cmd.exe C:\\temp\\cmd.exe; copy C:\\Windows\\system32\\cmd.exe C:\\temp\\cmdrenamed.exe; start-process C:\\temp\\cmd.exe; start-process C:\\temp\\cmdrenamed.exe\"</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\cmd.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\Medium Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-57": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>1800360</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='1884'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKRANGE\\Administrator</Data><Data Name='SubjectUserName'>Administrator</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x34a3a27</Data><Data Name='NewProcessId'>0x1184</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\sc.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0x1288</Data><Data Name='CommandLine'>\"C:\\Windows\\system32\\sc.exe\" create MockService binPath= Ftp.exe start= auto</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\High Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-58": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>202090</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='6036'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKRANGE\\Administrator</Data><Data Name='SubjectUserName'>Administrator</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x11d0a1c</Data><Data Name='NewProcessId'>0x1acc</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\wbem\\WMIC.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0x950</Data><Data Name='CommandLine'>wmic.exe  shadowcopy delete</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\cmd.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\High Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-59": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>1482361</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='1964'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>NT AUTHORITY\\SYSTEM</Data><Data Name='SubjectUserName'>AR-WIN-DC$</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x3e7</Data><Data Name='NewProcessId'>0xde8</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\reg.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0xd08</Data><Data Name='CommandLine'>C:\\Windows\\system32\\reg.exe  query hklm\\software\\microsoft\\windows\\softwareinventorylogging /v collectionstate /reg:64</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\Ftp.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\System Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-60": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>15422</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='6912'/><Channel>Security</Channel><Computer>AttackBox-Win10</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKBOX-WIN10\\attacker</Data><Data Name='SubjectUserName'>attacker</Data><Data Name='SubjectDomainName'>ATTACKBOX-WIN10</Data><Data Name='SubjectLogonId'>0x2024b</Data><Data Name='NewProcessId'>0x1274</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe</Data><Data Name='TokenElevationType'>%%1938</Data><Data Name='ProcessId'>0x1ec8</Data><Data Name='CommandLine'>powershell  \"copy C:\\Windows\\system32\\cmd.exe C:\\temp\\cmd.exe; copy C:\\Windows\\system32\\cmd.exe C:\\temp\\cmdrenamed.exe; start-process C:\\temp\\cmd.exe; start-process C:\\temp\\cmdrenamed.exe\"</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\cmd.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\Medium Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-61": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-A5BA-3E3B0328C30D}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>1800360</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='1884'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKRANGE\\Administrator</Data><Data Name='SubjectUserName'>Administrator</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x34a3a27</Data><Data Name='NewProcessId'>0x1184</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\sc.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0x1288</Data><Data Name='CommandLine'>\"C:\\Windows\\system32\\sc.exe\" create MockService binPath= Ftp.exe start= auto</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\High Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-win-62": {
+   "token": "win",
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "expected_table": "SecurityEvent",
+   "retimed": [
+    "windows-SystemTime"
+   ],
+   "vendor": "Microsoft",
+   "product": "Windows",
+   "event_code": "4688",
+   "has_SystemTime": true,
+   "original": "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-Security-Auditing' Guid='{54849625-5478-4994-a5ba-3e3b0328c30d}'/><EventID>4688</EventID><Version>2</Version><Level>0</Level><Task>13312</Task><Opcode>0</Opcode><Keywords>0x8020000000000000</Keywords><TimeCreated SystemTime='2026-11-29T12:08:15.9200000Z'/><EventRecordID>202090</EventRecordID><Correlation/><Execution ProcessID='4' ThreadID='6036'/><Channel>Security</Channel><Computer>ar-win-dc.attackrange.local</Computer><Security/></System><EventData><Data Name='SubjectUserSid'>ATTACKRANGE\\Administrator</Data><Data Name='SubjectUserName'>Administrator</Data><Data Name='SubjectDomainName'>ATTACKRANGE</Data><Data Name='SubjectLogonId'>0x11d0a1c</Data><Data Name='NewProcessId'>0x1acc</Data><Data Name='NewProcessName'>C:\\Windows\\System32\\wbem\\WMIC.exe</Data><Data Name='TokenElevationType'>%%1936</Data><Data Name='ProcessId'>0x950</Data><Data Name='CommandLine'>wmic.exe  shadowcopy delete</Data><Data Name='TargetUserSid'>NULL SID</Data><Data Name='TargetUserName'>-</Data><Data Name='TargetDomainName'>-</Data><Data Name='TargetLogonId'>0x0</Data><Data Name='ParentProcessName'>C:\\Windows\\System32\\cmd.exe</Data><Data Name='MandatoryLabel'>Mandatory Label\\High Mandatory Level</Data></EventData></Event>"
+  },
+  "j3w1-tgw-0": {
+   "token": "tgw",
+   "shape": "transit-gateway",
+   "expected_route": "main",
+   "expected_table": "main rule (one table)",
+   "retimed": [],
+   "vendor": "AWS",
+   "product": "Transit Gateway Flow Logs",
+   "event_code": null,
+   "has_SystemTime": false,
+   "original": "6 TransitGateway 111122223333 tgw-0a1b2c3d4e5f67890 tgw-attach-01111aaaa2222bbbb 111122223333 - vpc-0src1111aaaa2222 - subnet-0src1111aaaa22 - eni-0src1111aaaa2222b - use1-az1 - - 10.0.1.10 192.0.2.10 12345 53 17 1 60 1788431057 1788431082 OK IPv4 5 0 0 0 0 us-east-1 egress - -"
+  },
+  "j3w1-tgw-1": {
+   "token": "tgw",
+   "shape": "transit-gateway",
+   "expected_route": "main",
+   "expected_table": "main rule (one table)",
+   "retimed": [],
+   "vendor": "AWS",
+   "product": "Transit Gateway Flow Logs",
+   "event_code": null,
+   "has_SystemTime": false,
+   "original": "6 TransitGateway 111122223333 tgw-0a1b2c3d4e5f67890 tgw-attach-01111aaaa2222bbbb 111122223333 444455556666 vpc-0src1111aaaa2222 vpc-0dst3333bbbb4444 subnet-0src1111aaaa22 subnet-0dst3333bbbb44 eni-0src1111aaaa2222b eni-0dst3333bbbb4444c use1-az1 use1-az2 tgw-attach-03333cccc4444dddd 10.0.1.10 10.1.2.20 443 51234 6 25 3400 1788430965 1788431022 OK IPv4 0 0 0 0 3 us-east-1 ingress - -"
+  },
+  "j3w1-tgw-2": {
+   "token": "tgw",
+   "shape": "transit-gateway",
+   "expected_route": "main",
+   "expected_table": "main rule (one table)",
+   "retimed": [],
+   "vendor": "AWS",
+   "product": "Transit Gateway Flow Logs",
+   "event_code": null,
+   "has_SystemTime": false,
+   "original": "6 TransitGateway 111122223333 tgw-0a1b2c3d4e5f67890 tgw-attach-01111aaaa2222bbbb 111122223333 444455556666 vpc-0src1111aaaa2222 vpc-0dst3333bbbb4444 subnet-0src1111aaaa22 subnet-0dst3333bbbb44 eni-0src1111aaaa2222b eni-0dst3333bbbb4444c use1-az1 use1-az2 tgw-attach-03333cccc4444dddd 10.1.2.20 10.0.1.10 51234 443 6 20 2800 1788430965 1788431022 OK IPv4 0 0 0 0 19 us-east-1 egress - -"
+  }
+ }
+}

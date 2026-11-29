@@ -1,0 +1,5 @@
+Route pipeline samples (GET /v2/pipelines/{id}/samples; input and output are independent samples, never diffed per record), read after the j3w1 send
+route KF0lnPIvW8 -> aliensfault-lane-windows (Allow) input: 1 samples; j3w1 samples by (has SystemTime, product, ext.abstract_lane): {(True, 'Windows', None): 1}
+route KF0lnPIvW8 -> aliensfault-lane-windows (Allow) output: 1 samples; j3w1 samples by (has SystemTime, product, ext.abstract_lane): {(True, 'Windows', None): 1}
+route h7FJ8wzJOU -> Sentinel-Solution-Lab-20261108 main (Drop + SET_FIELD) input: 1 samples; j3w1 samples by (has SystemTime, product, ext.abstract_lane): {(True, 'Windows', None): 1}
+route h7FJ8wzJOU -> Sentinel-Solution-Lab-20261108 main (Drop + SET_FIELD) output: 0 samples; j3w1 samples by (has SystemTime, product, ext.abstract_lane): {}

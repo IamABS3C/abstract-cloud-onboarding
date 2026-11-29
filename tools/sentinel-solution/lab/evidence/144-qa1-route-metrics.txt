@@ -1,0 +1,7 @@
+QA1 POST /v3/pipelines/metrics/ (summary), window 11:35-12:40Z 2026-11-29 (61 min), read after the j3w1 send
+  J3 collector source pipeline [ggGqFOqkAp] HTTP 200: {"total_bytes_in": 260694.95, "total_bytes_out": 0.0, "total_eps_in": 0.02, "total_eps_out": 0.02, "total_fate_bytes_in": 0.0}
+  route KF0lnPIvW8 -> aliensfault-lane-windows (Allow) [UmjzJeb2X4] HTTP 200: {"total_bytes_in": 0.0, "total_bytes_out": 0.0, "total_eps_in": 0.02, "total_eps_out": 0.02}
+  route h7FJ8wzJOU -> qYMc main (Drop + SET_FIELD) [qOmppMs9Ws] HTTP 200: {"total_bytes_in": 0.0, "total_bytes_out": 0.0, "total_eps_in": 0.02, "total_eps_out": 0.0}
+  aliensfault-lane-windows destination pipeline [BQumaJeKaW] HTTP 200: {"total_bytes_in": 0.0, "total_bytes_out": 0.0, "total_eps_in": 0.02, "total_eps_out": 0.02, "total_fate_bytes_out": 0.0}
+  qYMc Sentinel-Solution-Lab destination pipeline [yaovl37fPh] HTTP 200: {"total_bytes_in": 10541111.11, "total_bytes_out": 0.0, "total_eps_in": 1.11, "total_eps_out": 1.11, "total_fate_bytes_out": 10541111.11}
+  route HE8Ta2m8XB kit-e2e-acs -> qYMc (existing, untouched) [HE8Ta2m8XB] HTTP 200: {"total_bytes_in": 0.0, "total_bytes_out": 0.0, "total_eps_in": 0.0, "total_eps_out": 0.0}

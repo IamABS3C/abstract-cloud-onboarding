@@ -1,0 +1,29 @@
+QA1 (IXu3wzoGTW) read-only inventory, read 2026-11-29T12:03:07Z (j3_inventory.py; full JSON kept outside the repo because it names other users).
+Pipelines 241; configurations seen 91; active 74.
+Azure Sentinel destinations (all created by our account) and the ROUTE pipelines feeding each:
+  dQfsGtuRwF2WwrwWlupLv Azure Sentinel Destination Plus 0.1.1 active=True dcr=dcr-12ce5d03dde7409ab9e7baffaa55c0e8 stream=Custom-AbstractEventLogs_CL routes=[]
+  o3lFKPxyYtuoVV0cvZ8UR Sentinel-E2E-fieldmap-20260928 active=True dcr=dcr-a54de822f6144ce09d03e81fdb1407cc stream=Custom-AbstractEventLogs_CL routes=[('ofCjhf1Qgy', 'Umang FATE')]
+  qYMc5ZTSqnYxUU7LSQ1Zh Sentinel-Solution-Lab-20261108 active=True dcr=dcr-1fb66e6e85a24c0fb9dab053624adf0c stream=Custom-AbstractEventLogs_CL routes=[('HE8Ta2m8XB', 'kit-e2e-acs-20261102')]
+Sources with traffic in the last 24 h (bytes in, SOURCE metrics summary); owner shown as ours / another user:
+  rKY678rBdauOVBGrDL9k2 bkanzariya-ewma-demo                          N4cm-UHY6b.detector_eventgen.1_0_0            another user   2837127190
+  D8SPqKwOPcgoa7RuytrP2 UI Automation Cloudtrail - DO NOT DELETE      N4cm-UHY6b.cloudtrail_new_perftest.9_0_6      another user   1713575798
+  zc0pBiwvghbdkW2yDuqNw google_eight_1                                default.gti_alerts.0_0_1                      another user    149838109
+  9Xx2CeUuFN5YVTUIwTQDz bk-deviation-alert-test                       N4cm-UHY6b.universal_eventgen.1_0_10          another user     89633016
+  U4KK1FXv35iHAMmFiOeXd kit-e2e-acs-20261102                          default.http_collector.1_0_0                  ours     79483234
+  leUJYvjvr3IFt3SKQYdQk Perimeter firewall syslog                     N4cm-UHY6b.detector_eventgen.1_0_0            ours     65440178
+  LZGYKxYeElQkwGAbcvCZC Monitoring webhook receiver                   default.http_collector.1_0_0                  ours      1328508
+  KFtWrlgBmvc9UIqy94sQn Teams channel stand-in receiver               default.http_collector.1_0_0                  ours      1152816
+  MoiLvuCPZl3I4kbfMowLK Ui Automation Alert management VAN - Do Not D default.http_collector.1_0_0                  another user      1047811
+  FAYi2oIUcR3bRe7oB6Vuk Ui Automation Alert management VBN - Do Not D default.http_collector.1_0_0                  another user       467893
+  dDUuzObgEFI43lSuTppNp Monitoring insights                           default.insights_api.2_1_0                    ours       434472
+  yonG6VpBeOHe4WLCd6Lnv API_AUTOMATION - DO NOT DELETE                default.http_collector.1_0_0                  another user       405542
+  dRKQmPFGsMssGPBKzRKY9 [NK] Windows EventLog Test                    default.light_forwarder_windows_event_logs.1_3_7 another user        95221
+  rJbrKynYRRqNXOrmbikYl Collection insights - send once test          default.insights_api.2_1_0                    ours        51221
+  DCoLrxHmADDOtsUkd07Ld Ui Automation Alert management Source - Do No default.http_collector.1_0_0                  another user        31456
+  QGh4lpU8UzhjwjtPqJxxh britive PAM                                   N4cm-UHY6b.britive.0_5_3                      another user         5825
+  AmBfco0IwpasouTFCVq12 Pipeline API Automation - DO NOT DELETE       N4cm-UHY6b.Automation_http_collector_test.1_0_0 another user          448
+Families with data in QA1 that we may route (our own objects only):
+  windows: yes. Our collector kit-e2e-acs-20261102 carries replayed QA1 Windows Security captures (4624/4625/4672/4688;
+           simulated from captured samples). The only other Windows source ([NK] Windows EventLog Test) belongs to another user: not touched.
+  csl, syslog, cloud, endpoint, saas: our kit-e2e-acs feed carries them too (simulated from captured samples), but each of those
+           families has a lane on the lab's main rule today, so deploying it moves that lane off abstract-dcr (evidence 126); not deployed under the J3 constraint.

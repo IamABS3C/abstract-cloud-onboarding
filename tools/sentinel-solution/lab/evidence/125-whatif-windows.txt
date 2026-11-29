@@ -1,0 +1,628 @@
+Note: The result may contain false positive predictions (noise).
+You can help us improve the accuracy of the result by opening an issue here: https://aka.ms/WhatIfIssues
+
+Resource and property changes are indicated with these symbols:
+  - Delete
+  + Create
+  ~ Modify
+  = Nochange
+  * Ignore
+  x Noeffect
+
+The deployment will update the following scope:
+
+Scope: /subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab
+
+  + Microsoft.Insights/dataCollectionRules/abstract-dcr-windows [2024-03-11]
+
+      apiVersion:                                                 "2024-03-11"
+      id:                                                         "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-windows"
+      location:                                                   "eastus"
+      name:                                                       "abstract-dcr-windows"
+      properties.dataCollectionEndpointId:                        "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-dce"
+      properties.dataFlows: [
+        0:
+
+          destinations: [
+            0: "abstractSentinelWorkspace"
+          ]
+          outputStream: "Microsoft-SecurityEvent"
+          streams: [
+            0: "Custom-AbstractEventLogs_CL"
+          ]
+          transformKql: "source
+| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding' and tostring(vendor) =~ 'microsoft' and tostring(product) =~ 'windows' and ((tostring(event.original) startswith '<Event' and tostring(event.original) contains '<Channel>Security</Channel>') or tostring(event.original) contains @'\u003cChannel\u003eSecurity\u003c/Channel\u003e')
+| where tolower(case(isnotempty(acs_type), acs_type, tostring(['type']))) != 'finding'
+| extend _raw = tostring(event.original)
+| extend _xml = iif(_raw startswith '<', _raw, tostring(parse_json(_raw).ResourceLogs.ScopeLogs.LogRecord.body))
+| where _xml startswith '<Event'
+| extend _sys = parse_xml(_xml).Event.System
+| extend _time = todatetime(tostring(_sys.TimeCreated['@SystemTime']))
+| where _time > ago(2d)
+| extend _eid = toint(iif(isnotempty(tostring(_sys.EventID['#text'])), tostring(_sys.EventID['#text']), tostring(_sys.EventID)))
+| extend _tu = extract(@"<(?:Data Name=['""]TargetUserName['""]|TargetUserName)>([^<]*)<", 1, _xml), _td = extract(@"<(?:Data Name=['""]TargetDomainName['""]|TargetDomainName)>([^<]*)<", 1, _xml)
+| extend _su = extract(@"<(?:Data Name=['""]SubjectUserName['""]|SubjectUserName)>([^<]*)<", 1, _xml), _sd = extract(@"<(?:Data Name=['""]SubjectDomainName['""]|SubjectDomainName)>([^<]*)<", 1, _xml)
+| extend _target = iif(_tu in ('', '-'), '', iif(_td in ('', '-'), _tu, strcat(_td, @'\', _tu))), _subject = iif(_su in ('', '-'), '', iif(_sd in ('', '-'), _su, strcat(_sd, @'\', _su)))
+| extend _account = iif(_target != '', _target, _subject)
+| extend _proc = extract(@"<Data Name=['""](?:NewProcessName|ProcessName)['""]>([^<]*)</Data>", 1, _xml)
+| project
+    TimeGenerated = _time,
+    Computer = tostring(_sys.Computer),
+    EventID = _eid,
+    Activity = strcat(tostring(_eid), ' - ', tostring(parse_json('{"4624": "An account was successfully logged on.", "4625": "An account failed to log on.", "4634": "An account was logged off.", "4647": "User initiated logoff.", "4648": "A logon was attempted using explicit credentials.", "4672": "Special privileges assigned to new logon.", "4688": "A new process has been created.", "4689": "A process has exited.", "4720": "A user account was created.", "4722": "A user account was enabled.", "4723": "An attempt was made to change an account\'s password.", "4724": "An attempt was made to reset an account\'s password.", "4725": "A user account was disabled.", "4726": "A user account was deleted.", "4728": "A member was added to a security-enabled global group.", "4732": "A member was added to a security-enabled local group.", "4738": "A user account was changed.", "4740": "A user account was locked out.", "4756": "A member was added to a security-enabled universal group.", "4768": "A Kerberos authentication ticket (TGT) was requested.", "4769": "A Kerberos service ticket was requested.", "4776": "The computer attempted to validate the credentials for an account.", "1102": "The audit log was cleared.", "4697": "A service was installed in the system.", "7045": "A service was installed in the system.", "4698": "A scheduled task was created."}')[tostring(_eid)])),
+    Channel = tostring(_sys.Channel),
+    EventSourceName = tostring(_sys.Provider['@Name']),
+    Level = tostring(_sys.Level),
+    Task = toint(_sys.Task),
+    EventData = extract(@'(<EventData>.*</EventData>|<UserData>.*</UserData>)', 1, _xml),
+    Account = _account,
+    AccountType = iif(_account endswith '$', 'Machine', 'User'),
+    SubjectAccount = _subject,
+    TargetAccount = _target,
+    Process = extract(@'([^\\]*)$', 1, _proc),
+    EventOriginId = tostring(['id']),
+    SourceSystem = 'Abstract',
+    AuthenticationPackageName = extract(@"<Data Name=['""]AuthenticationPackageName['""]>([^<]*)</Data>", 1, _xml),
+    CommandLine = extract(@"<Data Name=['""]CommandLine['""]>([^<]*)</Data>", 1, _xml),
+    ElevatedToken = extract(@"<Data Name=['""]ElevatedToken['""]>([^<]*)</Data>", 1, _xml),
+    FailureReason = extract(@"<Data Name=['""]FailureReason['""]>([^<]*)</Data>", 1, _xml),
+    ImpersonationLevel = extract(@"<Data Name=['""]ImpersonationLevel['""]>([^<]*)</Data>", 1, _xml),
+    IpAddress = extract(@"<Data Name=['""]IpAddress['""]>([^<]*)</Data>", 1, _xml),
+    IpPort = extract(@"<Data Name=['""]IpPort['""]>([^<]*)</Data>", 1, _xml),
+    KeyLength = toint(extract(@"<Data Name=['""]KeyLength['""]>([^<]*)</Data>", 1, _xml)),
+    LmPackageName = extract(@"<Data Name=['""]LmPackageName['""]>([^<]*)</Data>", 1, _xml),
+    LogonGuid = toguid(extract(@"<Data Name=['""]LogonGuid['""]>([^<]*)</Data>", 1, _xml)),
+    LogonProcessName = extract(@"<Data Name=['""]LogonProcessName['""]>([^<]*)</Data>", 1, _xml),
+    LogonType = toint(extract(@"<Data Name=['""]LogonType['""]>([^<]*)</Data>", 1, _xml)),
+    MandatoryLabel = extract(@"<Data Name=['""]MandatoryLabel['""]>([^<]*)</Data>", 1, _xml),
+    NewProcessId = extract(@"<Data Name=['""]NewProcessId['""]>([^<]*)</Data>", 1, _xml),
+    NewProcessName = extract(@"<Data Name=['""]NewProcessName['""]>([^<]*)</Data>", 1, _xml),
+    ParentProcessName = extract(@"<Data Name=['""]ParentProcessName['""]>([^<]*)</Data>", 1, _xml),
+    PrivilegeList = extract(@"<Data Name=['""]PrivilegeList['""]>([^<]*)</Data>", 1, _xml),
+    ProcessId = extract(@"<Data Name=['""]ProcessId['""]>([^<]*)</Data>", 1, _xml),
+    ProcessName = extract(@"<Data Name=['""]ProcessName['""]>([^<]*)</Data>", 1, _xml),
+    RestrictedAdminMode = extract(@"<Data Name=['""]RestrictedAdminMode['""]>([^<]*)</Data>", 1, _xml),
+    Status = extract(@"<Data Name=['""]Status['""]>([^<]*)</Data>", 1, _xml),
+    SubStatus = extract(@"<Data Name=['""]SubStatus['""]>([^<]*)</Data>", 1, _xml),
+    SubjectDomainName = extract(@"<(?:Data Name=['""]SubjectDomainName['""]|SubjectDomainName)>([^<]*)<", 1, _xml),
+    SubjectLogonId = extract(@"<(?:Data Name=['""]SubjectLogonId['""]|SubjectLogonId)>([^<]*)<", 1, _xml),
+    SubjectUserName = extract(@"<(?:Data Name=['""]SubjectUserName['""]|SubjectUserName)>([^<]*)<", 1, _xml),
+    SubjectUserSid = extract(@"<(?:Data Name=['""]SubjectUserSid['""]|SubjectUserSid)>([^<]*)<", 1, _xml),
+    TargetDomainName = extract(@"<(?:Data Name=['""]TargetDomainName['""]|TargetDomainName)>([^<]*)<", 1, _xml),
+    TargetLinkedLogonId = extract(@"<Data Name=['""]TargetLinkedLogonId['""]>([^<]*)</Data>", 1, _xml),
+    TargetLogonId = extract(@"<Data Name=['""]TargetLogonId['""]>([^<]*)</Data>", 1, _xml),
+    TargetOutboundDomainName = extract(@"<Data Name=['""]TargetOutboundDomainName['""]>([^<]*)</Data>", 1, _xml),
+    TargetOutboundUserName = extract(@"<Data Name=['""]TargetOutboundUserName['""]>([^<]*)</Data>", 1, _xml),
+    TargetUserName = extract(@"<(?:Data Name=['""]TargetUserName['""]|TargetUserName)>([^<]*)<", 1, _xml),
+    TargetUserSid = extract(@"<Data Name=['""]TargetUserSid['""]>([^<]*)</Data>", 1, _xml),
+    TokenElevationType = extract(@"<Data Name=['""]TokenElevationType['""]>([^<]*)</Data>", 1, _xml),
+    TransmittedServices = extract(@"<Data Name=['""]TransmittedServices['""]>([^<]*)</Data>", 1, _xml),
+    VirtualAccount = extract(@"<Data Name=['""]VirtualAccount['""]>([^<]*)</Data>", 1, _xml),
+    WorkstationName = extract(@"<Data Name=['""]WorkstationName['""]>([^<]*)</Data>", 1, _xml),
+    MemberName = extract(@"<Data Name=['""]MemberName['""]>([^<]*)</Data>", 1, _xml),
+    MemberSid = extract(@"<Data Name=['""]MemberSid['""]>([^<]*)</Data>", 1, _xml),
+    ServiceName = extract(@"<Data Name=['""]ServiceName['""]>([^<]*)</Data>", 1, _xml),
+    ServiceFileName = extract(@"<Data Name=['""]ServiceFileName['""]>([^<]*)</Data>", 1, _xml),
+    ServiceType = extract(@"<Data Name=['""]ServiceType['""]>([^<]*)</Data>", 1, _xml),
+    ServiceStartType = toint(extract(@"<Data Name=['""]ServiceStartType['""]>([^<]*)</Data>", 1, _xml)),
+    ServiceAccount = extract(@"<Data Name=['""]ServiceAccount['""]>([^<]*)</Data>", 1, _xml),
+    ObjectName = extract(@"<Data Name=['""]ObjectName['""]>([^<]*)</Data>", 1, _xml),
+    ObjectType = extract(@"<Data Name=['""]ObjectType['""]>([^<]*)</Data>", 1, _xml),
+    ObjectServer = extract(@"<Data Name=['""]ObjectServer['""]>([^<]*)</Data>", 1, _xml),
+    AccessMask = extract(@"<Data Name=['""]AccessMask['""]>([^<]*)</Data>", 1, _xml),
+    AccessList = extract(@"<Data Name=['""]AccessList['""]>([^<]*)</Data>", 1, _xml),
+    HandleId = extract(@"<Data Name=['""]HandleId['""]>([^<]*)</Data>", 1, _xml),
+    ShareName = extract(@"<Data Name=['""]ShareName['""]>([^<]*)</Data>", 1, _xml),
+    ShareLocalPath = extract(@"<Data Name=['""]ShareLocalPath['""]>([^<]*)</Data>", 1, _xml),
+    RelativeTargetName = extract(@"<Data Name=['""]RelativeTargetName['""]>([^<]*)</Data>", 1, _xml),
+    SamAccountName = extract(@"<Data Name=['""]SamAccountName['""]>([^<]*)</Data>", 1, _xml),
+    DisplayName = extract(@"<Data Name=['""]DisplayName['""]>([^<]*)</Data>", 1, _xml),
+    UserPrincipalName = extract(@"<Data Name=['""]UserPrincipalName['""]>([^<]*)</Data>", 1, _xml),
+    TargetSid = extract(@"<Data Name=['""]TargetSid['""]>([^<]*)</Data>", 1, _xml),
+    OldUacValue = extract(@"<Data Name=['""]OldUacValue['""]>([^<]*)</Data>", 1, _xml),
+    NewUacValue = extract(@"<Data Name=['""]NewUacValue['""]>([^<]*)</Data>", 1, _xml),
+    PasswordLastSet = extract(@"<Data Name=['""]PasswordLastSet['""]>([^<]*)</Data>", 1, _xml),
+    PrimaryGroupId = extract(@"<Data Name=['""]PrimaryGroupId['""]>([^<]*)</Data>", 1, _xml),
+    SidHistory = extract(@"<Data Name=['""]SidHistory['""]>([^<]*)</Data>", 1, _xml),
+    CallerProcessName = extract(@"<Data Name=['""]CallerProcessName['""]>([^<]*)</Data>", 1, _xml),
+    CallerProcessId = extract(@"<Data Name=['""]CallerProcessId['""]>([^<]*)</Data>", 1, _xml),
+    TargetServerName = extract(@"<Data Name=['""]TargetServerName['""]>([^<]*)</Data>", 1, _xml),
+    TargetInfo = extract(@"<Data Name=['""]TargetInfo['""]>([^<]*)</Data>", 1, _xml),
+    Properties = extract(@"<Data Name=['""]Properties['""]>([^<]*)</Data>", 1, _xml),
+    OperationType = extract(@"<Data Name=['""]OperationType['""]>([^<]*)</Data>", 1, _xml),
+    SubcategoryGuid = toguid(extract(@"<Data Name=['""]SubcategoryGuid['""]>([^<]*)</Data>", 1, _xml)),
+    AuditPolicyChanges = extract(@"<Data Name=['""]AuditPolicyChanges['""]>([^<]*)</Data>", 1, _xml),
+    CategoryId = extract(@"<Data Name=['""]CategoryId['""]>([^<]*)</Data>", 1, _xml),
+    SubcategoryId = extract(@"<Data Name=['""]SubcategoryId['""]>([^<]*)</Data>", 1, _xml)
+"
+
+      ]
+      properties.destinations.logAnalytics: [
+        0:
+
+          name:                "abstractSentinelWorkspace"
+          workspaceResourceId: "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2"
+
+      ]
+      properties.streamDeclarations.Custom-AbstractEventLogs_CL.columns: [
+        0:
+
+          name: "action"
+          type: "string"
+
+        1:
+
+          name: "agent"
+          type: "dynamic"
+
+        2:
+
+          name: "aggregation_count"
+          type: "real"
+
+        3:
+
+          name: "aggregation_end"
+          type: "datetime"
+
+        4:
+
+          name: "aggregation_start"
+          type: "datetime"
+
+        5:
+
+          name: "cloud"
+          type: "dynamic"
+
+        6:
+
+          name: "container"
+          type: "dynamic"
+
+        7:
+
+          name: "correlated_count"
+          type: "real"
+
+        8:
+
+          name: "customer_id"
+          type: "string"
+
+        9:
+
+          name: "customer_name"
+          type: "string"
+
+        10:
+
+          name: "data_stream"
+          type: "dynamic"
+
+        11:
+
+          name: "dest_address"
+          type: "string"
+
+        12:
+
+          name: "dest_ipv4"
+          type: "string"
+
+        13:
+
+          name: "dest_ipv6"
+          type: "string"
+
+        14:
+
+          name: "dest_port"
+          type: "real"
+
+        15:
+
+          name: "destination"
+          type: "dynamic"
+
+        16:
+
+          name: "device"
+          type: "dynamic"
+
+        17:
+
+          name: "dns"
+          type: "dynamic"
+
+        18:
+
+          name: "email"
+          type: "dynamic"
+
+        19:
+
+          name: "error"
+          type: "dynamic"
+
+        20:
+
+          name: "event"
+          type: "dynamic"
+
+        21:
+
+          name: "ext"
+          type: "dynamic"
+
+        22:
+
+          name: "file"
+          type: "dynamic"
+
+        23:
+
+          name: "group"
+          type: "dynamic"
+
+        24:
+
+          name: "host"
+          type: "dynamic"
+
+        25:
+
+          name: "host_address"
+          type: "string"
+
+        26:
+
+          name: "host_ipv4"
+          type: "string"
+
+        27:
+
+          name: "host_ipv6"
+          type: "string"
+
+        28:
+
+          name: "host_name"
+          type: "string"
+
+        29:
+
+          name: "http"
+          type: "dynamic"
+
+        30:
+
+          name: "id"
+          type: "string"
+
+        31:
+
+          name: "identity"
+          type: "string"
+
+        32:
+
+          name: "ingested_time"
+          type: "datetime"
+
+        33:
+
+          name: "insertion_time"
+          type: "datetime"
+
+        34:
+
+          name: "labels"
+          type: "string"
+
+        35:
+
+          name: "log"
+          type: "dynamic"
+
+        36:
+
+          name: "matched_rules"
+          type: "dynamic"
+
+        37:
+
+          name: "message"
+          type: "string"
+
+        38:
+
+          name: "network"
+          type: "dynamic"
+
+        39:
+
+          name: "organization"
+          type: "dynamic"
+
+        40:
+
+          name: "process"
+          type: "dynamic"
+
+        41:
+
+          name: "product"
+          type: "string"
+
+        42:
+
+          name: "registry"
+          type: "dynamic"
+
+        43:
+
+          name: "related"
+          type: "dynamic"
+
+        44:
+
+          name: "related_events"
+          type: "dynamic"
+
+        45:
+
+          name: "resource"
+          type: "dynamic"
+
+        46:
+
+          name: "risk_score"
+          type: "real"
+
+        47:
+
+          name: "rule"
+          type: "dynamic"
+
+        48:
+
+          name: "service"
+          type: "dynamic"
+
+        49:
+
+          name: "severity"
+          type: "string"
+
+        50:
+
+          name: "source"
+          type: "dynamic"
+
+        51:
+
+          name: "source_address"
+          type: "string"
+
+        52:
+
+          name: "source_ipv4"
+          type: "string"
+
+        53:
+
+          name: "source_ipv6"
+          type: "string"
+
+        54:
+
+          name: "source_port"
+          type: "real"
+
+        55:
+
+          name: "span_id"
+          type: "string"
+
+        56:
+
+          name: "tags"
+          type: "dynamic"
+
+        57:
+
+          name: "threat"
+          type: "dynamic"
+
+        58:
+
+          name: "tls"
+          type: "dynamic"
+
+        59:
+
+          name: "trace_id"
+          type: "string"
+
+        60:
+
+          name: "transaction_id"
+          type: "string"
+
+        61:
+
+          name: "type"
+          type: "string"
+
+        62:
+
+          name: "url"
+          type: "dynamic"
+
+        63:
+
+          name: "user"
+          type: "dynamic"
+
+        64:
+
+          name: "user_agent"
+          type: "string"
+
+        65:
+
+          name: "user_id"
+          type: "string"
+
+        66:
+
+          name: "user_name"
+          type: "string"
+
+        67:
+
+          name: "vendor"
+          type: "string"
+
+        68:
+
+          name: "vulnerability_id"
+          type: "string"
+
+        69:
+
+          name: "timestamp"
+          type: "datetime"
+
+        70:
+
+          name: "acs_type"
+          type: "string"
+
+        71:
+
+          name: "acs_resource_id"
+          type: "string"
+
+        72:
+
+          name: "acs_resource_name"
+          type: "string"
+
+        73:
+
+          name: "acs_resource_type"
+          type: "string"
+
+        74:
+
+          name: "resource_additional_data"
+          type: "string"
+
+      ]
+      tags.abstract-lane-family:                                  "windows"
+      tags.abstract-main-rule:                                    "abstract-dcr"
+      tags.purpose:                                               "abstract-sentinel-solution-lab"
+      type:                                                       "Microsoft.Insights/dataCollectionRules"
+
+  + Microsoft.Insights/dataCollectionRules/abstract-dcr-windows/providers/Microsoft.Authorization/roleAssignments/3109622e-0047-52d6-ba3c-2157385dadc1 [2022-04-01]
+
+      apiVersion:                  "2022-04-01"
+      id:                          "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-windows/providers/Microsoft.Authorization/roleAssignments/3109622e-0047-52d6-ba3c-2157385dadc1"
+      name:                        "3109622e-0047-52d6-ba3c-2157385dadc1"
+      properties.principalId:      "bf987b07-10c4-4614-a7d7-f8e2d5a968f8"
+      properties.roleDefinitionId: "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/providers/Microsoft.Authorization/roleDefinitions/3913510d-42f4-4e42-8a64-420c390055eb"
+      type:                        "Microsoft.Authorization/roleAssignments"
+
+  + Microsoft.Insights/dataCollectionRules/abstract-dcr-windows/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors [2021-05-01-preview]
+
+      apiVersion:             "2021-05-01-preview"
+      id:                     "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-windows/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors"
+      name:                   "abstract-dcr-errors"
+      properties.logs: [
+        0:
+
+          category: "LogErrors"
+          enabled:  true
+
+      ]
+      properties.workspaceId: "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2"
+      type:                   "Microsoft.Insights/diagnosticSettings"
+
+  ~ Microsoft.Insights/dataCollectionEndpoints/abstract-dce [2024-03-11]
+    - properties.immutableId: "dce-05123d773d6e4482b0eaf2873d59a67e"
+
+  ~ Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Insights/diagnosticSettings/abstract-dcr-errors [2021-05-01-preview]
+    - properties.metrics: [
+        0:
+
+          category:                "AllMetrics"
+          enabled:                 false
+          retentionPolicy.days:    0
+          retentionPolicy.enabled: false
+
+      ]
+    ~ properties.logs: [
+      ~ 0:
+
+        - retentionPolicy.days: 0
+
+      ]
+
+  ~ Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/tables/AbstractEventLogs_CL [2026-03-01]
+    - properties.plan:                            "Analytics"
+    - properties.protectionLevel:                 "General"
+    - properties.retentionInDays:                 90
+    - properties.schema.isLakeAllowed:            true
+    - properties.schema.isTroubleshootingAllowed: true
+    - properties.totalRetentionInDays:            90
+
+  ~ Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/tables/AbstractLake_CL [2026-03-01]
+    - properties.protectionLevel:                 "General"
+    - properties.schema.isLakeAllowed:            true
+    - properties.schema.isTroubleshootingAllowed: true
+
+  ~ Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/tables/CrowdStrikeHostsV2_CL [2026-03-01]
+    - properties.plan:                            "Analytics"
+    - properties.protectionLevel:                 "General"
+    - properties.retentionInDays:                 90
+    - properties.schema.isLakeAllowed:            true
+    - properties.schema.isTroubleshootingAllowed: true
+    - properties.totalRetentionInDays:            90
+
+  ~ Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/tables/OktaV2_CL [2026-03-01]
+    - properties.plan:                            "Analytics"
+    - properties.protectionLevel:                 "General"
+    - properties.retentionInDays:                 90
+    - properties.schema.isLakeAllowed:            true
+    - properties.schema.isTroubleshootingAllowed: true
+    - properties.totalRetentionInDays:            90
+
+  = Microsoft.Insights/dataCollectionRules/abstract-dcr [2024-03-11]
+  = Microsoft.Insights/dataCollectionRules/abstract-dcr/providers/Microsoft.Authorization/roleAssignments/42d3b2f4-dabf-5791-8836-e5069c14fb2d [2022-04-01]
+    x properties.principalType: "ServicePrincipal"
+
+  = Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2 [2026-03-01]
+    x properties.features:
+
+        enableLogAccessUsingOnlyResourcePermissions: true
+
+
+  = Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2/providers/Microsoft.SecurityInsights/onboardingStates/default [2024-03-01]
+  * Microsoft.Insights/workbooks/4759fee6-18c1-56d9-b7a9-67fdfdefc86e
+  * Microsoft.Insights/workbooks/83705bce-b38e-55c3-abae-da45f59e01ab
+  * Microsoft.Insights/workbooks/b8e8a8ea-915a-5986-93df-bb7a8e01238f
+  * Microsoft.Logic/workflows/Abstract-Enrich-Incident
+  * Microsoft.Logic/workflows/Abstract-Tune-At-Source
+  * Microsoft.Logic/workflows/Abstract-Verdict
+  * Microsoft.ManagedIdentity/userAssignedIdentities/abstract-sentinel-discovery-dd7lpzsmnbnsu
+  * Microsoft.OperationsManagement/solutions/SecurityInsights(abstract-sentinel-rdkarswaom2d2)
+  * Microsoft.Resources/deploymentScripts/sentinel-discovery-inventory-dd7lpzsmnbnsu
+  * Microsoft.Resources/deploymentScripts/sentinel-discovery-report-dd7lpzsmnbnsu
+  * Microsoft.Storage/storageAccounts/absdiscrdkarswaom2d2
+  * Microsoft.Web/connections/azuresentinel-Abstract-Enrich-Incident
+  * Microsoft.Web/connections/azuresentinel-Abstract-Tune-At-Source
+  * Microsoft.Web/connections/azuresentinel-Abstract-Verdict
+
+Resource changes: 3 to create, 6 to modify, 4 no change, 14 to ignore.

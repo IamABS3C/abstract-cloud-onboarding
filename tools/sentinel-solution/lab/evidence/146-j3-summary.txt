@@ -1,0 +1,80 @@
+J3: Abstract delivering to the lane-family rules, QA1 (IXu3wzoGTW) to the AliensFault lab workspace 568ef2d8
+(abstract-sentinel-solution-lab). Every record is simulated from captured samples (the corpus J2 posted straight to
+the rules). Labels: [measured] read from the system; [inferred] reasoned, not observed.
+
+Which families (evidence 142, 126, 125, 131)
+- [measured] QA1's only Windows sources: our kit-e2e-acs feed (replayed QA1 captures) and another user's forwarder test
+  (not touched). Our feed also carries csl, syslog, cloud, endpoint and saas vendors.
+- [measured] deploy.sh what-if: laneFamilies [windows] leaves abstract-dcr "= Nochange"; all six families "~ Modify"
+  abstract-dcr (okta, crowdstrike-hosts, aws-cloudtrail, csl-cef, csl-acs and syslog dataflows leave it). Under the
+  rule "keep abstract-dcr's dataflows unchanged", only windows could be deployed. The other five were not deployed.
+- [measured] Deployed windows only (130, correlation 3e74fd6d, 01:43Z 2026-11-28, origin/main 8c0a804 template, the live
+  families-cleanup-2130 parameters plus laneFamilies [windows] and windows-securityevent, deployContent false).
+  abstract-dcr kept immutable ID dcr-1fb66e6e85a24c0fb9dab053624adf0c and all 19 dataflows string-identical (124 vs 131).
+  New rule abstract-dcr-windows, dcr-3282f6c8f99b4949b7a3a2893cbf834f, 1 dataflow to SecurityEvent, same endpoint.
+  The 7 analytics rules kept their enabled state (129 vs 132).
+
+QA1 objects created (ledger 143; nothing existing changed, stopped or deleted)
+- collector aliensfault-lane-windows-src  b1JOvVUkM4PGpI536vWzM (source pipeline ggGqFOqkAp)
+- destination aliensfault-lane-windows    HZcked98idNS0mkun0aNG (pipeline BQumaJeKaW), DCR dcr-3282f6c8..., same Entra
+  app as the existing lab destination; secret read from the lab Key Vault into memory only (not in keychain or 1Password)
+- route KF0lnPIvW8 (pipeline UmjzJeb2X4) collector -> aliensfault-lane-windows, FILTER Allow Xr3EoyLGDY
+  "aliensfault-lane-windows-allow-security-xml": vendor EQUALS Microsoft AND event.original CONTAINS SystemTime
+- route h7FJ8wzJOU (pipeline qOmppMs9Ws) collector -> qYMc5ZTSqnYxUU7LSQ1Zh (the existing main destination), FILTER Drop
+  dTlkEfEjTP "aliensfault-lane-main-drop-security-xml" (same two conditions), then SET_FIELD ANIFKlYfgK
+  "aliensfault-lane-main-stamp-lane-key" ext.abstract_lane = main (the lane-key probe)
+- [measured] SystemTime separates the 63 Windows captures: 57/57 Security-channel XML records contain it, 0/6 structured.
+
+Run j3w1, sent 2026-11-29T12:08:15.920Z, 66 records: 57 Security XML, 6 structured Windows, 3 Transit Gateway (136)
+- [measured] QA1 stored all 66 (raw-search by transaction_id marker; impossible-value control 0). It then stored each a
+  second and third time at 12:15Z (198 events, 3 ids per marker, same dataset). No copy was delivered a second time.
+- windows family, PROVEN [measured] (137, 139, 140, 138):
+  57/57 Security XML records in SecurityEvent, keyed by EventOriginId = the id QA1 assigned (a lab sender cannot make
+  these ids). Ingested 12:09:08-12:09:09Z, after the route (12:06:36Z). EventID 4624 13, 4625 9, 4672 7, 4688 28: the
+  same as J2. No other SecurityEvent row was ingested after the route. Microsoft's built-in parsers, unchanged:
+  _Im_Authentication reads 22 (13 Success, 9 Failure, Security Events); _Im_ProcessCreate reads 28. That
+  TimeGenerated instant holds only these 57 rows in the whole workspace.
+- FILTER control, Allow on the windows route [measured]: abstract-dcr-windows RowsReceived 57 for the send
+  (12:10Z), plus the destination's own validate row at 12:07Z (RowsDropped 1, no lane). With an inert Allow it would have
+  received 66 and dropped 9. Negative side: 0 of the 6 structured and 0 of the 3 Transit Gateway records are in any
+  table reached through that rule. QA1 route metrics (144) are rounded to 0.01 eps and cannot separate 57 from 66.
+- DCRLogErrors [measured]: none since the route. Positive control (134): one malformed JSON body posted straight to
+  abstract-dcr-windows at 01:49:54Z 2026-11-28 returned HTTP 204 and wrote one DCRLogErrors row ("Unexpected end of an
+  object or an array", OperationName Transformation, rule abstract-dcr-windows) a second later. So the rule's error
+  logging works, and an empty read is a real "no errors".
+- main rule, structured Windows (6) and Transit Gateway (3): NOT YET PROVEN at the time of writing. [measured] They
+  are in QA1 on our main route, which runs before qYMc's destination. 0 rows reached the workspace by 12:46Z, because
+  qYMc (Sentinel-Solution-Lab-20261108) delivers in rare bursts. Its destination ran 3 times in 12.75 h on 11-29
+  (abstract_internal, evidence 145), and the main rule received rows only at 05:00Z and 10:00Z (evidence 135). The new
+  aliensfault-lane-windows destination ran 4 times in its first 30 min. Recount at any time:
+  python3 tools/sentinel-solution/lab/j3/j3_count.py evidence/136-j3w1-manifest.json 568ef2d8-31d8-40b8-b671-be68e48d5369 out.json --since 2026-11-29T12:06:36Z
+  Drop-FILTER control, to read off that recount: positive = 6 structured + 3 Transit Gateway land on the main rule in
+  exactly one table each; negative = 0 of the 57 Security XML ids on the main rule. An inert Drop would put the 57 in
+  main tables too, which the recount reports as "in more than one table".
+- Duplicates across rules [measured so far]: 0 records in more than one table. No duplicate SecurityEvent row came from
+  the two 12:15Z QA1 copies.
+
+Lane key: can a route function stamp a key the DCR selects on, so the selectors shrink?
+- [measured] SET_FIELD on a route can stamp a key, but not under labels. labels.abstract_lane was refused (400 "Invalid
+  ACS field `labels.abstract_lane`"). An earlier block shape was refused with "No suitable mappings defined".
+  ext.abstract_lane = main was accepted (202) and reads back on route h7FJ8wzJOU at priority 1.
+- [measured] Both labels and ext are declared columns of the Abstract stream on every rule
+  (sentinel-destination.schema.json streamColumns, 75 columns). So an ext key reaches the DCR input. Whether it arrives
+  on a landed row is still pending the main burst: check AbstractEventLogs_CL.ext.abstract_lane on the 9 records.
+- [measured] The selectors cost (133): the main catch-all transform is 14,497 of 15,360 characters, and 3,213 of them are
+  the 9 main lane selectors spliced in. Every ASIM transform and the lake transform carry the same 3,213. A key
+  comparison is about 57 characters per lane (about 513 for 9).
+- [inferred] So yes, an upstream key would shrink every transform by about 2,700 characters. But it moves lane selection
+  and precedence into Abstract route functions, which need operators that the FILTER/SET_FIELD condition language may
+  not offer for every lane (the csl-cef regex, Umbrella's RFC 4180 regex). FILTER field_operation is unvalidated, so
+  each one needs its own control. A key also cannot replace the per-table split inside one family (FDR's 8 tables,
+  Umbrella's 3), because Microsoft's transforms select on the raw record. Not built here: proving a DCR selector on
+  ext.abstract_lane needs a template change, and no lab rule was edited by hand.
+
+Not proven / open
+- Five families (csl, syslog, cloud, endpoint, saas): not deployed, because each would move a lane off abstract-dcr (126).
+- Main-rule landing, the Drop-FILTER control and the lane-key arrival: pending qYMc's next delivery (above).
+- [measured] QA1 re-ingested every record twice, 7 minutes after the send. Seen before: "re-attach re-ingests 3x".
+  Not investigated further.
+- [measured] QA1's API returned 403 awselb to this Mac from about 00:21Z to at least 04:29Z on 2026-11-28. The lab feed
+  failed in the same window and was back on 11-29.

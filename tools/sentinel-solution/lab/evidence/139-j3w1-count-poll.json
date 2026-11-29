@@ -1,0 +1,1393 @@
+{
+ "run": "j3w1",
+ "sent_at": "2026-11-29T12:08:15.920Z",
+ "since": "2026-11-29T12:06:36Z",
+ "read_at": "2026-11-29T12:40:49Z",
+ "label": "simulated from captured samples",
+ "qa1_control_impossible_value": {
+  "status": 200,
+  "total": {
+   "value": 0,
+   "relation": "eq"
+  }
+ },
+ "qa1": {
+  "status": 200,
+  "total": 198
+ },
+ "qa1_events_found": 198,
+ "qa1_markers_found": 66,
+ "qa1_markers_with_more_than_one_event": {
+  "j3w1-win-1": [
+   "01m8kk9dsgwkd63x76gcxa8zk4",
+   "01m8kk9dsg0170pedj123rjdg3",
+   "01m8kk9dsg3efgc03kmsge559f"
+  ],
+  "j3w1-win-21": [
+   "01m8kk9dsgpafgby0kwqtq25vw",
+   "01m8kk9dsgxk7w4e9pgdmzv1m8",
+   "01m8kk9dsgmy6ha3qam0bnb7sq"
+  ],
+  "j3w1-win-22": [
+   "01m8kk9dsg1m3xcs7nm8127snn",
+   "01m8kk9dsg6hkmhbmv4re4ns8z",
+   "01m8kk9dsgy694cj9jz8h8w2jc"
+  ],
+  "j3w1-win-49": [
+   "01m8kk9dsgh35kh3jgtgz7kr8k",
+   "01m8kk9dsgbzhgxjva3sm3hb0z",
+   "01m8kk9dsgt5bkpg9f0qkfea2t"
+  ],
+  "j3w1-win-28": [
+   "01m8kk9dsgd6s92ktjw7jhygfa",
+   "01m8kk9dsg1sn5he2x4r0es6tz",
+   "01m8kk9dsgcdm70tg0cxxs1gvk"
+  ],
+  "j3w1-win-32": [
+   "01m8kk9dsgmz0rpkkrdap58m67",
+   "01m8kk9dsgp91075d5wh11wf33",
+   "01m8kk9dsg1575jyh7vfd6kk3q"
+  ],
+  "j3w1-win-34": [
+   "01m8kk9dsghhegsestsv14m8bf",
+   "01m8kk9dsged3wn9arzt8rfa33",
+   "01m8kk9dsgn4p5g27wtd8vc0p9"
+  ],
+  "j3w1-win-36": [
+   "01m8kk9dsg23h638egn5pzrgj9",
+   "01m8kk9dsgjfeemhtkdb4egz2m",
+   "01m8kk9dsgw17v6srcwn8hc65z"
+  ],
+  "j3w1-win-38": [
+   "01m8kk9dsgctqb2j6wym1hbmh7",
+   "01m8kk9dsgz1gssnc1rydga39q",
+   "01m8kk9dsgtatsdmsj3vmx59gv"
+  ],
+  "j3w1-win-39": [
+   "01m8kk9dsg4fp6cxr6r9kgw3bf",
+   "01m8kk9dsgf6k9dy5eqqhwsnn2",
+   "01m8kk9dsgjhhmd8rztj9g4sdj"
+  ],
+  "j3w1-win-4": [
+   "01m8kk9dsg8y570dq5dvhff6z4",
+   "01m8kk9dsgdaqsrzd446zf2hdd",
+   "01m8kk9dsg0paa1zqm0ddee6nr"
+  ],
+  "j3w1-win-10": [
+   "01m8kk9dsgvyk16a4bknzkq0e2",
+   "01m8kk9dsg670gmcfmhnvbqdsc",
+   "01m8kk9dsg2jg98690vc10m4kv"
+  ],
+  "j3w1-win-12": [
+   "01m8kk9dsg4px1308r074xpwk0",
+   "01m8kk9dsgfn23bdz2ymgwegch",
+   "01m8kk9dsgr6dtfnzq0xc0fsvr"
+  ],
+  "j3w1-win-15": [
+   "01m8kk9dsgt6gf7tykq8m2ay4c",
+   "01m8kk9dsg91z9qabzj6sn1qs1",
+   "01m8kk9dsgmhn6wkxg2gkv0g4h"
+  ],
+  "j3w1-win-16": [
+   "01m8kk9dsgk8w42ssr0epjzr0d",
+   "01m8kk9dsgb3rb0wwv3pvhmpj0",
+   "01m8kk9dsgny9hw24pbdwm9eb6"
+  ],
+  "j3w1-win-17": [
+   "01m8kk9dsgqee4sb8qp4wwsz88",
+   "01m8kk9dsgsynj2n0t8wn0ahm9",
+   "01m8kk9dsg13641qyjccs59zh5"
+  ],
+  "j3w1-win-25": [
+   "01m8kk9dsgbfrwrw9mh464tx06",
+   "01m8kk9dsg4ncdf4g56rx6wcme",
+   "01m8kk9dsgg8a39swjq72pxmzs"
+  ],
+  "j3w1-win-27": [
+   "01m8kk9dsg4nvsby71jep06x0p",
+   "01m8kk9dsgsy8xrz2fyf77bz2v",
+   "01m8kk9dsg4n2w6196tbr5z479"
+  ],
+  "j3w1-win-30": [
+   "01m8kk9dsgxx80gcd8x25k46fd",
+   "01m8kk9dsgm2dm2bns584jnc4z",
+   "01m8kk9dsgb31a2ke4v8gf79nv"
+  ],
+  "j3w1-win-31": [
+   "01m8kk9dsgpse1zf9200j4h8pn",
+   "01m8kk9dsg75yct2bm3fqpq9xg",
+   "01m8kk9dsg3ejxm9bth1bt7nme"
+  ],
+  "j3w1-win-33": [
+   "01m8kk9dsgm6fbarjgafz7453e",
+   "01m8kk9dsg1r6xr5kra612jrny",
+   "01m8kk9dsg1gkz9afmt62e0zbv"
+  ],
+  "j3w1-win-40": [
+   "01m8kk9dsgxp3f8rmh6jtf4evn",
+   "01m8kk9dsg6cnnest082wmsz7v",
+   "01m8kk9dsgy646b6d9h1y6sk97"
+  ],
+  "j3w1-win-44": [
+   "01m8kk9dsg8rdzt52c3s8wtzcw",
+   "01m8kk9dsgbefdjmqaw12rdsgd",
+   "01m8kk9dsgg4x3ernj05gc0fhe"
+  ],
+  "j3w1-win-47": [
+   "01m8kk9dsgazhsq2wwvdtp21bk",
+   "01m8kk9dsgztqprtjyrzcjw17n",
+   "01m8kk9dsgvtqkaw369zdj5ncc"
+  ],
+  "j3w1-win-48": [
+   "01m8kk9dsgq0gq5jtfvnk48f60",
+   "01m8kk9dsg4qjyb7p2brc6qmfm",
+   "01m8kk9dsgyvz17hxddaa4f7hg"
+  ],
+  "j3w1-win-8": [
+   "01m8kk9dsg3x2gxzptm0rvez5p",
+   "01m8kk9dsg9511af4gjrpv0sjr",
+   "01m8kk9dsg8sehmrmzb5f5j7fy"
+  ],
+  "j3w1-win-0": [
+   "01m8kk9dsgt774rbsrsmx1j0w1",
+   "01m8kk9dsgtk22paja2yjkv5gh",
+   "01m8kk9dsgt4rgaa0f7h6mdfv1"
+  ],
+  "j3w1-win-2": [
+   "01m8kk9dsg35nrr7z367e3dz5k",
+   "01m8kk9dsgbg61777zm679nhdh",
+   "01m8kk9dsg154yz9degdxpmzb2"
+  ],
+  "j3w1-win-5": [
+   "01m8kk9dsgpgp0nmc9x3xrexzs",
+   "01m8kk9dsgte44r5vfezskbbta",
+   "01m8kk9dsgsxesp2x7srgpmsyc"
+  ],
+  "j3w1-win-6": [
+   "01m8kk9dsgn1jab6m99t5dze29",
+   "01m8kk9dsgcj0tvta69dntdkkf",
+   "01m8kk9dsgemkkg0q6e1aam5c4"
+  ],
+  "j3w1-win-11": [
+   "01m8kk9dsght7xehw7n3z7s2a3",
+   "01m8kk9dsg01amn1q1dknmt9ba",
+   "01m8kk9dsg8n2y3qhvcfbw6s5a"
+  ],
+  "j3w1-win-20": [
+   "01m8kk9dsg3qa3gt1t9e4vmgjn",
+   "01m8kk9dsgz1363wxyymp7jd2f",
+   "01m8kk9dsgcr0j7sykzz7243vy"
+  ],
+  "j3w1-win-23": [
+   "01m8kk9dsgtqtf2yg7ajd0ghyr",
+   "01m8kk9dsg19z1bxf9330pgxws",
+   "01m8kk9dsg1xqamh9zxtxr9wyg"
+  ],
+  "j3w1-win-24": [
+   "01m8kk9dsg3ezaqcrrnzr9kzzr",
+   "01m8kk9dsga26qt2qeftwjbckv",
+   "01m8kk9dsgbzdgvfpxmwbh24ae"
+  ],
+  "j3w1-win-26": [
+   "01m8kk9dsg0n9ngzhj95ahg1ee",
+   "01m8kk9dsgbzgn8mg5x5g1w6wm",
+   "01m8kk9dsgza9aazzasecakpyb"
+  ],
+  "j3w1-win-29": [
+   "01m8kk9dsg99kkktk6dz1am8sv",
+   "01m8kk9dsg63vzjvqh4ffrnaf0",
+   "01m8kk9dsgy67xzmstm3tz3rpf"
+  ],
+  "j3w1-win-35": [
+   "01m8kk9dsg8gq0ve14nhm7n018",
+   "01m8kk9dsg0htcbve2ct61k0sh",
+   "01m8kk9dsgjjchzy7mf2mnp74v"
+  ],
+  "j3w1-win-37": [
+   "01m8kk9dsgsyycg5rxydc7h7vf",
+   "01m8kk9dsgrv1pwg0fq1kfx43x",
+   "01m8kk9dsg2vsxth5hg0vckkwq"
+  ],
+  "j3w1-win-41": [
+   "01m8kk9dsgqxaw6vpb3tt5hnen",
+   "01m8kk9dsgaavmyvvf3x1fe6gc",
+   "01m8kk9dsgewpwjz7r1nd515t2"
+  ],
+  "j3w1-win-42": [
+   "01m8kk9dsgzf8tgtyx35mrgenk",
+   "01m8kk9dsg4nk4cksyrnaegy9r",
+   "01m8kk9dsgax35n40cvzkzhm6p"
+  ],
+  "j3w1-win-56": [
+   "01m8kk9dsgvhb2bnegpsey6rd1",
+   "01m8kk9dsg9zgkjrv0kejjyr55",
+   "01m8kk9dsgqdezm3gwnksjmmz1"
+  ],
+  "j3w1-win-57": [
+   "01m8kk9dsgghgzb92zc3xz909q",
+   "01m8kk9dsg7dcyxs6v9cjcbkrq",
+   "01m8kk9dsgzzjjq6jzwa72nks2"
+  ],
+  "j3w1-win-60": [
+   "01m8kk9dsg6bwf90370gcyys2p",
+   "01m8kk9dsgzpftna2v9wg430z0",
+   "01m8kk9dsgzedq0va0w7dn6svj"
+  ],
+  "j3w1-win-3": [
+   "01m8kk9dsgd9b6qhkrgrxy2xhm",
+   "01m8kk9dsgxkdhqbzkmkwb3ma5",
+   "01m8kk9dsg7nwnt2hw3mv29pkb"
+  ],
+  "j3w1-win-7": [
+   "01m8kk9dsgsqa6chhahvaybyxv",
+   "01m8kk9dsg0vse193abrdw1ja3",
+   "01m8kk9dsg16y1btrrvx74b73y"
+  ],
+  "j3w1-win-9": [
+   "01m8kk9dsgvqzfqkmvvrjc5nny",
+   "01m8kk9dsgsbeya7qms9y7jyfm",
+   "01m8kk9dsgfqyn51dzhwdd4ccb"
+  ],
+  "j3w1-win-13": [
+   "01m8kk9dsghse05ppwd1gmvsze",
+   "01m8kk9dsgx5ga0yacqby28erf",
+   "01m8kk9dsgpgfn5cb1fsevfrcp"
+  ],
+  "j3w1-win-14": [
+   "01m8kk9dsgtvn55nhgpjjrmmmv",
+   "01m8kk9dsg9q3x1q5rhzjcsenj",
+   "01m8kk9dsgehj04epg6vd1pg3w"
+  ],
+  "j3w1-win-18": [
+   "01m8kk9dsge3daey3fs6aj43g8",
+   "01m8kk9dsgh2d0t3zns821s7n5",
+   "01m8kk9dsgfzjy5pg6acvxqxw3"
+  ],
+  "j3w1-win-19": [
+   "01m8kk9dsgdcje22hfnqzhqmjz",
+   "01m8kk9dsgc90v2y2refff7zgt",
+   "01m8kk9dsgk9g1gdgr2vbhbs7v"
+  ],
+  "j3w1-win-43": [
+   "01m8kk9dsgjqkgdn0e3qj2znsk",
+   "01m8kk9dsgqmp850z25wj9djsa",
+   "01m8kk9dsg3sbnb9mvgwga779n"
+  ],
+  "j3w1-win-45": [
+   "01m8kk9dsgzqkhwra9vmvkd7sg",
+   "01m8kk9dsgv44hjex839z4hmms",
+   "01m8kk9dsghcphsae20y0x8607"
+  ],
+  "j3w1-win-46": [
+   "01m8kk9dsgh3r8afba7kx2429n",
+   "01m8kk9dsgp1xjcgg7hmnth6vn",
+   "01m8kk9dsgpr0bhvkjsaxgzbmz"
+  ],
+  "j3w1-win-54": [
+   "01m8kk9dsghd44rcnazdxx4t7y",
+   "01m8kk9dsg4tmnt20wv4q3ckmv",
+   "01m8kk9dsgfpq31k9r7vw7d6zx"
+  ],
+  "j3w1-win-61": [
+   "01m8kk9dsga74pgy2h8p01qtpq",
+   "01m8kk9dsgjvamv2gqzfphq4xs",
+   "01m8kk9dsg4av2pm26kxtjha0n"
+  ],
+  "j3w1-tgw-0": [
+   "01m8kk9dsgzq4gpeqzdpc27j65",
+   "01m8kk9dsgsgghdt1yv71d8bmr",
+   "01m8kk9dsga70fz6zjwx69s0km"
+  ],
+  "j3w1-tgw-2": [
+   "01m8kk9dsgaxr8d9d05yyqvnjq",
+   "01m8kk9dsgkefhytrttjnmmg40",
+   "01m8kk9dsgekakp2hhythbm8wn"
+  ],
+  "j3w1-win-52": [
+   "01m8kk9dsg46sm1e011bwj7pcx",
+   "01m8kk9dsg2vzs8w7vze8gxngw",
+   "01m8kk9dsg3nngrff1j254g7zg"
+  ],
+  "j3w1-win-53": [
+   "01m8kk9dsgx7ywhfq9fj1f907m",
+   "01m8kk9dsgrhhtvrhwmfp56f2d",
+   "01m8kk9dsg7ty6n1jxvqw0he0y"
+  ],
+  "j3w1-win-55": [
+   "01m8kk9dsg5g9p84rzf521e3ds",
+   "01m8kk9dsgw86cbcxkhjzc2959",
+   "01m8kk9dsgk8rfszjjbmnmn5kc"
+  ],
+  "j3w1-win-58": [
+   "01m8kk9dsg3y3dfqs5xz8xc3zk",
+   "01m8kk9dsgp5ym8t20jn7eacyx",
+   "01m8kk9dsgetn4g76m3jm6shv3"
+  ],
+  "j3w1-win-59": [
+   "01m8kk9dsg90183c4bngj64wmy",
+   "01m8kk9dsgh0b6tmgk90drwj2j",
+   "01m8kk9dsgfszdwppbcms9s1th"
+  ],
+  "j3w1-win-62": [
+   "01m8kk9dsg1qvn21hrtxdnhx0e",
+   "01m8kk9dsgp6qc92sc5etp9cg1",
+   "01m8kk9dsgstjsdj08weqaxaa8"
+  ],
+  "j3w1-tgw-1": [
+   "01m8kk9dsgrvxh1b5szfr9x9dh",
+   "01m8kk9dsg79yzvbxvjg08b4w6",
+   "01m8kk9dsgfc28hne9tqrbccyb"
+  ],
+  "j3w1-win-50": [
+   "01m8kk9dsg3st6fbws0fgs1kv4",
+   "01m8kk9dsg56tk0jyz0s6y0aty",
+   "01m8kk9dsgc2nek8f55k5jqrs8"
+  ],
+  "j3w1-win-51": [
+   "01m8kk9dsgn1kdp9k7aahxycwz",
+   "01m8kk9dsg6aswv5ry3691fgz9",
+   "01m8kk9dsg2qsxp7aah7cftcgr"
+  ]
+ },
+ "markers_not_in_qa1": [],
+ "landed_by_shape": {
+  "security-xml": {
+   "SecurityEvent": 57
+  },
+  "structured": {
+   "none": 6
+  },
+  "transit-gateway": {
+   "none": 3
+  }
+ },
+ "in_more_than_one_table": {},
+ "markers_with_more_than_one_id_delivered": {},
+ "qa1_copies_per_marker": {
+  "3": 66
+ },
+ "dcrlogerrors_since": [],
+ "query_errors": {},
+ "per_record": {
+  "j3w1-win-1": {
+   "abstract_ids": [
+    "01m8kk9dsgwkd63x76gcxa8zk4",
+    "01m8kk9dsg0170pedj123rjdg3",
+    "01m8kk9dsg3efgc03kmsge559f"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgwkd63x76gcxa8zk4"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-21": {
+   "abstract_ids": [
+    "01m8kk9dsgpafgby0kwqtq25vw",
+    "01m8kk9dsgxk7w4e9pgdmzv1m8",
+    "01m8kk9dsgmy6ha3qam0bnb7sq"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgpafgby0kwqtq25vw"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-22": {
+   "abstract_ids": [
+    "01m8kk9dsg1m3xcs7nm8127snn",
+    "01m8kk9dsg6hkmhbmv4re4ns8z",
+    "01m8kk9dsgy694cj9jz8h8w2jc"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg1m3xcs7nm8127snn"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-49": {
+   "abstract_ids": [
+    "01m8kk9dsgh35kh3jgtgz7kr8k",
+    "01m8kk9dsgbzhgxjva3sm3hb0z",
+    "01m8kk9dsgt5bkpg9f0qkfea2t"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgh35kh3jgtgz7kr8k"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-28": {
+   "abstract_ids": [
+    "01m8kk9dsgd6s92ktjw7jhygfa",
+    "01m8kk9dsg1sn5he2x4r0es6tz",
+    "01m8kk9dsgcdm70tg0cxxs1gvk"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [],
+   "shape": "structured",
+   "expected_route": "main",
+   "tables": []
+  },
+  "j3w1-win-32": {
+   "abstract_ids": [
+    "01m8kk9dsgmz0rpkkrdap58m67",
+    "01m8kk9dsgp91075d5wh11wf33",
+    "01m8kk9dsg1575jyh7vfd6kk3q"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgmz0rpkkrdap58m67"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-34": {
+   "abstract_ids": [
+    "01m8kk9dsghhegsestsv14m8bf",
+    "01m8kk9dsged3wn9arzt8rfa33",
+    "01m8kk9dsgn4p5g27wtd8vc0p9"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsghhegsestsv14m8bf"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-36": {
+   "abstract_ids": [
+    "01m8kk9dsg23h638egn5pzrgj9",
+    "01m8kk9dsgjfeemhtkdb4egz2m",
+    "01m8kk9dsgw17v6srcwn8hc65z"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg23h638egn5pzrgj9"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-38": {
+   "abstract_ids": [
+    "01m8kk9dsgctqb2j6wym1hbmh7",
+    "01m8kk9dsgz1gssnc1rydga39q",
+    "01m8kk9dsgtatsdmsj3vmx59gv"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgctqb2j6wym1hbmh7"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-39": {
+   "abstract_ids": [
+    "01m8kk9dsg4fp6cxr6r9kgw3bf",
+    "01m8kk9dsgf6k9dy5eqqhwsnn2",
+    "01m8kk9dsgjhhmd8rztj9g4sdj"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg4fp6cxr6r9kgw3bf"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-4": {
+   "abstract_ids": [
+    "01m8kk9dsg8y570dq5dvhff6z4",
+    "01m8kk9dsgdaqsrzd446zf2hdd",
+    "01m8kk9dsg0paa1zqm0ddee6nr"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [],
+   "shape": "structured",
+   "expected_route": "main",
+   "tables": []
+  },
+  "j3w1-win-10": {
+   "abstract_ids": [
+    "01m8kk9dsgvyk16a4bknzkq0e2",
+    "01m8kk9dsg670gmcfmhnvbqdsc",
+    "01m8kk9dsg2jg98690vc10m4kv"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgvyk16a4bknzkq0e2"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-12": {
+   "abstract_ids": [
+    "01m8kk9dsg4px1308r074xpwk0",
+    "01m8kk9dsgfn23bdz2ymgwegch",
+    "01m8kk9dsgr6dtfnzq0xc0fsvr"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg4px1308r074xpwk0"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-15": {
+   "abstract_ids": [
+    "01m8kk9dsgt6gf7tykq8m2ay4c",
+    "01m8kk9dsg91z9qabzj6sn1qs1",
+    "01m8kk9dsgmhn6wkxg2gkv0g4h"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgt6gf7tykq8m2ay4c"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-16": {
+   "abstract_ids": [
+    "01m8kk9dsgk8w42ssr0epjzr0d",
+    "01m8kk9dsgb3rb0wwv3pvhmpj0",
+    "01m8kk9dsgny9hw24pbdwm9eb6"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgk8w42ssr0epjzr0d"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-17": {
+   "abstract_ids": [
+    "01m8kk9dsgqee4sb8qp4wwsz88",
+    "01m8kk9dsgsynj2n0t8wn0ahm9",
+    "01m8kk9dsg13641qyjccs59zh5"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgqee4sb8qp4wwsz88"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-25": {
+   "abstract_ids": [
+    "01m8kk9dsgbfrwrw9mh464tx06",
+    "01m8kk9dsg4ncdf4g56rx6wcme",
+    "01m8kk9dsgg8a39swjq72pxmzs"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgbfrwrw9mh464tx06"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-27": {
+   "abstract_ids": [
+    "01m8kk9dsg4nvsby71jep06x0p",
+    "01m8kk9dsgsy8xrz2fyf77bz2v",
+    "01m8kk9dsg4n2w6196tbr5z479"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg4nvsby71jep06x0p"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-30": {
+   "abstract_ids": [
+    "01m8kk9dsgxx80gcd8x25k46fd",
+    "01m8kk9dsgm2dm2bns584jnc4z",
+    "01m8kk9dsgb31a2ke4v8gf79nv"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgxx80gcd8x25k46fd"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-31": {
+   "abstract_ids": [
+    "01m8kk9dsgpse1zf9200j4h8pn",
+    "01m8kk9dsg75yct2bm3fqpq9xg",
+    "01m8kk9dsg3ejxm9bth1bt7nme"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgpse1zf9200j4h8pn"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-33": {
+   "abstract_ids": [
+    "01m8kk9dsgm6fbarjgafz7453e",
+    "01m8kk9dsg1r6xr5kra612jrny",
+    "01m8kk9dsg1gkz9afmt62e0zbv"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgm6fbarjgafz7453e"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-40": {
+   "abstract_ids": [
+    "01m8kk9dsgxp3f8rmh6jtf4evn",
+    "01m8kk9dsg6cnnest082wmsz7v",
+    "01m8kk9dsgy646b6d9h1y6sk97"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgxp3f8rmh6jtf4evn"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-44": {
+   "abstract_ids": [
+    "01m8kk9dsg8rdzt52c3s8wtzcw",
+    "01m8kk9dsgbefdjmqaw12rdsgd",
+    "01m8kk9dsgg4x3ernj05gc0fhe"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg8rdzt52c3s8wtzcw"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-47": {
+   "abstract_ids": [
+    "01m8kk9dsgazhsq2wwvdtp21bk",
+    "01m8kk9dsgztqprtjyrzcjw17n",
+    "01m8kk9dsgvtqkaw369zdj5ncc"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgazhsq2wwvdtp21bk"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-48": {
+   "abstract_ids": [
+    "01m8kk9dsgq0gq5jtfvnk48f60",
+    "01m8kk9dsg4qjyb7p2brc6qmfm",
+    "01m8kk9dsgyvz17hxddaa4f7hg"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgq0gq5jtfvnk48f60"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-8": {
+   "abstract_ids": [
+    "01m8kk9dsg3x2gxzptm0rvez5p",
+    "01m8kk9dsg9511af4gjrpv0sjr",
+    "01m8kk9dsg8sehmrmzb5f5j7fy"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg3x2gxzptm0rvez5p"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-0": {
+   "abstract_ids": [
+    "01m8kk9dsgt774rbsrsmx1j0w1",
+    "01m8kk9dsgtk22paja2yjkv5gh",
+    "01m8kk9dsgt4rgaa0f7h6mdfv1"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgt774rbsrsmx1j0w1"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-2": {
+   "abstract_ids": [
+    "01m8kk9dsg35nrr7z367e3dz5k",
+    "01m8kk9dsgbg61777zm679nhdh",
+    "01m8kk9dsg154yz9degdxpmzb2"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg35nrr7z367e3dz5k"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-5": {
+   "abstract_ids": [
+    "01m8kk9dsgpgp0nmc9x3xrexzs",
+    "01m8kk9dsgte44r5vfezskbbta",
+    "01m8kk9dsgsxesp2x7srgpmsyc"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [],
+   "shape": "structured",
+   "expected_route": "main",
+   "tables": []
+  },
+  "j3w1-win-6": {
+   "abstract_ids": [
+    "01m8kk9dsgn1jab6m99t5dze29",
+    "01m8kk9dsgcj0tvta69dntdkkf",
+    "01m8kk9dsgemkkg0q6e1aam5c4"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgn1jab6m99t5dze29"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-11": {
+   "abstract_ids": [
+    "01m8kk9dsght7xehw7n3z7s2a3",
+    "01m8kk9dsg01amn1q1dknmt9ba",
+    "01m8kk9dsg8n2y3qhvcfbw6s5a"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsght7xehw7n3z7s2a3"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-20": {
+   "abstract_ids": [
+    "01m8kk9dsg3qa3gt1t9e4vmgjn",
+    "01m8kk9dsgz1363wxyymp7jd2f",
+    "01m8kk9dsgcr0j7sykzz7243vy"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg3qa3gt1t9e4vmgjn"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-23": {
+   "abstract_ids": [
+    "01m8kk9dsgtqtf2yg7ajd0ghyr",
+    "01m8kk9dsg19z1bxf9330pgxws",
+    "01m8kk9dsg1xqamh9zxtxr9wyg"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgtqtf2yg7ajd0ghyr"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-24": {
+   "abstract_ids": [
+    "01m8kk9dsg3ezaqcrrnzr9kzzr",
+    "01m8kk9dsga26qt2qeftwjbckv",
+    "01m8kk9dsgbzdgvfpxmwbh24ae"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg3ezaqcrrnzr9kzzr"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-26": {
+   "abstract_ids": [
+    "01m8kk9dsg0n9ngzhj95ahg1ee",
+    "01m8kk9dsgbzgn8mg5x5g1w6wm",
+    "01m8kk9dsgza9aazzasecakpyb"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg0n9ngzhj95ahg1ee"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-29": {
+   "abstract_ids": [
+    "01m8kk9dsg99kkktk6dz1am8sv",
+    "01m8kk9dsg63vzjvqh4ffrnaf0",
+    "01m8kk9dsgy67xzmstm3tz3rpf"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [],
+   "shape": "structured",
+   "expected_route": "main",
+   "tables": []
+  },
+  "j3w1-win-35": {
+   "abstract_ids": [
+    "01m8kk9dsg8gq0ve14nhm7n018",
+    "01m8kk9dsg0htcbve2ct61k0sh",
+    "01m8kk9dsgjjchzy7mf2mnp74v"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg8gq0ve14nhm7n018"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-37": {
+   "abstract_ids": [
+    "01m8kk9dsgsyycg5rxydc7h7vf",
+    "01m8kk9dsgrv1pwg0fq1kfx43x",
+    "01m8kk9dsg2vsxth5hg0vckkwq"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [],
+   "shape": "structured",
+   "expected_route": "main",
+   "tables": []
+  },
+  "j3w1-win-41": {
+   "abstract_ids": [
+    "01m8kk9dsgqxaw6vpb3tt5hnen",
+    "01m8kk9dsgaavmyvvf3x1fe6gc",
+    "01m8kk9dsgewpwjz7r1nd515t2"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgqxaw6vpb3tt5hnen"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-42": {
+   "abstract_ids": [
+    "01m8kk9dsgzf8tgtyx35mrgenk",
+    "01m8kk9dsg4nk4cksyrnaegy9r",
+    "01m8kk9dsgax35n40cvzkzhm6p"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgzf8tgtyx35mrgenk"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-56": {
+   "abstract_ids": [
+    "01m8kk9dsgvhb2bnegpsey6rd1",
+    "01m8kk9dsg9zgkjrv0kejjyr55",
+    "01m8kk9dsgqdezm3gwnksjmmz1"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgvhb2bnegpsey6rd1"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-57": {
+   "abstract_ids": [
+    "01m8kk9dsgghgzb92zc3xz909q",
+    "01m8kk9dsg7dcyxs6v9cjcbkrq",
+    "01m8kk9dsgzzjjq6jzwa72nks2"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgghgzb92zc3xz909q"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-60": {
+   "abstract_ids": [
+    "01m8kk9dsg6bwf90370gcyys2p",
+    "01m8kk9dsgzpftna2v9wg430z0",
+    "01m8kk9dsgzedq0va0w7dn6svj"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg6bwf90370gcyys2p"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-3": {
+   "abstract_ids": [
+    "01m8kk9dsgd9b6qhkrgrxy2xhm",
+    "01m8kk9dsgxkdhqbzkmkwb3ma5",
+    "01m8kk9dsg7nwnt2hw3mv29pkb"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [],
+   "shape": "structured",
+   "expected_route": "main",
+   "tables": []
+  },
+  "j3w1-win-7": {
+   "abstract_ids": [
+    "01m8kk9dsgsqa6chhahvaybyxv",
+    "01m8kk9dsg0vse193abrdw1ja3",
+    "01m8kk9dsg16y1btrrvx74b73y"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgsqa6chhahvaybyxv"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-9": {
+   "abstract_ids": [
+    "01m8kk9dsgvqzfqkmvvrjc5nny",
+    "01m8kk9dsgsbeya7qms9y7jyfm",
+    "01m8kk9dsgfqyn51dzhwdd4ccb"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgvqzfqkmvvrjc5nny"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-13": {
+   "abstract_ids": [
+    "01m8kk9dsghse05ppwd1gmvsze",
+    "01m8kk9dsgx5ga0yacqby28erf",
+    "01m8kk9dsgpgfn5cb1fsevfrcp"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsghse05ppwd1gmvsze"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-14": {
+   "abstract_ids": [
+    "01m8kk9dsgtvn55nhgpjjrmmmv",
+    "01m8kk9dsg9q3x1q5rhzjcsenj",
+    "01m8kk9dsgehj04epg6vd1pg3w"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgtvn55nhgpjjrmmmv"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-18": {
+   "abstract_ids": [
+    "01m8kk9dsge3daey3fs6aj43g8",
+    "01m8kk9dsgh2d0t3zns821s7n5",
+    "01m8kk9dsgfzjy5pg6acvxqxw3"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsge3daey3fs6aj43g8"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-19": {
+   "abstract_ids": [
+    "01m8kk9dsgdcje22hfnqzhqmjz",
+    "01m8kk9dsgc90v2y2refff7zgt",
+    "01m8kk9dsgk9g1gdgr2vbhbs7v"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgdcje22hfnqzhqmjz"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-43": {
+   "abstract_ids": [
+    "01m8kk9dsgjqkgdn0e3qj2znsk",
+    "01m8kk9dsgqmp850z25wj9djsa",
+    "01m8kk9dsg3sbnb9mvgwga779n"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgjqkgdn0e3qj2znsk"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-45": {
+   "abstract_ids": [
+    "01m8kk9dsgzqkhwra9vmvkd7sg",
+    "01m8kk9dsgv44hjex839z4hmms",
+    "01m8kk9dsghcphsae20y0x8607"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgzqkhwra9vmvkd7sg"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-46": {
+   "abstract_ids": [
+    "01m8kk9dsgh3r8afba7kx2429n",
+    "01m8kk9dsgp1xjcgg7hmnth6vn",
+    "01m8kk9dsgpr0bhvkjsaxgzbmz"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgh3r8afba7kx2429n"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-54": {
+   "abstract_ids": [
+    "01m8kk9dsghd44rcnazdxx4t7y",
+    "01m8kk9dsg4tmnt20wv4q3ckmv",
+    "01m8kk9dsgfpq31k9r7vw7d6zx"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsghd44rcnazdxx4t7y"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-61": {
+   "abstract_ids": [
+    "01m8kk9dsga74pgy2h8p01qtpq",
+    "01m8kk9dsgjvamv2gqzfphq4xs",
+    "01m8kk9dsg4av2pm26kxtjha0n"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsga74pgy2h8p01qtpq"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-tgw-0": {
+   "abstract_ids": [
+    "01m8kk9dsgzq4gpeqzdpc27j65",
+    "01m8kk9dsgsgghdt1yv71d8bmr",
+    "01m8kk9dsga70fz6zjwx69s0km"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [],
+   "shape": "transit-gateway",
+   "expected_route": "main",
+   "tables": []
+  },
+  "j3w1-tgw-2": {
+   "abstract_ids": [
+    "01m8kk9dsgaxr8d9d05yyqvnjq",
+    "01m8kk9dsgkefhytrttjnmmg40",
+    "01m8kk9dsgekakp2hhythbm8wn"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [],
+   "shape": "transit-gateway",
+   "expected_route": "main",
+   "tables": []
+  },
+  "j3w1-win-52": {
+   "abstract_ids": [
+    "01m8kk9dsg46sm1e011bwj7pcx",
+    "01m8kk9dsg2vzs8w7vze8gxngw",
+    "01m8kk9dsg3nngrff1j254g7zg"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg46sm1e011bwj7pcx"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-53": {
+   "abstract_ids": [
+    "01m8kk9dsgx7ywhfq9fj1f907m",
+    "01m8kk9dsgrhhtvrhwmfp56f2d",
+    "01m8kk9dsg7ty6n1jxvqw0he0y"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgx7ywhfq9fj1f907m"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-55": {
+   "abstract_ids": [
+    "01m8kk9dsg5g9p84rzf521e3ds",
+    "01m8kk9dsgw86cbcxkhjzc2959",
+    "01m8kk9dsgk8rfszjjbmnmn5kc"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg5g9p84rzf521e3ds"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-58": {
+   "abstract_ids": [
+    "01m8kk9dsg3y3dfqs5xz8xc3zk",
+    "01m8kk9dsgp5ym8t20jn7eacyx",
+    "01m8kk9dsgetn4g76m3jm6shv3"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg3y3dfqs5xz8xc3zk"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-59": {
+   "abstract_ids": [
+    "01m8kk9dsg90183c4bngj64wmy",
+    "01m8kk9dsgh0b6tmgk90drwj2j",
+    "01m8kk9dsgfszdwppbcms9s1th"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg90183c4bngj64wmy"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-62": {
+   "abstract_ids": [
+    "01m8kk9dsg1qvn21hrtxdnhx0e",
+    "01m8kk9dsgp6qc92sc5etp9cg1",
+    "01m8kk9dsgstjsdj08weqaxaa8"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg1qvn21hrtxdnhx0e"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-tgw-1": {
+   "abstract_ids": [
+    "01m8kk9dsgrvxh1b5szfr9x9dh",
+    "01m8kk9dsg79yzvbxvjg08b4w6",
+    "01m8kk9dsgfc28hne9tqrbccyb"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [],
+   "shape": "transit-gateway",
+   "expected_route": "main",
+   "tables": []
+  },
+  "j3w1-win-50": {
+   "abstract_ids": [
+    "01m8kk9dsg3st6fbws0fgs1kv4",
+    "01m8kk9dsg56tk0jyz0s6y0aty",
+    "01m8kk9dsgc2nek8f55k5jqrs8"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsg3st6fbws0fgs1kv4"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  },
+  "j3w1-win-51": {
+   "abstract_ids": [
+    "01m8kk9dsgn1kdp9k7aahxycwz",
+    "01m8kk9dsg6aswv5ry3691fgz9",
+    "01m8kk9dsg2qsxp7aah7cftcgr"
+   ],
+   "copies_in_qa1": 3,
+   "ids_delivered": [
+    "01m8kk9dsgn1kdp9k7aahxycwz"
+   ],
+   "shape": "security-xml",
+   "expected_route": "aliensfault-lane-windows",
+   "tables": [
+    "SecurityEvent"
+   ]
+  }
+ }
+}

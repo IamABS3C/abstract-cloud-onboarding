@@ -1,0 +1,10 @@
+[
+  {
+    "InputStreamId": "Custom-AbstractEventLogs_CL",
+    "Message": "Unexpected end of an object or an array. The input may have been truncated.",
+    "OperationName": "Transformation",
+    "Rule": "abstract-dcr-windows",
+    "TableName": "PrimaryResult",
+    "TimeGenerated": "2026-11-28T01:49:55.9045502Z"
+  }
+]

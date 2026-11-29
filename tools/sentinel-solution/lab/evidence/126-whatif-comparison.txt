@@ -1,0 +1,18 @@
+J3 what-if (deploy.sh without --yes, template exported from origin/main 8c0a804, run 2026-11-28 ~01:33Z), lab abstract-sentinel-solution-lab.
+Parameters: the live deployment families-cleanup-2130 (lab-merged lanes, deployContent false), plus laneFamilies and the family-only lanes.
+
+laneFamilies [windows] + windows-securityevent (lab-j3-windows.parameters.json)
+  main rule: ['= Microsoft.Insights/dataCollectionRules/abstract-dcr [2024-03-11]']
+  family rules created: ['abstract-dcr-windows']
+  ['Resource changes: 3 to create, 6 to modify, 4 no change, 14 to ignore.']
+
+laneFamilies all six + all six family-only lanes (lab-j3-all-families.whatif.parameters.json)
+  main rule: ['~ Microsoft.Insights/dataCollectionRules/abstract-dcr [2024-03-11]']
+  family rules created: ['abstract-dcr-cloud', 'abstract-dcr-csl', 'abstract-dcr-endpoint', 'abstract-dcr-saas', 'abstract-dcr-syslog', 'abstract-dcr-windows']
+  ['Resource changes: 21 to create, 7 to modify, 3 no change, 14 to ignore.']
+
+In the all-families preview the main rule's dataFlows change: the okta (OktaV2_CL), crowdstrike-hosts (CrowdStrikeHostsV2_CL),
+aws-cloudtrail (AWSCloudTrail), csl-cef and csl-acs (CommonSecurityLog x2) and syslog (Syslog) dataflows leave abstract-dcr
+for their family rules (19 -> 13 dataflows: computed from main.bicep; the preview shows those outputStreams removed), and the catch-all and ASIM transforms lose those lanes' exclusions
+(main.bicep: mainNative = lanes whose family is not in laneFamilies). Only the windows family has no lane on the lab's
+main rule today, so it is the only family that can be added with abstract-dcr's dataflows unchanged (the J3 constraint).
