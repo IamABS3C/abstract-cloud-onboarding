@@ -1,0 +1,6 @@
+Family rule abstract-dcr-cloud: not in abstract-sentinel-solution-lab, it will be created.
+Family rule abstract-dcr-csl: not in abstract-sentinel-solution-lab, it will be created.
+Family rule abstract-dcr-endpoint: not in abstract-sentinel-solution-lab, it will be created.
+Family rule abstract-dcr-saas: not in abstract-sentinel-solution-lab, it will be created.
+Family rule abstract-dcr-syslog: not in abstract-sentinel-solution-lab, it will be created.
+Family rule abstract-dcr-windows: made by this deployment (tags abstract-lane-family=windows, abstract-main-rule=abstract-dcr), it will be updated in place.
