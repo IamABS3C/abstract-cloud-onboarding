@@ -1,0 +1,90 @@
+{
+ "run": "j3f1",
+ "sent_at": "2026-11-29T17:33:34.339Z",
+ "read_at": "2026-11-29T17:50:10Z",
+ "label": "simulated from captured samples",
+ "expected_records_by_route": {
+  "main": 146,
+  "csl": 68,
+  "syslog": 151,
+  "cloud": 44,
+  "endpoint": 100,
+  "saas": 11
+ },
+ "qa1_control_impossible_value": {
+  "value": 0,
+  "relation": "eq"
+ },
+ "qa1_events": 500,
+ "qa1_markers_found": 472,
+ "qa1_copies_per_marker": {
+  "2": 11,
+  "1": 453,
+  "3": 7,
+  "4": 1
+ },
+ "rule_metrics_since_send_minute": {
+  "csl": {
+   "RowsReceived_Count": 68.0,
+   "RowsDropped_Count": 0
+  },
+  "syslog": {
+   "RowsReceived_Count": 0,
+   "RowsDropped_Count": 0
+  },
+  "cloud": {
+   "RowsReceived_Count": 44.0,
+   "RowsDropped_Count": 0
+  },
+  "endpoint": {
+   "RowsReceived_Count": 100.0,
+   "RowsDropped_Count": 0
+  },
+  "saas": {
+   "RowsReceived_Count": 11.0,
+   "RowsDropped_Count": 0
+  },
+  "windows": {
+   "RowsReceived_Count": 0,
+   "RowsDropped_Count": 0
+  }
+ },
+ "lane_table_rows_after_send": {
+  "AWSCloudTrail": 28,
+  "AWSVPCFlow": 16,
+  "CiscoUmbrellaWebTraffic_CL": 3,
+  "CiscoUmbrellaCloudFirewall_CL": 3,
+  "CiscoUmbrellaDNS_CL": 4,
+  "OktaV2_CL": 1,
+  "CommonSecurityLog": 68
+ },
+ "lane_table_rows_30min_before_send_control": {},
+ "id_keyed_landing_by_expected_route": {
+  "csl": {
+   "none (id-keyed tables)": 68
+  },
+  "main": {
+   "ASimNetworkSessionLogs": 27,
+   "AbstractEventLogs_CL": 37,
+   "none (id-keyed tables)": 8,
+   "ASimAuthenticationEventLogs": 13,
+   "ASimAuditEventLogs": 10,
+   "ASimWebSessionLogs": 3
+  },
+  "syslog": {
+   "none (id-keyed tables)": 151
+  },
+  "cloud": {
+   "none (id-keyed tables)": 44
+  },
+  "endpoint": {
+   "AbstractEventLogs_CL": 11,
+   "none (id-keyed tables)": 89
+  },
+  "saas": {
+   "none (id-keyed tables)": 11
+  }
+ },
+ "in_more_than_one_table_or_delivered_twice": {},
+ "dcrlogerrors_since_send": []
+}

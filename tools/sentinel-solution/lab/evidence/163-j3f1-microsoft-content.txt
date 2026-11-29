@@ -1,0 +1,107 @@
+J3 family run j3f1 (sent 2026-11-29T17:33:34Z): Microsoft content and keyed rows, read 2026-11-29T17:52:32Z
+-- CommonSecurityLog rows after the send, by vendor/product
+   {'DeviceProduct': 'Fortigate', 'DeviceVendor': 'Fortinet', 'n': '14'}
+   {'DeviceProduct': 'ASA', 'DeviceVendor': 'Cisco', 'n': '30'}
+   {'DeviceProduct': 'ASM', 'DeviceVendor': 'F5', 'n': '1'}
+   {'DeviceProduct': 'Prisma Access', 'DeviceVendor': 'Palo Alto Networks', 'n': '1'}
+   {'DeviceProduct': 'PAN-OS', 'DeviceVendor': 'Palo Alto Networks', 'n': '4'}
+   {'DeviceProduct': 'HTTPS Inspection', 'DeviceVendor': 'Check Point', 'n': '2'}
+   {'DeviceProduct': 'URL Filtering', 'DeviceVendor': 'Check Point', 'n': '1'}
+   {'DeviceProduct': 'VPN-1 & FireWall-1', 'DeviceVendor': 'Check Point', 'n': '9'}
+   {'DeviceProduct': 'Application Control', 'DeviceVendor': 'Check Point', 'n': '1'}
+   {'DeviceProduct': 'NIOS', 'DeviceVendor': 'Infoblox', 'n': '2'}
+   {'DeviceProduct': 'SmartDefense', 'DeviceVendor': 'Check Point', 'n': '2'}
+   {'DeviceProduct': 'NSSWeblog', 'DeviceVendor': 'Zscaler', 'n': '1'}
+-- FDR events in ASim tables (keyed by EventOriginalUid = the FDR record id, as J2)
+   {'T': 'ASimAuthenticationEventLogs', 'n': '77'}
+   {'T': 'ASimProcessEventLogs', 'n': '12'}
+-- built-in _Im_Authentication over the FDR rows
+   {'EventProduct': 'Falcon Data Replicator', 'EventResult': 'Failure', 'n': '94'}
+   {'EventProduct': 'Falcon Data Replicator', 'EventResult': 'Success', 'n': '13'}
+   {'EventProduct': 'Falcon', 'EventResult': 'Success', 'n': '16'}
+-- AWSCloudTrail rows after the send
+   {'events': '25', 'n': '28'}
+-- AWSVPCFlow rows after the send, and the built-in _Im_NetworkSession over them
+   {'Count': '16'}
+-- built-in _Im_NetworkSession over AWSVPCFlow
+   {'EventProduct': 'VPC', 'EventVendor': 'AWS', 'n': '15'}
+   {'EventProduct': 'VPC Flow Logs', 'EventVendor': 'AWS', 'n': '239'}
+-- Microsoft OktaSSO parser over OktaV2_CL
+ERROR: (BadArgumentError) The request had some invalid properties
+Code: BadArgumentError
+Message: The request had some invalid properties
+Inner error: {
+    "code": "SemanticError",
+    "message": "A semantic error occurred.",
+    "innererror": {
+        "code": "SEM0100",
+        "message": "'summarize' operator: Failed to resolve scalar expression named 'EventOriginalType'"
+    }
+}
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; [print('  ',{k:v for k,v in r.items() if k!='TableName'}) for r in json.load(sys.stdin)]
+                                                                                        ~~~~~~~~~^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/json/__init__.py", line 298, in load
+    return loads(fp.read(),
+        cls=cls, object_hook=object_hook,
+        parse_float=parse_float, parse_int=parse_int,
+        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook, **kw)
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/json/__init__.py", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/json/decoder.py", line 363, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+-- Microsoft Cisco_Umbrella parser
+ERROR: (BadArgumentError) The request had some invalid properties
+Code: BadArgumentError
+Message: The request had some invalid properties
+Inner error: {
+    "code": "SemanticError",
+    "message": "A semantic error occurred.",
+    "innererror": {
+        "code": "SEM0100",
+        "message": "'where' operator: Failed to resolve table or column expression named 'Cisco_Umbrella'"
+    }
+}
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; [print('  ',{k:v for k,v in r.items() if k!='TableName'}) for r in json.load(sys.stdin)]
+                                                                                        ~~~~~~~~~^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/json/__init__.py", line 298, in load
+    return loads(fp.read(),
+        cls=cls, object_hook=object_hook,
+        parse_float=parse_float, parse_int=parse_int,
+        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook, **kw)
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/json/__init__.py", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/json/decoder.py", line 363, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+-- Microsoft OktaSSO parser (unchanged) over OktaV2_CL rows ingested after the send
+ERROR: (BadArgumentError) The request had some invalid properties
+Code: BadArgumentError
+Message: The request had some invalid properties
+Inner error: {
+    "code": "SemanticError",
+    "message": "A semantic error occurred.",
+    "innererror": {
+        "code": "SEM0100",
+        "message": "'summarize' operator: Failed to resolve scalar expression named 'EventType'"
+    }
+}
+-- Cisco_Umbrella parser: not present in this workspace (SEM0100 'Failed to resolve table or column expression named Cisco_Umbrella'); not run
+[
+  {
+    "Count": "1",
+    "TableName": "PrimaryResult"
+  }
+]

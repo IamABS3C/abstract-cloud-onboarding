@@ -1,0 +1,2 @@
+records 520 expected by route {'main': 146, 'csl': 68, 'syslog': 151, 'cloud': 44, 'endpoint': 100, 'saas': 11} ambiguous 0
+sent_at 2026-11-29T17:33:34.339Z http {200: 11}

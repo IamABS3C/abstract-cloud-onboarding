@@ -1,0 +1,75 @@
+{
+ "run": "j3f1",
+ "sent_at": "2026-11-29T17:33:34.339Z",
+ "read_at": "2026-11-29T17:34:31Z",
+ "label": "simulated from captured samples",
+ "expected_records_by_route": {
+  "main": 146,
+  "csl": 68,
+  "syslog": 151,
+  "cloud": 44,
+  "endpoint": 100,
+  "saas": 11
+ },
+ "qa1_control_impossible_value": {
+  "value": 0,
+  "relation": "eq"
+ },
+ "qa1_events": 289,
+ "qa1_markers_found": 289,
+ "qa1_copies_per_marker": {
+  "1": 289
+ },
+ "rule_metrics_since_send_minute": {
+  "csl": {
+   "RowsReceived_Count": 0,
+   "RowsDropped_Count": 0
+  },
+  "syslog": {
+   "RowsReceived_Count": 0,
+   "RowsDropped_Count": 0
+  },
+  "cloud": {
+   "RowsReceived_Count": 0,
+   "RowsDropped_Count": 0
+  },
+  "endpoint": {
+   "RowsReceived_Count": 0,
+   "RowsDropped_Count": 0
+  },
+  "saas": {
+   "RowsReceived_Count": 0,
+   "RowsDropped_Count": 0
+  },
+  "windows": {
+   "RowsReceived_Count": 0,
+   "RowsDropped_Count": 0
+  }
+ },
+ "lane_table_rows_after_send": {
+  "CommonSecurityLog": 68
+ },
+ "lane_table_rows_30min_before_send_control": {},
+ "id_keyed_landing_by_expected_route": {
+  "csl": {
+   "none (id-keyed tables)": 40
+  },
+  "main": {
+   "none (id-keyed tables)": 51
+  },
+  "syslog": {
+   "none (id-keyed tables)": 102
+  },
+  "cloud": {
+   "none (id-keyed tables)": 23
+  },
+  "endpoint": {
+   "none (id-keyed tables)": 71
+  },
+  "saas": {
+   "none (id-keyed tables)": 2
+  }
+ },
+ "in_more_than_one_table_or_delivered_twice": {},
+ "dcrlogerrors_since_send": []
+}

@@ -2,7 +2,7 @@
  "run": "j3w1",
  "sent_at": "2026-11-29T12:08:15.920Z",
  "since": "2026-11-29T12:06:36Z",
- "read_at": "2026-11-29T13:32:00Z",
+ "read_at": "2026-11-29T17:35:02Z",
  "label": "simulated from captured samples",
  "qa1_control_impossible_value": {
   "status": 200,
@@ -355,10 +355,12 @@
    "SecurityEvent": 57
   },
   "structured": {
-   "none": 6
+   "AbstractEventLogs_CL": 2,
+   "ASimAuthenticationEventLogs": 3,
+   "ASimProcessEventLogs": 1
   },
   "transit-gateway": {
-   "none": 3
+   "ASimNetworkSessionLogs": 3
   }
  },
  "in_more_than_one_table": {},
@@ -440,10 +442,14 @@
     "01m8kk9dsgcdm70tg0cxxs1gvk"
    ],
    "copies_in_qa1": 3,
-   "ids_delivered": [],
+   "ids_delivered": [
+    "01m8kk9dsgd6s92ktjw7jhygfa"
+   ],
    "shape": "structured",
    "expected_route": "main",
-   "tables": []
+   "tables": [
+    "AbstractEventLogs_CL"
+   ]
   },
   "j3w1-win-32": {
    "abstract_ids": [
@@ -532,10 +538,14 @@
     "01m8kk9dsg0paa1zqm0ddee6nr"
    ],
    "copies_in_qa1": 3,
-   "ids_delivered": [],
+   "ids_delivered": [
+    "01m8kk9dsg8y570dq5dvhff6z4"
+   ],
    "shape": "structured",
    "expected_route": "main",
-   "tables": []
+   "tables": [
+    "ASimAuthenticationEventLogs"
+   ]
   },
   "j3w1-win-10": {
    "abstract_ids": [
@@ -816,10 +826,14 @@
     "01m8kk9dsgsxesp2x7srgpmsyc"
    ],
    "copies_in_qa1": 3,
-   "ids_delivered": [],
+   "ids_delivered": [
+    "01m8kk9dsgpgp0nmc9x3xrexzs"
+   ],
    "shape": "structured",
    "expected_route": "main",
-   "tables": []
+   "tables": [
+    "ASimAuthenticationEventLogs"
+   ]
   },
   "j3w1-win-6": {
    "abstract_ids": [
@@ -924,10 +938,14 @@
     "01m8kk9dsgy67xzmstm3tz3rpf"
    ],
    "copies_in_qa1": 3,
-   "ids_delivered": [],
+   "ids_delivered": [
+    "01m8kk9dsg99kkktk6dz1am8sv"
+   ],
    "shape": "structured",
    "expected_route": "main",
-   "tables": []
+   "tables": [
+    "AbstractEventLogs_CL"
+   ]
   },
   "j3w1-win-35": {
    "abstract_ids": [
@@ -952,10 +970,14 @@
     "01m8kk9dsg2vsxth5hg0vckkwq"
    ],
    "copies_in_qa1": 3,
-   "ids_delivered": [],
+   "ids_delivered": [
+    "01m8kk9dsgsyycg5rxydc7h7vf"
+   ],
    "shape": "structured",
    "expected_route": "main",
-   "tables": []
+   "tables": [
+    "ASimProcessEventLogs"
+   ]
   },
   "j3w1-win-41": {
    "abstract_ids": [
@@ -1044,10 +1066,14 @@
     "01m8kk9dsg7nwnt2hw3mv29pkb"
    ],
    "copies_in_qa1": 3,
-   "ids_delivered": [],
+   "ids_delivered": [
+    "01m8kk9dsgd9b6qhkrgrxy2xhm"
+   ],
    "shape": "structured",
    "expected_route": "main",
-   "tables": []
+   "tables": [
+    "ASimAuthenticationEventLogs"
+   ]
   },
   "j3w1-win-7": {
    "abstract_ids": [
@@ -1232,10 +1258,14 @@
     "01m8kk9dsga70fz6zjwx69s0km"
    ],
    "copies_in_qa1": 3,
-   "ids_delivered": [],
+   "ids_delivered": [
+    "01m8kk9dsgzq4gpeqzdpc27j65"
+   ],
    "shape": "transit-gateway",
    "expected_route": "main",
-   "tables": []
+   "tables": [
+    "ASimNetworkSessionLogs"
+   ]
   },
   "j3w1-tgw-2": {
    "abstract_ids": [
@@ -1244,10 +1274,14 @@
     "01m8kk9dsgekakp2hhythbm8wn"
    ],
    "copies_in_qa1": 3,
-   "ids_delivered": [],
+   "ids_delivered": [
+    "01m8kk9dsgaxr8d9d05yyqvnjq"
+   ],
    "shape": "transit-gateway",
    "expected_route": "main",
-   "tables": []
+   "tables": [
+    "ASimNetworkSessionLogs"
+   ]
   },
   "j3w1-win-52": {
    "abstract_ids": [
@@ -1352,10 +1386,14 @@
     "01m8kk9dsgfc28hne9tqrbccyb"
    ],
    "copies_in_qa1": 3,
-   "ids_delivered": [],
+   "ids_delivered": [
+    "01m8kk9dsgrvxh1b5szfr9x9dh"
+   ],
    "shape": "transit-gateway",
    "expected_route": "main",
-   "tables": []
+   "tables": [
+    "ASimNetworkSessionLogs"
+   ]
   },
   "j3w1-win-50": {
    "abstract_ids": [
