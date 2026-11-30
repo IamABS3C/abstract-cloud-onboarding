@@ -33,7 +33,9 @@ def metrics(rule, start):
     rid = subprocess.run(['az', 'monitor', 'data-collection', 'rule', 'show', '-g', RG, '-n', f'abstract-dcr-{rule}', '--query', 'id', '-o', 'tsv'],
                          capture_output=True, text=True).stdout.strip()
     p = subprocess.run(['az', 'monitor', 'metrics', 'list', '--resource', rid, '--metric', 'RowsReceived_Count', 'RowsDropped_Count', 'TransformationErrors_Count',
-                        '--interval', 'PT1M', '--start-time', start, '--aggregation', 'Total', '-o', 'json'], capture_output=True, text=True)
+                        '--interval', 'PT1M', '--start-time', start,
+                        '--end-time', dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),   # az defaults to start + 1 h
+                        '--aggregation', 'Total', '-o', 'json'], capture_output=True, text=True)
     tot = collections.Counter()
     for m in json.loads(p.stdout or '{"value":[]}')['value']:
         for ts in m['timeseries']:
@@ -56,24 +58,30 @@ def main():
     win = {'start_time': (s0 - dt.timedelta(minutes=30)).strftime('%Y-%m-%dT%H:%M:%SZ'), 'end_time': (dt.datetime.now(dt.timezone.utc)).strftime('%Y-%m-%dT%H:%M:%SZ')}
     c, o = api('POST', '/v2/streamviewer/raw-search', dict(win, size=0, track_total_hits=True, query={'query_string': {'query': 'transaction_id:"zzz_nope_qqq"'}}))
     res['qa1_control_impossible_value'] = (o or {}).get('total')
-    hits, after = [], None
-    for _ in range(20):
-        body = dict(win, size=500, track_total_hits=True, sort=[{'ingested_time': 'asc'}], query={'query_string': {'query': f'transaction_id:{run}*'}})
-        if after:
-            body['search_after'] = after
+    # The raw-search hits carry no sort values, so search_after never pages (measured 11-30: page 2 == page 1). Read one
+    # token at a time, each under the page size, and refuse a slice whose total exceeds what came back.
+    # type:finding is excluded: QA1 rules write findings that copy the event's transaction_id ("New Rule" fires on every
+    # event), and counting them made each marker look stored 2-7 times (measured 11-30: 914 such findings for j3f1).
+    hits, truncated = [], []
+    for tok in sorted({m['token'] for m in man['events'].values()}):
+        body = dict(win, size=1000, track_total_hits=True, query={'query_string': {'query': f'transaction_id:{run}-{tok}-* AND NOT type:finding'}})
         c, o = api('POST', '/v2/streamviewer/raw-search', body, timeout=300)
         h = o.get('hits') if isinstance(o.get('hits'), list) else (o.get('hits') or {}).get('hits', [])
-        if not h:
-            break
+        if c != 200 or ((o.get('total') or {}).get('value') or 0) > len(h):
+            truncated.append({'token': tok, 'http': c, 'total': o.get('total'), 'returned': len(h)})
         hits += [x.get('_source', x) for x in h]
-        after = h[-1].get('sort')
-        if len(h) < 500 or not after:
-            break
+    res['qa1_truncated_slices'] = truncated
     ids = collections.defaultdict(list)
     for h in hits:
         ids[h.get('transaction_id')].append(h.get('id'))
+    sent_findings = {k for k, m in man['events'].items() if m.get('type') == 'finding'}
+    missing = sorted(k for k in man['events'] if k not in ids)
     res['qa1_events'] = len(hits)
+    res['qa1_markers_sent'] = len(man['events'])
     res['qa1_markers_found'] = len(ids)
+    res['qa1_markers_missing'] = len(missing)
+    res['qa1_missing_by_token_and_type'] = dict(collections.Counter(f"{man['events'][k]['token']}/{man['events'][k].get('type')}" for k in missing))
+    res['qa1_missing_are_exactly_the_posted_findings'] = set(missing) == sent_findings
     res['qa1_copies_per_marker'] = dict(collections.Counter(len(v) for v in ids.values()))
     # 2 metrics
     res['rule_metrics_since_send_minute'] = {r: metrics(r, start_min) for r in RULES}
@@ -86,6 +94,15 @@ def main():
     rows, err = la(WS, f"union withsource=T isfuzzy=true CiscoUmbrellaWebTraffic_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaCloudFirewall_CL, OktaV2_CL, AWSVPCFlow, AWSCloudTrail | where {after_send} | summarize n=count() by T")
     # 4 keyed by Abstract id
     all_ids = {i: mk for mk, v in ids.items() for i in v}
+    fdr_uid = collections.defaultdict(list)   # FDR raw record id -> markers (several captures share one id)
+    for mk, m in man['events'].items():
+        if m.get('token') == 'fdr' and m.get('original'):
+            try:
+                fdr_uid[str(json.loads(m['original']).get('id'))].append(mk)
+            except ValueError:
+                pass
+    fdr_rows = collections.Counter()
+    nrows = collections.Counter()   # rows per marker keyed by Abstract id
     where = collections.defaultdict(set)
     if all_ids:
         lst = list(all_ids)
@@ -98,15 +115,35 @@ def main():
                 if err:
                     res.setdefault('query_errors', []).append(err[-300:])
                 for r in rows or []:
-                    where[r['k']].add(r['T'])
+                    where[all_ids.get(r['k'], r['k'])].add(r['T'])
+                    nrows[all_ids.get(r['k'], r['k'])] += 1
+    # FDR rows from the endpoint rule: Microsoft's transforms keep EventOriginalUid = the FDR record "id" and carry no
+    # AbstractEventId (the main rule's ASIM rows do), so key them on the raw id and only where AbstractEventId is empty.
+    if fdr_uid:
+        inl = ', '.join(f"'{u}'" for u in fdr_uid)
+        rows, err = la(WS, f"union withsource=T isfuzzy=true {', '.join(ASIM)} | where {after_send} | where isempty(tostring(AdditionalFields.AbstractEventId)) | where EventOriginalUid in ({inl}) | summarize n=count() by k = EventOriginalUid, T")
+        if err:
+            res.setdefault('query_errors', []).append(err[-300:])
+        for r in rows or []:
+            fdr_rows[(r['k'], r['T'])] += int(r['n'])
+            if len(fdr_uid[r['k']]) == 1:   # a raw id shared by several captures cannot be attributed to one marker;
+                where[fdr_uid[r['k']][0]].add(r['T'])   # those are checked as rows-per-id <= markers-per-id below
+        per_uid, per_table = collections.Counter(), collections.Counter()
+        for (k, t), n in fdr_rows.items():
+            per_uid[k] += n
+            per_table[t] += n
+        over = {u: [n, len(fdr_uid[u])] for u, n in per_uid.items() if n > len(fdr_uid[u])}
+        res['fdr_raw_ids_with_more_rows_than_markers'] = over
+        res['fdr_rows_keyed_by_EventOriginalUid'] = {'rows': sum(fdr_rows.values()), 'distinct_raw_ids': len({k for k, _ in fdr_rows}),
+                                                     'markers': sum(len(v) for v in fdr_uid.values()), 'distinct_raw_ids_sent': len(fdr_uid),
+                                                     'by_table': dict(per_table)}
     by_route = collections.defaultdict(collections.Counter)
     multi = {}
     for mk, v in ids.items():
         m = man['events'].get(mk, {})
-        t = sorted(set().union(*[where.get(i, set()) for i in v]))
-        delivered = [i for i in v if where.get(i)]
-        if len(t) > 1 or len(delivered) > 1:
-            multi[mk] = {'tables': t, 'ids_delivered': delivered}
+        t = sorted(where.get(mk, set()))
+        if len(t) > 1 or nrows[mk] > 1 or len(v) > 1:
+            multi[mk] = {'tables': t, 'rows_keyed_by_abstract_id': nrows[mk], 'qa1_copies': len(v)}
         by_route[m.get('expected_route')]['+'.join(t) or 'none (id-keyed tables)'] += 1
     res['id_keyed_landing_by_expected_route'] = {k: dict(v) for k, v in by_route.items()}
     res['in_more_than_one_table_or_delivered_twice'] = multi
@@ -115,6 +152,12 @@ def main():
     json.dump(res, open(out, 'w'), indent=1)
     print(json.dumps({k: v for k, v in res.items() if k != 'in_more_than_one_table_or_delivered_twice'}, indent=1))
     print('in more than one table or delivered twice:', len(multi))
+    allow = '--expect-findings-dropped' in sys.argv
+    gap = res['qa1_markers_missing'] - (len(sent_findings) if allow and res['qa1_missing_are_exactly_the_posted_findings'] else 0)
+    if truncated or gap:
+        print(f"INCOMPLETE: {res['qa1_markers_missing']} of {res['qa1_markers_sent']} markers not found in QA1 "
+              f"({res['qa1_missing_by_token_and_type']}), truncated slices {len(truncated)}; the duplicate check covers only found markers.")
+        sys.exit(1)
 
 
 if __name__ == '__main__':

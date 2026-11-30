@@ -17,12 +17,11 @@ Squid, unparsed Linux lines): the negative controls for every family filter. Raw
 import collections, datetime as dt, json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-LAB = os.path.join(HERE, '..')
+LAB = os.path.join(HERE, '..', 'src', 'tools', 'sentinel-solution', 'lab')
 if not os.path.exists(os.path.join(LAB, 'retime.py')):
     LAB = os.path.join(HERE, '..')
 sys.path.insert(0, LAB)
-HARNESS = '/Users/mherbert/Documents/GitHub/abstract-customer-os/report-output/sentinel-destination-2026-11-07/simulation/harness'
-sys.path.insert(0, HARNESS)
+from q import H as HARNESS  # noqa: E402  (harness path from the environment; see q.py)
 
 NOT_FINDING = ('type', 'NOT_EQUALS', 'finding')
 FAMILY = {
@@ -107,13 +106,29 @@ def main_drop_block():
     return block([g for f in FAMILY for g in FAMILY[f]] + WINDOWS, allow=False)
 
 
+def _orig(e):
+    return str((e.get('event') or {}).get('original', ''))
+
+
+def ibx(p):
+    """Infoblox: every CEF capture plus the first 30 records, each capture ONCE. The two selections overlap (the CEF capture
+    also sits in the first 30), and sending it twice gave it two markers and counted both deliveries (Devin, PR #78)."""
+    allr = p.corpus('infoblox')()
+    out, seen = [], set()
+    for e in [e for e in allr if 'CEF:' in _orig(e)] + allr[:30]:
+        if _orig(e) not in seen:
+            seen.add(_orig(e))
+            out.append(e)
+    return out
+
+
 def records():
     import prove_lanes as p
     C, Q, O = p.corpus, p.qa1, p.org_repo
     cap = lambda loader, n: (lambda: loader()[:n])  # noqa: E731
     sets = [('panw', C('panw')), ('ckp', C('checkpoint')), ('fgt', C('fortigate')), ('asa', cap(C('cisco-asa'), 30)), ('f5', C('f5')),
             ('zs', C('zscaler')), ('lnx', C('linux')),
-            ('ibx', lambda: [e for e in p.corpus('infoblox')() if 'CEF:' in str((e.get('event') or {}).get('original', ''))] + p.corpus('infoblox')()[:30]),
+            ('ibx', lambda: ibx(p)),
             ('bind', C('bind')), ('sophos', cap(O('sophos_firewall'), 40)), ('veeam', lambda: [e for e in O('veeam_backup')() if str(e.get('vendor', '')).lower() == 'veeam'][:40]),
             ('ct', C('cloudtrail')), ('vpc', C('vpcflow')), ('fdr', Q('crowdstrike_fdr')), ('falcon', C('falcon')),
             ('okta', C('okta')), ('umb', C('umbrella')), ('rtr', cap(C('router'), 30)), ('nsk', C('netskope')), ('squid', C('squid'))]

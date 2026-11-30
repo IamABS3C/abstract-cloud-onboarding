@@ -18,8 +18,10 @@ sys.path.insert(0, HERE)
 from q import api, form, TENANT  # noqa: E402
 from j3_inventory import scrub  # noqa: E402
 
-LEDGER = os.path.join(HERE, '..', 'evidence', '143-j3-qa1-ledger.jsonl')
-PARSER = '/Users/mherbert/Documents/GitHub/abstract-customer-os/report-output/sentinel-destination-2026-11-07/simulation/deploy/sim-replay-parser.yml'
+LEDGER = next((p for p in (os.path.join(HERE, '..', 'evidence', n) for n in ('143-j3-qa1-ledger.jsonl', 'qa1-ledger.jsonl')) if os.path.exists(p)),
+              os.path.join(HERE, '..', 'evidence', 'qa1-ledger.jsonl'))
+from q import SIM  # noqa: E402
+PARSER = os.path.join(SIM, 'deploy', 'sim-replay-parser.yml')
 APP = {'client_id': 'a10c8499-b4ec-4a78-b683-6336c3ff572a', 'tenant_id': '35939e4f-8ad1-41ce-a965-5e49941737bb'}
 DCE = 'https://abstract-dce-v1cz.eastus-1.ingest.monitor.azure.com'
 STREAM = 'Custom-AbstractEventLogs_CL'

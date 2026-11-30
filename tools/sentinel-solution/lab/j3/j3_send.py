@@ -20,9 +20,11 @@ import argparse, collections, datetime as dt, json, os, sys, time, urllib.error,
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from q import api, TENANT  # noqa: E402
-HARNESS = '/Users/mherbert/Documents/GitHub/abstract-customer-os/report-output/sentinel-destination-2026-11-07/simulation/harness'
-LAB = os.path.join(HERE, '..')  # tools/sentinel-solution/lab (retime.py)
-sys.path.insert(0, HARNESS)
+LAB = os.path.join(HERE, '..', 'src', 'tools', 'sentinel-solution', 'lab')
+if not os.path.exists(os.path.join(LAB, 'retime.py')):
+    LAB = os.path.join(HERE, '..')  # tools/sentinel-solution/lab (retime.py)
+sys.path.insert(0, HERE)
+from q import H as HARNESS  # noqa: E402  (harness path from the environment; see q.py)
 sys.path.insert(0, LAB)
 import synth          # noqa: E402
 from flatten import flatten  # noqa: E402
