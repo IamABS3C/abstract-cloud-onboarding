@@ -1,0 +1,3 @@
+records 519 ibx 30
+ibx dup originals 0
+j3f1 csl records 68 distinct captures 63 ibx csl 2

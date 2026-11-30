@@ -1,0 +1,4 @@
+abstract-dcr-windows per-minute metrics, nonzero minutes, 12:00-12:25Z, read 12:25:09Z
+2026-11-29T12:07:00Z {'ApiCallReceived_Count': 1.0, 'RowsReceived_Count': 1.0, 'RowsDropped_Count': 1.0}
+2026-11-29T12:10:00Z {'ApiCallReceived_Count': 2.0, 'RowsReceived_Count': 57.0}
+totals {'ApiCallReceived_Count': 3.0, 'RowsReceived_Count': 58.0, 'RowsDropped_Count': 1.0}

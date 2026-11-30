@@ -1,0 +1,5 @@
+abstract_internal run records for our Sentinel destinations, 2026-11-29 00:00-12:45Z (raw-search, read-only)
+  Sentinel-Solution-Lab-20261108: HTTP 200, total {'value': 10, 'relation': 'eq'}, distinct runs by action { COMPLETED: 2, IN PROGRESS: 3, STARTED: 3 }
+    completed/error records by hour: {}
+  aliensfault-lane-windows: HTTP 200, total {'value': 32, 'relation': 'eq'}, distinct runs by action { COMPLETED: 4, IN PROGRESS: 4, STARTED: 4 }
+    completed/error records by hour: {}

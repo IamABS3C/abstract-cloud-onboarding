@@ -1,0 +1,160 @@
+J3: Abstract delivering to the lane-family rules, QA1 (IXu3wzoGTW) to the AliensFault lab workspace 568ef2d8
+(abstract-sentinel-solution-lab). Every record is simulated from captured samples (the corpus J2 posted straight to
+the rules). Labels: [measured] read from the system; [inferred] reasoned, not observed.
+
+Which families (evidence 142, 126, 125, 131)
+- [measured] QA1's only Windows sources: our kit-e2e-acs feed (replayed QA1 captures) and another user's forwarder test
+  (not touched). Our feed also carries csl, syslog, cloud, endpoint and saas vendors.
+- [measured] deploy.sh what-if: laneFamilies [windows] leaves abstract-dcr "= Nochange"; all six families "~ Modify"
+  abstract-dcr (okta, crowdstrike-hosts, aws-cloudtrail, csl-cef, csl-acs and syslog dataflows leave it). Under the
+  rule "keep abstract-dcr's dataflows unchanged", only windows could be deployed. The other five were not deployed.
+- [measured] Deployed windows only (130, correlation 3e74fd6d, 01:43Z 2026-11-28, origin/main 8c0a804 template, the live
+  families-cleanup-2130 parameters plus laneFamilies [windows] and windows-securityevent, deployContent false).
+  abstract-dcr kept immutable ID dcr-1fb66e6e85a24c0fb9dab053624adf0c and all 19 dataflows string-identical (124 vs 131).
+  New rule abstract-dcr-windows, dcr-3282f6c8f99b4949b7a3a2893cbf834f, 1 dataflow to SecurityEvent, same endpoint.
+  The 7 analytics rules kept their enabled state (129 vs 132).
+
+QA1 objects created (ledger 143; nothing existing changed, stopped or deleted)
+- collector aliensfault-lane-windows-src  b1JOvVUkM4PGpI536vWzM (source pipeline ggGqFOqkAp)
+- destination aliensfault-lane-windows    HZcked98idNS0mkun0aNG (pipeline BQumaJeKaW), DCR dcr-3282f6c8..., same Entra
+  app as the existing lab destination; secret read from the lab Key Vault into memory only (not in keychain or 1Password)
+- route KF0lnPIvW8 (pipeline UmjzJeb2X4) collector -> aliensfault-lane-windows, FILTER Allow Xr3EoyLGDY
+  "aliensfault-lane-windows-allow-security-xml": vendor EQUALS Microsoft AND event.original CONTAINS SystemTime
+- route h7FJ8wzJOU (pipeline qOmppMs9Ws) collector -> qYMc5ZTSqnYxUU7LSQ1Zh (the existing main destination), FILTER Drop
+  dTlkEfEjTP "aliensfault-lane-main-drop-security-xml" (same two conditions), then SET_FIELD ANIFKlYfgK
+  "aliensfault-lane-main-stamp-lane-key" ext.abstract_lane = main (the lane-key probe)
+- [measured] SystemTime separates the 63 Windows captures: 57/57 Security-channel XML records contain it, 0/6 structured.
+
+Run j3w1, sent 2026-11-29T12:08:15.920Z, 66 records: 57 Security XML, 6 structured Windows, 3 Transit Gateway (136)
+- [measured] QA1 stored all 66 (raw-search by transaction_id marker; impossible-value control 0). It then stored each a
+  second and third time at 12:15Z (198 events, 3 ids per marker, same dataset). No copy was delivered a second time.
+- windows family, PROVEN [measured] (137, 139, 140, 138):
+  57/57 Security XML records in SecurityEvent, keyed by EventOriginId = the id QA1 assigned (a lab sender cannot make
+  these ids). Ingested 12:09:08-12:09:09Z, after the route (12:06:36Z). EventID 4624 13, 4625 9, 4672 7, 4688 28: the
+  same as J2. No other SecurityEvent row was ingested after the route. Microsoft's built-in parsers, unchanged:
+  _Im_Authentication reads 22 (13 Success, 9 Failure, Security Events); _Im_ProcessCreate reads 28. That
+  TimeGenerated instant holds only these 57 rows in the whole workspace.
+- FILTER control, Allow on the windows route [measured]: abstract-dcr-windows RowsReceived 57 for the send
+  (12:10Z), plus the destination's own validate row at 12:07Z (RowsDropped 1, no lane). With an inert Allow it would have
+  received 66 and dropped 9. Negative side: 0 of the 6 structured and 0 of the 3 Transit Gateway records are in any
+  table reached through that rule. QA1 route metrics (144) are rounded to 0.01 eps and cannot separate 57 from 66.
+- DCRLogErrors [measured]: none since the route. Positive control (134): one malformed JSON body posted straight to
+  abstract-dcr-windows at 01:49:54Z 2026-11-28 returned HTTP 204 and wrote one DCRLogErrors row ("Unexpected end of an
+  object or an array", OperationName Transformation, rule abstract-dcr-windows) a second later. So the rule's error
+  logging works, and an empty read is a real "no errors".
+- main rule, structured Windows (6) and Transit Gateway (3): NOT YET PROVEN at the time of writing. [measured] They
+  are in QA1 on our main route, which runs before qYMc's destination. 0 rows reached the workspace by 12:46Z, because
+  qYMc (Sentinel-Solution-Lab-20261108) delivers in rare bursts. Its destination ran 3 times in 12.75 h on 11-29
+  (abstract_internal, evidence 145), and the main rule received rows only at 05:00Z and 10:00Z (evidence 135). The new
+  aliensfault-lane-windows destination ran 4 times in its first 30 min. Recount at any time:
+  python3 tools/sentinel-solution/lab/j3/j3_count.py evidence/136-j3w1-manifest.json 568ef2d8-31d8-40b8-b671-be68e48d5369 out.json --since 2026-11-29T12:06:36Z
+  Drop-FILTER control, to read off that recount: positive = 6 structured + 3 Transit Gateway land on the main rule in
+  exactly one table each; negative = 0 of the 57 Security XML ids on the main rule. An inert Drop would put the 57 in
+  main tables too, which the recount reports as "in more than one table".
+- Duplicates across rules [measured so far]: 0 records in more than one table. No duplicate SecurityEvent row came from
+  the two 12:15Z QA1 copies.
+
+Lane key: can a route function stamp a key the DCR selects on, so the selectors shrink?
+- [measured] SET_FIELD on a route can stamp a key, but not under labels. labels.abstract_lane was refused (400 "Invalid
+  ACS field `labels.abstract_lane`"). An earlier block shape was refused with "No suitable mappings defined".
+  ext.abstract_lane = main was accepted (202) and reads back on route h7FJ8wzJOU at priority 1.
+- [measured] Both labels and ext are declared columns of the Abstract stream on every rule
+  (sentinel-destination.schema.json streamColumns, 75 columns). So an ext key reaches the DCR input. Whether it arrives
+  on a landed row is still pending the main burst: check AbstractEventLogs_CL.ext.abstract_lane on the 9 records.
+- [measured] The selectors cost (133): the main catch-all transform is 14,497 of 15,360 characters, and 3,213 of them are
+  the 9 main lane selectors spliced in. Every ASIM transform and the lake transform carry the same 3,213. A key
+  comparison is about 57 characters per lane (about 513 for 9).
+- [inferred] So yes, an upstream key would shrink every transform by about 2,700 characters. But it moves lane selection
+  and precedence into Abstract route functions, which need operators that the FILTER/SET_FIELD condition language may
+  not offer for every lane (the csl-cef regex, Umbrella's RFC 4180 regex). FILTER field_operation is unvalidated, so
+  each one needs its own control. A key also cannot replace the per-table split inside one family (FDR's 8 tables,
+  Umbrella's 3), because Microsoft's transforms select on the raw record. Not built here: proving a DCR selector on
+  ext.abstract_lane needs a template change, and no lab rule was edited by hand.
+
+Not proven / open
+- Five families (csl, syslog, cloud, endpoint, saas): not deployed, because each would move a lane off abstract-dcr (126).
+- Main-rule landing, the Drop-FILTER control and the lane-key arrival: pending qYMc's next delivery (above).
+- [measured] QA1 re-ingested every record twice, 7 minutes after the send. Seen before: "re-attach re-ingests 3x".
+  Not investigated further.
+- [measured] QA1's API returned 403 awselb to this Mac from about 00:21Z to at least 04:29Z on 2026-11-28. The lab feed
+  failed in the same window and was back on 11-29.
+
+J3 part 2: the five remaining families, after Matt approved moving their lanes off the main rule (11-29)
+
+Deploy (Matt ran it himself, correlation d97a5dbe-3547-41f2-9b64-f41a87c86292; evidence 150, 151, 154)
+- [measured] Before: abstract-dcr 19 dataflows (150), identical to after the windows deploy. What-if (151): 5 family rules
+  created, abstract-dcr modified, abstract-dcr-windows unchanged.
+- [measured] After (154): abstract-dcr kept immutable ID dcr-1fb66e6e85a24c0fb9dab053624adf0c; 19 -> 13 dataflows. Exactly
+  these left: OktaV2_CL, CrowdStrikeHostsV2_CL, AWSCloudTrail, CommonSecurityLog x2, Syslog. The 13 that stay are not
+  byte-identical. Each equals its previous text with only the 6 moved lanes' selectors removed from its exclusion
+  (13 of 13 checked), so each transform is 2,306 characters shorter (catch-all 14,497 -> 12,191).
+- [measured] New rules: abstract-dcr-csl dcr-738d023ac47b4873ab2fe3b96bb8b2fc (3 flows), -syslog dcr-097ee453081446fa821af705043ecf3b (2),
+  -cloud dcr-ae55a82cfd87460abbd76ba1c9514e74 (2), -endpoint dcr-e062b9841b754541b2808fb95daef391 (10), -saas dcr-2424b2cf09844005a0f45807ea367760 (4);
+  abstract-dcr-windows kept dcr-3282f6c8f99b4949b7a3a2893cbf834f.
+
+QA1 objects created (ledger 143; all from our collector b1JOvVUkM4PGpI536vWzM; nothing of anyone else's touched)
+- destinations: aliensfault-lane-csl FEaJgz3ocycH16WJ6Y0lF, -syslog S3MYobbIVKBuS17mUjLKl, -cloud vp2Wa3vTbAn6ubvIj2R0W,
+  -endpoint GykkLHLp6CmFUu9S3TUNL, -saas stnbwPzpj6xSzUSNlflNv (same Entra app; secret from the lab Key Vault, memory only)
+- routes (route id / pipeline / Allow function): csl tiX1HgYe7M / A17xgutCVr / 6vj25rDAgs; syslog fgWZkBFwYF / QdJyE70WPs / C3bYeIhMi0;
+  cloud SWmvIEuueL / 9gPRO10Tj4 / N3qOcdx8Wq; endpoint TizOzcr1V6 / nOizf5iRfo / 9pApEBjIAP; saas 8oTHIdsV2S / EhNnt35Bai / DAh3mccY7s
+- main route h7FJ8wzJOU: Drop dTlkEfEjTP widened to every family (14 condition groups, windows included); SET_FIELD unchanged.
+- Filter conditions: tools/sentinel-solution/lab/j3/j3_families.py FAMILY (one spec drives the filters and the expectation).
+- [measured] QA1 refuses a FILTER whose top-level conditions list is empty (400 "For FILTER, the 'conditions' is
+  required"). A multi-group filter therefore carries one never-matching top-level condition
+  (vendor EQUALS aliensfault-never-matches) ORed with its groups. The counts below prove the groups are evaluated.
+
+Run j3f1, sent 2026-11-29T17:33:34Z, 520 records (simulated from captured samples; evidence 160). Expected by route:
+main 146, csl 68, syslog 151, cloud 44, endpoint 100, saas 11. The main share covers findings, Falcon API events,
+F5 LTM/AFM/APM, Transit Gateway, Cisco routers, Netskope, Squid and unparsed Linux lines: the negative controls.
+Counts are in evidence 161 (count-2 at 17:50Z, count-final after Syslog) and 163 (Microsoft content).
+- FILTER controls, one per family rule [measured]: Azure RowsReceived since the send minute is csl 68, cloud 44,
+  endpoint 100, saas 11, windows 0. Each equals exactly what that family's Allow keeps, with RowsDropped 0 on every rule.
+  An inert Allow would hand each rule all 520, and the rules would then drop the records no lane takes.
+  Negative side: windows received 0 of the 520, and none of the family records' Abstract ids reached a main table.
+- csl PROVEN [measured]: CommonSecurityLog 68 after the send (0 in the 30 min before). Cisco ASA 30, Fortinet 14,
+  Check Point 15, Palo Alto 5 (PAN-OS 4, Prisma Access 1), Infoblox CEF 2, F5 ASM 1, Zscaler NSSWeblog 1.
+- cloud PROVEN [measured]: AWSCloudTrail 28 (25 event names) and AWSVPCFlow 16, as J2. The 3 Transit Gateway records
+  went to main.
+- endpoint PROVEN for FDR [measured]: 100 received. ASimAuthenticationEventLogs 77 and ASimProcessEventLogs 12, keyed by
+  the FDR record id as J2 did, plus 11 in AbstractEventLogs_CL keyed by Abstract id. The same split as J2.
+  CrowdStrike hosts NOT proven: the corpus has no host record (0 Falcon records carry device_id and agent_version).
+- saas PROVEN [measured]: OktaV2_CL 1, read by Microsoft's OktaSSO parser (1 row). Umbrella WebTraffic 3, DNS 4,
+  CloudFirewall 3, as J2. Microsoft's Cisco_Umbrella parser is not installed in this workspace, so it was not run.
+- syslog: see the closing block.
+- Duplicates [measured]: 0 records in more than one table or delivered twice. QA1 again stored a few records 2-4 times
+  (in the 17:50Z read, 19 of 472 markers had more than one copy); no copy was delivered.
+- DCRLogErrors [measured]: none since the send, on any rule. The positive control from part 1 (134) still stands.
+
+Main-rule records of run j3w1 (part 1): PROVEN [measured], landed 17:26Z, when qYMc next ran
+- 6 structured Windows: ASimAuthenticationEventLogs 3, ASimProcessEventLogs 1, AbstractEventLogs_CL 2. 3 Transit Gateway:
+  ASimNetworkSessionLogs 3. Each record is in exactly one table, keyed by Abstract id.
+- Drop control: 0 of the 57 Security XML ids are on the main rule; they are only in SecurityEvent.
+- Lane key arrival (162): both AbstractEventLogs_CL rows carry ext.abstract_lane = "main", stamped by the route's
+  SET_FIELD. The ASim tables do not keep it (their transforms project fixed columns). So a route-stamped key does reach
+  the DCR input, where a selector could read it.
+
+qYMc (the existing main destination), read only, nothing changed (153)
+- [measured] Active, no errors in its execution logs, but it runs rarely and irregularly: 10 runs 05:33-06:13Z on 11-28,
+  then 05:39Z, 05:42Z and 10:16Z on 11-29, and again before 17:26Z. The 10:16Z run carried 18,525 records.
+- [inferred] Each run drains its backlog. total_fate_bytes_out equal to bytes in reads as accounting for bytes handed to
+  the runner, not loss (not verified). The new J3 destinations ran every few minutes.
+- [measured] The new syslog destination showed the same pattern: one run started at 17:32:58Z was still in progress
+  when its records were due.
+
+syslog: NOT YET PROVEN (164)
+- [measured] Our syslog route kept its share: route eps out 0.05 against 0.14 in over the hour, about 151 of 520. No
+  syslog record reached any other table: 0 of the 151 Abstract ids are on the main rule, and the other rules
+  received exactly their own counts.
+- [measured] The aliensfault-lane-syslog destination ran 7 times between 17:13:46Z and 17:32:28Z (clean logs, no errors),
+  then not again by 18:00Z. Its last run began a minute before the send. Syslog has 0 rows after the send, and the
+  syslog rule's RowsReceived is 0.
+- [inferred] The records are queued in QA1 behind a destination runner that stopped scheduling, as qYMc's does, not lost.
+  A background poll checks Syslog every 5 min for up to 3 h and then writes the final count (161-j3f1-count-final.json
+  in the J3 working folder). Expected when it lands: Syslog 151 (Linux 8, Infoblox 29, BIND 34, Sophos 40, Veeam 40),
+  RowsReceived 151 and RowsDropped 0 on abstract-dcr-syslog.
+
+Not proven in part 2: syslog end to end (above); CrowdStrike hosts (no captured host record); Microsoft's Umbrella parser
+(not installed here). Consequence of the deploy, by design [inferred]: our existing feed kit-e2e-acs -> qYMc (route
+HE8Ta2m8XB, untouched) still sends these vendors to the main rule. With their lanes moved, the feed's Okta, CloudTrail,
+CEF/ASA/FortiGate/F5 and syslog rows now land in the main rule's catch-all or ASIM tables instead of the vendor tables,
+until that feed is routed to the family destinations as well.

@@ -1,0 +1,3 @@
+TableName      Maxc    Msgs    Rows
+-------------  ------  ------  ------
+PrimaryResult  1       151     151

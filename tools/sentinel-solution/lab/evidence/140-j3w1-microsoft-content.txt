@@ -1,0 +1,88 @@
+J3 Microsoft content over the Abstract-delivered SecurityEvent rows (EventOriginId = the id QA1 gave each j3w1 record), read 2026-11-29T12:10:29Z
+-- SecurityEvent by EventID, with ingestion and TimeGenerated range:
+[
+  {
+    "EventID": "4672",
+    "TableName": "PrimaryResult",
+    "firstIngest": "2026-11-29T12:09:08.8065264Z",
+    "lastIngest": "2026-11-29T12:09:09.778459Z",
+    "maxTG": "2026-11-29T12:08:15.92Z",
+    "minTG": "2026-11-29T12:08:15.92Z",
+    "n": "7"
+  },
+  {
+    "EventID": "4688",
+    "TableName": "PrimaryResult",
+    "firstIngest": "2026-11-29T12:09:08.8065264Z",
+    "lastIngest": "2026-11-29T12:09:09.778459Z",
+    "maxTG": "2026-11-29T12:08:15.92Z",
+    "minTG": "2026-11-29T12:08:15.92Z",
+    "n": "28"
+  },
+  {
+    "EventID": "4624",
+    "TableName": "PrimaryResult",
+    "firstIngest": "2026-11-29T12:09:08.8065264Z",
+    "lastIngest": "2026-11-29T12:09:09.778459Z",
+    "maxTG": "2026-11-29T12:08:15.92Z",
+    "minTG": "2026-11-29T12:08:15.92Z",
+    "n": "13"
+  },
+  {
+    "EventID": "4625",
+    "TableName": "PrimaryResult",
+    "firstIngest": "2026-11-29T12:09:08.8065264Z",
+    "lastIngest": "2026-11-29T12:09:09.778459Z",
+    "maxTG": "2026-11-29T12:08:15.92Z",
+    "minTG": "2026-11-29T12:08:15.92Z",
+    "n": "9"
+  }
+]
+-- built-in _Im_Authentication over those rows (unchanged Microsoft parser):
+[]
+-- built-in _Im_ProcessCreate over those rows:
+[]
+-- any SecurityEvent row ingested after the route that is NOT one of these Abstract ids (another sender):
+[
+  {
+    "Count": "0",
+    "TableName": "PrimaryResult"
+  }
+]
+-- rerun keyed on the exact retimed TimeGenerated 2026-11-29T12:08:15.92Z (every j3w1 SecurityEvent row has it; other rows in that table at that instant: see last query)
+-- _Im_Authentication:
+[
+  {
+    "EventProduct": "Security Events",
+    "EventResult": "Success",
+    "EventVendor": "Microsoft",
+    "TableName": "PrimaryResult",
+    "Type": "SecurityEvent",
+    "n": "13"
+  },
+  {
+    "EventProduct": "Security Events",
+    "EventResult": "Failure",
+    "EventVendor": "Microsoft",
+    "TableName": "PrimaryResult",
+    "Type": "SecurityEvent",
+    "n": "9"
+  }
+]
+-- _Im_ProcessCreate:
+[
+  {
+    "EventProduct": "Security Events",
+    "TableName": "PrimaryResult",
+    "Type": "SecurityEvent",
+    "n": "28"
+  }
+]
+-- every row in any table at that TimeGenerated (the window control):
+[
+  {
+    "T": "SecurityEvent",
+    "TableName": "PrimaryResult",
+    "n": "57"
+  }
+]

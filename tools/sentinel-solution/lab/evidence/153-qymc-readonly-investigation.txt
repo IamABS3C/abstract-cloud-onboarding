@@ -1,0 +1,36 @@
+qYMc5ZTSqnYxUU7LSQ1Zh (Sentinel-Solution-Lab-20261108) read-only investigation, QA1, 2026-11-29
+config 200 {'name': 'Sentinel-Solution-Lab-20261108', 'active': True, 'integration_id': 'default.azure_sentinel_destination.0_1_1', 'updated_at': None, 'status': None, 'last_run': None, 'health': None}
+  destination pipeline 11-28T12:00..11-29T00:00: {"total_bytes_in": 0.0, "total_bytes_out": 0.0, "total_eps_in": 0.0, "total_eps_out": 0.0, "total_fate_bytes_out": 0.0}
+  destination pipeline 11-29T00:00..11-29T13:40: {"total_bytes_in": 106342396.35, "total_bytes_out": 73921757.08, "total_eps_in": 0.73, "total_eps_out": 0.73, "total_fate_bytes_out": 106342396.35}
+  windows dest pipeline (control) 11-28T12:00..11-29T00:00: {"total_bytes_in": 0.0, "total_bytes_out": 0.0, "total_eps_in": 0.0, "total_eps_out": 0.0, "total_fate_bytes_out": 0.0}
+  windows dest pipeline (control) 11-29T00:00..11-29T13:40: {"total_bytes_in": 0.0, "total_bytes_out": 0.0, "total_eps_in": 0.0, "total_eps_out": 0.0, "total_fate_bytes_out": 0.0}
+per-pipeline metrics detail 200 {"summary": {"total_bytes_in": 106185744.6, "total_bytes_out": 106185772.44, "total_eps_in": 0.43, "total_eps_out": 0.43, "total_fate_bytes_in": null, "total_fate_bytes_out": null}, "detail": [{"period_start": "2026-11-28T13:00:00", "period_end": "2026-11-28T14:00:00", "bytes_in": 0.0, "bytes_out": 0.0}, {"period_start": "2026-11-28T14:00:00", "period_end": "2026-11-28T15:00:00", "bytes_in": 0.0, "bytes_out": 0.0}, {"period_start": "2026-11-28T15:00:00", "period_end": "2026-11-28T16:00:00", "bytes_in": 0.0, "bytes_out": 0.0}, {"period_start": "2026-11-28T16:00:00", "period_end": "2026-11-28T17:00:00", "bytes_in": 0.0, "bytes_out": 0.0}, {"period_start": "2026-11-28T17:00:00", "period_end": "2026-11-28T18:00:00", "bytes_in": 0.0, "bytes_out": 0.0}, {"period_start": "2026-11-28T18:00:00", "period_end": "2026-11-28T19:00:00", "bytes_in": 0.0, "bytes_out": 0.0}, {"period_start": "2026-11-28T19:00:00", "period_end": "2026-11-28T20:00:00", "bytes_in": 0.0, "bytes_out": 0.0}, {"period_start": "2026-11-28T20:00:00", "period_end": "2026-11-28T21:00:00", "bytes_in": 0.0, "bytes_out": 0.0}, {"period_start": "2026-11-28T21:00:00", "period_end": "2026-11-28T22:00:00", "bytes_in": 0.0, "bytes_out": 0.0}, {"period_start": "2026-11-28T22:00:00", "period_end": "2026-11-28T23:00:00", "bytes_in": 0.0, "bytes_out": 0.0}, {"period_start": "2026-11-28T23:00:00", "period_end": "2026-11-29T00:00:00", "bytes_in": 0.0, "bytes_out": 0.0}, {"period_start": "2026-11-29T00:00:00", "period_end": "2026-11-2
+execution-logs 200 files 2
+    {'filename': '16b57393-765d-4993-8d79-d2eff2ddb9de_2_2026-11-29-05-42-31_2026-11-29-05-43-02.log.gz', 'start_time': '2026-11-29T05:42:31Z', 'end_time': '2026-11-29T05:43:02Z', 'size': None, 'status': None}
+    {'filename': 'd122cf45-f9d0-42d5-a21e-8200269153d7_2_2026-11-29-10-16-49_2026-11-29-10-18-31.log.gz', 'start_time': '2026-11-29T10:16:49Z', 'end_time': '2026-11-29T10:18:31Z', 'size': None, 'status': None}
+abstract_internal runs since 11-28 (run id: action->time, records):
+    f4371873-368c-4510-a2f9-d3be5d76478f {'STARTED': '2026-11-28T05:33:05', 'packets': 63200.0, 'IN PROGRESS': '2026-11-28T05:34:35', 'COMPLETED': '2026-11-28T05:34:35'}
+    d398ae56-2d46-42db-92d7-46d21837697a {'STARTED': '2026-11-28T05:35:47', 'packets': None, 'IN PROGRESS': '2026-11-28T05:36:17', 'COMPLETED': '2026-11-28T05:36:18'}
+    1c3cd044-0520-45de-888d-333d2081a32b {'STARTED': '2026-11-28T05:40:53', 'packets': None, 'IN PROGRESS': '2026-11-28T05:41:24', 'COMPLETED': '2026-11-28T05:41:24'}
+    2265e123-b55e-4aa9-8959-23f1fe5ff9cc {'STARTED': '2026-11-28T05:47:14', 'packets': None, 'IN PROGRESS': '2026-11-28T05:47:44', 'COMPLETED': '2026-11-28T05:47:44'}
+    85c44b4f-a6b8-46f9-8b73-1c5864bb625d {'STARTED': '2026-11-28T05:57:24', 'packets': None, 'IN PROGRESS': '2026-11-28T05:57:54', 'COMPLETED': '2026-11-28T05:57:55'}
+    d9412517-110b-4a40-9c38-feaa7ce6ed00 {'STARTED': '2026-11-28T05:59:37', 'packets': None, 'IN PROGRESS': '2026-11-28T06:00:07', 'COMPLETED': '2026-11-28T06:00:07'}
+    c2ca1838-f069-4489-bde4-0993fb0c3c48 {'STARTED': '2026-11-28T06:05:22', 'packets': None, 'IN PROGRESS': '2026-11-28T06:05:52', 'COMPLETED': '2026-11-28T06:05:52'}
+    6663638d-0703-451f-b818-6d5967ea4207 {'STARTED': '2026-11-28T06:07:39', 'packets': None, 'IN PROGRESS': '2026-11-28T06:08:09', 'COMPLETED': '2026-11-28T06:08:09'}
+    5c8881dc-fdd1-4c43-85c0-6f5ccb881f05 {'STARTED': '2026-11-28T06:08:41', 'packets': None, 'IN PROGRESS': '2026-11-28T06:09:11', 'COMPLETED': '2026-11-28T06:09:12'}
+    8d5e9e9d-f770-4488-b5d3-d7a0be47718b {'STARTED': '2026-11-28T06:12:42', 'packets': None, 'IN PROGRESS': '2026-11-28T06:13:12', 'COMPLETED': '2026-11-28T06:13:12'}
+    7cb71816-859f-4df9-914e-c79c3094798c {'STARTED': '2026-11-29T05:39:45', 'packets': None, 'IN PROGRESS': '2026-11-29T05:39:45'}
+    16b57393-765d-4993-8d79-d2eff2ddb9de {'STARTED': '2026-11-29T05:42:31', 'packets': None, 'IN PROGRESS': '2026-11-29T05:43:01', 'COMPLETED': '2026-11-29T05:43:02'}
+    d122cf45-f9d0-42d5-a21e-8200269153d7 {'STARTED': '2026-11-29T10:16:49', 'packets': 18525.0, 'IN PROGRESS': '2026-11-29T10:18:31', 'COMPLETED': '2026-11-29T10:18:32'}
+execution log 16b57393-765d-4993-8d79-d2eff2ddb9de 2026-11-29T05:42:31Z..2026-11-29T05:43:02Z: 4 lines, levels {'DEBUG': 1, 'INFO': 3}
+        1 [Azure Sentinel Destination] Initializing integration Sentinel-Solution-Lab-N.
+        1 [Azure Sentinel Destination] Setup Azure LogsIngestionClient for Sentinel-Solution-Lab-N.
+        1 [Azure Sentinel Destination] Started collecting logs for Sentinel-Solution-Lab-N.
+        1 [Azure Sentinel Destination] Tear Down LogsIngestionClient for Sentinel-Solution-Lab-N.
+execution log d122cf45-f9d0-42d5-a21e-8200269153d7 2026-11-29T10:16:49Z..2026-11-29T10:18:31Z: 14 lines, levels {'DEBUG': 1, 'INFO': 13}
+        5 [Azure Sentinel Destination] Logs sent to Sentinel successfully.
+        5 [Azure Sentinel Destination] Completed sending logs to Sentinel for Sentinel-Solution-Lab-N.
+        1 [Azure Sentinel Destination] Initializing integration Sentinel-Solution-Lab-N.
+        1 [Azure Sentinel Destination] Setup Azure LogsIngestionClient for Sentinel-Solution-Lab-N.
+        1 [Azure Sentinel Destination] Started collecting logs for Sentinel-Solution-Lab-N.
+        1 [Azure Sentinel Destination] Tear Down LogsIngestionClient for Sentinel-Solution-Lab-N.

@@ -1,0 +1,1 @@
+{'syslog': {'RowsReceived_Count': 212.0, 'RowsDropped_Count': 1.0}, 'csl': {'RowsReceived_Count': 74.0, 'RowsDropped_Count': 0}}

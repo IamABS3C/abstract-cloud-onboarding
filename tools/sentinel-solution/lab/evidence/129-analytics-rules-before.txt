@@ -1,0 +1,8 @@
+7 alert rules
+  ('Abstract - Repeated auth failures followed by success', True, 'Scheduled')
+  ('Abstract Security - Data stopped arriving', True, 'Scheduled')
+  ('Abstract Security - Finding', True, 'Scheduled')
+  ('Abstract Security - High or Critical event', True, 'Scheduled')
+  ('Abstract Security - Ingestion errors', True, 'Scheduled')
+  ('Abstract Security - New source seen', True, 'Scheduled')
+  ('Advanced Multistage Attack Detection', True, 'Fusion')

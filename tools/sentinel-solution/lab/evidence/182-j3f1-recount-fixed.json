@@ -1,0 +1,110 @@
+{
+ "run": "j3f1",
+ "sent_at": "2026-11-29T17:33:34.339Z",
+ "read_at": "2026-11-30T23:27:42Z",
+ "label": "simulated from captured samples",
+ "expected_records_by_route": {
+  "main": 146,
+  "csl": 68,
+  "syslog": 151,
+  "cloud": 44,
+  "endpoint": 100,
+  "saas": 11
+ },
+ "qa1_control_impossible_value": {
+  "value": 0,
+  "relation": "eq"
+ },
+ "qa1_truncated_slices": [],
+ "qa1_events": 472,
+ "qa1_markers_sent": 520,
+ "qa1_markers_found": 472,
+ "qa1_markers_missing": 48,
+ "qa1_missing_by_token_and_type": {
+  "ct/finding": 46,
+  "okta/finding": 1,
+  "panw/finding": 1
+ },
+ "qa1_missing_are_exactly_the_posted_findings": true,
+ "qa1_copies_per_marker": {
+  "1": 472
+ },
+ "rule_metrics_since_send_minute": {
+  "csl": {
+   "RowsReceived_Count": 74.0,
+   "RowsDropped_Count": 0
+  },
+  "syslog": {
+   "RowsReceived_Count": 212.0,
+   "RowsDropped_Count": 1.0
+  },
+  "cloud": {
+   "RowsReceived_Count": 44.0,
+   "RowsDropped_Count": 0
+  },
+  "endpoint": {
+   "RowsReceived_Count": 100.0,
+   "RowsDropped_Count": 0
+  },
+  "saas": {
+   "RowsReceived_Count": 11.0,
+   "RowsDropped_Count": 0
+  },
+  "windows": {
+   "RowsReceived_Count": 0,
+   "RowsDropped_Count": 0
+  }
+ },
+ "lane_table_rows_after_send": {
+  "Syslog": 211,
+  "AWSVPCFlow": 16,
+  "AWSCloudTrail": 28,
+  "CiscoUmbrellaWebTraffic_CL": 3,
+  "CiscoUmbrellaDNS_CL": 4,
+  "OktaV2_CL": 1,
+  "CiscoUmbrellaCloudFirewall_CL": 3,
+  "CommonSecurityLog": 74
+ },
+ "lane_table_rows_30min_before_send_control": {},
+ "fdr_raw_ids_with_more_rows_than_markers": {},
+ "fdr_rows_keyed_by_EventOriginalUid": {
+  "rows": 89,
+  "distinct_raw_ids": 80,
+  "markers": 100,
+  "distinct_raw_ids_sent": 84,
+  "by_table": {
+   "ASimAuthenticationEventLogs": 77,
+   "ASimProcessEventLogs": 12
+  }
+ },
+ "id_keyed_landing_by_expected_route": {
+  "csl": {
+   "none (id-keyed tables)": 68
+  },
+  "syslog": {
+   "none (id-keyed tables)": 151
+  },
+  "cloud": {
+   "none (id-keyed tables)": 44
+  },
+  "main": {
+   "none (id-keyed tables)": 8,
+   "ASimNetworkSessionLogs": 27,
+   "AbstractEventLogs_CL": 37,
+   "ASimAuditEventLogs": 10,
+   "ASimAuthenticationEventLogs": 13,
+   "ASimWebSessionLogs": 3
+  },
+  "endpoint": {
+   "ASimAuthenticationEventLogs": 77,
+   "AbstractEventLogs_CL": 11,
+   "none (id-keyed tables)": 11,
+   "ASimProcessEventLogs": 1
+  },
+  "saas": {
+   "none (id-keyed tables)": 11
+  }
+ },
+ "in_more_than_one_table_or_delivered_twice": {},
+ "dcrlogerrors_since_send": []
+}

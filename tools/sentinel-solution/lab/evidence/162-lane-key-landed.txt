@@ -1,0 +1,68 @@
+Lane key on the 9 main-rule rows of run j3w1 (route h7FJ8wzJOU SET_FIELD ext.abstract_lane = main), read 2026-11-29T17:39:19Z
+-- AbstractEventLogs_CL (catch-all keeps the ext column):
+[
+  {
+    "TableName": "PrimaryResult",
+    "acs_id": "01m8kk9dsgd6s92ktjw7jhygfa",
+    "ingest": "2026-11-29T17:26:41.2588288Z",
+    "lane": "main"
+  },
+  {
+    "TableName": "PrimaryResult",
+    "acs_id": "01m8kk9dsg99kkktk6dz1am8sv",
+    "ingest": "2026-11-29T17:26:41.2588288Z",
+    "lane": "main"
+  }
+]
+-- ASim rows (does any column carry it?):
+[
+  {
+    "T": "ASimNetworkSessionLogs",
+    "TableName": "PrimaryResult",
+    "id": "01m8kk9dsgzq4gpeqzdpc27j65",
+    "ingest": "2026-11-29T17:26:39.5916792Z",
+    "mentions_lane_key": "False"
+  },
+  {
+    "T": "ASimNetworkSessionLogs",
+    "TableName": "PrimaryResult",
+    "id": "01m8kk9dsgaxr8d9d05yyqvnjq",
+    "ingest": "2026-11-29T17:26:39.5916792Z",
+    "mentions_lane_key": "False"
+  },
+  {
+    "T": "ASimProcessEventLogs",
+    "TableName": "PrimaryResult",
+    "id": "01m8kk9dsgsyycg5rxydc7h7vf",
+    "ingest": "2026-11-29T17:26:40.5785547Z",
+    "mentions_lane_key": "False"
+  },
+  {
+    "T": "ASimAuthenticationEventLogs",
+    "TableName": "PrimaryResult",
+    "id": "01m8kk9dsg8y570dq5dvhff6z4",
+    "ingest": "2026-11-29T17:26:39.5031894Z",
+    "mentions_lane_key": "False"
+  },
+  {
+    "T": "ASimAuthenticationEventLogs",
+    "TableName": "PrimaryResult",
+    "id": "01m8kk9dsgpgp0nmc9x3xrexzs",
+    "ingest": "2026-11-29T17:26:39.5031894Z",
+    "mentions_lane_key": "False"
+  },
+  {
+    "T": "ASimAuthenticationEventLogs",
+    "TableName": "PrimaryResult",
+    "id": "01m8kk9dsgd9b6qhkrgrxy2xhm",
+    "ingest": "2026-11-29T17:26:40.8682253Z",
+    "mentions_lane_key": "False"
+  },
+  {
+    "T": "ASimNetworkSessionLogs",
+    "TableName": "PrimaryResult",
+    "id": "01m8kk9dsgrvxh1b5szfr9x9dh",
+    "ingest": "2026-11-29T17:26:36.7558992Z",
+    "mentions_lane_key": "False"
+  }
+]

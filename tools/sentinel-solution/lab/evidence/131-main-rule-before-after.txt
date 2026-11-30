@@ -1,0 +1,6 @@
+J3 windows-family deployment, main rule before (124) and after (131), read 2026-11-28T01:43:54.137622Z
+abstract-dcr immutableId before dcr-1fb66e6e85a24c0fb9dab053624adf0c after dcr-1fb66e6e85a24c0fb9dab053624adf0c unchanged: True
+abstract-dcr dataflows before 19 after 19 every dataflow string-identical: True
+abstract-dcr streamDeclarations identical: True
+abstract-dcr-windows immutableId dcr-3282f6c8f99b4949b7a3a2893cbf834f dataflows 1 ['Microsoft-SecurityEvent'] tags {'abstract-lane-family': 'windows', 'abstract-main-rule': 'abstract-dcr', 'purpose': 'abstract-sentinel-solution-lab'}
+abstract-dcr-windows endpoint abstract-dce same as main: True

@@ -1,0 +1,45 @@
+Devin review of PR #78 (head 8d19e0e): four findings, fixed in tools/sentinel-solution/lab/j3. Labels: [measured] read from
+the system; [inferred] reasoned, not observed. Run j3f1 (520 records, sent 2026-11-29T17:33:34Z) recounted 2026-11-30.
+
+1. j3_fcount.py:71, markers missing from the QA1 read (evidence 181, 182)
+- [measured] Cause of the short read: raw-search hits carry no sort values, so search_after never pages. Page 2 returned
+  the same 500 events as page 1. The old recount read 500 of 1,386 events and stopped.
+- [measured] Read per token (each slice under the page size, total <= returned asserted): 472 of 520 markers found.
+  The 48 missing are exactly the 48 records sent with type=finding (ct 46, okta 1, panw 1). The same HTTP batches
+  (11 x 200) stored the 472 other records, and the impossible-value control returns 0.
+- [inferred] QA1 does not index a type=finding document posted to an HTTP collector. It is not a search miss: the
+  finding-typed documents that do carry j3f1 markers (914) are QA1 rule findings, not the posted ones. Consistent with
+  memory reference-sentinel-workbook-build-facts ("findings posted to a collector never reach the destination").
+- [measured] Correction: the "QA1 stored each record 2-4 times" note in 146 is wrong. Those copies were QA1 rule
+  findings ("New Rule" 878 of 914) that copy the event's transaction_id. With type:finding excluded, every j3f1 and
+  j3w1 marker has exactly 1 stored event (472 and 66).
+- Effect on proven counts: none of the family counts relied on the 48 (all were main-route negatives). What it removes
+  is the finding negative control: the "type != finding" condition in each Allow was never exercised by a stored record.
+- j3_fcount.py now exits 1 when any sent marker is missing or a slice is truncated. --expect-findings-dropped
+  allows exactly the posted findings to be missing and nothing else. Strict run on j3f1: exit 1, "48 of 520".
+
+2. j3_fcount.py:96, FDR rows not keyed (evidence 182)
+- [measured] Microsoft's FDR transforms on abstract-dcr-endpoint project EventOriginalUid = the FDR record "id" and
+  carry no AdditionalFields.AbstractEventId. In the window, FDR ASim rows: 127, 38 with AbstractEventId (main rule),
+  89 without. The recount now keys those 89 on EventOriginalUid (where AbstractEventId is empty).
+- [measured] Endpoint, j3f1: 89 ASim rows (ASimAuthenticationEventLogs 77, ASimProcessEventLogs 12) plus 11
+  AbstractEventLogs_CL = 100 = abstract-dcr-endpoint RowsReceived 100. 100 FDR markers share 84 raw ids; no raw id
+  has more rows than markers, so no FDR duplicate.
+- Also fixed: the rule metrics call had no --end-time, so az covered only the first hour after the send.
+
+3. j3_families.py:116, Infoblox capture sent twice (evidence 185)
+- [measured] The CEF capture sat in both Infoblox selections: j3f1-ibx-0 and j3f1-ibx-18 carry the same original.
+  records() now sends each Infoblox capture once (30 records, 0 repeated originals).
+- csl correction: 68 csl records were delivered (RowsReceived 68 at the time), but they were 67 distinct selections;
+  Infoblox CEF is 1 capture, not 2. (A further 4 are identical Cisco ASA lines that exist as separate records in the
+  captured corpus; 63 distinct lines in all.)
+
+4. q.py:3 and the other J3 scripts, workstation paths
+- The harness path now comes from SENTINEL_SIM_ROOT or ABSTRACT_CUSTOMER_OS (q.py); j3_families, j3_send and
+  j3_create take it from q.py. j3_create's ledger path resolves to 143-j3-qa1-ledger.jsonl in the repo.
+- Scan: no home-directory path or account name left in tools/sentinel-solution/lab/j3 or in evidence 181-186.
+
+Syslog, measured afterwards (183, 184): the j3f1 Syslog records landed at 2026-11-30T01:24:19Z, about 7 h 50 min after
+the send. 151 rows, 151 distinct messages, at most 1 row per message; abstract-dcr-syslog RowsReceived 212 since the
+send (151 j3f1 + 2 x 20 marked test records + 20 from the syslog-b test + 1 validate row, RowsDropped 1);
+DCRLogErrors none.

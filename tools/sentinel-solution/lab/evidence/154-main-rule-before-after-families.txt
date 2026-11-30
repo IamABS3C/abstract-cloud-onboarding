@@ -1,0 +1,39 @@
+abstract-dcr before (150) vs after (154) the five-family deploy (Matt, correlation d97a5dbe)
+immutableId dcr-1fb66e6e85a24c0fb9dab053624adf0c -> dcr-1fb66e6e85a24c0fb9dab053624adf0c kept: True
+dataflows 19 -> 13
+before-dataflows not present byte-identical after: ['Custom-AbstractEventLogs_CL', 'Microsoft-ASimAuditEventLogs', 'Microsoft-ASimAuthenticationEventLogs', 'Microsoft-ASimDnsActivityLogs', 'Microsoft-ASimFileEventLogs', 'Microsoft-ASimNetworkSessionLogs', 'Microsoft-ASimProcessEventLogs', 'Microsoft-ASimRegistryEventLogs', 'Microsoft-ASimWebSessionLogs', 'Custom-AbstractLake_CL', 'Custom-OktaV2_CL', 'Custom-CrowdStrikeHostsV2_CL', 'Microsoft-AWSCloudTrail', 'Microsoft-CommonSecurityLog', 'Microsoft-CommonSecurityLog', 'Microsoft-Syslog', 'Microsoft-ASimDhcpEventLogs', 'Microsoft-ASimUserManagementActivityLogs']
+after-dataflows not present byte-identical before: ['Custom-AbstractEventLogs_CL', 'Microsoft-ASimAuditEventLogs', 'Microsoft-ASimAuthenticationEventLogs', 'Microsoft-ASimDnsActivityLogs', 'Microsoft-ASimFileEventLogs', 'Microsoft-ASimNetworkSessionLogs', 'Microsoft-ASimProcessEventLogs', 'Microsoft-ASimRegistryEventLogs', 'Microsoft-ASimWebSessionLogs', 'Custom-AbstractLake_CL', 'Microsoft-ASimDhcpEventLogs', 'Microsoft-ASimUserManagementActivityLogs']
+output streams that left the main rule: {'Custom-OktaV2_CL': 1, 'Custom-CrowdStrikeHostsV2_CL': 1, 'Microsoft-AWSCloudTrail': 1, 'Microsoft-CommonSecurityLog': 2, 'Microsoft-Syslog': 1}
+  changed Custom-AbstractEventLogs_CL: transform length [14497] -> [12191]
+  changed Microsoft-ASimAuditEventLogs: transform length [8669] -> [6363]
+  changed Microsoft-ASimAuthenticationEventLogs: transform length [6625] -> [4319]
+  changed Microsoft-ASimDnsActivityLogs: transform length [7121] -> [4815]
+  changed Microsoft-ASimFileEventLogs: transform length [7143] -> [4837]
+  changed Microsoft-ASimNetworkSessionLogs: transform length [7597] -> [5291]
+  changed Microsoft-ASimProcessEventLogs: transform length [7608] -> [5302]
+  changed Microsoft-ASimRegistryEventLogs: transform length [6601] -> [4295]
+  changed Microsoft-ASimWebSessionLogs: transform length [7115] -> [4809]
+  changed Custom-AbstractLake_CL: transform length [14324] -> [12018]
+  changed Microsoft-ASimDhcpEventLogs: transform length [4410] -> [2104]
+  changed Microsoft-ASimUserManagementActivityLogs: transform length [5904] -> [3598]
+abstract-dcr-csl dcr-738d023ac47b4873ab2fe3b96bb8b2fc 3 ['Microsoft-CommonSecurityLog', 'Microsoft-CommonSecurityLog', 'Microsoft-CommonSecurityLog']
+abstract-dcr-syslog dcr-097ee453081446fa821af705043ecf3b 2 ['Microsoft-Syslog', 'Microsoft-Syslog']
+abstract-dcr-cloud dcr-ae55a82cfd87460abbd76ba1c9514e74 2 ['Microsoft-AWSCloudTrail', 'Microsoft-AWSVPCFlow']
+abstract-dcr-endpoint dcr-e062b9841b754541b2808fb95daef391 10 ['Custom-CrowdStrikeHostsV2_CL', 'Microsoft-ASimAuditEventLogs', 'Microsoft-ASimFileEventLogs', 'Microsoft-ASimNetworkSessionLogs', 'Microsoft-ASimProcessEventLogs', 'Microsoft-ASimAuthenticationEventLogs', 'Microsoft-ASimDnsActivityLogs', 'Microsoft-ASimRegistryEventLogs', 'Microsoft-ASimUserManagementActivityLogs', 'Custom-AbstractEventLogs_CL']
+abstract-dcr-saas dcr-2424b2cf09844005a0f45807ea367760 4 ['Custom-OktaV2_CL', 'Custom-CiscoUmbrellaWebTraffic_CL', 'Custom-CiscoUmbrellaDNS_CL', 'Custom-CiscoUmbrellaCloudFirewall_CL']
+abstract-dcr-windows dcr-3282f6c8f99b4949b7a3a2893cbf834f 1 ['Microsoft-SecurityEvent']
+Check: is each remaining main dataflow its before-text with only the moved lanes' selectors removed from the exclusion?
+  Custom-AbstractEventLogs_CL                identical after removing the 6 moved selectors: True
+  Microsoft-ASimAuditEventLogs               identical after removing the 6 moved selectors: True
+  Microsoft-ASimAuthenticationEventLogs      identical after removing the 6 moved selectors: True
+  Microsoft-ASimDnsActivityLogs              identical after removing the 6 moved selectors: True
+  Microsoft-ASimFileEventLogs                identical after removing the 6 moved selectors: True
+  Microsoft-ASimNetworkSessionLogs           identical after removing the 6 moved selectors: True
+  Microsoft-ASimProcessEventLogs             identical after removing the 6 moved selectors: True
+  Microsoft-ASimRegistryEventLogs            identical after removing the 6 moved selectors: True
+  Microsoft-ASimWebSessionLogs               identical after removing the 6 moved selectors: True
+  Custom-AbstractLake_CL                     identical after removing the 6 moved selectors: True
+  Microsoft-ASimAlertEventLogs               identical after removing the 6 moved selectors: True
+  Microsoft-ASimDhcpEventLogs                identical after removing the 6 moved selectors: True
+  Microsoft-ASimUserManagementActivityLogs   identical after removing the 6 moved selectors: True
+13 of 13 remaining dataflows match that rule

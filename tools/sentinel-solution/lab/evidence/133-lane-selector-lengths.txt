@@ -1,0 +1,23 @@
+Lane selectors in the J3 lab main rule (abstract-dcr, read after the J3 deployment), measured from the deployed transforms
+Azure limit per transformation: 15,360 characters
+  Custom-AbstractEventLogs_CL                 14497 chars; lane selectors spliced in: 9; selector chars: 3213
+  Microsoft-ASimAuditEventLogs                 8669 chars; lane selectors spliced in: 9; selector chars: 3213
+  Microsoft-ASimAuthenticationEventLogs        6625 chars; lane selectors spliced in: 9; selector chars: 3213
+  Microsoft-ASimDnsActivityLogs                7121 chars; lane selectors spliced in: 9; selector chars: 3213
+  Microsoft-ASimFileEventLogs                  7143 chars; lane selectors spliced in: 9; selector chars: 3213
+  Microsoft-ASimNetworkSessionLogs             7597 chars; lane selectors spliced in: 9; selector chars: 3213
+  Microsoft-ASimProcessEventLogs               7608 chars; lane selectors spliced in: 9; selector chars: 3213
+  Microsoft-ASimRegistryEventLogs              6601 chars; lane selectors spliced in: 9; selector chars: 3213
+  Microsoft-ASimWebSessionLogs                 7115 chars; lane selectors spliced in: 9; selector chars: 3213
+  Custom-AbstractLake_CL                      14324 chars; lane selectors spliced in: 9; selector chars: 3213
+  Microsoft-ASimAlertEventLogs                 2377 chars; lane selectors spliced in: 1; selector chars: 186
+  Custom-OktaV2_CL                             4704 chars; lane selectors spliced in: 2; selector chars: 353
+  Custom-CrowdStrikeHostsV2_CL                 9154 chars; lane selectors spliced in: 3; selector chars: 597
+  Microsoft-AWSCloudTrail                      4296 chars; lane selectors spliced in: 4; selector chars: 1298
+  Microsoft-CommonSecurityLog                 11539 chars; lane selectors spliced in: 5; selector chars: 1543
+  Microsoft-CommonSecurityLog                  4975 chars; lane selectors spliced in: 6; selector chars: 2077
+  Microsoft-Syslog                             5125 chars; lane selectors spliced in: 7; selector chars: 2456
+  Microsoft-ASimDhcpEventLogs                  4410 chars; lane selectors spliced in: 8; selector chars: 2743
+  Microsoft-ASimUserManagementActivityLogs     5904 chars; lane selectors spliced in: 9; selector chars: 3213
+  abstract-dcr-windows Microsoft-SecurityEvent: 10441 chars; its selector 358 chars
+A lane-key comparison such as "tostring(labels.abstract_lane) == 'windows-securityevent'" is 57 chars
