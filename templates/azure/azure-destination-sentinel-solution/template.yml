@@ -344,6 +344,21 @@ parameters:
   example:
   - endpoint
   find_it: 'Azure portal > Monitor > Data Collection Rules'
+- name: matchLaneKey
+  type: bool
+  required: false
+  description: 'Let each vendor lane also select an event by a lane key that Abstract stamps upstream: ext.abstract_lane,
+    set by a SET_FIELD function on the Abstract route to this rule. A record whose key is the name of a lane enabled on
+    the rule it reaches (for example okta, csl-acs, windows-securityevent or crowdstrike-fdr-auth: one name per dataflow,
+    as in content/lane-precedence.json) goes to that lane only, whatever the selectors say. A record with no key, or with
+    any other value (main, or a lane that runs on another rule), is selected by the lanes'' own conditions exactly as with
+    this off. The lane still applies its own later checks (asim-alert keeps only findings; most lanes keep only the last 2
+    days), and a stamped record it refuses is stored nowhere, so stamp a record only with a lane whose conditions also
+    take it. Each transformation then carries the key test as well as the conditions, so it grows; the stored tables do
+    not change for unstamped records. Off keeps every rule byte for byte as before. Default: false. Example: true.'
+  default: false
+  example: true
+  find_it: 'Logs, AbstractEventLogs_CL | where isnotempty(ext.abstract_lane)'
 - name: oktaDomain
   type: string
   required: false

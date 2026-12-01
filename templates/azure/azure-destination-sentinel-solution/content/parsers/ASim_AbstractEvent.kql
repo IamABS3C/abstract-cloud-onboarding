@@ -14,7 +14,16 @@
 //     Abstract rows in ASimAlertEventLogs, ASimDhcpEventLogs and
 //     ASimUserManagementActivityLogs. OktaV2_CL, AWSCloudTrail and
 //     CrowdStrikeHostsV2_CL carry no Abstract marker, so rows Microsoft's own
-//     connector writes into them are read too.
+//     connector writes into them are read too;
+//   - each lane table a lane family's own Data Collection Rule writes (laneFamilies),
+//     always, because a family rule has no catch-all and its events are stored
+//     nowhere else: SecurityEvent rows with SourceSystem 'Abstract'
+//     (windows-securityevent), CommonSecurityLog and Syslog rows with
+//     CollectorHostName 'Abstract' (zscaler-nss-web, syslog-appliances), the
+//     CrowdStrike Falcon Data Replicator rows in the ASim tables (crowdstrike-fdr:
+//     Microsoft's transformations, so they carry no AbstractEventId), AWSVPCFlow
+//     (aws-vpcflow) and the three CiscoUmbrella*_CL tables (cisco-umbrella). The last
+//     four carry no Abstract marker either, as OktaV2_CL.
 // The lake table (Auxiliary plan) is not read: the query API does not serve it.
 // The deployment fills in __ABSTRACT_READ_ASIM__ and __ABSTRACT_NATIVE_VENDORS__
 // from the routes it built, so the parser never counts one event twice.
@@ -25,6 +34,7 @@
 let ASim_AbstractEvent = (disabled: bool = false) {
     let readAsim = __ABSTRACT_READ_ASIM__;
     let nativeVendors = dynamic(__ABSTRACT_NATIVE_VENDORS__);
+    let fdrOn = tostring(nativeVendors) contains 'crowdstrike-fdr-';
     let abstractRows = AbstractEventLogs_CL
         | extend AbstractEvent = iff(isnotnull(column_ifexists('AbstractEvent', dynamic(null))), column_ifexists('AbstractEvent', dynamic(null)), pack_all()), Message = tostring(column_ifexists('Message', ''))
         | extend e = AbstractEvent
@@ -57,10 +67,12 @@ let ASim_AbstractEvent = (disabled: bool = false) {
             ASimFileEventLogs, ASimNetworkSessionLogs, ASimProcessEventLogs, ASimRegistryEventLogs, ASimWebSessionLogs,
             (ASimAlertEventLogs | where set_has_element(nativeVendors, 'asim-alert')),
             (ASimDhcpEventLogs | where set_has_element(nativeVendors, 'asim-dhcp')),
-            (ASimUserManagementActivityLogs | where set_has_element(nativeVendors, 'asim-user-management')),
+            (ASimUserManagementActivityLogs | where set_has_element(nativeVendors, 'asim-user-management') or fdrOn),
             (datatable(TimeGenerated: datetime)[])
         | extend _row = pack_all(), _af = column_ifexists('AdditionalFields', dynamic(null))
-        | where readAsim and isnotnull(_af.AbstractEventId)
+        // Abstract rows the ASIM routes and asim-* lanes wrote (AbstractEventId), and the crowdstrike-fdr lanes' rows.
+        | where (readAsim and isnotnull(_af.AbstractEventId))
+            or (fdrOn and isnull(_af.AbstractEventId) and tostring(column_ifexists('EventProduct', '')) == 'Falcon Data Replicator')
         | extend
             EventVendor      = tostring(column_ifexists('EventVendor', '')),
             EventProduct     = tostring(column_ifexists('EventProduct', '')),
@@ -119,10 +131,10 @@ let ASim_AbstractEvent = (disabled: bool = false) {
             'aggregation_count', EventCount), _row);
     // The lanes into Microsoft's own tables. Columns are read with column_ifexists so a missing table or column is empty.
     let laneRows = union isfuzzy=true
-            (CommonSecurityLog | where (set_has_element(nativeVendors, 'csl-cef') or set_has_element(nativeVendors, 'csl-acs')) and CollectorHostName == 'Abstract'
+            (CommonSecurityLog | where (set_has_element(nativeVendors, 'csl-cef') or set_has_element(nativeVendors, 'csl-acs') or set_has_element(nativeVendors, 'zscaler-nss-web')) and CollectorHostName == 'Abstract'
                 | extend _v = DeviceVendor, _p = DeviceProduct, _t = Activity, _r = DeviceAction, _s = LogSeverity, _m = Message,
                     _src = SourceIP, _dst = DestinationIP, _sp = SourcePort, _dp = DestinationPort, _dvc = DeviceName, _u = SourceUserName, _src_t = 'CommonSecurityLog'),
-            (Syslog | where set_has_element(nativeVendors, 'syslog') and CollectorHostName == 'Abstract'
+            (Syslog | where (set_has_element(nativeVendors, 'syslog') or set_has_element(nativeVendors, 'syslog-appliances')) and CollectorHostName == 'Abstract'
                 | extend _v = '', _p = ProcessName, _t = Facility, _r = '', _s = SeverityLevel, _m = SyslogMessage,
                     _src = HostIP, _dst = '', _sp = int(null), _dp = int(null), _dvc = Computer, _u = '', _src_t = 'Syslog'),
             (AWSCloudTrail | where set_has_element(nativeVendors, 'aws-cloudtrail')
@@ -131,7 +143,23 @@ let ASim_AbstractEvent = (disabled: bool = false) {
             (CrowdStrikeHostsV2_CL | where set_has_element(nativeVendors, 'crowdstrike-hosts')
                 | extend _v = 'CrowdStrike', _p = 'Falcon', _t = 'host', _r = '', _s = '', _m = '',
                     _src = tostring(column_ifexists('LocalIp', '')), _dst = '', _sp = int(null), _dp = int(null), _dvc = tostring(column_ifexists('Hostname', '')), _u = '', _src_t = 'CrowdStrikeHostsV2_CL'),
-            (datatable(TimeGenerated: datetime)[] | where false)
+            // windows family: EventOriginId is the Abstract event id.
+            (SecurityEvent | where set_has_element(nativeVendors, 'windows-securityevent') and SourceSystem == 'Abstract'
+                | extend _v = 'Microsoft', _p = 'Windows',
+                    _t = case(EventID in (4624, 4625, 4648), 'Logon', EventID in (4634, 4647), 'Logoff', EventID == 4672, 'Elevate', EventID == 4688, 'ProcessCreated', tostring(EventID)),
+                    _r = case(EventID == 4625, 'Failure', EventID in (4624, 4648), 'Success', ''), _s = '', _m = Activity,
+                    _src = IpAddress, _dst = '', _sp = toint(IpPort), _dp = int(null), _dvc = Computer,
+                    _u = iff(EventID in (4624, 4625, 4648, 4634, 4647), TargetUserName, SubjectUserName), _id = EventOriginId, _src_t = 'SecurityEvent'),
+            (AWSVPCFlow | where set_has_element(nativeVendors, 'aws-vpcflow')
+                | extend _v = 'AWS', _p = 'VPC Flow Logs', _t = 'flow', _r = tostring(Action), _s = '', _m = '',
+                    _src = tostring(SrcAddr), _dst = tostring(DstAddr), _sp = toint(SrcPort), _dp = toint(DstPort), _dvc = tostring(InterfaceId), _u = '', _src_t = 'AWSVPCFlow'),
+            (union isfuzzy=true CiscoUmbrellaWebTraffic_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaCloudFirewall_CL
+                | where tostring(nativeVendors) contains 'cisco-umbrella-'
+                | extend _v = 'Cisco', _p = 'Umbrella', _t = tostring(column_ifexists('Domain', column_ifexists('Url', ''))), _r = tostring(column_ifexists('Action', '')), _s = '', _m = '',
+                    _src = tostring(coalesce(column_ifexists('InternalClientIp', ''), column_ifexists('InternalIp', ''), column_ifexists('SourceIp', ''))),
+                    _dst = tostring(column_ifexists('DestinationIp', '')), _sp = toint(column_ifexists('SourcePort', '')), _dp = toint(column_ifexists('DestinationPort', '')),
+                    _dvc = '', _u = tostring(coalesce(column_ifexists('PolicyIdentityLabel', ''), column_ifexists('MostGranularIdentity', ''), column_ifexists('Identities', ''))), _src_t = Type),
+            (datatable(TimeGenerated: datetime, _id: string)[] | where false)
         | extend _row = pack_all()
         | extend
             EventVendor      = tostring(column_ifexists('_v', '')),
@@ -151,7 +179,7 @@ let ASim_AbstractEvent = (disabled: bool = false) {
             ActorUsername    = tostring(column_ifexists('_u', '')),
             TargetUsername   = '',
             UserAgent        = '',
-            AbstractEventId  = '',
+            AbstractEventId  = tostring(column_ifexists('_id', '')),
             AbstractDataset  = '',
             AbstractIdentity = '',
             AbstractMatchedRules = dynamic(null),
@@ -160,7 +188,7 @@ let ASim_AbstractEvent = (disabled: bool = false) {
             AbstractSourceTable = tostring(column_ifexists('_src_t', ''))
         | extend AbstractEvent = bag_merge(pack('vendor', EventVendor, 'product', EventProduct, 'severity', tolower(EventSeverity),
             'aggregation_count', EventCount), _row)
-        | project-away _v, _p, _t, _r, _s, _m, _src, _dst, _sp, _dp, _dvc, _u, _src_t;
+        | project-away _v, _p, _t, _r, _s, _m, _src, _dst, _sp, _dp, _dvc, _u, _src_t, _id;
     union isfuzzy=true abstractRows, asimRows, oktaRows, laneRows
     | where not(disabled)
     | project-away _af, _row

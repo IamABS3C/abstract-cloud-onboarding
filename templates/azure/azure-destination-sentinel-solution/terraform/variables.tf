@@ -134,6 +134,12 @@ variable "laneFamilies" {
   description = "Lane families that get a Data Collection Rule of their own on the same endpoint: csl, syslog, windows, cloud, endpoint, saas. A listed family's lanes run on <main rule>-<family> instead of the main rule; each family rule needs its own Abstract Sentinel destination (output laneDataCollectionRules). Empty keeps every lane on the main rule, as before. Default: none. Example: [\"endpoint\", \"cloud\"]."
 }
 
+variable "matchLaneKey" {
+  type        = bool
+  default     = false
+  description = "Let each vendor lane also select an event by the lane key Abstract stamps upstream (ext.abstract_lane, set by a SET_FIELD function on the Abstract route). A record whose key names a lane enabled on the rule it reaches goes to that lane only; a record with no key, or any other value, is selected by the lanes' own conditions as with this off. The lane still applies its own later checks (asim-alert keeps only findings; most lanes keep only the last 2 days), and a stamped record it refuses is stored nowhere (measured in the lab, evidence 199), so stamp a record only with a lane whose conditions also take it. Off keeps every rule byte for byte as before. Default: false. Example: true."
+}
+
 variable "oktaDomain" {
   type        = string
   default     = ""

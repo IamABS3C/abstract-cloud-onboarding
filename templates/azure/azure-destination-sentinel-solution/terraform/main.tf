@@ -41,6 +41,7 @@ locals {
     lakeRetentionDays                 = var.lakeRetentionDays
     nativeVendors                     = var.nativeVendors
     laneFamilies                      = var.laneFamilies
+    matchLaneKey                      = var.matchLaneKey
     oktaDomain                        = var.oktaDomain
     excludeNativeVendorsFromAsim      = var.excludeNativeVendorsFromAsim
     deployDataConnectors              = var.deployDataConnectors

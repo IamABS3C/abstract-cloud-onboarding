@@ -272,6 +272,35 @@ PLAYBOOKS = [("enrich", "Abstract-Enrich-Incident"), ("verdict", "Abstract-Verdi
 LANE_MARKER = {"csl-acs": "cisco"}
 
 
+def family_markers(vendors: list[dict], order: list[str]) -> dict[str, tuple[str, list[str]]]:
+    """For a lane family's rule, how each lane's dataflow is told apart from another lane of the same family that writes the
+    same table (csl: three lanes into CommonSecurityLog; syslog: two into Syslog). On a family rule each lane's first `where`
+    repeats every earlier lane's selection (main.bicep familyFlows), so a lane is found by a string literal of its own
+    selection that no other lane of the group carries, and by the absence of every later lane's literal. The first lane of a
+    group may have no literal of its own (csl-cef): it is the flow that carries no later lane's literal. Returns
+    {lane: (its literal or '', the later lanes' literals)}; lanes alone on their table are left out."""
+    groups: dict[tuple, list[dict]] = {}
+    for v in sorted(vendors, key=lambda v: order.index(v["name"])):
+        if v.get("family", "main") != "main":
+            groups.setdefault((v["family"], v["outputStream"]), []).append(v)
+    out = {}
+    for lanes in groups.values():
+        if len(lanes) < 2:
+            continue
+        own = {}
+        for lane in lanes:
+            others = [o["transformKql"].lower() for o in lanes if o is not lane]
+            # Inner text of a literal, 5 characters or more and plain, so it sits inside a form string as it is.
+            own[lane["name"]] = next((m for m in re.findall(r"'([a-z0-9 :|._&-]{5,})'", lane["selectKql"].lower())
+                                      if not any(m in o for o in others)), "")
+        for i, lane in enumerate(lanes):
+            later = [own[l["name"]] for l in lanes[i + 1:]]
+            assert own[lane["name"]] or i == 0, f"no literal tells {lane['name']} apart on its family rule"
+            assert all(later), f"a lane after {lane['name']} has no literal of its own"
+            out[lane["name"]] = (own[lane["name"]], later)
+    return out
+
+
 def dig(expr: str, path: list[str], leaf: str = "''") -> str:
     """expr.a.b.c with every level coalesced to a filled-in object, so a missing member never stops the form."""
     out = expr
@@ -784,6 +813,15 @@ def build() -> tuple[list, list, dict, str]:
                  "the same event is stored and billed in both tables and every search that unions them counts it twice. "
                  "Portal: Log Analytics workspace > Tables.",
                  default=True),
+        checkbox("matchLaneKey", "Match the lane key Abstract stamps",
+                 "What: each vendor lane also takes a record whose ext.abstract_lane (set by a SET_FIELD function on the Abstract "
+                 "route) is that lane's name, such as okta or crowdstrike-fdr-auth; a record with no key, or any other value, is "
+                 "selected by the lanes' own conditions as before. A stamped record the lane's own later checks refuse (asim-alert "
+                 "keeps only findings; most lanes keep only the last 2 days) is stored nowhere, so stamp only records the "
+                 "lane's conditions also take. When: turn on once your Abstract routes stamp the key. "
+                 "Consequence: each transformation carries the key test as well as the conditions, so it is longer; unstamped "
+                 "records land exactly as with it off. Portal: Logs, AbstractEventLogs_CL | where isnotempty(ext.abstract_lane).",
+                 default=False),
     ]
 
     # -------------------------------------------------------------------------------------------- Content
@@ -851,7 +889,14 @@ def build() -> tuple[list, list, dict, str]:
     dp_query = (
         "concat('resources | where subscriptionId =~ \"', @SUB@, '\" and resourceGroup =~ \"', @RGNAME@, '\" and type =~ "
         "\"microsoft.insights/datacollectionrules\" and isnotnull(properties.streamDeclarations[\"Custom-AbstractEventLogs_CL\"]) "
-        "| project name, location | order by name asc')")
+        "and isempty(tostring(tags[\"abstract-lane-family\"])) | project name, location | order by name asc')")
+    # The lane family rules of the picked main rule (tags abstract-main-rule and abstract-lane-family, family-dcr.bicep), one
+    # row per dataflow: a lane whose family is in laneFamilies runs there and is not in the main rule's dataflows.
+    fam_query = (
+        "concat('resources | where subscriptionId =~ \"', @SUB@, '\" and resourceGroup =~ \"', @RGNAME@, '\" and type =~ "
+        "\"microsoft.insights/datacollectionrules\" and isnotempty(tostring(tags[\"abstract-lane-family\"])) and "
+        f"tolower(tostring(tags[\"abstract-main-rule\"])) == \"', toLower(coalesce({X}.dpRule, '')), '\" | mv-expand df = properties.dataFlows "
+        "| project family = tostring(tags[\"abstract-lane-family\"]), o = tostring(df.outputStream), t = tolower(tostring(df.transformKql))')")
     dp_rows = f"coalesce({X}.dpListApi.data, parse('[]'))"
     manual_item = '{"label":"None of these, or not readable: answer the questions below","value":"manual"}'
     dp_items = (f"[parse(if(empty({dp_rows}), '[{manual_item}]', replace(concat(string(map({dp_rows}, (r) => "
@@ -880,9 +925,32 @@ def build() -> tuple[list, list, dict, str]:
             has = f"contains(toLower(coalesce(f.transformKql, '')), '{marker}')"
             cond = f"and({cond}, {has if name in LANE_MARKER else f'not({has})'})"
         return f"not(empty(filter({flows}, (f) => {cond})))"
+    # The family rules' dataflows (fam_query): a lane that moved to its family's rule is found there, by its table and,
+    # when its family has another lane on that table, by its marker (family_markers). Families and lanes are both read
+    # from them, so the parser reads the lane tables a family rule writes.
+    fflows = f"if({picked}, coalesce({X}.dpFamilyApi.data, parse('[]')), parse('[]'))"
+    fmark = family_markers(vendors, json.loads((SOLUTION / "content" / "lane-precedence.json").read_text())["order"])
+    fam_lanes = [v for v in vendors if v.get("family", "main") != "main"]
+
+    def fam_lane_on(v: dict) -> str:
+        cond = f"and(equals(coalesce(f.family, ''), '{v['family']}'), equals(coalesce(f.o, ''), '{v['outputStream']}'))"
+        if v["name"] in fmark:
+            mine, later = fmark[v["name"]]
+            tests = ([f"contains(coalesce(f.t, ''), '{mine}')"] if mine else []) + \
+                [f"not(contains(coalesce(f.t, ''), '{m}'))" for m in later]
+            cond = f"and({cond}, {', '.join(tests)})"
+        return f"not(empty(filter({fflows}, (f) => {cond})))"
+    fam_options: dict[str, list[dict]] = {}
+    for v in fam_lanes:
+        fam_options.setdefault(v.get("option", v["name"]), []).append(v)
+    fam_items = [f"if(or({', '.join(fam_lane_on(v) for v in lanes)}, bool('false')), '\"{opt}\",', '')"
+                 for opt, lanes in fam_options.items()]
     # Built as JSON text, so no lambda sits inside another (nested lambdas are not measured in the portal).
-    d_vendors = ("filter(parse(concat('[', " + ", ".join(f"if({lane_on(n)}, '\"{n}\",', '')" for n in order)
+    d_vendors = ("filter(parse(concat('[', " + ", ".join([f"if({lane_on(n)}, '\"{n}\",', '')" for n in order] + fam_items)
                  + ", '\"_end\"]')), (v) => not(equals(v, '_end')))")
+    d_families = ("filter(parse(concat('[', " + ", ".join(
+        f"if(not(empty(filter({fflows}, (f) => equals(coalesce(f.family, ''), '{fam}')))), '\"{fam}\",', '')"
+        for fam in families if fam != "main") + ", '\"_end\"]')), (v) => not(equals(v, '_end')))")
     # Vendor events kept out of ASIM: the ASIM dataflows then start with `| where not(<the lanes' selection>)`. With no ASIM
     # dataflow the setting changes nothing the parser reads, so its default is kept.
     d_excl = (f"if({d_asim}, not(empty(filter({flows}, (f) => and({is_asim}, contains(coalesce(f.transformKql, ''), "
@@ -904,11 +972,13 @@ def build() -> tuple[list, list, dict, str]:
                  dp_items, filter_=True),
         api("dpRuleApi", {"method": "GET", "path": f"[if({picked}, concat({RGID}, '/providers/Microsoft.Insights/dataCollectionRules/', "
                                                    f"{X}.dpRule, '?api-version=2023-03-11'), {NOOP_GET})]"}),
+        api("dpFamilyApi", arg_post(fam_query)),
         info("dpDerived",
              f"[concat('Read from ', coalesce({X}.dpRule, ''), ': ASIM tables ', {yes_no(d_asim)}, ', store-once ', "
              f"{yes_no(d_once)}, ', vendor tables ', if(empty({d_vendors}), 'none', replace(replace(replace(string({d_vendors}), "
-             f"'[', ''), ']', ''), '\"', '')), ', vendor events kept out of ASIM ', {yes_no(d_excl)}, '. The parser this "
-             f"deployment installs reads exactly these tables.')]",
+             f"'[', ''), ']', ''), '\"', '')), ', lane families with their own rule ', if(empty({d_families}), 'none', "
+             f"replace(replace(replace(string({d_families}), '[', ''), ']', ''), '\"', '')), ', vendor events kept out of ASIM ', "
+             f"{yes_no(d_excl)}, '. The parser this deployment installs reads exactly these tables.')]",
              visible=f"[{derived}]"),
         info("dpUnreadable",
              "The rule's dataflows could not be read (no permission, or it has none). Answer the questions below with what "
@@ -938,6 +1008,14 @@ def build() -> tuple[list, list, dict, str]:
                  "when the form could not read the rule; keep on unless that deployment turned it off. Consequence: a wrong "
                  "answer makes the parser miss vendor events or count them twice. Portal: Log Analytics workspace > Tables.",
                  default=True, visible=f"[not({derived})]"),
+        dropdown("ctLaneFamilies", "Lane families it gave a rule of their own",
+                 "What: the lane families that deployment gave a Data Collection Rule of their own (laneFamilies). It must "
+                 "describe what that deployment set: a family rule keeps its lanes' events only in their tables, so the parser "
+                 "reads those tables whatever the store-once settings. When: answer it when the form could not read the rule; "
+                 "every vendor above that needs its family must have it here. Consequence: a family left out makes the parser "
+                 "miss that family's lane tables. Portal: Monitor > Data Collection Rules, rules named <main rule>-<family>.",
+                 [{"label": f, "value": f} for f in families if f != "main"], default=[], multiselect=True, required=False,
+                 visible=f"[not({derived})]"),
     ]
     existing_dp_section = {"name": "on_existingDataPlane", "type": "Microsoft.Common.Section", "label": "Your existing data plane",
                            "elements": existing_dp, "visible": f"[and({CT_ON}, not({DP_ON}))]"}
@@ -953,6 +1031,10 @@ def build() -> tuple[list, list, dict, str]:
                           f"if({derived}, {d_vendors}, coalesce({ct}.ctNativeVendors, parse('[]')))"),
         "excludeNativeVendorsFromAsim": (f"if({ADV_ON}, steps('vendors').excludeNativeVendorsFromAsim, bool('true'))",
                                          f"if({derived}, {d_excl}, {ct}.ctExcludeNative)"),
+        # With the data plane off, laneFamilies changes no rule (main.bicep deploys family rules only with the data plane);
+        # it tells the parser and the rules which lane tables a family rule fills.
+        "laneFamilies": ("coalesce(steps('vendors').laneFamilies, parse('[]'))",
+                         f"if({derived}, {d_families}, coalesce({ct}.ctLaneFamilies, parse('[]')))"),
     })
 
     # -------------------------------------------------------------------------------------------- Playbooks
@@ -1243,7 +1325,7 @@ def build() -> tuple[list, list, dict, str]:
         "lakeCategories": f"[if({lake_on}, {lake_cats}, parse('[]'))]",
         "lakeRetentionDays": "[coalesce(steps('lake').lakeRetentionDays, 365)]",
         "oktaDomain": "[coalesce(steps('vendors').oktaDomain, '')]",
-        "laneFamilies": f"[if({DP_ON}, coalesce(steps('vendors').laneFamilies, parse('[]')), parse('[]'))]",
+        "matchLaneKey": f"[if({DP_ON}, steps('vendors').matchLaneKey, bool('false'))]",
         "deployDataConnectors": "[steps('content').deployDataConnectors]",
         "deployParsers": "[steps('content').deployParsers]",
         "deployAnalyticsRules": "[steps('content').deployAnalyticsRules]",

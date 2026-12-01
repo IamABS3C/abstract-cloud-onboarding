@@ -1386,6 +1386,14 @@
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {
+                "name": "matchLaneKey",
+                "type": "Microsoft.Common.CheckBox",
+                "label": "Match the lane key Abstract stamps",
+                "defaultValue": false,
+                "toolTip": "What: each vendor lane also takes a record whose ext.abstract_lane (set by a SET_FIELD function on the Abstract route) is that lane's name, such as okta or crowdstrike-fdr-auth; a record with no key, or any other value, is selected by the lanes' own conditions as before. A stamped record the lane's own later checks refuse (asim-alert keeps only findings; most lanes keep only the last 2 days) is stored nowhere, so stamp only records the lane's conditions also take. When: turn on once your Abstract routes stamp the key. Consequence: each transformation carries the key test as well as the conditions, so it is longer; unstamped records land exactly as with it off. Portal: Logs, AbstractEventLogs_CL | where isnotempty(ext.abstract_lane).",
+                "visible": true
+              },
+              {
                 "name": "budget",
                 "type": "Microsoft.Common.InfoBox",
                 "visible": true,
@@ -1425,12 +1433,13 @@
       "excludeAsimFromAbstractTable": "[and(steps('asim').on_asim.enableAsim, steps('asim').on_asim.excludeAsimFromAbstractTable)]",
       "nativeVendors": "[coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]'))]",
       "excludeNativeVendorsFromAsim": "[if(equals(basics('depth'), 'all'), steps('vendors').on_vendors.excludeNativeVendorsFromAsim, bool('true'))]",
+      "laneFamilies": "[coalesce(steps('vendors').on_vendors.laneFamilies, parse('[]'))]",
       "asimSchemas": "[if(steps('asim').on_asim.enableAsim, steps('asim').on_asim.asimSchemas, parse('[\"*\"]'))]",
       "lakeTableName": "[if(steps('lake').on_lake.enableLake, steps('lake').on_lake.lakeTableName, '')]",
       "lakeCategories": "[if(steps('lake').on_lake.enableLake, parse(if(empty(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c)))), string(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), if(empty(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), string(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c)))), replace(concat(string(coalesce(steps('lake').on_lake.lakeCategories, parse('[]'))), string(filter(split(replace(coalesce(steps('lake').on_lake.lakeCategoriesOther, ''), ' ', ''), ','), (c) => not(empty(c))))), '][', ',')))), parse('[]'))]",
       "lakeRetentionDays": "[if(equals(basics('depth'), 'all'), coalesce(steps('lake').on_lake.lakeRetentionDays, 365), 365)]",
       "oktaDomain": "[coalesce(steps('vendors').on_vendors.oktaDomain, '')]",
-      "laneFamilies": "[if(or(or(equals('dataplane', 'dataplane'), equals('dataplane', 'dataplane-content'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false'))), coalesce(steps('vendors').on_vendors.laneFamilies, parse('[]')), parse('[]'))]",
+      "matchLaneKey": "[if(or(or(equals('dataplane', 'dataplane'), equals('dataplane', 'dataplane-content'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false'))), steps('vendors').on_vendors.matchLaneKey, bool('false'))]",
       "keyVaultNameSuffix": "",
       "deployDataPlane": "[or(or(equals('dataplane', 'dataplane'), equals('dataplane', 'dataplane-content'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false')))]",
       "deployContent": "[or(or(equals('dataplane', 'content'), equals('dataplane', 'dataplane-content'), equals('dataplane', 'everything')), and(equals('dataplane', 'custom'), bool('false')))]",

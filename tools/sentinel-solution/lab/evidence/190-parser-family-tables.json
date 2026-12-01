@@ -1,0 +1,201 @@
+{
+ "workspace_customer_id_prefix": "568ef2d8",
+ "window": "2026-11-27T00:00Z..2026-12-01T00:00Z",
+ "native": [
+  "okta",
+  "csl-cef",
+  "csl-acs",
+  "syslog",
+  "aws-cloudtrail",
+  "crowdstrike-hosts",
+  "asim-alert",
+  "asim-dhcp",
+  "asim-user-management",
+  "windows-securityevent",
+  "crowdstrike-fdr-audit",
+  "crowdstrike-fdr-file",
+  "crowdstrike-fdr-network",
+  "crowdstrike-fdr-process",
+  "crowdstrike-fdr-auth",
+  "crowdstrike-fdr-dns",
+  "crowdstrike-fdr-registry",
+  "crowdstrike-fdr-user",
+  "crowdstrike-fdr-other",
+  "aws-vpcflow",
+  "zscaler-nss-web",
+  "syslog-appliances",
+  "cisco-umbrella-web",
+  "cisco-umbrella-dns",
+  "cisco-umbrella-firewall"
+ ],
+ "readAsim": true,
+ "before_b61b2f7": [
+  {
+   "AbstractSourceTable": "ASimAlertEventLogs",
+   "Rows": "92",
+   "WithAbstractId": "92"
+  },
+  {
+   "AbstractSourceTable": "ASimAuditEventLogs",
+   "Rows": "33543",
+   "WithAbstractId": "33543"
+  },
+  {
+   "AbstractSourceTable": "ASimAuthenticationEventLogs",
+   "Rows": "17867",
+   "WithAbstractId": "17867"
+  },
+  {
+   "AbstractSourceTable": "ASimDhcpEventLogs",
+   "Rows": "1360",
+   "WithAbstractId": "1360"
+  },
+  {
+   "AbstractSourceTable": "ASimDnsActivityLogs",
+   "Rows": "6436",
+   "WithAbstractId": "6436"
+  },
+  {
+   "AbstractSourceTable": "ASimNetworkSessionLogs",
+   "Rows": "46394",
+   "WithAbstractId": "46394"
+  },
+  {
+   "AbstractSourceTable": "ASimProcessEventLogs",
+   "Rows": "7568",
+   "WithAbstractId": "7568"
+  },
+  {
+   "AbstractSourceTable": "ASimUserManagementActivityLogs",
+   "Rows": "681",
+   "WithAbstractId": "681"
+  },
+  {
+   "AbstractSourceTable": "ASimWebSessionLogs",
+   "Rows": "10128",
+   "WithAbstractId": "10128"
+  },
+  {
+   "AbstractSourceTable": "AWSCloudTrail",
+   "Rows": "112",
+   "WithAbstractId": "0"
+  },
+  {
+   "AbstractSourceTable": "AbstractEventLogs_CL",
+   "Rows": "28009",
+   "WithAbstractId": "28009"
+  },
+  {
+   "AbstractSourceTable": "CommonSecurityLog",
+   "Rows": "26491",
+   "WithAbstractId": "0"
+  },
+  {
+   "AbstractSourceTable": "OktaV2_CL",
+   "Rows": "3728",
+   "WithAbstractId": "0"
+  },
+  {
+   "AbstractSourceTable": "Syslog",
+   "Rows": "7819",
+   "WithAbstractId": "0"
+  }
+ ],
+ "after_branch": [
+  {
+   "AbstractSourceTable": "ASimAlertEventLogs",
+   "Rows": "92",
+   "WithAbstractId": "92"
+  },
+  {
+   "AbstractSourceTable": "ASimAuditEventLogs",
+   "Rows": "33543",
+   "WithAbstractId": "33543"
+  },
+  {
+   "AbstractSourceTable": "ASimAuthenticationEventLogs",
+   "Rows": "18021",
+   "WithAbstractId": "17867"
+  },
+  {
+   "AbstractSourceTable": "ASimDhcpEventLogs",
+   "Rows": "1360",
+   "WithAbstractId": "1360"
+  },
+  {
+   "AbstractSourceTable": "ASimDnsActivityLogs",
+   "Rows": "6436",
+   "WithAbstractId": "6436"
+  },
+  {
+   "AbstractSourceTable": "ASimNetworkSessionLogs",
+   "Rows": "46394",
+   "WithAbstractId": "46394"
+  },
+  {
+   "AbstractSourceTable": "ASimProcessEventLogs",
+   "Rows": "7592",
+   "WithAbstractId": "7568"
+  },
+  {
+   "AbstractSourceTable": "ASimUserManagementActivityLogs",
+   "Rows": "681",
+   "WithAbstractId": "681"
+  },
+  {
+   "AbstractSourceTable": "ASimWebSessionLogs",
+   "Rows": "10128",
+   "WithAbstractId": "10128"
+  },
+  {
+   "AbstractSourceTable": "AWSCloudTrail",
+   "Rows": "112",
+   "WithAbstractId": "0"
+  },
+  {
+   "AbstractSourceTable": "AWSVPCFlow",
+   "Rows": "32",
+   "WithAbstractId": "0"
+  },
+  {
+   "AbstractSourceTable": "AbstractEventLogs_CL",
+   "Rows": "28009",
+   "WithAbstractId": "28009"
+  },
+  {
+   "AbstractSourceTable": "CiscoUmbrellaCloudFirewall_CL",
+   "Rows": "9",
+   "WithAbstractId": "0"
+  },
+  {
+   "AbstractSourceTable": "CiscoUmbrellaDNS_CL",
+   "Rows": "12",
+   "WithAbstractId": "0"
+  },
+  {
+   "AbstractSourceTable": "CiscoUmbrellaWebTraffic_CL",
+   "Rows": "9",
+   "WithAbstractId": "0"
+  },
+  {
+   "AbstractSourceTable": "CommonSecurityLog",
+   "Rows": "26491",
+   "WithAbstractId": "0"
+  },
+  {
+   "AbstractSourceTable": "OktaV2_CL",
+   "Rows": "3728",
+   "WithAbstractId": "0"
+  },
+  {
+   "AbstractSourceTable": "SecurityEvent",
+   "Rows": "172",
+   "WithAbstractId": "172"
+  },
+  {
+   "AbstractSourceTable": "Syslog",
+   "Rows": "7819",
+   "WithAbstractId": "0"
+  }
+ ]
+}

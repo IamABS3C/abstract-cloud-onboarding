@@ -146,13 +146,21 @@ def read_parser(query):
 ASIM_TABLES = ["ASimAuditEventLogs", "ASimAuthenticationEventLogs", "ASimDnsActivityLogs", "ASimFileEventLogs",
                "ASimNetworkSessionLogs", "ASimProcessEventLogs", "ASimRegistryEventLogs", "ASimWebSessionLogs"]
 LANE_ASIM_TABLES = ["ASimAlertEventLogs", "ASimDhcpEventLogs", "ASimUserManagementActivityLogs"]
+# The lane tables a lane family's own rule writes are read too (a family rule has no catch-all): Abstract rows in
+# SecurityEvent (SourceSystem 'Abstract'), the FDR lane's ASim rows (no AbstractEventId), AWSVPCFlow and the Umbrella tables.
 ABSTRACT_ROWS = ("union isfuzzy=true (AbstractEventLogs_CL | project TimeGenerated), "
                  f"(union isfuzzy=true {', '.join(ASIM_TABLES + LANE_ASIM_TABLES)} "
-                 "| where isnotnull(AdditionalFields.AbstractEventId) | project TimeGenerated), "
+                 "| where isnotnull(AdditionalFields.AbstractEventId) or "
+                 f"(tostring(dynamic({NATIVE_VENDORS})) contains 'crowdstrike-fdr-' and EventProduct == 'Falcon Data Replicator') "
+                 "| project TimeGenerated), "
                  f"(OktaV2_CL | where set_has_element(dynamic({NATIVE_VENDORS}), 'okta') | project TimeGenerated), "
                  "(union isfuzzy=true CommonSecurityLog, Syslog | where CollectorHostName == 'Abstract' | project TimeGenerated), "
+                 f"(SecurityEvent | where set_has_element(dynamic({NATIVE_VENDORS}), 'windows-securityevent') and SourceSystem == 'Abstract' | project TimeGenerated), "
                  f"(AWSCloudTrail | where set_has_element(dynamic({NATIVE_VENDORS}), 'aws-cloudtrail') | project TimeGenerated), "
-                 f"(CrowdStrikeHostsV2_CL | where set_has_element(dynamic({NATIVE_VENDORS}), 'crowdstrike-hosts') | project TimeGenerated)")
+                 f"(AWSVPCFlow | where set_has_element(dynamic({NATIVE_VENDORS}), 'aws-vpcflow') | project TimeGenerated), "
+                 f"(CrowdStrikeHostsV2_CL | where set_has_element(dynamic({NATIVE_VENDORS}), 'crowdstrike-hosts') | project TimeGenerated), "
+                 "(union isfuzzy=true CiscoUmbrellaWebTraffic_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaCloudFirewall_CL "
+                 f"| where tostring(dynamic({NATIVE_VENDORS})) contains 'cisco-umbrella-' | project TimeGenerated)")
 
 ABBREV = {"AnalyticsRule": "ar", "HuntingQuery": "hq", "Parser": "pr", "Workbook": "wb", "Playbook": "pl",
           "DataConnector": "dc"}

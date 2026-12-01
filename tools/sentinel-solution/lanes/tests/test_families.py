@@ -101,18 +101,18 @@ def test_model_matches_the_template():
     legacy = sorted(set(_legacy()))
     fams = sorted({l["family"] for l in CATALOG if l["family"] != "main"})
     n = 0
-    for asim, lake, vendors, families in itertools.product([True, False], [True, False], [legacy, ["okta", "syslog"], []],
-                                                           [[], fams, ["csl", "cloud"]]):
+    for asim, lake, vendors, families, key in itertools.product([True, False], [True, False], [legacy, ["okta", "syslog"], []],
+                                                                [[], fams, ["csl", "cloud"]], [False, True]):
         allowed = [v for v in vendors]
         allowed += [l["option"] for l in CATALOG if l.get("familyOnly") and l["family"] in families]
         params = {"enableAsim": asim, "excludeAsimFromAbstractTable": asim, "lakeTableName": "AbstractLake_CL" if lake else "",
                   "lakeCategories": ["network", "dns"] if lake else [], "nativeVendors": sorted(set(allowed)), "laneFamilies": families,
-                  "oktaDomain": "example.okta.com"}
+                  "oktaDomain": "example.okta.com", "matchLaneKey": key}
         got = {k: [(f["outputStream"], f["transformKql"]) for f in v["dataFlows"]] for k, v in rules(params).items()}
         want = {k: [(f["outputStream"], f["transformKql"]) for f in v] for k, v in dcr_model.rules(params, CATALOG, ORDER, ROUTES, SCHEMA).items()}
         assert got == want, params
         n += 1
-    assert n == 36
+    assert n == 72
 
 
 def test_template_refuses_what_azure_would():

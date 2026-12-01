@@ -6,6 +6,9 @@ AbstractRows prefix plus the rule), with the deployment's vendor-table list fill
 
   python tools/sentinel-solution/lab/prove_health_rules.py --workspace <customerId> --native okta,csl-cef,... \
       --case data-stopped=2026-11-23T14:45:00Z:positive --case data-stopped=now:any ... --out evidence/NN-health-rules.json
+
+--ref <git ref> reads the rule files from that commit instead of the working tree, so the same pinned case can be run against
+the rules before and after a change: a case that discriminates passes on one and fails on the other.
 """
 from __future__ import annotations
 
@@ -22,12 +25,20 @@ PREFIXED = {"data-stopped": "data-stopped-arriving.kql", "new-source": "new-sour
 PLAIN = {"ingestion-errors": "ingestion-errors.kql"}
 
 
-def rule_query(key: str, native: list[str]) -> str:
+def read(name: str, ref: str | None) -> str:
+    if not ref:
+        return (RULES / name).resolve().read_text()
+    path = (RULES / name).resolve().relative_to(REPO)
+    return subprocess.run(["git", "-C", str(REPO), "show", f"{ref}:{path.as_posix()}"], check=True, capture_output=True,
+                          text=True).stdout
+
+
+def rule_query(key: str, native: list[str], ref: str | None = None) -> str:
     """The rule's KQL as the solution deploys it: prefix (for the AbstractRows rules) + rule, vendor list filled in."""
     if key in PREFIXED:
-        q = (RULES / "_abstract-rows.kql").read_text() + "\n" + (RULES / PREFIXED[key]).read_text()
+        q = read("_abstract-rows.kql", ref) + "\n" + read(PREFIXED[key], ref)
     else:
-        q = (RULES / PLAIN[key]).read_text()
+        q = read(PLAIN[key], ref)
     return q.replace("__ABSTRACT_NATIVE_VENDORS__", json.dumps(native))
 
 
@@ -54,19 +65,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--case", action="append", required=True,
                     help="rule=TIME:expect, TIME an ISO instant or now, expect positive (rows), negative (no rows) or any")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--ref", help="read the rules from this git commit instead of the working tree")
     a = ap.parse_args(argv)
     native = [v for v in a.native.split(",") if v]
     results, failed = [], 0
     for case in a.case:
         key, rest = case.split("=", 1)
         at, expect = rest.rsplit(":", 1)
-        code, rows, err = run(a.workspace, pin(rule_query(key, native), at))
+        code, rows, err = run(a.workspace, pin(rule_query(key, native, a.ref), at))
         ok = code == 0 and (expect == "any" or (expect == "positive") == bool(rows))
         failed += not ok
         results.append({"rule": key, "pinned_now": at, "expect": expect, "ok": ok, "rows": len(rows),
                         "sample": rows[:8], "error": err})
         print(f"{'PASS' if ok else 'FAIL'} {key} at {at}: {len(rows)} row(s), expected {expect}" + (f" ERROR {err[:200]}" if err else ""))
-    Path(a.out).write_text(json.dumps({"workspace_customer_id_prefix": a.workspace[:8], "native": native,
+    Path(a.out).write_text(json.dumps({"workspace_customer_id_prefix": a.workspace[:8], "rules_ref": a.ref or "working tree", "native": native,
                                        "cases": results}, indent=2) + "\n")
     return 1 if failed else 0
 

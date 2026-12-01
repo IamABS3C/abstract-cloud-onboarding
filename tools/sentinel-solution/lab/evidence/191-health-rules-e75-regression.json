@@ -1,0 +1,317 @@
+{
+  "workspace_customer_id_prefix": "568ef2d8",
+  "rules_ref": "working tree",
+  "native": [
+    "okta",
+    "crowdstrike-hosts",
+    "csl-cef",
+    "csl-acs",
+    "syslog",
+    "aws-cloudtrail",
+    "asim-alert",
+    "asim-dhcp",
+    "asim-user-management"
+  ],
+  "cases": [
+    {
+      "rule": "data-stopped",
+      "pinned_now": "2026-11-23T14:53:30Z",
+      "expect": "positive",
+      "ok": true,
+      "rows": 4,
+      "sample": [
+        {
+          "Events": "136036",
+          "LastSeen": "2026-11-23T11:24:31.1957938Z",
+          "Product": "Cloudtrail",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "AWS / Cloudtrail",
+          "SourceTable": "ASimAuditEventLogs",
+          "Vendor": "AWS"
+        },
+        {
+          "Events": "11861",
+          "LastSeen": "2026-11-23T11:24:26.1376132Z",
+          "Product": "Cloudtrail",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "AWS / Cloudtrail",
+          "SourceTable": "ASimAuthenticationEventLogs",
+          "Vendor": "AWS"
+        },
+        {
+          "Events": "5913",
+          "LastSeen": "2026-11-23T11:24:26.3467464Z",
+          "Product": "Cloudtrail",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "AWS / Cloudtrail",
+          "SourceTable": "ASimUserManagementActivityLogs",
+          "Vendor": "AWS"
+        },
+        {
+          "Events": "5833",
+          "LastSeen": "2026-11-23T11:24:26.7774214Z",
+          "Product": "Cloudtrail",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "AWS / Cloudtrail",
+          "SourceTable": "AbstractEventLogs_CL",
+          "Vendor": "AWS"
+        }
+      ],
+      "error": ""
+    },
+    {
+      "rule": "data-stopped",
+      "pinned_now": "2026-11-26T04:35:00Z",
+      "expect": "positive",
+      "ok": true,
+      "rows": 47,
+      "sample": [
+        {
+          "Events": "5543",
+          "LastSeen": "2026-11-26T01:03:51.3595058Z",
+          "Product": "VPC Flow Logs",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "AWS / VPC Flow Logs",
+          "SourceTable": "ASimNetworkSessionLogs",
+          "Vendor": "AWS"
+        },
+        {
+          "Events": "3453",
+          "LastSeen": "2026-11-26T01:03:51.446516Z",
+          "Product": "PAN-OS",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "Palo Alto Networks / PAN-OS",
+          "SourceTable": "CommonSecurityLog",
+          "Vendor": "Palo Alto Networks"
+        },
+        {
+          "Events": "1588",
+          "LastSeen": "2026-11-26T01:03:51.446516Z",
+          "Product": "VPN-1 & FireWall-1",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "Check Point / VPN-1 & FireWall-1",
+          "SourceTable": "CommonSecurityLog",
+          "Vendor": "Check Point"
+        },
+        {
+          "Events": "1695",
+          "LastSeen": "2026-11-26T01:03:51.3595058Z",
+          "Product": "Transit Gateway Flow Logs",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "AWS / Transit Gateway Flow Logs",
+          "SourceTable": "ASimNetworkSessionLogs",
+          "Vendor": "AWS"
+        },
+        {
+          "Events": "117",
+          "LastSeen": "2026-11-26T00:48:43.6533936Z",
+          "Product": "SmartDefense",
+          "QuietHours": "3.8",
+          "SentinelScope_CF": "",
+          "Source": "Check Point / SmartDefense",
+          "SourceTable": "CommonSecurityLog",
+          "Vendor": "Check Point"
+        },
+        {
+          "Events": "716",
+          "LastSeen": "2026-11-26T01:03:53.7007617Z",
+          "Product": "named",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "Syslog / named",
+          "SourceTable": "Syslog",
+          "Vendor": "Syslog"
+        },
+        {
+          "Events": "28",
+          "LastSeen": "2026-11-26T01:03:49.7532942Z",
+          "Product": "Unknown",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "Syslog / Unknown",
+          "SourceTable": "Syslog",
+          "Vendor": "Syslog"
+        },
+        {
+          "Events": "930",
+          "LastSeen": "2026-11-26T01:03:52.6648662Z",
+          "Product": "Web Transactions",
+          "QuietHours": "3.5",
+          "SentinelScope_CF": "",
+          "Source": "Netskope / Web Transactions",
+          "SourceTable": "ASimWebSessionLogs",
+          "Vendor": "Netskope"
+        }
+      ],
+      "error": ""
+    },
+    {
+      "rule": "data-stopped",
+      "pinned_now": "2026-11-25T23:00:00Z",
+      "expect": "any",
+      "ok": true,
+      "rows": 1,
+      "sample": [
+        {
+          "Events": "40",
+          "LastSeen": "2026-11-25T19:18:41.6135078Z",
+          "Product": "Syslog",
+          "QuietHours": "3.7",
+          "SentinelScope_CF": "",
+          "Source": "Linux / Syslog",
+          "SourceTable": "AbstractEventLogs_CL",
+          "Vendor": "Linux"
+        }
+      ],
+      "error": ""
+    },
+    {
+      "rule": "data-stopped",
+      "pinned_now": "2026-11-25T21:00:00Z",
+      "expect": "negative",
+      "ok": true,
+      "rows": 0,
+      "sample": [],
+      "error": ""
+    },
+    {
+      "rule": "data-stopped",
+      "pinned_now": "2026-11-26T06:30:00Z",
+      "expect": "negative",
+      "ok": true,
+      "rows": 0,
+      "sample": [],
+      "error": ""
+    },
+    {
+      "rule": "new-source",
+      "pinned_now": "2026-11-25T19:48:00Z",
+      "expect": "positive",
+      "ok": true,
+      "rows": 35,
+      "sample": [
+        {
+          "Events": "746",
+          "FirstArrived": "2026-11-25T19:16:40.7471464Z",
+          "Product": "sudo",
+          "SentinelScope_CF": "",
+          "Source": "Syslog / sudo",
+          "Tables": "Syslog",
+          "Vendor": "Syslog"
+        },
+        {
+          "Events": "1303",
+          "FirstArrived": "2026-11-25T19:16:40.7471464Z",
+          "Product": "dhcpd",
+          "SentinelScope_CF": "",
+          "Source": "Syslog / dhcpd",
+          "Tables": "Syslog",
+          "Vendor": "Syslog"
+        },
+        {
+          "Events": "1299",
+          "FirstArrived": "2026-11-25T19:16:40.7471464Z",
+          "Product": "sshd",
+          "SentinelScope_CF": "",
+          "Source": "Syslog / sshd",
+          "Tables": "Syslog",
+          "Vendor": "Syslog"
+        },
+        {
+          "Events": "609",
+          "FirstArrived": "2026-11-25T19:16:40.7471464Z",
+          "Product": "named",
+          "SentinelScope_CF": "",
+          "Source": "Syslog / named",
+          "Tables": "Syslog",
+          "Vendor": "Syslog"
+        },
+        {
+          "Events": "85",
+          "FirstArrived": "2026-11-25T19:16:40.7471464Z",
+          "Product": "dhcpdv6",
+          "SentinelScope_CF": "",
+          "Source": "Syslog / dhcpdv6",
+          "Tables": "Syslog",
+          "Vendor": "Syslog"
+        },
+        {
+          "Events": "22",
+          "FirstArrived": "2026-11-25T19:18:44.2199097Z",
+          "Product": "Unknown",
+          "SentinelScope_CF": "",
+          "Source": "Syslog / Unknown",
+          "Tables": "Syslog",
+          "Vendor": "Syslog"
+        },
+        {
+          "Events": "2087",
+          "FirstArrived": "2026-11-25T19:16:40.5351827Z",
+          "Product": "Okta",
+          "SentinelScope_CF": "",
+          "Source": "Okta / Okta",
+          "Tables": "OktaV2_CL",
+          "Vendor": "Okta"
+        },
+        {
+          "Events": "1217",
+          "FirstArrived": "2026-11-25T19:16:40.9829392Z",
+          "Product": "Prisma Access",
+          "SentinelScope_CF": "",
+          "Source": "Palo Alto Networks / Prisma Access",
+          "Tables": "CommonSecurityLog",
+          "Vendor": "Palo Alto Networks"
+        }
+      ],
+      "error": ""
+    },
+    {
+      "rule": "new-source",
+      "pinned_now": "2026-11-25T23:00:00Z",
+      "expect": "negative",
+      "ok": true,
+      "rows": 0,
+      "sample": [],
+      "error": ""
+    },
+    {
+      "rule": "table-only",
+      "pinned_now": "2026-11-26T01:10:00Z",
+      "expect": "any",
+      "ok": true,
+      "rows": 3,
+      "sample": [
+        {
+          "Categories": "host",
+          "Events": "40",
+          "LikelyAsimTable": "no ASIM table suggested",
+          "Product": "Syslog",
+          "Vendor": "Linux"
+        },
+        {
+          "Categories": "threat",
+          "Events": "7",
+          "LikelyAsimTable": "no ASIM table suggested",
+          "Product": "Firewall",
+          "Vendor": "PaloAltoNetworks"
+        },
+        {
+          "Categories": "web",
+          "Events": "2",
+          "LikelyAsimTable": "ASimWebSessionLogs",
+          "Product": "Check Point",
+          "Vendor": "Check Point"
+        }
+      ],
+      "error": ""
+    }
+  ]
+}

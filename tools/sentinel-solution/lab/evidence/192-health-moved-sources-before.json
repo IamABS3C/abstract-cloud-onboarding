@@ -1,0 +1,189 @@
+{
+  "workspace_customer_id_prefix": "568ef2d8",
+  "rules_ref": "b61b2f7",
+  "native": [
+    "okta",
+    "csl-cef",
+    "csl-acs",
+    "syslog",
+    "aws-cloudtrail",
+    "crowdstrike-hosts",
+    "asim-alert",
+    "asim-dhcp",
+    "asim-user-management",
+    "windows-securityevent",
+    "crowdstrike-fdr-audit",
+    "crowdstrike-fdr-file",
+    "crowdstrike-fdr-network",
+    "crowdstrike-fdr-process",
+    "crowdstrike-fdr-auth",
+    "crowdstrike-fdr-dns",
+    "crowdstrike-fdr-registry",
+    "crowdstrike-fdr-user",
+    "crowdstrike-fdr-other",
+    "aws-vpcflow",
+    "zscaler-nss-web",
+    "syslog-appliances",
+    "cisco-umbrella-web",
+    "cisco-umbrella-dns",
+    "cisco-umbrella-firewall"
+  ],
+  "cases": [
+    {
+      "rule": "data-stopped",
+      "pinned_now": "2026-11-29T14:00:00Z",
+      "expect": "positive",
+      "ok": true,
+      "rows": 18,
+      "sample": [
+        {
+          "Events": "2834",
+          "LastSeen": "2026-11-29T10:18:09.9717337Z",
+          "Product": "Okta",
+          "QuietHours": "3.7",
+          "SentinelScope_CF": "",
+          "Source": "Okta / Okta",
+          "SourceTable": "OktaV2_CL",
+          "Vendor": "Okta"
+        },
+        {
+          "Events": "1794",
+          "LastSeen": "2026-11-29T10:18:09.4235406Z",
+          "Product": "dhcpd",
+          "QuietHours": "3.7",
+          "SentinelScope_CF": "",
+          "Source": "Syslog / dhcpd",
+          "SourceTable": "Syslog",
+          "Vendor": "Syslog"
+        },
+        {
+          "Events": "1724",
+          "LastSeen": "2026-11-29T10:18:09.4235406Z",
+          "Product": "sshd",
+          "QuietHours": "3.7",
+          "SentinelScope_CF": "",
+          "Source": "Syslog / sshd",
+          "SourceTable": "Syslog",
+          "Vendor": "Syslog"
+        },
+        {
+          "Events": "1090",
+          "LastSeen": "2026-11-29T10:18:09.4235406Z",
+          "Product": "sudo",
+          "QuietHours": "3.7",
+          "SentinelScope_CF": "",
+          "Source": "Syslog / sudo",
+          "SourceTable": "Syslog",
+          "Vendor": "Syslog"
+        },
+        {
+          "Events": "877",
+          "LastSeen": "2026-11-29T10:18:09.4235406Z",
+          "Product": "named",
+          "QuietHours": "3.7",
+          "SentinelScope_CF": "",
+          "Source": "Syslog / named",
+          "SourceTable": "Syslog",
+          "Vendor": "Syslog"
+        },
+        {
+          "Events": "151",
+          "LastSeen": "2026-11-29T10:18:09.4235406Z",
+          "Product": "dhcpdv6",
+          "QuietHours": "3.7",
+          "SentinelScope_CF": "",
+          "Source": "Syslog / dhcpdv6",
+          "SourceTable": "Syslog",
+          "Vendor": "Syslog"
+        },
+        {
+          "Events": "188",
+          "LastSeen": "2026-11-29T10:17:40.8057523Z",
+          "Product": "Unknown",
+          "QuietHours": "3.7",
+          "SentinelScope_CF": "",
+          "Source": "Syslog / Unknown",
+          "SourceTable": "Syslog",
+          "Vendor": "Syslog"
+        },
+        {
+          "Events": "3939",
+          "LastSeen": "2026-11-29T10:18:10.0495132Z",
+          "Product": "PAN-OS",
+          "QuietHours": "3.7",
+          "SentinelScope_CF": "",
+          "Source": "Palo Alto Networks / PAN-OS",
+          "SourceTable": "CommonSecurityLog",
+          "Vendor": "Palo Alto Networks"
+        }
+      ],
+      "error": ""
+    },
+    {
+      "rule": "data-stopped",
+      "pinned_now": "2026-11-27T21:00:00Z",
+      "expect": "positive",
+      "ok": true,
+      "rows": 1,
+      "sample": [
+        {
+          "Events": "84",
+          "LastSeen": "2026-11-27T17:13:52.8760264Z",
+          "Product": "CloudTrail",
+          "QuietHours": "3.8",
+          "SentinelScope_CF": "",
+          "Source": "AWS / CloudTrail",
+          "SourceTable": "AWSCloudTrail",
+          "Vendor": "AWS"
+        }
+      ],
+      "error": ""
+    },
+    {
+      "rule": "new-source",
+      "pinned_now": "2026-11-27T17:00:00Z",
+      "expect": "positive",
+      "ok": true,
+      "rows": 4,
+      "sample": [
+        {
+          "Events": "9",
+          "FirstArrived": "2026-11-27T16:30:54.8920289Z",
+          "Product": "Access Gateway",
+          "SentinelScope_CF": "",
+          "Source": "Okta / Access Gateway",
+          "Tables": "AbstractEventLogs_CL, ASimAuthenticationEventLogs, ASimWebSessionLogs, ASimAuditEventLogs",
+          "Vendor": "Okta"
+        },
+        {
+          "Events": "56",
+          "FirstArrived": "2026-11-27T16:04:22.7044572Z",
+          "Product": "CloudTrail",
+          "SentinelScope_CF": "",
+          "Source": "AWS / CloudTrail",
+          "Tables": "AWSCloudTrail",
+          "Vendor": "AWS"
+        },
+        {
+          "Events": "92",
+          "FirstArrived": "2026-11-27T16:04:25.0372151Z",
+          "Product": "Abstract Security Analytics",
+          "SentinelScope_CF": "",
+          "Source": "Abstract Security / Abstract Security Analytics",
+          "Tables": "ASimAlertEventLogs",
+          "Vendor": "Abstract Security"
+        },
+        {
+          "Events": "1",
+          "FirstArrived": "2026-11-27T16:30:55.1544789Z",
+          "Product": "Identity",
+          "SentinelScope_CF": "",
+          "Source": "Okta / Identity",
+          "Tables": "ASimAuditEventLogs",
+          "Vendor": "Okta"
+        }
+      ],
+      "error": ""
+    }
+  ]
+}

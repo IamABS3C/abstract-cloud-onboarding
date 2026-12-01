@@ -1,0 +1,37 @@
+{
+ "workspace_customer_id_prefix": "568ef2d8",
+ "run": "j4k3",
+ "cases": {
+  "falcon-other-r": {
+   "rule": "abstract-dcr-endpoint-repeat",
+   "sent_at": "2026-12-01T00:28:22.148Z",
+   "stamp": "crowdstrike-fdr-other",
+   "expected": "AbstractEventLogs_CL",
+   "find_by": "id",
+   "key": "j4k3-falcon-other-r-0",
+   "vendor": "Crowdstrike",
+   "product": "Falcon",
+   "status": 204,
+   "landed": {
+    "AbstractEventLogs_CL": 1
+   },
+   "ok": true
+  },
+  "falcon-plain-r": {
+   "rule": "abstract-dcr-endpoint-repeat",
+   "sent_at": "2026-12-01T00:28:22.148Z",
+   "stamp": "crowdstrike-fdr-other",
+   "expected": "AbstractEventLogs_CL",
+   "find_by": "id",
+   "key": "j4k3-falcon-plain-r-0",
+   "vendor": "Crowdstrike",
+   "product": "Falcon",
+   "status": 204,
+   "landed": {
+    "AbstractEventLogs_CL": 1
+   },
+   "ok": true
+  }
+ },
+ "dcr_log_errors_since_send": []
+}

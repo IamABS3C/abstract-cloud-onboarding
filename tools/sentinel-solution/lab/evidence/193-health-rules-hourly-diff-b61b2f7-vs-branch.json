@@ -1,0 +1,49 @@
+[
+ {
+  "rule": "data-stopped",
+  "pinned_now": "2026-11-27T21:00:00Z",
+  "only_old": [
+   "('AWS / CloudTrail', 'AWSCloudTrail')"
+  ],
+  "only_new": []
+ },
+ {
+  "rule": "data-stopped",
+  "pinned_now": "2026-11-29T14:00:00Z",
+  "only_old": [
+   "('Check Point / HTTPS Inspection', 'CommonSecurityLog')",
+   "('Check Point / SmartDefense', 'CommonSecurityLog')",
+   "('Check Point / URL Filtering', 'CommonSecurityLog')",
+   "('Check Point / VPN-1 & FireWall-1', 'CommonSecurityLog')",
+   "('Cisco / ASA', 'CommonSecurityLog')",
+   "('Fortinet / Fortigate', 'CommonSecurityLog')",
+   "('Infoblox / NIOS', 'CommonSecurityLog')"
+  ],
+  "only_new": []
+ },
+ {
+  "rule": "data-stopped",
+  "pinned_now": "2026-11-29T21:00:00Z",
+  "only_old": [
+   "('AWS / CloudTrail', 'AWSCloudTrail')",
+   "('Check Point / HTTPS Inspection', 'CommonSecurityLog')",
+   "('Check Point / SmartDefense', 'CommonSecurityLog')",
+   "('Check Point / URL Filtering', 'CommonSecurityLog')",
+   "('Check Point / VPN-1 & FireWall-1', 'CommonSecurityLog')",
+   "('Fortinet / Fortigate', 'CommonSecurityLog')",
+   "('Infoblox / NIOS', 'CommonSecurityLog')"
+  ],
+  "only_new": []
+ },
+ {
+  "rule": "new-source",
+  "pinned_now": "2026-11-27T17:00:00Z",
+  "only_old": [
+   "('AWS / CloudTrail', 'AWSCloudTrail')",
+   "('Okta / Access Gateway', 'AbstractEventLogs_CL, ASimAuthenticationEventLogs, ASimWebSessionLogs, ASimAuditEventLogs')"
+  ],
+  "only_new": [
+   "('Okta / Access Gateway', 'AbstractEventLogs_CL, ASimWebSessionLogs, ASimAuthenticationEventLogs, ASimAuditEventLogs')"
+  ]
+ }
+]

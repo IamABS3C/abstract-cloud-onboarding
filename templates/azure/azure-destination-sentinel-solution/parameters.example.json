@@ -73,6 +73,9 @@
         "endpoint"
       ]
     },
+    "matchLaneKey": {
+      "value": true
+    },
     "oktaDomain": {
       "value": "example.okta.com"
     },
