@@ -38,14 +38,30 @@ def ordered(catalog, order):
     return [lane for name in order for lane in by.get(name, [])]
 
 
-def lane_flows(lanes, okta_domain=""):
-    """Each lane minus every earlier lane of the same rule, then oktaDomain spliced in (main.bicep nativeFlows)."""
+LANE_KEY = "tostring(ext.abstract_lane)"
+
+
+def key_in(lanes):
+    """matchLaneKey: the stamped key names a lane of this rule (main.bicep laneKeyIn)."""
+    return f"{LANE_KEY} in ({', '.join(repr(l['name']) for l in lanes)})"
+
+
+def lane_flows(lanes, okta_domain="", lane_key=False):
+    """Each lane minus every earlier lane of the same rule, then oktaDomain spliced in (main.bicep nativeFlows). With
+    lane_key (matchLaneKey), a lane also takes a record stamped with its name, and the conditions apply only to a record
+    whose key names no lane of the rule."""
     out = []
     for i, lane in enumerate(lanes):
         t = lane["transformKql"]
+        cond = f"({lane['selectKql']})"
         if i:
             earlier = " or ".join(f"({e['selectKql']})" for e in lanes[:i])
-            t = t.replace(f"| where {lane['selectKql']}\n", f"| where ({lane['selectKql']}) and not({earlier})\n")
+            cond = f"({lane['selectKql']}) and not({earlier})"
+        if lane_key:
+            t = t.replace(f"| where {lane['selectKql']}\n",
+                          f"| where {LANE_KEY} == '{lane['name']}' or (not({key_in(lanes)}) and {cond})\n")
+        elif i:
+            t = t.replace(f"| where {lane['selectKql']}\n", f"| where {cond}\n")
         out.append({"transformKql": t.replace('DomainName = ""', f'DomainName = "{okta_domain}"'), "outputStream": lane["outputStream"]})
     return out
 
@@ -61,9 +77,11 @@ def split_by_family(enabled, lane_families):
 
 
 def main_rule(schema, routes, lanes, enable_asim=False, asim_schemas=("*",), store_once=False, lake_table="",
-              lake_categories=(), exclude_native=True, okta_domain=""):
+              lake_categories=(), exclude_native=True, okta_domain="", lane_key=False):
     """The main rule's dataflows: catch-all, ASIM routes, lake, then the lanes (data plane main.bicep)."""
     native = " or ".join(f"({l['selectKql']})" for l in lanes) if exclude_native and lanes else ""
+    if native and lane_key:
+        native = f"{key_in(lanes)} or {native}"
     enabled = [r for r in routes if "*" in asim_schemas or r["name"] in asim_schemas] if enable_asim else []
     asim = [{"transformKql": r["transformKql"] if not native else f"source\n| where not({native})\n{r['transformKql'][len('source' + chr(10)):]}",
              "outputStream": r["outputStream"]} for r in enabled]
@@ -85,7 +103,7 @@ def main_rule(schema, routes, lanes, enable_asim=False, asim_schemas=("*",), sto
     flows = [{"transformKql": catch_all, "outputStream": "Custom-AbstractEventLogs_CL"}] + asim
     if lake:
         flows.append({"transformKql": f"source\n{joined}\n| where _lake\n| project-away {cols}\n{body}", "outputStream": f"Custom-{lake_table}"})
-    return flows + lane_flows(lanes, okta_domain)
+    return flows + lane_flows(lanes, okta_domain, lane_key)
 
 
 def rules(params, catalog=None, order=None, routes=None, schema=None):
@@ -100,9 +118,9 @@ def rules(params, catalog=None, order=None, routes=None, schema=None):
     out = {name: main_rule(schema, routes, main, params.get("enableAsim", False), params.get("asimSchemas", ["*"]),
                            params.get("excludeAsimFromAbstractTable", False), params.get("lakeTableName", ""),
                            params.get("lakeCategories", []), params.get("excludeNativeVendorsFromAsim", True),
-                           params.get("oktaDomain", ""))}
+                           params.get("oktaDomain", ""), params.get("matchLaneKey", False))}
     for family in [f for f in family_order(catalog) if f in families]:
-        out[f"{name}-{family}"] = lane_flows(families[family], params.get("oktaDomain", ""))
+        out[f"{name}-{family}"] = lane_flows(families[family], params.get("oktaDomain", ""), params.get("matchLaneKey", False))
     return out
 
 
@@ -115,18 +133,19 @@ def family_order(catalog):
     return seen
 
 
-def worst_cases(catalog, order, routes, schema):
+def worst_cases(catalog, order, routes, schema, lane_key=True):
     """The largest rule each family can produce: every lane of the family on (and, for the main rule, every ASIM schema,
-    store-once, the lake and every lane that may run on the main rule), with the longest oktaDomain. Returns
-    {rule: (dataflows, [(characters, outputStream)])}."""
+    store-once, the lake and every lane that may run on the main rule), with the longest oktaDomain and, by default,
+    matchLaneKey on (the key test only adds text). Returns {rule: (dataflows, [(characters, outputStream)])}."""
     lanes = ordered(catalog, order)
     domain = "d" * OKTA_DOMAIN_MAX
     out = {}
     main_lanes = [l for l in lanes if not l.get("familyOnly")]
-    flows = main_rule(schema, routes, main_lanes, True, ["*"], True, "AbstractLake_CL", ["network", "dns", "process"], True, domain)
+    flows = main_rule(schema, routes, main_lanes, True, ["*"], True, "AbstractLake_CL", ["network", "dns", "process"], True, domain,
+                      lane_key)
     out[MAIN] = (len(flows), [(len(f["transformKql"]), f["outputStream"]) for f in flows])
     for family in family_order(catalog):
-        flows = lane_flows([l for l in lanes if l.get("family") == family], domain)
+        flows = lane_flows([l for l in lanes if l.get("family") == family], domain, lane_key)
         out[family] = (len(flows), [(len(f["transformKql"]), f["outputStream"]) for f in flows])
     return out
 

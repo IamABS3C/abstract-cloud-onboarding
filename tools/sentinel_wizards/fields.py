@@ -508,6 +508,14 @@ HELP: dict[str, dict] = {
              "every lane on the main rule, as before.",
         find_it="Azure portal > Monitor > Data Collection Rules",
         example='["endpoint", "cloud"]', advanced=True),
+    "matchLaneKey": H(
+        label="Match the lane key Abstract stamps",
+        help="Each vendor lane also takes a record whose ext.abstract_lane (set by a SET_FIELD function on the Abstract route) "
+             "is that lane's name, such as okta or crowdstrike-fdr-auth. A record with no key, or any other value, is selected "
+             "by the lanes' own conditions as with this off. Each transformation carries the key test as well as the "
+             "conditions, so it is longer. Off keeps every rule as before.",
+        find_it="Logs, AbstractEventLogs_CL | where isnotempty(ext.abstract_lane)",
+        example="true", advanced=True),
     "oktaDomain": H(
         label="Okta domain",
         help="Your Okta org domain, written to the DomainName column of OktaV2_CL as Microsoft's own Okta connector does. "

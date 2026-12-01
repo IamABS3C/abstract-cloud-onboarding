@@ -57,7 +57,7 @@ AUTH = ("(Table in ('ASimAuthenticationEventLogs', 'OktaV2_CL') or EventType in~
 ADMIN = "(Table in ('ASimAuditEventLogs', 'ASimUserManagementActivityLogs') or Category has_any ('iam', 'configuration'))"
 # A session is any row with both addresses and a destination port: firewall records kept in AbstractEventLogs_CL are often
 # categorised 'threat' or 'web', not 'network' (measured 2026-11-25 on FortiGate).
-NET = ("(Table in ('ASimNetworkSessionLogs', 'CommonSecurityLog') or Category has 'network' "
+NET = ("(Table in ('ASimNetworkSessionLogs', 'CommonSecurityLog', 'AWSVPCFlow', 'CiscoUmbrellaCloudFirewall_CL') or Category has 'network' "
        "or (isnotnull(DstPortNumber) and isnotempty(SrcIp) and isnotempty(DstIp)))")
 # Addresses that have no real location: private (RFC 1918 and others) and documentation ranges (RFC 5737). Never mapped.
 LOCATABLE = ("isnotempty(SrcIp) and ipv4_is_match(SrcIp, SrcIp) and not(ipv4_is_private(SrcIp)) "
@@ -116,7 +116,10 @@ ABSTRACT_TABLES = ["AbstractEventLogs_CL", "AbstractLake_CL", "ASimAuditEventLog
                    "ASimDnsActivityLogs", "ASimFileEventLogs", "ASimNetworkSessionLogs", "ASimProcessEventLogs",
                    "ASimRegistryEventLogs", "ASimWebSessionLogs", "ASimAlertEventLogs", "ASimDhcpEventLogs",
                    "ASimUserManagementActivityLogs", "OktaV2_CL", "CrowdStrikeHostsV2_CL", "CommonSecurityLog", "Syslog",
-                   "AWSCloudTrail"]
+                   "AWSCloudTrail",
+                   # the tables only a lane family's own rule writes (laneFamilies)
+                   "SecurityEvent", "AWSVPCFlow", "CiscoUmbrellaWebTraffic_CL", "CiscoUmbrellaDNS_CL",
+                   "CiscoUmbrellaCloudFirewall_CL"]
 TABLES_IN = ", ".join(f"'{t}'" for t in ABSTRACT_TABLES)
 # Abstract rows read from the tables themselves, never through ASim_AbstractEvent: a query over several workspaces that
 # each define that function fails (FunctionNameError, measured 2026-11-26), so the compare tab cannot call it.
@@ -130,7 +133,12 @@ DIRECT_ROWS = (
     "    (union isfuzzy=true CommonSecurityLog, Syslog\n"
     "        | where CollectorHostName == 'Abstract'\n"
     "        | project TimeGenerated, TenantId, Table = Type,\n"
-    "            Source = iff(Type == 'Syslog', strcat('Syslog / ', ProcessName), strcat(DeviceVendor, ' / ', DeviceProduct)))")
+    "            Source = iff(Type == 'Syslog', strcat('Syslog / ', ProcessName), strcat(DeviceVendor, ' / ', DeviceProduct))),\n"
+    # The windows family's rows carry SourceSystem 'Abstract'. The other family-only tables (the FDR lane's ASim rows,
+    # AWSVPCFlow, the Umbrella tables) carry no Abstract marker, and this tab has no deployment's lane list to gate them on,
+    # so it leaves them out rather than count Microsoft's own connector's rows as Abstract's.
+    "    (SecurityEvent | where SourceSystem == 'Abstract'\n"
+    "        | project TimeGenerated, TenantId, Table = 'SecurityEvent', Source = 'Microsoft / Windows')")
 
 
 def arg(name, title, query, viz, nodata, size=0, width=None, extra=None, visible=None):
@@ -203,7 +211,7 @@ STATUS_ICONS = [{"operator": "==", "thresholdValue": "Flowing", "representation"
                 {"operator": "==", "thresholdValue": "Dropping", "representation": "2", "text": "{0}{1}"},
                 {"operator": "==", "thresholdValue": "Silent", "representation": "4", "text": "{0}{1}"},
                 {"operator": "Default", "representation": "info", "text": "{0}{1}"}]
-ROUTE_ICONS = [{"operator": "==", "thresholdValue": "One rule", "representation": "success", "text": "{0}{1}"},
+ROUTE_ICONS = [{"operator": "==", "thresholdValue": "One deployment", "representation": "success", "text": "{0}{1}"},
                {"operator": "Default", "representation": "2", "text": "{0}{1}"}]
 
 
@@ -451,20 +459,24 @@ let mid = rangeStart + (rangeEnd - rangeStart) / 2;
 | where Copies > 1
 | summarize ['Events stored twice or more'] = count(), ['Extra rows'] = sum(Copies - 1) by Table""", "table",
         "No event was stored twice in the same table in this time range.", width=50, extra=grid()),
+    # A main rule and its lane family rules (tag abstract-main-rule) are one deployment, each event going to one of them,
+    # so two rules of one deployment writing the same table (the main rule's ASIM routes and the endpoint family's FDR lanes)
+    # are not a conflict. Two deployments, or a workspace transformation, are.
     arg("h-routes", "Data collection rules that write to the Abstract tables in this workspace", f"""resources
 | where type =~ 'microsoft.insights/datacollectionrules'
 | mv-expand dest = properties.destinations.logAnalytics
 | where tolower(tostring(dest.workspaceResourceId)) == tolower('{{Workspace}}')
-| extend RuleKind = iff(isempty(tostring(kind)), 'Standard', tostring(kind)), Rule = name
+| extend RuleKind = iff(isempty(tostring(kind)), 'Standard', tostring(kind)), Rule = name,
+         Deployment = tolower(iff(isnotempty(tostring(tags['abstract-main-rule'])), tostring(tags['abstract-main-rule']), name))
 | mv-expand df = properties.dataFlows
 | extend Output = tostring(df.outputStream), Streams = strcat_array(df.streams, ', '), Transform = tostring(df.transformKql)
 | extend Table = iff(isnotempty(Output), replace_regex(Output, @'^(Custom|Microsoft)-', ''), replace_regex(Streams, @'^.*Microsoft-Table-', ''))
 | where Table in~ ({TABLES_IN}) or Table endswith '_SPLT'
-| summarize Rules = make_set(Rule), Kinds = make_set(RuleKind), Dataflows = count(),
+| summarize Rules = make_set(Rule), Kinds = make_set(RuleKind), Deployments = dcount(Deployment), Dataflows = count(),
             Transformed = countif(isnotempty(Transform) and Transform != 'source') by Table
-| extend RuleCount = array_length(Rules), Rules = strcat_array(Rules, ', '), Kinds = strcat_array(Kinds, ', ')
-| extend Check = iff(Kinds has 'WorkspaceTransforms' or RuleCount > 1,
-                     'More than one rule shapes this table: check their combined effect', 'One rule')
+| extend Rules = strcat_array(Rules, ', '), Kinds = strcat_array(Kinds, ', ')
+| extend Check = iff(Kinds has 'WorkspaceTransforms' or Deployments > 1,
+                     'More than one deployment shapes this table: check their combined effect', 'One deployment')
 | project Check, Table, Rules, Kinds, Dataflows, ['With a transformation'] = Transformed
 | order by Check asc, Table asc""", "table",
         "No data collection rule in the selected subscriptions writes to an Abstract table in this workspace.", width=60,
@@ -622,7 +634,7 @@ USAGE_ROWS = """Usage
 | extend Plan = iff(DataType == 'AbstractLake_CL', 'Auxiliary', '{DefaultPlan}')
 | lookup prices on Plan
 | extend GB = Quantity / 1024.0, Usd = Quantity / 1024.0 * UsdPerGb
-| extend Abstract = DataType in ('AbstractEventLogs_CL', 'AbstractLake_CL', 'CommonSecurityLog', 'Syslog', 'AWSCloudTrail', 'OktaV2_CL', 'CrowdStrikeHostsV2_CL') or DataType startswith 'ASim'"""
+| extend Abstract = DataType in ('AbstractEventLogs_CL', 'AbstractLake_CL', 'CommonSecurityLog', 'Syslog', 'AWSCloudTrail', 'OktaV2_CL', 'CrowdStrikeHostsV2_CL', 'SecurityEvent', 'AWSVPCFlow', 'CiscoUmbrellaWebTraffic_CL', 'CiscoUmbrellaDNS_CL', 'CiscoUmbrellaCloudFirewall_CL') or DataType startswith 'ASim'"""
 USAGE = PRICES_LET + "\n" + USAGE_ROWS
 COST = group("tab-cost", "cost", [
     guide("**Cost & volume.** Billable ingestion from the `Usage` table, priced at Azure list prices for East US (Azure Retail Prices "
