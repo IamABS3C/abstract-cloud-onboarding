@@ -18,6 +18,9 @@ CONTENT = REPO / "templates/azure/azure-destination-sentinel-solution/content"
 SHOTS = HERE / "shots"  # the playbook source; docs/public/sentinel-guide is the build output
 SHOT_NAMES = ("ms-logs-abstract", "ms-logs-errors", "ms-dcr-json", "ms-deploy-outputs", "wb-overview", "wb-sources", "discover-report",
               "ccf-gallery", "ccf-connector", "ccf-confirm", "ccf-values")
+# Lab screenshots (2026-12-01, redacted, OCR leak-checked) the views reference relatively as shots/<name>.webp, not as data URIs.
+PAGE_SHOTS = ("ms-rg-resources", "ms-rg-deployments", "ms-dce-overview", "ms-dcr-main", "ms-dcr-family", "ms-hub-abstract",
+              "ms-connector-abstract", "ms-analytics-active", "ms-hunting", "ms-workbooks", "ms-tables")
 
 
 @dataclass

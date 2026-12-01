@@ -106,7 +106,9 @@ def test_page_stays_offline(page):
     hosts = {urlparse(u).netloc for u in re.findall(r'(?:src|href)="(https?://[^"]+)"', page)}
     allowed = {"fonts.googleapis.com", "fonts.gstatic.com", "portal.azure.com", "learn.microsoft.com", "techcommunity.microsoft.com",
                "raw.githubusercontent.com", "github.com", "cribl.io", "docs.cribl.io", "bindplane.com", "docs.bindplane.com",
-               "docs.edgedelta.com", "docs.datadoghq.com", "www.datadoghq.com", "tenzir.com", "virtualmetric-docs.pages.dev"}
+               "docs.edgedelta.com", "docs.datadoghq.com", "www.datadoghq.com", "tenzir.com", "virtualmetric-docs.pages.dev",
+                   # the Microsoft source catalog's two non-Learn sources (tools/sentinel_playbook/microsoft_sources.json)
+                   "azure.microsoft.com", "docs.github.com"}
     assert hosts <= allowed, hosts - allowed
 
 

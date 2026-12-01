@@ -117,9 +117,9 @@ def _banned_hits(text):
 
 
 def test_no_banned_words(page):
-    from tools.sentinel_playbook.wording import visible_text
+    from tools.sentinel_playbook.wording import page_banned_hits, visible_text
 
-    assert _banned_hits(visible_text(page)) == []
+    assert page_banned_hits(visible_text(page)) == []
     # Text the page renders in the browser from data.
     for s in SOURCES:
         strings = [s.name, s.reason or "", s.no_lake_reason or ""]
@@ -129,6 +129,28 @@ def test_no_banned_words(page):
     rows = json.loads((PB / "compare.json").read_text(encoding="utf-8"))
     assert _banned_hits(" ".join(r["quote"] + " " + r["vendor"] + " " + r["topic"] for r in rows)) == []
     assert _banned_hits((PB / "ui.js").read_text(encoding="utf-8")) == []
+
+
+def test_banned_word_allowance_is_closed(page):
+    """The exempt strings are exact: the clone line and the catalog's own GitHub values. The same word anywhere else still fails."""
+    from tools.sentinel_playbook.guide_content import INSTALLER_CLONE
+    from tools.sentinel_playbook.wording import allowed_visible, page_banned_hits, visible_text
+
+    allowed = allowed_visible()
+    assert INSTALLER_CLONE.splitlines()[0] in allowed
+    assert all("github" in a.lower() or "iamabs3c" in a.lower() for a in allowed), allowed
+    vis = visible_text(page)
+    assert page_banned_hits(vis + " See our GitHub page.") == ["github"]
+    assert page_banned_hits(vis + " IamABS3C") == ["IamABS3C"]
+    assert page_banned_hits(vis + " this is unverified") == ["unverified"]
+
+
+def test_no_internal_names(page):
+    """Product code names, test environments and lab account names never reach the visible page."""
+    from tools.sentinel_playbook.wording import internal_hits, visible_text
+
+    assert internal_hits(visible_text(page)) == []
+    assert internal_hits("Run ASTRO Verdict") == ["ASTRO"] and internal_hits("the qa1 tenant") == []  # QA1 is matched as written
 
 
 def test_scope_switches_drive_the_page():

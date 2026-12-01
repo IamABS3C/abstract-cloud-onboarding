@@ -62,9 +62,11 @@ def test_snapshot_has_every_part(parts):
 
 def test_69_steps_carry_over(views):
     build, sources, content, discover = (_steps(views[v].body) for v in ("build", "sources", "content", "discover"))
-    # Foundation's own steps, its two alternatives, every route, the content steps and the discovery steps.
+    # Foundation's own steps and its two alternatives (19), the guided installer's 9 and the command line's 6 (Build: 34), every
+    # route, the content steps and the discovery steps.
     assert build + sources + content + discover >= 69, (build, sources, content, discover)
-    assert (build, sources, content, discover) == (19, 40, 6, 4)
+    assert (build, sources, content, discover) == (34, 40, 6, 4)
+    assert _steps(views["prove"].body) == 5  # the verification checklist every route ends at
     assert "foundation-s1" in views["build"].body and "register-s1" in views["build"].body and "loadfile-s1" in views["build"].body
 
 
@@ -79,7 +81,7 @@ def test_sources_has_the_eight_parts_in_order(views):
     body = views["sources"].body
     ids = re.findall(r'<section class="blk srcpart[^"]*" id="([a-z]+)"', body)
     assert ids == SOURCE_ORDER
-    assert [a for a, _ in views["sources"].toc] == SOURCE_ORDER
+    assert [a for a, _ in views["sources"].toc] == SOURCE_ORDER + ["sources-families", "sources-microsoft"]
     for i in SOURCE_ORDER:  # a colour-coded family header per part
         assert re.search(rf'id="{i}"[^>]*style="--c:var\(--[a-z]+\)"', body), i
 
@@ -156,9 +158,9 @@ def test_router_finds_the_view_of_a_section(page, views):
 
 
 def test_banned_wording_stays_out(page):
-    from tools.sentinel_playbook.wording import banned_hits, visible_text
+    from tools.sentinel_playbook.wording import page_banned_hits, visible_text
 
-    assert banned_hits(visible_text(page)) == []
+    assert page_banned_hits(visible_text(page)) == []
 
 
 def test_no_private_paths_or_repo_links(page, parts):
