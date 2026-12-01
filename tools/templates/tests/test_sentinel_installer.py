@@ -318,6 +318,14 @@ function Ctx($v) {{
 """
 
 
+def test_effective_values_keep_lists_as_lists(fake):
+    got = ps(fake, LAB_CONTEXT + """
+$v = @{ laneFamilies = @(); nativeVendors = @('okta') }
+$e = (Ctx $v).Effective
+""" + save("@{ empty = ($e['laneFamilies'] -is [array]); emptyCount = @($e['laneFamilies']).Count; one = ($e['nativeVendors'] -is [array]); lake = ($e['lakeCategories'] -is [array]); lakeCount = @($e['lakeCategories']).Count; estimate = (Get-DataflowEstimate -Effective $e -Lanes $lanes).Main }"))
+    assert got == {"empty": True, "emptyCount": 0, "one": True, "lake": True, "lakeCount": 0, "estimate": 2}
+
+
 def test_dataflow_estimate_matches_the_lab_deployment(fake):
     got = ps(fake, LAB_CONTEXT + save("Get-DataflowEstimate -Effective (Ctx $values).Effective -Lanes $lanes"))
     outputs = json.loads((FIXTURES / "deployment.json").read_text())["properties"]["outputs"]
@@ -339,6 +347,7 @@ $over = @(Get-Recommendation -Context $c)
     assert set(fresh) == {"lane-families-for-filled-tables", "asim-on", "lake-for-network", "family-only-lane"}
     fam = fresh["lane-families-for-filled-tables"]
     assert fam["Set"]["laneFamilies"] == ["csl", "syslog", "windows", "cloud", "endpoint", "saas"]
+    assert None not in fresh["family-only-lane"]["Set"]["laneFamilies"]
     assert "CommonSecurityLog" in fam["Reason"] and "instead of, not as well as" in fam["Reason"] and "{" not in fam["Reason"]
     assert fresh["asim-on"]["Set"] == {"enableAsim": True, "excludeAsimFromAbstractTable": True}
     assert fresh["lake-for-network"]["Set"] == {"lakeTableName": "AbstractLake_CL", "lakeCategories": ["network"]}

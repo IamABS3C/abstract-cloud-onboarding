@@ -391,10 +391,11 @@ function Get-AsimRouteCount {
 
 function Get-EffectiveValue {
     # The value a parameter takes: the chosen one, else the template default (an expression default has none here).
+    # The unary comma keeps a list a list: without it an empty list comes back as $null and a one-item list as its item.
     param($Parameters, [hashtable]$Values, [string]$Name)
-    if ($Values.ContainsKey($Name)) { return $Values[$Name] }
+    if ($Values.ContainsKey($Name)) { return , $Values[$Name] }
     foreach ($p in $Parameters) {
-        if ($p.Name -eq $Name -and $p.HasDefault -and -not $p.DefaultIsExpression) { return $p.Default }
+        if ($p.Name -eq $Name -and $p.HasDefault -and -not $p.DefaultIsExpression) { return , $p.Default }
     }
     return $null
 }
@@ -1244,7 +1245,7 @@ function Invoke-Choose {
     if (-not $State.Level) {
         if ($State.Answers -and $State.Answers['level']) { $State.Level = [string]$State.Answers['level'] }
         elseif ($script:Interactive) {
-            $levels = @('Quick: three questions, recommended values', 'Standard: the main choices', 'Advanced: every parameter of the template')
+            $levels = @('Quick: three questions; everything else as last deployed, or the template default', 'Standard: the main choices', 'Advanced: every parameter of the template')
             $State.Level = @('Quick', 'Standard', 'Advanced')[(Read-Menu -Question 'How much do you want to choose?' -Options $levels -Default 1 -Name 'level')]
         }
         else { $State.Level = 'Quick' }
