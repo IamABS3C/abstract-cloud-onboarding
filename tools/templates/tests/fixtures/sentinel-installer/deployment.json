@@ -1,0 +1,443 @@
+{
+  "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.Resources/deployments/azure-destination-sentinel-solution",
+  "name": "azure-destination-sentinel-solution",
+  "resourceGroup": "abstract-sentinel-rg",
+  "properties": {
+    "provisioningState": "Succeeded",
+    "timestamp": "2026-12-01T04:37:31.213046+00:00",
+    "templateHash": "5275145010470742127",
+    "correlationId": "00000000-0000-0000-0000-000000000002",
+    "parameters": {
+      "abstractApiKey": {
+        "type": "SecureString"
+      },
+      "abstractBaseUrl": {
+        "type": "String",
+        "value": "https://api.abstractsecurity.app"
+      },
+      "abstractVendorAccountId": {
+        "type": "String",
+        "value": ""
+      },
+      "asimSchemas": {
+        "type": "Array",
+        "value": [
+          "*"
+        ]
+      },
+      "createWorkspace": {
+        "type": "Bool",
+        "value": true
+      },
+      "customTablePlan": {
+        "type": "String",
+        "value": "Keep"
+      },
+      "customTableRetentionDays": {
+        "type": "Int",
+        "value": 0
+      },
+      "dataCollectionEndpointName": {
+        "type": "String",
+        "value": "abstract-dce"
+      },
+      "dataCollectionRuleName": {
+        "type": "String",
+        "value": "abstract-dcr"
+      },
+      "deployAnalyticsRules": {
+        "type": "Bool",
+        "value": true
+      },
+      "deployAutomationRules": {
+        "type": "Bool",
+        "value": true
+      },
+      "deployContent": {
+        "type": "Bool",
+        "value": true
+      },
+      "deployDataConnectors": {
+        "type": "Bool",
+        "value": true
+      },
+      "deployDataPlane": {
+        "type": "Bool",
+        "value": true
+      },
+      "deployDiscovery": {
+        "type": "Bool",
+        "value": false
+      },
+      "deployDiscoveryWorkbook": {
+        "type": "Bool",
+        "value": true
+      },
+      "deployHuntingQueries": {
+        "type": "Bool",
+        "value": true
+      },
+      "deployParsers": {
+        "type": "Bool",
+        "value": true
+      },
+      "deployPlaybookAutomationRules": {
+        "type": "Bool",
+        "value": true
+      },
+      "deployPlaybooks": {
+        "type": "Bool",
+        "value": true
+      },
+      "deployWorkbooks": {
+        "type": "Bool",
+        "value": true
+      },
+      "discoveryAbstractSasUrl": {
+        "type": "SecureString"
+      },
+      "discoveryAssignSubscriptionReader": {
+        "type": "Bool",
+        "value": true
+      },
+      "discoveryDays": {
+        "type": "Int",
+        "value": 30
+      },
+      "discoveryDeployWorkbook": {
+        "type": "Bool",
+        "value": true
+      },
+      "discoveryDeviceDays": {
+        "type": "Int",
+        "value": 1
+      },
+      "discoveryGrantDeployerBlobRead": {
+        "type": "Bool",
+        "value": true
+      },
+      "discoveryProfileTopTables": {
+        "type": "Int",
+        "value": 15
+      },
+      "discoveryRbacWaitMinutes": {
+        "type": "Int",
+        "value": 20
+      },
+      "discoverySendToAbstract": {
+        "type": "Bool",
+        "value": false
+      },
+      "discoverySkipContentQueryText": {
+        "type": "Bool",
+        "value": false
+      },
+      "discoverySkipRuleQueryText": {
+        "type": "Bool",
+        "value": false
+      },
+      "discoveryStorageAccountName": {
+        "type": "String",
+        "value": ""
+      },
+      "enableAsim": {
+        "type": "Bool",
+        "value": true
+      },
+      "enableAutomationRules": {
+        "type": "Bool",
+        "value": false
+      },
+      "enableDcrErrorLogs": {
+        "type": "Bool",
+        "value": true
+      },
+      "enabledAnalyticsRules": {
+        "type": "Array",
+        "value": [
+          "finding",
+          "high-or-critical",
+          "repeated-auth-failures",
+          "data-stopped",
+          "new-source",
+          "ingestion-errors"
+        ]
+      },
+      "excludeAsimFromAbstractTable": {
+        "type": "Bool",
+        "value": true
+      },
+      "excludeNativeVendorsFromAsim": {
+        "type": "Bool",
+        "value": true
+      },
+      "existingWorkspaceLocation": {
+        "type": "String",
+        "value": ""
+      },
+      "grantPlaybookResponder": {
+        "type": "Bool",
+        "value": true
+      },
+      "grantPlaybookRoles": {
+        "type": "Bool",
+        "value": true
+      },
+      "grantPlaybookSecretsUser": {
+        "type": "Bool",
+        "value": true
+      },
+      "keyVaultMode": {
+        "type": "String",
+        "value": "None"
+      },
+      "keyVaultName": {
+        "type": "String",
+        "value": ""
+      },
+      "keyVaultNameSuffix": {
+        "type": "String",
+        "value": ""
+      },
+      "keyVaultSecretName": {
+        "type": "String",
+        "value": "abstract-api-key"
+      },
+      "keyVaultSecretUri": {
+        "type": "String",
+        "value": ""
+      },
+      "lakeCategories": {
+        "type": "Array",
+        "value": [
+          "network"
+        ]
+      },
+      "lakeRetentionDays": {
+        "type": "Int",
+        "value": 365
+      },
+      "lakeTableName": {
+        "type": "String",
+        "value": "AbstractLake_CL"
+      },
+      "laneFamilies": {
+        "type": "Array",
+        "value": [
+          "csl",
+          "syslog",
+          "windows",
+          "cloud",
+          "endpoint",
+          "saas"
+        ]
+      },
+      "location": {
+        "type": "String",
+        "value": "eastus"
+      },
+      "lookbackHours": {
+        "type": "Int",
+        "value": 24
+      },
+      "matchLaneKey": {
+        "type": "Bool",
+        "value": false
+      },
+      "nativeVendors": {
+        "type": "Array",
+        "value": [
+          "okta",
+          "crowdstrike-hosts",
+          "csl-cef",
+          "csl-acs",
+          "syslog",
+          "aws-cloudtrail",
+          "asim-alert",
+          "asim-dhcp",
+          "asim-user-management",
+          "windows-securityevent",
+          "crowdstrike-fdr",
+          "aws-vpcflow",
+          "zscaler-nss-web",
+          "syslog-appliances",
+          "cisco-umbrella"
+        ]
+      },
+      "oktaDomain": {
+        "type": "String",
+        "value": "example.okta.com"
+      },
+      "principalId": {
+        "type": "String",
+        "value": "00000000-0000-0000-0000-000000000003"
+      },
+      "tags": {
+        "type": "Object",
+        "value": {}
+      },
+      "workspaceName": {
+        "type": "String",
+        "value": ""
+      },
+      "workspaceRetentionDays": {
+        "type": "Int",
+        "value": 90
+      }
+    },
+    "outputs": {
+      "abstractApiKeySecretUri": {
+        "type": "String",
+        "value": ""
+      },
+      "abstractDestination": {
+        "type": "Object",
+        "value": {
+          "data_collection_endpoint": "https://abstract-dce-0000.eastus-1.ingest.monitor.azure.com",
+          "data_collection_rule_id": "dcr-00000000000000000000000000000001",
+          "log_stream_name": "Custom-AbstractEventLogs_CL",
+          "tenant_id": "00000000-0000-0000-0000-000000000004"
+        }
+      },
+      "contentTemplateCount": {
+        "type": "Int",
+        "value": 17
+      },
+      "dataCollectionEndpointUrl": {
+        "type": "String",
+        "value": "https://abstract-dce-0000.eastus-1.ingest.monitor.azure.com"
+      },
+      "dataCollectionRuleImmutableId": {
+        "type": "String",
+        "value": "dcr-00000000000000000000000000000001"
+      },
+      "dataFlowCount": {
+        "type": "Int",
+        "value": 13
+      },
+      "discoveryReportBlobUrl": {
+        "type": "String",
+        "value": ""
+      },
+      "laneDataCollectionRules": {
+        "type": "Array",
+        "value": [
+          {
+            "dataFlowCount": 3,
+            "data_collection_endpoint": "https://abstract-dce-0000.eastus-1.ingest.monitor.azure.com",
+            "data_collection_rule_id": "dcr-00000000000000000000000000000002",
+            "data_collection_rule_name": "abstract-dcr-csl",
+            "family": "csl",
+            "log_stream_name": "Custom-AbstractEventLogs_CL",
+            "outputStreams": [
+              "Microsoft-CommonSecurityLog",
+              "Microsoft-CommonSecurityLog",
+              "Microsoft-CommonSecurityLog"
+            ],
+            "tenant_id": "00000000-0000-0000-0000-000000000004"
+          },
+          {
+            "dataFlowCount": 2,
+            "data_collection_endpoint": "https://abstract-dce-0000.eastus-1.ingest.monitor.azure.com",
+            "data_collection_rule_id": "dcr-00000000000000000000000000000003",
+            "data_collection_rule_name": "abstract-dcr-syslog",
+            "family": "syslog",
+            "log_stream_name": "Custom-AbstractEventLogs_CL",
+            "outputStreams": [
+              "Microsoft-Syslog",
+              "Microsoft-Syslog"
+            ],
+            "tenant_id": "00000000-0000-0000-0000-000000000004"
+          },
+          {
+            "dataFlowCount": 1,
+            "data_collection_endpoint": "https://abstract-dce-0000.eastus-1.ingest.monitor.azure.com",
+            "data_collection_rule_id": "dcr-00000000000000000000000000000004",
+            "data_collection_rule_name": "abstract-dcr-windows",
+            "family": "windows",
+            "log_stream_name": "Custom-AbstractEventLogs_CL",
+            "outputStreams": [
+              "Microsoft-SecurityEvent"
+            ],
+            "tenant_id": "00000000-0000-0000-0000-000000000004"
+          },
+          {
+            "dataFlowCount": 2,
+            "data_collection_endpoint": "https://abstract-dce-0000.eastus-1.ingest.monitor.azure.com",
+            "data_collection_rule_id": "dcr-00000000000000000000000000000005",
+            "data_collection_rule_name": "abstract-dcr-cloud",
+            "family": "cloud",
+            "log_stream_name": "Custom-AbstractEventLogs_CL",
+            "outputStreams": [
+              "Microsoft-AWSCloudTrail",
+              "Microsoft-AWSVPCFlow"
+            ],
+            "tenant_id": "00000000-0000-0000-0000-000000000004"
+          },
+          {
+            "dataFlowCount": 10,
+            "data_collection_endpoint": "https://abstract-dce-0000.eastus-1.ingest.monitor.azure.com",
+            "data_collection_rule_id": "dcr-00000000000000000000000000000006",
+            "data_collection_rule_name": "abstract-dcr-endpoint",
+            "family": "endpoint",
+            "log_stream_name": "Custom-AbstractEventLogs_CL",
+            "outputStreams": [
+              "Custom-CrowdStrikeHostsV2_CL",
+              "Microsoft-ASimAuditEventLogs",
+              "Microsoft-ASimFileEventLogs",
+              "Microsoft-ASimNetworkSessionLogs",
+              "Microsoft-ASimProcessEventLogs",
+              "Microsoft-ASimAuthenticationEventLogs",
+              "Microsoft-ASimDnsActivityLogs",
+              "Microsoft-ASimRegistryEventLogs",
+              "Microsoft-ASimUserManagementActivityLogs",
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "tenant_id": "00000000-0000-0000-0000-000000000004"
+          },
+          {
+            "dataFlowCount": 4,
+            "data_collection_endpoint": "https://abstract-dce-0000.eastus-1.ingest.monitor.azure.com",
+            "data_collection_rule_id": "dcr-00000000000000000000000000000007",
+            "data_collection_rule_name": "abstract-dcr-saas",
+            "family": "saas",
+            "log_stream_name": "Custom-AbstractEventLogs_CL",
+            "outputStreams": [
+              "Custom-OktaV2_CL",
+              "Custom-CiscoUmbrellaWebTraffic_CL",
+              "Custom-CiscoUmbrellaDNS_CL",
+              "Custom-CiscoUmbrellaCloudFirewall_CL"
+            ],
+            "tenant_id": "00000000-0000-0000-0000-000000000004"
+          }
+        ]
+      },
+      "logStreamName": {
+        "type": "String",
+        "value": "Custom-AbstractEventLogs_CL"
+      },
+      "nativeVendorTables": {
+        "type": "Array",
+        "value": [
+          "OktaV2_CL",
+          "CrowdStrikeHostsV2_CL",
+          "CiscoUmbrellaWebTraffic_CL",
+          "CiscoUmbrellaDNS_CL",
+          "CiscoUmbrellaCloudFirewall_CL"
+        ]
+      },
+      "rbacAssigned": {
+        "type": "Bool",
+        "value": true
+      },
+      "workspaceName": {
+        "type": "String",
+        "value": "abstract-sentinel-lab-ws"
+      },
+      "workspaceResourceId": {
+        "type": "String",
+        "value": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-lab-ws"
+      }
+    }
+  }
+}

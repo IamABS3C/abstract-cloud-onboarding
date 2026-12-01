@@ -1,0 +1,34 @@
+{
+  "value": [
+    {
+      "name": "d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-lab-ws/providers/Microsoft.SecurityInsights/AutomationRules/d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f",
+      "properties": {
+        "displayName": "Abstract - Tag & prioritize Abstract-originated incidents",
+        "triggeringLogic": {
+          "isEnabled": false
+        }
+      }
+    },
+    {
+      "name": "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-lab-ws/providers/Microsoft.SecurityInsights/AutomationRules/f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091",
+      "properties": {
+        "displayName": "Abstract - Tune at source on closed Abstract incidents",
+        "triggeringLogic": {
+          "isEnabled": false
+        }
+      }
+    },
+    {
+      "name": "e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-lab-ws/providers/Microsoft.SecurityInsights/AutomationRules/e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80",
+      "properties": {
+        "displayName": "Abstract - Run ASTRO Verdict on Abstract incidents",
+        "triggeringLogic": {
+          "isEnabled": false
+        }
+      }
+    }
+  ]
+}

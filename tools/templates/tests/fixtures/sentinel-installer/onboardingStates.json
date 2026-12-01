@@ -1,0 +1,11 @@
+{
+  "value": [
+    {
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-lab-ws/providers/Microsoft.SecurityInsights/onboardingStates/default",
+      "name": "default",
+      "properties": {},
+      "systemData": {},
+      "type": "Microsoft.SecurityInsights/onboardingStates"
+    }
+  ]
+}
