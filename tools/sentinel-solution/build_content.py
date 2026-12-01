@@ -36,7 +36,7 @@ PRICES = REPO / "tools" / "sentinel_playbook" / "prices.json"
 
 PACKAGE_ID = "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"        # same package id as the content pack: this supersedes it
 SOLUTION_ID = "abstractsecurity.abstract-security-sentinel"
-VERSION = "4.1.0"
+VERSION = "4.1.1"
 NAME = "Abstract Security for Microsoft Sentinel"
 NS = uuid.UUID("6f0b6b8e-5d2a-4c1e-9a55-2f0c5e1b7a10")      # namespace for the new content ids
 DISCOVERY_WB_ID = str(uuid.uuid5(NS, "workbook/sentinel-discovery"))
@@ -190,6 +190,34 @@ def place_playbook(template):
     template["resources"] = fix(template["resources"])
     template["parameters"]["location"] = {"type": "string", "metadata": {"description": "Region of the playbook's Logic App and API connection."}}
     return template
+
+
+# Custom details are alert properties. Microsoft's Incident resource carries none (IncidentAdditionalData has alertProductNames,
+# alertsCount, bookmarksCount, commentsCount, providerIncidentUrl and tactics only:
+# https://learn.microsoft.com/rest/api/securityinsights/incidents/get), so the pack's playbooks, which read
+# additionalData.customDetails on the incident, always took their "not found" branch. The incident trigger carries each
+# alert's custom details as a JSON string under Alerts[n].properties.additionalData['Custom Details'], one array of values
+# per key, which is how Microsoft's own incident-trigger playbooks read them (Azure/Azure-Sentinel @045d23ee,
+# Solutions/Vectra XDR/Playbooks/VectraAddTagToEntity/azuredeploy.json). The playbooks read the first alert's first value.
+INCIDENT_DETAIL = re.compile(r"triggerBody\(\)\?\['object'\]\?\['properties'\]\?\['additionalData'\]\?\['customDetails'\]\?\['(\w+)'\]")
+ALERT_DETAIL = ("first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))"
+                "?['properties']?['additionalData']?['Custom Details'], '{{}}')))?['{0}'], createArray('')))")
+
+# Custom details the pack's rules lack that a playbook reads: Tune at source builds its filter from SrcIpAddr, a column
+# both rules already project (and map to the IP entity). The Finding rule has no source address (DvcIpAddr is the device).
+RULE_DETAILS = {"c0543ccb-b53d-5e56-917f-9210def2c413": {"SrcIpAddr": "SrcIpAddr"},
+                "7918c399-841e-5466-ade1-8dc5ac08a6c5": {"SrcIpAddr": "SrcIpAddr"}}
+
+
+def alert_custom_details(obj):
+    """A playbook with every incident-level custom-detail read turned into a read of the first alert's custom details."""
+    if isinstance(obj, dict):
+        return {k: alert_custom_details(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [alert_custom_details(v) for v in obj]
+    if isinstance(obj, str):
+        return INCIDENT_DETAIL.sub(lambda m: ALERT_DETAIL.format(m.group(1)), obj)
+    return obj
 
 
 def walk(obj):
@@ -368,7 +396,11 @@ def build():
             if kind == "Parser":
                 r["properties"]["query"] = PARSER_QUERY
             if name == "Abstract_DailyValueSummary":
-                r["properties"]["query"] = read_parser(r["properties"]["query"])
+                # The pack counted insights from AbstractInsights_CL, a table only the separate Insights API poller
+                # (tools/sentinel-ccf pull) creates; this solution counts the findings its asim-alert lane writes instead.
+                r["properties"]["query"] = (HERE / "content" / "hunting" / "daily-value-summary.kql").read_text()
+                r["properties"]["tags"] = [{"name": "description", "value": "Per-day rollup: raw represented vs ingested, aggregation "
+                                            "ratio, GB, Abstract findings from the asim-alert lane (all and High), and incidents."}]
             live = copy.deepcopy(r)
             add_item(kind, cid, p["displayName"], [live], f"{kind}-{cid}", pid,
                      f"[parameters('{SWITCH[kind]}')]", [copy.deepcopy(r), metadata(kind, cid, pid, f"{kind}-{cid}")])
@@ -376,8 +408,7 @@ def build():
             cid = r["name"].split("/")[-1].rstrip("')]")
             live = copy.deepcopy(r)
             live["properties"]["query"] = native_expr(RULE_VARS[cid])
-            if "AbstractInsightId" in live["properties"].get("customDetails", {}):
-                pass
+            live["properties"]["customDetails"] = {**live["properties"].get("customDetails", {}), **RULE_DETAILS.get(cid, {})}
             pid = (f"[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'),"
                    f" 'Microsoft.SecurityInsights', '{cid}')]")
             tmpl = {"type": "Microsoft.SecurityInsights/AlertRuleTemplates", "name": cid,
@@ -398,7 +429,7 @@ def build():
             cid = meta["properties"]["contentId"]
             r = copy.deepcopy(r)
             p = r["properties"]
-            p["template"] = place_playbook(p["template"])
+            p["template"] = alert_custom_details(place_playbook(p["template"]))
             p["parameters"]["location"] = {"value": "[parameters('location')]"}
             # The pack points its playbooks at the secret it stored, or at keyVaultSecretUri; main.bicep makes that choice
             # for the solution and passes the result in as keyVaultSecretUri.

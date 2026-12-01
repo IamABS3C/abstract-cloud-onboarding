@@ -413,7 +413,7 @@ $md = Get-SummaryText -Settings $s -Checks @([pscustomobject]@{{ Check = 'DCRLog
                              "streamName": "Custom-AbstractEventLogs_CL", "dataFlowCount": 13}
     assert [r["family"] for r in s["laneFamilyRules"]] == ["csl", "syslog", "windows", "cloud", "endpoint", "saas"]
     assert all(r["immutableId"].startswith("dcr-") and r["name"] == "abstract-dcr-" + r["family"] for r in s["laneFamilyRules"])
-    assert s["template"]["contentVersion"] == "4.1.0" and s["template"]["templateHash"] == ARM["metadata"]["_generator"]["templateHash"]
+    assert s["template"]["contentVersion"] == "4.1.1" and s["template"]["templateHash"] == ARM["metadata"]["_generator"]["templateHash"]
     assert s["workspace"]["resourceId"].endswith("/abstract-sentinel-lab-ws")
     assert not {"clientSecret", "client_secret", "abstractApiKey"} & set(s)
     assert "abstract-dcr-endpoint" in got["md"] and "DCRLogErrors: pass" in got["md"]
