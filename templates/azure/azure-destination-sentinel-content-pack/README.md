@@ -2,9 +2,12 @@
 
 <!-- Generated from template.yml by `python -m tools.templates generate`. Do not edit. -->
 
+> [!WARNING]
+> Not for customers. This is the build input for the solution's content, and it installs an older version of the same content package. Deploy Abstract Security for Microsoft Sentinel (azure-destination-sentinel-solution) instead.
+
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/docs/brand/abstract-logo-white.svg"><img src="https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/docs/brand/abstract-logo-black.svg" alt="Abstract Security" height="40"></picture>
 
-A self-contained approximation of the Abstract Microsoft Sentinel solution that installs connector tiles, an ASIM parser function, analytics and automation rules, hunting queries, workbooks and playbooks into an existing Sentinel workspace. Sufficient for a lab or private install; not a substitute for the certified Content Hub package.
+The build input for the content of the Abstract Microsoft Sentinel solution (tools/sentinel-solution/build_content.py reads it). It holds connector tiles, an ASIM parser function, analytics and automation rules, hunting queries, workbooks and playbooks. Not for customers; the solution installs a newer version of the same content package.
 
 **Cloud:** azure · **Role:** destination · **Scope:** resource-group
 
@@ -14,25 +17,11 @@ Editable source: [diagram.drawio](diagram.drawio)
 
 ## When to use
 
-A lab or private install of the Abstract Sentinel content.
+Building the solution's content (tools/sentinel-solution/build_content.py). Never deployed by a customer.
 
-**Not for:** An official Content Hub or marketplace listing, which needs Microsoft's packaging and validation tooling run against the source.
+**Not for:** Any customer workspace. Deploy Abstract Security for Microsoft Sentinel (azure-destination-sentinel-solution) instead.
 
 Not sure this is the right one, or what to deploy before it? Answer a few questions in [the setup guide](https://github.com/IamABS3C/abstract-cloud-templates/blob/main/docs/azure/GUIDE.md).
-
-## Deploy
-
-[![Deploy to Azure](https://aka.ms/deploytoazurebutton)](https://portal.azure.com/#create/Microsoft.Template/uri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-content-pack%2Fazuredeploy.json/createUIDefinitionUri/https%3A%2F%2Fraw.githubusercontent.com%2FIamABS3C%2Fabstract-cloud-templates%2Fmain%2Ftemplates%2Fazure%2Fazure-destination-sentinel-content-pack%2FcreateUiDefinition.json)
-
-Or from a shell, in this folder:
-
-```bash
-az group create -n RESOURCE_GROUP -l LOCATION   # skip if it exists
-./deploy.sh RESOURCE_GROUP
-./deploy.sh RESOURCE_GROUP --yes
-```
-
-`./deploy.sh RESOURCE_GROUP` previews the change with what-if and changes nothing; adding `--yes` deploys. Add `--parameters NAME=VALUE` after the scope to override a parameter.
 
 ## Prerequisites
 

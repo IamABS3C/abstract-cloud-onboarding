@@ -87,7 +87,9 @@ def _step(n: int, s: dict, templates: dict[str, Template], refs: dict[str, dict]
     elif ids:
         out += ["   Templates, one per source:", ""] + [f"   - {_template_link(templates[i])}" for i in ids] + [""]
     if s.get("set"):
-        out += ["   Set: " + ", ".join(f"`{k}` = `{v}`" for k, v in s["set"].items()), ""]
+        # A bool as the template takes it (false), never Python's False.
+        out += ["   Set: " + ", ".join(f"`{k}` = `{str(v).lower() if isinstance(v, bool) else v}`"
+                                     for k, v in s["set"].items()), ""]
     if s.get("commands"):
         out += ["   ```bash", *(f"   {line}" for line in s["commands"].strip().splitlines()), "   ```", ""]
     if s.get("abstract"):

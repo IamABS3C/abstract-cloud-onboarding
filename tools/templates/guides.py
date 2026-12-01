@@ -135,6 +135,8 @@ def problems(guide: dict, templates: dict, refs: dict[str, dict] | None = None) 
                 if t is None:
                     out.append(f"{where}: unknown template {tid}")
                     continue
+                if t.raw.get("not_for_customers"):
+                    out.append(f"{where}: {tid} is not for customers (not_for_customers), so no plan may deploy it")
                 params = {p["name"]: p for p in t.raw["parameters"]}
                 for name, value in (s.get("set") or {}).items():
                     if name not in params:
@@ -146,6 +148,8 @@ def problems(guide: dict, templates: dict, refs: dict[str, dict] | None = None) 
         for a in guide.get(key, []):
             if a["template"] not in templates:
                 out.append(f"{key}: unknown template {a['template']}")
+            elif templates[a["template"]].raw.get("not_for_customers"):
+                out.append(f"{key}: {a['template']} is not for customers (not_for_customers), so no guide may list it")
     planned = {tid for plan in guide.get("plans", []) for s in resolve(guide, plan) for tid in step_templates(s)}
     planned |= {tid for s in [*guide.get("before", []), *guide.get("after", [])] for tid in step_templates(s)}
     for a in guide.get("not_collected", []):
@@ -163,4 +167,6 @@ def unreached(guides_by_cloud: dict[str, dict], templates: dict) -> list[str]:
                 used |= set(step_templates(s))
         used |= {a["template"] for a in g.get("advanced", [])}
         used |= {a["template"] for a in g.get("not_collected", [])}
+    # A build input kept out of every guide on purpose (not_for_customers) is not an orphan.
+    used |= {tid for tid, t in templates.items() if t.raw.get("not_for_customers")}
     return sorted(set(templates) - used)

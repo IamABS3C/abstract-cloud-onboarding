@@ -61,6 +61,8 @@
     "cleanup_note": {"type": "string", "minLength": 10},
     "not_kept_by_abstract": {"type": "string", "minLength": 10,
                              "description": "Set when Abstract does not keep what this template sends: the README and the tutorial open with it as a warning, the guide lists it and never plans it, and the tutorial has no Connect Abstract step."},
+    "not_for_customers": {"type": "string", "minLength": 10,
+                          "description": "Set when the template is kept in the repository as a build input and must never be offered to a customer: the README opens with it as a warning and has no Deploy section, no Deploy to Azure link is published for it, and no guide plan may use it (guides.problems)."},
     "site_guide": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*(#[a-z0-9-]+)?$",
                    "description": "A folder under docs/public holding a built customer guide (index.html) for this template, optionally with #tab: the README links its GitHub Pages URL, and generate refuses a folder with no index.html."},
     "abstract_requires": {"type": "string", "minLength": 10,

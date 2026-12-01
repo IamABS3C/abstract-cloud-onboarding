@@ -264,7 +264,10 @@ STANDALONE = [
      "pitch": "The data plane, plus a deployment script that creates the Abstract app and stores its secret in Key Vault.",
      "kind": "arm", "template": APP_BY_SCRIPT, "steps": [DP_WORKSPACE, ABS_INGESTION, ABS_ASIM, ABS_APP],
      "next": NEXT_CONNECT},
-    {"id": "content-pack", "label": "Content pack",
+    # Not for customers: the build input of the solution's content (tools/sentinel-solution/build_content.py). It installs
+    # the same content package id at an older version with older rules, so the builder never offers it ("public": False,
+    # honoured by export.dashboard_data); forms.py still generates its form, and the tests still build the route.
+    {"id": "content-pack", "label": "Content pack", "public": False,
      "pitch": "The Abstract connector tiles, parser, rules, workbooks and playbooks, into a workspace that already runs "
               "Microsoft Sentinel.",
      "kind": "arm", "template": CONTENT_PACK, "steps": [CP_WORKSPACE, CP_PLAYBOOKS], "next": []},
@@ -282,6 +285,7 @@ STANDALONE = [
      "next": [{"label": "The steps", "href": "#automate-api"}, {"label": "Send a test event", "href": "#automate-api-test"}]},
 ]
 
+# A route with "public": False is built and tested like any other, but dashboard_data() leaves it out of the guide.
 ROUTES = [
     *[{"id": m["id"], "group": "solution", "label": m["label"], "pitch": m["pitch"],
        "recommended": m.get("recommended", False), "kind": "arm", "template": SOLUTION, "fixed": m["fixed"],

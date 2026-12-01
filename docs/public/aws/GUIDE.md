@@ -1193,7 +1193,7 @@ Several sources in the same account and Region? Choose the last answer.
 
    Template: [Shared S3 bucket to Abstract: one queue per source](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-existing-bucket-queues)
 
-   Set: `routing_mode` = `direct`, `manage_bucket_notification` = `False`
+   Set: `routing_mode` = `direct`, `manage_bucket_notification` = `false`
 
    ```bash
    terraform apply
@@ -1285,7 +1285,7 @@ Several sources in the same account and Region? Choose the last answer.
 
    Template: [Shared S3 bucket to Abstract: one queue per source](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-existing-bucket-queues)
 
-   Set: `routing_mode` = `sns`, `manage_bucket_notification` = `False`
+   Set: `routing_mode` = `sns`, `manage_bucket_notification` = `false`
 
    ```bash
    terraform apply
@@ -1378,7 +1378,7 @@ Several sources in the same account and Region? Choose the last answer.
 
    Template: [Shared S3 bucket to Abstract: one queue per source](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/aws/aws-source-existing-bucket-queues)
 
-   Set: `routing_mode` = `eventbridge`, `manage_bucket_notification` = `False`
+   Set: `routing_mode` = `eventbridge`, `manage_bucket_notification` = `false`
 
    ```bash
    terraform apply

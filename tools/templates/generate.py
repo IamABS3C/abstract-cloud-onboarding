@@ -153,6 +153,8 @@ README_LOGO = (f'<picture><source media="(prefers-color-scheme: dark)" srcset="{
 def _readme(t: Template) -> str:
     r = t.raw
     out = [f"# {t.title}", "", BANNER, ""]
+    if r.get("not_for_customers"):
+        out += ["> [!WARNING]", f"> {_cell(r['not_for_customers'])}", ""]
     if r.get("not_kept_by_abstract"):
         out += ["> [!WARNING]", f"> {_cell(r['not_kept_by_abstract'])}", ""]
     if r.get("abstract_requires"):
@@ -186,35 +188,9 @@ def _readme(t: Template) -> str:
         owner, repo = links.MIRROR.split("/")
         out += [f"**Step by step, with a screenshot of every screen:** [the setup guide for this template]"
                 f"(https://{owner.lower()}.github.io/{repo}/{folder}/{'#' + tab if tab else ''}).", ""]
-    out += ["## Deploy", ""]
-    # A tenant-scope deployment from a plain template-URI portal button is unproven (spec footnote
-    # dagger), so at tenant scope the button appears only with a declared portal form.
-    button = False
-    if (azure := links.azure_button(t)) is not None:
-        out += [f"[![Deploy to Azure](https://aka.ms/deploytoazurebutton)]({azure})", ""]
-        button = True
-    if (launch := links.launch_stack_url(t)) is not None:
-        out += [f"[![Launch Stack]({links.LAUNCH_BADGE})]({launch})", "",
-                f"Opens the CloudFormation console in {links.LAUNCH['region']}. For another Region, change "
-                f"`{links.LAUNCH['region']}` in both places in the link, or use the Region picker in the onboarding app.", ""]
-        button = True
-    if "cloud-shell" in t.formats:
-        out += [f"[![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)]({links.cloud_shell(t)})", ""]
-        button = True
-    if "script" in t.formats and t.cloud == "azure" and r["scope"] in AZURE_SCOPE_ARGS:
-        # The live test (2026-10-25) found `./deploy.sh` alone fails on the missing scope argument, and nothing said
-        # that it only previews, or that a resource group must exist first.
-        args = AZURE_SCOPE_ARGS[r["scope"]]
-        cmds = (["az group create -n RESOURCE_GROUP -l LOCATION   # skip if it exists"] if r["scope"] == "resource-group" else [])
-        out += [f"{'Or from' if button else 'From'} a shell, in this folder:", "", "```bash", *cmds, f"./deploy.sh {args}",
-                f"./deploy.sh {args} --yes", "```", "",
-                f"`./deploy.sh {args}` previews the change with what-if and changes nothing; adding `--yes` deploys. "
-                "Add `--parameters NAME=VALUE` after the scope to override a parameter.", ""]
-    elif "script" in t.formats:
-        out += [f"{'Or from' if button else 'From'} a shell, in this folder:", "", "```bash", "./deploy.sh", "```", ""]
-        if t.cloud == "gcp":
-            out += ["In Cloud Shell, create `backend.tf` first (TUTORIAL.md, the Terraform section, step 1): the session's "
-                    "files, Terraform state included, are deleted when it ends, so `./deploy.sh` stops there without it.", ""]
+    if not r.get("not_for_customers"):
+        # A build input (not_for_customers) gets no Deploy section: no button and no deploy.sh command.
+        out += _deploy_section(t)
     if r.get("prerequisites"):
         out += ["## Prerequisites", ""] + [f"- {_cell(x)}" for x in r["prerequisites"]] + [""]
     if r.get("cost"):
@@ -251,6 +227,42 @@ def _readme(t: Template) -> str:
     if r.get("references"):
         out += ["", "## Google documentation", "", *_doc_list(t)]
     return "\n".join(out) + "\n"
+
+
+def _deploy_section(t: Template) -> list[str]:
+    """The Deploy section: the buttons the template has, then its deploy.sh commands."""
+    r = t.raw
+    out: list[str] = []
+    out += ["## Deploy", ""]
+    # A tenant-scope deployment from a plain template-URI portal button is unproven (spec footnote
+    # dagger), so at tenant scope the button appears only with a declared portal form.
+    button = False
+    if (azure := links.azure_button(t)) is not None:
+        out += [f"[![Deploy to Azure](https://aka.ms/deploytoazurebutton)]({azure})", ""]
+        button = True
+    if (launch := links.launch_stack_url(t)) is not None:
+        out += [f"[![Launch Stack]({links.LAUNCH_BADGE})]({launch})", "",
+                f"Opens the CloudFormation console in {links.LAUNCH['region']}. For another Region, change "
+                f"`{links.LAUNCH['region']}` in both places in the link, or use the Region picker in the onboarding app.", ""]
+        button = True
+    if "cloud-shell" in t.formats:
+        out += [f"[![Open in Cloud Shell](https://gstatic.com/cloudssh/images/open-btn.svg)]({links.cloud_shell(t)})", ""]
+        button = True
+    if "script" in t.formats and t.cloud == "azure" and r["scope"] in AZURE_SCOPE_ARGS:
+        # The live test (2026-10-25) found `./deploy.sh` alone fails on the missing scope argument, and nothing said
+        # that it only previews, or that a resource group must exist first.
+        args = AZURE_SCOPE_ARGS[r["scope"]]
+        cmds = (["az group create -n RESOURCE_GROUP -l LOCATION   # skip if it exists"] if r["scope"] == "resource-group" else [])
+        out += [f"{'Or from' if button else 'From'} a shell, in this folder:", "", "```bash", *cmds, f"./deploy.sh {args}",
+                f"./deploy.sh {args} --yes", "```", "",
+                f"`./deploy.sh {args}` previews the change with what-if and changes nothing; adding `--yes` deploys. "
+                "Add `--parameters NAME=VALUE` after the scope to override a parameter.", ""]
+    elif "script" in t.formats:
+        out += [f"{'Or from' if button else 'From'} a shell, in this folder:", "", "```bash", "./deploy.sh", "```", ""]
+        if t.cloud == "gcp":
+            out += ["In Cloud Shell, create `backend.tf` first (TUTORIAL.md, the Terraform section, step 1): the session's "
+                    "files, Terraform state included, are deleted when it ends, so `./deploy.sh` stops there without it.", ""]
+    return out
 
 
 def _doc_list(t: Template) -> list[str]:

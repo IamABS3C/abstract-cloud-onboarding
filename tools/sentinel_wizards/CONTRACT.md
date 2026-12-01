@@ -90,6 +90,8 @@ superlatives, no percentages or savings claims.
 ```
 
 Rules every consumer relies on:
+- `routes` lists only public routes. A route marked `"public": False` in `routes.py` (today `content-pack`, the build
+  input of the solution's content and not for customers) is still built, generated and tested, but never exported.
 - Every field a route shows is a real parameter of its template. `fixed` parameters are real too.
 - A field whose value equals the template default is left out of generated commands and parameter files.
 - `secret` fields are never written into a generated command; the command prompts for them instead.

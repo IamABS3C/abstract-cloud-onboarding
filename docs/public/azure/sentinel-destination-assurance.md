@@ -190,10 +190,11 @@ that writes them:
 The identity Abstract runs as cannot change any of these either: it holds only Monitoring
 Metrics Publisher on the DCR ([section 6](#6-identities-and-permissions)).
 
-> **The optional content pack is different.** The Sentinel content pack in
-> [Sentinel content pack](../../templates/azure/azure-destination-sentinel-content-pack/README.md) template is a separate install. It does add analytics rules,
-> automation rules, hunting queries, workbooks and playbooks, all of its own, never
-> modifying yours. [Section 11](#11-the-optional-content-pack) covers it.
+> **The optional Abstract content is different.** It is installed by the solution,
+> [Abstract Security for Microsoft Sentinel](../../templates/azure/azure-destination-sentinel-solution/README.md),
+> as a separate choice. It adds analytics rules, automation rules, hunting queries,
+> workbooks and playbooks of its own, and does not modify yours.
+> [Section 11](#11-the-optional-abstract-content) covers it.
 
 ---
 
@@ -424,26 +425,21 @@ first rows; an existing table about a minute and a half.
 
 ---
 
-## 11. The optional content pack
+## 11. The optional Abstract content
 
-[`templates/azure/azure-destination-sentinel-content-pack/mainTemplate.json`](../../templates/azure/azure-destination-sentinel-content-pack/README.md) installs
-Abstract content into the workspace. It is separate from the destination templates and
-only ever adds its own items:
+The Abstract content for Microsoft Sentinel (rules, workbooks, hunting queries, the
+`ASim_AbstractEvent` parser and the playbooks) is installed by the solution,
+[`templates/azure/azure-destination-sentinel-solution`](../../templates/azure/azure-destination-sentinel-solution/README.md).
+To install only the content into a workspace that already receives Abstract data, choose
+**Content only** in its form (data plane and discovery off). It is separate from the
+destination templates and only adds its own items; analytics rules are turned on only
+when you list them in `enabledAnalyticsRules`.
 
-- two analytics rules (installed **disabled**);
-- three automation rules (installed **disabled**, and scoped to the pack's two rules by
-  rule ID, so they never act on your incidents);
-- the `ASim_AbstractEvent` function and three hunting queries (saved searches);
-- one workbook, Abstract Security for Microsoft Sentinel;
-- three Logic App playbooks and their API connections;
-- two connector tiles, which are display only. The second one's instructions describe
-  deploying an optional Logic App pull connector (`solution/connector/`), which writes
-  four more `_CL` tables if you choose to deploy it.
+Not for customers: `templates/azure/azure-destination-sentinel-content-pack` is the build
+input for the solution's content. It installs an older version of the same content
+package, so do not deploy it; deploy the solution instead.
 
-The Verdict playbook adds a comment and, for a malicious verdict, raises severity to
-High; it never changes an incident's status.
-
-**Before the first install**, Microsoft Sentinel needs permission to run the playbooks:
+**Before the first install with playbooks**, Microsoft Sentinel needs permission to run them:
 someone with Owner or User Access Administrator grants **Microsoft Sentinel Automation
 Contributor** on the playbooks' resource group to the Azure Security Insights service
 principal (application ID `98785600-1bb7-4fb9-b9fa-19afe2c8a360`, the same in every
@@ -457,9 +453,7 @@ az role assignment create --assignee 98785600-1bb7-4fb9-b9fa-19afe2c8a360 \
   --scope /subscriptions/<subscription-id>/resourceGroups/<rg>
 ```
 
-Items are identified by fixed IDs. Reinstalling or updating the pack restores the pack's
-own items to their shipped state (including disabled), so tune copies rather than the
-originals. Review each item before enabling it.
+Review each item before enabling it.
 
 ---
 
@@ -482,7 +476,7 @@ originals. Review each item before enabling it.
 - [ ] Run `what-if` before every deployment and wait 15 minutes after DCR changes.
 - [ ] If you used the script template, **remove the provisioning identity's Graph
       permission** afterwards.
-- [ ] Install the content pack only if wanted, and review each rule before enabling it.
+- [ ] Install the Abstract content (the solution, Content only) only if wanted, and review each rule before enabling it.
 
 ---
 
