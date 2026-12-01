@@ -478,3 +478,33 @@ def test_a_non_interactive_run_without_the_api_key_stops_before_azure_changes(fa
     assert r.returncode == 2, r.stdout + r.stderr
     assert "ABSTRACT_API_KEY" in r.stdout
     assert not (fake["state"] / "what-if.json").exists()
+
+
+# --- the README and the setup guide ---------------------------------------------------------------------------------
+
+def test_readme_and_setup_guide_carry_the_guided_installer_section():
+    readme = (TEMPLATE / "README.md").read_text()
+    assert readme.index("## Deploy") < readme.index("## Guided installer") < readme.index("## Prerequisites")
+    guide = (ROOT / "docs" / "public" / "azure" / "GUIDE.md").read_text()
+    for page in (readme, guide):
+        section = page[page.index("## Guided installer"):]
+        assert "cd abstract-cloud-templates/templates/azure/azure-destination-sentinel-solution/scripts" in section
+        assert "./Install-AbstractSentinel.ps1 -AnswersFile <output-folder>/abstract-sentinel-answers.json -NonInteractive -Yes" in section
+    assert "For [Abstract Security for Microsoft Sentinel: one-deploy solution]" in guide
+
+
+def test_only_the_sentinel_solution_offers_a_guided_installer():
+    from tools.templates.model import load_all
+    assert [t.id for t in load_all(ROOT / "templates") if t.raw.get("guided_installer")] == [TEMPLATE.name]
+
+
+def test_a_guided_installer_that_is_not_there_is_refused(tree):
+    from tools.templates import guide_page
+    from tools.templates.model import load_template
+    t = load_template(tree / "azure" / "azure-source-fixture-hub")
+    t.raw["guided_installer"] = {"script": "scripts/Missing.ps1", "text": "Runs it step by step.", "replay": "-Yes"}
+    with pytest.raises(ValueError, match="scripts/Missing.ps1"):
+        guide_page.installer_block(t)
+    (t.path / "scripts").mkdir(exist_ok=True)
+    (t.path / "scripts" / "Missing.ps1").write_text("Write-Output 1\n")
+    assert "./Missing.ps1 -Yes" in guide_page.installer_block(t)
