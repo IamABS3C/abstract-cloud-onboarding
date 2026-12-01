@@ -14,7 +14,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from .views import SHOT_NAMES
+from .views import PAGE_SHOTS, SHOT_NAMES
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -41,9 +41,11 @@ def _load_guide(guide_dir: Path):
 
 
 # Assets the views own, not the guide: a refresh copies the guide's set and must not delete these (they are in no guide part).
-VIEW_SHOTS = frozenset(f"{n}.webp" for n in SHOT_NAMES)
-# The push connector form is written by tools/sentinel_wizards/forms.py, not by the guide: a refresh must keep it.
-VIEW_FILES = frozenset({"connect-abstract.sh", "abstract-sentinel-push-connector.json", "abstract-sentinel-push-connector.form.json"})
+VIEW_SHOTS = frozenset(f"{n}.webp" for n in SHOT_NAMES + PAGE_SHOTS)
+# The push connector form is written by tools/sentinel_wizards/forms.py, not by the guide: a refresh must keep it. The guided
+# installer is a copy of the solution's scripts/Install-AbstractSentinel.ps1 (tools/templates/tests/test_sentinel_guide.py).
+VIEW_FILES = frozenset({"connect-abstract.sh", "abstract-sentinel-push-connector.json", "abstract-sentinel-push-connector.form.json",
+                        "Install-AbstractSentinel.ps1"})
 
 
 def _copy_set(names: set[str], src_dirs: list[Path], dest: Path, keep: frozenset[str] = frozenset()) -> None:
@@ -103,9 +105,19 @@ def without_part_title(html: str) -> str:
     return HEAD_RE.sub(r"\1", html, count=1)
 
 
+# Internal names the visible text must not carry. The snapshot names one automation rule by an internal product name.
+INTERNAL_RENAMES = {"<i>Run ASTRO Verdict</i>": "the <i>Verdict</i> rule", "Run ASTRO Verdict": "the Verdict rule"}
+
+
+def _public_names(html: str) -> str:
+    for old, new in INTERNAL_RENAMES.items():
+        html = html.replace(old, new)
+    return html
+
+
 def guide_parts() -> dict[str, dict]:
     raw = json.loads((HERE / SNAPSHOT).read_text(encoding="utf-8"))
-    return {k: {**p, "lede": _rename_foundation(p["lede"]), "body": _relink(p["body"]), "toc": [tuple(t) for t in p["toc"]]} for k, p in raw.items()}
+    return {k: {**p, "lede": _rename_foundation(p["lede"]), "body": _public_names(_relink(p["body"])), "toc": [tuple(t) for t in p["toc"]]} for k, p in raw.items()}
 
 
 def discovery_steps() -> str:
