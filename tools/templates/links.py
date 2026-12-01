@@ -60,7 +60,7 @@ def cloud_shell_walkthrough(path: str) -> str:
 def azure_button(t: Template) -> str | None:
     """Deploy to Azure, when the template has one. A tenant-scope deployment from a plain
     template-URI button is unproven, so at tenant scope it needs a declared portal form."""
-    if t.cloud != "azure":
+    if t.cloud != "azure" or t.raw.get("not_for_customers"):
         return None
     if "portal-ui" in t.formats or ("arm" in t.formats and t.raw["scope"] != "tenant"):
         return deploy_to_azure(t)

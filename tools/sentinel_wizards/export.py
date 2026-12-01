@@ -90,12 +90,17 @@ def _route(r: model.Route) -> dict:
     }
 
 
+def public_route_ids() -> set[str]:
+    """The routes the guide may offer: every route but one marked "public": False (routes.py)."""
+    return {r["id"] for r in R.ROUTES if r.get("public", True)}
+
+
 def dashboard_data() -> dict:
     return json.loads(json.dumps({
         "schema": SCHEMA,
         "mirror": {"repo": REPO_URL},
         "groups": R.GROUPS,
-        "routes": [_route(r) for r in model.routes()],
+        "routes": [_route(r) for r in model.routes() if r.id in public_route_ids()],
     }, sort_keys=True))
 
 

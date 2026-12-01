@@ -581,13 +581,15 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 4. **Set up (optional).** Cloud admin, in Azure portal (Deploy to Azure).
 
-   Install the Abstract content into the same workspace. The two analytics rules and three automation rules arrive disabled.
+   Install the Abstract content into the same workspace with the solution, Abstract Security for Microsoft Sentinel, with its data plane off: in its form choose Content only, and give the workspace name. No analytics rule is turned on unless you list it in enabledAnalyticsRules.
 
-   *Optional:* Skip unless you want Abstract's analytics rules, workbooks and hunting queries in a lab or private workspace. It is not the Content Hub solution.
+   *Optional:* Skip unless you want Abstract's analytics rules, workbooks and hunting queries in this workspace.
 
-   Template: [Sentinel content for Abstract data: rules and workbooks](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-content-pack)
+   Template: [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-solution)
 
-   **Check:** In Microsoft Sentinel, Hunting lists Abstract_RareProduct, Abstract_HighRiskIdentities and Abstract_DailyValueSummary, and Analytics lists the two Abstract rules as disabled.
+   Set: `deployDataPlane` = `false`, `deployDiscovery` = `false`, `createWorkspace` = `false`
+
+   **Check:** In Microsoft Sentinel, Content hub > Installed lists Abstract Security for Microsoft Sentinel, and Analytics lists the Abstract rules.
 
 5. **Verify.** Abstract admin, in Abstract console, then Log Analytics.
 
@@ -645,13 +647,15 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 3. **Set up (optional).** Cloud admin, in Azure portal (Deploy to Azure).
 
-   Install the Abstract content into the same workspace. The two analytics rules and three automation rules arrive disabled.
+   Install the Abstract content into the same workspace with the solution, Abstract Security for Microsoft Sentinel, with its data plane off: in its form choose Content only, and give the workspace name. No analytics rule is turned on unless you list it in enabledAnalyticsRules.
 
-   *Optional:* Skip unless you want Abstract's analytics rules, workbooks and hunting queries in a lab or private workspace. It is not the Content Hub solution.
+   *Optional:* Skip unless you want Abstract's analytics rules, workbooks and hunting queries in this workspace.
 
-   Template: [Sentinel content for Abstract data: rules and workbooks](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-content-pack)
+   Template: [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-solution)
 
-   **Check:** In Microsoft Sentinel, Hunting lists Abstract_RareProduct, Abstract_HighRiskIdentities and Abstract_DailyValueSummary, and Analytics lists the two Abstract rules as disabled.
+   Set: `deployDataPlane` = `false`, `deployDiscovery` = `false`, `createWorkspace` = `false`
+
+   **Check:** In Microsoft Sentinel, Content hub > Installed lists Abstract Security for Microsoft Sentinel, and Analytics lists the Abstract rules.
 
 4. **Verify.** Abstract admin, in Abstract console, then Log Analytics.
 
@@ -711,13 +715,15 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 3. **Set up (optional).** Cloud admin, in Azure portal (Deploy to Azure).
 
-   Install the Abstract content into the same workspace. The two analytics rules and three automation rules arrive disabled.
+   Install the Abstract content into the same workspace with the solution, Abstract Security for Microsoft Sentinel, with its data plane off: in its form choose Content only, and give the workspace name. No analytics rule is turned on unless you list it in enabledAnalyticsRules.
 
-   *Optional:* Skip unless you want Abstract's analytics rules, workbooks and hunting queries in a lab or private workspace. It is not the Content Hub solution.
+   *Optional:* Skip unless you want Abstract's analytics rules, workbooks and hunting queries in this workspace.
 
-   Template: [Sentinel content for Abstract data: rules and workbooks](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-content-pack)
+   Template: [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-solution)
 
-   **Check:** In Microsoft Sentinel, Hunting lists Abstract_RareProduct, Abstract_HighRiskIdentities and Abstract_DailyValueSummary, and Analytics lists the two Abstract rules as disabled.
+   Set: `deployDataPlane` = `false`, `deployDiscovery` = `false`, `createWorkspace` = `false`
+
+   **Check:** In Microsoft Sentinel, Content hub > Installed lists Abstract Security for Microsoft Sentinel, and Analytics lists the Abstract rules.
 
 4. **Verify.** Abstract admin, in Abstract console, then Log Analytics.
 
@@ -1110,7 +1116,7 @@ Abstract writes processed events to a system of yours. This does not bring any A
 
 No plan above needs these on their own.
 
-- [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-solution): One deployment that builds the Sentinel destination's ingestion stack and installs the Abstract content for Sentinel together, with optional ASIM, lake and vendor-native routes. Use it instead of deploying the Sentinel destination and the content pack separately.
+- [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-solution): One deployment that builds the Sentinel destination's ingestion stack and installs the Abstract content for Sentinel together, with optional ASIM, lake and vendor-native routes. Use it to install the Abstract content in Sentinel.
 - [Sentinel discovery: an inventory run from your own subscription](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-discovery): A read-only inventory of an existing Sentinel workspace, run from your own subscription, with a self-contained HTML report in a storage account you own. Deploy it alone, or as part of the solution with deployDiscovery.
 - [Read access to a Key Vault: one role assignment](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-access-key-vault-secrets-reader): A building block the Sentinel templates call for you. Deploy it alone only to grant one identity read access to an existing Key Vault.
 

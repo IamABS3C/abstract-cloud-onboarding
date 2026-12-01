@@ -384,3 +384,29 @@ def test_the_first_gcp_step_moves_to_the_repository_root_before_any_script():
     lines = [*g["before"][0]["commands"].splitlines(), *g["before"][1]["commands"].splitlines()]
     first_script = next(i for i, l in enumerate(lines) if l.startswith("./tools/"))
     assert 'cd "$(git rev-parse --show-toplevel)"' in lines[:first_script]
+
+
+def test_a_template_not_for_customers_is_never_planned_listed_or_given_a_deploy_link():
+    """The Sentinel content pack is the solution's build input (same content package, older version): no guide plan or
+    advanced list may offer it, its README has no Deploy section, and no Deploy to Azure link is published for it."""
+    from tools.templates import generate, links
+
+    templates = {t.id: t for t in load_all(REPO / "templates")}
+    pack = templates["azure-destination-sentinel-content-pack"]
+    assert pack.raw.get("not_for_customers")
+    assert links.azure_button(pack) is None
+    assert "deploy_to_azure" not in links.public_links(pack)
+    readme = generate._readme(pack)
+    assert readme.splitlines()[4] == "> [!WARNING]"
+    assert "## Deploy" not in readme and "deploytoazurebutton" not in readme and "./deploy.sh" not in readme
+    # The shipped guides never deploy it, and a guide that did would be refused.
+    shipped = guides.load_all(REPO / "tools" / "guides")
+    azure = {k: v for k, v in templates.items() if v.cloud == "azure"}
+    g = copy.deepcopy(shipped["azure"])
+    step = next(s for p in g["plans"] for s in p["steps"] if s.get("template"))
+    step["template"] = pack.id
+    step.pop("set", None)
+    assert any("is not for customers" in x for x in guides.problems(g, azure))
+    g = copy.deepcopy(shipped["azure"])
+    g["advanced"].append({"template": pack.id, "why": "rarely needed"})
+    assert any("no guide may list it" in x for x in guides.problems(g, azure))

@@ -3,10 +3,12 @@ title: 'Sentinel content for Abstract data: rules and workbooks'
 cloud: azure
 role: destination
 scope: resource-group
-summary: A self-contained approximation of the Abstract Microsoft Sentinel solution that installs connector
-  tiles, an ASIM parser function, analytics and automation rules, hunting queries, workbooks and playbooks
-  into an existing Sentinel workspace. Sufficient for a lab or private install; not a substitute for the
-  certified Content Hub package.
+summary: The build input for the content of the Abstract Microsoft Sentinel solution (tools/sentinel-solution/build_content.py
+  reads it). It holds connector tiles, an ASIM parser function, analytics and automation rules, hunting queries, workbooks
+  and playbooks. Not for customers; the solution installs a newer version of the same content package.
+not_for_customers: 'Not for customers. This is the build input for the solution''s content, and it installs an older
+  version of the same content package. Deploy Abstract Security for Microsoft Sentinel (azure-destination-sentinel-solution)
+  instead.'
 formats:
 - arm
 - portal-ui
@@ -194,9 +196,9 @@ parameters:
   find_it: az role assignment list --scope <secret-resource-id> --role "Key Vault Secrets User" -o table
 outputs:
 - abstractApiKeySecretUri
-when_to_use: A lab or private install of the Abstract Sentinel content.
-when_not_to_use: An official Content Hub or marketplace listing, which needs Microsoft's packaging and
-  validation tooling run against the source.
+when_to_use: Building the solution's content (tools/sentinel-solution/build_content.py). Never deployed by a customer.
+when_not_to_use: Any customer workspace. Deploy Abstract Security for Microsoft Sentinel (azure-destination-sentinel-solution)
+  instead.
 live_test: static
 lint_skip:
 - check: 'arm-ttk:DeploymentTemplate Must Not Contain Hardcoded Uri'

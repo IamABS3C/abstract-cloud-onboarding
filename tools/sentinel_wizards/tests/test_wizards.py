@@ -46,6 +46,17 @@ def test_route_ids_and_menu_order():
     assert [r.id for r in ROUTES if r.recommended] == ["dataplane-content"]
 
 
+def test_the_content_pack_is_never_offered_in_the_guide():
+    """The content pack installs the solution's content package id at an older version with older rules: it is the
+    solution's build input, not for customers. The builder data must never offer it, under any route id."""
+    data = export.dashboard_data()
+    assert F.CONTENT_PACK not in {r["template"] for r in data["routes"]}
+    assert "content-pack" not in {r["id"] for r in data["routes"]}
+    assert not any(F.CONTENT_PACK in (r["portalUrl"] or "") + (r["templateUri"] or "") for r in data["routes"])
+    # Still built and tested, because forms.py generates its form.
+    assert "content-pack" in [r.id for r in ROUTES]
+
+
 @pytest.mark.parametrize("route", ARM_ROUTES, ids=lambda r: r.id)
 def test_every_route_field_and_switch_is_a_template_parameter(route):
     have = set(model.arm(route.template)["parameters"])

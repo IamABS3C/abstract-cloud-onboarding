@@ -601,13 +601,17 @@ plans:
         who: Cloud admin
         where: Azure portal (Deploy to Azure)
         optional: true
-        note: Skip unless you want Abstract's analytics rules, workbooks and hunting queries in a lab or private workspace. It is not the Content Hub solution.
-        do: Install the Abstract content into the same workspace. The two analytics rules and three automation rules arrive disabled.
-        template: azure-destination-sentinel-content-pack
+        note: Skip unless you want Abstract's analytics rules, workbooks and hunting queries in this workspace.
+        do: >-
+          Install the Abstract content into the same workspace with the solution, Abstract Security for
+          Microsoft Sentinel, with its data plane off: in its form choose Content only, and give the workspace
+          name. No analytics rule is turned on unless you list it in enabledAnalyticsRules.
+        template: azure-destination-sentinel-solution
+        set: {deployDataPlane: false, deployDiscovery: false, createWorkspace: false}
         needs: [SentinelStack]
         verify: >-
-          In Microsoft Sentinel, Hunting lists Abstract_RareProduct, Abstract_HighRiskIdentities and
-          Abstract_DailyValueSummary, and Analytics lists the two Abstract rules as disabled.
+          In Microsoft Sentinel, Content hub > Installed lists Abstract Security for Microsoft Sentinel, and
+          Analytics lists the Abstract rules.
       - &sentinel-connect
         stage: verify
         who: Abstract admin
@@ -1028,7 +1032,7 @@ plans:
 
 advanced:
   - template: azure-destination-sentinel-solution
-    why: One deployment that builds the Sentinel destination's ingestion stack and installs the Abstract content for Sentinel together, with optional ASIM, lake and vendor-native routes. Use it instead of deploying the Sentinel destination and the content pack separately.
+    why: One deployment that builds the Sentinel destination's ingestion stack and installs the Abstract content for Sentinel together, with optional ASIM, lake and vendor-native routes. Use it to install the Abstract content in Sentinel.
   - template: azure-destination-sentinel-discovery
     why: A read-only inventory of an existing Sentinel workspace, run from your own subscription, with a self-contained HTML report in a storage account you own. Deploy it alone, or as part of the solution with deployDiscovery.
   - template: azure-access-key-vault-secrets-reader
