@@ -61,7 +61,7 @@ from tools.sentinel_wizards.export import REPO_URL  # noqa: E402  the mirror's c
 # The ONE release tag the guide's Cloud Shell command clones. scripts/publish-mirror.sh names a tag at each publish
 # (release-<UTC time>-<commit>), so this is bumped by hand to the first release that carries the installer, then the guide is
 # rebuilt. The Deploy to Azure links stay on links.BRANCH: publish.check_mirror requires that of every portal link.
-GUIDE_TAG = "release-20261201T040358Z-27066b5"
+GUIDE_TAG = "release-20261201T190019Z-42f4b16"
 SOLUTION_DIR = "templates/azure/azure-destination-sentinel-solution"
 INSTALLER = "Install-AbstractSentinel.ps1"
 
