@@ -213,7 +213,7 @@ param discoveryRbacWaitMinutes int = 20
 // ---------------------------------------------------------------------------
 // Playbooks
 // ---------------------------------------------------------------------------
-@description('Install the playbooks Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source (Logic Apps with a Sentinel API connection). They call the Abstract API with the key in the secret keyVaultMode stores, or in keyVaultSecretUri. Each playbook\'s managed identity needs Key Vault Secrets User on that secret and Microsoft Sentinel Responder on the workspace, or runs fail: the deployment grants both when it stores the key (keyVaultMode Create or Existing, grantPlaybookRoles); otherwise grant them after deployment. Find them: Microsoft Sentinel > Automation > Active playbooks. Default: true. Example: true. Logic App runs are billed per action.')
+@description('Install the playbooks Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source (Logic Apps with a Sentinel API connection). They call the Abstract API with the key in the secret keyVaultMode stores, or in keyVaultSecretUri; with neither (keyVaultMode None and keyVaultSecretUri empty) they run without the Abstract API and only add an incident comment saying the key is not configured. Each playbook\'s managed identity needs Key Vault Secrets User on that secret and Microsoft Sentinel Responder on the workspace, or runs fail: the deployment grants both when it stores the key (keyVaultMode Create or Existing, grantPlaybookRoles); otherwise grant them after deployment. Find them: Microsoft Sentinel > Automation > Active playbooks. Default: true. Example: true. Logic App runs are billed per action.')
 param deployPlaybooks bool = true
 
 @description('Install the automation rules Run ASTRO Verdict and Tune at source, which run two of the playbooks (on or off as enableAutomationRules says). Needs deployPlaybooks, and Microsoft Sentinel Automation Contributor on this resource group granted to Azure Security Insights (app id 98785600-1bb7-4fb9-b9fa-19afe2c8a360) about 10 minutes before the deployment; without it the deployment fails with "Missing required permissions for Microsoft Sentinel on the playbook resource". Find the grant: Resource groups > this group > Access control (IAM) > Role assignments. Default: false. Example: true.')
@@ -225,7 +225,7 @@ param abstractBaseUrl string = 'https://api.abstractsecurity.app'
 @description('Abstract vendor account ID the playbooks send as x-as-vendor-account-id, which selects your tenant in Abstract. Find it: in Abstract, your account settings, or ask Abstract. Default: empty, to set later in each playbook\'s parameters; until then the playbooks\' Abstract calls fail. Example: AbCdEf1234.')
 param abstractVendorAccountId string = ''
 
-@description('URI of the Key Vault secret holding the Abstract API key, with ?api-version, as the playbooks GET it at run time. Used only when keyVaultMode is None, the default; with Create or Existing the deployment points the playbooks at the secret it stored. Find it: Key vaults > the vault > Secrets > the secret > Secret Identifier, then add ?api-version=7.4. Default: empty, to set later; until then the playbooks\' Abstract calls fail. Example: https://myvault.vault.azure.net/secrets/abstract-api-key?api-version=7.4.')
+@description('URI of the Key Vault secret holding the Abstract API key, with ?api-version, as the playbooks GET it at run time. Used only when keyVaultMode is None, the default; with Create or Existing the deployment points the playbooks at the secret it stored. Find it: Key vaults > the vault > Secrets > the secret > Secret Identifier, then add ?api-version=7.4. Default: empty, to set later; until then the playbooks run without the Abstract API: each run only adds an incident comment saying the key is not configured. Example: https://myvault.vault.azure.net/secrets/abstract-api-key?api-version=7.4.')
 param keyVaultSecretUri string = ''
 
 @description('How many hours of Abstract data the Abstract-Enrich-Incident playbook reads around an incident. Raise it for slow-moving investigations; a longer window makes each run slower. Default: 24. Example: 72.')
@@ -234,7 +234,7 @@ param lookbackHours int = 24
 // ---------------------------------------------------------------------------
 // Abstract API key: stored by this deployment, and the playbooks' roles
 // ---------------------------------------------------------------------------
-@description('Where this deployment stores the Abstract API key the playbooks call Abstract with. None, the default, stores nothing: the playbooks read the secret keyVaultSecretUri names, and you grant their roles yourself. Create makes a Key Vault in this resource group (RBAC authorization, soft delete with 7-day retention, purge protection on, public network access enabled, no network rules) and writes abstractApiKey into it. A rerun with Create applies those settings to the vault again, so a vault you locked down afterwards (firewall, private endpoint) is opened again: once the vault exists, rerun with Existing. Existing writes abstractApiKey into the vault keyVaultName names, which must be in this resource group and use RBAC authorization for the role grants to apply. With Create or Existing, keyVaultSecretUri is ignored. Find existing vaults: Azure portal > Key vaults, filtered to this resource group. Default: None. Example: Create.')
+@description('Where this deployment stores the Abstract API key the playbooks call Abstract with. None, the default, stores nothing: the playbooks read the secret keyVaultSecretUri names, and you grant their roles yourself; with keyVaultSecretUri empty too, the playbooks run without the Abstract API and only add an incident comment saying the key is not configured. Create makes a Key Vault in this resource group (RBAC authorization, soft delete with 7-day retention, purge protection on, public network access enabled, no network rules) and writes abstractApiKey into it. A rerun with Create applies those settings to the vault again, so a vault you locked down afterwards (firewall, private endpoint) is opened again: once the vault exists, rerun with Existing. Existing writes abstractApiKey into the vault keyVaultName names, which must be in this resource group and use RBAC authorization for the role grants to apply. With Create or Existing, keyVaultSecretUri is ignored. Find existing vaults: Azure portal > Key vaults, filtered to this resource group. Default: None. Example: Create.')
 @allowed([
   'None'
   'Create'
@@ -257,7 +257,7 @@ param keyVaultNameSuffix string = ''
 @description('Name of the secret that holds the Abstract API key, 1 to 127 letters, digits and hyphens. Used only when keyVaultMode is Create or Existing; a secret of that name already in the vault gets a new version. Find it: Key vaults > the vault > Objects > Secrets. Default: abstract-api-key. Example: abstract-api-key.')
 param keyVaultSecretName string = 'abstract-api-key'
 
-@description('Grant each playbook\'s managed identity Key Vault Secrets User on the stored secret (the secret only, not the vault) and Microsoft Sentinel Responder on the workspace, the two roles the playbooks need to run. Applies only when this deployment stores the key (keyVaultMode Create or Existing) and installs the playbooks; with keyVaultMode None nothing is granted. Needs Owner, or User Access Administrator, on this resource group. Find the grants: Key vaults > the vault > Objects > Secrets > the secret > Access control (IAM), and the workspace > Access control (IAM). It is the master switch: grantPlaybookResponder and grantPlaybookSecretsUser leave out one role each, for playbooks that already hold it. Default: true. Example: true.')
+@description('Grant each playbook\'s managed identity Key Vault Secrets User on the stored secret (the secret only, not the vault) and Microsoft Sentinel Responder on the workspace, the two roles the playbooks need to run. Applies when this deployment installs the playbooks. Responder is granted in every keyVaultMode, because even without a key each playbook adds an incident comment; Secrets User is granted only when this deployment stores the key (keyVaultMode Create or Existing). Needs Owner, or User Access Administrator, on this resource group. Find the grants: Key vaults > the vault > Objects > Secrets > the secret > Access control (IAM), and the workspace > Access control (IAM). It is the master switch: grantPlaybookResponder and grantPlaybookSecretsUser leave out one role each, for playbooks that already hold it. Default: true. Example: true.')
 param grantPlaybookRoles bool = true
 
 @description('With grantPlaybookRoles, grant Microsoft Sentinel Responder on the workspace to each playbook. Turn it off when the playbooks already hold that role from an assignment made outside this deployment: Azure refuses a second assignment of the same role to the same identity on the same scope (RoleAssignmentExists), which fails the deployment. It applies to all three playbooks, so if only some hold the role, grant it to the others yourself and turn this off. Find the grants: the workspace > Access control (IAM) > Role assignments. Default: true. Example: false.')
@@ -361,7 +361,7 @@ var apiKeyGiven = !storeApiKey || !empty(abstractApiKey) || fail('keyVaultMode $
 // relative part straight onto the host name.
 var storedApiKeySecretUri = uri('https://${checkedApiKeyVaultName}${environment().suffixes.keyvaultDns}/', 'secrets/${keyVaultSecretName}?api-version=7.4')
 var playbookSecretUri = storeApiKey ? storedApiKeySecretUri : keyVaultSecretUri
-var grantPlaybooks = storeApiKey && grantPlaybookRoles && deployContent && deployPlaybooks && (grantPlaybookResponder || grantPlaybookSecretsUser)
+var grantPlaybooks = grantPlaybookRoles && deployContent && deployPlaybooks && (grantPlaybookResponder || (storeApiKey && grantPlaybookSecretsUser))
 
 // ---------------------------------------------------------------------------
 // 1 + 2. Data plane and vendor lanes (the Azure Sentinel Destination template)
@@ -496,7 +496,7 @@ module playbookGrants 'playbook-grants.bicep' = if (grantPlaybooks) {
     keyVaultName: checkedApiKeyVaultName
     secretName: keyVaultSecretName
     grantResponder: grantPlaybookResponder
-    grantSecretsUser: grantPlaybookSecretsUser
+    grantSecretsUser: storeApiKey && grantPlaybookSecretsUser
     #disable-next-line BCP318
     playbooks: deployContent ? content.outputs.playbookPrincipalIds : []
   }

@@ -1109,7 +1109,7 @@ def build() -> tuple[list, list, dict, str]:
                 "when you have the key to hand, the third if it already sits in a vault. Consequence: "
                 "with the first two the deployment also grants each playbook the two roles it needs (switch below), and the "
                 "key travels only as a secure parameter, never in the outputs or the deployment history; until a secret is "
-                "set, the playbooks fail at their first Abstract call. On a rerun, Later keeps the secret the installed "
+                "set, the playbooks run without the Abstract API and only add an incident comment saying the key is not configured. On a rerun, Later keeps the secret the installed "
                 "playbooks read now (the form reads it from Abstract-Enrich-Incident). Portal: Key vaults > the vault > "
                 "Objects > Secrets.",
                 [("In a new Key Vault", "create"), ("In an existing Key Vault (pick it)", "existing"),

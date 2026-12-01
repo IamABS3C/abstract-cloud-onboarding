@@ -481,7 +481,8 @@ parameters:
   required: false
   description: 'Install the playbooks Abstract-Enrich-Incident, Abstract-Verdict and Abstract-Tune-At-Source (Logic Apps with a
     Sentinel API connection). They call the Abstract API with the key in the secret keyVaultMode stores, or in
-    keyVaultSecretUri. Each playbook''s managed identity needs Key Vault Secrets User on that secret and
+    keyVaultSecretUri; with neither (keyVaultMode None and keyVaultSecretUri empty) they run without the Abstract
+    API and only add an incident comment saying the key is not configured. Each playbook''s managed identity needs Key Vault Secrets User on that secret and
     Microsoft Sentinel Responder on the workspace, or runs fail: the deployment grants both when it stores the
     key (keyVaultMode Create or Existing, grantPlaybookRoles); otherwise grant them after deployment. Find them:
     Microsoft Sentinel > Automation > Active playbooks. Default: true. Example: true. Logic App runs are billed
@@ -525,8 +526,8 @@ parameters:
   description: 'URI of the Key Vault secret holding the Abstract API key, with ?api-version, as the playbooks GET it at run
     time. Used only when keyVaultMode is None, the default; with Create or Existing the deployment points the
     playbooks at the secret it stored. Find it: Key vaults > the vault > Secrets > the secret > Secret
-    Identifier, then add ?api-version=7.4. Default: empty, to set later; until then the playbooks'' Abstract
-    calls fail. Example: https://myvault.vault.azure.net/secrets/abstract-api-key?api-version=7.4.'
+    Identifier, then add ?api-version=7.4. Default: empty, to set later; until then the playbooks run without the
+    Abstract API: each run only adds an incident comment saying the key is not configured. Example: https://myvault.vault.azure.net/secrets/abstract-api-key?api-version=7.4.'
   default: ''
   example: https://<vault-name>.vault.azure.net/secrets/<secret-name>?api-version=7.4
   find_it: 'az keyvault secret show --vault-name <vault> -n <secret> --query id -o tsv'
@@ -542,7 +543,9 @@ parameters:
   type: string
   required: false
   description: 'Where this deployment stores the Abstract API key the playbooks call Abstract with. None, the default, stores
-    nothing: the playbooks read the secret keyVaultSecretUri names, and you grant their roles yourself. Create makes a Key
+    nothing: the playbooks read the secret keyVaultSecretUri names, and you grant their roles yourself; with
+    keyVaultSecretUri empty too, the playbooks run without the Abstract API and only add an incident comment saying the
+    key is not configured. Create makes a Key
     Vault in this resource group (RBAC authorization, soft delete with 7-day retention, purge protection on, public network
     access enabled, no network rules) and writes abstractApiKey into it. A rerun with Create applies those settings to the
     vault again, so a vault you locked down afterwards (firewall, private endpoint) is opened again: once the vault exists,
@@ -598,9 +601,10 @@ parameters:
   type: bool
   required: false
   description: 'Grant each playbook''s managed identity Key Vault Secrets User on the stored secret (the secret only, not
-    the vault) and Microsoft Sentinel Responder on the workspace, the two roles the playbooks need to run. Applies only
-    when this deployment stores the key (keyVaultMode Create or Existing) and installs the playbooks; with keyVaultMode
-    None nothing is granted. Needs Owner, or User Access Administrator, on this resource group. Find the grants: Key vaults
+    the vault) and Microsoft Sentinel Responder on the workspace, the two roles the playbooks need to run. Applies when
+    this deployment installs the playbooks. Responder is granted in every keyVaultMode, because even without a key each
+    playbook adds an incident comment; Secrets User is granted only when this deployment stores the key (keyVaultMode
+    Create or Existing). Needs Owner, or User Access Administrator, on this resource group. Find the grants: Key vaults
     > the vault > Objects > Secrets > the secret > Access control (IAM), and the workspace > Access control (IAM). It is
     the master switch: grantPlaybookResponder and grantPlaybookSecretsUser leave out one role each, for playbooks that already
     hold it. Default: true. Example: true.'
