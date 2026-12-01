@@ -1,0 +1,212 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "abstractBaseUrl": {
+      "value": "https://api.abstractsecurity.app"
+    },
+    "abstractVendorAccountId": {
+      "value": ""
+    },
+    "asimSchemas": {
+      "value": [
+        "*"
+      ]
+    },
+    "createWorkspace": {
+      "value": true
+    },
+    "customTablePlan": {
+      "value": "Keep"
+    },
+    "customTableRetentionDays": {
+      "value": 0
+    },
+    "dataCollectionEndpointName": {
+      "value": "abstract-dce"
+    },
+    "dataCollectionRuleName": {
+      "value": "abstract-dcr"
+    },
+    "deployAnalyticsRules": {
+      "value": true
+    },
+    "deployAutomationRules": {
+      "value": true
+    },
+    "deployContent": {
+      "value": false
+    },
+    "deployDataConnectors": {
+      "value": true
+    },
+    "deployDataPlane": {
+      "value": true
+    },
+    "deployDiscovery": {
+      "value": false
+    },
+    "deployDiscoveryWorkbook": {
+      "value": true
+    },
+    "deployHuntingQueries": {
+      "value": true
+    },
+    "deployParsers": {
+      "value": true
+    },
+    "deployPlaybookAutomationRules": {
+      "value": true
+    },
+    "deployPlaybooks": {
+      "value": true
+    },
+    "deployWorkbooks": {
+      "value": true
+    },
+    "discoveryAssignSubscriptionReader": {
+      "value": true
+    },
+    "discoveryDays": {
+      "value": 30
+    },
+    "discoveryDeployWorkbook": {
+      "value": true
+    },
+    "discoveryDeviceDays": {
+      "value": 1
+    },
+    "discoveryGrantDeployerBlobRead": {
+      "value": true
+    },
+    "discoveryProfileTopTables": {
+      "value": 15
+    },
+    "discoveryRbacWaitMinutes": {
+      "value": 20
+    },
+    "discoverySendToAbstract": {
+      "value": false
+    },
+    "discoverySkipContentQueryText": {
+      "value": false
+    },
+    "discoverySkipRuleQueryText": {
+      "value": false
+    },
+    "discoveryStorageAccountName": {
+      "value": ""
+    },
+    "enableAsim": {
+      "value": true
+    },
+    "enableAutomationRules": {
+      "value": false
+    },
+    "enableDcrErrorLogs": {
+      "value": true
+    },
+    "enabledAnalyticsRules": {
+      "value": []
+    },
+    "excludeAsimFromAbstractTable": {
+      "value": true
+    },
+    "excludeNativeVendorsFromAsim": {
+      "value": true
+    },
+    "existingWorkspaceLocation": {
+      "value": ""
+    },
+    "grantPlaybookResponder": {
+      "value": true
+    },
+    "grantPlaybookRoles": {
+      "value": true
+    },
+    "grantPlaybookSecretsUser": {
+      "value": true
+    },
+    "keyVaultMode": {
+      "value": "None"
+    },
+    "keyVaultName": {
+      "value": ""
+    },
+    "keyVaultNameSuffix": {
+      "value": ""
+    },
+    "keyVaultSecretName": {
+      "value": "abstract-api-key"
+    },
+    "keyVaultSecretUri": {
+      "value": ""
+    },
+    "lakeCategories": {
+      "value": [
+        "network"
+      ]
+    },
+    "lakeRetentionDays": {
+      "value": 365
+    },
+    "lakeTableName": {
+      "value": "AbstractLake_CL"
+    },
+    "laneFamilies": {
+      "value": [
+        "csl",
+        "syslog",
+        "windows",
+        "cloud",
+        "endpoint",
+        "saas"
+      ]
+    },
+    "location": {
+      "value": "eastus"
+    },
+    "lookbackHours": {
+      "value": 24
+    },
+    "nativeVendors": {
+      "value": [
+        "okta",
+        "crowdstrike-hosts",
+        "csl-cef",
+        "csl-acs",
+        "syslog",
+        "aws-cloudtrail",
+        "asim-alert",
+        "asim-dhcp",
+        "asim-user-management",
+        "windows-securityevent",
+        "crowdstrike-fdr",
+        "aws-vpcflow",
+        "zscaler-nss-web",
+        "syslog-appliances",
+        "cisco-umbrella"
+      ]
+    },
+    "oktaDomain": {
+      "value": "example.okta.com"
+    },
+    "principalId": {
+      "value": "bf987b07-10c4-4614-a7d7-f8e2d5a968f8"
+    },
+    "tags": {
+      "value": {
+        "purpose": "abstract-sentinel-solution-lab"
+      }
+    },
+    "workspaceName": {
+      "value": ""
+    },
+    "workspaceRetentionDays": {
+      "value": 90
+    },
+    "matchLaneKey": {
+      "value": true
+    }
+  }
+}

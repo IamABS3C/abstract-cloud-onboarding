@@ -1,0 +1,37 @@
+{
+ "workspace_customer_id_prefix": "568ef2d8",
+ "run": "j4k2",
+ "cases": {
+  "fdr-cmd-plain": {
+   "rule": "abstract-dcr-endpoint-check",
+   "sent_at": "2026-12-01T00:25:34.432Z",
+   "stamp": null,
+   "expected": "AbstractEventLogs_CL",
+   "find_by": "id",
+   "key": "j4k2-fdr-cmd-plain-0",
+   "vendor": "Crowdstrike",
+   "product": "Falcon Data Replicator",
+   "status": 204,
+   "landed": {
+    "AbstractEventLogs_CL": 1
+   },
+   "ok": true
+  },
+  "falcon-other-2": {
+   "rule": "abstract-dcr-endpoint-check",
+   "sent_at": "2026-12-01T00:25:34.432Z",
+   "stamp": "crowdstrike-fdr-other",
+   "expected": "AbstractEventLogs_CL",
+   "find_by": "id",
+   "key": "j4k2-falcon-other-2-0",
+   "vendor": "Crowdstrike",
+   "product": "Falcon",
+   "status": 204,
+   "landed": {
+    "AbstractEventLogs_CL": 1
+   },
+   "ok": true
+  }
+ },
+ "dcr_log_errors_since_send": []
+}

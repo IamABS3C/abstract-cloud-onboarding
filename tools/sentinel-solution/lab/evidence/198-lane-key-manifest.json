@@ -1,0 +1,116 @@
+{
+ "run": "j4k1",
+ "cases": {
+  "fdr-plain": {
+   "rule": "abstract-dcr-endpoint",
+   "sent_at": "2026-12-01T00:17:39.897Z",
+   "stamp": null,
+   "expected": "ASimAuthenticationEventLogs",
+   "find_by": "fdr",
+   "key": "2ba8b623-eff8-4c23-829c-3b80e63723ce",
+   "vendor": "Crowdstrike",
+   "product": "Falcon Data Replicator",
+   "status": 204
+  },
+  "fdr-stamped": {
+   "rule": "abstract-dcr-endpoint",
+   "sent_at": "2026-12-01T00:17:39.897Z",
+   "stamp": "crowdstrike-fdr-auth",
+   "expected": "ASimAuthenticationEventLogs",
+   "find_by": "fdr",
+   "key": "19bd8b46-09f7-4c76-8e8d-78f2c7137f28",
+   "vendor": "Crowdstrike",
+   "product": "Falcon Data Replicator",
+   "status": 204
+  },
+  "falcon-other": {
+   "rule": "abstract-dcr-endpoint",
+   "sent_at": "2026-12-01T00:17:39.897Z",
+   "stamp": "crowdstrike-fdr-other",
+   "expected": "AbstractEventLogs_CL",
+   "find_by": "id",
+   "key": "j4k1-falcon-other-0",
+   "vendor": "Crowdstrike",
+   "product": "Falcon",
+   "status": 204
+  },
+  "falcon-plain": {
+   "rule": "abstract-dcr-endpoint",
+   "sent_at": "2026-12-01T00:17:39.897Z",
+   "stamp": null,
+   "expected": null,
+   "find_by": "id",
+   "key": "j4k1-falcon-plain-0",
+   "vendor": "Crowdstrike",
+   "product": "Falcon",
+   "status": 204
+  },
+  "ct-stamped": {
+   "rule": "abstract-dcr-cloud",
+   "sent_at": "2026-12-01T00:17:43.025Z",
+   "stamp": "aws-cloudtrail",
+   "expected": "AWSCloudTrail",
+   "find_by": "ct",
+   "key": "a3198e67-5708-4dad-9eca-e4ea0bf8a8df",
+   "vendor": "AWS",
+   "product": "Cloudtrail",
+   "status": 204
+  },
+  "ct-plain": {
+   "rule": "abstract-dcr-cloud",
+   "sent_at": "2026-12-01T00:17:43.025Z",
+   "stamp": null,
+   "expected": "AWSCloudTrail",
+   "find_by": "ct",
+   "key": "0f815483-f6bb-42d9-b870-0dcc64ddc9a4",
+   "vendor": "AWS",
+   "product": "Cloudtrail",
+   "status": 204
+  },
+  "ct-foreign": {
+   "rule": "abstract-dcr",
+   "sent_at": "2026-12-01T00:17:46.514Z",
+   "stamp": "aws-cloudtrail",
+   "expected": "=ct-main-plain",
+   "find_by": "id",
+   "key": "j4k1-ct-foreign-0",
+   "vendor": "AWS",
+   "product": "Cloudtrail",
+   "status": 204
+  },
+  "ct-main": {
+   "rule": "abstract-dcr",
+   "sent_at": "2026-12-01T00:17:46.514Z",
+   "stamp": "main",
+   "expected": "=ct-main-plain",
+   "find_by": "id",
+   "key": "j4k1-ct-main-0",
+   "vendor": "AWS",
+   "product": "Cloudtrail",
+   "status": 204
+  },
+  "ct-main-plain": {
+   "rule": "abstract-dcr",
+   "sent_at": "2026-12-01T00:17:46.514Z",
+   "stamp": null,
+   "expected": "*",
+   "find_by": "id",
+   "key": "j4k1-ct-main-plain-0",
+   "vendor": "AWS",
+   "product": "Cloudtrail",
+   "status": 204
+  },
+  "ct-alert": {
+   "rule": "abstract-dcr",
+   "sent_at": "2026-12-01T00:17:46.514Z",
+   "stamp": "asim-alert",
+   "expected": null,
+   "find_by": "id",
+   "key": "j4k1-ct-alert-0",
+   "vendor": "AWS",
+   "product": "Cloudtrail",
+   "status": 204,
+   "note": "expected changed after the measurement: a stamp the lane refuses is stored nowhere"
+  }
+ }
+}

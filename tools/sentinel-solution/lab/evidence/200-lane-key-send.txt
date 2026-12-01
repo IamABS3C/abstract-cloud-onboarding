@@ -1,0 +1,3 @@
+run=j4k4 rule=abstract-dcr-endpoint sent_at=2026-12-01T00:29:04.332Z records=4 HTTP 204
+run=j4k4 rule=abstract-dcr-cloud sent_at=2026-12-01T00:29:07.261Z records=2 HTTP 204
+run=j4k4 rule=abstract-dcr sent_at=2026-12-01T00:29:10.894Z records=4 HTTP 204

@@ -1,0 +1,158 @@
+{
+  "correlationId": "7cea0780-7e86-4b8b-ae63-9f62beb846c3",
+  "outputs": {
+    "abstractApiKeySecretUri": {
+      "type": "String",
+      "value": ""
+    },
+    "abstractDestination": {
+      "type": "Object",
+      "value": {
+        "data_collection_endpoint": "https://abstract-dce-v1cz.eastus-1.ingest.monitor.azure.com",
+        "data_collection_rule_id": "dcr-1fb66e6e85a24c0fb9dab053624adf0c",
+        "log_stream_name": "Custom-AbstractEventLogs_CL",
+        "tenant_id": "35939e4f-8ad1-41ce-a965-5e49941737bb"
+      }
+    },
+    "contentTemplateCount": {
+      "type": "Int",
+      "value": 0
+    },
+    "dataCollectionEndpointUrl": {
+      "type": "String",
+      "value": "https://abstract-dce-v1cz.eastus-1.ingest.monitor.azure.com"
+    },
+    "dataCollectionRuleImmutableId": {
+      "type": "String",
+      "value": "dcr-1fb66e6e85a24c0fb9dab053624adf0c"
+    },
+    "dataFlowCount": {
+      "type": "Int",
+      "value": 13
+    },
+    "discoveryReportBlobUrl": {
+      "type": "String",
+      "value": ""
+    },
+    "laneDataCollectionRules": {
+      "type": "Array",
+      "value": [
+        {
+          "dataFlowCount": 3,
+          "data_collection_endpoint": "https://abstract-dce-v1cz.eastus-1.ingest.monitor.azure.com",
+          "data_collection_rule_id": "dcr-738d023ac47b4873ab2fe3b96bb8b2fc",
+          "data_collection_rule_name": "abstract-dcr-csl",
+          "family": "csl",
+          "log_stream_name": "Custom-AbstractEventLogs_CL",
+          "outputStreams": [
+            "Microsoft-CommonSecurityLog",
+            "Microsoft-CommonSecurityLog",
+            "Microsoft-CommonSecurityLog"
+          ],
+          "tenant_id": "35939e4f-8ad1-41ce-a965-5e49941737bb"
+        },
+        {
+          "dataFlowCount": 2,
+          "data_collection_endpoint": "https://abstract-dce-v1cz.eastus-1.ingest.monitor.azure.com",
+          "data_collection_rule_id": "dcr-097ee453081446fa821af705043ecf3b",
+          "data_collection_rule_name": "abstract-dcr-syslog",
+          "family": "syslog",
+          "log_stream_name": "Custom-AbstractEventLogs_CL",
+          "outputStreams": [
+            "Microsoft-Syslog",
+            "Microsoft-Syslog"
+          ],
+          "tenant_id": "35939e4f-8ad1-41ce-a965-5e49941737bb"
+        },
+        {
+          "dataFlowCount": 1,
+          "data_collection_endpoint": "https://abstract-dce-v1cz.eastus-1.ingest.monitor.azure.com",
+          "data_collection_rule_id": "dcr-3282f6c8f99b4949b7a3a2893cbf834f",
+          "data_collection_rule_name": "abstract-dcr-windows",
+          "family": "windows",
+          "log_stream_name": "Custom-AbstractEventLogs_CL",
+          "outputStreams": [
+            "Microsoft-SecurityEvent"
+          ],
+          "tenant_id": "35939e4f-8ad1-41ce-a965-5e49941737bb"
+        },
+        {
+          "dataFlowCount": 2,
+          "data_collection_endpoint": "https://abstract-dce-v1cz.eastus-1.ingest.monitor.azure.com",
+          "data_collection_rule_id": "dcr-ae55a82cfd87460abbd76ba1c9514e74",
+          "data_collection_rule_name": "abstract-dcr-cloud",
+          "family": "cloud",
+          "log_stream_name": "Custom-AbstractEventLogs_CL",
+          "outputStreams": [
+            "Microsoft-AWSCloudTrail",
+            "Microsoft-AWSVPCFlow"
+          ],
+          "tenant_id": "35939e4f-8ad1-41ce-a965-5e49941737bb"
+        },
+        {
+          "dataFlowCount": 10,
+          "data_collection_endpoint": "https://abstract-dce-v1cz.eastus-1.ingest.monitor.azure.com",
+          "data_collection_rule_id": "dcr-e062b9841b754541b2808fb95daef391",
+          "data_collection_rule_name": "abstract-dcr-endpoint",
+          "family": "endpoint",
+          "log_stream_name": "Custom-AbstractEventLogs_CL",
+          "outputStreams": [
+            "Custom-CrowdStrikeHostsV2_CL",
+            "Microsoft-ASimAuditEventLogs",
+            "Microsoft-ASimFileEventLogs",
+            "Microsoft-ASimNetworkSessionLogs",
+            "Microsoft-ASimProcessEventLogs",
+            "Microsoft-ASimAuthenticationEventLogs",
+            "Microsoft-ASimDnsActivityLogs",
+            "Microsoft-ASimRegistryEventLogs",
+            "Microsoft-ASimUserManagementActivityLogs",
+            "Custom-AbstractEventLogs_CL"
+          ],
+          "tenant_id": "35939e4f-8ad1-41ce-a965-5e49941737bb"
+        },
+        {
+          "dataFlowCount": 4,
+          "data_collection_endpoint": "https://abstract-dce-v1cz.eastus-1.ingest.monitor.azure.com",
+          "data_collection_rule_id": "dcr-2424b2cf09844005a0f45807ea367760",
+          "data_collection_rule_name": "abstract-dcr-saas",
+          "family": "saas",
+          "log_stream_name": "Custom-AbstractEventLogs_CL",
+          "outputStreams": [
+            "Custom-OktaV2_CL",
+            "Custom-CiscoUmbrellaWebTraffic_CL",
+            "Custom-CiscoUmbrellaDNS_CL",
+            "Custom-CiscoUmbrellaCloudFirewall_CL"
+          ],
+          "tenant_id": "35939e4f-8ad1-41ce-a965-5e49941737bb"
+        }
+      ]
+    },
+    "logStreamName": {
+      "type": "String",
+      "value": "Custom-AbstractEventLogs_CL"
+    },
+    "nativeVendorTables": {
+      "type": "Array",
+      "value": [
+        "OktaV2_CL",
+        "CrowdStrikeHostsV2_CL",
+        "CiscoUmbrellaWebTraffic_CL",
+        "CiscoUmbrellaDNS_CL",
+        "CiscoUmbrellaCloudFirewall_CL"
+      ]
+    },
+    "rbacAssigned": {
+      "type": "Bool",
+      "value": true
+    },
+    "workspaceName": {
+      "type": "String",
+      "value": "abstract-sentinel-rdkarswaom2d2"
+    },
+    "workspaceResourceId": {
+      "type": "String",
+      "value": "/subscriptions/507fb9e4-adf6-4813-aee4-793198e23390/resourceGroups/abstract-sentinel-solution-lab/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-rdkarswaom2d2"
+    }
+  },
+  "state": "Succeeded"
+}

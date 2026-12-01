@@ -137,7 +137,7 @@ variable "laneFamilies" {
 variable "matchLaneKey" {
   type        = bool
   default     = false
-  description = "Let each vendor lane also select an event by the lane key Abstract stamps upstream (ext.abstract_lane, set by a SET_FIELD function on the Abstract route). A record whose key names a lane enabled on the rule it reaches goes to that lane only; a record with no key, or any other value, is selected by the lanes' own conditions as with this off. Off keeps every rule byte for byte as before. Default: false. Example: true."
+  description = "Let each vendor lane also select an event by the lane key Abstract stamps upstream (ext.abstract_lane, set by a SET_FIELD function on the Abstract route). A record whose key names a lane enabled on the rule it reaches goes to that lane only; a record with no key, or any other value, is selected by the lanes' own conditions as with this off. The lane still applies its own later checks (asim-alert keeps only findings; most lanes keep only the last 2 days), and a stamped record it refuses is stored nowhere (measured in the lab, evidence 199), so stamp a record only with a lane whose conditions also take it. Off keeps every rule byte for byte as before. Default: false. Example: true."
 }
 
 variable "oktaDomain" {

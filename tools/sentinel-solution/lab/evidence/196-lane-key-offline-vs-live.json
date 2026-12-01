@@ -1,0 +1,282 @@
+{
+ "abstract-dcr": {
+  "matchLaneKey=False": {
+   "flows": 13,
+   "live_flows": 13,
+   "identical_to_live": 13,
+   "char_delta_vs_live": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "chars": [
+    12191,
+    6363,
+    4319,
+    4815,
+    4837,
+    5291,
+    5302,
+    4295,
+    4809,
+    12018,
+    2377,
+    2104,
+    3598
+   ]
+  },
+  "matchLaneKey=True": {
+   "flows": 13,
+   "live_flows": 13,
+   "identical_to_live": 0,
+   "char_delta_vs_live": [
+    86,
+    86,
+    86,
+    86,
+    86,
+    86,
+    86,
+    86,
+    86,
+    86,
+    143,
+    140,
+    151
+   ],
+   "chars": [
+    12277,
+    6449,
+    4405,
+    4901,
+    4923,
+    5377,
+    5388,
+    4381,
+    4895,
+    12104,
+    2520,
+    2244,
+    3749
+   ]
+  }
+ },
+ "abstract-dcr-csl": {
+  "matchLaneKey=False": {
+   "flows": 3,
+   "live_flows": 3,
+   "identical_to_live": 3,
+   "char_delta_vs_live": [
+    0,
+    0,
+    0
+   ],
+   "chars": [
+    10209,
+    3653,
+    2887
+   ]
+  },
+  "matchLaneKey=True": {
+   "flows": 3,
+   "live_flows": 3,
+   "identical_to_live": 0,
+   "char_delta_vs_live": [
+    130,
+    128,
+    136
+   ],
+   "chars": [
+    10339,
+    3781,
+    3023
+   ]
+  }
+ },
+ "abstract-dcr-syslog": {
+  "matchLaneKey=False": {
+   "flows": 2,
+   "live_flows": 2,
+   "identical_to_live": 2,
+   "char_delta_vs_live": [
+    0,
+    0
+   ],
+   "chars": [
+    3004,
+    3817
+   ]
+  },
+  "matchLaneKey=True": {
+   "flows": 2,
+   "live_flows": 2,
+   "identical_to_live": 0,
+   "char_delta_vs_live": [
+    119,
+    128
+   ],
+   "chars": [
+    3123,
+    3945
+   ]
+  }
+ },
+ "abstract-dcr-windows": {
+  "matchLaneKey=False": {
+   "flows": 1,
+   "live_flows": 1,
+   "identical_to_live": 1,
+   "char_delta_vs_live": [
+    0
+   ],
+   "chars": [
+    10441
+   ]
+  },
+  "matchLaneKey=True": {
+   "flows": 1,
+   "live_flows": 1,
+   "identical_to_live": 0,
+   "char_delta_vs_live": [
+    128
+   ],
+   "chars": [
+    10569
+   ]
+  }
+ },
+ "abstract-dcr-cloud": {
+  "matchLaneKey=False": {
+   "flows": 2,
+   "live_flows": 2,
+   "identical_to_live": 2,
+   "char_delta_vs_live": [
+    0,
+    0
+   ],
+   "chars": [
+    3673,
+    7407
+   ]
+  },
+  "matchLaneKey=True": {
+   "flows": 2,
+   "live_flows": 2,
+   "identical_to_live": 0,
+   "char_delta_vs_live": [
+    129,
+    124
+   ],
+   "chars": [
+    3802,
+    7531
+   ]
+  }
+ },
+ "abstract-dcr-endpoint": {
+  "matchLaneKey=False": {
+   "flows": 10,
+   "live_flows": 10,
+   "identical_to_live": 10,
+   "char_delta_vs_live": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "chars": [
+    8781,
+    13937,
+    13237,
+    12746,
+    11274,
+    10057,
+    10090,
+    8731,
+    8398,
+    6142
+   ]
+  },
+  "matchLaneKey=True": {
+   "flows": 10,
+   "live_flows": 10,
+   "identical_to_live": 0,
+   "char_delta_vs_live": [
+    347,
+    349,
+    348,
+    351,
+    351,
+    348,
+    347,
+    352,
+    348,
+    349
+   ],
+   "chars": [
+    9128,
+    14286,
+    13585,
+    13097,
+    11625,
+    10405,
+    10437,
+    9083,
+    8746,
+    6491
+   ]
+  }
+ },
+ "abstract-dcr-saas": {
+  "matchLaneKey=False": {
+   "flows": 4,
+   "live_flows": 4,
+   "identical_to_live": 4,
+   "char_delta_vs_live": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "chars": [
+    4504,
+    6118,
+    2649,
+    4807
+   ]
+  },
+  "matchLaneKey=True": {
+   "flows": 4,
+   "live_flows": 4,
+   "identical_to_live": 0,
+   "char_delta_vs_live": [
+    165,
+    177,
+    177,
+    182
+   ],
+   "chars": [
+    4669,
+    6295,
+    2826,
+    4989
+   ]
+  }
+ }
+}

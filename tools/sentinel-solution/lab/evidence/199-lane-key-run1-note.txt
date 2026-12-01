@@ -1,0 +1,18 @@
+Lane key, run j4k1 (manifest 198-lane-key-manifest.json, send 198-lane-key-send.txt). Labels: [measured] read from the
+system; [inferred] reasoned, not observed.
+
+- [measured] Sent 2026-12-01T00:17:39Z to 00:17:46Z, 0-1 minute after the matchLaneKey deploy ended (197-lane-key-deploy.end,
+  00:17Z; correlation 0408fbd8). Count at 00:27Z, before run j4k4 reused the same raw records:
+  fdr-plain, fdr-stamped -> ASimAuthenticationEventLogs 1 each; ct-stamped, ct-plain -> AWSCloudTrail 1 each;
+  ct-foreign, ct-main, ct-main-plain -> ASimAuditEventLogs 1 each; falcon-plain -> none; falcon-other -> none;
+  ct-alert -> none. DCRLogErrors none. Rule metrics at 00:19Z: abstract-dcr-endpoint RowsReceived 4, RowsDropped 2;
+  abstract-dcr RowsReceived 4, RowsDropped 1; abstract-dcr-cloud RowsReceived 2, RowsDropped 0.
+- [measured] The same falcon-other record, stamped crowdstrike-fdr-other again at 00:28:22Z (run j4k3,
+  199-lane-key-results-repeat.json), landed in AbstractEventLogs_CL; so did another Falcon API record at 00:25:34Z
+  (run j4k2, 199-lane-key-results-check.json).
+- [inferred] j4k1's falcon-other reached abstract-dcr-endpoint before its new transformations were serving, so the rule
+  still ran the keyless version and dropped it. Run j4k4 (200, 201) repeats every case after propagation; its results
+  are the proof. Run j4k1 cannot be recounted now: j4k4 reused the same FDR and CloudTrail records, whose raw ids are
+  the keys for ASim FDR rows and AWSCloudTrail.
+- [measured] ct-alert was lost in both runs: a non-finding record stamped asim-alert is kept out of every other table by
+  the key, and asim-alert's own later `where _kind == 'finding'` refuses it.

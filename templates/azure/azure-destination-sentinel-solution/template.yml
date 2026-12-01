@@ -352,7 +352,9 @@ parameters:
     the rule it reaches (for example okta, csl-acs, windows-securityevent or crowdstrike-fdr-auth: one name per dataflow,
     as in content/lane-precedence.json) goes to that lane only, whatever the selectors say. A record with no key, or with
     any other value (main, or a lane that runs on another rule), is selected by the lanes'' own conditions exactly as with
-    this off. Each transformation then carries the key test as well as the conditions, so it grows; the stored tables do
+    this off. The lane still applies its own later checks (asim-alert keeps only findings; most lanes keep only the last 2
+    days), and a stamped record it refuses is stored nowhere, so stamp a record only with a lane whose conditions also
+    take it. Each transformation then carries the key test as well as the conditions, so it grows; the stored tables do
     not change for unstamped records. Off keeps every rule byte for byte as before. Default: false. Example: true.'
   default: false
   example: true

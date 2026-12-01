@@ -1468,7 +1468,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Match the lane key Abstract stamps",
                 "defaultValue": false,
-                "toolTip": "What: each vendor lane also takes a record whose ext.abstract_lane (set by a SET_FIELD function on the Abstract route) is that lane's name, such as okta or crowdstrike-fdr-auth; a record with no key, or any other value, is selected by the lanes' own conditions as before. When: turn on once your Abstract routes stamp the key. Consequence: each transformation carries the key test as well as the conditions, so it is longer; unstamped records land exactly as with it off. Portal: Logs, AbstractEventLogs_CL | where isnotempty(ext.abstract_lane).",
+                "toolTip": "What: each vendor lane also takes a record whose ext.abstract_lane (set by a SET_FIELD function on the Abstract route) is that lane's name, such as okta or crowdstrike-fdr-auth; a record with no key, or any other value, is selected by the lanes' own conditions as before. A stamped record the lane's own later checks refuse (asim-alert keeps only findings; most lanes keep only the last 2 days) is stored nowhere, so stamp only records the lane's conditions also take. When: turn on once your Abstract routes stamp the key. Consequence: each transformation carries the key test as well as the conditions, so it is longer; unstamped records land exactly as with it off. Portal: Logs, AbstractEventLogs_CL | where isnotempty(ext.abstract_lane).",
                 "visible": true
               },
               {

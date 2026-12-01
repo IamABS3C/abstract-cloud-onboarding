@@ -512,7 +512,9 @@ HELP: dict[str, dict] = {
         label="Match the lane key Abstract stamps",
         help="Each vendor lane also takes a record whose ext.abstract_lane (set by a SET_FIELD function on the Abstract route) "
              "is that lane's name, such as okta or crowdstrike-fdr-auth. A record with no key, or any other value, is selected "
-             "by the lanes' own conditions as with this off. Each transformation carries the key test as well as the "
+             "by the lanes' own conditions as with this off. A stamped record the lane's own later checks refuse (asim-alert "
+             "keeps only findings; most lanes keep only the last 2 days) is stored nowhere, so stamp only records the lane's "
+             "conditions also take. Each transformation carries the key test as well as the "
              "conditions, so it is longer. Off keeps every rule as before.",
         find_it="Logs, AbstractEventLogs_CL | where isnotempty(ext.abstract_lane)",
         example="true", advanced=True),
