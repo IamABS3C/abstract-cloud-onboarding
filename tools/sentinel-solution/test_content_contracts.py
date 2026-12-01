@@ -10,6 +10,10 @@
    playbook no automation rule runs, by some analytics rule).
 3. Every table a hunting query, analytics rule or the parser reads is created by the solution, written by a lane, or a
    Microsoft table on the explicit allow list below.
+4. Every playbook action that reads the Key Vault secret or calls the Abstract API sits in the true branch of an If on
+   the playbook's keyVaultSecretUri, whose else branch adds an incident comment saying the key is not configured. A
+   solution deployed with keyVaultMode None and no keyVaultSecretUri gives the playbooks an empty URI, and every run of
+   the 4.1.1 playbooks failed at Get_Abstract_key ("Required property 'uri' expects a value but got null", lab 2026-12-01).
 """
 import json
 import re
@@ -102,6 +106,75 @@ def test_tune_at_source_gets_a_source_ip_from_the_rules_that_carry_one():
     defined, triggers = rules(c), playbook_triggers(c)
     with_ip = {g for g in triggers["Abstract-Tune-At-Source"] if "SrcIpAddr" in defined[g]}
     assert len(with_ip) >= 2, f"only {with_ip} define SrcIpAddr"
+
+
+# ---- the Abstract API key ---------------------------------------------------------------------------------------
+
+PLAYBOOK_NAMES = {"Abstract-Enrich-Incident", "Abstract-Verdict", "Abstract-Tune-At-Source"}
+KEY_PARAM = "parameters('keyVaultSecretUri')"
+
+
+def workflow_definitions(c):
+    """{playbook name: workflow definition} for each nested playbook deployment."""
+    out = {}
+    for r in c["resources"]:
+        if r["type"] == "Microsoft.Resources/deployments":
+            t = r["properties"]["template"]
+            wf = next(x for x in t["resources"] if x["type"] == "Microsoft.Logic/workflows")
+            out[t["parameters"]["PlaybookName"]["defaultValue"]] = wf["properties"]["definition"]
+    return out
+
+
+def each_action(actions, ancestors=()):
+    """(name, action, ancestors) for every action at any depth; ancestors are (If action, 'actions' or 'else') pairs."""
+    for name, a in actions.items():
+        yield name, a, ancestors
+        if a.get("type") == "If":
+            yield from each_action(a.get("actions", {}), ancestors + ((a, "actions"),))
+            yield from each_action(a.get("else", {}).get("actions", {}), ancestors + ((a, "else"),))
+        elif "actions" in a:          # Until, Scope, Foreach
+            yield from each_action(a["actions"], ancestors)
+
+
+def uses_the_key(a):
+    """True for an action that reads the Key Vault secret or calls the Abstract API."""
+    inputs = json.dumps(a.get("inputs", {}))
+    return (a.get("type") == "Http" and (KEY_PARAM in inputs or "parameters('abstractBaseUrl')" in inputs)) \
+        or "body('Get_Abstract_key')" in inputs
+
+
+def comments_key_missing(actions):
+    return any(a.get("type") == "ApiConnection" and a["inputs"].get("path") == "/Incidents/Comment"
+               and "not configured" in a["inputs"]["body"].get("message", "")
+               for _, a, _ in each_action(actions))
+
+
+def test_every_abstract_call_is_gated_on_the_key_being_configured():
+    defs = workflow_definitions(content())
+    assert PLAYBOOK_NAMES <= set(defs), set(defs)
+    ungated, counted = [], {}
+    for name, d in defs.items():
+        for action, a, ancestors in each_action(d["actions"]):
+            if not uses_the_key(a):
+                continue
+            counted[name] = counted.get(name, 0) + 1
+            gate = [g for g, branch in ancestors if branch == "actions" and KEY_PARAM in json.dumps(g.get("expression"))]
+            if not gate:
+                ungated.append(f"{name}: {action} is not inside an If on keyVaultSecretUri")
+            elif not comments_key_missing(gate[-1].get("else", {}).get("actions", {})):
+                ungated.append(f"{name}: the else branch around {action} adds no 'not configured' incident comment")
+    # Positive control: every playbook calls Abstract, so a drift in uses_the_key cannot pass with nothing checked.
+    assert set(counted) >= PLAYBOOK_NAMES, f"no Key Vault read or Abstract call found in {PLAYBOOK_NAMES - set(counted)}"
+    assert not ungated, ungated
+
+
+def test_the_key_gate_tests_the_secret_uri_for_null_and_empty():
+    """The gate is true only for a non-empty URI, and an absent (null) parameter counts as empty."""
+    for name, d in workflow_definitions(content()).items():
+        gates = [a for _, a, _ in each_action(d["actions"]) if a.get("type") == "If" and KEY_PARAM in json.dumps(a.get("expression"))]
+        assert gates, f"{name} has no If on keyVaultSecretUri"
+        for g in gates:
+            assert g["expression"] == {"not": {"equals": [f"@coalesce({KEY_PARAM}, '')", ""]}}, (name, g["expression"])
 
 
 # ---- tables ------------------------------------------------------------------------------------------------------

@@ -36,7 +36,7 @@ PRICES = REPO / "tools" / "sentinel_playbook" / "prices.json"
 
 PACKAGE_ID = "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"        # same package id as the content pack: this supersedes it
 SOLUTION_ID = "abstractsecurity.abstract-security-sentinel"
-VERSION = "4.1.1"
+VERSION = "4.1.2"
 NAME = "Abstract Security for Microsoft Sentinel"
 NS = uuid.UUID("6f0b6b8e-5d2a-4c1e-9a55-2f0c5e1b7a10")      # namespace for the new content ids
 DISCOVERY_WB_ID = str(uuid.uuid5(NS, "workbook/sentinel-discovery"))
@@ -218,6 +218,60 @@ def alert_custom_details(obj):
     if isinstance(obj, str):
         return INCIDENT_DETAIL.sub(lambda m: ALERT_DETAIL.format(m.group(1)), obj)
     return obj
+
+
+# keyVaultMode None with keyVaultSecretUri empty, which the solution allows, gives the playbooks an empty secret URI, and
+# every run failed at Get_Abstract_key ("Required property 'uri' expects a value but got null", lab 2026-12-01). Each
+# playbook now reads the key and calls Abstract only inside an If on that URI; without it the run adds one incident comment
+# that says the key is not configured and how to set it, and succeeds. With a URI the gated actions are the pack's own.
+KEY_GATE = {"not": {"equals": ["@coalesce(parameters('keyVaultSecretUri'), '')", ""]}}
+KEY_HOWTO = ("To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set "
+             "keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic "
+             "app &gt; Parameters); the playbook's managed identity needs Key Vault Secrets User on that secret.")
+KEY_SKIPPED = {
+    "Abstract-Enrich-Incident": "so this incident was not enriched with Abstract events.",
+    "Abstract-Verdict": "so no ASTRO verdict was requested for this incident.",
+    "Abstract-Tune-At-Source": ("so no tuning filter was created in Abstract for this incident (classified "
+                                "<b>@{outputs('Read_classification')}</b>)."),
+}
+# Where the gate goes: the top of the workflow, or inside the If whose true branch is the only path that calls Abstract.
+# Tune at source runs on every close of an Abstract incident and needs the key only for a false or benign positive.
+KEY_GATE_INSIDE = {"Abstract-Tune-At-Source": "Is_false_positive"}
+
+
+def gate_on_key(template):
+    """A playbook template whose Key Vault read and Abstract calls run only when keyVaultSecretUri is set."""
+    template = copy.deepcopy(template)
+    name = template["parameters"]["PlaybookName"]["defaultValue"]
+    wf = next(x for x in template["resources"] if x["type"] == "Microsoft.Logic/workflows")
+    top = wf["properties"]["definition"]["actions"]
+    inside = KEY_GATE_INSIDE.get(name)
+    if inside:
+        key = top.pop("Get_Abstract_key")
+        for a in top.values():          # the actions that waited for the key and need none run first now
+            if "Get_Abstract_key" in a.get("runAfter", {}):
+                a["runAfter"] = {}
+        branch = top[inside]["actions"]
+        for a in branch.values():       # the branch's first actions wait for the key inside the gate instead
+            if not a.get("runAfter"):
+                a["runAfter"] = {"Get_Abstract_key": ["Succeeded"]}
+        gated = {"Get_Abstract_key": key, **branch}
+    else:
+        gated = top
+    comment = {"type": "ApiConnection",
+               "inputs": {"host": {"connection": {"name": "@parameters('$connections')['azuresentinel']['connectionId']"}},
+                          "method": "post", "path": "/Incidents/Comment",
+                          "body": {"incidentArmId": "@triggerBody()?['object']?['id']",
+                                   "message": (f"<p><b>Abstract Security</b>: {name} ran, but the Abstract API key is not "
+                                               f"configured (the playbook's keyVaultSecretUri is empty), {KEY_SKIPPED[name]}</p>"
+                                               f"<p>{KEY_HOWTO}</p>")}}}
+    gate = {"Abstract_key_configured": {"type": "If", "expression": copy.deepcopy(KEY_GATE), "actions": gated,
+                                        "else": {"actions": {"Comment_key_not_configured": comment}}, "runAfter": {}}}
+    if inside:
+        top[inside]["actions"] = gate
+    else:
+        wf["properties"]["definition"]["actions"] = gate
+    return template
 
 
 def walk(obj):
@@ -429,7 +483,7 @@ def build():
             cid = meta["properties"]["contentId"]
             r = copy.deepcopy(r)
             p = r["properties"]
-            p["template"] = alert_custom_details(place_playbook(p["template"]))
+            p["template"] = gate_on_key(alert_custom_details(place_playbook(p["template"])))
             p["parameters"]["location"] = {"value": "[parameters('location')]"}
             # The pack points its playbooks at the secret it stored, or at keyVaultSecretUri; main.bicep makes that choice
             # for the solution and passes the result in as keyVaultSecretUri.
