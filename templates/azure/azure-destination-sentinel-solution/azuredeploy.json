@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "14340419005909718007"
+      "templateHash": "12998196538648145519"
     }
   },
   "parameters": {
@@ -449,7 +449,7 @@
       "type": "bool",
       "defaultValue": true,
       "metadata": {
-        "description": "Grant each playbook's managed identity Key Vault Secrets User on the stored secret (the secret only, not the vault) and Microsoft Sentinel Responder on the workspace, the two roles the playbooks need to run. Applies only when this deployment stores the key (keyVaultMode Create or Existing) and installs the playbooks; with keyVaultMode None nothing is granted. Needs Owner, or User Access Administrator, on this resource group. Find the grants: Key vaults > the vault > Objects > Secrets > the secret > Access control (IAM), and the workspace > Access control (IAM). It is the master switch: grantPlaybookResponder and grantPlaybookSecretsUser leave out one role each, for playbooks that already hold it. Default: true. Example: true."
+        "description": "Grant each playbook's managed identity Key Vault Secrets User on the stored secret (the secret only, not the vault) and Microsoft Sentinel Responder on the workspace, the two roles the playbooks need to run. Applies when this deployment installs the playbooks. Responder is granted in every keyVaultMode, because even without a key each playbook adds an incident comment; Secrets User is granted only when this deployment stores the key (keyVaultMode Create or Existing). Needs Owner, or User Access Administrator, on this resource group. Find the grants: Key vaults > the vault > Objects > Secrets > the secret > Access control (IAM), and the workspace > Access control (IAM). It is the master switch: grantPlaybookResponder and grantPlaybookSecretsUser leave out one role each, for playbooks that already hold it. Default: true. Example: true."
       }
     },
     "grantPlaybookResponder": {
@@ -3238,7 +3238,7 @@
     "apiKeyGiven": "[or(or(not(variables('storeApiKey')), not(empty(parameters('abstractApiKey')))), fail(format('keyVaultMode {0} writes abstractApiKey into a Key Vault, so abstractApiKey is required. Give the key, or use keyVaultMode None with keyVaultSecretUri', parameters('keyVaultMode'))))]",
     "storedApiKeySecretUri": "[uri(format('https://{0}{1}/', variables('checkedApiKeyVaultName'), environment().suffixes.keyvaultDns), format('secrets/{0}?api-version=7.4', parameters('keyVaultSecretName')))]",
     "playbookSecretUri": "[if(variables('storeApiKey'), variables('storedApiKeySecretUri'), parameters('keyVaultSecretUri'))]",
-    "grantPlaybooks": "[and(and(and(and(variables('storeApiKey'), parameters('grantPlaybookRoles')), parameters('deployContent')), parameters('deployPlaybooks')), or(parameters('grantPlaybookResponder'), parameters('grantPlaybookSecretsUser')))]"
+    "grantPlaybooks": "[and(and(and(parameters('grantPlaybookRoles'), parameters('deployContent')), parameters('deployPlaybooks')), or(parameters('grantPlaybookResponder'), and(variables('storeApiKey'), parameters('grantPlaybookSecretsUser'))))]"
   },
   "resources": [
     {
@@ -10324,7 +10324,7 @@
             "value": "[parameters('grantPlaybookResponder')]"
           },
           "grantSecretsUser": {
-            "value": "[parameters('grantPlaybookSecretsUser')]"
+            "value": "[and(variables('storeApiKey'), parameters('grantPlaybookSecretsUser'))]"
           },
           "playbooks": "[if(parameters('deployContent'), createObject('value', reference(resourceId('Microsoft.Resources/deployments', 'abstract-sentinel-content'), '2025-04-01').outputs.playbookPrincipalIds.value), createObject('value', createArray()))]"
         },

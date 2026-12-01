@@ -257,7 +257,7 @@ param keyVaultNameSuffix string = ''
 @description('Name of the secret that holds the Abstract API key, 1 to 127 letters, digits and hyphens. Used only when keyVaultMode is Create or Existing; a secret of that name already in the vault gets a new version. Find it: Key vaults > the vault > Objects > Secrets. Default: abstract-api-key. Example: abstract-api-key.')
 param keyVaultSecretName string = 'abstract-api-key'
 
-@description('Grant each playbook\'s managed identity Key Vault Secrets User on the stored secret (the secret only, not the vault) and Microsoft Sentinel Responder on the workspace, the two roles the playbooks need to run. Applies only when this deployment stores the key (keyVaultMode Create or Existing) and installs the playbooks; with keyVaultMode None nothing is granted. Needs Owner, or User Access Administrator, on this resource group. Find the grants: Key vaults > the vault > Objects > Secrets > the secret > Access control (IAM), and the workspace > Access control (IAM). It is the master switch: grantPlaybookResponder and grantPlaybookSecretsUser leave out one role each, for playbooks that already hold it. Default: true. Example: true.')
+@description('Grant each playbook\'s managed identity Key Vault Secrets User on the stored secret (the secret only, not the vault) and Microsoft Sentinel Responder on the workspace, the two roles the playbooks need to run. Applies when this deployment installs the playbooks. Responder is granted in every keyVaultMode, because even without a key each playbook adds an incident comment; Secrets User is granted only when this deployment stores the key (keyVaultMode Create or Existing). Needs Owner, or User Access Administrator, on this resource group. Find the grants: Key vaults > the vault > Objects > Secrets > the secret > Access control (IAM), and the workspace > Access control (IAM). It is the master switch: grantPlaybookResponder and grantPlaybookSecretsUser leave out one role each, for playbooks that already hold it. Default: true. Example: true.')
 param grantPlaybookRoles bool = true
 
 @description('With grantPlaybookRoles, grant Microsoft Sentinel Responder on the workspace to each playbook. Turn it off when the playbooks already hold that role from an assignment made outside this deployment: Azure refuses a second assignment of the same role to the same identity on the same scope (RoleAssignmentExists), which fails the deployment. It applies to all three playbooks, so if only some hold the role, grant it to the others yourself and turn this off. Find the grants: the workspace > Access control (IAM) > Role assignments. Default: true. Example: false.')
@@ -361,7 +361,7 @@ var apiKeyGiven = !storeApiKey || !empty(abstractApiKey) || fail('keyVaultMode $
 // relative part straight onto the host name.
 var storedApiKeySecretUri = uri('https://${checkedApiKeyVaultName}${environment().suffixes.keyvaultDns}/', 'secrets/${keyVaultSecretName}?api-version=7.4')
 var playbookSecretUri = storeApiKey ? storedApiKeySecretUri : keyVaultSecretUri
-var grantPlaybooks = storeApiKey && grantPlaybookRoles && deployContent && deployPlaybooks && (grantPlaybookResponder || grantPlaybookSecretsUser)
+var grantPlaybooks = grantPlaybookRoles && deployContent && deployPlaybooks && (grantPlaybookResponder || (storeApiKey && grantPlaybookSecretsUser))
 
 // ---------------------------------------------------------------------------
 // 1 + 2. Data plane and vendor lanes (the Azure Sentinel Destination template)
@@ -496,7 +496,7 @@ module playbookGrants 'playbook-grants.bicep' = if (grantPlaybooks) {
     keyVaultName: checkedApiKeyVaultName
     secretName: keyVaultSecretName
     grantResponder: grantPlaybookResponder
-    grantSecretsUser: grantPlaybookSecretsUser
+    grantSecretsUser: storeApiKey && grantPlaybookSecretsUser
     #disable-next-line BCP318
     playbooks: deployContent ? content.outputs.playbookPrincipalIds : []
   }

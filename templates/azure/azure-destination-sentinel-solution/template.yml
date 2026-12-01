@@ -601,9 +601,10 @@ parameters:
   type: bool
   required: false
   description: 'Grant each playbook''s managed identity Key Vault Secrets User on the stored secret (the secret only, not
-    the vault) and Microsoft Sentinel Responder on the workspace, the two roles the playbooks need to run. Applies only
-    when this deployment stores the key (keyVaultMode Create or Existing) and installs the playbooks; with keyVaultMode
-    None nothing is granted. Needs Owner, or User Access Administrator, on this resource group. Find the grants: Key vaults
+    the vault) and Microsoft Sentinel Responder on the workspace, the two roles the playbooks need to run. Applies when
+    this deployment installs the playbooks. Responder is granted in every keyVaultMode, because even without a key each
+    playbook adds an incident comment; Secrets User is granted only when this deployment stores the key (keyVaultMode
+    Create or Existing). Needs Owner, or User Access Administrator, on this resource group. Find the grants: Key vaults
     > the vault > Objects > Secrets > the secret > Access control (IAM), and the workspace > Access control (IAM). It is
     the master switch: grantPlaybookResponder and grantPlaybookSecretsUser leave out one role each, for playbooks that already
     hold it. Default: true. Example: true.'
