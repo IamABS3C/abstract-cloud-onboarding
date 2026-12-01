@@ -1587,6 +1587,24 @@ function Invoke-Connect {
     else { Write-Status 'pass' 'Abstract destination created or updated' }
 }
 
+function Read-ConnectChoice {
+    # Interactive only: whether to create or update the Abstract destination now. The API key is never asked for here:
+    # it comes from a Key Vault URI or from ABSTRACT_API_KEY in the environment.
+    param([hashtable]$State)
+    if (-not $script:Interactive -or $State.Answers) { return }
+    if (-not (Read-YesNo -Question 'Create or update the Abstract destination now with connect-abstract.sh?' -Default $false -Name 'connectAbstract')) {
+        $State.Connect = @{ enabled = $false }
+        return
+    }
+    $State.Connect = @{
+        enabled = $true
+        name = Read-Text -Question 'Destination name in Abstract' -Default 'Microsoft Sentinel' -Name 'connectAbstract.name'
+        vendorAccountId = Read-Text -Question 'Abstract vendor account ID' -Name 'connectAbstract.vendorAccountId'
+        api = Read-Text -Question 'Abstract API address' -Default 'https://api.abstractsecurity.app' -Name 'connectAbstract.api'
+        apiKeySecretUri = Read-Text -Question 'Key Vault URI of the Abstract API key (Enter to use ABSTRACT_API_KEY from the environment)' -Default '' -Name 'connectAbstract.apiKeySecretUri'
+    }
+}
+
 function Save-Record {
     param([hashtable]$State, $Settings, $Checks)
     Write-Step '9. Record'
@@ -1674,6 +1692,7 @@ function Invoke-Installer {
         $checks = @()
         if ($State.Verify) { $checks = @(Invoke-Verify -State $State -Settings $settings) }
         else { Write-Step '8. Verify'; Write-Status 'skipped' 'Verification was turned off for this run.' }
+        Read-ConnectChoice -State $State
         Save-Record -State $State -Settings $settings -Checks $checks
         Invoke-Connect -State $State
         if (@($checks | Where-Object { $_.Status -eq 'fail' }).Count -gt 0) { return 6 }
