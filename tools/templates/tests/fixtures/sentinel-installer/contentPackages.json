@@ -1,0 +1,95 @@
+{
+  "value": [
+    {
+      "name": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
+      "properties": {
+        "displayName": "Abstract Security for Microsoft Sentinel",
+        "version": "4.1.0"
+      }
+    },
+    {
+      "name": "azuresentinel.azure-sentinel-solution-okta",
+      "properties": {
+        "displayName": "Okta Single Sign-On",
+        "version": "3.2.2"
+      }
+    },
+    {
+      "name": "azuresentinel.azure-sentinel-solution-securityevents",
+      "properties": {
+        "displayName": "Windows Security Events",
+        "version": "3.2.1"
+      }
+    },
+    {
+      "name": "azuresentinel.azure-sentinel-solution-amazonwebservices",
+      "properties": {
+        "displayName": "Amazon Web Services",
+        "version": "3.2.2"
+      }
+    },
+    {
+      "name": "azuresentinel.azure-sentinel-solution-ciscoumbrella",
+      "properties": {
+        "displayName": "Cisco Cloud Security",
+        "version": "3.3.4"
+      }
+    },
+    {
+      "name": "azuresentinel.azure-sentinel-solution-commoneventformat",
+      "properties": {
+        "displayName": "Common Event Format",
+        "version": "3.2.2"
+      }
+    },
+    {
+      "name": "azuresentinel.azure-sentinel-solution-syslog",
+      "properties": {
+        "displayName": "Syslog",
+        "version": "3.2.3"
+      }
+    },
+    {
+      "name": "azuresentinel.azure-sentinel-solution-iscbind",
+      "properties": {
+        "displayName": "ISC Bind",
+        "version": "3.0.2"
+      }
+    },
+    {
+      "name": "azuresentinel.azure-sentinel-solution-ciscoise",
+      "properties": {
+        "displayName": "Cisco ISE",
+        "version": "3.2.2"
+      }
+    },
+    {
+      "name": "azuresentinel.azure-sentinel-solution-crowdstrikefalconep",
+      "properties": {
+        "displayName": "CrowdStrike Falcon Endpoint Protection",
+        "version": "3.4.4"
+      }
+    },
+    {
+      "name": "azuresentinel.azure-sentinel-solution-networksession",
+      "properties": {
+        "displayName": "Network Session Essentials",
+        "version": "3.2.4"
+      }
+    },
+    {
+      "name": "azuresentinel.azure-sentinel-solution-paloaltopanos",
+      "properties": {
+        "displayName": "Palo Alto PAN-OS",
+        "version": "3.2.2"
+      }
+    },
+    {
+      "name": "netskope.netskope_webtx",
+      "properties": {
+        "displayName": "Netskope Web Transaction Events",
+        "version": "3.0.2"
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "value": [
+    {
+      "name": "abstract-dce",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.Insights/dataCollectionEndpoints/abstract-dce",
+      "location": "eastus",
+      "properties": {
+        "logsIngestion": {
+          "endpoint": "https://abstract-dce-0000.eastus-1.ingest.monitor.azure.com"
+        }
+      }
+    }
+  ]
+}

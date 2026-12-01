@@ -67,7 +67,7 @@ TEMPLATE_GLOBS = ["*.tf", "*.bicep", "*.md", "*.drawio", "*.png", "*.svg",
 # globs apply (a .bicep under scripts/ is refused). Other subfolders (terraform/, diagrams/) keep
 # the template globs.
 SUBDIR_GLOBS = {"examples": ["*.parameters.json"], "content": ["*.yaml", "*.yml", "*.json", "*.kql", "ReleaseNotes.md"],
-                "scripts": ["*.sh"],
+                "scripts": ["*.sh", "*.ps1"],   # the Sentinel solution's guided installer is PowerShell
                 # The Sentinel solution's preset forms, one per menu choice (the Builder's Deploy to Azure links open them).
                 "forms": ["createUiDefinition.*.json"],
                 # The discovery template's embedded kit: compiled into azuredeploy.json from these files.

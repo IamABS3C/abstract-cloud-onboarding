@@ -72,6 +72,27 @@ def doc_line(docs: list[dict]) -> str:
     return "Google documentation: " + " · ".join(f"[{d['title']}]({d['url']})" for d in docs) + (f". {notes}" if notes else "")
 
 
+def installer_block(t: Template) -> list[str]:
+    """The Guided installer text and commands for a template with guided_installer: clone the public mirror, then run
+    the script from its folder. generate.py puts the same lines in the template's README."""
+    g = t.raw["guided_installer"]
+    if not (t.path / g["script"]).is_file():
+        raise ValueError(f"{t.cloud}/{t.id}: guided_installer script {g['script']!r} is not in the template folder")
+    folder, name = g["script"].rsplit("/", 1)
+    repo = links.MIRROR.split("/")[1]
+    return [" ".join(g["text"].split()), "",
+            "In Azure Cloud Shell (PowerShell), or in PowerShell 7.2 or later with the Azure CLI signed in:", "",
+            "```powershell",
+            f"git clone https://github.com/{links.MIRROR}",
+            f"cd {repo}/{links.repo_path(t, folder)}",
+            f"./{name}",
+            "```", "",
+            "To run it again with the same choices, without prompts:", "",
+            "```powershell",
+            f"./{name} {g['replay']}",
+            "```", ""]
+
+
 def _step(n: int, s: dict, templates: dict[str, Template], refs: dict[str, dict]) -> list[str]:
     head = f"{n}. **{STAGES[s['stage']]}{' (optional)' if s.get('optional') else ''}.** {s['who']}, in {s['where']}."
     out = [head, "", f"   {_prose(s['do'])}", ""]
@@ -106,6 +127,17 @@ def _step(n: int, s: dict, templates: dict[str, Template], refs: dict[str, dict]
     return out
 
 
+def _installer_templates(guide: dict, templates: dict[str, Template]) -> list[Template]:
+    """The templates this guide names, plans first and then its other templates, that have a guided installer."""
+    ids: list[str] = []
+    for p in guide.get("plans", []):
+        for st in resolve(guide, p):
+            ids += step_templates(st)
+    ids += [a["template"] for a in guide.get("advanced", [])]
+    seen = list(dict.fromkeys(ids))
+    return [templates[i] for i in seen if i in templates and templates[i].raw.get("guided_installer")]
+
+
 def render(guide: dict, templates: dict[str, Template], refs: dict[str, dict] | None = None) -> str:
     refs = references.index() if refs is None else refs
     out = [f"# {guide['title']}", "", BANNER.format(cloud=guide["cloud"]), "", " ".join(guide["intro"].split()), "",
@@ -136,6 +168,11 @@ def render(guide: dict, templates: dict[str, Template], refs: dict[str, dict] | 
     if guide.get("advanced"):
         out += ["## Other templates", "", "No plan above needs these on their own.", ""]
         out += [f"- {_template_link(templates[a['template']])}: {a['why']}" for a in guide["advanced"]] + [""]
+    installers = _installer_templates(guide, templates)
+    if installers:
+        out += ["## Guided installer", ""]
+        for t in installers:
+            out += [f"For {_template_link(t)}:", "", *installer_block(t)]
     if guide.get("not_collected"):
         out += ["## Not collected by Abstract yet", "",
                 "Abstract does not keep these records today, so deploying one of these templates costs money in the "

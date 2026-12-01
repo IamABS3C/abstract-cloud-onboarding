@@ -1,0 +1,67 @@
+{
+  "value": [
+    {
+      "name": "BuiltInFusion",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-lab-ws/providers/Microsoft.SecurityInsights/alertRules/BuiltInFusion",
+      "kind": "Fusion",
+      "properties": {
+        "displayName": "Advanced Multistage Attack Detection",
+        "enabled": true
+      }
+    },
+    {
+      "name": "c0543ccb-b53d-5e56-917f-9210def2c413",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-lab-ws/providers/Microsoft.SecurityInsights/alertRules/c0543ccb-b53d-5e56-917f-9210def2c413",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Abstract Security - High or Critical event",
+        "enabled": true
+      }
+    },
+    {
+      "name": "7918c399-841e-5466-ade1-8dc5ac08a6c5",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-lab-ws/providers/Microsoft.SecurityInsights/alertRules/7918c399-841e-5466-ade1-8dc5ac08a6c5",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Abstract - Repeated auth failures followed by success",
+        "enabled": true
+      }
+    },
+    {
+      "name": "39247486-937c-5d06-bb48-49211a154781",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-lab-ws/providers/Microsoft.SecurityInsights/alertRules/39247486-937c-5d06-bb48-49211a154781",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Abstract Security - Finding",
+        "enabled": true
+      }
+    },
+    {
+      "name": "6126efee-c110-5e32-9653-e66192fc6c77",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-lab-ws/providers/Microsoft.SecurityInsights/alertRules/6126efee-c110-5e32-9653-e66192fc6c77",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Abstract Security - New source seen",
+        "enabled": true
+      }
+    },
+    {
+      "name": "8c0dfe7d-54e5-5356-8616-1709a3724040",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-lab-ws/providers/Microsoft.SecurityInsights/alertRules/8c0dfe7d-54e5-5356-8616-1709a3724040",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Abstract Security - Ingestion errors",
+        "enabled": true
+      }
+    },
+    {
+      "name": "a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.OperationalInsights/workspaces/abstract-sentinel-lab-ws/providers/Microsoft.SecurityInsights/alertRules/a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
+      "kind": "Scheduled",
+      "properties": {
+        "displayName": "Abstract Security - Data stopped arriving",
+        "enabled": true
+      }
+    }
+  ]
+}

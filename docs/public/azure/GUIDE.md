@@ -1120,6 +1120,26 @@ No plan above needs these on their own.
 - [Sentinel discovery: an inventory run from your own subscription](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-discovery): A read-only inventory of an existing Sentinel workspace, run from your own subscription, with a self-contained HTML report in a storage account you own. Deploy it alone, or as part of the solution with deployDiscovery.
 - [Read access to a Key Vault: one role assignment](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-access-key-vault-secrets-reader): A building block the Sentinel templates call for you. Deploy it alone only to grant one identity read access to an existing Key Vault.
 
+## Guided installer
+
+For [Abstract Security for Microsoft Sentinel: one-deploy solution](https://github.com/IamABS3C/abstract-cloud-templates/tree/main/templates/azure/azure-destination-sentinel-solution):
+
+Install-AbstractSentinel.ps1 deploys this template step by step. It checks the Azure CLI, your roles and the resource providers; reads what the workspace already holds (tables with data, Data Collection Rules, analytics and automation rules); suggests values, each with its reason; and asks three questions (Quick), the main choices (Standard) or every parameter with its description (Advanced). It previews the change with what-if and asks before it deploys. It keeps the analytics rules and automation rules that are on in the workspace now, so a redeploy does not turn them off. When it has a token, it sends one test event, looks for it in AbstractEventLogs_CL and checks DCRLogErrors. It writes abstract-sentinel-settings.json and abstract-sentinel-summary.md, with every value Abstract needs, and abstract-sentinel-answers.json, to run it again with the same choices. It can create the Abstract app and put its client secret in Key Vault. It prints no secret and keeps none in those files. Exit codes: 0 done, 1 a step failed, 2 a missing or invalid answer, 3 a lane family rule name taken by another rule, 4 preflight, 5 stopped at the preview, 6 a check failed.
+
+In Azure Cloud Shell (PowerShell), or in PowerShell 7.2 or later with the Azure CLI signed in:
+
+```powershell
+git clone https://github.com/IamABS3C/abstract-cloud-templates
+cd abstract-cloud-templates/templates/azure/azure-destination-sentinel-solution/scripts
+./Install-AbstractSentinel.ps1
+```
+
+To run it again with the same choices, without prompts:
+
+```powershell
+./Install-AbstractSentinel.ps1 -AnswersFile <output-folder>/abstract-sentinel-answers.json -NonInteractive -Yes
+```
+
 ## Not covered yet
 
 - Entra ID logs cannot be set by Policy, and a portal deploy at tenant scope is not proven yet, so that step is CLI only.

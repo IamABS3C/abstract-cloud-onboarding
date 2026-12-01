@@ -36,6 +36,24 @@ az group create -n RESOURCE_GROUP -l LOCATION   # skip if it exists
 
 `./deploy.sh RESOURCE_GROUP` previews the change with what-if and changes nothing; adding `--yes` deploys. Add `--parameters NAME=VALUE` after the scope to override a parameter.
 
+## Guided installer
+
+Install-AbstractSentinel.ps1 deploys this template step by step. It checks the Azure CLI, your roles and the resource providers; reads what the workspace already holds (tables with data, Data Collection Rules, analytics and automation rules); suggests values, each with its reason; and asks three questions (Quick), the main choices (Standard) or every parameter with its description (Advanced). It previews the change with what-if and asks before it deploys. It keeps the analytics rules and automation rules that are on in the workspace now, so a redeploy does not turn them off. When it has a token, it sends one test event, looks for it in AbstractEventLogs_CL and checks DCRLogErrors. It writes abstract-sentinel-settings.json and abstract-sentinel-summary.md, with every value Abstract needs, and abstract-sentinel-answers.json, to run it again with the same choices. It can create the Abstract app and put its client secret in Key Vault. It prints no secret and keeps none in those files. Exit codes: 0 done, 1 a step failed, 2 a missing or invalid answer, 3 a lane family rule name taken by another rule, 4 preflight, 5 stopped at the preview, 6 a check failed.
+
+In Azure Cloud Shell (PowerShell), or in PowerShell 7.2 or later with the Azure CLI signed in:
+
+```powershell
+git clone https://github.com/IamABS3C/abstract-cloud-templates
+cd abstract-cloud-templates/templates/azure/azure-destination-sentinel-solution/scripts
+./Install-AbstractSentinel.ps1
+```
+
+To run it again with the same choices, without prompts:
+
+```powershell
+./Install-AbstractSentinel.ps1 -AnswersFile <output-folder>/abstract-sentinel-answers.json -NonInteractive -Yes
+```
+
 ## Prerequisites
 
 - Terraform (the terraform/ folder): abstractApiKey is written in plain text to the Terraform state through the deployment's parameters_content, so from Terraform use keyVaultMode None with keyVaultSecretUri pointing at a secret you created in Key Vault yourself (the existing-secret path), and keep the state encrypted and access-controlled.

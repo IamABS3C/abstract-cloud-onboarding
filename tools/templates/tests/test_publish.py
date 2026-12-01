@@ -425,14 +425,14 @@ def plant_az(repo: Path, rel: str, text: str = "x\n", base: Path = AZ) -> Path:
 
 
 @pytest.mark.parametrize("rel", ["examples/hybrid.parameters.json", "content/rule.yaml", "content/parser.kql",
-                                 "scripts/x.sh", "bicepconfig.json", "diagram.spec.json"])
+                                 "scripts/x.sh", "scripts/x.ps1", "bicepconfig.json", "diagram.spec.json"])
 def test_subfolder_and_new_top_level_files_are_published(repo, tmp_path, rel):
     plant_az(repo, rel)
     files = publish.build_mirror(repo, tmp_path / "mirror")
     assert f"{AZ.as_posix()}/{rel}" in files
 
 
-@pytest.mark.parametrize("rel", ["examples/hybrid.json", "content/tool.py", "scripts/x.ps1", "scripts/x.bicep", "payload/x.py", "payload/x.bicep"])
+@pytest.mark.parametrize("rel", ["examples/hybrid.json", "content/tool.py", "scripts/x.py", "scripts/x.bicep", "payload/x.py", "payload/x.bicep"])
 def test_subfolder_files_off_that_folders_globs_are_refused(repo, tmp_path, rel):
     plant_az(repo, rel)
     with pytest.raises(publish.PublishError) as e:

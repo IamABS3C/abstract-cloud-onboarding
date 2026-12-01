@@ -1,0 +1,309 @@
+{
+  "value": [
+    {
+      "name": "abstract-dcr",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr",
+      "location": "eastus",
+      "tags": {},
+      "properties": {
+        "immutableId": "dcr-00000000000000000000000000000001",
+        "dataFlows": [
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Custom-AbstractEventLogs_CL"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimAuditEventLogs"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimAuthenticationEventLogs"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimDnsActivityLogs"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimFileEventLogs"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimNetworkSessionLogs"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimProcessEventLogs"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimRegistryEventLogs"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimWebSessionLogs"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Custom-AbstractLake_CL"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimAlertEventLogs"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimDhcpEventLogs"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimUserManagementActivityLogs"
+          }
+        ]
+      }
+    },
+    {
+      "name": "abstract-dcr-windows",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-windows",
+      "location": "eastus",
+      "tags": {
+        "abstract-lane-family": "windows",
+        "abstract-main-rule": "abstract-dcr"
+      },
+      "properties": {
+        "immutableId": "dcr-00000000000000000000000000000004",
+        "dataFlows": [
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-SecurityEvent"
+          }
+        ]
+      }
+    },
+    {
+      "name": "abstract-dcr-syslog",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-syslog",
+      "location": "eastus",
+      "tags": {
+        "abstract-lane-family": "syslog",
+        "abstract-main-rule": "abstract-dcr"
+      },
+      "properties": {
+        "immutableId": "dcr-00000000000000000000000000000003",
+        "dataFlows": [
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-Syslog"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-Syslog"
+          }
+        ]
+      }
+    },
+    {
+      "name": "abstract-dcr-csl",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-csl",
+      "location": "eastus",
+      "tags": {
+        "abstract-lane-family": "csl",
+        "abstract-main-rule": "abstract-dcr"
+      },
+      "properties": {
+        "immutableId": "dcr-00000000000000000000000000000002",
+        "dataFlows": [
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-CommonSecurityLog"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-CommonSecurityLog"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-CommonSecurityLog"
+          }
+        ]
+      }
+    },
+    {
+      "name": "abstract-dcr-cloud",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-cloud",
+      "location": "eastus",
+      "tags": {
+        "abstract-lane-family": "cloud",
+        "abstract-main-rule": "abstract-dcr"
+      },
+      "properties": {
+        "immutableId": "dcr-00000000000000000000000000000005",
+        "dataFlows": [
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-AWSCloudTrail"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-AWSVPCFlow"
+          }
+        ]
+      }
+    },
+    {
+      "name": "abstract-dcr-endpoint",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-endpoint",
+      "location": "eastus",
+      "tags": {
+        "abstract-lane-family": "endpoint",
+        "abstract-main-rule": "abstract-dcr"
+      },
+      "properties": {
+        "immutableId": "dcr-00000000000000000000000000000006",
+        "dataFlows": [
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Custom-CrowdStrikeHostsV2_CL"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimAuditEventLogs"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimFileEventLogs"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimNetworkSessionLogs"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimProcessEventLogs"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimAuthenticationEventLogs"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimDnsActivityLogs"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimRegistryEventLogs"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Microsoft-ASimUserManagementActivityLogs"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Custom-AbstractEventLogs_CL"
+          }
+        ]
+      }
+    },
+    {
+      "name": "abstract-dcr-saas",
+      "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/abstract-sentinel-rg/providers/Microsoft.Insights/dataCollectionRules/abstract-dcr-saas",
+      "location": "eastus",
+      "tags": {
+        "abstract-lane-family": "saas",
+        "abstract-main-rule": "abstract-dcr"
+      },
+      "properties": {
+        "immutableId": "dcr-00000000000000000000000000000007",
+        "dataFlows": [
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Custom-OktaV2_CL"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Custom-CiscoUmbrellaWebTraffic_CL"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Custom-CiscoUmbrellaDNS_CL"
+          },
+          {
+            "streams": [
+              "Custom-AbstractEventLogs_CL"
+            ],
+            "outputStream": "Custom-CiscoUmbrellaCloudFirewall_CL"
+          }
+        ]
+      }
+    }
+  ]
+}

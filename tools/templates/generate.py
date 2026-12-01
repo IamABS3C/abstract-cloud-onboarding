@@ -191,6 +191,8 @@ def _readme(t: Template) -> str:
     if not r.get("not_for_customers"):
         # A build input (not_for_customers) gets no Deploy section: no button and no deploy.sh command.
         out += _deploy_section(t)
+    if r.get("guided_installer"):
+        out += ["## Guided installer", "", *guide_page.installer_block(t)]
     if r.get("prerequisites"):
         out += ["## Prerequisites", ""] + [f"- {_cell(x)}" for x in r["prerequisites"]] + [""]
     if r.get("cost"):
