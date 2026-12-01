@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "5275145010470742127"
+      "templateHash": "863260562866376877"
     }
   },
   "parameters": {
@@ -5131,13 +5131,13 @@
               "name": "[concat(parameters('workspace'),'/Microsoft.SecurityInsights/ffb59bbb-ab7c-5964-8c86-22d7b5df331b')]",
               "location": "[parameters('workspaceLocation')]",
               "properties": {
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "kind": "Solution",
                 "contentSchemaVersion": "3.0.0",
                 "displayName": "Abstract Security for Microsoft Sentinel",
                 "contentId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','sl','-', uniqueString(concat(variables('solutionId'),'-','Solution','-','ffb59bbb-ab7c-5964-8c86-22d7b5df331b','-','4.1.0')))]",
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','sl','-', uniqueString(concat(variables('solutionId'),'-','Solution','-','ffb59bbb-ab7c-5964-8c86-22d7b5df331b','-','4.1.1')))]",
                 "contentKind": "Solution",
                 "descriptionHtml": "<p>A security data pipeline and agentic SIEM in one platform.</p><p><strong>Abstract Security for Microsoft Sentinel</strong> sets up, in one Azure deployment, the Data Collection Endpoint, Data Collection Rule and <code>AbstractEventLogs_CL</code> table that receive Abstract Security events through the Azure Monitor Logs Ingestion API. Optional routes write events into Microsoft's ASIM tables, an Auxiliary-plan lake table and vendor tables.</p><p>It also installs Microsoft Sentinel content for that data: a data connector page that shows whether Abstract rows are arriving, the <code>ASim_AbstractEvent</code> parser, analytics rules installed disabled, hunting queries, workbooks, and playbooks that call the Abstract API from an incident.</p>",
                 "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNjguOTQ4IDE0OS45ODEiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iQWJzdHJhY3QiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iNjNhZmI2YzQtNzQxNC01NmJjLTg3OGMtMjUyOTI4NTVjNWMzIiB4MT0iNjYuMDQxNyIgeTE9IjkuMDY3NCIgeDI9IjExMi45OTIiIHkyPSI1OC40NTkxIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agc3RvcC1jb2xvcj0iI0ZGMjE2QiIvPjxzdG9wIG9mZnNldD0iMC42NzE3MDIiIHN0b3AtY29sb3I9IiNFODAwNUQiLz48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48cGF0aCBmaWxsPSIjRTgwMDVEIiBkPSJNMTUzLjI3IDE0Ni42MkwxMzMuMjMgMTA5LjYyQzE0Mi4yNSAxMDcuOTggMTUyLjY0IDEwNy44NiAxNjAuOTcgMTEyLjEzQzE2My4xNiAxMTMuMjUgMTY1LjIzIDExNC43MiAxNjYuNTkgMTE2Ljc0QzE3MS4wNiAxMjMuMyAxNjguNTMgMTM0LjM3IDE2NC4wNiAxNDAuMjZDMTYxLjY4IDE0My4zOCAxNTguNCAxNDYuMiAxNTQuMjkgMTQ4LjYzQzE1NC4wNiAxNDguMTkgMTUzLjc1IDE0Ny41NyAxNTMuMjggMTQ2LjYySDE1My4yN1oiLz48cGF0aCBmaWxsPSIjQzIwMDRDIiBkPSJNMTYuNDEgMTE4LjQxQzE1LjU0IDExOC4zMSAxNC42OSAxMTguMDggMTMuOSAxMTcuNjlDMTIuMDkgMTE2Ljc4IDEwLjc5IDExNS4wNyAxMC4wMSAxMTMuMjJDNy4xMSAxMDYuMjMgOS4xNSA5Ny4zIDExLjc3IDkwLjU2QzE0LjI3IDg0LjE4IDE4LjUgNzguMzUgMjIuMDIgNzIuNDlDMjUuNDMgNjUuNzUgMjkuOSA1OS4zNyAzMy43OSA1Mi44OUMzNS45MSA0OS4zNSAzOS4wNiA0Ni42NCA0Mi44OCA0NS4wMkM0Ny4xNyA0My4yMiA1My43IDQxLjA4IDYwLjUxIDQxLjA4QzYwLjUxIDQxLjA4IDYxLjA4IDQxLjA4IDYxLjIyIDQxLjA4SDYxLjU5SDYxLjcySDYyLjA1QzY2LjkzIDQxLjI4IDcxLjYyIDQyLjQ0IDc2LjAyIDQ0LjUyQzc1LjQ2IDQ0LjI2IDY5LjMyIDUyLjI3IDY4Ljc4IDUyLjk1QzY1LjQ1IDU3LjA3IDYyLjMgNjEuMzIgNTkuMjggNjUuNjdDNTMuNzggNzMuNTQgNDguODIgODEuNzcgNDQuMiA5MC4xOEM0MS45OSA5NC4yIDM5LjY1IDk4LjI2IDM3LjY5IDEwMi4zOUMzNS43MiAxMDYuNTMgMzQuNDQgMTEwLjQgMzEuMDEgMTEzLjM4QzI4LjU3IDExNS41IDI1LjUgMTE2LjczIDIyLjM4IDExNy42NEMyMC40NSAxMTguMiAxOC4zNyAxMTguNjQgMTYuNDEgMTE4LjQxWiIvPjxwYXRoIGZpbGw9InVybCgjNjNhZmI2YzQtNzQxNC01NmJjLTg3OGMtMjUyOTI4NTVjNWMzKSIgZD0iTTEwOC40NiA2NC42NkMxMDMuOTIgNTcuNSA5Ni4yOSA0Ny42NSA4NS40NSA0MC45MUw4My4wNiAzOS40OEM3Ni41NiAzNS42MyA2OS40OCAzMy41OCA2Mi4wMyAzMy4zNkM2MS41NyAzMy4zNCA2MS4wNyAzMy4zNCA2MC41OSAzMy4zNEM1NC4yNCAzMy4zNCA0OC41IDM0LjYzIDQzLjc5IDM2LjIyTDQ3LjI3IDMwLjQ0TDQ4LjcyIDI4LjA4TDUwLjg0IDI0LjUzTDUxLjgzIDIyLjg5QzU0LjYxIDE4LjI3IDU3LjcxIDE0LjIzIDYxLjAyIDEwLjg2TDYxLjM3IDEwLjUyQzYyLjA2IDkuODUgNjIuNzQgOS4yIDYzLjQzIDguNkM2NC4yIDcuOTEgNjUuMDMgNy4yNCA2NS44OSA2LjYxQzY2Ljc4IDUuOTQgNjcuNjUgNS4zNCA2OC41MyA0Ljc5QzY4Ljg3IDQuNTYgNjkuMTUgNC4zOCA2OS40MyA0LjI1TDY5Ljg4IDQuMDJMNjkuOTYgMy45NEM3MC4xMyAzLjg0IDcwLjI5IDMuNzQgNzAuNDYgMy42NUw3MC45MiAzLjQyQzcxLjY0IDMuMDQgNzIuNDIgMi42NyA3My4zOCAyLjI1TDczLjUyIDIuMThDNzQuNzEgMS43MSA3NS44IDEuMzMgNzYuODQgMS4wM0w3Ny4wNSAwLjk4Qzc3LjYzIDAuODMgNzguMTYgMC42OCA3OC43NCAwLjU5TDgwLjcgMC4yNEM4MS44IDAuMSA4Mi45MSAwLjAzIDg0LjAxIDAuMDNDODUuMDIgMC4wMyA4Ni4wOSAwLjEgODcuMjEgMC4yM0M4Ny42MSAwLjI4IDg4LjAyIDAuMzQgODguNDIgMC40MUw4OC40NSAwLjQ0TDg5LjQ0IDAuNkM4OS42NCAwLjYzIDg5Ljg0IDAuNjggOTAuMDcgMC43M0M5MC41NSAwLjg1IDkwLjk3IDAuOTYgOTEuMzcgMS4wOUw5MS43NyAxLjJDOTIuMDYgMS4zIDkyLjM4IDEuMzggOTIuNjcgMS41TDkzLjMyIDEuNzNMOTMuOTYgMS45N0M5NC4zNiAyLjEzIDk0Ljc4IDIuMzEgOTUuMjEgMi41MUM5Ni4xIDIuOSA5Ny4wMSAzLjM1IDk3LjkzIDMuODlDOTguODMgNC40IDk5LjcyIDQuOTUgMTAwLjY3IDUuNkMxMDMuMzkgNy41IDEwNi4wNSA5LjkxIDEwOC41NCAxMi43MUMxMDkuODMgMTQuMTYgMTExLjEgMTUuNzkgMTEyLjMzIDE3LjUzQzExMy43NCAxOS41IDExNC45NiAyMS44IDExNS45OCAyNC4zOUMxMTYuNDEgMjUuNDQgMTE2LjcyIDI2LjU1IDExNi45MiAyNy42N0MxMTcuMzMgMjkuOTQgMTE3LjYxIDMxLjc2IDExNy43MSAzMi45M0MxMTcuNzQgMzMuMjkgMTE3Ljc4IDMzLjY1IDExNy43OCAzMy45OVYzNC4xOUMxMTcuODEgMzQuNDMgMTE3LjgzIDM0LjY2IDExNy44MyAzNC45MlYzNS4wOEMxMTcuODYgMzUuNjggMTE3Ljg4IDM2LjMgMTE3Ljg4IDM2Ljk1QzExNy44OCA0Mi43OCAxMTYuOCA0OC40MSAxMTQuNjkgNTMuN0wxMTQuNjMgNTMuODdDMTE0LjU4IDU0IDExNC41MyA1NC4xMSAxMTQuNDggNTQuMjNMMTE0LjQgNTQuNDFMMTE0LjMzIDU0LjU4TDExNC4yNiA1NC43M0wxMTQuMjEgNTQuODhDMTE0LjIxIDU0Ljg4IDExNC4xNSA1NS4wNCAxMTQuMTEgNTUuMTJDMTEyLjY1IDU4LjQ3IDExMC43NSA2MS42OCAxMDguNDQgNjQuNzNMMTA4LjQ2IDY0LjY2WiIvPjxwYXRoIGZpbGw9IiNGRjIxNkIiIGQ9Ik0yOC4yOSAxNDkuOThDMjYuNTYgMTQ5Ljk4IDI0LjgzIDE0OS44MyAyMy4xMyAxNDkuNUMxOS4wMSAxNDguNzIgMTUuMTEgMTQ2Ljk1IDExLjczIDE0NC41MkM4LjM1IDE0Mi4xIDUuMzcgMTM4Ljg5IDMuMjkgMTM1LjIzQzIuODEgMTM0LjQgMi40IDEzMy41MyAyLjAyIDEzMi42NkMxLjQyIDEzMS4yNCAwLjk2IDEyOS43OSAwLjYzIDEyOC4yOUMwLjU1IDEyNy44NyAwLjQ3IDEyNy40NSAwLjM5IDEyNy4wMUwwLjMgMTI2LjU3QzAuMjQgMTI2LjE4IDAuMTkgMTI1LjcyIDAuMTQgMTI1LjI1QzAuMDkgMTI0Ljc0IDAuMDYgMTI0LjIxIDAuMDQgMTIzLjcyVjEyMy4zM0MwLjAxIDEyMi44NiAtMC4wMSAxMjIuNDcgLTAuMDEgMTIyLjA5Qy0wLjAxIDEyMS41MiAwLjA5IDExOS4xMSAwLjE0IDExOC43NUMwLjE0IDExOC43NSAwLjIyIDExNy45MSAwLjI3IDExNy42MUwwLjQyIDExNi41MkMwLjQyIDExNi41MiAwLjU4IDExNS41MyAwLjU4IDExNS41QzAuNTggMTE1LjUgMS4yMyAxMTIuMzIgMS4zMSAxMTIuMDNDMS44MiAxMTUuMTkgMi43OSAxMTcuODYgNC4yMSAxMTkuOTlDNi4zNiAxMjMuMDcgOS40OSAxMjUuMDkgMTMuMTggMTI1Ljg3QzE2LjM4IDEyNi41MyAxOS43MyAxMjYuMjkgMjIuOTIgMTI1LjYxQzI4LjkyIDEyNC4zIDM0LjE4IDEyMS40MSAzOS42MiAxMTguNzRDNDIuNDggMTE3LjM0IDQ1LjI3IDExNS44MiA0OC4wNCAxMTQuMjlDNTYuMDcgMTA5LjkxIDYzLjk5IDEwNS4zMSA3MS44NSAxMDAuNjVDNzguNjcgOTYuNjMgODUuNjYgOTIuNzcgOTIuMjYgODguNDJMOTMuMTUgODcuODdMOTMuNzkgODcuNUw5My44MiA4Ny40NkM5NC4xIDg3LjMgOTQuMzggODcuMTIgOTQuNjcgODYuOTRMOTUuNzIgODYuMzFMOTUuOCA4Ni4yMUMxMDEuNTggODIuNTMgMTA2LjU3IDc4LjQ1IDExMC43IDc0LjAyQzExNS4zMSA2OS4wNSAxMTguOTMgNjMuNTggMTIxLjQyIDU3Ljc0QzEyMy44MSA1Mi4xOSAxMjUuMTkgNDYuMjggMTI1LjU2IDQwLjE0TDEzNC4xMiA1NS4yOEwxMzYuMTMgNTguNzVMMTUyLjE5IDg3LjAxTDE1My4wNCA4OC41MUMxNTQuNDQgOTEgMTU3Ljk5IDk3LjQxIDE2MS4xOSAxMDMuODNDMTYwIDEwMy4zNyAxNTguNzQgMTAyLjk4IDE1Ny4zOSAxMDIuNjJDMTU2LjkzIDEwMi40NyAxNTYuNDcgMTAyLjM2IDE1NS45OSAxMDIuMjVDMTU1LjI2IDEwMi4wOCAxNTQuNTUgMTAxLjkyIDE1My43OSAxMDEuNzlMMTUyLjc0IDEwMS41OUMxNTEuODcgMTAxLjQ1IDE1MC45MyAxMDEuMzIgMTQ5Ljk5IDEwMS4yTDE0OS43NyAxMDEuMTdIMTQ5LjU2QzE0OS4yOSAxMDEuMTIgMTQ5LjAxIDEwMS4wOSAxNDguNzIgMTAxLjA3QzE0OC4zIDEwMS4wMyAxNDcuODkgMTAxLjAxIDE0Ny40OCAxMDAuOThDMTQ2LjE5IDEwMC44OSAxNDUuMDIgMTAwLjg2IDE0My44IDEwMC44NkMxMzguMzEgMTAwLjg2IDEzMi40MiAxMDEuNjQgMTI2LjMyIDEwMy4xN0MxMTcuODkgMTA1LjMyIDEwOC45MiAxMDguOTQgOTkuNiAxMTMuOTdMOTkuMTMgMTE0LjExTDk4Ljk0IDExNC4yOUw5OC44NyAxMTQuMzNMOTguODIgMTE0LjM3Qzk0LjYgMTE2Ljg4IDkwLjM2IDExOS4zOSA4Ni4xNCAxMjEuODlDODIuMTYgMTI0LjI1IDc4LjE5IDEyNi42IDc0LjIxIDEyOC45NEM3MC42IDEzMS4wOCA2Ni45NyAxMzMuMjMgNjMuMzQgMTM1LjM2QzYwLjE4IDEzNy4yMyA1Ny4wMSAxMzkuMDkgNTMuODQgMTQwLjk0QzUwLjM4IDE0Mi45OCA0Ni45NSAxNDUuMDYgNDMuMjQgMTQ2LjY0QzQxLjMxIDE0Ny40NyAzOS4zNCAxNDguMTcgMzcuMzIgMTQ4LjcyQzM0LjM2IDE0OS41MiAzMS4yOSAxNDkuOTkgMjguMjMgMTQ5Ljk4SDI4LjI5WiIvPjwvc3ZnPg==",
@@ -5172,92 +5172,92 @@
                     {
                       "kind": "DataConnector",
                       "contentId": "a05f654e-4beb-537f-bc76-a086be9a1df8",
-                      "version": "4.1.0"
+                      "version": "4.1.1"
                     },
                     {
                       "kind": "Parser",
                       "contentId": "a747a581-030c-585b-b7fe-0d56a851727b",
-                      "version": "4.1.0"
+                      "version": "4.1.1"
                     },
                     {
                       "kind": "AnalyticsRule",
                       "contentId": "c0543ccb-b53d-5e56-917f-9210def2c413",
-                      "version": "4.1.0"
+                      "version": "4.1.1"
                     },
                     {
                       "kind": "AnalyticsRule",
                       "contentId": "7918c399-841e-5466-ade1-8dc5ac08a6c5",
-                      "version": "4.1.0"
+                      "version": "4.1.1"
                     },
                     {
                       "kind": "HuntingQuery",
                       "contentId": "b0622120-583b-52dd-ad91-584ac3d09df4",
-                      "version": "4.1.0"
+                      "version": "4.1.1"
                     },
                     {
                       "kind": "HuntingQuery",
                       "contentId": "880d9fb9-9f9a-532c-b9a2-78ebb936f374",
-                      "version": "4.1.0"
+                      "version": "4.1.1"
                     },
                     {
                       "kind": "Playbook",
                       "contentId": "1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6",
-                      "version": "4.1.0"
+                      "version": "4.1.1"
                     },
                     {
                       "kind": "Playbook",
                       "contentId": "2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607",
-                      "version": "4.1.0"
+                      "version": "4.1.1"
                     },
                     {
                       "kind": "Playbook",
                       "contentId": "3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718",
-                      "version": "4.1.0"
+                      "version": "4.1.1"
                     },
                     {
                       "kind": "HuntingQuery",
                       "contentId": "c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e",
-                      "version": "4.1.0"
+                      "version": "4.1.1"
                     },
                     {
                       "kind": "AnalyticsRule",
                       "contentId": "39247486-937c-5d06-bb48-49211a154781",
-                      "version": "4.1.0"
+                      "version": "4.1.1"
                     },
                     {
                       "kind": "AnalyticsRule",
                       "contentId": "a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
-                      "version": "4.1.0"
+                      "version": "4.1.1"
                     },
                     {
                       "kind": "AnalyticsRule",
                       "contentId": "6126efee-c110-5e32-9653-e66192fc6c77",
-                      "version": "4.1.0"
+                      "version": "4.1.1"
                     },
                     {
                       "kind": "AnalyticsRule",
                       "contentId": "8c0dfe7d-54e5-5356-8616-1709a3724040",
-                      "version": "4.1.0"
+                      "version": "4.1.1"
                     },
                     {
                       "kind": "HuntingQuery",
                       "contentId": "c787d922-ea2c-587f-9fb4-faa4c898a4fd",
-                      "version": "4.1.0"
+                      "version": "4.1.1"
                     },
                     {
                       "kind": "Workbook",
                       "contentId": "d07cfab9-8d01-51ae-854f-d42da10b792f",
-                      "version": "4.1.0"
+                      "version": "4.1.1"
                     },
                     {
                       "kind": "Workbook",
                       "contentId": "8035733e-31c0-5561-b0b0-121fafff0c54",
-                      "version": "4.1.0"
+                      "version": "4.1.1"
                     }
                   ]
                 },
                 "publisherDisplayName": "Abstract Security",
-                "id": "[concat(take(variables('solutionId'),50),'-','sl','-', uniqueString(concat(variables('solutionId'),'-','Solution','-','ffb59bbb-ab7c-5964-8c86-22d7b5df331b','-','4.1.0')))]"
+                "id": "[concat(take(variables('solutionId'),50),'-','sl','-', uniqueString(concat(variables('solutionId'),'-','Solution','-','ffb59bbb-ab7c-5964-8c86-22d7b5df331b','-','4.1.1')))]"
               }
             },
             {
@@ -5272,7 +5272,7 @@
                 "description": "Abstract Security (Security Data Pipeline). Data connector page for events Abstract Security delivers to Microsoft Sentinel. Its status reads Abstract rows in the destination tables.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.1.0",
+                  "contentVersion": "4.1.1",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -5375,7 +5375,7 @@
                         "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/dataConnectorDefinitions', parameters('workspace'),'Microsoft.SecurityInsights','AbstractSecurityConnector')]",
                         "contentId": "a05f654e-4beb-537f-bc76-a086be9a1df8",
                         "kind": "DataConnector",
-                        "version": "4.1.0",
+                        "version": "4.1.1",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -5396,16 +5396,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.1.0",
+                "packageVersion": "4.1.1",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "a05f654e-4beb-537f-bc76-a086be9a1df8",
                 "contentKind": "DataConnector",
                 "displayName": "Abstract Security (Security Data Pipeline)",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','dc','-', uniqueString(concat(variables('solutionId'),'-','DataConnector','-','a05f654e-4beb-537f-bc76-a086be9a1df8','-','4.1.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','dc','-', uniqueString(concat(variables('solutionId'),'-','DataConnector','-','a05f654e-4beb-537f-bc76-a086be9a1df8','-','4.1.0')))]",
-                "version": "4.1.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','dc','-', uniqueString(concat(variables('solutionId'),'-','DataConnector','-','a05f654e-4beb-537f-bc76-a086be9a1df8','-','4.1.1')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','dc','-', uniqueString(concat(variables('solutionId'),'-','DataConnector','-','a05f654e-4beb-537f-bc76-a086be9a1df8','-','4.1.1')))]",
+                "version": "4.1.1"
               }
             },
             {
@@ -5420,7 +5420,7 @@
                 "description": "ASim_AbstractEvent. ASIM parser over the tables that hold Abstract Security events.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.1.0",
+                  "contentVersion": "4.1.1",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -5447,7 +5447,7 @@
                         "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'ASim_AbstractEvent')]",
                         "contentId": "a747a581-030c-585b-b7fe-0d56a851727b",
                         "kind": "Parser",
-                        "version": "4.1.0",
+                        "version": "4.1.1",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -5468,16 +5468,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.1.0",
+                "packageVersion": "4.1.1",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "a747a581-030c-585b-b7fe-0d56a851727b",
                 "contentKind": "Parser",
                 "displayName": "ASim_AbstractEvent",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','pr','-', uniqueString(concat(variables('solutionId'),'-','Parser','-','a747a581-030c-585b-b7fe-0d56a851727b','-','4.1.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','pr','-', uniqueString(concat(variables('solutionId'),'-','Parser','-','a747a581-030c-585b-b7fe-0d56a851727b','-','4.1.0')))]",
-                "version": "4.1.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','pr','-', uniqueString(concat(variables('solutionId'),'-','Parser','-','a747a581-030c-585b-b7fe-0d56a851727b','-','4.1.1')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','pr','-', uniqueString(concat(variables('solutionId'),'-','Parser','-','a747a581-030c-585b-b7fe-0d56a851727b','-','4.1.1')))]",
+                "version": "4.1.1"
               }
             },
             {
@@ -5492,7 +5492,7 @@
                 "description": "Abstract Security - High or Critical event. Analytics rule for Abstract Security data. Installed disabled: review it and enable it for your workspace.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.1.0",
+                  "contentVersion": "4.1.1",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -5539,7 +5539,8 @@
                         "customDetails": {
                           "AbstractInsightId": "AbstractInsightId",
                           "AbstractSeverity": "AbstractSeverity",
-                          "EventProduct": "EventProduct"
+                          "EventProduct": "EventProduct",
+                          "SrcIpAddr": "SrcIpAddr"
                         },
                         "entityMappings": [
                           {
@@ -5572,7 +5573,7 @@
                         "parentId": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', 'c0543ccb-b53d-5e56-917f-9210def2c413')]",
                         "contentId": "c0543ccb-b53d-5e56-917f-9210def2c413",
                         "kind": "AnalyticsRule",
-                        "version": "4.1.0",
+                        "version": "4.1.1",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -5593,16 +5594,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.1.0",
+                "packageVersion": "4.1.1",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "c0543ccb-b53d-5e56-917f-9210def2c413",
                 "contentKind": "AnalyticsRule",
                 "displayName": "Abstract Security - High or Critical event",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','c0543ccb-b53d-5e56-917f-9210def2c413','-','4.1.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','c0543ccb-b53d-5e56-917f-9210def2c413','-','4.1.0')))]",
-                "version": "4.1.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','c0543ccb-b53d-5e56-917f-9210def2c413','-','4.1.1')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','c0543ccb-b53d-5e56-917f-9210def2c413','-','4.1.1')))]",
+                "version": "4.1.1"
               }
             },
             {
@@ -5617,7 +5618,7 @@
                 "description": "Abstract - Repeated auth failures followed by success. Analytics rule for Abstract Security data. Installed disabled: review it and enable it for your workspace.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.1.0",
+                  "contentVersion": "4.1.1",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -5665,7 +5666,8 @@
                         },
                         "customDetails": {
                           "AbstractInsightId": "AbstractInsightId",
-                          "FailureCount": "Failures"
+                          "FailureCount": "Failures",
+                          "SrcIpAddr": "SrcIpAddr"
                         },
                         "entityMappings": [
                           {
@@ -5698,7 +5700,7 @@
                         "parentId": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '7918c399-841e-5466-ade1-8dc5ac08a6c5')]",
                         "contentId": "7918c399-841e-5466-ade1-8dc5ac08a6c5",
                         "kind": "AnalyticsRule",
-                        "version": "4.1.0",
+                        "version": "4.1.1",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -5719,16 +5721,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.1.0",
+                "packageVersion": "4.1.1",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "7918c399-841e-5466-ade1-8dc5ac08a6c5",
                 "contentKind": "AnalyticsRule",
                 "displayName": "Abstract - Repeated auth failures followed by success",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','7918c399-841e-5466-ade1-8dc5ac08a6c5','-','4.1.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','7918c399-841e-5466-ade1-8dc5ac08a6c5','-','4.1.0')))]",
-                "version": "4.1.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','7918c399-841e-5466-ade1-8dc5ac08a6c5','-','4.1.1')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','7918c399-841e-5466-ade1-8dc5ac08a6c5','-','4.1.1')))]",
+                "version": "4.1.1"
               }
             },
             {
@@ -5743,7 +5745,7 @@
                 "description": "Abstract - Rare or newly-seen product activity. Hunting query over Abstract Security data in Microsoft Sentinel.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.1.0",
+                  "contentVersion": "4.1.1",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -5785,7 +5787,7 @@
                         "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'Abstract_RareProduct')]",
                         "contentId": "b0622120-583b-52dd-ad91-584ac3d09df4",
                         "kind": "HuntingQuery",
-                        "version": "4.1.0",
+                        "version": "4.1.1",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -5806,16 +5808,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.1.0",
+                "packageVersion": "4.1.1",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "b0622120-583b-52dd-ad91-584ac3d09df4",
                 "contentKind": "HuntingQuery",
                 "displayName": "Abstract - Rare or newly-seen product activity",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','b0622120-583b-52dd-ad91-584ac3d09df4','-','4.1.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','b0622120-583b-52dd-ad91-584ac3d09df4','-','4.1.0')))]",
-                "version": "4.1.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','b0622120-583b-52dd-ad91-584ac3d09df4','-','4.1.1')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','b0622120-583b-52dd-ad91-584ac3d09df4','-','4.1.1')))]",
+                "version": "4.1.1"
               }
             },
             {
@@ -5830,7 +5832,7 @@
                 "description": "Abstract - High cumulative-risk identities. Hunting query over Abstract Security data in Microsoft Sentinel.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.1.0",
+                  "contentVersion": "4.1.1",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -5872,7 +5874,7 @@
                         "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'Abstract_HighRiskIdentities')]",
                         "contentId": "880d9fb9-9f9a-532c-b9a2-78ebb936f374",
                         "kind": "HuntingQuery",
-                        "version": "4.1.0",
+                        "version": "4.1.1",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -5893,16 +5895,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.1.0",
+                "packageVersion": "4.1.1",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "880d9fb9-9f9a-532c-b9a2-78ebb936f374",
                 "contentKind": "HuntingQuery",
                 "displayName": "Abstract - High cumulative-risk identities",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','880d9fb9-9f9a-532c-b9a2-78ebb936f374','-','4.1.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','880d9fb9-9f9a-532c-b9a2-78ebb936f374','-','4.1.0')))]",
-                "version": "4.1.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','880d9fb9-9f9a-532c-b9a2-78ebb936f374','-','4.1.1')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','880d9fb9-9f9a-532c-b9a2-78ebb936f374','-','4.1.1')))]",
+                "version": "4.1.1"
               }
             },
             {
@@ -5917,7 +5919,7 @@
                 "description": "Abstract-Enrich-Incident. Playbook that calls the Abstract API from a Microsoft Sentinel incident. Reads the Abstract API key from Azure Key Vault at run time.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.1.0",
+                  "contentVersion": "4.1.1",
                   "parameters": {
                     "PlaybookName": {
                       "type": "string",
@@ -6160,7 +6162,7 @@
                         "parentId": "[[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]",
                         "contentId": "1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6",
                         "kind": "Playbook",
-                        "version": "4.1.0",
+                        "version": "4.1.1",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -6213,16 +6215,16 @@
                   }
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.1.0",
+                "packageVersion": "4.1.1",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6",
                 "contentKind": "Playbook",
                 "displayName": "Abstract-Enrich-Incident",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6','-','4.1.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6','-','4.1.0')))]",
-                "version": "4.1.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6','-','4.1.1')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6','-','4.1.1')))]",
+                "version": "4.1.1"
               }
             },
             {
@@ -6237,7 +6239,7 @@
                 "description": "Abstract-Verdict. Playbook that calls the Abstract API from a Microsoft Sentinel incident. Reads the Abstract API key from Azure Key Vault at run time.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.1.0",
+                  "contentVersion": "4.1.1",
                   "parameters": {
                     "PlaybookName": {
                       "type": "string",
@@ -6338,7 +6340,7 @@
                           "actions": {
                             "Get_Abstract_insight_id": {
                               "type": "Compose",
-                              "inputs": "@coalesce(triggerBody()?['object']?['properties']?['additionalData']?['customDetails']?['AbstractInsightId'], '')",
+                              "inputs": "@coalesce(first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))?['properties']?['additionalData']?['Custom Details'], '{}')))?['AbstractInsightId'], createArray(''))), '')",
                               "runAfter": {
                                 "Get_Abstract_key": [
                                   "Succeeded"
@@ -6562,7 +6564,7 @@
                         "parentId": "[[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]",
                         "contentId": "2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607",
                         "kind": "Playbook",
-                        "version": "4.1.0",
+                        "version": "4.1.1",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -6616,16 +6618,16 @@
                   }
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.1.0",
+                "packageVersion": "4.1.1",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607",
                 "contentKind": "Playbook",
                 "displayName": "Abstract-Verdict",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607','-','4.1.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607','-','4.1.0')))]",
-                "version": "4.1.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607','-','4.1.1')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607','-','4.1.1')))]",
+                "version": "4.1.1"
               }
             },
             {
@@ -6640,7 +6642,7 @@
                 "description": "Abstract-Tune-At-Source. Playbook that calls the Abstract API from a Microsoft Sentinel incident. Reads the Abstract API key from Azure Key Vault at run time.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.1.0",
+                  "contentVersion": "4.1.1",
                   "parameters": {
                     "PlaybookName": {
                       "type": "string",
@@ -6774,7 +6776,7 @@
                               "actions": {
                                 "Get_source_ip": {
                                   "type": "Compose",
-                                  "inputs": "@coalesce(triggerBody()?['object']?['properties']?['additionalData']?['customDetails']?['SrcIpAddr'], '')"
+                                  "inputs": "@coalesce(first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))?['properties']?['additionalData']?['Custom Details'], '{}')))?['SrcIpAddr'], createArray(''))), '')"
                                 },
                                 "Has_source_ip": {
                                   "runAfter": {
@@ -6795,11 +6797,11 @@
                                     "Compose_tuning_filter": {
                                       "type": "Compose",
                                       "inputs": {
-                                        "title": "@{concat('Sentinel FP \u2014 incident #', string(coalesce(triggerBody()?['object']?['properties']?['incidentNumber'], 0)), ' (', coalesce(triggerBody()?['object']?['properties']?['additionalData']?['customDetails']?['EventProduct'], 'abstract'), ')')}",
+                                        "title": "@{concat('Sentinel FP \u2014 incident #', string(coalesce(triggerBody()?['object']?['properties']?['incidentNumber'], 0)), ' (', coalesce(first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))?['properties']?['additionalData']?['Custom Details'], '{}')))?['EventProduct'], createArray(''))), 'abstract'), ')')}",
                                         "tuning_filter_combination": {
                                           "operator": "and",
                                           "source": "sentinel-disposition",
-                                          "abstract_insight_id": "@{coalesce(triggerBody()?['object']?['properties']?['additionalData']?['customDetails']?['AbstractInsightId'], '')}",
+                                          "abstract_insight_id": "@{coalesce(first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))?['properties']?['additionalData']?['Custom Details'], '{}')))?['AbstractInsightId'], createArray(''))), '')}",
                                           "conditions": [
                                             {
                                               "field": "source_ipv4",
@@ -6942,7 +6944,7 @@
                         "parentId": "[[resourceId('Microsoft.Logic/workflows', parameters('PlaybookName'))]",
                         "contentId": "3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718",
                         "kind": "Playbook",
-                        "version": "4.1.0",
+                        "version": "4.1.1",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -6995,16 +6997,16 @@
                   }
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.1.0",
+                "packageVersion": "4.1.1",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718",
                 "contentKind": "Playbook",
                 "displayName": "Abstract-Tune-At-Source",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718','-','4.1.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718','-','4.1.0')))]",
-                "version": "4.1.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718','-','4.1.1')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','pl','-', uniqueString(concat(variables('solutionId'),'-','Playbook','-','3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718','-','4.1.1')))]",
+                "version": "4.1.1"
               }
             },
             {
@@ -7019,7 +7021,7 @@
                 "description": "Abstract - Daily value & reduction summary. Hunting query over Abstract Security data in Microsoft Sentinel.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.1.0",
+                  "contentVersion": "4.1.1",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -7031,12 +7033,12 @@
                         "etag": "*",
                         "displayName": "Abstract - Daily value & reduction summary",
                         "category": "Hunting Queries",
-                        "query": "// Abstract \u2014 Daily value & reduction summary (roll up per day for outbrief).\nlet events = ASim_AbstractEvent | extend agg=todouble(coalesce(toreal(AbstractEvent.aggregation_count),1.0)), b=todouble(estimate_data_size(AbstractEvent))\n  | summarize RawRepresented=sum(agg), Ingested=count(), IngestedGB=round(sum(b)/1024.0/1024/1024,4) by Day=bin(TimeGenerated,1d);\nlet insights = union isfuzzy=true AbstractInsights_CL, (datatable(TimeGenerated:datetime, Severity_s:string)[]) | summarize Insights=count(), HighCritical=countif(Severity_s in ('high','critical')) by Day=bin(TimeGenerated,1d);\nlet incidents = SecurityIncident | summarize Incidents=count() by Day=bin(TimeGenerated,1d);\nevents\n| join kind=leftouter insights on Day\n| join kind=leftouter incidents on Day\n| extend AggregationRatio=round(RawRepresented/Ingested,1)\n| project Day, RawRepresented, Ingested, AggregationRatio, IngestedGB, Insights, HighCritical, Incidents\n| sort by Day desc",
+                        "query": "// Abstract \u2014 Daily value & reduction summary (roll up per day for outbrief).\n// Findings are the Abstract findings the asim-alert lane writes to ASimAlertEventLogs, one per finding id (the rows the rule\n// \"Abstract Security - Finding\" reads); HighFindings are those with EventSeverity High, the highest ASIM severity.\n// Without the asim-alert lane both are 0.\nlet events = ASim_AbstractEvent | extend agg=todouble(coalesce(toreal(AbstractEvent.aggregation_count),1.0)), b=todouble(estimate_data_size(AbstractEvent))\n  | summarize RawRepresented=sum(agg), Ingested=count(), IngestedGB=round(sum(b)/1024.0/1024/1024,4) by Day=bin(TimeGenerated,1d);\nlet findings = union isfuzzy=true\n    (ASimAlertEventLogs\n        | where isnotnull(AdditionalFields.AbstractEventId) and EventVendor == \"Abstract Security\"\n        | summarize arg_max(TimeGenerated, EventSeverity) by AbstractInsightId = tostring(AdditionalFields.AbstractEventId)),\n    (datatable(TimeGenerated:datetime, EventSeverity:string)[])\n  | summarize Findings=count(), HighFindings=countif(EventSeverity == \"High\") by Day=bin(TimeGenerated,1d);\nlet incidents = SecurityIncident | summarize Incidents=count() by Day=bin(TimeGenerated,1d);\nevents\n| join kind=leftouter findings on Day\n| join kind=leftouter incidents on Day\n| extend AggregationRatio=round(RawRepresented/Ingested,1), Findings=coalesce(Findings, 0), HighFindings=coalesce(HighFindings, 0),\n    Incidents=coalesce(Incidents, 0)\n| project Day, RawRepresented, Ingested, AggregationRatio, IngestedGB, Findings, HighFindings, Incidents\n| sort by Day desc\n",
                         "version": 2,
                         "tags": [
                           {
                             "name": "description",
-                            "value": "Per-day rollup: raw represented vs ingested, aggregation ratio, GB, insights, high/critical, incidents \u2014 the SE outbrief summary."
+                            "value": "Per-day rollup: raw represented vs ingested, aggregation ratio, GB, Abstract findings from the asim-alert lane (all and High), and incidents."
                           }
                         ]
                       }
@@ -7050,7 +7052,7 @@
                         "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'Abstract_DailyValueSummary')]",
                         "contentId": "c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e",
                         "kind": "HuntingQuery",
-                        "version": "4.1.0",
+                        "version": "4.1.1",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -7071,16 +7073,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.1.0",
+                "packageVersion": "4.1.1",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e",
                 "contentKind": "HuntingQuery",
                 "displayName": "Abstract - Daily value & reduction summary",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e','-','4.1.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e','-','4.1.0')))]",
-                "version": "4.1.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e','-','4.1.1')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e','-','4.1.1')))]",
+                "version": "4.1.1"
               }
             },
             {
@@ -7095,7 +7097,7 @@
                 "description": "Abstract Security - Finding. Analytics rule for Abstract Security data. Installed disabled: review it and enable it for your workspace.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.1.0",
+                  "contentVersion": "4.1.1",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -7186,7 +7188,7 @@
                         "parentId": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '39247486-937c-5d06-bb48-49211a154781')]",
                         "contentId": "39247486-937c-5d06-bb48-49211a154781",
                         "kind": "AnalyticsRule",
-                        "version": "4.1.0",
+                        "version": "4.1.1",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -7207,16 +7209,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.1.0",
+                "packageVersion": "4.1.1",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "39247486-937c-5d06-bb48-49211a154781",
                 "contentKind": "AnalyticsRule",
                 "displayName": "Abstract Security - Finding",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','39247486-937c-5d06-bb48-49211a154781','-','4.1.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','39247486-937c-5d06-bb48-49211a154781','-','4.1.0')))]",
-                "version": "4.1.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','39247486-937c-5d06-bb48-49211a154781','-','4.1.1')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','39247486-937c-5d06-bb48-49211a154781','-','4.1.1')))]",
+                "version": "4.1.1"
               }
             },
             {
@@ -7231,7 +7233,7 @@
                 "description": "Abstract Security - Data stopped arriving. Analytics rule for Abstract Security data. Installed disabled: review it and enable it for your workspace.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.1.0",
+                  "contentVersion": "4.1.1",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -7290,7 +7292,7 @@
                         "parentId": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', 'a8979ebf-506b-5961-8d6a-14d6c6d04cbb')]",
                         "contentId": "a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
                         "kind": "AnalyticsRule",
-                        "version": "4.1.0",
+                        "version": "4.1.1",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -7311,16 +7313,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.1.0",
+                "packageVersion": "4.1.1",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
                 "contentKind": "AnalyticsRule",
                 "displayName": "Abstract Security - Data stopped arriving",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','a8979ebf-506b-5961-8d6a-14d6c6d04cbb','-','4.1.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','a8979ebf-506b-5961-8d6a-14d6c6d04cbb','-','4.1.0')))]",
-                "version": "4.1.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','a8979ebf-506b-5961-8d6a-14d6c6d04cbb','-','4.1.1')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','a8979ebf-506b-5961-8d6a-14d6c6d04cbb','-','4.1.1')))]",
+                "version": "4.1.1"
               }
             },
             {
@@ -7335,7 +7337,7 @@
                 "description": "Abstract Security - New source seen. Analytics rule for Abstract Security data. Installed disabled: review it and enable it for your workspace.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.1.0",
+                  "contentVersion": "4.1.1",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -7393,7 +7395,7 @@
                         "parentId": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '6126efee-c110-5e32-9653-e66192fc6c77')]",
                         "contentId": "6126efee-c110-5e32-9653-e66192fc6c77",
                         "kind": "AnalyticsRule",
-                        "version": "4.1.0",
+                        "version": "4.1.1",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -7414,16 +7416,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.1.0",
+                "packageVersion": "4.1.1",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "6126efee-c110-5e32-9653-e66192fc6c77",
                 "contentKind": "AnalyticsRule",
                 "displayName": "Abstract Security - New source seen",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','6126efee-c110-5e32-9653-e66192fc6c77','-','4.1.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','6126efee-c110-5e32-9653-e66192fc6c77','-','4.1.0')))]",
-                "version": "4.1.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','6126efee-c110-5e32-9653-e66192fc6c77','-','4.1.1')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','6126efee-c110-5e32-9653-e66192fc6c77','-','4.1.1')))]",
+                "version": "4.1.1"
               }
             },
             {
@@ -7438,7 +7440,7 @@
                 "description": "Abstract Security - Ingestion errors. Analytics rule for Abstract Security data. Installed disabled: review it and enable it for your workspace.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.1.0",
+                  "contentVersion": "4.1.1",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -7507,7 +7509,7 @@
                         "parentId": "[resourceId('Microsoft.SecurityInsights/AlertRuleTemplates', '8c0dfe7d-54e5-5356-8616-1709a3724040')]",
                         "contentId": "8c0dfe7d-54e5-5356-8616-1709a3724040",
                         "kind": "AnalyticsRule",
-                        "version": "4.1.0",
+                        "version": "4.1.1",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -7528,16 +7530,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.1.0",
+                "packageVersion": "4.1.1",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "8c0dfe7d-54e5-5356-8616-1709a3724040",
                 "contentKind": "AnalyticsRule",
                 "displayName": "Abstract Security - Ingestion errors",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','8c0dfe7d-54e5-5356-8616-1709a3724040','-','4.1.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','8c0dfe7d-54e5-5356-8616-1709a3724040','-','4.1.0')))]",
-                "version": "4.1.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','8c0dfe7d-54e5-5356-8616-1709a3724040','-','4.1.1')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','ar','-', uniqueString(concat(variables('solutionId'),'-','AnalyticsRule','-','8c0dfe7d-54e5-5356-8616-1709a3724040','-','4.1.1')))]",
+                "version": "4.1.1"
               }
             },
             {
@@ -7552,7 +7554,7 @@
                 "description": "Abstract - Sources stored only in the Abstract table. Hunting query over Abstract Security data in Microsoft Sentinel.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.1.0",
+                  "contentVersion": "4.1.1",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -7586,7 +7588,7 @@
                         "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'Abstract_SourcesOnlyInAbstractTable')]",
                         "contentId": "c787d922-ea2c-587f-9fb4-faa4c898a4fd",
                         "kind": "HuntingQuery",
-                        "version": "4.1.0",
+                        "version": "4.1.1",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -7607,16 +7609,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.1.0",
+                "packageVersion": "4.1.1",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "c787d922-ea2c-587f-9fb4-faa4c898a4fd",
                 "contentKind": "HuntingQuery",
                 "displayName": "Abstract - Sources stored only in the Abstract table",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','c787d922-ea2c-587f-9fb4-faa4c898a4fd','-','4.1.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','c787d922-ea2c-587f-9fb4-faa4c898a4fd','-','4.1.0')))]",
-                "version": "4.1.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','c787d922-ea2c-587f-9fb4-faa4c898a4fd','-','4.1.1')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','hq','-', uniqueString(concat(variables('solutionId'),'-','HuntingQuery','-','c787d922-ea2c-587f-9fb4-faa4c898a4fd','-','4.1.1')))]",
+                "version": "4.1.1"
               }
             },
             {
@@ -7631,7 +7633,7 @@
                 "description": "Abstract Security - Sentinel Discovery. Workbook for Abstract Security data in Microsoft Sentinel.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.1.0",
+                  "contentVersion": "4.1.1",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -7658,7 +7660,7 @@
                         "parentId": "[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'d07cfab9-8d01-51ae-854f-d42da10b792f'))]",
                         "contentId": "d07cfab9-8d01-51ae-854f-d42da10b792f",
                         "kind": "Workbook",
-                        "version": "4.1.0",
+                        "version": "4.1.1",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -7679,16 +7681,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.1.0",
+                "packageVersion": "4.1.1",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "d07cfab9-8d01-51ae-854f-d42da10b792f",
                 "contentKind": "Workbook",
                 "displayName": "Abstract Security - Sentinel Discovery",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','wb','-', uniqueString(concat(variables('solutionId'),'-','Workbook','-','d07cfab9-8d01-51ae-854f-d42da10b792f','-','4.1.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','wb','-', uniqueString(concat(variables('solutionId'),'-','Workbook','-','d07cfab9-8d01-51ae-854f-d42da10b792f','-','4.1.0')))]",
-                "version": "4.1.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','wb','-', uniqueString(concat(variables('solutionId'),'-','Workbook','-','d07cfab9-8d01-51ae-854f-d42da10b792f','-','4.1.1')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','wb','-', uniqueString(concat(variables('solutionId'),'-','Workbook','-','d07cfab9-8d01-51ae-854f-d42da10b792f','-','4.1.1')))]",
+                "version": "4.1.1"
               }
             },
             {
@@ -7703,7 +7705,7 @@
                 "description": "Abstract Security for Microsoft Sentinel. Workbook for Abstract Security data in Microsoft Sentinel.",
                 "mainTemplate": {
                   "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-                  "contentVersion": "4.1.0",
+                  "contentVersion": "4.1.1",
                   "parameters": {},
                   "variables": {},
                   "resources": [
@@ -7730,7 +7732,7 @@
                         "parentId": "[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'8035733e-31c0-5561-b0b0-121fafff0c54'))]",
                         "contentId": "8035733e-31c0-5561-b0b0-121fafff0c54",
                         "kind": "Workbook",
-                        "version": "4.1.0",
+                        "version": "4.1.1",
                         "source": {
                           "kind": "Solution",
                           "name": "Abstract Security for Microsoft Sentinel",
@@ -7751,16 +7753,16 @@
                   ]
                 },
                 "packageKind": "Solution",
-                "packageVersion": "4.1.0",
+                "packageVersion": "4.1.1",
                 "packageName": "Abstract Security for Microsoft Sentinel",
                 "packageId": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b",
                 "contentSchemaVersion": "3.0.0",
                 "contentId": "8035733e-31c0-5561-b0b0-121fafff0c54",
                 "contentKind": "Workbook",
                 "displayName": "Abstract Security for Microsoft Sentinel",
-                "contentProductId": "[concat(take(variables('solutionId'),50),'-','wb','-', uniqueString(concat(variables('solutionId'),'-','Workbook','-','8035733e-31c0-5561-b0b0-121fafff0c54','-','4.1.0')))]",
-                "id": "[concat(take(variables('solutionId'),50),'-','wb','-', uniqueString(concat(variables('solutionId'),'-','Workbook','-','8035733e-31c0-5561-b0b0-121fafff0c54','-','4.1.0')))]",
-                "version": "4.1.0"
+                "contentProductId": "[concat(take(variables('solutionId'),50),'-','wb','-', uniqueString(concat(variables('solutionId'),'-','Workbook','-','8035733e-31c0-5561-b0b0-121fafff0c54','-','4.1.1')))]",
+                "id": "[concat(take(variables('solutionId'),50),'-','wb','-', uniqueString(concat(variables('solutionId'),'-','Workbook','-','8035733e-31c0-5561-b0b0-121fafff0c54','-','4.1.1')))]",
+                "version": "4.1.1"
               }
             },
             {
@@ -7863,7 +7865,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/dataConnectorDefinitions', parameters('workspace'),'Microsoft.SecurityInsights','AbstractSecurityConnector')]",
                 "contentId": "a05f654e-4beb-537f-bc76-a086be9a1df8",
                 "kind": "DataConnector",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -7909,7 +7911,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'ASim_AbstractEvent')]",
                 "contentId": "a747a581-030c-585b-b7fe-0d56a851727b",
                 "kind": "Parser",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -7974,7 +7976,8 @@
                 "customDetails": {
                   "AbstractInsightId": "AbstractInsightId",
                   "AbstractSeverity": "AbstractSeverity",
-                  "EventProduct": "EventProduct"
+                  "EventProduct": "EventProduct",
+                  "SrcIpAddr": "SrcIpAddr"
                 },
                 "entityMappings": [
                   {
@@ -8008,7 +8011,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'c0543ccb-b53d-5e56-917f-9210def2c413')]",
                 "contentId": "c0543ccb-b53d-5e56-917f-9210def2c413",
                 "kind": "AnalyticsRule",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -8077,7 +8080,8 @@
                 },
                 "customDetails": {
                   "AbstractInsightId": "AbstractInsightId",
-                  "FailureCount": "Failures"
+                  "FailureCount": "Failures",
+                  "SrcIpAddr": "SrcIpAddr"
                 },
                 "entityMappings": [
                   {
@@ -8111,7 +8115,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '7918c399-841e-5466-ade1-8dc5ac08a6c5')]",
                 "contentId": "7918c399-841e-5466-ade1-8dc5ac08a6c5",
                 "kind": "AnalyticsRule",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -8172,7 +8176,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'Abstract_RareProduct')]",
                 "contentId": "b0622120-583b-52dd-ad91-584ac3d09df4",
                 "kind": "HuntingQuery",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -8233,7 +8237,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'Abstract_HighRiskIdentities')]",
                 "contentId": "880d9fb9-9f9a-532c-b9a2-78ebb936f374",
                 "kind": "HuntingQuery",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -8528,7 +8532,7 @@
                 "parentId": "[resourceId('Microsoft.Logic/workflows', 'Abstract-Enrich-Incident')]",
                 "contentId": "1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6",
                 "kind": "Playbook",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -8655,7 +8659,7 @@
                           "actions": {
                             "Get_Abstract_insight_id": {
                               "type": "Compose",
-                              "inputs": "@coalesce(triggerBody()?['object']?['properties']?['additionalData']?['customDetails']?['AbstractInsightId'], '')",
+                              "inputs": "@coalesce(first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))?['properties']?['additionalData']?['Custom Details'], '{}')))?['AbstractInsightId'], createArray(''))), '')",
                               "runAfter": {
                                 "Get_Abstract_key": [
                                   "Succeeded"
@@ -8902,7 +8906,7 @@
                 "parentId": "[resourceId('Microsoft.Logic/workflows', 'Abstract-Verdict')]",
                 "contentId": "2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607",
                 "kind": "Playbook",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -9062,7 +9066,7 @@
                               "actions": {
                                 "Get_source_ip": {
                                   "type": "Compose",
-                                  "inputs": "@coalesce(triggerBody()?['object']?['properties']?['additionalData']?['customDetails']?['SrcIpAddr'], '')"
+                                  "inputs": "@coalesce(first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))?['properties']?['additionalData']?['Custom Details'], '{}')))?['SrcIpAddr'], createArray(''))), '')"
                                 },
                                 "Has_source_ip": {
                                   "runAfter": {
@@ -9083,11 +9087,11 @@
                                     "Compose_tuning_filter": {
                                       "type": "Compose",
                                       "inputs": {
-                                        "title": "@{concat('Sentinel FP \u2014 incident #', string(coalesce(triggerBody()?['object']?['properties']?['incidentNumber'], 0)), ' (', coalesce(triggerBody()?['object']?['properties']?['additionalData']?['customDetails']?['EventProduct'], 'abstract'), ')')}",
+                                        "title": "@{concat('Sentinel FP \u2014 incident #', string(coalesce(triggerBody()?['object']?['properties']?['incidentNumber'], 0)), ' (', coalesce(first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))?['properties']?['additionalData']?['Custom Details'], '{}')))?['EventProduct'], createArray(''))), 'abstract'), ')')}",
                                         "tuning_filter_combination": {
                                           "operator": "and",
                                           "source": "sentinel-disposition",
-                                          "abstract_insight_id": "@{coalesce(triggerBody()?['object']?['properties']?['additionalData']?['customDetails']?['AbstractInsightId'], '')}",
+                                          "abstract_insight_id": "@{coalesce(first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))?['properties']?['additionalData']?['Custom Details'], '{}')))?['AbstractInsightId'], createArray(''))), '')}",
                                           "conditions": [
                                             {
                                               "field": "source_ipv4",
@@ -9253,7 +9257,7 @@
                 "parentId": "[resourceId('Microsoft.Logic/workflows', 'Abstract-Tune-At-Source')]",
                 "contentId": "3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718",
                 "kind": "Playbook",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -9283,12 +9287,12 @@
                 "etag": "*",
                 "displayName": "Abstract - Daily value & reduction summary",
                 "category": "Hunting Queries",
-                "query": "// Abstract \u2014 Daily value & reduction summary (roll up per day for outbrief).\nlet events = ASim_AbstractEvent | extend agg=todouble(coalesce(toreal(AbstractEvent.aggregation_count),1.0)), b=todouble(estimate_data_size(AbstractEvent))\n  | summarize RawRepresented=sum(agg), Ingested=count(), IngestedGB=round(sum(b)/1024.0/1024/1024,4) by Day=bin(TimeGenerated,1d);\nlet insights = union isfuzzy=true AbstractInsights_CL, (datatable(TimeGenerated:datetime, Severity_s:string)[]) | summarize Insights=count(), HighCritical=countif(Severity_s in ('high','critical')) by Day=bin(TimeGenerated,1d);\nlet incidents = SecurityIncident | summarize Incidents=count() by Day=bin(TimeGenerated,1d);\nevents\n| join kind=leftouter insights on Day\n| join kind=leftouter incidents on Day\n| extend AggregationRatio=round(RawRepresented/Ingested,1)\n| project Day, RawRepresented, Ingested, AggregationRatio, IngestedGB, Insights, HighCritical, Incidents\n| sort by Day desc",
+                "query": "// Abstract \u2014 Daily value & reduction summary (roll up per day for outbrief).\n// Findings are the Abstract findings the asim-alert lane writes to ASimAlertEventLogs, one per finding id (the rows the rule\n// \"Abstract Security - Finding\" reads); HighFindings are those with EventSeverity High, the highest ASIM severity.\n// Without the asim-alert lane both are 0.\nlet events = ASim_AbstractEvent | extend agg=todouble(coalesce(toreal(AbstractEvent.aggregation_count),1.0)), b=todouble(estimate_data_size(AbstractEvent))\n  | summarize RawRepresented=sum(agg), Ingested=count(), IngestedGB=round(sum(b)/1024.0/1024/1024,4) by Day=bin(TimeGenerated,1d);\nlet findings = union isfuzzy=true\n    (ASimAlertEventLogs\n        | where isnotnull(AdditionalFields.AbstractEventId) and EventVendor == \"Abstract Security\"\n        | summarize arg_max(TimeGenerated, EventSeverity) by AbstractInsightId = tostring(AdditionalFields.AbstractEventId)),\n    (datatable(TimeGenerated:datetime, EventSeverity:string)[])\n  | summarize Findings=count(), HighFindings=countif(EventSeverity == \"High\") by Day=bin(TimeGenerated,1d);\nlet incidents = SecurityIncident | summarize Incidents=count() by Day=bin(TimeGenerated,1d);\nevents\n| join kind=leftouter findings on Day\n| join kind=leftouter incidents on Day\n| extend AggregationRatio=round(RawRepresented/Ingested,1), Findings=coalesce(Findings, 0), HighFindings=coalesce(HighFindings, 0),\n    Incidents=coalesce(Incidents, 0)\n| project Day, RawRepresented, Ingested, AggregationRatio, IngestedGB, Findings, HighFindings, Incidents\n| sort by Day desc\n",
                 "version": 2,
                 "tags": [
                   {
                     "name": "description",
-                    "value": "Per-day rollup: raw represented vs ingested, aggregation ratio, GB, insights, high/critical, incidents \u2014 the SE outbrief summary."
+                    "value": "Per-day rollup: raw represented vs ingested, aggregation ratio, GB, Abstract findings from the asim-alert lane (all and High), and incidents."
                   }
                 ]
               },
@@ -9303,7 +9307,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'Abstract_DailyValueSummary')]",
                 "contentId": "c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e",
                 "kind": "HuntingQuery",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -9382,7 +9386,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'd3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f')]",
                 "contentId": "d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f",
                 "kind": "AutomationRule",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -9461,7 +9465,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80')]",
                 "contentId": "e4f5a6b7-8293-5daf-1f2a-3b4c5d6e7f80",
                 "kind": "AutomationRule",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -9551,7 +9555,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/automationRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091')]",
                 "contentId": "f5a6b7c8-93a4-5eb0-2a3b-4c5d6e7f8091",
                 "kind": "AutomationRule",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -9661,7 +9665,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '39247486-937c-5d06-bb48-49211a154781')]",
                 "contentId": "39247486-937c-5d06-bb48-49211a154781",
                 "kind": "AnalyticsRule",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -9739,7 +9743,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', 'a8979ebf-506b-5961-8d6a-14d6c6d04cbb')]",
                 "contentId": "a8979ebf-506b-5961-8d6a-14d6c6d04cbb",
                 "kind": "AnalyticsRule",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -9816,7 +9820,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '6126efee-c110-5e32-9653-e66192fc6c77')]",
                 "contentId": "6126efee-c110-5e32-9653-e66192fc6c77",
                 "kind": "AnalyticsRule",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -9904,7 +9908,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/providers/alertRules', parameters('workspace'), 'Microsoft.SecurityInsights', '8c0dfe7d-54e5-5356-8616-1709a3724040')]",
                 "contentId": "8c0dfe7d-54e5-5356-8616-1709a3724040",
                 "kind": "AnalyticsRule",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -9957,7 +9961,7 @@
                 "parentId": "[resourceId('Microsoft.OperationalInsights/workspaces/savedSearches', parameters('workspace'), 'Abstract_SourcesOnlyInAbstractTable')]",
                 "contentId": "c787d922-ea2c-587f-9fb4-faa4c898a4fd",
                 "kind": "HuntingQuery",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -10003,7 +10007,7 @@
                 "parentId": "[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'d07cfab9-8d01-51ae-854f-d42da10b792f'))]",
                 "contentId": "d07cfab9-8d01-51ae-854f-d42da10b792f",
                 "kind": "Workbook",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
@@ -10049,7 +10053,7 @@
                 "parentId": "[resourceId('Microsoft.Insights/workbooks', guid(parameters('workspace'),'8035733e-31c0-5561-b0b0-121fafff0c54'))]",
                 "contentId": "8035733e-31c0-5561-b0b0-121fafff0c54",
                 "kind": "Workbook",
-                "version": "4.1.0",
+                "version": "4.1.1",
                 "source": {
                   "kind": "Solution",
                   "name": "Abstract Security for Microsoft Sentinel",
