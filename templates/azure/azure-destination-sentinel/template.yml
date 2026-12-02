@@ -173,10 +173,12 @@ parameters:
 - name: excludeAsimFromAbstractTable
   type: bool
   required: false
-  description: With enableAsim on, keep each event that an ASIM dataflow takes out of the Abstract table, so it is
-    stored once (in its ASim table) instead of twice. Off by default to keep existing deployments unchanged. Content
-    that reads only the Abstract table, such as the Abstract content pack before it reads the ASim tables too, no
-    longer sees those events. Events no ASIM dataflow takes still land in the Abstract table.
+  description: 'Store each event once. On: an event that an ASIM dataflow stores, or that asimExcludeKql selects for
+    one of your additionalDataFlows, is kept out of the Abstract table, so it is stored once (in its ASim table or the
+    additionalDataFlows table) instead of twice. This holds whether or not enableAsim is on. Events nothing else takes
+    still land in the Abstract table. Off (default) keeps existing deployments unchanged: the Abstract table keeps a
+    copy of every event. Content that reads only the Abstract table, such as the Abstract content pack before it reads
+    the ASim tables too, no longer sees the events stored elsewhere.'
   default: false
 - name: asimExcludeKql
   type: string

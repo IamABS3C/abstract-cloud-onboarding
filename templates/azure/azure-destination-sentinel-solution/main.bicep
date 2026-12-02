@@ -90,7 +90,7 @@ param asimSchemas array = [
   '*'
 ]
 
-@description('Store once. With enableAsim on, an event an ASIM dataflow takes is not also written to AbstractEventLogs_CL, so it is stored and billed once, in its ASim table. Turn it on once your content reads the ASim tables; this solution\'s rules and parser already do. Content of your own that reads only AbstractEventLogs_CL stops seeing those events. Default: false. Example: true.')
+@description('Store each event once. On: an event that an ASIM dataflow or a vendor lane on the main rule stores is not also written to AbstractEventLogs_CL, so it is stored and billed once, in its ASim table or its vendor table. This holds with or without enableAsim: with only vendor lanes on, each vendor event lands in its vendor table only (for vendor lanes this needs excludeNativeVendorsFromAsim, on by default). Events nothing else takes still land in AbstractEventLogs_CL. This solution\'s rules and the ASim_AbstractEvent parser read the ASim and vendor tables too; content of your own that reads only AbstractEventLogs_CL stops seeing those events. Off: AbstractEventLogs_CL keeps a copy of every event. Lane family rules are not affected: they have no catch-all. Default: false. Example: true.')
 param excludeAsimFromAbstractTable bool = false
 
 @description('Name of a second custom table on the Auxiliary (data lake) plan, for events nothing in Sentinel needs to alert on. Set it with lakeCategories to cut cost: lake rows cost about 0.15 USD per GB at eastus list price against about 4.30 in the Analytics tier, but analytics rules, ASIM parsers and this content do not run on them, and the /query API returns no rows for them (use the /search API or a KQL job). Must end in _CL. Default: empty, lake route off. Example: AbstractLake_CL.')
@@ -119,7 +119,7 @@ param matchLaneKey bool = false
 @description('Your Okta org domain, written to the DomainName column of OktaV2_CL as Microsoft\'s own Okta connector does. Used only with okta in nativeVendors. Microsoft\'s Okta content does not filter on it, so empty works, but the column is then empty. Find it: the address you sign in to Okta with, without https://. Default: empty. Example: example.okta.com.')
 param oktaDomain string = ''
 
-@description('Stores each vendor event in one place. With a vendor in nativeVendors, an event that vendor\'s table takes is not also written to the ASim tables or the lake, and, with excludeAsimFromAbstractTable on, not to AbstractEventLogs_CL either. Without it the same Okta event lands in both ASimAuditEventLogs and OktaV2_CL and is billed twice. Turn it off only if you need that vendor in Microsoft\'s ASIM content as well as in the vendor\'s own solution. With it on, this solution\'s event rules, the connector tile and ASim_AbstractEvent read that vendor\'s table, so they still see its events, but Microsoft\'s own ASIM rules and parsers do not. Find what a vendor lane takes: Logs, then query the vendor table, for example OktaV2_CL. Default: true. Example: true.')
+@description('Keep each vendor event in its vendor table only. On: an event a vendor lane on the main rule takes (a vendor in nativeVendors) is not also written to the ASim tables or the lake, and, with excludeAsimFromAbstractTable on, not to AbstractEventLogs_CL either, whether or not enableAsim is on. Without it the same Okta event lands in both ASimAuditEventLogs and OktaV2_CL and is billed twice, and AbstractEventLogs_CL keeps a copy too. Turn it off only if you need that vendor in Microsoft\'s ASIM content as well as in the vendor\'s own solution. With both on, this solution\'s event rules, the connector tile and ASim_AbstractEvent read that vendor\'s table, so they still see its events, but Microsoft\'s own ASIM rules and parsers do not. Find what a vendor lane takes: Logs, then query the vendor table, for example OktaV2_CL. Default: true. Example: true.')
 param excludeNativeVendorsFromAsim bool = true
 
 // ---------------------------------------------------------------------------
@@ -335,11 +335,11 @@ var checkedFamilyFlows = !empty(oversizedFamilies) ? fail('A lane family rule wo
 var streamColumns = loadJsonContent('../_modules/sentinel/sentinel-destination.schema.json').streamColumns
 
 // What ASim_AbstractEvent must read so each stored event counts once. With store-once off, AbstractEventLogs_CL already
-// holds everything; with it on, the ASim tables hold what they took, and a vendor table holds what its lane took
-// only when the exclusion keeps those events out of the ASim tables.
+// holds everything; with it on, the ASim tables hold what they took, and a main-rule vendor table holds what its lane
+// took whenever excludeNativeVendorsFromAsim is on too (the catch-all then drops the lane events, with or without ASIM).
 var parserReadsAsim = enableAsim && excludeAsimFromAbstractTable && asimFlowCount > 0
 // A family lane's events reach only its family rule, so the parser always reads that lane's table.
-var parserNativeVendors = union((parserReadsAsim && excludeNativeVendorsFromAsim) ? map(mainNative, vendor => vendor.name) : [], map(familyNative, vendor => vendor.name))
+var parserNativeVendors = union((excludeAsimFromAbstractTable && excludeNativeVendorsFromAsim) ? map(mainNative, vendor => vendor.name) : [], map(familyNative, vendor => vendor.name))
 
 // With the data plane off, content and discovery target an existing workspace in this resource group, named by workspaceName.
 var noWorkspaceTarget = !deployDataPlane && (createWorkspace || empty(workspaceName))

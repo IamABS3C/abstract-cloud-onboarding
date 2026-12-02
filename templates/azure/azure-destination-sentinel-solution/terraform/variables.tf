@@ -101,7 +101,7 @@ variable "asimSchemas" {
 variable "excludeAsimFromAbstractTable" {
   type        = bool
   default     = false
-  description = "Store once. With enableAsim on, an event an ASIM dataflow takes is not also written to AbstractEventLogs_CL, so it is stored and billed once, in its ASim table. Turn it on once your content reads the ASim tables; this solution's rules and parser already do. Content of your own that reads only AbstractEventLogs_CL stops seeing those events. Default: false. Example: true."
+  description = "Store each event once. On: an event that an ASIM dataflow or a vendor lane on the main rule stores is not also written to AbstractEventLogs_CL, so it is stored and billed once, in its ASim table or its vendor table. This holds with or without enableAsim: with only vendor lanes on, each vendor event lands in its vendor table only (for vendor lanes this needs excludeNativeVendorsFromAsim, on by default). Events nothing else takes still land in AbstractEventLogs_CL. This solution's rules and the ASim_AbstractEvent parser read the ASim and vendor tables too; content of your own that reads only AbstractEventLogs_CL stops seeing those events. Off: AbstractEventLogs_CL keeps a copy of every event. Lane family rules are not affected: they have no catch-all. Default: false. Example: true."
 }
 
 variable "lakeTableName" {
@@ -149,7 +149,7 @@ variable "oktaDomain" {
 variable "excludeNativeVendorsFromAsim" {
   type        = bool
   default     = true
-  description = "Stores each vendor event in one place. With a vendor in nativeVendors, an event that vendor's table takes is not also written to the ASim tables or the lake, and, with excludeAsimFromAbstractTable on, not to AbstractEventLogs_CL either. Without it the same Okta event lands in both ASimAuditEventLogs and OktaV2_CL and is billed twice. Turn it off only if you need that vendor in Microsoft's ASIM content as well as in the vendor's own solution. With it on, this solution's event rules, the connector tile and ASim_AbstractEvent read that vendor's table, so they still see its events, but Microsoft's own ASIM rules and parsers do not. Find what a vendor lane takes: Logs, then query the vendor table, for example OktaV2_CL. Default: true. Example: true."
+  description = "Keep each vendor event in its vendor table only. On: an event a vendor lane on the main rule takes (a vendor in nativeVendors) is not also written to the ASim tables or the lake, and, with excludeAsimFromAbstractTable on, not to AbstractEventLogs_CL either, whether or not enableAsim is on. Without it the same Okta event lands in both ASimAuditEventLogs and OktaV2_CL and is billed twice, and AbstractEventLogs_CL keeps a copy too. Turn it off only if you need that vendor in Microsoft's ASIM content as well as in the vendor's own solution. With both on, this solution's event rules, the connector tile and ASim_AbstractEvent read that vendor's table, so they still see its events, but Microsoft's own ASIM rules and parsers do not. Find what a vendor lane takes: Logs, then query the vendor table, for example OktaV2_CL. Default: true. Example: true."
 }
 
 variable "deployDataConnectors" {

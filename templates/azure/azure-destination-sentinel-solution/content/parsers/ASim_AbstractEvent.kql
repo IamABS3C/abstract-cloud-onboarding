@@ -8,7 +8,8 @@
 //     events are already in AbstractEventLogs_CL): Abstract rows only, recognised
 //     by AdditionalFields.AbstractEventId;
 //   - each lane table whose events are stored only there (the store-once option
-//     and excludeNativeVendorsFromAsim both on): OktaV2_CL (okta), CommonSecurityLog
+//     and excludeNativeVendorsFromAsim both on, with or without the ASIM routes):
+//     OktaV2_CL (okta), CommonSecurityLog
 //     and Syslog rows with CollectorHostName 'Abstract' (csl-cef, csl-acs, syslog),
 //     AWSCloudTrail (aws-cloudtrail), CrowdStrikeHostsV2_CL (crowdstrike-hosts), and
 //     Abstract rows in ASimAlertEventLogs, ASimDhcpEventLogs and
@@ -70,8 +71,13 @@ let ASim_AbstractEvent = (disabled: bool = false) {
             (ASimUserManagementActivityLogs | where set_has_element(nativeVendors, 'asim-user-management') or fdrOn),
             (datatable(TimeGenerated: datetime)[])
         | extend _row = pack_all(), _af = column_ifexists('AdditionalFields', dynamic(null))
-        // Abstract rows the ASIM routes and asim-* lanes wrote (AbstractEventId), and the crowdstrike-fdr lanes' rows.
-        | where (readAsim and isnotnull(_af.AbstractEventId))
+        // Abstract rows the ASIM routes and asim-* lanes wrote (AbstractEventId), and the crowdstrike-fdr lanes' rows. An
+        // asim-* lane's rows are read whenever that lane is listed, so also with no ASIM route (readAsim false).
+        | where ((readAsim
+                or (tostring(column_ifexists('Type', '')) == 'ASimAlertEventLogs' and set_has_element(nativeVendors, 'asim-alert'))
+                or (tostring(column_ifexists('Type', '')) == 'ASimDhcpEventLogs' and set_has_element(nativeVendors, 'asim-dhcp'))
+                or (tostring(column_ifexists('Type', '')) == 'ASimUserManagementActivityLogs' and set_has_element(nativeVendors, 'asim-user-management')))
+                and isnotnull(_af.AbstractEventId))
             or (fdrOn and isnull(_af.AbstractEventId) and tostring(column_ifexists('EventProduct', '')) == 'Falcon Data Replicator')
         | extend
             EventVendor      = tostring(column_ifexists('EventVendor', '')),
