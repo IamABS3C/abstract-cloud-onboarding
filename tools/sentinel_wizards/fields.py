@@ -169,10 +169,11 @@ HELP: dict[str, dict] = {
         find_it="Azure portal > Log Analytics workspaces > the workspace > Tables, the ASim tables",
         example='["Authentication", "NetworkSession"]', advanced=False),
     "excludeAsimFromAbstractTable": H(
-        label="Store ASIM events once",
-        help="With ASIM on, an event an ASIM route takes is not also written to the Abstract table, so it is stored once, "
-             "in its ASim table, instead of twice. Turn it on once your content reads the ASim tables. Queries of your "
-             "own that read only the Abstract table stop seeing those events.",
+        label="Store each event once",
+        help="An event that a vendor table or an ASim table stores is not also written to the Abstract table, so it is "
+             "stored and billed once. It works with vendor tables alone, with ASIM alone, or with both; events nothing "
+             "else takes still land in the Abstract table. For vendor tables it also needs Store each vendor event once "
+             "(on by default). Queries of your own that read only the Abstract table stop seeing those events.",
         find_it="Azure portal > Log Analytics workspaces > the workspace > Logs, query the Abstract table",
         example=None, advanced=False),
     "asimExcludeKql": H(
@@ -709,6 +710,13 @@ HELP_BY_TEMPLATE: dict[str, dict[str, dict]] = {
         # replaced with no warning.
         "dataCollectionEndpointName": dict(advanced=False),
         "dataCollectionRuleName": dict(advanced=False),
+        # On its own this template has no vendor tables (asimExcludeKql is set only by the solution), so store-once is about
+        # the ASIM routes here, and the form asks it only with ASIM on.
+        "excludeAsimFromAbstractTable": dict(
+            label="Store ASIM events once",
+            help="With ASIM on, an event an ASIM route takes is not also written to the Abstract table, so it is stored "
+                 "once, in its ASim table, instead of twice. Turn it on once your content reads the ASim tables. Queries "
+                 "of your own that read only the Abstract table stop seeing those events."),
     },
     APP_BY_SCRIPT: {
         "location": dict(help="The Azure region of the workspace, the Data Collection Endpoint and Rule, the Key Vault and "
