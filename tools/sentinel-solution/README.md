@@ -15,7 +15,7 @@ One Azure Resource Manager deployment sets up everything needed to receive Abstr
 - DCR error logging to `DCRLogErrors`.
 - Optional routes on the same DCR:
   - ASIM: each event also goes to Microsoft's ASim table for its schema (Authentication, NetworkSession, Dns, AuditEvent, FileEvent, ProcessEvent, RegistryEvent, WebSession).
-  - One copy: keeps those events out of `AbstractEventLogs_CL`.
+  - Store each event once (`excludeAsimFromAbstractTable`): keeps the events an ASim table or a main-rule vendor table stores out of `AbstractEventLogs_CL`, with or without ASIM (vendor tables also need `excludeNativeVendorsFromAsim`, on by default).
   - Lake: chosen event categories go to an Auxiliary-plan table.
 
 **Vendor tables (`nativeVendors`).** For each vendor you list, the DCR unpacks the vendor's raw record from `event.original`. It then runs the transformation Microsoft publishes for that vendor's Sentinel connector and writes the result to the vendor's own table. Install the vendor's Content hub solution and its parsers, analytics rules and workbooks run unchanged on Abstract-delivered data.
@@ -67,8 +67,8 @@ The guided form (`createUiDefinition.json`) needs both files reachable over HTTP
 
 1. **Basics**: the workspace.
 2. **Abstract app**: the service principal, picked or created.
-3. **Data collection**: the endpoint, rule and table options.
-4. **ASIM**: the schemas and store-once.
+3. **Data collection**: the endpoint, rule and table options, and Store each event once.
+4. **ASIM**: the schemas.
 5. **Data lake**.
 6. **Vendor tables**.
 7. **Content**: the switches.
@@ -112,7 +112,7 @@ This is a documented rerun, not a wait built into the template. A wait would nee
 | `enableDcrErrorLogs` | bool | `true` | Send DCR ingestion errors to `DCRLogErrors` |
 | `enableAsim` | bool | `false` | Also write mapped events into Microsoft's ASim tables |
 | `asimSchemas` | array | `['*']` | ASIM schemas to write: `['*']` for all eight, or names such as `['Authentication','NetworkSession']` |
-| `excludeAsimFromAbstractTable` | bool | `false` | One copy: an event an ASIM route takes is not also stored in `AbstractEventLogs_CL` |
+| `excludeAsimFromAbstractTable` | bool | `false` | Store each event once: an event an ASIM route or a main-rule vendor lane stores is not also stored in `AbstractEventLogs_CL`, with or without ASIM |
 | `lakeTableName` | string | `''` | Auxiliary-plan lake table, for example `AbstractLake_CL`. Empty turns the lake route off |
 | `lakeCategories` | array | `[]` | Event categories sent to the lake table instead, for example `['network']`. ASIM routes take precedence |
 | `lakeRetentionDays` | int | `365` | Total retention of the lake table |

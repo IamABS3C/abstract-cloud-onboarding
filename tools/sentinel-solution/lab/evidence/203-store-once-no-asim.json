@@ -1,0 +1,24 @@
+{
+  "what": "Store each event once with no ASIM route: csl-cef lane, enableAsim false, excludeAsimFromAbstractTable true. Before the fix every lane event was stored twice (CommonSecurityLog and AbstractEventLogs_CL).",
+  "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json (branch sentinel-store-once-lanes)",
+  "parameters": "tools/sentinel-solution/lab/lab-store-once-no-asim.parameters.json",
+  "resource_group": "abstract-storeonce-proof (scratch, eastus, deleted after the run)",
+  "deployment": "azure-destination-sentinel-solution",
+  "deploy_note": "First attempt failed with InvalidOutputTable on Microsoft-CommonSecurityLog (the new workspace's Sentinel tables were not created yet); the same deployment redeployed with the same values succeeded, dataFlowCount 2.",
+  "stored_rule_check": "az monitor data-collection rule show: the stored dataflows equal the compiled template's (armeval) string for string; the catch-all begins '| extend _lane = (...)' and carries '| where not(_lane)'.",
+  "send": {"script": "tools/sentinel-solution/lab/send_store_once.py", "run": "storeonce-20261202220309", "sent_at": "2026-12-02T22:04:10.992Z",
+           "checkpoint_events": 15, "control_events": 1, "http_status": 204,
+           "input": "15 captured Check Point CEF events (gitignored .manual-lab/cp-events.json), ids and times rewritten to the run"},
+  "ingested_by": "2026-12-02T22:11:14Z",
+  "measurements": [
+    {"query": "CommonSecurityLog | where CollectorHostName == 'Abstract' and ingestion_time() > datetime(2026-12-02T22:04:00Z) | summarize rows=count(), vendors=make_set(DeviceVendor), products=make_set(DeviceProduct)",
+     "result": {"rows": 15, "vendors": ["CheckPoint"], "products": ["SmartDefense", "HTTPSInspection", "URLFiltering", "VPN-1&FireWall-1", "ApplicationControl"]}, "runs": 4},
+    {"query": "AbstractEventLogs_CL | where acs_id startswith 'storeonce-20261202220309-cp-' | count", "result": 0, "runs": 4},
+    {"query": "AbstractEventLogs_CL | where acs_id == 'storeonce-20261202220309-control' | count", "result": 1, "runs": 4},
+    {"query": "AbstractEventLogs_CL | summarize total=count(), ids=make_set(acs_id)", "result": {"total": 1, "ids": ["storeonce-20261202220309-control"]}, "runs": 4},
+    {"query": "DCRLogErrors | count", "result": 0, "runs": 4}
+  ],
+  "timespan": "P3650D on every query (the CEF rt field dates the CommonSecurityLog rows in 2024)",
+  "workspace": "new workspace in the scratch group, so every row in it is from this run",
+  "cleanup": "resource group abstract-storeonce-proof and Entra app abstract-storeonce-proof (84a71b0a-...) deleted after the run"
+}

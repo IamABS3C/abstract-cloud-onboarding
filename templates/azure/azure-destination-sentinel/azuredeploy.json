@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "16719855419853269154"
+      "templateHash": "8432429130089976274"
     }
   },
   "parameters": {
@@ -143,7 +143,7 @@
       "type": "bool",
       "defaultValue": false,
       "metadata": {
-        "description": "With enableAsim on, keep each event that an ASIM dataflow takes out of the Abstract table, so it is stored once (in its ASim table) instead of twice. Off by default to keep existing deployments unchanged: content that reads only the Abstract table, such as the Abstract content pack before it reads the ASim tables too, no longer sees those events. Events no ASIM dataflow takes, and everything when enableAsim is off, still land in the Abstract table."
+        "description": "Store each event once. On: an event that an ASIM dataflow stores, or that asimExcludeKql selects for one of your additionalDataFlows, is kept out of the Abstract table, so it is stored once (in its ASim table or the additionalDataFlows table) instead of twice. This holds whether or not enableAsim is on. Events nothing else takes still land in the Abstract table. Off (default) keeps existing deployments unchanged: the Abstract table keeps a copy of every event. Content that reads only the Abstract table, such as the Abstract content pack before it reads the ASim tables too, no longer sees the events stored elsewhere."
       }
     },
     "asimExcludeKql": {
@@ -1050,12 +1050,12 @@
     "asimAny": "[if(empty(variables('enabledAsimRoutes')), 'false', format('({0})', join(map(variables('enabledAsimRoutes'), lambda('route', lambdaVariables('route').selectedFlag)), ' or ')))]",
     "excludeAsim": "[and(parameters('excludeAsimFromAbstractTable'), not(empty(variables('enabledAsimRoutes'))))]",
     "laneNotClause": "[if(empty(parameters('asimExcludeKql')), '', ' and not(_lane)')]",
-    "needsSelection": "[or(variables('excludeAsim'), variables('lakeEnabled'))]",
+    "excludeLane": "[and(and(parameters('excludeAsimFromAbstractTable'), not(empty(parameters('asimExcludeKql')))), variables('useGeneratedSchema'))]",
+    "needsSelection": "[or(or(variables('excludeAsim'), variables('lakeEnabled')), variables('excludeLane'))]",
     "selectionParts": "[concat(if(empty(parameters('asimExcludeKql')), createArray(), createArray(format('| extend _lane = ({0})', parameters('asimExcludeKql')))), if(empty(variables('enabledAsimRoutes')), createArray(), map(variables('enabledAsimRoutes'), lambda('route', lambdaVariables('route').selectionKql))), if(variables('lakeEnabled'), createArray('| extend _lake_category = tolower(tostring(event.category))', format('| extend _lake = ({0}) and not({1}){2}', join(map(parameters('lakeCategories'), lambda('c', format('_lake_category has ''{0}''', toLower(lambdaVariables('c'))))), ' or '), variables('asimAny'), variables('laneNotClause'))), createArray()))]",
     "selectionColumns": "[concat(if(empty(parameters('asimExcludeKql')), createArray(), createArray('_lane')), if(empty(variables('enabledAsimRoutes')), createArray(), flatten(map(variables('enabledAsimRoutes'), lambda('route', concat(createArray(lambdaVariables('route').selectedFlag), lambdaVariables('route').tempColumns))))), if(variables('lakeEnabled'), createArray('_lake', '_lake_category'), createArray()))]",
     "transformBody": "[substring(variables('effectiveTransformKql'), length('source\n'))]",
-    "catchAllDropBase": "[if(variables('excludeAsim'), if(variables('lakeEnabled'), format('{0} or _lake', variables('asimAny')), variables('asimAny')), '_lake')]",
-    "catchAllDrop": "[if(and(variables('excludeAsim'), not(empty(parameters('asimExcludeKql')))), format('{0} or _lane', variables('catchAllDropBase')), variables('catchAllDropBase'))]",
+    "catchAllDrop": "[join(concat(if(variables('excludeAsim'), createArray(variables('asimAny')), createArray()), if(variables('lakeEnabled'), createArray('_lake'), createArray()), if(variables('excludeLane'), createArray('_lane'), createArray())), ' or ')]",
     "catchAllTransformKql": "[if(variables('needsSelection'), format('source\n{0}\n| where not({1})\n| project-away {2}\n{3}', join(variables('selectionParts'), '\n'), variables('catchAllDrop'), join(variables('selectionColumns'), ', '), variables('transformBody')), variables('effectiveTransformKql'))]",
     "lakeTransformKql": "[format('source\n{0}\n| where _lake\n| project-away {1}\n{2}', join(variables('selectionParts'), '\n'), join(variables('selectionColumns'), ', '), variables('transformBody'))]",
     "lakeStreamName": "[format('Custom-{0}', parameters('lakeTableName'))]",

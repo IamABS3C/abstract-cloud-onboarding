@@ -115,6 +115,12 @@ def main():
     check("parser KQL carries both deployment placeholders", "__ABSTRACT_READ_ASIM__" in kql and "__ABSTRACT_NATIVE_VENDORS__" in kql)
     check("parser reads the Abstract table, the ASim tables and the vendor table",
           all(t in kql for t in ["AbstractEventLogs_CL", "ASimAuthenticationEventLogs", "ASimWebSessionLogs", "OktaV2_CL"]))
+    # Store-once keeps the asim-* lanes' events out of AbstractEventLogs_CL with no ASIM route too, so their rows are read
+    # whenever the lane is listed, not only when the ASIM routes are (readAsim).
+    asim_lanes = {"asim-alert": "ASimAlertEventLogs", "asim-dhcp": "ASimDhcpEventLogs",
+                  "asim-user-management": "ASimUserManagementActivityLogs"}
+    check("parser reads each asim-* lane's rows whenever the lane is listed, with or without the ASIM routes",
+          all(f"== '{t}' and set_has_element(nativeVendors, '{n}'))" in kql for n, t in asim_lanes.items()))
     check("main.bicep tells the parser what the routes stored",
           "parserReadsAsim: parserReadsAsim" in bicep and "parserNativeVendors: parserNativeVendors" in bicep)
 
