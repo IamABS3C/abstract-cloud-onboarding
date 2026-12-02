@@ -115,12 +115,12 @@ $script:ParameterGroups = @'
 $script:StandardParameters = @'
 [
   {"name": "enableAsim"},
-  {"name": "excludeAsimFromAbstractTable", "when": {"parameter": "enableAsim", "equals": true}},
   {"name": "lakeTableName"},
   {"name": "lakeCategories", "when": {"parameter": "lakeTableName", "notEquals": ""}},
   {"name": "nativeVendors"},
   {"name": "oktaDomain", "when": {"parameter": "nativeVendors", "contains": "okta"}},
   {"name": "laneFamilies"},
+  {"name": "excludeAsimFromAbstractTable"},
   {"name": "deployContent"},
   {"name": "deployAnalyticsRules", "when": {"parameter": "deployContent", "equals": true}},
   {"name": "enabledAnalyticsRules", "when": {"parameter": "deployContent", "equals": true}},
@@ -144,7 +144,7 @@ $script:Recommendations = @'
    "reason": "Microsoft Sentinel's ASIM analytics rules, hunting queries and workbooks read the ASim tables. With enableAsim on, each Abstract event is also written to the ASim table for its schema, and with excludeAsimFromAbstractTable it is stored and billed once. Expect new alerts, and duplicates where a Microsoft connector already collects the same vendor."},
   {"id": "store-once", "condition": "asim-stored-twice", "warning": false,
    "set": {"excludeAsimFromAbstractTable": true},
-   "reason": "enableAsim is on and excludeAsimFromAbstractTable is off, so each mapped event is stored and billed twice: in its ASim table and in AbstractEventLogs_CL. This solution's rules and parser already read the ASim tables; content of your own that reads only AbstractEventLogs_CL stops seeing those events."},
+   "reason": "excludeAsimFromAbstractTable is off while ASIM routes or vendor lanes on the main rule are on, so each event they store is stored and billed twice: in its ASim or vendor table and in AbstractEventLogs_CL. With it on, each such event is stored once, with or without ASIM. This solution's rules and parser already read the ASim and vendor tables; content of your own that reads only AbstractEventLogs_CL stops seeing those events."},
   {"id": "lake-for-network", "condition": "network-data-without-lake", "warning": false,
    "set": {"lakeTableName": "AbstractLake_CL", "lakeCategories": ["network"]},
    "reason": "Network tables hold {mb} MB in the last 30 days ({tables}). Network events Abstract sends can go to a lake table on the Auxiliary plan instead of AbstractEventLogs_CL, at the data lake rate. Analytics rules, ASIM parsers and this content do not run on lake rows, so leave out a category you alert on."},
@@ -696,7 +696,14 @@ function Test-RecommendationCondition {
         return @{ Fill = @{}; Set = @{} }
     }
     if ($Condition -eq 'asim-stored-twice') {
-        if ($e['enableAsim'] -eq $true -and $e['excludeAsimFromAbstractTable'] -ne $true) { return @{ Fill = @{}; Set = @{} } }
+        if ($e['excludeAsimFromAbstractTable'] -eq $true) { return $null }
+        if ($e['enableAsim'] -eq $true) { return @{ Fill = @{}; Set = @{} } }
+        # Store-once also keeps a main-rule vendor lane's events out of AbstractEventLogs_CL, with no ASIM route, when
+        # excludeNativeVendorsFromAsim is on (main.bicep excludeLane). A lane on its family's rule is stored once already.
+        if ($e['deployDataPlane'] -eq $false -or $e['excludeNativeVendorsFromAsim'] -eq $false) { return $null }
+        $vendors = @($e['nativeVendors']); $families = @($e['laneFamilies'])
+        $mainLane = @($Context.Lanes | Where-Object { ($vendors -contains $_.Option) -and -not $_.FamilyOnly -and -not ($families -contains $_.Family) })
+        if ($mainLane.Count -gt 0) { return @{ Fill = @{}; Set = @{} } }
         return $null
     }
     if ($Condition -eq 'network-data-without-lake') { return (Test-NetworkDataWithoutLake -Context $Context) }
