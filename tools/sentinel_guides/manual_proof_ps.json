@@ -17,7 +17,7 @@
         "status": "pass"
       },
       "rule": {
-        "status": "pass",
+        "status": "not re-proven",
         "note": "The portal clicks ran on 2026-12-02 with the earlier three-dataflow file. After the file became the two-dataflow rule, the step 6 Azure CLI block deployed it on a new scratch group and the JSON View picture (dcr-json) was taken again from that rule; the Deploy a custom template clicks themselves were not repeated."
       },
       "errors": {
@@ -40,7 +40,10 @@
         "status": "pass",
         "note": "Analytics view captured after the PowerShell block; the portal tab itself only enables rules"
       }
-    }
+    },
+    "not_reproven": [
+      "rule"
+    ]
   },
   "azure_cli": {
     "what": "Each Azure CLI block exported by `python -m tools.sentinel_guides.manual --export-az`, run unchanged after the settings block with lab values (resource group abstract-guides-proof, eastus, workspace abstract-guides-ws, endpoint abstract-dce, rule abstract-dcr, app abstract-guides-proof-app, a scratch Key Vault in the same group). Block 12.5 had <abstract-tenant-id> set to a dummy and <secret-uri-or-empty> left empty. Pass = block exit 0 under set -eo pipefail AND the tab's Done-when read-back printed the expected value. Re-run on 2026-12-02 after the rule became two dataflows (no ASIM route) and step 9 became the settings script; the earlier run's record was replaced.",

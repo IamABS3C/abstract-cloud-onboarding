@@ -511,7 +511,8 @@ foreach ($k in $rules.Keys) {
         id="content-workbook", n="12.3", title="Optional: the Abstract workbook",
         why="A Sentinel workbook that charts what Abstract sends: volume by source, severity and findings. It reads the tables from steps 5 and 6.",
         portal=clicks(["Run the Azure CLI or PowerShell tab, which writes your workspace's ID into the workbook.",
-                       "Microsoft Sentinel › Threat management › <b>Workbooks</b> › My workbooks: open <b>Abstract Security for Microsoft Sentinel</b>."]),
+                       "Microsoft Sentinel › Threat management › <b>Workbooks</b> › My workbooks: open <b>Abstract Security for Microsoft Sentinel</b>."])
+               + shot("workbook-checkpoint", "The workbook's Sources & coverage tab filtered to Vendor Check Point and Table CommonSecurityLog, on a test workspace with seeded data."),
         portal_done="My workbooks lists the workbook and it opens on your workspace.",
         az=AZ_WS + r'''
 az monitor app-insights workbook create -g "$RG" -n "$(uuidgen | tr A-Z a-z)" -l "$LOCATION" --kind shared --category sentinel \

@@ -187,6 +187,8 @@ def test_every_cli_and_powershell_block_ran():
         want = manual.LEARN if s["id"] in PS_NOT_REPROVEN else manual.LAB
         assert manual.label("ps", s["id"]) == want, s["id"]
     assert set(proof["powershell"]["not_reproven"]) == PS_NOT_REPROVEN
+    # The portal rule tab ran with the earlier file too; only its JSON View picture was retaken.
+    assert manual.label("portal", "rule") == manual.LEARN and proof["portal"]["not_reproven"] == ["rule"]
 
 
 def test_page_is_current(html):

@@ -34,7 +34,6 @@ TDIR = REPO / "templates/azure" / FOLDER
 TEMPLATE = TDIR / "azuredeploy.json"
 PROOF = Path(__file__).resolve().parent / "arm_proof.json"
 SHOTS_OLD = REPO / "tools/sentinel_playbook/shots"
-SHOTS_NEW = Path.home() / ".claude/.playwright-mcp/sentinel-shots/src/final"
 
 DEPLOYMENT = "azure-destination-sentinel-solution"
 RAW = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/azuredeploy.json"
@@ -680,10 +679,6 @@ SHOTS = {  # output name -> source file
     "form-app-manual.webp": SHOTS_OLD / "form-app-manual.webp",
     "ms-deploy-params.webp": SHOTS_OLD / "ms-deploy-params.webp",
     "ms-logs-errors.webp": SHOTS_OLD / "ms-logs-errors.webp",
-    "rg-deployments.webp": SHOTS_NEW / "a02-deployments.png",
-    "dcr-overview.webp": SHOTS_NEW / "a04-dcr-main-overview.png",
-    "analytics-templates.webp": SHOTS_NEW / "d03-analytics-active.png",
-    "workbook-sources.webp": SHOTS_NEW / "w02-hub-sources-coverage.png",
 }
 SHOTS.update({p.name: p for p in sorted(SHOTS_GUIDE.glob("*.webp"))})
 CAPTIONS = {  # a shot taken for this guide: shown only when its file is in SHOTS_GUIDE
@@ -694,7 +689,7 @@ CAPTIONS = {  # a shot taken for this guide: shown only when its file is in SHOT
     "deploy-outputs.webp": "The deployment's Outputs page after the Check Point deployment in a test subscription (names and IDs blurred): rbacAssigned true and dataFlowCount 2.",
     "dcr-role.webp": "abstract-dcr › Access control (IAM) › Role assignments: the Abstract app holds Monitoring Metrics Publisher on this resource.",
     "logs-checkpoint.webp": "Logs on the test deployment, last 24 hours: the 15 Check Point rows of the test batch in CommonSecurityLog, each with CollectorHostName Abstract.",
-    "workbook-checkpoint.webp": "The Abstract workbook, Sources & coverage, filtered to Check Point, on a test workspace with seeded data. That workspace also has ASIM routes on, so some rows list ASim tables too; with the Check Point file, Check Point lands in CommonSecurityLog only.",
+    "workbook-checkpoint.webp": "The Abstract workbook, Sources & coverage, filtered to Vendor Check Point and Table CommonSecurityLog, on a test workspace with seeded data: one row per Check Point product.",
 }
 
 
@@ -704,7 +699,6 @@ def _opt(name: str) -> str:
 
 # Test-workspace values painted over before publishing: (x0, y0, x1, y1, replacement text), in the image's own pixels.
 REDACT = {
-    "dcr-overview.webp": [(994, 238, 1250, 260, "dcr-<immutable id>")],
 }
 _PAINT = """
 import sys
@@ -1180,8 +1174,7 @@ def s8_check() -> str:
         "Under <b>Active rules</b>, Data stopped arriving and Ingestion errors are on. Microsoft Sentinel › <b>Workbooks</b> › "
         "Abstract Security for Microsoft Sentinel › <b>Sources &amp; coverage</b> lists each source with the tables it landed in.</p>" +
         _shot("analytics-templates.webp", "Analytics › Rule templates filtered on Abstract: the six rules of the package, from a test workspace where all six are on.") +
-        _opt("workbook-checkpoint.webp") +
-        _shot("workbook-sources.webp", "The Abstract workbook, Sources & coverage tab, on a test workspace with many sources. With the Check Point file, Check Point is listed with CommonSecurityLog."))
+        _opt("workbook-checkpoint.webp"))
     return kit.step("check", "9", "Check it worked for Check Point", "Each query proves one part: Check Point arrives, it is stored once, and Azure refused nothing.",
                     body, "query 1 returns rows, query 2 returns 0, and query 3 returns none.")
 

@@ -780,3 +780,17 @@ def test_pdf_is_refused_when_its_text_cannot_be_read(repo, tmp_path, monkeypatch
     (out / "docs" / "guide.pdf").write_bytes(MINI_PDF.replace(b"%s", b"nothing here      "))
     monkeypatch.setattr(publish, "_pdf_text", lambda path: ("", "pypdf could not read this PDF (PdfReadError)"))
     assert any("guide.pdf" in p and "pypdf" in p for p in publish.check_mirror(out, SYNTHETIC_NAMES))
+
+
+def test_html_escaped_quote_ends_a_mirror_link(repo, tmp_path):
+    """A guide page HTML-escapes the quote after a URL in a code block (-TemplateUri &quot;https://…/x.json&quot;). The scanner
+    stops the URL at the entity, so a link to a file that is in the mirror resolves and one that is not is still flagged."""
+    out = tmp_path / "mirror"
+    publish.build_mirror(repo, out)
+    base = "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/"
+    present = next(p for p in out.rglob("*") if p.is_file() and p.suffix in (".tf", ".md")).relative_to(out).as_posix()
+    (out / "page.html").write_text(f"<pre>-TemplateUri &quot;{base}{present}&quot; `</pre>\n")
+    assert publish.check_mirror(out, SYNTHETIC_NAMES) == []
+    (out / "page.html").write_text(f"<pre>-TemplateUri &quot;{base}templates/missing/azuredeploy.json&quot; `</pre>\n")
+    problems = publish.check_mirror(out, SYNTHETIC_NAMES)
+    assert any("templates/missing/azuredeploy.json," in p and "&quot" not in p for p in problems), problems
