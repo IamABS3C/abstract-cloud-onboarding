@@ -389,5 +389,58 @@
     "logStreamName": "Custom-AbstractEventLogs_CL",
     "laneDataCollectionRules": [],
     "first_attempt": "Succeeded on the first attempt, on a workspace whose Sentinel had been on for about ten minutes. tools/sentinel-solution/lab/evidence/203-store-once-no-asim.json records the other case: a deployment to a just-created workspace stopped with InvalidOutputTable on Microsoft-CommonSecurityLog, and the same deployment run again succeeded."
-  }
+  },
+  "store_once": {
+    "what": "After the deployment, 15 captured Check Point CEF events and one control event were sent to the rule as the Abstract app (tools/sentinel-solution/lab/send_store_once.py, HTTP 204, run guidesarm-20261202231436, 2026-12-02T23:14:36Z). Each query ran three times, timespan P2D, on the new workspace.",
+    "results": [
+      {
+        "query": "CommonSecurityLog | where TimeGenerated > ago(1d) and CollectorHostName == \"Abstract\" and DeviceVendor == \"Check Point\" | count",
+        "runs": [
+          "15",
+          "15",
+          "15"
+        ]
+      },
+      {
+        "query": "AbstractEventLogs_CL | where acs_id startswith \"<run>-cp-\" | count",
+        "runs": [
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      {
+        "query": "AbstractEventLogs_CL | where TimeGenerated > ago(1d) and vendor == \"Check Point\" | count",
+        "runs": [
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      {
+        "query": "AbstractEventLogs_CL | where acs_id == \"<run>-control\" | count",
+        "runs": [
+          "1",
+          "1",
+          "1"
+        ]
+      },
+      {
+        "query": "DCRLogErrors | count",
+        "runs": [
+          "0",
+          "0",
+          "0"
+        ]
+      }
+    ],
+    "summary": "CommonSecurityLog 15 Check Point rows with CollectorHostName Abstract; AbstractEventLogs_CL 0 Check Point rows by id and by vendor; the control event 1; DCRLogErrors 0."
+  },
+  "settings_script": {
+    "command": "bash get-abstract-settings.sh --resource-group <resource-group> --deployment azure-destination-sentinel-solution --app-name <app>",
+    "result": "exit 0; 1 destination (Main rule), 6 rows; Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json",
+    "sample": "tools/sentinel_guides/settings_sample.json arm (masked in code)",
+    "date": "2026-12-02"
+  },
+  "mirror_note": "The published mirror (abstract-cloud-templates main) still holds the template from before PR #87, so the Deploy to Azure button and --template-uri routes deploy the older rule until the mirror is published again; the guide's file download is the current template."
 }

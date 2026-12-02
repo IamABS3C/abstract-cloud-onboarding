@@ -566,6 +566,7 @@ def check_mirror(out: Path, name_patterns: str | None = None) -> list[str]:
     for md in sorted(f for f in out.rglob("*") if f.suffix in LINK_CHECKED and f.is_file() and not f.is_symlink()):
         for url in _URL.findall(md.read_text(encoding="utf-8", errors="replace")):
             rel = md.relative_to(out)
+            url = re.split(r"&(?:quot|#x27|#39|lt|gt);", url)[0]   # an HTML page escapes the quote that ends a URL
             url = url.rstrip(".,;:\\")
             try:
                 u = urlparse(url)

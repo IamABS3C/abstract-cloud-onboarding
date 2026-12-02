@@ -679,7 +679,6 @@ SHOTS_GUIDE = Path(__file__).resolve().parent / "shots/arm"   # captured for thi
 SHOTS = {  # output name -> source file
     "form-app-manual.webp": SHOTS_OLD / "form-app-manual.webp",
     "ms-deploy-params.webp": SHOTS_OLD / "ms-deploy-params.webp",
-    "ms-deploy-outputs.webp": SHOTS_OLD / "ms-deploy-outputs.webp",
     "ms-logs-errors.webp": SHOTS_OLD / "ms-logs-errors.webp",
     "rg-deployments.webp": SHOTS_NEW / "a02-deployments.png",
     "dcr-overview.webp": SHOTS_NEW / "a04-dcr-main-overview.png",
@@ -688,14 +687,14 @@ SHOTS = {  # output name -> source file
 }
 SHOTS.update({p.name: p for p in sorted(SHOTS_GUIDE.glob("*.webp"))})
 CAPTIONS = {  # a shot taken for this guide: shown only when its file is in SHOTS_GUIDE
-    "form-basics.webp": "Deploy to Azure form, Basics tab: subscription, resource group, Data plane + content and the existing workspace.",
-    "form-collection.webp": "Data collection tab: the endpoint and rule to create, ingestion errors recorded, and Store each event once ticked.",
-    "form-vendors.webp": "Vendor tables tab with CEF sources: CommonSecurityLog selected and no lane family.",
+    "form-basics.webp": "The template's form, Basics tab: Data plane + content, Recommended settings and Use existing, with the workspace picked (name blurred). These form pictures come from this template's own form loaded as a Template Spec in a test subscription; the Deploy to Azure button opens the same form.",
+    "form-collection.webp": "Data collection tab with Store each event once ticked. This test group already had abstract-dce and abstract-dcr, so Use existing is chosen; on a first deployment leave Create new.",
+    "form-vendors.webp": "Vendor tables tab with CEF sources: CommonSecurityLog selected; the note under it counts 2 of the 20 dataflows a rule allows.",
     "template-editor.webp": "Deploy a custom template › Build your own template in the editor, with azuredeploy.json loaded.",
-    "deploy-outputs.webp": "The deployment's Outputs page after the Check Point deployment (IDs painted over): dataFlowCount 2 and the abstractDestination values.",
+    "deploy-outputs.webp": "The deployment's Outputs page after the Check Point deployment in a test subscription (names and IDs blurred): rbacAssigned true and dataFlowCount 2.",
     "dcr-role.webp": "abstract-dcr › Access control (IAM) › Role assignments: the Abstract app holds Monitoring Metrics Publisher on this resource.",
-    "logs-checkpoint.webp": "Logs: Check Point rows in CommonSecurityLog with CollectorHostName Abstract.",
-    "workbook-checkpoint.webp": "The Abstract workbook on a test workspace with seeded data: Check Point events in CommonSecurityLog.",
+    "logs-checkpoint.webp": "Logs on the test deployment, last 24 hours: the 15 Check Point rows of the test batch in CommonSecurityLog, each with CollectorHostName Abstract.",
+    "workbook-checkpoint.webp": "The Abstract workbook, Sources & coverage, filtered to Check Point, on a test workspace with seeded data. That workspace also has ASIM routes on, so some rows list ASim tables too; with the Check Point file, Check Point lands in CommonSecurityLog only.",
 }
 
 
@@ -706,7 +705,6 @@ def _opt(name: str) -> str:
 # Test-workspace values painted over before publishing: (x0, y0, x1, y1, replacement text), in the image's own pixels.
 REDACT = {
     "dcr-overview.webp": [(994, 238, 1250, 260, "dcr-<immutable id>")],
-    "ms-deploy-outputs.webp": [(64, 164, 330, 190, "dcr-<immutable id>"), (64, 232, 430, 258, "https://<endpoint>.<region>.ingest.monitor.azure.com")],
 }
 _PAINT = """
 import sys
@@ -907,7 +905,7 @@ def s5_deploy() -> str:
                  + "</ol>" + _shot("form-app-manual.webp", "Abstract app tab with Enter the Object ID chosen. The Object ID box takes the service principal Object ID.")
                  + "<ol class='clicks' start='3'>"
                  "<li><b>Data collection</b>: on a first deployment leave <b>Create new</b> with <code>abstract-dce</code> and <code>abstract-dcr</code>. "
-                 "Leave <b>Record ingestion errors in DCRLogErrors</b> ticked. Tick <b>Store each event once (keep events a vendor table or ASim table "
+                 "<b>Record ingestion errors in DCRLogErrors</b> appears only under Show every setting and is ticked by default; leave it so. Tick <b>Store each event once (keep events a vendor table or ASim table "
                  "stores out of AbstractEventLogs_CL)</b>: it starts unticked, and it is what keeps Check Point out of AbstractEventLogs_CL (step 3).</li></ol>"
                  + _opt("form-collection.webp")
                  + "<ol class='clicks' start='4'>"
@@ -1139,7 +1137,7 @@ def s7_outputs(template: dict) -> str:
             ("Portal", "<ol class='clicks'><li>Open the resource group › <b>Settings</b> › <b>Deployments</b>.</li>"
                        f"<li>Select the main deployment: <code>{DEPLOYMENT}</code> from the command routes, or the <code>Microsoft.Template-…</code> name from 5a or 5b.</li>"
                        "<li>Select <b>Outputs</b>. Each value has a copy button.</li></ol>"
-             + (_opt("deploy-outputs.webp") or _shot("ms-deploy-outputs.webp", "A deployment's Outputs page, from a test deployment with Okta (rule ID and endpoint painted over). Yours show your own values.")))])
+             + _opt("deploy-outputs.webp"))])
         + kv(("Output", "What to do with it"), rows)
         + "<p><b>Connect Abstract.</b> Either way below ends with an Azure Sentinel Destination in Abstract that sends to this rule.</p>"
         + kit.tabs([

@@ -17,7 +17,8 @@
         "status": "pass"
       },
       "rule": {
-        "status": "pass"
+        "status": "pass",
+        "note": "The portal clicks ran on 2026-12-02 with the earlier three-dataflow file. After the file became the two-dataflow rule, the step 6 Azure CLI block deployed it on a new scratch group and the JSON View picture (dcr-json) was taken again from that rule; the Deploy a custom template clicks themselves were not repeated."
       },
       "errors": {
         "status": "pass"

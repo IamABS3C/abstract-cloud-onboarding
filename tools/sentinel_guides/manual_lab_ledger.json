@@ -120,5 +120,36 @@
       "how": "Entra admin center Register, through a page-only browser route that allowed this display name"
     }
   ],
-  "cleanup": []
+  "cleanup": [],
+  "rerun_2026_12_02": {
+    "what": "Re-proof of both guides after PR #87 (store once without an ASIM route). Every object below was made for it and removed when it ended.",
+    "objects": [
+      {
+        "kind": "resource-group",
+        "name": "abstract-guides-proof",
+        "how": "az; manual guide CLI blocks: workspace abstract-guides-ws, abstract-dce, AbstractEventLogs_CL, abstract-dcr, abstract-dcr-errors, Monitoring Metrics Publisher for the app, content (parser, 6 rules, workbook, automation rule, 3 playbooks and connections, their role grants), OktaV2_CL from the Every vendor block"
+      },
+      {
+        "kind": "key-vault",
+        "name": "absguideskv8634 (in abstract-guides-proof)",
+        "how": "az, RBAC mode; Key Vault Secrets Officer for the lab operator; held the app's client secret"
+      },
+      {
+        "kind": "resource-group",
+        "name": "abstract-guides-arm-proof",
+        "how": "az; a workspace with Sentinel on, then the ARM deployment azure-destination-sentinel-solution (checkpoint.parameters.json) and the Template Spec abstract-sentinel-solution used only to render the form for screenshots (never deployed from)"
+      },
+      {
+        "kind": "entra-app",
+        "name": "abstract-guides-proof-app",
+        "how": "manual guide step 2 CLI block; its service principal was the principalId of the ARM deployment"
+      }
+    ],
+    "cleanup": [
+      "az group delete abstract-guides-proof (with the Key Vault, then az keyvault purge absguideskv8634)",
+      "az group delete abstract-guides-arm-proof",
+      "az ad app delete abstract-guides-proof-app (removes its service principal)"
+    ],
+    "not_touched": "abstract-sentinel-solution-lab was only read (KQL counts and the workbook screenshot). Entra apps listed under objects above from earlier runs were not made in this run and were left as they are."
+  }
 }
