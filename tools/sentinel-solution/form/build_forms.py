@@ -620,6 +620,15 @@ def build() -> tuple[list, list, dict, str]:
                  "workspace > Tables > AbstractEventLogs_CL > Manage table.",
                  days([0, 30, 90, 180, 365, 730, 1095, 1825, 2555, 4383], zero_label="Leave unchanged"),
                  default="Leave unchanged"),
+        checkbox("excludeAsimFromAbstractTable",
+                 "Store each event once (keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)",
+                 "What: an event that a vendor table (Vendor tables tab) or an ASim table (ASIM tab) stores is not also "
+                 "written to AbstractEventLogs_CL, so it is stored and billed once. It works with vendor tables alone, with "
+                 "ASIM alone, or with both; events nothing else takes still land in AbstractEventLogs_CL. When: turn on "
+                 "unless a report of your own needs a second copy in AbstractEventLogs_CL. Consequence: your own queries "
+                 "that read only AbstractEventLogs_CL stop seeing those events; this solution's analytics rules and parser "
+                 "read the vendor and ASim tables too.",
+                 default=False),
         checkbox("enableDcrErrorLogs", "Record ingestion errors in DCRLogErrors",
                  "What: a diagnostic setting on the rule that writes transformation and ingestion errors to the "
                  "DCRLogErrors table. When: keep it on; it is how you see an event the rule could not store. "
@@ -644,11 +653,6 @@ def build() -> tuple[list, list, dict, str]:
                  "dataflow per schema (Azure allows 20 per rule).",
                  asim_values, default=[{"value": v["value"]} for v in asim_values], multiselect=True,
                  visible="[steps('asim').enableAsim]", required="[steps('asim').enableAsim]"),
-        checkbox("excludeAsimFromAbstractTable", "One copy: keep ASIM-mapped events out of AbstractEventLogs_CL",
-                 "What: an event an ASIM route takes is stored once, in its ASim table, instead of twice. When: turn on "
-                 "to halve the ingestion of mapped events. Consequence: your own queries that read only "
-                 "AbstractEventLogs_CL stop seeing those events; this solution's analytics rules read both.",
-                 default=False, visible="[steps('asim').enableAsim]"),
         info("asimNewWs",
              "New workspace with ASIM: Microsoft Sentinel creates the ASim tables about two minutes after it is switched "
              "on. If the rule is created first, Azure refuses it with InvalidOutputTable. Open the failed deployment and "
@@ -773,8 +777,9 @@ def build() -> tuple[list, list, dict, str]:
                  "lands in exactly one table of the rule it is sent to: when several selected vendors on one rule match it, the "
                  "first in this order takes it: "
                  f"{', '.join(dict.fromkeys(next((v.get('option', v['name']) for v in vendors if v['name'] == n), n) for n in json.loads((SOLUTION / 'content' / 'lane-precedence.json').read_text())['order']))}. "
-                 "With store-once on (One copy, and Store each vendor event once), AbstractEventLogs_CL keeps only the "
-                 "events no vendor table, ASIM route or lake table takes; with it off, it also keeps every vendor event.",
+                 "With Store each event once (Data collection tab) and Store each vendor event once both on, "
+                 "AbstractEventLogs_CL keeps only the events no vendor table, ASIM route or lake table takes, with or without "
+                 "ASIM; with either off, it also keeps every vendor event.",
                  vendor_values, default=[], multiselect=True, required=False),
         dropdown("laneFamilies", "Lane families with their own rule",
                  "What: the lane families that get a Data Collection Rule of their own, on the same endpoint: "
@@ -808,8 +813,8 @@ def build() -> tuple[list, list, dict, str]:
                 validations=[{"regex": "^$|^[A-Za-z0-9.-]+$", "message": "A domain name such as example.okta.com: letters, digits, dots and hyphens."}],
                 visible="[contains(string(coalesce(steps('vendors').nativeVendors, parse('[]'))), '\"okta\"')]"),
         checkbox("excludeNativeVendorsFromAsim", "Store each vendor event once",
-                 "What: an event a vendor table takes is not also written to the ASim tables or the lake, and, with store-once "
-                 "on, not to AbstractEventLogs_CL. When: keep on, unless a report needs a second copy. Consequence: turned off, "
+                 "What: an event a vendor table takes is not also written to the ASim tables or the lake, and, with Store "
+                 "each event once on (Data collection tab), not to AbstractEventLogs_CL. When: keep on, unless a report needs a second copy. Consequence: turned off, "
                  "the same event is stored and billed in both tables and every search that unions them counts it twice. "
                  "Portal: Log Analytics workspace > Tables.",
                  default=True),
@@ -908,9 +913,15 @@ def build() -> tuple[list, list, dict, str]:
     asim_streams = [r["outputStream"] for r in sorted(routes, key=lambda r: r["name"])]
     is_asim = "or(" + ", ".join(f"equals(coalesce(f.outputStream, ''), '{st}')" for st in asim_streams) + ")"
     d_asim = f"not(empty(filter({flows}, (f) => {is_asim})))"
-    # Store-once: the catch-all dataflow then drops what the ASIM routes take, `| where not((_sel_...` (data plane main.bicep).
-    d_once = (f"and({d_asim}, not(empty(filter({flows}, (f) => and(equals(coalesce(f.outputStream, ''), "
-              f"'Custom-AbstractEventLogs_CL'), contains(coalesce(f.transformKql, ''), 'where not((_sel_'))))))")
+    # Store-once: the catch-all dataflow then drops what the ASIM routes take, `| where not((_sel_...`, and the lane events,
+    # `_lane` as the last term of that clause: `| where not(_lane)` with nothing else to drop, else `... or _lane)` (data plane
+    # main.bicep catchAllDrop). The lake flag's own ` and not(_lane)` is in the catch-all with store-once off too, so it is
+    # never the marker.
+    catch_all = "equals(coalesce(f.outputStream, ''), 'Custom-AbstractEventLogs_CL')"
+    kql = "coalesce(f.transformKql, '')"
+    d_once = (f"or(and({d_asim}, not(empty(filter({flows}, (f) => and({catch_all}, contains({kql}, 'where not((_sel_')))))), "
+              f"not(empty(filter({flows}, (f) => and({catch_all}, or(contains({kql}, '| where not(_lane)'), "
+              f"contains({kql}, ' or _lane)')))))))")
     # Only lanes that can run on the main rule: the existing rule read here is the main one, and a lane that runs only on
     # a family rule (familyOnly) is never in it.
     main_capable = {v["name"] for v in vendors if not v.get("familyOnly")}
@@ -952,10 +963,14 @@ def build() -> tuple[list, list, dict, str]:
         f"if(not(empty(filter({fflows}, (f) => equals(coalesce(f.family, ''), '{fam}')))), '\"{fam}\",', '')"
         for fam in families if fam != "main") + ", '\"_end\"]')), (v) => not(equals(v, '_end')))")
     # Vendor events kept out of ASIM: the ASIM dataflows then start with `| where not(<the lanes' selection>)`. With no ASIM
-    # dataflow the setting changes nothing the parser reads, so its default is kept.
+    # dataflow the default is kept: the parser reads the main rule's lane tables only with store-once on too, and with no
+    # ASIM route d_once is on only when the catch-all drops _lane, which it does only with this setting on.
     d_excl = (f"if({d_asim}, not(empty(filter({flows}, (f) => and({is_asim}, contains(coalesce(f.transformKql, ''), "
               f"'| where not('))))), bool('true'))")
     yes_no = lambda e: f"if({e}, 'on', 'off')"  # noqa: E731
+    # Store-once matters to the parser when the data plane has ASIM routes or vendor tables; asked only then, and sent off
+    # otherwise, so a hidden answer never changes what is deployed.
+    ct_once_asked = f"or({X}.ctEnableAsim, not(empty(coalesce({X}.ctNativeVendors, parse('[]')))))"
     existing_dp = [
         info("dpInfo",
              "This deployment installs the content without the data plane. The ASim_AbstractEvent parser it installs reads "
@@ -989,19 +1004,20 @@ def build() -> tuple[list, list, dict, str]:
                  "could not read the rule. Consequence: a wrong answer makes the parser miss, or count twice, the events in "
                  "the ASim tables. Portal: Log Analytics workspace > Tables, the ASim tables.",
                  default=False, visible=f"[not({derived})]"),
-        checkbox("ctExcludeAsim", "It stores ASIM events once (kept out of AbstractEventLogs_CL)",
-                 "What: whether that deployment kept ASIM-mapped events out of AbstractEventLogs_CL "
-                 "(excludeAsimFromAbstractTable). It must describe what that deployment set: the parser reads the ASim tables "
-                 "only with it on. When: answer it when the form could not read the rule. Consequence: a wrong answer makes the "
-                 "parser miss those events or count them twice. Portal: Log Analytics workspace > Logs, query "
-                 "AbstractEventLogs_CL.",
-                 default=False, visible=f"[and(not({derived}), {X}.ctEnableAsim)]"),
         dropdown("ctNativeVendors", "Vendor tables it writes",
                  "What: the vendor tables that deployment fills (nativeVendors). It must describe what that deployment set: "
                  "the parser reads exactly these tables. When: answer it when the form could not read the rule. Consequence: "
                  "a vendor left out makes the parser miss its events; one that is not there changes nothing. Portal: Log "
                  "Analytics workspace > Tables, the vendor tables.",
                  vendor_values, default=[], multiselect=True, required=False, visible=f"[not({derived})]"),
+        checkbox("ctExcludeAsim", "It stores each event once (keeps events a vendor table or ASim table stores out of "
+                 "AbstractEventLogs_CL)",
+                 "What: whether that deployment kept the events its vendor tables or ASim tables store out of "
+                 "AbstractEventLogs_CL (excludeAsimFromAbstractTable). It must describe what that deployment set: the parser "
+                 "reads the ASim tables, and the vendor tables of the main rule, only with it on. When: answer it when the form "
+                 "could not read the rule. Consequence: a wrong answer makes the parser miss those events or count them twice. "
+                 "Portal: Log Analytics workspace > Logs, query AbstractEventLogs_CL.",
+                 default=False, visible=f"[and(not({derived}), {ct_once_asked})]"),
         checkbox("ctExcludeNative", "It keeps vendor events out of the ASIM tables",
                  "What: whether that deployment stored each vendor event once (excludeNativeVendorsFromAsim). It must "
                  "describe what that deployment set: the parser reads the vendor tables only when it is on. When: answer it "
@@ -1025,8 +1041,8 @@ def build() -> tuple[list, list, dict, str]:
     DUAL.clear()
     DUAL.update({
         "enableAsim": ("steps('asim').enableAsim", f"if({derived}, {d_asim}, {ct}.ctEnableAsim)"),
-        "excludeAsimFromAbstractTable": ("and(steps('asim').enableAsim, steps('asim').excludeAsimFromAbstractTable)",
-                                         f"if({derived}, {d_once}, and({ct}.ctEnableAsim, {ct}.ctExcludeAsim))"),
+        "excludeAsimFromAbstractTable": ("steps('collection').excludeAsimFromAbstractTable",
+                                         f"if({derived}, {d_once}, and({ct_once_asked}, {ct}.ctExcludeAsim))"),
         "nativeVendors": ("coalesce(steps('vendors').nativeVendors, parse('[]'))",
                           f"if({derived}, {d_vendors}, coalesce({ct}.ctNativeVendors, parse('[]')))"),
         "excludeNativeVendorsFromAsim": (f"if({ADV_ON}, steps('vendors').excludeNativeVendorsFromAsim, bool('true'))",

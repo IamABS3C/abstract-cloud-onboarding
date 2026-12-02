@@ -88,6 +88,8 @@ def main_rule(schema, routes, lanes, enable_asim=False, asim_schemas=("*",), sto
     lake = bool(lake_table) and bool(lake_categories)
     asim_any = "false" if not enabled else "(" + " or ".join(r["selectedFlag"] for r in enabled) + ")"
     exclude_asim = store_once and bool(enabled)
+    # Store-once keeps the lane events out of the Abstract table with or without an ASIM route (main.bicep excludeLane).
+    exclude_lane = store_once and bool(native)
     lane_not = " and not(_lane)" if native else ""
     parts = ([f"| extend _lane = ({native})"] if native else []) + [r["selectionKql"] for r in enabled]
     if lake:
@@ -95,11 +97,9 @@ def main_rule(schema, routes, lanes, enable_asim=False, asim_schemas=("*",), sto
         parts += ["| extend _lake_category = tolower(tostring(event.category))", f"| extend _lake = ({cats}) and not({asim_any}){lane_not}"]
     columns = (["_lane"] if native else []) + [c for r in enabled for c in [r["selectedFlag"]] + r["tempColumns"]] + (["_lake", "_lake_category"] if lake else [])
     body = schema["transformKql"][len("source\n"):]
-    drop = (f"{asim_any} or _lake" if lake else asim_any) if exclude_asim else "_lake"
-    if exclude_asim and native:
-        drop += " or _lane"
+    drop = " or ".join(([asim_any] if exclude_asim else []) + (["_lake"] if lake else []) + (["_lane"] if exclude_lane else []))
     joined, cols = "\n".join(parts), ", ".join(columns)
-    catch_all = f"source\n{joined}\n| where not({drop})\n| project-away {cols}\n{body}" if (exclude_asim or lake) else schema["transformKql"]
+    catch_all = f"source\n{joined}\n| where not({drop})\n| project-away {cols}\n{body}" if (exclude_asim or lake or exclude_lane) else schema["transformKql"]
     flows = [{"transformKql": catch_all, "outputStream": "Custom-AbstractEventLogs_CL"}] + asim
     if lake:
         flows.append({"transformKql": f"source\n{joined}\n| where _lake\n| project-away {cols}\n{body}", "outputStream": f"Custom-{lake_table}"})

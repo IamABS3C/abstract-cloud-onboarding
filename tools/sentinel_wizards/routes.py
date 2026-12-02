@@ -87,11 +87,11 @@ S_APP = {"id": "app", "label": "Abstract app",
          "fields": ["principalId"]}
 S_COLLECTION = {"id": "collection", "label": "Data collection",
                 "intro": "The endpoint and rule Abstract sends every event to, and the Abstract table.",
-                "fields": ["dataCollectionEndpointName", "dataCollectionRuleName", "customTablePlan",
-                           "customTableRetentionDays", "enableDcrErrorLogs"]}
+                "fields": ["dataCollectionEndpointName", "dataCollectionRuleName", "excludeAsimFromAbstractTable",
+                           "customTablePlan", "customTableRetentionDays", "enableDcrErrorLogs"]}
 S_ASIM = {"id": "asim", "label": "ASIM",
           "intro": "Optional routes into Microsoft's ASIM tables, so Microsoft's ASIM content reads Abstract data.",
-          "fields": ["enableAsim", *_when({"enableAsim": True}, "asimSchemas", "excludeAsimFromAbstractTable")]}
+          "fields": ["enableAsim", *_when({"enableAsim": True}, "asimSchemas")]}
 S_LAKE = {"id": "lake", "label": "Data lake",
           "intro": "An optional route of chosen event categories to a table on the Auxiliary (data lake) plan.",
           "fields": ["lakeTableName", "lakeCategories", "lakeRetentionDays"]}
@@ -138,7 +138,7 @@ S_EXISTING_DP = {"id": "existing", "label": "Existing data plane",
                  "intro": "Describe the data plane an earlier deployment built in this workspace. The parser this run "
                           "installs reads exactly the tables these settings name.",
                  "fields": [_existing_dp("enableAsim"),
-                            _existing_dp("excludeAsimFromAbstractTable", {"showIf": {"enableAsim": True}}),
+                            _existing_dp("excludeAsimFromAbstractTable"),
                             _existing_dp("nativeVendors"), _existing_dp("excludeNativeVendorsFromAsim")]}
 CUSTOM_DP_NOTE = (" With Data plane off and Content on, describe the existing data plane instead: give the value the "
                   "deployment that built it used, because the ASim_AbstractEvent parser reads exactly the tables these "

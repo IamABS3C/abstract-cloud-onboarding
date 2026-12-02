@@ -638,6 +638,14 @@
                 "defaultValue": "Leave unchanged"
               },
               {
+                "name": "excludeAsimFromAbstractTable",
+                "type": "Microsoft.Common.CheckBox",
+                "label": "Store each event once (keep events a vendor table or ASim table stores out of AbstractEventLogs_CL)",
+                "defaultValue": false,
+                "toolTip": "What: an event that a vendor table (Vendor tables tab) or an ASim table (ASIM tab) stores is not also written to AbstractEventLogs_CL, so it is stored and billed once. It works with vendor tables alone, with ASIM alone, or with both; events nothing else takes still land in AbstractEventLogs_CL. When: turn on unless a report of your own needs a second copy in AbstractEventLogs_CL. Consequence: your own queries that read only AbstractEventLogs_CL stop seeing those events; this solution's analytics rules and parser read the vendor and ASim tables too. Portal: Log Analytics workspace > Logs, query AbstractEventLogs_CL.",
+                "visible": true
+              },
+              {
                 "name": "enableDcrErrorLogs",
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Record ingestion errors in DCRLogErrors",
@@ -764,14 +772,6 @@
                 ],
                 "multiselect": true,
                 "selectAll": true
-              },
-              {
-                "name": "excludeAsimFromAbstractTable",
-                "type": "Microsoft.Common.CheckBox",
-                "label": "One copy: keep ASIM-mapped events out of AbstractEventLogs_CL",
-                "defaultValue": false,
-                "toolTip": "What: an event an ASIM route takes is stored once, in its ASim table, instead of twice. When: turn on to halve the ingestion of mapped events. Consequence: your own queries that read only AbstractEventLogs_CL stop seeing those events; this solution's analytics rules read both. Portal: Log Analytics workspace > Logs, query AbstractEventLogs_CL.",
-                "visible": "[steps('asim').on_asim.enableAsim]"
               },
               {
                 "name": "asimNewWs",
@@ -1200,7 +1200,7 @@
                 "name": "nativeVendors",
                 "type": "Microsoft.Common.DropDown",
                 "label": "Vendor tables",
-                "toolTip": "What: the vendors whose own Sentinel table this rule also fills. When: pick a vendor whose Microsoft solution you use, or plan to. Consequence: one dataflow per lane (CrowdStrike FDR has nine), and each event lands in exactly one table of the rule it is sent to: when several selected vendors on one rule match it, the first in this order takes it: asim-alert, okta, crowdstrike-hosts, crowdstrike-fdr, aws-cloudtrail, aws-vpcflow, windows-securityevent, csl-cef, csl-acs, zscaler-nss-web, syslog, syslog-appliances, cisco-umbrella, asim-dhcp, asim-user-management. With store-once on (One copy, and Store each vendor event once), AbstractEventLogs_CL keeps only the events no vendor table, ASIM route or lake table takes; with it off, it also keeps every vendor event. Portal: Microsoft Sentinel > Content hub, the vendor's solution.",
+                "toolTip": "What: the vendors whose own Sentinel table this rule also fills. When: pick a vendor whose Microsoft solution you use, or plan to. Consequence: one dataflow per lane (CrowdStrike FDR has nine), and each event lands in exactly one table of the rule it is sent to: when several selected vendors on one rule match it, the first in this order takes it: asim-alert, okta, crowdstrike-hosts, crowdstrike-fdr, aws-cloudtrail, aws-vpcflow, windows-securityevent, csl-cef, csl-acs, zscaler-nss-web, syslog, syslog-appliances, cisco-umbrella, asim-dhcp, asim-user-management. With Store each event once (Data collection tab) and Store each vendor event once both on, AbstractEventLogs_CL keeps only the events no vendor table, ASIM route or lake table takes, with or without ASIM; with either off, it also keeps every vendor event. Portal: Microsoft Sentinel > Content hub, the vendor's solution.",
                 "multiLine": true,
                 "constraints": {
                   "allowedValues": [
@@ -1382,7 +1382,7 @@
                 "type": "Microsoft.Common.CheckBox",
                 "label": "Store each vendor event once",
                 "defaultValue": true,
-                "toolTip": "What: an event a vendor table takes is not also written to the ASim tables or the lake, and, with store-once on, not to AbstractEventLogs_CL. When: keep on, unless a report needs a second copy. Consequence: turned off, the same event is stored and billed in both tables and every search that unions them counts it twice. Portal: Log Analytics workspace > Tables.",
+                "toolTip": "What: an event a vendor table takes is not also written to the ASim tables or the lake, and, with Store each event once on (Data collection tab), not to AbstractEventLogs_CL. When: keep on, unless a report needs a second copy. Consequence: turned off, the same event is stored and billed in both tables and every search that unions them counts it twice. Portal: Log Analytics workspace > Tables.",
                 "visible": "[equals(basics('depth'), 'all')]"
               },
               {
@@ -1430,7 +1430,7 @@
       "customTableRetentionDays": "[if(equals(basics('depth'), 'all'), steps('collection').on_collection.customTableRetentionDays, 0)]",
       "enableDcrErrorLogs": "[if(equals(basics('depth'), 'all'), steps('collection').on_collection.enableDcrErrorLogs, bool('true'))]",
       "enableAsim": "[steps('asim').on_asim.enableAsim]",
-      "excludeAsimFromAbstractTable": "[and(steps('asim').on_asim.enableAsim, steps('asim').on_asim.excludeAsimFromAbstractTable)]",
+      "excludeAsimFromAbstractTable": "[steps('collection').on_collection.excludeAsimFromAbstractTable]",
       "nativeVendors": "[coalesce(steps('vendors').on_vendors.nativeVendors, parse('[]'))]",
       "excludeNativeVendorsFromAsim": "[if(equals(basics('depth'), 'all'), steps('vendors').on_vendors.excludeNativeVendorsFromAsim, bool('true'))]",
       "laneFamilies": "[coalesce(steps('vendors').on_vendors.laneFamilies, parse('[]'))]",

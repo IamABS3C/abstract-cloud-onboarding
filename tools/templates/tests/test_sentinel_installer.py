@@ -355,6 +355,26 @@ $over = @(Get-Recommendation -Context $c)
     assert over["dataflow-limit"]["Warning"] is True and "23 dataflows on abstract-dcr" in over["dataflow-limit"]["Reason"]
 
 
+def test_store_once_is_recommended_for_vendor_lanes_without_asim(fake):
+    """Store-once keeps a main-rule lane's events out of AbstractEventLogs_CL with no ASIM route (main.bicep excludeLane),
+    so it is recommended there too; a lane on its family's rule is stored once already, and so it is not."""
+    got = ps(fake, LAB_CONTEXT + """
+$v = $values.Clone(); $v['enableAsim'] = $false; $v['excludeAsimFromAbstractTable'] = $false; $v['laneFamilies'] = @()
+$v['nativeVendors'] = @('csl-cef')
+$main = @(Get-Recommendation -Context (Ctx $v) | ForEach-Object { $_.Id })
+$f = $v.Clone(); $f['laneFamilies'] = @('csl')
+$fam = @(Get-Recommendation -Context (Ctx $f) | ForEach-Object { $_.Id })
+$o = $v.Clone(); $o['excludeNativeVendorsFromAsim'] = $false
+$off = @(Get-Recommendation -Context (Ctx $o) | ForEach-Object { $_.Id })
+$s = $v.Clone(); $s['excludeAsimFromAbstractTable'] = $true
+$on = @(Get-Recommendation -Context (Ctx $s) | ForEach-Object { $_.Id })
+""" + save("@{ main = $main; fam = $fam; off = $off; on = $on }"))
+    assert "store-once" in got["main"]
+    assert "store-once" not in got["fam"]
+    assert "store-once" not in got["off"]
+    assert "store-once" not in got["on"]
+
+
 def test_a_family_rule_name_taken_by_another_tool_is_refused(fake, tmp_path):
     dcrs = json.loads((FIXTURES / "dataCollectionRules.json").read_text())
     for r in dcrs["value"]:

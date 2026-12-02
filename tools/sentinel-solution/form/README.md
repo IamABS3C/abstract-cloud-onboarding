@@ -51,7 +51,8 @@ Measured through the real Deploy to Azure deep link (files served from a lab sto
 - DCE and DCR: new or existing, listed live. A new name that already exists is refused with a collision message. An existing rule not created by this solution raises an error box, because deploying replaces its streams and dataflows.
 - Abstract app: `ServicePrincipalSelector` searching enterprise applications. Output `principalId` is the service principal Object ID (checked against `az ad sp show`). Manual Object ID and Skip are also offered.
 - Key Vault: pick a vault, then a secret listed through ARM (names and URIs only). The output adds `?api-version=7.4`, which the playbooks need.
-- ASIM: multi-select with one description per schema. Store-once. Lake: table name, categories (list plus free text), retention, and a warning if the table exists on the wrong plan.
+- Store each event once: on the Data collection tab, shown with or without ASIM, because it also keeps vendor-table events out of AbstractEventLogs_CL.
+- ASIM: multi-select with one description per schema. Lake: table name, categories (list plus free text), retention, and a warning if the table exists on the wrong plan.
 - Native vendors: multi-select, with live status of the vendor's table and its Microsoft solution in the workspace.
 - A running count of DCR dataflows against Azure's limit of 20.
 - The automation-rule option checks for the role assignment it needs on the resource group.
