@@ -16,14 +16,6 @@
         "csl-cef"
       ]
     },
-    "enableAsim": {
-      "value": true
-    },
-    "asimSchemas": {
-      "value": [
-        "NetworkSession"
-      ]
-    },
     "excludeAsimFromAbstractTable": {
       "value": true
     },

@@ -42,38 +42,80 @@
     }
   },
   "azure_cli": {
-    "what": "Each Azure CLI block exported by `python -m tools.sentinel_guides.manual --export-az`, run unchanged after the settings block with lab values (subscription, resource group abstract-manual-guide, eastus, workspace abstract-manual-ws-cli, endpoint abstract-dce-cli, rule abstract-dcr-cli, app abstract-manual-guide-app-cli, a scratch Key Vault). Block 15 had <abstract-tenant-id> set to a dummy and <secret-uri-or-empty> left empty. Pass = block exit 0 under set -eo pipefail AND the tab's Done-when read-back printed the expected value.",
+    "what": "Each Azure CLI block exported by `python -m tools.sentinel_guides.manual --export-az`, run unchanged after the settings block with lab values (resource group abstract-guides-proof, eastus, workspace abstract-guides-ws, endpoint abstract-dce, rule abstract-dcr, app abstract-guides-proof-app, a scratch Key Vault in the same group). Block 12.5 had <abstract-tenant-id> set to a dummy and <secret-uri-or-empty> left empty. Pass = block exit 0 under set -eo pipefail AND the tab's Done-when read-back printed the expected value. Re-run on 2026-12-02 after the rule became two dataflows (no ASIM route) and step 9 became the settings script; the earlier run's record was replaced.",
     "ran_on": "2026-12-02",
     "az_version": "2.87.0",
     "shell": "bash on macOS",
     "blocks": {
+      "before": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 0,
+        "read_back": "az account show printed the lab subscription's name",
+        "sha256": "644afbab0caec9ed478109da5214b1fe2d9081b0aa07135d95ecba055c389338"
+      },
+      "app": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 8,
+        "read_back": "abstract-sentinel-secret; Key Vault secret enabled true",
+        "sha256": "d3ee7e188ccaed47eae567fb645e2ed612f4f4516821e97442370d2d44db2896"
+      },
+      "workspace": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 46,
+        "read_back": "default",
+        "sha256": "be0d41dbb6f2f19000358f3d969267b40465010462e4290d95a504c168aee119"
+      },
+      "dce": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 4,
+        "read_back": "https://abstract-dce-....eastus-1.ingest.monitor.azure.com",
+        "sha256": "06210988aac2b4063c182961d05ae2e7a495912a5329914dfd7992c13670755f"
+      },
+      "table": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 35,
+        "read_back": "75",
+        "sha256": "cb77dc383dd8f1e67269bd0695e1f3f73e58e84944e70f7887cf5424e80acace"
+      },
       "rule": {
         "status": "pass",
         "exit": 0,
-        "seconds": 37,
-        "read_back": "Custom-AbstractEventLogs_CL, Microsoft-CommonSecurityLog",
+        "seconds": 36,
+        "read_back": "Custom-AbstractEventLogs_CL, Microsoft-CommonSecurityLog (stored dataflows equal manual_checkpoint_rule.json string for string)",
         "sha256": "15a3262d01e9f1dae39fe5897902ca98544e7a0f2df250eb70324f751dd4a9d6"
       },
       "errors": {
         "status": "pass",
         "exit": 0,
-        "seconds": 9,
-        "read_back": "LogErrors enabled true",
+        "seconds": 6,
+        "read_back": "true",
         "sha256": "831babfa3945aeecc0f3c34317fff8f488c62c89988f6725091044acef31f09b"
       },
       "role": {
         "status": "pass",
         "exit": 0,
-        "seconds": 7,
+        "seconds": 6,
         "read_back": "Monitoring Metrics Publisher",
         "sha256": "ed618d8940295ad3e8f4f20b0ad8b98deb94edd4f019dde32c8e284e2f916fb5"
       },
       "destination": {
         "status": "pass",
         "exit": 0,
-        "seconds": 6,
-        "read_back": "tenant ID, client ID, endpoint, dcr-... immutable ID, stream name (no secret)",
-        "sha256": "7ed2a123d44c7298314277df563e0bdc122c89454907b58203e9fc2cb71b2b8b"
+        "seconds": 5,
+        "read_back": "Destination 1: Rule abstract-dcr, six rows; Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json (1 destination(s), 6 rows)",
+        "sha256": "170f052d16518bac70eecafd2c6ebc9c8f4faa572536d08bdd26668355e584bf"
+      },
+      "check": {
+        "status": "pass",
+        "exit": 0,
+        "seconds": 9,
+        "read_back": "15 Check Point rows by DeviceVendor, DeviceProduct, Activity; DCRLogErrors no rows",
+        "sha256": "87c8a4e385063a06779b63445872ff6d4ccb42544011b90b410f57ed188c4a8b"
       },
       "content-parser": {
         "status": "pass",
@@ -85,67 +127,30 @@
       "content-rules": {
         "status": "pass",
         "exit": 0,
-        "seconds": 10,
+        "seconds": 7,
         "read_back": "6",
         "sha256": "9c8a4cb0482992610366dbf057e7231e393e4031d80607fde98823c8e8c2dd39"
       },
       "content-workbook": {
         "status": "pass",
         "exit": 0,
-        "seconds": 8,
+        "seconds": 6,
         "read_back": "1",
         "sha256": "e1f8222fe4f8772a7aeb164bcb4717c841b28641a2386da78d2f054b1b5b91c4"
       },
       "content-automation": {
         "status": "pass",
         "exit": 0,
-        "seconds": 6,
-        "read_back": "order 1",
+        "seconds": 5,
+        "read_back": "1",
         "sha256": "a100d81654f3466900ee20626bf73965c87ca57a5b5acb6cac3343347842f0e5"
       },
       "content-playbooks": {
         "status": "pass",
         "exit": 0,
-        "seconds": 43,
-        "read_back": "Abstract-Enrich-Incident, Abstract-Tune-At-Source, Abstract-Verdict",
+        "seconds": 34,
+        "read_back": "Abstract-Enrich-Incident Abstract-Tune-At-Source Abstract-Verdict",
         "sha256": "bfaa9979f817a6dc82555ed6d98aef53be3358d125d78204f86b332a14c710f6"
-      },
-      "check": {
-        "status": "pass",
-        "exit": 0,
-        "read_back": "rerun with the current text (ago(1d)) against abstract-manual-ws: 11 Check Point groups (15 rows); DCRLogErrors no rows",
-        "note": "run against abstract-manual-ws, the workspace that received the test events",
-        "sha256": "87c8a4e385063a06779b63445872ff6d4ccb42544011b90b410f57ed188c4a8b"
-      },
-      "before": {
-        "status": "pass",
-        "exit": 0,
-        "read_back": "settings block sourced by every run (az login line skipped: already signed in)",
-        "sha256": "644afbab0caec9ed478109da5214b1fe2d9081b0aa07135d95ecba055c389338"
-      },
-      "app": {
-        "status": "pass",
-        "exit": 0,
-        "read_back": "abstract-sentinel-secret; Key Vault secret enabled true",
-        "sha256": "d3ee7e188ccaed47eae567fb645e2ed612f4f4516821e97442370d2d44db2896"
-      },
-      "workspace": {
-        "status": "pass",
-        "exit": 0,
-        "read_back": "onboarding state default",
-        "sha256": "be0d41dbb6f2f19000358f3d969267b40465010462e4290d95a504c168aee119"
-      },
-      "dce": {
-        "status": "pass",
-        "exit": 0,
-        "read_back": "https://abstract-dce-cli-....eastus-1.ingest.monitor.azure.com",
-        "sha256": "06210988aac2b4063c182961d05ae2e7a495912a5329914dfd7992c13670755f"
-      },
-      "table": {
-        "status": "pass",
-        "exit": 0,
-        "read_back": "75",
-        "sha256": "cb77dc383dd8f1e67269bd0695e1f3f73e58e84944e70f7887cf5424e80acace"
       }
     }
   },
@@ -179,10 +184,11 @@
         "sha256": "71c2078d03a5fd8b8924b37dee5b8d98c2f69973f93369c054370976d9c2725b"
       },
       "rule": {
-        "status": "pass",
+        "status": "not re-proven",
         "seconds": 8,
         "read_back": "Custom-AbstractEventLogs_CL, Microsoft-CommonSecurityLog",
-        "sha256": "a2b95d8a2ff9877350e0ea23c900783fce23bad24b429a3725854d1828d39488"
+        "sha256": "a2b95d8a2ff9877350e0ea23c900783fce23bad24b429a3725854d1828d39488",
+        "note": "The block text is unchanged, but it ran in Cloud Shell against the earlier three-dataflow rule file. The file is now the two-dataflow rule and local pwsh cannot run it, so the guide labels the block From Microsoft Learn."
       },
       "errors": {
         "status": "pass",
@@ -266,7 +272,10 @@
         "fix": "A Put helper in the settings block throws on any status of 300 or more; these four blocks were rerun with it and passed."
       }
     ],
-    "note_on_settings": "Blocks 2 to 12.1 ran after an earlier settings block that lacked the Put helper; none of them calls Put. Blocks 12.2 to 12.5 and 11 ran with the current settings."
+    "note_on_settings": "Blocks 2 to 12.1 ran after an earlier settings block that lacked the Put helper; none of them calls Put. Blocks 12.2 to 12.5 and 11 ran with the current settings.",
+    "not_reproven": [
+      "rule"
+    ]
   },
   "wizard": {
     "question": "Does the portal's New custom log (DCR-based) wizard accept a sample with id and type and the template's full transformation?",
@@ -280,13 +289,62 @@
       "15 captured Check Point events sent through the replaced rule landed in AbstractEventLogs_CL with acs_id filled (15 of 15)."
     ]
   },
-  "rule_matches_whatif": "manual_checkpoint_rule.json is the abstract-dcr payload of `az deployment group what-if --result-format FullResourcePayloads` on the solution template with nativeVendors [csl-cef], enableAsim true, asimSchemas [NetworkSession], excludeAsimFromAbstractTable true (the template guide's Check Point values): 3 dataflows.",
-  "test_data": "15 events from the parsed Check Point corpus (abstract-customer-os report-output/sentinel-destination-2026-11-07/simulation/corpus/base/parsed/checkpoint.jsonl), timestamp and ingested_time set to the send time, posted to the endpoint as the lab operator (Monitoring Metrics Publisher on the rule). Results: CommonSecurityLog 15 rows with CollectorHostName Abstract and DeviceVendor Check Point; AbstractEventLogs_CL 15 rows; DCRLogErrors 0 rows; _Im_NetworkSession returned 9 Check Point rows.",
-  "rule_redeploy": "Deploying abstract-dcr-checkpoint.template.json a second time onto abstract-dcr-cli kept immutableId dcr-969c... unchanged.",
-  "rule_history": "The lab first ran a 2-dataflow rule (catch-all + csl-cef, ASIM off); that stores Check Point twice. The rule was then switched to the template guide's store-once rule and redeployed with all three tabs: portal (Deploy a custom template, captured again), Azure CLI block on abstract-dcr-cli, PowerShell block in Cloud Shell on abstract-dcr-ps; each read back the three output streams.",
+  "rule_matches_whatif": "manual_checkpoint_rule.json is the abstract-dcr rule tools/templates/armeval.py computes from azuredeploy.json for nativeVendors [csl-cef], enableAsim false, excludeAsimFromAbstractTable true: 2 dataflows. The rule Azure stored after the step 6 Azure CLI block equals it string for string (outputStream and transformKql of both dataflows), and the ARM guide's what-if computed the same two output streams (tools/sentinel_guides/arm_proof.json whatif_dcr).",
+  "test_data": "15 captured Check Point CEF events (gitignored .manual-lab/cp-events.json; in the lab copy the CEF rt value was set to the send time, nothing else changed) and one control event no lane takes, sent with tools/sentinel-solution/lab/send_store_once.py as the step 2 app (Monitoring Metrics Publisher from step 8), HTTP 204. Run guides-20261202230704, sent 2026-12-02T23:07:04Z, first rows ingested 23:14:33Z.",
+  "rule_redeploy": "On 2026-12-02 abstract-dcr was deployed three times from the guide's blocks (step 6, the Every vendor block with okta, step 6 again); its immutableId was the same after each.",
+  "rule_history": "Earlier runs used a three-dataflow rule (an ASIM NetworkSession route kept the store-once drop on). PR #87 made store once work without an ASIM route, so the file is now the two-dataflow rule; the Azure CLI blocks were re-run end to end on a new scratch group on 2026-12-02 and the PowerShell rule block is marked not re-proven.",
   "store_once": {
-    "batch_1": "17:5x UTC, 2-dataflow rule: 15 rows in CommonSecurityLog and 15 in AbstractEventLogs_CL (acs_id 15 of 15).",
-    "batch_2": "19:06 UTC, sent about one minute after the 3-dataflow redeploy: 15 in CommonSecurityLog and 15 in AbstractEventLogs_CL (the change had not applied yet).",
-    "batch_3": "19:11 UTC: 15 in CommonSecurityLog, 0 in AbstractEventLogs_CL, 0 in ASimNetworkSessionLogs, 0 in DCRLogErrors. Each Check Point event stored once."
+    "run": "guides-20261202230704",
+    "measured": "2026-12-02T23:19Z, each query three times, timespan P2D, new workspace",
+    "results": [
+      {
+        "query": "CommonSecurityLog | where TimeGenerated > ago(1d) and CollectorHostName == \"Abstract\" and DeviceVendor == \"Check Point\" | count",
+        "runs": [
+          "15",
+          "15",
+          "15"
+        ]
+      },
+      {
+        "query": "AbstractEventLogs_CL | where acs_id startswith \"guides-20261202230704-cp-\" | count",
+        "runs": [
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      {
+        "query": "AbstractEventLogs_CL | where TimeGenerated > ago(1d) and vendor == \"Check Point\" | count",
+        "runs": [
+          "0",
+          "0",
+          "0"
+        ]
+      },
+      {
+        "query": "AbstractEventLogs_CL | where acs_id == \"guides-20261202230704-control\" | count",
+        "runs": [
+          "1",
+          "1",
+          "1"
+        ]
+      },
+      {
+        "query": "DCRLogErrors | count",
+        "runs": [
+          "0",
+          "0",
+          "0"
+        ]
+      }
+    ],
+    "summary": "CommonSecurityLog 15 Check Point rows (the batch); AbstractEventLogs_CL 0 Check Point rows by id and by vendor; the control event 1 (the table and the query path work, so the 0 is not a silent zero); DCRLogErrors 0."
+  },
+  "lane_recipe": {
+    "status": "pass",
+    "exit": 0,
+    "seconds": 68,
+    "sha256": "e6c8741ad370cbd1dc72e570e4c9585f477d00649fcf3ec9f7c6f8dfe758675b",
+    "what": "The Every vendor Azure CLI block, run unchanged with OPT=okta on the lab rule: it created OktaV2_CL (58 columns) and redeployed abstract-dcr; the stored dataflows (catch-all, Custom-OktaV2_CL, Microsoft-CommonSecurityLog) equal the okta file's abstract-dcr entry string for string. The step 6 block then restored the Check Point rule; the rule's immutableId was the same before and after both deployments."
   }
 }

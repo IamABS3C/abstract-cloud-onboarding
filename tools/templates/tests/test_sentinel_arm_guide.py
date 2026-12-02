@@ -49,14 +49,16 @@ def test_walk_matches_recorded_whatif():
     whatif = Counter(c["type"] for c in PROOF["whatif"]["changes"] if c["changeType"] != "Ignore")
     assert walk == whatif
     assert PROOF["whatif"]["status"] == "Succeeded" and "Delete" not in PROOF["whatif"]["counts"]
-    # Check Point is stored once: the csl-cef lane writes CommonSecurityLog, and both the catch-all and the ASIM route drop
-    # what that lane takes (measured on the what-if's computed rule, not read from the Bicep).
+    # Check Point is stored once with no ASIM route: the csl-cef lane writes CommonSecurityLog, and the catch-all drops what that
+    # lane takes (measured on the what-if's computed rule, not read from the Bicep).
     streams = {f["outputStream"]: f for f in PROOF["whatif_dcr"]["dataFlows"]}
-    assert set(streams) == {"Custom-AbstractEventLogs_CL", "Microsoft-ASimNetworkSessionLogs", "Microsoft-CommonSecurityLog"}
-    assert streams["Custom-AbstractEventLogs_CL"]["drops_cef_lane"] and streams["Microsoft-ASimNetworkSessionLogs"]["drops_cef_lane"]
+    assert set(streams) == {"Custom-AbstractEventLogs_CL", "Microsoft-CommonSecurityLog"}
+    assert streams["Custom-AbstractEventLogs_CL"]["drops_cef_lane"]
     assert not streams["Microsoft-CommonSecurityLog"]["drops_cef_lane"]
     params = arm.checkpoint_parameters()["parameters"]
     assert "excludeNativeVendorsFromAsim" not in params  # left at its default (true)
+    assert "enableAsim" not in params and "asimSchemas" not in params  # no ASIM route: store once does not need one
+    assert params["excludeAsimFromAbstractTable"]["value"] is True
 
 
 def test_template_copy_is_byte_identical(page):
@@ -87,7 +89,7 @@ def test_checkpoint_parameters_are_real_and_allowed(page):
         if "allowedValues" in params[name]:
             assert value in params[name]["allowedValues"], name
     assert set(on_disk["parameters"]["nativeVendors"]["value"]) <= vendors
-    assert set(on_disk["parameters"]["asimSchemas"]["value"]) <= {r["name"] for r in routes}
+    assert set(on_disk["parameters"].get("asimSchemas", {}).get("value", [])) <= {r["name"] for r in routes}
     assert set(on_disk["parameters"]["enabledAnalyticsRules"]["value"]) <= rules
 
 
@@ -116,3 +118,20 @@ def test_every_shot_is_used_and_present(page):
     present = {p.name for p in (OUT / "shots").iterdir()}
     assert used and used <= present
     assert present <= used, present - used
+
+
+def test_settings_script_is_the_templates_byte_for_byte(page):
+    assert (OUT / "files/get-abstract-settings.sh").read_bytes() == (arm.TDIR / "scripts/get-abstract-settings.sh").read_bytes()
+    assert "--deployment azure-destination-sentinel-solution" in visible_text(page)
+
+
+def test_every_vendor_section_lists_every_option(page):
+    from tools.sentinel_guides import lanes
+    sec = page.split('id="vendors"')[1].split('id="update"')[0]
+    for o in lanes.options():
+        assert f"<code>{o['option']}</code>" in sec, o["option"]
+
+
+def test_deployment_proof_is_recorded():
+    d = PROOF["deployment"]
+    assert d["provisioningState"] == "Succeeded" and d["dataFlowCount"] == 2 and d["rbacAssigned"] is True

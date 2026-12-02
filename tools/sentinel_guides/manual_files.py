@@ -1,8 +1,10 @@
 """Files the manual guide's steps load, generated from the template sources (never typed).
 
-The Check Point rule is the solution template's main rule for the template guide's Check Point values (nativeVendors csl-cef,
-ASIM NetworkSession for other sources, store once): the catch-all into AbstractEventLogs_CL without Check Point, the ASIM
-NetworkSession route without Check Point, and the csl-cef lane into CommonSecurityLog. See manual_checkpoint_rule.json."""
+The Check Point rule is the solution template's main rule for the Check Point values both guides use (nativeVendors
+[csl-cef], enableAsim false, excludeAsimFromAbstractTable true): the catch-all into AbstractEventLogs_CL, which drops what the
+csl-cef lane takes, and the csl-cef lane into CommonSecurityLog. It is computed from the compiled template (azuredeploy.json)
+by tools/templates/armeval.py and kept in manual_checkpoint_rule.json; `python -m tools.sentinel_guides.manual_files --refresh-rule`
+rewrites that file, and a test fails when the file and the template disagree."""
 from __future__ import annotations
 
 import json
@@ -12,6 +14,7 @@ from pathlib import Path
 from tools.sentinel_playbook import manual_steps as ms
 
 REPO = Path(__file__).resolve().parents[2]
+SETTINGS_SCRIPT = REPO / "templates/azure/azure-destination-sentinel-solution/scripts/get-abstract-settings.sh"
 LANES = REPO / "templates/azure/azure-destination-sentinel-solution/content/native-lanes.generated.json"
 SCHEMA = REPO / "templates/azure/_modules/sentinel/sentinel-destination.schema.json"
 SAMPLE = REPO / "templates/azure/_modules/sentinel/all_fields.json"
@@ -25,6 +28,37 @@ def cef_lane() -> dict:
 
 
 RULE_FILE = Path(__file__).resolve().parent / "manual_checkpoint_rule.json"
+TEMPLATE = REPO / "templates/azure/azure-destination-sentinel-solution/azuredeploy.json"
+# The Check Point values, the same in both guides (tools/sentinel_guides/arm.py CHECKPOINT sets them in the parameters file).
+CHECKPOINT_PARAMS = {"enableAsim": False, "nativeVendors": ["csl-cef"], "excludeAsimFromAbstractTable": True}
+
+
+def compiled_rules(params: dict) -> dict:
+    """Every Data Collection Rule the template builds for these parameters (content off), as armeval computes them, with the
+    endpoint and workspace IDs replaced by __DCE_RESOURCE_ID__ and __WORKSPACE_RESOURCE_ID__."""
+    from tools.templates import armeval
+    rules = armeval.data_collection_rules(json.loads(TEMPLATE.read_text()), dict({"deployContent": False}, **params))
+    out = {}
+    for name, props in rules.items():
+        props = json.loads(json.dumps(props))
+        props["dataCollectionEndpointId"] = "__DCE_RESOURCE_ID__"
+        for d in props["destinations"]["logAnalytics"]:
+            d["workspaceResourceId"] = "__WORKSPACE_RESOURCE_ID__"
+        out[name] = {k: props[k] for k in ("streamDeclarations", "dataFlows", "destinations", "dataCollectionEndpointId")}
+    return out
+
+
+def refresh_rule() -> Path:
+    rule = compiled_rules(CHECKPOINT_PARAMS)["abstract-dcr"]
+    RULE_FILE.write_text(json.dumps({
+        "description": ("The Data Collection Rule Abstract's solution template builds for the Check Point example: nativeVendors "
+                        "[csl-cef], enableAsim false, excludeAsimFromAbstractTable true, every other setting at its default (the "
+                        "values of tools/sentinel_guides/arm.py CHECKPOINT). Computed from templates/azure/azure-destination-"
+                        "sentinel-solution/azuredeploy.json by tools/templates/armeval.py, with the endpoint and workspace IDs "
+                        "replaced by __DCE_RESOURCE_ID__ and __WORKSPACE_RESOURCE_ID__. Regenerate with `python -m "
+                        "tools.sentinel_guides.manual_files --refresh-rule`; a test fails when this file and the template differ."),
+        "properties": rule}, indent=2) + "\n")
+    return RULE_FILE
 
 
 def checkpoint_rule() -> dict:
@@ -85,9 +119,13 @@ def build(outdir: Path) -> list[str]:
     shutil.rmtree(tmp)
     for n, text in files.items():
         (out / n).write_text(text)
-    return sorted(files)
+    shutil.copyfile(SETTINGS_SCRIPT, out / SETTINGS_SCRIPT.name)   # byte for byte: a test pins it
+    return sorted([*files, SETTINGS_SCRIPT.name])
 
 
 if __name__ == "__main__":
     import sys
-    print("\n".join(build(Path(sys.argv[1]))))
+    if sys.argv[1:] == ["--refresh-rule"]:
+        print(refresh_rule())
+    else:
+        print("\n".join(build(Path(sys.argv[1]))))

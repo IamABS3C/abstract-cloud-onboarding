@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from tools.sentinel_guides import manual, manual_files
+from tools.sentinel_guides import lanes, manual, manual_files
 from tools.sentinel_playbook.wording import banned_hits, internal_hits, visible_text
 
 REPO = Path(__file__).resolve().parents[3]
@@ -61,13 +61,55 @@ def test_images_exist(html):
 
 
 def test_downloads_exist(tmp_path):
-    built = set(manual_files.build(tmp_path)) | set(manual.PLAYBOOK_FILES)
-    on_disk = {p.name for p in (OUT / "files").iterdir()}
+    built = set(manual_files.build(tmp_path)) | set(manual.PLAYBOOK_FILES) | set(lanes.build_files(tmp_path))
+    on_disk = {str(p.relative_to(OUT / "files")) for p in (OUT / "files").rglob("*") if p.is_file()}
     assert built <= on_disk, built - on_disk
     text = "\n".join(s.get(k, "") for s in manual.steps() for k in ("az", "ps", "portal", "intro"))
     named = set(re.findall(r'(?<![$\w}.-])[A-Za-z][\w.-]*\.(?:json|kql|txt)', text))
     named = {n for n in named if not n.startswith("playbook-$") and "$" not in n}
     assert named <= on_disk, named - on_disk
+
+
+def test_settings_script_is_the_templates_byte_for_byte():
+    assert (OUT / "files/get-abstract-settings.sh").read_bytes() == manual_files.SETTINGS_SCRIPT.read_bytes()
+
+
+def test_every_catalog_lane_has_a_file_that_matches_the_catalog():
+    """One file per nativeVendors option, covering every lane of both catalogs; each lane's own dataflow is the catalog's (the
+    first of an option verbatim; a sibling flow of the same option carries the catalog's selection, which the template narrows
+    so the option's flows do not overlap); and every rule in a file is what the template builds for Check Point plus that option."""
+    cat = lanes.catalog()
+    order = json.loads((lanes.CONTENT / "lane-precedence.json").read_text())["order"]
+    assert [l["name"] for l in cat] == order
+    files = {p.name: json.loads(p.read_text()) for p in (OUT / "files/lanes").glob("*.dataflow.json")}
+    assert set(files) == {f"{o['option']}.dataflow.json" for o in lanes.options()}
+    covered = []
+    for name, f in files.items():
+        mine = [l for l in cat if l["option"] == f["option"]]
+        covered += [l["name"] for l in mine]
+        assert [d["outputStream"] for d in f["laneDataFlows"]] == [l["outputStream"] for l in mine], name
+        assert f["laneDataFlows"][0]["transformKql"] == mine[0]["transformKql"], name
+        for d, l in zip(f["laneDataFlows"], mine):
+            assert d["transformKql"] == l["transformKql"] or l["selectKql"] in d["transformKql"], (name, l["name"])
+            assert d["streams"] == ["Custom-AbstractEventLogs_CL"]
+        assert f["selectKql"] == [l["selectKql"] for l in mine]
+        want = manual_files.compiled_rules(lanes.params_for(f["option"]))
+        assert {r["name"]: r["dataFlows"] for r in f["rules"]} == {n: [lanes._strip(x) for x in r["dataFlows"]] for n, r in want.items()}, name
+        assert [t["name"] for t in f["tables"]] == [t["name"] for l in mine if "table" in l for t in [l["table"]]], name
+        assert f == json.loads(json.dumps(lanes.lane_file(f["option"]))), f"{name} is stale: rebuild the guide"
+    assert sorted(covered) == sorted(order)
+
+
+def test_lane_recipe_only_needs_the_dataflows_replaced():
+    """The guide's recipe copies the Check Point template and replaces only dataFlows; that holds because every rule the
+    template builds has the same stream declaration and workspace destination as the Check Point rule."""
+    base = manual_files.checkpoint_rule()["properties"]
+    for o in lanes.options():
+        for n, r in manual_files.compiled_rules(lanes.params_for(o["option"])).items():
+            assert r["streamDeclarations"] == base["streamDeclarations"], (o["option"], n)
+            assert r["destinations"] == base["destinations"], (o["option"], n)
+            assert all(f["streams"] == ["Custom-AbstractEventLogs_CL"] for f in r["dataFlows"])
+            assert len(r["dataFlows"]) <= 20
 
 
 def test_wording_gates(html):
@@ -88,16 +130,18 @@ def test_no_secret_is_printed_or_stored():
 
 
 def test_checkpoint_rule_is_the_templates_rule():
-    """Three dataflows, as the template builds them for the template guide's Check Point values: the catch-all that leaves out what
-    the lane and the ASIM route take, the NetworkSession route that leaves out the CEF lane, and the csl-cef lane unchanged."""
+    """Two dataflows, as the template builds them for the Check Point values (csl-cef, store once, no ASIM): the catch-all that
+    drops what the lane takes, and the csl-cef lane unchanged. The stored file must equal what armeval computes now."""
     rule = manual_files.checkpoint_rule()["properties"]
     flows = rule["dataFlows"]
     lane = manual_files.cef_lane()
-    assert [f["outputStream"] for f in flows] == ["Custom-AbstractEventLogs_CL", "Microsoft-ASimNetworkSessionLogs", "Microsoft-CommonSecurityLog"]
-    assert flows[2]["transformKql"] == lane["transformKql"]
-    assert "CollectorHostName = 'Abstract'" in flows[2]["transformKql"]
-    assert flows[1]["transformKql"].startswith(f"source\n| where not(({lane['selectKql']}))")
-    assert f"| extend _lane = (({lane['selectKql']}))" in flows[0]["transformKql"] and "_lane" in flows[0]["transformKql"].split("| where not(")[1]
+    assert [f["outputStream"] for f in flows] == ["Custom-AbstractEventLogs_CL", "Microsoft-CommonSecurityLog"]
+    assert flows[1]["transformKql"] == lane["transformKql"]
+    assert "CollectorHostName = 'Abstract'" in flows[1]["transformKql"]
+    assert flows[0]["transformKql"].startswith(f"source\n| extend _lane = (({lane['selectKql']}))\n| where not(_lane)\n| project-away _lane\n")
+    assert "ASim" not in json.dumps(rule)
+    assert rule == manual_files.compiled_rules(manual_files.CHECKPOINT_PARAMS)["abstract-dcr"], \
+        "stale: python -m tools.sentinel_guides.manual_files --refresh-rule"
     tpl = manual_files.checkpoint_template()
     assert tpl["resources"][0]["properties"]["dataFlows"] == flows
     assert "__" not in json.dumps(tpl)
@@ -107,10 +151,12 @@ def test_same_check_point_values_as_the_template_guide():
     from tools.sentinel_guides import arm
     vals = {n: v for n, v, _ in arm.CHECKPOINT}
     desc = json.loads(manual_files.RULE_FILE.read_text())["description"]
-    for k in ("nativeVendors", "enableAsim", "asimSchemas", "excludeAsimFromAbstractTable"):
+    for k in ("nativeVendors", "enableAsim", "excludeAsimFromAbstractTable"):
         assert k in desc
-    assert vals["nativeVendors"] == ["csl-cef"] and vals["enableAsim"] is True
-    assert vals["asimSchemas"] == ["NetworkSession"] and vals["excludeAsimFromAbstractTable"] is True
+    assert vals["nativeVendors"] == manual_files.CHECKPOINT_PARAMS["nativeVendors"] == ["csl-cef"]
+    assert vals.get("enableAsim", False) is manual_files.CHECKPOINT_PARAMS["enableAsim"] is False
+    assert "asimSchemas" not in vals
+    assert vals["excludeAsimFromAbstractTable"] is manual_files.CHECKPOINT_PARAMS["excludeAsimFromAbstractTable"] is True
 
 
 def test_label_falls_back_when_a_block_changes(monkeypatch):
@@ -127,12 +173,20 @@ def test_label_falls_back_when_a_block_changes(monkeypatch):
     assert manual.label("ps", "dce") == manual.LAB
 
 
+# PowerShell blocks whose text is unchanged but whose proof no longer holds, so the guide labels them "From Microsoft Learn":
+# the rule block ran in Cloud Shell against the earlier three-dataflow rule file, and local pwsh cannot run it again.
+PS_NOT_REPROVEN = {"rule"}
+
+
 def test_every_cli_and_powershell_block_ran():
+    proof = json.loads(manual.PROOF.read_text())
     for s in manual.steps():
         if s["id"] in manual.ABSTRACT_ONLY:
             continue
         assert manual.label("az", s["id"]) == manual.LAB, s["id"]
-        assert manual.label("ps", s["id"]) == manual.LAB, s["id"]
+        want = manual.LEARN if s["id"] in PS_NOT_REPROVEN else manual.LAB
+        assert manual.label("ps", s["id"]) == want, s["id"]
+    assert set(proof["powershell"]["not_reproven"]) == PS_NOT_REPROVEN
 
 
 def test_page_is_current(html):

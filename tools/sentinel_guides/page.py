@@ -57,6 +57,8 @@ figcaption{font-size:13px;color:var(--mut);margin-top:4px}
 .note b{color:var(--amber)}
 .tag{display:inline-block;font:600 11px "JetBrains Mono",monospace;padding:0 6px;border:1px solid currentColor;margin-left:6px;vertical-align:middle}
 .tag.ok{color:var(--teal)}.tag.src{color:var(--amber)}
+.when{color:var(--mut);font-size:13px;margin-top:4px}ul.plain{margin:6px 0 10px;padding-left:22px}ul.plain li{margin:3px 0}
+pre.sample{font-size:12px}
 footer{margin:60px 0 40px;color:var(--mut);font-size:14px;border-top:1px solid var(--line);padding-top:14px}
 @media print{.tabs .bar{display:none}.tabs .pane[hidden]{display:block}.copy{display:none}header.band{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 """

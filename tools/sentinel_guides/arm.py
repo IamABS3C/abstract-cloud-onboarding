@@ -24,6 +24,7 @@ from collections import Counter
 from html import escape as e
 from pathlib import Path
 
+from . import lanes, settings_sample
 from . import page as kit
 from tools.sentinel_playbook import settings_ref
 
@@ -71,15 +72,10 @@ CHECKPOINT: list[tuple[str, object, str]] = [
     ("nativeVendors", ["csl-cef"],
      "Adds the csl-cef lane: CEF lines, which is how Check Point sends, are written into Microsoft's CommonSecurityLog table "
      "with the columns Microsoft's own CEF connector fills, so Microsoft's Check Point solution works on them unchanged."),
-    ("enableAsim", True,
-     "Switches on the ASIM routes. The template keeps a vendor-lane event out of AbstractEventLogs_CL only when at least one ASIM "
-     "route is on, so this, asimSchemas and excludeAsimFromAbstractTable together make Check Point land in CommonSecurityLog alone. "
-     "Check Point itself does not go to an ASIM table: excludeNativeVendorsFromAsim, left at its default (true), keeps the csl-cef lane's events out."),
-    ("asimSchemas", ["NetworkSession"],
-     "One ASIM route, the smallest that switches the store-once rule on. It carries network events from your other sources, not Check Point. "
-     "Each schema is one dataflow of the 20 a rule allows."),
     ("excludeAsimFromAbstractTable", True,
-     "Store once: an event that the csl-cef lane or the ASIM route takes is not also written to AbstractEventLogs_CL."),
+     "Store each event once: an event the csl-cef lane writes to CommonSecurityLog is not also written to AbstractEventLogs_CL. "
+     "The template's default for this parameter is false, and so is the Store each event once box on the Data collection tab "
+     "of the Deploy to Azure form, so set it here."),
     ("enabledAnalyticsRules", ["data-stopped", "ingestion-errors"],
      "Turns on two health rules: one raises an incident when a source has been quiet for 3 hours, the other when Azure refuses "
      "Abstract events. The other four rules are installed and stay off. Every deployment sets the rules from this list."),
@@ -318,7 +314,7 @@ PURPOSE = {
     ("data", "Microsoft.OperationalInsights/workspaces/tables", "lakeTableName"): "The lake table on the Auxiliary plan. Only with lakeTableName and lakeCategories.",
     ("data", "Microsoft.OperationalInsights/workspaces/tables", "additionalTables"): "A vendor table the template creates (OktaV2_CL, CrowdStrikeHostsV2_CL). CommonSecurityLog already exists, so csl-cef needs none.",
     ("data", "Microsoft.Insights/dataCollectionEndpoints"): "The ingestion address Abstract sends to (output dataCollectionEndpointUrl).",
-    ("data", "Microsoft.Insights/dataCollectionRules"): "The rule: its stream Custom-AbstractEventLogs_CL takes what Abstract sends, and its dataflows decide the table each event lands in. For Check Point's file: the catch-all, the ASIM NetworkSession route (other sources) and the csl-cef lane.",
+    ("data", "Microsoft.Insights/dataCollectionRules"): "The rule: its stream Custom-AbstractEventLogs_CL takes what Abstract sends, and its dataflows decide the table each event lands in. For Check Point's file: the catch-all, which leaves out what the csl-cef lane takes, and the csl-cef lane.",
     ("data", "Microsoft.Insights/diagnosticSettings"): "Sends the rule's ingestion errors to DCRLogErrors.",
     ("data", "Microsoft.Authorization/roleAssignments", "0"): "Monitoring Metrics Publisher on the rule, for the Abstract app (principalId). Without it Abstract gets HTTP 403.",
     ("data", "Microsoft.Authorization/roleAssignments", "1"): "Monitoring Contributor on the rule. The solution always passes false, so it is never made.",
@@ -574,7 +570,7 @@ def template_facts() -> dict:
             "types": dict(sorted(Counter(types).items()))}
 
 
-def record(whatif_path: Path, mirror: Path | None) -> dict:
+def record(whatif_path: Path, mirror: Path | None, deploy: Path | None = None) -> dict:
     proof = json.loads(PROOF.read_text(encoding="utf-8")) if PROOF.is_file() else {}
     proof["template"] = template_facts()
     built = subprocess.run(["az", "bicep", "build", "--file", str(TDIR / "main.bicep"), "--stdout"], capture_output=True, text=True, check=True).stdout
@@ -610,9 +606,9 @@ def record(whatif_path: Path, mirror: Path | None) -> dict:
         "date": dt.date.today().isoformat(), "status": w.get("status"),
         "command": f"az deployment group what-if -g <resource-group> -n azure-destination-sentinel-solution --template-file azuredeploy.json --parameters @checkpoint.parameters.json --no-pretty-print",
         "parameters": "files/checkpoint.parameters.json with its two placeholders replaced by the lab workspace and the lab Abstract app's Object ID",
-        "baseline": ("The lab resource group already holds an earlier full deployment of this solution (15 vendor lanes, 6 lane-family rules, "
-                     "playbooks, discovery). So the template's resources show as Modify or NoChange, not Create, and resources the Check Point "
-                     "file does not deploy (family rules, playbooks, discovery) show as Ignore: incremental mode leaves them in place."),
+        "baseline": ("A new scratch resource group holding only a Log Analytics workspace with Microsoft Sentinel on, created for this run "
+                     "and deleted after it. So the template's resources show as Create; the Ignore lines are resources already in the "
+                     "group that the template does not manage."),
         "counts": dict(sorted(Counter(c["changeType"] for c in changes).items())),
         "in_template": sum(1 for c in changes if c["changeType"] != "Ignore"),
         "changes": changes,
@@ -623,8 +619,21 @@ def record(whatif_path: Path, mirror: Path | None) -> dict:
                       "Bicep with Azure PowerShell: install the Bicep CLI manually; deployment name defaults to the file name": LEARN["bicep_ps"],
                       "az resource delete (removing leftovers in step 9, not run)": "https://learn.microsoft.com/en-us/cli/azure/resource#az-resource-delete",
                       "retrieved": dt.date.today().isoformat()}
-    proof["step9_listing"] = "The az resource list command in step 9 was run read-only against the test resource group on " + dt.date.today().isoformat() + "; the az resource delete commands were not run."
+    proof["step9_listing"] = "The az resource list command in step 11 was run read-only against the test resource group on " + dt.date.today().isoformat() + "; the az resource delete commands were not run."
     proof["powershell"] = "Not run: local pwsh is broken. The PowerShell commands are written from the Microsoft Learn pages above."
+    if deploy:
+        d = json.loads(deploy.read_text(encoding="utf-8"))
+        o = d["properties"]["outputs"]
+        proof["deployment"] = {
+            "date": dt.date.today().isoformat(), "command": proof["whatif"]["command"].replace("what-if", "create --mode Incremental").replace(" --no-pretty-print", ""),
+            "name": d["name"], "provisioningState": d["properties"]["provisioningState"],
+            "dataFlowCount": o["dataFlowCount"]["value"], "rbacAssigned": o["rbacAssigned"]["value"],
+            "logStreamName": o["logStreamName"]["value"], "laneDataCollectionRules": o["laneDataCollectionRules"]["value"],
+            "first_attempt": "Succeeded on the first attempt, on a workspace whose Sentinel had been on for about ten minutes. "
+                             "tools/sentinel-solution/lab/evidence/203-store-once-no-asim.json records the other case: a deployment to a "
+                             "just-created workspace stopped with InvalidOutputTable on Microsoft-CommonSecurityLog, and the same deployment "
+                             "run again succeeded.",
+        }
     PROOF.write_text(json.dumps(proof, indent=2) + "\n", encoding="utf-8")
     return proof
 
@@ -666,10 +675,9 @@ def _shot(name: str, caption: str) -> str:
     return kit.fig(f"shots/{name}", caption)
 
 
+SHOTS_GUIDE = Path(__file__).resolve().parent / "shots/arm"   # captured for this guide on 2026-12-02, already cropped and masked
 SHOTS = {  # output name -> source file
     "form-app-manual.webp": SHOTS_OLD / "form-app-manual.webp",
-    "form-collect-existing.webp": SHOTS_OLD / "form-collect-existing.webp",
-    "form-asim-one.webp": SHOTS_OLD / "form-asim-one.webp",
     "ms-deploy-params.webp": SHOTS_OLD / "ms-deploy-params.webp",
     "ms-deploy-outputs.webp": SHOTS_OLD / "ms-deploy-outputs.webp",
     "ms-logs-errors.webp": SHOTS_OLD / "ms-logs-errors.webp",
@@ -678,6 +686,21 @@ SHOTS = {  # output name -> source file
     "analytics-templates.webp": SHOTS_NEW / "d03-analytics-active.png",
     "workbook-sources.webp": SHOTS_NEW / "w02-hub-sources-coverage.png",
 }
+SHOTS.update({p.name: p for p in sorted(SHOTS_GUIDE.glob("*.webp"))})
+CAPTIONS = {  # a shot taken for this guide: shown only when its file is in SHOTS_GUIDE
+    "form-basics.webp": "Deploy to Azure form, Basics tab: subscription, resource group, Data plane + content and the existing workspace.",
+    "form-collection.webp": "Data collection tab: the endpoint and rule to create, ingestion errors recorded, and Store each event once ticked.",
+    "form-vendors.webp": "Vendor tables tab with CEF sources: CommonSecurityLog selected and no lane family.",
+    "template-editor.webp": "Deploy a custom template › Build your own template in the editor, with azuredeploy.json loaded.",
+    "deploy-outputs.webp": "The deployment's Outputs page after the Check Point deployment (IDs painted over): dataFlowCount 2 and the abstractDestination values.",
+    "dcr-role.webp": "abstract-dcr › Access control (IAM) › Role assignments: the Abstract app holds Monitoring Metrics Publisher on this resource.",
+    "logs-checkpoint.webp": "Logs: Check Point rows in CommonSecurityLog with CollectorHostName Abstract.",
+    "workbook-checkpoint.webp": "The Abstract workbook on a test workspace with seeded data: Check Point events in CommonSecurityLog.",
+}
+
+
+def _opt(name: str) -> str:
+    return _shot(name, CAPTIONS[name]) if name in SHOTS else ""
 
 
 # Test-workspace values painted over before publishing: (x0, y0, x1, y1, replacement text), in the image's own pixels.
@@ -704,6 +727,9 @@ def copy_shots(out: Path):
     the system python3, which has Pillow; the build fails if it cannot, so an unredacted picture is never published."""
     dst = out / "shots"
     dst.mkdir(parents=True, exist_ok=True)
+    for old in dst.glob("*.webp"):   # a shot the page no longer uses is not published
+        if old.name not in SHOTS:
+            old.unlink()
     for name, src in SHOTS.items():
         target = dst / name
         if src.suffix == ".webp":
@@ -724,7 +750,7 @@ def s1_what(facts: dict) -> str:
         f"<li>The Abstract app registration in Microsoft Entra ID, with a client secret. If you do not have one yet, create it first: "
         f"<a href='{MANUAL_APP}'>Create the Abstract app registration</a> in the step-by-step guide. You need its service principal "
         "<b>Object ID</b> for the parameters file, and its client ID, client secret and your tenant ID for Abstract at the end.</li>"
-        "<li>An Abstract API key only if you turn the playbooks on, or if you use the connect script in step 7.</li>"
+        "<li>An Abstract API key only if you turn the playbooks on, or if you use the connect script in step 8.</li>"
         "<li>For the command routes: Azure CLI signed in (<code>az login</code>), or Azure PowerShell signed in (<code>Connect-AzAccount</code>). "
         "Azure Cloud Shell has both.</li></ul>")
     creates = (
@@ -732,15 +758,15 @@ def s1_what(facts: dict) -> str:
         "<li>A Data Collection Endpoint <code>abstract-dce</code> and a Data Collection Rule <code>abstract-dcr</code> in the workspace's region. Abstract sends every event to this rule.</li>"
         "<li>The table <code>AbstractEventLogs_CL</code>, for events no other route takes.</li>"
         "<li>On the rule, the csl-cef lane that writes Check Point's CEF lines into <code>CommonSecurityLog</code>, with the columns Microsoft's own "
-        "CEF connector fills. Each Check Point event is stored once, there. The rule also has the catch-all into AbstractEventLogs_CL and one ASIM "
-        "route for your other sources; both leave Check Point out.</li>"
+        "CEF connector fills. Each Check Point event is stored once, there. The rule also has the catch-all into AbstractEventLogs_CL for "
+        "everything else, which leaves Check Point out.</li>"
         "<li>Monitoring Metrics Publisher on the rule for the Abstract app, and a diagnostic setting that sends the rule's ingestion errors to <code>DCRLogErrors</code>.</li>"
         "<li>The Sentinel content package Abstract Security for Microsoft Sentinel: the data connector tile, the ASim_AbstractEvent parser, six analytics rules "
         "(two of them on), four hunting queries, two workbooks and one automation rule (off).</li></ul>")
     body = (f"<p>One template file, <code>azuredeploy.json</code>, sets up the Azure side of the Abstract Security destination for Microsoft Sentinel "
             "and installs the Abstract content in your workspace. This guide follows one source from start to finish: Check Point firewalls, "
-            "which send CEF. For other sources, set <code>nativeVendors</code> and <code>asimSchemas</code> for your sources; see the "
-            "<a href='#appendix'>parameter table</a>.</p><p><b>What gets created for Check Point</b></p>" + creates +
+            "which send CEF. For any other source, <a href='#vendors'>Every vendor</a> lists each lane option and what to change in the "
+            "parameters file.</p><p><b>What gets created for Check Point</b></p>" + creates +
             "<p><b>What you need</b></p>" + perms)
     return kit.step("what", "1", "What this deploys and what you need",
                     "Read this first, so the roles and the app are in place before you start.", body,
@@ -798,9 +824,9 @@ def s3_params(template: dict) -> str:
         f"<li>{C('existingWorkspaceLocation')}: add it when the workspace is in a different region from the resource group. The endpoint and rule are created in the workspace's region.</li>"
         f"<li>{C('dataCollectionEndpointName')} and {C('dataCollectionRuleName')}: change them only if <code>abstract-dce</code> or <code>abstract-dcr</code> already exists in the group for something else. Keep the rule name the same on every redeploy, so the rule keeps its immutable ID.</li>"
         f"<li>{C('tags')}: add it when your policy requires tags.</li></ul>"
-        "<div class='note'><b>Where each Check Point event lands.</b> Every Check Point CEF event goes to CommonSecurityLog and nowhere else: not to "
-        "AbstractEventLogs_CL, not to an ASIM table. Microsoft's ASIM network-session parsers read CommonSecurityLog at query time, so the ASIM views "
-        "still show Check Point. The preview in step 4 confirms it: the rule's ASIM route and catch-all both exclude the CEF lines the csl-cef lane takes.</div>")
+        "<div class='note'><b>Where each Check Point event lands.</b> Every Check Point CEF event goes to CommonSecurityLog and nowhere else: "
+        "the rule's catch-all marks the events the csl-cef lane takes and leaves them out of AbstractEventLogs_CL. "
+        "Microsoft's ASIM network-session parsers read CommonSecurityLog at query time, so the ASIM views still show Check Point.</div>")
     return kit.step("params", "3", "Write the parameters file for Check Point",
                     "The parameters file holds every choice in one place, so the preview, the deployment and any redeploy use the same values.",
                     body, "<code>checkpoint.parameters.json</code> has your workspace name and the app's Object ID in place of the two placeholders.")
@@ -837,12 +863,11 @@ def s4_preview(proof: dict) -> str:
     counts = w.get("counts", {})
     res = ""
     if counts:
-        res = (f"<p><b>What we saw.</b> We ran the Azure CLI command against a test resource group, with the placeholders filled in. "
-               f"Result: {', '.join(f'{v} {k}' for k, v in counts.items())}. {w.get('in_template', 0)} of those are resources this file deploys. "
-               "That group already held an earlier, larger deployment of this solution, so its resources show as Modify instead of Create, and "
-               "resources this file does not deploy (lane-family rules, playbooks, discovery) show as Ignore: an incremental deployment leaves them "
-               "where they are. On a resource group with no earlier deployment you see Create for the endpoint, the rule, the table, the role "
-               "assignment and the content.</p>")
+        res = (f"<p><b>What we saw.</b> We ran the Azure CLI command against a new test resource group that held only a workspace with "
+               f"Microsoft Sentinel on, with the placeholders filled in. Result: {', '.join(f'{v} {k}' for k, v in counts.items())}. "
+               f"{w.get('in_template', 0)} of those are resources this file deploys, all Create. Ignore lines are resources already in the group "
+               "that the template does not manage. On a group with an earlier deployment of this solution, its resources show as Modify or "
+               "NoChange instead, and anything the new values no longer deploy shows as Ignore: an incremental deployment leaves it in place.</p>")
     body = (
         "<p>What-if reads the template and your resource group and lists what would be created, changed or left alone. It changes nothing. "
         "Use the same deployment name here and in step 5.</p>" +
@@ -862,7 +887,7 @@ PORTAL_NAME = (
     "<div class='note'><b>The deployment name on the portal routes.</b> The command routes name the deployment <code>" + DEPLOYMENT + "</code>. "
     "The portal routes have no name field: the portal names the deployment itself, <code>Microsoft.Template-</code> followed by the date and time "
     "(for example <code>Microsoft.Template-20261202103015</code>). Find it under the resource group › <b>Settings</b> › <b>Deployments</b>, newest "
-    "at the top, and use it wherever this guide says <code>" + DEPLOYMENT + "</code>: the outputs command in step 7 and "
+    "at the top, and use it wherever this guide says <code>" + DEPLOYMENT + "</code>: the settings script in step 6, the outputs command in step 8 and "
     "<code>connect-abstract.sh --deployment</code>. To get the fixed name instead, run the same deployment once more from 5c or 5d; with the same "
     "parameters it changes nothing.</div>")
 
@@ -876,24 +901,23 @@ def s5_deploy() -> str:
                  "<li><b>Basics</b>: choose the <b>Subscription</b> and the <b>Resource group</b> that holds your Sentinel workspace. "
                  "<b>What do you want to set up?</b>: Data plane + content (recommended). <b>How much to show</b>: Recommended settings. "
                  "<b>Log Analytics workspace</b>: Use existing, then pick it in "
-                 "<b>Existing Microsoft Sentinel workspace</b>.</li>"
+                 "<b>Existing Microsoft Sentinel workspace</b>.</li></ol>" + _opt("form-basics.webp") + "<ol class='clicks' start='2'>"
                  "<li><b>Abstract app</b>: <b>How to identify the Abstract app</b>: Enter the Object ID, then paste it in "
                  "<b>Service principal Object ID</b>. (Pick or register lets you choose the app from a list instead.)</li>"
                  + "</ol>" + _shot("form-app-manual.webp", "Abstract app tab with Enter the Object ID chosen. The Object ID box takes the service principal Object ID.")
                  + "<ol class='clicks' start='3'>"
                  "<li><b>Data collection</b>: on a first deployment leave <b>Create new</b> with <code>abstract-dce</code> and <code>abstract-dcr</code>. "
-                 "Leave <b>Record ingestion errors in DCRLogErrors</b> ticked.</li></ol>"
-                 + _shot("form-collect-existing.webp", "Data collection tab. This picture shows a redeploy, with the existing endpoint and rule chosen; on a first deployment the two Create new options are selected.")
+                 "Leave <b>Record ingestion errors in DCRLogErrors</b> ticked. Tick <b>Store each event once (keep events a vendor table or ASim table "
+                 "stores out of AbstractEventLogs_CL)</b>: it starts unticked, and it is what keeps Check Point out of AbstractEventLogs_CL (step 3).</li></ol>"
+                 + _opt("form-collection.webp")
                  + "<ol class='clicks' start='4'>"
-                 "<li><b>ASIM</b>: tick <b>Write mapped events into Microsoft's ASIM tables</b>. In <b>ASIM schemas</b>, select only "
-                 "<b>NetworkSession (ASimNetworkSessionLogs)</b>. Tick <b>One copy: keep ASIM-mapped events out of AbstractEventLogs_CL</b>. "
-                 "This is what keeps Check Point out of AbstractEventLogs_CL; see step 3.</li></ol>"
-                 + _shot("form-asim-one.webp", "ASIM tab with both boxes ticked. This picture has two schemas selected; for Check Point select NetworkSession only.")
-                 + "<ol class='clicks' start='5'>"
+                 "<li><b>ASIM</b>: leave <b>Write mapped events into Microsoft's ASIM tables</b> unticked.</li>"
                  "<li><b>Data lake</b>: leave <b>Send chosen categories to a data-lake table</b> unticked.</li>"
                  "<li><b>Vendor tables</b>: in <b>Vendor tables</b>, select <b>CEF sources: CommonSecurityLog</b>. Leave <b>Lane families with their own rule</b> "
                  "empty. Leave <b>Match the lane key Abstract stamps</b> unticked. (<b>Store each vendor event once</b> appears only under Show every setting; "
-                 "it is ticked by default, which is what Check Point needs.)</li>"
+                 "it is ticked by default, which is what Check Point needs.)</li></ol>"
+                 + _opt("form-vendors.webp")
+                 + "<ol class='clicks' start='7'>"
                  "<li><b>Content</b>: leave the items ticked. In <b>Turn these rules on</b>, select <b>Health: a source stopped sending for 3 hours</b> and "
                  "<b>Health: Azure refused Abstract events</b>. Leave <b>Turn the automation rules on</b> unticked.</li>"
                  "<li><b>Playbooks</b>: untick <b>Install the playbooks (Enrich incident, Verdict, Tune at source)</b>.</li>"
@@ -912,6 +936,7 @@ def s5_deploy() -> str:
                  "Leave <b>Region</b> and <b>Location</b> as they are unless step 3 told you otherwise.</li>"
                  "<li>Check that <b>Principal Id</b> holds the Object ID and <b>Native Vendors</b> holds <code>[\"csl-cef\"]</code>.</li>"
                  "<li>Select <b>Review + create</b>, wait for validation to pass, then select <b>Create</b>.</li></ol>"
+                 + _opt("template-editor.webp")
                  + _shot("ms-deploy-params.webp", "After Save: the portal's own form, one box per template parameter, in the template's order.")
                  + f"<p>Microsoft's description of this page: <a href='{LEARN['portal']}'>Deploy resources from custom template</a>. "
                  "</p>" + PORTAL_NAME,
@@ -960,9 +985,73 @@ def s5_deploy() -> str:
                         "It also deploys only a local Bicep file, not one from an address.</p>")]),
                  "the deployment reports Succeeded, as in 5c or 5d.")
     intro = ("<p>Pick one route. All five deploy the same template with the same choices. Always use incremental mode: complete mode deletes every "
-             "other resource in the resource group. Give the deployment the name <code>" + DEPLOYMENT + "</code> on the command routes; step 7 reads "
+             "other resource in the resource group. Give the deployment the name <code>" + DEPLOYMENT + "</code> on the command routes; steps 6 and 8 read "
              "its outputs by that name.</p>")
-    return intro + a + b + c + d + f
+    known = ("<div class='note'><b>InvalidOutputTable on a new workspace.</b> <code>CommonSecurityLog</code> appears in a workspace a few minutes "
+             "after Microsoft Sentinel is switched on. A deployment to a workspace created minutes earlier can stop with "
+             "<code>InvalidOutputTable</code> on <code>Microsoft-CommonSecurityLog</code>. Wait five minutes and run the same deployment again, "
+             "with the same name and values; it then succeeds and changes nothing else. On a workspace that has had Sentinel on for a while, "
+             "the first deployment succeeds.</div>")
+    return intro + known + a + b + c + d + f
+
+
+def s6_settings() -> str:
+    sample = settings_sample.load().get("arm", {})
+    rows = [("Client ID", "Microsoft Entra admin center › App registrations › the Abstract app › Overview › Application (client) ID"),
+            ("Client Secret Value", "The value saved when the secret was created; Azure shows it only then. Certificates &amp; secrets adds a new one."),
+            ("Application Tenant ID", "Microsoft Entra admin center › Overview › Tenant ID"),
+            ("Data Collection Rule ID", "Monitor › Data Collection Rules › <code>abstract-dcr</code> › Overview › JSON View › <code>immutableId</code> (starts with <code>dcr-</code>)"),
+            ("Data Collection Endpoint", "Monitor › Data Collection Endpoints › <code>abstract-dce</code> › Overview › Logs Ingestion"),
+            ("Log Stream Name", "<code>Custom-AbstractEventLogs_CL</code>")]
+    cmd = ("bash get-abstract-settings.sh \\\n  --resource-group <resource-group> \\\n"
+           f"  --deployment {DEPLOYMENT} \\\n  --app-name <abstract-app-name>      # or --client-id <application-client-id>")
+    body = (
+        "<p>The script reads the deployment's outputs and the app, and writes every value the Abstract <b>Azure Sentinel Destination</b> form needs "
+        "to <code>abstract-sentinel-settings.csv</code> and <code>abstract-sentinel-settings.json</code> in the current folder. Each row is one "
+        "Abstract field: its value, where it is in the Azure portal, and the <code>az</code> command that reads it. There is one set of six rows "
+        "per Data Collection Rule: the main rule, and each lane family rule when <code>laneFamilies</code> is set. It reads Azure only, and it never "
+        "reads or writes the client secret. <a href='files/get-abstract-settings.sh' download>Download get-abstract-settings.sh</a>, then run it "
+        "in Azure Cloud Shell (Bash) or any shell where <code>az</code> is signed in:</p>"
+        + kit.code(cmd)
+        + "<p>After a portal route, put the <code>Microsoft.Template-…</code> deployment name after <code>--deployment</code>.</p>"
+        + (("<p>What it printed after the Check Point deployment in our test subscription, with IDs masked and the test names replaced by this "
+            "guide's names:</p>" + kit.code(sample["console"])
+            + "<p>The first rows of <code>abstract-sentinel-settings.csv</code> from the same run:</p>"
+            + kit.code("\n".join(sample["csv"].splitlines()[:4]))) if sample else "")
+        + "<p>Without the script, each field is here in the Azure portal:</p>"
+        + kv(("Abstract field", "Where it is in the Azure portal"), [(f"<b>{a}</b>", b) for a, b in rows]))
+    return kit.step("settings", "6", "Write the Abstract settings file",
+                    "Abstract needs six values from Azure to send to the rule; the script collects them in one file, with where each one is, "
+                    "so nothing is copied by hand from several pages.", body,
+                    "the script ends with <code>Wrote ./abstract-sentinel-settings.csv and ./abstract-sentinel-settings.json (1 destination(s), 6 rows).</code> "
+                    "With lane families, it reports one destination per rule.")
+
+
+def s10_vendors() -> str:
+    body = (
+        "<p>This guide follows Check Point. The template has one lane per option below: a dataflow that writes that kind of event into the Microsoft "
+        "table the vendor's Content hub solution reads. The table is generated from the template's own lane catalogs, in the order the template "
+        "applies them: when two lanes on one rule could take the same event, the one earlier in this list takes it, so each event lands in one table.</p>"
+        + kv(lanes.head(False), lanes.rows(False))
+        + "<p><b>To add a vendor</b>, change the parameters file and run steps 4 and 5 again with the same deployment name:</p>"
+        "<ol class='clicks'>"
+        "<li>Add its option to <code>nativeVendors</code>, keeping <code>csl-cef</code>, for example <code>[\"csl-cef\", \"okta\"]</code>. "
+        "Keep <code>excludeAsimFromAbstractTable</code> true, so its events are stored once too.</li>"
+        "<li>If the table says <i>only on its family rule</i>, also add the family to <code>laneFamilies</code>, for example "
+        "<code>\"laneFamilies\": {\"value\": [\"endpoint\"]}</code> for <code>crowdstrike-fdr</code>. Without it the deployment stops "
+        "and names the family to add.</li>"
+        "<li>For <code>okta</code>, set <code>oktaDomain</code> to your Okta domain, so the DomainName column is filled as Microsoft's Okta connector fills it.</li>"
+        "<li>Run the preview (step 4), the deployment (step 5) and the settings script (step 6). A family in <code>laneFamilies</code> gets its own rule, "
+        "<code>abstract-dcr-&lt;family&gt;</code>, and the settings file gets one more set of six rows for it.</li>"
+        "<li>In Abstract, create one destination per set of rows and route each source to the destination of the rule its lane runs on. "
+        "Install the vendor's solution from Microsoft Sentinel › Content hub to get its analytics rules and workbooks.</li></ol>"
+        "<p><b>Lane families.</b> Each family rule is a separate Abstract destination: it has its own Data Collection Rule ID, and Abstract must send "
+        "that family's sources to it. A family rule has no catch-all, so it keeps only what its lanes take. Listing a family also moves the lanes of "
+        "that family you already have to its rule: with <code>csl</code> in <code>laneFamilies</code>, Check Point's <code>csl-cef</code> lane runs on "
+        "<code>abstract-dcr-csl</code>. The families:</p>" + lanes.families_html())
+    return kit.step("vendors", "10", "Every vendor", "Check Point is one option of many; the same parameters file takes the others.", body,
+                    "the preview lists the new dataflows on <code>abstract-dcr</code>, or a new <code>abstract-dcr-&lt;family&gt;</code>, and "
+                    "the settings file has one set of rows per rule.")
 
 
 def _row_html(r: dict) -> str:
@@ -1012,7 +1101,7 @@ def s6_walk(rows: list[dict], facts: dict) -> str:
             "see which resource failed.</p>"
             + _shot("rg-deployments.webp", "Resource group › Deployments after a deployment with lane families and playbooks on: the main deployment and one entry per nested deployment. With the Check Point file you see the main deployment, abstract-sentinel-data-plane and abstract-sentinel-content.")
             + "".join(parts))
-    return kit.step("walk", "6", "What the template does, in order", "So you know what each line of the preview means and what to look for in the portal afterwards.",
+    return kit.step("walk", "7", "What the template does, in order", "So you know what each line of the preview means and what to look for in the portal afterwards.",
                     body, None)
 
 
@@ -1023,7 +1112,7 @@ OUTPUT_USE = {
     "dataCollectionEndpointUrl": "Data collection endpoint in the Abstract destination (https://…ingest.monitor.azure.com).",
     "logStreamName": "Log stream name in the Abstract destination: Custom-AbstractEventLogs_CL.",
     "rbacAssigned": "true means the Abstract app got Monitoring Metrics Publisher on the rule. false means principalId was empty: grant the role yourself.",
-    "dataFlowCount": "Dataflows on the main rule. With the Check Point file: 3 (the catch-all, the ASIM NetworkSession route for other sources, and the csl-cef lane). Azure allows 20.",
+    "dataFlowCount": "Dataflows on the main rule. With the Check Point file: 2 (the catch-all and the csl-cef lane). Azure allows 20.",
     "nativeVendorTables": "Vendor tables the template created. Empty for Check Point: CommonSecurityLog already exists.",
     "laneDataCollectionRules": "One entry per lane-family rule. Empty for Check Point.",
     "discoveryReportBlobUrl": "The discovery report's address. Empty unless deployDiscovery is true.",
@@ -1050,7 +1139,7 @@ def s7_outputs(template: dict) -> str:
             ("Portal", "<ol class='clicks'><li>Open the resource group › <b>Settings</b> › <b>Deployments</b>.</li>"
                        f"<li>Select the main deployment: <code>{DEPLOYMENT}</code> from the command routes, or the <code>Microsoft.Template-…</code> name from 5a or 5b.</li>"
                        "<li>Select <b>Outputs</b>. Each value has a copy button.</li></ol>"
-             + _shot("ms-deploy-outputs.webp", "A deployment's Outputs page, from a test deployment with Okta (rule ID and endpoint painted over). Yours show your own values."))])
+             + (_opt("deploy-outputs.webp") or _shot("ms-deploy-outputs.webp", "A deployment's Outputs page, from a test deployment with Okta (rule ID and endpoint painted over). Yours show your own values.")))])
         + kv(("Output", "What to do with it"), rows)
         + "<p><b>Connect Abstract.</b> Either way below ends with an Azure Sentinel Destination in Abstract that sends to this rule.</p>"
         + kit.tabs([
@@ -1066,8 +1155,10 @@ def s7_outputs(template: dict) -> str:
                         "  --name \"Microsoft Sentinel\" \\\n  --vendor-account <abstract-vendor-account-id> \\\n  --dry-run")
              + "<p><code>--dry-run</code> prints what it would create and sends nothing that writes. Run it again without <code>--dry-run</code> to create the destination. "
                "Running it twice still gives one destination. <code>--deployment</code> takes the same deployment name as the outputs command.</p>")])
-        + _shot("dcr-overview.webp", "Monitor › Data Collection Rules › abstract-dcr › Overview: the Immutable ID (painted over here) matches the output dataCollectionRuleImmutableId."))
-    return kit.step("outputs", "7", "Read the outputs and connect Abstract", "Abstract sends nothing until its destination holds these values.", body,
+        + _shot("dcr-overview.webp", "Monitor › Data Collection Rules › abstract-dcr › Overview: the Immutable ID (painted over here) matches the output dataCollectionRuleImmutableId.")
+        + "<p>Monitor › Data Collection Rules › <code>abstract-dcr</code> › <b>Access control (IAM)</b> › Role assignments shows the Abstract app under "
+          "Monitoring Metrics Publisher when <code>rbacAssigned</code> is true.</p>" + _opt("dcr-role.webp"))
+    return kit.step("outputs", "8", "Read the outputs and connect Abstract", "Abstract sends nothing until its destination holds these values.", body,
                     "the destination in Abstract shows the endpoint, the rule ID starting with <code>dcr-</code> and the stream <code>Custom-AbstractEventLogs_CL</code>.")
 
 
@@ -1081,7 +1172,7 @@ def s8_check() -> str:
         "<p>Open Microsoft Sentinel › <b>Logs</b> (or Log Analytics workspace › <b>Logs</b>), switch to KQL mode, and run each query. "
         "Give Abstract a few minutes after the destination is saved.</p>"
         "<p><b>1. Check Point rows in CommonSecurityLog.</b> The csl-cef lane writes <code>CollectorHostName = \"Abstract\"</code> on every row, so this "
-        "counts only rows that came through Abstract, not rows from another CEF collector.</p>" + kit.code(q1) +
+        "counts only rows that came through Abstract, not rows from another CEF collector.</p>" + kit.code(q1) + _opt("logs-checkpoint.webp") +
         "<p><b>2. Stored once.</b> Check Point is not also in the Abstract table, so this returns 0.</p>" + kit.code(q2) +
         "<p><b>3. No ingestion errors.</b> Azure accepts a request before it checks the rows, so a refused row shows up only here, a few minutes later.</p>" + kit.code(q3) +
         _shot("ms-logs-errors.webp", "DCRLogErrors with no results: Azure refused nothing.") +
@@ -1091,8 +1182,9 @@ def s8_check() -> str:
         "Under <b>Active rules</b>, Data stopped arriving and Ingestion errors are on. Microsoft Sentinel › <b>Workbooks</b> › "
         "Abstract Security for Microsoft Sentinel › <b>Sources &amp; coverage</b> lists each source with the tables it landed in.</p>" +
         _shot("analytics-templates.webp", "Analytics › Rule templates filtered on Abstract: the six rules of the package, from a test workspace where all six are on.") +
+        _opt("workbook-checkpoint.webp") +
         _shot("workbook-sources.webp", "The Abstract workbook, Sources & coverage tab, on a test workspace with many sources. With the Check Point file, Check Point is listed with CommonSecurityLog."))
-    return kit.step("check", "8", "Check it worked for Check Point", "Each query proves one part: Check Point arrives, it is stored once, and Azure refused nothing.",
+    return kit.step("check", "9", "Check it worked for Check Point", "Each query proves one part: Check Point arrives, it is stored once, and Azure refused nothing.",
                     body, "query 1 returns rows, query 2 returns 0, and query 3 returns none.")
 
 
@@ -1130,7 +1222,7 @@ def s9_update() -> str:
         "<li>Microsoft Sentinel: the Abstract analytics rules, automation rule, workbooks, hunting queries and the ASim_AbstractEvent function, or the package "
         "Abstract Security for Microsoft Sentinel in Content hub.</li></ol>"
         "<p>Rows already written to CommonSecurityLog stay until the workspace's retention removes them.</p>")
-    return kit.step("update", "9", "Update or remove", "A redeploy is how you change any choice; what it does not remove, you remove by hand.", body, None)
+    return kit.step("update", "11", "Update or remove", "A redeploy is how you change any choice; what it does not remove, you remove by hand.", body, None)
 
 
 def appendix() -> str:
@@ -1151,14 +1243,16 @@ def build(out: Path) -> Path:
     files.mkdir(exist_ok=True)
     shutil.copyfile(TEMPLATE, files / "azuredeploy.json")
     shutil.copyfile(TDIR / "scripts/connect-abstract.sh", files / "connect-abstract.sh")
+    shutil.copyfile(TDIR / "scripts/get-abstract-settings.sh", files / "get-abstract-settings.sh")   # byte for byte: a test pins it
     (files / "checkpoint.parameters.json").write_text(json.dumps(checkpoint_parameters(), indent=2) + "\n", encoding="utf-8")
     copy_shots(out)
     toc = [("what", "1 What this deploys and what you need"), ("get", "2 Get the template"), ("params", "3 Write the parameters file for Check Point"),
-           ("preview", "4 Preview the changes"), ("deploy-button", "5 Deploy (five routes)"), ("walk", "6 What the template does, in order"),
-           ("outputs", "7 Read the outputs and connect Abstract"), ("check", "8 Check it worked for Check Point"), ("update", "9 Update or remove"),
+           ("preview", "4 Preview the changes"), ("deploy-button", "5 Deploy (five routes)"), ("settings", "6 Write the Abstract settings file"),
+           ("walk", "7 What the template does, in order"), ("outputs", "8 Read the outputs and connect Abstract"),
+           ("check", "9 Check it worked for Check Point"), ("vendors", "10 Every vendor"), ("update", "11 Update or remove"),
            ("appendix", "Appendix A: every parameter")]
-    body = (s1_what(facts) + s2_get(facts, proof) + s3_params(template) + s4_preview(proof) + s5_deploy() + s6_walk(rows, facts)
-            + s7_outputs(template) + s8_check() + s9_update() + appendix())
+    body = (s1_what(facts) + s2_get(facts, proof) + s3_params(template) + s4_preview(proof) + s5_deploy() + s6_settings() + s6_walk(rows, facts)
+            + s7_outputs(template) + s8_check() + s10_vendors() + s9_update() + appendix())
     footer = (f"Abstract Security for Microsoft Sentinel, template version from <code>{e(facts['path'])}</code>, SHA-256 <code>{facts['sha256'][:16]}…</code>. "
               "For the same deployment done by hand in the portal, the Azure CLI or PowerShell, see the <a href='../sentinel-manual/'>step-by-step guide</a>.")
     html = kit.page("Deploy Abstract to Microsoft Sentinel with the ARM template or Bicep", "Abstract Security · Microsoft Sentinel",
@@ -1175,9 +1269,10 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, default=REPO / "docs/public/sentinel-arm")
     ap.add_argument("--record", type=Path, help="a what-if JSON (az deployment group what-if --no-pretty-print) to record in arm_proof.json")
     ap.add_argument("--mirror", type=Path, help="the published azuredeploy.json, downloaded, to compare with the repository's")
+    ap.add_argument("--deploy", type=Path, help="the JSON az deployment group create printed for the same parameters")
     a = ap.parse_args(argv)
     if a.record:
-        p = record(a.record, a.mirror)
+        p = record(a.record, a.mirror, a.deploy)
         print(json.dumps({k: p[k] for k in ("bicep", "mirror") if k in p}, indent=2), json.dumps(p["whatif"]["counts"]))
         return 0
     path = build(a.out)
