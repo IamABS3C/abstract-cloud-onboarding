@@ -118,6 +118,7 @@ param workspaceName string = ''
 @description('Region of the EXISTING workspace (Existing mode only). DCE/DCR must match it. Empty = use the deployment location.')
 param existingWorkspaceLocation string = ''
 
+@description('Pricing tier of a new workspace. Keep PerGB2018 (pay as you go) unless your organisation already buys a commitment tier, which is set on the workspace after deployment. Used only when createWorkspace is true; an existing workspace is never changed.')
 @allowed(['PerGB2018', 'CapacityReservation', 'Free', 'Standalone', 'PerNode'])
 param workspaceSku string = 'PerGB2018'
 
@@ -126,12 +127,15 @@ param workspaceSku string = 'PerGB2018'
 @maxValue(730)
 param workspaceRetentionDays int = 90
 
+@description('true switches Microsoft Sentinel on for a new workspace. Keep true: the ASIM tables and the Sentinel content exist only on a Sentinel workspace. Used only when createWorkspace is true; an existing workspace is assumed to run Sentinel already.')
 param enableSentinel bool = true
 
 // ---------------------------------------------------------------------------
 // DCE / DCR / custom table
 // ---------------------------------------------------------------------------
+@description('Name of the Data Collection Endpoint Abstract sends to. Created in the workspace region, or updated in place when one of that name already exists in this resource group.')
 param dataCollectionEndpointName string = 'abstract-dce'
+@description('Name of the Data Collection Rule that maps Abstract events into the tables. Created or updated in place; its immutable ID is the rule ID the Abstract destination needs.')
 param dataCollectionRuleName string = 'abstract-dcr'
 
 @description('Custom log table name. MUST end in _CL.')
