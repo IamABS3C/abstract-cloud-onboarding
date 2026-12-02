@@ -112,3 +112,25 @@ def page(title: str, kicker: str, lede: str, toc: list[tuple[str, str]], body_ht
 
 def data_uri(path: Path, mime: str = "image/webp") -> str:
     return f"data:{mime};base64," + base64.b64encode(path.read_bytes()).decode()
+
+
+# --- Additions for per-tab checks (2026-12-02). Existing functions above keep their signatures. ---------------------
+
+def done(html: str) -> str:
+    """A "Done when" box inside a tab pane (trusted html)."""
+    return f'<div class="done"><b>Done when</b> {html}</div>'
+
+
+def note(html: str) -> str:
+    return f'<div class="note"><b>Note</b> {html}</div>'
+
+
+def ran_tag(label: str) -> str:
+    """A small tag saying where a block's text comes from: "Run in the lab" or "From Microsoft Learn"."""
+    cls = "ok" if label == "Run in the lab" else "src"
+    return f'<span class="tag {cls}">{e(label)}</span>'
+
+
+def clicks(items: list[str]) -> str:
+    """Numbered portal clicks (trusted html items)."""
+    return '<ol class="clicks">' + "".join(f"<li>{i}</li>" for i in items) + "</ol>"

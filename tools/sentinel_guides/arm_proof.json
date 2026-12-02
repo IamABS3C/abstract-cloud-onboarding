@@ -1,0 +1,467 @@
+{
+  "template": {
+    "path": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+    "bytes": 1139862,
+    "sha256": "c88d2370982ae36ee784ab75c8082d6641387ca631a1d6d120f51a90cd864993",
+    "templateLink": 0,
+    "relativePath": 0,
+    "primaryScriptUri": 0,
+    "parameters": 61,
+    "outputs": 13,
+    "top_level_resources": 7,
+    "resources_total": 100,
+    "nested_deployments": 10,
+    "top_nested": 5,
+    "inner_nested": 5,
+    "types": {
+      "Microsoft.Authorization/roleAssignments": 9,
+      "Microsoft.Insights/dataCollectionEndpoints": 1,
+      "Microsoft.Insights/dataCollectionRules": 2,
+      "Microsoft.Insights/diagnosticSettings": 2,
+      "Microsoft.Insights/workbooks": 3,
+      "Microsoft.KeyVault/vaults": 1,
+      "Microsoft.KeyVault/vaults/secrets": 1,
+      "Microsoft.Logic/workflows": 3,
+      "Microsoft.ManagedIdentity/userAssignedIdentities": 1,
+      "Microsoft.OperationalInsights/workspaces": 1,
+      "Microsoft.OperationalInsights/workspaces/providers/alertRules": 6,
+      "Microsoft.OperationalInsights/workspaces/providers/automationRules": 3,
+      "Microsoft.OperationalInsights/workspaces/providers/contentPackages": 1,
+      "Microsoft.OperationalInsights/workspaces/providers/contentTemplates": 17,
+      "Microsoft.OperationalInsights/workspaces/providers/dataConnectorDefinitions": 1,
+      "Microsoft.OperationalInsights/workspaces/providers/metadata": 20,
+      "Microsoft.OperationalInsights/workspaces/savedSearches": 5,
+      "Microsoft.OperationalInsights/workspaces/tables": 4,
+      "Microsoft.Resources/deploymentScripts": 2,
+      "Microsoft.Resources/deployments": 10,
+      "Microsoft.SecurityInsights/onboardingStates": 1,
+      "Microsoft.Storage/storageAccounts": 1,
+      "Microsoft.Storage/storageAccounts/blobServices": 1,
+      "Microsoft.Storage/storageAccounts/blobServices/containers": 1,
+      "Microsoft.Web/connections": 3
+    }
+  },
+  "bicep": {
+    "command": "az bicep build --file main.bicep --stdout",
+    "bicep_version": "Bicep CLI version 0.47.16 (3f73e1a234)",
+    "json_equal": true,
+    "byte_equal": false,
+    "why_bytes_differ": "The committed file is the same JSON written with ASCII escapes (\\u2014 for an em dash), so compare parsed JSON, not bytes.",
+    "repo_check": ".venv/bin/python -m tools.templates generate --check printed '0 file(s) stale'",
+    "checked": "2026-12-02"
+  },
+  "mirror": {
+    "url": "https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/azuredeploy.json",
+    "sha256": "c88d2370982ae36ee784ab75c8082d6641387ca631a1d6d120f51a90cd864993",
+    "equal_to_repo": true,
+    "checked": "2026-12-02"
+  },
+  "whatif": {
+    "date": "2026-12-02",
+    "status": "Succeeded",
+    "command": "az deployment group what-if -g <resource-group> -n azure-destination-sentinel-solution --template-file azuredeploy.json --parameters @checkpoint.parameters.json --no-pretty-print",
+    "parameters": "files/checkpoint.parameters.json with its two placeholders replaced by the lab workspace and the lab Abstract app's Object ID",
+    "baseline": "The lab resource group already holds an earlier full deployment of this solution (15 vendor lanes, 6 lane-family rules, playbooks, discovery). So the template's resources show as Modify or NoChange, not Create, and resources the Check Point file does not deploy (family rules, playbooks, discovery) show as Ignore: incremental mode leaves them in place.",
+    "counts": {
+      "Ignore": 17,
+      "Modify": 52,
+      "NoChange": 1
+    },
+    "in_template": 53,
+    "changes": [
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.Insights/dataCollectionEndpoints",
+        "name": "abstract-dce"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.Insights/dataCollectionRules",
+        "name": "abstract-dcr"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.Insights/dataCollectionRules",
+        "name": "abstract-dcr-cloud"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.Insights/dataCollectionRules",
+        "name": "abstract-dcr-csl"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.Insights/dataCollectionRules",
+        "name": "abstract-dcr-endpoint"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.Insights/dataCollectionRules",
+        "name": "abstract-dcr-saas"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.Insights/dataCollectionRules",
+        "name": "abstract-dcr-syslog"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.Insights/dataCollectionRules",
+        "name": "abstract-dcr-windows"
+      },
+      {
+        "changeType": "NoChange",
+        "type": "Microsoft.Authorization/roleAssignments",
+        "name": "42d3b2f4-dabf-5791-8836-e5069c14fb2d"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.Insights/diagnosticSettings",
+        "name": "abstract-dcr-errors"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.Insights/workbooks",
+        "name": "4759fee6-18c1-56d9-b7a9-67fdfdefc86e"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.Insights/workbooks",
+        "name": "83705bce-b38e-55c3-abae-da45f59e01ab"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.Insights/workbooks",
+        "name": "b8e8a8ea-915a-5986-93df-bb7a8e01238f"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.Logic/workflows",
+        "name": "Abstract-Enrich-Incident"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.Logic/workflows",
+        "name": "Abstract-Tune-At-Source"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.Logic/workflows",
+        "name": "Abstract-Verdict"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+        "name": "<discovery-identity>"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.OperationalInsights/workspaces",
+        "name": "<your-sentinel-workspace>"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/alertRules",
+        "name": "39247486-937c-5d06-bb48-49211a154781"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/alertRules",
+        "name": "6126efee-c110-5e32-9653-e66192fc6c77"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/alertRules",
+        "name": "7918c399-841e-5466-ade1-8dc5ac08a6c5"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/alertRules",
+        "name": "8c0dfe7d-54e5-5356-8616-1709a3724040"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/alertRules",
+        "name": "a8979ebf-506b-5961-8d6a-14d6c6d04cbb"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/alertRules",
+        "name": "c0543ccb-b53d-5e56-917f-9210def2c413"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/automationRules",
+        "name": "d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/contentPackages",
+        "name": "ffb59bbb-ab7c-5964-8c86-22d7b5df331b"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/contentTemplates",
+        "name": "ar-39247486-937c-5d06-bb48-49211a154781"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/contentTemplates",
+        "name": "ar-6126efee-c110-5e32-9653-e66192fc6c77"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/contentTemplates",
+        "name": "ar-7918c399-841e-5466-ade1-8dc5ac08a6c5"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/contentTemplates",
+        "name": "ar-8c0dfe7d-54e5-5356-8616-1709a3724040"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/contentTemplates",
+        "name": "ar-a8979ebf-506b-5961-8d6a-14d6c6d04cbb"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/contentTemplates",
+        "name": "ar-c0543ccb-b53d-5e56-917f-9210def2c413"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/contentTemplates",
+        "name": "dc-a05f654e-4beb-537f-bc76-a086be9a1df8"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/contentTemplates",
+        "name": "hq-880d9fb9-9f9a-532c-b9a2-78ebb936f374"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/contentTemplates",
+        "name": "hq-b0622120-583b-52dd-ad91-584ac3d09df4"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/contentTemplates",
+        "name": "hq-c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/contentTemplates",
+        "name": "hq-c787d922-ea2c-587f-9fb4-faa4c898a4fd"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/contentTemplates",
+        "name": "pl-1f0e6a41-2b7c-5c8d-9e10-a1b2c3d4e5f6"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/contentTemplates",
+        "name": "pl-2a1b7c52-3c8d-5d9e-af21-b2c3d4e5f607"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/contentTemplates",
+        "name": "pl-3b2c8d63-4d9e-5eaf-b032-c3d4e5f60718"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/contentTemplates",
+        "name": "pr-a747a581-030c-585b-b7fe-0d56a851727b"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/contentTemplates",
+        "name": "wb-8035733e-31c0-5561-b0b0-121fafff0c54"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/contentTemplates",
+        "name": "wb-d07cfab9-8d01-51ae-854f-d42da10b792f"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/dataConnectorDefinitions",
+        "name": "AbstractSecurityConnector"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/metadata",
+        "name": "AnalyticsRule-39247486-937c-5d06-bb48-49211a154781"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/metadata",
+        "name": "AnalyticsRule-6126efee-c110-5e32-9653-e66192fc6c77"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/metadata",
+        "name": "AnalyticsRule-7918c399-841e-5466-ade1-8dc5ac08a6c5"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/metadata",
+        "name": "AnalyticsRule-8c0dfe7d-54e5-5356-8616-1709a3724040"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/metadata",
+        "name": "AnalyticsRule-a8979ebf-506b-5961-8d6a-14d6c6d04cbb"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/metadata",
+        "name": "AnalyticsRule-c0543ccb-b53d-5e56-917f-9210def2c413"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/metadata",
+        "name": "AutomationRule-d3e4f5a6-7182-5c9d-0e1f-2a3b4c5d6e7f"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/metadata",
+        "name": "DataConnector-a05f654e-4beb-537f-bc76-a086be9a1df8"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/metadata",
+        "name": "HuntingQuery-880d9fb9-9f9a-532c-b9a2-78ebb936f374"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/metadata",
+        "name": "HuntingQuery-b0622120-583b-52dd-ad91-584ac3d09df4"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/metadata",
+        "name": "HuntingQuery-c2d3e4f5-6071-5b8c-9d0e-1f2a3b4c5d6e"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/metadata",
+        "name": "HuntingQuery-c787d922-ea2c-587f-9fb4-faa4c898a4fd"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/metadata",
+        "name": "Parser-a747a581-030c-585b-b7fe-0d56a851727b"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/metadata",
+        "name": "Workbook-8035733e-31c0-5561-b0b0-121fafff0c54"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.SecurityInsights/metadata",
+        "name": "Workbook-d07cfab9-8d01-51ae-854f-d42da10b792f"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+        "name": "<your-sentinel-workspace>/Abstract_DailyValueSummary"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+        "name": "<your-sentinel-workspace>/Abstract_HighRiskIdentities"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+        "name": "<your-sentinel-workspace>/Abstract_RareProduct"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+        "name": "<your-sentinel-workspace>/Abstract_SourcesOnlyInAbstractTable"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.OperationalInsights/workspaces/savedSearches",
+        "name": "<your-sentinel-workspace>/ASim_AbstractEvent"
+      },
+      {
+        "changeType": "Modify",
+        "type": "Microsoft.OperationalInsights/workspaces/tables",
+        "name": "<your-sentinel-workspace>/AbstractEventLogs_CL"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.OperationsManagement/solutions",
+        "name": "SecurityInsights(<your-sentinel-workspace>)"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.Storage/storageAccounts",
+        "name": "<discovery-storage-account>"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.Web/connections",
+        "name": "azuresentinel-Abstract-Enrich-Incident"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.Web/connections",
+        "name": "azuresentinel-Abstract-Tune-At-Source"
+      },
+      {
+        "changeType": "Ignore",
+        "type": "Microsoft.Web/connections",
+        "name": "azuresentinel-Abstract-Verdict"
+      }
+    ]
+  },
+  "learn": {
+    "New-AzResourceGroupDeployment parameters (TemplateFile, TemplateUri, TemplateParameterFile, Name, Mode, WhatIf)": "https://learn.microsoft.com/en-us/powershell/module/az.resources/new-azresourcegroupdeployment",
+    "what-if commands and change types": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deploy-what-if",
+    "portal: Build your own template in the editor": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/templates/deploy-portal",
+    "Bicep with Azure PowerShell: install the Bicep CLI manually; deployment name defaults to the file name": "https://learn.microsoft.com/en-us/azure/azure-resource-manager/bicep/deploy-powershell",
+    "az resource delete (removing leftovers in step 9, not run)": "https://learn.microsoft.com/en-us/cli/azure/resource#az-resource-delete",
+    "retrieved": "2026-12-02"
+  },
+  "powershell": "Not run: local pwsh is broken. The PowerShell commands are written from the Microsoft Learn pages above.",
+  "whatif_dcr": {
+    "note": "From the what-if 'after' payload of abstract-dcr: what Azure computed for the Check Point file.",
+    "dataFlowCount": 3,
+    "dataFlows": [
+      {
+        "outputStream": "Custom-AbstractEventLogs_CL",
+        "streams": [
+          "Custom-AbstractEventLogs_CL"
+        ],
+        "transformChars": 2062,
+        "reads_cef": true,
+        "drops_cef_lane": true
+      },
+      {
+        "outputStream": "Microsoft-ASimNetworkSessionLogs",
+        "streams": [
+          "Custom-AbstractEventLogs_CL"
+        ],
+        "transformChars": 4581,
+        "reads_cef": true,
+        "drops_cef_lane": true
+      },
+      {
+        "outputStream": "Microsoft-CommonSecurityLog",
+        "streams": [
+          "Custom-AbstractEventLogs_CL"
+        ],
+        "transformChars": 10209,
+        "reads_cef": true,
+        "drops_cef_lane": false
+      }
+    ]
+  },
+  "step9_listing": "The az resource list command in step 9 was run read-only against the test resource group on 2026-12-02; the az resource delete commands were not run."
+}

@@ -1,0 +1,270 @@
+{
+  "location": "__LOCATION__",
+  "identity": {
+    "type": "SystemAssigned"
+  },
+  "properties": {
+    "state": "Enabled",
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "type": "Object"
+        },
+        "abstractBaseUrl": {
+          "type": "string"
+        },
+        "abstractVendorAccountId": {
+          "type": "string"
+        },
+        "keyVaultSecretUri": {
+          "type": "string"
+        }
+      },
+      "triggers": {
+        "Microsoft_Sentinel_incident": {
+          "type": "ApiConnectionWebhook",
+          "inputs": {
+            "body": {
+              "callback_url": "@{listCallbackUrl()}"
+            },
+            "host": {
+              "connection": {
+                "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+              }
+            },
+            "path": "/incident-creation"
+          }
+        }
+      },
+      "actions": {
+        "Read_classification": {
+          "type": "Compose",
+          "inputs": "@coalesce(triggerBody()?['object']?['properties']?['classification'], '')",
+          "runAfter": {}
+        },
+        "Is_false_positive": {
+          "runAfter": {
+            "Read_classification": [
+              "Succeeded"
+            ]
+          },
+          "type": "If",
+          "expression": {
+            "or": [
+              {
+                "equals": [
+                  "@outputs('Read_classification')",
+                  "FalsePositive"
+                ]
+              },
+              {
+                "equals": [
+                  "@outputs('Read_classification')",
+                  "BenignPositive"
+                ]
+              }
+            ]
+          },
+          "actions": {
+            "Abstract_key_configured": {
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@coalesce(parameters('keyVaultSecretUri'), '')",
+                    ""
+                  ]
+                }
+              },
+              "actions": {
+                "Get_Abstract_key": {
+                  "type": "Http",
+                  "runtimeConfiguration": {
+                    "secureData": {
+                      "properties": [
+                        "outputs"
+                      ]
+                    }
+                  },
+                  "inputs": {
+                    "method": "GET",
+                    "uri": "@{parameters('keyVaultSecretUri')}",
+                    "authentication": {
+                      "type": "ManagedServiceIdentity",
+                      "audience": "https://vault.azure.net"
+                    }
+                  },
+                  "runAfter": {}
+                },
+                "Get_source_ip": {
+                  "type": "Compose",
+                  "inputs": "@coalesce(first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))?['properties']?['additionalData']?['Custom Details'], '{}')))?['SrcIpAddr'], createArray(''))), '')",
+                  "runAfter": {
+                    "Get_Abstract_key": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Has_source_ip": {
+                  "runAfter": {
+                    "Get_source_ip": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "If",
+                  "expression": {
+                    "not": {
+                      "equals": [
+                        "@outputs('Get_source_ip')",
+                        ""
+                      ]
+                    }
+                  },
+                  "actions": {
+                    "Compose_tuning_filter": {
+                      "type": "Compose",
+                      "inputs": {
+                        "title": "@{concat('Sentinel FP \u2014 incident #', string(coalesce(triggerBody()?['object']?['properties']?['incidentNumber'], 0)), ' (', coalesce(first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))?['properties']?['additionalData']?['Custom Details'], '{}')))?['EventProduct'], createArray(''))), 'abstract'), ')')}",
+                        "tuning_filter_combination": {
+                          "operator": "and",
+                          "source": "sentinel-disposition",
+                          "abstract_insight_id": "@{coalesce(first(coalesce(json(string(coalesce(first(coalesce(triggerBody()?['object']?['properties']?['Alerts'], createArray()))?['properties']?['additionalData']?['Custom Details'], '{}')))?['AbstractInsightId'], createArray(''))), '')}",
+                          "conditions": [
+                            {
+                              "field": "source_ipv4",
+                              "field_type": "Ipv4",
+                              "operation": "EQUALS",
+                              "value": "@outputs('Get_source_ip')"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "Create_tuning_filter": {
+                      "runAfter": {
+                        "Compose_tuning_filter": [
+                          "Succeeded"
+                        ]
+                      },
+                      "type": "Http",
+                      "runtimeConfiguration": {
+                        "secureData": {
+                          "properties": [
+                            "inputs"
+                          ]
+                        }
+                      },
+                      "inputs": {
+                        "method": "POST",
+                        "uri": "@{parameters('abstractBaseUrl')}/v2/rule-tuning-filters/",
+                        "headers": {
+                          "Authorization": "Bearer @{body('Get_Abstract_key')?['value']}",
+                          "x-as-vendor-account-id": "@parameters('abstractVendorAccountId')",
+                          "Content-Type": "application/json"
+                        },
+                        "body": "@outputs('Compose_tuning_filter')"
+                      }
+                    },
+                    "Comment_result": {
+                      "runAfter": {
+                        "Create_tuning_filter": [
+                          "Succeeded",
+                          "Failed"
+                        ]
+                      },
+                      "type": "ApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connection": {
+                            "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                          }
+                        },
+                        "method": "post",
+                        "path": "/Incidents/Comment",
+                        "body": {
+                          "incidentArmId": "@triggerBody()?['object']?['id']",
+                          "message": "<h3>Abstract \u2014 tuned at source</h3><p>Incident classified <b>@{outputs('Read_classification')}</b>. Created an Abstract rule tuning filter so this pattern is down-sampled upstream (fewer ingested GB + fewer future incidents).</p><p><b>Source IP:</b> @{outputs('Get_source_ip')} &nbsp; <b>Tuning filter:</b> @{coalesce(body('Create_tuning_filter')?['nanoid'], body('Create_tuning_filter')?['title'], 'see Abstract')}</p>"
+                        }
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "Comment_no_ip": {
+                        "type": "ApiConnection",
+                        "inputs": {
+                          "host": {
+                            "connection": {
+                              "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                            }
+                          },
+                          "method": "post",
+                          "path": "/Incidents/Comment",
+                          "body": {
+                            "incidentArmId": "@triggerBody()?['object']?['id']",
+                            "message": "Abstract Tune-at-source ran (incident classified <b>@{outputs('Read_classification')}</b>) but found no <code>SrcIpAddr</code> custom detail to build a precise tuning filter. Map SrcIpAddr on the originating analytics rule, or tune manually in Abstract."
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Comment_key_not_configured": {
+                    "type": "ApiConnection",
+                    "inputs": {
+                      "host": {
+                        "connection": {
+                          "name": "@parameters('$connections')['azuresentinel']['connectionId']"
+                        }
+                      },
+                      "method": "post",
+                      "path": "/Incidents/Comment",
+                      "body": {
+                        "incidentArmId": "@triggerBody()?['object']?['id']",
+                        "message": "<p><b>Abstract Security</b>: Abstract-Tune-At-Source ran, but the Abstract API key is not configured (the playbook's keyVaultSecretUri is empty), so no tuning filter was created in Abstract for this incident (classified <b>@{outputs('Read_classification')}</b>).</p><p>To configure it, redeploy the solution with keyVaultMode Create or Existing and the Abstract API key, or set keyVaultSecretUri to the Key Vault secret that holds the key (with keyVaultMode None, or in this playbook: Logic app &gt; Parameters); the playbook's managed identity needs Key Vault Secrets User on that secret.</p>"
+                      }
+                    }
+                  }
+                }
+              },
+              "runAfter": {}
+            }
+          },
+          "else": {
+            "actions": {}
+          }
+        }
+      }
+    },
+    "parameters": {
+      "$connections": {
+        "value": {
+          "azuresentinel": {
+            "connectionId": "/subscriptions/__SUBSCRIPTION_ID__/resourceGroups/__RESOURCE_GROUP__/providers/Microsoft.Web/connections/azuresentinel-Abstract-Tune-At-Source",
+            "connectionName": "azuresentinel-Abstract-Tune-At-Source",
+            "id": "/subscriptions/__SUBSCRIPTION_ID__/providers/Microsoft.Web/locations/__LOCATION__/managedApis/azuresentinel",
+            "connectionProperties": {
+              "authentication": {
+                "type": "ManagedServiceIdentity"
+              }
+            }
+          }
+        }
+      },
+      "abstractBaseUrl": {
+        "value": "__ABSTRACT_BASE_URL__"
+      },
+      "abstractVendorAccountId": {
+        "value": "__ABSTRACT_VENDOR_ACCOUNT_ID__"
+      },
+      "keyVaultSecretUri": {
+        "value": "__KEY_VAULT_SECRET_URI__"
+      }
+    }
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "purpose": "Every lab object the manual guide's captures and PowerShell runs created, so each can be removed. Lab subscription only.",
+  "started": "2026-12-02",
+  "objects": [
+    {
+      "kind": "entra-app",
+      "name": "abstract-manual-guide-app",
+      "appId": "c7b29812-35d1-458d-9d88-f2e5eeb2da62",
+      "objectId": "c9076efe-74d5-406b-8cae-e0cf3c8849f1",
+      "spObjectId": "be3e81ec-796e-4255-99bd-edaaf55480d4",
+      "how": "az ad app create (the portal and Entra admin center Register both failed: POST graph.microsoft.com/v1.0/myorganization/applications net::ERR_FAILED in the automation browser)"
+    },
+    {
+      "kind": "resource-group",
+      "name": "abstract-manual-guide",
+      "how": "portal (workspace create form, Create new)"
+    },
+    {
+      "kind": "workspace",
+      "name": "abstract-manual-ws",
+      "how": "portal"
+    },
+    {
+      "kind": "sentinel-onboarding",
+      "name": "abstract-manual-ws",
+      "how": "portal"
+    },
+    {
+      "kind": "dce",
+      "name": "abstract-dce",
+      "how": "portal"
+    },
+    {
+      "kind": "table+dcr",
+      "name": "AbstractEventLogs_CL / abstract-dcr",
+      "how": "portal custom-log wizard, then the rule replaced by Deploy a custom template"
+    },
+    {
+      "kind": "diagnostic-setting",
+      "name": "abstract-dcr-errors",
+      "how": "portal"
+    },
+    {
+      "kind": "role-assignment",
+      "name": "Monitoring Metrics Publisher for abstract-manual-guide-app on abstract-dcr",
+      "how": "portal"
+    },
+    {
+      "kind": "role-assignment",
+      "name": "Monitoring Metrics Publisher for the lab operator on abstract-dcr (test ingestion only)",
+      "how": "az"
+    },
+    {
+      "kind": "key-vault",
+      "name": "absmankv856274",
+      "how": "az, purge protection off (default), soft delete 7 days; holds the scratch client secrets; purge after delete"
+    },
+    {
+      "kind": "role-assignment",
+      "name": "Key Vault Secrets Officer for the lab operator on absmankv856274",
+      "how": "az"
+    },
+    {
+      "kind": "entra-app",
+      "name": "abstract-manual-guide-app-cli",
+      "appId": "8203d35e-08ba-47ee-991e-5594776193ba",
+      "id": "1a80264f-e664-4ffe-b5e8-cdf399519aef",
+      "how": "Azure CLI tab run"
+    },
+    {
+      "kind": "cli-run resources",
+      "name": "abstract-manual-ws-cli, abstract-dce-cli, abstract-dcr-cli, content, three playbooks and their connections in abstract-manual-guide",
+      "how": "Azure CLI tab run"
+    },
+    {
+      "kind": "role-assignment",
+      "name": "Microsoft Sentinel Automation Contributor for Azure Security Insights on resource group abstract-manual-guide; Microsoft Sentinel Responder for each playbook on abstract-manual-ws-cli",
+      "how": "Azure CLI tab run; removed with the group"
+    },
+    {
+      "kind": "entra-app",
+      "name": "abstract-manual-guide-app-ps",
+      "apps": [
+        {
+          "appId": "f0f93784-b8fb-4813-8f33-86660cdc120f",
+          "id": "e24ceae8-7459-494e-be96-9f1404fc132b"
+        }
+      ],
+      "how": "PowerShell tab run (Cloud Shell)"
+    },
+    {
+      "kind": "entra-app (deleted at once)",
+      "name": "abstract-manual-guide-app-ps, first failed run",
+      "appId": "fe19df04-c89a-41f8-aa74-d4a48ac2b48a",
+      "how": "deleted with az ad app delete before the rerun"
+    },
+    {
+      "kind": "ps-run resources",
+      "name": "abstract-manual-ws-ps, abstract-dce-ps, abstract-dcr-ps, content, workbooks; the playbooks were re-PUT over the CLI run's",
+      "how": "PowerShell tab run"
+    },
+    {
+      "kind": "cloud-shell files",
+      "name": "psrun.zip and ~/psrun in an ephemeral Cloud Shell session (no storage account)",
+      "how": "discarded when the session ends"
+    },
+    {
+      "kind": "entra-app",
+      "name": "abstract-manual-guide-app-portal (2 registrations: Register clicked twice across a retried browser call)",
+      "apps": [
+        {
+          "appId": "3ad30dab-047c-4af7-8ac0-eaba6b462d3a",
+          "id": "e1960b15-f52a-4f98-b7ee-52de2d2a4c49"
+        },
+        {
+          "appId": "ca5e06e0-d835-4496-beae-49d8e8399b41",
+          "id": "c11bdfea-5d90-4170-b15f-bf1fe184aa8e"
+        }
+      ],
+      "how": "Entra admin center Register, through a page-only browser route that allowed this display name"
+    }
+  ],
+  "cleanup": []
+}
