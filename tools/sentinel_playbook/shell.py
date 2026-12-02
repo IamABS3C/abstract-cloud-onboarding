@@ -22,6 +22,7 @@ TABS: list[tuple[str, str, str]] = [
     ("plan", "Plan", "var(--amber)"),
     ("builder", "Builder", "var(--pink)"),
     ("build", "Build", "var(--pink)"),
+    ("setup", "Settings", "var(--pink)"),
     ("sources", "Sources", "var(--pink)"),
     ("content", "Content", "var(--amber)"),
     ("prove", "Prove", "var(--blue)"),

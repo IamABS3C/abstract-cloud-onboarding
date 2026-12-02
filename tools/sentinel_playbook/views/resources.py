@@ -36,6 +36,13 @@ LINKS: dict[str, list[tuple[str, str]]] = {
         ("Tables that support the Logs Ingestion API", "azure/azure-monitor/reference/tables-features"),
         ("Azure Monitor service limits", "azure/azure-monitor/fundamentals/service-limits"),
     ],
+    "setup": [
+        ("ARM template parameter files", "azure/azure-resource-manager/templates/parameter-files"),
+        ("Create a data collection rule with the Azure CLI or PowerShell", "azure/azure-monitor/data-collection/data-collection-rule-create-edit"),
+        ("Tutorial: send data with the Logs Ingestion API (portal)", "azure/azure-monitor/logs/tutorial-logs-ingestion-portal"),
+        ("Add or delete tables and columns in Azure Monitor Logs", "azure/azure-monitor/logs/create-custom-table"),
+        ("Register an application in Microsoft Entra ID", "entra/identity-platform/quickstart-register-app"),
+    ],
     "build": [
         ("Data collection rule structure", "azure/azure-monitor/data-collection/data-collection-rule-structure"),
         ("Transformations in a data collection rule", "azure/azure-monitor/data-collection/data-collection-transformations"),

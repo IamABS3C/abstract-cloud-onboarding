@@ -159,7 +159,13 @@ def _code(s: str) -> str:
     return f"<code>{_e(s)}</code>"
 
 
-def _row(r: Setting) -> str:
+def anchor(folder: str, name: str) -> str:
+    """The solution's settings own the short anchors (set-<name>); the other templates are prefixed, so ids stay unique."""
+    short = folder.replace("azure-destination-sentinel", "").strip("-")
+    return f"set-{name}" if short == "solution" else f"set-{short or 'dataplane'}-{name}"
+
+
+def _row(r: Setting, folder: str) -> str:
     badges = []
     if r.advanced:
         badges.append('<span class="b adv">Show every setting</span>')
@@ -175,7 +181,7 @@ def _row(r: Setting) -> str:
         val.append(f"<div>{_e(r.limits)}</div>")
     if r.allowed:
         val.append("<div>One of " + ", ".join(_code(a) for a in r.allowed) + "</div>")
-    return (f'<tr id="set-{_e(r.name)}"><th scope="row">{_code(r.name)}{"".join(badges)}</th>'
+    return (f'<tr id="{_e(anchor(folder, r.name))}"><th scope="row">{_code(r.name)}{"".join(badges)}</th>'
             f'<td>{where}</td><td class="val">{"".join(val)}</td><td>{_e(r.description)}</td></tr>')
 
 
@@ -186,7 +192,7 @@ def render_template(folder: str) -> str:
         tab = r.form[0].split(" › ")[0] if r.form else NO_FORM
         tabs.setdefault(tab, []).append(r)
     order = sorted(tabs, key=lambda t: (t == NO_FORM,))
-    body = "".join(f'<tr class="grp"><th colspan="4">{_e(t)}</th></tr>' + "".join(_row(r) for r in tabs[t]) for t in order)
+    body = "".join(f'<tr class="grp"><th colspan="4">{_e(t)}</th></tr>' + "".join(_row(r, folder) for r in tabs[t]) for t in order)
     return (f'<section class="tpl" id="tpl-{_e(folder)}"><h2>{_e(TITLES.get(folder, folder))}</h2>'
             f'<p class="meta">{_code(f"templates/azure/{folder}")} · {len(rows)} settings</p>'
             '<div class="tblwrap"><table class="set"><thead><tr><th>Setting</th><th>Where in the portal form</th>'
