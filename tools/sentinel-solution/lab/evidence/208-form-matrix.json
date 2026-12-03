@@ -1,13 +1,13 @@
 {
  "what": "The Deploy to Azure form's combination matrix (2026-12-03 audit, 54 combinations plus the probes added with the fixes) sent to az deployment group validate. Each combination's parameters are what the fixed form sends for those choices, computed with tools/sentinel-solution/form/cuidef_eval.py; form_blocks lists why the form keeps Create disabled.",
- "recorded": "2026-12-03T20:20Z",
- "where": "scratch resource group abs-form-matrix-1203 in the lab subscription; validate creates nothing; deleted after the run",
+ "recorded": "2026-12-03T21:35Z",
+ "where": "scratch resource group abs-form-matrix-1203b in the lab subscription; validate creates nothing; deleted after the run",
  "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json at the commit that adds this file",
  "rule": "every combination the form lets through passes validate",
  "totals": {
-  "combinations": 64,
-  "let_through": 47,
-  "let_through_and_passed": 47,
+  "combinations": 65,
+  "let_through": 48,
+  "let_through_and_passed": 48,
   "let_through_and_refused": [],
   "blocked_by_form": 17,
   "blocked_and_refused_by_template": [
@@ -498,6 +498,13 @@
   },
   "c27-dest-secret-in-kv": {
    "note": "Destination, Object ID app, client secret already in an RBAC vault here, key in an existing RBAC vault",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c31-dest-other-environment": {
+   "note": "Destination on an Azure-resources-only run, another Abstract environment",
    "form_blocks": [],
    "validate": "pass",
    "message": "",

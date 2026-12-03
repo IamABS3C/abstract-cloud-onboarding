@@ -934,7 +934,7 @@ def form_tabs(ui: dict) -> list[dict]:
 # blocking box: the red box shown, Create kept disabled. Sources in shots/ beside this file; the build copies them.
 W = "sentinel-walkthrough-src/"
 FORM_SHOTS = {"Basics": [W + "form-basics.webp"],
-              "Abstract app": [W + "form-app-destination.webp", W + "block-dest-noapp.webp"],
+              "Abstract app": [W + "form-app-destination.webp", W + "block-dest-noapp.webp", W + "block-dest-policy-vault.webp"],
               "Data collection": [W + "form-collection.webp", W + "block-dce-region.webp"],
               "Data lake": [W + "block-lake-category.webp"],
               "Vendor tables": [W + "form-vendors-cef.webp", W + "block-family-only.webp"],
@@ -942,6 +942,7 @@ FORM_SHOTS = {"Basics": [W + "form-basics.webp"],
 FORM_CAPTIONS = {"form-basics.webp": "The form's Basics tab: what to set up, how much to show, and the workspace.",
                  "form-app-destination.webp": "The Abstract app tab with Also create the Abstract destinations ticked: vendor account ID, API key storage and the app's client secret.",
                  "block-dest-noapp.webp": "The destinations with Skip chosen for the app: the red box and a field that cannot be filled keep Create disabled.",
+                 "block-dest-policy-vault.webp": "The destinations' API key in a vault that uses access policies: the red box keeps Create disabled.",
                  "form-collection.webp": "The Data collection tab: endpoint, rule, table plan and Store each event once.",
                  "block-dce-region.webp": "An existing endpoint in another region: Create stays disabled until another endpoint or Create new is chosen.",
                  "block-lake-category.webp": "The lake with every category cleared: Create stays disabled until a category is chosen.",

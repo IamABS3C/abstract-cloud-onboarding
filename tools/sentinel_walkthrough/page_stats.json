@@ -15,6 +15,12 @@
   "app-register.webp",
   "app-secret-new.webp",
   "app-secret-value.webp",
+  "block-automation-role.webp",
+  "block-dce-region.webp",
+  "block-dest-noapp.webp",
+  "block-dest-policy-vault.webp",
+  "block-family-only.webp",
+  "block-lake-category.webp",
   "check-asim.webp",
   "check-csl.webp",
   "check-errors.webp",
@@ -31,6 +37,11 @@
   "deploy-outputs.webp",
   "diag-form.webp",
   "diag-list.webp",
+  "form-app-destination.webp",
+  "form-basics.webp",
+  "form-collection.webp",
+  "form-playbooks.webp",
+  "form-vendors-cef.webp",
   "iam-done.webp",
   "iam-members.webp",
   "iam-review.webp",
@@ -50,5 +61,5 @@
  ],
  "removed": [],
  "gate": [],
- "bytes": 756460
+ "bytes": 762064
 }
