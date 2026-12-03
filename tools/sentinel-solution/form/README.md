@@ -57,7 +57,18 @@ Measured through the real Deploy to Azure deep link (files served from a lab sto
 - A running count of DCR dataflows against Azure's limit of 20.
 - The automation-rule option checks for the role assignment it needs on the resource group.
 - Every control a customer fills in has a tooltip stating what it does, when to change it, the consequence and the portal path (`tests/test_forms.py` enforces this; the selector's per-field tips are the exception).
-- All 32 template parameters are set.
+- All 75 template parameters are set (`tests/test_forms.py` checks the form's outputs equal the template's parameters).
+- Every combination that would make the template refuse the deployment is blocked in the form (Create stays disabled):
+  a vendor that runs only on its family rule without that family, the Abstract destinations without an app, a vendor
+  account ID, a client ID or secret, or with an access-policy vault, a lake with no category, an endpoint or rule in
+  another region, a lake table on another plan, and the playbook automation rules without their role. `cuidef_eval.py`
+  evaluates the form (outputs, and what blocks Create) and `tests/test_form_matrix.py` runs the audit's combination
+  matrix through it; `../lab/validate_form_matrix.py` sends every combination the form lets through to
+  `az deployment group validate`.
+- The Abstract destinations are on the Abstract app tab, shown with the Azure resources, with their own vendor account
+  ID and API key storage, so an Azure-resources-only run can create them. The client secret can be typed or read from a
+  Key Vault secret in this resource group (`abstractClientSecretUri`). With a picked app, its client ID comes from the
+  selector.
 
 ## Defects in the current createUiDefinition.json (measured)
 
@@ -71,8 +82,8 @@ It renders without error in the sandbox. It still sets only 26 of the template's
 - `InvalidOutputTable` did not occur on the one real run with a new workspace and all eight ASIM schemas. That does not rule it out; a rerun remains the documented recovery.
 - The Deploy to Azure link was walked to Review + create but not deployed. The real deployment was from the Template Spec form.
 - A "Use existing" list that comes back empty offers only a placeholder. A required text box (it cannot be satisfied) appears beside it, so Create stays disabled (measured). Without it the form would pass and send an empty name.
-- The native-vendor list has one entry (Okta), because the template's catalog has one.
-- A console message "Null value referenced" is logged while the form loads, before a resource group is chosen. Outputs were correct in both scenarios, so it is treated as benign (inferred).
+- The vendor list has 15 entries, one per option in the template's catalog, each with a live status line on an existing workspace.
+- A console message "Null value referenced" is logged while the form loads, before a resource group is chosen. Outputs were correct in both scenarios, so it is treated as benign (inferred). One likely source, the vendor status lines reading a missing table's properties without a guard (control names with a hyphen escaped the guard), was fixed on 2026-12-03.
 
 ## Real deployment from the Template Spec form (measured, 2026-11-08)
 

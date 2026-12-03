@@ -127,7 +127,7 @@ def main() -> int:
             else:
                 yield el
     for el in flat(cuid["parameters"]["basics"] + [e for st in cuid["parameters"]["steps"] for e in st["elements"]]):
-        if el["type"] in skip_types or (el["name"].startswith("no") and el["name"].endswith("Block")):
+        if el["type"] in skip_types or el["name"].endswith("Block"):   # a blocker: nothing to fill in
             continue
         tip = (el.get("toolTip") or "").lower()
         if not ("what:" in tip and "when" in tip and "consequence" in tip and ("portal" in tip or ">" in tip)):

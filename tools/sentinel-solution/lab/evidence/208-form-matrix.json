@@ -1,0 +1,528 @@
+{
+ "what": "The Deploy to Azure form's combination matrix (2026-12-03 audit, 54 combinations plus the probes added with the fixes) sent to az deployment group validate. Each combination's parameters are what the fixed form sends for those choices, computed with tools/sentinel-solution/form/cuidef_eval.py; form_blocks lists why the form keeps Create disabled.",
+ "recorded": "2026-12-03T20:20Z",
+ "where": "scratch resource group abs-form-matrix-1203 in the lab subscription; validate creates nothing; deleted after the run",
+ "template": "templates/azure/azure-destination-sentinel-solution/azuredeploy.json at the commit that adds this file",
+ "rule": "every combination the form lets through passes validate",
+ "totals": {
+  "combinations": 64,
+  "let_through": 47,
+  "let_through_and_passed": 47,
+  "let_through_and_refused": [],
+  "blocked_by_form": 17,
+  "blocked_and_refused_by_template": [
+   "d01-family-only-no-family",
+   "d02-all-vendors-no-families",
+   "d03-dest-skip-app",
+   "d04-dest-no-vendor-acct",
+   "d06-dest-script-no-vault",
+   "d07-dest-picker-no-app",
+   "d08-app-script-existing-vault-noname",
+   "d09-okta-bad-domain",
+   "d10-kv-existing-noname",
+   "d16-content-only-family-only-manual"
+  ],
+  "blocked_although_validate_passes": [
+   "d12-asim-schemas-empty",
+   "d13-lake-no-categories",
+   "d14-dest-policy-vault",
+   "d15-dest-secret-uri-other-rg",
+   "d17-lake-wrong-plan",
+   "d18-dcr-other-region",
+   "d19-automation-role-missing"
+  ]
+ },
+ "results": {
+  "c01-default-dataplane-content": {
+   "note": "Default choice, new workspace, all defaults",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c02-discovery-only": {
+   "note": "Discovery only on an existing Sentinel workspace",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c03-dataplane-only": {
+   "note": "Azure resources only, new workspace",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c04-content-only-manual": {
+   "note": "Content only, existing workspace, earlier rule not readable (manual answers)",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c05-everything": {
+   "note": "Everything, new workspace",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c06-custom-dp-discovery": {
+   "note": "Custom: data plane + discovery, no content",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c07-existing-ws": {
+   "note": "dataplane-content on existing Sentinel workspace",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "v01-okta": {
+   "note": "Vendor okta alone",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "v02-csl-cef": {
+   "note": "Vendor csl-cef alone",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "v03-csl-acs": {
+   "note": "Vendor csl-acs alone",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "v04-syslog": {
+   "note": "Vendor syslog alone",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "v05-aws-cloudtrail": {
+   "note": "Vendor aws-cloudtrail alone",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "v06-crowdstrike-hosts": {
+   "note": "Vendor crowdstrike-hosts alone",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "v07-asim-alert": {
+   "note": "Vendor asim-alert alone",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "v08-asim-dhcp": {
+   "note": "Vendor asim-dhcp alone",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "v09-asim-user-management": {
+   "note": "Vendor asim-user-management alone",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "v10-windows-securityevent": {
+   "note": "Vendor windows-securityevent alone with family windows",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "v11-crowdstrike-fdr": {
+   "note": "Vendor crowdstrike-fdr alone with family endpoint",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "v12-aws-vpcflow": {
+   "note": "Vendor aws-vpcflow alone with family cloud",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "v13-zscaler-nss-web": {
+   "note": "Vendor zscaler-nss-web alone with family csl",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "v14-syslog-appliances": {
+   "note": "Vendor syslog-appliances alone with family syslog",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "v15-cisco-umbrella": {
+   "note": "Vendor cisco-umbrella alone with family saas",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c08-all-vendors-families": {
+   "note": "All 15 vendors with all 6 families",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c09-main-vendors-no-families": {
+   "note": "All 9 main-capable vendors, no families, ASIM all 8 + lake (19 flows)",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c10-asim-store-once": {
+   "note": "ASIM on, all schemas, store-once on",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c11-asim-no-store-once": {
+   "note": "ASIM on, store-once off",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c12-store-once-no-asim": {
+   "note": "Store-once on, ASIM off, vendors okta + csl-cef",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c13-lake": {
+   "note": "Lake on, network + other categories, show every setting",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c14-content-off-items": {
+   "note": "Show every setting, all content switches off, playbooks off",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c15-rules-on": {
+   "note": "All six analytics rules on + automation rules on",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c16-discovery-tuned": {
+   "note": "Everything, show every setting, discovery tuned, send to Abstract",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c17-kv-create": {
+   "note": "API key in a new Key Vault",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c18-kv-existing": {
+   "note": "API key in an existing Key Vault",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c19-kv-secret-uri": {
+   "note": "I already have a secret (URI typed)",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c20-kv-later": {
+   "note": "Later (default)",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c21-app-script": {
+   "note": "App created by deployment script, new vault",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c22-content-hub": {
+   "note": "Content hub install for okta + csl-cef",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c23-abstract-destination": {
+   "note": "Abstract destination, picked app, client id + secret, new vault",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c24-dest-script-app": {
+   "note": "Abstract destination + app by script",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c25-manual-principal": {
+   "note": "Manual Object ID, show every setting, tags",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c26-content-only-derived": {
+   "note": "Content only, earlier rule read: ASIM + okta + endpoint family",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "d01-family-only-no-family": {
+   "note": "DEAD END? windows-securityevent without windows family",
+   "form_blocks": [
+    "vendors.on_vendors.familyOnlyBlock: required and empty"
+   ],
+   "validate": "refused",
+   "message": "checkedNativeFlows' is not valid: These nativeVendors run only on their family's own Data Collection Rule; add the family to laneFamilies: [\\\"windows-securityevent (family windows)\\\"].. Please see https://aka.ms/arm-functions for usage details.'.\", \"additionalInfo\": [{\"type\": \"TemplateViolation\", \"i",
+   "form": "blocked"
+  },
+  "d02-all-vendors-no-families": {
+   "note": "DEAD END? all 15 vendors, no families",
+   "form_blocks": [
+    "vendors.on_vendors.familyOnlyBlock: required and empty"
+   ],
+   "validate": "refused",
+   "message": "checkedNativeFlows' is not valid: These nativeVendors run only on their family's own Data Collection Rule; add the family to laneFamilies: [\\\"crowdstrike-fdr (family endpoint)\\\",\\\"crowdstrike-fdr (family endpoint)\\\",\\\"crowdstrike-fdr (family endpoint)\\\",\\\"crowdstrike-fdr (family endpoint)\\\",\\\"crowds",
+   "form": "blocked"
+  },
+  "d03-dest-skip-app": {
+   "note": "DEAD END? destination with app Skip",
+   "form_blocks": [
+    "app.on_app.destNoAppBlock: required and empty"
+   ],
+   "validate": "refused",
+   "message": "is not valid: createAbstractDestination needs: principalId, or appMode CreateWithScript; abstractClientId (the existing app's Application (client) ID).. Please see https://aka.ms/arm-functions for usage details.'.\", \"additionalInfo\": [{\"type\": \"TemplateViolation\", \"info\": {\"lineNumber\": 3487, \"lineP",
+   "form": "blocked"
+  },
+  "d04-dest-no-vendor-acct": {
+   "note": "DEAD END? destination with no vendor account id / client id / secret",
+   "form_blocks": [
+    "app.on_app.destVendorAccountId: required and empty",
+    "app.on_app.abstractClientId: required and empty",
+    "app.on_app.abstractClientSecret: required and empty"
+   ],
+   "validate": "refused",
+   "message": "is not valid: createAbstractDestination needs: abstractVendorAccountId; abstractClientId (the existing app's Application (client) ID); abstractClientSecret or abstractClientSecretUri.. Please see https://aka.ms/arm-functions for usage details.'.\", \"additionalInfo\": [{\"type\": \"TemplateViolation\", \"in",
+   "form": "blocked"
+  },
+  "d05-dest-content-only": {
+   "note": "DEAD END? destination on a content-only run",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "d06-dest-script-no-vault": {
+   "note": "DEAD END? destination + app by script with appKeyVaultMode None",
+   "form_blocks": [
+    "app.on_app.destScriptNoVaultBlock: required and empty"
+   ],
+   "validate": "refused",
+   "message": "is not valid: createAbstractDestination needs: appKeyVaultMode Create or Existing (the client secret must be in Key Vault).. Please see https://aka.ms/arm-functions for usage details.'.\", \"additionalInfo\": [{\"type\": \"TemplateViolation\", \"info\": {\"lineNumber\": 3487, \"linePosition\": 272, \"path\": \"prop",
+   "form": "blocked"
+  },
+  "d07-dest-picker-no-app": {
+   "note": "DEAD END? destination, picker left at no app selected",
+   "form_blocks": [
+    "app.on_app.destNoPickBlock: required and empty"
+   ],
+   "validate": "refused",
+   "message": "is not valid: createAbstractDestination needs: principalId, or appMode CreateWithScript; abstractClientId (the existing app's Application (client) ID).. Please see https://aka.ms/arm-functions for usage details.'.\", \"additionalInfo\": [{\"type\": \"TemplateViolation\", \"info\": {\"lineNumber\": 3487, \"lineP",
+   "form": "blocked"
+  },
+  "d08-app-script-existing-vault-noname": {
+   "note": "DEAD END? app script, appKeyVaultMode Existing, no vault name",
+   "form_blocks": [
+    "app.on_app.appKeyVaultName: required and empty"
+   ],
+   "validate": "refused",
+   "message": "Deployment template validation failed: 'The template variable 'checkedVaultName' is not valid: appKeyVaultMode Existing needs appKeyVaultName: a Key Vault in this resource group.. Please see https://aka.ms/arm-functions for usage details.'.\", \"additionalInfo\": [{\"type\": \"TemplateViolation\", \"info\": ",
+   "form": "blocked"
+  },
+  "d09-okta-bad-domain": {
+   "note": "DEAD END? oktaDomain with a quote (form regex should block)",
+   "form_blocks": [
+    "vendors.on_vendors.oktaDomain: A domain name such as example.okta.com: letters, digits, dot"
+   ],
+   "validate": "refused",
+   "message": "edNativeFlows' is not valid: oktaDomain must be a domain name such as example.okta.com, with no quotes, spaces, backslashes, | or ;.. Please see https://aka.ms/arm-functions for usage details.'.\", \"additionalInfo\": [{\"type\": \"TemplateViolation\", \"info\": {\"lineNumber\": 3450, \"linePosition\": 1063, \"pa",
+   "form": "blocked"
+  },
+  "d10-kv-existing-noname": {
+   "note": "DEAD END? keyVaultMode Existing with no vault (form noKvBlock)",
+   "form_blocks": [
+    "playbooks.on_playbooks.noKvBlock: required and empty"
+   ],
+   "validate": "refused",
+   "message": "Deployment template validation failed: 'The template variable 'checkedApiKeyVaultName' is not valid: keyVaultMode Existing needs keyVaultName: the name of a Key Vault in this resource group.. Please see https://aka.ms/arm-functions for usage details.'.\", \"additionalInfo\": [{\"type\": \"TemplateViolatio",
+   "form": "blocked"
+  },
+  "d11-new-app-in-picker": {
+   "note": "Picker: register a new app (newOrExisting new) -> principalId empty",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "d12-asim-schemas-empty": {
+   "note": "ASIM on with no schema picked (form required)",
+   "form_blocks": [
+    "asim.on_asim.asimSchemas: required and nothing selected"
+   ],
+   "validate": "pass",
+   "message": "",
+   "form": "blocked",
+   "why_form_blocks_although_validate_passes": "the template accepts an empty list; the form asks for at least one schema"
+  },
+  "d13-lake-no-categories": {
+   "note": "Lake on, all categories cleared",
+   "form_blocks": [
+    "lake.on_lake.lakeNoCategoryBlock: required and empty"
+   ],
+   "validate": "pass",
+   "message": "",
+   "form": "blocked",
+   "why_form_blocks_although_validate_passes": "the template accepts it and silently creates no lake route (audit what-if: same 6 resources as lake off)"
+  },
+  "d14-dest-policy-vault": {
+   "note": "DEAD END? destination key in an access-policy vault",
+   "form_blocks": [
+    "app.on_app.destKvPolicyBlock: required and empty"
+   ],
+   "validate": "pass",
+   "message": "",
+   "form": "blocked",
+   "why_form_blocks_although_validate_passes": "deploy time: the destination script's Key Vault Secrets User grant does nothing on an access-policy vault"
+  },
+  "d15-dest-secret-uri-other-rg": {
+   "note": "DEAD END? client secret in a vault that is not in this resource group",
+   "form_blocks": [
+    "app.on_app.clientSecretUri: That vault is not in this resource group, or it uses access "
+   ],
+   "validate": "pass",
+   "message": "",
+   "form": "blocked",
+   "why_form_blocks_although_validate_passes": "deploy time: the template grants its script identity a role on a secret in this resource group only"
+  },
+  "d16-content-only-family-only-manual": {
+   "note": "Content only, manual answers: a family-only vendor without its family",
+   "form_blocks": [
+    "content.on_existingDataPlane.ctFamilyOnlyBlock: required and empty"
+   ],
+   "validate": "refused",
+   "message": "checkedNativeFlows' is not valid: These nativeVendors run only on their family's own Data Collection Rule; add the family to laneFamilies: [\\\"windows-securityevent (family windows)\\\"].. Please see https://aka.ms/arm-functions for usage details.'.\", \"additionalInfo\": [{\"type\": \"TemplateViolation\", \"i",
+   "form": "blocked"
+  },
+  "d17-lake-wrong-plan": {
+   "note": "DEAD END (deploy time) lake table exists on Analytics",
+   "form_blocks": [
+    "lake.on_lake.lakeWrongPlanBlock: required and empty"
+   ],
+   "validate": "pass",
+   "message": "",
+   "form": "blocked",
+   "why_form_blocks_although_validate_passes": "deploy time: an existing table's plan cannot be changed to Auxiliary; validate has no table"
+  },
+  "d18-dcr-other-region": {
+   "note": "DEAD END (deploy time) existing rule in another region",
+   "form_blocks": [
+    "collection.on_collection.dcrRegionBlock: required and empty"
+   ],
+   "validate": "pass",
+   "message": "",
+   "form": "blocked",
+   "why_form_blocks_although_validate_passes": "deploy time: Azure refuses a rule outside the workspace's region; validate has no workspace"
+  },
+  "d19-automation-role-missing": {
+   "note": "DEAD END (deploy time) playbook automation rules without the Sentinel role",
+   "form_blocks": [
+    "playbooks.on_playbooks.autoRoleBlock: required and empty"
+   ],
+   "validate": "pass",
+   "message": "",
+   "form": "blocked",
+   "why_form_blocks_although_validate_passes": "deploy time: the automation rules need the Sentinel app's role on the resource group"
+  },
+  "c27-dest-secret-in-kv": {
+   "note": "Destination, Object ID app, client secret already in an RBAC vault here, key in an existing RBAC vault",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c28-dest-resources-only": {
+   "note": "Destination on an Azure-resources-only run (picked app, new vault)",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c29-picker-registered-new": {
+   "note": "Picker: an app registered in the selector that reports new (object id set)",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  },
+  "c30-later-responder-held": {
+   "note": "Playbooks, Later, Responder already held outside this deployment",
+   "form_blocks": [],
+   "validate": "pass",
+   "message": "",
+   "form": "let through"
+  }
+ }
+}

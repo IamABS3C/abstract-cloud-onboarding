@@ -39,6 +39,9 @@ param clientSecret string = ''
 param rbacWaitMinutes int = 20
 param azCliVersion string = '2.75.0'
 
+@description('Runs the script on every deployment. Without it Azure treats a rerun of a deploymentScripts resource with the same name and properties as done, and an existing destination is never updated (measured 2026-12-03, lab evidence 210).')
+param forceUpdateTag string = utcNow()
+
 var secretsUserRoleId = '4633458b-17de-408a-b874-0445c86b69e6'
 var kvDns = environment().suffixes.keyvaultDns
 
@@ -103,6 +106,7 @@ resource connect 'Microsoft.Resources/deploymentScripts@2023-08-01' = {
     azCliVersion: azCliVersion
     retentionInterval: 'PT1H'
     cleanupPreference: 'Always'
+    forceUpdateTag: forceUpdateTag
     timeout: 'PT45M'
     environmentVariables: [
       { name: 'ABSTRACT_API', value: apiUrl }

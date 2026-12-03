@@ -6,7 +6,7 @@
     "config": {
       "isWizard": false,
       "basics": {
-        "description": "<img src=\"https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg\" height=\"64\" alt=\"Abstract Security\" style=\"background:#FFFFFF;padding:10px 16px;border-radius:6px\">\n\n**Abstract Security for Microsoft Sentinel: one-deploy solution**\n\nAbstract Security: a security data pipeline and agentic SIEM in one platform. One Azure deployment that creates the Data Collection Endpoint, Data Collection Rule and tables that Abstract Security sends events to through the Logs Ingestion API, and installs Microsoft Sentinel content for that data.\n\n**Abstract Security for Microsoft Sentinel** sets up, in one deployment, everything Abstract needs to deliver data into Microsoft Sentinel. Choose the resource group that holds your Sentinel workspace, or a new one. Every field below explains what it sets, when to change it and what follows.",
+        "description": "![Abstract Security](https://raw.githubusercontent.com/IamABS3C/abstract-cloud-templates/main/templates/azure/azure-destination-sentinel-solution/abstract-logo-black.svg)\n\n**Abstract Security for Microsoft Sentinel: one-deploy solution**\n\nAbstract Security: a security data pipeline and agentic SIEM in one platform. One Azure deployment that creates the Data Collection Endpoint, Data Collection Rule and tables that Abstract Security sends events to through the Logs Ingestion API, and installs Microsoft Sentinel content for that data.\n\n**Abstract Security for Microsoft Sentinel** sets up, in one deployment, everything Abstract needs to deliver data into Microsoft Sentinel. Choose the resource group that holds your Sentinel workspace, or a new one. Every field below explains what it sets, when to change it and what follows.",
         "subscription": {
           "resourceProviders": [
             "Microsoft.OperationalInsights",
@@ -15,7 +15,10 @@
             "Microsoft.OperationsManagement",
             "Microsoft.Logic",
             "Microsoft.Web",
-            "Microsoft.KeyVault"
+            "Microsoft.KeyVault",
+            "Microsoft.ContainerInstance",
+            "Microsoft.Storage",
+            "Microsoft.ManagedIdentity"
           ]
         },
         "resourceGroup": {
@@ -53,7 +56,7 @@
         "type": "Microsoft.Common.OptionsGroup",
         "label": "How much to show",
         "defaultValue": "Recommended settings",
-        "toolTip": "What: 'Recommended settings' shows only what a first install needs and uses Abstract's defaults for the rest; 'Show every setting' shows every option (retention, table plans, individual content switches, discovery tuning). When: keep the recommended view unless you have a reason to tune. Consequence: a hidden setting always sends its default, so switching back never deploys a value you set by mistake. Portal: every setting is also described in the template's README.",
+        "toolTip": "What: 'Recommended settings' shows what a first install needs and uses Abstract's defaults; 'Show every setting' adds retention, table plans, content switches and discovery tuning. When: keep recommended unless you need to tune. Consequence: a hidden setting always sends its default, so switching back never deploys a value set by mistake. Portal: the template's README describes every setting.",
         "constraints": {
           "allowedValues": [
             {
@@ -91,7 +94,7 @@
         "type": "Microsoft.Common.OptionsGroup",
         "label": "Log Analytics workspace",
         "defaultValue": "Create new",
-        "toolTip": "What: the Microsoft Sentinel workspace Abstract writes to. When: choose 'Create new' for a fresh workspace with Microsoft Sentinel switched on; choose 'Use existing' to add Abstract to a workspace that already runs Microsoft Sentinel. Consequence: with Use existing, Abstract's tables and content are added to the workspace, and the vendor tables you select (OktaV2_CL, CrowdStrikeHostsV2_CL, the Cisco Umbrella tables) get the template's columns even if they already exist. Its retention, pricing tier and other tables are left alone. It must be in the resource group chosen above. Find yours: Azure portal > Microsoft Sentinel > the workspace > Overview > Resource group.",
+        "toolTip": "What: the Microsoft Sentinel workspace Abstract writes to. When: 'Create new' for a fresh workspace with Sentinel on; 'Use existing' for one in this resource group that runs Sentinel. Consequence: Abstract's tables and content are added, selected vendor tables (OktaV2_CL, CrowdStrikeHostsV2_CL, Cisco Umbrella) get the template's columns even if present; retention, tier and other tables stay. Portal: Microsoft Sentinel > the workspace > Overview > Resource group.",
         "constraints": {
           "allowedValues": [
             {
@@ -135,6 +138,7 @@
         "subLabel": "days",
         "min": 7,
         "max": 730,
+        "step": 1,
         "defaultValue": 90,
         "showStepMarkers": false,
         "toolTip": "What: how long the new workspace keeps data in its interactive (Analytics) tier. When: 90 days is included in the Microsoft Sentinel price; longer costs per GB per month. Consequence: applies to the new workspace only. Portal: change it later in Log Analytics workspace > Usage and estimated costs > Data retention.",
@@ -144,7 +148,7 @@
         "name": "workspaceExisting",
         "type": "Microsoft.Common.DropDown",
         "label": "Existing Microsoft Sentinel workspace",
-        "toolTip": "What: the workspaces in this resource group that run Microsoft Sentinel, read live from Azure Resource Graph (a workspace counts when its SecurityInsights solution exists). When: pick the workspace your SOC uses. Consequence: the Data Collection Endpoint and Rule are created in this workspace's region, and Abstract's tables and content are added to it. The vendor tables you select (OktaV2_CL, CrowdStrikeHostsV2_CL, the Cisco Umbrella tables) get the template's columns even if they already exist. Nothing else in it changes. Portal: Microsoft Sentinel lists every workspace that runs it. Not listed here? It is in another resource group (start again and choose that group) or Microsoft Sentinel is not on (Microsoft Sentinel > Create > the workspace > Add).",
+        "toolTip": "What: workspaces in this resource group that run Microsoft Sentinel, read live. When: pick the one your SOC uses. Consequence: the endpoint and rule are made in its region; Abstract's tables and content are added; selected vendor tables get the template's columns; nothing else changes. Not listed? It is in another resource group, or Sentinel is off (Microsoft Sentinel > Create > the workspace > Add). Portal: Microsoft Sentinel lists them.",
         "multiLine": true,
         "constraints": {
           "allowedValues": "[if(empty(filter(coalesce(basics('wsApi').data, parse('[]')), (w) => equals(w.sentinel, 'yes'))), parse('[{\"label\":\"No workspace in this resource group runs Microsoft Sentinel\",\"value\":\"\"}]'), map(filter(coalesce(basics('wsApi').data, parse('[]')), (w) => equals(w.sentinel, 'yes')), (w) => parse(concat('{\"label\":\"', w.name, '\",\"description\":\"', w.location, ', retention ', string(w.retention), ' days, ', w.sku, ' pricing, Microsoft Sentinel on\",\"value\":\"', w.name, '\"}'))))]",
@@ -190,12 +194,20 @@
         }
       },
       {
+        "name": "tagsInfo",
+        "type": "Microsoft.Common.TextBlock",
+        "visible": "[equals(basics('depth'), 'all')]",
+        "options": {
+          "text": "Tags: enter them under Data collection rules, the one type the tag picker lists. The deployment puts the same tags on every resource it creates that supports tags, not only the rules."
+        }
+      },
+      {
         "name": "tags",
         "type": "Microsoft.Common.TagsByResource",
         "resources": [
           "Microsoft.Insights/dataCollectionRules"
         ],
-        "toolTip": "What: tags (name and value) put on every resource this deployment creates that supports tags: the new workspace, the Data Collection Endpoint and Rule, the tables' parent resources, the playbooks and their API connections. When: add the tags your cost or ownership policy requires. Consequence: an existing workspace keeps its own tags. Portal: each created resource > Tags.",
+        "toolTip": "What: tags (name and value) for the resources this deployment creates. The picker lists one type, Data collection rules: tags entered there go on every resource it creates that supports tags (workspace, endpoint, rules, playbooks, connections and the rest). When: your cost or ownership policy needs tags. Consequence: an existing workspace keeps its own tags. Portal: each created resource > Tags.",
         "visible": "[equals(basics('depth'), 'all')]"
       },
       {
@@ -235,6 +247,7 @@
                 "subLabel": "days",
                 "min": 1,
                 "max": 90,
+                "step": 1,
                 "defaultValue": 30,
                 "showStepMarkers": false,
                 "toolTip": "What: how many days back discovery reads table volume, ingestion health, agents and rule activity, 1 to 90. When: 30 days evens out weekly patterns; use 7 to 14 on a very busy workspace. Consequence: a longer window makes the queries slower and scans more data. Portal: the report's header states the window it used.",
@@ -247,6 +260,7 @@
                 "subLabel": "days",
                 "min": 1,
                 "max": 7,
+                "step": 1,
                 "defaultValue": 1,
                 "showStepMarkers": false,
                 "toolTip": "What: the window for the CEF and Syslog sender breakdowns, 1 to 7 days. When: leave at 1 unless senders vary by weekday. Consequence: these scan the raw CommonSecurityLog and Syslog tables, so each extra day adds query time and cost on a busy workspace. Portal: Log Analytics workspace > Tables shows those tables' size.",
@@ -259,6 +273,7 @@
                 "subLabel": "tables",
                 "min": 0,
                 "max": 50,
+                "step": 1,
                 "defaultValue": 15,
                 "showStepMarkers": false,
                 "toolTip": "What: how many of the largest Analytics-plan tables discovery breaks down by two columns, 0 to 50. When: raise it to profile more of a long tail of tables; 0 turns the breakdown off. Consequence: each table adds one query. Portal: Log Analytics workspace > Tables, sorted by size.",
@@ -328,6 +343,7 @@
                 "subLabel": "minutes",
                 "min": 1,
                 "max": 45,
+                "step": 1,
                 "defaultValue": 20,
                 "showStepMarkers": false,
                 "toolTip": "What: how long discovery waits for its new role assignments to take effect before failing, 1 to 45 minutes. When: raise it if a run failed with an authorization error right after the roles were granted. Consequence: the wait only lasts until the roles work. Portal: Resource groups > this group > Deployments shows the run.",
@@ -381,7 +397,7 @@
       "existingWorkspaceLocation": "[if(and(or(or(equals('discovery-only', 'dataplane'), equals('discovery-only', 'dataplane-content'), equals('discovery-only', 'everything')), and(equals('discovery-only', 'custom'), bool('false'))), equals(basics('workspaceMode'), 'new')), '', coalesce(coalesce(first(filter(coalesce(basics('wsApi').data, parse('[]')), (w) => equals(toLower(w.name), toLower(coalesce(basics('workspaceExisting'), ''))))), parse('{\"location\":\"\",\"name\":\"\",\"isAbstract\":\"no\",\"properties\":{\"version\":\"\"}}')).location, ''))]",
       "tags": "[if(equals(basics('depth'), 'all'), parse(if(contains(coalesce(basics('tags'), parse('{\"_\":\"\"}')), 'Microsoft.Insights/dataCollectionRules'), substring(string(coalesce(basics('tags'), parse('{\"_\":\"\"}'))), 42, sub(length(string(coalesce(basics('tags'), parse('{\"_\":\"\"}')))), 43)), '{}')), parse('{}'))]",
       "keyVaultNameSuffix": "",
-      "abstractClientSecretUri": "",
+      "createAbstractDestination": "[and(or(or(equals('discovery-only', 'dataplane'), equals('discovery-only', 'dataplane-content'), equals('discovery-only', 'everything')), and(equals('discovery-only', 'custom'), bool('false'))), bool('false'))]",
       "appSecretName": "abstract-sentinel-client-secret",
       "deployDataPlane": "[or(or(equals('discovery-only', 'dataplane'), equals('discovery-only', 'dataplane-content'), equals('discovery-only', 'everything')), and(equals('discovery-only', 'custom'), bool('false')))]",
       "deployContent": "[or(or(equals('discovery-only', 'content'), equals('discovery-only', 'dataplane-content'), equals('discovery-only', 'everything')), and(equals('discovery-only', 'custom'), bool('false')))]",

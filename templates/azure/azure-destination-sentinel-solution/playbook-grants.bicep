@@ -1,6 +1,7 @@
 // =============================================================================
-//  The playbooks' role assignments, deployed by main.bicep when it stored the Abstract API key (keyVaultMode Create or
-//  Existing) and grantPlaybookRoles is true. A module, not inline, because each playbook's principal id is known only
+//  The playbooks' role assignments, deployed by main.bicep whenever it installs the playbooks with grantPlaybookRoles
+//  true: Microsoft Sentinel Responder in every keyVaultMode, Key Vault Secrets User only when it stored the Abstract API
+//  key (keyVaultMode Create or Existing). A module, not inline, because each playbook's principal id is known only
 //  after the content module ran; inside this module it is a parameter, so every assignment name is a deterministic guid
 //  of scope, principal and role, and a rerun is a no-op.
 //
