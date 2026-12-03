@@ -911,7 +911,7 @@ def s5_deploy() -> str:
                  "<li><b>ASIM</b>: leave <b>Write mapped events into Microsoft's ASIM tables</b> unticked.</li>"
                  "<li><b>Data lake</b>: leave <b>Send chosen categories to a data-lake table</b> unticked.</li>"
                  "<li><b>Vendor tables</b>: in <b>Vendor tables</b>, select <b>CEF sources: CommonSecurityLog</b>. Leave <b>Family rules</b> "
-                 "empty. Leave <b>Route by the vendor-table name Abstract stamps (ext.abstract_lane)</b> unticked. (<b>Store each vendor event once</b> appears only under Show every setting; "
+                 "empty. Leave <b>Route by the name Abstract stamps (ext.abstract_lane)</b> unticked. (<b>Store each vendor event once</b> appears only under Show every setting; "
                  "it is ticked by default, which is what Check Point needs.)</li></ol>"
                  + _opt("form-vendors.webp")
                  + "<ol class='clicks' start='7'>"

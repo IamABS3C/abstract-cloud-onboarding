@@ -865,8 +865,9 @@ def build() -> tuple[list, list, dict, str]:
                  "of vendor tables, on the same endpoint. It is needed past 20 dataflows on the main rule, and always for the "
                  f"vendors that run only on their family rule ({'; '.join(family_only)}). The families: "
                  + "; ".join(f"{f} ({d})" for f, d in family_text.items())
-                 + ". When: tick a family when the main rule nears 20 dataflows or 15,360 characters in one transformation, and "
-                 "for every vendor you selected that runs only on its family rule. Consequence: each family rule needs an "
+                 + ". When: tick a family when the main rule nears 20 dataflows (the count at the end of this tab shows it), and "
+                 "for every vendor you selected that runs only on its family rule. A family rule also frees room in the main "
+                 "rule's transformations, which Azure caps at 15,360 characters each. Consequence: each family rule needs an "
                  "Abstract Azure Sentinel Destination of its own (deployment output laneDataCollectionRules), and Abstract must "
                  "send that family's sources to it: a family rule keeps only what its vendor tables select. Empty keeps every "
                  "vendor table on the main rule. Portal: Monitor > Data Collection Rules, rules named <main rule>-<family>.",
@@ -899,7 +900,7 @@ def build() -> tuple[list, list, dict, str]:
                  "the same event is stored and billed in both tables and every search that unions them counts it twice. "
                  "Portal: Log Analytics workspace > Tables.",
                  default=True),
-        checkbox("matchLaneKey", "Route by the vendor-table name Abstract stamps (ext.abstract_lane)",
+        checkbox("matchLaneKey", "Route by the name Abstract stamps (ext.abstract_lane)",
                  "What: a record whose ext.abstract_lane field names a route to a vendor table on this rule, such as okta or "
                  "crowdstrike-fdr-auth, goes to that vendor table whatever its conditions say. A SET_FIELD function on the "
                  "Abstract route sets the field. A record with no value there, or any other value, is routed by the vendor "

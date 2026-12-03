@@ -631,7 +631,7 @@ def questions() -> list[dict]:
            default_source="the form's LAKE_CATEGORIES list names network as the usual lake candidate"),
         _q("laneFamilies", "Family rules", "multi", [], _first_sentence(_desc("laneFamilies")), _desc("laneFamilies"),
            ["laneFamilies"], choices=[_choice(f, f, fam_text[f]) for f in families_], shown_when={"sources": list(lanes.order_text().split(", "))}),
-        _q("matchLaneKey", "Route by the vendor-table name Abstract stamps (ext.abstract_lane)", "bool", False, _first_sentence(_desc("matchLaneKey")), _desc("matchLaneKey"),
+        _q("matchLaneKey", "Route by the name Abstract stamps (ext.abstract_lane)", "bool", False, _first_sentence(_desc("matchLaneKey")), _desc("matchLaneKey"),
            ["matchLaneKey"], shown_when={"sources": list(lanes.order_text().split(", "))}),
         _q("oktaDomain", "Okta domain", "text", "", _first_sentence(_desc("oktaDomain")), _desc("oktaDomain"), ["oktaDomain"],
            shown_when={"sources": ["okta"]}),
