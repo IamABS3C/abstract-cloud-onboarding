@@ -117,7 +117,7 @@ S_PLAYBOOKS = {"id": "playbooks", "label": "Playbooks",
                                  *_when(KEY_STORED, "createAbstractDestination",
                                         *_when({"createAbstractDestination": True}, "abstractDestinationName",
                                                "abstractDestinationActive", "abstractIntegrationId",
-                                               "abstractClientSecret", "abstractClientSecretUri")))]}
+                                               "abstractClientId", "abstractClientSecret", "abstractClientSecretUri")))]}
 S_DISCOVERY = {"id": "discovery", "label": "Discovery",
                "intro": "The read-only inventory of the workspace, written to a storage account in this resource group.",
                "fields": ["discoveryDays", "discoveryDeviceDays", "discoveryProfileTopTables",

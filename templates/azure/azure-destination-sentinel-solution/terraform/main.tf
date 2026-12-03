@@ -93,6 +93,7 @@ locals {
     abstractDestinationName           = var.abstractDestinationName
     abstractDestinationActive         = var.abstractDestinationActive
     abstractIntegrationId             = var.abstractIntegrationId
+    abstractClientId                  = var.abstractClientId
     abstractClientSecret              = var.abstractClientSecret
     abstractClientSecretUri           = var.abstractClientSecretUri
   }

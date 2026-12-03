@@ -480,3 +480,9 @@ variable "abstractClientSecretUri" {
   default     = ""
   description = "Key Vault secret that holds the Abstract app's client secret, when appMode is Existing: https://<vault>.vault.azure.net/secrets/<name>, for a vault in this resource group with RBAC authorization (the deployment grants its script identity Key Vault Secrets User on that secret). Used only when createAbstractDestination is true and abstractClientSecret is empty. Find it: Key vaults > the vault > Secrets > the secret > Secret Identifier, without the version. Default: empty. Example: https://abstract-kv.vault.azure.net/secrets/abstract-sentinel-client-secret."
 }
+
+variable "abstractClientId" {
+  type        = string
+  default     = ""
+  description = "Application (client) ID of the Abstract app, when appMode is Existing: the client_id of every Abstract destination createAbstractDestination makes, and of the abstractDestination and laneDataCollectionRules outputs and abstractCommands. Not the service principal's Object ID (that is principalId). Required with createAbstractDestination and appMode Existing; ignored with CreateWithScript, which uses the app it creates. Find it: Microsoft Entra ID > App registrations > the app > Overview > Application (client) ID. Default: empty. Example: 00000000-0000-0000-0000-000000000000."
+}

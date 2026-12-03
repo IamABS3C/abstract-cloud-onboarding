@@ -243,7 +243,10 @@ VENDOR_SOLUTIONS = {
     "zscaler-nss-web": {"label": "Zscaler NSS web logs", "solution": "Zscaler Internet Access CCF", "contentId": "zscaler.zscaler_zia"},
     "syslog-appliances": {"label": "Syslog (ISC BIND, Sophos XG, Veeam)", "solution": "ISC Bind, Sophos XG Firewall, Veeam App",
                           "contentId": "azuresentinel.azure-sentinel-solution-iscbind"},
-    "cisco-umbrella": {"label": "Cisco Umbrella (web, DNS, firewall)", "solution": "CiscoUmbrella", "contentId": "",
+    # contentId read from the lab workspace's Content hub catalog (contentProductPackages) on 2026-12-01 and 2026-12-02;
+    # install approved by the owner 2026-12-03, not yet lab-proven as an install.
+    "cisco-umbrella": {"label": "Cisco Umbrella (web, DNS, firewall)", "solution": "CiscoUmbrella",
+                       "contentId": "azuresentinel.azure-sentinel-solution-ciscoumbrella",
                        "tables": "CiscoUmbrellaWebTraffic_CL, CiscoUmbrellaDNS_CL, CiscoUmbrellaCloudFirewall_CL"},
     "asim-alert": {"label": "ASIM Alert (Abstract findings)", "solution": "", "contentId": ""},
     "asim-dhcp": {"label": "ASIM DHCP", "solution": "", "contentId": ""},
@@ -831,7 +834,7 @@ def build() -> tuple[list, list, dict, str]:
                  "Consequence: it adds connector pages, analytics rule templates, hunting queries, workbooks and parsers; it "
                  "creates no Data Collection Rule, table or polling connector, so Microsoft's own collection for the vendor "
                  "stays off and Abstract stays the one path for that data. A solution already at the latest version is left "
-                 "alone. Vendors with no recorded Content hub solution (AWS VPC Flow Logs, Cisco Umbrella, and Sophos XG and "
+                 "alone. Vendors with no recorded Content hub solution (AWS VPC Flow Logs, and Sophos XG and "
                  "Veeam of Syslog appliances) are skipped and listed in the deployment output contentHubSkippedLanes. It runs "
                  "a deployment script as an identity the deployment creates with Microsoft Sentinel Contributor on this "
                  "resource group; Azure Policy can block deployment scripts. Portal: Microsoft Sentinel > Content hub > "
@@ -1278,6 +1281,15 @@ def build() -> tuple[list, list, dict, str]:
                 visible=f"[and({pb_on}, {key_stored}, steps('playbooks').createAbstractDestination)]",
                 validations=[{"regex": "^(latest|default\\.azure_sentinel_destination\\.[0-9_]+)$",
                               "message": "latest, or default.azure_sentinel_destination.<version>."}]),
+        textbox("abstractClientId", "Application (client) ID of the Abstract app",
+                "What: the client ID Abstract signs in with, for the destinations. When: only for an app you registered "
+                "yourself; leave empty when the Abstract app tab creates the app with a deployment script. Consequence: "
+                "without it the deployment refuses to create the destinations, before it changes anything. Not the Object ID. "
+                "Portal: Microsoft Entra ID > App registrations > the app > Overview > Application (client) ID.",
+                placeholder="00000000-0000-0000-0000-000000000000",
+                visible=f"[and({pb_on}, {key_stored}, steps('playbooks').createAbstractDestination)]",
+                validations=[{"regex": "^$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+                              "message": "A GUID such as 00000000-0000-0000-0000-000000000000."}]),
         {"name": "abstractClientSecret", "type": "Microsoft.Common.PasswordBox",
          "label": {"password": "Client secret of the Abstract app", "confirmPassword": "Confirm the client secret"},
          "toolTip": "What: the client secret Abstract signs in with, for the destinations. When: only for an app you "
@@ -1484,6 +1496,7 @@ def build() -> tuple[list, list, dict, str]:
         # Not asked by the form: the client secret is typed (abstractClientSecret) or comes from the app's own vault.
         "abstractClientSecretUri": "",
         "appSecretName": "abstract-sentinel-client-secret",
+        "abstractClientId": f"[if(and({pb_on}, {key_stored}, steps('playbooks').createAbstractDestination), coalesce(steps('playbooks').abstractClientId, ''), '')]",
         "abstractClientSecret": f"[if(and({pb_on}, {key_stored}, steps('playbooks').createAbstractDestination), coalesce(steps('playbooks').abstractClientSecret, ''), '')]",
     }
     # Second sentences so every control answers what, when, consequence and where, without repeating a phrase already there.

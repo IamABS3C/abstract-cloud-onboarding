@@ -282,6 +282,7 @@ GLOBAL_SETTINGS = {
     "abstractDestinationName": "The destination's name in Abstract (createAbstractDestination).",
     "abstractDestinationActive": "Whether a new destination starts active (createAbstractDestination).",
     "abstractIntegrationId": "The Azure Sentinel Destination version (createAbstractDestination).",
+    "abstractClientId": "The app's Application (client) ID for the destinations, when the app is yours (createAbstractDestination).",
     "abstractClientSecret": "The app's client secret for the destinations, when the app is yours (createAbstractDestination).",
     "abstractClientSecretUri": "The Key Vault secret holding the app's client secret (createAbstractDestination).",
 }
